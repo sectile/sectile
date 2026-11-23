@@ -35,11 +35,6 @@ export { UIRating } from "../selection/rating";
 export { UISlider } from "./slider";
 export { UISpinButton } from "./spin-button";
 export { UIStepper } from "./tabbed-composition";
-export {
-  StepperStep as UIStepperStep,
-  StepperPrevious as UIStepperPrevious,
-  StepperNext as UIStepperNext,
-} from "@sectile/vue/stepper";
 export { default as UITreeSelect } from "./UITreeSelect.vue";
 export { UITreeView } from "./tree-choice-composition";
 export { UIMultiThumbSlider } from "./multi-thumb-slider";

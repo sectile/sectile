@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIHostProvider, UITabs, UITabsList, UITabsTrigger } from "@connextable/ui";
+import { UIHostProvider, UITabs } from "@connextable/ui";
 import { ref } from "vue";
 const tabs = ["요약", "파일", "설정"];
 
@@ -9,9 +9,7 @@ const activeTab = ref(tabs[0]);
 <template>
   <UIHostProvider direction="rtl">
     <div dir="rtl">
-      <UITabs :items="tabs" v-model="activeTab" label="오른쪽에서 왼쪽으로 탐색">
-        <UITabsList><UITabsTrigger v-for="tab in tabs" :key="tab" :value="tab">{{ tab }}</UITabsTrigger></UITabsList>
-      </UITabs>
+      <UITabs v-model="activeTab" :items="tabs" label="오른쪽에서 왼쪽으로 탐색" />
     </div>
   </UIHostProvider>
 </template>

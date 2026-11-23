@@ -1,13 +1,5 @@
 <script setup lang="ts">
-import {
-  UIButton,
-  UIStepper,
-  UITabsContent,
-  UITabsList,
-  UIStepperNext,
-  UIStepperPrevious,
-  UIStepperStep,
-} from "@connextable/ui";
+import { UIStepper } from "@connextable/ui";
 
 import { ref } from 'vue'
 
@@ -17,26 +9,20 @@ const steps = [
   { id: 'payment', label: '결제', detail: '결제 방법을 선택합니다.' },
   { id: 'review', label: '확인', detail: '주문 내용을 확인합니다.' },
 ]
-const stepIDs = steps.map(({ id }) => id)
+const items = steps.map(({ id, label, detail }) => ({ value: id, label, description: detail }));
 const current = ref('delivery')
 const stepLabel = (id: string) => steps.find(step => step.id === id)?.label ?? id
 
 </script>
 
 <template>
-  <UIStepper orientation="vertical" v-model="current" :items="stepIDs">
-    <UITabsList>
-      <UIStepperStep v-for="step in steps" :key="step.id" :value="step.id">
-        {{ step.label }}
-      </UIStepperStep>
-    </UITabsList>
-    <UITabsContent v-for="step in steps" :key="step.id" :value="step.id">
-      <strong>{{ step.label }}</strong>
-      <p>{{ step.detail }}</p>
-      <UIStepperPrevious as-child><UIButton size="sm" variant="ghost">이전</UIButton></UIStepperPrevious>
-      <UIStepperNext v-slot="{ targetValue }" as-child>
-        <UIButton size="sm">{{ targetValue === null ? '마지막 단계' : stepLabel(targetValue) + ' 단계로' }}</UIButton>
-      </UIStepperNext>
-    </UITabsContent>
+  <UIStepper v-model="current" :items="items" orientation="vertical" label="주문 단계">
+    <template #panel="{ item }">
+      <strong>{{ item.label }}</strong>
+      <p>{{ item.description }}</p>
+    </template>
+    <template #next-label="{ targetValue }">
+      {{ targetValue === null ? '마지막 단계' : stepLabel(targetValue) + ' 단계로' }}
+    </template>
   </UIStepper>
 </template>

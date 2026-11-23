@@ -250,14 +250,6 @@ export const catalog: readonly CatalogEntry[] = [
     slug: "stepper",
     title: "UIStepper",
     description: "여러 단계로 이루어진 흐름에서 현재 위치를 표시합니다.",
-    parts: [
-      "UITabsList",
-      "UIStepperStep",
-      "UITabsContent",
-      "UITabsIndicator",
-      "UIStepperPrevious",
-      "UIStepperNext",
-    ],
   },
   {
     slug: "combobox",
@@ -326,12 +318,6 @@ export const catalog: readonly CatalogEntry[] = [
     slug: "tabs",
     title: "UITabs",
     description: "관련된 콘텐츠를 탭으로 전환합니다.",
-    parts: [
-      "UITabsList",
-      "UITabsTrigger",
-      "UITabsContent",
-      "UITabsIndicator",
-    ],
   },
   {
     slug: "menu",

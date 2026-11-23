@@ -6,7 +6,7 @@ import {
   UIButton, UICalendar, UICalendarContent, UICalendarPreviousMonth, UIDatePicker, UIDatePickerTrigger, UIDateRangeField, UIDateRangePicker,
   UIDateTimePicker, UIDateTimeRangeField, UIDateTimeRangePicker,
   UIForm, UIFormField, UIInput, UIListbox, UIMonthPicker, UIMonthRangePicker, UIRangeCalendar, UIRating,
-  UITemporalProvider, UITimePicker, UITimeRangeField, UIToggleButton, UIToolbar, UIToolbarItem, UIYearPicker, UIYearRangePicker,
+  UIStepper, UITemporalProvider, UITimePicker, UITimeRangeField, UIToggleButton, UIToolbar, UIToolbarItem, UIYearPicker, UIYearRangePicker,
 } from "@connextable/ui";
 
 const date = { year: 2026, month: 8, day: 22 };
@@ -23,6 +23,14 @@ function render(component, props, content) {
 }
 
 const Icon = () => h("svg");
+
+test("stepper labels can describe the next available step without replacing the button", async () => {
+  const html = await render(UIStepper, {
+    items: [{ value: "draft", label: "초안" }, { value: "done", label: "완료" }],
+    defaultValue: "draft",
+  }, { "next-label": ({ targetValue }) => targetValue === "done" ? "완료로 이동" : "마지막 단계" });
+  assert.match(html, /<button\b[^>]*>[^]*완료로 이동[^]*<\/button>/);
+});
 
 test("buttons infer the icon-only layout from one icon and no rendered label", async () => {
   for (const [props, slots] of [

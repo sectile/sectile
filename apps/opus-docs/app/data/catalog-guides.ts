@@ -740,6 +740,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       items: "단계의 value, label, description과 disabled를 지정합니다. icon은 단계 이름 옆에 표시합니다.",
       "v-model": "현재 단계의 식별자입니다.",
       "#panel": "현재 단계의 item으로 설명 영역을 직접 구성합니다.",
+      "#next-label": "다음 단계의 targetValue를 받아 이동 버튼의 문구를 지정합니다.",
     },
   },
   combobox: {

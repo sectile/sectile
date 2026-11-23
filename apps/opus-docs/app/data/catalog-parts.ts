@@ -153,7 +153,6 @@ const partRoles: Readonly<Record<string, string>> = {
   UIToastViewport: "최근 알림을 앞에 쌓고 마우스나 키보드 포커스로 펼칩니다.",
   UICarouselIndicator: "해당 슬라이드로 이동하고 현재 슬라이드를 표시합니다.",
   UIMenuItemLink: "메뉴에서 주소로 이동하는 항목입니다. 내부 라우트나 외부 URL을 연결합니다.",
-  UITabsIndicator: "현재 탭이나 단계의 위치를 표시합니다.",
   UIChartLegend: "차트 밖에 계열 이름, 색, 값을 함께 표시합니다.",
   UIChartScaleLegend: "연속 색상의 최솟값과 최댓값을 표시합니다.",
   UIChartCenter: "도넛 중앙에 값과 라벨을 표시합니다.",
