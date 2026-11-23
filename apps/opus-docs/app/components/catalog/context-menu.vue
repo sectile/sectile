@@ -70,7 +70,7 @@ function rename() {
       </form>
       <UIButton v-if="!files.length" size="sm" variant="outline" @click="files = [...initialFiles]; status = ''">예제 파일 복원</UIButton>
     </div>
-    <template #footer v-if="status">
+    <template #footer>
       <output>{{ status }}</output>
     </template>
   </PlaygroundExample>

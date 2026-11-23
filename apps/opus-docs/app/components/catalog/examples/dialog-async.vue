@@ -45,8 +45,8 @@ onBeforeUnmount(() => clearTimeout(timer));
         </UIDialogContent>
       </UIDialog>
     </div>
-    <template #footer v-if="didSave">
-      <output>저장된 알림 <strong>{{ saved }}</strong></output>
+    <template #footer>
+      <output><template v-if="didSave">저장된 알림 <strong>{{ saved }}</strong></template></output>
     </template>
   </PlaygroundExample>
 </template>

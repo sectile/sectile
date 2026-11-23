@@ -17,8 +17,8 @@ const selected = ref("");
         </UIMenuButtonContent>
       </UIMenuButton>
     </div>
-    <template #footer v-if="selected">
-      <output>{{ selected === "duplicate" ? "복제" : "보관" }} 선택</output>
+    <template #footer>
+      <output><template v-if="selected">{{ selected === "duplicate" ? "복제" : "보관" }} 선택</template></output>
     </template>
   </PlaygroundExample>
 </template>

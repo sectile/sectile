@@ -20,8 +20,8 @@ const copied = ref(false);
         </UIContextMenuContent>
       </UIContextMenu>
     </div>
-    <template #footer v-if="copied">
-      <output>문서를 복제했습니다.</output>
+    <template #footer>
+      <output>{{ copied ? "문서를 복제했습니다." : "" }}</output>
     </template>
   </PlaygroundExample>
 </template>

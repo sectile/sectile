@@ -70,8 +70,8 @@ const DataTreeGrid = createUIDataTreeGridComponents(tree);
         </DataTreeGrid.Root>
       </DataTreeGrid.Provider>
     </div>
-    <template #footer v-if="saved">
-      <output>저장한 담당자 {{ saved }}</output>
+    <template #footer>
+      <output>{{ saved ? `저장한 담당자 ${saved}` : "" }}</output>
     </template>
   </PlaygroundExample>
 </template>

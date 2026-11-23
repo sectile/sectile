@@ -70,6 +70,7 @@ watch(codeOpen, revealSource, { immediate: true });
         <slot />
       </div>
       <footer v-if="$slots.footer" class="playground-example__footer">
+        <span class="playground-example__result-label">결과</span>
         <slot name="footer" />
       </footer>
       <div v-if="!pending" class="playground-example__code-bar">
@@ -189,6 +190,42 @@ watch(codeOpen, revealSource, { immediate: true });
   font-size: var(--ui-font-size-body-sm);
   line-height: var(--ui-line-height-body);
   overflow-wrap: anywhere;
+}
+
+.playground-example__result-label {
+  display: none;
+}
+
+.playground-example__footer:has(> :deep(output)) {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-content: center;
+  align-items: baseline;
+  box-sizing: border-box;
+  min-block-size: var(--ui-control-height);
+  background: var(--ui-color-accent-soft);
+}
+
+.playground-example__footer:has(> :deep(output)) .playground-example__result-label {
+  display: block;
+  color: var(--ui-color-accent);
+  font-size: var(--ui-font-size-metadata);
+  font-weight: 650;
+}
+
+.playground-example__footer > :deep(output) {
+  grid-column: 2;
+  min-inline-size: 0;
+  color: var(--ui-color-text);
+  font-size: var(--ui-font-size-body);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.playground-example__footer > :deep(output:empty)::before {
+  content: "아직 결과가 없습니다";
+  color: var(--ui-color-text-muted);
+  font-weight: 400;
 }
 
 .playground-example__preview > :deep(*) {

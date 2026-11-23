@@ -34,8 +34,8 @@ const items = [
         <UIMenuItem value="import">가져오기…</UIMenuItem>
       </UIMenuButtonContent>
     </UIMenuButton>
-    <template #footer v-if="lastAction">
-      <output>{{ labels[lastAction] }} 실행</output>
+    <template #footer>
+      <output>{{ lastAction ? `${labels[lastAction]} 실행` : "" }}</output>
     </template>
   </PlaygroundExample>
 </template>

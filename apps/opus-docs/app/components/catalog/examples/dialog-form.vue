@@ -53,8 +53,8 @@ function createProject() {
         </UIDialogPortal>
       </UIDialog>
     </div>
-    <template #footer v-if="project">
-      <output><strong>{{ project }}</strong> 프로젝트를 만들었습니다.</output>
+    <template #footer>
+      <output><template v-if="project"><strong>{{ project }}</strong> 프로젝트를 만들었습니다.</template></output>
     </template>
   </PlaygroundExample>
 </template>

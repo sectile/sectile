@@ -95,9 +95,9 @@ const statusFilter = computed({
       </Table.Root>
     </Table.Provider>
     <template #footer>
-      <output v-if="table.acceptedViewState.value.kind !== 'none'" aria-live="polite">
+      <output aria-live="polite"><template v-if="table.acceptedViewState.value.kind !== 'none'">
         표시 중인 요청 {{ table.acceptedViewState.value.view.rows.length }}건
-      </output>
+      </template></output>
     </template>
   </PlaygroundExample>
 </template>

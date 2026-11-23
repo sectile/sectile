@@ -45,8 +45,8 @@ async function confirm() {
         </UIAlertDialogContent>
       </UIAlertDialog>
     </div>
-    <template #footer v-if="saved">
-      <output>검토를 완료했습니다.</output>
+    <template #footer>
+      <output>{{ saved ? "검토를 완료했습니다." : "" }}</output>
     </template>
   </PlaygroundExample>
 </template>

@@ -19,8 +19,8 @@ const selected = ref("");
         <UIMenuItem value="text">텍스트 내보내기</UIMenuItem>
       </UIMenuSubContent>
     </UIMenu>
-    <template #footer v-if="selected">
-      <output>선택한 파일 형식 {{ selected }}</output>
+    <template #footer>
+      <output>{{ selected ? `선택한 파일 형식 ${selected}` : "" }}</output>
     </template>
   </PlaygroundExample>
 </template>

@@ -45,8 +45,8 @@ async function changeStep(review: boolean) {
         </UIDialogPortal>
       </UIDialog>
     </div>
-    <template #footer v-if="assigned">
-      <output>정지우 님에게 {{ assigned }} 권한을 부여했습니다.</output>
+    <template #footer>
+      <output>{{ assigned ? `정지우 님에게 ${assigned} 권한을 부여했습니다.` : "" }}</output>
     </template>
   </PlaygroundExample>
 </template>

@@ -42,7 +42,7 @@ async function save() {
     :source="source"
   >
     <UIButton :loading="pending" @click="save">초안 저장</UIButton>
-    <template v-if="message" #footer>
+    <template #footer>
       <output>{{ message }}</output>
     </template>
   </PlaygroundExample>

@@ -22,8 +22,8 @@ const selected = ref("");
         </UIMenuItem>
       </UIContextMenuContent>
     </UIContextMenu>
-    <template #footer v-if="selected">
-      <output>{{ labels[selected] }}</output>
+    <template #footer>
+      <output>{{ selected ? labels[selected] : "" }}</output>
     </template>
   </PlaygroundExample>
 </template>
