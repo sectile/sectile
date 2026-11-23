@@ -13,20 +13,28 @@ import UIItemIcon from "../UIItemIcon.vue";
 
 type Option = Pick<SelectionOption, "value" | "label" | "icon" | "disabled">;
 type SelectionRoot = typeof CheckboxGroupRoot | typeof ListboxRoot | typeof ToggleGroupRoot;
-type WithOptions<Root extends SelectionRoot> = new () => Omit<InstanceType<Root>, "$props"> & {
-  $props: Omit<InstanceType<Root>["$props"], "items"> & { items?: readonly string[]; options?: readonly Option[]; label?: string };
+type WithOptions<Root extends SelectionRoot> = new () => Omit<InstanceType<Root>, "$props" | "$slots"> & {
+  $props: Omit<InstanceType<Root>["$props"], "items" | "asChild"> & {
+    items?: readonly string[];
+    options?: readonly Option[];
+    label?: string;
+  } & (Root extends typeof ListboxRoot ? { indicatorIcon?: Component } : object);
 };
 
 function withOptions<Root extends SelectionRoot>(
   root: Root,
-  renderItem: (option: Option) => VNode,
+  renderItem: (option: Option, indicatorIcon?: Component) => VNode,
 ): WithOptions<Root> {
   const metadata = root as Root & { __sectileFormLabelMode?: "for" | "labelledby" };
   return defineComponent({
     inheritAttrs: false,
     __sectileFormLabelMode: metadata.__sectileFormLabelMode,
-    props: { options: Array as PropType<readonly Option[]>, label: String },
-    setup(props, { attrs, slots }) {
+    props: {
+      options: Array as PropType<readonly Option[]>,
+      label: String,
+      indicatorIcon: [Object, Function] as PropType<Component>,
+    },
+    setup(props, { attrs }) {
       const group = root === CheckboxGroupRoot || root === ToggleGroupRoot;
       const clear = useFieldClear();
       const formProps = {
@@ -45,15 +53,14 @@ function withOptions<Root extends SelectionRoot>(
         const suppliedItems = attrs.items as readonly string[] | undefined;
         const options = props.options ?? suppliedItems?.map(value => ({ value, label: value })) ?? [];
         const items = props.options?.map(option => option.value) ?? suppliedItems ?? [];
-        const bindings: Record<string, unknown> = { ...attrs, items };
+        const bindings: Record<string, unknown> = { ...attrs, items, asChild: false };
         if (props.label !== undefined) bindings[group ? "label" : "aria-label"] = props.label;
         const labels = new Map(options.map(option => [option.value, option]));
         const rendered = (attrs.renderedItems ?? attrs["rendered-items"]) as readonly string[] | undefined;
-        const content = controlFlag(attrs.asChild ?? attrs["as-child"]) ? slots : {
-          ...slots,
-          default: (...args: unknown[]) => [slots.default?.(...args) ?? (rendered ?? items).flatMap(value => {
+        const content = {
+          default: () => [(rendered ?? items).flatMap(value => {
             const option = labels.get(value);
-            return option ? [renderItem(option)] : [];
+            return option ? [renderItem(option, props.indicatorIcon)] : [];
           }), group && clear?.enabled.value ? h(UIFieldClear) : null],
         };
 
@@ -83,9 +90,9 @@ export const CheckboxGroupComposition = withOptions(CheckboxGroupRoot, ({ value,
 export const ToggleGroupComposition = withOptions(ToggleGroupRoot, ({ value, label, disabled, icon }) =>
   h(ToggleGroupItem, { key: value, value, disabled }, () => [icon && h(UIItemIcon, { icon }), label]));
 
-export const ListboxComposition = withOptions(ListboxRoot, ({ value, label, disabled, icon }) =>
+export const ListboxComposition = withOptions(ListboxRoot, ({ value, label, disabled, icon }, indicatorIcon = Check) =>
   h(ListboxItem, { key: value, value, disabled }, () => [
     icon && h(UIItemIcon, { icon }),
     h(ListboxItemText, null, () => label),
-    h(ListboxItemIndicator, { forcePresent: true }, () => h(Check)),
+    h(ListboxItemIndicator, { forcePresent: true }, () => h(indicatorIcon, { "aria-hidden": "true" })),
   ]));

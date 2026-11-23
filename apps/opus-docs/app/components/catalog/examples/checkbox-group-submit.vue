@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { UICheckboxGroup, UICheckboxGroupItem, UICheckboxGroupIndicator, UIForm, UIFormField, UIFormSubmit, type UIFormSubmitEvent } from "@connextable/ui";
-import { Check } from "@lucide/vue";
+import { UICheckboxGroup, UIForm, UIFormField, UIFormSubmit, type UIFormSubmitEvent } from "@connextable/ui";
 import { ref } from "vue";
 
 const channels = ["메일", "문자", "앱"];
@@ -15,12 +14,7 @@ function submit({ values }: UIFormSubmitEvent) {
 <template>
   <UIForm @submit="submit">
     <UIFormField label="알림 채널" name="channels">
-      <UICheckboxGroup :items="channels">
-        <UICheckboxGroupItem v-for="channel in channels" :key="channel" :value="channel">
-          <UICheckboxGroupIndicator><Check aria-hidden="true" /></UICheckboxGroupIndicator>
-          {{ channel }}
-        </UICheckboxGroupItem>
-      </UICheckboxGroup>
+      <UICheckboxGroup :items="channels" />
     </UIFormField>
     <div class="example-actions example-actions--column-gap-md"><UIFormSubmit>제출</UIFormSubmit></div>
     <template #output>{{ result.join(", ") }}</template>

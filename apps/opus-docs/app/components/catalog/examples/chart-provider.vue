@@ -7,7 +7,6 @@ import {
   UIChartRadial,
   UIChartRenderer,
   UIToggleGroup,
-  UIToggleGroupItem,
   createUIChartComponents,
   useChart,
   useChartContext,
@@ -19,7 +18,7 @@ const channels = [
   { id: "direct", label: "직접 방문", value: 30 },
   { id: "referral", label: "외부 링크", value: 18 },
 ];
-const channelIds = channels.map(({ id }) => id);
+const channelOptions = channels.map(({ id, label }) => ({ value: id, label }));
 const legend = channels.map(({ label, value }) => ({ label, value: `${value}%` }));
 const entry = { id: "entry", kind: "donut", data: channels, valueField: "value", labelField: "label", innerRadius: 0.64, outerRadius: 0.88 } as const;
 const { controller, dispatch, snapshot } = useChart<string>({
@@ -60,11 +59,9 @@ const ChannelShare = defineComponent({
     <Chart.Provider>
       <UIToggleGroup
         v-model="selectedChannels"
-        :items="channelIds"
+        :options="channelOptions"
         label="방문 경로"
-      >
-        <UIToggleGroupItem v-for="channel in channels" :key="channel.id" :value="channel.id">{{ channel.label }}</UIToggleGroupItem>
-      </UIToggleGroup>
+      />
       <Chart.Root :dom="{
         accessibilityLabel: '방문 경로별 비중',
         getAccessibleDatumLabel: id => channels.find(channel => channel.id === id)?.label ?? String(id),

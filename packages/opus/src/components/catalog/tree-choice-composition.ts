@@ -9,10 +9,11 @@ import { renderTreeChoiceRows, treeChildren, type LabeledTreeNode } from "./tree
 import { UICheckboxTreeGroup, UITreeViewGroup } from "./tree-groups";
 
 type LabeledTreeRoot<Root> = Root extends abstract new (...args: never[]) => infer Instance
-  ? Instance extends { $props: infer Props; $slots: infer Slots }
-    ? new () => Instance & {
-      $props: Props & { nodes: readonly LabeledTreeNode[] } & (Root extends typeof CheckboxTreeRoot ? FormControlProps : object);
-      $slots: Slots & { item?(state: { id: string; label: string }): VNodeChild };
+  ? Instance extends { $props: infer Props }
+    ? new () => Omit<Instance, "$props" | "$slots"> & {
+      $props: Omit<Props, "asChild"> & { nodes: readonly LabeledTreeNode[] } &
+        (Root extends typeof CheckboxTreeRoot ? FormControlProps : object);
+      $slots: { item?(state: { id: string; label: string }): VNodeChild };
     }
     : Root
   : Root;
@@ -46,16 +47,18 @@ function createTreeChoice<Root extends typeof CheckboxTreeRoot | typeof TreeView
         focus: (options?: FocusOptions) => handle.value?.focus?.(options),
       });
       return () => {
-        const content = slots.default || controlFlag(attrs.asChild ?? attrs["as-child"]) ? slots : { default: () => renderTreeChoiceRows({
+        const content = { default: () => renderTreeChoiceRows({
           ...parts,
           label: id => byID.value.get(id)?.label ?? id,
           renderLabel: (id, label) => slots.item?.({ id, label }),
           icon: id => byID.value.get(id)?.icon,
           children: parent => children.value.get(parent) ?? [],
         }) };
-        if (!renderForm) return h(root as Component, { ...attrs, ref: handle }, content);
+        if (!renderForm) return h(root as Component, { ...attrs, asChild: false, ref: handle }, content);
         const { name: _name, form: _form, required: _required, ...visual } = attrs;
-        return renderForm(metadata => h(root as Component, { ...metadata, ...visual, disabled: metadata.disabled, readonly: metadata.readonly, ref: handle }, content));
+        return renderForm(metadata => h(root as Component, {
+          ...metadata, ...visual, asChild: false, disabled: metadata.disabled, readonly: metadata.readonly, ref: handle,
+        }, content));
       };
     },
   }) as unknown as LabeledTreeRoot<Root>;

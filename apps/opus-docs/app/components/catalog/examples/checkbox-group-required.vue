@@ -1,13 +1,10 @@
 <script setup lang="ts">
 import {
   UICheckboxGroup,
-  UICheckboxGroupItem,
-  UICheckboxGroupIndicator,
   UIForm,
   UIFormField,
   UIFormSubmit,
 } from "@connextable/ui";
-import { Check } from "@lucide/vue";
 import { array, minLength, object, optional, pipe, string, transform, union } from "valibot";
 import { ref } from "vue";
 
@@ -26,12 +23,7 @@ const schema = object({
 <template>
   <UIForm :schema="schema" @submit="({ values }) => { submitted = values.channels.join(', ') }">
     <UIFormField name="channels" label="알림 채널">
-      <UICheckboxGroup :items="channels">
-        <UICheckboxGroupItem v-for="item in channels" :key="item" :value="item">
-          <UICheckboxGroupIndicator><Check aria-hidden="true" /></UICheckboxGroupIndicator>
-          {{ item }}
-        </UICheckboxGroupItem>
-      </UICheckboxGroup>
+      <UICheckboxGroup :items="channels" />
     </UIFormField>
     <div class="example-actions example-actions--column-gap-md"><UIFormSubmit>제출</UIFormSubmit></div>
     <template #output="{ submission }">

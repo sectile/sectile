@@ -1,14 +1,12 @@
 <script setup lang="ts">
-import { UICheckboxGroup, UICheckboxGroupIndicator, UICheckboxGroupItem } from "@connextable/ui";
-import { Check } from "@lucide/vue";
+import { UICheckboxGroup } from "@connextable/ui";
+
+const options = [
+  { value: "email", label: "이메일" },
+  { value: "sms", label: "문자", disabled: true },
+];
 </script>
 
 <template>
-  <UICheckboxGroup :items="['email', 'sms']" label="알림 수단">
-    <UICheckboxGroupItem value="email">
-      <UICheckboxGroupIndicator><Check aria-hidden="true" /></UICheckboxGroupIndicator>
-      이메일
-    </UICheckboxGroupItem>
-    <UICheckboxGroupItem value="sms" disabled>문자</UICheckboxGroupItem>
-  </UICheckboxGroup>
+  <UICheckboxGroup :options="options" label="알림 수단" />
 </template>

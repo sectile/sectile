@@ -41,10 +41,6 @@ export {
   ColorPickerFormatTrigger as UIColorPickerFormatTrigger,
 } from "@sectile/vue/color-picker";
 export { default as UINumberField } from "../text-input/UINumberField.vue";
-export {
-  ListboxItem as UIListboxItem,
-  ListboxItemIndicator as UIListboxItemIndicator,
-} from "@sectile/vue/listbox";
 export { UIRating } from "../selection/rating";
 export { UISlider } from "./slider";
 export { UISpinButton } from "./spin-button";
@@ -58,16 +54,7 @@ export {
   ComboboxItem as UIComboboxItem,
   ComboboxEmpty as UIComboboxEmpty,
 } from "@sectile/vue/combobox";
-export {
-  CheckboxTreeItem as UICheckboxTreeItem,
-  CheckboxTreeDisclosure as UICheckboxTreeDisclosure,
-} from "@sectile/vue/checkbox-tree";
 export { default as UITreeSelect } from "./UITreeSelect.vue";
 export { UITreeView } from "./tree-choice-composition";
-export { UICheckboxTreeGroup } from "./tree-groups";
-export {
-  CheckboxGroupItem as UICheckboxGroupItem,
-} from "@sectile/vue/checkbox-group";
-export { default as UICheckboxGroupIndicator } from "../selection/UICheckboxGroupIndicator.vue";
 export { UIMultiThumbSlider } from "./multi-thumb-slider";
 export { UIPinInput } from "./pin-input";

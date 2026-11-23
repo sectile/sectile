@@ -1,10 +1,8 @@
 <script setup lang="ts">
-import { UIToggleGroup, UIToggleGroupItem } from "@connextable/ui";
+import { UIToggleGroup } from "@connextable/ui";
 const items = ["왼쪽", "가운데", "오른쪽"];
 </script>
 
 <template>
-  <UIToggleGroup multiple :items="items" label="텍스트 정렬">
-    <UIToggleGroupItem v-for="item in items" :key="item" :value="item">{{ item }}</UIToggleGroupItem>
-  </UIToggleGroup>
+  <UIToggleGroup multiple :items="items" label="텍스트 정렬" />
 </template>

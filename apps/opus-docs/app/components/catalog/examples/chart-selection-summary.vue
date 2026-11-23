@@ -8,7 +8,6 @@ import {
   UIChartXAxis,
   UIChartYAxis,
   UIToggleGroup,
-  UIToggleGroupItem,
   useChartSelector,
 } from "@connextable/ui";
 import { computed, defineComponent, h, ref } from "vue";
@@ -19,7 +18,7 @@ const teams = [
   { id: "platform", name: "플랫폼", count: 51 },
   { id: "support", name: "운영", count: 27 },
 ];
-const teamIds = teams.map(({ id }) => id);
+const teamOptions = teams.map(({ id, name }) => ({ value: id, label: name }));
 type Selection = NonNullable<InstanceType<typeof UIChart>["$props"]["modelValue"]>;
 const selection = ref<Selection>({ type: "points", ids: [] });
 const selectedTeams = computed({
@@ -52,12 +51,10 @@ const SelectionSummary = defineComponent({
   >
     <UIToggleGroup
       multiple
-      :items="teamIds"
+      :options="teamOptions"
       v-model="selectedTeams"
       label="팀 선택"
-    >
-      <UIToggleGroupItem v-for="team in teams" :key="team.id" :value="team.id">{{ team.name }}</UIToggleGroupItem>
-    </UIToggleGroup>
+    />
     <UIChartCartesian>
       <UIChartXAxis id="count" field="count" scale="linear" :domain="{ kind: 'numeric', minimum: 0, maximum: 80 }" :ticks="5" label="처리 (건)" />
       <UIChartYAxis id="team" field="name" scale="categorical" :ticks="teams.length" :domain="{ kind: 'categorical', values: teams.map(team => team.name).reverse() }" />

@@ -1,30 +1,13 @@
 <script setup lang="ts">
-import { UICheckboxTree, UICheckboxTreeDisclosure, UICheckboxTreeGroup, UICheckboxTreeIndicator, UICheckboxTreeItem } from "@connextable/ui";
-import { ChevronRight } from "@lucide/vue";
+import { UICheckboxTree } from "@connextable/ui";
 
 const nodes = [
-  { id: "notifications", parentID: null },
-  { id: "email", parentID: "notifications" },
-  { id: "mobile", parentID: "notifications" },
+  { id: "notifications", parentID: null, label: "알림 채널" },
+  { id: "email", parentID: "notifications", label: "이메일" },
+  { id: "mobile", parentID: "notifications", label: "모바일" },
 ] as const;
 </script>
 
 <template>
-  <UICheckboxTree :disabled-items="['notifications']" disabled-propagation="subtree" :nodes="nodes" :default-expanded-values="['notifications']" label="알림 채널">
-    <UICheckboxTreeItem value="notifications">
-      <UICheckboxTreeDisclosure for="notifications" as="button" aria-label="알림 채널 펼치기">
-        <ChevronRight />
-      </UICheckboxTreeDisclosure>
-      <UICheckboxTreeIndicator />
-      알림 채널
-    </UICheckboxTreeItem>
-    <UICheckboxTreeGroup for="notifications">
-      <UICheckboxTreeItem value="email">
-        <UICheckboxTreeIndicator /> 이메일
-      </UICheckboxTreeItem>
-      <UICheckboxTreeItem value="mobile">
-        <UICheckboxTreeIndicator /> 모바일
-      </UICheckboxTreeItem>
-    </UICheckboxTreeGroup>
-  </UICheckboxTree>
+  <UICheckboxTree :disabled-items="['notifications']" disabled-propagation="subtree" :nodes="nodes" :default-expanded-values="['notifications']" label="알림 채널" />
 </template>

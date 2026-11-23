@@ -164,7 +164,6 @@ const partRoles: Readonly<Record<string, string>> = {
   UIChartCenter: "도넛 중앙에 값과 라벨을 표시합니다.",
   UIChartViewToolbar: "축 가까이에 이동, 확대와 축소, 초기화 버튼을 겹쳐 배치합니다.",
   UIHostPortal: "Provider가 지정한 DOM 대상으로 콘텐츠를 보냅니다.",
-  UICheckboxTreeIndicator: "트리 행의 미선택, 선택 및 혼합 체크 상태를 표시합니다.",
   UIDatePickerValue: "열기 버튼을 직접 구성할 때 확정 날짜와 빈 값의 안내 문구를 표시합니다.",
   UIFieldClear: "지우기를 지원하는 필드의 현재 값을 비우고 포커스를 복구합니다.",
   UITabularFilterPopover: "표의 열 머리글에서 필터 편집 패널을 엽니다.",

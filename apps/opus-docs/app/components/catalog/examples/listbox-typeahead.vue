@@ -1,27 +1,16 @@
 <script setup lang="ts">
-import {
-  UIListbox,
-  UIListboxItem,
-  UIListboxItemIndicator,
-} from "@connextable/ui";
+import { UIListbox } from "@connextable/ui";
 import { ref } from "vue";
 
-const labels: Record<string, string> = { production: "운영", staging: "검증", development: "개발" };
-const items = Object.keys(labels);
+const options = [
+  { value: "production", label: "운영" },
+  { value: "staging", label: "검증" },
+  { value: "development", label: "개발" },
+];
 
 const selected = ref('production');
 </script>
 
 <template>
-  <UIListbox label="실행 환경"
-    :items="items"
-    :text-value="id => id"
-    selection-mode="single"
-    v-model="selected"
-  >
-    <UIListboxItem v-for="item in items" :key="item" :value="item">
-      <span>{{ labels[item] }}</span>
-      <UIListboxItemIndicator>선택됨</UIListboxItemIndicator>
-    </UIListboxItem>
-  </UIListbox>
+  <UIListbox v-model="selected" :options="options" :text-value="id => id" label="실행 환경" />
 </template>

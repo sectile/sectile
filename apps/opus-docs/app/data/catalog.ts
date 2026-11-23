@@ -233,9 +233,6 @@ export const catalog: readonly CatalogEntry[] = [
     slug: "toggle-group",
     title: "UIToggleGroup",
     description: "관련된 토글 버튼을 하나의 그룹으로 다룹니다.",
-    parts: [
-      "UIToggleGroupItem",
-    ],
   },
   {
     slug: "editable",
@@ -249,10 +246,6 @@ export const catalog: readonly CatalogEntry[] = [
     slug: "listbox",
     title: "UIListbox",
     description: "목록의 항목을 키보드 또는 포인터로 선택합니다.",
-    parts: [
-      "UIListboxItem",
-      "UIListboxItemIndicator",
-    ],
   },
   {
     slug: "rating",
@@ -310,12 +303,6 @@ export const catalog: readonly CatalogEntry[] = [
     slug: "checkbox-tree",
     title: "UICheckboxTree",
     description: "계층 구조에서 여러 항목을 선택합니다.",
-    parts: [
-      "UICheckboxTreeGroup",
-      "UICheckboxTreeItem",
-      "UICheckboxTreeDisclosure",
-      "UICheckboxTreeIndicator",
-    ],
   },
   {
     slug: "transfer",
@@ -337,10 +324,6 @@ export const catalog: readonly CatalogEntry[] = [
     slug: "checkbox-group",
     title: "UICheckboxGroup",
     description: "하나의 선택 상태로 여러 체크박스를 연결합니다.",
-    parts: [
-      "UICheckboxGroupItem",
-      "UICheckboxGroupIndicator",
-    ],
   },
   {
     slug: "multi-thumb-slider",

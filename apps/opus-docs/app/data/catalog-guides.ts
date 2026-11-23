@@ -602,7 +602,6 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       "options[].icon": { type: "Component", description: "이름 앞에 표시할 Vue 아이콘 컴포넌트입니다.", example: { id: "toggle-group-icons", title: "정렬 옵션 앞 아이콘" } },
       options: "value, label, 선택 사항인 icon과 disabled로 버튼을 구성합니다.",
       "v-model": "그룹이 채택한 선택값을 연결합니다.",
-      "Item value": "이 토글 버튼에 해당하는 항목의 id입니다.",
     },
   },
   editable: {
@@ -642,7 +641,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       "options[].icon": { type: "Component", description: "이름 앞에 표시할 Vue 아이콘 컴포넌트입니다.", example: { id: "listbox-icons", title: "목록 항목에 아이콘 표시" } },
       options: "value, label, 선택 사항인 icon과 disabled로 항목을 구성합니다.",
       "selection-mode": "한 번에 선택할 수 있는 항목 수를 정합니다.",
-      "Item value": "목록 항목을 items의 값에 연결합니다.",
+      "indicator-icon": { description: "선택한 항목의 체크 표시로 사용할 아이콘입니다.", example: { id: "listbox-marker", title: "선택을 다른 아이콘으로 표시" } },
     },
     sections: [
       { section: "usage-options" },
@@ -653,7 +652,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: "listbox-multiple", section: "usage-options", framed: true, title: "여러 항목을 선택", description: "selection-mode를 multiple로 지정하고 두 항목을 차례로 눌러 보세요. v-model에서 선택한 값의 배열을 확인할 수 있습니다." },
       { id: "listbox-disabled", section: "usage-options", title: "비활성 항목 건너뛰기", description: "staging은 방향키와 포인터로 선택할 수 없습니다." },
       { id: "listbox-typeahead", section: "usage-options", title: "글자로 항목 찾기", description: "목록에 포커스를 두고 S를 눌러 검증 환경으로 이동합니다." },
-      { id: "listbox-marker", section: "examples-2", title: "선택을 다른 아이콘으로 표시", description: "선택된 행에만 Indicator의 원형 체크 아이콘이 나타납니다.", parts: ["UIListboxItemIndicator"] },
+      { id: "listbox-marker", section: "examples-2", title: "선택을 다른 아이콘으로 표시", description: "indicator-icon으로 선택된 행에 원형 체크 아이콘을 표시합니다." },
     ],
   },
   rating: {
@@ -867,7 +866,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       "v-model": "선택된 항목의 id 배열을 연결합니다.",
       clearable: "선택을 지울 수 있는 버튼을 표시합니다.",
       "default-expanded-values": "처음 펼쳐 놓을 상위 항목의 id입니다.",
-      "Item #default": "선택, 미선택 또는 혼합을 checked로 받습니다.",
+      "#item": "노드의 id와 label을 받아 기본 체크 표시 옆에 표시할 내용을 지정합니다.",
     },
   },
   transfer: {
@@ -946,7 +945,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       "options[].icon": { type: "Component", description: "이름 앞에 표시할 Vue 아이콘 컴포넌트입니다.", example: { id: "checkbox-group-icons", title: "체크박스 옵션의 아이콘" } },
       options: "value, label, 선택 사항인 icon과 disabled로 체크박스를 구성합니다.",
       "v-model": "선택한 값을 배열로 연결합니다.",
-      "Item disabled": "이 항목의 선택을 막습니다.",
+      "options[].disabled": "해당 항목의 선택을 막습니다.",
     },
     sections: [
       { section: "usage-options" },
@@ -956,7 +955,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: "checkbox-group-icons", section: "usage-options", title: "체크박스 옵션의 아이콘", description: "옵션의 icon으로 이메일과 앱 푸시를 구분합니다." },
       { id: "checkbox-group-initial", section: "usage-options", title: "일부 항목을 선택한 상태로 시작", description: "v-model에 연결한 배열에 메일과 앱을 넣으면 처음부터 선택되어 있습니다." },
       { id: "checkbox-group-readonly", section: "usage-options", title: "읽기 전용 그룹", description: "이미 선택된 항목을 그대로 표시합니다." },
-      { id: "checkbox-group-disabled", section: "usage-options", title: "일부 옵션만 비활성화", description: "선택을 막을 항목의 UICheckboxGroupItem에 disabled를 지정합니다." },
+      { id: "checkbox-group-disabled", section: "usage-options", title: "일부 옵션만 비활성화", description: "선택을 막을 옵션에 disabled를 지정합니다." },
       { id: "checkbox-group-submit", title: "선택값 배열 제출", description: "체크한 항목만 Field의 이름으로 읽습니다.", section: "form" },
       { id: "checkbox-group-required", title: "알림 채널을 하나 이상 선택", description: "폼 스키마에서 최소 선택 개수를 지정합니다. 비워서 제출한 뒤 채널 하나를 선택하고 다시 제출합니다.", section: "form" },
     ],
