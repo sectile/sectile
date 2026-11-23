@@ -3,7 +3,7 @@ import test from "node:test";
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import {
-  UICheckboxGroup, UIColorPicker, UICombobox, UIEditable, UIFileUpload, UIListbox, UINumberField,
+  UICheckboxGroup, UIColorPicker, UICombobox, UIEditable, UIFieldClear, UIFileUpload, UIListbox, UINumberField,
   UIPinInput, UIQuantityField, UIRating, UISpinButton, UITagsInput, UIToggleGroup, UITreeSelect,
 } from "@connextable/ui";
 
@@ -85,6 +85,25 @@ test("editable and numeric roots supply the common input and actions", async () 
   assert.match(spinButton, /role="spinbutton"/);
   assert.match(spinButton, /aria-label="늘리기"/);
   assert.match(spinButton, /aria-label="줄이기"/);
+});
+
+test("editable supplies confirmation controls and lets the clear slot replace its button", async () => {
+  const props = { defaultValue: "배포 이름", clearable: true, clearLabel: "이름 지우기" };
+  const basic = await render(UIEditable, props);
+  assert.match(basic, /aria-label="이름 지우기"/);
+  assert.doesNotMatch(basic, /aria-label="편집 저장"|aria-label="편집 취소"/);
+
+  const custom = await render(UIEditable, {
+    ...props,
+    showActions: true,
+    policies: { validate: () => false },
+    invalidMessage: "세 글자 이상 입력하세요.",
+  }, { clear: () => h(UIFieldClear, { text: true }) });
+  assert.match(custom, /<button[^>]+hidden[^>]+aria-label="편집 저장"|<button[^>]+aria-label="편집 저장"[^>]+hidden/);
+  assert.match(custom, /<button[^>]+hidden[^>]+aria-label="편집 취소"|<button[^>]+aria-label="편집 취소"[^>]+hidden/);
+  assert.match(custom, /<small[^>]+aria-live="polite"><\/small>/);
+  assert.doesNotMatch(custom, /aria-label="이름 지우기"|aria-invalid="true"|세 글자 이상 입력하세요/);
+  assert.match(custom.replace(/<!--.*?-->/g, ""), />이름 지우기<\//);
 });
 
 test("composed editors pass placeholders to their inputs without using them as values", async () => {

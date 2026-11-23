@@ -242,11 +242,6 @@ export const catalog: readonly CatalogEntry[] = [
     title: "UIEditable",
     description: "내용을 표시하다가 같은 자리에서 편집합니다.",
     parts: [
-      "UIEditableArea",
-      "UIEditablePreview",
-      "UIEditableInput",
-      "UIEditableSubmitTrigger",
-      "UIEditableCancelTrigger",
       "UIFieldClear",
     ],
   },

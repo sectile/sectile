@@ -1,13 +1,7 @@
-import { Check, X } from "@lucide/vue";
 import { ComboboxEditor } from "@sectile/vue/combobox";
-import { EditableArea, EditableCancelTrigger, EditableInput, EditablePreview, EditableRoot, EditableSubmitTrigger, type EditableRootSlotProps } from "@sectile/vue/editable";
-import { defineComponent, h } from "vue";
-import { controlFlag } from "../clear/clearable";
 import { withClearableControl, withClearableModel, type ClearableComponent } from "../clear/with-clearable";
-import { definedControlAttrs, type FormControlProps } from "../control-attrs";
 import { CascadeListComposition } from "./cascade-composition";
 import { ComboboxComposition } from "./combobox-composition";
-import { iconButtonPart } from "./icon-button-part";
 import QuantityFieldComposition from "./QuantityFieldComposition.vue";
 import { CheckboxGroupComposition, ListboxComposition, ToggleGroupComposition } from "./selection-composition";
 import { CheckboxTreeComposition } from "./tree-choice-composition";
@@ -17,43 +11,7 @@ export const UICascadeList: ClearableComponent<typeof CascadeListComposition> = 
 export const UICombobox: ClearableComponent<typeof ComboboxComposition> = withClearableModel(ComboboxComposition, null, { clearInput: true });
 export { UIComboboxContent, UIComboboxInput } from "./combobox-composition";
 export const UIComboboxEditor: typeof ComboboxEditor = withClearableControl(ComboboxEditor, "input");
-type EditableInstance = InstanceType<typeof EditableRoot>;
-type EditableWithPlaceholder = new () => Omit<EditableInstance, "$props"> & {
-  $props: EditableInstance["$props"] & FormControlProps & { placeholder?: string; id?: string; autocomplete?: string };
-};
-
-const EditableComposition = defineComponent({
-  inheritAttrs: false,
-  props: { placeholder: String, id: String, name: String, form: String, required: { type: Boolean, default: undefined }, autocomplete: String },
-  setup(props, { attrs, slots }) {
-    return () => {
-      if (slots.default || controlFlag(attrs.asChild ?? attrs["as-child"])) return h(EditableRoot, { ...attrs, ...definedControlAttrs(props) }, slots);
-      return h(EditableRoot, { as: "span", ...attrs, ...definedControlAttrs({ name: props.name, required: props.required }) }, {
-        default: (state: EditableRootSlotProps) => h(UIEditableArea, { as: "span" }, () => [
-          h(EditablePreview, {
-            as: "button", type: "button", disabled: state.disabled,
-            "data-placeholder": !state.value && !!props.placeholder || undefined,
-            "aria-description": state.readonly && !state.disabled ? "읽기 전용" : undefined,
-          }, () => state.value || props.placeholder || "편집"),
-          h(EditableInput, {
-            ...definedControlAttrs(props),
-            onInvalid(event: Event) {
-              const input = event.target;
-              if (!(input instanceof HTMLInputElement) || !input.hidden) return;
-              event.preventDefault();
-              input.parentElement?.querySelector<HTMLElement>('[data-part="preview"]')?.focus();
-            },
-          }),
-        ]),
-      });
-    };
-  },
-}) as unknown as EditableWithPlaceholder;
-
-export const UIEditableArea: typeof EditableArea = withClearableControl(EditableArea, "anchor");
-export const UIEditable: ClearableComponent<typeof EditableComposition> = withClearableModel(EditableComposition, "", { label: "값 지우기" });
-export const UIEditableSubmitTrigger = iconButtonPart(EditableSubmitTrigger, Check, "편집 저장", "ghost");
-export const UIEditableCancelTrigger = iconButtonPart(EditableCancelTrigger, X, "편집 취소", "ghost");
+export { UIEditable } from "./editable";
 export const UIListbox: ClearableComponent<typeof ListboxComposition> = withClearableModel(ListboxComposition,
   attrs => (attrs.selectionMode ?? attrs["selection-mode"]) === "multiple" ? [] : "", panel);
 export const UICheckboxGroup: ClearableComponent<typeof CheckboxGroupComposition> = withClearableModel(CheckboxGroupComposition, []);
@@ -83,10 +41,6 @@ export {
   ColorPickerFormatTrigger as UIColorPickerFormatTrigger,
 } from "@sectile/vue/color-picker";
 export { default as UINumberField } from "../text-input/UINumberField.vue";
-export {
-  EditablePreview as UIEditablePreview,
-  EditableInput as UIEditableInput,
-} from "@sectile/vue/editable";
 export {
   ListboxItem as UIListboxItem,
   ListboxItemIndicator as UIListboxItemIndicator,
