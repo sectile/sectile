@@ -1,0 +1,39 @@
+# 공개 컴포넌트 정리 작업표
+
+공개 컴포넌트는 서비스에서 배치, 콘텐츠, 상호작용을 바꿔야 하는 지점을 제공한다. Connextable UI는 기본 구조와 스타일, 접근성, 상호작용 연결을 책임진다. 서비스는 데이터, 레이블, 저장, 업무 동작을 제공한다. 기존 공개 이름을 제거하는 변경도 허용한다.
+
+Sectile 최신 릴리스와 이전 작업은 `bfebd18`까지 별도 커밋으로 검증했다. 이 문서는 그다음 공개 API 정리에 착수하기 전에 작성했다. 각 단위는 구현과 사용하는 예제, 공개 선언과 구성 참조를 함께 변경한다.
+
+## 기본 화면의 내부 부품
+
+| 상태 | 계열과 공개 이름 | 새 사용법과 확인할 동작 |
+| --- | --- | --- |
+| ☐ | `UIFormLabel`, `UIFormDescription`, `UIFormMessage` | `UIFormField`의 속성과 이름 있는 슬롯. 필드 이름, 설명, 오류의 접근성 연결을 유지한다. |
+| ☐ | `UIFileInput{Dropzone,Input,Trigger,Clear}` | `UIFileInput`의 기본 선택, 드롭, 지우기와 파일 표시 슬롯. 같은 파일 다시 선택 및 폼 제출을 확인한다. |
+| ☐ | `UITransfer{List,Item,Move}` | `UITransfer`와 `#item`. 두 목록 사이 이동, 비활성 항목과 읽기 전용을 확인한다. |
+| ◐ | `UITreeSelect{Field,Disclosure,Input,Content,Item,Group}`, `UITreeView{Item,Disclosure,Group}` | `UITreeSelectField`는 `da8835b`에서 내부화했다. 트리 루트에서 항목 내용과 빈 상태를 받을 수 있게 한다. 검색, 펼침, 선택과 포커스를 유지한다. |
+| ☐ | `UISlider{Track,Thumb,Range}`, `UIMultiThumbSlider{Track,Thumb,Range}` | 슬라이더 루트의 값과 손잡이 설정. 손잡이 포커스, 키보드 조작과 값 표시를 확인한다. |
+| ☐ | `UISpinButton{Input,Increment,Decrement}`, `UIPinInputInput` | 루트의 레이아웃, 단위, 자리 수 설정. 증감과 인증 코드 입력 흐름을 유지한다. |
+| ☐ | `UIQuantityField{Input,UnitSelect,Value}`, `UIRating{Indicator,Clear}`, `UIEditableEditTrigger` | 수량과 단위, 별점 초기화, 클릭으로 바로 편집을 루트에 맡긴다. 명시적 저장과 취소 슬롯은 유지한다. |
+| ☐ | `UIColorPicker{Area,AreaSurface,AreaThumb,HueSlider,ChannelInput,CoordinateSlider,Control,Label}` | 기본 색상 영역과 색조는 루트가 그린다. 고급 서식 예제는 필요한 입력과 제목을 직접 배치한다. |
+| ☐ | `UIPagination{Item,Next,Previous}` | 일반 페이지 이동은 기본 조합으로 제공한다. `First`와 `Last`를 독립 배치하는 예제를 유지한다. |
+| ☐ | `UIDateTimePicker`의 루트 외 20개, `UIDateTimeRangePicker`의 루트 외 24개 | `input-layout`, `precision`, `format`, `portal`, `readonly`, `v-model:open`으로 기본 화면을 구성한다. 단일·범위 편집과 사용자 지정 서식을 확인한다. 달력의 별도 조합 API는 계속 제공한다. |
+
+## 사용처를 옮겨야 하는 부품과 중복 이름
+
+| 상태 | 대상 | 새 사용법과 확인할 동작 |
+| --- | --- | --- |
+| ☐ | `UITabularColumnAction` | 팩터리에서 제공하는 `SortTrigger`가 기본 버튼과 상태별 아이콘을 그린다. 필터 버튼은 `UITabularFilterPopover` 안에서 그린다. |
+| ☐ | `UIIconButton` | `UIButton`의 `icon-only` 사용으로 통합한다. 접근성 이름, 슬롯 아이콘과 로딩 예제를 옮긴다. |
+| ☐ | `UIComboboxResults`, `UIListboxItemText` | 검색 결과는 `UIComboboxContent`의 슬롯으로 받는다. Listbox 항목 텍스트는 항목의 기본 슬롯에 넣고 타입어헤드와 선택 표시를 보존한다. |
+| ☐ | `UINavigationMenu{List,Item,Viewport}`, `UICarousel{Viewport,Track}` | 탐색 목록의 `ul`과 `li` 구조 또는 루트 기본 조합을 사용한다. Carousel은 기본 구조 안에서 슬라이드 콘텐츠와 컨트롤을 바꿀 수 있게 한다. |
+| ☐ | `UITimer{Area,Control,Separator}`, `UIMeterTrack`, `UIMeterGroupList` | 루트가 기본 배치를 제공한다. 시각 형식, 동작 버튼, 범례의 조합 예제에서 필요한 상태는 슬롯에서 받는다. |
+| ☐ | 메뉴의 동일 구현 4개 묶음과 `UIStepper{List,Content,Indicator}` | `UIMenuSubContent`, `UIMenuSeparator`, `UIMenuItem`으로 합치고 링크 구현은 공용 메뉴 링크로 제공한다. Stepper는 같은 Tabs 부품을 사용한다. 메뉴·단계별 키보드 조작과 상태를 유지한다. |
+| ☐ | `UIChartProvider`와 `createUIChartComponents`의 중복 부품 | 독립 차트는 `UIChart`와 공용 차트 부품을 조합한다. 컨트롤러를 받는 팩터리는 `Provider`와 `Root`만 반환한다. 외부 컨트롤, 차트 레이어, 렌더러와 범례를 공용 부품으로 사용한다. |
+
+## 완료 확인
+
+- [ ] 제거한 공개 이름이 패키지 선언, 문서 구성 항목과 예제 import에 남아 있지 않다.
+- [ ] `devtools run typecheck:workspace`, 패키지 테스트와 `devtools run build:workspace`를 통과한다.
+- [ ] 렌더링한 문서 전체에서 구성 참조와 예제 링크가 연결된다.
+- [ ] 독립적으로 검토할 수 있는 변경 단위로 커밋한다.
