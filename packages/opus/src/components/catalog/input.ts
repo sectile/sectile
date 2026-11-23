@@ -120,6 +120,3 @@ export {
 export { default as UICheckboxGroupIndicator } from "../selection/UICheckboxGroupIndicator.vue";
 export { UIMultiThumbSlider } from "./multi-thumb-slider";
 export { UIPinInput } from "./pin-input";
-export {
-  createStandardQuantityPolicies as createUIStandardQuantityPolicies,
-} from "@sectile/vue/quantity-field";

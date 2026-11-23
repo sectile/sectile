@@ -3,7 +3,7 @@ import test from "node:test";
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import {
-  createUIStandardQuantityPolicies, UICheckboxGroup, UIColorPicker, UICombobox, UIEditable, UIFileUpload, UIListbox, UINumberField,
+  UICheckboxGroup, UIColorPicker, UICombobox, UIEditable, UIFileUpload, UIListbox, UINumberField,
   UIPinInput, UIQuantityField, UIRating, UISpinButton, UIToggleGroup, UITreeSelect,
 } from "@connextable/ui";
 
@@ -23,12 +23,13 @@ test("PIN length controls how many inputs render, including with clearing enable
 
 test("quantity defaults render the input and unit, and allow custom unit presentation", async () => {
   const props = {
-    policies: createUIStandardQuantityPolicies("metre", "metric"),
+    unit: "metre",
+    unitSystem: "metric",
     defaultValue: { value: "1.25", unit: "metre" },
     label: "길이",
   };
   const standard = await render(UIQuantityField, {
-    unit: "metre", unitSystem: "metric", modelValue: props.defaultValue, label: "길이", name: "length", clearable: true,
+    ...props, name: "length", clearable: true,
   });
   assert.match(standard, /<input[^>]+name="length"[^>]+value="1.25"/);
   assert.match(standard, />m<\/span>/);

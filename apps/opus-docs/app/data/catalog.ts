@@ -364,9 +364,6 @@ export const catalog: readonly CatalogEntry[] = [
     slug: "quantity-field",
     title: "UIQuantityField",
     description: "수량과 단위를 함께 입력합니다.",
-    parts: [
-      "createUIStandardQuantityPolicies",
-    ],
   },
   {
     slug: "tags-input",
