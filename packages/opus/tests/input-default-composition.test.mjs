@@ -4,7 +4,7 @@ import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import {
   UICheckboxGroup, UIColorPicker, UICombobox, UIEditable, UIFileUpload, UIListbox, UINumberField,
-  UIPinInput, UIQuantityField, UIRating, UISpinButton, UIToggleGroup, UITreeSelect,
+  UIPinInput, UIQuantityField, UIRating, UISpinButton, UITagsInput, UIToggleGroup, UITreeSelect,
 } from "@connextable/ui";
 
 function render(component, props, slots) {
@@ -58,6 +58,23 @@ test("simple choice roots render their options and preserve disabled choices", a
   assert.match(combo, /이메일/);
   const rating = await render(UIRating, { items: ["1", "2", "3"] });
   assert.equal([...rating.matchAll(/role="radio"/g)].length, 3);
+});
+
+test("decorating a tag preserves its text, delete action and the field controls", async () => {
+  const props = { defaultValue: ["승인", "검토"], clearable: true, placeholder: "상태 추가" };
+  const slots = { "tag-icon": ({ tag }) => tag === "승인" ? h("svg", { "data-status": "approved" }) : null };
+  for (const reorderable of [false, true]) {
+    const html = await render(UITagsInput, { ...props, reorderable }, slots);
+    assert.match(html, /<span[^>]*aria-hidden="true"[^>]*>(?:<!--.*?-->)*<svg data-status="approved"/);
+    assert.match(html, />승인<\/span>/);
+    assert.match(html, /aria-label="승인 삭제"/);
+    assert.match(html, /<input[^>]+placeholder="상태 추가"/);
+    assert.match(html, /aria-label="태그 모두 지우기"/);
+    assert.equal(html.includes('aria-label="승인 이동"'), reorderable);
+  }
+  const readonly = await render(UITagsInput, { ...props, readonly: true }, slots);
+  assert.match(readonly, /data-status="approved"/);
+  assert.doesNotMatch(readonly, /aria-label="승인 삭제"|aria-label="태그 모두 지우기"/);
 });
 
 test("editable and numeric roots supply the common input and actions", async () => {

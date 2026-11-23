@@ -23,7 +23,7 @@ export * from "./components/catalog/menu";
 export * from "./components/catalog/cascade-select";
 export * from "./components/catalog/transfer";
 export * from "./components/catalog/file-input";
-export * from "./components/catalog/tags-input";
+export { default as UITagsInput } from "./components/catalog/UITagsInput.vue";
 export { default as UIFieldClear } from "./components/clear/UIFieldClear.vue";
 export type { ClearableProps } from "./components/clear/clearable";
 export { default as UISpinner } from "./components/progress/UISpinner.vue";

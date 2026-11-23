@@ -1032,8 +1032,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       clearable: "등록한 모든 태그를 지우는 버튼을 표시합니다.",
       "split-paste": "쉼표 또는 줄바꿈으로 나뉜 텍스트를 여러 태그로 추가합니다.",
       reorderable: "칩의 이동 손잡이를 표시합니다.",
-      "#default": "렌더링할 태그 목록을 value로 제공합니다.",
-      "Item index": "현재 태그의 위치를 삭제와 표시 동작과 연결합니다.",
+      "#tag-icon": "tag를 받아 칩 이름 앞에 장식 아이콘을 표시합니다.",
       "policies.maxTags": "한 번에 등록할 수 있는 태그 수를 제한합니다.",
     },
     sections: [
@@ -1048,7 +1047,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: "tags-input-normalize", title: "태그 정규화", description: "TypeScript를 입력하면 소문자인 typescript로 저장됩니다.", section: "policies" },
       { id: "tags-input-limit", framed: true, title: "태그 개수 제한", description: "새 주제를 두 개까지 등록할 수 있습니다. 입력창 아래에서 현재 개수를 확인하세요.", section: "policies" },
       { id: "tags-input-readonly", title: "긴 태그를 읽기 전용으로 표시", description: "긴 태그는 너비에 맞춰 줄바꿈됩니다.", section: "composition" },
-      { id: "tags-input-composition", title: "칩에 상태 아이콘 넣기", description: "구성 슬롯에서 승인 칩에 체크를 추가합니다. 크기와 배경은 입력 컨트롤의 공통 토큰을 따릅니다.", section: "composition", parts: ["UITagsInputItem", "UITagsInputItemText", "UITagsInputItemDelete"] },
+      { id: "tags-input-composition", title: "칩에 상태 아이콘 넣기", description: "#tag-icon 슬롯에서 승인 칩에 체크를 추가합니다.", section: "composition" },
       { id: "tags-input-form", title: "태그 제출과 폼 초기화", description: "태그를 편집해 제출한 뒤 초기화하면 기본 목록으로 돌아갑니다.", section: "form" },
     ],
   },

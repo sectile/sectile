@@ -51,6 +51,21 @@
   display: contents;
 }
 
+.ui-tags-input__tag-icon {
+  display: inline-flex;
+  flex: none;
+  margin-inline-start: var(--ui-space-xs);
+
+  &:empty {
+    display: none;
+  }
+
+  > svg {
+    inline-size: 1em;
+    block-size: 1em;
+  }
+}
+
 .ui-tags-input__text,
 :where(.ui-tags-input [data-scope="tags-input"][data-part="item-text"]) {
   min-inline-size: 0;

@@ -7,15 +7,15 @@ import {
   type TagsInputRootSlotProps,
 } from "@sectile/vue/tags-input";
 import { computed, nextTick, ref, type SetupContext } from "vue";
+import UIClearButton from "../clear/UIClearButton.vue";
 import { resolveClearFocus } from "../clear/clear-focus";
-import { TagsInputClearScope, UITagsInputClear } from "../clear/selection-clear-parts";
 import { useClearableValue, type ClearableProps } from "../clear/clearable";
 import { definedControlAttrs } from "../control-attrs";
 import { useCompositeValueForm } from "../form/composite-value";
 import UITagChips from "./UITagChips.vue";
 
 defineOptions({ inheritAttrs: false, __sectileFormLabelMode: "labelledby" });
-const props = withDefaults(defineProps<TagsInputRootProps & ClearableProps & {
+const props = withDefaults(defineProps<Omit<TagsInputRootProps, "asChild"> & ClearableProps & {
   size?: "sm" | "md" | "lg";
   variant?: "outline" | "soft";
   placeholder?: string;
@@ -27,7 +27,7 @@ const emit = defineEmits<{
   "update:inputValue": [value: string];
 }>();
 defineSlots<{
-  default?(state: TagsInputRootSlotProps): unknown;
+  "tag-icon"?(state: { tag: string }): unknown;
 }>();
 
 const rootProps = computed(() => {
@@ -59,7 +59,7 @@ function updateValue(value: readonly string[]) {
   tags.set(value);
 }
 
-async function clearControlled(event: MouseEvent) {
+async function clearTags(event: MouseEvent) {
   const restoreFocus = resolveClearFocus(event);
   updateValue([]);
   await nextTick();
@@ -103,6 +103,7 @@ function paste(event: ClipboardEvent, scope: TagsInputRootSlotProps) {
     <TagsInputRoot
       v-bind="{ ...rootProps, ...bindings, ...$attrs, disabled: bindings.disabled, readonly: bindings.readonly }"
       v-slot="state"
+      :as-child="false"
       class="ui-field-control ui-inset-frame ui-tags-input"
       :data-ui-control-size="size"
       :data-variant="variant"
@@ -111,29 +112,32 @@ function paste(event: ClipboardEvent, scope: TagsInputRootSlotProps) {
       @update:model-value="updateValue"
       @update:input-value="draft.set"
     >
-      <TagsInputClearScope :state="state" :clear="clearControlled">
-        <slot v-if="$slots.default" v-bind="state" />
-        <template v-else>
-          <UITagChips
-            :value="state.value"
-            :readonly="state.readonly"
-            :reorderable="reorderable && !state.readonly && !state.disabled && state.value.length > 1"
-            @reorder="updateValue"
-          />
-          <TagsInputInput
-            :placeholder="placeholder ?? '태그 추가'"
-            :aria-labelledby="$attrs['aria-labelledby'] ?? bindings['aria-labelledby']"
-            :aria-describedby="$attrs['aria-describedby'] ?? bindings['aria-describedby']"
-            :aria-invalid="$attrs['aria-invalid'] ?? bindings['aria-invalid']"
-            @paste="paste($event, state)"
-          />
-          <UITagsInputClear
-            v-if="clearable && state.value.length && !state.readonly && !state.disabled"
-            :aria-label="clearLabel"
-          />
-          <span v-if="splitPaste" class="ui-tags-input__announcement" role="status">{{ notice }}</span>
+      <UITagChips
+        :value="state.value"
+        :readonly="state.readonly"
+        :reorderable="reorderable && !state.readonly && !state.disabled && state.value.length > 1"
+        @reorder="updateValue"
+      >
+        <template v-if="$slots['tag-icon']" #icon="{ tag }">
+          <slot name="tag-icon" :tag="tag" />
         </template>
-      </TagsInputClearScope>
+      </UITagChips>
+      <TagsInputInput
+        :placeholder="placeholder ?? '태그 추가'"
+        :aria-labelledby="$attrs['aria-labelledby'] ?? bindings['aria-labelledby']"
+        :aria-describedby="$attrs['aria-describedby'] ?? bindings['aria-describedby']"
+        :aria-invalid="$attrs['aria-invalid'] ?? bindings['aria-invalid']"
+        @paste="paste($event, state)"
+      />
+      <UIClearButton
+        v-if="clearable && state.value.length && !state.readonly && !state.disabled"
+        :label="clearLabel ?? '태그 모두 지우기'"
+        class="ui-clear-button--when-available"
+        data-scope="tags-input"
+        data-part="clear"
+        @click="clearTags"
+      />
+      <span v-if="splitPaste" class="ui-tags-input__announcement" role="status">{{ notice }}</span>
     </TagsInputRoot>
   </FormValue>
 </template>

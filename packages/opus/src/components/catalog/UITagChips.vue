@@ -16,6 +16,7 @@ const props = defineProps<{
   reorderable: boolean;
 }>();
 const emit = defineEmits<{ reorder: [value: readonly string[]] }>();
+defineSlots<{ icon?(state: { tag: string }): unknown }>();
 
 const tags = computed(() => {
   const occurrences = new Map<string, number>();
@@ -80,16 +81,20 @@ async function reorder(order: readonly string[]) {
       class="ui-tags-input__chips"
     >
       <UISequenceReorderItem v-for="tag in tags" :key="tag.id" :value="tag.id" class="ui-tags-input__chip">
-        <UITagChip :index="tag.index" :text="tag.text" :readonly="readonly" class="ui-tags-input__chip-content">
+        <UITagChip :index="tag.index" :readonly="readonly" class="ui-tags-input__chip-content">
           <template #leading>
             <UISequenceReorderHandle :label="`${tag.text} 이동`" class="ui-tags-input__handle">
               <GripVertical aria-hidden="true" />
             </UISequenceReorderHandle>
           </template>
+          <template v-if="$slots.icon" #icon><slot name="icon" :tag="tag.text" /></template>
         </UITagChip>
       </UISequenceReorderItem>
       <template #preview-handle><GripVertical class="ui-tags-input__icon" /></template>
       <template #preview="{ id }">
+        <span v-if="$slots.icon && textById.has(id)" class="ui-tags-input__tag-icon" aria-hidden="true">
+          <slot name="icon" :tag="textById.get(id) ?? ''" />
+        </span>
         <span class="ui-tags-input__text">{{ textById.get(id) }}</span>
         <span class="ui-tags-input__delete-visual"><X class="ui-tags-input__icon" /></span>
       </template>
@@ -97,6 +102,9 @@ async function reorder(order: readonly string[]) {
     <UIReorderFeedback :interaction="interaction" lift-class="ui-tags-input__chip">
       <template #lift-handle><GripVertical class="ui-tags-input__icon" /></template>
       <template #lift="{ id }">
+        <span v-if="$slots.icon && textById.has(id)" class="ui-tags-input__tag-icon" aria-hidden="true">
+          <slot name="icon" :tag="textById.get(id) ?? ''" />
+        </span>
         <span class="ui-tags-input__text">{{ textById.get(id) }}</span>
         <span class="ui-tags-input__delete-visual"><X class="ui-tags-input__icon" /></span>
       </template>
@@ -107,9 +115,10 @@ async function reorder(order: readonly string[]) {
       v-for="tag in tags"
       :key="tag.id"
       :index="tag.index"
-      :text="tag.text"
       :readonly="readonly"
       class="ui-tags-input__chip"
-    />
+    >
+      <template v-if="$slots.icon" #icon><slot name="icon" :tag="tag.text" /></template>
+    </UITagChip>
   </TransitionGroup>
 </template>
