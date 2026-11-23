@@ -3,7 +3,7 @@ import { SpinButtonDecrement, SpinButtonIncrement, SpinButtonInput, SpinButtonRo
 import { defineComponent, h, type Component, type PropType } from "vue";
 import { controlFlag } from "../clear/clearable";
 import { definedControlAttrs } from "../control-attrs";
-import { withPolicyProps } from "../policy-props";
+import { withPolicyProps, type WithPolicyProps } from "../policy-props";
 import { controlRecipe } from "../control-recipes";
 import { attributeVariants, defineRecipe } from "../define-recipe";
 
@@ -61,4 +61,6 @@ const SpinButtonComposition = defineComponent({
     };
   },
 }) as unknown as new () => Omit<Instance, "$props"> & { $props: Instance["$props"] & DefaultProps };
-export const UISpinButton = withPolicyProps(SpinButtonComposition, { page: true, parse: true });
+const spinButtonPolicyProps = { page: true, parse: true } as const;
+export const UISpinButton: WithPolicyProps<typeof SpinButtonComposition, typeof spinButtonPolicyProps> =
+  withPolicyProps(SpinButtonComposition, spinButtonPolicyProps);

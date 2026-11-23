@@ -143,15 +143,15 @@ function rangeFieldParts(start: Component, end: Component) {
   })];
 }
 
-export const UIDateRangeField = withClearableModel(withPolicyProps(withTemporalEditingFormat(DateRangeFieldRoot), datePolicyProps), null, {
+export const UIDateRangeField: ClearablePolicyComponent<typeof DateRangeFieldRoot, typeof datePolicyProps> = withClearableModel(withPolicyProps(withTemporalEditingFormat(DateRangeFieldRoot), datePolicyProps), null, {
   ...rangeOptions,
   defaultParts: rangeFieldParts(UIDateRangeFieldStartInput, UIDateRangeFieldEndInput),
 });
-export const UITimeRangeField = withClearableModel(withPolicyProps(withTemporalEditingFormat(TimeRangeFieldRoot), timePolicyProps), null, {
+export const UITimeRangeField: ClearablePolicyComponent<typeof TimeRangeFieldRoot, typeof timePolicyProps> = withClearableModel(withPolicyProps(withTemporalEditingFormat(TimeRangeFieldRoot), timePolicyProps), null, {
   ...rangeOptions,
   defaultParts: rangeFieldParts(UITimeRangeFieldStartInput, UITimeRangeFieldEndInput),
 });
-export const UIDateTimeRangeField = withClearableModel(withPolicyProps(withTemporalEditingFormat(DateTimeRangeFieldRoot), dateTimeFieldPolicyProps), null, {
+export const UIDateTimeRangeField: ClearablePolicyComponent<typeof DateTimeRangeFieldRoot, typeof dateTimeFieldPolicyProps> = withClearableModel(withPolicyProps(withTemporalEditingFormat(DateTimeRangeFieldRoot), dateTimeFieldPolicyProps), null, {
   ...rangeOptions,
   defaultParts: rangeFieldParts(UIDateTimeRangeFieldStartInput, UIDateTimeRangeFieldEndInput),
 });

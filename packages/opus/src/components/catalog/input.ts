@@ -7,7 +7,9 @@ import { CheckboxGroupComposition, ListboxComposition, ToggleGroupComposition } 
 import { CheckboxTreeComposition } from "./tree-choice-composition";
 
 const panel = { placement: "panel" } as const;
-export const UICascadeList = withClearableModel(withPolicyProps(CascadeListComposition, { eligible: true, selectable: true }), null);
+const cascadeListPolicyProps = { eligible: true, selectable: true } as const;
+export const UICascadeList: ClearablePolicyComponent<typeof CascadeListComposition, typeof cascadeListPolicyProps> =
+  withClearableModel(withPolicyProps(CascadeListComposition, cascadeListPolicyProps), null);
 const comboboxPolicyProps = { matches: true, eligible: true, boundary: sequenceBoundary } as const;
 export const UICombobox: ClearablePolicyComponent<typeof ComboboxComposition, typeof comboboxPolicyProps> =
   withClearableModel(withPolicyProps(ComboboxComposition, comboboxPolicyProps), null, { clearInput: true });

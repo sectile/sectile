@@ -1,6 +1,8 @@
 import { NavigationMenuRoot } from "@sectile/vue/navigation-menu";
-import { withPolicyProps } from "../policy-props";
+import { withPolicyProps, type WithPolicyProps } from "../policy-props";
 
-export const UINavigationMenu = withPolicyProps(NavigationMenuRoot, { isItemDisabled: "disabled" });
+const navigationMenuPolicyProps = { isItemDisabled: "disabled" } as const;
+export const UINavigationMenu: WithPolicyProps<typeof NavigationMenuRoot, typeof navigationMenuPolicyProps> =
+  withPolicyProps(NavigationMenuRoot, navigationMenuPolicyProps);
 export { NavigationMenuTrigger as UINavigationMenuTrigger } from "@sectile/vue/navigation-menu";
 export { default as UINavigationMenuPopover, type UINavigationMenuEntry } from "./UINavigationMenuPopover.vue";

@@ -5,7 +5,7 @@ import {
 } from "@sectile/vue/multi-thumb-slider";
 import { computed, defineComponent, h, type PropType } from "vue";
 import { controlFlag } from "../clear/clearable";
-import { withPolicyProps } from "../policy-props";
+import { withPolicyProps, type WithPolicyProps } from "../policy-props";
 import UIMultiThumbSliderThumb from "./UIMultiThumbSliderThumb.vue";
 
 const MultiThumbSliderComposition = defineComponent({
@@ -46,4 +46,6 @@ const MultiThumbSliderComposition = defineComponent({
     });
   },
 }) as typeof MultiThumbSliderRoot;
-export const UIMultiThumbSlider = withPolicyProps(MultiThumbSliderComposition, { minGap: true, allowCross: ["allowCross", true] });
+const multiThumbSliderPolicyProps = { minGap: true, allowCross: ["allowCross", true] } as const;
+export const UIMultiThumbSlider: WithPolicyProps<typeof MultiThumbSliderRoot, typeof multiThumbSliderPolicyProps> =
+  withPolicyProps(MultiThumbSliderComposition, multiThumbSliderPolicyProps);

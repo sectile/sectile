@@ -12,6 +12,8 @@ export type DirectPolicyProps<Policy, Map extends PolicyMap> = {
     ? Choice : PolicyValue<Policy, Path<Key, Map[Key]>>;
 };
 
+// Use this alias explicitly on public exports to retain the original Vue
+// declaration in the generated types and resolve it in the consumer's project.
 export type WithPolicyProps<Root, Map extends PolicyMap> = Root extends abstract new (...args: never[]) => infer Instance
   ? Instance extends { $props: infer Props extends { policies?: unknown } }
     ? new () => Omit<Instance, "$props"> & { $props: Omit<Props, "policies"> & DirectPolicyProps<Props["policies"], Map> }

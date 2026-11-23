@@ -14,7 +14,7 @@ import { defineComponent, h, useId, type PropType, type SlotsType, type VNodeChi
 import UIFieldClear from "../clear/UIFieldClear.vue";
 import { withClearableModel } from "../clear/with-clearable";
 import { definedControlAttrs, type FormControlProps } from "../control-attrs";
-import { withPolicyProps } from "../policy-props";
+import { withPolicyProps, type ClearablePolicyComponent } from "../policy-props";
 import { iconButtonPart } from "./icon-button-part";
 
 type EditableInstance = InstanceType<typeof EditableRoot>;
@@ -98,7 +98,6 @@ const EditableComposition = defineComponent({
   },
 }) as unknown as EditableCompositionInstance;
 
-const EditableWithPolicyProps = withPolicyProps(EditableComposition, { normalize: true, validate: true, allowEmpty: ["allowEmpty", true] });
-export const UIEditable = withClearableModel(EditableWithPolicyProps, "", {
-  label: "값 지우기",
-});
+const editablePolicyProps = { normalize: true, validate: true, allowEmpty: ["allowEmpty", true] } as const;
+export const UIEditable: ClearablePolicyComponent<typeof EditableComposition, typeof editablePolicyProps> =
+  withClearableModel(withPolicyProps(EditableComposition, editablePolicyProps), "", { label: "값 지우기" });

@@ -4,7 +4,7 @@ import UIFieldClear from "../clear/UIFieldClear.vue";
 import { clearRecipe } from "../clear/clear-recipe";
 import { controlFlag, useFieldClear } from "../clear/clearable";
 import { withClearableModel } from "../clear/with-clearable";
-import { withPolicyProps } from "../policy-props";
+import { withPolicyProps, type ClearablePolicyComponent } from "../policy-props";
 import { useInputState } from "../control-attrs";
 import { useCompositeValueForm } from "../form/composite-value";
 
@@ -114,7 +114,8 @@ const PinInputComposition = defineComponent({
   },
 });
 
-const PinInputWithPolicyProps = withPolicyProps(PinInputComposition as unknown as PinInputComponent, { accept: true });
-export const UIPinInput = withClearableModel(PinInputWithPolicyProps, "", {
-  label: "인증 코드 지우기",
-});
+const pinInputPolicyProps = { accept: true } as const;
+export const UIPinInput: ClearablePolicyComponent<PinInputComponent, typeof pinInputPolicyProps> =
+  withClearableModel(withPolicyProps(PinInputComposition as unknown as PinInputComponent, pinInputPolicyProps), "", {
+    label: "인증 코드 지우기",
+  });
