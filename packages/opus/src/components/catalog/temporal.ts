@@ -26,7 +26,7 @@ import { MonthRangePickerRoot, MonthRangePickerAnchor, MonthRangePickerStartInpu
 import { RangeCalendarContent, RangeCalendarRoot, RangeCalendarGrid, RangeCalendarCell, RangeCalendarMonthCell, RangeCalendarStartInput, RangeCalendarEndInput } from "@sectile/vue/temporal/range-calendar";
 import {
   TimePickerRoot, TimePickerColumn, TimePickerContent, TimePickerInput,
-  TimePickerItem, TimePickerTrigger,
+  TimePickerItem, TimePickerPortal, TimePickerTrigger,
   type TimePickerColumnProps, type TimePickerColumnSlotProps, type TimePickerContentSlotProps, type TimePickerExpose, type TimePickerRootSlotProps,
 } from "@sectile/vue/temporal/time-picker";
 import { YearPickerRoot, YearPickerAnchor, YearPickerInput } from "@sectile/vue/temporal/year-picker";
@@ -79,7 +79,7 @@ const UIDateTimeRangePickerEndTimeInput = withTemporalEditing(DateTimeRangePicke
 export const UITimeField: ClearableComponent<typeof TimeField> =
   withClearableModel(withTemporalEditing(TimeField, "time", { precision: "minute" }), null, fieldOptions);
 // TimePicker installs a reset owner of its own. The input connects the UI model's reset to that field.
-export const UITimePickerInput = withTemporalEditing(TimePickerInput, "time", { ...inheritedFormat, reconnectFormReset: true });
+const UITimePickerInput = withTemporalEditing(TimePickerInput, "time", { ...inheritedFormat, reconnectFormReset: true });
 export const UITimeRangeFieldStartInput = withTemporalEditing(TimeRangeFieldStartInput, "time", inheritedFormat);
 export const UITimeRangeFieldEndInput = withTemporalEditing(TimeRangeFieldEndInput, "time", inheritedFormat);
 
@@ -195,20 +195,21 @@ function withStyledTimeChoices<Part extends Component>(part: Part): Part {
 }
 
 const TimePickerDefaultParts = defineComponent({
-  props: { label: String },
+  props: { id: String, label: String, portal: Boolean },
   setup(props) {
     const { locale } = useTemporalDisplay();
     return () => {
       const korean = locale.value.startsWith("ko");
       const label = props.label ?? (korean ? "시간" : "Time");
+      const popup = () => h(UITimePickerContent, { "aria-label": label }, {
+        default: (state: TimePickerContentSlotProps) => state.columns.map(column =>
+          h(UITimePickerColumn, { key: column.part, part: column.part }, { default: renderTimeItems })),
+      });
       return [
-        h(UITimePickerInput, { label }),
+        h(UITimePickerInput, { id: props.id, label }),
         h(TimePickerTrigger, { "aria-label": korean ? "시간 선택 열기" : "Open time picker" }, () =>
           h(Clock, { "aria-hidden": true })),
-        h(UITimePickerContent, null, {
-          default: (state: TimePickerContentSlotProps) => state.columns.map(column =>
-            h(UITimePickerColumn, { key: column.part, part: column.part }, { default: renderTimeItems })),
-        }),
+        props.portal ? h(TimePickerPortal, null, popup) : popup(),
       ];
     };
   },
@@ -241,14 +242,14 @@ const InlineTimeField = defineComponent({
 });
 
 type TimePickerInstance = InstanceType<typeof TimePickerRoot>;
-type TimePickerWithInline = new () => Omit<TimePickerInstance, "$props"> & {
-  $props: TimePickerInstance["$props"] & { inline?: boolean };
+type TimePickerWithInline = new () => Omit<TimePickerInstance, "$props" | "$slots"> & {
+  $props: Omit<TimePickerInstance["$props"], "asChild"> & { id?: string; inline?: boolean; portal?: boolean };
 };
 
 const TimePickerComposition = defineComponent({
   inheritAttrs: false,
-  props: { inline: Boolean, format: Object as PropType<TimeFieldFormat> },
-  setup(props, { attrs, slots, expose }) {
+  props: { id: String, inline: Boolean, portal: Boolean, format: Object as PropType<TimeFieldFormat> },
+  setup(props, { attrs, expose }) {
     provideTemporalEditingFormat(() => props.format);
     const clear = useFieldClear();
     const picker = shallowRef<TimePickerInstance>();
@@ -265,20 +266,29 @@ const TimePickerComposition = defineComponent({
     } satisfies TimePickerExpose);
 
     function renderPicker(bindings: Record<string, unknown>) {
-      const asChild = controlFlag(attrs.asChild ?? attrs["as-child"]);
-      const framed = props.inline && !asChild && clear?.enabled.value;
-      return h(TimePickerRoot, mergeProps(bindings, { format: props.format, ref: picker, class: framed ? "ui-clearable-inline" : undefined }), asChild ? slots : {
+      const framed = props.inline && clear?.enabled.value;
+      return h(TimePickerRoot, mergeProps(bindings, {
+        asChild: false,
+        id: props.inline ? props.id : undefined,
+        format: props.format,
+        ref: picker,
+        class: framed ? "ui-clearable-inline" : undefined,
+      }), {
         default: (state: TimePickerRootSlotProps) => [
-          slots.default?.(state) ?? (props.inline ? state.parts.map(part => h(UITimePickerColumn, { part, key: part }, {
+          props.inline ? state.parts.map(part => h(UITimePickerColumn, { part, key: part }, {
             default: renderTimeItems,
-          })) : h(TimePickerDefaultParts, { label: attrs.label as string | undefined })),
+          })) : h(TimePickerDefaultParts, {
+            id: props.id,
+            label: attrs.label as string | undefined,
+            portal: props.portal,
+          }),
           clear?.enabled.value ? h(UIFieldClear) : null,
         ],
       });
     }
 
     return () => {
-      if (!props.inline || slots.default || controlFlag(attrs.asChild ?? attrs["as-child"])) return renderPicker(attrs);
+      if (!props.inline) return renderPicker(attrs);
       const { name, form, required, disabled, readonly, ...visual } = attrs;
       return h(InlineTimeField, definedControlAttrs({
         name: name as string | undefined, form: form as string | undefined, required: controlFlag(required),
@@ -426,16 +436,7 @@ export {
   DateRangePickerMonthViewTrigger as UIDateRangePickerMonthViewTrigger,
   DateRangePickerYearViewTrigger as UIDateRangePickerYearViewTrigger,
 } from "@sectile/vue/temporal/date-range-picker";
-export {
-  TimePickerItem as UITimePickerItem,
-  TimePickerAnchor as UITimePickerAnchor,
-  TimePickerPortal as UITimePickerPortal,
-  TimePickerTitle as UITimePickerTitle,
-  TimePickerDescription as UITimePickerDescription,
-  TimePickerClose as UITimePickerClose,
-} from "@sectile/vue/temporal/time-picker";
-
-export const UITimePickerContent = defineComponent({
+const UITimePickerContent = defineComponent({
   name: "UITimePickerContent",
   inheritAttrs: false,
   setup(_, { attrs, slots }) {
@@ -450,7 +451,7 @@ export const UITimePickerContent = defineComponent({
 
 type TimePickerColumnInstance = InstanceType<typeof TimePickerColumn>;
 
-export const UITimePickerColumn = defineComponent({
+const UITimePickerColumn = defineComponent({
   name: "UITimePickerColumn",
   inheritAttrs: false,
   props: {

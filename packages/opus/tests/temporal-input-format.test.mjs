@@ -5,7 +5,7 @@ import { renderToString } from "vue/server-renderer";
 import {
   createUIDateFieldFormat, createUIDateTimeFieldFormat, createUITimeFieldFormat, UIDateField, UIDatePicker, UIDatePickerInput, UIDateRangeField, UIDateRangeFieldStartInput, UIDateRangeFieldEndInput,
   UIDateTimeField, UIDateTimePicker, UIDateTimeRangePicker,
-  UITemporalProvider, UITimeField, UITimePicker, UITimePickerInput,
+  UITemporalProvider, UITimeField, UITimePicker,
   UITimeRangeField, UITimeRangeFieldStartInput, UITimeRangeFieldEndInput,
 } from "@connextable/ui";
 
@@ -72,9 +72,7 @@ test("custom formats reach the SSR input values and placeholders of fields and p
       ]),
       h(UITimeRangeField, { defaultValue: { start: { ...seconds, hour: 9 }, end: seconds }, precision: "second" }, () =>
         h(UITimeRangeFieldEndInput, { id: "time-range-end-seconds" })),
-      h(UITimePicker, { defaultValue: seconds, precision: "second" }, () => [
-        h(UITimePickerInput, { id: "time-picker" }),
-      ]),
+      h(UITimePicker, { id: "time-picker", defaultValue: seconds, precision: "second" }),
       h(UITemporalProvider, { inputFormats: { date: { separator: "-" } } }, () =>
         h(UIDateField, { id: "nested-date", defaultValue: date })),
     ]),

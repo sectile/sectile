@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronLeft, ChevronRight, Clock } from "@lucide/vue";
+import { CalendarDays, ChevronLeft, ChevronRight } from "@lucide/vue";
 import {
   CalendarPreviousWeek, CalendarNextWeek, CalendarPreviousMonth,
   CalendarNextMonth, CalendarPreviousYear, CalendarNextYear,
@@ -29,7 +29,6 @@ import {
 import {
   YearRangePickerTrigger, YearRangePickerPreviousPage, YearRangePickerNextPage,
 } from "@sectile/vue/temporal/year-range-picker";
-import { TimePickerTrigger } from "@sectile/vue/temporal/time-picker";
 import { defineComponent, h, type Component } from "vue";
 import { controlFlag } from "../clear/clearable";
 import { useTemporalDisplay } from "./temporal-display";
@@ -94,7 +93,6 @@ export const UIDateRangePickerPreviousMonth: WithLabel<typeof DateRangePickerPre
 export const UIDateRangePickerNextMonth: WithLabel<typeof DateRangePickerNextMonth> = moveButton(DateRangePickerNextMonth, "next", "month");
 export const UIDateRangePickerPreviousYear: WithLabel<typeof DateRangePickerPreviousYear> = moveButton(DateRangePickerPreviousYear, "previous", "year");
 export const UIDateRangePickerNextYear: WithLabel<typeof DateRangePickerNextYear> = moveButton(DateRangePickerNextYear, "next", "year");
-export const UITimePickerTrigger: WithLabel<typeof TimePickerTrigger> = temporalButton(TimePickerTrigger, Clock, ["시간 선택 열기", "Open time picker"]);
 export const UIMonthPickerTrigger: WithLabel<typeof MonthPickerTrigger> = temporalButton(MonthPickerTrigger, CalendarDays, ["월 선택 열기", "Open month picker"]);
 export const UIMonthPickerPreviousYear: WithLabel<typeof MonthPickerPreviousYear> = moveButton(MonthPickerPreviousYear, "previous", "year");
 export const UIMonthPickerNextYear: WithLabel<typeof MonthPickerNextYear> = moveButton(MonthPickerNextYear, "next", "year");

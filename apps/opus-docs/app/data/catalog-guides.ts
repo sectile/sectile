@@ -1965,7 +1965,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: "time-picker-inline", section: "usage-options", title: "시와 분 목록을 폼에 바로 배치", description: "inline으로 시와 분 목록을 항상 표시합니다. 시각을 고르고 확정해 제출값을 확인할 수 있습니다." },
       { id: "time-picker-seconds", section: "usage-options", title: "초까지 선택", description: "precision을 second로 지정해 초 열도 표시합니다." },
       { id: "time-picker-bounds", section: "usage-options", title: "운영 시간 안에서 시각 선택", description: "09:00부터 17:00 사이에서 선택할 수 있는 시간만 목록에 표시합니다." },
-      { id: "time-picker-portal", section: "examples-2", title: "시간 목록을 포털에 렌더링", description: "시간 입력과 연결된 선택 목록을 포털에 배치합니다.", parts: ["UITimePickerPortal"] },
+      { id: "time-picker-portal", section: "examples-2", title: "시간 목록을 포털에 렌더링", description: "portal을 지정하면 시간 입력과 연결된 선택 목록을 포털에 배치합니다." },
     ],
     title: "시간 목록에서 시와 분 선택",
     description: "시계 버튼을 누르면 시와 분 목록이 열립니다. 입력에서 시각을 직접 편집할 수도 있습니다.",
@@ -1973,8 +1973,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       "default-value": "처음 표시할 시각입니다.",
       format: "createUITimeFieldFormat으로 입력과 시간 목록의 형식을 함께 지정합니다.",
       inline: { type: "boolean", default: "false", description: "시와 분 목록을 열린 상태로 배치합니다. 기본 구성에서 UIFormField의 이름과 필수 검증을 지원합니다.", example: { id: "time-picker-inline", title: "시와 분 목록을 폼에 바로 배치" } },
-      "Column part": "이 열이 다루는 시 또는 분 같은 시간 단위입니다.",
-      "Item value": "열의 choices에서 가져온 선택 항목의 id입니다.",
+      portal: { type: "boolean", default: "false", description: "팝업의 시간 목록을 포털에 렌더링합니다.", example: { id: "time-picker-portal", title: "시간 목록을 포털에 렌더링" } },
     },
   },
   "time-range-field": {

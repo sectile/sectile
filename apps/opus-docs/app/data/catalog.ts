@@ -783,18 +783,6 @@ export const catalog: readonly CatalogEntry[] = [
     slug: "time-picker",
     title: "UITimePicker",
     description: "시간을 입력하거나 목록에서 선택합니다.",
-    parts: [
-      "UITimePickerInput",
-      "UITimePickerContent",
-      "UITimePickerColumn",
-      "UITimePickerItem",
-      "UITimePickerTrigger",
-      "UITimePickerAnchor",
-      "UITimePickerPortal",
-      "UITimePickerTitle",
-      "UITimePickerDescription",
-      "UITimePickerClose",
-    ],
   },
   {
     slug: "time-range-field",
