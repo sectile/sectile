@@ -1,5 +1,12 @@
+import { GridRoot } from "@sectile/vue/grid";
+import { TreeGridRoot } from "@sectile/vue/tree-grid";
+import { gridBoundary, withPolicyProps } from "../policy-props";
+
+const navigationPolicyProps = { eligible: true, boundary: gridBoundary, maxScan: true } as const;
+export const UIGrid = withPolicyProps(GridRoot, navigationPolicyProps);
+export const UITreeGrid = withPolicyProps(TreeGridRoot, navigationPolicyProps);
+
 export {
-  GridRoot as UIGrid,
   GridRow as UIGridRow,
   GridCell as UIGridCell,
 } from "@sectile/vue/grid";
@@ -31,7 +38,6 @@ export {
   type DataTreeGridCommand,
 } from "@sectile/vue/data-tree-grid";
 export {
-  TreeGridRoot as UITreeGrid,
   TreeGridHeader as UITreeGridHeader,
   TreeGridHeaderCell as UITreeGridHeaderCell,
   TreeGridRow as UITreeGridRow,

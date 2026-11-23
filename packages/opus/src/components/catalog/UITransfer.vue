@@ -15,12 +15,24 @@ import { computed, useTemplateRef, type Component } from "vue";
 import UIButton from "../button/UIButton.vue";
 import UIItemIcon from "../UIItemIcon.vue";
 import { definedControlAttrs, useInputState } from "../control-attrs";
+import { defineRecipe } from "../define-recipe";
+
+const transferRecipe = defineRecipe({
+  slots: { root: {} },
+  variants: { composition: { default: { root: { class: "ui-transfer" } } } },
+});
 
 defineOptions({ inheritAttrs: false, __sectileFormLabelMode: "labelledby" });
-const props = withDefaults(defineProps<TransferRootProps<ID> & {
+type MovePredicate = NonNullable<TransferRootProps<ID>["policies"]>["canMove"];
+const props = withDefaults(defineProps<Omit<TransferRootProps<ID>, "policies"> & {
   sourceLabel?: string;
   targetLabel?: string;
   iconFor?: (id: NoInfer<ID>) => Component | undefined;
+  eligible?: (id: NoInfer<ID>) => boolean;
+  canMove?: MovePredicate;
+  sourceCapacity?: number;
+  targetCapacity?: number;
+  maxScan?: number;
 }>(), {
   sourceLabel: "사용 가능한 항목",
   targetLabel: "선택한 항목",
@@ -37,8 +49,10 @@ defineSlots<{
 const root = useTemplateRef<TransferExpose<ID>>("root");
 const { required, editable } = useInputState(props);
 const rootProps = computed(() => {
-  const { sourceLabel, targetLabel, iconFor, nodes, sourceId, targetId, ...optionalProps } = props;
-  return { ...definedControlAttrs(optionalProps), nodes, sourceId, targetId, required: required.value && editable.value };
+  const { sourceLabel, targetLabel, iconFor, nodes, sourceId, targetId, eligible, canMove, sourceCapacity, targetCapacity, maxScan, ...optionalProps } = props;
+  const capacity = definedControlAttrs({ source: sourceCapacity, target: targetCapacity });
+  const policies = definedControlAttrs({ eligible, canMove, capacity, maxScan });
+  return { ...definedControlAttrs(optionalProps), nodes, sourceId, targetId, policies, required: required.value && editable.value };
 });
 const disabledItems = computed(() => new Set(props.disabledItems));
 const sides = ["source", "target"] as const;
@@ -66,7 +80,7 @@ defineExpose({
   <TransferRoot
     ref="root"
     v-bind="{ ...$attrs, ...rootProps }"
-    :class="{ 'ui-transfer': !$slots.default }"
+    :class="transferRecipe({ composition: $slots.default ? undefined : 'default' }).root.class"
     v-slot="state"
     @update:nodes="emit('update:nodes', $event)"
     @move="emit('move', $event)"

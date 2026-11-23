@@ -12,15 +12,13 @@ const nodes = ref<readonly { id: string; parentID: string | null }[]>([
   { id: "출시 자료", parentID: null },
   { id: "출시 체크리스트.pdf", parentID: "출시 자료" },
 ]);
-const policies = {
-  canMove: ({ parentID }: { parentID: string | null }) => parentID === null || folders.includes(parentID),
-};
+const canMove = ({ parentID }: { parentID: string | null }) => parentID === null || folders.includes(parentID);
 </script>
 
 <template>
   <UITreeReorder
     v-model:nodes="nodes"
-    :policies="policies"
+    :can-move="canMove"
     class="asset-tree"
     label="출시 자료실"
     keyboard-mode="preview"

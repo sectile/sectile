@@ -8,9 +8,7 @@ const environments = [
   { id: "stage", label: "검증" },
   { id: "development", label: "개발" },
 ];
-const policies = {
-  matches: (label: string, query: string) => label.toLowerCase().includes(query.trim().toLowerCase()),
-};
+const matches = (label: string, query: string) => label.toLowerCase().includes(query.trim().toLowerCase());
 </script>
 
 <template>
@@ -18,7 +16,7 @@ const policies = {
     <UICombobox
       v-model="environment"
       :items="environments"
-      :policies="policies"
+      :matches="matches"
       label="실행 환경"
       placeholder="이름으로 검색"
       clearable

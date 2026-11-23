@@ -1,8 +1,10 @@
 import { PinInputInput, PinInputRoot, type PinInputRootProps, type PinInputRootSlotProps } from "@sectile/vue/pin-input";
 import { defineComponent, h, mergeProps, nextTick, watch, type VNode } from "vue";
 import UIFieldClear from "../clear/UIFieldClear.vue";
+import { clearRecipe } from "../clear/clear-recipe";
 import { controlFlag, useFieldClear } from "../clear/clearable";
-import { withClearableModel, type ClearableComponent } from "../clear/with-clearable";
+import { withClearableModel } from "../clear/with-clearable";
+import { withPolicyProps } from "../policy-props";
 import { useInputState } from "../control-attrs";
 import { useCompositeValueForm } from "../form/composite-value";
 
@@ -100,7 +102,7 @@ const PinInputComposition = defineComponent({
       };
       if (controlFlag(attrs.asChild ?? attrs["as-child"])) return renderForm(metadata => h(PinInputRoot, { ...metadata, ...bindings }, slots));
       return renderForm(metadata => h(PinInputRoot, mergeProps({ ...metadata, ...bindings }, {
-        class: clear?.enabled.value ? "ui-clearable-inline" : undefined,
+        ...clearRecipe({ placement: clear?.enabled.value ? "inline" : undefined }).frame,
       }), {
         default: (state: PinInputRootSlotProps) => {
           currentState = state;
@@ -112,6 +114,7 @@ const PinInputComposition = defineComponent({
   },
 });
 
-export const UIPinInput: ClearableComponent<PinInputComponent> = withClearableModel(PinInputComposition as unknown as PinInputComponent, "", {
+const PinInputWithPolicyProps = withPolicyProps(PinInputComposition as unknown as PinInputComponent, { accept: true });
+export const UIPinInput = withClearableModel(PinInputWithPolicyProps, "", {
   label: "인증 코드 지우기",
 });

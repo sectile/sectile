@@ -14,12 +14,12 @@ defineOptions({ inheritAttrs: false });
 type SelectPosition = Pick<SelectRootProps,
   "side" | "align" | "sideOffset" | "collisionPadding" | "collisionBoundary" | "avoidCollisions" |
   "flip" | "shift" | "hideWhenDetached" | "strategy" | "tracking"
-> & { offset?: number };
+>;
 
 const props = withDefaults(defineProps<Pick<SelectRootProps,
   "modelValue" | "defaultValue" | "open" | "defaultOpen" | "disabled" | "readonly" |
-  "formOptions" | "renderedItems" | "textValue" | "typeaheadTimeoutMs" | "unmountOnExit" | "policies" | "name" | "form" | "required"
-> & ClearableProps & {
+  "formOptions" | "renderedItems" | "textValue" | "typeaheadTimeoutMs" | "unmountOnExit" | "name" | "form" | "required"
+> & SelectPosition & ClearableProps & {
   id?: string;
   label?: string;
   ariaLabel?: string;
@@ -33,8 +33,14 @@ const props = withDefaults(defineProps<Pick<SelectRootProps,
   contentWidth?: "fit" | "trigger";
   portal?: boolean | string | HTMLElement;
   placeholder?: string;
-  position?: SelectPosition | boolean;
-}>(), { size: "md", placeholder: "선택", open: undefined, disabled: undefined, readonly: undefined, required: undefined, position: true });
+  position?: boolean;
+  eligible?: (id: string) => boolean;
+  boundary?: "stop" | "wrap";
+  maxScan?: number;
+}>(), {
+  size: "md", placeholder: "선택", open: undefined, disabled: undefined, readonly: undefined, required: undefined, position: true,
+  avoidCollisions: undefined, flip: undefined, shift: undefined, hideWhenDetached: undefined,
+});
 
 const emit = defineEmits<{
   "update:modelValue": [value: string | null];
@@ -47,6 +53,7 @@ defineSlots<{
 }>();
 
 const uid = useId();
+const policies = computed(() => definedControlAttrs({ eligible: props.eligible, boundary: props.boundary, maxScan: props.maxScan }));
 const { readonly: isReadonly, editable, required: isRequired } = useInputState({
   get disabled() { return props.options.length ? props.disabled : true; },
   get readonly() { return props.readonly; },
@@ -94,8 +101,10 @@ const textValue = computed(() => {
   return (value: string) => labels.get(value) ?? value;
 });
 const positioning = computed(() => {
-  const { offset, ...options } = typeof props.position === "object" ? props.position : {};
-  return { strategy: "fixed" as const, ...options, sideOffset: options.sideOffset ?? offset ?? 6, position: props.position !== false };
+  const { side, align, sideOffset, collisionPadding, collisionBoundary, avoidCollisions, flip, shift,
+    hideWhenDetached, strategy, tracking, position } = props;
+  return definedControlAttrs({ side, align, sideOffset: sideOffset ?? 6, collisionPadding, collisionBoundary,
+    avoidCollisions, flip, shift, hideWhenDetached, strategy: strategy ?? "fixed", tracking, position });
 });
 
 provide(selectKey, {

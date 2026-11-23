@@ -7,7 +7,14 @@ import { computed, useTemplateRef } from "vue";
 import { moveTreeBatch, treeBatchRoots } from "./reorder-batch";
 import { useReorderSelection, type UIReorderInteraction, type UIReorderInteractionChange } from "./reorder-selection";
 
-const props = defineProps<TreeReorderRootProps<ID> & { multiple?: boolean }>();
+defineOptions({ inheritAttrs: false });
+type MovePredicate = NonNullable<TreeReorderRootProps<ID>["policies"]>["canMove"];
+const props = defineProps<Omit<TreeReorderRootProps<ID>, "policies"> & {
+  multiple?: boolean;
+  canMove?: MovePredicate;
+  capacity?: (parent: NoInfer<ID> | null) => number | undefined;
+}>();
+const policies = computed(() => ({ canMove: props.canMove, capacity: props.capacity }));
 const selected = defineModel<readonly ID[]>("selected", { default: () => [] });
 const emit = defineEmits<{
   "update:nodes": [nodes: readonly TreeReorderNode<NoInfer<ID>>[]];
@@ -26,7 +33,7 @@ const selection = useReorderSelection({
   selected,
   orderedSources: treeBatchRoots<ID>,
   move: (nodes, ids, target) => moveTreeBatch(nodes, ids, target, {
-    ...props.policies,
+    ...policies.value,
     maxDepth: props.layout === "columns" ? 1 : undefined,
   }),
   update: nodes => emit("update:nodes", nodes),
@@ -51,6 +58,7 @@ defineExpose({
 <template>
   <TreeReorderRoot
     ref="root"
+    v-bind="{ ...$attrs, policies }"
     :nodes="multiple ? order : nodes"
     :controlled="multiple || controlled"
     :as="as"
@@ -61,7 +69,6 @@ defineExpose({
     :label="label"
     :layout="layout"
     :orientation="orientation"
-    :policies="policies"
     :readonly="readonly"
     :role-description="roleDescription"
     :keyboard-mode="keyboardMode ?? (multiple ? 'preview' : undefined)"

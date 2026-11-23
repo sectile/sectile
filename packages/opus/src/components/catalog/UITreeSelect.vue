@@ -15,21 +15,26 @@ import {
 import { computed, getCurrentInstance, h, ref, useSlots, useTemplateRef } from "vue";
 import { provideClearable, useClearableValue, type ClearableProps } from "../clear/clearable";
 import { definedControlAttrs, useInputState } from "../control-attrs";
+import { defineRecipe } from "../define-recipe";
 import { renderTreeChoiceRows, type LabeledTreeNode } from "./tree-choice-rows";
 import { UITreeSelectGroup } from "./tree-groups";
 import UITreeSelectDisclosure from "./UITreeSelectDisclosure.vue";
 import UITreeSelectField from "./UITreeSelectField.vue";
 
 defineOptions({ inheritAttrs: false });
-const props = withDefaults(defineProps<Omit<TreeSelectRootProps<ID>, "nodes"> & ClearableProps & {
+const props = withDefaults(defineProps<Omit<TreeSelectRootProps<ID>, "nodes" | "policies"> & ClearableProps & {
   nodes: readonly (TreeSelectRootProps<ID>["nodes"][number] & LabeledTreeNode<ID>)[];
   placeholder?: string;
+  eligible?: (id: NoInfer<ID>) => boolean;
+  selectable?: (id: NoInfer<ID>, leaf: boolean) => boolean;
+  closeOnSelect?: boolean;
 }>(), {
   position: true,
   open: undefined,
   disabled: undefined,
   readonly: undefined,
   required: undefined,
+  closeOnSelect: undefined,
 });
 const emit = defineEmits<TreeSelectEmits<ID>>();
 defineSlots<TreeSelectSlots<ID> & {
@@ -43,11 +48,16 @@ const labelFor = (id: ID) => byID.value.get(id)?.label ?? id;
 const selectedLabel = (ids: readonly ID[]) => ids.map(labelFor).join(", ");
 const fieldDefaults = useFormFieldDefaults();
 const { required, editable } = useInputState(props);
+const treeSelectRecipe = defineRecipe({
+  slots: { root: {} },
+  variants: { placement: { anchored: { root: { "data-ui-tree-select-positioned": "true" } } } },
+});
 
 const rootProps = computed(() => {
-  const { clearable: _clearable, clearLabel: _clearLabel, placeholder: _placeholder, ...nativeProps } = props;
+  const { clearable: _clearable, clearLabel: _clearLabel, placeholder: _placeholder, eligible, selectable, closeOnSelect, ...nativeProps } = props;
   return definedControlAttrs({
     ...nativeProps,
+    policies: definedControlAttrs({ eligible, selectable, closeOnSelect }),
     required: props.required !== undefined || fieldDefaults ? required.value && editable.value : undefined,
   }) as TreeSelectRootProps<ID>;
 });
@@ -179,14 +189,13 @@ defineExpose({
 <template>
   <TreeSelectRoot
     ref="tree"
-    v-bind="{ ...rootAttrs($attrs), ...rootProps }"
+    v-bind="{ ...rootAttrs($attrs), ...rootProps, ...treeSelectRecipe({ placement: props.position ? 'anchored' : undefined }).root }"
     v-slot="state"
     :model-value="selection.value.value"
     :selected-label="props.selectedLabel ?? selectedLabel"
     :query="search.value.value"
     :open="props.open ?? localOpen"
     :position="false"
-    :data-ui-tree-select-positioned="props.position || undefined"
     @update:model-value="selection.set"
     @update:expanded-values="emit('update:expandedValues', $event)"
     @update:highlighted-value="emit('update:highlightedValue', $event)"

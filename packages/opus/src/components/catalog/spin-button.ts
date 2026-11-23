@@ -3,6 +3,9 @@ import { SpinButtonDecrement, SpinButtonIncrement, SpinButtonInput, SpinButtonRo
 import { defineComponent, h, type Component, type PropType } from "vue";
 import { controlFlag } from "../clear/clearable";
 import { definedControlAttrs } from "../control-attrs";
+import { withPolicyProps } from "../policy-props";
+import { controlRecipe } from "../control-recipes";
+import { attributeVariants, defineRecipe } from "../define-recipe";
 
 type Instance = InstanceType<typeof SpinButtonRoot>;
 type DefaultProps = {
@@ -15,8 +18,12 @@ type DefaultProps = {
   size?: "sm" | "md" | "lg";
   layout?: "stepper" | "field";
 };
+const spinRecipe = defineRecipe({
+  slots: { root: {} },
+  variants: { layout: attributeVariants("root", ["data-layout"], ["stepper", "field"]) },
+});
 
-export const UISpinButton = defineComponent({
+const SpinButtonComposition = defineComponent({
   inheritAttrs: false,
   props: {
     id: String,
@@ -32,11 +39,11 @@ export const UISpinButton = defineComponent({
     return () => {
       const root: Component = SpinButtonRoot;
       const { id, name, form, required, placeholder, unit, size, layout } = props;
-      const bindings = { ...attrs, "data-ui-control-size": size ?? attrs["data-ui-control-size"], "data-layout": layout ?? attrs["data-layout"] };
+      const bindings = { ...attrs, ...(size ? controlRecipe({ size }).root : {}), ...spinRecipe({ layout }).root };
       if (slots.default || controlFlag(attrs.asChild ?? attrs["as-child"])) {
         return h(root, { ...bindings, id, name, form, required }, slots);
       }
-      const field = bindings["data-layout"] === "field";
+      const field = (layout ?? attrs["data-layout"]) === "field";
       const label = typeof attrs.label === "string" ? attrs.label + " " : "";
       return h(root, bindings, {
         default: () => {
@@ -54,3 +61,4 @@ export const UISpinButton = defineComponent({
     };
   },
 }) as unknown as new () => Omit<Instance, "$props"> & { $props: Instance["$props"] & DefaultProps };
+export const UISpinButton = withPolicyProps(SpinButtonComposition, { page: true, parse: true });

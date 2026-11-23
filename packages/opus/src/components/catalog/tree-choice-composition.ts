@@ -3,6 +3,7 @@ import { TreeViewDisclosure, TreeViewItem, TreeViewRoot } from "@sectile/vue/tre
 import { computed, defineComponent, h, shallowRef, type Component, type VNodeChild } from "vue";
 import { controlFlag } from "../clear/clearable";
 import type { FormControlProps } from "../control-attrs";
+import { withPolicyProps } from "../policy-props";
 import { useCompositeValueForm } from "../form/composite-value";
 import UICheckboxBox from "../selection/UICheckboxBox.vue";
 import { renderTreeChoiceRows, treeChildren, type LabeledTreeNode } from "./tree-choice-rows";
@@ -71,8 +72,8 @@ export const CheckboxTreeComposition: LabeledTreeRoot<typeof CheckboxTreeRoot> =
   beforeLabel: () => h(UICheckboxBox),
 });
 
-export const UITreeView: LabeledTreeRoot<typeof TreeViewRoot> = createTreeChoice("UITreeView", TreeViewRoot, {
+export const UITreeView = withPolicyProps(createTreeChoice("UITreeView", TreeViewRoot, {
   item: TreeViewItem,
   group: UITreeViewGroup,
   disclosure: TreeViewDisclosure,
-});
+}), { eligible: true }, ["element", "focus"]);

@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import { useImage, type ImageSource, type ImageSnapshot } from "@sectile/vue/image";
-import { useTemplateRef } from "vue";
+import { computed, useTemplateRef } from "vue";
 
 defineOptions({ inheritAttrs: false });
-const { alt, ...source } = defineProps<ImageSource & { alt: string }>();
+const { alt, referrer, ...sourceProps } = defineProps<Omit<ImageSource, "referrerPolicy"> & { alt: string; referrer?: string }>();
+const source = computed<ImageSource>(() => ({ ...sourceProps, referrerPolicy: referrer }));
 defineSlots<{ fallback?(state: { snapshot: ImageSnapshot | undefined }): unknown }>();
 
 const image = useTemplateRef<HTMLImageElement>("image");
-const { snapshot, error } = useImage({ element: image, source: () => source });
+const { snapshot, error } = useImage({ element: image, source: () => source.value });
 
 function imageAttrs(attrs: Record<string, unknown>) {
-  const { class: _class, style: _style, ...rest } = attrs;
+  const { class: _class, style: _style, referrerPolicy: _referrer, "referrer-policy": _referrerKebab, ...rest } = attrs;
   return rest;
 }
 </script>

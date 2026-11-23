@@ -16,17 +16,26 @@ import UIButton from "../button/UIButton.vue";
 import UIClearButton from "../clear/UIClearButton.vue";
 import type { ClearableProps } from "../clear/clearable";
 import { definedControlAttrs, inputStateAttrs } from "../control-attrs";
+import { controlRecipe } from "../control-recipes";
+import { attributeVariants, defineRecipe } from "../define-recipe";
 import UIFileRow from "./UIFileRow.vue";
 
 defineOptions({ inheritAttrs: false });
-const props = withDefaults(defineProps<FileInputRootProps & ClearableProps & {
+const props = withDefaults(defineProps<Omit<FileInputRootProps, "policy"> & ClearableProps & {
   label?: string;
   hint?: string;
   pickerLabel?: string;
   variant?: "compact" | "dropzone";
   preview?: boolean;
   size?: "sm" | "md" | "lg";
-}>(), { disabled: undefined, readonly: undefined, required: undefined, variant: "compact", size: "md", clearable: true });
+  accept?: string;
+  multiple?: boolean;
+  maxFiles?: number;
+  maxFileSize?: number;
+  maxTotalSize?: number;
+  maxAcceptCodeUnits?: number;
+  maxMetadataCodeUnits?: number;
+}>(), { disabled: undefined, readonly: undefined, required: undefined, multiple: undefined, variant: "compact", size: "md", clearable: true });
 
 defineSlots<{
   default?(state: FileInputSlotProps): unknown;
@@ -34,13 +43,34 @@ defineSlots<{
 }>();
 
 const picker = useTemplateRef<InstanceType<typeof FileInputRoot>>("picker");
+const policy = computed(() => definedControlAttrs({
+  accept: props.accept, multiple: props.multiple, maxFiles: props.maxFiles,
+  maxFileSize: props.maxFileSize, maxTotalSize: props.maxTotalSize,
+  maxAcceptCodeUnits: props.maxAcceptCodeUnits, maxMetadataCodeUnits: props.maxMetadataCodeUnits,
+}));
 const rootProps = computed(() => {
-  const { label, hint, pickerLabel, variant, preview, size, clearable, clearLabel, ...nativeProps } = props;
+  const { label, hint, pickerLabel, variant, preview, size, clearable, clearLabel,
+    accept, multiple, maxFiles, maxFileSize, maxTotalSize, maxAcceptCodeUnits, maxMetadataCodeUnits, ...nativeProps } = props;
   return definedControlAttrs(nativeProps);
 });
 const id = useId();
 const dragging = ref(false);
-const inlineFile = computed(() => props.variant === "compact" && !props.policy?.multiple);
+const inlineFile = computed(() => props.variant === "compact" && !props.multiple);
+const fileInputRecipe = defineRecipe({
+  slots: {
+    root: { class: "ui-file-input" },
+    picker: { class: "ui-field-control ui-file-input__picker", "data-layout": "dropzone" },
+    options: { class: "ui-file-input__options" },
+    action: {},
+  },
+  variants: {
+    layout: attributeVariants("options", ["data-layout"], ["compact", "dropzone"]),
+    files: { inline: { root: { "data-inline-file": "true" } } },
+    action: { replace: { action: { class: "ui-file-input__replace" } } },
+  },
+  defaults: { layout: "compact" },
+});
+const styles = computed(() => fileInputRecipe({ layout: props.variant, files: inlineFile.value ? "inline" : undefined }));
 const fileKeys = new WeakMap<File, number>();
 let nextFileKey = 0;
 
@@ -107,10 +137,9 @@ defineExpose({
 </script>
 
 <template>
-  <FileInputRoot ref="picker" v-bind="{ ...rootProps, ...$attrs }" v-slot="state">
+  <FileInputRoot ref="picker" v-bind="{ ...rootProps, ...$attrs, policy }" v-slot="state">
     <slot v-if="$slots.default" v-bind="state" />
-    <div v-else class="ui-file-input" :data-inline-file="inlineFile || undefined"
-      v-bind="inputStateAttrs(state.disabled, state.readonly)"
+    <div v-else v-bind="{ ...styles.root, ...inputStateAttrs(state.disabled, state.readonly) }"
       :role="state.readonly && !state.disabled ? 'group' : undefined"
       :aria-label="state.readonly ? label ?? '선택한 파일' : undefined"
       :aria-description="state.readonly ? '읽기 전용' : undefined"
@@ -138,7 +167,7 @@ defineExpose({
               :title="state.files[0]?.name"
               :aria-describedby="[hint && `${id}-hint`, state.error && `${id}-error`].filter(Boolean).join(' ') || undefined"
             >
-              <UIButton size="sm" variant="ghost" :class="{ 'ui-file-input__replace': state.files[0] }">
+              <UIButton size="sm" variant="ghost" v-bind="fileInputRecipe({ action: state.files[0] ? 'replace' : undefined }).action">
                 <template v-if="!state.files[0]" #leading><ChevronRight /></template>
               </UIButton>
             </FileInputTrigger>
@@ -153,9 +182,7 @@ defineExpose({
         <FileInputDropzone v-if="variant === 'dropzone' && (!state.readonly || state.disabled)" as-child>
           <FileInputTrigger
             ref="trigger"
-            class="ui-field-control ui-file-input__picker"
-            data-layout="dropzone"
-            :data-ui-control-size="size"
+            v-bind="{ ...styles.picker, ...controlRecipe({ size }).root }"
             :data-dragging="dragging && !state.disabled && !state.readonly || undefined"
             :data-ui-readonly="state.readonly || undefined"
             :aria-label="pickerLabel ?? (state.files.length ? '다시 선택' : '파일 선택')"
@@ -174,8 +201,7 @@ defineExpose({
         </FileInputDropzone>
         <div
           v-if="variant === 'compact' || state.readonly || clearable && state.files.length > 1 && !state.disabled"
-          class="ui-file-input__options"
-          :data-layout="variant"
+          v-bind="styles.options"
         >
           <div class="ui-file-input__controls">
             <template v-if="variant === 'compact' || state.readonly">

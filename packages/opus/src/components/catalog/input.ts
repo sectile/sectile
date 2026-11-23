@@ -1,4 +1,5 @@
 import { withClearableModel, type ClearableComponent } from "../clear/with-clearable";
+import { sequenceBoundary, withPolicyProps, type ClearablePolicyComponent } from "../policy-props";
 import { CascadeListComposition } from "./cascade-composition";
 import { ComboboxComposition } from "./combobox-composition";
 import QuantityFieldComposition from "./QuantityFieldComposition.vue";
@@ -6,8 +7,10 @@ import { CheckboxGroupComposition, ListboxComposition, ToggleGroupComposition } 
 import { CheckboxTreeComposition } from "./tree-choice-composition";
 
 const panel = { placement: "panel" } as const;
-export const UICascadeList: ClearableComponent<typeof CascadeListComposition> = withClearableModel(CascadeListComposition, null);
-export const UICombobox: ClearableComponent<typeof ComboboxComposition> = withClearableModel(ComboboxComposition, null, { clearInput: true });
+export const UICascadeList = withClearableModel(withPolicyProps(CascadeListComposition, { eligible: true, selectable: true }), null);
+const comboboxPolicyProps = { matches: true, eligible: true, boundary: sequenceBoundary } as const;
+export const UICombobox: ClearablePolicyComponent<typeof ComboboxComposition, typeof comboboxPolicyProps> =
+  withClearableModel(withPolicyProps(ComboboxComposition, comboboxPolicyProps), null, { clearInput: true });
 export { UIEditable } from "./editable";
 export const UIListbox: ClearableComponent<typeof ListboxComposition> = withClearableModel(ListboxComposition,
   attrs => (attrs.selectionMode ?? attrs["selection-mode"]) === "multiple" ? [] : "", panel);

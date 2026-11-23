@@ -4,6 +4,7 @@ import { MenubarContent, MenubarSeparator } from "@sectile/vue/menubar";
 import { defineComponent, h, type Component, type PropType, type VNode, type VNodeChild } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 import { controlFlag } from "../clear/clearable";
+import { policyBindings, type DirectPolicyProps } from "../policy-props";
 import UIMenuButtonTrigger from "./UIMenuButtonTrigger.vue";
 import UIMenuItem from "./UIMenuItem.vue";
 
@@ -17,8 +18,9 @@ type Command = MenuRootProps["items"][number] & {
   readonly separatorBefore?: boolean;
 };
 type MenuRootComponent = typeof MenuRoot | typeof MenuButtonRoot | typeof ContextMenuRoot | typeof MenubarRoot;
+const menuPolicyProps = { isItemDisabled: "disabled" } as const;
 type ComposedMenu<Root extends MenuRootComponent> = new () => Omit<InstanceType<Root>, "$props" | "$slots"> & {
-  $props: Omit<InstanceType<Root>["$props"], "items"> & {
+  $props: Omit<InstanceType<Root>["$props"], "items" | "policies"> & DirectPolicyProps<MenuRootProps["policies"], typeof menuPolicyProps> & {
     items: readonly Command[];
     triggerLabel?: string;
   } & (Root extends typeof MenuButtonRoot ? { triggerIcon?: Component } : object);
@@ -39,8 +41,10 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
       triggerLabel: String,
       triggerIcon: [Object, Function] as PropType<Component>,
     },
-    setup(props, { attrs, slots }) {
+    setup(props, { attrs: rawAttrs, slots }) {
+      const bindingsFor = policyBindings(rawAttrs, menuPolicyProps);
       return () => {
+        const attrs = bindingsFor();
         if (slots.default || controlFlag(attrs.asChild ?? attrs["as-child"])) return h(root as Component, { ...attrs, items: props.items }, slots);
 
         const children = new Map<string | null, Command[]>();

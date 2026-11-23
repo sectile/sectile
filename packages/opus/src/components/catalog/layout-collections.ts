@@ -1,6 +1,7 @@
 import { CarouselIndicator, CarouselIndicatorGroup, CarouselRoot, CarouselTrack, CarouselViewport, type CarouselRootSlotProps } from "@sectile/vue/carousel";
 import { FeedItem, FeedRoot } from "@sectile/vue/feed";
 import { defineComponent, h, type Component, type PropType, type VNodeChild } from "vue";
+import { withPolicyProps, type WithPolicyProps } from "../policy-props";
 import { controlFlag } from "../clear/clearable";
 import { UICarouselNext, UICarouselPrevious } from "./carousel-controls";
 import UICarouselPause from "./UICarouselPause.vue";
@@ -18,7 +19,7 @@ type Collection<Root extends Component, Key extends PropertyKey, Entry, Options,
       : never
     : never;
 
-export const UICarousel = defineComponent({
+const CarouselComposition = defineComponent({
   name: "UICarousel",
   inheritAttrs: false,
   props: { slides: { type: Array as PropType<readonly (string | Slide)[]>, required: true }, indicators: Boolean },
@@ -52,6 +53,8 @@ export const UICarousel = defineComponent({
   slide?: (state: { slide: Slide }) => VNodeChild;
   controls?: (state: CarouselRootSlotProps) => VNodeChild;
 }>;
+const carouselPolicyProps = { wrap: ["wrap", true] } as const;
+export const UICarousel: WithPolicyProps<typeof CarouselComposition, typeof carouselPolicyProps> = withPolicyProps(CarouselComposition, carouselPolicyProps);
 
 export const UIFeed = defineComponent({
   name: "UIFeed",

@@ -9,9 +9,9 @@ const nodes = [
   { id: "릴리스 안내", parentID: "selected" },
 ] as const;
 
-const policies = { canMove: (id: string) => id !== "보관용 사본" };
+const canMove = (id: string) => id !== "보관용 사본";
 </script>
 
 <template>
-  <UITransfer :nodes="nodes" source-id="available" target-id="selected" :policies="policies" />
+  <UITransfer :nodes="nodes" source-id="available" target-id="selected" :can-move="canMove" />
 </template>

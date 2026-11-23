@@ -12,8 +12,9 @@ import {
 } from "@sectile/vue/editable";
 import { defineComponent, h, useId, type PropType, type SlotsType, type VNodeChild } from "vue";
 import UIFieldClear from "../clear/UIFieldClear.vue";
-import { withClearableModel, type ClearableComponent } from "../clear/with-clearable";
+import { withClearableModel } from "../clear/with-clearable";
 import { definedControlAttrs, type FormControlProps } from "../control-attrs";
+import { withPolicyProps } from "../policy-props";
 import { iconButtonPart } from "./icon-button-part";
 
 type EditableInstance = InstanceType<typeof EditableRoot>;
@@ -97,6 +98,7 @@ const EditableComposition = defineComponent({
   },
 }) as unknown as EditableCompositionInstance;
 
-export const UIEditable: ClearableComponent<typeof EditableComposition> = withClearableModel(EditableComposition, "", {
+const EditableWithPolicyProps = withPolicyProps(EditableComposition, { normalize: true, validate: true, allowEmpty: ["allowEmpty", true] });
+export const UIEditable = withClearableModel(EditableWithPolicyProps, "", {
   label: "값 지우기",
 });

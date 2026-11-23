@@ -5,9 +5,10 @@ import {
 } from "@sectile/vue/multi-thumb-slider";
 import { computed, defineComponent, h, type PropType } from "vue";
 import { controlFlag } from "../clear/clearable";
+import { withPolicyProps } from "../policy-props";
 import UIMultiThumbSliderThumb from "./UIMultiThumbSliderThumb.vue";
 
-export const UIMultiThumbSlider = defineComponent({
+const MultiThumbSliderComposition = defineComponent({
   name: "UIMultiThumbSlider",
   inheritAttrs: false,
   __sectileFormLabelMode: "labelledby",
@@ -25,19 +26,13 @@ export const UIMultiThumbSlider = defineComponent({
         ? previous
         : next;
     });
-    const policies = computed<MultiThumbSliderRootProps["policies"]>((previous) => {
-      if (!props.policies) return undefined;
-      const { minGap, allowCross } = props.policies;
-      if (previous && previous.minGap === minGap && previous.allowCross === allowCross) return previous;
-      return { minGap, allowCross };
-    });
     const getThumbLabel = (id: string) => props.getThumbLabel?.(id) ?? id;
     const formatValue = (value: string, id: string) => props.formatValue?.(value, id) ?? value;
 
     return () => h(MultiThumbSliderRoot, {
       ...attrs,
       thumbs: thumbs.value,
-      policies: policies.value,
+      policies: props.policies,
       getThumbLabel: props.getThumbLabel && getThumbLabel,
       formatValue: props.formatValue && formatValue,
     }, Object.hasOwn(slots, "default") || controlFlag(attrs.asChild ?? attrs["as-child"]) ? slots : {
@@ -51,3 +46,4 @@ export const UIMultiThumbSlider = defineComponent({
     });
   },
 }) as typeof MultiThumbSliderRoot;
+export const UIMultiThumbSlider = withPolicyProps(MultiThumbSliderComposition, { minGap: true, allowCross: ["allowCross", true] });

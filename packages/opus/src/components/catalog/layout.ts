@@ -1,3 +1,6 @@
+import { ToolbarRoot } from "@sectile/vue/toolbar";
+import { sequenceBoundary, withPolicyProps } from "../policy-props";
+
 export { UIAccordion } from "../disclosure/accordion-composition";
 export { UICarousel, UIFeed } from "./layout-collections";
 export {
@@ -15,10 +18,8 @@ export {
 export { UIPaginationFirst, UIPaginationLast } from "./pagination-controls";
 export { default as UIPagination } from "./UIPagination.vue";
 export { TimerActionTrigger as UITimerActionTrigger } from "@sectile/vue/timer";
-export {
-  ToolbarRoot as UIToolbar,
-  ToolbarSeparator as UIToolbarSeparator,
-} from "@sectile/vue/toolbar";
+export const UIToolbar = withPolicyProps(ToolbarRoot, { eligible: true, boundary: sequenceBoundary, maxScan: true });
+export { ToolbarSeparator as UIToolbarSeparator } from "@sectile/vue/toolbar";
 export { default as UIToolbarItem } from "./UIToolbarItem.vue";
 export { WindowSplitterPane as UIWindowSplitterPane } from "@sectile/vue/window-splitter";
 export { UIWindowSplitter } from "./window-splitter";

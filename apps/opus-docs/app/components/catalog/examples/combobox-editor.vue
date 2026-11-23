@@ -10,9 +10,7 @@ const environments = [
   { id: "stage", label: "검증" },
   { id: "development", label: "개발" },
 ];
-const policies = {
-  matches: (label: string, query: string) => label.toLowerCase().includes(query.trim().toLowerCase()),
-};
+const matches = (label: string, query: string) => label.toLowerCase().includes(query.trim().toLowerCase());
 
 const editorValue = computed({
   get: () => query.value,
@@ -30,7 +28,7 @@ const editorValue = computed({
       v-model:input-value="query"
       v-model:open="open"
       :items="environments"
-      :policies="policies"
+      :matches="matches"
       label="실행 환경"
       empty-label="일치하는 환경이 없습니다"
     >

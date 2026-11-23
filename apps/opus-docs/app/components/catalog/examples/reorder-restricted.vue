@@ -13,16 +13,14 @@ const nodes = ref<readonly { id: string; parentID: string | null }[]>([
   { id: "미리보기", parentID: "이미지" },
 ]);
 
-const policies = {
-  canMove: ({ id, parentID }: { id: string; parentID: string | null }) => parentID === "분류 전" || parentID === types[id],
-};
+const canMove = ({ id, parentID }: { id: string; parentID: string | null }) => parentID === "분류 전" || parentID === types[id];
 </script>
 
 <template>
   <UITreeReorder
     ref="reorder"
     v-model:nodes="nodes"
-    :policies="policies"
+    :can-move="canMove"
     layout="columns"
     label="유형별 파일 분류"
     keyboard-mode="preview"

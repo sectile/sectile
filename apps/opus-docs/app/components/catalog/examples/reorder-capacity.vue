@@ -4,7 +4,7 @@ import { ref, useTemplateRef } from "vue";
 
 const lanes = ["대기", "검토 중"];
 const limit = 2;
-const policies = { capacity: (parentID: string | null) => parentID === "검토 중" ? limit : undefined };
+const capacity = (parentID: string | null) => parentID === "검토 중" ? limit : undefined;
 const reorder = useTemplateRef("reorder");
 const nodes = ref<readonly { id: string; parentID: string | null }[]>([
   ...lanes.map((id) => ({ id, parentID: null })),
@@ -16,7 +16,7 @@ const nodes = ref<readonly { id: string; parentID: string | null }[]>([
 
 <template>
   <UITreeReorder
-    ref="reorder" v-model:nodes="nodes" :policies="policies" layout="columns"
+    ref="reorder" v-model:nodes="nodes" :capacity="capacity" layout="columns"
     label="정원이 있는 검토 보드" keyboard-mode="preview"
     v-slot="{ getChildren, interaction, getPreviewState }"
   >

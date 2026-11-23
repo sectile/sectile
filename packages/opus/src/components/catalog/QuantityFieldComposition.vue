@@ -16,12 +16,18 @@ import UISelect from "../select/UISelect.vue";
 
 defineOptions({ inheritAttrs: false });
 
-type QuantityConfiguration =
-  | { unit: string; policies?: QuantityFieldRootProps["policies"] }
-  | { policies: QuantityFieldRootProps["policies"]; unit?: string };
+type QuantityPolicies = QuantityFieldRootProps["policies"];
 
-const props = withDefaults(defineProps<Omit<QuantityFieldRootProps, "policies"> & QuantityConfiguration & {
+const props = withDefaults(defineProps<Omit<QuantityFieldRootProps, "policies"> & {
+  unit: string;
   unitSystem?: StandardQuantityUnitSystem;
+  unitRegistry?: QuantityPolicies["registry"];
+  unitProfile?: QuantityPolicies["unitSystem"];
+  evaluate?: NonNullable<QuantityPolicies["evaluator"]>["evaluate"];
+  precision?: number;
+  rounding?: QuantityPolicies["rounding"];
+  min?: string;
+  max?: string;
   id?: string;
   name?: string;
   form?: string;
@@ -41,10 +47,17 @@ const slots = defineSlots<{
 }>();
 
 const usesDefaultContent = computed(() => !slots.default && !props.asChild);
-const policies = computed(() => {
-  if (props.policies) return props.policies;
-  if (!props.unit) throw new TypeError("UIQuantityField requires a unit or policies.");
-  return createStandardQuantityPolicies(props.unit, props.unitSystem);
+const policies = computed<QuantityPolicies>(() => {
+  const base = props.unitRegistry
+    ? { registry: props.unitRegistry, canonicalUnit: props.unit }
+    : createStandardQuantityPolicies(props.unit, props.unitSystem);
+  return {
+    ...base,
+    ...definedControlAttrs({
+      unitSystem: props.unitProfile, evaluator: props.evaluate ? { evaluate: props.evaluate } : undefined, precision: props.precision,
+      rounding: props.rounding, min: props.min, max: props.max,
+    }),
+  };
 });
 const selectedDisplayUnit = shallowRef<string>();
 const resolvedDisplayUnit = computed(() => {
