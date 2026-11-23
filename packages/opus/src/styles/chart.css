@@ -12,7 +12,7 @@
     --ui-chart-fall: var(--ui-color-danger);
     --ui-chart-label: var(--ui-color-text-muted);
     --ui-chart-grid: color-mix(in srgb, var(--ui-chart-label) 25%, var(--ui-color-divider));
-    --ui-chart-tick-size: 0.75rem;
+    --ui-chart-tick-size: var(--ui-font-size-caption);
     --ui-chart-category-duration: 340ms;
 
     position: relative;
@@ -296,7 +296,7 @@
     flex: none;
     inline-size: 0.65rem;
     block-size: 0.65rem;
-    border-radius: var(--ui-space-2xs);
+    border-radius: var(--ui-radius-2xs);
   }
 
   :where(.ui-chart-scale-legend) {
@@ -308,7 +308,7 @@
     flex: 0 1 7rem;
     min-inline-size: 3rem;
     block-size: var(--ui-space-sm);
-    border-radius: 999px;
+    border-radius: var(--ui-radius-full);
     background: linear-gradient(to right, var(--ui-chart-heatmap-low), var(--ui-chart-heatmap-high));
   }
 

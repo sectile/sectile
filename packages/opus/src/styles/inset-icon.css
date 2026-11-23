@@ -21,7 +21,7 @@
 
 /* Size inline SVGs in control parts and icon slots without touching illustration content. */
 :where(
-  .ui-anchor, .ui-button__content, .ui-checkbox__marks, .ui-choice, .ui-data-label__icon, .ui-image__fallback,
+  .ui-anchor, .ui-button__content, .ui-checkbox__marks, .ui-choice, .ui-image__fallback,
   .ui-input__slot, .ui-select-item__leading, .ui-reorder-handle-visual, .ui-reorder-blocked,
   [data-scope="tags-input"][data-part="item"],
   :is([data-scope="menu"], [data-scope="menubar"], [data-scope="navigation-menu"],
@@ -55,7 +55,7 @@
   --ui-icon-size: var(--ui-control-size-icon);
 }
 
-:where(.ui-data-label__icon, .ui-select-item__leading, [data-scope="toast"][data-part="close"]) {
+:where(.ui-select-item__leading, [data-scope="toast"][data-part="close"]) {
   --ui-icon-size: 1rem;
 }
 

@@ -428,7 +428,7 @@ function onPointerDown(event: PointerEvent) {
   inline-size: calc(100% - 2 * var(--ui-lightbox-inset));
   block-size: calc(100dvh - 2 * var(--ui-lightbox-inset));
   max-block-size: calc(100dvh - 2 * var(--ui-lightbox-inset));
-  padding: clamp(0.625rem, 2vw, 1.25rem);
+  padding: clamp(0.625rem, 2vw, var(--ui-space-xl));
   border: 1px solid var(--ui-color-divider);
   border-radius: var(--ui-panel-radius);
   background: var(--ui-color-surface);

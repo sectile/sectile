@@ -59,15 +59,21 @@ export const UIFeed = defineComponent({
       if (slots.default || controlFlag(attrs.asChild ?? attrs["as-child"])) return h(FeedRoot as Component, { ...attrs, items: ids }, slots);
 
       return h(FeedRoot as Component, { setSize: ids.length, ...attrs, items: ids }, {
-        default: () => items.map(item => h(FeedItem, { key: item.id, value: item.id, "aria-label": item.title }, () => slots.item?.({ item }) ?? [
+        default: () => items.map(item => h(FeedItem, {
+          key: item.id,
+          value: item.id,
+          "aria-label": item.title,
+        }, () => slots.item?.({ item }) ?? h("div", { class: "ui-feed-entry" }, [
           h("div", { class: "ui-feed-entry__header" }, [
-            item.icon && h(item.icon, { "aria-hidden": "true" }),
-            h("strong", item.title),
+            h("strong", { class: "ui-feed-entry__title" }, [
+              item.icon && h(item.icon, { "aria-hidden": "true" }),
+              h("span", item.title),
+            ]),
             item.time && h("time", { datetime: item.dateTime }, item.time),
           ]),
           item.description && h("p", item.description),
           item.actor && h("small", item.actor),
-        ])),
+        ]))),
       });
     };
   },

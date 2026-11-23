@@ -227,7 +227,7 @@
 .ui-reorder-lift-count {
   flex: none;
   margin-inline-start: auto;
-  padding: 0.125rem 0.5rem;
+  padding: var(--ui-space-2xs) var(--ui-space-sm);
   border-radius: var(--ui-radius-sm);
   background: var(--ui-color-accent-soft);
   color: var(--ui-color-accent);

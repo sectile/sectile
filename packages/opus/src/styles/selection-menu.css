@@ -149,7 +149,7 @@
 
   > kbd {
     padding: var(--ui-space-2xs) var(--ui-space-xs);
-    border-radius: var(--ui-space-xs);
+    border-radius: var(--ui-radius-xs);
     background: var(--ui-color-surface-muted);
     font: 400 var(--ui-font-size-metadata)/1 var(--ui-font-mono);
     white-space: nowrap;
@@ -165,6 +165,7 @@
   [data-scope="listbox"][data-part="item"],
   [data-scope="combobox"][data-part="item"],
   [data-scope="tree-select"][data-part="item"],
+  [data-scope="navigation-menu"][data-part="sub-content"] > [data-part="item"],
   :is([data-scope="cascade-list"], [data-scope="cascade-select"])[data-part="item"]
 ) {
   --ui-option-row-height: 2.75rem;

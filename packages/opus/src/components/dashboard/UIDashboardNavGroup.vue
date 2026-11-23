@@ -20,14 +20,14 @@ const labelId = useId();
   margin: 0 0 0.375rem;
   padding-inline: var(--ui-control-padding-inline);
   color: color-mix(in srgb, var(--ui-color-text) 72%, var(--ui-color-surface));
-  font-size: 0.8125rem;
+  font-size: var(--ui-font-size-metadata);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .ui-dashboard-nav-group__items {
   display: grid;
-  gap: 0.125rem;
+  gap: var(--ui-space-2xs);
   margin: 0;
   padding: 0;
   list-style: none;

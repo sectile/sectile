@@ -3,7 +3,7 @@
 }
 
 .ui-anchor {
-  border-radius: var(--ui-space-2xs);
+  border-radius: var(--ui-radius-2xs);
   color: var(--ui-color-accent);
   text-decoration: underline;
   text-decoration-color: color-mix(in srgb, currentColor 48%, transparent);

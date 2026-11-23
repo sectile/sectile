@@ -284,6 +284,7 @@
   display: grid;
   gap: var(--ui-space-sm);
   inline-size: 19rem;
+  min-inline-size: 0;
   max-inline-size: 100%;
 }
 
@@ -293,14 +294,14 @@
   border-radius: var(--ui-radius-md);
   aspect-ratio: 5 / 3;
   background: linear-gradient(to top, black, transparent),
-    linear-gradient(to right, white, var(--sectile-color-area-hue));
+    linear-gradient(to right, white, var(--sectile-color-area-hue, var(--ui-color-accent)));
   touch-action: none;
 }
 
 :where([data-scope="color-picker"])[data-part="area-thumb"] {
   position: absolute;
-  inset-block-start: var(--sectile-color-area-y);
-  inset-inline-start: var(--sectile-color-area-x);
+  inset-block-start: var(--sectile-color-area-y, 0%);
+  inset-inline-start: var(--sectile-color-area-x, 0%);
   inline-size: var(--ui-space-md);
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
@@ -312,8 +313,29 @@
 
 :where([data-scope="color-picker"])[data-part="control"] {
   display: flex;
+  flex-wrap: wrap;
   align-items: start;
   gap: var(--ui-space-xs);
+  min-inline-size: 0;
+}
+
+:where([data-scope="color-picker"][data-part="coordinate-input"]) {
+  flex: 1 1 4rem;
+  min-inline-size: 0;
+  inline-size: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+:where([data-scope="color-picker"][data-part="native-input"]) {
+  inline-size: 100%;
+  padding: var(--ui-space-xs);
+  cursor: pointer;
+}
+
+:where([data-scope="color-picker"][type="range"]) {
+  inline-size: 100%;
+  margin: 0;
+  accent-color: var(--ui-color-accent);
 }
 
 .ui-color-channels {
@@ -392,6 +414,7 @@
 }
 
 :where([data-scope="color-picker"])[data-part="swatch"] {
+  position: relative;
   display: block;
   min-block-size: var(--ui-control-height-small);
   overflow: hidden;
@@ -420,7 +443,7 @@
     inline-size: 0.875rem;
     block-size: 1.125rem;
     border: 1px solid var(--ui-color-border-strong);
-    border-radius: var(--ui-space-xs);
+    border-radius: var(--ui-radius-xs);
     background: var(--ui-color-surface);
   }
 
@@ -428,7 +451,7 @@
     inline-size: 0.75rem;
     block-size: 1rem;
     border: 1px solid var(--ui-color-border-strong);
-    border-radius: var(--ui-space-xs);
+    border-radius: var(--ui-radius-xs);
     background: var(--ui-color-surface);
   }
 }

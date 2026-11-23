@@ -60,7 +60,7 @@ withDefaults(
 
 .ui-dashboard-panel__body,
 .ui-dashboard-panel__footer {
-  padding: var(--ui-dashboard-panel-padding, 1.25rem);
+  padding: var(--ui-dashboard-panel-padding, var(--ui-space-xl));
 }
 
 .ui-dashboard-panel__footer {

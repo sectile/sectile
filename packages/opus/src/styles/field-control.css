@@ -308,14 +308,14 @@
 
     > [data-part="increment"] {
       grid-row: 1;
-      border-end-start-radius: var(--ui-space-xs);
-      border-end-end-radius: var(--ui-space-xs);
+      border-end-start-radius: var(--ui-radius-xs);
+      border-end-end-radius: var(--ui-radius-xs);
     }
 
     > [data-part="decrement"] {
       grid-row: 2;
-      border-start-start-radius: var(--ui-space-xs);
-      border-start-end-radius: var(--ui-space-xs);
+      border-start-start-radius: var(--ui-radius-xs);
+      border-start-end-radius: var(--ui-radius-xs);
     }
   }
 }

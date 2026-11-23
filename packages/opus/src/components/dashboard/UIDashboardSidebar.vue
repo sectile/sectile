@@ -76,7 +76,7 @@ function onNavigationClick(event: MouseEvent) {
 }
 
 .ui-dashboard-sidebar__header {
-  padding: 1.25rem 1rem 1rem;
+  padding: var(--ui-space-xl) var(--ui-space-lg) var(--ui-space-lg);
   overflow-wrap: anywhere;
 }
 
@@ -115,7 +115,7 @@ function onNavigationClick(event: MouseEvent) {
 .ui-dashboard-sidebar__navigation-items {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: var(--ui-space-2xl);
   padding: var(--ui-space-md);
 }
 
@@ -124,7 +124,7 @@ function onNavigationClick(event: MouseEvent) {
 }
 
 .ui-dashboard-sidebar__footer {
-  padding: 0.875rem 1rem;
+  padding: 0.875rem var(--ui-space-lg);
   border-block-start: 1px solid var(--ui-color-divider);
   overflow-wrap: anywhere;
 }
@@ -141,8 +141,8 @@ function onNavigationClick(event: MouseEvent) {
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0.75rem 1rem;
+    gap: var(--ui-space-sm);
+    padding: var(--ui-space-md) var(--ui-space-lg);
   }
 
   .ui-dashboard-sidebar__header {

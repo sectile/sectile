@@ -121,15 +121,50 @@
     margin: 0;
   }
 
-  :where(.ui-feed-entry__header) {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+  :where(.ui-feed-entry) {
+    display: grid;
     gap: var(--ui-space-xs);
+    line-height: var(--ui-line-height-body);
   }
 
-  :where(.ui-feed-entry__header) time {
-    margin-inline-start: auto;
+  :where(.ui-feed-entry__header) {
+    display: flex;
+    align-items: baseline;
+    gap: var(--ui-space-sm);
+  }
+
+  :where(.ui-feed-entry__title) {
+    display: flex;
+    flex: 1;
+    align-items: baseline;
+    gap: var(--ui-space-xs);
+    min-inline-size: 0;
+    color: var(--ui-color-text);
+    font-size: var(--ui-font-size-body);
+    font-weight: 650;
+    line-height: 1.4;
+  }
+
+  :where(.ui-feed-entry__title > svg) {
+    flex: none;
+    align-self: start;
+    inline-size: 1em;
+    block-size: 1.4em;
+  }
+
+  :where(.ui-feed-entry__header > time) {
+    max-inline-size: 50%;
+    font-size: var(--ui-font-size-caption);
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
+
+  :where(.ui-feed-entry > p) {
+    font-size: var(--ui-font-size-body-sm);
+  }
+
+  :where(.ui-feed-entry > small) {
+    font-size: var(--ui-font-size-metadata);
   }
 
   :where([data-scope="feed"][data-part="item"]) :where(p, small, time) {

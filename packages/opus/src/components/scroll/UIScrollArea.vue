@@ -155,6 +155,8 @@ defineExpose({ ...controller, controller });
 }
 
 .ui-scroll-area__edge {
+  --ui-scroll-edge-fade-default: var(--ui-scroll-fade-size, var(--ui-space-lg));
+
   position: absolute;
   z-index: 1;
   pointer-events: none;
@@ -167,27 +169,27 @@ defineExpose({ ...controller, controller });
 .ui-scroll-area__edge:is([data-edge="top"], [data-edge="bottom"]) {
   left: var(--ui-scroll-inset-left, 0px);
   right: var(--ui-scroll-inset-right, 0px);
-  block-size: var(--ui-scroll-edge-fade-size, var(--ui-scroll-fade-size, 1rem));
+  block-size: var(--ui-scroll-edge-fade-size);
 }
 .ui-scroll-area__edge:is([data-edge="left"], [data-edge="right"]) {
   top: var(--ui-scroll-inset-top, 0px);
   bottom: var(--ui-scroll-inset-bottom, 0px);
-  inline-size: var(--ui-scroll-edge-fade-size, var(--ui-scroll-fade-size, 1rem));
+  inline-size: var(--ui-scroll-edge-fade-size);
 }
 .ui-scroll-area__edge[data-edge="top"] {
-  --ui-scroll-edge-fade-size: var(--ui-scroll-fade-top);
+  --ui-scroll-edge-fade-size: var(--ui-scroll-fade-top, var(--ui-scroll-edge-fade-default));
   top: var(--ui-scroll-inset-top, 0px);
 }
 .ui-scroll-area__edge[data-edge="bottom"] {
-  --ui-scroll-edge-fade-size: var(--ui-scroll-fade-bottom);
+  --ui-scroll-edge-fade-size: var(--ui-scroll-fade-bottom, var(--ui-scroll-edge-fade-default));
   bottom: var(--ui-scroll-inset-bottom, 0px);
 }
 .ui-scroll-area__edge[data-edge="left"] {
-  --ui-scroll-edge-fade-size: var(--ui-scroll-fade-left);
+  --ui-scroll-edge-fade-size: var(--ui-scroll-fade-left, var(--ui-scroll-edge-fade-default));
   left: var(--ui-scroll-inset-left, 0px);
 }
 .ui-scroll-area__edge[data-edge="right"] {
-  --ui-scroll-edge-fade-size: var(--ui-scroll-fade-right);
+  --ui-scroll-edge-fade-size: var(--ui-scroll-fade-right, var(--ui-scroll-edge-fade-default));
   right: var(--ui-scroll-inset-right, 0px);
 }
 </style>

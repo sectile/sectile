@@ -91,10 +91,10 @@ const emit = defineEmits<{ "update:expanded": [expanded: boolean] }>();
   align-items: center;
   gap: 0.625rem;
   min-block-size: var(--ui-dashboard-nav-item-height, var(--ui-control-height));
-  padding: var(--ui-dashboard-nav-item-padding-block, 0.5rem) var(--ui-control-padding-inline);
+  padding: var(--ui-dashboard-nav-item-padding-block, var(--ui-space-sm)) var(--ui-control-padding-inline);
   border-radius: var(--ui-control-radius);
   color: var(--ui-color-text);
-  font-size: var(--ui-dashboard-nav-item-font-size, 0.9375rem);
+  font-size: var(--ui-dashboard-nav-item-font-size, var(--ui-font-size-body));
   text-decoration: none;
   overflow-wrap: anywhere;
 }
@@ -120,15 +120,15 @@ const emit = defineEmits<{ "update:expanded": [expanded: boolean] }>();
 
 .ui-dashboard-nav-item__children {
   --ui-dashboard-nav-item-height: var(--ui-control-height-small);
-  --ui-dashboard-nav-item-padding-block: 0.25rem;
-  --ui-dashboard-nav-item-font-size: 0.875rem;
+  --ui-dashboard-nav-item-padding-block: var(--ui-space-xs);
+  --ui-dashboard-nav-item-font-size: var(--ui-font-size-body-sm);
 
   display: grid;
-  gap: 0.125rem;
-  margin-block: 0.125rem 0.375rem;
+  gap: var(--ui-space-2xs);
+  margin-block: var(--ui-space-2xs) 0.375rem;
   margin-inline: var(--ui-control-padding-inline) 0;
   padding: 0;
-  padding-inline-start: 0.25rem;
+  padding-inline-start: var(--ui-space-xs);
   border-inline-start: 1px solid var(--ui-color-divider);
   list-style: none;
 }

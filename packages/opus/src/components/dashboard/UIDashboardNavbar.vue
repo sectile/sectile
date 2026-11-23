@@ -16,7 +16,7 @@
 .ui-dashboard-navbar {
   min-block-size: var(--ui-dashboard-navbar-height, 3.5rem);
   box-sizing: border-box;
-  padding: var(--ui-space-sm) var(--ui-dashboard-bar-padding-inline, 1.25rem);
+  padding: var(--ui-space-sm) var(--ui-dashboard-bar-padding-inline, var(--ui-space-xl));
 }
 
 .ui-dashboard-navbar__content {

@@ -19,7 +19,7 @@ defineProps<{ label?: string }>();
 
 <style scoped>
 .ui-dashboard-toolbar {
-  padding: var(--ui-space-sm) var(--ui-dashboard-bar-padding-inline, 1.25rem);
+  padding: var(--ui-space-sm) var(--ui-dashboard-bar-padding-inline, var(--ui-space-xl));
   border-block-start: 1px solid var(--ui-color-divider);
   background: var(--ui-dashboard-toolbar-background, var(--ui-color-surface-muted));
 }

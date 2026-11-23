@@ -63,7 +63,7 @@ const maskStyle = computed(() => {
 
   function fadeSize(edge: UIScrollEdge) {
     if (!edges.includes(edge)) return;
-    return `min(var(--ui-scroll-fade-${edge}, var(--ui-scroll-fade-size, 1rem)), 50%)`;
+    return `min(var(--ui-scroll-fade-${edge}, var(--ui-scroll-fade-size, var(--ui-space-lg))), 50%)`;
   }
 
   function axisMask(startEdge: UIScrollEdge, endEdge: UIScrollEdge) {

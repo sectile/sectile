@@ -18,7 +18,7 @@
     translate: -50% -50%;
     inline-size: min(27rem, calc(100vw - 2rem));
     max-block-size: calc(100dvh - 2rem);
-    padding: 1.25rem;
+    padding: var(--ui-space-xl);
   }
 
   :where([data-scope="drawer"][data-part="content"][data-presentation="overlay"]) {
@@ -63,7 +63,7 @@
 
   :where([data-scope="dialog"], [data-scope="alert-dialog"], [data-scope="drawer"], [data-scope="popover"]):where([data-part="title"]) {
     margin: 0;
-    font-size: 1.125rem;
+    font-size: var(--ui-font-size-lg);
     font-weight: 680;
   }
 
@@ -78,7 +78,7 @@
     inline-size: 2.5rem;
     block-size: var(--ui-space-xs);
     margin: 0 auto var(--ui-space-md);
-    border-radius: var(--ui-space-2xs);
+    border-radius: var(--ui-radius-2xs);
     background: var(--ui-color-border-strong);
     touch-action: none;
   }
