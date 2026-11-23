@@ -502,7 +502,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     examples: [
       { id: "cascade-list-icons", section: "usage-options", title: "계층별 항목 아이콘", description: "노드의 icon으로 권역, 국가, 도시를 구분합니다." },
       { id: "cascade-list-branch", section: "usage-options", title: "상위 항목 바꾸기", description: "다른 국가로 바꾸면 다음 열의 도시가 바뀝니다." },
-      { id: "cascade-list-markers", section: "usage-options", title: "선택 표시와 다음 계층", description: "체크와 꺾쇠로 현재 위치를 확인합니다.", parts: ["UICascadeListItemIndicator", "UICascadeListItemChevron"] },
+      { id: "cascade-list-markers", section: "usage-options", title: "선택 표시와 다음 계층", description: "체크와 꺾쇠로 현재 위치를 확인합니다." },
     ],
     title: "단계별로 지역 고르기",
     description: "id와 parentID로 계층을 지정하면 목록이 열별로 표시됩니다. 도시 하나를 선택하거나 선택을 지워 보세요.",
@@ -512,7 +512,6 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       "v-model": "선택한 노드의 id를 연결합니다. 선택이 없으면 null입니다.",
       "column-labels": "각 열의 접근성 이름을 순서대로 지정합니다.",
       "text-value": "노드 id에 해당하는 표시 이름을 반환합니다.",
-      "#default": "현재 경로에서 표시할 열을 columns로 받습니다.",
     },
   },
   "cascade-select": {
@@ -522,7 +521,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     examples: [
       { id: "cascade-select-icons", section: "usage-options", title: "선택 목록의 계층 아이콘", description: "노드의 icon을 지정하고 목록을 열어 각 열에서 아이콘을 확인합니다." },
       { id: "cascade-select-disabled", section: "usage-options", title: "선택할 수 없는 경로", description: "서울 옵션을 비활성화한 상태에서 지역을 탐색합니다." },
-      { id: "cascade-select-markers", section: "usage-options", title: "선택과 하위 계층 표시", description: "체크는 선택값, 꺾쇠는 다음 단계가 있는 항목을 표시합니다.", parts: ["UICascadeSelectItemIndicator", "UICascadeSelectItemChevron"] },
+      { id: "cascade-select-markers", section: "usage-options", title: "선택과 하위 계층 표시", description: "체크는 선택값, 꺾쇠는 다음 단계가 있는 항목을 표시합니다." },
     ],
     title: "목록을 열어 계층 안에서 선택",
     description: "트리거에서 지역 목록을 열고 각 열의 항목을 선택합니다. 다음 열에는 선택한 항목의 하위 항목이 나타납니다.",
@@ -533,7 +532,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       placeholder: "선택하지 않았을 때 표시할 안내입니다.",
       clearable: "선택을 지울 수 있는 버튼을 표시합니다.",
       "column-labels": "각 열의 접근성 이름을 순서대로 지정합니다.",
-      "#default": "열별 항목을 렌더링할 수 있도록 columns를 제공합니다.",
+      "text-value": "노드 id에 해당하는 표시 이름을 반환합니다.",
     },
   },
   "color-picker": {

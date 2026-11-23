@@ -23,13 +23,6 @@ export const UIQuantityField: ClearableComponent<typeof QuantityFieldComposition
   label: "수량 지우기",
 });
 
-export {
-  CascadeListValue as UICascadeListValue,
-  CascadeListColumn as UICascadeListColumn,
-  CascadeListItem as UICascadeListItem,
-  CascadeListItemIndicator as UICascadeListItemIndicator,
-  CascadeListItemChevron as UICascadeListItemChevron,
-} from "@sectile/vue/cascade-list";
 export { UIColorPicker } from "./UIColorPicker";
 export {
   ColorPickerNativeInput as UIColorPickerNativeInput,

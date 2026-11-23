@@ -18,7 +18,7 @@ type CascadeNode = CascadeListRootProps["nodes"][number] & { readonly icon?: Com
 type CascadeOptions = { columnLabels?: readonly string[]; nodes: readonly CascadeNode[] };
 type ComposedCascade<Root, Options> = Root extends abstract new (...args: never[]) => infer Instance
   ? Instance extends { $props: infer Props }
-    ? new () => Instance & { $props: Props & Options }
+    ? new () => Omit<Instance, "$props" | "$slots"> & { $props: Omit<Props, "asChild"> & Options }
     : Root
   : Root;
 
@@ -56,21 +56,20 @@ export const CascadeListComposition = defineComponent({
   name: "UICascadeList",
   inheritAttrs: false,
   __sectileFormLabelMode: "labelledby",
-  setup(_, { attrs, slots }) {
+  setup(_, { attrs }) {
     const { required, editable } = useCascadeRequired(attrs);
     const clear = useFieldClear();
     return () => {
       const { columnLabels, "column-labels": columnLabelsKebab, ...rootAttrs } = attrs;
-      const bindings = { ...rootAttrs, required: required.value && editable.value };
-      if (controlFlag(attrs.asChild ?? attrs["as-child"])) return h(CascadeListRoot as Component, bindings, slots);
+      const bindings = { ...rootAttrs, asChild: false, required: required.value && editable.value };
       const labels = (columnLabels ?? columnLabelsKebab) as CascadeOptions["columnLabels"];
       const labelFor = (attrs.textValue ?? attrs["text-value"] ?? idText) as typeof idText;
       return h(CascadeListRoot as Component, bindings, {
-        ...slots,
-        default: (state: CascadeListRootSlotProps) => [slots.default?.(state) ?? [
+        default: (state: CascadeListRootSlotProps) => [
           h(CascadeListValue, null, () => state.valuePath.map(labelFor).join(" / ") || String(attrs.label ?? "")),
           ...renderCascadeColumns(state, labelFor, labels, attrs.nodes as CascadeOptions["nodes"], listParts),
-        ], clear?.enabled.value ? h(UIFieldClear, { footer: true }) : null],
+          clear?.enabled.value ? h(UIFieldClear, { footer: true }) : null,
+        ],
       });
     };
   },
@@ -80,12 +79,11 @@ export const CascadeSelectComposition = defineComponent({
   name: "UICascadeSelect",
   inheritAttrs: false,
   __sectileFormLabelMode: "labelledby",
-  setup(_, { attrs, slots }) {
+  setup(_, { attrs }) {
     const { required, editable } = useCascadeRequired(attrs);
     return () => {
       const { columnLabels, "column-labels": columnLabelsKebab, placeholder, ...rootAttrs } = attrs;
-      const bindings = { ...rootAttrs, required: required.value && editable.value };
-      if (slots.default || controlFlag(attrs.asChild ?? attrs["as-child"])) return h(CascadeSelectRoot as Component, bindings, slots);
+      const bindings = { ...rootAttrs, asChild: false, required: required.value && editable.value };
       const labels = (columnLabels ?? columnLabelsKebab) as CascadeOptions["columnLabels"];
       const labelFor = (attrs.textValue ?? attrs["text-value"] ?? idText) as typeof idText;
       return h(CascadeSelectRoot as Component, bindings, {

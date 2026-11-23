@@ -1,14 +1,5 @@
 <script setup lang="ts">
-import {
-  UICascadeList,
-  UICascadeListColumn,
-  UICascadeListItem,
-  UICascadeListItemChevron,
-  UICascadeListItemIndicator,
-  UICascadeListValue,
-} from "@connextable/ui";
-
-import { Check, ChevronRight } from "@lucide/vue";
+import { UICascadeList } from "@connextable/ui";
 import { ref } from "vue";
 
 const nodes = [
@@ -26,13 +17,5 @@ const levels = ["권역", "국가", "도시"];
 const region = ref<string | null>("seoul");
 </script>
 <template>
-  <UICascadeList :nodes="nodes" v-model="region" label="배송 지역" v-slot="{ columns }">
-    <UICascadeListValue v-slot="{ valuePath }">{{ valuePath.length ? valuePath.map(id => labels[id]).join(' / ') : '배송 지역 선택' }}</UICascadeListValue>
-    <UICascadeListColumn v-for="(_, depth) in columns" :key="depth" :depth="depth" :label="levels[depth]" v-slot="{ items }">
-      <UICascadeListItem v-for="item in items" :key="item" :value="item">{{ labels[item] }}
-          <UICascadeListItemChevron><ChevronRight /></UICascadeListItemChevron>
-          <UICascadeListItemIndicator><Check /></UICascadeListItemIndicator>
-        </UICascadeListItem>
-    </UICascadeListColumn>
-  </UICascadeList>
+  <UICascadeList v-model="region" :nodes="nodes" :column-labels="levels" :text-value="id => labels[id] ?? id" label="배송 지역" />
 </template>

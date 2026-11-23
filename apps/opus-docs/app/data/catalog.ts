@@ -188,27 +188,11 @@ export const catalog: readonly CatalogEntry[] = [
     slug: "cascade-list",
     title: "UICascadeList",
     description: "계층별 목록을 나란히 탐색합니다.",
-    parts: [
-      "UICascadeListValue",
-      "UICascadeListColumn",
-      "UICascadeListItem",
-      "UICascadeListItemIndicator",
-      "UICascadeListItemChevron",
-    ],
   },
   {
     slug: "cascade-select",
     title: "UICascadeSelect",
     description: "계층을 따라 내려가 항목을 선택합니다.",
-    parts: [
-      "UICascadeSelectTrigger",
-      "UICascadeSelectValue",
-      "UICascadeSelectContent",
-      "UICascadeSelectColumn",
-      "UICascadeSelectItem",
-      "UICascadeSelectItemIndicator",
-      "UICascadeSelectItemChevron",
-    ],
   },
   {
     slug: "color-picker",
