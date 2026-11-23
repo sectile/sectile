@@ -2,6 +2,8 @@
 import { UIDateTimeRangePicker, type UIDateTimeRange } from "@connextable/ui";
 import { ref } from "vue";
 
+defineProps<{ readonly?: boolean }>();
+
 const range = ref<UIDateTimeRange | null>({
   start: {
     date: { year: 2026, month: 8, day: 22 },
@@ -15,5 +17,5 @@ const range = ref<UIDateTimeRange | null>({
 </script>
 
 <template>
-  <UIDateTimeRangePicker v-model="range" />
+  <UIDateTimeRangePicker v-model="range" clearable :readonly="readonly" />
 </template>

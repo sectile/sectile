@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useTemplateRef, watchPostEffect } from "vue";
-import { UIButton, UIDataSurface, createUIDataTableComponents, useDataTable } from "@connextable/ui";
+import { UIButton, createUIDataTableComponents, useDataTable } from "@connextable/ui";
 
 const total = 192;
 const batch = 24;
@@ -57,7 +57,7 @@ watchPostEffect(onCleanup => {
 
 <template>
   <Table.Provider v-slot="{ rows }">
-    <UIDataSurface>
+    <div class="example-surface">
       <div ref="scrollport" class="event-scroll" data-ui-tabular-scroll role="region" tabindex="0" aria-label="처리 기록 스크롤">
         <Table.Root aria-label="처리 기록" :aria-busy="status === 'loading'">
           <Table.Header>
@@ -73,7 +73,7 @@ watchPostEffect(onCleanup => {
         </Table.Root>
         <div v-if="rows.length < total" ref="tail" aria-hidden="true" class="event-end" />
       </div>
-      <template #footer>
+      <div class="example-surface__bar">
         <output aria-live="polite">
           {{ rows.length }} / {{ total }}건
           {{ status === 'loading' ? '(불러오는 중)' : status === 'error' ? '(요청 실패)' : rows.length === total ? '(끝)' : '' }}
@@ -81,8 +81,8 @@ watchPostEffect(onCleanup => {
         <UIButton v-if="rows.length < total" size="sm" variant="outline" :loading="status === 'loading'" @click="loadMore">
           {{ status === 'error' ? "다시 시도" : "다음 기록 불러오기" }}
         </UIButton>
-      </template>
-    </UIDataSurface>
+      </div>
+    </div>
   </Table.Provider>
 </template>
 
@@ -90,3 +90,5 @@ watchPostEffect(onCleanup => {
 .event-scroll { block-size: 19rem; }
 .event-end { block-size: 1px; }
 </style>
+
+<style scoped src="../example-surface.css" />

@@ -14,7 +14,7 @@ import {
 import { Search } from "@lucide/vue";
 import { computed, onMounted, ref, useTemplateRef, watch } from "vue";
 import { catalog, catalogBySlug } from "~/data/catalog";
-import { catalogNavigation } from "~/data/catalog-navigation";
+import { catalogNavigation, relatedComponents } from "~/data/catalog-navigation";
 import { referencePartGroups } from "~/data/catalog-reference";
 import { standaloneReference } from "~/data/standalone-references";
 import { guidePages } from "#shared/guide-pages";
@@ -79,6 +79,15 @@ const groups = catalogNavigation.map(({ title, slugs }) => ({
 }));
 const categoryByPath = new Map(groups.flatMap(({ title, items }) => items.map(({ path }) => [path, title] as const)));
 const category = computed(() => categoryByPath.get(route.path));
+const related = computed(() => {
+  if (!category.value) return [];
+  const slug = route.path.split("/").filter(Boolean).at(-1)!;
+  return (relatedComponents[slug] ?? []).map(target => {
+    const entry = entries.get(target);
+    if (!entry) throw new Error(`Missing related component ${slug} / ${target}`);
+    return entry;
+  });
+});
 
 function normalizeSearch(value: string) {
   return value.normalize("NFKC").toLowerCase().replace(/[\s_-]+/gu, "");
@@ -277,6 +286,10 @@ onMounted(() => { mounted.value = true; });
         <header v-if="title" class="playground-document__header">
           <h1>{{ title }}</h1>
           <p v-if="description" class="playground-intro">{{ description }}</p>
+          <nav v-if="related.length" class="playground-related" aria-label="관련 컴포넌트">
+            <span>관련 컴포넌트</span>
+            <UIAnchor v-for="entry in related" :key="entry.path" :to="entry.path">{{ entry.title }}</UIAnchor>
+          </nav>
         </header>
         <PlaygroundOutline :content="documentContent" class="playground-document__outline" />
         <article ref="documentContent" class="playground-document__content">
@@ -296,6 +309,9 @@ onMounted(() => { mounted.value = true; });
 
 <style>
 html {
+  --playground-section-title-tracking: -0.025em;
+  --playground-example-title-size: clamp(var(--ui-font-size-lg), 2vw, 1.375rem);
+  --playground-content-padding-inline: clamp(var(--ui-space-xl), 4vw, 3rem);
   --playground-sidebar-offset: 0px;
   --playground-sticky-height: calc(var(--playground-header-height, 3.5rem) + var(--playground-sidebar-offset));
   scroll-padding-block-start: var(--playground-sticky-height);
@@ -312,9 +328,9 @@ body {
 .playground-skip {
   position: absolute;
   z-index: 1;
-  inset-block-start: 0.5rem;
-  inset-inline-start: 0.5rem;
-  padding: 0.625rem 0.75rem;
+  inset-block-start: var(--ui-space-sm);
+  inset-inline-start: var(--ui-space-sm);
+  padding: 0.625rem var(--ui-space-md);
   background: var(--ui-color-surface);
   color: var(--ui-color-text);
 }
@@ -347,7 +363,7 @@ body {
 
 .playground-package {
   color: var(--ui-color-text-muted);
-  font-size: 0.75rem;
+  font-size: var(--ui-font-size-caption);
 }
 
 .playground-sidebar-search__empty {
@@ -409,15 +425,11 @@ body {
 }
 
 .playground-main.ui-dashboard-panel {
-  --ui-dashboard-bar-padding-inline: clamp(1.25rem, 4vw, 3rem);
-  --ui-dashboard-panel-padding: clamp(1.25rem, 4vw, 3rem);
+  --ui-dashboard-bar-padding-inline: var(--playground-content-padding-inline);
+  --ui-dashboard-panel-padding: var(--playground-content-padding-inline);
   --ui-dashboard-panel-sticky-offset: var(--playground-sidebar-offset);
 
-  background-color: #fff;
-}
-
-.playground-main > .ui-dashboard-panel__header {
-  --ui-dashboard-panel-header-background: #fff;
+  --ui-dashboard-panel-background: #fff;
 }
 
 .playground-main:focus {
@@ -430,7 +442,7 @@ body {
   gap: 0.625rem;
   margin: 0;
   color: var(--ui-color-text-muted);
-  font-size: 0.8125rem;
+  font-size: var(--ui-font-size-metadata);
   font-weight: 650;
 }
 
@@ -445,7 +457,7 @@ body {
     "content outline" 1fr
     / minmax(0, 1fr) 11rem;
   align-items: start;
-  gap: 2rem clamp(1.5rem, 4vw, 3rem);
+  gap: var(--ui-space-3xl) clamp(var(--ui-space-2xl), 4vw, 3rem);
   max-inline-size: 76rem;
   margin-inline: auto;
 }
@@ -482,9 +494,20 @@ body {
 
 .playground-intro {
   max-inline-size: 52ch;
-  margin: 0.75rem 0 0;
+  margin: var(--ui-space-md) 0 0;
   color: var(--ui-color-text-muted);
   word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.playground-related {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.375rem var(--ui-space-md);
+  margin-block-start: var(--ui-space-lg);
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-font-size-body-sm);
   overflow-wrap: anywhere;
 }
 
@@ -499,7 +522,7 @@ body {
       "outline"
       "content"
       / minmax(0, 1fr);
-    gap: 1.25rem;
+    gap: var(--ui-space-xl);
   }
 
   .playground-document__outline {

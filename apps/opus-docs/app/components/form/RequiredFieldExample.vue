@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIForm, UIFormActions, UIFormField, UISelect } from "@connextable/ui";
+import { UIButton, UIForm, UIFormField, UISelect } from "@connextable/ui";
 import { ref } from "vue";
 
 const options = [
@@ -15,11 +15,13 @@ const submitted = ref(false);
     <UIFormField label="언어" name="language" required>
       <UISelect v-model="language" :options="options" placeholder="언어를 선택하세요" />
     </UIFormField>
-    <UIFormActions>
+    <div class="example-actions example-actions--column-gap-md">
       <UIButton type="submit" size="sm">제출</UIButton>
-    </UIFormActions>
+    </div>
     <template #output>
       {{ submitted ? "제출했습니다." : "" }}
     </template>
   </UIForm>
 </template>
+
+<style scoped src="../catalog/example-actions.css" />

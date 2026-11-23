@@ -2,7 +2,6 @@
 import {
   UIButton,
   UIChart,
-  UIChartActions,
   UIChartCartesian,
   UIChartLegend,
   UIChartLine,
@@ -56,11 +55,13 @@ const AxisSummary = defineComponent({
       <UIChartLine v-for="layer in series" :id="layer.id" :key="layer.id" :data="layer.data" :label="layer.label" x-axis="hour" y-axis="requests" />
     </UIChartCartesian>
     <UIChartPlot><UIChartRenderer /></UIChartPlot>
-    <UIChartActions>
+    <div class="example-actions example-actions--footer">
       <AxisSummary />
       <UIButton size="sm" variant="outline" @click="logarithmic = !logarithmic">
         {{ logarithmic ? "선형 축으로 보기" : "로그 축으로 보기" }}
       </UIButton>
-    </UIChartActions>
+    </div>
   </UIChart>
 </template>
+
+<style scoped src="../example-actions.css" />

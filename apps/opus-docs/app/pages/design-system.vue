@@ -94,7 +94,7 @@ onUnmounted(() => reducedMotion?.removeEventListener("change", readTokens));
 .design-overview {
   display: grid;
   gap: clamp(calc(var(--ui-space-md) * 6), 10vw, calc(var(--ui-space-md) * 8));
-  padding-block-end: 2rem;
+  padding-block-end: var(--ui-space-3xl);
 }
 
 .design-scrollbar-example {
@@ -114,11 +114,11 @@ onUnmounted(() => reducedMotion?.removeEventListener("change", readTokens));
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
   row-gap: inherit;
-  column-gap: 2rem;
+  column-gap: var(--ui-space-3xl);
 }
 
 .design-overview :deep(h2[data-playground-heading]) {
-  margin: 0 0 1rem;
+  margin: 0 0 var(--ui-space-lg);
   font-size: 1.375rem;
   font-weight: 700;
   letter-spacing: -0.025em;
@@ -128,7 +128,7 @@ onUnmounted(() => reducedMotion?.removeEventListener("change", readTokens));
 .design-palette {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr));
-  gap: 1rem var(--ui-space-sm);
+  gap: var(--ui-space-lg) var(--ui-space-sm);
   margin: 0;
   padding: 0;
   list-style: none;

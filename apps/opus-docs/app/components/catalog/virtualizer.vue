@@ -3,7 +3,6 @@ import {
   createDenseTrackGridLayout,
   createUniformExtentIndex,
   trackGridLayoutStrategy,
-  UIDataSurface,
   UIVirtualizer,
   UIVirtualizerItem,
   UIVirtualizerSurface,
@@ -21,8 +20,8 @@ const state = createDenseTrackGridLayout(
 </script>
 
 <template>
-  <UIDataSurface>
-    <template #toolbar><strong>행과 열 배치</strong><output>{{ count }}행 × {{ count }}열</output></template>
+  <div class="example-surface">
+    <div class="example-surface__bar"><strong>행과 열 배치</strong><output>{{ count }}행 × {{ count }}열</output></div>
     <UIVirtualizer :default-state="state" :strategy="trackGridLayoutStrategy" role="region" tabindex="0" aria-label="행과 열 배치" v-slot="{ placements }">
       <UIVirtualizerSurface>
         <UIVirtualizerItem v-for="item in placements" :key="item.id" :placement="item" size="both">
@@ -30,5 +29,7 @@ const state = createDenseTrackGridLayout(
         </UIVirtualizerItem>
       </UIVirtualizerSurface>
     </UIVirtualizer>
-  </UIDataSurface>
+  </div>
 </template>
+
+<style scoped src="./example-surface.css" />

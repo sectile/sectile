@@ -3,7 +3,6 @@ import {
   UIButton,
   UIFileInput,
   UIForm,
-  UIFormActions,
   UIFormField,
   type UIFormSubmitEvent,
 } from "@connextable/ui";
@@ -27,10 +26,12 @@ function readAttachment({ values }: UIFormSubmitEvent) {
     <UIFormField label="검토 문서" name="attachment">
       <UIFileInput ref="file" />
     </UIFormField>
-    <UIFormActions>
+    <div class="example-actions example-actions--column-gap-md">
       <UIButton size="sm" variant="outline" @click="selectSample">샘플 파일 선택</UIButton>
       <UIButton type="submit">제출</UIButton>
-    </UIFormActions>
+    </div>
     <template #output>{{ submitted }}</template>
   </UIForm>
 </template>
+
+<style scoped src="../example-actions.css" />

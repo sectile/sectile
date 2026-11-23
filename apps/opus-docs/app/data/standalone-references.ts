@@ -19,6 +19,8 @@ const dashboard = example("dashboard-example", "사이드바와 본문");
 const disclosure = example("disclosure-example", "펼치기와 접기");
 const form = example("UIFormField", "필드와 라벨");
 const input = example("usage", "입력 기본 사용법");
+const iconButton = example("UIIconButton", "아이콘 버튼 설정");
+const toggleButton = example("UIToggleButton", "토글 상태 설정");
 const progress = example("usage", "진행률 기본 사용법");
 const radio = example("usage", "라디오 그룹 기본 사용법");
 const select = example("select-example", "항목 선택과 해제");
@@ -33,7 +35,7 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     loading: note("버튼 너비를 유지하면서 가운데 진행 표시를 띄우고 실행을 막습니다.", example("button-loading", "로딩 상태"), "boolean", "false"),
     type: note("submit은 폼을 제출하고 reset은 초기화합니다.", buttonForm, "'button' | 'submit' | 'reset'", "button"),
     form: note("폼 밖의 버튼을 폼 요소의 id와 연결합니다.", buttonForm, "string"),
-    "icon-only": note("아이콘 전용 원형 버튼을 만듭니다. UIIconButton에서도 같은 모양을 사용할 수 있습니다.", example("UIIconButton", "아이콘 버튼"), "boolean", "false"),
+    "icon-only": { description: "아이콘 전용 원형 버튼을 만듭니다. aria-label로 동작 이름을 지정합니다.", default: "false" },
     "icon / trailing-icon": note("텍스트 앞과 뒤에 배치할 Vue 아이콘 컴포넌트를 전달합니다. 각 위치의 슬롯으로 표시 내용을 직접 구성할 수 있습니다.", example("button-leading-icon", "앞과 뒤에 아이콘 배치"), "Component"),
     to: note("Nuxt 내부 경로 문자열이나 라우트 객체를 전달합니다. href보다 우선합니다.", buttonLink, "RouteLocationRaw"),
     href: note("일반 URL이나 파일 경로로 이동합니다. Nuxt 모듈 없이도 문자열 링크로 동작합니다.", buttonLink, "string"),
@@ -43,12 +45,20 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     "prefetch-on": note("visibility, interaction 또는 트리거별 사용 여부를 지정합니다.", buttonLink),
     "#default": note("텍스트 라벨을 넣습니다.", example("button-example", "버튼 기본 사용법")),
     "#leading / #trailing": note("라벨 앞이나 뒤에 아이콘을 배치합니다.", example("button-leading-icon", "아이콘 위치")),
-    "#loading": note("로딩 중 가운데 표시할 진행 표시를 직접 지정합니다.", example("UIIconButton", "아이콘 버튼 로딩")),
+    "#loading": "로딩 중 가운데 표시할 진행 표시를 직접 지정합니다.",
     "@click": note("실행 가능한 버튼을 누르면 MouseEvent를 받습니다.", example("button-example", "버튼 기본 사용법")),
-    "IconButton icon": { ...note("버튼에 표시할 아이콘을 전달합니다. aria-label을 사용해 동작 이름을 붙입니다.", example("UIIconButton", "아이콘 버튼"), "Component"), owner: "UIIconButton", label: "icon" },
-    "ToggleButton icon": { ...note("토글의 텍스트 옆에 아이콘을 표시합니다.", example("button-toggle-icon", "토글 버튼에 아이콘 표시"), "Component"), owner: "UIToggleButton", label: "icon / trailing-icon" },
-    "ToggleButton readonly": { owner: "UIToggleButton", label: "readonly", group: "입력 상태", type: "boolean", description: "눌림 상태를 표시하고 사용자가 전환하는 동작을 막습니다.", example: example("UIToggleButton", "토글 버튼") },
-    "ToggleButton disabled": { owner: "UIToggleButton", label: "disabled", group: "입력 상태", type: "boolean", description: "토글과 키보드 포커스를 비활성화합니다.", example: example("UIToggleButton", "토글 버튼") },
+  },
+  "icon-button": {
+    icon: note("버튼의 아이콘을 전달합니다. aria-label로 동작 이름을 붙입니다.", iconButton, "Component"),
+    size: note("버튼의 지름을 지정합니다.", iconButton, "'sm' | 'md' | 'lg'", "md"),
+    loading: note("진행 표시를 띄우고 버튼 실행을 막습니다.", iconButton, "boolean", "false"),
+    "#loading": note("기본 스피너 대신 다른 진행 표시를 넣습니다.", iconButton),
+  },
+  "toggle-button": {
+    "v-model": note("켜짐과 꺼짐을 불리언으로 연결합니다. 현재 값은 aria-pressed에도 반영됩니다.", toggleButton, "boolean"),
+    "icon / trailing-icon": note("토글의 텍스트 앞이나 뒤에 아이콘을 표시합니다.", example("button-toggle-icon", "토글 버튼에 아이콘 표시"), "Component"),
+    readonly: note("현재 값을 표시하고 전환 동작을 막습니다.", toggleButton, "boolean"),
+    disabled: note("토글과 키보드 포커스를 비활성화합니다.", toggleButton, "boolean"),
   },
   checkbox: {
     "v-model": note("선택은 true, 해제는 false, 일부 선택은 indeterminate로 표현합니다.", example("checkbox-select-all", "전체 선택"), "boolean | 'indeterminate'"),
@@ -56,7 +66,7 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     icon: note("체크 표시와 라벨 사이에 아이콘을 표시합니다.", example("checkbox-icon", "체크박스 라벨 아이콘"), "Component"),
     readonly: note("포커스를 유지하며 클릭과 Space를 통한 값 변경을 막습니다.", example("checkbox-readonly", "읽기 전용"), "boolean", "false"),
     disabled: note("체크 동작과 Tab 진입을 막습니다.", example("checkbox-disabled", "비활성"), "boolean", "false"),
-    "#indicator": note("선택되거나 일부 선택됐을 때 기본 체크 표시를 교체합니다.", example("UICheckboxIndicator", "체크 표시")),
+    "#indicator": note("선택되거나 일부 선택됐을 때 기본 체크 표시를 교체합니다.", example("checkbox-indicator", "체크 표시 바꾸기")),
     "name / value": note("폼 제출에 사용할 필드명과 선택값을 지정합니다.", example("checkbox-form", "폼 제출")),
   },
   dashboard: {
@@ -84,8 +94,8 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     "Control get-value / reset": { ...note("get-value로 현재 입력 모델을 읽고 reset에서 처음 값으로 되돌립니다. 기본 슬롯에는 부모 필드에서 상속한 입력 상태를 전달합니다.", example("UIFormControl", "직접 만든 입력을 폼에 연결")), owner: "UIFormControl", label: "get-value / reset" },
     useFormControl: { group: "컴포저블", description: "복합 위젯의 제어 요소, 포커스 대상, 제출 요소를 UIFormField에 등록합니다. 결과의 controlProps와 flags를 해당 요소에 연결합니다." },
     useNativeFormControl: { group: "컴포저블", description: "스크립트에서 직접 관리하는 input 또는 textarea를 등록합니다. controlProps를 입력에 적용하고 reset을 연결할 수 있습니다." },
-    "#default": note("필드, 오류 요약, 제출과 초기화 버튼을 한 폼으로 조합합니다.", example("UIFormActions", "폼 동작")),
-    "#output": note("제출 결과를 폼 하단에 표시합니다.", example("UIFormActions", "폼 동작")),
+    "#default": note("필드, 오류 요약, 제출과 초기화 버튼을 한 폼으로 조합합니다.", example("form-actions", "제출과 초기화 버튼 배치")),
+    "#output": note("제출 결과를 폼 하단에 표시합니다.", example("form-actions", "제출과 초기화 버튼 배치")),
   },
   input: {
     variant: note("outline은 테두리를 표시하고 soft는 배경으로 입력 영역을 구분합니다.", example("input-example", "텍스트 입력"), "'outline' | 'soft'", "outline"),
@@ -105,7 +115,7 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     value: note("현재 진행량을 숫자로 전달합니다. null이면 완료 비율이 정해지지 않은 상태를 표시합니다.", example("progress-indeterminate", "미확정 진행률"), "number | null"),
     max: note("value가 도달할 완료 값을 지정합니다.", example("progress-max", "완료 기준값"), "number"),
     label: note("어떤 작업의 진행 상태인지 보조 기술에 알립니다.", progress, "string"),
-    "#default": note("트랙, 진행 표시, 현재 값 텍스트를 직접 배치합니다.", example("progress-value", "값 표시")),
+    "#value": note("현재 진행값을 받아 단위와 문맥을 함께 표시합니다.", example("progress-value", "값 표시")),
   },
   "radio-group": {
     options: note("각 선택지의 value와 label을 전달합니다. description, icon과 disabled는 선택 사항입니다.", example("radio-example", "한 항목 선택"), "readonly UIRadioGroupOption[]"),
@@ -140,19 +150,17 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     size: note("트랙과 손잡이 크기를 함께 변경합니다.", example("switch-size", "스위치 크기"), "'sm' | 'md' | 'lg'", "md"),
     variant: note("outline은 테두리와 손잡이 색으로 상태를 구분합니다. card는 라벨과 설명까지 하나의 카드로 묶습니다.", switchExample, "'plain' | 'outline' | 'card'", "plain"),
     icon: note("스위치 라벨 앞에 아이콘을 표시합니다.", example("switch-icon", "스위치 라벨 아이콘"), "Component"),
+    "#thumb": note("checked를 읽어 손잡이 안의 표시를 바꿉니다.", example("switch-thumb", "손잡이에 상태 표시")),
   },
 };
 
 const partDescriptions: Readonly<Record<string, string>> = {
   ...dashboardParts, ...disclosureParts, ...selectParts,
-  UIIconButton: "텍스트가 없는 원형 버튼입니다. 아이콘과 접근성 이름을 지정하고 loading으로 진행 상태를 표시합니다.",
-  UIToggleButton: "v-model로 눌림과 해제를 연결하고 aria-pressed 상태를 함께 표시하는 버튼입니다.",
   UIFormField: "입력을 필드 이름, 라벨, 도움말, 검증 상태에 연결합니다.",
   UIFormLabel: "필드 이름을 입력의 접근성 이름으로 연결합니다. UIFormField의 label을 쓰면 기본 라벨이 생성됩니다.",
   UIFormDescription: "입력 조건이나 예시를 연결합니다. UIFormField의 description을 쓰면 기본 도움말이 생성됩니다.",
   UIFormMessage: "필드의 검증 메시지를 표시합니다. UIFormField는 기본 오류 메시지를 렌더링합니다.",
   UIFormFieldGroup: "관련 입력을 하나의 필드셋으로 묶고 모델 객체의 각 키를 개별 입력에 연결합니다.",
-  UIFormActions: "제출과 초기화 등 폼 전체에 적용하는 동작을 한 줄에 배치합니다.",
   UIFormSubmit: "폼을 제출합니다. 제출을 처리하는 동안 진행 표시를 제공하고 중복 제출을 막습니다.",
   UIFormReset: "입력값과 검증 상태를 폼의 초기 상태로 되돌립니다.",
   UIFormSummary: "폼 전체의 검증 오류나 서버에서 받은 제출 실패를 요약합니다.",
@@ -170,17 +178,14 @@ const formPartExamples: Readonly<Record<string, ReferenceExample>> = {
 export function standaloneReference(slug: string, names: readonly string[]) {
   const notes = standaloneApi[slug];
   if (!notes) return;
-  const anchorsInReference = ["input", "progress", "radio-group"].includes(slug);
   const parts = names.map((name): ReferenceRow => {
     const description = partDescriptions[name] ?? describeCatalogPart(name);
     if (!description) throw new Error(`Missing reference description for ${slug} / ${name}`);
     return {
       name,
       description,
-      anchor: anchorsInReference || formPartExamples[name] ? name : undefined,
-      example: formPartExamples[name] ?? (anchorsInReference
-        ? slug === "input" ? example("input-long", "좁은 입력과 지우기") : slug === "progress" ? example("progress-value", "값 표시") : radio
-        : slug === "dashboard" ? dashboard : example(name, name)),
+      anchor: formPartExamples[name] ? name : undefined,
+      example: formPartExamples[name] ?? (slug === "dashboard" ? dashboard : example(name, name)),
     };
   });
   const stateNotes = stateApiNotes(slug);

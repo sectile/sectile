@@ -63,7 +63,10 @@ const { loading, failure, canLoadMore, loadMore } = useInfiniteScroll(scroll, {
             <li v-for="entry in history.slice(0, displayed)" :key="entry.time">
               <div>
                 <strong>{{ entry.title }}</strong>
-                <small>{{ entry.project }} <time :datetime="entry.time">{{ entry.date }}</time></small>
+                <small>
+                  <span>{{ entry.project }}</span>
+                  <time :datetime="entry.time">{{ entry.date }}</time>
+                </small>
               </div>
               <p>{{ entry.person }} 님이 {{ entry.detail }}</p>
             </li>
@@ -92,11 +95,20 @@ const { loading, failure, canLoadMore, loadMore } = useInfiniteScroll(scroll, {
   outline-offset: var(--ui-focus-ring-offset);
 }
 .activity-scroll__viewport ul { margin: 0; padding: 0 var(--ui-space-md); list-style: none; }
-.activity-scroll__viewport li { padding: 1rem var(--ui-space-sm); font-size: var(--ui-font-size-body); }
+.activity-scroll__viewport li { padding: var(--ui-space-lg) var(--ui-space-sm); font-size: var(--ui-font-size-body); }
 .activity-scroll__viewport li + li { border-block-start: 1px solid var(--ui-color-divider); }
-.activity-scroll__viewport li div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--ui-space-xs) var(--ui-space-md); }
-.activity-scroll__viewport small, .activity-scroll__viewport li p { color: var(--ui-color-text-muted); font-size: var(--ui-font-size-body-sm); }
-.activity-scroll__viewport li p { margin: var(--ui-space-xs) 0 0; }
+.activity-scroll__viewport li div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--ui-space-xs) var(--ui-space-md); }
+.activity-scroll__viewport strong { font-weight: 650; }
+.activity-scroll__viewport small {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--ui-space-xs);
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-font-size-metadata);
+}
+.activity-scroll__viewport time { font-size: var(--ui-font-size-caption); font-variant-numeric: tabular-nums; }
+.activity-scroll__viewport li p { margin: var(--ui-space-xs) 0 0; color: var(--ui-color-text-muted); font-size: var(--ui-font-size-body-sm); }
 .activity-scroll__tools, .activity-scroll__actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--ui-space-sm); }
 .activity-scroll__tools { margin-block-end: var(--ui-space-sm); }
 .activity-scroll__actions { margin-block-start: var(--ui-space-sm); color: var(--ui-color-text-muted); font-size: var(--ui-font-size-metadata); }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createTableData, UIDataSurface, UIDataTable, UISelect } from "@connextable/ui";
+import { createTableData, UIDataTable, UISelect } from "@connextable/ui";
 import { computed, ref } from "vue";
 
 const column = {
@@ -30,15 +30,15 @@ const data = computed(() => createTableData({
 </script>
 
 <template>
-  <UIDataSurface>
-    <template #toolbar>
+  <div class="example-surface">
+    <div class="example-surface__bar">
       <strong>오늘 출고할 주문</strong>
       <UISelect v-model="view" :options="views" aria-label="주문 목록 보기" size="sm" />
-    </template>
+    </div>
     <div data-ui-tabular-scroll tabindex="0" role="region" aria-label="출고 목록 스크롤 영역">
       <UIDataTable :data="data" class="outbound-orders" label="출고 목록" />
     </div>
-  </UIDataSurface>
+  </div>
 </template>
 
 <style scoped>
@@ -46,3 +46,5 @@ const data = computed(() => createTableData({
   min-inline-size: 28rem;
 }
 </style>
+
+<style scoped src="../example-surface.css" />

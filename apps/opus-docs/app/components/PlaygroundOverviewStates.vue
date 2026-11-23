@@ -63,7 +63,7 @@ const selected = ref<string | null>("active");
 .design-states {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-  gap: 1.25rem 2rem;
+  gap: var(--ui-space-xl) var(--ui-space-3xl);
 }
 
 .design-states > div {

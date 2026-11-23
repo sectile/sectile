@@ -4,7 +4,6 @@ import {
   UICheckboxGroupItem,
   UICheckboxGroupIndicator,
   UIForm,
-  UIFormActions,
   UIFormField,
   UIFormSubmit,
 } from "@connextable/ui";
@@ -34,9 +33,11 @@ const schema = object({
         </UICheckboxGroupItem>
       </UICheckboxGroup>
     </UIFormField>
-    <UIFormActions><UIFormSubmit>제출</UIFormSubmit></UIFormActions>
+    <div class="example-actions example-actions--column-gap-md"><UIFormSubmit>제출</UIFormSubmit></div>
     <template #output="{ submission }">
       <span v-if="submission.status === 'succeeded'">제출한 채널 {{ submitted }}</span>
     </template>
   </UIForm>
 </template>
+
+<style scoped src="../example-actions.css" />

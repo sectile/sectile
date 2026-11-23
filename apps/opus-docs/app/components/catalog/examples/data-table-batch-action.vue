@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { Archive } from "@lucide/vue";
-import { UIButton, UIDataSurface, UITabularRows, createUIDataTableComponents, useDataTable } from "@connextable/ui";
+import { UIButton, UITabularRows, createUIDataTableComponents, useDataTable } from "@connextable/ui";
 
 const initialRows = ["오류 추적", "검색 리뉴얼", "분석 이벤트", "접근성 점검"].map((name, index) => ({
   id: String(index + 1), kind: "leaf" as const, cells: { select: null, name },
@@ -41,13 +41,13 @@ function reset() {
 </script>
 
 <template>
-  <UIDataSurface>
-    <template #toolbar>
+  <div class="example-surface">
+    <div class="example-surface__bar">
       <output aria-live="polite">{{ selected.length }}개 선택, {{ archived }}개 보관</output>
       <UIButton size="sm" :disabled="!selected.length" @click="archive">
         <template #leading><Archive /></template>선택 항목 보관
       </UIButton>
-    </template>
+    </div>
     <Table.Provider>
       <Table.Root aria-label="보관할 프로젝트">
         <Table.Header>
@@ -70,9 +70,11 @@ function reset() {
         </Table.Body>
       </Table.Root>
     </Table.Provider>
-    <template v-if="archived === initialRows.length" #footer>
+    <div class="example-surface__bar" v-if="archived === initialRows.length">
       <output>모든 프로젝트를 보관했습니다.</output>
       <UIButton size="sm" variant="outline" @click="reset">예제 초기화</UIButton>
-    </template>
-  </UIDataSurface>
+    </div>
+  </div>
 </template>
+
+<style scoped src="../example-surface.css" />

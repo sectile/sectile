@@ -41,4 +41,10 @@ const pickup = ref("");
   overflow: auto;
   overscroll-behavior: contain;
 }
+
+.pickup-options small {
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-font-size-metadata);
+  font-variant-numeric: tabular-nums;
+}
 </style>

@@ -32,7 +32,7 @@ onBeforeUnmount(() => clearTimeout(timer));
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
-    <div class="ui-form-actions">
+    <div class="example-actions example-actions--column-gap-md">
       <UIDialog :open="open" :close-on-escape="!pending" :close-on-interact-outside="!pending" @update:open="notifyOpen">
         <UIDialogTrigger as-child><UIButton variant="outline">알림 문구 편집</UIButton></UIDialogTrigger>
         <UIDialogOverlay />
@@ -50,3 +50,5 @@ onBeforeUnmount(() => clearTimeout(timer));
     </template>
   </PlaygroundExample>
 </template>
+
+<style scoped src="../example-actions.css" />

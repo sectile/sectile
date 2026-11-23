@@ -11,7 +11,6 @@ import {
   UIRangeCalendarNextMonth,
   UIRangeCalendarPreviousMonth,
   UIForm,
-  UIFormActions,
   UIFormSubmit,
   useTemporalDisplay,
 } from "@connextable/ui";
@@ -45,7 +44,9 @@ const display = useTemporalDisplay();
         </UIRangeCalendarGrid>
       </UIRangeCalendarContent>
     </UIRangeCalendar>
-    <UIFormActions><UIFormSubmit>제출</UIFormSubmit></UIFormActions>
+    <div class="example-actions example-actions--column-gap-md"><UIFormSubmit>제출</UIFormSubmit></div>
     <template #output><span v-if="submitted">{{ submitted }}</span></template>
   </UIForm>
 </template>
+
+<style scoped src="../example-actions.css" />

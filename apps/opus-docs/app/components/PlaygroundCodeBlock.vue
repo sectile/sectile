@@ -71,7 +71,7 @@ const { data: highlighted } = useAsyncData(
   display: flex;
   align-items: center;
   min-block-size: 2.75rem;
-  padding-inline: 1rem 3.25rem;
+  padding-inline: var(--ui-space-lg) 3.25rem;
   border-block-end: 1px solid var(--ui-color-divider);
   color: var(--ui-color-text-muted);
   font: var(--ui-font-size-metadata)/1.65 var(--ui-font-mono);
@@ -99,7 +99,7 @@ const { data: highlighted } = useAsyncData(
   max-block-size: 20rem;
   margin: 0;
   overflow: auto;
-  padding: 0.875rem 1rem;
+  padding: 0.875rem var(--ui-space-lg);
   padding-inline-end: 3.25rem;
   color: var(--ui-color-text);
   font: var(--ui-font-size-metadata)/1.65 var(--ui-font-mono);

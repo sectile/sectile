@@ -130,7 +130,7 @@ const appButtonExample = `<template>
 .docs-installation {
   display: grid;
   gap: 2.5rem;
-  padding-block-end: 2rem;
+  padding-block-end: var(--ui-space-3xl);
 }
 
 .docs-installation h2 {

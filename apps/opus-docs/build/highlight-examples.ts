@@ -9,6 +9,33 @@ import { highlightExampleCode } from "../app/utils/highlight-example-code";
 
 const exampleCodeQuery = "?example-code&raw";
 
+function readonlyExampleSources(source: string) {
+  // The catalog frame supplies the preview's only prop. Copied examples use a literal attribute.
+  const props = /^\s*defineProps<\{\s*readonly\?:\s*boolean\s*;?\s*\}>\(\);?\s*$/m;
+  if (!props.test(source)) return;
+
+  const { descriptor } = parse(source);
+  const nodes = [...(descriptor.template?.ast?.children ?? [])];
+  const bindings: { start: number; end: number }[] = [];
+  for (const node of nodes) {
+    if (!("tag" in node)) continue;
+    nodes.push(...node.children);
+    for (const attr of node.props) {
+      if (attr.type === 7 && attr.name === "bind" && attr.arg?.type === 4 && attr.arg.content === "readonly" &&
+          attr.exp?.type === 4 && attr.exp.content === "readonly") {
+        bindings.push({ start: attr.loc.start.offset, end: attr.loc.end.offset });
+      }
+    }
+  }
+  if (!bindings.length) return;
+
+  const render = (readonly: boolean) => bindings
+    .sort((a, b) => b.start - a.start)
+    .reduce((code, { start, end }) => code.slice(0, start) + (readonly ? "readonly" : "") + code.slice(end), source)
+    .replace(props, "");
+  return { editable: render(false), readonly: render(true) };
+}
+
 async function formatExample(source: string, filename: string, watchFile: (path: string) => void) {
   if (!source.includes("<PlaygroundExample") && !source.includes("~/data/lightbox-media") && !/<style[^>]+\bsrc=/.test(source)) {
     return (await format(source, { parser: "vue" })).trimEnd();
@@ -50,7 +77,10 @@ async function formatExample(source: string, filename: string, watchFile: (path:
     const css = await readFile(filenameOfStyle, "utf8");
     const start = source.lastIndexOf("<style", style.loc.start.offset);
     const tag = source.slice(start, style.loc.start.offset).replace(/\s+src=("[^"]*"|'[^']*')/, "");
-    edits.push({ start, end: style.loc.end.offset, text: `${tag}\n${css.trimEnd()}\n` });
+    const selfClosing = tag.endsWith("/>");
+    const openingTag = selfClosing ? tag.replace(/\s*\/>$/, ">") : tag;
+    const closingTag = selfClosing ? "</style>" : "";
+    edits.push({ start, end: style.loc.end.offset, text: `${openingTag}\n${css.trimEnd()}\n${closingTag}` });
   }
 
   // Strip the import that feeds the playground code panel while retaining the example setup.
@@ -103,7 +133,15 @@ export function highlightExamples() {
       this.addWatchFile(filename);
 
       const source = await readFile(filename, "utf8");
-      const html = await highlightExampleCode(await formatExample(source, filename, path => this.addWatchFile(path)));
+      const variants = readonlyExampleSources(source);
+      const highlight = async (code: string) => highlightExampleCode(
+        await formatExample(code, filename, path => this.addWatchFile(path)),
+      );
+      const html = await highlight(variants?.editable ?? source);
+      if (variants) {
+        const readonlyHtml = await highlight(variants.readonly);
+        return `export default ${JSON.stringify(html)}; export const readonlySource = ${JSON.stringify(readonlyHtml)};`;
+      }
 
       return `export default ${JSON.stringify(html)};`;
     },

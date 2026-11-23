@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIForm, UIFormActions, UIFormField, UIInput, type UIFormSubmitEvent } from "@connextable/ui";
+import { UIButton, UIForm, UIFormField, UIInput, type UIFormSubmitEvent } from "@connextable/ui";
 import { ref } from "vue";
 
 const items = ref([{ id: 1, value: "" }]);
@@ -35,10 +35,10 @@ function submit({ values }: UIFormSubmitEvent) {
         삭제
       </UIButton>
     </div>
-    <UIFormActions>
+    <div class="example-actions example-actions--column-gap-md">
       <UIButton type="button" size="sm" variant="outline" @click="addItem">항목 추가</UIButton>
       <UIButton type="submit" size="sm">제출</UIButton>
-    </UIFormActions>
+    </div>
     <template #output>
       <span v-if="submittedItems.length">제출한 항목 {{ submittedItems.join(", ") }}</span>
     </template>
@@ -53,3 +53,5 @@ function submit({ values }: UIFormSubmitEvent) {
   gap: var(--ui-space-sm);
 }
 </style>
+
+<style scoped src="../catalog/example-actions.css" />

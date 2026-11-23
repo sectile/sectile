@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIChart, UIChartActions, UIChartBar, UIChartCartesian, UIChartLegend, UIChartPlot, UIChartRenderer, UIChartXAxis, UIChartYAxis } from "@connextable/ui";
+import { UIButton, UIChart, UIChartBar, UIChartCartesian, UIChartLegend, UIChartPlot, UIChartRenderer, UIChartXAxis, UIChartYAxis } from "@connextable/ui";
 import { computed, ref, watchEffect } from "vue";
 
 const step = ref(0);
@@ -43,9 +43,11 @@ watchEffect(onCleanup => {
       <UIChartBar id="orders" label="주문" :data="requests" x-axis="hour" y-axis="count" />
     </UIChartCartesian>
     <UIChartPlot><UIChartRenderer /></UIChartPlot>
-    <UIChartActions>
+    <div class="example-actions example-actions--footer">
       <output aria-live="off">{{ latest.hour }}에 {{ latest.count }}건 집계 중</output>
       <UIButton size="sm" variant="outline" @click="running = !running">{{ running ? "일시정지" : "재생" }}</UIButton>
-    </UIChartActions>
+    </div>
   </UIChart>
 </template>
+
+<style scoped src="../example-actions.css" />

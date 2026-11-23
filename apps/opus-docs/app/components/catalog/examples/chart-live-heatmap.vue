@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIChart, UIChartActions, UIChartCartesian, UIChartHeatmap, UIChartPlot, UIChartRenderer, UIChartScaleLegend, UIChartXAxis, UIChartYAxis } from "@connextable/ui";
+import { UIButton, UIChart, UIChartCartesian, UIChartHeatmap, UIChartPlot, UIChartRenderer, UIChartScaleLegend, UIChartXAxis, UIChartYAxis } from "@connextable/ui";
 import { computed, ref, watchEffect } from "vue";
 
 const minute = ref(0);
@@ -39,9 +39,11 @@ watchEffect(onCleanup => {
       <UIChartHeatmap id="retries" label="재시도" :data="readings" value-field="retries" x-axis="time" y-axis="region" />
     </UIChartCartesian>
     <UIChartPlot><UIChartRenderer /></UIChartPlot>
-    <UIChartActions>
+    <div class="example-actions example-actions--footer">
       <output aria-live="off">최근 {{ windowSize }}분 ({{ columns[0]?.label }}–{{ columns.at(-1)?.label }})</output>
       <UIButton size="sm" variant="outline" @click="running = !running">{{ running ? "일시정지" : "재생" }}</UIButton>
-    </UIChartActions>
+    </div>
   </UIChart>
 </template>
+
+<style scoped src="../example-actions.css" />

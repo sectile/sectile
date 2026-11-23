@@ -6,7 +6,8 @@ import { vueExampleCode } from "~/utils/vue-example-code";
 const variants = ["compact", "dropzone"] as const;
 const options = variants.map(value => ({ value, label: value }));
 const variant = ref<string | null>("compact");
-const files = shallowRef<readonly File[]>([]);
+const sampleFile = new File(["예제 검토 내용"], "검토 메모.txt", { type: "text/plain" });
+const files = shallowRef<readonly File[]>([sampleFile]);
 const preview = ref(false);
 const clearable = ref(true);
 const attributes = computed(() => ({
@@ -20,7 +21,8 @@ const code = computed(() => vueExampleCode("UIFileInput", {
     'import { UIFileInput } from "@connextable/ui";',
     'import { shallowRef } from "vue";',
     "",
-    'const files = shallowRef<readonly File[]>([]);',
+    'const sampleFile = new File(["예제 검토 내용"], "검토 메모.txt", { type: "text/plain" });',
+    'const files = shallowRef<readonly File[]>([sampleFile]);',
   ],
   attributes: { "v-model": "files", ...attributes.value },
 }));

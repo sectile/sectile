@@ -79,7 +79,7 @@ onBeforeUnmount(() => clearTimeout(timer));
           >
             <div class="feed-demo__row">
               <h4 :id="`${prefix}-${event.id}`" class="feed-demo__title">{{ event.title }}</h4>
-              <time class="feed-demo__meta" :datetime="event.time">{{ event.time }}</time>
+              <time class="feed-demo__time" :datetime="event.time">{{ event.time }}</time>
             </div>
             <p>{{ event.detail }}</p>
             <span class="feed-demo__meta">{{ event.actor }}</span>

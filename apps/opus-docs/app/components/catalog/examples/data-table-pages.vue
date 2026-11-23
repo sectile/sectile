@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ChevronLeft, ChevronRight } from "@lucide/vue";
-import { UIButton, UIDataActions, createUIDataTableComponents, useDataTable } from "@connextable/ui";
+import { UIButton, createUIDataTableComponents, useDataTable } from "@connextable/ui";
 
 const total = 25_000;
 const pageSize = 6;
@@ -50,15 +50,17 @@ const Table = createUIDataTableComponents(table);
           <Table.Cell column="count" data-ui-tabular-align="end" data-ui-tabular-numeric>{{ number.format(row.cells.count) }}</Table.Cell>
         </Table.Body>
       </Table.Root>
-      <UIDataActions>
+      <div class="example-actions example-actions--footer">
         <UIButton size="sm" variant="outline" icon-only aria-label="이전 페이지" :disabled="accessState.page <= 1"
           @click="table.dispatch({ type: 'set-access', accessState: pageAccess(accessState.page - 1) })"><ChevronLeft /></UIButton>
         <UIButton size="sm" variant="outline" icon-only aria-label="다음 페이지" :disabled="accessState.page >= lastPage"
           @click="table.dispatch({ type: 'set-access', accessState: pageAccess(accessState.page + 1) })"><ChevronRight /></UIButton>
-      </UIDataActions>
+      </div>
       <template #footer>
         <output>{{ number.format(accessState.page) }} / {{ number.format(lastPage) }} 페이지 (총 {{ number.format(total) }}건)</output>
       </template>
     </PlaygroundExample>
   </Table.Provider>
 </template>
+
+<style scoped src="../example-actions.css" />

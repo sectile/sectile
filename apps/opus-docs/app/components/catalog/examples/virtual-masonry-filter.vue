@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { NotebookPen } from "@lucide/vue";
-import { UIButton, UIDataLabel, UIDataSurface, UIVirtualMasonry } from "@connextable/ui";
+import { UIButton, UIVirtualMasonry } from "@connextable/ui";
 
 const kinds = ["검토", "인터뷰", "현장 기록"] as const;
 const selected = ref<(typeof kinds)[number]>();
@@ -18,22 +18,29 @@ const shown = computed(() => selected.value ? items.filter(item => item.kind ===
 </script>
 
 <template>
-  <UIDataSurface>
-    <template #toolbar>
+  <div class="example-surface">
+    <div class="example-surface__bar">
       <UIButton size="sm" variant="ghost" :aria-pressed="selected === undefined" @click="selected = undefined">전체</UIButton>
       <UIButton v-for="kind in kinds" :key="kind" size="sm" variant="ghost" :aria-pressed="selected === kind" @click="selected = kind">{{ kind }}</UIButton>
-    </template>
+    </div>
     <UIVirtualMasonry :items="shown" :get-i-d="item => item.id" :size-policy="{ kind: 'measured' }"
       :initial-viewport="{ x: 0, y: 0, width: 400, height: 288 }"
       :lane-policy="{ kind: 'responsive', minExtent: 165, maxCount: 4, gap: 8 }" :item-gap="8"
       data-ui-virtual-layout-motion aria-label="분류별 조사 메모">
       <template #item="{ value }">
-        <UIDataLabel :label="value.kind" :detail="`메모 #${value.id}`">
-          <template #icon><NotebookPen aria-hidden="true" /></template>
-        </UIDataLabel>
+        <span class="example-label">
+          <span class="example-label__icon" aria-hidden="true"><NotebookPen /></span>
+          <span class="example-label__text">
+            <strong>{{ value.kind }}</strong>
+            <span class="example-label__detail">{{ `메모 #${value.id}` }}</span>
+          </span>
+        </span>
         <p>{{ value.note }}</p>
       </template>
     </UIVirtualMasonry>
-    <template #footer><output aria-live="polite">{{ selected ?? "전체" }} 메모 {{ shown.length }}개</output></template>
-  </UIDataSurface>
+    <div class="example-surface__bar"><output aria-live="polite">{{ selected ?? "전체" }} 메모 {{ shown.length }}개</output></div>
+  </div>
 </template>
+
+<style scoped src="../example-label.css" />
+<style scoped src="../example-surface.css" />

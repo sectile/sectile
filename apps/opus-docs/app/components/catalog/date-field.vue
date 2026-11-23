@@ -1,15 +1,16 @@
 <script setup lang="ts">
-import {
-  UIDateField,
-} from "@connextable/ui";
+import { UIDateField, type UIDateValue } from "@connextable/ui";
+import { ref, useId } from "vue";
 
-import { ref } from 'vue'
-const value = ref({ year: 2026, month: 8, day: 22 })
+defineProps<{ readonly?: boolean }>();
+
+const id = useId();
+const value = ref<UIDateValue | null>({ year: 2026, month: 8, day: 22 });
 </script>
 
 <template>
-  <label>
-    <span>배포 날짜</span>
-    <UIDateField v-model="value" />
-  </label>
+  <div>
+    <label :for="id">배포 날짜</label>
+    <UIDateField :id="id" v-model="value" clearable :readonly="readonly" />
+  </div>
 </template>

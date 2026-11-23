@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, useTemplateRef } from "vue";
-import { UIButton, UIDataActions, UIVirtualSpatial } from "@connextable/ui";
+import { UIButton, UIVirtualSpatial } from "@connextable/ui";
 
 const map = useTemplateRef("map");
 const current = ref<number>();
@@ -25,12 +25,14 @@ function locate(id: number) {
       size-ownership="declared" aria-label="창고 선반 좌표">
       <template #item="{ id }">선반 {{ id }}</template>
     </UIVirtualSpatial>
-    <UIDataActions>
+    <div class="example-actions example-actions--footer">
       <UIButton size="sm" variant="outline" @click="locate(1)">입구</UIButton>
       <UIButton size="sm" variant="outline" @click="locate(4785)">선반 4785</UIButton>
-    </UIDataActions>
+    </div>
     <template #footer>
       <output aria-live="polite">{{ current ? `선반 ${current} 위치` : '창고 선반 6,000개' }}</output>
     </template>
   </PlaygroundExample>
 </template>
+
+<style scoped src="../example-actions.css" />

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import {
   UIChart,
-  UIChartActions,
   UIChartAxisView,
   UIChartCartesian,
   UIChartLegend,
@@ -139,13 +138,15 @@ const dom = {
         <UIChartViewToolbar :axes="toolbarAxes" label="시간축 조작" :labels="controlLabels" />
       </template>
     </UIChartPlot>
-    <UIChartActions>
+    <div class="example-actions example-actions--footer">
       <output v-if="projection" aria-live="off">
         {{ windowLabel(state?.view ?? null) }} UTC
         <br>
         캐시한 관측값 {{ number.format(sampleCount) }}개 ({{ sampleCount / minutesPerDay }}일),
         그린 점 {{ number.format(projection.diagnostics.emittedPrimitives) }}개
       </output>
-    </UIChartActions>
+    </div>
   </UIChart>
 </template>
+
+<style scoped src="../example-actions.css" />

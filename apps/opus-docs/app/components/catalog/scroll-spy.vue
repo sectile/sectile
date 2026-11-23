@@ -18,7 +18,7 @@ const sections = computed(() => chapters.flatMap(chapter => {
 <template>
   <UIScrollSpy :root="viewport" :sections="sections" v-slot="{ activeId, scrollToSection }">
     <div class="review-guide">
-      <nav class="ui-data-actions" aria-label="변경 절차 목차">
+      <nav class="example-actions" aria-label="변경 절차 목차">
         <UIButton v-for="chapter in chapters" :key="chapter.id" size="sm"
           :variant="activeId === chapter.id ? 'soft' : 'ghost'" :aria-current="activeId === chapter.id ? 'location' : undefined"
           @click="scrollToSection(chapter.id, { focus: true })">{{ chapter.title }}</UIButton>
@@ -38,3 +38,5 @@ const sections = computed(() => chapters.flatMap(chapter => {
 .review-guide__content { block-size: 12rem; overflow: auto; scroll-padding-top: 1rem; }
 .review-guide__content section { min-block-size: 9rem; padding: var(--ui-space-md); }
 </style>
+
+<style scoped src="./example-actions.css" />

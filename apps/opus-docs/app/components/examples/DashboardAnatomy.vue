@@ -39,7 +39,7 @@ const part = defineModel<string>({ required: true });
   border: 1px solid var(--ui-color-divider);
   border-radius: var(--ui-control-radius);
   background: var(--ui-color-surface);
-  font-size: 0.875rem;
+  font-size: var(--ui-font-size-body-sm);
   overflow-wrap: anywhere;
 }
 
@@ -47,13 +47,13 @@ const part = defineModel<string>({ required: true });
   display: grid;
   align-content: start;
   gap: 0.625rem;
-  padding: 0.75rem clamp(0.375rem, 2vw, 0.875rem);
+  padding: var(--ui-space-md) clamp(0.375rem, 2vw, 0.875rem);
   border-inline-end: 1px solid var(--ui-color-divider);
 }
 
 .dashboard-diagram__nav {
   display: grid;
-  gap: 0.125rem;
+  gap: var(--ui-space-2xs);
   padding: 0.375rem;
   border-radius: var(--ui-control-radius);
   background: var(--ui-color-surface-muted);
@@ -61,11 +61,11 @@ const part = defineModel<string>({ required: true });
 
 .dashboard-diagram__caption {
   color: var(--ui-color-text-muted);
-  font-size: 0.8125rem;
+  font-size: var(--ui-font-size-metadata);
 }
 
 .dashboard-diagram__nav-item {
-  padding: 0.25rem 0.375rem;
+  padding: var(--ui-space-xs) 0.375rem;
 }
 
 .dashboard-diagram__panel {
@@ -78,8 +78,8 @@ const part = defineModel<string>({ required: true });
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.25rem 0.5rem;
-  padding: 0.75rem;
+  gap: var(--ui-space-xs) var(--ui-space-sm);
+  padding: var(--ui-space-md);
   border-block-end: 1px solid var(--ui-color-divider);
 }
 
@@ -88,7 +88,7 @@ const part = defineModel<string>({ required: true });
 }
 
 .dashboard-diagram__body {
-  padding: 1rem 0.75rem;
+  padding: var(--ui-space-lg) var(--ui-space-md);
   color: var(--ui-color-text-muted);
 }
 </style>

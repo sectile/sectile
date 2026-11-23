@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIDataSurface, createUIDataTableComponents, useDataTable } from "@connextable/ui";
+import { createUIDataTableComponents, useDataTable } from "@connextable/ui";
 
 const periods = ["1월", "2월", "3월", "4월", "5월", "6월", "7월", "8월"] as const;
 const rows = [
@@ -31,8 +31,8 @@ const number = new Intl.NumberFormat("ko-KR");
 </script>
 
 <template>
-  <UIDataSurface>
-    <template #toolbar><strong>채널별 월간 요청</strong><output>1–8월 요청 건수</output></template>
+  <div class="example-surface">
+    <div class="example-surface__bar"><strong>채널별 월간 요청</strong><output>1–8월 요청 건수</output></div>
     <div data-ui-tabular-scroll tabindex="0" role="region" aria-label="월간 요청 가로 스크롤">
       <Table.Provider>
         <Table.Root class="monthly-table" aria-label="채널별 월간 요청">
@@ -53,9 +53,11 @@ const number = new Intl.NumberFormat("ko-KR");
         </Table.Root>
       </Table.Provider>
     </div>
-  </UIDataSurface>
+  </div>
 </template>
 
 <style scoped>
 .monthly-table { min-inline-size: 64rem; table-layout: fixed; }
 </style>
+
+<style scoped src="../example-surface.css" />

@@ -38,7 +38,7 @@ import customControlSource from "~/components/form/CustomFormControlExample.vue?
 definePageMeta({
   title: "UIForm",
   description: "입력과 동작을 묶어 유효성을 검사하고 값을 제출합니다.",
-  componentParts: ["UIFormField", "UIFormLabel", "UIFormDescription", "UIFormMessage", "UIFormFieldGroup", "UIFormActions", "UIFormSubmit", "UIFormReset", "UIFormSummary", "UIFormSelector", "UIFormFieldSelector", "UIFormControl"],
+  componentParts: ["UIFormField", "UIFormLabel", "UIFormDescription", "UIFormMessage", "UIFormFieldGroup", "UIFormSubmit", "UIFormReset", "UIFormSummary", "UIFormSelector", "UIFormFieldSelector", "UIFormControl"],
 });
 </script>
 
@@ -89,8 +89,8 @@ definePageMeta({
         <FormFieldGroupSelectExample />
       </PlaygroundExample>
       <PlaygroundExample
-        id="UIFormActions"
-        title="UIFormActions"
+        id="form-actions"
+        title="제출과 초기화 버튼 배치"
         description="초기화와 제출 버튼을 오른쪽에 묶습니다. 제출 결과는 UIForm의 output 슬롯에 표시합니다."
         :source="actionsSource"
       >

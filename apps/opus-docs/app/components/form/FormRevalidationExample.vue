@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIForm, UIFormActions, UIFormField, UIFormSubmit, UIInput } from "@connextable/ui";
+import { UIForm, UIFormField, UIFormSubmit, UIInput } from "@connextable/ui";
 import { ref } from "vue";
 
 const title = ref("");
@@ -19,6 +19,8 @@ function validate(values: Record<string, unknown>) {
     <UIFormField label="제목" name="title">
       <UIInput v-model="title" />
     </UIFormField>
-    <UIFormActions><UIFormSubmit>저장</UIFormSubmit></UIFormActions>
+    <div class="example-actions example-actions--column-gap-md"><UIFormSubmit>저장</UIFormSubmit></div>
   </UIForm>
 </template>
+
+<style scoped src="../catalog/example-actions.css" />

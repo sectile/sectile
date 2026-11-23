@@ -10,7 +10,6 @@ import indeterminateSource from "~/components/examples/ProgressIndeterminateExam
 definePageMeta({
   title: "UIProgress",
   description: "전체 항목 중 완료된 비율을 진행 바로 표시합니다.",
-  componentParts: ["UIProgressTrack", "UIProgressIndicator", "UIProgressValueText"],
 });
 </script>
 

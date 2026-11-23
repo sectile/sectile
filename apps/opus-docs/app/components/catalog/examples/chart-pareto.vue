@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIChart, UIChartActions, UIChartBar, UIChartCartesian, UIChartLegend, UIChartLine, UIChartPlot, UIChartRenderer, UIChartXAxis, UIChartYAxis } from "@connextable/ui";
+import { UIChart, UIChartBar, UIChartCartesian, UIChartLegend, UIChartLine, UIChartPlot, UIChartRenderer, UIChartXAxis, UIChartYAxis } from "@connextable/ui";
 
 const incidents = [
   { reason: "타임아웃", count: 183 },
@@ -39,9 +39,9 @@ const number = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 1 });
         <UIChartLine id="cumulative" :data="trend" label="누적 비중" x-axis="reason" y-axis="percent" />
       </UIChartCartesian>
       <UIChartPlot><UIChartRenderer /></UIChartPlot>
-      <UIChartActions>
+      <div class="example-actions example-actions--footer">
         <output>전체 {{ total }}건 중 상위 3개 원인이 {{ number.format(trend[2]!.percent) }}%를 차지합니다.</output>
-      </UIChartActions>
+      </div>
     </template>
     <template #tooltip="{ id, title, series, value }">
       <strong>{{ title }} {{ labels.get(String(id))?.count }}건</strong>
@@ -52,3 +52,5 @@ const number = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 1 });
     </template>
   </UIChart>
 </template>
+
+<style scoped src="../example-actions.css" />

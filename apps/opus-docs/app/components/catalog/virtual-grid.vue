@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIDataLabel, UIDataStatus, UIDataSurface, UIVirtualGrid } from "@connextable/ui";
+import { UIBadge, UIVirtualGrid } from "@connextable/ui";
 
 const items = Array.from({ length: 1000 }, (_, index) => ({
   id: `tile-${index}`,
@@ -10,8 +10,8 @@ const items = Array.from({ length: 1000 }, (_, index) => ({
 </script>
 
 <template>
-  <UIDataSurface>
-    <template #toolbar><strong>품목별 재고</strong><output>품목 {{ items.length.toLocaleString("ko-KR") }}개</output></template>
+  <div class="example-surface">
+    <div class="example-surface__bar"><strong>품목별 재고</strong><output>품목 {{ items.length.toLocaleString("ko-KR") }}개</output></div>
     <UIVirtualGrid
       :items="items"
       :get-i-d="(item: typeof items[number]) => item.id"
@@ -23,13 +23,18 @@ const items = Array.from({ length: 1000 }, (_, index) => ({
       aria-label="품목별 재고"
     >
       <template #item="{ value }">
-        <UIDataLabel :label="value.title" :detail="value.code" />
+        <span class="example-label">
+          <span class="example-label__text">
+            <strong>{{ value.title }}</strong>
+            <span class="example-label__detail">{{ value.code }}</span>
+          </span>
+        </span>
         <div class="tile-stock">
-          <UIDataStatus :tone="value.quantity < 20 ? 'warning' : 'success'">재고 {{ value.quantity }}개</UIDataStatus>
+          <UIBadge :tone="value.quantity < 20 ? 'warning' : 'success'">재고 {{ value.quantity }}개</UIBadge>
         </div>
       </template>
     </UIVirtualGrid>
-  </UIDataSurface>
+  </div>
 </template>
 
 <style scoped>
@@ -39,3 +44,6 @@ const items = Array.from({ length: 1000 }, (_, index) => ({
   font-variant-numeric: tabular-nums;
 }
 </style>
+
+<style scoped src="./example-label.css" />
+<style scoped src="./example-surface.css" />

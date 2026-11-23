@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onScopeDispose, ref } from "vue";
-import { UIDataSurface, UITabularEditTrigger, createUIDataGridComponents, useDataGrid } from "@connextable/ui";
+import { UITabularEditTrigger, createUIDataGridComponents, useDataGrid } from "@connextable/ui";
 
 const total = ref(1200);
 let rows = [["교육", 320], ["장비", 640], ["도서", 240]].map(([subject, budget], index) => ({
@@ -35,7 +35,7 @@ function parseBudget(input: string) {
 </script>
 
 <template>
-  <UIDataSurface>
+  <div class="example-surface">
     <Grid.Provider>
       <Grid.Root aria-label="팀 예산">
         <Grid.Header>
@@ -57,6 +57,8 @@ function parseBudget(input: string) {
         </Grid.Body>
       </Grid.Root>
     </Grid.Provider>
-    <template #footer><output aria-live="polite">월 예산 합계 {{ number.format(total) }}천 원</output></template>
-  </UIDataSurface>
+    <div class="example-surface__bar"><output aria-live="polite">월 예산 합계 {{ number.format(total) }}천 원</output></div>
+  </div>
 </template>
+
+<style scoped src="../example-surface.css" />

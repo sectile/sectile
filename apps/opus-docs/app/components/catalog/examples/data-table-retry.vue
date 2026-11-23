@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { UIButton, UIDataActions, createUIDataTableComponents, createUITabularSource, useDataTable } from "@connextable/ui";
+import { UIButton, createUIDataTableComponents, createUITabularSource, useDataTable } from "@connextable/ui";
 
 const failNext = ref(false);
 const rows = [
@@ -46,12 +46,12 @@ function requestAgain() {
         </Table.Body>
       </Table.Root>
     </Table.Provider>
-    <UIDataActions>
+    <div class="example-actions example-actions--footer">
       <UIButton size="sm" :variant="failed ? 'solid' : 'outline'"
         :loading="table.status.value === 'loading'" @click="requestAgain">
         {{ failed ? '다시 시도' : '오류 재현' }}
       </UIButton>
-    </UIDataActions>
+    </div>
     <template #footer>
       <output aria-live="polite">
         {{ failed ? '불러오지 못했습니다. 마지막 응답을 표시합니다.'
@@ -60,3 +60,5 @@ function requestAgain() {
     </template>
   </PlaygroundExample>
 </template>
+
+<style scoped src="../example-actions.css" />

@@ -8,7 +8,7 @@ const roles = [
   { label: "강조 색상", prefixes: ["--ui-color-accent", "--ui-color-on-accent"] },
   {
     label: "텍스트와 상태",
-    prefixes: ["--ui-color-text", "--ui-color-placeholder", "--ui-color-disabled", "--ui-color-danger"],
+    prefixes: ["--ui-color-text", "--ui-color-placeholder", "--ui-color-disabled", "--ui-color-success", "--ui-color-warning", "--ui-color-danger"],
   },
   { label: "표면", prefixes: ["--ui-color-surface"] },
   {
@@ -113,7 +113,7 @@ function isColor(value: string) {
   block-size: 0.875rem;
   margin-block-start: var(--ui-space-2xs);
   border: 1px solid var(--ui-color-border-strong);
-  border-radius: var(--ui-space-2xs);
+  border-radius: var(--ui-radius-2xs);
 }
 
 .design-tokens code {

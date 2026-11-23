@@ -13,7 +13,7 @@ const selected = ref<readonly string[]>(["sms"]);
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
-    <UICheckboxGroup v-model="selected" :options="items" name="notificationChannels" label="알림 채널" />
+    <UICheckboxGroup v-model="selected" :options="items" name="notificationChannels" label="알림 채널" clearable />
     <template #footer>
       <output>{{ items.filter(item => selected.includes(item.value)).map(item => item.label).join(", ") || "선택 없음" }}</output>
     </template>

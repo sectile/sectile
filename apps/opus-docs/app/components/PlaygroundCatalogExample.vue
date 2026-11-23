@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { Component } from "vue";
+import { UISwitch } from "@connextable/ui";
+import { ref, type Component } from "vue";
 
 defineProps<{
   example: {
@@ -10,10 +11,13 @@ defineProps<{
     wide?: boolean;
   };
   preview?: Component;
+  readonlySource?: string;
   loadPreview?: () => Promise<Component>;
   framed?: boolean;
   tall?: boolean;
 }>();
+
+const readonly = ref(false);
 </script>
 
 <template>
@@ -25,14 +29,17 @@ defineProps<{
       </PlaygroundExample>
     </template>
   </PlaygroundDeferredPreview>
-  <PlaygroundExample v-else v-bind="example">
+  <PlaygroundExample v-else v-bind="example" :source="readonly ? (readonlySource ?? example.source) : example.source">
+    <template v-if="readonlySource" #header>
+      <UISwitch v-model="readonly" variant="outline" size="sm" label="읽기 전용" />
+    </template>
     <PlaygroundDeferredPreview v-if="loadPreview" :load="loadPreview">
       <template #pending="{ loading, failed, retry }">
         <PlaygroundPreviewStatus :tall="tall" :loading="loading" :failed="failed" @retry="retry" />
       </template>
     </PlaygroundDeferredPreview>
     <slot v-else>
-      <component :is="preview" />
+      <component :is="preview" v-bind="readonlySource ? { readonly } : {}" />
     </slot>
   </PlaygroundExample>
 </template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UITabularColumnAction, UITabularColumnHeading, UITabularRows, createUIDataTableComponents, useDataTable } from "@connextable/ui";
+import { UITabularColumnAction, UITabularRows, createUIDataTableComponents, useDataTable } from "@connextable/ui";
 
 const users = [
   { kind: "leaf", id: "1", cells: { name: "서준", team: "플랫폼" } },
@@ -37,14 +37,14 @@ const DataTable = createUIDataTableComponents(table);
       <DataTable.Header>
         <DataTable.HeaderRow>
           <DataTable.ColumnHeader column="name">
-            <UITabularColumnHeading>
-              이름
-              <template #actions>
+            <div class="example-column-heading">
+              <span class="example-column-heading__label">이름</span>
+              <div class="example-column-heading__actions">
                 <DataTable.SortTrigger column="name" as-child>
                   <UITabularColumnAction kind="sort" label="이름 정렬" />
                 </DataTable.SortTrigger>
-              </template>
-            </UITabularColumnHeading>
+              </div>
+            </div>
           </DataTable.ColumnHeader>
           <DataTable.ColumnHeader column="team">팀</DataTable.ColumnHeader>
         </DataTable.HeaderRow>
@@ -60,3 +60,5 @@ const DataTable = createUIDataTableComponents(table);
     </DataTable.Root>
   </DataTable.Provider>
 </template>
+
+<style scoped src="../example-column-heading.css" />

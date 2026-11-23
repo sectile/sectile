@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { ArrowUpRight, Receipt } from "@lucide/vue";
-import { UIButton, UIDataLabel, UIDataSurface, createUIDataTableComponents, useDataTable } from "@connextable/ui";
+import { UIButton, createUIDataTableComponents, useDataTable } from "@connextable/ui";
 
 const rows = [
   { kind: "leaf", id: "EX-018", cells: { name: "장비 대여", amount: 86000, note: "워크숍에서 사용할 프로젝터 1대와 화면을 대여했습니다." } },
@@ -26,7 +26,7 @@ const Table = createUIDataTableComponents(table);
 </script>
 
 <template>
-  <UIDataSurface>
+  <div class="example-surface">
     <Table.Provider>
       <Table.Root aria-label="비용 내역">
         <Table.Header>
@@ -37,7 +37,15 @@ const Table = createUIDataTableComponents(table);
           </Table.HeaderRow>
         </Table.Header>
         <Table.Body v-slot="{ row }">
-          <Table.Cell column="name"><UIDataLabel :label="row.cells.name" :detail="String(row.id)" :icon="Receipt" /></Table.Cell>
+          <Table.Cell column="name">
+            <span class="example-label">
+              <span class="example-label__icon" aria-hidden="true"><Receipt /></span>
+              <span class="example-label__text">
+                <strong>{{ row.cells.name }}</strong>
+                <span class="example-label__detail">{{ String(row.id) }}</span>
+              </span>
+            </span>
+          </Table.Cell>
           <Table.Cell column="amount" data-ui-tabular-align="end" data-ui-tabular-numeric>{{ won.format(row.cells.amount) }}원</Table.Cell>
           <Table.Cell column="note" data-ui-tabular-align="end">
             <UIButton size="sm" variant="ghost" icon-only :aria-label="`${row.cells.name} 상세`"
@@ -48,11 +56,14 @@ const Table = createUIDataTableComponents(table);
         </Table.Body>
       </Table.Root>
     </Table.Provider>
-    <template #footer>
+    <div class="example-surface__bar">
       <output aria-live="polite">
         <template v-if="opened"><strong>{{ opened.cells.name }}</strong> {{ opened.cells.note }}</template>
         <template v-else>상세 버튼을 눌러 사용 목적을 확인하세요.</template>
       </output>
-    </template>
-  </UIDataSurface>
+    </div>
+  </div>
 </template>
+
+<style scoped src="../example-label.css" />
+<style scoped src="../example-surface.css" />

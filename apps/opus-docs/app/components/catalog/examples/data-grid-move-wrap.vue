@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIDataActions, createUIDataGridComponents, useDataGrid } from "@connextable/ui";
+import { UIButton, createUIDataGridComponents, useDataGrid } from "@connextable/ui";
 import { ArrowLeft, ArrowRight } from "@lucide/vue";
 import { computed } from "vue";
 
@@ -45,12 +45,14 @@ function move(direction: "left" | "right") {
         </Grid.Body>
       </Grid.Root>
     </Grid.Provider>
-    <UIDataActions>
+    <div class="example-actions example-actions--footer">
       <UIButton size="sm" variant="outline" icon-only aria-label="이전 열" @click="move('left')"><ArrowLeft /></UIButton>
       <UIButton size="sm" variant="outline" icon-only aria-label="다음 열" @click="move('right')"><ArrowRight /></UIButton>
-    </UIDataActions>
+    </div>
     <template #footer>
       <output aria-live="polite">{{ cursor ? `현재 열 ${labels[cursor.columnID as keyof typeof labels]}` : '셀을 선택해 탐색 시작' }}</output>
     </template>
   </PlaygroundExample>
 </template>
+
+<style scoped src="../example-actions.css" />

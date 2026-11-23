@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIDataStatus, UIScrollArea } from "@connextable/ui";
+import { UIButton, UIBadge, UIScrollArea } from "@connextable/ui";
 
 const reservations = [
   { day: "월", date: "23", time: "10:00", title: "시안 리뷰", room: "회의실 A" },
@@ -19,7 +19,7 @@ const reservations = [
       <li v-for="item in reservations" :key="item.date">
         <div><time :datetime="`2026-11-${item.date}`">{{ item.date }}일 {{ item.day }}요일</time><span>{{ item.time }}</span></div>
         <strong>{{ item.title }}</strong>
-        <UIDataStatus tone="accent">{{ item.room }}</UIDataStatus>
+        <UIBadge tone="accent">{{ item.room }}</UIBadge>
       </li>
     </ul>
     <template #controls="{ state, viewportId, scrollBy }">
@@ -45,7 +45,7 @@ const reservations = [
   align-content: space-between;
   inline-size: 14rem;
   min-block-size: 9rem;
-  padding: 1rem;
+  padding: var(--ui-space-lg);
   border: 1px solid var(--ui-color-border);
   border-radius: var(--ui-radius-md);
 }

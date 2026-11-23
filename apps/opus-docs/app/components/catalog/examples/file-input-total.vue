@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIFileInput, UIFormActions } from "@connextable/ui";
+import { UIButton, UIFileInput } from "@connextable/ui";
 import { useTemplateRef } from "vue";
 
 const attachments = useTemplateRef("attachments");
@@ -14,9 +14,11 @@ function choose(each: number) {
 <template>
   <div class="ui-field">
     <UIFileInput ref="attachments" label="전체 용량 제한" :policy="policy" hint="선택한 파일을 합해 최대 2 KB" />
-    <UIFormActions>
+    <div class="example-actions example-actions--column-gap-md">
       <UIButton size="sm" variant="outline" @click="choose(768)">합계 1.5 KB 선택</UIButton>
       <UIButton size="sm" variant="outline" @click="choose(1536)">합계 3 KB 선택</UIButton>
-    </UIFormActions>
+    </div>
   </div>
 </template>
+
+<style scoped src="../example-actions.css" />

@@ -8,7 +8,7 @@ const orderNumber = "ORD-2026-0148";
 <template>
   <UICopyToClipboard :value="orderNumber" v-slot="{ copy, pending, copied, status }">
     <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
-      <div class="ui-data-actions">
+      <div class="example-actions">
         <code>{{ orderNumber }}</code>
         <UIIconButton aria-label="주문번호 복사" variant="ghost" :loading="pending" @click="copy()">
           <Check v-if="copied" aria-hidden="true" />
@@ -23,3 +23,5 @@ const orderNumber = "ORD-2026-0148";
     </PlaygroundExample>
   </UICopyToClipboard>
 </template>
+
+<style scoped src="./example-actions.css" />

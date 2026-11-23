@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIForm, UIFormActions, UIFormFieldGroup, UIInput } from "@connextable/ui";
+import { UIButton, UIForm, UIFormFieldGroup, UIInput } from "@connextable/ui";
 import { object, string } from "valibot";
 import { ref } from "vue";
 
@@ -14,11 +14,13 @@ const submitted = ref("");
       <label>이름 <UIInput v-bind="field('firstName')" autocomplete="given-name" /></label>
       <label>성 <UIInput v-bind="field('lastName')" autocomplete="family-name" /></label>
     </UIFormFieldGroup>
-    <UIFormActions>
+    <div class="example-actions example-actions--column-gap-md">
       <UIButton type="submit" size="sm">제출</UIButton>
-    </UIFormActions>
+    </div>
     <template #output>
       <span v-if="submitted">제출한 작성자 {{ submitted }}</span>
     </template>
   </UIForm>
 </template>
+
+<style scoped src="../catalog/example-actions.css" />

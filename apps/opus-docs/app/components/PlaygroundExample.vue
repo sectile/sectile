@@ -110,9 +110,9 @@ watch(codeOpen, revealSource, { immediate: true });
 }
 
 .playground-example > h3 {
-  font-size: clamp(1.125rem, 2vw, 1.375rem);
+  font-size: var(--playground-example-title-size);
   font-weight: 680;
-  letter-spacing: -0.025em;
+  letter-spacing: var(--playground-section-title-tracking);
   overflow-wrap: anywhere;
 }
 
@@ -130,7 +130,7 @@ watch(codeOpen, revealSource, { immediate: true });
 }
 
 .playground-example__frame {
-  margin-block-start: 1rem;
+  margin-block-start: var(--ui-space-lg);
 }
 
 .playground-example__preview {

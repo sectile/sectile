@@ -2,10 +2,9 @@
 import {
   createUIDataTableComponents,
   createUITabularSource,
-  UIDataStatus,
+  UIBadge,
   UIRadioGroup,
   UITabularColumnAction,
-  UITabularColumnHeading,
   UITabularFilterPopover,
   useDataTable,
 } from "@connextable/ui";
@@ -64,33 +63,33 @@ const statusFilter = computed({
           <Table.HeaderRow>
             <Table.ColumnHeader column="title">비용 항목</Table.ColumnHeader>
             <Table.ColumnHeader column="status">
-              <UITabularColumnHeading>
-                승인 상태
-                <template #actions>
+              <div class="example-column-heading">
+                <span class="example-column-heading__label">승인 상태</span>
+                <div class="example-column-heading__actions">
                   <UITabularFilterPopover label="승인 상태 필터" :value="statusFilter === 'all' ? '' : statusFilter">
                     <UIRadioGroup v-model="statusFilter" :options="statusOptions" aria-label="승인 상태 선택" />
                   </UITabularFilterPopover>
-                </template>
-              </UITabularColumnHeading>
+                </div>
+              </div>
             </Table.ColumnHeader>
             <Table.ColumnHeader column="amount" data-ui-tabular-align="end">
-              <UITabularColumnHeading class="amount-heading">
-                요청 금액
-                <template #actions>
+              <div class="example-column-heading amount-heading">
+                <span class="example-column-heading__label">요청 금액</span>
+                <div class="example-column-heading__actions">
                   <Table.SortTrigger column="amount" as-child>
                     <UITabularColumnAction kind="sort" label="요청 금액 정렬" />
                   </Table.SortTrigger>
-                </template>
-              </UITabularColumnHeading>
+                </div>
+              </div>
             </Table.ColumnHeader>
           </Table.HeaderRow>
         </Table.Header>
         <Table.Body v-slot="{ row }">
           <Table.Cell column="title">{{ row.cells.title }}</Table.Cell>
           <Table.Cell column="status">
-            <UIDataStatus :tone="row.cells.status === '승인' ? 'success' : 'warning'">
+            <UIBadge dot :tone="row.cells.status === '승인' ? 'success' : 'warning'">
               {{ row.cells.status }}
-            </UIDataStatus>
+            </UIBadge>
           </Table.Cell>
           <Table.Cell column="amount" data-ui-tabular-align="end" data-ui-tabular-numeric>
             {{ won.format(row.cells.amount) }}
@@ -111,3 +110,5 @@ const statusFilter = computed({
   justify-content: flex-end;
 }
 </style>
+
+<style scoped src="../example-column-heading.css" />

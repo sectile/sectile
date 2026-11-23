@@ -32,7 +32,7 @@ const position = ref("40");
 }
 
 .report-pane {
-  padding: var(--ui-space-md) calc(var(--ui-space-md) + 0.5rem);
+  padding: var(--ui-space-md) calc(var(--ui-space-md) + var(--ui-space-sm));
   overflow-wrap: anywhere;
 }
 

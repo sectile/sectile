@@ -1,15 +1,19 @@
 <script setup lang="ts">
-import {
-  UIDateTimeField,
-} from "@connextable/ui";
+import { UIDateTimeField, type UIDateTimeValue } from "@connextable/ui";
+import { ref, useId } from "vue";
 
-import { ref } from 'vue'
-const value = ref({ date: { year: 2026, month: 8, day: 22 }, time: { hour: 9, minute: 30, second: 0, millisecond: 0 } })
+defineProps<{ readonly?: boolean }>();
+
+const id = useId();
+const value = ref<UIDateTimeValue | null>({
+  date: { year: 2026, month: 8, day: 22 },
+  time: { hour: 9, minute: 30, second: 0, millisecond: 0 },
+});
 </script>
 
 <template>
-  <label>
-    <span>시작 일시</span>
-    <UIDateTimeField v-model="value" />
-  </label>
+  <div>
+    <label :for="id">시작 일시</label>
+    <UIDateTimeField :id="id" v-model="value" clearable :readonly="readonly" />
+  </div>
 </template>

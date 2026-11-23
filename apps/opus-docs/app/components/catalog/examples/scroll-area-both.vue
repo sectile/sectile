@@ -49,7 +49,7 @@ function getBooking(timeIndex: number, roomIndex: number) {
   border-spacing: 0;
   white-space: nowrap;
 }
-.room-board :is(th, td) { padding: clamp(0.65rem, 1.6vw, 0.95rem) clamp(0.625rem, 2vw, 1rem); text-align: start; }
+.room-board :is(th, td) { padding: clamp(0.65rem, 1.6vw, 0.95rem) clamp(0.625rem, 2vw, var(--ui-space-lg)); text-align: start; }
 .room-board tr > :not(:last-child) { border-inline-end: 1px solid var(--ui-color-divider); }
 .room-board :is(thead tr, tbody tr:not(:last-child)) > * { border-block-end: 1px solid var(--ui-color-divider); }
 .room-board td { min-inline-size: 8rem; color: var(--ui-color-text-muted); }

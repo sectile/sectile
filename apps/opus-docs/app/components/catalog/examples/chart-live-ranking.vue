@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIChart, UIChartActions, UIChartBar, UIChartCartesian, UIChartPlot, UIChartRenderer, UIChartXAxis, UIChartYAxis } from "@connextable/ui";
+import { UIButton, UIChart, UIChartBar, UIChartCartesian, UIChartPlot, UIChartRenderer, UIChartXAxis, UIChartYAxis } from "@connextable/ui";
 import { computed, ref, watchEffect } from "vue";
 
 const hour = ref(0);
@@ -46,9 +46,11 @@ watchEffect(onCleanup => {
       <UIChartBar id="traffic" orientation="horizontal" :data="traffic" label="접속자" x-axis="users" y-axis="region" />
     </UIChartCartesian>
     <UIChartPlot><UIChartRenderer /></UIChartPlot>
-    <UIChartActions>
+    <div class="example-actions example-actions--footer">
       <output aria-live="off">{{ timeLabel }} 1위 {{ leader.name }} {{ leader.users }}명</output>
       <UIButton size="sm" variant="outline" @click="running = !running">{{ running ? "일시정지" : "재생" }}</UIButton>
-    </UIChartActions>
+    </div>
   </UIChart>
 </template>
+
+<style scoped src="../example-actions.css" />

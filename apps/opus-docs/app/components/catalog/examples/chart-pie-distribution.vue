@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIChart, UIChartActions, UIChartLegend, UIChartPie, UIChartPlot, UIChartRadial, UIChartRenderer } from "@connextable/ui";
+import { UIButton, UIChart, UIChartLegend, UIChartPie, UIChartPlot, UIChartRadial, UIChartRenderer } from "@connextable/ui";
 import { computed, ref } from "vue";
 
 const channels = [
@@ -32,11 +32,11 @@ const share = new Intl.NumberFormat("ko-KR", { style: "percent", maximumFraction
         <UIChartPie id="channels" :data="rows" value-field="count" label-field="label" />
       </UIChartRadial>
       <UIChartPlot><UIChartRenderer /></UIChartPlot>
-      <UIChartActions>
+      <div class="example-actions example-actions--footer">
         <output>{{ period.name }} 방문 {{ count.format(total) }}건</output>
         <UIButton size="sm" variant="outline" :disabled="month === 0" @click="month--">이전 달</UIButton>
         <UIButton size="sm" variant="outline" :disabled="month === periods.length - 1" @click="month++">다음 달</UIButton>
-      </UIChartActions>
+      </div>
     </template>
     <template #tooltip="{ id, title, description }">
       <strong>{{ title }}</strong>
@@ -47,3 +47,5 @@ const share = new Intl.NumberFormat("ko-KR", { style: "percent", maximumFraction
     </template>
   </UIChart>
 </template>
+
+<style scoped src="../example-actions.css" />

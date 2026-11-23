@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIDataActions, UIVirtualMasonry } from "@connextable/ui";
+import { UIButton, UIVirtualMasonry } from "@connextable/ui";
 import { ref } from "vue";
 
 const compact = ref(false);
@@ -30,12 +30,14 @@ const cards = Array.from({ length: 200 }, (_, index) => ({
           </article>
         </template>
       </UIVirtualMasonry>
-      <UIDataActions>
+      <div class="example-actions example-actions--footer">
         <UIButton size="sm" variant="outline" :aria-pressed="compact" @click="compact = !compact">좁은 너비</UIButton>
-      </UIDataActions>
+      </div>
     </div>
     <template #footer>
       <output>{{ compact ? "좁은 뷰포트" : "넓은 뷰포트" }}</output>
     </template>
   </PlaygroundExample>
 </template>
+
+<style scoped src="../example-actions.css" />

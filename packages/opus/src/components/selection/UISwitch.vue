@@ -168,7 +168,7 @@ const state = useInputState({ get disabled() { return disabled; }, get readonly(
   block-size: var(--ui-switch-thumb-size);
   border-radius: max(0px, calc(var(--ui-switch-track-radius) - var(--ui-switch-track-padding) - 1px));
   background: var(--ui-switch-thumb-fill);
-  box-shadow: 0 1px 2px rgb(25 28 29 / 24%);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ui-color-text) 24%, transparent);
   transform: translateX(0);
   transition:
     transform var(--ui-motion-standard) var(--ui-ease-out),

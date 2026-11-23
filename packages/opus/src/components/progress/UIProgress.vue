@@ -33,7 +33,7 @@ defineSlots<{ value?(state: ProgressRootSlotProps): unknown }>();
 .ui-progress__track {
   overflow: hidden;
   block-size: var(--ui-progress-height, 0.625rem);
-  border-radius: 999px;
+  border-radius: var(--ui-radius-full);
   background: var(--ui-color-accent-soft);
 }
 

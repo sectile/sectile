@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ChevronRight, FileText, Folder } from "@lucide/vue";
 import {
-  UIDataLabel, UIDataSurface, UITabularRows, UITreeGrid, UITreeGridCell, UITreeGridDisclosure,
+  UITabularRows, UITreeGrid, UITreeGridCell, UITreeGridDisclosure,
   UITreeGridHeader, UITreeGridHeaderCell, UITreeGridRow,
 } from "@connextable/ui";
 
@@ -18,7 +18,7 @@ const values = new Map(files.flatMap(file => [[file.id, file.name], [`${file.id}
 </script>
 
 <template>
-  <UIDataSurface>
+  <div class="example-surface">
     <UITreeGrid :rows="rows" :headers="headers" readonly :get-cell-value="id => values.get(id) ?? ''"
       :set-cell-value="() => {}" aria-label="문서 보관함" v-slot="{ expandedValue }">
       <UITreeGridHeader>
@@ -32,13 +32,17 @@ const values = new Map(files.flatMap(file => [[file.id, file.name], [`${file.id}
             <UITreeGridDisclosure v-if="file.folder" as="button" type="button" :for="file.id" :aria-label="`${file.name} 하위 항목`">
               <ChevronRight aria-hidden="true" />
             </UITreeGridDisclosure>
-            <UIDataLabel :label="file.name">
-              <template #icon><component :is="file.folder ? Folder : FileText" aria-hidden="true" /></template>
-            </UIDataLabel>
+            <span class="example-label">
+              <span class="example-label__icon" aria-hidden="true"><component :is="file.folder ? Folder : FileText" /></span>
+              <strong>{{ file.name }}</strong>
+            </span>
           </UITreeGridCell>
           <UITreeGridCell :value="`${file.id}-date`" :column-index="2" data-ui-tabular-numeric>{{ file.date }}</UITreeGridCell>
         </UITreeGridRow>
       </UITabularRows>
     </UITreeGrid>
-  </UIDataSurface>
+  </div>
 </template>
+
+<style scoped src="../example-label.css" />
+<style scoped src="../example-surface.css" />

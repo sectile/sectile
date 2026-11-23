@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import {
   UIChart,
-  UIChartActions,
   UIChartAxisView,
   UIChartCartesian,
   UIChartLegend,
@@ -51,10 +50,12 @@ const renderPolicy = { type: "fixed", maximumRepresentatives: 16_384 } as const;
         <UIChartViewToolbar :axes="axes" label="시간축 조작" :labels="controlLabels" />
       </template>
     </UIChartPlot>
-    <UIChartActions>
+    <div class="example-actions example-actions--footer">
       <output v-if="projection" aria-live="off">
         전체 {{ format.format(samples.length) }}개 중 실제로 그린 점 {{ format.format(projection.diagnostics.emittedPrimitives) }}개
       </output>
-    </UIChartActions>
+    </div>
   </UIChart>
 </template>
+
+<style scoped src="../example-actions.css" />

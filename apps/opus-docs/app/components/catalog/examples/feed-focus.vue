@@ -64,9 +64,10 @@ onBeforeUnmount(() => clearTimeout(timer));
           >
             <div class="feed-demo__row">
               <h4 :id="`${prefix}-${comment.id}`" class="feed-demo__title">{{ comment.title }}</h4>
-              <span class="feed-demo__meta"><strong>{{ comment.author }}</strong> <time :datetime="comment.time">{{ comment.time }}</time></span>
+              <time class="feed-demo__time" :datetime="comment.time">{{ comment.time }}</time>
             </div>
             <p>{{ comment.message }}</p>
+            <span class="feed-demo__meta">{{ comment.author }}</span>
           </UIFeedItem>
         </div>
         <span class="feed-demo__meta">

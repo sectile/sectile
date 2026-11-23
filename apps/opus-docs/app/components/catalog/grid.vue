@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import {
-  UIDataSurface,
   UIGrid,
   UIGridCell,
   UIGridRow,
@@ -12,8 +11,8 @@ const rows = days.map(day => times.map(time => `${day} ${time}`));
 </script>
 
 <template>
-  <UIDataSurface>
-    <template #toolbar><strong>요일별 예약 시간</strong></template>
+  <div class="example-surface">
+    <div class="example-surface__bar"><strong>요일별 예약 시간</strong></div>
     <UIGrid :rows="rows" label="요일별 예약 시간" data-ui-tabular-striped>
       <UIGridRow v-for="row in rows" :key="row[0]">
         <UIGridCell v-for="cell in row" :key="cell" :value="cell" :aria-label="cell" data-ui-tabular-numeric>
@@ -21,5 +20,7 @@ const rows = days.map(day => times.map(time => `${day} ${time}`));
         </UIGridCell>
       </UIGridRow>
     </UIGrid>
-  </UIDataSurface>
+  </div>
 </template>
+
+<style scoped src="./example-surface.css" />

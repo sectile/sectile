@@ -13,7 +13,6 @@ const {
   label,
   icon,
   description,
-  variant = "plain",
   modelValue = undefined,
   disabled = undefined,
   readonly = undefined,
@@ -23,7 +22,6 @@ const {
   label?: string;
   icon?: Component;
   description?: string;
-  variant?: "plain" | "card";
   modelValue?: UICheckboxValue;
   defaultValue?: UICheckboxValue;
   disabled?: boolean;
@@ -55,7 +53,6 @@ const state = useInputState({ get disabled() { return disabled; }, get readonly(
     class="ui-choice ui-checkbox"
     data-ui-control-size="md"
     :model-value="modelValue"
-    :data-variant="variant"
     @update:model-value="emit('update:modelValue', $event)"
   >
     <CheckboxIndicator aria-hidden="true" force-present>

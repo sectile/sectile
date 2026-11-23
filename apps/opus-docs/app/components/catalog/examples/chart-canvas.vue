@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import {
   UIChart,
-  UIChartActions,
   UIChartRenderer,
   UIChartCartesian,
   UIChartLegend,
@@ -116,9 +115,9 @@ function copyDetail(scale: number, { layout, viewport }: Projection) {
             <UIChartRenderer />
             <span v-if="projection?.layout" class="canvas-comparison__area" :style="detailStyle(projection.layout.plot)" aria-hidden="true" />
           </UIChartPlot>
-          <UIChartActions>
+          <div class="example-actions example-actions--footer">
             <output v-if="projection" aria-live="off">{{ bitmapSize(projection.viewport) }}</output>
-          </UIChartActions>
+          </div>
         </UIChart>
         <figure class="canvas-comparison__closeup">
           <figcaption>점선 영역 확대</figcaption>
@@ -179,3 +178,5 @@ function copyDetail(scale: number, { layout, viewport }: Projection) {
   image-rendering: pixelated;
 }
 </style>
+
+<style scoped src="../example-actions.css" />

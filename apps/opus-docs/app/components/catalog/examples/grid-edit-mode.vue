@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIDataSurface, UIGrid, UIGridCell, UIGridEditor, UIGridRow } from "@connextable/ui";
+import { UIGrid, UIGridCell, UIGridEditor, UIGridRow } from "@connextable/ui";
 import { ref } from "vue";
 
 const rows = [["title-1", "status-1"], ["title-2", "status-2"]];
@@ -22,8 +22,8 @@ function commitEdit(id: string) {
 </script>
 
 <template>
-  <UIDataSurface>
-    <template #toolbar><strong>작업 제목과 상태</strong></template>
+  <div class="example-surface">
+    <div class="example-surface__bar"><strong>작업 제목과 상태</strong></div>
     <UIGrid :rows="rows" default-highlighted-value="title-1" label="작업 제목과 상태"
       @edit-start="beginEdit" @edit-commit="commitEdit" @edit-cancel="feedback = '편집을 취소했습니다.'">
       <UIGridRow v-for="(row, index) in rows" :key="row[0]">
@@ -37,6 +37,8 @@ function commitEdit(id: string) {
         </UIGridCell>
       </UIGridRow>
     </UIGrid>
-    <template #footer><output role="status">{{ feedback }}</output></template>
-  </UIDataSurface>
+    <div class="example-surface__bar"><output role="status">{{ feedback }}</output></div>
+  </div>
 </template>
+
+<style scoped src="../example-surface.css" />

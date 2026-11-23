@@ -27,7 +27,6 @@ export {
 export { UIChart, createUIChartComponents } from "./chart";
 export type { ChartTooltipDatum, ChartTooltipGroup } from "./chart-tooltip";
 export { default as UIChartPlot } from "./UIChartPlot.vue";
-export { default as UIChartActions } from "./UIChartActions.vue";
 export { default as UIChartViewToolbar } from "./UIChartViewToolbar.vue";
 export { default as UIChartCenter } from "./UIChartCenter.vue";
 export { default as UIChartLegend } from "./UIChartLegend.vue";

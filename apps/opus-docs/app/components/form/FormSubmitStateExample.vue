@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIForm, UIFormActions, UIFormSubmit } from "@connextable/ui";
+import { UIForm, UIFormSubmit } from "@connextable/ui";
 
 async function save() {
   await new Promise<void>((resolve) => setTimeout(resolve, 900));
@@ -8,13 +8,15 @@ async function save() {
 
 <template>
   <UIForm @submit="save">
-    <UIFormActions>
+    <div class="example-actions example-actions--column-gap-md">
       <UIFormSubmit v-slot="{ submitting }" size="sm">
         {{ submitting ? "저장 중" : "저장" }}
       </UIFormSubmit>
-    </UIFormActions>
+    </div>
     <template #output="{ submission }">
       {{ submission.status === "succeeded" ? "저장했습니다." : "" }}
     </template>
   </UIForm>
 </template>
+
+<style scoped src="../catalog/example-actions.css" />

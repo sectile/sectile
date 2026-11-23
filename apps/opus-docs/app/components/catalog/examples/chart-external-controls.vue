@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import {
   UIChart,
-  UIChartActions,
   UIChartAxisView,
   UIChartCartesian,
   UIChartExternalViewControls,
@@ -36,7 +35,7 @@ const observations = [28, 34, 42, 37, 57, 63, 53, 45, 49, 34, 41, 55].map((count
       <UIChartExternalViewControls />
     </UIChartCartesian>
     <UIChartPlot><UIChartRenderer /></UIChartPlot>
-    <UIChartActions>
+    <div class="example-actions example-actions--footer">
       <output v-for="{ axisID, visible } in state?.view?.axes" :key="axisID">
         <template v-if="visible.kind === 'continuous'">
           표시 범위 {{ formatDate.formatRange(visible.minimum, visible.maximum) }}
@@ -47,6 +46,8 @@ const observations = [28, 34, 42, 37, 57, 63, 53, 45, 49, 34, 41, 55].map((count
         <UIChartPanControl direction="forward" label="다음 구간">다음 구간</UIChartPanControl>
         <UIChartResetView label="초기화">초기화</UIChartResetView>
       </UIChartViewControls>
-    </UIChartActions>
+    </div>
   </UIChart>
 </template>
+
+<style scoped src="../example-actions.css" />

@@ -12,7 +12,7 @@ const value = ref(["left"]);
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
-    <UIToggleGroup v-model="value" :options="options" label="텍스트 정렬" />
+    <UIToggleGroup v-model="value" :options="options" label="텍스트 정렬" clearable />
     <template #footer>
       <output>{{ options.filter(option => value.includes(option.value)).map(option => option.label).join(", ") || "선택 없음" }}</output>
     </template>

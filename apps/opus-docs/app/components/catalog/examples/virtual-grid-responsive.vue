@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIDataActions, UIVirtualGrid } from "@connextable/ui";
+import { UIButton, UIVirtualGrid } from "@connextable/ui";
 
 import { ref } from "vue";
 
@@ -23,11 +23,13 @@ const items = Array.from({ length: 1000 }, (_, index) => ({
     >
       <template #item="{ value }">{{ value.title }}</template>
     </UIVirtualGrid>
-    <UIDataActions>
+    <div class="example-actions example-actions--footer">
       <UIButton size="sm" variant="outline" :aria-pressed="compact" @click="compact = !compact">좁은 너비</UIButton>
-    </UIDataActions>
+    </div>
     <template #footer>
       <output>{{ compact ? '좁은 뷰포트' : '넓은 뷰포트' }}</output>
     </template>
   </PlaygroundExample>
 </template>
+
+<style scoped src="../example-actions.css" />

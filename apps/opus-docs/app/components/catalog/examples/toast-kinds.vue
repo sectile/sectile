@@ -40,6 +40,6 @@ let nextID = 0;
 <style scoped>
 .toast-kinds { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--ui-space-sm); }
 .toast-kind-icon { color: var(--ui-color-accent); }
-.toast-kind-icon[data-kind="warning"] { color: #825400; }
+.toast-kind-icon[data-kind="warning"] { color: var(--ui-color-warning); }
 .toast-kind-icon[data-kind="error"] { color: var(--ui-color-danger); }
 </style>

@@ -73,8 +73,14 @@ function invoke(command: string) {
   flex: 1;
 }
 
+.inbox-example__message b {
+  font-size: var(--ui-font-size-body);
+  font-weight: 650;
+}
+
 .inbox-example__message small {
   display: block;
   color: var(--ui-color-text-muted);
+  font-size: var(--ui-font-size-metadata);
 }
 </style>

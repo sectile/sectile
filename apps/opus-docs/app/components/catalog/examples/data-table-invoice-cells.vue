@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createTableData, UIDataLabel, UIDataStatus, UIDataTable } from "@connextable/ui";
+import { createTableData, UIBadge, UIDataTable } from "@connextable/ui";
 
 const invoices = createTableData({
   columns: [
@@ -28,10 +28,15 @@ const date = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeZone: "
   <div data-ui-tabular-scroll tabindex="0" role="region" aria-label="청구서 표 스크롤 영역">
     <UIDataTable :data="invoices" class="invoices" label="청구서" data-ui-tabular-striped>
       <template #cell="{ columnID, row, value }">
-        <UIDataLabel v-if="columnID === 'customer'" :label="value" :detail="row.id" />
-        <UIDataStatus v-else-if="columnID === 'status'" :tone="status[value].tone">
+        <span v-if="columnID === 'customer'" class="example-label">
+          <span class="example-label__text">
+            <strong>{{ value }}</strong>
+            <span class="example-label__detail">{{ row.id }}</span>
+          </span>
+        </span>
+        <UIBadge dot v-else-if="columnID === 'status'" :tone="status[value].tone">
           {{ status[value].label }}
-        </UIDataStatus>
+        </UIBadge>
         <span v-else-if="columnID === 'amount'" data-ui-tabular-numeric>
           {{ won.format(value) }}
         </span>
@@ -49,3 +54,5 @@ const date = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeZone: "
   min-inline-size: 32rem;
 }
 </style>
+
+<style scoped src="../example-label.css" />

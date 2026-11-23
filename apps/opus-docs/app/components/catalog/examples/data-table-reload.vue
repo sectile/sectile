@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIDataActions, createUIDataTableComponents, useDataTable } from "@connextable/ui";
+import { UIButton, createUIDataTableComponents, useDataTable } from "@connextable/ui";
 
 const users = [
   { kind: "leaf", id: "1", cells: { name: "민지", team: "디자인" } },
@@ -40,11 +40,13 @@ const DataTable = createUIDataTableComponents(table);
         </DataTable.Body>
       </DataTable.Root>
     </DataTable.Provider>
-    <UIDataActions>
+    <div class="example-actions example-actions--footer">
       <UIButton size="sm" variant="outline" :loading="table.status.value === 'loading'" @click="table.reload()">다시 불러오기</UIButton>
-    </UIDataActions>
+    </div>
     <template #footer>
       <output aria-live="polite">{{ table.status.value === 'loading' ? '표를 불러오는 중' : '사용자 2명' }}</output>
     </template>
   </PlaygroundExample>
 </template>
+
+<style scoped src="../example-actions.css" />

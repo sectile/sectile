@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIDataActions, UIVirtualMasonry } from "@connextable/ui";
+import { UIButton, UIVirtualMasonry } from "@connextable/ui";
 import { ref } from "vue";
 
 const sequential = ref(false);
@@ -30,14 +30,16 @@ const notes = Array.from({ length: 120 }, (_, index) => ({
           </article>
         </template>
       </UIVirtualMasonry>
-      <UIDataActions>
+      <div class="example-actions example-actions--footer">
         <UIButton size="sm" variant="outline" :aria-pressed="sequential" @click="sequential = !sequential">
           열을 번갈아 사용
         </UIButton>
-      </UIDataActions>
+      </div>
     </div>
     <template #footer>
       <output>{{ sequential ? '열을 번갈아 사용' : '가장 짧은 열부터 사용' }}</output>
     </template>
   </PlaygroundExample>
 </template>
+
+<style scoped src="../example-actions.css" />

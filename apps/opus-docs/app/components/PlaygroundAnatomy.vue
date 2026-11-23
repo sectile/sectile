@@ -156,7 +156,7 @@ watch(diagram, (canvas, _previous, onCleanup) => {
 }
 
 .ui-anatomy__diagram {
-  padding: 1rem;
+  padding: var(--ui-space-lg);
 }
 
 .ui-anatomy__indicator {
@@ -185,11 +185,11 @@ watch(diagram, (canvas, _previous, onCleanup) => {
   left: -2px;
   width: max-content;
   box-sizing: border-box;
-  padding: 0.125rem 0.5rem;
+  padding: var(--ui-space-2xs) var(--ui-space-sm);
   border-radius: var(--ui-control-radius);
   background: var(--ui-color-accent);
   color: var(--ui-color-on-accent);
-  font-size: 0.75rem;
+  font-size: var(--ui-font-size-caption);
   font-weight: 650;
   line-height: 1.25;
   overflow-wrap: anywhere;
@@ -207,15 +207,15 @@ watch(diagram, (canvas, _previous, onCleanup) => {
 .ui-anatomy__parts {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem;
-  margin-block-start: 0.75rem;
+  gap: var(--ui-space-xs);
+  margin-block-start: var(--ui-space-md);
 }
 
 .ui-anatomy__description {
   min-block-size: 2lh;
-  margin: 0.5rem 0 0;
+  margin: var(--ui-space-sm) 0 0;
   color: var(--ui-color-text-muted);
-  font-size: 0.9375rem;
+  font-size: var(--ui-font-size-body);
   overflow-wrap: anywhere;
 }
 </style>

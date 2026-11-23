@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIForm, UIFormActions, UIFormField, UIFormFieldGroup, UIInput, UISelect } from "@connextable/ui";
+import { UIButton, UIForm, UIFormField, UIFormFieldGroup, UIInput, UISelect } from "@connextable/ui";
 import { object, picklist, string } from "valibot";
 import { ref } from "vue";
 
@@ -26,11 +26,13 @@ const submitted = ref("");
         <UISelect v-bind="bindModel('channel')" :options="channels" />
       </UIFormField>
     </UIFormFieldGroup>
-    <UIFormActions>
+    <div class="example-actions example-actions--column-gap-md">
       <UIButton type="submit" size="sm">제출</UIButton>
-    </UIFormActions>
+    </div>
     <template #output>
       <span v-if="submitted">제출한 연락처 {{ submitted }}</span>
     </template>
   </UIForm>
 </template>
+
+<style scoped src="../catalog/example-actions.css" />

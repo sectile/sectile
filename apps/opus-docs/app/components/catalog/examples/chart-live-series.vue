@@ -2,7 +2,6 @@
 import {
   UIButton,
   UIChart,
-  UIChartActions,
   UIChartCartesian,
   UIChartLegend,
   UIChartLine,
@@ -76,11 +75,13 @@ onUnmounted(() => clearInterval(timer));
       <UIChartLine id="requests" label="초당 요청 수" :data="samples" x-axis="time" y-axis="count" />
     </UIChartCartesian>
     <UIChartPlot><UIChartRenderer /></UIChartPlot>
-    <UIChartActions>
+    <div class="example-actions example-actions--footer">
       <output aria-live="off">{{ updateLabel }}, 관측 #{{ latest.id + 1 }} ({{ latest.count }}건)</output>
       <UIButton variant="outline" size="sm" @click="toggleRunning">
         {{ running ? "일시정지" : "재생" }}
       </UIButton>
-    </UIChartActions>
+    </div>
   </UIChart>
 </template>
+
+<style scoped src="../example-actions.css" />

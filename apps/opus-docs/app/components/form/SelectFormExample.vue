@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIForm, UIFormActions, UIFormField, UIFormReset, UISelect } from "@connextable/ui";
+import { UIButton, UIForm, UIFormField, UIFormReset, UISelect } from "@connextable/ui";
 import { ref } from "vue";
 
 const options = [
@@ -17,12 +17,14 @@ const density = ref<string | null>(initialDensity);
     <UIFormField label="화면 밀도" name="density">
       <UISelect v-model="density" :options="options" clearable />
     </UIFormField>
-    <UIFormActions>
+    <div class="example-actions example-actions--column-gap-md">
       <UIButton type="submit" size="sm">제출</UIButton>
       <UIFormReset size="sm">초기화</UIFormReset>
-    </UIFormActions>
+    </div>
     <template #output>
       <span v-if="submitted">제출한 값 <code>{{ submitted }}</code></span>
     </template>
   </UIForm>
 </template>
+
+<style scoped src="../catalog/example-actions.css" />

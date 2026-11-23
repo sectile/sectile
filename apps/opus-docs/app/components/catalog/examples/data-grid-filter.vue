@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createUIDataGridComponents, UISelect, UISelectContent, UISelectTrigger, UITabularColumnHeading, UITabularFilterPopover, useDataGrid } from "@connextable/ui";
+import { createUIDataGridComponents, UISelect, UISelectContent, UISelectTrigger, UITabularFilterPopover, useDataGrid } from "@connextable/ui";
 import { computed } from "vue";
 
 const tasks = [
@@ -52,9 +52,9 @@ const statusFilter = computed({
         <DataGrid.HeaderRow>
           <DataGrid.ColumnHeader column="task">작업</DataGrid.ColumnHeader>
           <DataGrid.ColumnHeader column="status">
-            <UITabularColumnHeading>
-              상태
-              <template #actions>
+            <div class="example-column-heading">
+              <span class="example-column-heading__label">상태</span>
+              <div class="example-column-heading__actions">
                 <UITabularFilterPopover
                   label="상태 필터"
                   :value="statusFilter === 'all' ? '' : statusFilter"
@@ -69,8 +69,8 @@ const statusFilter = computed({
                     <UISelectContent width="trigger" />
                   </UISelect>
                 </UITabularFilterPopover>
-              </template>
-            </UITabularColumnHeading>
+              </div>
+            </div>
           </DataGrid.ColumnHeader>
         </DataGrid.HeaderRow>
       </DataGrid.Header>
@@ -88,3 +88,5 @@ const statusFilter = computed({
     </DataGrid.Root>
   </DataGrid.Provider>
 </template>
+
+<style scoped src="../example-column-heading.css" />

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIForm, UIFormActions, UIFormField, UIFormReset, UIFormSubmit, UIInput } from "@connextable/ui";
+import { UIForm, UIFormField, UIFormReset, UIFormSubmit, UIInput } from "@connextable/ui";
 import { ref } from "vue";
 
 const name = ref("");
@@ -15,12 +15,14 @@ function reset() {
     <UIFormField label="표시 이름">
       <UIInput v-model="name" />
     </UIFormField>
-    <UIFormActions>
+    <div class="example-actions example-actions--column-gap-md">
       <UIFormReset size="sm">초기화</UIFormReset>
       <UIFormSubmit size="sm">제출</UIFormSubmit>
-    </UIFormActions>
+    </div>
     <template #output>
       {{ submitted ? "제출했습니다." : "" }}
     </template>
   </UIForm>
 </template>
+
+<style scoped src="../catalog/example-actions.css" />

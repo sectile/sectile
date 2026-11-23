@@ -60,8 +60,7 @@ const sections = computed(() => [
           <dl class="playground-reference__entries">
             <div v-for="entry in group.entries" :id="entry.anchor" :key="entry.name" :tabindex="entry.anchor ? -1 : undefined">
               <dt>
-                <UIAnchor v-if="entry.route" :to="entry.route"><code>{{ entry.label ?? entry.name }}</code></UIAnchor>
-                <code v-else>{{ entry.label ?? entry.name }}</code>
+                <code>{{ entry.label ?? entry.name }}</code>
                 <span v-if="entry.type" class="playground-reference__meta">
                   <span>타입</span><code>{{ entry.type }}</code>
                 </span>
@@ -137,13 +136,13 @@ const sections = computed(() => [
 
 .playground-reference__group-heading {
   margin: 0;
-  padding: var(--ui-space-sm) 1rem;
+  padding: var(--ui-space-sm) var(--ui-space-lg);
   border-block-end: 1px solid var(--ui-color-divider);
   border-start-start-radius: calc(var(--ui-radius-md) - 1px);
   border-start-end-radius: calc(var(--ui-radius-md) - 1px);
   background: var(--ui-color-surface-muted);
   color: var(--ui-color-text);
-  font-size: 0.9375rem;
+  font-size: var(--ui-font-size-body);
   font-weight: 700;
   overflow-wrap: anywhere;
 }
@@ -155,9 +154,9 @@ const sections = computed(() => [
 .playground-reference__entries > div {
   display: grid;
   grid-template-columns: minmax(0, min(15rem, 34%)) minmax(0, 1fr);
-  gap: var(--ui-space-sm) 1.25rem;
+  gap: var(--ui-space-sm) var(--ui-space-xl);
   align-items: start;
-  padding: var(--ui-space-md) 1rem;
+  padding: var(--ui-space-md) var(--ui-space-lg);
   overflow-wrap: anywhere;
 }
 

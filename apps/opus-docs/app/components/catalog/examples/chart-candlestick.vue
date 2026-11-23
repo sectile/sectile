@@ -2,7 +2,6 @@
 import {
   UIButton,
   UIChart,
-  UIChartActions,
   UIChartAxisView,
   UIChartCartesian,
   UIChartExternalViewControls,
@@ -130,7 +129,7 @@ onUnmounted(() => clearInterval(timer));
         <UIChartExternalViewControls />
       </UIChartCartesian>
       <UIChartPlot><UIChartRenderer /></UIChartPlot>
-      <UIChartActions>
+      <div class="example-actions example-actions--footer">
         <output aria-live="off">
           <strong>{{ format.format(latest.date) }}</strong> 시가 {{ latest.open }}, 고가 {{ latest.high }}, 저가 {{ latest.low }}, 종가 {{ latest.close }}
         </output>
@@ -140,7 +139,7 @@ onUnmounted(() => clearInterval(timer));
           <UIChartResetView label="전체 범위">전체 범위</UIChartResetView>
         </UIChartViewControls>
         <UIButton size="sm" variant="outline" @click="toggleRunning">{{ running ? "일시정지" : "재생" }}</UIButton>
-      </UIChartActions>
+      </div>
     </template>
     <template #tooltip="{ title, x }">
       <strong>{{ title }}</strong>
@@ -153,3 +152,5 @@ onUnmounted(() => clearInterval(timer));
     </template>
   </UIChart>
 </template>
+
+<style scoped src="../example-actions.css" />

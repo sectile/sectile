@@ -14,7 +14,6 @@ import formSource from "~/components/form/InputFormExample.vue?example-code&raw"
 definePageMeta({
   title: "UIInput",
   description: "텍스트를 입력하고 읽기 전용이나 오류 상태를 표시합니다.",
-  componentParts: ["UIClearButton", "UIFieldClear"],
 });
 </script>
 

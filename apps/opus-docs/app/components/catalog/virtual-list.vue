@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIDataLabel, UIDataSurface, UIVirtualList } from "@connextable/ui";
+import { UIVirtualList } from "@connextable/ui";
 import { ref } from "vue";
 
 const rows = Array.from({ length: 50_000 }, (_, index) => index + 1);
@@ -9,8 +9,8 @@ const changes = ["문서 게시", "담당자 변경", "검토 완료", "일정 �
 </script>
 
 <template>
-  <UIDataSurface>
-    <template #toolbar><strong>변경 기록</strong><output>{{ number.format(rows.length) }}건</output></template>
+  <div class="example-surface">
+    <div class="example-surface__bar"><strong>변경 기록</strong><output>{{ number.format(rows.length) }}건</output></div>
     <UIVirtualList
       :items="rows"
       :get-i-d="id => id"
@@ -26,15 +26,15 @@ const changes = ["문서 게시", "담당자 변경", "검토 완료", "일정 �
     >
       <template #item="{ value }">
         <span class="activity-row">
-          <UIDataLabel :label="changes[(value - 1) % changes.length]!" />
+          <strong class="example-label__name">{{ changes[(value - 1) % changes.length]! }}</strong>
           <span class="activity-row__number">#{{ number.format(value) }}</span>
         </span>
       </template>
     </UIVirtualList>
-    <template #footer>
+    <div class="example-surface__bar">
       <output>{{ number.format(visible.first) }}–{{ number.format(visible.last) }}번 표시, DOM {{ visible.rendered }}행 렌더링</output>
-    </template>
-  </UIDataSurface>
+    </div>
+  </div>
 </template>
 
 <style scoped>
@@ -51,3 +51,6 @@ const changes = ["문서 게시", "담당자 변경", "검토 완료", "일정 �
   font-variant-numeric: tabular-nums;
 }
 </style>
+
+<style scoped src="./example-label.css" />
+<style scoped src="./example-surface.css" />

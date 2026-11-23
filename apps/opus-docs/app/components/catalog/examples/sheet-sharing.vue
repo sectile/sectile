@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIFormActions, UIRadioGroup, UISheet, UISheetClose, UISheetContent, UISheetDescription, UISheetOverlay, UISheetTitle, UISheetTrigger } from "@connextable/ui";
+import { UIButton, UIRadioGroup, UISheet, UISheetClose, UISheetContent, UISheetDescription, UISheetOverlay, UISheetTitle, UISheetTrigger } from "@connextable/ui";
 import { computed, ref } from "vue";
 
 const scopes = [
@@ -20,11 +20,13 @@ const scopeLabel = computed(() => scopes.find(option => option.value === scope.v
       <UISheetDescription>보고서를 열 수 있는 사람을 선택합니다.</UISheetDescription>
       <div class="ui-field-layout">
         <UIRadioGroup v-model="draft" :options="scopes" label="공유 범위" />
-        <UIFormActions>
+        <div class="example-actions example-actions--column-gap-md">
           <UISheetClose as-child><UIButton variant="outline">취소</UIButton></UISheetClose>
           <UISheetClose as-child><UIButton @click="scope = draft">적용</UIButton></UISheetClose>
-        </UIFormActions>
+        </div>
       </div>
     </UISheetContent>
   </UISheet>
 </template>
+
+<style scoped src="../example-actions.css" />

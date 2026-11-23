@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIForm, UIFormActions, UIFormField, UIFormReset, UIFormSubmit, UIInput, type UIFormSubmitEvent } from "@connextable/ui";
+import { UIForm, UIFormField, UIFormReset, UIFormSubmit, UIInput, type UIFormSubmitEvent } from "@connextable/ui";
 import { ref } from "vue";
 import source from "./FormSubmitExample.vue?example-code&raw";
 
@@ -22,11 +22,13 @@ function submit({ values }: UIFormSubmitEvent) {
       <UIFormField name="name" label="이름" required>
         <UIInput v-model="name" />
       </UIFormField>
-      <UIFormActions>
+      <div class="example-actions example-actions--column-gap-md">
         <UIFormReset size="sm">초기화</UIFormReset>
         <UIFormSubmit size="sm">제출</UIFormSubmit>
-      </UIFormActions>
+      </div>
     </UIForm>
     <template #footer><output>{{ submitted ? `${submitted} 제출 완료` : "제출 전" }}</output></template>
   </PlaygroundExample>
 </template>
+
+<style scoped src="../catalog/example-actions.css" />

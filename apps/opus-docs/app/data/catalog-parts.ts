@@ -129,7 +129,6 @@ const roles: Readonly<Record<string, string>> = {
 };
 
 const partRoles: Readonly<Record<string, string>> = {
-  UINavigationMenuPopover: "items로 직접 이동할 링크와 하위 링크 그룹을 정의합니다. 하위 링크는 팝오버에서 선택하고, 이동은 Nuxt 모듈의 링크 설정을 따릅니다.",
   UITreeSelectField: "팀 목록 검색 입력과 열림 상태를 나타내는 화살표를 함께 표시합니다.",
   UICalendarInput: "선택한 날짜를 제출하는 숨은 폼 입력입니다.",
   UICalendarPeriodHeader: "달력의 이동 버튼과 제목을 배치하고 월 보기에서 연도 목록을 엽니다.",
@@ -173,19 +172,11 @@ const partRoles: Readonly<Record<string, string>> = {
   UIChartScaleLegend: "연속 색상의 최솟값과 최댓값을 표시합니다.",
   UIChartCenter: "도넛 중앙에 값과 라벨을 표시합니다.",
   UIChartViewToolbar: "축 가까이에 이동, 확대와 축소, 초기화 버튼을 겹쳐 배치합니다.",
-  UIChartActions: "차트 아래의 출력과 동작 버튼을 하나의 영역에 배치합니다.",
   UIHostPortal: "Provider가 지정한 DOM 대상으로 콘텐츠를 보냅니다.",
   UICheckboxTreeIndicator: "트리 행의 미선택, 선택 및 혼합 체크 상태를 표시합니다.",
-  UIClearButton: "필드 안쪽에 배치할 수 있는 공통 지우기 아이콘 버튼입니다. 지우기 동작과 접근성 이름을 연결해 사용합니다.",
-  UIFieldClear: "부모 필드의 clearable 설정과 현재 값에 따라 기본 지우기 버튼을 표시합니다.",
   UIDatePickerValue: "열기 버튼을 직접 구성할 때 확정 날짜와 빈 값의 안내 문구를 표시합니다.",
-  UIRadioGroupItem: "사용자 정의 라디오 그룹에서 하나의 값과 선택 상태를 연결합니다.",
-  UIRadioGroupIndicator: "라디오 항목이 선택됐을 때 표시할 내용을 담습니다.",
-  UIProgressTrack: "진행 바에서 전체 범위를 나타내는 트랙입니다.",
-  UIProgressIndicator: "진행 상태에 따라 트랙 안쪽을 채웁니다.",
-  UIProgressValueText: "현재 진행 값의 서식을 적용한 문자열을 표시합니다.",
+  UIFieldClear: "지우기를 지원하는 필드의 현재 값을 비우고 포커스를 복구합니다.",
   UITabularColumnAction: "표 머리글에서 정렬이나 필터 동작을 실행하는 버튼입니다.",
-  UITabularColumnHeading: "제목과 열의 조작 버튼을 한 줄로 배치합니다.",
   UITabularFilterPopover: "표의 열 머리글에서 필터 편집 패널을 엽니다.",
   createUITooltipGroup: "여러 도움말에서 열기 지연과 활성 도움말을 공유합니다.",
   useTemporalReferenceDate: "하위 컴포넌트에서 Provider의 기준 날짜를 읽습니다.",
@@ -201,7 +192,6 @@ const partRoles: Readonly<Record<string, string>> = {
   trackGridLayoutStrategy: "행과 열을 기준으로 현재 뷰포트의 항목 배치를 계산합니다.",
   createUIStandardQuantityPolicies: "기준 단위와 단위계를 사용해 수량을 해석하고 환산합니다.",
   createUIFileUploadAdapter: "HTTP 주소나 파일을 받아 처리하는 함수로 업로드 어댑터를 만듭니다.",
-  UIFileUploadQueue: "파일 목록과 어댑터를 받아 대기열, 진행률, 취소 및 재시도 버튼을 표시합니다.",
   useFileUpload: "하나의 파일과 전송 어댑터를 연결해 진행 상태와 동작을 제공합니다.",
   useFileUploadGroup: "여러 파일의 업로드 상태를 그룹으로 연결합니다.",
   useDataTable: "데이터 소스를 Vue에서 사용할 테이블 컨트롤러로 연결합니다.",
@@ -252,10 +242,6 @@ export function describeCatalogPart(part: string): string | undefined {
   if (tabularPart) return tabularParts[tabularPart];
   if (part === "UITabularRows") return "키가 유지되는 행을 정렬하거나 펼칠 때 위치 전환을 적용합니다.";
   if (part === "UITabularEditTrigger") return "편집 가능한 값과 연필 아이콘을 표시하고 클릭하면 셀 편집기에 포커스를 옮깁니다.";
-  if (part === "UIDataActions") return "표나 가상화 영역 아래에 상태 요약과 조작 버튼을 배치합니다.";
-  if (part === "UIDataSurface") return "데이터 영역의 상단 조작부와 하단 요약을 본문과 함께 묶습니다.";
-  if (part === "UIDataLabel") return "행이나 항목의 이름, 보조 정보와 아이콘을 나란히 표시합니다.";
-  if (part === "UIDataStatus") return "상태 이름을 색과 함께 표시합니다.";
   const suffix = suffixes.find((key) => part.endsWith(key));
   return suffix ? roles[suffix] : undefined;
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIChart, UIChartActions, UIChartBar, UIChartCartesian, UIChartPlot, UIChartRenderer, UIChartXAxis, UIChartYAxis } from "@connextable/ui";
+import { UIButton, UIChart, UIChartBar, UIChartCartesian, UIChartPlot, UIChartRenderer, UIChartXAxis, UIChartYAxis } from "@connextable/ui";
 import { computed, ref } from "vue";
 
 const may = { id: "may", month: "5월", count: 120 };
@@ -33,7 +33,7 @@ const domain = { kind: "numeric", minimum: 0, maximum: 300 } as const;
       <UIChartBar id="monthly-orders" label="주문 수" :data="orders" x-axis="month" y-axis="orders" />
     </UIChartCartesian>
     <UIChartPlot><UIChartRenderer /></UIChartPlot>
-    <UIChartActions>
+    <div class="example-actions example-actions--footer">
       <output>표시 중인 월 {{ orders.length }}개</output>
       <UIButton size="sm" variant="outline" @click="includeJuly = !includeJuly">
         {{ includeJuly ? "7월 제외" : "7월 복원" }}
@@ -41,6 +41,8 @@ const domain = { kind: "numeric", minimum: 0, maximum: 300 } as const;
       <UIButton size="sm" variant="outline" @click="includeSeptember = !includeSeptember">
         {{ includeSeptember ? "9월 제외" : "9월 추가" }}
       </UIButton>
-    </UIChartActions>
+    </div>
   </UIChart>
 </template>
+
+<style scoped src="../example-actions.css" />

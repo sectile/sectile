@@ -2,7 +2,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { catalog } from "../apps/docs/app/data/catalog.ts";
 import { arrangeCatalogExamples } from "../apps/docs/app/data/catalog-example-sections.ts";
 import { catalogGuides } from "../apps/docs/app/data/catalog-guides.ts";
-import { catalogNavigation } from "../apps/docs/app/data/catalog-navigation.ts";
+import { catalogNavigation, relatedComponents } from "../apps/docs/app/data/catalog-navigation.ts";
 import { readPublicComponentApi } from "../apps/docs/build/public-component-api.ts";
 
 const docsURL = process.argv[2] ?? process.env.DOCS_URL;
@@ -22,11 +22,18 @@ const standaloneTitles = new Map(await Promise.all(standalone.map(async slug => 
   return [slug, title] as const;
 })));
 const publicApi = readPublicComponentApi();
+const componentPages = new Set([...catalog.map(entry => entry.title), ...standaloneTitles.values()]);
 const failures: string[] = [];
 const navigationSlugs = new Set<string>(slugs);
 if (navigationSlugs.size !== slugs.length) failures.push("Duplicate sidebar component route");
 for (const slug of routes) if (!navigationSlugs.has(slug)) failures.push(`Sidebar omits ${slug}`);
 for (const slug of slugs) if (!routes.has(slug)) failures.push(`Sidebar references missing route ${slug}`);
+for (const [slug, related] of Object.entries(relatedComponents)) {
+  if (!routes.has(slug)) failures.push(`Related components are declared for missing page ${slug}`);
+  for (const target of related) {
+    if (!routes.has(target)) failures.push(`${slug} links to missing related component ${target}`);
+  }
+}
 
 const exampleDirectory = new URL("../apps/docs/app/components/catalog/examples/", import.meta.url);
 const exampleFiles = new Set((await readdir(exampleDirectory)).filter(file => file.endsWith(".vue")).map(file => file.slice(0, -4)));
@@ -58,6 +65,10 @@ async function check(slug: string) {
       const sidebarSlugs = sidebarLinks.flatMap(([, href, hash]) => href?.startsWith(componentPath) && !hash ? [href.slice(componentPath.length)] : []);
       if (sidebarSlugs.join(" ") !== slugs.join(" ")) failures.push(`${path} rendered sidebar order differs from the catalog`);
     }
+    const relatedNavigation = /<nav\b[^>]*\bclass="playground-related"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? "";
+    const relatedLinks = [...relatedNavigation.matchAll(/<a\b[^>]*\shref="([^"]+)"/g)].map(([, href]) => href);
+    const expectedRelated = (relatedComponents[slug] ?? []).map(target => `${componentPath}${target}`);
+    if (relatedLinks.join(" ") !== expectedRelated.join(" ")) failures.push(`${path} rendered related links differ from the catalog`);
 
     function expectAnchor(id: string, context: string) {
       if (ids.get(id) !== 1) failures.push(`${path} ${context} #${id} (${ids.get(id) ?? 0} targets)`);
@@ -141,6 +152,7 @@ async function check(slug: string) {
       if (!parts.includes(part)) failures.push(`${path} sidebar omits #${part}`);
     }
     for (const part of parts) {
+      if (componentPages.has(part)) failures.push(`${path} lists independent component ${part} as a part`);
       expectAnchor(part, "sidebar reference");
       checkedParts++;
     }

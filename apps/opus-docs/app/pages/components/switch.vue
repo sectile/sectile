@@ -17,7 +17,6 @@ import formSource from "~/components/form/SwitchFormExample.vue?example-code&raw
 
 definePageMeta({
   title: "UISwitch",
-  componentParts: ["UISwitchThumb"],
   description: "알림이나 자동 저장처럼 켜고 끄는 설정에 사용합니다.",
 });
 </script>
@@ -70,7 +69,7 @@ definePageMeta({
       </PlaygroundExample>
     </PlaygroundExampleSection>
     <PlaygroundExampleSection id="composition-and-extension" title="조합과 확장">
-      <PlaygroundExample id="UISwitchThumb" title="UISwitchThumb"
+      <PlaygroundExample id="switch-thumb" title="손잡이에 상태 표시"
         description="thumb 슬롯에서 checked를 읽어 스위치가 켜져 있을 때 손잡이 가운데에 체크 아이콘을 표시합니다." :source="thumbSource">
         <SwitchThumbExample />
       </PlaygroundExample>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIDateField, UIFormActions, UITemporalProvider, UITimeField } from "@connextable/ui";
+import { UIButton, UIDateField, UITemporalProvider, UITimeField } from "@connextable/ui";
 import { ref } from "vue";
 
 const locales = [
@@ -13,7 +13,7 @@ const time = ref({ hour: 17, minute: 30, second: 0, millisecond: 0 });
 
 <template>
   <div class="ui-field">
-    <UIFormActions>
+    <div class="example-actions example-actions--column-gap-md">
       <UIButton
         v-for="option in locales"
         :key="option.value"
@@ -24,7 +24,7 @@ const time = ref({ hour: 17, minute: 30, second: 0, millisecond: 0 });
       >
         {{ option.label }}
       </UIButton>
-    </UIFormActions>
+    </div>
     <UITemporalProvider :formatting="{ locale }">
       <div class="locale-example__row">
         <UIDateField v-model="date" label="예약 날짜" />
@@ -41,3 +41,5 @@ const time = ref({ hour: 17, minute: 30, second: 0, millisecond: 0 });
   gap: var(--ui-space-sm);
 }
 </style>
+
+<style scoped src="../example-actions.css" />

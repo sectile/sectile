@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIForm, UIFormActions, UIFormField, UIInput } from "@connextable/ui";
+import { UIButton, UIForm, UIFormField, UIInput } from "@connextable/ui";
 import { maxValue, object, pipe, regex, string, transform } from "valibot";
 import { ref } from "vue";
 
@@ -20,11 +20,13 @@ const submitted = ref<number>();
     <UIFormField label="수량" name="quantity">
       <UIInput v-model="quantity" inputmode="numeric" placeholder="1–99" />
     </UIFormField>
-    <UIFormActions>
+    <div class="example-actions example-actions--column-gap-md">
       <UIButton type="submit" size="sm">제출</UIButton>
-    </UIFormActions>
+    </div>
     <template #output>
       <span v-if="submitted !== undefined">제출한 수량 {{ submitted }}개</span>
     </template>
   </UIForm>
 </template>
+
+<style scoped src="../catalog/example-actions.css" />

@@ -19,7 +19,7 @@ const createExport = createUIAsyncAction(async ({ signal }) => {
 <template>
   <UIAsyncAction :action="createExport" v-slot="{ run, cancel, pending, status, result }">
     <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
-      <div class="ui-data-actions">
+      <div class="example-actions">
         <UIButton :loading="pending" @click="run()">
           <template #leading>
             <Check v-if="status === 'succeeded'" aria-hidden="true" />
@@ -37,3 +37,5 @@ const createExport = createUIAsyncAction(async ({ signal }) => {
     </PlaygroundExample>
   </UIAsyncAction>
 </template>
+
+<style scoped src="./example-actions.css" />

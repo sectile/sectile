@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIChart, UIChartActions, UIChartCartesian, UIChartLegend, UIChartPlot, UIChartRenderer, UIChartScatter, UIChartXAxis, UIChartYAxis } from "@connextable/ui";
+import { UIButton, UIChart, UIChartCartesian, UIChartLegend, UIChartPlot, UIChartRenderer, UIChartScatter, UIChartXAxis, UIChartYAxis } from "@connextable/ui";
 import { computed, ref, watchEffect } from "vue";
 
 const phase = ref(0);
@@ -48,11 +48,13 @@ watchEffect(onCleanup => {
       <UIChartScatter v-for="route in cohorts" :id="route.id" :key="route.id" :data="route.data" :label="route.label" x-axis="load" y-axis="latency" />
     </UIChartCartesian>
     <UIChartPlot><UIChartRenderer /></UIChartPlot>
-    <UIChartActions>
+    <div class="example-actions example-actions--footer">
       <output aria-live="off">
         관측 #{{ phase + 1 }} ({{ sample.length }}점), X축 0–{{ loadDomain.maximum }}건, Y축 0–{{ latencyDomain.maximum }}ms
       </output>
       <UIButton size="sm" variant="outline" @click="running = !running">{{ running ? "일시정지" : "재생" }}</UIButton>
-    </UIChartActions>
+    </div>
   </UIChart>
 </template>
+
+<style scoped src="../example-actions.css" />

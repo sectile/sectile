@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createUIDataGridComponents, UITabularColumnAction, UITabularColumnHeading, useDataGrid } from "@connextable/ui";
+import { createUIDataGridComponents, UITabularColumnAction, useDataGrid } from "@connextable/ui";
 
 const tasks = [
   { kind: "leaf", id: "1", cells: { task: "시안 검토", status: "완료" } },
@@ -34,14 +34,14 @@ const DataGrid = createUIDataGridComponents(grid);
       <DataGrid.Header>
         <DataGrid.HeaderRow>
           <DataGrid.ColumnHeader column="task">
-            <UITabularColumnHeading>
-              작업
-              <template #actions>
+            <div class="example-column-heading">
+              <span class="example-column-heading__label">작업</span>
+              <div class="example-column-heading__actions">
                 <DataGrid.SortTrigger column="task" as-child>
                   <UITabularColumnAction kind="sort" label="작업 정렬" />
                 </DataGrid.SortTrigger>
-              </template>
-            </UITabularColumnHeading>
+              </div>
+            </div>
           </DataGrid.ColumnHeader>
           <DataGrid.ColumnHeader column="status">상태</DataGrid.ColumnHeader>
         </DataGrid.HeaderRow>
@@ -53,3 +53,5 @@ const DataGrid = createUIDataGridComponents(grid);
     </DataGrid.Root>
   </DataGrid.Provider>
 </template>
+
+<style scoped src="../example-column-heading.css" />

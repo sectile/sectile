@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onScopeDispose, ref, shallowRef, useTemplateRef } from "vue";
-import { UIButton, UIDataActions, UIVirtualList } from "@connextable/ui";
+import { UIButton, UIVirtualList } from "@connextable/ui";
 
 const batchSize = 40;
 const total = 480;
@@ -39,12 +39,14 @@ onScopeDispose(() => clearTimeout(timer));
     >
       <template #item="{ value }">처리 기록 #{{ value }}</template>
     </UIVirtualList>
-    <UIDataActions>
+    <div class="example-actions example-actions--footer">
       <UIButton size="sm" variant="outline" :loading="loading"
         @click="list?.scrollToID(entries.length, 'end')">불러온 끝으로 이동</UIButton>
-    </UIDataActions>
+    </div>
     <template #footer>
       <output aria-live="polite">{{ loading ? '다음 기록을 불러오는 중' : `${entries.length} / ${total}건 불러옴` }}</output>
     </template>
   </PlaygroundExample>
 </template>
+
+<style scoped src="../example-actions.css" />

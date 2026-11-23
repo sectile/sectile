@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UICheckboxGroup, UICheckboxGroupItem, UICheckboxGroupIndicator, UIForm, UIFormActions, UIFormField, UIFormSubmit, type UIFormSubmitEvent } from "@connextable/ui";
+import { UICheckboxGroup, UICheckboxGroupItem, UICheckboxGroupIndicator, UIForm, UIFormField, UIFormSubmit, type UIFormSubmitEvent } from "@connextable/ui";
 import { Check } from "@lucide/vue";
 import { ref } from "vue";
 
@@ -22,7 +22,9 @@ function submit({ values }: UIFormSubmitEvent) {
         </UICheckboxGroupItem>
       </UICheckboxGroup>
     </UIFormField>
-    <UIFormActions><UIFormSubmit>제출</UIFormSubmit></UIFormActions>
+    <div class="example-actions example-actions--column-gap-md"><UIFormSubmit>제출</UIFormSubmit></div>
     <template #output>{{ result.join(", ") }}</template>
   </UIForm>
 </template>
+
+<style scoped src="../example-actions.css" />

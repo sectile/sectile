@@ -30,10 +30,18 @@ const treeReorderBoardExamples = [
 ] satisfies readonly CatalogExample[];
 
 const uploadExample = { id: "basic-example", title: "파일 선택과 교체" };
-const queueExample = { id: "file-upload-group", title: "여러 파일의 전송 대기열" };
-const queueApi = { owner: "UIFileUploadQueue", example: queueExample };
 
 export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
+  badge: {
+    title: "파일 형식과 검토 상태 표시",
+    description: "텍스트를 기본으로 표시합니다. 상태를 더 쉽게 구분하려면 색, 점 또는 아이콘을 함께 사용합니다.",
+    api: {
+      tone: { default: "neutral", description: "배지의 색을 지정합니다." },
+      dot: { default: "false", description: "텍스트 앞에 장식용 점을 표시합니다." },
+      icon: "텍스트 앞에 표시할 Vue 아이콘 컴포넌트입니다. dot을 함께 지정하면 아이콘을 표시합니다.",
+      "#default": "파일 형식, 분류, 상태 등 사용자가 읽을 텍스트를 표시합니다.",
+    },
+  },
   "copy-to-clipboard": {
     framed: true,
     title: "주문번호 복사와 결과 표시",
@@ -80,7 +88,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       "edge / distance": "어느 쪽에 얼마나 가까워졌을 때 요청할지 지정합니다. 기본값은 bottom과 48px입니다.",
       "has-more / enabled / auto": "추가 데이터의 유무, 요청 허용 여부, 자동 실행을 제어합니다. auto를 꺼도 수동 요청을 실행할 수 있습니다.",
       "#default": "loading, failure, canLoadMore, loadMore, reset을 받습니다. 실패 후에는 같은 loadMore를 다시 호출합니다.",
-      useInfiniteScroll: "이미 useScrollArea 컨트롤러를 쓰고 있다면 같은 컨트롤러를 받아 추가 로드를 관리합니다.",
+      "useInfiniteScroll(scroll, options)": "useScrollArea 컨트롤러를 받아 edge, distance, hasMore, auto로 요청을 제어합니다. loading, failure, loadMore, reset을 반환하고 로더에 취소용 signal을 전달합니다.",
     },
   },
   "scroll-spy": {
@@ -107,8 +115,8 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
   },
   "media-gesture": {
     framed: true,
-    title: "끌거나 방향키로 자르기 위치 변경",
-    description: "표시선을 좌우로 끌어 이동합니다. 키보드에서는 영역에 포커스한 뒤 방향키, Home, End로 위치를 조절합니다.",
+    title: "사진 확대와 이동",
+    description: "사진을 드래그해 움직이거나 두 손가락으로 배율을 바꿉니다. 확대 버튼을 쓸 수도 있습니다. 사진에 포커스하면 방향키로 이동하고 Home으로 화면에 맞출 수 있습니다.",
     api: {
       "as / as-child": "제스처를 받을 요소를 정합니다. as-child는 이미 배치한 요소 한 개에 동작을 연결합니다.",
       start: "포인터의 시작 위치를 받습니다. true를 반환하면 제스처에 참여합니다.",
@@ -120,8 +128,8 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
   },
   fullscreen: {
     framed: true,
-    title: "발표 미리보기 전체 화면으로 열기",
-    description: "전체 화면 버튼을 누르면 발표 미리보기 영역이 커집니다. 닫기 버튼이나 Escape로 돌아옵니다.",
+    title: "사진을 전체 화면으로 열기",
+    description: "전체 화면에서 사진의 잘린 부분까지 볼 수 있습니다. 닫기 버튼이나 Escape를 누르면 문서로 돌아옵니다.",
     api: {
       "as / as-child": "전체 화면으로 전환할 요소를 연결합니다. as-child로 이미 배치한 컨테이너 한 개를 사용할 수 있습니다.",
       disabled: "요소의 전체 화면 연결을 비활성화합니다.",
@@ -157,12 +165,21 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     },
   },
   "navigation-menu": {
+    title: "탐색 링크와 하위 패널 직접 구성",
+    description: "루트에 항목의 계층을 넘기고 링크, 트리거, 하위 패널을 슬롯에 직접 배치합니다.",
+    api: {
+      items: "각 항목에 id와 parentID를 지정합니다. 링크 및 트리거의 value와 패널의 for를 해당 id에 연결합니다.",
+      label: "탐색 영역의 접근성 이름입니다.",
+      "#default": "링크와 하위 항목을 여는 트리거, 패널을 직접 구성합니다.",
+    },
+  },
+  "navigation-menu-popover": {
     sections: [
       { section: "structure" },
       { section: "behavior" },
     ],
     examples: [
-      { id: "navigation-menu-links", section: "structure", title: "직접 이동과 현재 페이지", description: "current에 현재 링크의 id를 지정하면 해당 링크에 aria-current가 적용됩니다.", parts: ["UINavigationMenuPopover"] },
+      { id: "navigation-menu-links", section: "structure", title: "직접 이동과 현재 페이지", description: "current에 현재 링크의 id를 지정하면 해당 링크에 aria-current가 적용됩니다." },
       { id: "navigation-menu-columns", section: "structure", title: "설명이 있는 링크", description: "메뉴 안에서 각 링크의 이름과 간단한 설명을 함께 보여 줍니다." },
       { id: "navigation-menu-nested", section: "structure", title: "하위 분류를 열로 표시", description: "컴포넌트 패널에서 표와 그리드, 입력 분류의 링크를 나란히 탐색합니다." },
       { id: "navigation-menu-indicator", section: "behavior", title: "분류와 링크 앞 아이콘", description: "items의 icon을 지정해 상위 분류와 패널 안 링크 이름 앞에 아이콘을 표시합니다." },
@@ -593,10 +610,12 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     sections: [
       { section: "validation" },
       { section: "inline", phase: "examples" },
+      { section: "composition", phase: "composition" },
     ],
     examples: [
       { id: "editable-display-name", section: "inline", title: "배포 경로에서 이름 바꾸기", description: "경로의 마지막 이름을 눌러 같은 자리에서 수정합니다." },
       { id: "editable-validation", section: "validation", title: "이름 길이 제한", description: "policies.validate로 이름을 검사합니다. 세 글자 미만이면 편집을 유지하므로 같은 자리에서 수정할 수 있습니다." },
+      { id: "editable-field-clear", section: "composition", title: "지우기 버튼 위치 직접 지정", description: "clearable을 켠 UIEditable 안에 UIFieldClear를 배치합니다. 값을 지우면 버튼이 사라지고 포커스가 편집 미리보기로 돌아갑니다.", parts: ["UIFieldClear"] },
     ],
     title: "표시 중인 값을 바로 편집",
     description: "값을 눌러 같은 자리에서 편집합니다. Enter로 확정하고 Escape로 취소합니다.",
@@ -607,6 +626,9 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       readonly: "현재 값을 표시하고 편집을 막습니다.",
       "policies.validate": "확정할 수 있는 초안인지 판단합니다.",
       "#default": "직접 조합할 때 value, draft, editing으로 확정값, 초안, 편집 상태를 읽습니다.",
+      "FieldClear label": { owner: "UIFieldClear", label: "label", description: "필드에서 제공한 지우기 버튼 이름을 덮어씁니다." },
+      "FieldClear text": { owner: "UIFieldClear", label: "text", description: "지우기 아이콘 옆에 이름도 표시합니다." },
+      "FieldClear footer": { owner: "UIFieldClear", label: "footer", description: "지우기 버튼을 하단 배치용 컨테이너로 감쌉니다." },
     },
   },
   listbox: {
@@ -721,7 +743,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
   combobox: {
     framed: true,
     title: "검색해서 항목 선택",
-    description: "items에 항목을 전달하면 입력과 결과 목록이 함께 나타납니다. ‘검증’을 입력하고 결과를 선택해 보세요.",
+    description: "현재 선택을 X로 지운 뒤 ‘검증’을 검색해 선택할 수 있습니다.",
     api: {
       "items[].icon": { type: "Component", description: "검색 결과에 표시할 항목 아이콘입니다.", example: { id: "combobox-icons", title: "검색 결과의 항목 아이콘" } },
       items: "검색할 항목마다 고유한 id와 label을 전달합니다. icon은 검색 결과의 항목 이름 앞에 표시합니다.",
@@ -750,7 +772,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
   "file-input": {
     framed: true,
     title: "파일 하나 첨부하기",
-    description: "파일을 고르고 이름과 크기를 확인합니다. 첨부한 파일을 제거하거나 다시 선택할 수 있습니다.",
+    description: "미리 첨부한 예제 파일의 이름과 크기를 확인합니다. 파일을 제거하거나 새 파일을 고를 수 있습니다.",
     api: {
       variant: "compact는 일반 입력 높이를 씁니다. dropzone은 카드 전체에서 파일 선택, 드롭, 붙여넣기를 받습니다.",
       size: "다른 입력과 같은 sm, md, lg 크기를 지정합니다. 기본값은 md입니다.",
@@ -785,7 +807,6 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { section: "usage-options", phase: "examples" },
     ],
     examples: [
-      { id: "file-upload-group", section: "usage-options", title: "여러 파일의 전송 대기열", description: "UIFileUploadQueue에 파일 목록과 어댑터를 전달합니다. 전송을 시작한 뒤 파일별로 취소하거나 다시 시도할 수 있습니다.", parts: ["UIFileUploadQueue"] },
       { id: "file-upload-cancel", section: "usage-options", title: "직접 만든 어댑터에서 전송 취소", description: "전송을 시작하고 취소해 보세요. UIFileUploadAdapter를 직접 구현하면 dispose에서 타이머나 SDK 연결을 정리할 수 있습니다." },
       { id: "file-upload-retry", section: "usage-options", title: "실패 후 다시 전송", description: "첫 시도는 실패합니다. 다시 시도하면 같은 파일의 전송을 완료합니다." },
     ],
@@ -801,19 +822,26 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       "#name": "빈 상태의 안내 문구나 선택한 파일의 이름을 표시하는 영역입니다. 기본 문구는 파일 선택 가능 여부에 따라 달라집니다.",
       "#picker": "파일 선택과 교체 버튼을 직접 구성합니다. file, disabled, readonly를 받습니다. 선택하기 전의 file은 null입니다.",
       "#status": { description: "현재 상태로 행 안의 문구를 구성합니다. status는 queued, uploading, succeeded, failed, canceled 중 하나이며 전송 상태가 준비되기 전에는 undefined입니다.", example: { id: "file-upload-retry", title: "실패 후 다시 전송" } },
-      "Queue items": { ...queueApi, label: "items", type: "readonly { id: string; file: File }[]", description: "대기열에 표시할 파일을 전달합니다. ID는 목록에서 고유해야 합니다. 같은 파일의 진행 상태를 이어 가려면 ID를 유지합니다." },
-      "Queue adapter": { ...queueApi, label: "adapter", type: "UIFileUploadAdapter<File, Receipt>", description: "대기열의 파일을 각각 전송할 때 사용할 어댑터입니다." },
-      "Queue concurrency": { ...queueApi, label: "concurrency", type: "number", default: "3", description: "동시에 실행할 수 있는 전송 수입니다. 1이면 한 파일씩 처리합니다." },
-      "Queue label": { owner: queueApi.owner, label: "label", type: "string", default: "파일 전송 대기열", description: "보조 기술에 대기열의 이름을 알립니다." },
-      "Queue readonly": { owner: queueApi.owner, label: "readonly", group: "입력 상태", type: "boolean", description: "파일 목록과 진행 상태를 표시합니다. 전송을 시작하거나 취소하는 조작을 잠급니다." },
-      "Queue disabled": { owner: queueApi.owner, label: "disabled", group: "입력 상태", type: "boolean", description: "대기열의 전송 버튼을 비활성화합니다." },
-      "Queue start(ids?)": { owner: queueApi.owner, label: "start(ids?)", description: "대기열 ref에서 지정한 파일을 전송합니다. ID 배열을 생략하면 대기열 전체에 적용합니다." },
-      "Queue cancel(ids?)": { owner: queueApi.owner, label: "cancel(ids?)", description: "지정한 파일의 전송을 취소합니다. ID 배열을 생략하면 대기열 전체에 적용합니다." },
-      "Queue reset()": { owner: queueApi.owner, label: "reset()", description: "진행 중이거나 대기 중인 전송이 없을 때 대기열 상태를 초기화합니다." },
-      "Queue getItem(id)": { owner: queueApi.owner, label: "getItem(id)", description: "파일 하나의 진행률과 완료 결과를 읽습니다." },
-      useFileUpload: { owner: "업로드 도구", description: "단일 파일과 업로드 어댑터를 연결해 진행 상태와 동작을 제공합니다." },
-      useFileUploadGroup: { owner: "업로드 도구", description: "여러 파일의 업로드 상태와 동시 실행을 그룹 단위로 제어합니다." },
-      createUIFileUploadAdapter: { owner: "업로드 도구", description: "HTTP 주소나 파일을 처리하는 함수로 업로드 어댑터를 만듭니다.", example: uploadExample },
+      useFileUpload: "단일 파일과 업로드 어댑터를 연결해 진행 상태와 동작을 제공합니다.",
+      createUIFileUploadAdapter: { description: "HTTP 주소나 파일을 처리하는 함수로 업로드 어댑터를 만듭니다.", example: uploadExample },
+    },
+  },
+  "file-upload-queue": {
+    title: "여러 파일을 순서대로 전송",
+    description: "전체 또는 개별 파일의 전송을 시작하고, 전송 중인 파일을 취소할 수 있습니다. 요구사항 파일의 첫 전송은 실패하며 재시도하면 완료됩니다.",
+    api: {
+      items: "대기열에 표시할 파일을 전달합니다. 진행 상태를 이어 가려면 파일별로 고유하고 안정적인 ID를 유지합니다.",
+      adapter: "각 파일을 전송할 어댑터입니다.",
+      concurrency: { default: "3", description: "동시에 실행할 수 있는 전송 수입니다. 1이면 한 파일씩 처리합니다." },
+      label: "보조 기술에 대기열의 이름을 전달합니다.",
+      readonly: "파일 목록과 진행 상태를 읽고 전송과 취소를 잠급니다.",
+      disabled: "대기열의 전송 버튼을 비활성화합니다.",
+      "start(ids?)": "ref에서 지정한 파일을 전송합니다. ID를 생략하면 대기열 전체에 적용합니다.",
+      "cancel(ids?)": "ref에서 지정한 파일의 전송을 취소합니다. ID를 생략하면 대기열 전체에 적용합니다.",
+      "reset()": "진행 중이거나 대기 중인 전송이 없을 때 대기열 상태를 초기화합니다.",
+      "getItem(id)": "파일 하나의 진행률과 완료 결과를 읽습니다.",
+      useFileUploadGroup: "여러 파일의 업로드 상태와 동시 실행을 그룹 단위로 제어합니다.",
+      createUIFileUploadAdapter: "HTTP 주소나 파일을 처리하는 함수로 업로드 어댑터를 만듭니다.",
     },
   },
   "checkbox-tree": {
@@ -1329,7 +1357,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: "scroll-area-both", section: "usage-options", title: "공간별 예약표를 두 방향으로 탐색", description: "첫 열의 시간과 상단의 회의실 이름이 제자리에 남습니다. 안쪽에 더 볼 내용이 있으면 고정 행과 열 바로 뒤에서 페이드가 시작됩니다." },
       { id: "scroll-area-center", section: "usage-options", title: "월별 점검 목록의 선택 항목으로 이동", description: "선택한 달로 이동을 누르면 현재 선택된 달이 보이는 위치로 스크롤됩니다. 다시 직접 스크롤할 수 있습니다.", parts: ["useScrollArea"] },
       { id: "scroll-area-progress", section: "examples-2", title: "읽기 위치를 푸터에 표시", description: "가이드를 읽는 위치에 따라 고정 푸터의 진행률이 갱신됩니다. 처음으로 버튼으로 스크롤 위치를 되돌릴 수 있습니다." },
-      { id: "scroll-area-infinite", section: "examples-2", framed: true, title: "활동 240건 추가 로드와 재시도", description: "처음 24건을 표시하고 목록 끝에 다가갈 때마다 24건씩 더 읽습니다. 자동 로드를 끄고 직접 요청하거나 다음 요청을 실패시켜 재시도할 수 있습니다.", parts: ["UIScrollFade", "useScrollArea", "useInfiniteScroll"] },
+      { id: "scroll-area-infinite", section: "examples-2", framed: true, title: "활동 240건 추가 로드와 재시도", description: "처음 24건을 표시하고 목록 끝에 다가갈 때마다 24건씩 더 읽습니다. 자동 로드를 끄고 직접 요청하거나 다음 요청을 실패시켜 재시도할 수 있습니다.", parts: ["UIScrollFade", "useScrollArea"] },
     ],
     api: {
       "axis / scrollbar": "세로, 가로, 양축을 선택하고 스크롤바를 thin, native, hidden 중 하나로 지정합니다.",
@@ -1342,7 +1370,6 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       "scrollTo / scrollBy / scrollToEdge": "절대 위치, 상대 위치, 지정한 가장자리로 스크롤합니다. 모션 줄이기가 켜져 있으면 즉시 이동합니다.",
       scrollToElement: "스크롤 영역의 자식 요소를 가까운 가장자리 또는 중앙에 배치합니다. axis로 세로, 가로, 양축을 지정할 수 있습니다.",
       "useScrollArea(target, { content })": "기존 스크롤 요소를 연결합니다. 크기가 바뀌는 콘텐츠 요소를 함께 넘기거나 refresh()로 직접 새로 측정할 수 있습니다.",
-      "useInfiniteScroll(scroll, options)": "edge, distance, hasMore, auto로 자동 요청을 제어하고 loading, failure, loadMore, reset으로 대기, 오류, 재시도를 처리합니다. 요청의 signal을 데이터 로더에 전달할 수 있습니다.",
       "--ui-scroll-area-max-height": "헤더와 푸터를 포함한 스크롤 영역의 최대 높이입니다. 기본값은 20rem입니다.",
     },
   },
@@ -1376,7 +1403,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { section: "source", phase: "examples" },
     ],
     examples: [
-      { id: "data-table-columns", section: "structure", title: "표시할 열 선택", description: "문서명은 그대로 두고 담당자와 버전 열을 각각 숨기거나 다시 표시합니다.", parts: ["UIDataSurface"] },
+      { id: "data-table-columns", section: "structure", title: "표시할 열 선택", description: "문서명은 그대로 두고 담당자와 버전 열을 각각 숨기거나 다시 표시합니다." },
       { id: "data-table-sort", section: "structure", title: "열 기준 정렬", description: "이름 옆 정렬 아이콘을 누를 때마다 오름차순, 내림차순, 정렬 해제 순으로 바뀝니다.", parts: ["DataTable.SortTrigger", "DataTable.Row", "UITabularRows"] },
       { id: "data-table-filter", section: "structure", title: "열 필터와 빈 결과", description: "이름 옆 필터 아이콘으로 팝오버를 열고 이름의 일부를 입력합니다. 검색어를 지우면 전체 행이 다시 보입니다.", parts: ["DataTable.FilterControl"] },
       { id: "data-table-resize", section: "structure", framed: true, title: "긴 파일명에 맞춰 열 너비 조절", description: "파일명 헤더의 조절점을 끌거나 포커스를 두고 좌우 방향키를 누릅니다. 아래에 조절한 너비가 표시됩니다.", parts: ["DataTable.ColumnResizeHandle"] },
@@ -1386,16 +1413,16 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: "data-table-selection", section: "selection", framed: true, title: "행 단위 선택", description: "선택 컨트롤을 눌러 한 행을 선택합니다.", parts: ["DataTable.SelectionControl"] },
       { id: "data-table-bulk-selection", section: "selection", title: "검색 범위의 행 전체 선택", description: "헤더에서 전체 선택을 누르면 Provider를 읽는 요약과 행별 체크가 함께 갱신됩니다.", parts: ["DataTable.BulkSelectionControl", "useDataTableContext"] },
       { id: "data-table-batch-action", section: "selection", title: "선택한 행 일괄 보관", description: "프로젝트를 하나 이상 선택하고 보관하세요. 표에서 해당 행이 사라지고 보관 수가 갱신됩니다." },
-      { id: "data-table-pages", section: "source", framed: true, title: "2만 5천 건의 페이지 탐색", description: "이전과 다음 페이지를 누르면 소스가 요청받은 여섯 행을 반환합니다.", parts: ["DataTable.Body", "DataTable.Cell", "UIDataActions"] },
+      { id: "data-table-pages", section: "source", framed: true, title: "2만 5천 건의 페이지 탐색", description: "이전과 다음 페이지를 누르면 소스가 요청받은 여섯 행을 반환합니다.", parts: ["DataTable.Body", "DataTable.Cell"] },
       { id: "data-table-page-size", section: "source", title: "페이지 크기를 바꿔도 보고 있던 행 유지", description: "페이지당 표시 개수를 바꾸면 기존 첫 행이 포함된 페이지를 요청합니다." },
       { id: "data-table-infinite", section: "source", title: "다음 기록 미리 불러오기", description: "표의 끝에 가까워지면 다음 24건을 미리 불러옵니다. 아래 버튼으로도 다음 기록을 불러올 수 있습니다." },
       { id: "data-table-virtual", section: "source", title: "2만 행 중 필요한 범위만 렌더링", description: "스크롤하거나 15,000번째 기록으로 이동해 보세요. 열 제목과 스크롤 길이를 유지하면서 뷰포트 주변 행만 요청하고 그립니다." },
       { id: "data-table-reload", section: "source", framed: true, title: "지연되는 데이터 로드", description: "새로 고침으로 소스를 다시 요청하고 완료되면 같은 표를 표시합니다." },
       { id: "data-table-retry", section: "source", framed: true, title: "요청 실패 후 다시 시도", description: "오류를 재현하면 마지막으로 성공한 결과를 계속 읽을 수 있습니다. 다시 시도하면 상태가 복구됩니다." },
       { id: "data-table-live-ranking", section: "source", title: "요청 순위 실시간 갱신", description: "가상 집계를 시작하거나 한 번씩 갱신합니다. 건수가 바뀌면 같은 행이 새 순위로 이동합니다." },
-      { id: "data-table-invoice-cells", section: "presentation", title: "청구서에 결제 상태와 금액 표시", description: "셀 슬롯에서 고객명과 청구서 번호를 묶고, 결제 상태는 배지로 표시합니다. 날짜와 금액은 표시할 때만 서식을 적용합니다.", parts: ["UIDataLabel", "UIDataStatus"] },
+      { id: "data-table-invoice-cells", section: "presentation", title: "청구서에 결제 상태와 금액 표시", description: "셀 슬롯에서 고객명과 청구서 번호를 묶고, 결제 상태는 UIBadge로 표시합니다. 날짜와 금액은 표시할 때만 서식을 적용합니다." },
       { id: "data-table-column-presets", section: "presentation", title: "출고 준비와 배송 추적 보기 전환", description: "출고 준비에서는 창고 위치와 포장 수량을 확인합니다. 배송 추적으로 바꾸면 같은 주문에서 운송장 번호와 택배사를 먼저 볼 수 있습니다." },
-      { id: "data-table-filter-and-sort", section: "presentation", framed: true, title: "승인 대기 비용을 큰 금액부터 확인", description: "승인 상태에서 ‘대기’를 고른 뒤 요청 금액을 내림차순으로 정렬합니다. 필터를 바꿔도 금액 정렬은 유지됩니다.", parts: ["UITabularColumnHeading", "UITabularColumnAction", "UITabularFilterPopover"] },
+      { id: "data-table-filter-and-sort", section: "presentation", framed: true, title: "승인 대기 비용을 큰 금액부터 확인", description: "승인 상태에서 ‘대기’를 고른 뒤 요청 금액을 내림차순으로 정렬합니다. 필터를 바꿔도 금액 정렬은 유지됩니다.", parts: ["UITabularColumnAction", "UITabularFilterPopover"] },
       { id: "data-table-density", section: "presentation", title: "행 간격과 줄무늬", description: "같은 표를 기본 간격과 촘촘한 간격으로 비교합니다. 숫자는 오른쪽에서 자릿수를 맞춥니다." },
       { id: "data-table-row-details", section: "presentation", title: "행별 상세 조회", description: "각 비용의 상세 버튼을 눌러 표 아래에서 사용 목적을 확인합니다." },
     ],
@@ -1405,7 +1432,6 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       data: { description: "createTableData로 등록한 열과 행입니다. 같은 행에 다른 열 구성을 등록해 표시할 열과 순서를 바꿀 수 있습니다.", example: { id: "data-table-column-presets", title: "출고 준비와 배송 추적 보기 전환" } },
       createTableData: { group: "팩토리와 유틸리티", description: "열과 행을 하나의 TableData로 묶습니다. 컬럼 ID가 행의 cells에 있는지 확인하고, 등록한 컬럼과 셀 값의 타입을 보존합니다.", example: { id: "basic-example", title: "팀 구성원 데이터 표시" } },
       "#cell": { owner: "UIDataTable", description: "원본 row, column, columnID, value를 받아 셀을 렌더링합니다. columnID로 분기하면 value가 해당 열의 타입으로 좁혀집니다. 행에 없는 셀의 값은 null입니다.", example: { id: "data-table-invoice-cells", title: "청구서에 결제 상태와 금액 표시" } },
-      "UIDataLabel icon": { owner: "UIDataLabel", label: "icon", type: "Component", description: "행의 이름 앞에 아이콘을 표시합니다.", example: { id: "data-table-row-details", title: "행별 상세 조회" } },
       useDataTable: { description: "데이터 소스에 정렬, 필터, 페이지 요청을 보내고 결과를 관리하는 컨트롤러를 만듭니다. 서버 조회나 표를 직접 조합할 때 사용합니다. 로컬 행은 UIDataTable의 data로 전달하면 됩니다.", example: { id: "data-table-pages", title: "2만 5천 건의 페이지 탐색" } },
       source: "정렬, 필터, 페이지 등 현재 요청을 받아 해당 행과 열 스키마를 반환합니다. 비동기 소스는 두 번째 인자의 signal로 이전 요청의 취소를 확인할 수 있습니다.",
       defaultAccessState: "페이지 또는 범위 접근의 초기 상태입니다. 페이지 번호는 1부터 시작합니다.",
@@ -1468,7 +1494,6 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       rowSelection: { type: "Ref<DataTreeGridRowSelection>", description: "외부 선택 상태를 연결합니다. 제어형으로 사용할 경우 onRowSelectionChange에서 단일 행과 일괄 선택의 변경값을 반영합니다.", example: { id: "data-tree-grid-group-selection", title: "원격 그룹 전체와 일부 선택" } },
       "Body #default": { description: "현재 행을 row로 제공합니다. 기본 행 렌더링에서 각 열에 DataTreeGrid.Cell을 배치합니다. 행을 직접 배치할 때는 manual과 Row의 row-i-d를 사용합니다.", example: { id: "basic-example", title: "서비스의 하위 행 표시" } },
       RowDisclosure: { description: "그룹 행을 펼치고 접습니다. Body의 기본 행 안에서 쓰면 현재 행 ID를 사용합니다. 직접 배치한 Row에서는 row-i-d를 전달할 수 있습니다.", example: { id: "basic-example", title: "서비스의 하위 행 표시" } },
-      "UIDataStatus icon": { owner: "UIDataStatus", label: "icon", type: "Component", description: "기본 상태 점 자리에 아이콘을 표시합니다.", example: { id: "data-tree-grid-summary", title: "그룹의 합계와 하위 지점 비교" } },
       "BulkSelectionControl target": { type: "{ kind: 'all-matching' } | { kind: 'group-leaves'; groupID: string }", description: "all-matching은 현재 검색 결과 전체를 제어합니다. loadGroupLeafIDs가 연결된 group-leaves는 그룹 전체의 체크 상태를 표시하고 다른 그룹의 선택을 유지합니다. 일부 선택 상태에서 누르면 그룹을 모두 선택합니다.", example: { id: "data-tree-grid-group-selection", title: "원격 그룹 전체와 일부 선택" } },
       loadGroupLeafIDs: { group: "데이터 소스와 컨트롤러", type: "(request, { signal }) => readonly string[] | PromiseLike<readonly string[]>", description: "createUIDataTreeGridComponents의 옵션입니다. 현재 쿼리에 해당하는 그룹의 모든 하위 리프 ID를 반환합니다. 접히거나 다른 페이지에 있는 행도 포함합니다.", example: { id: "data-tree-grid-group-selection", title: "원격 그룹 전체와 일부 선택" } },
       onGroupSelectionError: { group: "이벤트와 명령", type: "(error, request) => void", description: "그룹의 하위 ID 요청이나 선택 반영이 실패하면 호출합니다. 기존 선택을 유지하고 체크박스로 다시 시도할 수 있습니다." },
@@ -1554,7 +1579,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: "chart-combination-update", section: "updates", title: "목표선과 주문 실적 갱신", description: "확정 실적을 적용하면 바뀐 달의 막대가 움직입니다. 같은 달의 목표는 그대로 유지되어 달성 여부를 비교할 수 있습니다." },
       { id: "chart-candlestick", section: "updates", title: "실시간 주가 캔들스틱", description: "재생하면 가상 시세에 따라 현재 봉의 종가, 고가, 저가가 변하고, 약 3초마다 새 일봉이 열립니다. 시간축은 새 봉을 따라가고 가격축은 최근 봉 20개의 고가와 저가에 맞춰 바뀝니다." },
       { id: "chart-zoom", section: "navigation", title: "두 축 확대와 드래그 이동", description: "산점도를 드래그해 두 축을 함께 이동하거나, 축 가까이의 버튼으로 한 축씩 조절합니다.", parts: ["UIChartNavigation", "UIChartAxisView", "UIChartViewControls", "UIChartViewToolbar"] },
-      { id: "chart-external-controls", section: "navigation", title: "플롯 밖의 확대 버튼", description: "확대 버튼으로 주간 작업량의 범위를 좁힌 뒤 다음 구간으로 이동해 보세요. 차트와 아래의 날짜 범위가 함께 바뀝니다.", parts: ["UIChartExternalViewControls", "UIChartActions"] },
+      { id: "chart-external-controls", section: "navigation", title: "플롯 밖의 확대 버튼", description: "확대 버튼으로 주간 작업량의 범위를 좁힌 뒤 다음 구간으로 이동해 보세요. 차트와 아래의 날짜 범위가 함께 바뀝니다.", parts: ["UIChartExternalViewControls"] },
       { id: "chart-large-series", section: "navigation", title: "관측값 10만 개 탐색", description: "드래그로 이동하고 Ctrl + 휠로 시간축을 확대해 보세요. Sectile이 확대 범위에 맞춰 화면에 필요한 대표점을 고릅니다." },
       { id: "chart-windowed-series", section: "navigation", title: "필요한 구간만 불러오는 시간축", description: "차트를 양쪽으로 드래그하면 이동한 날짜의 가상 관측값을 하루 단위로 불러옵니다. 보이는 구간과 앞뒤 하루를 캐시에 두고, Ctrl + 휠로 한 시간에서 일주일까지 확대와 축소합니다." },
       { id: "chart-tooltip", section: "interaction", title: "툴팁 이동과 고정", description: "세 막대를 차례로 가리키면 같은 툴팁이 이동하면서 내용에 맞춰 크기가 바뀝니다. 막대를 클릭하면 그 툴팁이 유지됩니다." },

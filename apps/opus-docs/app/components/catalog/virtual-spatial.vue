@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIDataLabel, UIDataStatus, UIDataSurface, UIVirtualSpatial } from "@connextable/ui";
+import { UIBadge, UIVirtualSpatial } from "@connextable/ui";
 
 const nodes = Array.from({ length: 1000 }, (_, index) => ({
   id: `선반 ${index + 1}`,
@@ -12,8 +12,8 @@ const nodes = Array.from({ length: 1000 }, (_, index) => ({
 </script>
 
 <template>
-  <UIDataSurface>
-    <template #toolbar><strong>물류센터 배치도</strong><output>선반 {{ nodes.length.toLocaleString("ko-KR") }}개</output></template>
+  <div class="example-surface">
+    <div class="example-surface__bar"><strong>물류센터 배치도</strong><output>선반 {{ nodes.length.toLocaleString("ko-KR") }}개</output></div>
     <UIVirtualSpatial
       :items="nodes"
       :get-i-d="(node: typeof nodes[number]) => node.id"
@@ -24,9 +24,12 @@ const nodes = Array.from({ length: 1000 }, (_, index) => ({
       aria-label="좌표로 배치된 지점"
     >
       <template #item="{ value: node }">
-        <UIDataLabel :label="node.id" />
-        <UIDataStatus :tone="node.checked ? 'success' : 'warning'">{{ node.checked ? '점검 완료' : '점검 대기' }}</UIDataStatus>
+        <strong class="example-label__name">{{ node.id }}</strong>
+        <UIBadge dot :tone="node.checked ? 'success' : 'warning'">{{ node.checked ? '점검 완료' : '점검 대기' }}</UIBadge>
       </template>
     </UIVirtualSpatial>
-  </UIDataSurface>
+  </div>
 </template>
+
+<style scoped src="./example-label.css" />
+<style scoped src="./example-surface.css" />

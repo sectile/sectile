@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIFormActions, UISheet, UISheetClose, UISheetContent, UISheetDescription, UISheetOverlay, UISheetPortal, UISheetTitle, UISheetTrigger } from "@connextable/ui";
+import { UIButton, UISheet, UISheetClose, UISheetContent, UISheetDescription, UISheetOverlay, UISheetPortal, UISheetTitle, UISheetTrigger } from "@connextable/ui";
 
 const stock = [
   { location: "마포점", available: "24개", dispatch: "오늘 출고" },
@@ -22,9 +22,9 @@ const stock = [
             <dd><span>{{ item.available }}</span><br /><span>{{ item.dispatch }}</span></dd>
           </div>
         </dl>
-        <UIFormActions>
+        <div class="example-actions example-actions--column-gap-md">
           <UISheetClose as-child><UIButton variant="outline">닫기</UIButton></UISheetClose>
-        </UIFormActions>
+        </div>
       </UISheetContent>
     </UISheetPortal>
   </UISheet>
@@ -47,3 +47,5 @@ const stock = [
 .stock dt { font-weight: 650; }
 .stock dd { margin: var(--ui-space-xs) 0 0; color: var(--ui-color-text-muted); }
 </style>
+
+<style scoped src="../example-actions.css" />

@@ -24,12 +24,12 @@ export * from "./components/catalog/cascade-select";
 export * from "./components/catalog/transfer";
 export * from "./components/catalog/file-input";
 export * from "./components/catalog/tags-input";
-export { default as UIClearButton } from "./components/clear/UIClearButton.vue";
 export { default as UIFieldClear } from "./components/clear/UIFieldClear.vue";
 export type { ClearableProps } from "./components/clear/clearable";
 export { default as UISpinner } from "./components/progress/UISpinner.vue";
 export { ToggleGroupItem as UIToggleGroupItem } from "@sectile/vue/toggle-group";
 export { default as UIButton } from "./components/button/UIButton.vue";
+export { default as UIBadge } from "./components/UIBadge.vue";
 export { default as UIIconButton } from "./components/button/UIIconButton.vue";
 export { default as UICheckbox, type UICheckboxValue } from "./components/selection/UICheckbox.vue";
 export { default as UICheckboxTreeIndicator } from "./components/selection/UICheckboxBox.vue";
@@ -47,7 +47,6 @@ export { default as UIForm } from "./components/form/UIForm.vue";
 export { default as UIFormControl } from "./components/form/UIFormControl.vue";
 export * from "./components/form/form-control";
 export type { FormSubmitEvent as UIFormSubmitEvent } from "@sectile/vue/form";
-export { default as UIFormActions } from "./components/form/UIFormActions.vue";
 export { default as UIFormField } from "./components/form/UIFormField.vue";
 export { default as UIFormFieldGroup } from "./components/form/UIFormFieldGroup.vue";
 export { default as UIFormReset } from "./components/form/UIFormReset.vue";
@@ -66,15 +65,7 @@ export { default as UISelectTrigger } from "./components/select/UISelectTrigger.
 export { default as UISelectValue } from "./components/select/UISelectValue.vue";
 export type { UISelectOption } from "./components/select/select-context";
 export { default as UISwitch } from "./components/selection/UISwitch.vue";
-export { SwitchThumb as UISwitchThumb } from "@sectile/vue/switch";
 export { default as UIToggleButton } from "./components/button/UIToggleButton.vue";
-export { CheckboxIndicator as UICheckboxIndicator } from "@sectile/vue/checkbox";
-export { RadioGroupItem as UIRadioGroupItem, RadioGroupIndicator as UIRadioGroupIndicator } from "@sectile/vue/radio-group";
-export {
-  ProgressTrack as UIProgressTrack,
-  ProgressIndicator as UIProgressIndicator,
-  ProgressValueText as UIProgressValueText,
-} from "@sectile/vue/progress";
 export {
   FormLabel as UIFormLabel,
   FormDescription as UIFormDescription,

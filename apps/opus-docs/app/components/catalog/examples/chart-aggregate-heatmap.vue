@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIChart, UIChartActions, UIChartCartesian, UIChartHeatmap, UIChartPlot, UIChartRenderer, UIChartScaleLegend, UIChartXAxis, UIChartYAxis } from "@connextable/ui";
+import { UIChart, UIChartCartesian, UIChartHeatmap, UIChartPlot, UIChartRenderer, UIChartScaleLegend, UIChartXAxis, UIChartYAxis } from "@connextable/ui";
 
 const regions = ["서울", "도쿄", "싱가포르"];
 const hours = ["08시", "10시", "12시", "14시", "16시", "18시"];
@@ -40,12 +40,12 @@ const measurements = detail.map(sample => sample.latency).join(", ");
       </UIChartCartesian>
       <UIChartScaleLegend label="평균 응답 시간 (ms)" :minimum="Math.min(...averages.flat())" :maximum="Math.max(...averages.flat())" />
       <UIChartPlot><UIChartRenderer /></UIChartPlot>
-      <UIChartActions>
+      <div class="example-actions example-actions--footer">
         <output v-if="projection">
           측정 {{ samples.length }}건 → 평균 셀 {{ projection.diagnostics.emittedPrimitives }}개.
           싱가포르 16시의 {{ measurements }}ms는 평균 {{ averages[2]?.[4] }}ms입니다.
         </output>
-      </UIChartActions>
+      </div>
     </template>
     <template #tooltip="{ title, value, aggregate }">
       <strong>{{ title }}</strong>
@@ -54,3 +54,5 @@ const measurements = detail.map(sample => sample.latency).join(", ");
     </template>
   </UIChart>
 </template>
+
+<style scoped src="../example-actions.css" />

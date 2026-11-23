@@ -10,7 +10,6 @@ import {
   UICalendarPreviousMonth,
   UIDateField,
   UIForm,
-  UIFormActions,
   UIFormSubmit,
   type UIDateValue,
   useTemporalDisplay,
@@ -40,7 +39,9 @@ const display = useTemporalDisplay();
         </UICalendarGrid>
       </UICalendarContent>
     </UICalendar>
-    <UIFormActions><UIFormSubmit>제출</UIFormSubmit></UIFormActions>
+    <div class="example-actions example-actions--column-gap-md"><UIFormSubmit>제출</UIFormSubmit></div>
     <template #output><span v-if="submitted">{{ submitted }}</span></template>
   </UIForm>
 </template>
+
+<style scoped src="../example-actions.css" />

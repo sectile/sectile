@@ -110,7 +110,7 @@ provideClearable({
 <style scoped>
 .ui-radio-group {
   display: grid;
-  gap: 0.5rem;
+  gap: var(--ui-space-sm);
   min-inline-size: 0;
 }
 

@@ -5,7 +5,7 @@ import { vueExampleCode } from "~/utils/vue-example-code";
 
 const initialTags = ["Vue", "DOM", "접근성"];
 const tags = ref<readonly string[]>(initialTags);
-const clearable = ref(false);
+const clearable = ref(true);
 const splitPaste = ref(false);
 const reorderable = ref(false);
 const attributes = computed(() => ({

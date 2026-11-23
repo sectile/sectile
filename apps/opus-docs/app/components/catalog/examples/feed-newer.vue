@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIFeed, UIFeedItem, UIFeedLoadNewer } from "@connextable/ui";
+import { UIBadge, UIButton, UIFeed, UIFeedItem, UIFeedLoadNewer } from "@connextable/ui";
 import { ArrowDown, Bell, CircleCheck } from "@lucide/vue";
 import { computed, onBeforeUnmount, ref, useId } from "vue";
 
@@ -70,11 +70,14 @@ onBeforeUnmount(() => clearTimeout(timer));
           <div class="feed-demo__body">
             <div class="feed-demo__row">
               <h4 :id="`${prefix}-${notice.id}`" class="feed-demo__title">{{ notice.title }}</h4>
-              <span v-if="!read.has(notice.id)" class="feed-demo__badge">안 읽음</span>
+              <UIBadge v-if="!read.has(notice.id)" tone="accent">안 읽음</UIBadge>
             </div>
             <p>{{ notice.detail }}</p>
             <div class="feed-demo__row">
-              <span class="feed-demo__meta"><strong>{{ notice.team }}</strong> <time :datetime="notice.time">{{ notice.time }}</time></span>
+              <span class="feed-demo__meta feed-demo__byline">
+                <span>{{ notice.team }}</span>
+                <time class="feed-demo__time" :datetime="notice.time">{{ notice.time }}</time>
+              </span>
               <UIButton
                 variant="ghost" size="sm" :aria-label="`${notice.title} ${read.has(notice.id) ? '안 읽음으로 표시' : '읽음 처리'}`"
                 @click.stop="toggleRead(notice.id)"

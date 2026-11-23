@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createUIDataTableComponents, UITabularColumnHeading, UITabularFilterPopover, useDataTable } from "@connextable/ui";
+import { createUIDataTableComponents, UITabularFilterPopover, useDataTable } from "@connextable/ui";
 
 const users = [
   { kind: "leaf", id: "1", cells: { name: "민지", team: "디자인" } },
@@ -31,9 +31,9 @@ const DataTable = createUIDataTableComponents(table);
       <DataTable.Header>
         <DataTable.HeaderRow>
           <DataTable.ColumnHeader column="name" v-slot="{ query }">
-            <UITabularColumnHeading>
-              이름
-              <template #actions>
+            <div class="example-column-heading">
+              <span class="example-column-heading__label">이름</span>
+              <div class="example-column-heading__actions">
                 <UITabularFilterPopover
                   label="이름 필터"
                   :value="String(query.filters.find(filter => filter.id === 'name-search')?.value ?? '')"
@@ -51,8 +51,8 @@ const DataTable = createUIDataTableComponents(table);
                     :value="value"
                   />
                 </UITabularFilterPopover>
-              </template>
-            </UITabularColumnHeading>
+              </div>
+            </div>
           </DataTable.ColumnHeader>
           <DataTable.ColumnHeader column="team">팀</DataTable.ColumnHeader>
         </DataTable.HeaderRow>
@@ -69,3 +69,5 @@ const DataTable = createUIDataTableComponents(table);
     </DataTable.Root>
   </DataTable.Provider>
 </template>
+
+<style scoped src="../example-column-heading.css" />

@@ -6,13 +6,20 @@ const spacing = [
   { label: "xs", token: "--ui-space-xs" },
   { label: "sm", token: "--ui-space-sm" },
   { label: "md", token: "--ui-space-md" },
+  { label: "lg", token: "--ui-space-lg" },
+  { label: "xl", token: "--ui-space-xl" },
+  { label: "2xl", token: "--ui-space-2xl" },
+  { label: "3xl", token: "--ui-space-3xl" },
 ];
 
 const corners = [
+  { label: "2xs", token: "--ui-radius-2xs" },
+  { label: "xs", token: "--ui-radius-xs" },
   { label: "sm", token: "--ui-radius-sm" },
   { label: "md", token: "--ui-radius-md" },
   { label: "lg", token: "--ui-radius-lg" },
   { label: "패널", token: "--ui-panel-radius" },
+  { label: "캡슐", token: "--ui-radius-full" },
 ];
 </script>
 
@@ -53,7 +60,7 @@ const corners = [
 .design-geometry {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-  gap: 1.25rem 2rem;
+  gap: var(--ui-space-xl) var(--ui-space-3xl);
 }
 
 .design-geometry h3 {
@@ -63,7 +70,7 @@ const corners = [
 
 .design-geometry__scale {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 4rem), 1fr));
   gap: var(--ui-space-xs);
   margin: 0;
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIDataActions, UITransfer } from "@connextable/ui";
+import { UIButton, UITransfer } from "@connextable/ui";
 
 import { shallowRef } from "vue";
 
@@ -29,8 +29,10 @@ function approve() {
       target-label="선택한 채널"
       @update:nodes="proposal = $event"
     />
-    <UIDataActions>
+    <div class="example-actions example-actions--footer">
       <UIButton size="sm" :disabled="!proposal" @click="approve">이동 승인</UIButton>
-    </UIDataActions>
+    </div>
   </div>
 </template>
+
+<style scoped src="../example-actions.css" />

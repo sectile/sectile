@@ -2,7 +2,7 @@
   display: flex;
   box-sizing: border-box;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--ui-space-md);
   inline-size: fit-content;
   max-inline-size: 100%;
   min-inline-size: var(--ui-control-height);
@@ -19,7 +19,7 @@
     border-color var(--ui-motion-fast) var(--ui-ease-out);
 }
 
-.ui-choice[data-variant="card"] {
+.ui-choice[data-variant="card"]:where([role="radio"], [role="switch"]) {
   inline-size: 100%;
   border-color: var(--ui-color-divider);
   background: var(--ui-color-surface);
@@ -29,7 +29,7 @@
   background: var(--ui-color-surface-hover);
 }
 
-.ui-choice[data-variant="card"]:is([aria-checked="true"], [aria-checked="mixed"]):not(:where(
+.ui-choice[data-variant="card"]:where([role="radio"], [role="switch"])[aria-checked="true"]:not(:where(
   :disabled, [aria-disabled="true"], [aria-disabled="true"] *, [aria-readonly="true"], [aria-readonly="true"] *
 )) {
   border-color: var(--ui-color-accent);
@@ -43,7 +43,7 @@
 
 .ui-choice__copy {
   display: grid;
-  gap: 0.125rem;
+  gap: var(--ui-space-2xs);
   min-inline-size: 0;
   word-break: keep-all;
   overflow-wrap: anywhere;

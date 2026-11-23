@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {
-  UIButton, UIDateField, UIDateTimeField, UIForm, UIFormActions, UIFormField, UIFormSubmit,
+  UIButton, UIDateField, UIDateTimeField, UIForm, UIFormField, UIFormSubmit,
   UITemporalProvider, UITimeField, type UITemporalInputFormats,
 } from "@connextable/ui";
 import { ref } from "vue";
@@ -29,11 +29,13 @@ const submitted = ref("");
       <UIFormField label="예약 일시" name="appointment" required>
         <UIDateTimeField v-model="dateTime" />
       </UIFormField>
-      <UIFormActions>
+      <div class="example-actions example-actions--column-gap-md">
         <UIButton variant="outline" :aria-pressed="custom" @click="custom = !custom">사용자 지정 서식</UIButton>
         <UIFormSubmit>예약 일시 제출</UIFormSubmit>
-      </UIFormActions>
+      </div>
       <template #output>{{ submitted }}</template>
     </UIForm>
   </UITemporalProvider>
 </template>
+
+<style scoped src="../example-actions.css" />

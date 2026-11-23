@@ -5,7 +5,7 @@ import { vueExampleCode } from "~/utils/vue-example-code";
 
 const items = ["1", "2", "3", "4", "5"];
 const rating = ref("4");
-const clearable = ref(false);
+const clearable = ref(true);
 const readonly = ref(false);
 const attributes = computed(() => ({
   "aria-label": "만족도",

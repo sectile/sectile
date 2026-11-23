@@ -28,8 +28,8 @@ const all = computed<UICheckboxValue>({
 .checkbox-select-all__items {
   display: grid;
   justify-items: start;
-  margin-inline-start: 0.5rem;
-  padding-inline-start: 0.5rem;
+  margin-inline-start: var(--ui-space-sm);
+  padding-inline-start: var(--ui-space-sm);
   border-inline-start: 1px solid var(--ui-color-divider);
 }
 </style>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIForm, UIFormActions, UIFormControl, UIFormField, UIFormReset, UIFormSubmit, UISwitch, type UIFormSubmitEvent } from "@connextable/ui";
+import { UIForm, UIFormControl, UIFormField, UIFormReset, UIFormSubmit, UISwitch, type UIFormSubmitEvent } from "@connextable/ui";
 import { ref } from "vue";
 
 const initial = "OPS-2026";
@@ -15,7 +15,7 @@ function submit({ values }: UIFormSubmitEvent) {
 
 <template>
   <div>
-    <div class="ui-data-actions">
+    <div class="example-actions">
       <UISwitch v-model="readonly" label="읽기 전용" variant="outline" />
       <UISwitch v-model="disabled" label="비활성" variant="outline" />
     </div>
@@ -25,10 +25,10 @@ function submit({ values }: UIFormSubmitEvent) {
           <input v-model="reference" class="reference-input" placeholder="OPS-2026" />
         </UIFormControl>
       </UIFormField>
-      <UIFormActions>
+      <div class="example-actions example-actions--column-gap-md">
         <UIFormReset size="sm">초기화</UIFormReset>
         <UIFormSubmit size="sm">참조 번호 제출</UIFormSubmit>
-      </UIFormActions>
+      </div>
       <template #output>{{ message }}</template>
     </UIForm>
   </div>
@@ -37,3 +37,5 @@ function submit({ values }: UIFormSubmitEvent) {
 <style scoped>
 .reference-input { max-inline-size: 100%; font: inherit; padding: var(--ui-space-sm); }
 </style>
+
+<style scoped src="../catalog/example-actions.css" />

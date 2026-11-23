@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIDateTimeField, UIForm, UIFormActions, UIFormField, UIFormSubmit } from "@connextable/ui";
+import { UIDateTimeField, UIForm, UIFormField, UIFormSubmit } from "@connextable/ui";
 import { ref } from "vue";
 
 const submitted = ref("");
@@ -11,7 +11,9 @@ const initial = ref({ date: { year: 2026, month: 8, day: 22 }, time: { hour: 13,
     <UIFormField label="약속 일시" name="appointment" required>
       <UIDateTimeField v-model="initial" precision="minute" />
     </UIFormField>
-    <UIFormActions><UIFormSubmit>제출</UIFormSubmit></UIFormActions>
+    <div class="example-actions example-actions--column-gap-md"><UIFormSubmit>제출</UIFormSubmit></div>
     <template #output>{{ submitted }}</template>
   </UIForm>
 </template>
+
+<style scoped src="../example-actions.css" />

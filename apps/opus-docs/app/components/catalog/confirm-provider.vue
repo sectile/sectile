@@ -19,7 +19,7 @@ const remove = createUIConfirmAction(
     <UIConfirmProvider>
       <template #default="{ confirm }">
         <ul v-if="rows.length">
-          <li v-for="row in rows" :key="row" class="ui-data-actions">
+          <li v-for="row in rows" :key="row" class="example-actions">
             {{ row }}
             <UIButton size="sm" variant="outline" :aria-label="`${row} 삭제`" @click="remove(confirm, { row, event: $event })">삭제</UIButton>
           </li>
@@ -39,3 +39,5 @@ const remove = createUIConfirmAction(
     <template #footer><output>남은 초안 {{ rows.length }}개</output></template>
   </PlaygroundExample>
 </template>
+
+<style scoped src="./example-actions.css" />

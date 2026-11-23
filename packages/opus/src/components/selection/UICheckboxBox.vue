@@ -24,7 +24,7 @@ import { Check, Minus } from "@lucide/vue";
   inline-size: 1.25rem;
   block-size: 1.25rem;
   border: 1px solid var(--ui-color-border-strong);
-  border-radius: 0.3125rem;
+  border-radius: var(--ui-radius-xs);
   background: var(--ui-color-surface);
   color: var(--ui-color-on-accent);
   vertical-align: middle;

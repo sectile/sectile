@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, shallowRef, useTemplateRef } from "vue";
 import {
-  UIButton, UIDataSurface, createDenseTrackGridLayout, createUniformExtentIndex,
+  UIButton, createDenseTrackGridLayout, createUniformExtentIndex,
   createUIDataTableComponents, trackGridLayoutStrategy, useDataTable, useVirtualizer,
 } from "@connextable/ui";
 
@@ -68,11 +68,11 @@ const end = computed(() => start.value + rows.value.length);
 </script>
 
 <template>
-  <UIDataSurface>
-    <template #toolbar>
+  <div class="example-surface">
+    <div class="example-surface__bar">
       <strong>배송 기록</strong>
       <UIButton size="sm" variant="outline" @click="scrollTo(14_999, 'center')">15,000번째 기록으로 이동</UIButton>
-    </template>
+    </div>
     <div ref="scrollport" class="records-scroll" data-ui-tabular-scroll role="region" tabindex="0" aria-label="배송 기록 스크롤">
       <div ref="surface" data-ui-tabular-scroll-content>
         <Table.Provider>
@@ -96,10 +96,10 @@ const end = computed(() => start.value + rows.value.length);
         </Table.Provider>
       </div>
     </div>
-    <template #footer>
+    <div class="example-surface__bar">
       <output>총 {{ number.format(total) }}건 중 {{ rows.length }}행 렌더링</output>
-    </template>
-  </UIDataSurface>
+    </div>
+  </div>
 </template>
 
 <style scoped>
@@ -107,3 +107,5 @@ const end = computed(() => start.value + rows.value.length);
 .records-scroll table { table-layout: fixed; }
 .records-scroll td[style] { padding: 0; }
 </style>
+
+<style scoped src="../example-surface.css" />

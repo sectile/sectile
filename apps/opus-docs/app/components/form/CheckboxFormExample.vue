@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UICheckbox, UIForm, UIFormActions, UIFormField } from "@connextable/ui";
+import { UIButton, UICheckbox, UIForm, UIFormField } from "@connextable/ui";
 import { ref } from "vue";
 
 const submitted = ref<string | null>(null);
@@ -10,11 +10,13 @@ const submitted = ref<string | null>(null);
     <UIFormField name="notifications">
       <UICheckbox label="이메일 알림" />
     </UIFormField>
-    <UIFormActions>
+    <div class="example-actions example-actions--column-gap-md">
       <UIButton type="submit" size="sm">제출</UIButton>
-    </UIFormActions>
+    </div>
     <template #output>
       <span v-if="submitted !== null">제출한 값 {{ submitted }}</span>
     </template>
   </UIForm>
 </template>
+
+<style scoped src="../catalog/example-actions.css" />

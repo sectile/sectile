@@ -2,7 +2,6 @@
 import {
   UIButton,
   UIChart,
-  UIChartActions,
   UIChartCartesian,
   UIChartPlot,
   UIChartRenderer,
@@ -54,7 +53,7 @@ const latencyDomain = { kind: "numeric", minimum: 0, maximum: 180 } as const;
       <UIChartScatter id="readings" :data="readings" x-axis="load" y-axis="latency" label="응답 시간 (ms)" />
     </UIChartCartesian>
     <UIChartPlot><UIChartRenderer /></UIChartPlot>
-    <UIChartActions>
+    <div class="example-actions example-actions--footer">
       <output v-if="projection?.layout">
         세로 {{ vertical ? "켜짐" : "꺼짐" }}, 가로 {{ horizontal ? "켜짐" : "꺼짐" }},
         축마다 눈금 {{ projection.layout.axes[0]?.ticks.length }}개
@@ -62,6 +61,8 @@ const latencyDomain = { kind: "numeric", minimum: 0, maximum: 180 } as const;
       <UIButton size="sm" variant="outline" :aria-pressed="vertical" @click="vertical = !vertical">세로 보조선</UIButton>
       <UIButton size="sm" variant="outline" :aria-pressed="horizontal" @click="horizontal = !horizontal">가로 보조선</UIButton>
       <UIButton size="sm" variant="outline" :aria-pressed="dense" @click="dense = !dense">촘촘한 눈금</UIButton>
-    </UIChartActions>
+    </div>
   </UIChart>
 </template>
+
+<style scoped src="../example-actions.css" />

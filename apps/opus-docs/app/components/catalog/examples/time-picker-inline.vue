@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIForm, UIFormActions, UIFormField, UIFormSubmit, UITimePicker, type UITimeValue } from "@connextable/ui";
+import { UIForm, UIFormField, UIFormSubmit, UITimePicker, type UITimeValue } from "@connextable/ui";
 import { ref } from "vue";
 
 const time = ref<UITimeValue | null>(null);
@@ -11,7 +11,9 @@ const submitted = ref("");
     <UIFormField name="arrival" label="도착 시간" label-mode="labelledby" required>
       <UITimePicker v-model="time" inline clearable />
     </UIFormField>
-    <UIFormActions><UIFormSubmit>시간 확정</UIFormSubmit></UIFormActions>
+    <div class="example-actions example-actions--column-gap-md"><UIFormSubmit>시간 확정</UIFormSubmit></div>
     <template #output>{{ submitted }}</template>
   </UIForm>
 </template>
+
+<style scoped src="../example-actions.css" />

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIDataActions, UIVirtualList } from "@connextable/ui";
+import { UIButton, UIVirtualList } from "@connextable/ui";
 import { computed, ref } from "vue";
 
 const olderCount = ref(0);
@@ -19,14 +19,16 @@ const firstVisible = ref<string | number>();
       >
         <template #item="{ value }">변경 기록 {{ value }}</template>
       </UIVirtualList>
-      <UIDataActions>
+      <div class="example-actions example-actions--footer">
         <UIButton size="sm" variant="outline" :disabled="olderCount === 100" @click="olderCount += 10">
           이전 기록 10개 추가
         </UIButton>
-      </UIDataActions>
+      </div>
     </div>
     <template #footer>
       <output aria-live="off">화면 첫 항목 {{ firstVisible ?? "준비 중" }}, 앞에서 추가한 기록 {{ olderCount }}개</output>
     </template>
   </PlaygroundExample>
 </template>
+
+<style scoped src="../example-actions.css" />

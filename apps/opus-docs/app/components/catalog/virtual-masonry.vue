@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIDataLabel, UIDataSurface, UIVirtualMasonry } from "@connextable/ui";
+import { UIVirtualMasonry } from "@connextable/ui";
 
 const notes = [
   { title: "접근성 검토", text: "로그인 폼을 키보드만으로 탐색하고 오류가 난 필드로 포커스가 이동하는지 확인했다." },
@@ -11,8 +11,8 @@ const cards = Array.from({ length: 1000 }, (_, index) => ({ id: index + 1, ...no
 </script>
 
 <template>
-  <UIDataSurface>
-    <template #toolbar><strong>조사 메모</strong><output>{{ cards.length.toLocaleString("ko-KR") }}개</output></template>
+  <div class="example-surface">
+    <div class="example-surface__bar"><strong>조사 메모</strong><output>{{ cards.length.toLocaleString("ko-KR") }}개</output></div>
     <UIVirtualMasonry
       :items="cards"
       :get-i-d="(card: typeof cards[number]) => card.id"
@@ -26,12 +26,17 @@ const cards = Array.from({ length: 1000 }, (_, index) => ({ id: index + 1, ...no
     >
       <template #item="{ value: card }">
         <article>
-          <UIDataLabel :label="card.title" :detail="`메모 ${card.id}`" />
+          <span class="example-label">
+            <span class="example-label__text">
+              <strong>{{ card.title }}</strong>
+              <span class="example-label__detail">{{ `메모 ${card.id}` }}</span>
+            </span>
+          </span>
           <p class="note-text">{{ card.text }}</p>
         </article>
       </template>
     </UIVirtualMasonry>
-  </UIDataSurface>
+  </div>
 </template>
 
 <style scoped>
@@ -40,3 +45,6 @@ const cards = Array.from({ length: 1000 }, (_, index) => ({ id: index + 1, ...no
   color: var(--ui-color-text-muted);
 }
 </style>
+
+<style scoped src="./example-label.css" />
+<style scoped src="./example-surface.css" />

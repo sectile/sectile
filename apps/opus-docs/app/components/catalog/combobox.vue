@@ -2,7 +2,7 @@
 import { UICombobox } from "@connextable/ui";
 import { ref } from "vue";
 
-const environment = ref<string | null>(null);
+const environment = ref<string | null>("production");
 const environments = [
   { id: "production", label: "운영" },
   { id: "stage", label: "검증" },

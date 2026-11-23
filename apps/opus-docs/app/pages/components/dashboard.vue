@@ -79,7 +79,7 @@ onScopeDispose(removeRouteHook);
 }
 
 .dashboard-anatomy p {
-  margin: 0.625rem 0 1rem;
+  margin: 0.625rem 0 var(--ui-space-lg);
   color: var(--ui-color-text-muted);
 }
 

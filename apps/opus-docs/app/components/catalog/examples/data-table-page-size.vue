@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIDataSurface, createUIDataTableComponents, createUITabularSource, useDataTable } from "@connextable/ui";
+import { UIButton, createUIDataTableComponents, createUITabularSource, useDataTable } from "@connextable/ui";
 
 const total = 37;
 const sizes = [4, 8, 12];
@@ -29,8 +29,8 @@ function setSize(size: number, page: number, previousSize: number) {
 
 <template>
   <Table.Provider v-slot="{ accessState, rows }">
-    <UIDataSurface v-if="accessState.kind === 'page'">
-      <template #toolbar>
+    <div class="example-surface" v-if="accessState.kind === 'page'">
+      <div class="example-surface__bar">
         <strong>페이지당 행</strong>
         <div>
           <UIButton v-for="size in sizes" :key="size" size="sm" variant="ghost"
@@ -38,16 +38,18 @@ function setSize(size: number, page: number, previousSize: number) {
             {{ size }}행
           </UIButton>
         </div>
-      </template>
+      </div>
       <Table.Root aria-label="정산 내역">
         <Table.Header>
           <Table.HeaderRow><Table.ColumnHeader column="title">내역</Table.ColumnHeader></Table.HeaderRow>
         </Table.Header>
         <Table.Body v-slot="{ row }"><Table.Cell column="title">{{ row.cells.title }}</Table.Cell></Table.Body>
       </Table.Root>
-      <template #footer>
+      <div class="example-surface__bar">
         <output aria-live="polite">전체 {{ total }}건 중 {{ rows[0]?.id }}–{{ rows.at(-1)?.id }}번 표시</output>
-      </template>
-    </UIDataSurface>
+      </div>
+    </div>
   </Table.Provider>
 </template>
+
+<style scoped src="../example-surface.css" />

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import {
   UIButton,
-  UIFormActions,
   UIPopover,
   UIPopoverAnchor,
   UIPopoverArrow,
@@ -22,9 +21,11 @@ import {
       <UIPopoverArrow />
       <UIPopoverTitle>제품 디자인팀</UIPopoverTitle>
       <UIPopoverDescription>서비스 화면과 디자인 시스템을 담당합니다. 구성원 8명</UIPopoverDescription>
-      <UIFormActions>
+      <div class="example-actions example-actions--column-gap-md">
         <UIPopoverClose as-child><UIButton size="sm" variant="outline">닫기</UIButton></UIPopoverClose>
-      </UIFormActions>
+      </div>
     </UIPopoverContent>
   </UIPopover>
 </template>
+
+<style scoped src="../example-actions.css" />

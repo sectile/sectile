@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIDataSurface, UITabularRows, createUIDataTableComponents, useDataTable } from "@connextable/ui";
+import { UIButton, UITabularRows, createUIDataTableComponents, useDataTable } from "@connextable/ui";
 import { ref, watchEffect } from "vue";
 
 let rows = ["문서 검색", "파일 다운로드", "알림 조회", "계정 설정", "팀 초대"].map((service, index) => ({
@@ -34,11 +34,11 @@ watchEffect(onCleanup => {
 </script>
 
 <template>
-  <UIDataSurface>
-    <template #toolbar>
+  <div class="example-surface">
+    <div class="example-surface__bar">
       <output>가상 집계 {{ updateCount }}회 갱신</output>
       <UIButton size="sm" variant="outline" @click="running = !running">{{ running ? "일시정지" : "재생" }}</UIButton>
-    </template>
+    </div>
     <Table.Provider>
       <Table.Root aria-label="기능별 요청 수 순위">
         <Table.Header>
@@ -57,6 +57,8 @@ watchEffect(onCleanup => {
         </Table.Body>
       </Table.Root>
     </Table.Provider>
-    <template #footer><UIButton size="sm" variant="ghost" @click="update">한 번 갱신</UIButton></template>
-  </UIDataSurface>
+    <div class="example-surface__bar"><UIButton size="sm" variant="ghost" @click="update">한 번 갱신</UIButton></div>
+  </div>
 </template>
+
+<style scoped src="../example-surface.css" />

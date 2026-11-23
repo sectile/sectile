@@ -187,7 +187,7 @@ onUnmounted(() => {
 
 .playground-outline__title {
   margin: 0 0 var(--ui-space-sm);
-  font-size: 0.8125rem;
+  font-size: var(--ui-font-size-metadata);
   font-weight: 700;
 }
 
@@ -248,7 +248,7 @@ onUnmounted(() => {
   display: block;
   padding: 0.3125rem var(--ui-space-xs) 0.3125rem var(--ui-space-md);
   color: var(--ui-color-text-muted);
-  font-size: 0.8125rem;
+  font-size: var(--ui-font-size-metadata);
   text-decoration: none;
   word-break: keep-all;
   overflow-wrap: anywhere;

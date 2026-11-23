@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIChart, UIChartActions, UIChartCenter, UIChartDonut, UIChartLegend, UIChartPlot, UIChartRadial, UIChartRenderer } from "@connextable/ui";
+import { UIButton, UIChart, UIChartCenter, UIChartDonut, UIChartLegend, UIChartPlot, UIChartRadial, UIChartRenderer } from "@connextable/ui";
 import { computed, ref, watchEffect } from "vue";
 
 const step = ref(0);
@@ -48,12 +48,12 @@ function reset() {
         <UIChartRenderer />
         <UIChartCenter label="완료율" :value="`${percent}%`" />
       </UIChartPlot>
-      <UIChartActions>
+      <div class="example-actions example-actions--footer">
         <output aria-live="off">배치 #{{ Math.floor(step / cycleLength) + 1 }} (총 {{ total }}건)</output>
         <UIButton size="sm" variant="outline" :disabled="step === 0 && !running" @click="reset">초기화</UIButton>
         <UIButton size="sm" variant="outline" :disabled="running" @click="step++">한 단계 진행</UIButton>
         <UIButton size="sm" variant="outline" @click="running = !running">{{ running ? "일시정지" : "재생" }}</UIButton>
-      </UIChartActions>
+      </div>
     </template>
     <template #tooltip="{ id, title, description }">
       <strong>{{ title }}</strong>
@@ -64,3 +64,5 @@ function reset() {
     </template>
   </UIChart>
 </template>
+
+<style scoped src="../example-actions.css" />

@@ -8,7 +8,7 @@ const nodes = [
   { id: "brand", parentID: "design", label: "브랜드" },
 ];
 
-const team = ref<readonly string[]>([]);
+const team = ref<readonly string[]>(["ui"]);
 </script>
 
 <template>

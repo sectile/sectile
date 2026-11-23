@@ -3,8 +3,8 @@ import { UISelect, UISelectContent, UISelectItem, UISelectTrigger } from "@conne
 import { ref } from "vue";
 
 const options = [
-  { value: "review", label: "검토 중", color: "#aa671d" },
-  { value: "ready", label: "준비 완료", color: "#246a60" },
+  { value: "review", label: "검토 중", color: "var(--ui-color-warning)" },
+  { value: "ready", label: "준비 완료", color: "var(--ui-color-success)" },
 ];
 
 const selected = ref<string | null>("review");

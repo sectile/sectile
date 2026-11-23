@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, useTemplateRef } from "vue";
-import { UIButton, UIDataActions, UIVirtualGrid } from "@connextable/ui";
+import { UIButton, UIVirtualGrid } from "@connextable/ui";
 
 const items = Array.from({ length: 1600 }, (_, index) => index + 1);
 const selected = ref(12);
@@ -23,11 +23,13 @@ const grid = useTemplateRef("grid");
         <UIButton size="sm" variant="ghost" :aria-pressed="selected === id" @click="selected = Number(id)">상자 {{ id }}</UIButton>
       </template>
     </UIVirtualGrid>
-    <UIDataActions>
+    <div class="example-actions example-actions--footer">
       <UIButton size="sm" variant="outline" @click="grid?.scrollToID(selected, 'center')">선택 위치로 이동</UIButton>
-    </UIDataActions>
+    </div>
     <template #footer>
       <output aria-live="polite">선택한 상자 {{ selected }}번</output>
     </template>
   </PlaygroundExample>
 </template>
+
+<style scoped src="../example-actions.css" />

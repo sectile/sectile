@@ -21,6 +21,6 @@
 | `[]` | TreeSelect, 다중 Listbox, CheckboxGroup, CheckboxTree, ToggleGroup, TagsInput, FileInput |
 | `""` | Input, Editable, PinInput, 단일 Listbox, RadioGroup, Rating |
 
-피커의 X는 여는 버튼 옆에 배치한다. Listbox와 같은 조합형 그룹은 항목과 별도의 버튼을 배치한다. 기본 배치가 없는 사용자 정의 트리거에는 `UIFieldClear`를 조합할 수 있다. Rating의 X를 직접 배치할 때는 `UIRatingClear`를 사용한다. FileInput은 기본으로 제거 버튼을 표시하며 `:clearable="false"`로 숨길 수 있다. 자체 값을 관리하는 구성에는 `UIClearButton`을 사용한다.
+피커의 X는 여는 버튼 옆에 배치한다. Listbox와 같은 조합형 그룹은 항목과 별도의 버튼을 배치한다. 기본 배치가 없는 사용자 정의 트리거에는 `UIFieldClear`를 조합할 수 있다. Rating의 X를 직접 배치할 때는 `UIRatingClear`를 사용한다. FileInput은 기본으로 제거 버튼을 표시하며 `:clearable="false"`로 숨길 수 있다. 화면에서 관리하는 필터 전체를 해제할 때는 `UIButton`에 해당 동작을 연결한다.
 
 Checkbox와 Switch는 컨트롤 자체로 해제한다. Slider, SpinButton, ColorPicker의 모델은 항상 값을 가진다. Transfer의 할당 결과는 목록 간 이동 버튼으로 변경한다.

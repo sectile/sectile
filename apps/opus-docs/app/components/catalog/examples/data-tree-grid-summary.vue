@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIDataStatus, UIDataSurface, UITabularRows, createUIDataTreeGridComponents, useDataTreeGrid } from "@connextable/ui";
+import { UIBadge, UITabularRows, createUIDataTreeGridComponents, useDataTreeGrid } from "@connextable/ui";
 import { ChevronRight, CircleCheck, TriangleAlert } from "@lucide/vue";
 
 const regions = [
@@ -32,8 +32,8 @@ const Tree = createUIDataTreeGridComponents(tree);
 </script>
 
 <template>
-  <UIDataSurface>
-    <template #toolbar><strong>지역별 운영 지점</strong></template>
+  <div class="example-surface">
+    <div class="example-surface__bar"><strong>지역별 운영 지점</strong></div>
     <Tree.Provider>
       <Tree.Root aria-label="지역별 경보">
         <Tree.Header>
@@ -52,14 +52,16 @@ const Tree = createUIDataTreeGridComponents(tree);
                 {{ row.cells.name }}
               </Tree.Cell>
               <Tree.Cell :row-i-d="row.id" column="alerts" data-ui-tabular-align="end" data-ui-tabular-numeric>
-                <UIDataStatus :tone="row.cells.alerts ? 'warning' : 'success'" :icon="row.cells.alerts ? TriangleAlert : CircleCheck">
+                <UIBadge :tone="row.cells.alerts ? 'warning' : 'success'" :icon="row.cells.alerts ? TriangleAlert : CircleCheck">
                   {{ row.cells.alerts ? `${row.cells.alerts}건` : "정상" }}
-                </UIDataStatus>
+                </UIBadge>
               </Tree.Cell>
             </Tree.Row>
           </UITabularRows>
         </Tree.Body>
       </Tree.Root>
     </Tree.Provider>
-  </UIDataSurface>
+  </div>
 </template>
+
+<style scoped src="../example-surface.css" />

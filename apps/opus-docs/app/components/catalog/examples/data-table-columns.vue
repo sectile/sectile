@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { UIButton, UIDataSurface, createUIDataTableComponents, useDataTable } from "@connextable/ui";
+import { UIButton, createUIDataTableComponents, useDataTable } from "@connextable/ui";
 
 const columns = [
   { id: "filename", label: "문서" },
@@ -34,14 +34,14 @@ function toggleColumn(id: string) {
 </script>
 
 <template>
-  <UIDataSurface>
-    <template #toolbar>
+  <div class="example-surface">
+    <div class="example-surface__bar">
       <output>{{ visible.length }}개 열 표시</output>
       <UIButton v-for="column in columns.slice(1)" :key="column.id" variant="outline" size="sm"
         :aria-pressed="!columnState.hidden.includes(column.id)" @click="toggleColumn(column.id)">
         {{ column.label }}
       </UIButton>
-    </template>
+    </div>
     <Table.Provider>
       <Table.Root aria-label="문서 버전 목록">
         <Table.Header>
@@ -54,5 +54,7 @@ function toggleColumn(id: string) {
         </Table.Body>
       </Table.Root>
     </Table.Provider>
-  </UIDataSurface>
+  </div>
 </template>
+
+<style scoped src="../example-surface.css" />

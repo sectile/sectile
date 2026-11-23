@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIChart, UIChartActions, UIChartBar, UIChartCartesian, UIChartLegend, UIChartLine, UIChartPlot, UIChartRenderer, UIChartXAxis, UIChartYAxis } from "@connextable/ui";
+import { UIButton, UIChart, UIChartBar, UIChartCartesian, UIChartLegend, UIChartLine, UIChartPlot, UIChartRenderer, UIChartXAxis, UIChartYAxis } from "@connextable/ui";
 import { computed, ref } from "vue";
 
 const updated = ref(false);
@@ -24,9 +24,11 @@ const targets = months.map((month, index) => ({ id: `target-${index}`, month, va
       <UIChartLine id="targets" :data="targets" label="목표" x-axis="month" y-axis="count" />
     </UIChartCartesian>
     <UIChartPlot><UIChartRenderer /></UIChartPlot>
-    <UIChartActions>
+    <div class="example-actions example-actions--footer">
       <output>{{ updated ? "확정 실적" : "잠정 실적" }} (9월 {{ orders.at(-1)?.value }}건, 목표 {{ targets.at(-1)?.value }}건)</output>
       <UIButton size="sm" variant="outline" @click="updated = !updated">{{ updated ? "잠정 실적 보기" : "확정 실적 보기" }}</UIButton>
-    </UIChartActions>
+    </div>
   </UIChart>
 </template>
+
+<style scoped src="../example-actions.css" />

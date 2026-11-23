@@ -17,7 +17,6 @@ import formSource from "~/components/form/CheckboxFormExample.vue?example-code&r
 
 definePageMeta({
   title: "UICheckbox",
-  componentParts: ["UICheckboxIndicator"],
   description: "독립 항목을 선택하거나, 일부만 선택된 상태를 표시합니다.",
 });
 </script>
@@ -76,7 +75,7 @@ definePageMeta({
       </PlaygroundExample>
     </PlaygroundExampleSection>
     <PlaygroundExampleSection id="composition-and-extension" title="조합과 확장">
-      <PlaygroundExample id="UICheckboxIndicator" title="UICheckboxIndicator"
+      <PlaygroundExample id="checkbox-indicator" title="체크 표시 바꾸기"
         description="indicator 슬롯에서 선택된 체크박스의 기호를 바꿉니다." :source="CheckboxIndicatorExampleSource">
         <CheckboxIndicatorExample />
       </PlaygroundExample>

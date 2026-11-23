@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {
-  UIButton, UIDataSurface, UIVirtualizer, UIVirtualizerItem, UIVirtualizerSurface,
+  UIButton, UIVirtualizer, UIVirtualizerItem, UIVirtualizerSurface,
   createDenseTrackGridLayout, createUniformExtentIndex, trackGridLayoutStrategy,
 } from "@connextable/ui";
 import { ref, useTemplateRef } from "vue";
@@ -23,13 +23,13 @@ const state = createDenseTrackGridLayout(
 </script>
 
 <template>
-  <UIDataSurface>
-    <template #toolbar>
+  <div class="example-surface">
+    <div class="example-surface__bar">
       <output>{{ current ? `${current} 선택됨` : `${rows}행 × ${columns}열` }}</output>
       <UIButton size="sm" variant="outline" @click="current = target; worksheet?.scrollTo(target, 'center')">
         {{ target }}로 이동
       </UIButton>
-    </template>
+    </div>
     <UIVirtualizer ref="worksheet" :default-state="state" :strategy="trackGridLayoutStrategy"
       aria-label="정산 워크시트" v-slot="{ placements }">
       <UIVirtualizerSurface>
@@ -39,5 +39,7 @@ const state = createDenseTrackGridLayout(
         </UIVirtualizerItem>
       </UIVirtualizerSurface>
     </UIVirtualizer>
-  </UIDataSurface>
+  </div>
 </template>
+
+<style scoped src="../example-surface.css" />

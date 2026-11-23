@@ -42,14 +42,14 @@ const changes = [
 
 <style scoped>
 .review-log { --ui-scroll-area-max-height: clamp(23rem, 53dvh, 34rem); inline-size: 100%; }
-.review-log__header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--ui-space-sm); padding: 1rem 1.25rem; border-block-end: 1px solid var(--ui-color-divider); }
+.review-log__header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--ui-space-sm); padding: var(--ui-space-lg) var(--ui-space-xl); border-block-end: 1px solid var(--ui-color-divider); }
 .review-log__header span { color: var(--ui-color-text-muted); font-size: var(--ui-font-size-body-sm); }
 .review-log__list { margin: 0; padding: 0 var(--ui-space-md); list-style: none; }
 .review-log__list li {
   display: grid;
   grid-template-columns: 3.5rem minmax(0, 1fr);
   gap: var(--ui-space-sm);
-  padding: 1rem var(--ui-space-sm);
+  padding: var(--ui-space-lg) var(--ui-space-sm);
   font-size: var(--ui-font-size-body);
 }
 .review-log__list li + li { border-block-start: 1px solid var(--ui-color-divider); }

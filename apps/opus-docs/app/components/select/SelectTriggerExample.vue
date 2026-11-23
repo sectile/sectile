@@ -25,7 +25,7 @@ const soft = ref(false);
   display: flex;
   flex-wrap: wrap;
   align-items: end;
-  gap: 0.5rem 1rem;
+  gap: var(--ui-space-sm) var(--ui-space-lg);
 }
 
 </style>

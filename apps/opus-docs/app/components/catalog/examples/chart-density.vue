@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIChart, UIChartActions, UIChartCartesian, UIChartPlot, UIChartRenderer, UIChartScatter, UIChartXAxis, UIChartYAxis } from "@connextable/ui";
+import { UIChart, UIChartCartesian, UIChartPlot, UIChartRenderer, UIChartScatter, UIChartXAxis, UIChartYAxis } from "@connextable/ui";
 
 const centers = [[25, 65, 384, 8], [58, 45, 256, 16], [78, 72, 128, 13]] as const;
 const calls = centers.flatMap(([centerX, centerY, count, spread], cluster) => Array.from({ length: count }, (_, index) => {
@@ -42,11 +42,11 @@ const rows = new Map(calls.map(call => [call.id, call]));
           <UIChartScatter id="calls" :data="calls" x-axis="time" y-axis="score" :projection="panel.id" label="상담 점수" />
         </UIChartCartesian>
         <UIChartPlot><UIChartRenderer /></UIChartPlot>
-        <UIChartActions>
+        <div class="example-actions example-actions--footer">
           <output v-if="projection">
             {{ calls.length }}개 표본, {{ panel.id === "raw" ? "관측점" : "집계 원" }} {{ projection.diagnostics.emittedPrimitives }}개
           </output>
-        </UIChartActions>
+        </div>
       </template>
       <template #tooltip="{ title, description, aggregate }">
         <template v-if="aggregate">
@@ -74,3 +74,5 @@ const rows = new Map(calls.map(call => [call.id, call]));
   font-size: var(--ui-font-size-body-sm);
 }
 </style>
+
+<style scoped src="../example-actions.css" />

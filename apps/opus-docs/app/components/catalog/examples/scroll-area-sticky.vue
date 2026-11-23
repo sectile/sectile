@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UICheckbox, type UICheckboxValue, UIDataStatus, UIScrollArea } from "@connextable/ui";
+import { UIButton, UICheckbox, type UICheckboxValue, UIBadge, UIScrollArea } from "@connextable/ui";
 import { computed, ref } from "vue";
 
 const selected = ref<string[]>([]);
@@ -43,7 +43,7 @@ const visible = computed(() => readyOnly.value === true ? requests.filter(reques
     <ul class="review-queue__list">
       <li v-for="request in visible" :key="request.title">
         <UICheckbox v-model="request.checked.value" :label="request.title" />
-        <UIDataStatus :tone="request.ready ? 'accent' : 'neutral'">{{ request.ready ? '승인 대기' : '검토 중' }}</UIDataStatus>
+        <UIBadge dot :tone="request.ready ? 'accent' : 'neutral'">{{ request.ready ? '승인 대기' : '검토 중' }}</UIBadge>
       </li>
     </ul>
 

@@ -26,7 +26,7 @@ const loadMore = createUIAsyncAction(async ({ signal }: UIInfiniteScrollRequest)
         <ol ref="viewport" tabindex="0" aria-label="활동 기록" :aria-busy="loading">
           <li v-for="item in shown" :key="item">검토 기록 {{ item }}번</li>
         </ol>
-        <div class="ui-data-actions">
+        <div class="example-actions">
           <UIButton variant="outline" :loading="loading" :disabled="!canLoadMore" @click="next()">
             더 보기
           </UIButton>
@@ -44,3 +44,5 @@ const loadMore = createUIAsyncAction(async ({ signal }: UIInfiniteScrollRequest)
 .activity-log ol { max-block-size: 10rem; overflow: auto; }
 .activity-log li { padding-block: var(--ui-space-xs); }
 </style>
+
+<style scoped src="./example-actions.css" />

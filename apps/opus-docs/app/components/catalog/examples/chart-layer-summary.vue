@@ -2,7 +2,6 @@
 import {
   UIButton,
   UIChart,
-  UIChartActions,
   UIChartCartesian,
   UIChartLegend,
   UIChartLine,
@@ -47,11 +46,13 @@ const ComparisonLegend = defineComponent({
       <UIChartLine id="reference" :data="reference.data" x-axis="day" y-axis="count" :label="reference.label" />
     </UIChartCartesian>
     <UIChartPlot><UIChartRenderer /></UIChartPlot>
-    <UIChartActions>
+    <div class="example-actions example-actions--footer">
       <output><strong>월요일</strong> 이번 주 {{ current[0]?.count }}건, {{ reference.label }} {{ reference.data[0]?.count }}건</output>
       <UIButton size="sm" variant="outline" @click="compareEarlier = !compareEarlier">
         {{ compareEarlier ? "지난주와 비교" : "지지난주와 비교" }}
       </UIButton>
-    </UIChartActions>
+    </div>
   </UIChart>
 </template>
+
+<style scoped src="../example-actions.css" />

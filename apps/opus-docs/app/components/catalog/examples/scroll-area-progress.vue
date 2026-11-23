@@ -41,10 +41,10 @@ function percent(state: UIScrollState) {
 
 <style scoped>
 .scroll-guide { --ui-scroll-area-max-height: clamp(25rem, 56dvh, 35rem); inline-size: 100%; }
-.scroll-guide__header, .scroll-guide__footer { padding: 1rem clamp(1rem, 3vw, 1.75rem); }
+.scroll-guide__header, .scroll-guide__footer { padding: var(--ui-space-lg) clamp(var(--ui-space-lg), 3vw, 1.75rem); }
 .scroll-guide__header { border-block-end: 1px solid var(--ui-color-divider); }
-.scroll-guide__body { padding: 1.25rem clamp(1rem, 3vw, 1.75rem); }
-.scroll-guide__body section + section { margin-block-start: 1.25rem; }
+.scroll-guide__body { padding: var(--ui-space-xl) clamp(var(--ui-space-lg), 3vw, 1.75rem); }
+.scroll-guide__body section + section { margin-block-start: var(--ui-space-xl); }
 .scroll-guide__body h4 { margin: 0; }
 .scroll-guide__body p { margin: var(--ui-space-xs) 0 0; color: var(--ui-color-text-muted); }
 .scroll-guide__footer { display: flex; align-items: center; gap: var(--ui-space-md); border-block-start: 1px solid var(--ui-color-divider); }

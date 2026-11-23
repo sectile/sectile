@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Component } from "vue";
-import { catalog, catalogBySlug } from "~/data/catalog";
+import { catalogBySlug } from "~/data/catalog";
 import { catalogGuides } from "~/data/catalog-guides";
 import { describeCatalogPart } from "~/data/catalog-parts";
 import { helperGroup, stateApiNotes, type ReferenceRow } from "~/data/catalog-reference";
@@ -15,15 +15,15 @@ const previews = import.meta.glob<Component>(
   "../../components/catalog/*.vue",
   { import: "default" },
 );
-const sources = import.meta.glob<string>(
+const sources = import.meta.glob<{ default: string; readonlySource?: string }>(
   "../../components/catalog/*.vue",
-  { import: "default", query: "?example-code&raw" },
+  { query: "?example-code&raw" },
 );
 const route = useRoute();
 const entry = catalogBySlug.get(String(route.params.name))!;
 const guide = catalogGuides[entry.slug];
 const path = `../../components/catalog/${entry.slug}.vue`;
-const [Preview, source] = await Promise.all([previews[path]!(), sources[path]!()]);
+const [Preview, { default: source, readonlySource }] = await Promise.all([previews[path]!(), sources[path]!()]);
 const links = referenceExamples[entry.slug] ?? {};
 const stateNotes = stateApiNotes(entry.slug);
 const notes = { ...guide?.api };
@@ -39,10 +39,9 @@ const api: ReferenceRow[] = Object.entries(notes).map(([name, note]) => {
 });
 const parts: ReferenceRow[] = [];
 for (const name of entry.parts ?? []) {
-  const related = catalog.find((component) => component.title === name);
-  const description = describeCatalogPart(name) ?? related?.description;
+  const description = describeCatalogPart(name);
   if (!description) throw new Error(`Missing reference description for ${entry.slug} / ${name}`);
-  const row = { name, description, anchor: name, route: related && `/components/${related.slug}`, example: links[name] };
+  const row = { name, description, anchor: name, example: links[name] };
   const group = helperGroup(name);
   if (!group) {
     const duplicate = api.findIndex(item => item.name === name);
@@ -72,6 +71,7 @@ for (const name of entry.parts ?? []) {
         }"
         :framed="guide?.framed"
         :preview="Preview"
+        :readonly-source="readonlySource"
       >
         <template v-if="entry.slug === 'window-splitter'" #default>
           <component :is="Preview">

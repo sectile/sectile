@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {
-  UICalendar, UICheckboxGroup, UICheckboxTree, UIForm, UIFormActions, UIFormField, UIFormReset,
+  UICalendar, UICheckboxGroup, UICheckboxTree, UIForm, UIFormField, UIFormReset,
   UIFormSubmit, UIPinInput, UITagsInput, UIToggleButton, UIToggleGroup, UITreeSelect,
 } from "@connextable/ui";
 import { ref } from "vue";
@@ -38,10 +38,12 @@ const submitted = ref("");
     <UIFormField name="notify" label="완료 알림">
       <UIToggleButton value="yes">완료 알림 받기</UIToggleButton>
     </UIFormField>
-    <UIFormActions>
+    <div class="example-actions example-actions--column-gap-md">
       <UIFormReset>초기화</UIFormReset>
       <UIFormSubmit>확정</UIFormSubmit>
-    </UIFormActions>
+    </div>
     <template #output>{{ submitted }}</template>
   </UIForm>
 </template>
+
+<style scoped src="../catalog/example-actions.css" />

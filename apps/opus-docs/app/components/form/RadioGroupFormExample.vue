@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIForm, UIFormActions, UIFormField, UIRadioGroup } from "@connextable/ui";
+import { UIButton, UIForm, UIFormField, UIRadioGroup } from "@connextable/ui";
 import { ref } from "vue";
 
 const options = [
@@ -16,11 +16,13 @@ const selected = ref("compact");
     <UIFormField name="density">
       <UIRadioGroup label="화면 밀도" :options="options" v-model="selected" />
     </UIFormField>
-    <UIFormActions>
+    <div class="example-actions example-actions--column-gap-md">
       <UIButton type="submit" size="sm">제출</UIButton>
-    </UIFormActions>
+    </div>
     <template #output>
       <span v-if="submitted">제출한 값 {{ submitted }}</span>
     </template>
   </UIForm>
 </template>
+
+<style scoped src="../catalog/example-actions.css" />

@@ -53,10 +53,10 @@
 
 ## 색인에서 확인할 공개 API
 
-- 선택과 폼의 `UICheckboxTreeIndicator`, `UIClearButton`, `UIFieldClear`, `UIRadioGroupItem`, `UIRadioGroupIndicator`
+- 선택과 편집의 `UICheckboxTreeIndicator`, `UIFieldClear`
 - 폼 문서에 추가한 `UIFormDescription`, `UIFormLabel`, `UIFormMessage`
-- 날짜와 진행 상태의 `UIDatePickerValue`, `UIProgressIndicator`, `UIProgressTrack`, `UIProgressValueText`
-- 표의 `UITabularColumnAction`, `UITabularColumnHeading`, `UITabularFilterPopover`
+- 날짜의 `UIDatePickerValue`
+- 표의 `UITabularColumnAction`, `UITabularFilterPopover`
 
 ## 컴포넌트별 완료 조건
 

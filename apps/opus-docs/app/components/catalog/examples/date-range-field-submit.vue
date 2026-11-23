@@ -4,7 +4,6 @@ import {
   UIDateRangeFieldStartInput,
   UIDateRangeFieldEndInput,
   UIForm,
-  UIFormActions,
   UIFormFieldGroup,
   UIFormSubmit,
   type UIFormSubmitEvent,
@@ -34,7 +33,9 @@ function submit({ values }: UIFormSubmitEvent<{ period?: { start?: string; end?:
         <UIDateRangeFieldEndInput :name="field('end').name" />
       </UIDateRangeField>
     </UIFormFieldGroup>
-    <UIFormActions><UIFormSubmit>제출</UIFormSubmit></UIFormActions>
+    <div class="example-actions example-actions--column-gap-md"><UIFormSubmit>제출</UIFormSubmit></div>
     <template #output><span v-if="submitted">제출한 범위 {{ submitted }}</span></template>
   </UIForm>
 </template>
+
+<style scoped src="../example-actions.css" />

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIForm, UIFormActions, UIFormField, UIFormSubmit, UIInput, UIFormSummary } from "@connextable/ui";
+import { UIForm, UIFormField, UIFormSubmit, UIInput, UIFormSummary } from "@connextable/ui";
 import { ref } from "vue";
 
 const firstAttempt = ref(true);
@@ -20,7 +20,9 @@ const text = ref("릴리스 안내");
       <UIInput v-model="text" />
     </UIFormField>
     <UIFormSummary />
-    <UIFormActions><UIFormSubmit>저장</UIFormSubmit></UIFormActions>
+    <div class="example-actions example-actions--column-gap-md"><UIFormSubmit>저장</UIFormSubmit></div>
     <template #output="{ submission }">{{ submission.status === "succeeded" ? "저장했습니다." : "" }}</template>
   </UIForm>
 </template>
+
+<style scoped src="../catalog/example-actions.css" />
