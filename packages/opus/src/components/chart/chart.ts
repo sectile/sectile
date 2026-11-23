@@ -2,6 +2,8 @@ import { ChartBar, ChartCartesian, ChartLine, ChartRenderer, ChartRoot, ChartXAx
 import { defineComponent, h, onBeforeUnmount, onMounted, shallowRef, unref, watch, type Component, type PropType, type ShallowRef, type VNodeChild } from "vue";
 import { createUIChartRenderer, type ChartGrid, type ChartTickFormatter } from "./chart-renderer";
 import type { ChartCandlestickLayers } from "./chart-candlesticks";
+import UIChartLegend from "./UIChartLegend.vue";
+import UIChartPlot from "./UIChartPlot.vue";
 import UIChartTooltip from "./UIChartTooltip.vue";
 import type { ChartTooltipDatum, ChartTooltipGroup } from "./chart-tooltip";
 
