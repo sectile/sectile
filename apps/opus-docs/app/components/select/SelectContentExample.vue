@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UISelect, UISelectContent, UISelectTrigger, UISwitch } from "@connextable/ui";
+import { UISelect, UISwitch } from "@connextable/ui";
 import { ref } from "vue";
 
 const options = [
@@ -13,10 +13,7 @@ const matchTrigger = ref(false);
 
 <template>
   <div class="select-content-example">
-    <UISelect v-model="city" label="기준 도시" :options="options">
-      <UISelectTrigger />
-      <UISelectContent :width="matchTrigger ? 'trigger' : 'fit'" />
-    </UISelect>
+    <UISelect v-model="city" label="기준 도시" :options="options" :content-width="matchTrigger ? 'trigger' : 'fit'" />
     <UISwitch variant="outline" v-model="matchTrigger" label="트리거와 같은 폭" />
   </div>
 </template>

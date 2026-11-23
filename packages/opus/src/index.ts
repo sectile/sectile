@@ -55,11 +55,6 @@ export { default as UIRadioGroup, type UIRadioGroupOption } from "./components/s
 export * from "./components/reorder";
 export { default as UIReorderGridItem } from "./components/reorder/UIReorderGridItem.vue";
 export { default as UISelect } from "./components/select/UISelect.vue";
-export { default as UISelectContent } from "./components/select/UISelectContent.vue";
-export { default as UISelectItem } from "./components/select/UISelectItem.vue";
-export { SelectPortal as UISelectPortal } from "@sectile/vue/select";
-export { default as UISelectTrigger } from "./components/select/UISelectTrigger.vue";
-export { default as UISelectValue } from "./components/select/UISelectValue.vue";
 export type { UISelectOption } from "./components/select/select-context";
 export { default as UISwitch } from "./components/selection/UISwitch.vue";
 export { default as UIToggleButton } from "./components/button/UIToggleButton.vue";

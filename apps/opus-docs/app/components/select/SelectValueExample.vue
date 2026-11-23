@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UISelect, UISelectContent, UISelectTrigger, UISelectValue } from "@connextable/ui";
+import { UISelect } from "@connextable/ui";
 import { ref, useId } from "vue";
 
 const options = [
@@ -13,12 +13,9 @@ const triggerId = useId();
 
 <template>
   <UISelect :id="triggerId" v-model="interval" label="새로고침 주기" :options="options" clearable>
-    <UISelectTrigger>
-      <UISelectValue v-slot="{ option }">
-        <span v-if="option">매 <strong>{{ option.label }}</strong>마다</span>
-        <span v-else>주기를 선택하세요</span>
-      </UISelectValue>
-    </UISelectTrigger>
-    <UISelectContent />
+    <template #value="{ option }">
+      <span v-if="option">매 <strong>{{ option.label }}</strong>마다</span>
+      <span v-else>주기를 선택하세요</span>
+    </template>
   </UISelect>
 </template>

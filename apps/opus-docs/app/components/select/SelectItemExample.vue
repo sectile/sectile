@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UISelect, UISelectContent, UISelectItem, UISelectTrigger } from "@connextable/ui";
+import { UISelect } from "@connextable/ui";
 import { ref } from "vue";
 
 const options = [
@@ -12,10 +12,5 @@ const selected = ref<string | null>("review");
 </script>
 
 <template>
-  <UISelect :options="options" label="상태" v-model="selected">
-    <UISelectTrigger />
-    <UISelectContent>
-      <UISelectItem v-for="option in options" :key="option.value" v-bind="option" />
-    </UISelectContent>
-  </UISelect>
+  <UISelect v-model="selected" :options="options" label="상태" />
 </template>

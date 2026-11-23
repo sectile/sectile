@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UISelect, UISelectContent, UISelectTrigger, UISwitch } from "@connextable/ui";
+import { UISelect, UISwitch } from "@connextable/ui";
 import { ref } from "vue";
 
 const options = [
@@ -12,10 +12,7 @@ const soft = ref(false);
 
 <template>
   <div class="select-trigger-example">
-    <UISelect v-model="order" label="정렬 기준" :options="options">
-      <UISelectTrigger :variant="soft ? 'soft' : 'outline'" />
-      <UISelectContent />
-    </UISelect>
+    <UISelect v-model="order" label="정렬 기준" :options="options" :variant="soft ? 'soft' : 'outline'" />
     <UISwitch variant="outline" v-model="soft" label="Soft 스타일" />
   </div>
 </template>

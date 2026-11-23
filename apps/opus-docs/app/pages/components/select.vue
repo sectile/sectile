@@ -26,21 +26,19 @@ import SelectValueExample from "~/components/select/SelectValueExample.vue";
 import valueSource from "~/components/select/SelectValueExample.vue?example-code&raw";
 import SelectPortalExample from "~/components/select/SelectPortalExample.vue";
 import portalSource from "~/components/select/SelectPortalExample.vue?example-code&raw";
-import { selectParts } from "~/data/select-parts";
 
 definePageMeta({
   title: "UISelect",
   description: "목록에서 항목 하나를 선택합니다. 옵션에 설명과 상태 표시를 조합할 수 있습니다.",
-  componentParts: Object.keys(selectParts),
 });
 
-const parts = {
-  UISelectTrigger: { component: SelectTriggerExample, source: triggerSource },
-  UISelectContent: { component: SelectContentExample, source: contentSource },
-  UISelectItem: { component: SelectItemExample, source: itemSource },
-  UISelectValue: { component: SelectValueExample, source: valueSource },
-  UISelectPortal: { component: SelectPortalExample, source: portalSource },
-} satisfies Record<keyof typeof selectParts, { component: unknown; source: string }>;
+const appearanceExamples = [
+  { id: "select-trigger-variant", title: "선택 버튼 스타일", description: "variant로 선택 버튼의 배경과 테두리를 바꿉니다.", component: SelectTriggerExample, source: triggerSource },
+  { id: "select-content-width", title: "목록 너비", description: "목록의 내용에 맞춘 너비와 버튼에 맞춘 너비를 비교합니다.", component: SelectContentExample, source: contentSource },
+  { id: "select-option-description", title: "옵션 보조 설명", description: "상태 목록을 열어 옵션의 description을 확인합니다.", component: SelectItemExample, source: itemSource },
+  { id: "select-value", title: "선택값 직접 표시", description: "#value 슬롯에 선택값과 빈 상태의 문구를 넣습니다.", component: SelectValueExample, source: valueSource },
+  { id: "select-portal", title: "포털에 선택 목록 배치", description: "잘릴 수 있는 영역 안에 버튼을 배치하고 portal로 목록을 바깥에 렌더링합니다.", component: SelectPortalExample, source: portalSource },
+];
 </script>
 
 <template>
@@ -100,19 +98,19 @@ const parts = {
     </PlaygroundExampleSection>
     <PlaygroundExampleSection id="composition-and-extension" title="조합과 확장">
       <PlaygroundExample
-        v-for="(part, name) in parts"
-        :id="name"
-        :key="name"
-        :title="name"
-        :description="selectParts[name]"
-        :source="part.source"
+        v-for="entry in appearanceExamples"
+        :id="entry.id"
+        :key="entry.id"
+        :title="entry.title"
+        :description="entry.description"
+        :source="entry.source"
       >
-        <component :is="part.component" />
+        <component :is="entry.component" />
       </PlaygroundExample>
       <PlaygroundExample
         id="select-item-marker"
         title="옵션 앞 상태 표시"
-        description="UISelectItem의 leading 슬롯에 상태 점을 넣습니다."
+        description="#option-leading 슬롯에 옵션별 상태 점을 넣습니다."
         :source="markerSource"
       >
         <SelectItemMarkerExample />

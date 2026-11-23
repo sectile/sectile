@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { SelectTrigger, type SelectRootSlotProps } from "@sectile/vue/select";
+import { SelectTrigger } from "@sectile/vue/select";
 import UIControlClearFrame from "../clear/UIControlClearFrame.vue";
 import UIPopupTriggerContent from "../catalog/UIPopupTriggerContent.vue";
 import { definedControlAttrs } from "../control-attrs";
@@ -9,9 +9,6 @@ import { useSelectContext, type UISelectOption } from "./select-context";
 defineOptions({ inheritAttrs: false });
 defineProps<{ variant?: "outline" | "soft" }>();
 defineSlots<{
-  default?(state: SelectRootSlotProps): unknown;
-  leading?(): unknown;
-  trailing?(): unknown;
   value?(scope: { value: string | null; option: UISelectOption | undefined }): unknown;
 }>();
 
@@ -39,7 +36,6 @@ function triggerBindings(attrs: Record<string, unknown>) {
   <UIControlClearFrame indicator :size="size">
     <SelectTrigger
       v-bind="triggerBindings($attrs)"
-      v-slot="state"
       class="ui-field-control ui-popup-trigger ui-select-trigger"
       :data-size="size"
       :data-ui-control-size="size"
@@ -47,15 +43,11 @@ function triggerBindings(attrs: Record<string, unknown>) {
       :data-variant="variant ?? 'outline'"
     >
       <UIPopupTriggerContent :hide-indicator="readonly">
-        <template v-if="$slots.leading" #leading><slot name="leading" /></template>
-        <slot v-bind="state">
-          <UISelectValue>
-            <template v-if="$slots.value" #default="scope">
-              <slot name="value" v-bind="scope" />
-            </template>
-          </UISelectValue>
-        </slot>
-        <template v-if="$slots.trailing" #trailing><slot name="trailing" /></template>
+        <UISelectValue>
+          <template v-if="$slots.value" #default="scope">
+            <slot name="value" v-bind="scope" />
+          </template>
+        </UISelectValue>
       </UIPopupTriggerContent>
     </SelectTrigger>
   </UIControlClearFrame>

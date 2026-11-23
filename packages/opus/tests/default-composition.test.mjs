@@ -6,7 +6,7 @@ import {
   UIButton, UICalendar, UICalendarContent, UICalendarPreviousMonth, UIDatePicker, UIDatePickerTrigger, UIDateRangeField, UIDateRangePicker,
   UIDateTimePicker, UIDateTimeRangeField, UIDateTimeRangePicker,
   UIForm, UIFormField, UIInput, UIListbox, UIMonthPicker, UIMonthRangePicker, UIRangeCalendar, UIRating,
-  UIStepper, UITemporalProvider, UITimePicker, UITimeRangeField, UIToggleButton, UIToolbar, UIToolbarItem, UIYearPicker, UIYearRangePicker,
+  UISelect, UIStepper, UITemporalProvider, UITimePicker, UITimeRangeField, UIToggleButton, UIToolbar, UIToolbarItem, UIYearPicker, UIYearRangePicker,
 } from "@connextable/ui";
 
 const date = { year: 2026, month: 8, day: 22 };
@@ -30,6 +30,32 @@ test("stepper labels can describe the next available step without replacing the 
     defaultValue: "draft",
   }, { "next-label": ({ targetValue }) => targetValue === "done" ? "완료로 이동" : "마지막 단계" });
   assert.match(html, /<button\b[^>]*>[^]*완료로 이동[^]*<\/button>/);
+});
+
+test("select custom content keeps the built-in trigger and options in the configured portal", async () => {
+  const context = {};
+  const app = createSSRApp({
+    render: () => h(UISelect, {
+      options: [{ value: "review", label: "검토" }],
+      defaultValue: "review",
+      defaultOpen: true,
+      label: "상태",
+      variant: "soft",
+      contentWidth: "trigger",
+      portal: "#select-layer",
+    }, {
+      value: ({ option }) => h("strong", `선택한 상태 ${option.label}`),
+      "option-leading": ({ option }) => h("span", { "data-mark": option.value }),
+    }),
+  });
+  const html = await renderToString(app, context);
+  assert.match(html, /data-variant="soft"/);
+  assert.match(html, /<strong[^>]*>선택한 상태 검토<\/strong>/);
+  assert.doesNotMatch(html, /role="option"/);
+  const popup = context.teleports["#select-layer"];
+  assert.match(popup, /data-width="trigger"/);
+  assert.match(popup, /role="option"/);
+  assert.match(popup, /data-mark="review"/);
 });
 
 test("buttons infer the icon-only layout from one icon and no rendered label", async () => {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UISelect, UISelectContent, UISelectPortal, UISelectTrigger } from "@connextable/ui";
+import { UISelect } from "@connextable/ui";
 import { ref } from "vue";
 
 const options = [
@@ -12,12 +12,7 @@ const selected = ref<string | null>("compact");
 
 <template>
   <div class="select-portal-example">
-    <UISelect label="목록 여백" :options="options" v-model="selected">
-      <UISelectTrigger />
-      <UISelectPortal>
-        <UISelectContent />
-      </UISelectPortal>
-    </UISelect>
+    <UISelect v-model="selected" label="목록 여백" :options="options" portal />
   </div>
 </template>
 

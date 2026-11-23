@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UISelect, UISelectContent, UISelectItem, UISelectTrigger } from "@connextable/ui";
+import { UISelect } from "@connextable/ui";
 import { ref } from "vue";
 
 const options = [
@@ -8,23 +8,14 @@ const options = [
 ];
 
 const selected = ref<string | null>("review");
+const colorFor = (value: string) => options.find(option => option.value === value)?.color;
 </script>
 
 <template>
   <UISelect :options="options" label="상태" v-model="selected">
-    <UISelectTrigger />
-    <UISelectContent>
-      <UISelectItem
-        v-for="option in options"
-        :key="option.value"
-        :value="option.value"
-        :label="option.label"
-      >
-        <template #leading>
-          <span class="status-dot" :style="{ backgroundColor: option.color }"></span>
-        </template>
-      </UISelectItem>
-    </UISelectContent>
+    <template #option-leading="{ option }">
+      <span class="status-dot" :style="{ backgroundColor: colorFor(option.value) }"></span>
+    </template>
   </UISelect>
 </template>
 

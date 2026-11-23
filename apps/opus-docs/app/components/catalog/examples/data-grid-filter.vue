@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createUIDataGridComponents, UISelect, UISelectContent, UISelectTrigger, UITabularFilterPopover, useDataGrid } from "@connextable/ui";
+import { createUIDataGridComponents, UISelect, UITabularFilterPopover, useDataGrid } from "@connextable/ui";
 import { computed } from "vue";
 
 const tasks = [
@@ -62,12 +62,10 @@ const statusFilter = computed({
                   <UISelect
                     label="상태 선택"
                     size="sm"
+                    content-width="trigger"
                     :options="statusOptions"
                     v-model="statusFilter"
-                  >
-                    <UISelectTrigger />
-                    <UISelectContent width="trigger" />
-                  </UISelect>
+                  />
                 </UITabularFilterPopover>
               </div>
             </div>

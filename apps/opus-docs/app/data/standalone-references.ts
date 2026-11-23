@@ -2,7 +2,6 @@ import { describeCatalogPart } from "./catalog-parts";
 import { stateApiNotes, type ApiNote, type ApiNotes, type ReferenceExample, type ReferenceRow } from "./catalog-reference";
 import { dashboardParts } from "./dashboard-parts";
 import { disclosureParts } from "./disclosure-parts";
-import { selectParts } from "./select-parts";
 
 function example(id: string, title: string): ReferenceExample {
   return { id, title };
@@ -127,14 +126,17 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
   select: {
     options: note("value와 label로 선택지를 구성합니다. disabled로 지정한 항목은 선택할 수 없습니다.", select, "readonly UISelectOption[]"),
     "options[].icon": note("목록 항목과 선택값의 이름 앞에 표시할 Vue 아이콘 컴포넌트입니다.", example("select-icons", "선택지와 선택값의 아이콘"), "Component"),
-    "Item icon": { ...note("UISelectItem을 직접 조합할 때 항목 이름 앞에 표시할 아이콘을 지정합니다. leading 슬롯으로 바꿀 수 있습니다.", example("select-icons", "선택지와 선택값의 아이콘"), "Component"), owner: "UISelectItem", label: "icon" },
     "v-model": note("현재 value를 받습니다. 지우면 null로 돌아갑니다.", select, "string | null"),
     placeholder: note("아직 항목을 선택하지 않았을 때 표시할 문구입니다.", select, "string", "선택"),
     "v-model:open": { type: "boolean", description: "선택 목록의 열림 상태를 연결합니다." },
     clearable: note("값이 있는 편집 가능한 Select에 지우기 버튼을 표시합니다.", select, "boolean", "false"),
     readonly: note("현재 선택을 확인할 수 있고 팝업은 닫힌 상태를 유지합니다.", example("select-readonly", "읽기 전용 선택값"), "boolean", "false"),
     disabled: note("트리거를 비활성화합니다. 선택지가 빈 배열인 경우에도 비활성화됩니다.", select, "boolean", "false"),
-    "#default": note("트리거, 값, 내용, 항목, 포털을 직접 조합할 때 사용합니다.", example("UISelectPortal", "포털에 선택 목록 배치")),
+    variant: note("선택 버튼의 배경과 테두리 스타일입니다.", example("select-trigger-variant", "선택 버튼 스타일")),
+    "content-width": note("목록의 너비를 내용 또는 선택 버튼에 맞춥니다.", example("select-content-width", "목록 너비")),
+    portal: note("true를 전달하면 기본 포털에 배치합니다. 선택자나 요소를 전달하면 그 대상으로 포털을 설정합니다.", example("select-portal", "포털에 선택 목록 배치")),
+    "#value": note("value와 option을 받아 현재 선택을 표시할 콘텐츠를 지정합니다.", example("select-value", "선택값 직접 표시")),
+    "#option-leading": note("option을 받아 목록 항목 이름 앞에 표시할 장식을 지정합니다.", example("select-item-marker", "옵션 앞 상태 표시")),
   },
   spinner: {
     variant: note("spoke, wave, arc 중 표시 형태를 고릅니다.", example("spinner-wave", "파형 스피너"), "'spoke' | 'wave' | 'arc'", "spoke"),
@@ -153,7 +155,7 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
 };
 
 const partDescriptions: Readonly<Record<string, string>> = {
-  ...dashboardParts, ...disclosureParts, ...selectParts,
+  ...dashboardParts, ...disclosureParts,
   UIFormField: "입력을 필드 이름, 라벨, 도움말, 검증 상태에 연결합니다.",
   UIFormFieldGroup: "관련 입력을 하나의 필드셋으로 묶고 모델 객체의 각 키를 개별 입력에 연결합니다.",
   UIFormSubmit: "폼을 제출합니다. 제출을 처리하는 동안 진행 표시를 제공하고 중복 제출을 막습니다.",

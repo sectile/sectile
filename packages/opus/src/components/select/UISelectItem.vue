@@ -1,21 +1,16 @@
 <script setup lang="ts">
 import { Check } from "@lucide/vue";
-import { SelectItem, SelectItemIndicator, SelectItemText, type SelectItemSlotProps } from "@sectile/vue/select";
+import { SelectItem, SelectItemIndicator, SelectItemText } from "@sectile/vue/select";
 import { useId, type Component } from "vue";
 import UIItemIcon from "../UIItemIcon.vue";
 
 defineProps<{ value: string; label: string; description?: string; disabled?: boolean; icon?: Component }>();
-defineSlots<{
-  default?(state: SelectItemSlotProps): unknown;
-  leading?(state: SelectItemSlotProps): unknown;
-  indicator?(state: SelectItemSlotProps): unknown;
-}>();
+defineSlots<{ leading?(): unknown }>();
 const id = useId();
 </script>
 
 <template>
   <SelectItem
-    v-slot="state"
     class="ui-select-item"
     :value="value"
     :disabled="disabled"
@@ -23,14 +18,14 @@ const id = useId();
     :aria-describedby="description ? id : undefined"
   >
     <span v-if="icon || $slots.leading" class="ui-select-item__leading" aria-hidden="true">
-      <slot name="leading" v-bind="state"><UIItemIcon v-if="icon" :icon="icon" /></slot>
+      <slot name="leading"><UIItemIcon v-if="icon" :icon="icon" /></slot>
     </span>
     <span class="ui-select-item__copy">
-      <SelectItemText class="ui-select-item__label"><slot v-bind="state">{{ label }}</slot></SelectItemText>
+      <SelectItemText class="ui-select-item__label">{{ label }}</SelectItemText>
       <span v-if="description" :id="id" class="ui-select-item__description">{{ description }}</span>
     </span>
     <SelectItemIndicator class="ui-select-item__indicator" force-present>
-      <slot name="indicator" v-bind="state"><Check aria-hidden="true" /></slot>
+      <Check aria-hidden="true" />
     </SelectItemIndicator>
   </SelectItem>
 </template>

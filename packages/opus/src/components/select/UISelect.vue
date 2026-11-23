@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { provideFormControlReset } from "@sectile/vue/form-boundary";
-import { SelectRoot, type SelectRootProps, type SelectRootSlotProps } from "@sectile/vue/select";
+import { SelectPortal, SelectRoot, type SelectRootProps } from "@sectile/vue/select";
 import { computed, provide, ref, useId, watch, type AriaAttributes } from "vue";
 import { provideClearable, useClearableValue, type ClearableProps } from "../clear/clearable";
 import { definedControlAttrs, useInputState } from "../control-attrs";
@@ -29,6 +29,9 @@ const props = withDefaults(defineProps<Pick<SelectRootProps,
   ariaErrormessage?: string;
   options: readonly UISelectOption[];
   size?: "sm" | "md" | "lg";
+  variant?: "outline" | "soft";
+  contentWidth?: "fit" | "trigger";
+  portal?: boolean | string | HTMLElement;
   placeholder?: string;
   position?: SelectPosition | boolean;
 }>(), { size: "md", placeholder: "선택", open: undefined, disabled: undefined, readonly: undefined, required: undefined, position: true });
@@ -38,7 +41,10 @@ const emit = defineEmits<{
   "update:open": [open: boolean];
   highlight: [value: string | null];
 }>();
-defineSlots<{ default?(state: SelectRootSlotProps): unknown }>();
+defineSlots<{
+  value?(state: { value: string | null; option: UISelectOption | undefined }): unknown;
+  "option-leading"?(state: { option: UISelectOption }): unknown;
+}>();
 
 const uid = useId();
 const { readonly: isReadonly, editable, required: isRequired } = useInputState({
@@ -114,7 +120,6 @@ provide(selectKey, {
   <div class="ui-select">
     <SelectRoot
       v-bind="{ ...positioning, ...definedControlAttrs({ disabled: options.length === 0 ? true : disabled, readonly, name, form, required: isRequired && editable }) }"
-      v-slot="state"
       :label="ariaLabel ?? label"
       :items="values"
       :disabled-items="disabledValues"
@@ -131,10 +136,18 @@ provide(selectKey, {
       @update:open="updateOpen"
       @highlight="emit('highlight', $event)"
     >
-      <slot v-bind="state">
-        <UISelectTrigger v-bind="$attrs" />
-        <UISelectContent />
-      </slot>
+      <UISelectTrigger v-bind="$attrs" :variant="variant">
+        <template v-if="$slots.value" #value="state">
+          <slot name="value" v-bind="state" />
+        </template>
+      </UISelectTrigger>
+      <SelectPortal :disabled="!portal" :to="typeof portal === 'boolean' ? undefined : portal">
+        <UISelectContent :width="contentWidth">
+          <template v-if="$slots['option-leading']" #option-leading="state">
+            <slot name="option-leading" v-bind="state" />
+          </template>
+        </UISelectContent>
+      </SelectPortal>
     </SelectRoot>
   </div>
 </template>
