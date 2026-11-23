@@ -1,5 +1,12 @@
 <script setup lang="ts">
 import { DisclosureRoot, type DisclosureRootProps, type DisclosureSlotProps } from "@sectile/vue/disclosure";
+import { attributeVariants, defineRecipe } from "../define-recipe";
+
+const disclosureRecipe = defineRecipe({
+  slots: { root: { class: "ui-disclosure" } },
+  variants: { appearance: attributeVariants("root", ["data-variant"], ["plain", "outline"]) },
+  defaults: { appearance: "plain" },
+});
 
 const { variant = "plain", modelValue = undefined, ...rootProps } = defineProps<
   DisclosureRootProps & { variant?: "plain" | "outline" }
@@ -11,9 +18,7 @@ defineSlots<{ default?(state: DisclosureSlotProps): unknown }>();
 
 <template>
   <DisclosureRoot
-    v-bind="rootProps"
-    class="ui-disclosure"
-    :data-variant="variant"
+    v-bind="{ ...rootProps, ...disclosureRecipe({ appearance: variant }).root }"
     :model-value="modelValue"
     @update:model-value="$emit('update:modelValue', $event)"
     v-slot="state"

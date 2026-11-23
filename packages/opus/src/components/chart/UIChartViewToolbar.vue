@@ -3,6 +3,12 @@ import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Minus, Plus, RotateC
 import { DEFAULT_CHART_PLOT_INSETS } from "@sectile/chart/layout";
 import { ChartPanControl, ChartResetView, ChartViewControls, ChartZoomControl } from "@sectile/vue/chart";
 import { computed } from "vue";
+import { attributeVariants, defineRecipe } from "../define-recipe";
+
+const chartToolbarRecipe = defineRecipe({
+  slots: { axes: { class: "ui-chart-view-toolbar__axes" } },
+  variants: { orientation: attributeVariants("axes", ["data-orientation"], ["x", "y"]) },
+});
 
 type ViewAction = "backward" | "forward" | "zoomIn" | "zoomOut" | "reset";
 
@@ -25,8 +31,8 @@ const defaults: Record<ViewAction, string> = {
 };
 
 const groups = computed(() => [
-  { orientation: "x", axes: axes.filter(axis => axis.orientation !== "y") },
-  { orientation: "y", axes: axes.filter(axis => axis.orientation === "y") },
+  { orientation: "x" as const, axes: axes.filter(axis => axis.orientation !== "y") },
+  { orientation: "y" as const, axes: axes.filter(axis => axis.orientation === "y") },
 ].filter(group => group.axes.length));
 
 const { top, right, bottom, left } = DEFAULT_CHART_PLOT_INSETS;
@@ -39,7 +45,7 @@ function actionLabel(axis: string, action: ViewAction) {
 
 <template>
   <div v-if="groups.length" class="ui-chart-view-toolbar" role="group" :aria-label="label" :style="insets">
-    <div v-for="group in groups" :key="group.orientation" class="ui-chart-view-toolbar__axes" :data-orientation="group.orientation">
+    <div v-for="group in groups" :key="group.orientation" v-bind="chartToolbarRecipe({ orientation: group.orientation }).axes">
       <ChartViewControls v-for="axis in group.axes" :key="axis.id" :axis="axis.id" :aria-label="axis.label">
         <ChartPanControl direction="backward" :label="actionLabel(axis.label, 'backward')" :title="actionLabel(axis.label, 'backward')">
           <component :is="group.orientation === 'y' ? ChevronDown : ChevronLeft" aria-hidden="true" />

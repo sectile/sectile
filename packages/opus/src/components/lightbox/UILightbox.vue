@@ -9,6 +9,12 @@ import UIButton from "../button/UIButton.vue";
 import LightboxThumbnail from "./LightboxThumbnail.vue";
 import type { UILightboxItem } from "./lightbox-types";
 import { useLightboxTransition } from "./useLightboxTransition";
+import { attributeVariants, defineRecipe } from "../define-recipe";
+
+const lightboxRecipe = defineRecipe({
+  slots: { overlay: { class: "ui-lightbox__overlay" }, panel: { class: "ui-lightbox__panel" } },
+  variants: { motion: attributeVariants(["overlay", "panel"], ["data-motion"], ["off"]) },
+});
 
 const {
   items, label = "미디어 보기", labels, loop = true, thumbnails = true, motion = true,
@@ -295,10 +301,10 @@ function onPointerDown(event: PointerEvent) {
     </slot>
     <DialogPortal>
       <DialogOverlay as-child>
-        <div ref="overlay" class="ui-lightbox__overlay" :data-motion="motion ? undefined : 'off'" />
+        <div ref="overlay" v-bind="lightboxRecipe({ motion: motion ? undefined : 'off' }).overlay" />
       </DialogOverlay>
       <DialogContent as-child>
-        <div v-if="current" ref="panel" class="ui-lightbox__panel" :data-motion="motion ? undefined : 'off'" @keydown="onKeydown">
+        <div v-if="current" ref="panel" v-bind="lightboxRecipe({ motion: motion ? undefined : 'off' }).panel" @keydown="onKeydown">
           <header class="ui-lightbox__header">
             <div class="ui-lightbox__heading">
               <DialogTitle>{{ label }}</DialogTitle>

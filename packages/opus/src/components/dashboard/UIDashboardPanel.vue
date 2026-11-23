@@ -1,5 +1,16 @@
 <script setup lang="ts">
-withDefaults(
+import { computed } from "vue";
+import { attributeVariants, defineRecipe } from "../define-recipe";
+
+const panelRecipe = defineRecipe({
+  slots: { root: { class: "ui-dashboard-panel" }, header: { class: "ui-dashboard-panel__header" } },
+  variants: {
+    surface: attributeVariants("root", ["data-variant"], ["plain", "outlined", "subtle"]),
+    header: { sticky: { header: { "data-sticky": "true" } } },
+  },
+  defaults: { surface: "plain" },
+});
+const props = withDefaults(
   defineProps<{
     as?: "div" | "main" | "section" | "article" | "aside";
     variant?: "plain" | "outlined" | "subtle";
@@ -7,11 +18,12 @@ withDefaults(
   }>(),
   { as: "div", variant: "plain" },
 );
+const styles = computed(() => panelRecipe({ surface: props.variant, header: props.stickyHeader ? "sticky" : undefined }));
 </script>
 
 <template>
-  <component :is="as" class="ui-dashboard-panel" :data-variant="variant">
-    <header v-if="$slots.header || $slots.toolbar" class="ui-dashboard-panel__header" :data-sticky="stickyHeader || undefined">
+  <component :is="as" v-bind="styles.root">
+    <header v-if="$slots.header || $slots.toolbar" v-bind="styles.header">
       <slot name="header" />
       <slot name="toolbar" />
     </header>

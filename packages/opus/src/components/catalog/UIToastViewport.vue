@@ -5,6 +5,16 @@ export type UIToastPosition = `${"top" | "bottom"}-${"start" | "center" | "end"}
 <script setup lang="ts">
 import { ToastViewport, type ToastPartProps } from "@sectile/vue/toast";
 import type { ObjectDirective } from "vue";
+import { attributeVariants, defineRecipe } from "../define-recipe";
+
+const toastViewportRecipe = defineRecipe({
+  slots: { root: {} },
+  variants: {
+    position: attributeVariants("root", ["data-position"], ["top-start", "top-center", "top-end", "bottom-start", "bottom-center", "bottom-end"]),
+    stack: { expanded: { root: { "data-ui-toast-expanded": "" } } },
+  },
+  defaults: { position: "bottom-end" },
+});
 
 const { as, asChild, label, position = "bottom-end", expand } = defineProps<{
   as?: ToastPartProps["as"];
@@ -71,7 +81,7 @@ const vToastStack: ObjectDirective<HTMLElement> = {
 <template>
   <ToastViewport
     v-toast-stack :as="as" :as-child="asChild" :label="label" class="ui-toast-stack"
-    :data-position="position" :data-ui-toast-expanded="expand ? '' : undefined"
+    v-bind="toastViewportRecipe({ position, stack: expand ? 'expanded' : undefined }).root"
   >
     <slot />
   </ToastViewport>

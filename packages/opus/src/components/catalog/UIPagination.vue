@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import { PaginationItem, PaginationRoot, type PaginationControlLabelResolver, type PaginationRootProps, type PaginationRootSlotProps } from "@sectile/vue/pagination";
 import UIButton from "../button/UIButton.vue";
+import { defineRecipe } from "../define-recipe";
 import { UIPaginationFirst, UIPaginationLast, UIPaginationNext, UIPaginationPrevious } from "./pagination-controls";
+
+const paginationRecipe = defineRecipe({
+  slots: { root: { class: "ui-pagination" } },
+  variants: { composition: { default: { root: { class: "ui-pagination--default" } } } },
+});
 
 const props = withDefaults(defineProps<PaginationRootProps>(), {
   siblingCount: 1,
@@ -22,7 +28,7 @@ defineSlots<{ default?(state: PaginationRootSlotProps): unknown }>();
 </script>
 
 <template>
-  <PaginationRoot v-bind="props" class="ui-pagination" :class="{ 'ui-pagination--default': !$slots.default }"
+  <PaginationRoot v-bind="{ ...props, ...paginationRecipe({ composition: $slots.default ? undefined : 'default' }).root }"
     @update:model-value="$emit('update:modelValue', $event)"
     @update:items-per-page="$emit('update:itemsPerPage', $event)"
     v-slot="state">

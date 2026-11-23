@@ -3,6 +3,15 @@ import { DisclosureRoot, DisclosureTrigger } from "@sectile/vue/disclosure";
 import { ref, useId, useTemplateRef } from "vue";
 import UIButton from "../button/UIButton.vue";
 import UIScrollArea from "../scroll/UIScrollArea.vue";
+import { defineRecipe } from "../define-recipe";
+
+const sidebarRecipe = defineRecipe({
+  slots: { navigation: { class: "ui-dashboard-sidebar__navigation" } },
+  variants: {
+    visibility: { open: { navigation: { "data-open": "true" } }, closed: { navigation: { "data-open": "false" } } },
+    header: { present: { navigation: { "data-has-header": "true" } } },
+  },
+});
 
 defineProps<{ label: string }>();
 
@@ -46,10 +55,8 @@ function onNavigationClick(event: MouseEvent) {
     </div>
     <nav
       :id="navigationId"
-      class="ui-dashboard-sidebar__navigation"
+      v-bind="sidebarRecipe({ visibility: open ? 'open' : 'closed', header: $slots['navigation-header'] ? 'present' : undefined }).navigation"
       :aria-label="label"
-      :data-open="open"
-      :data-has-header="Boolean($slots['navigation-header']) || undefined"
       @click="onNavigationClick"
     >
       <UIScrollArea ref="navigationScroll" class="ui-dashboard-sidebar__navigation-scroll" :tabindex="-1">

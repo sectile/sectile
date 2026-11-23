@@ -1,12 +1,21 @@
 <script setup lang="ts" generic="ID extends string">
 import { getTreeReorderHierarchy, type TreeReorderState } from "@sectile/core/reorder";
 import type { ReorderRootSlotProps, TreeReorderRootSlotProps } from "@sectile/vue/reorder";
-import { computed, nextTick, normalizeClass, normalizeStyle, ref, useAttrs, useTemplateRef, watch } from "vue";
+import { computed, mergeProps, nextTick, normalizeClass, normalizeStyle, ref, useAttrs, useTemplateRef, watch } from "vue";
+import { attributeVariants, defineRecipe } from "../define-recipe";
 import type { UIReorderInteraction } from "./reorder-selection";
 
 defineOptions({ inheritAttrs: false });
 
 type PreviewItem = { id: ID; level: number };
+const reorderGroupRecipe = defineRecipe({
+  slots: { shell: { class: "ui-reorder-group-shell" }, group: { class: "ui-reorder-group" } },
+  variants: {
+    layout: attributeVariants(["shell", "group"], ["data-layout"], ["list", "grid", "horizontal", "wrap"]),
+    frame: { outlined: { group: { "data-framed": "true" } } },
+  },
+  defaults: { layout: "list" },
+});
 
 const props = withDefaults(defineProps<{
   as?: string;
@@ -19,6 +28,7 @@ const props = withDefaults(defineProps<{
   interaction?: UIReorderInteraction<ID>;
   getPreviewState?: ReorderRootSlotProps<NoInfer<ID>>["getPreviewState"] | TreeReorderRootSlotProps<NoInfer<ID>>["getPreviewState"];
 }>(), { as: "div", layout: "list", minRows: 2 });
+const styles = computed(() => reorderGroupRecipe({ layout: props.layout, frame: props.framed ? "outlined" : undefined }));
 
 defineSlots<{
   default?(scope: { items: readonly PreviewItem[] }): unknown;
@@ -113,17 +123,15 @@ const previewItems = computed<PreviewItem[]>((previous) => {
 </script>
 
 <template>
-  <div v-if="getPreviewState" class="ui-reorder-group-shell" :data-layout="layout" :data-preview="showPreview || undefined">
+  <div v-if="getPreviewState" v-bind="styles.shell" :data-preview="showPreview || undefined">
     <TransitionGroup
-      v-bind="$attrs"
+      v-bind="mergeProps($attrs, styles.group)"
       :tag="as"
       name="ui-reorder"
-      class="ui-reorder-group ui-reorder-group--registered"
+      class="ui-reorder-group--registered"
       :style="{ '--ui-reorder-min-rows': minRows }"
-      :data-layout="layout"
       :data-ui-reorder-parent="parentId === null ? '' : parentId"
       :data-ui-reorder-hierarchy="treeNodes ? '' : undefined"
-      :data-framed="framed || undefined"
     >
       <slot :items="treeItems" />
     </TransitionGroup>
@@ -134,11 +142,10 @@ const previewItems = computed<PreviewItem[]>((previous) => {
       ref="projection"
       :tag="as"
       name="ui-reorder"
-      class="ui-reorder-group ui-reorder-group--projection"
+      v-bind="styles.group"
+      class="ui-reorder-group--projection"
       :class="projectionClass"
       :style="projectionStyle"
-      :data-layout="layout"
-      :data-framed="framed || undefined"
       :data-ui-reorder-hierarchy="treeNodes ? '' : undefined"
       aria-hidden="true"
       inert
@@ -161,15 +168,12 @@ const previewItems = computed<PreviewItem[]>((previous) => {
   </div>
   <TransitionGroup
     v-else
-    v-bind="$attrs"
+    v-bind="mergeProps($attrs, styles.group)"
     :tag="as"
     name="ui-reorder"
-    class="ui-reorder-group"
     :style="{ '--ui-reorder-min-rows': minRows }"
-    :data-layout="layout"
     :data-ui-reorder-parent="parentId === null ? '' : parentId"
     :data-ui-reorder-hierarchy="treeNodes ? '' : undefined"
-    :data-framed="framed || undefined"
   >
     <slot :items="treeItems" />
   </TransitionGroup>

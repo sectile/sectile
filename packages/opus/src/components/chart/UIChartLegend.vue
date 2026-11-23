@@ -1,5 +1,11 @@
 <script setup lang="ts">
 import { chartSeriesColor } from "./chart-colors";
+import { attributeVariants, defineRecipe } from "../define-recipe";
+
+const legendRecipe = defineRecipe({
+  slots: { root: { class: "ui-chart-legend" } },
+  variants: { align: attributeVariants("root", ["data-align"], ["start", "center"]) },
+});
 
 defineProps<{
   items?: readonly { label: string; value?: string | number; colorIndex?: number; color?: string }[];
@@ -9,7 +15,7 @@ defineProps<{
 </script>
 
 <template>
-  <ul v-if="items?.length" class="ui-chart-legend" :data-align="align" :aria-label="label">
+  <ul v-if="items?.length" v-bind="legendRecipe({ align }).root" :aria-label="label">
     <li v-for="(item, index) in items" :key="item.label">
       <span
         class="ui-chart-legend__swatch"

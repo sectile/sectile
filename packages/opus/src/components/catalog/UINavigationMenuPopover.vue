@@ -7,6 +7,12 @@ import { UIAnchor } from "./anchor";
 import { useNavigationPanelMotion } from "./useNavigationPanelMotion";
 import UIItemIcon from "../UIItemIcon.vue";
 import UIOpeningIcon from "../UIOpeningIcon.vue";
+import { defineRecipe } from "../define-recipe";
+
+const navigationPopoverRecipe = defineRecipe({
+  slots: { root: { class: "ui-navigation-popover" } },
+  variants: { width: { wide: { root: { "data-wide": "true" } } } },
+});
 
 export interface UINavigationMenuEntry extends LinkPrefetchProps {
   id: string;
@@ -238,8 +244,7 @@ onBeforeUnmount(() => {
     </nav>
     <PopoverPortal>
       <PopoverContent
-        class="ui-navigation-popover"
-        :data-wide="widePanel || undefined"
+        v-bind="navigationPopoverRecipe({ width: widePanel ? 'wide' : undefined }).root"
         tabindex="-1"
         @pointerenter="cancelHover"
         @pointerleave="leave"

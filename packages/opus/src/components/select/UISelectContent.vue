@@ -1,16 +1,22 @@
 <script setup lang="ts">
+import { attributeVariants, defineRecipe } from "../define-recipe";
 import { SelectContent, SelectViewport } from "@sectile/vue/select";
 import UISelectItem from "./UISelectItem.vue";
 import { useSelectContext, type UISelectOption } from "./select-context";
 
 defineProps<{ width?: "fit" | "trigger" }>();
+const selectContentRecipe = defineRecipe({
+  slots: { root: { class: "ui-select-content" } },
+  variants: { width: attributeVariants("root", ["data-width"], ["fit", "trigger"]) },
+  defaults: { width: "fit" },
+});
 defineSlots<{ "option-leading"?(state: { option: UISelectOption }): unknown }>();
 
 const { options } = useSelectContext();
 </script>
 
 <template>
-  <SelectContent class="ui-select-content" :data-width="width ?? 'fit'">
+  <SelectContent v-bind="selectContentRecipe({ width }).root">
     <SelectViewport class="ui-select-content__viewport ui-scrollbar">
       <UISelectItem v-for="option in options" :key="option.value" v-bind="option">
         <template v-if="$slots['option-leading']" #leading>

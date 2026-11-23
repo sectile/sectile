@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { WindowSplitterHandle } from "@sectile/vue/window-splitter";
 import type { SliderPartProps, SliderSlotProps } from "@sectile/vue/slider";
+import { defineRecipe } from "../define-recipe";
+
+const splitterHandleRecipe = defineRecipe({
+  slots: { root: {} },
+  variants: { handle: { thumb: { root: { "data-thumb": "true" } } } },
+});
 
 defineProps<SliderPartProps & { thumb?: boolean }>();
 
@@ -10,7 +16,7 @@ defineSlots<{
 </script>
 
 <template>
-  <WindowSplitterHandle :as="as" :as-child="asChild" :data-thumb="thumb || undefined">
+  <WindowSplitterHandle :as="as" :as-child="asChild" v-bind="splitterHandleRecipe({ handle: thumb ? 'thumb' : undefined }).root">
     <template v-if="$slots.default" #default="state"><slot v-bind="state" /></template>
   </WindowSplitterHandle>
 </template>

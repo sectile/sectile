@@ -5,6 +5,12 @@ import type { Component } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 import type { LinkPrefetchProps } from "../link-component";
 import { MenuItemLink } from "./menu-item-link";
+import { attributeVariants, defineRecipe } from "../define-recipe";
+
+const menuItemRecipe = defineRecipe({
+  slots: { root: {} },
+  variants: { tone: attributeVariants("root", ["data-ui-menu-tone"], ["danger"]) },
+});
 
 defineOptions({ inheritAttrs: false });
 withDefaults(defineProps<MenuItemProps & LinkPrefetchProps & {
@@ -24,7 +30,7 @@ defineSlots<{
 
 <template>
   <MenuItemLink
-    v-bind="$attrs"
+    v-bind="{ ...$attrs, ...menuItemRecipe({ tone }).root }"
     :value="value"
     :disabled="disabled"
     :as="as"
@@ -36,7 +42,6 @@ defineSlots<{
     :prefetch="prefetch"
     :prefetch-on="prefetchOn"
     :no-prefetch="noPrefetch"
-    :data-ui-menu-tone="tone"
     v-slot="state"
   >
     <span v-if="!asChild && (icon || $slots.leading)" class="ui-menu-item__leading" aria-hidden="true">

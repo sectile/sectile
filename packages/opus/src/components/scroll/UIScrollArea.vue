@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, useId, useTemplateRef } from "vue";
+import { attributeVariants, defineRecipe } from "../define-recipe";
 import UIScrollFade from "./UIScrollFade.vue";
 import { scrollEdges, useScrollArea, type UIScrollAreaController, type UIScrollEdge, type UIScrollState } from "./useScrollArea";
 
@@ -8,6 +9,17 @@ type ScrollAreaSlot = Pick<UIScrollAreaController, "scrollTo" | "scrollBy" | "sc
   state: UIScrollState;
   isScrolling: boolean;
 };
+const scrollAreaRecipe = defineRecipe({
+  slots: { root: { class: "ui-scroll-area" }, viewport: { class: "ui-scroll-area__viewport" } },
+  variants: {
+    axis: attributeVariants("root", ["data-axis"], ["vertical", "horizontal", "both"]),
+    scrollbar: {
+      ...attributeVariants("viewport", ["data-scrollbar"], ["native", "hidden"]),
+      thin: { viewport: { class: "ui-scrollbar", "data-scrollbar": "thin" } },
+    },
+  },
+  defaults: { axis: "vertical", scrollbar: "thin" },
+});
 
 const props = withDefaults(defineProps<{
   label?: string;
@@ -18,6 +30,7 @@ const props = withDefaults(defineProps<{
   sticky?: readonly (HTMLElement | null)[];
   tabindex?: number;
 }>(), { axis: "vertical", scrollbar: "thin", fade: false, tabindex: 0 });
+const styles = computed(() => scrollAreaRecipe({ axis: props.axis, scrollbar: props.scrollbar }));
 
 defineSlots<{
   default?(state: ScrollAreaSlot): unknown;
@@ -53,15 +66,14 @@ defineExpose({ ...controller, controller });
 </script>
 
 <template>
-  <div class="ui-scroll-area" :data-axis="axis" :data-scrolling="isScrolling || undefined">
+  <div v-bind="styles.root" :data-scrolling="isScrolling || undefined">
     <div class="ui-scroll-area__frame">
       <div v-if="$slots.header" class="ui-scroll-area__header">
         <slot name="header" v-bind="slotState" />
       </div>
       <div class="ui-scroll-area__scrollport" :style="$slots.fade ? fadePosition : undefined">
         <UIScrollFade
-          :id="slotState.viewportId" ref="viewport" class="ui-scroll-area__viewport"
-          :class="{ 'ui-scrollbar': scrollbar === 'thin' }" :data-scrollbar="scrollbar"
+          :id="slotState.viewportId" ref="viewport" v-bind="styles.viewport"
           :role="label ? 'region' : undefined" :aria-label="label" :tabindex="tabindex"
           :state="state" :edges="$slots.fade ? [] : fadeEdges" :sticky="fadeEdges.length ? sticky : undefined"
         >

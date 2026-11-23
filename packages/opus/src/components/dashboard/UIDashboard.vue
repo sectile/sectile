@@ -1,13 +1,26 @@
+<script setup lang="ts">
+import { defineRecipe } from "../define-recipe";
+
+const dashboardRecipe = defineRecipe({
+  slots: {
+    root: { class: "ui-dashboard" },
+    layout: { class: "ui-dashboard__layout" },
+    content: { class: "ui-dashboard__content" },
+  },
+  variants: {
+    navigation: { sidebar: { layout: { class: "ui-dashboard__layout--with-sidebar" } } },
+    content: { split: { content: { class: "ui-dashboard__content--split" } } },
+  },
+});
+</script>
+
 <template>
-  <div class="ui-dashboard">
-    <div
-      class="ui-dashboard__layout"
-      :class="{ 'ui-dashboard__layout--with-sidebar': $slots.sidebar }"
-    >
+  <div v-bind="dashboardRecipe().root">
+    <div v-bind="dashboardRecipe({ navigation: $slots.sidebar ? 'sidebar' : undefined }).layout">
       <div v-if="$slots.sidebar" class="ui-dashboard__sidebar">
         <slot name="sidebar" />
       </div>
-      <div class="ui-dashboard__content" :class="{ 'ui-dashboard__content--split': $slots.aside }">
+      <div v-bind="dashboardRecipe({ content: $slots.aside ? 'split' : undefined }).content">
         <div class="ui-dashboard__primary">
           <slot />
         </div>

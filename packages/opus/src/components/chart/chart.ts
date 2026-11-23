@@ -1,11 +1,20 @@
 import { ChartBar, ChartCartesian, ChartLine, ChartRenderer, ChartRoot, ChartXAxis, ChartYAxis, createChartComponents, type ChartAxisProps, type ChartRootProps, type ChartRootPublicProps, type ChartRootSlotProps } from "@sectile/vue/chart";
 import { defineComponent, h, onBeforeUnmount, onMounted, shallowRef, unref, watch, type Component, type PropType, type ShallowRef, type VNodeChild } from "vue";
+import { defineRecipe } from "../define-recipe";
 import { createUIChartRenderer, type ChartGrid, type ChartTickFormatter } from "./chart-renderer";
 import type { ChartCandlestickLayers } from "./chart-candlesticks";
 import UIChartLegend from "./UIChartLegend.vue";
 import UIChartPlot from "./UIChartPlot.vue";
 import UIChartTooltip from "./UIChartTooltip.vue";
 import type { ChartTooltipDatum, ChartTooltipGroup } from "./chart-tooltip";
+
+const chartRecipe = defineRecipe({
+  slots: { root: {} },
+  variants: {
+    renderer: { themed: { root: { "data-ui-chart-themed": "" } } },
+    tooltip: { shared: { root: { "data-ui-chart-shared-tooltip": "" } } },
+  },
+});
 
 type ChartDOM = ChartRootProps["dom"];
 type ChartInstance = InstanceType<typeof ChartRoot>;
@@ -124,8 +133,7 @@ function themedRoot(
               props.dom?.onCommand?.(command);
             },
           } : props.dom,
-          "data-ui-chart-themed": renderer ? "" : undefined,
-          "data-ui-chart-shared-tooltip": shared ? "" : undefined,
+          ...chartRecipe({ renderer: renderer ? "themed" : undefined, tooltip: shared ? "shared" : undefined }).root,
         }, chartSlots);
       };
     },

@@ -2,6 +2,7 @@
 import { DrawerClose, DrawerContent, type DrawerPartProps } from "@sectile/vue/drawer";
 import DialogLayout from "./DialogLayout.vue";
 import OverlayPanelClose from "./OverlayPanelClose.vue";
+import { overlayPanelRecipe } from "./overlay-recipe";
 
 const { as, asChild, showClose = true, closeLabel = "닫기" } = defineProps<DrawerPartProps & {
   showClose?: boolean;
@@ -16,10 +17,11 @@ defineSlots<{
 </script>
 
 <template>
-  <DrawerContent :as="as" :as-child="asChild" class="ui-drawer-panel" :class="{
-    'ui-dialog-panel ui-inset-frame': !asChild,
-    'ui-dialog-panel--with-close': !asChild && showClose,
-  }">
+  <DrawerContent :as="as" :as-child="asChild" v-bind="overlayPanelRecipe({
+    panel: 'drawer',
+    surface: asChild ? undefined : 'dialog',
+    close: !asChild && showClose ? 'visible' : undefined,
+  }).root">
     <slot v-if="asChild" />
     <DialogLayout v-else>
       <slot />
