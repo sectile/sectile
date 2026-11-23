@@ -1,34 +1,36 @@
 import { Pause, Play, RotateCcw } from "@lucide/vue";
-import { MeterIndicator, MeterRoot, MeterTrack, MeterValueText, type MeterRootSlotProps } from "@sectile/vue/meter";
+import { MeterIndicator, MeterRoot, MeterTrack, MeterValueText, type MeterRootProps, type MeterRootSlotProps } from "@sectile/vue/meter";
 import {
   MeterGroupIndicator, MeterGroupItem, MeterGroupItemIndicator, MeterGroupItemLabel, MeterGroupItemValue,
-  MeterGroupList, MeterGroupRoot, MeterGroupSegment, MeterGroupTrack, MeterGroupValueText, type MeterGroupRootSlotProps,
+  MeterGroupList, MeterGroupRoot, MeterGroupSegment, MeterGroupTrack, MeterGroupValueText, type MeterGroupRootProps, type MeterGroupRootSlotProps,
 } from "@sectile/vue/meter-group";
-import { TimerActionTrigger, TimerArea, TimerControl, TimerItem, TimerRoot, TimerSeparator, type TimerSlotProps } from "@sectile/vue/timer";
-import { defineComponent, h, type Component, type VNodeChild } from "vue";
+import { TimerActionTrigger, TimerArea, TimerControl, TimerItem, TimerRoot, TimerSeparator, type TimerRootProps, type TimerSlotProps } from "@sectile/vue/timer";
+import { defineComponent, h, type Component, type PublicProps, type VNodeChild } from "vue";
 import { controlFlag } from "../clear/clearable";
 
 type StatusSlots<State, Name extends string> = Partial<Record<Name, (state: State) => VNodeChild>>;
+type TimerProps = TimerRootProps & Pick<InstanceType<typeof TimerRoot>["$props"], "onComplete" | "onTick">;
 
-function withStatusContent<Root extends Component, State, Slots>(
-  root: Root,
+type StatusComponent<Props, State, Slots> = new () => {
+  $props: Props & PublicProps;
+  $slots: Slots & { default?(state: State): VNodeChild };
+};
+
+function withStatusContent<Props, State, Slots>(
+  root: Component,
   render: (state: State, attrs: Record<string, unknown>, slots: Slots) => VNodeChild,
-) {
+): StatusComponent<Props, State, Slots> {
   return defineComponent({
     inheritAttrs: false,
     setup(_, { attrs, slots }) {
-      return () => h(root as Component, attrs, slots.default || controlFlag(attrs.asChild ?? attrs["as-child"])
+      return () => h(root, attrs, slots.default || controlFlag(attrs.asChild ?? attrs["as-child"])
         ? slots
         : { default: (state: State) => render(state, attrs, slots as Slots) });
     },
-  }) as unknown as (Root extends abstract new (...args: never[]) => infer Instance
-    ? Instance extends { $slots: infer PublicSlots }
-      ? new () => Omit<Instance, "$slots"> & { $slots: PublicSlots & Slots }
-      : Root
-    : Root);
+  }) as unknown as StatusComponent<Props, State, Slots>;
 }
 
-export const UIMeter = withStatusContent(MeterRoot, (state: MeterRootSlotProps, attrs, slots: StatusSlots<MeterRootSlotProps, "footer">) => {
+export const UIMeter = withStatusContent<MeterRootProps, MeterRootSlotProps, StatusSlots<MeterRootSlotProps, "footer">>(MeterRoot, (state, attrs, slots) => {
   const format = (attrs.formatValue ?? attrs["format-value"]) as ((value: string) => string) | undefined;
   return [
     h("div", { class: "ui-meter__heading" }, [attrs.label ? h("span", String(attrs.label)) : null, h(MeterValueText)]),
@@ -41,7 +43,7 @@ export const UIMeter = withStatusContent(MeterRoot, (state: MeterRootSlotProps, 
   ];
 });
 
-export const UIMeterGroup = withStatusContent(MeterGroupRoot, (state: MeterGroupRootSlotProps, attrs, slots: StatusSlots<MeterGroupRootSlotProps, "legend" | "footer">) => [
+export const UIMeterGroup = withStatusContent<MeterGroupRootProps, MeterGroupRootSlotProps, StatusSlots<MeterGroupRootSlotProps, "legend" | "footer">>(MeterGroupRoot, (state, attrs, slots) => [
   h("div", { class: "ui-meter__heading" }, [attrs.label ? h("span", String(attrs.label)) : null, h(MeterGroupValueText)]),
   h(MeterGroupTrack, null, () => state.segments.map(({ id }) =>
     h(MeterGroupSegment, { key: id, id }, () => h(MeterGroupIndicator)))),
@@ -50,7 +52,7 @@ export const UIMeterGroup = withStatusContent(MeterGroupRoot, (state: MeterGroup
   slots.footer?.(state),
 ]);
 
-export const UITimer = withStatusContent(TimerRoot, (state: TimerSlotProps, attrs, slots: StatusSlots<TimerSlotProps, "display" | "controls" | "footer">) => {
+export const UITimer = withStatusContent<TimerProps, TimerSlotProps, StatusSlots<TimerSlotProps, "display" | "controls" | "footer">>(TimerRoot, (state, attrs, slots) => {
   const startMs = Number(attrs.startMs ?? attrs["start-ms"] ?? 0);
   const atStart = state.valueMs === startMs;
   const [action, label, icon] = state.running ? ["pause", "일시 정지", Pause] as const
