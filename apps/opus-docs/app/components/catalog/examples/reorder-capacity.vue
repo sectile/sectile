@@ -20,7 +20,7 @@ const nodes = ref<readonly { id: string; parentID: string | null }[]>([
     label="정원이 있는 검토 보드" keyboard-mode="preview"
     v-slot="{ getChildren, interaction, getPreviewState }"
   >
-    <div class="reorder-board">
+    <div class="reorder-board" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr))">
       <UITreeReorderDropTarget v-for="lane in lanes" :key="lane" :parentID="lane" :label="lane" class="reorder-board__lane">
         <header class="reorder-board__heading">
           <strong>{{ lane }}</strong>

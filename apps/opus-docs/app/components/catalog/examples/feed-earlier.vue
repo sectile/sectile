@@ -67,12 +67,11 @@ onBeforeUnmount(() => clearTimeout(timer));
         class="feed-demo__list" @request-window="loadHistory"
       >
         <UIFeedLoadEarlier v-if="start > 0" as-child>
-          <UIButton variant="outline" size="sm">
-            <template #leading><History /></template>
+          <UIButton :icon="History" variant="outline" size="sm">
             {{ pending === "before" ? "이전 기록 불러오는 중…" : failed ? "이전 기록 다시 시도" : "이전 상담 기록 불러오기" }}
           </UIButton>
         </UIFeedLoadEarlier>
-        <div class="feed-demo__scroll">
+        <div class="feed-demo__scroll" style="max-block-size: 21rem; overflow: auto">
           <UIFeedItem
             v-for="event in visible" :key="event.id" :value="event.id"
             :aria-labelledby="`${prefix}-${event.id}`" :aria-setsize="history.length" class="feed-demo__entry"

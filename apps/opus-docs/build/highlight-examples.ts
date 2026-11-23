@@ -1,13 +1,44 @@
 /// <reference types="node" />
 
 import { readFile } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
 import { format } from "prettier";
 import { babelParse, parse } from "vue/compiler-sfc";
-import * as lightboxMedia from "../app/data/lightbox-media";
-import { highlightExampleCode } from "../app/utils/highlight-example-code";
+import * as lightboxMedia from "../app/data/lightbox-media.ts";
+import { highlightExampleCode } from "../app/utils/highlight-example-code.ts";
 
 const exampleCodeQuery = "?example-code&raw";
+const previewClass = /^example-(?:actions|column-heading|label|surface)(?:$|__|--)/;
+
+type SourceEdit = { start: number; end: number; text: string };
+
+function applyEdits(source: string, edits: SourceEdit[]) {
+  for (const { start, end, text } of edits.sort((a, b) => b.start - a.start)) {
+    source = source.slice(0, start) + text + source.slice(end);
+  }
+  return source;
+}
+
+function removePreviewClasses(source: string) {
+  if (!source.includes("example-")) return source;
+  const nodes = [...(parse(source).descriptor.template?.ast?.children ?? [])];
+  const edits: SourceEdit[] = [];
+  for (const node of nodes) {
+    if (!("tag" in node)) continue;
+    nodes.push(...node.children);
+    for (const attr of node.props) {
+      if (attr.type !== 6 || attr.name !== "class" || !attr.value) continue;
+      const classes = attr.value.content.trim().split(/\s+/);
+      const keep = classes.filter(name => !previewClass.test(name));
+      if (keep.length === classes.length) continue;
+      edits.push({
+        start: attr.loc.start.offset,
+        end: attr.loc.end.offset,
+        text: keep.length ? `class="${keep.join(" ").replaceAll("&", "&amp;").replaceAll('"', '&quot;')}"` : "",
+      });
+    }
+  }
+  return applyEdits(source, edits);
+}
 
 function readonlyExampleSources(source: string) {
   // The catalog frame supplies the preview's only prop. Copied examples use a literal attribute.
@@ -36,12 +67,13 @@ function readonlyExampleSources(source: string) {
   return { editable: render(false), readonly: render(true) };
 }
 
-async function formatExample(source: string, filename: string, watchFile: (path: string) => void) {
-  if (!source.includes("<PlaygroundExample") && !source.includes("~/data/lightbox-media") && !/<style[^>]+\bsrc=/.test(source)) {
-    return (await format(source, { parser: "vue" })).trimEnd();
+export async function formatExample(source: string) {
+  const { descriptor } = parse(source);
+  const externalStyles = descriptor.styles.filter(style => "src" in style.attrs);
+  if (!source.includes("<PlaygroundExample") && !source.includes("~/data/lightbox-media") && !externalStyles.length) {
+    return (await format(removePreviewClasses(source), { parser: "vue" })).trimEnd();
   }
 
-  const { descriptor } = parse(source);
   const template = descriptor.template;
   const nodes = [...(template?.ast?.children ?? [])];
   let example;
@@ -53,7 +85,7 @@ async function formatExample(source: string, filename: string, watchFile: (path:
     }
     nodes.push(...node.children);
   }
-  const edits: { start: number; end: number; text: string }[] = [];
+  const edits: SourceEdit[] = [];
   if (example) {
     const preview = example.children.map((node) => {
       if ("tag" in node && node.tag === "template") {
@@ -70,17 +102,13 @@ async function formatExample(source: string, filename: string, watchFile: (path:
     edits.push({ start: example.loc.start.offset, end: example.loc.end.offset, text: `\n${content}\n` });
   }
 
-  for (const style of descriptor.styles) {
-    if (!style.src?.startsWith(".")) continue;
-    const filenameOfStyle = resolve(dirname(filename), style.src);
-    watchFile(filenameOfStyle);
-    const css = await readFile(filenameOfStyle, "utf8");
-    const start = source.lastIndexOf("<style", style.loc.start.offset);
-    const tag = source.slice(start, style.loc.start.offset).replace(/\s+src=("[^"]*"|'[^']*')/, "");
-    const selfClosing = tag.endsWith("/>");
-    const openingTag = selfClosing ? tag.replace(/\s*\/>$/, ">") : tag;
-    const closingTag = selfClosing ? "</style>" : "";
-    edits.push({ start, end: style.loc.end.offset, text: `${openingTag}\n${css.trimEnd()}\n${closingTag}` });
+  // Stylesheets loaded by the live preview stay on that side of the source boundary.
+  for (const style of externalStyles) {
+    const contentStart = style.loc.start.offset;
+    const start = source.lastIndexOf("<style", contentStart);
+    const opening = source.slice(start, contentStart);
+    const end = opening.endsWith("/>") ? contentStart : source.indexOf(">", style.loc.end.offset) + 1;
+    edits.push({ start, end, text: "" });
   }
 
   // Strip the import that feeds the playground code panel while retaining the example setup.
@@ -116,9 +144,7 @@ async function formatExample(source: string, filename: string, watchFile: (path:
     }
   }
 
-  for (const { start, end, text } of edits.sort((a, b) => b.start - a.start)) {
-    source = source.slice(0, start) + text + source.slice(end);
-  }
+  source = removePreviewClasses(applyEdits(source, edits));
   return (await format(source, { parser: "vue", htmlWhitespaceSensitivity: "ignore" })).trimEnd();
 }
 
@@ -135,7 +161,7 @@ export function highlightExamples() {
       const source = await readFile(filename, "utf8");
       const variants = readonlyExampleSources(source);
       const highlight = async (code: string) => highlightExampleCode(
-        await formatExample(code, filename, path => this.addWatchFile(path)),
+        await formatExample(code),
       );
       const html = await highlight(variants?.editable ?? source);
       if (variants) {

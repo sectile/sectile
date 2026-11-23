@@ -28,8 +28,6 @@
 .feed-demo__scroll {
   display: grid;
   gap: var(--ui-space-sm);
-  max-block-size: 21rem;
-  overflow: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
 }

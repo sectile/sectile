@@ -28,7 +28,7 @@ const policies = {
     keyboard-mode="preview"
     v-slot="{ getChildren, interaction, getPreviewState }"
   >
-    <div class="reorder-board">
+    <div class="reorder-board" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr))">
       <UITreeReorderDropTarget v-for="column in columns" :key="column" :parentID="column" :label="column" class="reorder-board__lane">
         <header class="reorder-board__heading">
           <strong>{{ column }}</strong>

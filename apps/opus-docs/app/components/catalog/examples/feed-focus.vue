@@ -48,8 +48,7 @@ onBeforeUnmount(() => clearTimeout(timer));
           <strong>결제 개선 배포 스레드</strong>
           <span class="feed-demo__meta">댓글 {{ comments.length }}개 (최신순)</span>
         </div>
-        <UIButton size="sm" variant="outline" :disabled="receiving || received" @click="simulateIncomingComment">
-          <template #leading><MessageSquare /></template>
+        <UIButton :icon="MessageSquare" size="sm" variant="outline" :disabled="receiving || received" @click="simulateIncomingComment">
           {{ received ? "댓글 도착 완료" : receiving ? "댓글 도착 대기 중…" : "3초 뒤 댓글 받기" }}
         </UIButton>
       </header>
@@ -57,7 +56,7 @@ onBeforeUnmount(() => clearTimeout(timer));
         v-slot="{ highlightedValue }" :items="items" :revision="revision" :request-generation="requestGeneration"
         :get-position="getPosition" label="결제 개선 배포 댓글" class="feed-demo__list" @request-window="settleBoundary"
       >
-        <div class="feed-demo__scroll">
+        <div class="feed-demo__scroll" style="max-block-size: 21rem; overflow: auto">
           <UIFeedItem
             v-for="comment in comments" :key="comment.id" :value="comment.id"
             :aria-labelledby="`${prefix}-${comment.id}`" :aria-setsize="comments.length" class="feed-demo__entry"

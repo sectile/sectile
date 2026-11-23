@@ -1,0 +1,29 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { formatExample } from "./highlight-examples.ts";
+
+test("copyable examples exclude stylesheets and classes owned by the preview", async () => {
+  const code = await formatExample(`
+<template>
+  <PlaygroundExample title="Preview">
+    <div class="example-actions example-actions--footer demo">Content</div>
+    <span class="example-label__detail">Detail</span>
+    <template #footer>Preview output</template>
+  </PlaygroundExample>
+</template>
+<style scoped src="./example-actions.css" />
+<style src="./preview.css"></style>
+<style scoped>.demo { max-block-size: 12rem; overflow: auto; }</style>
+`);
+  assert.doesNotMatch(code, /example-actions|example-label|preview\.css|PlaygroundExample|Preview output/);
+  assert.match(code, /<div class="demo">Content<\/div>/);
+  assert.match(code, /<span>Detail<\/span>/);
+  assert.match(code, /max-block-size: 12rem/);
+});
+
+test("standalone example sources also drop preview layout classes", async () => {
+  const code = await formatExample(`<template><div class="example-surface__bar">Content</div></template>
+<style src = "./preview.css" />`);
+  assert.match(code, /<div>Content<\/div>/);
+  assert.doesNotMatch(code, /example-surface|<style/);
+});
