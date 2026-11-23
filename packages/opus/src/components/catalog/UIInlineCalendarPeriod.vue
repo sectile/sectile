@@ -93,7 +93,9 @@ function focusHighlightedCell(grid: ParentNode | null) {
         </template>
         <template #grid>
           <MonthPickerGrid v-bind="calendarStyles({ disabled, readonly: false }, { view: 'year' }).grid">
-            <MonthPickerCell v-for="month in months.flat()" :key="month.month" :value="month">{{ display.month(month) }}</MonthPickerCell>
+            <MonthPickerCell v-for="month in months.flat()" :key="month.month" :value="month" :aria-label="display.yearMonth(month)">
+              {{ display.month(month) }}
+            </MonthPickerCell>
           </MonthPickerGrid>
         </template>
       </UICalendarPeriodHeader>

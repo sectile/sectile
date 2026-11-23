@@ -3,7 +3,8 @@ import test from "node:test";
 import { createCommentVNode, createSSRApp, Fragment, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import {
-  UIButton, UICalendar, UIDatePicker, UIDatePickerTrigger, UIDateRangeField, UIDateRangePicker,
+  UIButton, UICalendar, UIDatePicker, UIDatePickerCell, UIDatePickerContent, UIDatePickerGrid, UIDatePickerTrigger,
+  UIDateRangeField, UIDateRangePicker,
   UIDateTimePicker, UIDateTimeRangeField, UIDateTimeRangePicker,
   UIForm, UIFormField, UIInput, UIListbox, UIMonthPicker, UIMonthRangePicker, UIRangeCalendar, UIRating,
   UISelect, UIStepper, UITemporalProvider, UITimePicker, UITimeRangeField, UIToggleButton, UIToolbar, UIToolbarItem, UIYearPicker, UIYearRangePicker,
@@ -118,6 +119,25 @@ test("readonly pickers keep the committed value without opening their selection 
     assert.match(html, display);
     assert.doesNotMatch(html, /aria-haspopup=|role="(?:dialog|listbox)"/);
   }
+});
+
+test("calendar cells distinguish dates across month boundaries using localized names", async () => {
+  const provider = { formatting: { locale: "en-US" } };
+  for (const [component, defaultValue] of [[UICalendar, date], [UIRangeCalendar, dates], [UIDatePicker, date]]) {
+    const html = await render(UITemporalProvider, provider, () => h(component, { defaultValue, defaultOpen: true }));
+    assert.match(html, /aria-label="Saturday, August 1, 2026"/);
+    assert.match(html, /aria-label="Tuesday, September 1, 2026"/);
+  }
+  const custom = await render(UITemporalProvider, provider, () =>
+    h(UIDatePicker, { defaultOpen: true }, () =>
+      h(UIDatePickerContent, null, () => h(UIDatePickerGrid, null, () => [
+        h(UIDatePickerCell, { value: date }),
+        h(UIDatePickerCell, { value: endDate, "aria-label": "Delivery deadline" }),
+      ])),
+    ),
+  );
+  assert.match(custom, /aria-label="Saturday, August 22, 2026"/);
+  assert.match(custom, /aria-label="Delivery deadline"/);
 });
 
 test("toolbar items expose action names, decorative icons and explicit toggle states", async () => {

@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronLeft, ChevronRight } from "@lucide/vue";
+import { ChevronLeft, ChevronRight } from "@lucide/vue";
 import { appendFormFieldPath, encodeFormFieldPath } from "@sectile/form/path";
 import { provideFormBoundary } from "@sectile/vue/form-boundary";
 import { useTemporalReferenceDate } from "@sectile/vue/temporal/temporal-provider";
@@ -6,7 +6,7 @@ import {
   DatePickerCell, DatePickerContent, DatePickerGrid, DatePickerMonthCell,
   DatePickerNextMonth, DatePickerNextWeek, DatePickerNextYear,
   DatePickerPortal, DatePickerPreviousMonth, DatePickerPreviousWeek, DatePickerPreviousYear,
-  DatePickerTrigger, DatePickerYearViewTrigger, type DatePickerRootSlotProps,
+  DatePickerYearViewTrigger, type DatePickerRootSlotProps,
 } from "@sectile/vue/temporal/date-picker";
 import { MonthPickerCell } from "@sectile/vue/temporal/month-picker";
 import { YearPickerCell, YearPickerNextPage, YearPickerPreviousPage } from "@sectile/vue/temporal/year-picker";
@@ -18,12 +18,14 @@ import { controlFlag, useFieldClear } from "../clear/clearable";
 import UIFieldClear from "../clear/UIFieldClear.vue";
 import { definedControlAttrs, inputStateAttrs } from "../control-attrs";
 import UIOpeningIcon from "../UIOpeningIcon.vue";
+import { provideCalendarDayLabel, withCalendarDayLabel } from "./calendar-day";
 import { calendarStyles, calendarTimeRecipe } from "./calendar-recipe";
 import UICalendarPeriodHeader from "./UICalendarPeriodHeader.vue";
 import UIInlineCalendarPeriod from "./UIInlineCalendarPeriod.vue";
 import UIDatePickerValue from "./UIDatePickerValue.vue";
 import UIDateRangePickerValue from "./UIDateRangePickerValue.vue";
 import UIDateTimeRangePickerValue from "./UIDateTimeRangePickerValue.vue";
+import { UIDatePickerTrigger } from "./temporal-controls";
 import { useTemporalDisplay } from "./temporal-display";
 
 type Value = DateValue | DateRange | DateTimeValue | DateTimeRange | null;
@@ -118,8 +120,10 @@ const CalendarTimeControl = defineComponent({
   },
 });
 
+export const UIDatePickerCell = withCalendarDayLabel(DatePickerCell);
+
 export function withCalendarDefaults<Root extends Component, Extra = object>(root: Root, options: CalendarComposition): CalendarFormComponent<Root, Extra> {
-  const { kind = "day", anchor, content = DatePickerContent, inputs = [], alternateInputs, grid = DatePickerGrid, cell = DatePickerCell, monthCell, yearCell, timePicker, timeChoices, inlineTime } = options;
+  const { kind = "day", anchor, content = DatePickerContent, inputs = [], alternateInputs, grid = DatePickerGrid, cell = UIDatePickerCell, monthCell, yearCell, timePicker, timeChoices, inlineTime } = options;
   const range = inputs.length === 2 && kind !== "date-time";
   const periodPicker = kind === "month" || kind === "year";
   const metadata = root as Root & { __sectileFormLabelMode?: "for" | "labelledby" };
@@ -148,6 +152,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
     setup(props, { attrs, slots, emit }) {
       const reference = useTemporalReferenceDate();
       const display = useTemporalDisplay();
+      provideCalendarDayLabel(display.locale);
       const clear = useFieldClear();
       const highlight = shallowRef<DateValue>();
 
@@ -176,7 +181,8 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
           ...inputStateAttrs(state.disabled, state.readonly),
         }, () =>
           choosingYear ? state.years.flat().map(value => h(yearCell ?? YearPickerCell, { key: value.year, value }, () => display.year(value)))
-            : choosingMonth ? state.months.flat().map(value => h(monthCell ?? (kind === "month" ? MonthPickerCell : DatePickerMonthCell), { key: value.month, value }, () => display.month(value)))
+            : choosingMonth ? state.months.flat().map(value => h(monthCell ?? (kind === "month" ? MonthPickerCell : DatePickerMonthCell),
+              { key: value.month, value, "aria-label": display.yearMonth(value) }, () => display.month(value)))
             : state.dates.flat().map(value => h(cell, { key: `${value.year}-${value.month}-${value.day}`, value }, () => display.day(value))));
 
         if (choosingYear) {
@@ -328,7 +334,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
           h(anchor, inputStateAttrs(state.disabled, state.readonly), () => [
             renderPickerInputs(),
             value,
-            !state.readonly && h(DatePickerTrigger, { "aria-label": triggerLabel }, () => h(CalendarDays, { "aria-hidden": true })),
+            !state.readonly && h(UIDatePickerTrigger, { label: triggerLabel }),
           ]),
           !state.readonly && (props.portal ? h(DatePickerPortal, null, popup) : popup()),
         ];

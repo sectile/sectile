@@ -1,6 +1,7 @@
 import { computed, defineComponent, h, inject, mergeProps, nextTick, provide, shallowRef, watch, type Component, type PropType } from "vue";
 import { Clock } from "@lucide/vue";
 import { clearRecipe } from "../clear/clear-recipe";
+import { withCalendarDayLabel } from "./calendar-day";
 import { TemporalProvider, useTemporalFormatter, type TemporalFormatterOptions } from "@sectile/vue/temporal/temporal-provider";
 import { DateField } from "@sectile/vue/temporal/date-field";
 import { CalendarContent, CalendarInput, CalendarRoot } from "@sectile/vue/temporal/calendar";
@@ -64,6 +65,7 @@ export { createDateTimeFieldFormat as createUIDateTimeFieldFormat, type DateTime
 export { createTimeFieldFormat as createUITimeFieldFormat, type TimeFieldFormat as UITimeFieldFormat } from "@sectile/temporal/time-field";
 export { default as UIDatePickerValue } from "./UIDatePickerValue.vue";
 export { default as UIDateRangePickerValue } from "./UIDateRangePickerValue.vue";
+export { UIDatePickerCell } from "./temporal-composition";
 
 const fieldOptions = { placement: "inset", expose: ["element", "focus", "select"] } as const;
 const rangeOptions = { placement: "end", label: "범위 지우기" } as const;
@@ -90,13 +92,13 @@ export const UITimeRangeFieldStartInput = withTemporalEditing(TimeRangeFieldStar
 export const UITimeRangeFieldEndInput = withTemporalEditing(TimeRangeFieldEndInput, "time", inheritedFormat);
 
 const InlineRangeGrid = withRangeGridPresentation(RangeCalendarGrid);
-const InlineRangeCell = withRangeCellPresentation(RangeCalendarCell);
+const InlineRangeCell = withCalendarDayLabel(withRangeCellPresentation(RangeCalendarCell));
 const InlineRangeMonthCell = withRangeCellPresentation(RangeCalendarMonthCell);
 export const UIDateRangePickerGrid: typeof DateRangePickerGrid = withRangeGridPresentation(DateRangePickerGrid);
-export const UIDateRangePickerCell: typeof DateRangePickerCell = withRangeCellPresentation(DateRangePickerCell);
+export const UIDateRangePickerCell: typeof DateRangePickerCell = withCalendarDayLabel(withRangeCellPresentation(DateRangePickerCell));
 export const UIDateRangePickerMonthCell: typeof DateRangePickerMonthCell = withRangeCellPresentation(DateRangePickerMonthCell);
 const UIDateTimeRangePickerGrid: typeof DateTimeRangePickerGrid = withRangeGridPresentation(DateTimeRangePickerGrid);
-const UIDateTimeRangePickerCell: typeof DateTimeRangePickerCell = withRangeCellPresentation(DateTimeRangePickerCell);
+const UIDateTimeRangePickerCell: typeof DateTimeRangePickerCell = withCalendarDayLabel(withRangeCellPresentation(DateTimeRangePickerCell));
 const UIDateTimeRangePickerMonthCell: typeof DateTimeRangePickerMonthCell = withRangeCellPresentation(DateTimeRangePickerMonthCell);
 const UIMonthRangePickerGrid: typeof MonthRangePickerGrid = withRangeGridPresentation(MonthRangePickerGrid);
 const UIMonthRangePickerCell: typeof MonthRangePickerCell = withRangeCellPresentation(MonthRangePickerCell);
@@ -413,7 +415,6 @@ export {
   DatePickerPortal as UIDatePickerPortal,
   DatePickerContent as UIDatePickerContent,
   DatePickerGrid as UIDatePickerGrid,
-  DatePickerCell as UIDatePickerCell,
   DatePickerMonthCell as UIDatePickerMonthCell,
   DatePickerWeekViewTrigger as UIDatePickerWeekViewTrigger,
   DatePickerMonthViewTrigger as UIDatePickerMonthViewTrigger,
