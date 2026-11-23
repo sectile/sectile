@@ -17,18 +17,6 @@ import {
   DateRangePickerPreviousMonth, DateRangePickerNextMonth, DateRangePickerPreviousYear,
   DateRangePickerNextYear,
 } from "@sectile/vue/temporal/date-range-picker";
-import {
-  MonthPickerTrigger, MonthPickerPreviousYear, MonthPickerNextYear,
-} from "@sectile/vue/temporal/month-picker";
-import {
-  MonthRangePickerTrigger, MonthRangePickerPreviousYear, MonthRangePickerNextYear,
-} from "@sectile/vue/temporal/month-range-picker";
-import {
-  YearPickerTrigger, YearPickerPreviousPage, YearPickerNextPage,
-} from "@sectile/vue/temporal/year-picker";
-import {
-  YearRangePickerTrigger, YearRangePickerPreviousPage, YearRangePickerNextPage,
-} from "@sectile/vue/temporal/year-range-picker";
 import { defineComponent, h, type Component } from "vue";
 import { controlFlag } from "../clear/clearable";
 import { useTemporalDisplay } from "./temporal-display";
@@ -60,7 +48,6 @@ const moveLabels = {
   week: { previous: ["이전 주", "Previous week"], next: ["다음 주", "Next week"] },
   month: { previous: ["이전 달", "Previous month"], next: ["다음 달", "Next month"] },
   year: { previous: ["이전 연도", "Previous year"], next: ["다음 연도", "Next year"] },
-  page: { previous: ["이전 연도 목록", "Previous years"], next: ["다음 연도 목록", "Next years"] },
 } as const;
 
 function moveButton<Part extends Component>(part: Part, direction: "previous" | "next", period: keyof typeof moveLabels) {
@@ -93,15 +80,3 @@ export const UIDateRangePickerPreviousMonth: WithLabel<typeof DateRangePickerPre
 export const UIDateRangePickerNextMonth: WithLabel<typeof DateRangePickerNextMonth> = moveButton(DateRangePickerNextMonth, "next", "month");
 export const UIDateRangePickerPreviousYear: WithLabel<typeof DateRangePickerPreviousYear> = moveButton(DateRangePickerPreviousYear, "previous", "year");
 export const UIDateRangePickerNextYear: WithLabel<typeof DateRangePickerNextYear> = moveButton(DateRangePickerNextYear, "next", "year");
-export const UIMonthPickerTrigger: WithLabel<typeof MonthPickerTrigger> = temporalButton(MonthPickerTrigger, CalendarDays, ["월 선택 열기", "Open month picker"]);
-export const UIMonthPickerPreviousYear: WithLabel<typeof MonthPickerPreviousYear> = moveButton(MonthPickerPreviousYear, "previous", "year");
-export const UIMonthPickerNextYear: WithLabel<typeof MonthPickerNextYear> = moveButton(MonthPickerNextYear, "next", "year");
-export const UIMonthRangePickerTrigger: WithLabel<typeof MonthRangePickerTrigger> = temporalButton(MonthRangePickerTrigger, CalendarDays, ["월 범위 선택 열기", "Open month range picker"]);
-export const UIMonthRangePickerPreviousYear: WithLabel<typeof MonthRangePickerPreviousYear> = moveButton(MonthRangePickerPreviousYear, "previous", "year");
-export const UIMonthRangePickerNextYear: WithLabel<typeof MonthRangePickerNextYear> = moveButton(MonthRangePickerNextYear, "next", "year");
-export const UIYearPickerTrigger: WithLabel<typeof YearPickerTrigger> = temporalButton(YearPickerTrigger, CalendarDays, ["연도 선택 열기", "Open year picker"]);
-export const UIYearPickerPreviousPage: WithLabel<typeof YearPickerPreviousPage> = moveButton(YearPickerPreviousPage, "previous", "page");
-export const UIYearPickerNextPage: WithLabel<typeof YearPickerNextPage> = moveButton(YearPickerNextPage, "next", "page");
-export const UIYearRangePickerTrigger: WithLabel<typeof YearRangePickerTrigger> = temporalButton(YearRangePickerTrigger, CalendarDays, ["연도 범위 선택 열기", "Open year range picker"]);
-export const UIYearRangePickerPreviousPage: WithLabel<typeof YearRangePickerPreviousPage> = moveButton(YearRangePickerPreviousPage, "previous", "page");
-export const UIYearRangePickerNextPage: WithLabel<typeof YearRangePickerNextPage> = moveButton(YearRangePickerNextPage, "next", "page");

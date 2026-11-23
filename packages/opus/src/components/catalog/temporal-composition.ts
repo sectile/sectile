@@ -61,7 +61,15 @@ export type RangeCalendarTimeModels = CalendarTimeProps & {
   "onUpdate:endTime"?: (time: TimeValue | null) => void;
 };
 
-export type EditableDatePickerOptions = { editable?: boolean };
+export type EditableDatePickerOptions = { editable?: boolean; portal?: boolean };
+
+export type PeriodPickerComponent<Root> = Root extends abstract new (...args: never[]) => infer Instance
+  ? Instance extends { $props: infer Props }
+    ? new () => Omit<Instance, "$props" | "$slots"> & {
+      $props: Omit<Props, "asChild"> & { name?: string; form?: string } & EditableDatePickerOptions;
+    }
+    : Root
+  : Root;
 
 export type CalendarFormComponent<Root, Extra = object> = Root extends abstract new (...args: never[]) => infer Instance
   ? Instance extends { $props: infer Props }
@@ -104,6 +112,7 @@ const CalendarTimeControl = defineComponent({
 export function withCalendarDefaults<Root extends Component, Extra = object>(root: Root, options: CalendarComposition): CalendarFormComponent<Root, Extra> {
   const { kind = "day", anchor, content = DatePickerContent, inputs = [], alternateInputs, grid = DatePickerGrid, cell = DatePickerCell, monthCell, yearCell, timePicker, timeChoices, inlineTime } = options;
   const range = inputs.length === 2 && kind !== "date-time";
+  const periodPicker = kind === "month" || kind === "year";
   const metadata = root as Root & { __sectileFormLabelMode?: "for" | "labelledby" };
   return defineComponent({
     inheritAttrs: false,
@@ -285,7 +294,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
       }
 
       return () => {
-        if (slots.default || controlFlag(attrs.asChild ?? attrs["as-child"])) {
+        if (!periodPicker && (slots.default || controlFlag(attrs.asChild ?? attrs["as-child"]))) {
           return h(root, { ...attrs, ...definedControlAttrs({ name: props.name, form: props.form }), "onUpdate:highlightedValue": selectHighlight }, slots);
         }
         const { "highlighted-value": highlighted, ...bindings } = attrs;
@@ -295,6 +304,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
         }
         return h(root, {
           ...bindings,
+          asChild: false,
           highlightedValue: bindings.highlightedValue ?? highlighted ?? highlight.value ??
             bindings.defaultHighlightedValue ?? bindings["default-highlighted-value"] ??
             selectedDate(bindings.modelValue as Value | undefined) ?? bindings.referenceDate ?? bindings["reference-date"] ?? reference.value,

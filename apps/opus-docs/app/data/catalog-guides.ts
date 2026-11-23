@@ -2004,14 +2004,14 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     ],
     examples: [
       { id: "month-picker-bounds", section: "usage-options", title: "선택 가능한 월", description: "2026년에 속하는 월만 고를 수 있습니다. 2026-09를 입력해 확정하거나 달력으로 선택합니다." },
-      { id: "month-picker-portal", section: "examples-2", title: "월 선택 포털", description: "월 목록을 포털에 표시합니다.", parts: ["UIMonthPickerPortal"] },
+      { id: "month-picker-portal", section: "examples-2", title: "월 선택 포털", description: "portal을 지정해 월 목록을 포털에 표시합니다." },
     ],
     title: "청구 월 선택",
     description: "달력 버튼을 눌러 월 선택기를 엽니다. 연도를 탐색한 다음 해당 연도의 월을 선택합니다.",
     api: {
       "default-value": "선택기를 처음 열 때 입력에 표시할 월의 값입니다.",
       editable: "YYYY-MM 형식으로 월을 직접 입력할 수 있습니다.",
-      "#default": "현재 보고 있는 연도의 월들을 months로 받습니다.",
+      portal: "월 선택 팝업을 포털에 배치합니다.",
     },
   },
   "month-range-picker": {
@@ -2023,14 +2023,14 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: "month-range-picker-same-month", section: "usage-options", title: "한 달만 포함하는 범위", description: "시작과 종료에 같은 달을 지정합니다." },
       { id: "month-range-picker-year-boundary", section: "usage-options", title: "다른 연도에 걸친 월 범위", description: "연도를 넘겨 시작 월과 종료 월을 선택합니다." },
       { id: "month-range-picker-bounds", section: "usage-options", title: "시작과 종료 월에 경계 적용", description: "시작 월과 종료 월을 입력하거나 달력에서 고릅니다. 4월부터 9월까지 확정할 수 있습니다." },
-      { id: "month-range-picker-portal", section: "examples-2", title: "월 범위 포털", description: "범위 입력에 연결된 월 목록을 포털에 표시합니다.", parts: ["UIMonthRangePickerPortal"] },
+      { id: "month-range-picker-portal", section: "examples-2", title: "월 범위 포털", description: "portal을 지정해 범위 입력에 연결된 월 목록을 포털에 표시합니다." },
     ],
     title: "보고서의 시작 월과 종료 월 선택",
     description: "월 선택기에서 시작 월과 종료 월을 고릅니다. 같은 해의 범위는 시작 쪽에만 연도를 표시합니다. 위쪽 버튼으로 연도를 바꿉니다.",
     api: {
       "default-value": "시작 월과 종료 월을 담는 범위입니다.",
       editable: "YYYY-MM 형식으로 범위의 두 끝을 편집합니다.",
-      "#default": "선택할 수 있는 월 목록과 현재 보기 상태를 받습니다.",
+      portal: "월 범위 선택 팝업을 포털에 배치합니다.",
     },
   },
   "year-picker": {
@@ -2040,14 +2040,14 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     ],
     examples: [
       { id: "year-picker-bounds", section: "usage-options", title: "선택 가능한 연도", description: "2025년부터 2030년까지의 연도를 입력하거나 목록에서 선택합니다." },
-      { id: "year-picker-portal", section: "examples-2", title: "연도 선택 포털", description: "연도 목록을 포털 안에 렌더링합니다.", parts: ["UIYearPickerPortal"] },
+      { id: "year-picker-portal", section: "examples-2", title: "연도 선택 포털", description: "portal을 지정해 연도 목록을 포털에 렌더링합니다." },
     ],
     title: "연도 목록에서 졸업 연도 선택",
     description: "연도 선택기를 열고 원하는 연도를 누릅니다. 이전과 다음 버튼으로 연도 목록을 페이지 단위로 탐색합니다.",
     api: {
       "default-value": "선택기에 표기할 초기 연도에 대응하는 값입니다.",
       editable: "네 자리 연도를 직접 입력할 수 있습니다.",
-      "#default": "현재 페이지의 선택 가능한 years를 받습니다.",
+      portal: "연도 선택 팝업을 포털에 배치합니다.",
     },
   },
   "year-range-picker": {
@@ -2059,14 +2059,14 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: "year-range-picker-pages", section: "usage-options", title: "연도 페이지를 건너가는 범위", description: "연도 페이지를 넘겨 현재 화면 밖에 있는 종료 연도를 선택합니다." },
       { id: "year-range-picker-bounds", section: "usage-options", title: "고를 수 있는 연도에 경계 적용", description: "범위의 시작과 종료를 입력하거나 목록에서 고릅니다. 2025년부터 2030년까지 확정할 수 있습니다." },
       { id: "year-range-picker-draft", section: "examples-2", framed: true, title: "연도 범위 확정 전 상태", description: "시작 연도를 고른 다음 종료 연도를 골라야 확정 결과가 나타납니다." },
-      { id: "year-range-picker-portal", section: "examples-2", title: "연도 범위 포털", description: "연도 범위의 선택 목록을 포털로 전송합니다.", parts: ["UIYearRangePickerPortal"] },
+      { id: "year-range-picker-portal", section: "examples-2", title: "연도 범위 포털", description: "portal을 지정해 연도 범위의 선택 목록을 포털에 배치합니다." },
     ],
     title: "시작 연도와 종료 연도 선택",
     description: "연도 목록에서 범위의 양 끝을 선택합니다. 입력에서는 선택한 첫 연도와 마지막 연도를 확인할 수 있습니다.",
     api: {
       "default-value": "시작 연도와 종료 연도를 담는 범위입니다.",
       editable: "시작과 종료 연도를 네 자리 숫자로 입력합니다.",
-      "#default": "이 페이지에서 렌더링할 연도 묶음을 받습니다.",
+      portal: "연도 범위 선택 팝업을 포털에 배치합니다.",
     },
   },
 };

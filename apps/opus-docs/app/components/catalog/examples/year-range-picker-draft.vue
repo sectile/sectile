@@ -1,19 +1,5 @@
 <script setup lang="ts">
-import {
-  UIDateRangePickerValue,
-  UIYearRangePicker,
-  UIYearRangePickerAnchor,
-  UIYearRangePickerCell,
-  UIYearRangePickerContent,
-  UIYearRangePickerGrid,
-  UIYearRangePickerStartInput,
-  UIYearRangePickerEndInput,
-  UIYearRangePickerPreviousPage,
-  UIYearRangePickerNextPage,
-  UIYearRangePickerTrigger,
-  useTemporalDisplay,
-  type UIDateValue,
-} from "@connextable/ui";
+import { UIYearRangePicker, useTemporalDisplay, type UIDateValue } from "@connextable/ui";
 import { ref } from "vue";
 
 const referenceDate = { year: 2026, month: 1, day: 1 };
@@ -24,24 +10,7 @@ const display = useTemporalDisplay();
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
     <div>
-      <UIYearRangePicker v-model="range" :reference-date="referenceDate" v-slot="{ years, value }">
-        <UIYearRangePickerAnchor>
-          <UIYearRangePickerStartInput hidden />
-          <UIYearRangePickerEndInput hidden />
-          <UIDateRangePickerValue :value="value" granularity="year" start-placeholder="시작 연도" end-placeholder="종료 연도" />
-          <UIYearRangePickerTrigger label="계획 연도 고르기" />
-        </UIYearRangePickerAnchor>
-        <UIYearRangePickerContent>
-          <UIYearRangePickerPreviousPage />
-          <strong>{{ display.yearRange(years[0]?.[0], years.at(-1)?.at(-1)) }}</strong>
-          <UIYearRangePickerNextPage />
-          <UIYearRangePickerGrid>
-            <UIYearRangePickerCell v-for="year in years.flat()" :key="year.year" :value="year">
-              {{ display.year(year) }}
-            </UIYearRangePickerCell>
-          </UIYearRangePickerGrid>
-        </UIYearRangePickerContent>
-      </UIYearRangePicker>
+      <UIYearRangePicker v-model="range" label="계획 기간" :reference-date="referenceDate" />
     </div>
     <template #footer>
       <output>{{ range ? `확정한 연도 ${display.yearRange(range.start, range.end)}` : "확정한 연도 없음" }}</output>

@@ -39,7 +39,10 @@ import { useCompositeValueForm } from "../form/composite-value";
 import UIScrollFade from "../scroll/UIScrollFade.vue";
 import { useScrollArea } from "../scroll/useScrollArea";
 import { provideTemporalEditingFormat, withTemporalEditing, withTemporalEditingFormat, withTemporalInputAppearance } from "./temporal-input";
-import { withCalendarDefaults, type CalendarFormComponent, type CalendarTimeModels, type EditableDatePickerOptions, type RangeCalendarTimeModels } from "./temporal-composition";
+import {
+  withCalendarDefaults, type CalendarFormComponent, type CalendarTimeModels, type EditableDatePickerOptions,
+  type PeriodPickerComponent, type RangeCalendarTimeModels,
+} from "./temporal-composition";
 import { TemporalInputFormatProvider, temporalInputFormatsKey, withPickerInputPrecision, type UITemporalInputFormats } from "./temporal-input-format";
 import { withRangeGridPresentation, withRangeCellPresentation, withRangeContentPresentation } from "./temporal-range-presentation";
 import { defaultTemporalFormatting, temporalDisplayFormatsKey, useTemporalDisplay, type UITemporalDisplayFormats } from "./temporal-display";
@@ -92,10 +95,10 @@ export const UIDateRangePickerMonthCell: typeof DateRangePickerMonthCell = withR
 const UIDateTimeRangePickerGrid: typeof DateTimeRangePickerGrid = withRangeGridPresentation(DateTimeRangePickerGrid);
 const UIDateTimeRangePickerCell: typeof DateTimeRangePickerCell = withRangeCellPresentation(DateTimeRangePickerCell);
 const UIDateTimeRangePickerMonthCell: typeof DateTimeRangePickerMonthCell = withRangeCellPresentation(DateTimeRangePickerMonthCell);
-export const UIMonthRangePickerGrid: typeof MonthRangePickerGrid = withRangeGridPresentation(MonthRangePickerGrid);
-export const UIMonthRangePickerCell: typeof MonthRangePickerCell = withRangeCellPresentation(MonthRangePickerCell);
-export const UIYearRangePickerGrid: typeof YearRangePickerGrid = withRangeGridPresentation(YearRangePickerGrid);
-export const UIYearRangePickerCell: typeof YearRangePickerCell = withRangeCellPresentation(YearRangePickerCell);
+const UIMonthRangePickerGrid: typeof MonthRangePickerGrid = withRangeGridPresentation(MonthRangePickerGrid);
+const UIMonthRangePickerCell: typeof MonthRangePickerCell = withRangeCellPresentation(MonthRangePickerCell);
+const UIYearRangePickerGrid: typeof YearRangePickerGrid = withRangeGridPresentation(YearRangePickerGrid);
+const UIYearRangePickerCell: typeof YearRangePickerCell = withRangeCellPresentation(YearRangePickerCell);
 
 export const UIDateRangePickerStartInput = withTemporalEditing(DateRangePickerStartInput, "date", inheritedFormat);
 export const UIDateRangePickerEndInput = withTemporalEditing(DateRangePickerEndInput, "date", inheritedFormat);
@@ -103,12 +106,12 @@ const UIDateTimeRangePickerStartDateTimeInput: typeof DateTimeRangePickerStartDa
   withTemporalInputAppearance(DateTimeRangePickerStartDateTimeInput);
 const UIDateTimeRangePickerEndDateTimeInput: typeof DateTimeRangePickerEndDateTimeInput =
   withTemporalInputAppearance(DateTimeRangePickerEndDateTimeInput);
-export const UIMonthPickerInput = withTemporalInputAppearance(MonthPickerInput, "YYYY-MM");
-export const UIMonthRangePickerStartInput = withTemporalInputAppearance(MonthRangePickerStartInput, "YYYY-MM");
-export const UIMonthRangePickerEndInput = withTemporalInputAppearance(MonthRangePickerEndInput, "YYYY-MM");
-export const UIYearPickerInput = withTemporalInputAppearance(YearPickerInput, "YYYY");
-export const UIYearRangePickerStartInput = withTemporalInputAppearance(YearRangePickerStartInput, "YYYY");
-export const UIYearRangePickerEndInput = withTemporalInputAppearance(YearRangePickerEndInput, "YYYY");
+const UIMonthPickerInput = withTemporalInputAppearance(MonthPickerInput, "YYYY-MM");
+const UIMonthRangePickerStartInput = withTemporalInputAppearance(MonthRangePickerStartInput, "YYYY-MM");
+const UIMonthRangePickerEndInput = withTemporalInputAppearance(MonthRangePickerEndInput, "YYYY-MM");
+const UIYearPickerInput = withTemporalInputAppearance(YearPickerInput, "YYYY");
+const UIYearRangePickerStartInput = withTemporalInputAppearance(YearRangePickerStartInput, "YYYY");
+const UIYearRangePickerEndInput = withTemporalInputAppearance(YearRangePickerEndInput, "YYYY");
 
 const RangeFieldDefaultParts = defineComponent({
   props: {
@@ -315,23 +318,23 @@ export const UIDateTimeRangePicker: ClearableComponent<CalendarFormComponent<typ
   grid: UIDateTimeRangePickerGrid, cell: UIDateTimeRangePickerCell, monthCell: UIDateTimeRangePickerMonthCell,
   timeChoices: UIDateTimeRangePickerTimeChoices,
 }), null, { label: "범위 지우기" });
-export const UIMonthPickerAnchor: typeof MonthPickerAnchor = withClearableControl(MonthPickerAnchor, "anchor");
-export const UIMonthPicker: ClearableComponent<CalendarFormComponent<typeof MonthPickerRoot, EditableDatePickerOptions>> = withClearableModel(withCalendarDefaults<typeof MonthPickerRoot, EditableDatePickerOptions>(MonthPickerRoot, {
+const UIMonthPickerAnchor: typeof MonthPickerAnchor = withClearableControl(MonthPickerAnchor, "anchor");
+export const UIMonthPicker: ClearableComponent<PeriodPickerComponent<typeof MonthPickerRoot>> = withClearableModel(withCalendarDefaults<typeof MonthPickerRoot, EditableDatePickerOptions>(MonthPickerRoot, {
   kind: "month", anchor: UIMonthPickerAnchor, inputs: [UIMonthPickerInput], summary: true,
 }), null);
-export const UIMonthRangePickerAnchor: typeof MonthRangePickerAnchor = withClearableControl(MonthRangePickerAnchor, "anchor");
-export const UIMonthRangePickerContent: typeof MonthRangePickerContent = withRangeContentPresentation(MonthRangePickerContent);
-export const UIMonthRangePicker: ClearableComponent<CalendarFormComponent<typeof MonthRangePickerRoot, EditableDatePickerOptions>> = withClearableModel(withCalendarDefaults<typeof MonthRangePickerRoot, EditableDatePickerOptions>(MonthRangePickerRoot, {
+const UIMonthRangePickerAnchor: typeof MonthRangePickerAnchor = withClearableControl(MonthRangePickerAnchor, "anchor");
+const UIMonthRangePickerContent: typeof MonthRangePickerContent = withRangeContentPresentation(MonthRangePickerContent);
+export const UIMonthRangePicker: ClearableComponent<PeriodPickerComponent<typeof MonthRangePickerRoot>> = withClearableModel(withCalendarDefaults<typeof MonthRangePickerRoot, EditableDatePickerOptions>(MonthRangePickerRoot, {
   kind: "month", anchor: UIMonthRangePickerAnchor, content: UIMonthRangePickerContent, inputs: [UIMonthRangePickerStartInput, UIMonthRangePickerEndInput], summary: true,
   grid: UIMonthRangePickerGrid, monthCell: UIMonthRangePickerCell,
 }), null, { label: "범위 지우기" });
-export const UIYearPickerAnchor: typeof YearPickerAnchor = withClearableControl(YearPickerAnchor, "anchor");
-export const UIYearPicker: ClearableComponent<CalendarFormComponent<typeof YearPickerRoot, EditableDatePickerOptions>> = withClearableModel(withCalendarDefaults<typeof YearPickerRoot, EditableDatePickerOptions>(YearPickerRoot, {
+const UIYearPickerAnchor: typeof YearPickerAnchor = withClearableControl(YearPickerAnchor, "anchor");
+export const UIYearPicker: ClearableComponent<PeriodPickerComponent<typeof YearPickerRoot>> = withClearableModel(withCalendarDefaults<typeof YearPickerRoot, EditableDatePickerOptions>(YearPickerRoot, {
   kind: "year", anchor: UIYearPickerAnchor, inputs: [UIYearPickerInput], summary: true,
 }), null);
-export const UIYearRangePickerAnchor: typeof YearRangePickerAnchor = withClearableControl(YearRangePickerAnchor, "anchor");
-export const UIYearRangePickerContent: typeof YearRangePickerContent = withRangeContentPresentation(YearRangePickerContent);
-export const UIYearRangePicker: ClearableComponent<CalendarFormComponent<typeof YearRangePickerRoot, EditableDatePickerOptions>> = withClearableModel(withCalendarDefaults<typeof YearRangePickerRoot, EditableDatePickerOptions>(YearRangePickerRoot, {
+const UIYearRangePickerAnchor: typeof YearRangePickerAnchor = withClearableControl(YearRangePickerAnchor, "anchor");
+const UIYearRangePickerContent: typeof YearRangePickerContent = withRangeContentPresentation(YearRangePickerContent);
+export const UIYearRangePicker: ClearableComponent<PeriodPickerComponent<typeof YearRangePickerRoot>> = withClearableModel(withCalendarDefaults<typeof YearRangePickerRoot, EditableDatePickerOptions>(YearRangePickerRoot, {
   kind: "year", anchor: UIYearRangePickerAnchor, content: UIYearRangePickerContent, inputs: [UIYearRangePickerStartInput, UIYearRangePickerEndInput], summary: true,
   grid: UIYearRangePickerGrid, yearCell: UIYearRangePickerCell,
 }), null, { label: "범위 지우기" });
@@ -525,22 +528,3 @@ const UITimePickerColumn = defineComponent({
 }) as unknown as new () => Omit<TimePickerColumnInstance, "$props"> & {
   $props: Omit<TimePickerColumnInstance["$props"], "label"> & { label?: string };
 };
-
-export {
-  MonthPickerPortal as UIMonthPickerPortal,
-  MonthPickerContent as UIMonthPickerContent,
-  MonthPickerGrid as UIMonthPickerGrid,
-  MonthPickerCell as UIMonthPickerCell,
-} from "@sectile/vue/temporal/month-picker";
-export {
-  MonthRangePickerPortal as UIMonthRangePickerPortal,
-} from "@sectile/vue/temporal/month-range-picker";
-export {
-  YearPickerPortal as UIYearPickerPortal,
-  YearPickerContent as UIYearPickerContent,
-  YearPickerGrid as UIYearPickerGrid,
-  YearPickerCell as UIYearPickerCell,
-} from "@sectile/vue/temporal/year-picker";
-export {
-  YearRangePickerPortal as UIYearRangePickerPortal,
-} from "@sectile/vue/temporal/year-range-picker";

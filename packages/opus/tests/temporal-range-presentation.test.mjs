@@ -2,49 +2,42 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
-import {
-  UIMonthRangePicker, UIMonthRangePickerCell, UIMonthRangePickerContent, UIMonthRangePickerGrid,
-  UIYearRangePicker, UIYearRangePickerCell, UIYearRangePickerContent, UIYearRangePickerGrid,
-} from "@connextable/ui";
+import { UIMonthRangePicker, UIYearRangePicker } from "@connextable/ui";
 
 test("period ranges mark their actual endpoints in the initial calendar", async () => {
   const examples = [
     {
-      Root: UIMonthRangePicker, Content: UIMonthRangePickerContent, Grid: UIMonthRangePickerGrid, Cell: UIMonthRangePickerCell,
-      periods: "months", idOf: period => `month-${period.month}`,
+      Root: UIMonthRangePicker,
+      scope: "month-range-picker",
       value: { start: { year: 2026, month: 1, day: 1 }, end: { year: 2026, month: 11, day: 1 } },
-      expected: [["month-1", true], ["month-11", true], ["month-10", false]],
+      expected: [["1월", true], ["11월", true], ["10월", false]],
     },
     {
-      Root: UIYearRangePicker, Content: UIYearRangePickerContent, Grid: UIYearRangePickerGrid, Cell: UIYearRangePickerCell,
-      periods: "years", idOf: period => `year-${period.year}`,
+      Root: UIYearRangePicker,
+      scope: "year-range-picker",
       value: { start: { year: 2026, month: 1, day: 1 }, end: { year: 2026, month: 1, day: 1 } },
-      expected: [["year-2026", true], ["year-2027", false]],
+      expected: [["2026년", true], ["2027년", false]],
     },
     {
-      Root: UIYearRangePicker, Content: UIYearRangePickerContent, Grid: UIYearRangePickerGrid, Cell: UIYearRangePickerCell,
-      periods: "years", idOf: period => `year-${period.year}`,
+      Root: UIYearRangePicker,
+      scope: "year-range-picker",
       value: { start: { year: 2026, month: 1, day: 1 }, end: { year: 2045, month: 1, day: 1 } },
-      expected: [["year-2026", true], ["year-2031", false]],
+      expected: [["2026년", true], ["2031년", false]],
     },
   ];
 
-  for (const { Root, Content, Grid, Cell, periods, idOf, value, expected } of examples) {
+  for (const { Root, scope, value, expected } of examples) {
     const html = await renderToString(createSSRApp({
-      render: () => h(Root, { defaultValue: value, defaultOpen: true, position: false }, {
-        default: state => h(Content, null, {
-          default: () => h(Grid, null, {
-            default: () => state[periods].flat().map(period =>
-              h(Cell, { id: idOf(period), value: period }, () => idOf(period))),
-          }),
-        }),
-      }),
+      render: () => h(Root, { defaultValue: value, defaultOpen: true, position: false }),
     }));
 
-    for (const [id, selected] of expected) {
-      const cell = html.match(new RegExp(`<button\\b[^>]*\\bid="${id}"[^>]*>`))?.[0];
-      assert.ok(cell, id);
-      assert.equal(/\bdata-selected(?=[\s=>])/.test(cell), selected, id);
+    const cells = new Map([...html.matchAll(/(<button\b[^>]*role="gridcell"[^>]*>)\s*([^<]+)<\/button>/g)]
+      .filter(([, tag]) => tag.includes(`data-scope="${scope}"`))
+      .map(([, tag, text]) => [text, tag]));
+    for (const [text, selected] of expected) {
+      const cell = cells.get(text);
+      assert.ok(cell, text);
+      assert.equal(/\bdata-selected(?=[\s=>])/.test(cell), selected, text);
     }
   }
 });
