@@ -22,7 +22,6 @@ import {
   useTemporalDisplay,
 } from "@connextable/ui";
 
-import { CalendarDays, ChevronLeft, ChevronRight } from '@lucide/vue'
 import { ref } from "vue";
 const range = ref({
   start: { year: 2026, month: 8, day: 22 },
@@ -45,20 +44,18 @@ const display = useTemporalDisplay();
       <UIDateRangePickerStartInput hidden />
       <UIDateRangePickerEndInput hidden />
       <UIDateRangePickerValue :value="value" />
-      <UIDateRangePickerTrigger aria-label="날짜 범위 선택 열기">
-        <CalendarDays aria-hidden="true" />
-      </UIDateRangePickerTrigger>
+      <UIDateRangePickerTrigger label="날짜 범위 선택 열기" />
     </UIDateRangePickerAnchor>
     <UIDateRangePickerContent>
       <div>
         <div>
-          <UIDateRangePickerPreviousWeek v-if="viewMode === 'week'" aria-label="이전"><ChevronLeft aria-hidden="true" /></UIDateRangePickerPreviousWeek>
-          <UIDateRangePickerPreviousMonth v-else-if="viewMode === 'month'" aria-label="이전"><ChevronLeft aria-hidden="true" /></UIDateRangePickerPreviousMonth>
-          <UIDateRangePickerPreviousYear v-else aria-label="이전"><ChevronLeft aria-hidden="true" /></UIDateRangePickerPreviousYear>
+          <UIDateRangePickerPreviousWeek v-if="viewMode === 'week'" />
+          <UIDateRangePickerPreviousMonth v-else-if="viewMode === 'month'" />
+          <UIDateRangePickerPreviousYear v-else />
           <strong>{{ viewMode === 'year' ? display.year(view) : display.yearMonth(view) }}</strong>
-          <UIDateRangePickerNextWeek v-if="viewMode === 'week'" aria-label="다음"><ChevronRight aria-hidden="true" /></UIDateRangePickerNextWeek>
-          <UIDateRangePickerNextMonth v-else-if="viewMode === 'month'" aria-label="다음"><ChevronRight aria-hidden="true" /></UIDateRangePickerNextMonth>
-          <UIDateRangePickerNextYear v-else aria-label="다음"><ChevronRight aria-hidden="true" /></UIDateRangePickerNextYear>
+          <UIDateRangePickerNextWeek v-if="viewMode === 'week'" />
+          <UIDateRangePickerNextMonth v-else-if="viewMode === 'month'" />
+          <UIDateRangePickerNextYear v-else />
         </div>
         <div>
           <UIDateRangePickerWeekViewTrigger>주</UIDateRangePickerWeekViewTrigger>

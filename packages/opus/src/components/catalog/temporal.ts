@@ -47,6 +47,7 @@ import type { DateValue } from "@sectile/temporal/date-field";
 import { createTimeFieldFormat, formatTimeFieldValue, type TimeFieldFormat, type TimeFieldPrecision, type TimeValue } from "@sectile/temporal/time-field";
 
 export { useTemporalDisplay, type UITemporalDisplayFormats } from "./temporal-display";
+export * from "./temporal-controls";
 export type { UITemporalInputFormats } from "./temporal-input-format";
 export { createDateFieldFormat as createUIDateFieldFormat } from "@sectile/temporal/date-field";
 export { createDateTimeFieldFormat as createUIDateTimeFieldFormat, type DateTimeFieldFormat as UIDateTimeFieldFormat } from "@sectile/temporal/date-time-field";
@@ -380,12 +381,6 @@ export {
   CalendarCell as UICalendarCell,
   CalendarMonthCell as UICalendarMonthCell,
   CalendarInput as UICalendarInput,
-  CalendarPreviousWeek as UICalendarPreviousWeek,
-  CalendarNextWeek as UICalendarNextWeek,
-  CalendarPreviousMonth as UICalendarPreviousMonth,
-  CalendarNextMonth as UICalendarNextMonth,
-  CalendarPreviousYear as UICalendarPreviousYear,
-  CalendarNextYear as UICalendarNextYear,
   CalendarWeekViewTrigger as UICalendarWeekViewTrigger,
   CalendarMonthViewTrigger as UICalendarMonthViewTrigger,
   CalendarYearViewTrigger as UICalendarYearViewTrigger,
@@ -393,12 +388,6 @@ export {
 export {
   RangeCalendarStartInput as UIRangeCalendarStartInput,
   RangeCalendarEndInput as UIRangeCalendarEndInput,
-  RangeCalendarPreviousWeek as UIRangeCalendarPreviousWeek,
-  RangeCalendarNextWeek as UIRangeCalendarNextWeek,
-  RangeCalendarPreviousMonth as UIRangeCalendarPreviousMonth,
-  RangeCalendarNextMonth as UIRangeCalendarNextMonth,
-  RangeCalendarPreviousYear as UIRangeCalendarPreviousYear,
-  RangeCalendarNextYear as UIRangeCalendarNextYear,
   RangeCalendarWeekViewTrigger as UIRangeCalendarWeekViewTrigger,
   RangeCalendarMonthViewTrigger as UIRangeCalendarMonthViewTrigger,
   RangeCalendarYearViewTrigger as UIRangeCalendarYearViewTrigger,
@@ -422,38 +411,23 @@ export const UIRangeCalendar: ClearableComponent<CalendarFormComponent<typeof Ra
   timePicker: UITimePicker, inlineTime: "range",
 }), null, { label: "범위 지우기" });
 export {
-  DatePickerTrigger as UIDatePickerTrigger,
   DatePickerPortal as UIDatePickerPortal,
   DatePickerContent as UIDatePickerContent,
   DatePickerGrid as UIDatePickerGrid,
   DatePickerCell as UIDatePickerCell,
   DatePickerMonthCell as UIDatePickerMonthCell,
-  DatePickerPreviousWeek as UIDatePickerPreviousWeek,
-  DatePickerNextWeek as UIDatePickerNextWeek,
-  DatePickerPreviousMonth as UIDatePickerPreviousMonth,
-  DatePickerNextMonth as UIDatePickerNextMonth,
-  DatePickerPreviousYear as UIDatePickerPreviousYear,
-  DatePickerNextYear as UIDatePickerNextYear,
   DatePickerWeekViewTrigger as UIDatePickerWeekViewTrigger,
   DatePickerMonthViewTrigger as UIDatePickerMonthViewTrigger,
   DatePickerYearViewTrigger as UIDatePickerYearViewTrigger,
 } from "@sectile/vue/temporal/date-picker";
 export {
-  DateRangePickerTrigger as UIDateRangePickerTrigger,
   DateRangePickerPortal as UIDateRangePickerPortal,
-  DateRangePickerPreviousWeek as UIDateRangePickerPreviousWeek,
-  DateRangePickerNextWeek as UIDateRangePickerNextWeek,
-  DateRangePickerPreviousMonth as UIDateRangePickerPreviousMonth,
-  DateRangePickerNextMonth as UIDateRangePickerNextMonth,
-  DateRangePickerPreviousYear as UIDateRangePickerPreviousYear,
-  DateRangePickerNextYear as UIDateRangePickerNextYear,
   DateRangePickerWeekViewTrigger as UIDateRangePickerWeekViewTrigger,
   DateRangePickerMonthViewTrigger as UIDateRangePickerMonthViewTrigger,
   DateRangePickerYearViewTrigger as UIDateRangePickerYearViewTrigger,
 } from "@sectile/vue/temporal/date-range-picker";
 export {
   TimePickerItem as UITimePickerItem,
-  TimePickerTrigger as UITimePickerTrigger,
   TimePickerAnchor as UITimePickerAnchor,
   TimePickerPortal as UITimePickerPortal,
   TimePickerTitle as UITimePickerTitle,
@@ -552,32 +526,20 @@ export const UITimePickerColumn = defineComponent({
 };
 
 export {
-  MonthPickerTrigger as UIMonthPickerTrigger,
   MonthPickerPortal as UIMonthPickerPortal,
   MonthPickerContent as UIMonthPickerContent,
   MonthPickerGrid as UIMonthPickerGrid,
   MonthPickerCell as UIMonthPickerCell,
-  MonthPickerPreviousYear as UIMonthPickerPreviousYear,
-  MonthPickerNextYear as UIMonthPickerNextYear,
 } from "@sectile/vue/temporal/month-picker";
 export {
-  MonthRangePickerTrigger as UIMonthRangePickerTrigger,
   MonthRangePickerPortal as UIMonthRangePickerPortal,
-  MonthRangePickerPreviousYear as UIMonthRangePickerPreviousYear,
-  MonthRangePickerNextYear as UIMonthRangePickerNextYear,
 } from "@sectile/vue/temporal/month-range-picker";
 export {
-  YearPickerTrigger as UIYearPickerTrigger,
   YearPickerPortal as UIYearPickerPortal,
   YearPickerContent as UIYearPickerContent,
   YearPickerGrid as UIYearPickerGrid,
   YearPickerCell as UIYearPickerCell,
-  YearPickerPreviousPage as UIYearPickerPreviousPage,
-  YearPickerNextPage as UIYearPickerNextPage,
 } from "@sectile/vue/temporal/year-picker";
 export {
-  YearRangePickerTrigger as UIYearRangePickerTrigger,
   YearRangePickerPortal as UIYearRangePickerPortal,
-  YearRangePickerPreviousPage as UIYearRangePickerPreviousPage,
-  YearRangePickerNextPage as UIYearRangePickerNextPage,
 } from "@sectile/vue/temporal/year-range-picker";

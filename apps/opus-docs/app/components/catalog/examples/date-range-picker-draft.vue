@@ -12,7 +12,6 @@ import {
   useTemporalDisplay,
   type UIDateValue,
 } from "@connextable/ui";
-import { CalendarDays } from "@lucide/vue";
 import { ref } from "vue";
 const range = ref<{ start: UIDateValue; end: UIDateValue } | null>(null);
 const display = useTemporalDisplay();
@@ -25,9 +24,7 @@ const display = useTemporalDisplay();
         <UIDateRangePickerStartInput hidden />
         <UIDateRangePickerEndInput hidden />
         <UIDateRangePickerValue :value="value" />
-        <UIDateRangePickerTrigger aria-label="일정의 날짜 범위 고르기">
-          <CalendarDays aria-hidden="true" />
-        </UIDateRangePickerTrigger>
+        <UIDateRangePickerTrigger label="일정의 날짜 범위 고르기" />
       </UIDateRangePickerAnchor>
       <UIDateRangePickerContent>
         <p>첫날과 마지막 날을 차례로 고르세요.</p>

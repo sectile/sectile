@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { ChevronLeft, ChevronRight } from "@lucide/vue";
 import {
   UICalendar,
   UICalendarCell,
@@ -28,9 +27,9 @@ const display = useTemporalDisplay();
       <UICalendarInput hidden name="releaseDate" />
       <UICalendarContent>
         <header>
-          <UICalendarPreviousMonth aria-label="이전 달"><ChevronLeft aria-hidden="true" /></UICalendarPreviousMonth>
+          <UICalendarPreviousMonth />
           <strong>{{ display.yearMonth(view) }}</strong>
-          <UICalendarNextMonth aria-label="다음 달"><ChevronRight aria-hidden="true" /></UICalendarNextMonth>
+          <UICalendarNextMonth />
         </header>
         <UICalendarGrid>
           <UICalendarCell v-for="day in dates.flat()" :key="`${day.year}-${day.month}-${day.day}`" :value="day">

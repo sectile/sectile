@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { UIDateRangePicker, UIDateRangePickerAnchor, UIDateRangePickerStartInput, UIDateRangePickerEndInput, UIDateRangePickerTrigger, UIDateRangePickerPortal, UIDateRangePickerContent, UIDateRangePickerPreviousMonth, UIDateRangePickerNextMonth, UIDateRangePickerGrid, UIDateRangePickerCell, UIDateRangePickerValue, useTemporalDisplay } from "@connextable/ui";
-import { CalendarDays, ChevronLeft, ChevronRight } from "@lucide/vue";
 import { ref } from "vue";
 
 const range = ref({ start: { year: 2026, month: 8, day: 22 }, end: { year: 2026, month: 8, day: 25 } });
@@ -13,14 +12,14 @@ const display = useTemporalDisplay();
       <UIDateRangePickerStartInput hidden />
       <UIDateRangePickerEndInput hidden />
       <UIDateRangePickerValue :value="value" />
-      <UIDateRangePickerTrigger aria-label="기간 선택 창 열기"><CalendarDays /></UIDateRangePickerTrigger>
+      <UIDateRangePickerTrigger label="기간 선택 창 열기" />
     </UIDateRangePickerAnchor>
     <UIDateRangePickerPortal>
       <UIDateRangePickerContent>
         <header>
-          <UIDateRangePickerPreviousMonth aria-label="이전 달"><ChevronLeft /></UIDateRangePickerPreviousMonth>
+          <UIDateRangePickerPreviousMonth />
           <strong>{{ display.yearMonth(view) }}</strong>
-          <UIDateRangePickerNextMonth aria-label="다음 달"><ChevronRight /></UIDateRangePickerNextMonth>
+          <UIDateRangePickerNextMonth />
         </header>
         <UIDateRangePickerGrid>
           <UIDateRangePickerCell v-for="day in dates.flat()" :key="[day.year, day.month, day.day].join('-')" :value="day">

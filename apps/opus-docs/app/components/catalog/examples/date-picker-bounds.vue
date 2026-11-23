@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { UIDatePicker, UIDatePickerAnchor, UIDatePickerInput, UIDatePickerTrigger, UIDatePickerContent, UIDatePickerGrid, UIDatePickerCell, useTemporalDisplay } from "@connextable/ui";
-import { CalendarDays } from "@lucide/vue";
 import { ref } from "vue";
 
 const min = { year: 2026, month: 8, day: 20 };
@@ -14,7 +13,7 @@ const date = ref({ year: 2026, month: 8, day: 22 });
   <UIDatePicker v-model="date" :policies="{ min, max }" v-slot="{ dates }">
     <UIDatePickerAnchor>
       <UIDatePickerInput aria-label="배송 날짜" />
-      <UIDatePickerTrigger aria-label="배송 날짜 선택"><CalendarDays aria-hidden="true" /></UIDatePickerTrigger>
+      <UIDatePickerTrigger label="배송 날짜 선택" />
     </UIDatePickerAnchor>
     <UIDatePickerContent>
       <UIDatePickerGrid>

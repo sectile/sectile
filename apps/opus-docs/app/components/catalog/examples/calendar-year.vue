@@ -12,7 +12,6 @@ import {
   UICalendarYearViewTrigger,
   useTemporalDisplay,
 } from "@connextable/ui";
-import { ChevronLeft, ChevronRight } from "@lucide/vue";
 const display = useTemporalDisplay();
 </script>
 
@@ -21,14 +20,14 @@ const display = useTemporalDisplay();
     label="연도에서 월 찾기" v-slot="{ dates, months, view, viewMode }">
     <UICalendarContent>
       <header v-if="viewMode === 'year'">
-        <UICalendarPreviousYear aria-label="이전 연도"><ChevronLeft aria-hidden="true" /></UICalendarPreviousYear>
+        <UICalendarPreviousYear />
         <strong>{{ display.year(view) }}</strong>
-        <UICalendarNextYear aria-label="다음 연도"><ChevronRight aria-hidden="true" /></UICalendarNextYear>
+        <UICalendarNextYear />
       </header>
       <header v-else>
-        <UICalendarPreviousMonth aria-label="이전 달"><ChevronLeft aria-hidden="true" /></UICalendarPreviousMonth>
+        <UICalendarPreviousMonth />
         <strong>{{ display.yearMonth(view) }}</strong>
-        <UICalendarNextMonth aria-label="다음 달"><ChevronRight aria-hidden="true" /></UICalendarNextMonth>
+        <UICalendarNextMonth />
       </header>
       <UICalendarGrid v-if="viewMode === 'year'" data-view="year">
         <UICalendarMonthCell v-for="month in months.flat()" :key="month.month" :value="month">

@@ -20,7 +20,6 @@ import {
   useTemporalDisplay,
 } from "@connextable/ui";
 
-import { CalendarDays, ChevronLeft, ChevronRight } from '@lucide/vue'
 import { ref } from "vue";
 const date = ref({ year: 2026, month: 8, day: 22 })
 
@@ -31,20 +30,18 @@ const display = useTemporalDisplay();
   <UIDatePicker v-model="date" v-slot="{ dates, months, view, viewMode }">
     <UIDatePickerAnchor>
       <UIDatePickerInput />
-      <UIDatePickerTrigger aria-label="날짜 선택 열기">
-        <CalendarDays aria-hidden="true" />
-      </UIDatePickerTrigger>
+      <UIDatePickerTrigger label="날짜 선택 열기" />
     </UIDatePickerAnchor>
     <UIDatePickerContent>
       <div>
         <div>
-          <UIDatePickerPreviousWeek v-if="viewMode === 'week'" aria-label="이전"><ChevronLeft aria-hidden="true" /></UIDatePickerPreviousWeek>
-          <UIDatePickerPreviousMonth v-else-if="viewMode === 'month'" aria-label="이전"><ChevronLeft aria-hidden="true" /></UIDatePickerPreviousMonth>
-          <UIDatePickerPreviousYear v-else aria-label="이전"><ChevronLeft aria-hidden="true" /></UIDatePickerPreviousYear>
+          <UIDatePickerPreviousWeek v-if="viewMode === 'week'" />
+          <UIDatePickerPreviousMonth v-else-if="viewMode === 'month'" />
+          <UIDatePickerPreviousYear v-else />
           <strong>{{ viewMode === 'year' ? display.year(view) : display.yearMonth(view) }}</strong>
-          <UIDatePickerNextWeek v-if="viewMode === 'week'" aria-label="다음"><ChevronRight aria-hidden="true" /></UIDatePickerNextWeek>
-          <UIDatePickerNextMonth v-else-if="viewMode === 'month'" aria-label="다음"><ChevronRight aria-hidden="true" /></UIDatePickerNextMonth>
-          <UIDatePickerNextYear v-else aria-label="다음"><ChevronRight aria-hidden="true" /></UIDatePickerNextYear>
+          <UIDatePickerNextWeek v-if="viewMode === 'week'" />
+          <UIDatePickerNextMonth v-else-if="viewMode === 'month'" />
+          <UIDatePickerNextYear v-else />
         </div>
         <div>
           <UIDatePickerWeekViewTrigger>주</UIDatePickerWeekViewTrigger>

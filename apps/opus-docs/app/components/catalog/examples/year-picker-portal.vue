@@ -14,7 +14,6 @@ import {
   useTemporalDisplay,
 } from "@connextable/ui";
 
-import { CalendarDays, ChevronLeft, ChevronRight } from '@lucide/vue'
 import { ref } from "vue";
 const graduationYear = ref({ year: 2028, month: 1, day: 1 })
 
@@ -26,15 +25,13 @@ const display = useTemporalDisplay();
     <UIYearPickerAnchor>
       <UIYearPickerInput hidden />
       <UIDatePickerValue :value="value" granularity="year" placeholder="연도 선택" />
-      <UIYearPickerTrigger aria-label="연도 선택 열기">
-        <CalendarDays aria-hidden="true" />
-      </UIYearPickerTrigger>
+      <UIYearPickerTrigger label="연도 선택 열기" />
     </UIYearPickerAnchor>
     <UIYearPickerPortal>
       <UIYearPickerContent>
-        <UIYearPickerPreviousPage aria-label="이전 연도 묶음"><ChevronLeft aria-hidden="true" /></UIYearPickerPreviousPage>
+        <UIYearPickerPreviousPage />
         <strong>{{ display.yearRange(years[0]?.[0], years.at(-1)?.at(-1)) }}</strong>
-        <UIYearPickerNextPage aria-label="다음 연도 묶음"><ChevronRight aria-hidden="true" /></UIYearPickerNextPage>
+        <UIYearPickerNextPage />
         <UIYearPickerGrid>
           <UIYearPickerCell v-for="year in years.flat()" :key="year.year" :value="year">
             {{ display.year(year) }}

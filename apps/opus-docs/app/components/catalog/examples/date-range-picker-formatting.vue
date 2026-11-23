@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {
-  UIButton,
+  UIToggleButton,
   UICalendarPeriodHeader,
   UIDateRangePicker,
   UIDateRangePickerAnchor,
@@ -15,7 +15,6 @@ import {
   type UITemporalDisplayFormats,
   useTemporalDisplay,
 } from "@connextable/ui";
-import { CalendarDays, ChevronLeft, ChevronRight } from "@lucide/vue";
 import { ref } from "vue";
 
 const range = ref({ start: { year: 2026, month: 8, day: 22 }, end: { year: 2026, month: 8, day: 25 } });
@@ -29,20 +28,20 @@ const display = useTemporalDisplay();
 
 <template>
   <div class="formatting-example">
-    <UIButton variant="outline" size="sm" :aria-pressed="showWeekday" @click="showWeekday = !showWeekday">요일 표시</UIButton>
+    <UIToggleButton variant="outline" size="sm" v-model="showWeekday">요일 표시</UIToggleButton>
     <UITemporalProvider :formats="showWeekday ? formats : undefined">
       <UIDateRangePicker v-model="range" v-slot="{ dates, value, view }">
         <UIDateRangePickerAnchor>
           <UIDateRangePickerValue :value="value" />
-          <UIDateRangePickerTrigger aria-label="표기 예제의 날짜 범위 선택"><CalendarDays aria-hidden="true" /></UIDateRangePickerTrigger>
+          <UIDateRangePickerTrigger label="표기 예제의 날짜 범위 선택" />
         </UIDateRangePickerAnchor>
         <UIDateRangePickerContent>
           <UICalendarPeriodHeader :view="view">
             <template #previous>
-              <UIDateRangePickerPreviousMonth aria-label="이전 달"><ChevronLeft aria-hidden="true" /></UIDateRangePickerPreviousMonth>
+              <UIDateRangePickerPreviousMonth />
             </template>
             <template #next>
-              <UIDateRangePickerNextMonth aria-label="다음 달"><ChevronRight aria-hidden="true" /></UIDateRangePickerNextMonth>
+              <UIDateRangePickerNextMonth />
             </template>
             <template #grid>
               <UIDateRangePickerGrid>

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { ChevronLeft, ChevronRight } from "@lucide/vue";
 import {
   UIDateRangePickerValue,
   UIRangeCalendar,
@@ -33,9 +32,9 @@ const display = useTemporalDisplay();
       <UIDateRangePickerValue :value="value" />
       <UIRangeCalendarContent>
         <header>
-          <UIRangeCalendarPreviousMonth aria-label="이전 달"><ChevronLeft aria-hidden="true" /></UIRangeCalendarPreviousMonth>
+          <UIRangeCalendarPreviousMonth />
           <strong>{{ display.yearMonth(view) }}</strong>
-          <UIRangeCalendarNextMonth aria-label="다음 달"><ChevronRight aria-hidden="true" /></UIRangeCalendarNextMonth>
+          <UIRangeCalendarNextMonth />
         </header>
         <UIRangeCalendarGrid>
           <UIRangeCalendarCell v-for="day in dates.flat()" :key="JSON.stringify(day)" :value="day">
