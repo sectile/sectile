@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
-import { UIDataGrid, UIDataTable, createTableData, createUITabularSource } from "@connextable/ui";
+import { UIDataGrid, UIDataTable, createTableData, createUIDataTreeGridComponents, createUITabularSource, useDataTreeGrid } from "@connextable/ui";
 
 const request = {
   protocolVersion: 1,
@@ -71,4 +71,30 @@ test("local tables and grids render the first page and custom cells on the serve
     assert.match(html, /<strong>Ada<\/strong>/);
     assert.doesNotMatch(html, /Grace/);
   }
+});
+
+test("the styled tree grid projects a remote group aggregate through Sectile", async () => {
+  const html = await renderToString(createSSRApp({
+    setup() {
+      const tree = useDataTreeGrid({ defaultRowSelection: { kind: "explicit-rows", rowIDs: ["outside", "inside"] } });
+      const Grid = createUIDataTreeGridComponents(tree);
+      const { sourceGeneration, queryRevision, rowSelectionRevision } = tree.getSnapshot().tabular.state;
+      const membershipRevision = 1;
+      tree.dispatch({ type: "sync-group-membership-revision", sourceGeneration, queryRevision, membershipRevision });
+      const target = { kind: "group-leaves", groupID: "team" };
+      const groupSelection = {
+        scope: { groupID: target.groupID, sourceGeneration, queryRevision, rowSelectionRevision, membershipRevision },
+        totalLeafCount: 2,
+        selectedLeafCount: 1,
+      };
+      return () => h(Grid.Provider, null, () => h(Grid.Root, null, () => [
+        h(Grid.BulkSelectionControl, { id: "current-group", target, groupSelection }),
+        h(Grid.BulkSelectionControl, { id: "pending-group", target, groupSelection: null }),
+      ]));
+    },
+  }));
+
+  const control = id => html.match(new RegExp(`<button\\b[^>]*\\bid="${id}"[^>]*>`))?.[0];
+  assert.match(control("current-group"), /aria-checked="mixed"/);
+  assert.match(control("pending-group"), /aria-disabled="true"/);
 });

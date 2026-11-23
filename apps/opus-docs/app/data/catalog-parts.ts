@@ -235,7 +235,7 @@ const tabularParts: Readonly<Record<string, string>> = {
 const suffixes = Object.keys(roles).sort((a, b) => b.length - a.length);
 
 export function describeCatalogPart(part: string): string | undefined {
-  if (part === "DataTreeGrid.BulkSelectionControl") return "현재 검색 결과 전체를 선택하거나 해제합니다. loadGroupLeafIDs를 연결하면 원격 그룹의 전체와 일부 선택 상태를 표시하고 접힌 하위 행까지 제어합니다.";
+  if (part === "DataTreeGrid.BulkSelectionControl") return "검색 결과 전체를 선택하거나, 서비스에서 받은 그룹 집계로 접힌 하위 행까지 선택합니다.";
   if (partRoles[part]) return partRoles[part];
   const tabularPart = /^(?:DataTable|DataGrid|DataTreeGrid)\.(.+)$/.exec(part)?.[1];
   if (tabularPart) return tabularParts[tabularPart];

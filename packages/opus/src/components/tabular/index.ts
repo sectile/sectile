@@ -17,7 +17,7 @@ export {
   createUIDataGridComponents,
   createUIDataTreeGridComponents,
 } from "./selection-checkbox";
-export type { UIDataTreeGridComponentOptions, UIDataTreeGridGroupLeavesRequest } from "./tree-grid-selection";
+export type { TabularGroupSelectionAggregate, TabularRowSelection } from "@sectile/tabular";
 export {
   useDataTable,
   useDataTableContext,
@@ -29,6 +29,7 @@ export {
 export {
   useDataTreeGrid,
   useDataTreeGridContext,
+  type DataTreeGridCommand,
 } from "@sectile/vue/data-tree-grid";
 export {
   TreeGridRoot as UITreeGrid,

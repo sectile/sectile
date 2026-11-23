@@ -1,16 +1,21 @@
 <script setup lang="ts">
-import { createUIDataTreeGridComponents, createUITabularSource, useDataTreeGrid } from "@connextable/ui";
+import {
+  createUIDataTreeGridComponents, createUITabularSource, useDataTreeGrid,
+  type DataTreeGridCommand, type TabularGroupSelectionAggregate, type TabularRowSelection,
+} from "@connextable/ui";
 import { ChevronRight } from "@lucide/vue";
+import { computed, watch } from "vue";
 
 const site = { kind: "leaf", id: "site", parentGroupID: "platform", depth: 1, cells: { selected: null, service: "웹사이트", team: "프런트엔드" } } as const;
 const api = { kind: "leaf", id: "api", parentGroupID: "integrations", depth: 2, cells: { selected: null, service: "파트너 API", team: "백엔드" } } as const;
 const support = { kind: "leaf", id: "support", parentGroupID: null, depth: 0, cells: { selected: null, service: "고객 지원", team: "운영" } } as const;
 
-// The row endpoint returns the current view. A separate endpoint returns only group membership.
+// The example service holds full group membership independently of the visible rows.
 const membership: Readonly<Record<string, readonly string[]>> = {
   platform: [site.id, api.id],
   integrations: [api.id],
 };
+const membershipRevision = 1;
 
 const tree = useDataTreeGrid({
   defaultExpansion: ["platform"],
@@ -34,18 +39,47 @@ const tree = useDataTreeGrid({
     },
   }),
 });
-const DataTreeGrid = createUIDataTreeGridComponents(tree, {
-  async loadGroupLeafIDs({ groupID }, { signal }) {
-    await new Promise<void>(resolve => setTimeout(resolve, 200));
-    signal.throwIfAborted();
-    return membership[groupID] ?? [];
-  },
+const DataTreeGrid = createUIDataTreeGridComponents(tree);
+const state = computed(() => tree.snapshot.value.tabular.state);
+watch([() => state.value.sourceGeneration, () => state.value.queryRevision], ([sourceGeneration, queryRevision]) => {
+  tree.dispatch({ type: "sync-group-membership-revision", sourceGeneration, queryRevision, membershipRevision });
+}, { immediate: true });
+
+function selected(id: string, selection: TabularRowSelection) {
+  return selection.kind === "explicit-rows" ? selection.rowIDs.includes(id) : !selection.excludedRowIDs.includes(id);
+}
+
+const aggregates = computed(() => {
+  const { sourceGeneration, queryRevision, rowSelectionRevision, rowSelection, groupSelection } = state.value;
+  return new Map<string, TabularGroupSelectionAggregate | null>(Object.entries(membership).map(([groupID, ids]) => [
+    groupID,
+    groupSelection.membershipRevision === membershipRevision ? {
+      scope: { groupID, sourceGeneration, queryRevision, rowSelectionRevision, membershipRevision },
+      totalLeafCount: ids.length,
+      selectedLeafCount: ids.filter(id => selected(id, rowSelection)).length,
+    } : null,
+  ]));
 });
+
+async function requestGroupSelection(command: DataTreeGridCommand) {
+  if (command.type !== "request-bulk-selection" || command.target.kind !== "group-leaves" || !command.target.intent) return;
+  const { scope, requestID, rowSelection, selected: selectGroup } = command.target.intent;
+  await new Promise<void>(resolve => setTimeout(resolve, 200));
+  if (tree.getSnapshot().tabular.state.groupSelection.pending?.requestID !== requestID) return;
+
+  const ids = membership[scope.groupID];
+  if (scope.membershipRevision !== membershipRevision || !ids) {
+    tree.dispatch({ type: "fail-group-leaf-selection", requestID, scope });
+    return;
+  }
+  const changedRowIDs = ids.filter(id => selected(id, rowSelection) !== selectGroup);
+  tree.dispatch({ type: "resolve-group-leaf-selection", requestID, scope, changedRowIDs });
+}
 </script>
 
 <template>
   <DataTreeGrid.Provider>
-    <DataTreeGrid.Root aria-label="서비스 담당 팀">
+    <DataTreeGrid.Root aria-label="서비스 담당 팀" @command="requestGroupSelection">
       <DataTreeGrid.Header>
         <DataTreeGrid.HeaderRow>
           <DataTreeGrid.ColumnHeader column="selected">
@@ -60,6 +94,7 @@ const DataTreeGrid = createUIDataTreeGridComponents(tree, {
           <DataTreeGrid.BulkSelectionControl
             v-if="row.kind === 'group'"
             :target="{ kind: 'group-leaves', groupID: row.id }"
+            :group-selection="aggregates.get(row.id) ?? null"
             :aria-label="`${row.cells.service} 하위 서비스 선택`"
           />
           <DataTreeGrid.RowSelectionControl v-else name="service" :value="row.id" :aria-label="`${row.cells.service} 선택`" />
@@ -73,5 +108,6 @@ const DataTreeGrid = createUIDataTreeGridComponents(tree, {
         <DataTreeGrid.Cell column="team">{{ row.cells.team }}</DataTreeGrid.Cell>
       </DataTreeGrid.Body>
     </DataTreeGrid.Root>
+    <p v-if="state.groupSelection.error" role="status">그룹 선택을 처리하지 못했습니다. 다시 시도해 주세요.</p>
   </DataTreeGrid.Provider>
 </template>
