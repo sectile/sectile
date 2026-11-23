@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createUIAsyncAction, createUIConfirmAction, createUICopyAction } from "@connextable/ui";
+import { createUIAsyncAction, createUIConfirmAction, UICopyToClipboard } from "@connextable/ui";
+import { createSSRApp, h } from "vue";
+import { renderToString } from "vue/server-renderer";
 
 test("async actions skip an already canceled request and reject a late result", async () => {
   const controller = new AbortController();
@@ -19,7 +21,7 @@ test("async actions skip an already canceled request and reject a late result", 
   assert.equal(executions, 1);
 });
 
-test("clipboard actions read the value when invoked and reject missing text", async () => {
+test("the copy slot reads the current text and reports when no value is available", async () => {
   const original = Object.getOwnPropertyDescriptor(navigator, "clipboard");
   const writes = [];
   Object.defineProperty(navigator, "clipboard", {
@@ -28,12 +30,17 @@ test("clipboard actions read the value when invoked and reject missing text", as
   });
   try {
     let current = "first";
-    const copy = createUICopyAction(() => current);
-    await copy();
+    let copy;
+    await renderToString(createSSRApp({
+      render: () => h(UICopyToClipboard, { value: () => current, copiedDuration: 0 }, {
+        default: (state) => { copy = state.copy; },
+      }),
+    }));
+    assert.equal(await copy(), true);
     current = "second";
-    await copy();
+    assert.equal(await copy(), true);
     current = null;
-    await assert.rejects(copy(), /No text/);
+    assert.equal(await copy(), false);
     assert.deepEqual(writes, ["first", "second"]);
   } finally {
     if (original) Object.defineProperty(navigator, "clipboard", original);

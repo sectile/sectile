@@ -7,7 +7,7 @@ export { default as UIInView } from "./components/headless/UIInView.vue";
 export { default as UIConfirmProvider } from "./components/headless/UIConfirmProvider.vue";
 export { createUIConfirmAction, useConfirm, type UIConfirmOptions } from "./components/headless/confirm";
 export { default as UIAsyncAction } from "./components/headless/UIAsyncAction.vue";
-export { createUIAsyncAction, createUICopyAction, type UIAsyncActionContext, type UIAsyncActionHandler, type UICopySource } from "./components/headless/actions";
+export { createUIAsyncAction, type UIAsyncActionContext, type UIAsyncActionHandler } from "./components/headless/actions";
 export { default as UIFullscreen } from "./components/headless/UIFullscreen.vue";
 export { default as UIMediaGesture } from "./components/headless/UIMediaGesture.vue";
 export { useFullscreen, type UseFullscreenOptions as UIFullscreenOptions,
@@ -25,7 +25,6 @@ export * from "./components/catalog/transfer";
 export * from "./components/catalog/file-input";
 export { default as UITagsInput } from "./components/catalog/UITagsInput.vue";
 export { default as UIFieldClear } from "./components/clear/UIFieldClear.vue";
-export type { ClearableProps } from "./components/clear/clearable";
 export { default as UISpinner } from "./components/progress/UISpinner.vue";
 export { default as UIButton } from "./components/button/UIButton.vue";
 export { default as UIBadge } from "./components/UIBadge.vue";
@@ -42,7 +41,12 @@ export { default as UIDisclosureContent } from "./components/disclosure/UIDisclo
 export { default as UIDisclosureTrigger } from "./components/disclosure/UIDisclosureTrigger.vue";
 export { default as UIForm } from "./components/form/UIForm.vue";
 export { default as UIFormControl } from "./components/form/UIFormControl.vue";
-export * from "./components/form/form-control";
+export {
+  useFormControl,
+  type UIFormControlFlags,
+  type UIFormControlRegistration,
+  type UIFormSubmissionRegistration,
+} from "./components/form/form-control";
 export type { FormSubmitEvent as UIFormSubmitEvent } from "@sectile/vue/form";
 export { default as UIFormField } from "./components/form/UIFormField.vue";
 export { default as UIFormFieldGroup } from "./components/form/UIFormFieldGroup.vue";

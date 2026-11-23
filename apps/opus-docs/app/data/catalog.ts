@@ -42,7 +42,6 @@ export const catalog: readonly CatalogEntry[] = [
       "UIMenuItemLink",
       "UINavigationMenuTrigger",
       "UIMenuSubContent",
-      "UINavigationMenuIndicator",
     ],
   },
   { slug: "navigation-menu-popover", title: "UINavigationMenuPopover", description: "링크와 하위 링크 그룹을 데이터로 받아 탐색 메뉴와 팝오버를 구성합니다." },

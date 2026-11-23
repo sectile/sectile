@@ -49,7 +49,6 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     api: {
       value: "복사할 텍스트를 전달합니다. 함수로 전달하면 버튼을 누르는 순간 값을 읽습니다.",
       "copied-duration": { default: "1500", description: "복사 성공 상태를 유지하는 시간입니다. 단위는 밀리초입니다." },
-      createUICopyAction: "문자열이나 값을 읽는 함수를 받아 여러 버튼에서 호출할 수 있는 복사 작업을 만듭니다.",
       "#default": "copy, status, pending, copied, error를 받습니다. copy는 성공하면 true를 반환하고 실패하면 상태와 오류를 갱신합니다. 결과 안내는 role=status나 화면에 맞는 피드백에 연결합니다.",
     },
   },

@@ -8,9 +8,6 @@ export type {
   FormSubmissionRegistration as UIFormSubmissionRegistration,
 } from "@sectile/vue/form";
 
-export {
-  useNativeInputFormControl as useNativeFormControl,
-} from "@sectile/vue/form";
 export type { FormFieldDefaults as UIFormControlFlags } from "@sectile/vue/form-boundary";
 
 export function useFormControl(registration: FormControlRegistration, flags: Readonly<Partial<FormFieldDefaults>> = {}) {

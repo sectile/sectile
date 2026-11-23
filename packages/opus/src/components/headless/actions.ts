@@ -15,15 +15,3 @@ export function createUIAsyncAction<Result, Context extends UIAsyncActionContext
     return result;
   };
 }
-
-export type UICopySource = string | (() => string | null | undefined);
-
-export function createUICopyAction(source: UICopySource) {
-  return async () => {
-    const text = typeof source === "function" ? source() : source;
-    if (text == null) throw new Error("No text is available to copy.");
-    const clipboard = globalThis.navigator?.clipboard;
-    if (!clipboard?.writeText) throw new Error("Clipboard writing is unavailable.");
-    await clipboard.writeText(text);
-  };
-}
