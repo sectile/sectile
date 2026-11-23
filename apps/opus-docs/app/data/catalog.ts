@@ -263,13 +263,6 @@ export const catalog: readonly CatalogEntry[] = [
     slug: "combobox",
     title: "UICombobox",
     description: "검색어로 목록을 좁히고 값을 선택합니다.",
-    parts: [
-      "UIComboboxInput",
-      "UIComboboxContent",
-      "UIComboboxItem",
-      "UIComboboxEmpty",
-      "UIComboboxEditor",
-    ],
   },
   {
     slug: "file-input",

@@ -758,6 +758,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       label: "입력과 결과 목록에 전달할 접근성 이름입니다.",
       placeholder: { type: "string", default: "검색 또는 선택", description: "검색어와 선택값이 비어 있을 때 입력에 표시합니다.", example: { id: "basic-example", title: "검색해서 항목 선택" } },
       "empty-label": "검색에 일치하는 항목이 없을 때 표시할 문구입니다.",
+      "#editor": { description: "기본 입력 대신 사용할 입력 요소입니다. 편집값과 열림 상태는 v-model로 연결합니다.", example: { id: "combobox-editor", title: "사용자 편집 요소" } },
     },
     sections: [
       { section: "usage-options" },
@@ -765,10 +766,10 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     ],
     examples: [
       { id: "combobox-icons", section: "usage-options", title: "검색 결과의 항목 아이콘", description: "items의 icon은 검색 결과에 표시됩니다. 아래 방향키로 목록을 열고 항목을 선택합니다." },
-      { id: "combobox-empty", section: "usage-options", title: "검색 결과가 없을 때", description: "목록에 없는 팀 이름을 검색하면 UIComboboxEmpty에 넣은 안내 문구가 표시됩니다." },
+      { id: "combobox-empty", section: "usage-options", title: "검색 결과가 없을 때", description: "목록에 없는 팀 이름을 검색하면 empty-label에 지정한 안내 문구가 표시됩니다." },
       { id: "combobox-input-control", section: "usage-options", title: "검색어 지우기", description: "외부 버튼이 선택값과 독립된 검색어만 지웁니다." },
       { id: "combobox-async-search", section: "examples-2", title: "응답을 기다리는 검색", description: "검색을 연달아 입력해도 마지막 요청의 결과만 표시합니다." },
-      { id: "combobox-editor", section: "examples-2", title: "사용자 편집 요소", description: "UIComboboxEditor의 자식으로 UIInput을 전달해 검색 편집 동작을 연결합니다.", parts: ["UIComboboxEditor"] },
+      { id: "combobox-editor", section: "examples-2", title: "사용자 편집 요소", description: "#editor 슬롯에 UIInput을 전달해 검색 편집 동작을 연결합니다." },
     ],
   },
   "file-input": {

@@ -1,11 +1,5 @@
 <script setup lang="ts">
-import {
-  UICombobox,
-  UIComboboxContent,
-  UIComboboxEmpty,
-  UIComboboxInput,
-  UIComboboxItem,
-} from "@connextable/ui";
+import { UICombobox } from "@connextable/ui";
 
 const teams = [
   { id: "design", label: "디자인" },
@@ -16,13 +10,12 @@ const policies = { matches: (label: string, query: string) => label.includes(que
 </script>
 
 <template>
-  <UICombobox :items="teams" :policies="policies" label="팀 이름" default-input-value="마케팅">
-    <UIComboboxInput placeholder="팀 이름 검색" />
-    <UIComboboxContent v-slot="{ items }">
-      <UIComboboxItem v-for="{ id, label } in items" :key="id" :value="id">
-        {{ label }}
-      </UIComboboxItem>
-      <UIComboboxEmpty>일치하는 팀이 없어요. 다른 팀 이름을 입력해 보세요.</UIComboboxEmpty>
-    </UIComboboxContent>
-  </UICombobox>
+  <UICombobox
+    :items="teams"
+    :policies="policies"
+    label="팀 이름"
+    placeholder="팀 이름 검색"
+    default-input-value="마케팅"
+    empty-label="일치하는 팀이 없어요. 다른 팀 이름을 입력해 보세요."
+  />
 </template>

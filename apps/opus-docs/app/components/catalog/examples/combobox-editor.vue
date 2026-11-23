@@ -1,12 +1,5 @@
 <script setup lang="ts">
-import {
-  UICombobox,
-  UIComboboxContent,
-  UIComboboxEmpty,
-  UIComboboxEditor,
-  UIInput,
-  UIComboboxItem,
-} from "@connextable/ui";
+import { UICombobox, UIInput } from "@connextable/ui";
 import { computed, ref, useId } from "vue";
 
 const inputId = useId();
@@ -33,16 +26,17 @@ const editorValue = computed({
 <template>
   <div class="ui-field">
     <label :for="inputId">실행 환경</label>
-    <UICombobox v-model:input-value="query" v-model:open="open" :items="environments" :policies="policies" label="실행 환경">
-      <UIComboboxEditor>
+    <UICombobox
+      v-model:input-value="query"
+      v-model:open="open"
+      :items="environments"
+      :policies="policies"
+      label="실행 환경"
+      empty-label="일치하는 환경이 없습니다"
+    >
+      <template #editor>
         <UIInput :id="inputId" v-model="editorValue" placeholder="이름으로 검색" />
-      </UIComboboxEditor>
-      <UIComboboxContent v-slot="{ items }">
-        <UIComboboxItem v-for="item in items" :key="item.id" :value="item.id">
-          {{ item.label }}
-        </UIComboboxItem>
-        <UIComboboxEmpty>일치하는 환경이 없습니다</UIComboboxEmpty>
-      </UIComboboxContent>
+      </template>
     </UICombobox>
   </div>
 </template>

@@ -1,36 +1,23 @@
 import { Check } from "@lucide/vue";
 import {
-  ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxResults, ComboboxRoot,
+  ComboboxContent, ComboboxEditor, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxResults, ComboboxRoot,
   type ComboboxItemSlotProps, type ComboboxResultsSlotProps, type ComboboxRootProps,
 } from "@sectile/vue/combobox";
 import { computed, defineComponent, h, type Component, type PropType, type SlotsType, type VNodeChild } from "vue";
-import { controlFlag } from "../clear/clearable";
 import { withClearableControl } from "../clear/with-clearable";
 import { definedControlAttrs } from "../control-attrs";
 import UIItemIcon from "../UIItemIcon.vue";
 
-export const UIComboboxInput: typeof ComboboxInput = withClearableControl(ComboboxInput, "input");
-
-type ContentInstance = InstanceType<typeof ComboboxContent>;
-type ContentSlots = { default?(state: ComboboxResultsSlotProps): VNodeChild };
-
-export const UIComboboxContent = defineComponent({
-  inheritAttrs: false,
-  slots: Object as SlotsType<ContentSlots>,
-  setup(_, { attrs, slots }) {
-    return () => h(ComboboxResults, null, {
-      default: (state: ComboboxResultsSlotProps) => h(ComboboxContent, attrs, {
-        default: () => slots.default?.(state),
-      }),
-    });
-  },
-}) as unknown as new () => Omit<ContentInstance, "$slots"> & { $slots: ContentSlots };
+const SearchInput = withClearableControl(ComboboxInput, "input");
+const CustomEditor = withClearableControl(ComboboxEditor, "input");
 
 type Instance = InstanceType<typeof ComboboxRoot>;
 type ComboboxItemOption = ComboboxRootProps["items"][number] & { readonly icon?: Component };
 type DefaultProps = { id?: string; name?: string; form?: string; required?: boolean; placeholder?: string; emptyLabel?: string };
-type ComboboxWithDefaults = new () => Omit<Instance, "$props"> & {
-  $props: Omit<Instance["$props"], "items"> & DefaultProps & { items: readonly ComboboxItemOption[] };
+type ComboboxSlots = { editor?(): VNodeChild };
+type ComboboxWithDefaults = new () => Omit<Instance, "$props" | "$slots"> & {
+  $props: Omit<Instance["$props"], "items" | "asChild"> & DefaultProps & { items: readonly ComboboxItemOption[] };
+  $slots: ComboboxSlots;
 };
 
 export const ComboboxComposition = defineComponent({
@@ -40,6 +27,7 @@ export const ComboboxComposition = defineComponent({
     id: String, name: String, form: String, required: { type: Boolean, default: undefined },
     placeholder: String, emptyLabel: { type: String, default: "검색 결과가 없습니다." },
   },
+  slots: Object as SlotsType<ComboboxSlots>,
   setup(props, { attrs, slots }) {
     const itemsByID = computed(() => new Map(props.items.map(item => [item.id, item])));
     return () => {
@@ -47,12 +35,10 @@ export const ComboboxComposition = defineComponent({
       const input = definedControlAttrs({
         id: props.id, name: props.name, form: props.form, required: props.required, placeholder: props.placeholder,
       });
-      if (slots.default || controlFlag(attrs.asChild ?? attrs["as-child"])) {
-        return h(root, { ...attrs, ...input, items: props.items }, slots);
-      }
-      return h(root, { ...attrs, items: props.items }, {
+      return h(root, { ...attrs, asChild: false, items: props.items }, {
         default: () => [
-          h(UIComboboxInput, { ...input, placeholder: props.placeholder ?? "검색 또는 선택" }),
+          slots.editor ? h(CustomEditor, null, slots.editor)
+            : h(SearchInput, { ...input, placeholder: props.placeholder ?? "검색 또는 선택" }),
           h(ComboboxContent, null, () => [
             h(ComboboxResults, null, {
               default: ({ items }: ComboboxResultsSlotProps) => items.map(({ id, label }) => {

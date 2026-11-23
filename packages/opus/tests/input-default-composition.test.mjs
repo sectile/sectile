@@ -60,6 +60,16 @@ test("simple choice roots render their options and preserve disabled choices", a
   assert.equal([...rating.matchAll(/role="radio"/g)].length, 3);
 });
 
+test("a custom combobox editor still has the default results and accessible input", async () => {
+  const html = await render(UICombobox, {
+    items: [{ id: "design", label: "디자인" }],
+    label: "팀 검색",
+    defaultOpen: true,
+  }, { editor: () => h("input", { placeholder: "팀 이름" }) });
+  assert.match(html, /<input[^>]+role="combobox"[^>]+aria-label="팀 검색"/);
+  assert.match(html, /role="option"[^>]*>[^]*디자인/);
+});
+
 test("decorating a tag preserves its text, delete action and the field controls", async () => {
   const props = { defaultValue: ["승인", "검토"], clearable: true, placeholder: "상태 추가" };
   const slots = { "tag-icon": ({ tag }) => tag === "승인" ? h("svg", { "data-status": "approved" }) : null };

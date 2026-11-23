@@ -1,5 +1,4 @@
-import { ComboboxEditor } from "@sectile/vue/combobox";
-import { withClearableControl, withClearableModel, type ClearableComponent } from "../clear/with-clearable";
+import { withClearableModel, type ClearableComponent } from "../clear/with-clearable";
 import { CascadeListComposition } from "./cascade-composition";
 import { ComboboxComposition } from "./combobox-composition";
 import QuantityFieldComposition from "./QuantityFieldComposition.vue";
@@ -9,8 +8,6 @@ import { CheckboxTreeComposition } from "./tree-choice-composition";
 const panel = { placement: "panel" } as const;
 export const UICascadeList: ClearableComponent<typeof CascadeListComposition> = withClearableModel(CascadeListComposition, null);
 export const UICombobox: ClearableComponent<typeof ComboboxComposition> = withClearableModel(ComboboxComposition, null, { clearInput: true });
-export { UIComboboxContent, UIComboboxInput } from "./combobox-composition";
-export const UIComboboxEditor: typeof ComboboxEditor = withClearableControl(ComboboxEditor, "input");
 export { UIEditable } from "./editable";
 export const UIListbox: ClearableComponent<typeof ListboxComposition> = withClearableModel(ListboxComposition,
   attrs => (attrs.selectionMode ?? attrs["selection-mode"]) === "multiple" ? [] : "", panel);
@@ -43,10 +40,6 @@ export {
   StepperPrevious as UIStepperPrevious,
   StepperNext as UIStepperNext,
 } from "@sectile/vue/stepper";
-export {
-  ComboboxItem as UIComboboxItem,
-  ComboboxEmpty as UIComboboxEmpty,
-} from "@sectile/vue/combobox";
 export { default as UITreeSelect } from "./UITreeSelect.vue";
 export { UITreeView } from "./tree-choice-composition";
 export { UIMultiThumbSlider } from "./multi-thumb-slider";

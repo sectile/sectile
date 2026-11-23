@@ -1,12 +1,5 @@
 <script setup lang="ts">
-import {
-  UIButton,
-  UICombobox,
-  UIComboboxContent,
-  UIComboboxEmpty,
-  UIComboboxInput,
-  UIComboboxItem,
-} from "@connextable/ui";
+import { UIButton, UICombobox } from "@connextable/ui";
 import { ref, useId } from "vue";
 
 const query = ref("");
@@ -24,15 +17,15 @@ const policies = {
 <template>
   <div class="ui-field">
     <label :for="inputId">실행 환경</label>
-    <UICombobox v-model:input-value="query" :items="environments" :policies="policies" label="실행 환경">
-      <UIComboboxInput :id="inputId" placeholder="이름으로 검색" />
-      <UIComboboxContent v-slot="{ items }">
-        <UIComboboxItem v-for="item in items" :key="item.id" :value="item.id">
-          {{ item.label }}
-        </UIComboboxItem>
-        <UIComboboxEmpty>일치하는 환경이 없습니다</UIComboboxEmpty>
-      </UIComboboxContent>
-    </UICombobox>
+    <UICombobox
+      :id="inputId"
+      v-model:input-value="query"
+      :items="environments"
+      :policies="policies"
+      label="실행 환경"
+      placeholder="이름으로 검색"
+      empty-label="일치하는 환경이 없습니다"
+    />
     <UIButton size="sm" variant="ghost" :disabled="!query" @click="query = ''">검색어 지우기</UIButton>
   </div>
 </template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UICombobox, UIComboboxContent, UIComboboxEmpty, UIComboboxInput, UIComboboxItem } from "@connextable/ui";
+import { UICombobox } from "@connextable/ui";
 import { ref, shallowRef, watch } from "vue";
 
 const allCities = ["서울", "세종", "부산", "수원", "광주"];
@@ -18,14 +18,11 @@ watch(query, (value, _, onCleanup) => {
 </script>
 
 <template>
-  <UICombobox v-model:input-value="query" :items="items" label="도시 검색">
-    <UIComboboxInput placeholder="도시 입력" />
-    <UIComboboxContent v-slot="{ items: results }">
-      <p v-if="loading" role="status">도시를 찾는 중</p>
-      <template v-else>
-        <UIComboboxItem v-for="item in results" :key="item.id" :value="item.id">{{ item.label }}</UIComboboxItem>
-      </template>
-      <UIComboboxEmpty v-if="!loading">해당 도시는 없습니다.</UIComboboxEmpty>
-    </UIComboboxContent>
-  </UICombobox>
+  <UICombobox
+    v-model:input-value="query"
+    :items="loading ? [] : items"
+    label="도시 검색"
+    placeholder="도시 입력"
+    :empty-label="loading ? '도시를 찾는 중' : '해당 도시는 없습니다.'"
+  />
 </template>
