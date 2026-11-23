@@ -1189,7 +1189,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       "#controls": { description: "슬라이드의 배치는 유지하고 이동 및 재생 버튼을 직접 배치합니다.", example: { id: "carousel-indicators", title: "인디케이터로 바로 이동" } },
       "default-value": "처음 표시할 슬라이드의 id입니다.",
       "v-model": "현재 슬라이드 id를 외부 상태에 연결합니다.",
-      "Slide / Indicator value": "슬라이드와 이동 표시를 같은 항목에 연결합니다.",
+      "Indicator value": "이동 표시를 slides 항목의 id에 연결합니다.",
     },
     sections: [
       { section: "usage-options" },
@@ -1307,7 +1307,6 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     description: "경과 시간을 분과 초로 표시합니다. 같은 버튼에서 시작, 일시 정지, 계속을 실행하고 초기화로 0에 돌아갑니다.",
     api: {
       "#display / #controls / #footer": { description: "표시할 시간, 동작 버튼, 하단 상태를 각각 지정합니다. running, valueMs, completed를 받습니다.", example: { id: "timer-countdown", title: "카운트다운" } },
-      "Item type": "분 또는 초처럼 표시할 시간 단위를 지정합니다.",
     },
   },
   toolbar: {

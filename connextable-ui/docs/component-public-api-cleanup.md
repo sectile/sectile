@@ -4,11 +4,13 @@
 
 Sectile 최신 릴리스와 이전 작업은 `bfebd18`까지 별도 커밋으로 검증했다. 이 문서는 그다음 공개 API 정리에 착수하기 전에 작성했다. 각 단위는 구현과 사용하는 예제, 공개 선언과 구성 참조를 함께 변경한다.
 
-## 입력 컴포넌트 공개 API 후속 정리
+## 공개 API 후속 정리
 
 - [x] 수량 환산 정책은 `UIQuantityField`의 `unit`, `unit-system`으로 선택한다. 공개 생성기 별칭을 제거하고 변환과 단위 슬롯을 루트 API로 검증한다.
 - [x] `UITagsInput`은 입력창과 태그 삭제 및 정렬을 구성한다. `#tag-icon` 슬롯으로 칩의 아이콘을 받는다.
 - [x] `UIEditable`은 바로 편집과 키보드 조작을 구성한다. `invalid-message`, `show-actions`, `#clear`로 검증 메시지, 저장 및 취소 표시, 지우기 버튼을 설정한다.
+- [x] Meter와 MeterGroup의 값, 눈금, 범례 부품과 Timer의 시간 단위를 루트에 맡긴다. 형식, 범례, 표시 및 동작 슬롯으로 조합한다.
+- [x] Rating 항목과 Carousel 슬라이드 래퍼를 내부화한다. 평가는 `items`와 `icon`으로, 슬라이드 본문은 `#slide`로 구성한다.
 
 ## 기본 화면의 내부 부품
 

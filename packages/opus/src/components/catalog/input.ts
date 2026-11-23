@@ -45,9 +45,6 @@ export {
   ListboxItem as UIListboxItem,
   ListboxItemIndicator as UIListboxItemIndicator,
 } from "@sectile/vue/listbox";
-export {
-  RatingItem as UIRatingItem,
-} from "@sectile/vue/rating";
 export { UIRating } from "../selection/rating";
 export { UISlider } from "./slider";
 export { UISpinButton } from "./spin-button";

@@ -6,28 +6,27 @@ import {
 } from "@sectile/vue/meter-group";
 import { TimerActionTrigger, TimerArea, TimerControl, TimerItem, TimerRoot, TimerSeparator, type TimerRootProps, type TimerSlotProps } from "@sectile/vue/timer";
 import { defineComponent, h, type Component, type PublicProps, type VNodeChild } from "vue";
-import { controlFlag } from "../clear/clearable";
 
 type StatusSlots<State, Name extends string> = Partial<Record<Name, (state: State) => VNodeChild>>;
 type TimerProps = TimerRootProps & Pick<InstanceType<typeof TimerRoot>["$props"], "onComplete" | "onTick">;
 
-type StatusComponent<Props, State, Slots> = new () => {
-  $props: Props & PublicProps;
-  $slots: Slots & { default?(state: State): VNodeChild };
+type StatusComponent<Props, Slots> = new () => {
+  $props: Omit<Props, "asChild"> & PublicProps;
+  $slots: Slots;
 };
 
 function withStatusContent<Props, State, Slots>(
   root: Component,
   render: (state: State, attrs: Record<string, unknown>, slots: Slots) => VNodeChild,
-): StatusComponent<Props, State, Slots> {
+): StatusComponent<Props, Slots> {
   return defineComponent({
     inheritAttrs: false,
     setup(_, { attrs, slots }) {
-      return () => h(root, attrs, slots.default || controlFlag(attrs.asChild ?? attrs["as-child"])
-        ? slots
-        : { default: (state: State) => render(state, attrs, slots as Slots) });
+      return () => h(root, { ...attrs, asChild: false }, {
+        default: (state: State) => render(state, attrs, slots as Slots),
+      });
     },
-  }) as unknown as StatusComponent<Props, State, Slots>;
+  }) as unknown as StatusComponent<Props, Slots>;
 }
 
 export const UIMeter = withStatusContent<MeterRootProps, MeterRootSlotProps, StatusSlots<MeterRootSlotProps, "footer">>(MeterRoot, (state, attrs, slots) => {

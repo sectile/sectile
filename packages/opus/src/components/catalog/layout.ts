@@ -12,33 +12,15 @@ export {
 } from "@sectile/vue/carousel";
 export { UICarouselNext, UICarouselPrevious } from "./carousel-controls";
 export { default as UICarouselPause } from "./UICarouselPause.vue";
-export { default as UICarouselSlide } from "./UICarouselSlide.vue";
 export { UIMeter, UIMeterGroup, UITimer } from "./status-composition";
 export {
   FeedItem as UIFeedItem,
   FeedLoadEarlier as UIFeedLoadEarlier,
   FeedLoadNewer as UIFeedLoadNewer,
 } from "@sectile/vue/feed";
-export {
-  MeterIndicator as UIMeterIndicator,
-  MeterValueText as UIMeterValueText,
-} from "@sectile/vue/meter";
-export {
-  MeterGroupTrack as UIMeterGroupTrack,
-  MeterGroupSegment as UIMeterGroupSegment,
-  MeterGroupIndicator as UIMeterGroupIndicator,
-  MeterGroupValueText as UIMeterGroupValueText,
-  MeterGroupItem as UIMeterGroupItem,
-  MeterGroupItemIndicator as UIMeterGroupItemIndicator,
-  MeterGroupItemLabel as UIMeterGroupItemLabel,
-  MeterGroupItemValue as UIMeterGroupItemValue,
-} from "@sectile/vue/meter-group";
 export { UIPaginationFirst, UIPaginationLast } from "./pagination-controls";
 export { default as UIPagination } from "./UIPagination.vue";
-export {
-  TimerItem as UITimerItem,
-  TimerActionTrigger as UITimerActionTrigger,
-} from "@sectile/vue/timer";
+export { TimerActionTrigger as UITimerActionTrigger } from "@sectile/vue/timer";
 export {
   ToolbarRoot as UIToolbar,
   ToolbarSeparator as UIToolbarSeparator,

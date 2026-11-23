@@ -159,7 +159,6 @@ const partRoles: Readonly<Record<string, string>> = {
   UICarouselIndicator: "해당 슬라이드로 이동하고 현재 슬라이드를 표시합니다.",
   UIMenuItemLink: "메뉴에서 주소로 이동하는 항목입니다. 내부 라우트나 외부 URL을 연결합니다.",
   UITabsIndicator: "현재 탭이나 단계의 위치를 표시합니다.",
-  UITimerItem: "분이나 초처럼 시간의 특정 단위를 표시합니다.",
   UIChartLegend: "차트 밖에 계열 이름, 색, 값을 함께 표시합니다.",
   UIChartScaleLegend: "연속 색상의 최솟값과 최댓값을 표시합니다.",
   UIChartCenter: "도넛 중앙에 값과 라벨을 표시합니다.",

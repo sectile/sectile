@@ -258,9 +258,6 @@ export const catalog: readonly CatalogEntry[] = [
     slug: "rating",
     title: "UIRating",
     description: "단계별 평가 값을 선택합니다.",
-    parts: [
-      "UIRatingItem",
-    ],
   },
   {
     slug: "slider",
@@ -440,7 +437,6 @@ export const catalog: readonly CatalogEntry[] = [
       "UICarouselPrevious",
       "UICarouselNext",
       "UICarouselPause",
-      "UICarouselSlide",
       "UICarouselIndicator",
     ],
   },
@@ -463,26 +459,12 @@ export const catalog: readonly CatalogEntry[] = [
     slug: "meter",
     title: "UIMeter",
     description: "범위 내에서 현재 값을 표시합니다.",
-    parts: [
-      "UIMeterIndicator",
-      "UIMeterValueText",
-    ],
   },
   {
     slug: "meter-group",
     title: "UIMeterGroup",
     description: "하나의 눈금에 여러 값을 표시합니다.",
     wide: true,
-    parts: [
-      "UIMeterGroupTrack",
-      "UIMeterGroupSegment",
-      "UIMeterGroupIndicator",
-      "UIMeterGroupValueText",
-      "UIMeterGroupItem",
-      "UIMeterGroupItemIndicator",
-      "UIMeterGroupItemLabel",
-      "UIMeterGroupItemValue",
-    ],
   },
   {
     slug: "pagination",
@@ -498,7 +480,6 @@ export const catalog: readonly CatalogEntry[] = [
     title: "UITimer",
     description: "경과 시간을 표시합니다.",
     parts: [
-      "UITimerItem",
       "UITimerActionTrigger",
     ],
   },
