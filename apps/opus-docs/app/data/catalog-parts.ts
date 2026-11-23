@@ -129,10 +129,6 @@ const roles: Readonly<Record<string, string>> = {
 };
 
 const partRoles: Readonly<Record<string, string>> = {
-  UICalendarInput: "선택한 날짜를 제출하는 숨은 폼 입력입니다.",
-  UICalendarPeriodHeader: "달력의 이동 버튼과 제목을 배치하고 월 보기에서 연도 목록을 엽니다.",
-  UIRangeCalendarStartInput: "선택한 시작일을 제출하는 숨은 폼 입력입니다.",
-  UIRangeCalendarEndInput: "선택한 종료일을 제출하는 숨은 폼 입력입니다.",
   UIDateRangePickerStartInput: "선택한 범위의 시작일을 표시합니다.",
   UIDateRangePickerEndInput: "선택한 범위의 종료일을 표시합니다.",
   UIDateRangePickerValue: "선택한 날짜 범위를 표시합니다. format이나 TemporalProvider로 날짜 표기를 지정합니다.",

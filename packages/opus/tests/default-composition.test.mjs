@@ -3,7 +3,7 @@ import test from "node:test";
 import { createCommentVNode, createSSRApp, Fragment, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import {
-  UIButton, UICalendar, UICalendarContent, UICalendarPreviousMonth, UIDatePicker, UIDatePickerTrigger, UIDateRangeField, UIDateRangePicker,
+  UIButton, UICalendar, UIDatePicker, UIDatePickerTrigger, UIDateRangeField, UIDateRangePicker,
   UIDateTimePicker, UIDateTimeRangeField, UIDateTimeRangePicker,
   UIForm, UIFormField, UIInput, UIListbox, UIMonthPicker, UIMonthRangePicker, UIRangeCalendar, UIRating,
   UISelect, UIStepper, UITemporalProvider, UITimePicker, UITimeRangeField, UIToggleButton, UIToolbar, UIToolbarItem, UIYearPicker, UIYearRangePicker,
@@ -98,17 +98,15 @@ test("standalone inputs and selection controls expose their label", async () => 
 });
 
 test("composed calendar buttons supply localized names and respect custom controls", async () => {
-  const html = await render(UITemporalProvider, { formatting: { locale: "en-US" } }, () => h(UICalendar, { defaultValue: date }, () =>
-    h(UICalendarContent, null, () => [
-      h(UICalendarPreviousMonth),
-      h(UICalendarPreviousMonth, { asChild: true }, () => h("button", { "aria-label": "Go back" }, "Back")),
-    ]),
-  ));
+  const html = await render(UITemporalProvider, { formatting: { locale: "en-US" } }, () => h(UICalendar, { defaultValue: date }));
   assert.match(html, /<button[^>]+aria-label="Previous month"[^>]*>[\s\S]*?<svg[^>]+aria-hidden="true"/);
-  assert.match(html, /<button[^>]+aria-label="Go back"[^>]*>Back/);
   const picker = await render(UIDatePicker, { defaultValue: date }, () => h(UIDatePickerTrigger, { label: "Delivery date" }));
   assert.match(picker, /aria-label="Delivery date"/);
   assert.match(picker, /aria-haspopup="dialog"/);
+  const custom = await render(UIDatePicker, { defaultValue: date }, () => h(UIDatePickerTrigger, { asChild: true }, () =>
+    h("button", { "aria-label": "Change delivery date" }, "Change"),
+  ));
+  assert.match(custom, /<button[^>]+aria-label="Change delivery date"[^>]*>Change/);
 });
 
 test("toolbar items expose action names, decorative icons and explicit toggle states", async () => {

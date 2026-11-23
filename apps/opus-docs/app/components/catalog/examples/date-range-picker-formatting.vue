@@ -1,19 +1,9 @@
 <script setup lang="ts">
 import {
   UIToggleButton,
-  UICalendarPeriodHeader,
   UIDateRangePicker,
-  UIDateRangePickerAnchor,
-  UIDateRangePickerCell,
-  UIDateRangePickerContent,
-  UIDateRangePickerGrid,
-  UIDateRangePickerNextMonth,
-  UIDateRangePickerPreviousMonth,
-  UIDateRangePickerTrigger,
-  UIDateRangePickerValue,
   UITemporalProvider,
   type UITemporalDisplayFormats,
-  useTemporalDisplay,
 } from "@connextable/ui";
 import { ref } from "vue";
 
@@ -23,36 +13,13 @@ const formats: UITemporalDisplayFormats = {
   yearMonth: { year: "numeric", month: "2-digit" },
 };
 const showWeekday = ref(false);
-const display = useTemporalDisplay();
 </script>
 
 <template>
   <div class="formatting-example">
     <UIToggleButton variant="outline" size="sm" v-model="showWeekday">요일 표시</UIToggleButton>
     <UITemporalProvider :formats="showWeekday ? formats : undefined">
-      <UIDateRangePicker v-model="range" v-slot="{ dates, value, view }">
-        <UIDateRangePickerAnchor>
-          <UIDateRangePickerValue :value="value" />
-          <UIDateRangePickerTrigger label="표기 예제의 날짜 범위 선택" />
-        </UIDateRangePickerAnchor>
-        <UIDateRangePickerContent>
-          <UICalendarPeriodHeader :view="view">
-            <template #previous>
-              <UIDateRangePickerPreviousMonth />
-            </template>
-            <template #next>
-              <UIDateRangePickerNextMonth />
-            </template>
-            <template #grid>
-              <UIDateRangePickerGrid>
-                <UIDateRangePickerCell v-for="day in dates.flat()" :key="`${day.year}-${day.month}-${day.day}`" :value="day">
-                  {{ display.day(day) }}
-                </UIDateRangePickerCell>
-              </UIDateRangePickerGrid>
-            </template>
-          </UICalendarPeriodHeader>
-        </UIDateRangePickerContent>
-      </UIDateRangePicker>
+      <UIDateRangePicker v-model="range" label="표기 예제의 날짜 범위" />
     </UITemporalProvider>
   </div>
 </template>

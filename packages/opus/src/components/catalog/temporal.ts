@@ -40,7 +40,7 @@ import UIScrollFade from "../scroll/UIScrollFade.vue";
 import { useScrollArea } from "../scroll/useScrollArea";
 import { provideTemporalEditingFormat, withTemporalEditing, withTemporalEditingFormat, withTemporalInputAppearance } from "./temporal-input";
 import {
-  withCalendarDefaults, type CalendarFormComponent, type CalendarTimeModels, type EditableDatePickerOptions,
+  withCalendarDefaults, type CalendarFormComponent, type CalendarTimeModels, type ComposedCalendarComponent, type EditableDatePickerOptions,
   type PeriodPickerComponent, type RangeCalendarTimeModels,
 } from "./temporal-composition";
 import { TemporalInputFormatProvider, temporalInputFormatsKey, withPickerInputPrecision, type UITemporalInputFormats } from "./temporal-input-format";
@@ -55,7 +55,6 @@ export type { UITemporalInputFormats } from "./temporal-input-format";
 export { createDateFieldFormat as createUIDateFieldFormat } from "@sectile/temporal/date-field";
 export { createDateTimeFieldFormat as createUIDateTimeFieldFormat, type DateTimeFieldFormat as UIDateTimeFieldFormat } from "@sectile/temporal/date-time-field";
 export { createTimeFieldFormat as createUITimeFieldFormat, type TimeFieldFormat as UITimeFieldFormat } from "@sectile/temporal/time-field";
-export { default as UICalendarPeriodHeader } from "./UICalendarPeriodHeader.vue";
 export { default as UIDatePickerValue } from "./UIDatePickerValue.vue";
 export { default as UIDateRangePickerValue } from "./UIDateRangePickerValue.vue";
 
@@ -86,9 +85,9 @@ const UITimePickerInput = withTemporalEditing(TimePickerInput, "time", { ...inhe
 export const UITimeRangeFieldStartInput = withTemporalEditing(TimeRangeFieldStartInput, "time", inheritedFormat);
 export const UITimeRangeFieldEndInput = withTemporalEditing(TimeRangeFieldEndInput, "time", inheritedFormat);
 
-export const UIRangeCalendarGrid: typeof RangeCalendarGrid = withRangeGridPresentation(RangeCalendarGrid);
-export const UIRangeCalendarCell: typeof RangeCalendarCell = withRangeCellPresentation(RangeCalendarCell);
-export const UIRangeCalendarMonthCell: typeof RangeCalendarMonthCell = withRangeCellPresentation(RangeCalendarMonthCell);
+const InlineRangeGrid = withRangeGridPresentation(RangeCalendarGrid);
+const InlineRangeCell = withRangeCellPresentation(RangeCalendarCell);
+const InlineRangeMonthCell = withRangeCellPresentation(RangeCalendarMonthCell);
 export const UIDateRangePickerGrid: typeof DateRangePickerGrid = withRangeGridPresentation(DateRangePickerGrid);
 export const UIDateRangePickerCell: typeof DateRangePickerCell = withRangeCellPresentation(DateRangePickerCell);
 export const UIDateRangePickerMonthCell: typeof DateRangePickerMonthCell = withRangeCellPresentation(DateRangePickerMonthCell);
@@ -306,8 +305,7 @@ export const UITimePicker: ClearableComponent<TimePickerWithInline> = withCleara
   expose: ["element", "focus", "select", "requestClose", "selectChoice"],
 });
 
-export const UICalendarContent: typeof CalendarContent = withClearableControl(CalendarContent, "anchor");
-export const UICalendar: ClearableComponent<CalendarFormComponent<typeof CalendarRoot, CalendarTimeModels>> = withClearableModel(withCalendarDefaults<typeof CalendarRoot, CalendarTimeModels>(CalendarRoot, {
+export const UICalendar: ClearableComponent<ComposedCalendarComponent<typeof CalendarRoot, CalendarTimeModels>> = withClearableModel(withCalendarDefaults<typeof CalendarRoot, CalendarTimeModels>(CalendarRoot, {
   content: CalendarContent, inputs: [CalendarInput], timePicker: UITimePicker, inlineTime: "single",
 }), null, { label: "날짜 지우기" });
 
@@ -389,23 +387,6 @@ export const UITemporalProvider = defineComponent({
   },
 });
 
-export {
-  CalendarGrid as UICalendarGrid,
-  CalendarCell as UICalendarCell,
-  CalendarMonthCell as UICalendarMonthCell,
-  CalendarInput as UICalendarInput,
-  CalendarWeekViewTrigger as UICalendarWeekViewTrigger,
-  CalendarMonthViewTrigger as UICalendarMonthViewTrigger,
-  CalendarYearViewTrigger as UICalendarYearViewTrigger,
-} from "@sectile/vue/temporal/calendar";
-export {
-  RangeCalendarStartInput as UIRangeCalendarStartInput,
-  RangeCalendarEndInput as UIRangeCalendarEndInput,
-  RangeCalendarWeekViewTrigger as UIRangeCalendarWeekViewTrigger,
-  RangeCalendarMonthViewTrigger as UIRangeCalendarMonthViewTrigger,
-  RangeCalendarYearViewTrigger as UIRangeCalendarYearViewTrigger,
-} from "@sectile/vue/temporal/range-calendar";
-
 // Sectile's range calendar shares the date range picker's positioning options.
 // Keep inline content in flow by default, including after hydration.
 const InlineRangeCalendar = defineComponent({
@@ -417,10 +398,9 @@ const InlineRangeCalendar = defineComponent({
   },
 }) as typeof RangeCalendarRoot;
 const InlineRangeCalendarContent: typeof RangeCalendarContent = withRangeContentPresentation(RangeCalendarContent);
-export const UIRangeCalendarContent: typeof RangeCalendarContent = withClearableControl(InlineRangeCalendarContent, "anchor");
-export const UIRangeCalendar: ClearableComponent<CalendarFormComponent<typeof RangeCalendarRoot, RangeCalendarTimeModels>> = withClearableModel(withCalendarDefaults<typeof RangeCalendarRoot, RangeCalendarTimeModels>(InlineRangeCalendar, {
+export const UIRangeCalendar: ClearableComponent<ComposedCalendarComponent<typeof RangeCalendarRoot, RangeCalendarTimeModels>> = withClearableModel(withCalendarDefaults<typeof RangeCalendarRoot, RangeCalendarTimeModels>(InlineRangeCalendar, {
   content: InlineRangeCalendarContent, inputs: [RangeCalendarStartInput, RangeCalendarEndInput],
-  grid: UIRangeCalendarGrid, cell: UIRangeCalendarCell, monthCell: UIRangeCalendarMonthCell,
+  grid: InlineRangeGrid, cell: InlineRangeCell, monthCell: InlineRangeMonthCell,
   timePicker: UITimePicker, inlineTime: "range",
 }), null, { label: "범위 지우기" });
 export {

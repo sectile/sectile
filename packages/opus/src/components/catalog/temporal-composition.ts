@@ -19,6 +19,7 @@ import UIFieldClear from "../clear/UIFieldClear.vue";
 import { definedControlAttrs, inputStateAttrs } from "../control-attrs";
 import UIOpeningIcon from "../UIOpeningIcon.vue";
 import UICalendarPeriodHeader from "./UICalendarPeriodHeader.vue";
+import UIWeekCalendarPeriod from "./UIWeekCalendarPeriod.vue";
 import UIDatePickerValue from "./UIDatePickerValue.vue";
 import UIDateRangePickerValue from "./UIDateRangePickerValue.vue";
 import UIDateTimeRangePickerValue from "./UIDateTimeRangePickerValue.vue";
@@ -63,13 +64,15 @@ export type RangeCalendarTimeModels = CalendarTimeProps & {
 
 export type EditableDatePickerOptions = { editable?: boolean; portal?: boolean };
 
-export type PeriodPickerComponent<Root> = Root extends abstract new (...args: never[]) => infer Instance
+export type ComposedCalendarComponent<Root, Extra> = Root extends abstract new (...args: never[]) => infer Instance
   ? Instance extends { $props: infer Props }
     ? new () => Omit<Instance, "$props" | "$slots"> & {
-      $props: Omit<Props, "asChild"> & { name?: string; form?: string } & EditableDatePickerOptions;
+      $props: Omit<Props, "asChild"> & { name?: string; form?: string } & Extra;
     }
     : Root
   : Root;
+
+export type PeriodPickerComponent<Root> = ComposedCalendarComponent<Root, EditableDatePickerOptions>;
 
 export type CalendarFormComponent<Root, Extra = object> = Root extends abstract new (...args: never[]) => infer Instance
   ? Instance extends { $props: infer Props }
@@ -172,21 +175,30 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
         const policies = attrs.policies as { min?: DateValue | DateTimeValue; max?: DateValue | DateTimeValue } | undefined;
         const min = selectedDate(policies?.min);
         const max = selectedDate(policies?.max);
-        return h(UICalendarPeriodHeader, {
-          class: "ui-temporal-picker__calendar",
-          "data-view": week ? "week" : undefined,
-          view: state.view, choosingMonth, yearFirst: kind !== "month", disabled: state.disabled, min, max,
-          onSelectYear(year: number) {
-            const target = { year, month: state.view.month, day: 1 };
-            const clamped = min && compareDateValues(target, min) < 0 ? min : max && compareDateValues(target, max) > 0 ? max : target;
-            selectHighlight(clamped);
-          },
-        }, {
+        const slots = {
           previous: previousButton,
           next: nextButton,
           clear: inlineTime && clear?.enabled.value && !state.readonly && !state.disabled
             ? () => h(UIFieldClear, { title: clear.label.value }) : undefined,
           grid: cells,
+        };
+        function navigate(target: DateValue) {
+          selectHighlight(min && compareDateValues(target, min) < 0 ? min : max && compareDateValues(target, max) > 0 ? max : target);
+        }
+        if (week) {
+          return h(UIWeekCalendarPeriod, {
+            class: "ui-temporal-picker__calendar",
+            highlighted: state.highlightedValue, disabled: state.disabled, min, max, labels, onNavigate: navigate,
+          }, slots);
+        }
+        return h(UICalendarPeriodHeader, {
+          class: "ui-temporal-picker__calendar",
+          view: state.view, choosingMonth, yearFirst: kind !== "month", disabled: state.disabled, min, max,
+          onSelectYear(year: number) {
+            navigate({ year, month: state.view.month, day: 1 });
+          },
+        }, {
+          ...slots,
           default: () => h(DatePickerYearViewTrigger, { class: "ui-opening-trigger", "aria-label": labels.monthYear }, () => [
             display.yearMonth(state.view), h(UIOpeningIcon),
           ]),
@@ -294,7 +306,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
       }
 
       return () => {
-        if (!periodPicker && (slots.default || controlFlag(attrs.asChild ?? attrs["as-child"]))) {
+        if (!periodPicker && !inlineTime && (slots.default || controlFlag(attrs.asChild ?? attrs["as-child"]))) {
           return h(root, { ...attrs, ...definedControlAttrs({ name: props.name, form: props.form }), "onUpdate:highlightedValue": selectHighlight }, slots);
         }
         const { "highlighted-value": highlighted, ...bindings } = attrs;

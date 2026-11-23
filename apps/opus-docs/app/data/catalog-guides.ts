@@ -1743,7 +1743,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       "time-precision": "시간 열의 정밀도입니다. 기본값은 minute입니다.",
       "time-policies": "선택할 수 있는 시간의 최솟값과 최댓값 경계를 설정합니다.",
       "default-view": "처음 표시할 달력 보기 단위입니다.",
-      "#default": "현재 보기의 dates와 view를 읽습니다.",
+      name: "선택한 날짜를 폼에 제출할 때 필드 이름으로 사용합니다.",
     },
     sections: [
       { section: "usage-options" },
@@ -1751,10 +1751,9 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     ],
     examples: [
       { id: "calendar-with-time", section: "usage-options", framed: true, title: "날짜와 방문 시간 고르기", description: "v-model:time을 연결해 달력에서 날짜를 고르고 오른쪽 목록에서 시와 분을 선택합니다. 공간이 좁으면 시간 목록이 달력 아래에 표시됩니다." },
-      { id: "calendar-week", section: "usage-options", title: "주 단위 보기", description: "default-view를 week로 지정하면 한 주를 먼저 표시합니다. 이전과 다음 버튼으로 주를 이동합니다." },
+      { id: "calendar-week", section: "usage-options", title: "주 단위 보기", description: "default-view를 week로 지정하면 한 주를 표시합니다. 이전과 다음 버튼으로 주를 이동하고, 제목에서 다른 연도와 월로 건너뜁니다." },
       { id: "calendar-unavailable", section: "usage-options", title: "선택을 제한한 날짜", description: "8월 24일을 선택할 수 없는 날짜로 표시합니다." },
-      { id: "calendar-input", section: "examples-2", title: "입력과 달력의 날짜 제출", description: "날짜 입력과 달력이 선택값을 공유합니다. 제출한 날짜는 values.releaseDate에서 읽습니다.", parts: ["UICalendarInput"] },
-      { id: "calendar-year", section: "usage-options", title: "월을 찾는 연도 뷰", description: "이전과 다음 연도로 이동하고 월을 선택합니다.", parts: ["UICalendarMonthCell", "UICalendarNextYear", "UICalendarPreviousYear"] },
+      { id: "calendar-input", section: "examples-2", title: "입력과 달력의 날짜 제출", description: "날짜 입력과 달력이 선택값을 공유합니다. 달력에 name을 지정하면 제출한 날짜를 values.releaseDate에서 읽을 수 있습니다." },
     ],
   },
   "range-calendar": {
@@ -1764,10 +1763,9 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     ],
     examples: [
       { id: "range-calendar-with-time", section: "usage-options", framed: true, title: "숙박 날짜와 입실과 퇴실 시간 고르기", description: "시작과 종료 시간에 각각 모델을 연결합니다. 두 시각은 날짜 범위와 독립적으로 바꿀 수 있습니다." },
-      { id: "range-calendar-week", section: "usage-options", title: "주 단위 범위", description: "주 단위로 이동하면서 기간을 고릅니다.", parts: ["UIRangeCalendarNextWeek", "UIRangeCalendarPreviousWeek"] },
+      { id: "range-calendar-week", section: "usage-options", title: "주 단위 범위", description: "이전과 다음 버튼으로 주를 이동하거나 제목에서 다른 연도와 월로 건너뛴 뒤 기간을 고릅니다." },
       { id: "range-calendar-bounds", section: "usage-options", framed: true, title: "범위 선택의 최소 및 최대 날짜", description: "8월 20일과 27일 사이에서만 시작 및 종료 날짜를 고를 수 있습니다." },
-      { id: "range-calendar-inputs", section: "examples-2", title: "선택한 기간 제출", description: "범위를 고른 뒤 제출하면 values.start와 values.end에서 시작일과 종료일을 읽습니다.", parts: ["UIRangeCalendarStartInput", "UIRangeCalendarEndInput"] },
-      { id: "range-calendar-year", section: "usage-options", title: "연도를 옮겨 원하는 월 선택", description: "연도 뷰에서 월을 선택하면 해당 달의 날짜로 전환합니다.", parts: ["UIRangeCalendarMonthCell", "UIRangeCalendarNextYear", "UIRangeCalendarPreviousYear", "UIRangeCalendarMonthViewTrigger", "UIRangeCalendarYearViewTrigger"] },
+      { id: "range-calendar-inputs", section: "examples-2", title: "선택한 기간 제출", description: "달력에 name을 지정하면 제출한 시작일과 종료일을 values.stay.start와 values.stay.end에서 읽을 수 있습니다." },
     ],
     title: "달력에서 시작일과 종료일 고르기",
     description: "시작일을 누른 다음 종료일을 선택하면 두 날짜 사이의 구간이 표시됩니다. 연도와 월이 표시된 제목을 눌러 다른 달을 바로 찾을 수 있습니다.",
@@ -1776,7 +1774,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       "v-model:start-time": { type: "UITimeValue | null", description: "시작 시간 목록을 표시하고 선택값을 연결합니다.", example: { id: "range-calendar-with-time", title: "숙박 날짜와 입실과 퇴실 시간 고르기" } },
       "v-model:end-time": { type: "UITimeValue | null", description: "종료 시간 목록을 표시하고 선택값을 연결합니다.", example: { id: "range-calendar-with-time", title: "숙박 날짜와 입실과 퇴실 시간 고르기" } },
       "time-precision / time-policies": "양쪽 시간 목록에 사용할 정밀도와 시간 경계를 지정합니다.",
-      "#default": "현재 보기의 날짜와 범위 선택 상태를 받습니다.",
+      name: "시작일과 종료일을 start와 end로 묶어서 폼에 제출할 때 사용합니다.",
     },
   },
   "date-field": {
@@ -1846,7 +1844,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     ],
     examples: [
       { id: "date-range-picker-unavailable", section: "usage-options", title: "범위 끝점으로 선택할 수 없는 날짜", description: "8월 27일과 29일은 시작일이나 종료일로 선택할 수 없습니다. 두 끝점 사이에는 포함될 수 있습니다." },
-      { id: "date-range-picker-formatting", section: "usage-options", title: "날짜 범위의 표기 변경", description: "요일 표시를 누르면 Provider의 date와 yearMonth 서식이 선택값과 달력 제목에 함께 적용됩니다.", parts: ["UIDateRangePickerValue", "UICalendarPeriodHeader"] },
+      { id: "date-range-picker-formatting", section: "usage-options", title: "날짜 범위의 표기 변경", description: "요일 표시를 누르면 Provider의 date와 yearMonth 서식이 선택값과 달력 제목에 함께 적용됩니다." },
       { id: "date-range-picker-draft", section: "examples-2", framed: true, title: "두 끝점을 선택해야 범위 확정", description: "첫 날짜를 고른 후에는 확정한 범위가 없습니다. 마지막 날짜를 고르면 아래에 범위가 표시됩니다." },
       { id: "date-range-picker-portal", section: "examples-2", title: "범위 달력을 포털에 표시", description: "시작일과 종료일 입력에 연결된 달력을 포털에 배치합니다.", parts: ["UIDateRangePickerPortal"] },
     ],

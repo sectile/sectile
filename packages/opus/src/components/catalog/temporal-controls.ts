@@ -1,13 +1,5 @@
 import { CalendarDays, ChevronLeft, ChevronRight } from "@lucide/vue";
 import {
-  CalendarPreviousWeek, CalendarNextWeek, CalendarPreviousMonth,
-  CalendarNextMonth, CalendarPreviousYear, CalendarNextYear,
-} from "@sectile/vue/temporal/calendar";
-import {
-  RangeCalendarPreviousWeek, RangeCalendarNextWeek, RangeCalendarPreviousMonth,
-  RangeCalendarNextMonth, RangeCalendarPreviousYear, RangeCalendarNextYear,
-} from "@sectile/vue/temporal/range-calendar";
-import {
   DatePickerTrigger, DatePickerPreviousWeek, DatePickerNextWeek,
   DatePickerPreviousMonth, DatePickerNextMonth, DatePickerPreviousYear,
   DatePickerNextYear,
@@ -54,18 +46,6 @@ function moveButton<Part extends Component>(part: Part, direction: "previous" | 
   return temporalButton(part, direction === "previous" ? ChevronLeft : ChevronRight, moveLabels[period][direction]);
 }
 
-export const UICalendarPreviousWeek: WithLabel<typeof CalendarPreviousWeek> = moveButton(CalendarPreviousWeek, "previous", "week");
-export const UICalendarNextWeek: WithLabel<typeof CalendarNextWeek> = moveButton(CalendarNextWeek, "next", "week");
-export const UICalendarPreviousMonth: WithLabel<typeof CalendarPreviousMonth> = moveButton(CalendarPreviousMonth, "previous", "month");
-export const UICalendarNextMonth: WithLabel<typeof CalendarNextMonth> = moveButton(CalendarNextMonth, "next", "month");
-export const UICalendarPreviousYear: WithLabel<typeof CalendarPreviousYear> = moveButton(CalendarPreviousYear, "previous", "year");
-export const UICalendarNextYear: WithLabel<typeof CalendarNextYear> = moveButton(CalendarNextYear, "next", "year");
-export const UIRangeCalendarPreviousWeek: WithLabel<typeof RangeCalendarPreviousWeek> = moveButton(RangeCalendarPreviousWeek, "previous", "week");
-export const UIRangeCalendarNextWeek: WithLabel<typeof RangeCalendarNextWeek> = moveButton(RangeCalendarNextWeek, "next", "week");
-export const UIRangeCalendarPreviousMonth: WithLabel<typeof RangeCalendarPreviousMonth> = moveButton(RangeCalendarPreviousMonth, "previous", "month");
-export const UIRangeCalendarNextMonth: WithLabel<typeof RangeCalendarNextMonth> = moveButton(RangeCalendarNextMonth, "next", "month");
-export const UIRangeCalendarPreviousYear: WithLabel<typeof RangeCalendarPreviousYear> = moveButton(RangeCalendarPreviousYear, "previous", "year");
-export const UIRangeCalendarNextYear: WithLabel<typeof RangeCalendarNextYear> = moveButton(RangeCalendarNextYear, "next", "year");
 export const UIDatePickerTrigger: WithLabel<typeof DatePickerTrigger> = temporalButton(DatePickerTrigger, CalendarDays, ["날짜 선택 열기", "Open date picker"]);
 export const UIDatePickerPreviousWeek: WithLabel<typeof DatePickerPreviousWeek> = moveButton(DatePickerPreviousWeek, "previous", "week");
 export const UIDatePickerNextWeek: WithLabel<typeof DatePickerNextWeek> = moveButton(DatePickerNextWeek, "next", "week");

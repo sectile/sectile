@@ -1,18 +1,5 @@
 <script setup lang="ts">
-import {
-  UIDateRangePickerValue,
-  UIRangeCalendar,
-  UIRangeCalendarCell,
-  UIRangeCalendarContent,
-  UIRangeCalendarGrid,
-  UIRangeCalendarStartInput,
-  UIRangeCalendarEndInput,
-  UIRangeCalendarNextMonth,
-  UIRangeCalendarPreviousMonth,
-  UIForm,
-  UIFormSubmit,
-  useTemporalDisplay,
-} from "@connextable/ui";
+import { UIRangeCalendar, UIForm, UIFormSubmit } from "@connextable/ui";
 import { ref } from "vue";
 
 const stay = ref({
@@ -21,28 +8,15 @@ const stay = ref({
 });
 const submitted = ref("");
 
-const display = useTemporalDisplay();
+function submit({ values }: { values: Record<string, unknown> }) {
+  const range = values.stay as { start: string; end: string } | undefined;
+  submitted.value = range ? `${range.start} – ${range.end}` : "";
+}
 </script>
 
 <template>
-  <UIForm @submit="({ values }) => { submitted = [values.start, values.end].join(' – ') }">
-    <UIRangeCalendar v-model="stay" v-slot="{ value, dates, view }" label="숙박 기간">
-      <UIRangeCalendarStartInput name="start" hidden />
-      <UIRangeCalendarEndInput name="end" hidden />
-      <UIDateRangePickerValue :value="value" />
-      <UIRangeCalendarContent>
-        <header>
-          <UIRangeCalendarPreviousMonth />
-          <strong>{{ display.yearMonth(view) }}</strong>
-          <UIRangeCalendarNextMonth />
-        </header>
-        <UIRangeCalendarGrid>
-          <UIRangeCalendarCell v-for="day in dates.flat()" :key="JSON.stringify(day)" :value="day">
-            {{ display.day(day) }}
-          </UIRangeCalendarCell>
-        </UIRangeCalendarGrid>
-      </UIRangeCalendarContent>
-    </UIRangeCalendar>
+  <UIForm @submit="submit">
+    <UIRangeCalendar v-model="stay" name="stay" label="숙박 기간" />
     <div class="example-actions example-actions--column-gap-md"><UIFormSubmit>제출</UIFormSubmit></div>
     <template #output><span v-if="submitted">{{ submitted }}</span></template>
   </UIForm>

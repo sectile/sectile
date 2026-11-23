@@ -11,7 +11,7 @@ import {
   YearPickerTrigger,
 } from "@sectile/vue/temporal/year-picker";
 import type { DateValue } from "@sectile/temporal/date-field";
-import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
 import UIOpeningIcon from "../UIOpeningIcon.vue";
 import { useTemporalDisplay } from "./temporal-display";
 
@@ -37,10 +37,17 @@ const yearPolicies = computed(() => ({
   max: max && { year: max.year, month: 1, day: 1 },
 }));
 const highlightedYear = ref(currentYear.value);
-const yearOpen = ref(choosingMonth && yearFirst);
+const yearOpen = ref(false);
 const period = useTemplateRef<HTMLElement>("period");
 watch(currentYear, (year) => { highlightedYear.value = year; });
-watch(() => choosingMonth, (next) => { yearOpen.value = next && yearFirst; });
+watch(() => choosingMonth, async (next) => {
+  if (next) await nextTick();
+  if (next === choosingMonth) yearOpen.value = next && yearFirst;
+});
+onMounted(async () => {
+  await nextTick();
+  yearOpen.value = choosingMonth && yearFirst;
+});
 watch([yearOpen, () => choosingMonth], async ([showYears], _, onCleanup) => {
   let cancelled = false;
   onCleanup(() => { cancelled = true; });
@@ -62,6 +69,7 @@ watch([yearOpen, () => choosingMonth], async ([showYears], _, onCleanup) => {
         <strong>{{ display.yearMonth(view) }}</strong>
       </slot>
       <YearPickerRoot
+        v-if="choosingMonth"
         v-model:open="yearOpen"
         :model-value="currentYear"
         v-model:highlighted-value="highlightedYear"
@@ -72,7 +80,7 @@ watch([yearOpen, () => choosingMonth], async ([showYears], _, onCleanup) => {
         v-slot="{ years }"
         @update:model-value="value => { if (value) emit('select-year', value.year) }"
       >
-        <YearPickerTrigger v-show="choosingMonth" class="ui-calendar-period-header__year ui-opening-trigger" :aria-label="`${display.year(view)}, ${selectYearLabel}`">
+        <YearPickerTrigger class="ui-calendar-period-header__year ui-opening-trigger" :aria-label="`${display.year(view)}, ${selectYearLabel}`">
           {{ display.year(view) }} <UIOpeningIcon />
         </YearPickerTrigger>
         <YearPickerContent class="ui-calendar-period-header__years" :aria-label="selectYearLabel">
