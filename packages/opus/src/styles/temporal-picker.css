@@ -158,7 +158,7 @@ input.ui-temporal-input {
   }
 }
 
-.ui-temporal-picker__with-time > .ui-temporal-picker__calendar {
+:is(.ui-temporal-picker__with-time, .ui-calendar-with-time) > .ui-temporal-picker__calendar {
   grid-area: calendar;
   align-self: start;
 }
@@ -177,7 +177,7 @@ input.ui-temporal-input {
 .ui-calendar-with-time:not([hidden]) {
   display: flex;
   flex-wrap: wrap;
-  align-items: start;
+  align-items: stretch;
   justify-content: center;
   gap: var(--ui-space-md);
   inline-size: max-content;
@@ -194,13 +194,6 @@ input.ui-temporal-input {
   justify-content: center;
   gap: var(--ui-space-md);
   min-inline-size: 0;
-}
-
-@media (width > 42rem) {
-  .ui-temporal-picker__with-time .ui-temporal-picker__time .ui-time-picker-column__viewport > [role="listbox"] {
-    contain: size;
-    max-block-size: none;
-  }
 }
 
 @media (width <= 42rem) {
@@ -263,6 +256,7 @@ input.ui-temporal-input {
 
 .ui-time-picker-column {
   --ui-frame-radius: var(--ui-radius-sm);
+  --ui-time-picker-list-height: min(10rem, 42dvh);
 
   display: grid;
   flex: 0 1 auto;
@@ -294,7 +288,7 @@ input.ui-temporal-input {
     box-sizing: border-box;
     inline-size: 100%;
     min-inline-size: 0;
-    max-block-size: min(10rem, 42dvh);
+    max-block-size: var(--ui-time-picker-list-height);
     align-content: start;
     overflow: hidden auto;
     overscroll-behavior: contain;
@@ -316,6 +310,13 @@ input.ui-temporal-input {
       display: none;
     }
   }
+}
+
+:is(.ui-temporal-picker__with-time, .ui-calendar-with-time) .ui-temporal-picker__time .ui-time-picker-column__viewport > [role="listbox"] {
+  /* Keep a usable scroll area when the time pane wraps below the calendar. */
+  contain: size;
+  contain-intrinsic-block-size: var(--ui-time-picker-list-height);
+  max-block-size: none;
 }
 
 .ui-time-picker-column__label {
