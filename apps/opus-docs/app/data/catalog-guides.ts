@@ -1167,7 +1167,8 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       items: "value와 label로 섹션을 구성합니다. icon은 섹션 이름 앞에 표시합니다.",
       type: "single은 한 섹션, multiple은 여러 섹션을 펼칠 수 있습니다.",
       collapsible: "열린 섹션을 닫아 선택이 없는 상태를 허용합니다.",
-      "Item value": "이 섹션에 연결할 items의 식별자입니다.",
+      "heading-level": "문서의 제목 계층에 맞춰 각 섹션의 제목 수준을 지정합니다. 기본값은 3입니다.",
+      "#panel": "item을 받아 섹션에 표시할 본문을 지정합니다.",
     },
     sections: [
       { section: "usage-options" },
@@ -1175,7 +1176,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     examples: [
       { id: "accordion-icons", section: "usage-options", title: "섹션 이름 앞 아이콘", description: "items의 icon에 Vue 컴포넌트를 전달해 섹션을 구분합니다." },
       { id: "accordion-collapse", section: "usage-options", title: "현재 항목도 닫기", description: "열린 항목을 다시 눌러 목록을 모두 닫을 수 있습니다." },
-      { id: "accordion-disabled", section: "usage-options", title: "비활성 항목", description: "danger 항목을 disabled-items에 지정합니다." },
+      { id: "accordion-disabled", section: "usage-options", title: "비활성 항목", description: "프로젝트 삭제 섹션의 disabled를 지정해 펼칠 수 없게 합니다." },
       { id: "accordion-multiple", section: "usage-options", title: "여러 섹션 함께 열기", description: "type을 multiple로 지정하고 각각의 헤더를 눌러 동시에 펼칩니다." },
     ],
   },

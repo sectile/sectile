@@ -367,12 +367,6 @@ export const catalog: readonly CatalogEntry[] = [
     slug: "accordion",
     title: "UIAccordion",
     description: "여러 콘텐츠 영역을 접고 펼칩니다.",
-    parts: [
-      "UIAccordionItem",
-      "UIAccordionHeader",
-      "UIAccordionTrigger",
-      "UIAccordionContent",
-    ],
   },
   {
     slug: "carousel",

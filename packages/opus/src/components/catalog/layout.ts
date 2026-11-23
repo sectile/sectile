@@ -1,10 +1,4 @@
 export { UIAccordion } from "../disclosure/accordion-composition";
-export {
-  AccordionItem as UIAccordionItem,
-  AccordionHeader as UIAccordionHeader,
-} from "@sectile/vue/accordion";
-export { default as UIAccordionTrigger } from "../disclosure/UIAccordionTrigger.vue";
-export { default as UIAccordionContent } from "../disclosure/UIAccordionContent.vue";
 export { UICarousel, UIFeed } from "./layout-collections";
 export {
   CarouselIndicatorGroup as UICarouselIndicatorGroup,
