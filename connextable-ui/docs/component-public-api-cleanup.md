@@ -17,7 +17,7 @@ Sectile 최신 릴리스와 이전 작업은 `bfebd18`까지 별도 커밋으로
 | ☑ | `UIQuantityField{Input,UnitSelect,Value}`, `UIRating{Indicator,Clear}`, `UIEditableEditTrigger` | 수량과 단위, 별점 초기화, 클릭으로 바로 편집을 루트에 맡긴다. 명시적 저장과 취소 슬롯은 유지한다. |
 | ☑ | `UIColorPicker{Area,AreaSurface,AreaThumb,HueSlider,ChannelInput,CoordinateSlider,Control,Label}` | 기본 색상 영역과 색조는 루트가 그린다. 고급 서식 예제는 필요한 입력과 제목을 직접 배치한다. |
 | ☑ | `UIPagination{Item,Next,Previous}` | 일반 페이지 이동은 기본 조합으로 제공한다. `First`와 `Last`를 독립 배치하는 예제를 유지한다. |
-| ☐ | `UIDateTimePicker`의 루트 외 20개, `UIDateTimeRangePicker`의 루트 외 24개 | `input-layout`, `precision`, `format`, `portal`, `readonly`, `v-model:open`으로 기본 화면을 구성한다. 단일 및 범위 편집과 사용자 지정 서식을 확인한다. 달력의 별도 조합 API는 계속 제공한다. |
+| ☑ | `UIDateTimePicker`의 루트 외 20개, `UIDateTimeRangePicker`의 루트 외 24개 | `input-layout`, `precision`, `format`, `portal`, `readonly`, `v-model:open`으로 기본 화면을 구성한다. 단일 및 범위 편집과 사용자 지정 서식을 확인한다. 달력의 별도 조합 API는 계속 제공한다. |
 
 ## 사용처를 옮겨야 하는 부품과 중복 이름
 

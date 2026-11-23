@@ -116,6 +116,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
       timePolicies: Object as PropType<TimeFieldPolicies>,
       timeChoices: { type: Boolean, default: true },
       inputLayout: String as PropType<"split" | "combined" | "summary">,
+      summaryLayout: String as PropType<"inline" | "stacked">,
       portal: Boolean,
       editable: Boolean,
     },
@@ -244,6 +245,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
         const value = !summary ? undefined : kind === "date-time-range"
           ? h(UIDateTimeRangePickerValue, {
             value: state.value as DateTimeRange | null,
+            layout: props.summaryLayout,
             format: dateTimeFormat ? (value: DateTimeValue) => formatDateTimeFieldValue(value, dateTimeFormat) : undefined,
             startPlaceholder: `${labels.start} ${labels.dateTime}`, endPlaceholder: `${labels.end} ${labels.dateTime}`,
           })

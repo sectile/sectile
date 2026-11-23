@@ -4,8 +4,7 @@ import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import {
   createUIDateFieldFormat, createUIDateTimeFieldFormat, createUITimeFieldFormat, UIDateField, UIDatePicker, UIDatePickerInput, UIDateRangeField, UIDateRangeFieldStartInput, UIDateRangeFieldEndInput,
-  UIDateTimeField, UIDateTimePicker, UIDateTimePickerDateInput, UIDateTimePickerDateTimeInput, UIDateTimePickerTimeInput,
-  UIDateTimeRangePicker, UIDateTimeRangePickerStartTimeInput, UIDateTimeRangePickerEndTimeInput,
+  UIDateTimeField, UIDateTimePicker, UIDateTimeRangePicker,
   UITemporalProvider, UITimeField, UITimePicker, UITimePickerInput,
   UITimeRangeField, UITimeRangeFieldStartInput, UITimeRangeFieldEndInput,
 } from "@connextable/ui";
@@ -22,9 +21,23 @@ const inputFormats = {
 
 function assertInput(html, id, value, placeholder) {
   const input = html.match(new RegExp(`<input\\b[^>]*\\bid="${id}"[^>]*>`))?.[0];
-  assert.ok(input, `SSR should render the ${id} input`);
+  assertInputMarkup(input, value, placeholder);
+}
+
+function assertInputMarkup(input, value, placeholder) {
+  assert.ok(input, `SSR should render an input with ${value}`);
   assert.ok(input.includes(`value="${value}"`), input);
   if (placeholder) assert.ok(input.includes(`placeholder="${placeholder}"`), input);
+}
+
+function pickerExample(id, component, props) {
+  return h("section", { id }, [h(component, props)]);
+}
+
+function assertPickerInput(html, id, part, value, placeholder) {
+  const example = html.match(new RegExp(`<section id="${id}">([\\s\\S]*?)</section>`))?.[1];
+  const input = example?.match(new RegExp(`<input\\b[^>]*\\bdata-part="${part}"[^>]*>`))?.[0];
+  assertInputMarkup(input, value, placeholder);
 }
 
 test("explicit date formats take precedence over Provider formats", async () => {
@@ -51,12 +64,8 @@ test("custom formats reach the SSR input values and placeholders of fields and p
         h(UIDateRangeFieldStartInput, { id: "range-start" }),
         h(UIDateRangeFieldEndInput, { id: "range-end" }),
       ]),
-      h(UIDateTimePicker, { defaultValue: { date, time } }, () => [
-        h(UIDateTimePickerDateInput, { id: "picker-date" }),
-        h(UIDateTimePickerTimeInput, { id: "picker-time" }),
-      ]),
-      h(UIDateTimePicker, { defaultValue: { date, time: minutes }, precision: "minute" }, () =>
-        h(UIDateTimePickerTimeInput, { id: "picker-time-minutes" })),
+      pickerExample("precise-picker", UIDateTimePicker, { defaultValue: { date, time } }),
+      pickerExample("minute-picker", UIDateTimePicker, { defaultValue: { date, time: minutes }, precision: "minute" }),
       h(UITimeRangeField, { defaultValue: { start: { ...minutes, hour: 9 }, end: minutes }, precision: "minute" }, () => [
         h(UITimeRangeFieldStartInput, { id: "time-range-start" }),
         h(UITimeRangeFieldEndInput, { id: "time-range-end" }),
@@ -77,9 +86,9 @@ test("custom formats reach the SSR input values and placeholders of fields and p
   assertInput(html, "appointment", "05.30.12 PM, 22/08/2026", "hh.mm.ss AM/PM, DD/MM/YYYY");
   assertInput(html, "range-start", "22/08/2026", "DD/MM/YYYY");
   assertInput(html, "range-end", "25/08/2026", "DD/MM/YYYY");
-  assertInput(html, "picker-date", "22/08/2026", "DD/MM/YYYY");
-  assertInput(html, "picker-time", "05.30.12,345 PM", "hh.mm.ss,SSS AM/PM");
-  assertInput(html, "picker-time-minutes", "05.30 PM", "hh.mm AM/PM");
+  assertPickerInput(html, "precise-picker", "date-input", "22/08/2026", "DD/MM/YYYY");
+  assertPickerInput(html, "precise-picker", "time-input", "05.30.12,345 PM", "hh.mm.ss,SSS AM/PM");
+  assertPickerInput(html, "minute-picker", "time-input", "05.30 PM", "hh.mm AM/PM");
   assertInput(html, "time-range-start", "09.30 AM", "hh.mm AM/PM");
   assertInput(html, "time-range-end", "05.30 PM", "hh.mm AM/PM");
   assertInput(html, "time-range-end-seconds", "05.30.12 PM", "hh.mm.ss AM/PM");
@@ -92,20 +101,18 @@ test("split date-time ranges use the requested time precision and inherit the in
   const end = { date, time: { ...start.time, hour: 17 } };
   const html = await renderToString(createSSRApp({
     render: () => h(UITemporalProvider, { inputFormats }, () => [
-      h(UIDateTimeRangePicker, { defaultValue: { start, end }, precision: "minute" }, () => [
-        h(UIDateTimeRangePickerStartTimeInput, { id: "start-time" }),
-        h(UIDateTimeRangePickerEndTimeInput, { id: "end-time" }),
+      pickerExample("minute-range", UIDateTimeRangePicker, { defaultValue: { start, end }, inputLayout: "split", precision: "minute" }),
+      h(UIDateTimeRangePicker, { defaultValue: { start, end }, precision: "minute" }, () =>
         h(UITimeField, { id: "nested-time", defaultValue: time, precision: "millisecond" }),
-      ]),
-      h(UIDateTimeRangePicker, { defaultValue: { start, end: { date, time } } }, () =>
-        h(UIDateTimeRangePickerEndTimeInput, { id: "precise-end-time" })),
+      ),
+      pickerExample("precise-range", UIDateTimeRangePicker, { defaultValue: { start, end: { date, time } }, inputLayout: "split" }),
     ]),
   }));
 
-  assertInput(html, "start-time", "09.30 AM", "hh.mm AM/PM");
-  assertInput(html, "end-time", "05.30 PM", "hh.mm AM/PM");
+  assertPickerInput(html, "minute-range", "start-time-input", "09.30 AM", "hh.mm AM/PM");
+  assertPickerInput(html, "minute-range", "end-time-input", "05.30 PM", "hh.mm AM/PM");
   assertInput(html, "nested-time", "05.30.12,345 PM", "hh.mm.ss,SSS AM/PM");
-  assertInput(html, "precise-end-time", "05.30.12,345 PM", "hh.mm.ss,SSS AM/PM");
+  assertPickerInput(html, "precise-range", "end-time-input", "05.30.12,345 PM", "hh.mm.ss,SSS AM/PM");
 });
 
 test("explicit picker formats override provider settings and the precision prop", async () => {
@@ -117,18 +124,15 @@ test("explicit picker formats override provider settings and the precision prop"
   const value = { date, time: minutes };
   const html = await renderToString(createSSRApp({
     render: () => h(UITemporalProvider, { inputFormats }, () => [
-      h(UIDateTimePicker, { defaultValue: value, format, precision: "second" }, () => [
-        h(UIDateTimePickerDateTimeInput, { id: "explicit-combined" }),
-        h(UIDateTimePickerTimeInput, { id: "explicit-time" }),
-      ]),
-      h(UIDateTimeRangePicker, { defaultValue: { start: value, end: value }, format }, () =>
-        h(UIDateTimeRangePickerStartTimeInput, { id: "explicit-range-start" })),
+      pickerExample("explicit-combined", UIDateTimePicker, { defaultValue: value, format, precision: "second", inputLayout: "combined" }),
+      pickerExample("explicit-time", UIDateTimePicker, { defaultValue: value, format, precision: "second" }),
+      pickerExample("explicit-range", UIDateTimeRangePicker, { defaultValue: { start: value, end: value }, format, inputLayout: "split" }),
       h(UIDateTimeRangePicker, { defaultValue: { start: value, end: value }, format }),
     ]),
   }));
 
-  assertInput(html, "explicit-combined", "08-22-2026 @ 17-30", "MM-DD-YYYY @ HH-mm");
-  assertInput(html, "explicit-time", "17-30", "HH-mm");
-  assertInput(html, "explicit-range-start", "17-30", "HH-mm");
+  assertPickerInput(html, "explicit-combined", "date-time-input", "08-22-2026 @ 17-30", "MM-DD-YYYY @ HH-mm");
+  assertPickerInput(html, "explicit-time", "time-input", "17-30", "HH-mm");
+  assertPickerInput(html, "explicit-range", "start-time-input", "17-30", "HH-mm");
   assert.match(html, /<time\b[^>]*>08-22-2026 @ 17-30<\/time>/);
 });
