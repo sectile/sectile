@@ -1857,7 +1857,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     ],
     title: "날짜와 시간을 한 필드에서 편집",
     description: "202608220930 또는 2026-8-22 9:30을 입력하고 Enter로 확정합니다. 바꿀 자리에 커서를 놓고 위아래 방향키를 눌러 값을 조절할 수도 있습니다.",
-    api: { "v-model": "날짜와 시각을 하나의 값으로 연결합니다.", "default-value": "처음 표시할 날짜와 시각입니다.", precision: "시각에서 입력할 정밀도를 지정합니다." },
+    api: { "v-model": "날짜와 시각을 하나의 값으로 연결합니다.", "default-value": "처음 표시할 날짜와 시각입니다.", precision: "시각에서 입력할 정밀도를 지정합니다.", format: "createUIDateTimeFieldFormat으로 편집 형식을 지정합니다. native를 사용하면 브라우저가 표시 형식을 관리합니다." },
   },
   "date-time-range-field": {
     sections: [
@@ -1876,6 +1876,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     api: {
       "default-value": "각 끝점에 date와 time이 포함된 범위를 전달합니다.",
       "precision": "분이나 초처럼 입력에서 표시할 시간 단위를 지정합니다.",
+      format: "createUIDateTimeFieldFormat으로 두 입력의 편집 형식을 함께 지정합니다.",
       "start-label / end-label": "두 입력의 접근성 이름을 설정합니다.",
     },
   },
@@ -1885,7 +1886,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { section: "examples-2", phase: "composition" },
     ],
     examples: [
-      { id: "date-time-picker-combined", section: "usage-options", title: "날짜와 시간을 한 번에 편집", description: "input-layout을 combined로 지정해 일시를 한 입력창에서 편집합니다. 팝업에서도 날짜와 시간을 고를 수 있습니다.", parts: ["UIDateTimePickerDateTimeInput"] },
+      { id: "date-time-picker-combined", section: "usage-options", title: "날짜와 시간을 한 번에 편집", description: "날짜와 시각을 한 입력창에 표시하고 format으로 순서와 구분자를 지정합니다. 팝업에서 날짜와 시간도 고를 수 있습니다.", parts: ["UIDateTimePickerDateTimeInput"] },
       { id: "date-time-picker-bounds", section: "usage-options", title: "예약할 수 있는 날짜와 시각", description: "8월 22일 09:00부터 24일 17:00까지의 일시를 선택합니다.", parts: ["UIDateTimePickerGrid", "UIDateTimePickerCell", "UIDateTimePickerTimeChoices"] },
       { id: "date-time-picker-controlled", section: "examples-2", title: "다른 버튼에서 달력 열기", description: "외부 버튼에서 v-model:open을 변경합니다. Esc로 닫으면 열림 상태도 동기화됩니다." },
       { id: "date-time-picker-portal", section: "examples-2", title: "일시 달력 포털", description: "날짜와 시간 입력은 유지하고 팝업을 포털 영역에서 표시합니다.", parts: ["UIDateTimePickerAnchor", "UIDateTimePickerContent", "UIDateTimePickerDateInput", "UIDateTimePickerTimeInput", "UIDateTimePickerTrigger", "UIDateTimePickerPortal"] },
@@ -1894,7 +1895,8 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     description: "달력에서 날짜를 바꾸고 옆 목록에서 시와 분을 선택합니다. 입력창에서도 일시를 편집할 수 있습니다.",
     api: {
       "v-model": "편집한 날짜와 시각을 연결합니다.",
-      "time-precision": { default: "minute", description: "시간 목록과 입력의 정밀도를 지정합니다. 기존 값에 초나 밀리초가 있으면 편집 입력에서 그대로 표시합니다." },
+      precision: { default: "minute", description: "시간 목록과 입력의 정밀도를 지정합니다. 기존 값에 초나 밀리초가 있으면 편집 입력에서 그대로 표시합니다." },
+      format: { type: "UIDateTimeFieldFormat", description: "입력과 시간 목록에 적용할 형식입니다. 명시한 형식은 precision과 제공자의 기본 설정보다 우선합니다.", example: { id: "date-time-picker-combined", title: "날짜와 시간을 한 번에 편집" } },
       "time-choices": { type: "boolean", default: "true", description: "기본 팝업에 선택 가능한 시간 목록을 표시합니다." },
       "input-layout": { type: "'split' | 'combined'", default: "split", description: "날짜와 시간을 두 입력창으로 나누거나 한 입력창에서 편집합니다.", example: { id: "date-time-picker-combined", title: "날짜와 시간을 한 번에 편집" } },
       portal: { type: "boolean", default: "false", description: "달력과 시간 목록을 포털에 함께 표시합니다.", example: { id: "date-time-picker-portal", title: "일시 달력 포털" } },
@@ -1916,7 +1918,8 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     description: "달력에서 날짜 범위를 고르고 양옆 목록에서 시작과 종료 시각을 선택합니다. 연도와 월이 표시된 제목을 눌러 다른 달로 이동할 수 있습니다.",
     api: {
       "default-value": "날짜와 시간이 포함된 시작과 종료 일시입니다.",
-      "time-precision": { default: "minute", description: "시간 목록과 분리된 시작과 종료 입력의 정밀도를 지정합니다. 기존 값에 초나 밀리초가 있으면 편집 입력에서 그대로 표시합니다." },
+      precision: { default: "minute", description: "시간 목록과 분리된 시작과 종료 입력의 정밀도를 지정합니다. 기존 값에 초나 밀리초가 있으면 편집 입력에서 그대로 표시합니다." },
+      format: { type: "UIDateTimeFieldFormat", description: "시작과 종료 입력, 시간 목록, 범위 요약에 적용할 일시 형식입니다." },
       "time-choices": { type: "boolean", default: "true", description: "팝업 양옆에 시작과 종료 시간 목록을 표시합니다." },
       "input-layout": { type: "'summary' | 'split'", default: "summary", description: "한 줄에 범위를 표시하거나 같은 줄에서 시작과 종료 날짜와 시간을 각각 편집합니다.", example: { id: "date-time-range-picker-parts", title: "시작과 종료의 날짜 및 시간 따로 입력" } },
       portal: { type: "boolean", default: "false", description: "범위 달력과 시작과 종료 시간 목록을 포털에 함께 표시합니다.", example: { id: "date-time-range-picker-portal", title: "기간의 팝업을 포털에 배치" } },
@@ -1936,7 +1939,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     ],
     title: "시와 분을 직접 입력",
     description: "930 또는 9:30을 입력하고 Enter를 누르면 09:30으로 확정됩니다. 위아래 방향키는 커서가 놓인 단위를 조절합니다.",
-    api: { "v-model": "확정된 시간 객체 또는 null을 연결합니다.", "default-value": "처음 표시할 시간입니다.", precision: "시각에서 입력할 정밀도를 지정합니다." },
+    api: { "v-model": "확정된 시간 객체 또는 null을 연결합니다.", "default-value": "처음 표시할 시간입니다.", precision: "시각에서 입력할 정밀도를 지정합니다.", format: "createUITimeFieldFormat으로 편집 형식을 지정합니다. native를 사용하면 브라우저가 표시 형식을 관리합니다." },
   },
   "time-picker": {
     sections: [
@@ -1953,6 +1956,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     description: "시계 버튼을 누르면 시와 분 목록이 열립니다. 입력에서 시각을 직접 편집할 수도 있습니다.",
     api: {
       "default-value": "처음 표시할 시각입니다.",
+      format: "createUITimeFieldFormat으로 입력과 시간 목록의 형식을 함께 지정합니다.",
       inline: { type: "boolean", default: "false", description: "시와 분 목록을 열린 상태로 배치합니다. 기본 구성에서 UIFormField의 이름과 필수 검증을 지원합니다.", example: { id: "time-picker-inline", title: "시와 분 목록을 폼에 바로 배치" } },
       "Column part": "이 열이 다루는 시 또는 분 같은 시간 단위입니다.",
       "Item value": "열의 choices에서 가져온 선택 항목의 id입니다.",
@@ -1975,6 +1979,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     api: {
       "v-model": "시작과 종료 시각을 포함한 범위 객체입니다.",
       precision: "시간의 표시 및 편집 정밀도입니다. minute, second, millisecond를 지정할 수 있습니다.",
+      format: "createUITimeFieldFormat으로 시작과 종료 입력의 형식을 함께 지정합니다.",
       "default-value": "두 입력에 처음 표시할 시간을 전달합니다.",
     },
   },

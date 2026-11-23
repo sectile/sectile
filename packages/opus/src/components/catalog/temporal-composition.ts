@@ -11,7 +11,7 @@ import {
 import { MonthPickerCell } from "@sectile/vue/temporal/month-picker";
 import { YearPickerCell, YearPickerNextPage, YearPickerPreviousPage } from "@sectile/vue/temporal/year-picker";
 import { compareDateValues, type DateRange, type DateValue } from "@sectile/temporal/date-field";
-import type { DateTimeRange, DateTimeValue } from "@sectile/temporal/date-time-field";
+import { formatDateTimeFieldValue, type DateTimeFieldFormat, type DateTimeRange, type DateTimeValue } from "@sectile/temporal/date-time-field";
 import type { TimeFieldPolicies, TimeFieldPrecision, TimeValue } from "@sectile/temporal/time-field";
 import { defineComponent, h, shallowRef, type Component, type PropType } from "vue";
 import { controlFlag } from "../clear/clearable";
@@ -240,9 +240,11 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
             start || end ? h("div", { class: "ui-calendar-time-range" }, [start, end]) : undefined,
           ]);
         }
+        const dateTimeFormat = attrs.format as DateTimeFieldFormat | undefined;
         const value = !summary ? undefined : kind === "date-time-range"
           ? h(UIDateTimeRangePickerValue, {
             value: state.value as DateTimeRange | null,
+            format: dateTimeFormat ? (value: DateTimeValue) => formatDateTimeFieldValue(value, dateTimeFormat) : undefined,
             startPlaceholder: `${labels.start} ${labels.dateTime}`, endPlaceholder: `${labels.end} ${labels.dateTime}`,
           })
           : range ? h(UIDateRangePickerValue, {
@@ -257,7 +259,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
           const label = endpoint ? `${labels[endpoint]} ${labels.time}` : labels.time;
           return h("div", { class: "ui-temporal-picker__time", "data-endpoint": endpoint ?? "end" }, [
             h("span", { class: "ui-field-label", "aria-hidden": true }, label),
-            h(timeChoices, { label, endpoint, precision: attrs.timePrecision ?? attrs["time-precision"] ?? "minute" }),
+            h(timeChoices, { label, endpoint, precision: dateTimeFormat?.time.precision ?? attrs.precision ?? "minute" }),
           ]);
         }
         const popup = () => h(content, {

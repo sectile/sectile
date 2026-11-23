@@ -11,5 +11,5 @@ const appointment = ref<UIDateTimeValue | null>({
 </script>
 
 <template>
-  <UIDateTimePicker v-model="appointment" time-precision="minute" clearable :readonly="readonly" />
+  <UIDateTimePicker v-model="appointment" precision="minute" clearable :readonly="readonly" />
 </template>

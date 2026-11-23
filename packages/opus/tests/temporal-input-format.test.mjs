@@ -3,8 +3,8 @@ import test from "node:test";
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import {
-  createUIDateFieldFormat, UIDateField, UIDatePicker, UIDatePickerInput, UIDateRangeField, UIDateRangeFieldStartInput, UIDateRangeFieldEndInput,
-  UIDateTimeField, UIDateTimePicker, UIDateTimePickerDateInput, UIDateTimePickerTimeInput,
+  createUIDateFieldFormat, createUIDateTimeFieldFormat, createUITimeFieldFormat, UIDateField, UIDatePicker, UIDatePickerInput, UIDateRangeField, UIDateRangeFieldStartInput, UIDateRangeFieldEndInput,
+  UIDateTimeField, UIDateTimePicker, UIDateTimePickerDateInput, UIDateTimePickerDateTimeInput, UIDateTimePickerTimeInput,
   UIDateTimeRangePicker, UIDateTimeRangePickerStartTimeInput, UIDateTimeRangePickerEndTimeInput,
   UITemporalProvider, UITimeField, UITimePicker, UITimePickerInput,
   UITimeRangeField, UITimeRangeFieldStartInput, UITimeRangeFieldEndInput,
@@ -55,7 +55,7 @@ test("custom formats reach the SSR input values and placeholders of fields and p
         h(UIDateTimePickerDateInput, { id: "picker-date" }),
         h(UIDateTimePickerTimeInput, { id: "picker-time" }),
       ]),
-      h(UIDateTimePicker, { defaultValue: { date, time: minutes }, timePrecision: "minute" }, () =>
+      h(UIDateTimePicker, { defaultValue: { date, time: minutes }, precision: "minute" }, () =>
         h(UIDateTimePickerTimeInput, { id: "picker-time-minutes" })),
       h(UITimeRangeField, { defaultValue: { start: { ...minutes, hour: 9 }, end: minutes }, precision: "minute" }, () => [
         h(UITimeRangeFieldStartInput, { id: "time-range-start" }),
@@ -92,7 +92,7 @@ test("split date-time ranges use the requested time precision and inherit the in
   const end = { date, time: { ...start.time, hour: 17 } };
   const html = await renderToString(createSSRApp({
     render: () => h(UITemporalProvider, { inputFormats }, () => [
-      h(UIDateTimeRangePicker, { defaultValue: { start, end }, timePrecision: "minute" }, () => [
+      h(UIDateTimeRangePicker, { defaultValue: { start, end }, precision: "minute" }, () => [
         h(UIDateTimeRangePickerStartTimeInput, { id: "start-time" }),
         h(UIDateTimeRangePickerEndTimeInput, { id: "end-time" }),
         h(UITimeField, { id: "nested-time", defaultValue: time, precision: "millisecond" }),
@@ -106,4 +106,29 @@ test("split date-time ranges use the requested time precision and inherit the in
   assertInput(html, "end-time", "05.30 PM", "hh.mm AM/PM");
   assertInput(html, "nested-time", "05.30.12,345 PM", "hh.mm.ss,SSS AM/PM");
   assertInput(html, "precise-end-time", "05.30.12,345 PM", "hh.mm.ss,SSS AM/PM");
+});
+
+test("explicit picker formats override provider settings and the precision prop", async () => {
+  const format = createUIDateTimeFieldFormat({
+    date: createUIDateFieldFormat({ order: ["month", "day", "year"], literals: ["", "-", "-", ""] }),
+    time: createUITimeFieldFormat({ precision: "minute", literals: ["", "-", ""] }),
+    separator: " @ ",
+  });
+  const value = { date, time: minutes };
+  const html = await renderToString(createSSRApp({
+    render: () => h(UITemporalProvider, { inputFormats }, () => [
+      h(UIDateTimePicker, { defaultValue: value, format, precision: "second" }, () => [
+        h(UIDateTimePickerDateTimeInput, { id: "explicit-combined" }),
+        h(UIDateTimePickerTimeInput, { id: "explicit-time" }),
+      ]),
+      h(UIDateTimeRangePicker, { defaultValue: { start: value, end: value }, format }, () =>
+        h(UIDateTimeRangePickerStartTimeInput, { id: "explicit-range-start" })),
+      h(UIDateTimeRangePicker, { defaultValue: { start: value, end: value }, format }),
+    ]),
+  }));
+
+  assertInput(html, "explicit-combined", "08-22-2026 @ 17-30", "MM-DD-YYYY @ HH-mm");
+  assertInput(html, "explicit-time", "17-30", "HH-mm");
+  assertInput(html, "explicit-range-start", "17-30", "HH-mm");
+  assert.match(html, /<time\b[^>]*>08-22-2026 @ 17-30<\/time>/);
 });

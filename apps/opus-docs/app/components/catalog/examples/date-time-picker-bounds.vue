@@ -12,5 +12,5 @@ const policies = {
 </script>
 
 <template>
-  <UIDateTimePicker v-model="appointment" :policies="policies" label="검토 예약 일시" time-precision="minute" />
+  <UIDateTimePicker v-model="appointment" :policies="policies" label="검토 예약 일시" precision="minute" />
 </template>
