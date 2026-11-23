@@ -50,7 +50,7 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
   },
   "toggle-button": {
     "v-model": note("켜짐과 꺼짐을 불리언으로 연결합니다. 현재 값은 aria-pressed에도 반영됩니다.", toggleButton, "boolean"),
-    "icon / trailing-icon": note("토글의 텍스트 앞이나 뒤에 아이콘을 표시합니다. 한쪽에만 아이콘을 전달하고 본문을 비우면 원형 버튼으로 표시합니다.", example("button-toggle-icon", "토글 버튼에 아이콘 표시"), "Component"),
+    "icon / trailing-icon": note("토글의 텍스트 앞이나 뒤에 아이콘을 표시합니다. v-model 값에 따라 다른 아이콘을 전달할 수 있습니다. 한쪽에만 아이콘을 전달하고 본문을 비우면 원형 버튼으로 표시합니다.", example("button-toggle-icon", "고정 상태에 따라 아이콘 바꾸기"), "Component"),
     readonly: note("현재 값을 표시하고 전환 동작을 막습니다.", toggleButton, "boolean"),
     disabled: note("토글과 키보드 포커스를 비활성화합니다.", toggleButton, "boolean"),
   },
