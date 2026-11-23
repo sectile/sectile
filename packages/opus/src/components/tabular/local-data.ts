@@ -117,6 +117,7 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
       columnSchema: { revision: request.columnSchemaRevision, columns: props.data.columns, headers: [] },
       getRowID: row => row.id,
       getValue: (row, column) => readCell(row.cells, column),
+      cellMaterialization: "access-range",
     }).resolve(request);
     if (!result.ok) throw new Error(`Tabular source: ${result.error.code}`);
     return { ...result.value, viewRevision: request.requestID };
