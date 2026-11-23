@@ -31,7 +31,7 @@ async function receive() {
       <strong>지원 대화</strong>
       <UIButton size="sm" variant="outline" @click="receive">가상 메시지 받기</UIButton>
     </div>
-    <UIVirtualList ref="list" :items="messages" :get-i-d="id => id" :size-policy="{ kind: 'fixed', extent: 58 }"
+    <UIVirtualList ref="list" :items="messages" :get-i-d="id => id" :item-size="58"
       aria-label="지원 대화 메시지"
       @plan-change="plan => {
         atLatest = plan.placements.findLast(item => item.visible)?.id === messages.length;

@@ -16,8 +16,8 @@ const items = Array.from({ length: 1000 }, (_, index) => ({
       data-ui-virtual-layout-motion
       :items="items"
       :get-i-d="(item: typeof items[number]) => item.id"
-      :lane-policy="{ kind: 'responsive', minExtent: 104, maxCount: 4, gap: 8 }"
-      :size-policy="{ kind: 'fixed', extent: 44 }"
+      :min-lane-size="104" :max-lanes="4" :lane-gap="8"
+      :item-size="44"
       :row-gap="8"
       aria-label="가상 그리드"
     >

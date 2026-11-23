@@ -16,8 +16,7 @@ const notes = Array.from({ length: 60 }, (_, index) => ({
       :items="notes"
       :get-i-d="note => note.id"
       :initial-viewport="{ x: 0, y: 0, width: 400, height: 288 }"
-      :lane-policy="{ kind: 'responsive', minExtent: 128, maxCount: 3, gap: 8 }"
-      :size-policy="{ kind: 'measured' }"
+      :min-lane-size="128" :max-lanes="3" :lane-gap="8"
       :item-gap="8"
       data-ui-virtual-layout-motion
       aria-label="검토 메모"

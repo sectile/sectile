@@ -17,8 +17,8 @@ const tiles = Array.from({ length: 500 }, (_, index) => ({
       :items="tiles"
       :get-i-d="tile => tile.id"
       :scrollport="scrollport"
-      :lane-policy="{ kind: 'fixed', count: 3, gap: 8 }"
-      :size-policy="{ kind: 'fixed', extent: 40 }"
+      :lanes="3" :lane-gap="8"
+      :item-size="40"
       :row-gap="8"
     >
       <template #item="{ value }">{{ value.label }}</template>

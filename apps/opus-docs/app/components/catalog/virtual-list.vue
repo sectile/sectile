@@ -14,7 +14,7 @@ const changes = ["문서 게시", "담당자 변경", "검토 완료", "일정 �
     <UIVirtualList
       :items="rows"
       :get-i-d="id => id"
-      :size-policy="{ kind: 'fixed', extent: 48 }"
+      :item-size="48"
       :overscan="84"
       role="region"
       tabindex="0"

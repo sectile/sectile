@@ -11,8 +11,8 @@ const items = Array.from({ length: 1000 }, (_, index) => ({
   <UIVirtualGrid
     :items="items"
     :get-i-d="(item: typeof items[number]) => item.id"
-    :lane-policy="{ kind: 'fixed', count: 2, gap: 8 }"
-    :size-policy="{ kind: 'fixed', extent: 44 }"
+    :lanes="2" :lane-gap="8"
+    :item-size="44"
     :row-gap="8"
     aria-label="가상 그리드"
   >

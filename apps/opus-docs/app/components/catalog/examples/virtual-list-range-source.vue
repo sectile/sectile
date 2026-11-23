@@ -33,7 +33,7 @@ onScopeDispose(() => pending.forEach(timer => clearTimeout(timer)));
       <output>가상 소스 10,000건</output>
       <UIButton size="sm" variant="outline" @click="list?.scrollToID(9001, 'start')">9,001번으로 이동</UIButton>
     </div>
-    <UIVirtualList ref="list" :items="ids" :get-i-d="id => id" :size-policy="{ kind: 'fixed', extent: 46 }" defer-initial-layout
+    <UIVirtualList ref="list" :items="ids" :get-i-d="id => id" :item-size="46" defer-initial-layout
       aria-label="범위별로 받아 오는 서비스 기록"
       @plan-change="plan => loadRange(plan.placements.filter(item => item.visible).map(item => Number(item.id)))">
       <template #item="{ value }">

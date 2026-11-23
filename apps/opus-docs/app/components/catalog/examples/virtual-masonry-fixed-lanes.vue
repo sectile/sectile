@@ -14,8 +14,8 @@ const cards = Array.from({ length: 1000 }, (_, index) => ({
     :items="cards"
     :get-i-d="(card: typeof cards[number]) => card.id"
     :initial-viewport="{ x: 0, y: 0, width: 360, height: 272 }"
-    :lane-policy="{ kind: 'fixed', count: 3, gap: 8 }"
-    :size-policy="{ kind: 'estimated', estimate: card => 44 + card.lines * 21 }"
+    :lanes="3" :lane-gap="8"
+    :estimate-item-size="card => 44 + card.lines * 21"
     :item-gap="8"
     aria-label="가상 메이슨리"
   >

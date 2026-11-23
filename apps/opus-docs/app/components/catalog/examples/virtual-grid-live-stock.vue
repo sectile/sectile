@@ -25,8 +25,8 @@ function receiveShipment() {
       <UIButton size="sm" variant="outline" @click="receiveShipment">첫 품목에 18개 입고</UIButton>
     </div>
     <UIVirtualGrid :items="ordered" :get-i-d="item => item.id"
-      :lane-policy="{ kind: 'responsive', minExtent: 139, maxCount: 5, gap: 8 }"
-      :size-policy="{ kind: 'fixed', extent: 96 }" :row-gap="8"
+      :min-lane-size="139" :max-lanes="5" :lane-gap="8"
+      :item-size="96" :row-gap="8"
       :item-attributes="item => ({ 'data-ui-virtual-current': item.id === incoming || undefined })"
       data-ui-virtual-layout-motion aria-label="재고 순으로 정렬한 품목">
       <template #item="{ value }">

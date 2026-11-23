@@ -13,7 +13,7 @@ const rows = Array.from({ length: 1000 }, (_, index) => ({
   <UIVirtualList
     :items="rows"
     :get-i-d="(row: typeof rows[number]) => row.id"
-    :size-policy="{ kind: 'estimated', estimate: row => row.id.endsWith('0') ? 72 : 40 }"
+    :estimate-item-size="row => row.id.endsWith('0') ? 72 : 40"
     aria-label="가상 목록"
   >
     <template #item="{ value: row }">

@@ -13,7 +13,7 @@ const rows = Array.from({ length: 1000 }, (_, index) => ({
   <UIVirtualList axis="horizontal" style="--ui-virtual-height: 5rem"
     :items="rows"
     :get-i-d="(row: typeof rows[number]) => row.id"
-    :size-policy="{ kind: 'fixed', extent: 140 }"
+    :item-size="140"
     aria-label="가로로 이어지는 변경 기록"
   >
     <template #item="{ value: row }">{{ row.title }}</template>

@@ -18,7 +18,7 @@ const matches = computed(() => records.filter(record => record.name.includes(sea
       <UIInput v-model="search" size="sm" type="search" label="물류 지점 검색" placeholder="도시 이름 또는 번호">
         <template #leading><Search aria-hidden="true" /></template>
       </UIInput>
-      <UIVirtualList :items="matches" :get-i-d="item => item.id" :size-policy="{ kind: 'fixed', extent: 42 }" aria-label="물류 지점 검색 결과">
+      <UIVirtualList :items="matches" :get-i-d="item => item.id" :item-size="42" aria-label="물류 지점 검색 결과">
         <template #item="{ value }">{{ value.name }}</template>
         <template #empty><p class="virtual-filter__empty">일치하는 물류 지점이 없습니다.</p></template>
       </UIVirtualList>

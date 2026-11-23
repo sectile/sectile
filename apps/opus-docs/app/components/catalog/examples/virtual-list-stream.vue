@@ -29,7 +29,7 @@ onScopeDispose(() => clearTimeout(timer));
       ref="list"
       :items="entries"
       :get-i-d="id => id"
-      :size-policy="{ kind: 'fixed', extent: 40 }"
+      :item-size="40"
       :aria-busy="loading"
       aria-label="배치로 불러오는 처리 기록"
       @plan-change="plan => {

@@ -13,7 +13,7 @@ const firstVisible = ref<string | number>();
       <UIVirtualList
         :items="rows"
         :get-i-d="id => id"
-        :size-policy="{ kind: 'fixed', extent: 40 }"
+        :item-size="40"
         aria-label="시간순 변경 기록"
         @plan-change="plan => firstVisible = plan.placements.find(item => item.visible)?.id"
       >

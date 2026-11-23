@@ -18,8 +18,8 @@ const cards = Array.from({ length: 200 }, (_, index) => ({
         :items="cards"
         :get-i-d="card => card.id"
         :initial-viewport="{ x: 0, y: 0, width: 360, height: 272 }"
-        :lane-policy="{ kind: 'responsive', minExtent: 104, maxCount: 4, gap: 8 }"
-        :size-policy="{ kind: 'estimated', estimate: card => 36 + card.lines * 20 }"
+        :min-lane-size="104" :max-lanes="4" :lane-gap="8"
+        :estimate-item-size="card => 36 + card.lines * 20"
         :item-gap="8"
         aria-label="반응형 메모 카드"
       >

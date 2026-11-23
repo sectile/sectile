@@ -17,7 +17,7 @@ const rows = Array.from({ length: 500 }, (_, index) => ({
       :items="rows"
       :get-i-d="row => row.id"
       :scrollport="scrollport"
-      :size-policy="{ kind: 'fixed', extent: 40 }"
+      :item-size="40"
     >
       <template #item="{ value }">{{ value.label }}</template>
     </UIVirtualList>

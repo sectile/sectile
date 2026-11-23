@@ -23,9 +23,9 @@ const shown = computed(() => selected.value ? items.filter(item => item.kind ===
       <UIToggleButton size="sm" variant="ghost" :model-value="selected === undefined" @update:model-value="selected = undefined">전체</UIToggleButton>
       <UIToggleButton v-for="kind in kinds" :key="kind" size="sm" variant="ghost" :model-value="selected === kind" @update:model-value="selected = kind">{{ kind }}</UIToggleButton>
     </div>
-    <UIVirtualMasonry :items="shown" :get-i-d="item => item.id" :size-policy="{ kind: 'measured' }"
+    <UIVirtualMasonry :items="shown" :get-i-d="item => item.id"
       :initial-viewport="{ x: 0, y: 0, width: 400, height: 288 }"
-      :lane-policy="{ kind: 'responsive', minExtent: 165, maxCount: 4, gap: 8 }" :item-gap="8"
+      :min-lane-size="165" :max-lanes="4" :lane-gap="8" :item-gap="8"
       data-ui-virtual-layout-motion aria-label="분류별 조사 메모">
       <template #item="{ value }">
         <span class="example-label">

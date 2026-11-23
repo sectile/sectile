@@ -18,8 +18,8 @@ function toggle(id: number) {
   <div class="example-surface">
     <div class="example-surface__bar"><strong>출고 자재</strong></div>
     <UIVirtualGrid :items="items" :get-i-d="item => item.id"
-      :lane-policy="{ kind: 'responsive', minExtent: 145, gap: 8, maxCount: 5 }"
-      :size-policy="{ kind: 'fixed', extent: 67 }" :row-gap="8"
+      :min-lane-size="145" :max-lanes="5" :lane-gap="8"
+      :item-size="67" :row-gap="8"
       :item-attributes="item => ({ 'data-ui-virtual-current': chosen.includes(item.id) || undefined })"
       aria-label="무게를 비교할 자재">
       <template #item="{ value }">

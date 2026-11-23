@@ -11,8 +11,7 @@ const tiles = Array.from({ length: 200 }, (_, index) => ({
   <UIVirtualGrid
     :items="tiles"
     :get-i-d="tile => tile.id"
-    :lane-policy="{ kind: 'fixed', count: 3, gap: 8 }"
-    :size-policy="{ kind: 'measured' }"
+    :lanes="3" :lane-gap="8"
     :initial-viewport="{ x: 0, y: 0, width: 360, height: 272 }"
     :row-gap="8"
     aria-label="높이가 다른 사진 메모"
