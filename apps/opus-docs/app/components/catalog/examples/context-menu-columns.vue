@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {
-  UIButton, UIContextMenu, UIContextMenuContent, UIContextMenuItem,
-  UIContextMenuSeparator, UIContextMenuTrigger,
+  UIButton, UIContextMenu, UIContextMenuContent, UIMenuItem,
+  UIMenuSeparator, UIContextMenuTrigger,
 } from "@connextable/ui";
 import { ArrowDownWideNarrow, ArrowUpNarrowWide, EyeOff } from "@lucide/vue";
 import { computed, ref } from "vue";
@@ -56,10 +56,10 @@ function invoke(command: string, key: Column) {
                 @click="invoke(sort?.key === column.key && sort.direction === 'ascending' ? 'desc' : 'asc', column.key)"
               >{{ column.label }}</UIContextMenuTrigger>
               <UIContextMenuContent>
-                <UIContextMenuItem value="asc" :icon="ArrowUpNarrowWide">오름차순 정렬</UIContextMenuItem>
-                <UIContextMenuItem value="desc" :icon="ArrowDownWideNarrow">내림차순 정렬</UIContextMenuItem>
-                <UIContextMenuSeparator />
-                <UIContextMenuItem value="hide" :icon="EyeOff">열 숨기기</UIContextMenuItem>
+                <UIMenuItem value="asc" :icon="ArrowUpNarrowWide">오름차순 정렬</UIMenuItem>
+                <UIMenuItem value="desc" :icon="ArrowDownWideNarrow">내림차순 정렬</UIMenuItem>
+                <UIMenuSeparator />
+                <UIMenuItem value="hide" :icon="EyeOff">열 숨기기</UIMenuItem>
               </UIContextMenuContent>
             </UIContextMenu>
           </th>

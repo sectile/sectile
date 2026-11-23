@@ -7,8 +7,6 @@ export { default as UIAccordionTrigger } from "../disclosure/UIAccordionTrigger.
 export { default as UIAccordionContent } from "../disclosure/UIAccordionContent.vue";
 export { UICarousel, UIFeed } from "./layout-collections";
 export {
-  CarouselViewport as UICarouselViewport,
-  CarouselTrack as UICarouselTrack,
   CarouselIndicatorGroup as UICarouselIndicatorGroup,
   CarouselIndicator as UICarouselIndicator,
 } from "@sectile/vue/carousel";

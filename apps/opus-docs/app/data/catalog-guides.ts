@@ -782,6 +782,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       "picker-label": { type: "string", description: "파일을 고르는 버튼에 표시할 이름입니다. 기본 문구는 파일 선택입니다." },
       hint: { type: "string", description: "드롭존에 파일 형식이나 용량 제한을 안내할 때 사용합니다." },
       clearable: "선택을 비우는 버튼을 표시합니다. 기본값은 true입니다.",
+      "#file-name": "선택, 지우기, 미리보기는 그대로 제공하며 파일 이름을 표시할 내용을 file로부터 구성합니다.",
       "#default": "파일 목록과 거절 상태를 받아 선택 영역과 목록을 직접 구성합니다.",
     },
     sections: [
@@ -1099,8 +1100,8 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: "context-menu-tabs", section: "scenarios", title: "문서 탭 고정과 복제", description: "탭에서 메뉴를 열어 고정하면 목록 앞에 표시됩니다. 탭을 복제하거나 닫을 수도 있습니다." },
       { id: "context-menu-columns", section: "scenarios", title: "표의 열 정렬과 숨기기", description: "재고나 단가 머리글에서 메뉴를 열면 해당 열을 기준으로 정렬하거나 숨길 수 있습니다." },
       { id: "context-menu-inbox", section: "scenarios", title: "받은 메일 정리", description: "메일을 읽음으로 바꾸거나 중요 표시를 붙이고 받은편지함에서 보관할 수 있습니다." },
-      { id: "context-menu-submenu", section: "scenarios", title: "보드 카드 옮기기", description: "카드에서 메뉴를 열고 ‘다른 열로 이동’의 하위 메뉴에서 목적지를 고릅니다.", parts: ["UIContextMenuSubContent"] },
-      { id: "context-menu-separator", section: "scenarios", title: "문장 서식 적용과 초기화", description: "문장에서 메뉴를 열어 굵게 또는 기울임을 적용해 보세요. 서식 지우기는 구분선 아래에 있습니다.", parts: ["UIContextMenuSeparator"] },
+      { id: "context-menu-submenu", section: "scenarios", title: "보드 카드 옮기기", description: "카드에서 메뉴를 열고 ‘다른 열로 이동’의 하위 메뉴에서 목적지를 고릅니다.", parts: ["UIMenuSubContent"] },
+      { id: "context-menu-separator", section: "scenarios", title: "문장 서식 적용과 초기화", description: "문장에서 메뉴를 열어 굵게 또는 기울임을 적용해 보세요. 서식 지우기는 구분선 아래에 있습니다.", parts: ["UIMenuSeparator"] },
       { id: "context-menu-keyboard", section: "behavior", framed: true, title: "키보드로 메뉴 열기", description: "영역에 포커스를 두고 Shift+F10으로 메뉴를 엽니다." },
       { id: "context-menu-disabled", section: "behavior", framed: true, title: "삭제할 수 없는 항목", description: "복제는 실행할 수 있고 삭제는 방향키 탐색에서 건너뜁니다." },
     ],
@@ -1110,9 +1111,9 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       "items[].icon": { type: "Component", description: "이름 앞에 표시할 Vue 아이콘 컴포넌트입니다.", example: { id: "context-menu-icons", title: "명령 앞에 아이콘 표시" } },
       items: "우클릭 메뉴에 표시할 명령을 지정합니다. 항목에 icon을 넣으면 명령 이름 앞에 표시합니다.",
       "@invoke": "사용자가 실행한 명령의 id를 받습니다.",
-      "UIContextMenuItem.icon": "명령 이름 앞에 표시할 Vue 아이콘 컴포넌트입니다.",
-      "UIContextMenuItem #leading": "상태에 따라 바뀌는 아이콘이나 사용자 정의 아이콘을 넣습니다.",
-      "UIContextMenuItem.tone": "danger로 지정하면 삭제 같은 명령이 위험 색상으로 표시됩니다.",
+      "UIMenuItem.icon": "명령 이름 앞에 표시할 Vue 아이콘 컴포넌트입니다.",
+      "UIMenuItem #leading": "상태에 따라 바뀌는 아이콘이나 사용자 정의 아이콘을 넣습니다.",
+      "UIMenuItem.tone": "danger로 지정하면 삭제 같은 명령이 위험 색상으로 표시됩니다.",
     },
   },
   "menu-button": {
@@ -1182,6 +1183,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       slides: "슬라이드의 id, 제목과 설명을 지정합니다.",
       indicators: "슬라이드 이동 표시점을 표시합니다.",
       "#slide": "현재 slide 데이터로 본문을 직접 구성합니다.",
+      "#controls": { description: "슬라이드의 배치는 유지하고 이동 및 재생 버튼을 직접 배치합니다.", example: { id: "carousel-indicators", title: "인디케이터로 바로 이동" } },
       "default-value": "처음 표시할 슬라이드의 id입니다.",
       "v-model": "현재 슬라이드 id를 외부 상태에 연결합니다.",
       "Slide / Indicator value": "슬라이드와 이동 표시를 같은 항목에 연결합니다.",
@@ -1192,7 +1194,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     examples: [
       { id: "carousel-indicators", section: "usage-options", title: "인디케이터로 바로 이동", description: "점 버튼을 눌러 해당 슬라이드로 이동합니다. 채워진 점이 현재 슬라이드를 나타냅니다." },
       { id: "carousel-autoplay", section: "usage-options", title: "자동 전환과 일시 정지", description: "슬라이드 전환을 기다린 뒤 일시 정지 버튼을 누릅니다. 같은 자리에서 자동 재생을 다시 시작할 수 있습니다." },
-      { id: "carousel-viewport", section: "usage-options", title: "보이는 슬라이드 영역", description: "Viewport로 Track의 넘침을 제한합니다.", parts: ["UICarouselViewport"] },
+      { id: "carousel-viewport", section: "usage-options", title: "보이는 슬라이드 영역", description: "부모가 넘치는 슬라이드를 가립니다. slide 슬롯에서 각 슬라이드 안에 표시할 내용을 지정합니다." },
     ],
   },
   feed: {

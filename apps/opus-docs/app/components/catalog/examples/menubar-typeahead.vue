@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import {
   UIMenubar,
-  UIMenubarContent,
-  UIMenubarItem,
-  UIMenubarSeparator,
+  UIMenuSubContent,
+  UIMenuItemLink,
+  UIMenuSeparator,
 } from "@connextable/ui";
 
 import { ref } from 'vue'
@@ -44,21 +44,21 @@ const textValue = (id: string) => searchAliases[id] ?? labels[id] ?? id
       label="팀 도구 메뉴"
       @invoke="lastAction = $event"
     >
-      <UIMenubarItem value="file" as="button">파일</UIMenubarItem>
-      <UIMenubarContent for="file">
-        <UIMenubarItem value="new-project" as="button">새 프로젝트</UIMenubarItem>
-        <UIMenubarSeparator />
-        <UIMenubarItem value="open-project" as="button">프로젝트 열기</UIMenubarItem>
-      </UIMenubarContent>
-      <UIMenubarItem value="edit" as="button">편집</UIMenubarItem>
-      <UIMenubarContent for="edit">
-        <UIMenubarItem value="undo" as="button">실행 취소</UIMenubarItem>
-        <UIMenubarItem value="redo" as="button">다시 실행</UIMenubarItem>
-      </UIMenubarContent>
-      <UIMenubarItem value="help" as="button">도움말</UIMenubarItem>
-      <UIMenubarContent for="help">
-        <UIMenubarItem value="shortcuts" as="button">키보드 단축키</UIMenubarItem>
-      </UIMenubarContent>
+      <UIMenuItemLink value="file" as="button">파일</UIMenuItemLink>
+      <UIMenuSubContent for="file">
+        <UIMenuItemLink value="new-project" as="button">새 프로젝트</UIMenuItemLink>
+        <UIMenuSeparator />
+        <UIMenuItemLink value="open-project" as="button">프로젝트 열기</UIMenuItemLink>
+      </UIMenuSubContent>
+      <UIMenuItemLink value="edit" as="button">편집</UIMenuItemLink>
+      <UIMenuSubContent for="edit">
+        <UIMenuItemLink value="undo" as="button">실행 취소</UIMenuItemLink>
+        <UIMenuItemLink value="redo" as="button">다시 실행</UIMenuItemLink>
+      </UIMenuSubContent>
+      <UIMenuItemLink value="help" as="button">도움말</UIMenuItemLink>
+      <UIMenuSubContent for="help">
+        <UIMenuItemLink value="shortcuts" as="button">키보드 단축키</UIMenuItemLink>
+      </UIMenuSubContent>
     </UIMenubar>
     <template #footer>
       <output>{{ lastAction ? labels[lastAction] + ' 실행' : '명령을 선택하세요.' }}</output>

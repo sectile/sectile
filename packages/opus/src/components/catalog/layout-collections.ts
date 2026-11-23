@@ -1,4 +1,4 @@
-import { CarouselIndicator, CarouselIndicatorGroup, CarouselRoot, CarouselTrack, CarouselViewport } from "@sectile/vue/carousel";
+import { CarouselIndicator, CarouselIndicatorGroup, CarouselRoot, CarouselTrack, CarouselViewport, type CarouselRootSlotProps } from "@sectile/vue/carousel";
 import { FeedItem, FeedRoot } from "@sectile/vue/feed";
 import { defineComponent, h, type Component, type PropType, type VNodeChild } from "vue";
 import { controlFlag } from "../clear/clearable";
@@ -34,19 +34,24 @@ export const UICarousel = defineComponent({
         getIndicatorLabel: (id: string, index: number) => `${slides[index]?.title ?? id} 슬라이드`,
         ...attrs,
         slides: ids,
-      }, { default: () => [
+      }, { default: (state: CarouselRootSlotProps) => [
         h(CarouselViewport, null, () => h(CarouselTrack, null, () => slides.map(slide =>
           h(UICarouselSlide, { key: slide.id, value: slide.id }, () => slots.slide?.({ slide }) ?? [
             h("strong", slide.title), slide.description && h("span", slide.description),
           ])))),
-        h(UICarouselPrevious),
-        props.indicators && h(CarouselIndicatorGroup, null, () => ids.map(id => h(CarouselIndicator, { key: id, value: id }))),
-        h(UICarouselNext),
-        Boolean(attrs.autoplay || attrs.autoplay === "") && h(UICarouselPause),
+        slots.controls?.(state) ?? [
+          h(UICarouselPrevious),
+          props.indicators && h(CarouselIndicatorGroup, null, () => ids.map(id => h(CarouselIndicator, { key: id, value: id }))),
+          h(UICarouselNext),
+          Boolean(attrs.autoplay || attrs.autoplay === "") && h(UICarouselPause),
+        ],
       ] });
     };
   },
-}) as unknown as Collection<typeof CarouselRoot, "slides", Slide, { indicators?: boolean }, { slide?: (state: { slide: Slide }) => VNodeChild }>;
+}) as unknown as Collection<typeof CarouselRoot, "slides", Slide, { indicators?: boolean }, {
+  slide?: (state: { slide: Slide }) => VNodeChild;
+  controls?: (state: CarouselRootSlotProps) => VNodeChild;
+}>;
 
 export const UIFeed = defineComponent({
   name: "UIFeed",

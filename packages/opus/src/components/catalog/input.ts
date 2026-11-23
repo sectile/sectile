@@ -99,10 +99,7 @@ export { UISlider } from "./slider";
 export { UISpinButton } from "./spin-button";
 export { UIStepper } from "./tabbed-composition";
 export {
-  StepperList as UIStepperList,
   StepperStep as UIStepperStep,
-  StepperContent as UIStepperContent,
-  StepperIndicator as UIStepperIndicator,
   StepperPrevious as UIStepperPrevious,
   StepperNext as UIStepperNext,
 } from "@sectile/vue/stepper";

@@ -1,14 +1,5 @@
 <script setup lang="ts">
-import {
-  UICarousel,
-  UICarouselIndicator,
-  UICarouselIndicatorGroup,
-  UICarouselNext,
-  UICarouselPause,
-  UICarouselPrevious,
-  UICarouselSlide,
-  UICarouselTrack,
-} from "@connextable/ui";
+import { UICarousel } from "@connextable/ui";
 import { ref } from "vue";
 
 const slides = [
@@ -21,21 +12,12 @@ const activeSlide = ref<string | null>("foundation");
 </script>
 
 <template>
-  <UICarousel autoplay :get-pause-label="paused => paused ? '자동 재생 시작' : '자동 재생 일시 정지'" :slides="slides.map(({ id }) => id)" v-model="activeSlide" label="디자인 시스템 둘러보기"
-    :get-slide-label="(_id, index) => slides[index]?.title ?? ''"
-    :get-indicator-label="(_id, index) => `${slides[index]?.title ?? ''} 슬라이드`">
-    <UICarouselTrack>
-      <UICarouselSlide v-for="slide in slides" :key="slide.id" :value="slide.id">
-        <strong>{{ slide.title }}</strong>
-        <span>{{ slide.description }}</span>
-      </UICarouselSlide>
-    </UICarouselTrack>
-    <UICarouselPrevious />
-    <UICarouselNext />
-    <UICarouselPause />
-    <UICarouselIndicatorGroup>
-      <UICarouselIndicator v-for="slide in slides" :key="slide.id" :value="slide.id"
-        :aria-label="`${slide.title} 슬라이드`" />
-    </UICarouselIndicatorGroup>
-  </UICarousel>
+  <UICarousel
+    v-model="activeSlide"
+    :slides="slides"
+    autoplay
+    indicators
+    label="디자인 시스템 둘러보기"
+    :get-pause-label="paused => paused ? '자동 재생 시작' : '자동 재생 일시 정지'"
+  />
 </template>

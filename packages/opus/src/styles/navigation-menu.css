@@ -5,7 +5,7 @@
       max-inline-size: 100%;
     }
 
-    &[data-part="list"] {
+    &[data-part="root"] > :where(ul) {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -17,7 +17,7 @@
       list-style: none;
     }
 
-    &[data-part="item-container"] {
+    &[data-part="root"] > :where(ul) > :where(li) {
       position: relative;
       min-inline-size: 0;
     }

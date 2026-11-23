@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIContextMenu, UIContextMenuItem, UIContextMenuSubContent, UIContextMenuContent, UIContextMenuTrigger } from "@connextable/ui";
+import { UIContextMenu, UIMenuItem, UIMenuSubContent, UIContextMenuContent, UIContextMenuTrigger } from "@connextable/ui";
 import { CircleCheck, ClipboardList, FolderInput, PencilLine } from "@lucide/vue";
 import { ref } from "vue";
 
@@ -24,12 +24,12 @@ const selected = ref("todo");
       <UIContextMenu v-if="selected === column.id" :items="items" :disabled-items="[selected]" label="카드 작업" @invoke="selected = $event">
         <UIContextMenuTrigger as="div" tabindex="0" class="context-board__card">온보딩 검토</UIContextMenuTrigger>
         <UIContextMenuContent>
-          <UIContextMenuItem value="move" :icon="FolderInput">다른 열로 이동</UIContextMenuItem>
-          <UIContextMenuSubContent for="move">
-            <UIContextMenuItem v-for="destination in columns" :key="destination.id" :value="destination.id" :icon="destination.icon">
+          <UIMenuItem value="move" :icon="FolderInput">다른 열로 이동</UIMenuItem>
+          <UIMenuSubContent for="move">
+            <UIMenuItem v-for="destination in columns" :key="destination.id" :value="destination.id" :icon="destination.icon">
               {{ destination.label }}
-            </UIContextMenuItem>
-          </UIContextMenuSubContent>
+            </UIMenuItem>
+          </UIMenuSubContent>
         </UIContextMenuContent>
       </UIContextMenu>
     </section>

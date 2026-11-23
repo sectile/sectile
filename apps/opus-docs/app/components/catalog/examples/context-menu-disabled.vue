@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIContextMenu, UIContextMenuContent, UIContextMenuItem, UIContextMenuTrigger } from "@connextable/ui";
+import { UIContextMenu, UIContextMenuContent, UIMenuItem, UIContextMenuTrigger } from "@connextable/ui";
 import { ref } from "vue";
 
 const commands = [
@@ -15,8 +15,8 @@ const copied = ref(false);
       <UIContextMenu :items="commands" :disabled-items="['delete']" @invoke="id => { copied = id === 'copy' }">
         <UIContextMenuTrigger as="div" tabindex="0">삭제가 잠긴 문서</UIContextMenuTrigger>
         <UIContextMenuContent>
-          <UIContextMenuItem value="copy">복제</UIContextMenuItem>
-          <UIContextMenuItem value="delete">삭제</UIContextMenuItem>
+          <UIMenuItem value="copy">복제</UIMenuItem>
+          <UIMenuItem value="delete">삭제</UIMenuItem>
         </UIContextMenuContent>
       </UIContextMenu>
     </div>

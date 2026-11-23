@@ -6,14 +6,6 @@ export {
   MenuSubContent as UIMenuSubContent,
   MenuSeparator as UIMenuSeparator,
 } from "@sectile/vue/menu";
-export {
-  ContextMenuSubContent as UIContextMenuSubContent,
-  ContextMenuSeparator as UIContextMenuSeparator,
-} from "@sectile/vue/context-menu";
-export {
-  MenubarSeparator as UIMenubarSeparator,
-  MenubarContent as UIMenubarContent,
-} from "@sectile/vue/menubar";
-export { MenuItemLink as UIMenubarItem } from "./menu-item-link";
+export { MenuItemLink as UIMenuItemLink } from "./menu-item-link";
 export { default as UIMenuButtonTrigger } from "./UIMenuButtonTrigger.vue";
-export { default as UIMenuItem, default as UIContextMenuItem } from "./UIMenuItem.vue";
+export { default as UIMenuItem } from "./UIMenuItem.vue";

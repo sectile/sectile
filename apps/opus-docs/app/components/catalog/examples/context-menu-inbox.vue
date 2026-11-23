@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {
-  UIButton, UIContextMenu, UIContextMenuContent, UIContextMenuItem,
-  UIContextMenuSeparator, UIContextMenuTrigger,
+  UIButton, UIContextMenu, UIContextMenuContent, UIMenuItem,
+  UIMenuSeparator, UIContextMenuTrigger,
 } from "@connextable/ui";
 import { Archive, Mail, MailOpen, Star } from "@lucide/vue";
 import { ref } from "vue";
@@ -34,13 +34,13 @@ function invoke(command: string) {
         <Star v-if="starred" fill="currentColor" aria-label="중요 표시됨" role="img" />
       </UIContextMenuTrigger>
       <UIContextMenuContent>
-        <UIContextMenuItem value="read" :icon="read ? Mail : MailOpen">{{ read ? "읽지 않음으로 표시" : "읽음으로 표시" }}</UIContextMenuItem>
-        <UIContextMenuItem value="star">
+        <UIMenuItem value="read" :icon="read ? Mail : MailOpen">{{ read ? "읽지 않음으로 표시" : "읽음으로 표시" }}</UIMenuItem>
+        <UIMenuItem value="star">
           <template #leading><Star :fill="starred ? 'currentColor' : 'none'" /></template>
           {{ starred ? "중요 표시 해제" : "중요 표시" }}
-        </UIContextMenuItem>
-        <UIContextMenuSeparator />
-        <UIContextMenuItem value="archive" :icon="Archive">보관처리</UIContextMenuItem>
+        </UIMenuItem>
+        <UIMenuSeparator />
+        <UIMenuItem value="archive" :icon="Archive">보관처리</UIMenuItem>
       </UIContextMenuContent>
     </UIContextMenu>
     <template v-else>

@@ -2,8 +2,8 @@
 import {
   UIContextMenu,
   UIContextMenuContent,
-  UIContextMenuItem,
-  UIContextMenuSeparator,
+  UIMenuItem,
+  UIMenuSeparator,
   UIContextMenuTrigger,
 } from "@connextable/ui";
 import { Bold, Italic, RotateCcw } from "@lucide/vue";
@@ -35,10 +35,10 @@ function invoke(command: string) {
       :style="{ fontWeight: bold ? 700 : undefined, fontStyle: italic ? 'italic' : undefined }"
     >한 번 준비한 문서를 여러 곳에서 공유하세요.</UIContextMenuTrigger>
     <UIContextMenuContent>
-      <UIContextMenuItem value="bold" :icon="Bold">{{ bold ? "굵게 해제" : "굵게" }}</UIContextMenuItem>
-      <UIContextMenuItem value="italic" :icon="Italic">{{ italic ? "기울임 해제" : "기울임" }}</UIContextMenuItem>
-      <UIContextMenuSeparator />
-      <UIContextMenuItem value="reset" :icon="RotateCcw">서식 지우기</UIContextMenuItem>
+      <UIMenuItem value="bold" :icon="Bold">{{ bold ? "굵게 해제" : "굵게" }}</UIMenuItem>
+      <UIMenuItem value="italic" :icon="Italic">{{ italic ? "기울임 해제" : "기울임" }}</UIMenuItem>
+      <UIMenuSeparator />
+      <UIMenuItem value="reset" :icon="RotateCcw">서식 지우기</UIMenuItem>
     </UIContextMenuContent>
   </UIContextMenu>
 </template>

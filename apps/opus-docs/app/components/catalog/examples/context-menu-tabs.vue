@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {
-  UIButton, UIContextMenu, UIContextMenuContent, UIContextMenuItem,
-  UIContextMenuSeparator, UIContextMenuTrigger,
+  UIButton, UIContextMenu, UIContextMenuContent, UIMenuItem,
+  UIMenuSeparator, UIContextMenuTrigger,
 } from "@connextable/ui";
 import { Copy, Globe, Pin, PinOff, X } from "@lucide/vue";
 import { computed, ref } from "vue";
@@ -36,10 +36,10 @@ function invoke(command: string, tab: typeof initialTabs[number]) {
           {{ tab.label }}<span v-if="tab.pinned" class="example-tab__badge">고정됨</span>
         </UIContextMenuTrigger>
         <UIContextMenuContent>
-          <UIContextMenuItem value="pin" :icon="tab.pinned ? PinOff : Pin">{{ tab.pinned ? "탭 고정 해제" : "탭 고정" }}</UIContextMenuItem>
-          <UIContextMenuItem value="duplicate" :icon="Copy">탭 복제</UIContextMenuItem>
-          <UIContextMenuSeparator />
-          <UIContextMenuItem value="close" :icon="X">탭 닫기</UIContextMenuItem>
+          <UIMenuItem value="pin" :icon="tab.pinned ? PinOff : Pin">{{ tab.pinned ? "탭 고정 해제" : "탭 고정" }}</UIMenuItem>
+          <UIMenuItem value="duplicate" :icon="Copy">탭 복제</UIMenuItem>
+          <UIMenuSeparator />
+          <UIMenuItem value="close" :icon="X">탭 닫기</UIMenuItem>
         </UIContextMenuContent>
       </UIContextMenu>
     </li>

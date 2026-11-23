@@ -2,8 +2,8 @@
 import {
   UIButton,
   UIStepper,
-  UIStepperContent,
-  UIStepperList,
+  UITabsContent,
+  UITabsList,
   UIStepperNext,
   UIStepperPrevious,
   UIStepperStep,
@@ -25,18 +25,18 @@ const stepLabel = (id: string) => steps.find(step => step.id === id)?.label ?? i
 
 <template>
   <UIStepper :disabled-items="['review']" v-model="current" :items="stepIDs">
-    <UIStepperList>
+    <UITabsList>
       <UIStepperStep v-for="step in steps" :key="step.id" :value="step.id">
         {{ step.label }}
       </UIStepperStep>
-    </UIStepperList>
-    <UIStepperContent v-for="step in steps" :key="step.id" :value="step.id">
+    </UITabsList>
+    <UITabsContent v-for="step in steps" :key="step.id" :value="step.id">
       <strong>{{ step.label }}</strong>
       <p>{{ step.detail }}</p>
       <UIStepperPrevious as-child><UIButton size="sm" variant="ghost">이전</UIButton></UIStepperPrevious>
       <UIStepperNext v-slot="{ targetValue }" as-child>
         <UIButton size="sm">{{ targetValue === null ? '마지막 단계' : stepLabel(targetValue) + ' 단계로' }}</UIButton>
       </UIStepperNext>
-    </UIStepperContent>
+    </UITabsContent>
   </UIStepper>
 </template>

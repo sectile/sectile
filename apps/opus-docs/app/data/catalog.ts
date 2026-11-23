@@ -39,12 +39,9 @@ export const catalog: readonly CatalogEntry[] = [
     description: "사이트 헤더에 바로 이동하는 링크와 펼쳐서 찾는 링크 그룹을 배치합니다.",
     wide: true,
     parts: [
-      "UINavigationMenuLink",
+      "UIMenuItemLink",
       "UINavigationMenuTrigger",
-      "UINavigationMenuContent",
-      "UINavigationMenuList",
-      "UINavigationMenuItem",
-      "UINavigationMenuViewport",
+      "UIMenuSubContent",
       "UINavigationMenuIndicator",
     ],
   },
@@ -285,10 +282,10 @@ export const catalog: readonly CatalogEntry[] = [
     title: "UIStepper",
     description: "여러 단계로 이루어진 흐름에서 현재 위치를 표시합니다.",
     parts: [
-      "UIStepperList",
+      "UITabsList",
       "UIStepperStep",
-      "UIStepperContent",
-      "UIStepperIndicator",
+      "UITabsContent",
+      "UITabsIndicator",
       "UIStepperPrevious",
       "UIStepperNext",
     ],
@@ -411,9 +408,9 @@ export const catalog: readonly CatalogEntry[] = [
     parts: [
       "UIContextMenuTrigger",
       "UIContextMenuContent",
-      "UIContextMenuItem",
-      "UIContextMenuSubContent",
-      "UIContextMenuSeparator",
+      "UIMenuItem",
+      "UIMenuSubContent",
+      "UIMenuSeparator",
     ],
   },
   {
@@ -433,9 +430,9 @@ export const catalog: readonly CatalogEntry[] = [
     title: "UIMenubar",
     description: "여러 명령 메뉴를 한 줄에 배치합니다.",
     parts: [
-      "UIMenubarItem",
-      "UIMenubarSeparator",
-      "UIMenubarContent",
+      "UIMenuItemLink",
+      "UIMenuSeparator",
+      "UIMenuSubContent",
     ],
   },
   {
@@ -454,8 +451,6 @@ export const catalog: readonly CatalogEntry[] = [
     title: "UICarousel",
     description: "여러 슬라이드를 순서대로 탐색합니다.",
     parts: [
-      "UICarouselViewport",
-      "UICarouselTrack",
       "UICarouselIndicatorGroup",
       "UICarouselPrevious",
       "UICarouselNext",

@@ -48,7 +48,7 @@ export function helperGroup(name: string) {
 }
 
 export function componentGroup(name: string) {
-  if (/^UI(?:Tabular\w+|Reorder(?:Group|Feedback)|Menu(?:Item|Separator|SubContent))$/.test(name)) return "공용 부품";
+  if (/^UI(?:Tabular\w+|Reorder(?:Group|Feedback)|Menu(?:Item|ItemLink|Separator|SubContent))$/.test(name)) return "공용 부품";
   if (/\.(?:Provider|Root|Header|HeaderRow|ColumnHeader|Body|Row|Cell)$/.test(name)) return "구조와 배치";
   if (/(?:Portal|Overlay|Backdrop|Anchor|Arrow|SubContent|Viewport)$/.test(name)
     || /^UI(?:AlertDialog|Dialog|Drawer|Sheet|Tooltip|Popover|Select|Combobox|TreeSelect|CascadeSelect|Menu(?:Button)?|ContextMenu|.*Picker)Content$/.test(name)) return "팝업과 위치";

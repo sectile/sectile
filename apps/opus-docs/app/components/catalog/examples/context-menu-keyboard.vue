@@ -2,7 +2,7 @@
 import {
   UIContextMenu,
   UIContextMenuContent,
-  UIContextMenuItem,
+  UIMenuItem,
   UIContextMenuTrigger,
 } from "@connextable/ui";
 import { ref } from "vue";
@@ -17,9 +17,9 @@ const selected = ref("");
     <UIContextMenu :items="items" @invoke="selected = $event">
       <UIContextMenuTrigger as="div" tabindex="0" aria-keyshortcuts="Shift+F10">키보드 메뉴 대상</UIContextMenuTrigger>
       <UIContextMenuContent>
-        <UIContextMenuItem v-for="{ id } in items" :key="id" :value="id">
+        <UIMenuItem v-for="{ id } in items" :key="id" :value="id">
           {{ labels[id] }}
-        </UIContextMenuItem>
+        </UIMenuItem>
       </UIContextMenuContent>
     </UIContextMenu>
     <template #footer v-if="selected">
