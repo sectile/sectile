@@ -4,7 +4,6 @@ import {
   createUITabularSource,
   UIBadge,
   UIRadioGroup,
-  UITabularColumnAction,
   UITabularFilterPopover,
   useDataTable,
 } from "@connextable/ui";
@@ -76,9 +75,7 @@ const statusFilter = computed({
               <div class="example-column-heading amount-heading">
                 <span class="example-column-heading__label">요청 금액</span>
                 <div class="example-column-heading__actions">
-                  <Table.SortTrigger column="amount" as-child>
-                    <UITabularColumnAction kind="sort" label="요청 금액 정렬" />
-                  </Table.SortTrigger>
+                  <Table.SortTrigger column="amount" aria-label="요청 금액 정렬" />
                 </div>
               </div>
             </Table.ColumnHeader>

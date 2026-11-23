@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UITabularColumnAction, UITabularRows, createUIDataTableComponents, useDataTable } from "@connextable/ui";
+import { UITabularRows, createUIDataTableComponents, useDataTable } from "@connextable/ui";
 
 const users = [
   { kind: "leaf", id: "1", cells: { name: "서준", team: "플랫폼" } },
@@ -40,9 +40,7 @@ const DataTable = createUIDataTableComponents(table);
             <div class="example-column-heading">
               <span class="example-column-heading__label">이름</span>
               <div class="example-column-heading__actions">
-                <DataTable.SortTrigger column="name" as-child>
-                  <UITabularColumnAction kind="sort" label="이름 정렬" />
-                </DataTable.SortTrigger>
+                <DataTable.SortTrigger column="name" aria-label="이름 정렬" />
               </div>
             </div>
           </DataTable.ColumnHeader>

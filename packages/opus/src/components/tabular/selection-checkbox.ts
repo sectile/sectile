@@ -3,6 +3,7 @@ import { createDataTableComponents } from "@sectile/vue/data-table";
 import { createDataTreeGridComponents } from "@sectile/vue/data-tree-grid";
 import { defineComponent, h, mergeProps, type Component } from "vue";
 import UICheckboxBox from "../selection/UICheckboxBox.vue";
+import UITabularColumnAction from "./UITabularColumnAction.vue";
 
 function styleSelectionControl<Part extends Component>(Control: Part, tag: "input" | "button"): Part {
   return defineComponent({
@@ -27,10 +28,27 @@ function styleSelectionControl<Part extends Component>(Control: Part, tag: "inpu
   }) as Part;
 }
 
+function styleSortTrigger<Part extends Component>(Trigger: Part): Part {
+  return defineComponent({
+    inheritAttrs: false,
+    setup(_, { attrs, slots }) {
+      return () => {
+        const asChild = attrs.asChild ?? attrs["as-child"];
+        if (slots.default || (asChild != null && asChild !== false) || (attrs.as != null && attrs.as !== "button")) {
+          return h(Trigger, attrs, slots);
+        }
+        const label = String(attrs["aria-label"] ?? attrs.title ?? `${attrs.column} 정렬`);
+        return h(Trigger, { ...attrs, asChild: true }, () => h(UITabularColumnAction, { kind: "sort", label }));
+      };
+    },
+  }) as Part;
+}
+
 export const createUIDataTableComponents: typeof createDataTableComponents = (controller) => {
   const parts = createDataTableComponents(controller);
   return {
     ...parts,
+    SortTrigger: styleSortTrigger(parts.SortTrigger),
     SelectionControl: styleSelectionControl(parts.SelectionControl, "input"),
     BulkSelectionControl: styleSelectionControl(parts.BulkSelectionControl, "button"),
   };
@@ -40,6 +58,7 @@ export const createUIDataGridComponents: typeof createDataGridComponents = (cont
   const parts = createDataGridComponents(controller);
   return {
     ...parts,
+    SortTrigger: styleSortTrigger(parts.SortTrigger),
     RowSelectionControl: styleSelectionControl(parts.RowSelectionControl, "input"),
     BulkSelectionControl: styleSelectionControl(parts.BulkSelectionControl, "button"),
   };
@@ -49,6 +68,7 @@ export const createUIDataTreeGridComponents: typeof createDataTreeGridComponents
   const parts = createDataTreeGridComponents(controller);
   return {
     ...parts,
+    SortTrigger: styleSortTrigger(parts.SortTrigger),
     RowSelectionControl: styleSelectionControl(parts.RowSelectionControl, "input"),
     BulkSelectionControl: styleSelectionControl(parts.BulkSelectionControl, "button"),
   };

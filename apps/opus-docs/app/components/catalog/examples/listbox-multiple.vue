@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIListbox, UIListboxItem, UIListboxItemIndicator, UIListboxItemText } from "@connextable/ui";
+import { UIListbox, UIListboxItem, UIListboxItemIndicator } from "@connextable/ui";
 import { Check } from "@lucide/vue";
 import { ref } from "vue";
 
@@ -12,7 +12,7 @@ const selected = ref<string | readonly string[]>([]);
     <div>
       <UIListbox v-model="selected" :items="channels" selection-mode="multiple" aria-label="알림 수단" clearable>
         <UIListboxItem v-for="channel in channels" :key="channel" :value="channel">
-          <UIListboxItemText>{{ channel }}</UIListboxItemText>
+          <span>{{ channel }}</span>
           <UIListboxItemIndicator><Check aria-hidden="true" /></UIListboxItemIndicator>
         </UIListboxItem>
       </UIListbox>

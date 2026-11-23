@@ -1425,7 +1425,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: "data-table-live-ranking", section: "source", title: "요청 순위 실시간 갱신", description: "가상 집계를 시작하거나 한 번씩 갱신합니다. 건수가 바뀌면 같은 행이 새 순위로 이동합니다." },
       { id: "data-table-invoice-cells", section: "presentation", title: "청구서에 결제 상태와 금액 표시", description: "셀 슬롯에서 고객명과 청구서 번호를 묶고, 결제 상태는 UIBadge로 표시합니다. 날짜와 금액은 표시할 때만 서식을 적용합니다." },
       { id: "data-table-column-presets", section: "presentation", title: "출고 준비와 배송 추적 보기 전환", description: "출고 준비에서는 창고 위치와 포장 수량을 확인합니다. 배송 추적으로 바꾸면 같은 주문에서 운송장 번호와 택배사를 먼저 볼 수 있습니다." },
-      { id: "data-table-filter-and-sort", section: "presentation", framed: true, title: "승인 대기 비용을 큰 금액부터 확인", description: "승인 상태에서 ‘대기’를 고른 뒤 요청 금액을 내림차순으로 정렬합니다. 필터를 바꿔도 금액 정렬은 유지됩니다.", parts: ["UITabularColumnAction", "UITabularFilterPopover"] },
+      { id: "data-table-filter-and-sort", section: "presentation", framed: true, title: "승인 대기 비용을 큰 금액부터 확인", description: "승인 상태에서 ‘대기’를 고른 뒤 요청 금액을 내림차순으로 정렬합니다. 필터를 바꿔도 금액 정렬은 유지됩니다.", parts: ["DataTable.SortTrigger", "UITabularFilterPopover"] },
       { id: "data-table-density", section: "presentation", title: "행 간격과 줄무늬", description: "같은 표를 기본 간격과 촘촘한 간격으로 비교합니다. 숫자는 오른쪽에서 자릿수를 맞춥니다." },
       { id: "data-table-row-details", section: "presentation", title: "행별 상세 조회", description: "각 비용의 상세 버튼을 눌러 표 아래에서 사용 목적을 확인합니다." },
     ],

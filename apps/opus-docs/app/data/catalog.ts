@@ -259,7 +259,6 @@ export const catalog: readonly CatalogEntry[] = [
     description: "목록의 항목을 키보드 또는 포인터로 선택합니다.",
     parts: [
       "UIListboxItem",
-      "UIListboxItemText",
       "UIListboxItemIndicator",
     ],
   },
@@ -301,7 +300,6 @@ export const catalog: readonly CatalogEntry[] = [
     parts: [
       "UIComboboxInput",
       "UIComboboxContent",
-      "UIComboboxResults",
       "UIComboboxItem",
       "UIComboboxEmpty",
       "UIComboboxEditor",
@@ -586,7 +584,6 @@ export const catalog: readonly CatalogEntry[] = [
       "DataTable.Disclosure",
       "DataTable.Editor",
       "UITabularRows",
-      "UITabularColumnAction",
       "UITabularFilterPopover",
     ],
   },
@@ -614,7 +611,6 @@ export const catalog: readonly CatalogEntry[] = [
       "DataGrid.RowSelectionControl",
       "DataGrid.BulkSelectionControl",
       "DataGrid.Editor",
-      "UITabularColumnAction",
       "UITabularFilterPopover",
       "UITabularEditTrigger",
     ],

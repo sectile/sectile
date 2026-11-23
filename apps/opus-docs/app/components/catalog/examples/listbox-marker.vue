@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIListbox, UIListboxItem, UIListboxItemIndicator, UIListboxItemText } from "@connextable/ui";
+import { UIListbox, UIListboxItem, UIListboxItemIndicator } from "@connextable/ui";
 import { CircleCheck } from "@lucide/vue";
 import { ref } from "vue";
 
@@ -11,7 +11,7 @@ const selected = ref("최근 수정");
 <template>
   <UIListbox v-model="selected" :items="items" aria-label="정렬 기준">
     <UIListboxItem v-for="item in items" :key="item" :value="item">
-      <UIListboxItemText>{{ item }}</UIListboxItemText>
+      <span>{{ item }}</span>
       <UIListboxItemIndicator><CircleCheck aria-hidden="true" /></UIListboxItemIndicator>
     </UIListboxItem>
   </UIListbox>

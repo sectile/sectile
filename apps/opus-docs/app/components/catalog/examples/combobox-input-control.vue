@@ -6,7 +6,6 @@ import {
   UIComboboxEmpty,
   UIComboboxInput,
   UIComboboxItem,
-  UIComboboxResults,
 } from "@connextable/ui";
 import { ref, useId } from "vue";
 
@@ -27,12 +26,10 @@ const policies = {
     <label :for="inputId">실행 환경</label>
     <UICombobox v-model:input-value="query" :items="environments" :policies="policies" label="실행 환경">
       <UIComboboxInput :id="inputId" placeholder="이름으로 검색" />
-      <UIComboboxContent>
-        <UIComboboxResults v-slot="{ items }">
-          <UIComboboxItem v-for="item in items" :key="item.id" :value="item.id">
-            {{ item.label }}
-          </UIComboboxItem>
-        </UIComboboxResults>
+      <UIComboboxContent v-slot="{ items }">
+        <UIComboboxItem v-for="item in items" :key="item.id" :value="item.id">
+          {{ item.label }}
+        </UIComboboxItem>
         <UIComboboxEmpty>일치하는 환경이 없습니다</UIComboboxEmpty>
       </UIComboboxContent>
     </UICombobox>

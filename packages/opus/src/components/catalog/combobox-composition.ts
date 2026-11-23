@@ -3,13 +3,28 @@ import {
   ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxResults, ComboboxRoot,
   type ComboboxItemSlotProps, type ComboboxResultsSlotProps, type ComboboxRootProps,
 } from "@sectile/vue/combobox";
-import { computed, defineComponent, h, type Component, type PropType } from "vue";
+import { computed, defineComponent, h, type Component, type PropType, type SlotsType, type VNodeChild } from "vue";
 import { controlFlag } from "../clear/clearable";
 import { withClearableControl } from "../clear/with-clearable";
 import { definedControlAttrs } from "../control-attrs";
 import UIItemIcon from "../UIItemIcon.vue";
 
 export const UIComboboxInput: typeof ComboboxInput = withClearableControl(ComboboxInput, "input");
+
+type ContentInstance = InstanceType<typeof ComboboxContent>;
+type ContentSlots = { default?(state: ComboboxResultsSlotProps): VNodeChild };
+
+export const UIComboboxContent = defineComponent({
+  inheritAttrs: false,
+  slots: Object as SlotsType<ContentSlots>,
+  setup(_, { attrs, slots }) {
+    return () => h(ComboboxResults, null, {
+      default: (state: ComboboxResultsSlotProps) => h(ComboboxContent, attrs, {
+        default: () => slots.default?.(state),
+      }),
+    });
+  },
+}) as unknown as new () => Omit<ContentInstance, "$slots"> & { $slots: ContentSlots };
 
 type Instance = InstanceType<typeof ComboboxRoot>;
 type ComboboxItemOption = ComboboxRootProps["items"][number] & { readonly icon?: Component };

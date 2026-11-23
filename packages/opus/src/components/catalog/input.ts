@@ -15,7 +15,7 @@ import { CheckboxTreeComposition } from "./tree-choice-composition";
 const panel = { placement: "panel" } as const;
 export const UICascadeList: ClearableComponent<typeof CascadeListComposition> = withClearableModel(CascadeListComposition, null);
 export const UICombobox: ClearableComponent<typeof ComboboxComposition> = withClearableModel(ComboboxComposition, null, { clearInput: true });
-export { UIComboboxInput } from "./combobox-composition";
+export { UIComboboxContent, UIComboboxInput } from "./combobox-composition";
 export const UIComboboxEditor: typeof ComboboxEditor = withClearableControl(ComboboxEditor, "input");
 type EditableInstance = InstanceType<typeof EditableRoot>;
 type EditableWithPlaceholder = new () => Omit<EditableInstance, "$props"> & {
@@ -89,7 +89,6 @@ export {
 } from "@sectile/vue/editable";
 export {
   ListboxItem as UIListboxItem,
-  ListboxItemText as UIListboxItemText,
   ListboxItemIndicator as UIListboxItemIndicator,
 } from "@sectile/vue/listbox";
 export {
@@ -108,8 +107,6 @@ export {
   StepperNext as UIStepperNext,
 } from "@sectile/vue/stepper";
 export {
-  ComboboxResults as UIComboboxResults,
-  ComboboxContent as UIComboboxContent,
   ComboboxItem as UIComboboxItem,
   ComboboxEmpty as UIComboboxEmpty,
 } from "@sectile/vue/combobox";

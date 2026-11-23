@@ -3,7 +3,6 @@ import {
   UIListbox,
   UIListboxItem,
   UIListboxItemIndicator,
-  UIListboxItemText,
 } from "@connextable/ui";
 import { ref } from "vue";
 
@@ -21,7 +20,7 @@ const selected = ref('production');
     v-model="selected"
   >
     <UIListboxItem v-for="item in items" :key="item" :value="item">
-      <UIListboxItemText>{{ labels[item] }}</UIListboxItemText>
+      <span>{{ labels[item] }}</span>
       <UIListboxItemIndicator>선택됨</UIListboxItemIndicator>
     </UIListboxItem>
   </UIListbox>

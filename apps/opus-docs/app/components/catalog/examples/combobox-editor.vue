@@ -6,7 +6,6 @@ import {
   UIComboboxEditor,
   UIInput,
   UIComboboxItem,
-  UIComboboxResults,
 } from "@connextable/ui";
 import { computed, ref, useId } from "vue";
 
@@ -38,12 +37,10 @@ const editorValue = computed({
       <UIComboboxEditor>
         <UIInput :id="inputId" v-model="editorValue" placeholder="이름으로 검색" />
       </UIComboboxEditor>
-      <UIComboboxContent>
-        <UIComboboxResults v-slot="{ items }">
-          <UIComboboxItem v-for="item in items" :key="item.id" :value="item.id">
-            {{ item.label }}
-          </UIComboboxItem>
-        </UIComboboxResults>
+      <UIComboboxContent v-slot="{ items }">
+        <UIComboboxItem v-for="item in items" :key="item.id" :value="item.id">
+          {{ item.label }}
+        </UIComboboxItem>
         <UIComboboxEmpty>일치하는 환경이 없습니다</UIComboboxEmpty>
       </UIComboboxContent>
     </UICombobox>
