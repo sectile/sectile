@@ -53,14 +53,12 @@ definePageMeta({
       >
         <RadioGroupIconExample />
       </PlaygroundExample>
-      <PlaygroundExample
+      <RadioGroupFormExample
         id="radio-form"
         title="선택값 제출"
         description="그룹에서 선택한 값을 제출 핸들러의 values.density에서 읽습니다."
         :source="formSource"
-      >
-        <RadioGroupFormExample />
-      </PlaygroundExample>
+      />
     </PlaygroundExampleSection>
   </div>
 </template>

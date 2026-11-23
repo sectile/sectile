@@ -18,18 +18,19 @@ const schema = object({
     minLength(1, "알림 채널을 하나 이상 선택하세요."),
   ),
 });
+const succeeded = ref(false);
 </script>
 
 <template>
-  <UIForm :schema="schema" @submit="({ values }) => { submitted = values.channels.join(', ') }">
-    <UIFormField name="channels" label="알림 채널">
-      <UICheckboxGroup :items="channels" />
-    </UIFormField>
-    <div class="example-actions example-actions--column-gap-md"><UIFormSubmit>제출</UIFormSubmit></div>
-    <template #output="{ submission }">
-      <span v-if="submission.status === 'succeeded'">제출한 채널 {{ submitted }}</span>
-    </template>
-  </UIForm>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
+    <UIForm @state-change="({ submission }: { submission: { status: string } }) => { succeeded = submission.status === 'succeeded' }" :schema="schema" @submit="({ values }) => { submitted = values.channels.join(', ') }">
+      <UIFormField name="channels" label="알림 채널">
+        <UICheckboxGroup :items="channels" />
+      </UIFormField>
+      <div class="example-actions example-actions--column-gap-md"><UIFormSubmit>제출</UIFormSubmit></div>
+    </UIForm>
+    <template #footer><output><span v-if="succeeded">제출한 채널 {{ submitted }}</span></output></template>
+  </PlaygroundExample>
 </template>
 
 <style scoped src="../example-actions.css" />

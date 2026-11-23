@@ -27,3 +27,15 @@ test("standalone example sources also drop preview layout classes", async () => 
   assert.match(code, /<div>Content<\/div>/);
   assert.doesNotMatch(code, /example-surface|<style/);
 });
+
+test("form examples can copy their result footer as standalone markup", async () => {
+  const code = await formatExample(`
+<template>
+  <PlaygroundExample title="Preview" copy-footer>
+    <UIForm />
+    <template v-if="saved" #footer><output>Saved</output></template>
+  </PlaygroundExample>
+</template>`);
+  assert.match(code, /<UIForm\s*\/>\s*<footer v-if="saved">\s*<output>Saved<\/output>/);
+  assert.doesNotMatch(code, /copy-footer|PlaygroundExample/);
+});

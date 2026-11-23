@@ -14,24 +14,26 @@ function submit({ values }: UIFormSubmitEvent) {
 </script>
 
 <template>
-  <div>
-    <div class="example-actions">
-      <UISwitch v-model="readonly" label="읽기 전용" variant="outline" />
-      <UISwitch v-model="disabled" label="비활성" variant="outline" />
-    </div>
-    <UIForm @submit="submit" @reset="message = ''">
-      <UIFormField name="reference" label="정산 참조 번호" description="예시 OPS-2026" required :readonly="readonly" :disabled="disabled">
-        <UIFormControl :get-value="() => reference" :reset="() => { reference = initial }">
-          <input v-model="reference" class="reference-input" placeholder="OPS-2026" />
-        </UIFormControl>
-      </UIFormField>
-      <div class="example-actions example-actions--column-gap-md">
-        <UIFormReset size="sm">초기화</UIFormReset>
-        <UIFormSubmit size="sm">참조 번호 제출</UIFormSubmit>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
+    <div>
+      <div class="example-actions">
+        <UISwitch v-model="readonly" label="읽기 전용" variant="outline" />
+        <UISwitch v-model="disabled" label="비활성" variant="outline" />
       </div>
-      <template #output>{{ message }}</template>
-    </UIForm>
-  </div>
+      <UIForm @submit="submit" @reset="message = ''">
+        <UIFormField name="reference" label="정산 참조 번호" description="예시 OPS-2026" required :readonly="readonly" :disabled="disabled">
+          <UIFormControl :get-value="() => reference" :reset="() => { reference = initial }">
+            <input v-model="reference" class="reference-input" placeholder="OPS-2026" />
+          </UIFormControl>
+        </UIFormField>
+        <div class="example-actions example-actions--column-gap-md">
+          <UIFormReset size="sm">초기화</UIFormReset>
+          <UIFormSubmit size="sm">참조 번호 제출</UIFormSubmit>
+        </div>
+      </UIForm>
+    </div>
+    <template #footer><output>{{ message }}</output></template>
+  </PlaygroundExample>
 </template>
 
 <style scoped>

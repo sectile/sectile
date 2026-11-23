@@ -13,6 +13,8 @@ const props = defineProps<{
   wide?: boolean;
   inline?: boolean;
   pending?: boolean;
+  // Includes the footer in the standalone code generated for this example.
+  copyFooter?: boolean;
 }>();
 
 const primaryExample = inject(playgroundPrimaryExampleKey, undefined);

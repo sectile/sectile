@@ -29,16 +29,18 @@ function submit({ values }: UIFormSubmitEvent<{ period?: { start?: string; end?:
 </script>
 
 <template>
-  <UIForm @submit="submit">
-    <UIFormFieldGroup v-model="fieldValues" label="예약 기간" name="period" v-slot="{ field }">
-      <UIDateTimeRangeField v-model="range" precision="minute" start-label="시작" end-label="종료">
-        <UIDateTimeRangeFieldStartInput :name="field('start').name" />
-        <UIDateTimeRangeFieldEndInput :name="field('end').name" />
-      </UIDateTimeRangeField>
-    </UIFormFieldGroup>
-    <div class="example-actions example-actions--column-gap-md"><UIFormSubmit>제출</UIFormSubmit></div>
-    <template #output><span v-if="submitted">제출한 범위 {{ submitted }}</span></template>
-  </UIForm>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
+    <UIForm @submit="submit">
+      <UIFormFieldGroup v-model="fieldValues" label="예약 기간" name="period" v-slot="{ field }">
+        <UIDateTimeRangeField v-model="range" precision="minute" start-label="시작" end-label="종료">
+          <UIDateTimeRangeFieldStartInput :name="field('start').name" />
+          <UIDateTimeRangeFieldEndInput :name="field('end').name" />
+        </UIDateTimeRangeField>
+      </UIFormFieldGroup>
+      <div class="example-actions example-actions--column-gap-md"><UIFormSubmit>제출</UIFormSubmit></div>
+    </UIForm>
+    <template #footer><output><span v-if="submitted">제출한 범위 {{ submitted }}</span></output></template>
+  </PlaygroundExample>
 </template>
 
 <style scoped src="../example-actions.css" />

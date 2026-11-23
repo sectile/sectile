@@ -13,18 +13,18 @@ const density = ref<string | null>(initialDensity);
 </script>
 
 <template>
-  <UIForm @submit="({ values }) => { submitted = String(values.density || '미선택') }" @reset="density = initialDensity">
-    <UIFormField label="화면 밀도" name="density">
-      <UISelect v-model="density" :options="options" clearable />
-    </UIFormField>
-    <div class="example-actions example-actions--column-gap-md">
-      <UIButton type="submit" size="sm">제출</UIButton>
-      <UIFormReset size="sm">초기화</UIFormReset>
-    </div>
-    <template #output>
-      <span v-if="submitted">제출한 값 <code>{{ submitted }}</code></span>
-    </template>
-  </UIForm>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
+    <UIForm @submit="({ values }) => { submitted = String(values.density || '미선택') }" @reset="density = initialDensity">
+      <UIFormField label="화면 밀도" name="density">
+        <UISelect v-model="density" :options="options" clearable />
+      </UIFormField>
+      <div class="example-actions example-actions--column-gap-md">
+        <UIButton type="submit" size="sm">제출</UIButton>
+        <UIFormReset size="sm">초기화</UIFormReset>
+      </div>
+    </UIForm>
+    <template #footer><output><span v-if="submitted">제출한 값 <code>{{ submitted }}</code></span></output></template>
+  </PlaygroundExample>
 </template>
 
 <style scoped src="../catalog/example-actions.css" />

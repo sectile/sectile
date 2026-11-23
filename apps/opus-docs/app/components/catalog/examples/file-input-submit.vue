@@ -22,16 +22,18 @@ function readAttachment({ values }: UIFormSubmitEvent) {
 </script>
 
 <template>
-  <UIForm @submit="readAttachment">
-    <UIFormField label="검토 문서" name="attachment">
-      <UIFileInput ref="file" />
-    </UIFormField>
-    <div class="example-actions example-actions--column-gap-md">
-      <UIButton size="sm" variant="outline" @click="selectSample">샘플 파일 선택</UIButton>
-      <UIButton type="submit">제출</UIButton>
-    </div>
-    <template #output>{{ submitted }}</template>
-  </UIForm>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
+    <UIForm @submit="readAttachment">
+      <UIFormField label="검토 문서" name="attachment">
+        <UIFileInput ref="file" />
+      </UIFormField>
+      <div class="example-actions example-actions--column-gap-md">
+        <UIButton size="sm" variant="outline" @click="selectSample">샘플 파일 선택</UIButton>
+        <UIButton type="submit">제출</UIButton>
+      </div>
+    </UIForm>
+    <template #footer><output>{{ submitted }}</output></template>
+  </PlaygroundExample>
 </template>
 
 <style scoped src="../example-actions.css" />

@@ -52,14 +52,12 @@ definePageMeta({
         description="icon으로 검색 아이콘을 지정합니다. 긴 검색어의 끝으로 이동해도 아이콘과 지우기 버튼은 제자리를 유지합니다." :source="InputLongValueExampleSource">
         <InputLongValueExample />
       </PlaygroundExample>
-      <PlaygroundExample
+      <InputFormExample
         id="input-form"
         title="입력값 제출"
         description="UIFormField에 name을 지정하고 제출 핸들러에서 values.name으로 입력값을 읽습니다."
         :source="formSource"
-      >
-        <InputFormExample />
-      </PlaygroundExample>
+      />
     </PlaygroundExampleSection>
   </div>
 </template>

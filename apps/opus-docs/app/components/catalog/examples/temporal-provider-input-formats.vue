@@ -25,24 +25,26 @@ const submitted = ref("");
 </script>
 
 <template>
-  <UITemporalProvider :input-formats="custom ? inputFormats : undefined">
-    <UIForm @submit="({ values }) => { submitted = String(values.appointment ?? '') }">
-      <UIFormField label="방문 날짜">
-        <UIDateField v-model="date" />
-      </UIFormField>
-      <UIFormField label="알림 시간">
-        <UITimeField v-model="time" />
-      </UIFormField>
-      <UIFormField label="예약 일시" name="appointment" required>
-        <UIDateTimeField v-model="dateTime" />
-      </UIFormField>
-      <div class="example-actions example-actions--column-gap-md">
-        <UIToggleButton variant="outline" v-model="custom">사용자 지정 서식</UIToggleButton>
-        <UIFormSubmit>예약 일시 제출</UIFormSubmit>
-      </div>
-      <template #output>{{ submitted }}</template>
-    </UIForm>
-  </UITemporalProvider>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
+    <UITemporalProvider :input-formats="custom ? inputFormats : undefined">
+      <UIForm @submit="({ values }) => { submitted = String(values.appointment ?? '') }">
+        <UIFormField label="방문 날짜">
+          <UIDateField v-model="date" />
+        </UIFormField>
+        <UIFormField label="알림 시간">
+          <UITimeField v-model="time" />
+        </UIFormField>
+        <UIFormField label="예약 일시" name="appointment" required>
+          <UIDateTimeField v-model="dateTime" />
+        </UIFormField>
+        <div class="example-actions example-actions--column-gap-md">
+          <UIToggleButton variant="outline" v-model="custom">사용자 지정 서식</UIToggleButton>
+          <UIFormSubmit>예약 일시 제출</UIFormSubmit>
+        </div>
+      </UIForm>
+    </UITemporalProvider>
+    <template #footer><output>{{ submitted }}</output></template>
+  </PlaygroundExample>
 </template>
 
 <style scoped src="../example-actions.css" />

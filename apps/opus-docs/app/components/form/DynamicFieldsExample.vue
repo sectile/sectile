@@ -20,29 +20,29 @@ function submit({ values }: UIFormSubmitEvent) {
 </script>
 
 <template>
-  <UIForm @submit="submit">
-    <div v-for="(item, index) in items" :key="item.id" class="dynamic-fields__row">
-      <UIFormField :label="`항목 ${index + 1}`" :name="['items', index]" required>
-        <UIInput v-model="item.value" />
-      </UIFormField>
-      <UIButton
-        type="button"
-        variant="outline"
-        :label="`항목 ${index + 1} 삭제`"
-        :disabled="items.length === 1"
-        @click="removeItem(item.id)"
-      >
-        삭제
-      </UIButton>
-    </div>
-    <div class="example-actions example-actions--column-gap-md">
-      <UIButton type="button" size="sm" variant="outline" @click="addItem">항목 추가</UIButton>
-      <UIButton type="submit" size="sm">제출</UIButton>
-    </div>
-    <template #output>
-      <span v-if="submittedItems.length">제출한 항목 {{ submittedItems.join(", ") }}</span>
-    </template>
-  </UIForm>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
+    <UIForm @submit="submit">
+      <div v-for="(item, index) in items" :key="item.id" class="dynamic-fields__row">
+        <UIFormField :label="`항목 ${index + 1}`" :name="['items', index]" required>
+          <UIInput v-model="item.value" />
+        </UIFormField>
+        <UIButton
+          type="button"
+          variant="outline"
+          :label="`항목 ${index + 1} 삭제`"
+          :disabled="items.length === 1"
+          @click="removeItem(item.id)"
+        >
+          삭제
+        </UIButton>
+      </div>
+      <div class="example-actions example-actions--column-gap-md">
+        <UIButton type="button" size="sm" variant="outline" @click="addItem">항목 추가</UIButton>
+        <UIButton type="submit" size="sm">제출</UIButton>
+      </div>
+    </UIForm>
+    <template #footer><output><span v-if="submittedItems.length">제출한 항목 {{ submittedItems.join(", ") }}</span></output></template>
+  </PlaygroundExample>
 </template>
 
 <style scoped>

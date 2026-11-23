@@ -11,17 +11,17 @@ const submitted = ref(false);
 </script>
 
 <template>
-  <UIForm @submit="() => { submitted = true }">
-    <UIFormField label="언어" name="language" required>
-      <UISelect v-model="language" :options="options" placeholder="언어를 선택하세요" />
-    </UIFormField>
-    <div class="example-actions example-actions--column-gap-md">
-      <UIButton type="submit" size="sm">제출</UIButton>
-    </div>
-    <template #output>
-      {{ submitted ? "제출했습니다." : "" }}
-    </template>
-  </UIForm>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
+    <UIForm @submit="() => { submitted = true }">
+      <UIFormField label="언어" name="language" required>
+        <UISelect v-model="language" :options="options" placeholder="언어를 선택하세요" />
+      </UIFormField>
+      <div class="example-actions example-actions--column-gap-md">
+        <UIButton type="submit" size="sm">제출</UIButton>
+      </div>
+    </UIForm>
+    <template #footer><output>{{ submitted ? "제출했습니다." : "" }}</output></template>
+  </PlaygroundExample>
 </template>
 
 <style scoped src="../catalog/example-actions.css" />

@@ -12,17 +12,20 @@ function save() {
 }
 
 const text = ref("릴리스 안내");
+const succeeded = ref(false);
 </script>
 
 <template>
-  <UIForm :map-submit-error="(error) => ({ message: error instanceof Error ? error.message : '저장 오류' })" @submit="save">
-    <UIFormField label="문서 제목" name="title">
-      <UIInput v-model="text" />
-    </UIFormField>
-    <UIFormSummary />
-    <div class="example-actions example-actions--column-gap-md"><UIFormSubmit>저장</UIFormSubmit></div>
-    <template #output="{ submission }">{{ submission.status === "succeeded" ? "저장했습니다." : "" }}</template>
-  </UIForm>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
+    <UIForm @state-change="({ submission }: { submission: { status: string } }) => { succeeded = submission.status === 'succeeded' }" :map-submit-error="(error) => ({ message: error instanceof Error ? error.message : '저장 오류' })" @submit="save">
+      <UIFormField label="문서 제목" name="title">
+        <UIInput v-model="text" />
+      </UIFormField>
+      <UIFormSummary />
+      <div class="example-actions example-actions--column-gap-md"><UIFormSubmit>저장</UIFormSubmit></div>
+    </UIForm>
+    <template #footer><output>{{ succeeded ? "저장했습니다." : "" }}</output></template>
+  </PlaygroundExample>
 </template>
 
 <style scoped src="../catalog/example-actions.css" />

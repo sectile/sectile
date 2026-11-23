@@ -87,12 +87,18 @@ export async function formatExample(source: string) {
   }
   const edits: SourceEdit[] = [];
   if (example) {
+    const copyFooter = example.props.some(prop => prop.type === 6 && prop.name === "copy-footer");
     const preview = example.children.map((node) => {
       if ("tag" in node && node.tag === "template") {
         const slot = node.props.find(prop => prop.name === "slot" && "arg" in prop);
         if (slot && "arg" in slot) {
-          if (slot.arg && "content" in slot.arg && slot.arg.content !== "default") return "";
-          return node.children.map(child => child.loc.source).join("\n");
+          const name = slot.arg && "content" in slot.arg ? slot.arg.content : undefined;
+          const children = node.children.map(child => child.loc.source).join("\n");
+          if (name === "footer" && copyFooter) {
+            const condition = node.props.find(prop => prop.name === "if");
+            return `<footer${condition ? ` ${condition.loc.source}` : ""}>\n${children}\n</footer>`;
+          }
+          return name === "default" || name === undefined ? children : "";
         }
       }
       return node.loc.source;

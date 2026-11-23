@@ -55,14 +55,12 @@ definePageMeta({
       >
         <CheckboxIconExample />
       </PlaygroundExample>
-      <PlaygroundExample
+      <CheckboxFormExample
         id="checkbox-form"
         title="선택값 제출"
         description="체크하면 해당 값이 values.notifications로 제출됩니다."
         :source="formSource"
-      >
-        <CheckboxFormExample />
-      </PlaygroundExample>
+      />
     </PlaygroundExampleSection>
     <PlaygroundExampleSection id="practical-examples" title="실전 예제">
       <PlaygroundExample

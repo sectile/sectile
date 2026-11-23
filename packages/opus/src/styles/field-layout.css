@@ -48,7 +48,6 @@
   }
 }
 
-:where(.ui-form__output),
 :where(.ui-field-layout) :where(output:not(p > output), p:has(> output)) {
   display: block;
   box-sizing: border-box;
@@ -56,6 +55,7 @@
   justify-self: stretch;
   min-inline-size: 0;
   margin: 0;
+  margin-block-start: var(--ui-space-md);
   padding-block-start: var(--ui-space-sm);
   border-block-start: 1px solid var(--ui-color-divider);
   color: var(--ui-color-text-muted);
@@ -64,10 +64,6 @@
   overflow-wrap: anywhere;
 }
 
-:where(.ui-field-layout) :where(output:not(.ui-form__output, p > output), p:has(> output)) {
-  margin-block-start: var(--ui-space-md);
-}
-
-:where(.ui-form__output, .ui-field-layout output):empty {
+:where(.ui-field-layout output):empty {
   border-block-start-color: transparent;
 }

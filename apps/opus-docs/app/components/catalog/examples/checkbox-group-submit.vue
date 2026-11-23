@@ -12,13 +12,15 @@ function submit({ values }: UIFormSubmitEvent) {
 </script>
 
 <template>
-  <UIForm @submit="submit">
-    <UIFormField label="알림 채널" name="channels">
-      <UICheckboxGroup :items="channels" />
-    </UIFormField>
-    <div class="example-actions example-actions--column-gap-md"><UIFormSubmit>제출</UIFormSubmit></div>
-    <template #output>{{ result.join(", ") }}</template>
-  </UIForm>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
+    <UIForm @submit="submit">
+      <UIFormField label="알림 채널" name="channels">
+        <UICheckboxGroup :items="channels" />
+      </UIFormField>
+      <div class="example-actions example-actions--column-gap-md"><UIFormSubmit>제출</UIFormSubmit></div>
+    </UIForm>
+    <template #footer><output>{{ result.join(", ") }}</output></template>
+  </PlaygroundExample>
 </template>
 
 <style scoped src="../example-actions.css" />

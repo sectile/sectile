@@ -15,11 +15,13 @@ function submit({ values }: { values: Record<string, unknown> }) {
 </script>
 
 <template>
-  <UIForm @submit="submit">
-    <UIRangeCalendar v-model="stay" name="stay" label="숙박 기간" />
-    <div class="example-actions example-actions--column-gap-md"><UIFormSubmit>제출</UIFormSubmit></div>
-    <template #output><span v-if="submitted">{{ submitted }}</span></template>
-  </UIForm>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
+    <UIForm @submit="submit">
+      <UIRangeCalendar v-model="stay" name="stay" label="숙박 기간" />
+      <div class="example-actions example-actions--column-gap-md"><UIFormSubmit>제출</UIFormSubmit></div>
+    </UIForm>
+    <template #footer><output><span v-if="submitted">{{ submitted }}</span></output></template>
+  </PlaygroundExample>
 </template>
 
 <style scoped src="../example-actions.css" />

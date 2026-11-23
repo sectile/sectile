@@ -16,17 +16,17 @@ const submitted = ref<number>();
 </script>
 
 <template>
-  <UIForm :schema="schema" @submit="({ values }) => { submitted = values.quantity }">
-    <UIFormField label="수량" name="quantity">
-      <UIInput v-model="quantity" inputmode="numeric" placeholder="1–99" />
-    </UIFormField>
-    <div class="example-actions example-actions--column-gap-md">
-      <UIButton type="submit" size="sm">제출</UIButton>
-    </div>
-    <template #output>
-      <span v-if="submitted !== undefined">제출한 수량 {{ submitted }}개</span>
-    </template>
-  </UIForm>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
+    <UIForm :schema="schema" @submit="({ values }) => { submitted = values.quantity }">
+      <UIFormField label="수량" name="quantity">
+        <UIInput v-model="quantity" inputmode="numeric" placeholder="1–99" />
+      </UIFormField>
+      <div class="example-actions example-actions--column-gap-md">
+        <UIButton type="submit" size="sm">제출</UIButton>
+      </div>
+    </UIForm>
+    <template #footer><output><span v-if="submitted !== undefined">제출한 수량 {{ submitted }}개</span></output></template>
+  </PlaygroundExample>
 </template>
 
 <style scoped src="../catalog/example-actions.css" />

@@ -9,18 +9,18 @@ const submitted = ref("");
 </script>
 
 <template>
-  <UIForm :schema="schema" @submit="({ values }) => { submitted = `${values.author.firstName} ${values.author.lastName}` }">
-    <UIFormFieldGroup v-model="author" name="author" label="작성자" required v-slot="{ field }">
-      <label>이름 <UIInput v-bind="field('firstName')" autocomplete="given-name" /></label>
-      <label>성 <UIInput v-bind="field('lastName')" autocomplete="family-name" /></label>
-    </UIFormFieldGroup>
-    <div class="example-actions example-actions--column-gap-md">
-      <UIButton type="submit" size="sm">제출</UIButton>
-    </div>
-    <template #output>
-      <span v-if="submitted">제출한 작성자 {{ submitted }}</span>
-    </template>
-  </UIForm>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
+    <UIForm :schema="schema" @submit="({ values }) => { submitted = `${values.author.firstName} ${values.author.lastName}` }">
+      <UIFormFieldGroup v-model="author" name="author" label="작성자" required v-slot="{ field }">
+        <label>이름 <UIInput v-bind="field('firstName')" autocomplete="given-name" /></label>
+        <label>성 <UIInput v-bind="field('lastName')" autocomplete="family-name" /></label>
+      </UIFormFieldGroup>
+      <div class="example-actions example-actions--column-gap-md">
+        <UIButton type="submit" size="sm">제출</UIButton>
+      </div>
+    </UIForm>
+    <template #footer><output><span v-if="submitted">제출한 작성자 {{ submitted }}</span></output></template>
+  </PlaygroundExample>
 </template>
 
 <style scoped src="../catalog/example-actions.css" />

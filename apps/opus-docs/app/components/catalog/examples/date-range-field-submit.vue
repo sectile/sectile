@@ -26,16 +26,18 @@ function submit({ values }: UIFormSubmitEvent<{ period?: { start?: string; end?:
 </script>
 
 <template>
-  <UIForm @submit="submit">
-    <UIFormFieldGroup v-model="fieldValues" label="서비스 적용 기간" name="period" v-slot="{ field }">
-      <UIDateRangeField v-model="range" start-label="시작" end-label="종료">
-        <UIDateRangeFieldStartInput :name="field('start').name" />
-        <UIDateRangeFieldEndInput :name="field('end').name" />
-      </UIDateRangeField>
-    </UIFormFieldGroup>
-    <div class="example-actions example-actions--column-gap-md"><UIFormSubmit>제출</UIFormSubmit></div>
-    <template #output><span v-if="submitted">제출한 범위 {{ submitted }}</span></template>
-  </UIForm>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
+    <UIForm @submit="submit">
+      <UIFormFieldGroup v-model="fieldValues" label="서비스 적용 기간" name="period" v-slot="{ field }">
+        <UIDateRangeField v-model="range" start-label="시작" end-label="종료">
+          <UIDateRangeFieldStartInput :name="field('start').name" />
+          <UIDateRangeFieldEndInput :name="field('end').name" />
+        </UIDateRangeField>
+      </UIFormFieldGroup>
+      <div class="example-actions example-actions--column-gap-md"><UIFormSubmit>제출</UIFormSubmit></div>
+    </UIForm>
+    <template #footer><output><span v-if="submitted">제출한 범위 {{ submitted }}</span></output></template>
+  </PlaygroundExample>
 </template>
 
 <style scoped src="../example-actions.css" />

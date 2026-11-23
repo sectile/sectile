@@ -59,14 +59,12 @@ definePageMeta({
       >
         <SwitchIconExample />
       </PlaygroundExample>
-      <PlaygroundExample
+      <SwitchFormExample
         id="switch-form"
         title="설정 제출"
         description="스위치가 켜졌을 때 UIFormField의 name으로 값이 제출됩니다."
         :source="formSource"
-      >
-        <SwitchFormExample />
-      </PlaygroundExample>
+      />
     </PlaygroundExampleSection>
     <PlaygroundExampleSection id="composition-and-extension" title="조합과 확장">
       <PlaygroundExample id="switch-thumb" title="손잡이에 상태 표시"

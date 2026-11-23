@@ -87,14 +87,12 @@ const appearanceExamples = [
       >
         <SelectFieldExample />
       </PlaygroundExample>
-      <PlaygroundExample
+      <SelectFormExample
         id="select-form"
         title="선택값 제출"
         description="선택한 값을 제출 핸들러의 values.density에서 읽습니다."
         :source="formSource"
-      >
-        <SelectFormExample />
-      </PlaygroundExample>
+      />
     </PlaygroundExampleSection>
     <PlaygroundExampleSection id="composition-and-extension" title="조합과 확장">
       <PlaygroundExample

@@ -14,16 +14,18 @@ const tags = ref<readonly string[]>(initialTags);
 </script>
 
 <template>
-  <UIForm @submit="submit" @reset="tags = initialTags">
-    <UIFormField label="문서 주제" name="topics" label-mode="labelledby" v-slot="{ labelId, describedBy }">
-      <UITagsInput v-model="tags" :aria-labelledby="labelId" :aria-describedby="describedBy" />
-    </UIFormField>
-    <div class="example-actions example-actions--column-gap-md">
-      <UIButton type="reset" size="sm" variant="outline">초기화</UIButton>
-      <UIButton type="submit" size="sm">제출</UIButton>
-    </div>
-    <template #output>{{ submitted }}</template>
-  </UIForm>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
+    <UIForm @submit="submit" @reset="tags = initialTags">
+      <UIFormField label="문서 주제" name="topics" label-mode="labelledby" v-slot="{ labelId, describedBy }">
+        <UITagsInput v-model="tags" :aria-labelledby="labelId" :aria-describedby="describedBy" />
+      </UIFormField>
+      <div class="example-actions example-actions--column-gap-md">
+        <UIButton type="reset" size="sm" variant="outline">초기화</UIButton>
+        <UIButton type="submit" size="sm">제출</UIButton>
+      </div>
+    </UIForm>
+    <template #footer><output>{{ submitted }}</output></template>
+  </PlaygroundExample>
 </template>
 
 <style scoped src="../example-actions.css" />

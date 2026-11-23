@@ -90,7 +90,6 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     "Control get-value / reset": { ...note("get-value로 현재 입력 모델을 읽고 reset에서 처음 값으로 되돌립니다. 기본 슬롯에는 부모 필드에서 상속한 입력 상태를 전달합니다.", example("UIFormControl", "직접 만든 입력을 폼에 연결")), owner: "UIFormControl", label: "get-value / reset" },
     useFormControl: { group: "컴포저블", description: "복합 위젯의 제어 요소, 포커스 대상, 제출 요소를 UIFormField에 등록합니다. 결과의 controlProps와 flags를 해당 요소에 연결합니다." },
     "#default": note("필드, 오류 요약, 제출과 초기화 버튼을 한 폼으로 조합합니다.", example("form-actions", "제출과 초기화 버튼 배치")),
-    "#output": note("제출 결과를 폼 하단에 표시합니다.", example("form-actions", "제출과 초기화 버튼 배치")),
   },
   input: {
     label: note("입력창의 접근성 이름을 지정합니다. UIFormField로 감싸면 필드 라벨을 연결할 수 있습니다.", input, "string"),
