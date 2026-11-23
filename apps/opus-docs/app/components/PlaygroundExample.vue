@@ -148,8 +148,9 @@ watch(codeOpen, revealSource, { immediate: true });
   padding: calc(var(--ui-space-md) + var(--ui-space-sm)) var(--ui-space-md);
 }
 
-.playground-example__preview--wide {
-  justify-items: stretch;
+:where(.playground-example__preview--wide) > :deep(*) {
+  inline-size: 100%;
+  inline-size: stretch;
 }
 
 .playground-example__preview--inline {

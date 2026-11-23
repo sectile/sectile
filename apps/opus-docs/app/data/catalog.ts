@@ -45,7 +45,7 @@ export const catalog: readonly CatalogEntry[] = [
       "UINavigationMenuIndicator",
     ],
   },
-  { slug: "navigation-menu-popover", title: "UINavigationMenuPopover", description: "링크와 하위 링크 그룹을 데이터로 받아 탐색 메뉴와 팝오버를 구성합니다.", wide: true },
+  { slug: "navigation-menu-popover", title: "UINavigationMenuPopover", description: "링크와 하위 링크 그룹을 데이터로 받아 탐색 메뉴와 팝오버를 구성합니다." },
   {
     slug: "virtualizer",
     title: "UIVirtualizer",
@@ -733,7 +733,6 @@ export const catalog: readonly CatalogEntry[] = [
     slug: "calendar",
     title: "UICalendar",
     description: "달력에서 날짜 하나를 선택합니다.",
-    wide: true,
     parts: [
       "UICalendarContent",
       "UICalendarGrid",
@@ -755,7 +754,6 @@ export const catalog: readonly CatalogEntry[] = [
     slug: "range-calendar",
     title: "UIRangeCalendar",
     description: "달력에서 시작일과 종료일을 선택합니다.",
-    wide: true,
     parts: [
       "UIRangeCalendarContent",
       "UIRangeCalendarGrid",
