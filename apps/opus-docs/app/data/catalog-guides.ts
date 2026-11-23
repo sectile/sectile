@@ -1643,6 +1643,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       items: "가상화할 전체 항목입니다.",
       getID: "앞이나 뒤에 기록을 추가해도 유지되는 항목 식별자입니다.",
       "size-policy": "행의 크기를 지정하거나 추정하거나 측정하는 방식입니다.",
+      "defer-initial-layout": { default: "false", description: "항목 ID와 첫 레이아웃을 마운트 후 계산합니다. initial-viewport를 주면 그 영역으로 먼저 배치합니다.", example: { id: "virtual-list-range-source", title: "보이는 범위만 요청하고 저장" } },
       overscan: "뷰포트 바깥에서 미리 준비할 범위입니다.",
       "plan-change": "배치가 갱신될 때 호출됩니다. placements에서 표시 범위와 마운트된 항목을 읽습니다.",
       "#item / #empty": "현재 항목의 value와 위치를 받거나 검색 결과가 없을 때의 콘텐츠를 표시합니다.",
@@ -1668,6 +1669,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     api: {
       "lane-policy": "고정 열 수 또는 뷰포트 크기에 따른 반복 열 설정입니다.",
       "size-policy": "행의 높이 계산 방식을 지정합니다.",
+      "defer-initial-layout": "마운트 후 첫 배치를 계산합니다. 크기 정책에 필요한 측정용 항목은 먼저 렌더링할 수 있습니다.",
       "scrollToID()": "항목의 현재 행과 열 위치를 계산해 스크롤합니다. 화면 밖에서 선택한 항목의 위치를 찾을 때 사용할 수 있습니다.",
       "data-ui-virtual-layout-motion": "같은 항목이 열이나 위치를 바꿀 때 배치 전환을 적용합니다.",
       "#item": "항목의 값과 행과 열 위치를 받습니다.",
@@ -1689,7 +1691,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     title: "높이가 다른 항목을 열로 배치",
     description: "실제 메모의 길이로 높이를 측정합니다. 열 너비가 달라져 메모가 줄바꿈되면 아래 카드의 위치도 다시 계산합니다.",
     api: {
-      "initial-viewport": "실제 뷰포트를 측정하기 전에 사용할 영역입니다.",
+      "initial-viewport": "실제 측정 전 사용할 영역입니다. 값이 없거나 열 간격을 담기에 너무 좁으면 폭을 확보한 뒤 첫 배치를 계산합니다.",
       "lane-policy": "열 개수와 간격을 계산하는 방식입니다.",
       "size-policy": "각 항목의 높이를 추정하거나 실제 콘텐츠에서 측정합니다.",
       "placement-policy": "가장 짧은 열부터 채우거나 정해진 열 순서대로 배치합니다.",
@@ -1713,6 +1715,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     api: {
       getRect: "항목의 x, y, width, height를 반환하는 함수입니다.",
       getZIndex: "같은 좌표를 덮는 항목의 표시 순서를 정합니다.",
+      "defer-initial-layout": "항목 ID를 읽고 좌표 레이아웃을 계산하는 시점을 마운트 후로 미룹니다. initial-viewport가 있으면 해당 영역을 먼저 사용합니다.",
       "size-ownership": "크기를 항목의 사각형으로 선언할지, 마운트된 DOM에서 측정할지 정합니다.",
       "scrollToID()": "지정한 항목이 보이도록 가로축과 세로축의 스크롤 위치를 조정합니다.",
       "#item": "항목의 값과 배치 정보, 겹침 순서를 받습니다.",

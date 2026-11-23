@@ -18,11 +18,11 @@
 - 프로덕션 빌드에서 전체 93개 페이지의 첫 코드 블록, 상세 예제 433건, 사이드바 구성 링크 567건, 참조에서 예제로 이동하는 링크 838건을 확인했다. 개편 전 제목 링크 1,529건의 주소도 모두 확인했다.
 - 브라우저에서 메뉴 이동과 펼치기, 이름, 분류, 구성 항목 검색, 지우기 후 포커스, 시트와 폼의 본문 순서를 확인했다. 1,440px 화면에서 차트 목차의 마지막 항목까지 이동했고, 480px 화면에서 목차가 접힌 상태로 시작하고 링크로 본문에 이동하는 것을 확인했다.
 
-## Sectile 0.22.0에서 별도로 확인한 문제
+## Sectile 0.24.0 반영
 
-- 트리 선택에서 선택한 항목의 이름이 검색 입력에 표시되지 않는다. [Sectile #243](https://github.com/sectile/sectile/issues/243)
-- 일시 피커의 분 단위 입력값이 밀리초까지 표시된다. 시간과 일시를 표시하고 편집하는 정밀도를 공개 API로 지정할 수 있어야 한다. [Sectile #244](https://github.com/sectile/sectile/issues/244)
-- 원격 그룹의 일부 또는 모든 하위 행을 선택해도 그룹 체크박스가 미선택 상태로 표시된다. [Sectile #245](https://github.com/sectile/sectile/issues/245)
+- 트리 선택은 `selected-label`로 목록을 닫았을 때 표시할 선택 이름을 연결한다. [Sectile #243](https://github.com/sectile/sectile/issues/243)
+- 일시 피커는 `precision`과 `format`을 편집 입력과 시간 목록에 전달한다. [Sectile #244](https://github.com/sectile/sectile/issues/244)
+- 원격 그룹 체크박스는 서비스 집계와 현재 선택 상태로 전체 및 일부 선택을 표시한다. [Sectile #245](https://github.com/sectile/sectile/issues/245)
 
 ## 이전 참조 문서 개편 기록
 
