@@ -35,7 +35,10 @@ const emit = defineEmits<{
   "update:displayUnit": [unit: string];
   commit: [details: Pick<QuantityFieldRootSlotProps, "value" | "displayUnit"> & { expression: string }];
 }>();
-const slots = defineSlots<{ default?(state: QuantityFieldRootSlotProps): unknown }>();
+const slots = defineSlots<{
+  default?(state: QuantityFieldRootSlotProps): unknown;
+  unit?(state: { unit: string; symbol: string }): unknown;
+}>();
 
 const usesDefaultContent = computed(() => !slots.default && !props.asChild);
 const policies = computed(() => {
@@ -80,6 +83,10 @@ function updateUnit(value: string | null) {
   if (props.displayUnit === undefined) selectedDisplayUnit.value = value;
   emit("update:displayUnit", value);
 }
+
+function unitSymbol(unit: string) {
+  return policies.value.registry.get(unit)?.symbol ?? unit;
+}
 </script>
 
 <template>
@@ -113,7 +120,9 @@ function updateUnit(value: string | null) {
           :disabled="state.disabled"
           @update:model-value="updateUnit"
         />
-        <span v-else class="ui-numeric-unit">{{ policies.registry.get(state.displayUnit)?.symbol ?? state.displayUnit }}</span>
+        <slot v-else name="unit" :unit="state.displayUnit" :symbol="unitSymbol(state.displayUnit)">
+          <span class="ui-numeric-unit">{{ unitSymbol(state.displayUnit) }}</span>
+        </slot>
         <UIFieldClear />
       </div>
     </slot>

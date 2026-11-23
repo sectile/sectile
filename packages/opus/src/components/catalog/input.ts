@@ -1,7 +1,6 @@
 import { Check, X } from "@lucide/vue";
 import { ComboboxEditor } from "@sectile/vue/combobox";
 import { EditableArea, EditableCancelTrigger, EditableInput, EditablePreview, EditableRoot, EditableSubmitTrigger, type EditableRootSlotProps } from "@sectile/vue/editable";
-import { QuantityFieldInput } from "@sectile/vue/quantity-field";
 import { defineComponent, h } from "vue";
 import { controlFlag } from "../clear/clearable";
 import { withClearableControl, withClearableModel, type ClearableComponent } from "../clear/with-clearable";
@@ -65,7 +64,6 @@ export const UIToggleGroup: ClearableComponent<typeof ToggleGroupComposition> = 
 export const UIQuantityField: ClearableComponent<typeof QuantityFieldComposition> = withClearableModel(QuantityFieldComposition, null, {
   label: "수량 지우기",
 });
-export const UIQuantityFieldInput: typeof QuantityFieldInput = withClearableControl(QuantityFieldInput, "input");
 
 export {
   CascadeListValue as UICascadeListValue,
@@ -76,17 +74,9 @@ export {
 } from "@sectile/vue/cascade-list";
 export { UIColorPicker } from "./UIColorPicker";
 export {
-  ColorPickerLabel as UIColorPickerLabel,
-  ColorPickerControl as UIColorPickerControl,
   ColorPickerNativeInput as UIColorPickerNativeInput,
   ColorPickerTextInput as UIColorPickerTextInput,
-  ColorPickerChannelInput as UIColorPickerChannelInput,
   ColorPickerCoordinateInput as UIColorPickerCoordinateInput,
-  ColorPickerCoordinateSlider as UIColorPickerCoordinateSlider,
-  ColorPickerArea as UIColorPickerArea,
-  ColorPickerAreaSurface as UIColorPickerAreaSurface,
-  ColorPickerAreaThumb as UIColorPickerAreaThumb,
-  ColorPickerHueSlider as UIColorPickerHueSlider,
   ColorPickerAlphaSlider as UIColorPickerAlphaSlider,
   ColorPickerSwatch as UIColorPickerSwatch,
   ColorPickerValueText as UIColorPickerValueText,
@@ -96,7 +86,6 @@ export { default as UINumberField } from "../text-input/UINumberField.vue";
 export {
   EditablePreview as UIEditablePreview,
   EditableInput as UIEditableInput,
-  EditableEditTrigger as UIEditableEditTrigger,
 } from "@sectile/vue/editable";
 export {
   ListboxItem as UIListboxItem,
@@ -105,18 +94,9 @@ export {
 } from "@sectile/vue/listbox";
 export {
   RatingItem as UIRatingItem,
-  RatingIndicator as UIRatingIndicator,
 } from "@sectile/vue/rating";
-export { UIRating, UIRatingClear } from "../selection/rating";
-export {
-  SliderRange as UISliderRange,
-} from "@sectile/vue/slider";
-export { UISlider, UISliderTrack, UISliderThumb } from "./slider";
-export {
-  SpinButtonInput as UISpinButtonInput,
-  SpinButtonIncrement as UISpinButtonIncrement,
-  SpinButtonDecrement as UISpinButtonDecrement,
-} from "@sectile/vue/spin-button";
+export { UIRating } from "../selection/rating";
+export { UISlider } from "./slider";
 export { UISpinButton } from "./spin-button";
 export { UIStepper } from "./tabbed-composition";
 export {
@@ -154,18 +134,8 @@ export {
   CheckboxGroupItem as UICheckboxGroupItem,
 } from "@sectile/vue/checkbox-group";
 export { default as UICheckboxGroupIndicator } from "../selection/UICheckboxGroupIndicator.vue";
-export {
-  MultiThumbSliderTrack as UIMultiThumbSliderTrack,
-  MultiThumbSliderRange as UIMultiThumbSliderRange,
-} from "@sectile/vue/multi-thumb-slider";
 export { UIMultiThumbSlider } from "./multi-thumb-slider";
-export { default as UIMultiThumbSliderThumb } from "./UIMultiThumbSliderThumb.vue";
-export {
-  PinInputInput as UIPinInputInput,
-} from "@sectile/vue/pin-input";
 export { UIPinInput } from "./pin-input";
 export {
-  QuantityFieldUnitSelect as UIQuantityFieldUnitSelect,
-  QuantityFieldValue as UIQuantityFieldValue,
   createStandardQuantityPolicies as createUIStandardQuantityPolicies,
 } from "@sectile/vue/quantity-field";

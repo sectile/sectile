@@ -1,10 +1,7 @@
-import { FileInputClear } from "@sectile/vue/form/file-input";
 import { Primitive, type PrimitiveAs } from "@sectile/vue/primitive";
 import { TagsInputClear, type TagsInputRootSlotProps } from "@sectile/vue/tags-input";
 import { defineComponent, h, inject, mergeProps, provide, type InjectionKey, type PropType } from "vue";
 import { withClearButton } from "./clear-button-part";
-
-export const UIFileInputClear: typeof FileInputClear = withClearButton(FileInputClear, "파일 모두 지우기");
 
 type ClearTags = (event: MouseEvent) => Promise<void>;
 const tagsClearScope: InjectionKey<{

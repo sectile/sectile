@@ -54,7 +54,7 @@
 ## 색인에서 확인할 공개 API
 
 - 선택과 편집의 `UICheckboxTreeIndicator`, `UIFieldClear`
-- 폼 문서에 추가한 `UIFormDescription`, `UIFormLabel`, `UIFormMessage`
+- 폼의 라벨, 설명, 오류는 `UIFormField`의 기본 구조와 이름 있는 슬롯으로 제공한다.
 - 날짜의 `UIDatePickerValue`
 - 표의 `UITabularColumnAction`, `UITabularFilterPopover`
 

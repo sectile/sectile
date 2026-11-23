@@ -37,8 +37,7 @@ export {
   MeterGroupItemLabel as UIMeterGroupItemLabel,
   MeterGroupItemValue as UIMeterGroupItemValue,
 } from "@sectile/vue/meter-group";
-export { PaginationItem as UIPaginationItem } from "@sectile/vue/pagination";
-export { UIPaginationFirst, UIPaginationLast, UIPaginationNext, UIPaginationPrevious } from "./pagination-controls";
+export { UIPaginationFirst, UIPaginationLast } from "./pagination-controls";
 export { default as UIPagination } from "./UIPagination.vue";
 export {
   TimerArea as UITimerArea,

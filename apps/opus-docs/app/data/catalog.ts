@@ -218,17 +218,9 @@ export const catalog: readonly CatalogEntry[] = [
     title: "UIColorPicker",
     description: "색상 채널을 조절해 색을 선택합니다.",
     parts: [
-      "UIColorPickerLabel",
-      "UIColorPickerControl",
       "UIColorPickerNativeInput",
       "UIColorPickerTextInput",
-      "UIColorPickerChannelInput",
       "UIColorPickerCoordinateInput",
-      "UIColorPickerCoordinateSlider",
-      "UIColorPickerArea",
-      "UIColorPickerAreaSurface",
-      "UIColorPickerAreaThumb",
-      "UIColorPickerHueSlider",
       "UIColorPickerAlphaSlider",
       "UIColorPickerSwatch",
       "UIColorPickerValueText",
@@ -256,7 +248,6 @@ export const catalog: readonly CatalogEntry[] = [
       "UIEditableArea",
       "UIEditablePreview",
       "UIEditableInput",
-      "UIEditableEditTrigger",
       "UIEditableSubmitTrigger",
       "UIEditableCancelTrigger",
       "UIFieldClear",
@@ -278,29 +269,17 @@ export const catalog: readonly CatalogEntry[] = [
     description: "단계별 평가 값을 선택합니다.",
     parts: [
       "UIRatingItem",
-      "UIRatingIndicator",
-      "UIRatingClear",
     ],
   },
   {
     slug: "slider",
     title: "UISlider",
     description: "범위 안에서 하나의 값을 조절합니다.",
-    parts: [
-      "UISliderTrack",
-      "UISliderRange",
-      "UISliderThumb",
-    ],
   },
   {
     slug: "spin-button",
     title: "UISpinButton",
     description: "단계에 따라 숫자 값을 증감합니다.",
-    parts: [
-      "UISpinButtonInput",
-      "UISpinButtonIncrement",
-      "UISpinButtonDecrement",
-    ],
   },
   {
     slug: "stepper",
@@ -332,12 +311,6 @@ export const catalog: readonly CatalogEntry[] = [
     slug: "file-input",
     title: "UIFileInput",
     description: "파일을 선택하거나 끌어 놓고 첨부 목록을 관리합니다.",
-    parts: [
-      "UIFileInputInput",
-      "UIFileInputTrigger",
-      "UIFileInputClear",
-      "UIFileInputDropzone",
-    ],
   },
   {
     slug: "file-upload",
@@ -362,11 +335,6 @@ export const catalog: readonly CatalogEntry[] = [
     title: "UITransfer",
     description: "두 목록 사이로 항목을 이동합니다.",
     wide: true,
-    parts: [
-      "UITransferList",
-      "UITransferItem",
-      "UITransferMove",
-    ],
   },
   {
     slug: "tree-select",
@@ -403,28 +371,17 @@ export const catalog: readonly CatalogEntry[] = [
     slug: "multi-thumb-slider",
     title: "UIMultiThumbSlider",
     description: "두 핸들로 범위의 양 끝을 조절합니다.",
-    parts: [
-      "UIMultiThumbSliderTrack",
-      "UIMultiThumbSliderRange",
-      "UIMultiThumbSliderThumb",
-    ],
   },
   {
     slug: "pin-input",
     title: "UIPinInput",
     description: "한 칸씩 코드를 입력합니다.",
-    parts: [
-      "UIPinInputInput",
-    ],
   },
   {
     slug: "quantity-field",
     title: "UIQuantityField",
     description: "수량과 단위를 함께 입력합니다.",
     parts: [
-      "UIQuantityFieldInput",
-      "UIQuantityFieldUnitSelect",
-      "UIQuantityFieldValue",
       "createUIStandardQuantityPolicies",
     ],
   },
@@ -568,10 +525,7 @@ export const catalog: readonly CatalogEntry[] = [
     title: "UIPagination",
     description: "페이지 사이를 이동합니다.",
     parts: [
-      "UIPaginationItem",
       "UIPaginationFirst",
-      "UIPaginationPrevious",
-      "UIPaginationNext",
       "UIPaginationLast",
     ],
   },

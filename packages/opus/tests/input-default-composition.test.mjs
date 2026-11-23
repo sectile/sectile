@@ -4,7 +4,7 @@ import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import {
   createUIStandardQuantityPolicies, UICheckboxGroup, UIColorPicker, UICombobox, UIEditable, UIFileUpload, UIListbox, UINumberField,
-  UIPinInput, UIPinInputInput, UIQuantityField, UIQuantityFieldInput, UIRating, UISpinButton, UIToggleGroup, UITreeSelect,
+  UIPinInput, UIQuantityField, UIRating, UISpinButton, UIToggleGroup, UITreeSelect,
 } from "@connextable/ui";
 
 function render(component, props, slots) {
@@ -17,8 +17,8 @@ test("PIN length controls how many inputs render, including with clearing enable
   const masked = await render(UIPinInput, { length: 4, defaultValue: "2846", mask: true, clearable: true });
   assert.equal([...masked.matchAll(/<input[^>]*type="password"/g)].length, 4);
   assert.match(masked, /aria-label="인증 코드 지우기"/);
-  const custom = await render(UIPinInput, { length: 1 }, { default: () => h(UIPinInputInput, { index: 0, "aria-label": "보안 키" }) });
-  assert.match(custom, /aria-label="보안 키"/);
+  const custom = await render(UIPinInput, { length: 1, label: "보안 키" });
+  assert.match(custom, /aria-label="보안 키 1자리 중 1번째"/);
 });
 
 test("quantity defaults render the input and unit, and allow custom unit presentation", async () => {
@@ -36,8 +36,9 @@ test("quantity defaults render the input and unit, and allow custom unit present
   const convertible = await render(UIQuantityField, { ...props, defaultDisplayUnit: "centimetre", displayUnits: ["centimetre", "metre"] });
   assert.match(convertible, /<input[^>]+value="125"/);
   assert.match(convertible, /aria-label="길이 표시 단위"/);
-  const custom = await render(UIQuantityField, props, { default: () => h(UIQuantityFieldInput, { "data-custom": "input" }) });
-  assert.match(custom, /<input[^>]+data-custom="input"/);
+  const custom = await render(UIQuantityField, props, { unit: ({ unit }) => h("strong", unit) });
+  assert.match(custom, /<input/);
+  assert.match(custom, /<strong>metre<\/strong>/);
   assert.doesNotMatch(custom, />m<\/span>/);
 });
 

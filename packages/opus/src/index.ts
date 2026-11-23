@@ -67,9 +67,6 @@ export type { UISelectOption } from "./components/select/select-context";
 export { default as UISwitch } from "./components/selection/UISwitch.vue";
 export { default as UIToggleButton } from "./components/button/UIToggleButton.vue";
 export {
-  FormLabel as UIFormLabel,
-  FormDescription as UIFormDescription,
-  FormMessage as UIFormMessage,
   FormSelector as UIFormSelector,
   FormFieldSelector as UIFormFieldSelector,
 } from "@sectile/vue/form";

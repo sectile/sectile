@@ -38,7 +38,7 @@ import customControlSource from "~/components/form/CustomFormControlExample.vue?
 definePageMeta({
   title: "UIForm",
   description: "입력과 동작을 묶어 유효성을 검사하고 값을 제출합니다.",
-  componentParts: ["UIFormField", "UIFormLabel", "UIFormDescription", "UIFormMessage", "UIFormFieldGroup", "UIFormSubmit", "UIFormReset", "UIFormSummary", "UIFormSelector", "UIFormFieldSelector", "UIFormControl"],
+  componentParts: ["UIFormField", "UIFormFieldGroup", "UIFormSubmit", "UIFormReset", "UIFormSummary", "UIFormSelector", "UIFormFieldSelector", "UIFormControl"],
 });
 </script>
 

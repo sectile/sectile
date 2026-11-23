@@ -21,9 +21,9 @@ function withPointerFocus<T extends Component>(part: T, findThumb: (element: HTM
 }
 
 // Sectile cancels pointerdown during a drag, which also cancels the browser's click focus.
-export const UISliderTrack = withPointerFocus(SliderTrack, element =>
+const UISliderTrack = withPointerFocus(SliderTrack, element =>
   element.querySelector<HTMLElement>('[data-scope="slider"][data-part="thumb"]'));
-export const UISliderThumb = withPointerFocus(SliderThumb, element => element);
+const UISliderThumb = withPointerFocus(SliderThumb, element => element);
 
 export const UISlider = defineComponent({
   name: "UISlider",

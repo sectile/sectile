@@ -6,7 +6,7 @@ import { controlFlag } from "../clear/clearable";
 import type { ClearableComponent } from "../clear/with-clearable";
 import { useInputState } from "../control-attrs";
 
-export const UIRatingClear: typeof RatingClear = withClearButton(RatingClear, "평가 지우기");
+const UIRatingClear: typeof RatingClear = withClearButton(RatingClear, "평가 지우기");
 
 function containsClear(children: VNodeChild): boolean {
   if (Array.isArray(children)) return children.some(containsClear);

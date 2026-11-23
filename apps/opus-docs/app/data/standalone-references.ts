@@ -8,6 +8,8 @@ function example(id: string, title: string): ReferenceExample {
   return { id, title };
 }
 
+const form = example("UIFormField", "필드와 라벨");
+
 function note(description: string, usage: ReferenceExample, type?: string, initial?: string): ApiNote {
   return { description, example: usage, type, default: initial };
 }
@@ -17,7 +19,6 @@ const buttonForm = example("form", "폼 버튼");
 const checkbox = example("usage", "체크박스 기본 사용법");
 const dashboard = example("dashboard-example", "사이드바와 본문");
 const disclosure = example("disclosure-example", "펼치기와 접기");
-const form = example("UIFormField", "필드와 라벨");
 const input = example("usage", "입력 기본 사용법");
 const iconButton = example("UIIconButton", "아이콘 버튼 설정");
 const toggleButton = example("UIToggleButton", "토글 상태 설정");
@@ -88,6 +89,7 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     "Field name": { ...note("제출 객체에서 사용할 필드 키입니다. 같은 필드 안에 라벨과 입력을 배치합니다.", form, "string"), owner: "UIFormField", label: "name" },
     "Field required": { ...note("라벨에 필수 표시를 추가합니다. PIN은 모든 자리, 다중 선택은 한 개 이상의 값이 필요합니다.", example("composite-fields", "복합 입력 검증과 제출"), "boolean"), owner: "UIFormField", label: "required" },
     "Field form": { owner: "UIFormField", label: "form", type: "string", description: "입력을 연결할 폼의 id입니다." },
+    "Field #label / #description / #message": { owner: "UIFormField", label: "#label / #description / #message", group: "슬롯", description: "필드가 접근성 연결을 관리하며 슬롯은 라벨, 설명, 검증 메시지의 내용을 받습니다." },
     "Field readonly": { owner: "UIFormField", label: "readonly", type: "boolean", description: "지정하면 하위 입력이 읽기 전용 상태를 상속합니다. UIFormFieldGroup에도 적용할 수 있습니다." },
     "Field disabled": { owner: "UIFormField", label: "disabled", type: "boolean", description: "하위 입력을 비활성화합니다. UIFormFieldGroup에도 적용할 수 있습니다." },
     "Field Group v-model": { ...note("서로 관련된 입력의 값을 하나의 객체로 관리합니다. 기본 슬롯의 field(key)로 이름과 모델 바인딩을 함께 연결할 수 있습니다.", example("UIFormFieldGroup", "객체 값으로 필드 그룹 연결")), owner: "UIFormFieldGroup", label: "v-model" },
@@ -157,9 +159,6 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
 const partDescriptions: Readonly<Record<string, string>> = {
   ...dashboardParts, ...disclosureParts, ...selectParts,
   UIFormField: "입력을 필드 이름, 라벨, 도움말, 검증 상태에 연결합니다.",
-  UIFormLabel: "필드 이름을 입력의 접근성 이름으로 연결합니다. UIFormField의 label을 쓰면 기본 라벨이 생성됩니다.",
-  UIFormDescription: "입력 조건이나 예시를 연결합니다. UIFormField의 description을 쓰면 기본 도움말이 생성됩니다.",
-  UIFormMessage: "필드의 검증 메시지를 표시합니다. UIFormField는 기본 오류 메시지를 렌더링합니다.",
   UIFormFieldGroup: "관련 입력을 하나의 필드셋으로 묶고 모델 객체의 각 키를 개별 입력에 연결합니다.",
   UIFormSubmit: "폼을 제출합니다. 제출을 처리하는 동안 진행 표시를 제공하고 중복 제출을 막습니다.",
   UIFormReset: "입력값과 검증 상태를 폼의 초기 상태로 되돌립니다.",
@@ -167,12 +166,6 @@ const partDescriptions: Readonly<Record<string, string>> = {
   UIFormSelector: "폼 전체에서 선택한 상태를 구독합니다. 수정된 필드가 있는지 표시할 때 사용할 수 있습니다.",
   UIFormFieldSelector: "지정한 이름의 필드에서 필요한 상태만 구독합니다. 필드 방문 상태 등을 표시할 때 사용할 수 있습니다.",
   UIFormControl: "별도 래퍼 없이 input 또는 textarea에 필드 이름, 라벨 연결, 입력 상태를 적용합니다.",
-};
-
-const formPartExamples: Readonly<Record<string, ReferenceExample>> = {
-  UIFormLabel: form,
-  UIFormDescription: form,
-  UIFormMessage: example("required-field", "필수 입력 오류"),
 };
 
 export function standaloneReference(slug: string, names: readonly string[]) {
@@ -184,8 +177,7 @@ export function standaloneReference(slug: string, names: readonly string[]) {
     return {
       name,
       description,
-      anchor: formPartExamples[name] ? name : undefined,
-      example: formPartExamples[name] ?? (slug === "dashboard" ? dashboard : example(name, name)),
+      example: slug === "dashboard" ? dashboard : example(name, name),
     };
   });
   const stateNotes = stateApiNotes(slug);
