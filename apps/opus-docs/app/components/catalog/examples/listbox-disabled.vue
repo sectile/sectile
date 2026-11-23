@@ -13,7 +13,7 @@ const selected = ref('production');
 </script>
 
 <template>
-  <UIListbox :disabled-items="['staging']" aria-label="실행 환경"
+  <UIListbox :disabled-items="['staging']" label="실행 환경"
     :items="items"
     selection-mode="single"
     v-model="selected"

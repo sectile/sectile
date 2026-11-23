@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIVirtualMasonry } from "@connextable/ui";
+import { UIToggleButton, UIVirtualMasonry } from "@connextable/ui";
 import { ref } from "vue";
 
 const compact = ref(false);
@@ -31,7 +31,7 @@ const cards = Array.from({ length: 200 }, (_, index) => ({
         </template>
       </UIVirtualMasonry>
       <div class="example-actions example-actions--footer">
-        <UIButton size="sm" variant="outline" :aria-pressed="compact" @click="compact = !compact">좁은 너비</UIButton>
+        <UIToggleButton size="sm" variant="outline" v-model="compact">좁은 너비</UIToggleButton>
       </div>
     </div>
     <template #footer>

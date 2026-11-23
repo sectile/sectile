@@ -1,8 +1,13 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import {
-  UIButton, UIVirtualizer, UIVirtualizerItem, UIVirtualizerSurface,
-  createDenseTrackGridLayout, createUniformExtentIndex, trackGridLayoutStrategy,
+  UIToggleButton,
+  UIVirtualizer,
+  UIVirtualizerItem,
+  UIVirtualizerSurface,
+  createDenseTrackGridLayout,
+  createUniformExtentIndex,
+  trackGridLayoutStrategy,
 } from "@connextable/ui";
 
 const columns = 24;
@@ -29,7 +34,7 @@ const counts = ref({ visible: 0, mounted: 0 });
       </UIVirtualizerSurface>
     </UIVirtualizer>
     <div class="example-actions example-actions--footer">
-      <UIButton size="sm" variant="outline" :aria-pressed="overscan" @click="overscan = !overscan">준비 범위 확장</UIButton>
+      <UIToggleButton size="sm" variant="outline" v-model="overscan">준비 범위 확장</UIToggleButton>
     </div>
     <template #footer>
       <output>보이는 셀 {{ counts.visible }}개, 준비한 셀 {{ counts.mounted }}개</output>

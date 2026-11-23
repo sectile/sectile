@@ -3,9 +3,9 @@ import test from "node:test";
 import { createCommentVNode, createSSRApp, Fragment, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import {
-  UIButton, UICalendar, UIDatePicker, UIDateRangeField, UIDateRangePicker,
+  UIButton, UICalendar, UICalendarContent, UICalendarPreviousMonth, UIDatePicker, UIDatePickerTrigger, UIDateRangeField, UIDateRangePicker,
   UIDateTimePicker, UIDateTimeRangeField, UIDateTimeRangePicker,
-  UIForm, UIFormField, UIMonthPicker, UIMonthRangePicker, UIRangeCalendar,
+  UIForm, UIFormField, UIInput, UIListbox, UIMonthPicker, UIMonthRangePicker, UIRangeCalendar, UIRating,
   UITemporalProvider, UITimePicker, UITimeRangeField, UIToggleButton, UIToolbar, UIToolbarItem, UIYearPicker, UIYearRangePicker,
 } from "@connextable/ui";
 
@@ -30,14 +30,15 @@ test("buttons infer the icon-only layout from one icon and no rendered label", a
     [{ trailingIcon: Icon }, { default: () => h(Fragment, null, [" ", createCommentVNode()]) }],
     [{}, { leading: () => h(Icon) }],
   ]) {
-    const html = await render(UIButton, { ...props, block: true, loading: true, "aria-label": "Refresh" }, slots);
+    const html = await render(UIButton, { ...props, block: true, loading: true, label: "Refresh" }, slots);
     assert.match(html, /aria-label="Refresh"/);
     assert.match(html, /data-ui-control-shape="square"/);
     assert.match(html, /class="ui-spinner-spokes"/);
     assert.doesNotMatch(html, /data-block=/);
   }
 
-  const toggle = await render(UIToggleButton, { icon: Icon, defaultValue: true, "aria-label": "Pin" });
+  const toggle = await render(UIToggleButton, { icon: Icon, defaultValue: true, label: "Pin" });
+  assert.match(toggle, /aria-label="Pin"/);
   assert.match(toggle, /aria-pressed="true"/);
   assert.match(toggle, /data-ui-control-shape="square"/);
 });
@@ -50,6 +51,30 @@ test("labels and paired icons keep the regular button layout", async () => {
 
   const paired = await render(UIButton, { icon: Icon, trailingIcon: Icon, "aria-label": "Compare" });
   assert.doesNotMatch(labelled + paired, /data-ui-control-shape="square"/);
+});
+
+test("standalone inputs and selection controls expose their label", async () => {
+  const input = await render(UIInput, { label: "Search", icon: Icon });
+  assert.match(input, /<input[^>]+aria-label="Search"/);
+  const listbox = await render(UIListbox, { label: "Environment", options: [{ value: "prod", label: "Production" }] });
+  assert.match(listbox, /<[^>]+role="listbox"[^>]*>/);
+  assert.match(listbox, /aria-label="Environment"/);
+  const rating = await render(UIRating, { label: "Satisfaction", items: ["1", "2", "3"] });
+  assert.match(rating, /aria-label="Satisfaction"/);
+});
+
+test("composed calendar buttons supply localized names and respect custom controls", async () => {
+  const html = await render(UITemporalProvider, { formatting: { locale: "en-US" } }, () => h(UICalendar, { defaultValue: date }, () =>
+    h(UICalendarContent, null, () => [
+      h(UICalendarPreviousMonth),
+      h(UICalendarPreviousMonth, { asChild: true }, () => h("button", { "aria-label": "Go back" }, "Back")),
+    ]),
+  ));
+  assert.match(html, /<button[^>]+aria-label="Previous month"[^>]*>[\s\S]*?<svg[^>]+aria-hidden="true"/);
+  assert.match(html, /<button[^>]+aria-label="Go back"[^>]*>Back/);
+  const picker = await render(UIDatePicker, { defaultValue: date }, () => h(UIDatePickerTrigger, { label: "Delivery date" }));
+  assert.match(picker, /aria-label="Delivery date"/);
+  assert.match(picker, /aria-haspopup="dialog"/);
 });
 
 test("toolbar items expose action names, decorative icons and explicit toggle states", async () => {

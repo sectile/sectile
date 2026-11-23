@@ -12,5 +12,5 @@ const selected = ref<string | null>("서울");
 </script>
 
 <template>
-  <UISelect aria-label="기준 도시" :options="options" v-model="selected" />
+  <UISelect label="기준 도시" :options="options" v-model="selected" />
 </template>

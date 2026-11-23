@@ -9,6 +9,7 @@ export interface UIButtonProps extends LinkPrefetchProps {
   disabled?: boolean;
   loading?: boolean;
   block?: boolean;
+  label?: string;
   icon?: Component;
   trailingIcon?: Component;
   variant?: "solid" | "soft" | "outline" | "ghost";
@@ -36,6 +37,7 @@ export default defineComponent({
     disabled: Boolean,
     loading: Boolean,
     block: Boolean,
+    label: String,
     icon: [Object, Function] as PropType<Component>,
     trailingIcon: [Object, Function] as PropType<Component>,
     variant: { type: String as PropType<UIButtonProps["variant"]>, default: "solid" },
@@ -115,6 +117,7 @@ export default defineComponent({
         : null);
       const rootProps = mergeProps({
         ...attrs, ...elementProps.value,
+        ...(props.label !== undefined ? { "aria-label": props.label } : {}),
         ...(props.loading ? { "aria-busy": true } : {}),
         ...(props.loading || linkDisabled.value ? { "aria-disabled": true } : {}),
       }, {

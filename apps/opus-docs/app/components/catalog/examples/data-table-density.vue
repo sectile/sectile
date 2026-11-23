@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, createUIDataTableComponents, useDataTable } from "@connextable/ui";
+import { UIToggleButton, createUIDataTableComponents, useDataTable } from "@connextable/ui";
 import { ref } from "vue";
 
 const compact = ref(false);
@@ -22,7 +22,7 @@ const Table = createUIDataTableComponents(table);
   <div class="example-surface">
     <div class="example-surface__bar">
       <strong>시간대별 상담</strong>
-      <UIButton size="sm" :variant="compact ? 'soft' : 'outline'" :aria-pressed="compact" @click="compact = !compact">촘촘하게</UIButton>
+      <UIToggleButton size="sm" :variant="compact ? 'soft' : 'outline'" v-model="compact">촘촘하게</UIToggleButton>
     </div>
     <Table.Provider>
       <Table.Root aria-label="시간대별 상담" data-ui-tabular-striped :data-ui-tabular-density="compact ? 'compact' : undefined">

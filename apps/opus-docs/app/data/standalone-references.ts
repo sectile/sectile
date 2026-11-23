@@ -36,7 +36,8 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     loading: note("버튼 너비를 유지하면서 가운데 진행 표시를 띄우고 실행을 막습니다.", example("button-loading", "로딩 상태"), "boolean", "false"),
     type: note("submit은 폼을 제출하고 reset은 초기화합니다.", buttonForm, "'button' | 'submit' | 'reset'", "button"),
     form: note("폼 밖의 버튼을 폼 요소의 id와 연결합니다.", buttonForm, "string"),
-    "icon / trailing-icon": note("텍스트 앞과 뒤에 배치할 Vue 아이콘 컴포넌트를 전달합니다. 한쪽에만 아이콘을 전달하고 본문을 비우면 원형 버튼으로 표시합니다. aria-label로 동작 이름을 지정하세요.", iconButton, "Component"),
+    label: note("아이콘 전용 버튼의 동작 이름을 지정합니다. 기본 슬롯에 텍스트를 넣으면 해당 텍스트를 이름으로 사용할 수 있습니다.", iconButton, "string"),
+    "icon / trailing-icon": note("텍스트 앞과 뒤에 배치할 Vue 아이콘 컴포넌트를 전달합니다. 한쪽에만 아이콘을 전달하고 본문을 비우면 원형 버튼으로 표시합니다.", iconButton, "Component"),
     to: note("Nuxt 내부 경로 문자열이나 라우트 객체를 전달합니다. href보다 우선합니다.", buttonLink, "RouteLocationRaw"),
     href: note("일반 URL이나 파일 경로로 이동합니다. Nuxt 모듈 없이도 문자열 링크로 동작합니다.", buttonLink, "string"),
     "target / rel": note("_blank로 새 탭에서 열고 rel로 noopener 등의 링크 관계를 지정합니다.", buttonLink),
@@ -50,6 +51,7 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
   },
   "toggle-button": {
     "v-model": note("켜짐과 꺼짐을 불리언으로 연결합니다. 현재 값은 aria-pressed에도 반영됩니다.", toggleButton, "boolean"),
+    label: note("버튼의 접근성 이름을 지정합니다. 같은 동작을 켜고 끌 때 이름을 유지합니다.", toggleButton, "string"),
     "icon / trailing-icon": note("토글의 텍스트 앞이나 뒤에 아이콘을 표시합니다. v-model 값에 따라 다른 아이콘을 전달할 수 있습니다. 한쪽에만 아이콘을 전달하고 본문을 비우면 원형 버튼으로 표시합니다.", example("button-toggle-icon", "고정 상태에 따라 아이콘 바꾸기"), "Component"),
     readonly: note("현재 값을 표시하고 전환 동작을 막습니다.", toggleButton, "boolean"),
     disabled: note("토글과 키보드 포커스를 비활성화합니다.", toggleButton, "boolean"),
@@ -93,6 +95,7 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     "#output": note("제출 결과를 폼 하단에 표시합니다.", example("form-actions", "제출과 초기화 버튼 배치")),
   },
   input: {
+    label: note("입력창의 접근성 이름을 지정합니다. UIFormField로 감싸면 필드 라벨을 연결할 수 있습니다.", input, "string"),
     variant: note("outline은 테두리를 표시하고 soft는 배경으로 입력 영역을 구분합니다.", example("input-example", "텍스트 입력"), "'outline' | 'soft'", "outline"),
     size: note("글자 크기와 입력 영역의 최소 높이를 조절합니다.", example("input-example", "텍스트 입력"), "'sm' | 'md' | 'lg'", "md"),
     "v-model": note("입력 중 텍스트와 바깥 모델을 연결합니다.", input),

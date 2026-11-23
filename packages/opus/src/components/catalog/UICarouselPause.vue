@@ -11,6 +11,6 @@ const props = defineProps<CarouselPartProps>();
     <slot v-bind="state" />
   </CarouselPause>
   <CarouselPause v-else as-child v-slot="{ paused }">
-    <UIButton size="sm" variant="outline" :icon="paused ? Play : Pause" :aria-label="paused ? '자동 재생 시작' : '자동 재생 일시 정지'" />
+    <UIButton size="sm" variant="outline" :icon="paused ? Play : Pause" :label="paused ? '자동 재생 시작' : '자동 재생 일시 정지'" />
   </CarouselPause>
 </template>

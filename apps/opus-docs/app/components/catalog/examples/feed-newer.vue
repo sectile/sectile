@@ -78,19 +78,17 @@ onBeforeUnmount(() => clearTimeout(timer));
                 <span>{{ notice.team }}</span>
                 <time class="feed-demo__time" :datetime="notice.time">{{ notice.time }}</time>
               </span>
-              <UIButton
-                variant="ghost" size="sm" :aria-label="`${notice.title} ${read.has(notice.id) ? '안 읽음으로 표시' : '읽음 처리'}`"
+              <UIButton :icon="!read.has(notice.id) ? CircleCheck : undefined"
+                variant="ghost" size="sm" :label="`${notice.title} ${read.has(notice.id) ? '안 읽음으로 표시' : '읽음 처리'}`"
                 @click.stop="toggleRead(notice.id)"
               >
-                <template v-if="!read.has(notice.id)" #leading><CircleCheck /></template>
                 {{ read.has(notice.id) ? "안 읽음으로 표시" : "읽음 처리" }}
               </UIButton>
             </div>
           </div>
         </UIFeedItem>
         <UIFeedLoadNewer v-if="queued > 0" as-child>
-          <UIButton variant="outline" size="sm">
-            <template #leading><ArrowDown /></template>
+          <UIButton :icon="ArrowDown" variant="outline" size="sm">
             {{ pending === "after" ? "새 알림 불러오는 중…" : `새 알림 ${queued}개 불러오기` }}
           </UIButton>
         </UIFeedLoadNewer>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton } from "@connextable/ui";
+import { UIToggleButton } from "@connextable/ui";
 import { shallowRef, useId, useTemplateRef, watch } from "vue";
 
 const props = defineProps<{
@@ -124,15 +124,15 @@ watch(diagram, (canvas, _previous, onCleanup) => {
     <figcaption>
       <div class="ui-anatomy__parts" role="group" :aria-label="label">
         <template v-for="(description, name, index) in parts" :key="name">
-          <UIButton
+          <UIToggleButton
             size="sm"
             :variant="selected === name ? 'soft' : 'ghost'"
-            :aria-pressed="selected === name"
+            :model-value="selected === name"
             :aria-describedby="`${descriptionId}-${index}`"
             @pointerenter="(event: PointerEvent) => { if (event.pointerType !== 'touch') selectPart(name); }"
             @focus="selectPart(name)"
-            @click="selectPart(name)"
-          >{{ name }}</UIButton>
+            @update:model-value="selectPart(name)"
+          >{{ name }}</UIToggleButton>
           <span :id="`${descriptionId}-${index}`" hidden>{{ description }}</span>
         </template>
       </div>

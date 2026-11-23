@@ -47,15 +47,14 @@ const { data: highlighted } = useAsyncData(
         <span role="status">{{ copied ? "복사됨" : status === "failed" ? "복사 실패" : "" }}</span>
         <UIButton
           class="playground-code-block__copy"
-          aria-label="코드 복사"
+          label="코드 복사"
           title="코드 복사"
+          :icon="copied ? Check : Copy"
           size="sm"
           variant="ghost"
           :loading="pending"
           @click="copy()"
-        >
-          <template #leading><Check v-if="copied" /><Copy v-else /></template>
-        </UIButton>
+        />
       </UICopyToClipboard>
     </div>
   </div>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIWindowSplitter } from "@connextable/ui";
+import { UIToggleButton, UIWindowSplitter } from "@connextable/ui";
 
 import { ref } from "vue";
 
@@ -26,14 +26,15 @@ const selected = ref<keyof typeof sources>("App.vue");
       <header class="split-example__header"><strong>프로젝트</strong></header>
       <div class="split-example__files">
         <span class="split-example__folder">src</span>
-        <button
+        <UIToggleButton
           v-for="(_, file) in sources"
           :key="file"
-          type="button"
           class="split-example__file"
-          :aria-pressed="selected === file"
-          @click="selected = file"
-        >{{ file }}</button>
+          size="sm"
+          variant="ghost"
+          :model-value="selected === file"
+          @update:model-value="selected = file"
+        >{{ file }}</UIToggleButton>
       </div>
     </template>
     <template #after>
@@ -92,6 +93,8 @@ const selected = ref<keyof typeof sources>("App.vue");
 }
 
 .split-example__file {
+  justify-content: flex-start;
+  min-block-size: 0;
   padding-inline-start: var(--ui-space-sm);
   color: var(--ui-color-text);
   cursor: pointer;

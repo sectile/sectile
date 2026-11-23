@@ -26,7 +26,7 @@ const presentation = computed(() => ({
   multiline: multiline || undefined,
   rows: multiline ? 3 : undefined,
   "aria-invalid": invalid.value ? "true" as const : undefined,
-  "aria-label": multiline ? "프로젝트 메모" : "프로젝트 이름",
+  label: multiline ? "프로젝트 메모" : "프로젝트 이름",
   placeholder: multiline ? "메모를 입력하세요" : "이름을 입력하세요",
 }));
 const code = computed(() => vueExampleCode("UIInput", {

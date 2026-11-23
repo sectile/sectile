@@ -22,7 +22,7 @@ const pageSizes = [
 
 <template>
   <div class="pagination-settings">
-    <UISelect v-model="pageSize" size="sm" aria-label="페이지당 항목 수" :options="pageSizes" />
+    <UISelect v-model="pageSize" size="sm" label="페이지당 항목 수" :options="pageSizes" />
     <UIPagination v-model="page" v-model:items-per-page="size" :total="240" />
   </div>
 </template>

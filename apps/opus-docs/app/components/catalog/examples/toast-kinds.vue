@@ -16,10 +16,9 @@ let nextID = 0;
 <template>
   <UIToastProvider :hotkey="false" :max-visible="2" :default-duration-ms="6500" close-label="알림 닫기" v-slot="{ toasts, toast }">
     <div class="toast-kinds" role="group" aria-label="알림 유형">
-      <UIButton v-for="(notice, kind) in notices" :key="kind" size="sm" variant="outline"
+      <UIButton :icon="notice.icon" v-for="(notice, kind) in notices" :key="kind" size="sm" variant="outline"
         @click="toast({ id: `kind-${++nextID}`, kind, title: notice.title, description: notice.description })"
       >
-        <template #leading><component :is="notice.icon" /></template>
         {{ notice.label }}
       </UIButton>
     </div>

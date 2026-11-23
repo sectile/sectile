@@ -11,5 +11,5 @@ const environment = ref("production");
 </script>
 
 <template>
-  <UIListbox v-model="environment" :options="options" aria-label="실행 환경" />
+  <UIListbox v-model="environment" :options="options" label="실행 환경" />
 </template>

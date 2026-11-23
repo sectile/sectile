@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, useTemplateRef } from "vue";
-import { UIButton, UIVirtualGrid } from "@connextable/ui";
+import { UIButton, UIToggleButton, UIVirtualGrid } from "@connextable/ui";
 
 const items = Array.from({ length: 1600 }, (_, index) => index + 1);
 const selected = ref(12);
@@ -20,7 +20,7 @@ const grid = useTemplateRef("grid");
       aria-label="부품 상자"
     >
       <template #item="{ id }">
-        <UIButton size="sm" variant="ghost" :aria-pressed="selected === id" @click="selected = Number(id)">상자 {{ id }}</UIButton>
+        <UIToggleButton size="sm" variant="ghost" :model-value="selected === id" @update:model-value="selected = Number(id)">상자 {{ id }}</UIToggleButton>
       </template>
     </UIVirtualGrid>
     <div class="example-actions example-actions--footer">

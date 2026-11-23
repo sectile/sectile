@@ -201,7 +201,7 @@ onMounted(() => { mounted.value = true; });
               size="sm"
               variant="soft"
               role="searchbox"
-              aria-label="문서 검색"
+              label="문서 검색"
               placeholder="문서 검색"
               autocomplete="off"
               clearable

@@ -39,7 +39,7 @@ onBeforeUnmount(() => clearTimeout(timer));
         <UIDialogContent :show-close="!pending">
           <UIDialogTitle>정산 알림 문구</UIDialogTitle>
           <UIDialogDescription>정산팀에 표시할 안내 문구를 저장합니다.</UIDialogDescription>
-          <UIInput v-model="draft" aria-label="정산 알림 문구" :readonly="pending" />
+          <UIInput v-model="draft" label="정산 알림 문구" :readonly="pending" />
           <template #footer-leading><span role="status">{{ pending ? "변경사항 저장 중" : "" }}</span></template>
           <template #actions><UIButton :disabled="!draft.trim()" :loading="pending" @click="save">저장</UIButton></template>
         </UIDialogContent>

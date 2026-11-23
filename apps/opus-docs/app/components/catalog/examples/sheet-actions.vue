@@ -18,14 +18,12 @@ const archived = ref(false);
           <UISheetDescription>보고서를 복제하거나 보관합니다.</UISheetDescription>
           <div class="ui-field-layout">
             <UISheetClose as-child>
-              <UIButton align="start" variant="ghost" @click="copies++">
-                <template #leading><Copy /></template>
+              <UIButton :icon="Copy" align="start" variant="ghost" @click="copies++">
                 사본 만들기
               </UIButton>
             </UISheetClose>
             <UISheetClose as-child>
-              <UIButton align="start" variant="ghost" @click="archived = !archived">
-                <template #leading><ArchiveRestore v-if="archived" /><Archive v-else /></template>
+              <UIButton :icon="archived ? ArchiveRestore : Archive" align="start" variant="ghost" @click="archived = !archived">
                 {{ archived ? "보관함에서 복원" : "보관함으로 이동" }}
               </UIButton>
             </UISheetClose>

@@ -64,7 +64,7 @@ function rename() {
         </li>
       </ul>
       <form v-if="editing !== undefined" class="file-example__actions" @submit.prevent="rename" @keydown.esc="editing = undefined">
-        <UIInput :id="nameInputID" v-model="draft" aria-label="새 파일 이름" />
+        <UIInput :id="nameInputID" v-model="draft" label="새 파일 이름" />
         <UIButton type="submit" size="sm" :disabled="!draft.trim()">저장</UIButton>
         <UIButton type="button" size="sm" variant="ghost" @click="editing = undefined">취소</UIButton>
       </form>

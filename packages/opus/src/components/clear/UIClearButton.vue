@@ -12,7 +12,7 @@ const emit = defineEmits<{ click: [event: MouseEvent] }>();
     type="button"
     size="sm"
     variant="ghost"
-    :aria-label="text ? undefined : label ?? '값 지우기'"
+    :label="text ? undefined : label ?? '값 지우기'"
     :disabled="disabled"
     @mousedown.prevent
     @keydown.enter.stop

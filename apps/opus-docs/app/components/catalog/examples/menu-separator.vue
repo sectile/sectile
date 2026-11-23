@@ -10,10 +10,10 @@ const commands = [
 </script>
 
 <template>
-  <UIMenu :items="commands" aria-label="문서 작업">
-    <UIMenuItem value="rename"><Pencil aria-hidden="true" /> 이름 바꾸기</UIMenuItem>
-    <UIMenuItem value="copy"><Copy aria-hidden="true" /> 복제</UIMenuItem>
+  <UIMenu :items="commands" label="문서 작업">
+    <UIMenuItem value="rename" :icon="Pencil">이름 바꾸기</UIMenuItem>
+    <UIMenuItem value="copy" :icon="Copy">복제</UIMenuItem>
     <UIMenuSeparator />
-    <UIMenuItem value="download"><Download aria-hidden="true" /> 다운로드</UIMenuItem>
+    <UIMenuItem value="download" :icon="Download">다운로드</UIMenuItem>
   </UIMenu>
 </template>

@@ -20,11 +20,7 @@ const createExport = createUIAsyncAction(async ({ signal }) => {
   <UIAsyncAction :action="createExport" v-slot="{ run, cancel, pending, status, result }">
     <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
       <div class="example-actions">
-        <UIButton :loading="pending" @click="run()">
-          <template #leading>
-            <Check v-if="status === 'succeeded'" aria-hidden="true" />
-            <Download v-else aria-hidden="true" />
-          </template>
+        <UIButton :icon="status === 'succeeded' ? Check : Download" :loading="pending" @click="run()">
           내보내기 준비
         </UIButton>
         <UIButton :disabled="!pending" variant="outline" @click="cancel()">준비 취소</UIButton>

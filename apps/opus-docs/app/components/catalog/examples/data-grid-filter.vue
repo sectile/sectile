@@ -60,7 +60,7 @@ const statusFilter = computed({
                   :value="statusFilter === 'all' ? '' : statusFilter"
                 >
                   <UISelect
-                    aria-label="상태 선택"
+                    label="상태 선택"
                     size="sm"
                     :options="statusOptions"
                     v-model="statusFilter"

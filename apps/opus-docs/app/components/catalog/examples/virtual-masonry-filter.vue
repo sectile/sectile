@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { NotebookPen } from "@lucide/vue";
-import { UIButton, UIVirtualMasonry } from "@connextable/ui";
+import { UIToggleButton, UIVirtualMasonry } from "@connextable/ui";
 
 const kinds = ["검토", "인터뷰", "현장 기록"] as const;
 const selected = ref<(typeof kinds)[number]>();
@@ -20,8 +20,8 @@ const shown = computed(() => selected.value ? items.filter(item => item.kind ===
 <template>
   <div class="example-surface">
     <div class="example-surface__bar">
-      <UIButton size="sm" variant="ghost" :aria-pressed="selected === undefined" @click="selected = undefined">전체</UIButton>
-      <UIButton v-for="kind in kinds" :key="kind" size="sm" variant="ghost" :aria-pressed="selected === kind" @click="selected = kind">{{ kind }}</UIButton>
+      <UIToggleButton size="sm" variant="ghost" :model-value="selected === undefined" @update:model-value="selected = undefined">전체</UIToggleButton>
+      <UIToggleButton v-for="kind in kinds" :key="kind" size="sm" variant="ghost" :model-value="selected === kind" @update:model-value="selected = kind">{{ kind }}</UIToggleButton>
     </div>
     <UIVirtualMasonry :items="shown" :get-i-d="item => item.id" :size-policy="{ kind: 'measured' }"
       :initial-viewport="{ x: 0, y: 0, width: 400, height: 288 }"

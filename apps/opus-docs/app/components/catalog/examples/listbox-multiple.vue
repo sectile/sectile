@@ -10,7 +10,7 @@ const selected = ref<string | readonly string[]>([]);
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
     <div>
-      <UIListbox v-model="selected" :items="channels" selection-mode="multiple" aria-label="알림 수단" clearable>
+      <UIListbox v-model="selected" :items="channels" selection-mode="multiple" label="알림 수단" clearable>
         <UIListboxItem v-for="channel in channels" :key="channel" :value="channel">
           <span>{{ channel }}</span>
           <UIListboxItemIndicator><Check aria-hidden="true" /></UIListboxItemIndicator>

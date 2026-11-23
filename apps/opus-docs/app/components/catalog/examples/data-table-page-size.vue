@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, createUIDataTableComponents, createUITabularSource, useDataTable } from "@connextable/ui";
+import { UIToggleButton, createUIDataTableComponents, createUITabularSource, useDataTable } from "@connextable/ui";
 
 const total = 37;
 const sizes = [4, 8, 12];
@@ -33,10 +33,10 @@ function setSize(size: number, page: number, previousSize: number) {
       <div class="example-surface__bar">
         <strong>페이지당 행</strong>
         <div>
-          <UIButton v-for="size in sizes" :key="size" size="sm" variant="ghost"
-            :aria-pressed="size === accessState.itemsPerPage" @click="setSize(size, accessState.page, accessState.itemsPerPage)">
+          <UIToggleButton v-for="size in sizes" :key="size" size="sm" variant="ghost"
+            :model-value="size === accessState.itemsPerPage" @update:model-value="setSize(size, accessState.page, accessState.itemsPerPage)">
             {{ size }}행
-          </UIButton>
+          </UIToggleButton>
         </div>
       </div>
       <Table.Root aria-label="정산 내역">

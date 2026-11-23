@@ -32,13 +32,11 @@ function move(offset: -1 | 1) {
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
     <div class="reorder-actions">
       <div class="reorder-actions__controls">
-        <UISelect v-model="selected" :options="options" aria-label="이동할 블록" size="sm" />
-        <UIButton size="sm" variant="outline" :disabled="index <= 0" @click="move(-1)">
-          <template #leading><ArrowUp /></template>
+        <UISelect v-model="selected" :options="options" label="이동할 블록" size="sm" />
+        <UIButton :icon="ArrowUp" size="sm" variant="outline" :disabled="index <= 0" @click="move(-1)">
           위로
         </UIButton>
-        <UIButton size="sm" variant="outline" :disabled="index < 0 || index >= order.length - 1" @click="move(1)">
-          <template #leading><ArrowDown /></template>
+        <UIButton :icon="ArrowDown" size="sm" variant="outline" :disabled="index < 0 || index >= order.length - 1" @click="move(1)">
           아래로
         </UIButton>
       </div>

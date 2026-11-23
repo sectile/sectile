@@ -8,5 +8,5 @@ const options = [
 </script>
 
 <template>
-  <UISelect aria-label="파일 형식" :options="options" placeholder="형식 선택" />
+  <UISelect label="파일 형식" :options="options" placeholder="형식 선택" />
 </template>

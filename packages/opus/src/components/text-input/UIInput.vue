@@ -13,9 +13,10 @@ defineSlots<{
   trailing?(): unknown;
 }>();
 
-const { size = "md", variant = "outline", disabled = undefined, readonly = undefined, required = undefined, clearable, clearLabel, icon, rows, ...fieldProps } = defineProps<
+const { size = "md", variant = "outline", disabled = undefined, readonly = undefined, required = undefined, clearable, clearLabel, label, icon, rows, ...fieldProps } = defineProps<
   Omit<TextFieldProps, "modelValue" | "name" | "form" | "required"> & FormControlProps & ClearableProps & {
     id?: string;
+    label?: string;
     icon?: Component;
     modelValue?: Value;
     size?: "sm" | "md" | "lg";
@@ -54,6 +55,7 @@ function inputBindings(attrs: Record<string, unknown>) {
   const { class: _class, style: _style, ...inputAttrs } = attrs;
   return {
     ...inputAttrs,
+    ...(label !== undefined ? { "aria-label": label } : {}),
     ...definedControlAttrs({ ...fieldProps, disabled, readonly, required, rows: fieldProps.multiline ? rows : undefined }),
     "onUpdate:modelValue": (next: string | number) => {
       text.value = String(next);

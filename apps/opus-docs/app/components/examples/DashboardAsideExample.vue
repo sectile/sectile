@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIDashboard, UIDashboardNavbar, UIDashboardPanel } from "@connextable/ui";
+import { UIToggleButton, UIDashboard, UIDashboardNavbar, UIDashboardPanel } from "@connextable/ui";
 import { ref } from "vue";
 
 const selection = ref("가이드");
@@ -9,8 +9,8 @@ const selection = ref("가이드");
   <UIDashboard class="example">
     <UIDashboardPanel>
       <template #header><UIDashboardNavbar>문서 목록</UIDashboardNavbar></template>
-      <UIButton v-for="title in ['가이드', '변경 기록']" :key="title" size="sm" variant="ghost"
-        :aria-pressed="selection === title" @click="selection = title">{{ title }}</UIButton>
+      <UIToggleButton v-for="title in ['가이드', '변경 기록']" :key="title" size="sm" variant="ghost"
+        :model-value="selection === title" @update:model-value="selection = title">{{ title }}</UIToggleButton>
     </UIDashboardPanel>
     <template #aside>
       <UIDashboardPanel as="aside" variant="subtle" aria-label="선택한 문서">

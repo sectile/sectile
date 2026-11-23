@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIDateField, UITemporalProvider, UITimeField } from "@connextable/ui";
+import { UIToggleButton, UIDateField, UITemporalProvider, UITimeField } from "@connextable/ui";
 import { ref } from "vue";
 
 const locales = [
@@ -14,16 +14,16 @@ const time = ref({ hour: 17, minute: 30, second: 0, millisecond: 0 });
 <template>
   <div class="ui-field">
     <div class="example-actions example-actions--column-gap-md">
-      <UIButton
+      <UIToggleButton
         v-for="option in locales"
         :key="option.value"
         :variant="locale === option.value ? 'solid' : 'outline'"
         size="sm"
-        :aria-pressed="locale === option.value"
-        @click="locale = option.value"
+        :model-value="locale === option.value"
+        @update:model-value="locale = option.value"
       >
         {{ option.label }}
-      </UIButton>
+      </UIToggleButton>
     </div>
     <UITemporalProvider :formatting="{ locale }">
       <div class="locale-example__row">

@@ -25,10 +25,9 @@ async function restore(id: string, dismiss: (id: string) => void) {
         <div class="toast-document__location" role="status">{{ archived ? "보관함" : "작업 목록" }}</div>
       </div>
       <UIButton v-if="archived" size="sm" variant="outline" @click="archived = false; dismissAll()">복원하기</UIButton>
-      <UIButton v-else ref="archiveButton" size="sm" variant="outline"
+      <UIButton :icon="Archive" v-else ref="archiveButton" size="sm" variant="outline"
         @click="archived = true; toast({ id: `archive-${++nextID}`, title: '문서를 보관했습니다', description: '11월 정산 검토', durationMs: 10000 })"
       >
-        <template #leading><Archive /></template>
         보관하기
       </UIButton>
     </div>

@@ -12,7 +12,7 @@ const selected = ref<string | null>("compact");
 
 <template>
   <div class="select-portal-example">
-    <UISelect aria-label="목록 여백" :options="options" v-model="selected">
+    <UISelect label="목록 여백" :options="options" v-model="selected">
       <UISelectTrigger />
       <UISelectPortal>
         <UISelectContent />

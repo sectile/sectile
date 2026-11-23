@@ -636,6 +636,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     title: "열린 목록에서 하나 선택",
     description: "목록에 포커스를 두고 방향키로 항목을 탐색합니다. selection-mode를 single로 지정하면 한 번에 한 값만 선택할 수 있습니다.",
     api: {
+      label: "목록의 접근성 이름입니다.",
       "options[].icon": { type: "Component", description: "이름 앞에 표시할 Vue 아이콘 컴포넌트입니다.", example: { id: "listbox-icons", title: "목록 항목에 아이콘 표시" } },
       options: "value, label, 선택 사항인 icon과 disabled로 항목을 구성합니다.",
       "selection-mode": "한 번에 선택할 수 있는 항목 수를 정합니다.",
@@ -668,6 +669,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     title: "별점 매기기",
     description: "별을 눌러 점수를 고릅니다. 선택한 점수까지 별이 채워집니다.",
     api: {
+      label: "평가할 대상의 이름입니다.",
       items: "선택 가능한 별점 값입니다.",
       icon: { type: "Component", default: "Star", description: "각 점수에 사용할 모양입니다.", example: { id: "rating-icons", title: "하트 아이콘으로 평가 표시" } },
       clearable: "선택된 별점을 해제할 수 있게 합니다.",

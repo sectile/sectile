@@ -10,5 +10,5 @@ const selected = ref<string | null>("standard");
 </script>
 
 <template>
-  <UISelect aria-label="현재 요금제" :options="options" v-model="selected" readonly />
+  <UISelect label="현재 요금제" :options="options" v-model="selected" readonly />
 </template>

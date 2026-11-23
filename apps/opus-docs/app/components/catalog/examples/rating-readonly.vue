@@ -1,9 +1,5 @@
 <script setup lang="ts">
-import { Star } from "@lucide/vue";
-import {
-  UIRating,
-  UIRatingItem,
-} from "@connextable/ui";
+import { UIRating } from "@connextable/ui";
 import { ref } from "vue";
 
 const ratings = ['1', '2', '3', '4', '5']
@@ -13,9 +9,5 @@ const rating = ref("4");
 </script>
 
 <template>
-  <UIRating readonly :items="ratings" v-model="rating">
-    <UIRatingItem v-for="value in ratings" :key="value" :value="value" :aria-label="`${value}점`">
-      <Star aria-hidden="true" />
-    </UIRatingItem>
-  </UIRating>
+  <UIRating readonly :items="ratings" v-model="rating" label="만족도" />
 </template>

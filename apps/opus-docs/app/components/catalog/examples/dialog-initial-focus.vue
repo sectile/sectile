@@ -17,7 +17,7 @@ function resetDraft(open: boolean) {
     <UIDialogOverlay />
     <UIDialogContent>
       <UIDialogTitle>이름 편집</UIDialogTitle>
-      <UIInput ref="name" v-model="draftName" aria-label="표시 이름" />
+      <UIInput ref="name" v-model="draftName" label="표시 이름" />
       <template #footer-leading>현재 이름 <strong>{{ savedName }}</strong></template>
       <template #actions>
         <UIDialogClose as-child>

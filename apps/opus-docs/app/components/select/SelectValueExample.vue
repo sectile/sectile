@@ -12,7 +12,7 @@ const triggerId = useId();
 </script>
 
 <template>
-  <UISelect :id="triggerId" v-model="interval" aria-label="새로고침 주기" :options="options" clearable>
+  <UISelect :id="triggerId" v-model="interval" label="새로고침 주기" :options="options" clearable>
     <UISelectTrigger>
       <UISelectValue v-slot="{ option }">
         <span v-if="option">매 <strong>{{ option.label }}</strong>마다</span>

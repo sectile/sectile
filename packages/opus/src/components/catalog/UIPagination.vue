@@ -32,7 +32,7 @@ defineSlots<{ default?(state: PaginationRootSlotProps): unknown }>();
         <UIPaginationPrevious v-if="showControls" />
         <template v-for="(item, index) in state.items" :key="item.type === 'page' ? item.page : `${item.type}-${index}`">
           <PaginationItem v-if="item.type === 'page'" as-child :item="item" v-slot="{ selected }">
-            <UIButton size="sm" :variant="selected ? 'soft' : 'ghost'" :aria-label="getPageLabel(item.page)"
+            <UIButton size="sm" :variant="selected ? 'soft' : 'ghost'" :label="getPageLabel(item.page)"
               class="ui-pagination__page">{{ item.page }}</UIButton>
           </PaginationItem>
           <span v-else-if="item.type === 'ellipsis'" class="ui-pagination__ellipsis" aria-hidden="true">…</span>

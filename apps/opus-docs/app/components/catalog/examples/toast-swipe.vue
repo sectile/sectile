@@ -22,7 +22,7 @@ let nextID = 0;
     v-slot="{ toasts, toast }"
   >
     <div class="toast-gesture-controls">
-      <UISelect v-model="selected" :options="directions" aria-label="스와이프 방향" />
+      <UISelect v-model="selected" :options="directions" label="스와이프 방향" />
       <UICheckbox v-model="longerSwipe" label="닫기 거리 80px" />
       <UIButton @click="toast({ id: `swipe-${++nextID}`, title: '스와이프로 닫기', description: '알림 본문을 선택한 방향으로 밀어 보세요.' })">스와이프 알림 표시</UIButton>
     </div>

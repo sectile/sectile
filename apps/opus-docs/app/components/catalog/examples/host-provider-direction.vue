@@ -9,7 +9,7 @@ const activeTab = ref(tabs[0]);
 <template>
   <UIHostProvider direction="rtl">
     <div dir="rtl">
-      <UITabs :items="tabs" v-model="activeTab" aria-label="오른쪽에서 왼쪽으로 탐색">
+      <UITabs :items="tabs" v-model="activeTab" label="오른쪽에서 왼쪽으로 탐색">
         <UITabsList><UITabsTrigger v-for="tab in tabs" :key="tab" :value="tab">{{ tab }}</UITabsTrigger></UITabsList>
       </UITabs>
     </div>

@@ -12,7 +12,7 @@ const selected = ref<string | null>("review");
 </script>
 
 <template>
-  <UISelect :options="options" aria-label="상태" v-model="selected">
+  <UISelect :options="options" label="상태" v-model="selected">
     <UISelectTrigger />
     <UISelectContent>
       <UISelectItem v-for="option in options" :key="option.value" v-bind="option" />

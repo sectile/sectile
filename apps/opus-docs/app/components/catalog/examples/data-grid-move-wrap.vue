@@ -46,8 +46,8 @@ function move(direction: "left" | "right") {
       </Grid.Root>
     </Grid.Provider>
     <div class="example-actions example-actions--footer">
-      <UIButton size="sm" variant="outline" :icon="ArrowLeft" aria-label="이전 열" @click="move('left')" />
-      <UIButton size="sm" variant="outline" :icon="ArrowRight" aria-label="다음 열" @click="move('right')" />
+      <UIButton size="sm" variant="outline" :icon="ArrowLeft" label="이전 열" @click="move('left')" />
+      <UIButton size="sm" variant="outline" :icon="ArrowRight" label="다음 열" @click="move('right')" />
     </div>
     <template #footer>
       <output aria-live="polite">{{ cursor ? `현재 열 ${labels[cursor.columnID as keyof typeof labels]}` : '셀을 선택해 탐색 시작' }}</output>

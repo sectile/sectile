@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIScrollArea } from "@connextable/ui";
+import { UIButton, UIToggleButton, UIScrollArea } from "@connextable/ui";
 import { ref, useTemplateRef } from "vue";
 
 const selected = ref(12);
@@ -11,10 +11,10 @@ const rows = useTemplateRef<HTMLElement[]>("row");
     <template #default="{ scrollToElement }">
       <ol>
         <li v-for="month in 12" :key="month" ref="row">
-          <UIButton size="sm" :variant="month === selected ? 'soft' : 'ghost'" :aria-pressed="month === selected"
-            @click="selected = month; scrollToElement(rows?.[month - 1] ?? null, { axis: 'vertical', align: 'center' })">
+          <UIToggleButton size="sm" :variant="month === selected ? 'soft' : 'ghost'" :model-value="month === selected"
+            @update:model-value="selected = month; scrollToElement(rows?.[month - 1] ?? null, { axis: 'vertical', align: 'center' })">
             {{ month }}월 점검
-          </UIButton>
+          </UIToggleButton>
         </li>
       </ol>
     </template>

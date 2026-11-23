@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIDashboard, UIDashboardNavbar, UIDashboardPanel, UIDashboardToolbar } from "@connextable/ui";
+import { UIButton, UIToggleButton, UIDashboard, UIDashboardNavbar, UIDashboardPanel, UIDashboardToolbar } from "@connextable/ui";
 import { ref } from "vue";
 
 const active = ref(false);
@@ -17,7 +17,7 @@ const active = ref(false);
       </template>
       <template #toolbar>
         <UIDashboardToolbar label="실행 내역 필터">
-          <UIButton size="sm" variant="soft" :aria-pressed="active" @click="active = !active">진행 중</UIButton>
+          <UIToggleButton size="sm" variant="soft" v-model="active">진행 중</UIToggleButton>
           <template #trailing><span aria-live="polite">{{ active ? "1건" : "2건" }}</span></template>
         </UIDashboardToolbar>
       </template>

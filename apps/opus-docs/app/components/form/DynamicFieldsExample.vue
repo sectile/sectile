@@ -28,7 +28,7 @@ function submit({ values }: UIFormSubmitEvent) {
       <UIButton
         type="button"
         variant="outline"
-        :aria-label="`항목 ${index + 1} 삭제`"
+        :label="`항목 ${index + 1} 삭제`"
         :disabled="items.length === 1"
         @click="removeItem(item.id)"
       >

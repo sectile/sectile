@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { Package } from "@lucide/vue";
-import { UIButton, UIVirtualGrid } from "@connextable/ui";
+import { UIButton, UIToggleButton, UIVirtualGrid } from "@connextable/ui";
 
 const items = Array.from({ length: 400 }, (_, index) => ({
   id: index + 1, label: `자재 ${index + 1}`, weight: 20 + index % 41,
@@ -23,7 +23,7 @@ function toggle(id: number) {
       :item-attributes="item => ({ 'data-ui-virtual-current': chosen.includes(item.id) || undefined })"
       aria-label="무게를 비교할 자재">
       <template #item="{ value }">
-        <UIButton variant="ghost" size="sm" :aria-pressed="chosen.includes(value.id)" @click="toggle(value.id)">
+        <UIToggleButton variant="ghost" size="sm" :model-value="chosen.includes(value.id)" @update:model-value="toggle(value.id)">
           <span class="example-label">
             <span class="example-label__icon" aria-hidden="true"><Package /></span>
             <span class="example-label__text">
@@ -31,7 +31,7 @@ function toggle(id: number) {
               <span class="example-label__detail">{{ `${value.weight}g` }}</span>
             </span>
           </span>
-        </UIButton>
+        </UIToggleButton>
       </template>
     </UIVirtualGrid>
     <div class="example-surface__bar">

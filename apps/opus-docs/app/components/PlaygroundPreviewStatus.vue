@@ -6,7 +6,7 @@ defineEmits<{ retry: [] }>();
 <template>
   <div class="playground-preview-status" :class="{ 'playground-preview-status--tall': tall }">
     <template v-if="loading">
-      <UISpinner aria-hidden="true" />
+      <UISpinner />
       <span role="status">예제를 불러오는 중입니다.</span>
     </template>
     <template v-else-if="failed">

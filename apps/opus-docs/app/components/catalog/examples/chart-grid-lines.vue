@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {
-  UIButton,
+  UIToggleButton,
   UIChart,
   UIChartCartesian,
   UIChartPlot,
@@ -58,9 +58,9 @@ const latencyDomain = { kind: "numeric", minimum: 0, maximum: 180 } as const;
         세로 {{ vertical ? "켜짐" : "꺼짐" }}, 가로 {{ horizontal ? "켜짐" : "꺼짐" }},
         축마다 눈금 {{ projection.layout.axes[0]?.ticks.length }}개
       </output>
-      <UIButton size="sm" variant="outline" :aria-pressed="vertical" @click="vertical = !vertical">세로 보조선</UIButton>
-      <UIButton size="sm" variant="outline" :aria-pressed="horizontal" @click="horizontal = !horizontal">가로 보조선</UIButton>
-      <UIButton size="sm" variant="outline" :aria-pressed="dense" @click="dense = !dense">촘촘한 눈금</UIButton>
+      <UIToggleButton size="sm" variant="outline" v-model="vertical">세로 보조선</UIToggleButton>
+      <UIToggleButton size="sm" variant="outline" v-model="horizontal">가로 보조선</UIToggleButton>
+      <UIToggleButton size="sm" variant="outline" v-model="dense">촘촘한 눈금</UIToggleButton>
     </div>
   </UIChart>
 </template>

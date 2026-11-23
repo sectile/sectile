@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { ArrowUpRight, Receipt } from "@lucide/vue";
-import { UIButton, createUIDataTableComponents, useDataTable } from "@connextable/ui";
+import { UIToggleButton, createUIDataTableComponents, useDataTable } from "@connextable/ui";
 
 const rows = [
   { kind: "leaf", id: "EX-018", cells: { name: "장비 대여", amount: 86000, note: "워크숍에서 사용할 프로젝터 1대와 화면을 대여했습니다." } },
@@ -48,8 +48,8 @@ const Table = createUIDataTableComponents(table);
           </Table.Cell>
           <Table.Cell column="amount" data-ui-tabular-align="end" data-ui-tabular-numeric>{{ won.format(row.cells.amount) }}원</Table.Cell>
           <Table.Cell column="note" data-ui-tabular-align="end">
-            <UIButton size="sm" variant="ghost" :icon="ArrowUpRight" :aria-label="`${row.cells.name} 상세`"
-              :aria-pressed="opened?.id === row.id" @click="opened = rows.find(item => item.id === row.id)" />
+            <UIToggleButton size="sm" variant="ghost" :icon="ArrowUpRight" :label="`${row.cells.name} 상세`"
+              :model-value="opened?.id === row.id" @update:model-value="opened = rows.find(item => item.id === row.id)" />
           </Table.Cell>
         </Table.Body>
       </Table.Root>

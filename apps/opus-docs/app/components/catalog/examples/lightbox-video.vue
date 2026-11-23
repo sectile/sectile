@@ -12,8 +12,7 @@ import { bunnyExcerpt } from "~/data/lightbox-media";
         <div>
           <strong>빅 벅 버니</strong>
           <p>16초 예고편</p>
-          <UIButton aria-haspopup="dialog" @click="openAt(0, $event)">
-            <template #leading><Play /></template>
+          <UIButton :icon="Play" aria-haspopup="dialog" @click="openAt(0, $event)">
             예고편 열기
           </UIButton>
         </div>

@@ -8,7 +8,7 @@ const rating = ref("4");
 const clearable = ref(true);
 const readonly = ref(false);
 const attributes = computed(() => ({
-  "aria-label": "만족도",
+  label: "만족도",
   clearable: clearable.value || undefined,
   readonly: readonly.value || undefined,
 }));

@@ -53,7 +53,7 @@ const selected = ref<string | null>("active");
       <div>
         <h3>떠 있는 목록</h3>
         <p class="design-states__note">목록을 열면 그림자와 레이어가 적용된 표면을 볼 수 있습니다.</p>
-        <UISelect aria-label="진행 상태" :options="statuses" v-model="selected" size="sm" />
+        <UISelect label="진행 상태" :options="statuses" v-model="selected" size="sm" />
       </div>
     </div>
   </section>

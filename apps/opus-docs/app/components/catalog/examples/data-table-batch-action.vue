@@ -44,8 +44,7 @@ function reset() {
   <div class="example-surface">
     <div class="example-surface__bar">
       <output aria-live="polite">{{ selected.length }}개 선택, {{ archived }}개 보관</output>
-      <UIButton size="sm" :disabled="!selected.length" @click="archive">
-        <template #leading><Archive /></template>선택 항목 보관
+      <UIButton :icon="Archive" size="sm" :disabled="!selected.length" @click="archive">선택 항목 보관
       </UIButton>
     </div>
     <Table.Provider>

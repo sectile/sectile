@@ -23,10 +23,9 @@ const notes = Array.from({ length: 60 }, (_, index) => ({
       aria-label="검토 메모"
     >
       <template #item="{ value: note }">
-        <UIButton variant="ghost" size="sm" :aria-expanded="expanded === note.id"
+        <UIButton :trailing-icon="ChevronDown" variant="ghost" size="sm" :aria-expanded="expanded === note.id"
           @click="expanded = expanded === note.id ? undefined : note.id">
           {{ note.title }} #{{ note.id }}
-          <template #trailing><ChevronDown /></template>
         </UIButton>
         <p v-if="expanded === note.id">기록을 펼치면 본문 높이를 다시 측정하고, 같은 열의 아래 카드가 밀려납니다.</p>
       </template>

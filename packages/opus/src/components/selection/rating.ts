@@ -20,6 +20,7 @@ export const UIRating = defineComponent({
   __sectileFormLabelMode: "labelledby",
   props: {
     clearLabel: String,
+    label: String,
     icon: [Object, Function] as PropType<Component>,
   },
   setup(props, { attrs, slots }) {
@@ -30,7 +31,10 @@ export const UIRating = defineComponent({
     });
     return () => {
       const items = attrs.items as readonly string[];
-      const bindings = { ...attrs, items, required: required.value && editable.value };
+      const bindings = {
+        ...attrs, items, required: required.value && editable.value,
+        ...(props.label !== undefined ? { "aria-label": props.label } : {}),
+      };
       if (controlFlag(attrs.asChild ?? attrs["as-child"])) return h(RatingRoot, bindings, slots);
       return h(RatingRoot, { ...bindings, class: [attrs.class, controlFlag(attrs.clearable) && "ui-clearable-inline"] }, {
         default: (state: RatingRootSlotProps) => {
@@ -43,4 +47,4 @@ export const UIRating = defineComponent({
       });
     };
   },
-}) as unknown as new () => InstanceType<ClearableComponent<typeof RatingRoot>> & { $props: { icon?: Component } };
+}) as unknown as new () => InstanceType<ClearableComponent<typeof RatingRoot>> & { $props: { label?: string; icon?: Component } };

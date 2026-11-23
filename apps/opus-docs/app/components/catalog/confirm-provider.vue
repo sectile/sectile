@@ -21,7 +21,7 @@ const remove = createUIConfirmAction(
         <ul v-if="rows.length">
           <li v-for="row in rows" :key="row" class="example-actions">
             {{ row }}
-            <UIButton size="sm" variant="outline" :aria-label="`${row} 삭제`" @click="remove(confirm, { row, event: $event })">삭제</UIButton>
+            <UIButton size="sm" variant="outline" :label="`${row} 삭제`" @click="remove(confirm, { row, event: $event })">삭제</UIButton>
           </li>
         </ul>
         <p v-else>남은 초안이 없습니다.</p>

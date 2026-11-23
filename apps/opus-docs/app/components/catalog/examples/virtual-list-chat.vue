@@ -49,8 +49,7 @@ async function receive() {
     </UIVirtualList>
     <div class="example-surface__bar">
       <output aria-live="polite">{{ unread ? `새 메시지 ${unread}개` : atLatest ? '최신 메시지를 보고 있음' : '이전 메시지를 보고 있음' }}</output>
-      <UIButton size="sm" variant="ghost" @click="showLatest">
-        <template #leading><ArrowDown /></template>최신 메시지
+      <UIButton :icon="ArrowDown" size="sm" variant="ghost" @click="showLatest">최신 메시지
       </UIButton>
     </div>
   </div>

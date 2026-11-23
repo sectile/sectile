@@ -12,5 +12,5 @@ const selected = ref<string | null>("draft");
 </script>
 
 <template>
-  <UISelect aria-label="상태" :options="options" v-model="selected" />
+  <UISelect label="상태" :options="options" v-model="selected" />
 </template>

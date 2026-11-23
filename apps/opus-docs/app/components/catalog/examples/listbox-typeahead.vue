@@ -13,7 +13,7 @@ const selected = ref('production');
 </script>
 
 <template>
-  <UIListbox aria-label="실행 환경"
+  <UIListbox label="실행 환경"
     :items="items"
     :text-value="id => id"
     selection-mode="single"

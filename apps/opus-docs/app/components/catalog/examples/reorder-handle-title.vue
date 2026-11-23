@@ -16,16 +16,14 @@ const items = ref<readonly string[]>(Object.keys(descriptions));
     <UIReorderGroup as="ul" framed :interaction="interaction" :get-preview-state="getPreviewState">
       <UISequenceReorderItem v-for="id in items" :key="id" :value="id" as="li">
         <UISequenceReorderHandle as-child :label="`${id} 위젯 이동`">
-          <UIButton size="sm" variant="ghost">
-            <template #leading><GripVertical /></template>
+          <UIButton :icon="GripVertical" size="sm" variant="ghost">
             {{ id }}
           </UIButton>
         </UISequenceReorderHandle>
         <span>{{ descriptions[id] }}</span>
       </UISequenceReorderItem>
       <template #preview-handle="{ id }">
-        <UIButton size="sm" variant="ghost">
-          <template #leading><GripVertical /></template>
+        <UIButton :icon="GripVertical" size="sm" variant="ghost">
           {{ id }}
         </UIButton>
       </template>
@@ -33,8 +31,7 @@ const items = ref<readonly string[]>(Object.keys(descriptions));
     </UIReorderGroup>
     <UIReorderFeedback :interaction="interaction">
       <template #lift-handle="{ id }">
-        <UIButton size="sm" variant="ghost">
-          <template #leading><GripVertical /></template>
+        <UIButton :icon="GripVertical" size="sm" variant="ghost">
           {{ id }}
         </UIButton>
       </template>

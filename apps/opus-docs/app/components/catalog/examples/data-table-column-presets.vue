@@ -33,7 +33,7 @@ const data = computed(() => createTableData({
   <div class="example-surface">
     <div class="example-surface__bar">
       <strong>오늘 출고할 주문</strong>
-      <UISelect v-model="view" :options="views" aria-label="주문 목록 보기" size="sm" />
+      <UISelect v-model="view" :options="views" label="주문 목록 보기" size="sm" />
     </div>
     <div data-ui-tabular-scroll tabindex="0" role="region" aria-label="출고 목록 스크롤 영역">
       <UIDataTable :data="data" class="outbound-orders" label="출고 목록" />

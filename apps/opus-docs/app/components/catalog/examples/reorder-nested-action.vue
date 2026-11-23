@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIReorderFeedback, UIReorderGroup, UISequenceReorder, UISequenceReorderItem } from "@connextable/ui";
+import { UIToggleButton, UIReorderFeedback, UIReorderGroup, UISequenceReorder, UISequenceReorderItem } from "@connextable/ui";
 import { Star } from "@lucide/vue";
 import { ref } from "vue";
 
@@ -12,17 +12,17 @@ const items = ref<readonly string[]>(["기획", "디자인", "개발"]);
     <UIReorderGroup as="ul" framed :interaction="interaction" :get-preview-state="getPreviewState">
       <UISequenceReorderItem v-for="item in items" :key="item" :value="item" as="li" :aria-label="item">
         <span>{{ item }}</span>
-        <UIButton class="favorite" size="sm" variant="ghost"
-          :aria-label="`${item} 즐겨찾기`" :aria-pressed="favorites.includes(item)"
-          @click="favorites = favorites.includes(item) ? favorites.filter((id) => id !== item) : [...favorites, item]">
-          <template #leading><Star :fill="favorites.includes(item) ? 'currentColor' : 'none'" aria-hidden="true" /></template>
-        </UIButton>
+        <UIToggleButton class="favorite" size="sm" variant="ghost"
+          :label="`${item} 즐겨찾기`" :model-value="favorites.includes(item)"
+          @update:model-value="favorites = favorites.includes(item) ? favorites.filter((id) => id !== item) : [...favorites, item]">
+          <template #leading><Star :fill="favorites.includes(item) ? 'currentColor' : 'none'" /></template>
+        </UIToggleButton>
       </UISequenceReorderItem>
       <template #preview="{ id }">
         <span>{{ id }}</span>
-        <UIButton class="favorite" size="sm" variant="ghost" :aria-label="`${id} 즐겨찾기`" :aria-pressed="favorites.includes(id)">
-          <template #leading><Star :fill="favorites.includes(id) ? 'currentColor' : 'none'" aria-hidden="true" /></template>
-        </UIButton>
+        <UIToggleButton class="favorite" size="sm" variant="ghost" :label="`${id} 즐겨찾기`" :model-value="favorites.includes(id)" readonly>
+          <template #leading><Star :fill="favorites.includes(id) ? 'currentColor' : 'none'" /></template>
+        </UIToggleButton>
       </template>
     </UIReorderGroup>
     <UIReorderFeedback :interaction="interaction" />

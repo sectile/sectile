@@ -27,10 +27,10 @@ const labels = { queued: "대기", uploading: "전송 중", succeeded: "완료",
     <UIFileRow :file="state?.file ?? item.file" v-bind="inputStateAttrs(disabled, readonly)">
       <template #metadata><small :data-status="status">{{ labels[status] }}</small></template>
       <template v-if="editable && status === 'uploading'" #actions>
-        <UIButton size="sm" variant="ghost" :aria-label="`${props.item.file.name} 전송 취소`" @click="$emit('cancel')">취소</UIButton>
+        <UIButton size="sm" variant="ghost" :label="`${props.item.file.name} 전송 취소`" @click="$emit('cancel')">취소</UIButton>
       </template>
       <template v-else-if="editable && (status === 'failed' || status === 'canceled')" #actions>
-        <UIButton size="sm" variant="ghost" :aria-label="`${props.item.file.name} 다시 시도`" @click="$emit('start')">다시 시도</UIButton>
+        <UIButton size="sm" variant="ghost" :label="`${props.item.file.name} 다시 시도`" @click="$emit('start')">다시 시도</UIButton>
       </template>
       <UIProgress v-if="status === 'uploading'" class="ui-file-upload-queue__progress" :value="progress" :label="`${props.item.file.name} 전송 진행률`" />
     </UIFileRow>

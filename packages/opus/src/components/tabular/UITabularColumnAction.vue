@@ -14,7 +14,7 @@ defineProps<{
     class="ui-tabular-column-action"
     size="sm"
     variant="ghost"
-    :aria-label="label"
+    :label="label"
     :title="label"
     :data-active="active || undefined"
   >

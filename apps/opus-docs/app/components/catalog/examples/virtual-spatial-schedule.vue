@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { CalendarClock } from "@lucide/vue";
-import { UIButton, UIVirtualSpatial } from "@connextable/ui";
+import { UIToggleButton, UIVirtualSpatial } from "@connextable/ui";
 
 const delayed = ref(false);
 const tracks = ["정기 백업", "품질 검사", "스테이징 배포", "데이터 검증"];
@@ -23,7 +23,7 @@ const rect = computed(() => {
   <div class="example-surface">
     <div class="example-surface__bar">
       <strong>작업 일정</strong>
-      <UIButton size="sm" variant="outline" :aria-pressed="delayed" @click="delayed = !delayed">품질 검사 지연 반영</UIButton>
+      <UIToggleButton size="sm" variant="outline" v-model="delayed">품질 검사 지연 반영</UIToggleButton>
     </div>
     <UIVirtualSpatial :items="jobs" :get-i-d="job => job.id" :get-rect="rect" size-ownership="declared"
       :item-attributes="job => ({ 'data-ui-virtual-current': job.lane === 1 || undefined })"

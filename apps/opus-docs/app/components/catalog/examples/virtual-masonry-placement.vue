@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIVirtualMasonry } from "@connextable/ui";
+import { UIToggleButton, UIVirtualMasonry } from "@connextable/ui";
 import { ref } from "vue";
 
 const sequential = ref(false);
@@ -31,9 +31,9 @@ const notes = Array.from({ length: 120 }, (_, index) => ({
         </template>
       </UIVirtualMasonry>
       <div class="example-actions example-actions--footer">
-        <UIButton size="sm" variant="outline" :aria-pressed="sequential" @click="sequential = !sequential">
+        <UIToggleButton size="sm" variant="outline" v-model="sequential">
           열을 번갈아 사용
-        </UIButton>
+        </UIToggleButton>
       </div>
     </div>
     <template #footer>

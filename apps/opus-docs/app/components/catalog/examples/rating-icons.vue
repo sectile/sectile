@@ -9,5 +9,5 @@ const rating = ref("3");
 </script>
 
 <template>
-  <UIRating v-model="rating" :items="scores" :icon="Heart" aria-label="만족도" />
+  <UIRating v-model="rating" :items="scores" :icon="Heart" label="만족도" />
 </template>
