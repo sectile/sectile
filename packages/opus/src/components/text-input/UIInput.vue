@@ -5,6 +5,7 @@ import { computed, nextTick, ref, useTemplateRef, watch, type Component } from "
 import UIClearButton from "../clear/UIClearButton.vue";
 import type { ClearableProps } from "../clear/clearable";
 import { definedControlAttrs, useInputState, type FormControlProps } from "../control-attrs";
+import { fieldRecipe } from "../control-recipes";
 import UIItemIcon from "../UIItemIcon.vue";
 
 defineOptions({ inheritAttrs: false });
@@ -86,14 +87,11 @@ function focusFromFrame(event: MouseEvent) {
 <template>
   <div
     v-if="icon || $slots.leading || $slots.trailing || clearable"
-    class="ui-field-control ui-inset-frame ui-input ui-input--with-slots"
-    v-bind="state.attrs.value"
+    v-bind="{ ...state.attrs.value, ...fieldRecipe({
+      layout: 'inset', size, appearance: variant, clear: clearable ? 'enabled' : undefined,
+    }).root }"
     :class="$attrs.class"
     :style="$attrs.style"
-    :data-size="size"
-    :data-ui-control-size="size"
-    :data-variant="variant"
-    :data-clearable="clearable || undefined"
     @click="focusFromFrame"
   >
     <div v-if="icon || $slots.leading" class="ui-input__slot ui-input__slot--leading">
@@ -106,13 +104,9 @@ function focusFromFrame(event: MouseEvent) {
   <TextField
     v-else
     ref="control"
-    v-bind="inputBindings($attrs)"
-    class="ui-field-control ui-input"
+    v-bind="{ ...inputBindings($attrs), ...fieldRecipe({ layout: 'input', size, appearance: variant }).root }"
     :class="$attrs.class"
     :style="$attrs.style"
-    :data-size="size"
-    :data-ui-control-size="size"
-    :data-variant="variant"
     @input="syncText"
     @change="syncText"
   />

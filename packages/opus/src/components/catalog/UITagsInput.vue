@@ -6,22 +6,26 @@ import {
   type TagsInputRootProps,
   type TagsInputRootSlotProps,
 } from "@sectile/vue/tags-input";
-import { computed, nextTick, ref, type SetupContext } from "vue";
+import { computed, mergeProps, nextTick, ref, type SetupContext } from "vue";
 import UIClearButton from "../clear/UIClearButton.vue";
 import { resolveClearFocus } from "../clear/clear-focus";
 import { useClearableValue, type ClearableProps } from "../clear/clearable";
 import { definedControlAttrs } from "../control-attrs";
+import { fieldRecipe } from "../control-recipes";
 import { useCompositeValueForm } from "../form/composite-value";
 import UITagChips from "./UITagChips.vue";
 
 defineOptions({ inheritAttrs: false, __sectileFormLabelMode: "labelledby" });
-const props = withDefaults(defineProps<Omit<TagsInputRootProps, "asChild"> & ClearableProps & {
+const props = withDefaults(defineProps<Omit<TagsInputRootProps, "asChild" | "policies"> & ClearableProps & {
   size?: "sm" | "md" | "lg";
   variant?: "outline" | "soft";
   placeholder?: string;
   splitPaste?: boolean;
   reorderable?: boolean;
-}>(), { size: "md", variant: "outline", disabled: undefined, readonly: undefined, required: undefined });
+  maxTags?: number;
+  normalize?: (value: string) => string;
+  allowDuplicate?: boolean;
+}>(), { size: "md", variant: "outline", disabled: undefined, readonly: undefined, required: undefined, allowDuplicate: undefined });
 const emit = defineEmits<{
   "update:modelValue": [value: readonly string[]];
   "update:inputValue": [value: string];
@@ -30,8 +34,9 @@ defineSlots<{
   "tag-icon"?(state: { tag: string }): unknown;
 }>();
 
+const policies = computed(() => ({ maxTags: props.maxTags, normalize: props.normalize, allowDuplicate: props.allowDuplicate }));
 const rootProps = computed(() => {
-  const { size, variant, placeholder, clearable, clearLabel, splitPaste, reorderable, name, form, required, ...nativeProps } = props;
+  const { size, variant, placeholder, clearable, clearLabel, splitPaste, reorderable, name, form, required, maxTags, normalize, allowDuplicate, ...nativeProps } = props;
   return definedControlAttrs({
     ...nativeProps,
     removeLabel: nativeProps.removeLabel ?? ((tag: string) => `${tag} 삭제`),
@@ -80,7 +85,7 @@ function paste(event: ClipboardEvent, scope: TagsInputRootSlotProps) {
   let state: TagsInputState = { tags: scope.value, draft: "", current: null };
   let skipped = 0;
   for (const draft of drafts) {
-    const result = applyTagsInputEvent(state, { type: "add", value: draft }, props.policies);
+    const result = applyTagsInputEvent(state, { type: "add", value: draft }, policies.value);
     if (result.ok) state = result.value.state;
     else skipped++;
   }
@@ -101,12 +106,9 @@ function paste(event: ClipboardEvent, scope: TagsInputRootSlotProps) {
 <template>
   <FormValue v-slot="bindings">
     <TagsInputRoot
-      v-bind="{ ...rootProps, ...bindings, ...$attrs, disabled: bindings.disabled, readonly: bindings.readonly }"
+      v-bind="mergeProps({ ...rootProps, ...bindings, ...$attrs, policies, disabled: bindings.disabled, readonly: bindings.readonly }, fieldRecipe({ layout: 'tags', size, appearance: variant }).root)"
       v-slot="state"
       :as-child="false"
-      class="ui-field-control ui-inset-frame ui-tags-input"
-      :data-ui-control-size="size"
-      :data-variant="variant"
       :model-value="tags.value.value"
       :input-value="draft.value.value"
       @update:model-value="updateValue"

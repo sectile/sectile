@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Component } from "vue";
+import { attributeVariants, defineRecipe } from "./define-recipe";
 import UIItemIcon from "./UIItemIcon.vue";
 
 withDefaults(defineProps<{
@@ -7,10 +8,16 @@ withDefaults(defineProps<{
   dot?: boolean;
   icon?: Component;
 }>(), { tone: "neutral" });
+
+const badgeRecipe = defineRecipe({
+  slots: { root: { class: "ui-badge" } },
+  variants: { tone: attributeVariants("root", ["data-tone"], ["neutral", "accent", "success", "warning", "danger"]) },
+  defaults: { tone: "neutral" },
+});
 </script>
 
 <template>
-  <span class="ui-badge" :data-tone="tone">
+  <span v-bind="badgeRecipe({ tone }).root">
     <UIItemIcon v-if="icon" :icon="icon" />
     <span v-else-if="dot" class="ui-badge__dot" aria-hidden="true" />
     <slot />

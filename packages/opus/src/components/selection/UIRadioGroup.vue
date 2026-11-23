@@ -6,6 +6,7 @@ import { provideClearable, useClearableValue, type ClearableProps } from "../cle
 import { definedControlAttrs, useInputState, type FormControlProps } from "../control-attrs";
 import { useSelectionOptions, type SelectionOption } from "./selection-options";
 import UIItemIcon from "../UIItemIcon.vue";
+import { choiceRecipe } from "../control-recipes";
 
 export interface UIRadioGroupOption extends SelectionOption {}
 
@@ -79,10 +80,8 @@ provideClearable({
       <RadioGroupItem
         v-for="(option, index) in options"
         :key="option.value"
-        class="ui-choice"
-        data-ui-control-size="md"
+        v-bind="choiceRecipe({ appearance: variant }).root"
         :value="option.value"
-        :data-variant="variant"
         :aria-labelledby="`${id}-${index}-label`"
         :aria-describedby="option.description ? `${id}-${index}-description` : undefined"
         v-slot="state"

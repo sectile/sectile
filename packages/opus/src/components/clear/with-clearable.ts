@@ -1,5 +1,6 @@
 import { defineComponent, h, mergeProps, shallowRef, type Component, type Slots, type VNode, type VNodeChild } from "vue";
 import UIFieldClear from "./UIFieldClear.vue";
+import { clearRecipe } from "./clear-recipe";
 import { controlFlag, hasClearableValue, provideClearable, useClearableValue, useFieldClear, type ClearableProps } from "./clearable";
 
 export type ClearableComponent<Part> = Part extends abstract new (...args: never[]) => infer Instance
@@ -91,7 +92,7 @@ export function withClearableModel<Part extends Component>(
           return h(part, bindings(), appendClear(content));
         }
         const inset = options.placement === "inset";
-        return h(inset ? "span" : "div", { class: inset ? "ui-clearable-control ui-clearable-control--temporal" : "ui-clearable-panel" }, [
+        return h(inset ? "span" : "div", clearRecipe({ placement: options.placement }).frame, [
           h(part, bindings(), content),
           h(UIFieldClear),
         ]);
@@ -130,7 +131,7 @@ export function withClearableControl<Part extends Component>(part: Part, placeme
         if (!clear?.enabled.value || isAsChild(attrs)) return h(part, attrs, slots);
         return placement === "anchor"
           ? h(part, attrs, appendClear(slots))
-          : h("span", { class: "ui-clearable-control" }, [h(part, attrs, slots), h(UIFieldClear)]);
+          : h("span", clearRecipe({ placement: "input" }).frame, [h(part, attrs, slots), h(UIFieldClear)]);
       };
     },
   }) as unknown as Part;

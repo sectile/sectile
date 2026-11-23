@@ -1,11 +1,20 @@
 <script setup lang="ts">
 import { FileText } from "@lucide/vue";
 import { onMounted, ref, watchEffect } from "vue";
+import { controlRecipe } from "../control-recipes";
+import { defineRecipe } from "../define-recipe";
 
 const props = defineProps<{ file?: File | null; preview?: boolean; size?: "sm" | "md" | "lg" }>();
 const mounted = ref(false);
 const image = ref("");
 const number = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 1 });
+const fileRowRecipe = defineRecipe({
+  slots: { root: { class: "ui-field-control ui-inset-frame ui-file-row" } },
+  variants: {
+    picker: { present: { root: { "data-pickable": "" } } },
+    value: { empty: { root: { "data-empty": "true" } } },
+  },
+});
 
 onMounted(() => { mounted.value = true; });
 watchEffect((onCleanup) => {
@@ -28,10 +37,10 @@ function formatSize(bytes: number) {
 
 <template>
   <div
-    class="ui-field-control ui-inset-frame ui-file-row"
-    :data-ui-control-size="size ?? 'md'"
-    :data-pickable="$slots.picker ? '' : undefined"
-    :data-empty="!file || undefined"
+    v-bind="{
+      ...fileRowRecipe({ picker: $slots.picker ? 'present' : undefined, value: file ? undefined : 'empty' }).root,
+      ...controlRecipe({ size }).root,
+    }"
   >
     <span class="ui-file-row__preview" aria-hidden="true">
       <img v-if="image" :src="image" alt="" @error="image = ''">

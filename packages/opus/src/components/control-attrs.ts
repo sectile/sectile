@@ -1,5 +1,6 @@
 import { useFormFieldDefaults } from "@sectile/vue/form-boundary";
 import { computed } from "vue";
+import { inputStateRecipe } from "./control-recipes";
 
 export type FormControlProps = {
   name?: string;
@@ -23,5 +24,5 @@ export function useInputState(props: { readonly disabled?: boolean; readonly rea
 }
 
 export function inputStateAttrs(disabled?: boolean, readonly?: boolean) {
-  return { "data-ui-input-state": disabled ? "disabled" : readonly ? "readonly" : undefined };
+  return inputStateRecipe({ interaction: disabled ? "disabled" : readonly ? "readonly" : undefined }).root;
 }

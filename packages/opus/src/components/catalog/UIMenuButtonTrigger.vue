@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { MenuButtonTrigger, type MenuPartProps, type MenuRootSlotProps } from "@sectile/vue/menu";
-import type { Component } from "vue";
+import { mergeProps, type Component } from "vue";
+import { fieldRecipe } from "../control-recipes";
 import UIItemIcon from "../UIItemIcon.vue";
 import UIPopupTriggerContent from "./UIPopupTriggerContent.vue";
 
@@ -19,13 +20,10 @@ defineSlots<{
 
 <template>
   <MenuButtonTrigger
-    v-bind="$attrs"
+    v-bind="asChild ? $attrs : mergeProps($attrs, fieldRecipe({ layout: 'popup', size, appearance: variant }).root)"
     v-slot="state"
     :as="as"
     :as-child="asChild"
-    :class="asChild ? undefined : 'ui-field-control ui-popup-trigger'"
-    :data-ui-control-size="asChild ? undefined : size"
-    :data-variant="asChild ? undefined : variant"
   >
     <slot v-if="asChild" v-bind="state" />
     <UIPopupTriggerContent v-else>

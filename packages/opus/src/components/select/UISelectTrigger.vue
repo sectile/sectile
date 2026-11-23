@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { SelectTrigger } from "@sectile/vue/select";
+import { mergeProps } from "vue";
+import { fieldRecipe } from "../control-recipes";
 import UIControlClearFrame from "../clear/UIControlClearFrame.vue";
 import UIPopupTriggerContent from "../catalog/UIPopupTriggerContent.vue";
 import { definedControlAttrs } from "../control-attrs";
@@ -35,12 +37,9 @@ function triggerBindings(attrs: Record<string, unknown>) {
 <template>
   <UIControlClearFrame indicator :size="size">
     <SelectTrigger
-      v-bind="triggerBindings($attrs)"
-      class="ui-field-control ui-popup-trigger ui-select-trigger"
-      :data-size="size"
-      :data-ui-control-size="size"
+      v-bind="mergeProps(triggerBindings($attrs), fieldRecipe({ layout: 'popup', size, appearance: variant }).root)"
+      class="ui-select-trigger"
       :data-ui-readonly="readonly || undefined"
-      :data-variant="variant ?? 'outline'"
     >
       <UIPopupTriggerContent :hide-indicator="readonly">
         <UISelectValue>

@@ -2,6 +2,7 @@ import { Star } from "@lucide/vue";
 import { RatingClear, RatingItem, RatingRoot, type RatingRootSlotProps } from "@sectile/vue/rating";
 import { defineComponent, h, type Component, type PropType } from "vue";
 import { withClearButton } from "../clear/clear-button-part";
+import { clearRecipe } from "../clear/clear-recipe";
 import { controlFlag } from "../clear/clearable";
 import type { ClearableComponent } from "../clear/with-clearable";
 import { useInputState } from "../control-attrs";
@@ -30,7 +31,7 @@ export const UIRating = defineComponent({
         asChild: false,
         items,
         required: required.value && editable.value,
-        class: [attrs.class, controlFlag(attrs.clearable) && "ui-clearable-inline"],
+        class: [attrs.class, clearRecipe({ placement: controlFlag(attrs.clearable) ? "inline" : undefined }).frame.class],
         ...(props.label !== undefined ? { "aria-label": props.label } : {}),
       }, {
         default: (state: RatingRootSlotProps) => {

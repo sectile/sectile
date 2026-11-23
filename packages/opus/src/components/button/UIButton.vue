@@ -2,6 +2,7 @@
 import { Comment, Fragment, Text, Transition, computed, defineComponent, h, isVNode, mergeProps, renderSlot, type Component, type PropType, type SlotsType, type VNode } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 import UISpinner from "../progress/UISpinner.vue";
+import { buttonRecipe } from "../control-recipes";
 import { linkProps, useLinkComponent, type LinkPrefetchProps } from "../link-component";
 
 export interface UIButtonProps extends LinkPrefetchProps {
@@ -120,16 +121,14 @@ export default defineComponent({
         ...(props.label !== undefined ? { "aria-label": props.label } : {}),
         ...(props.loading ? { "aria-busy": true } : {}),
         ...(props.loading || linkDisabled.value ? { "aria-disabled": true } : {}),
-      }, {
-        class: "ui-button",
-        "data-disabled": props.disabled || (linkDisabled.value && !props.loading) || undefined,
-        "data-loading": props.loading || undefined,
-        "data-block": (props.block && !iconOnly) || undefined,
-        "data-variant": props.variant,
-        "data-size": props.size,
-        "data-ui-control-size": props.size,
-        "data-ui-control-shape": iconOnly ? "square" : undefined,
-      }, routerLink.value ? { onClickCapture: onClick } : { onClick });
+      }, buttonRecipe({
+        interaction: props.disabled || linkDisabled.value && !props.loading ? "disabled" : undefined,
+        activity: props.loading ? "loading" : undefined,
+        width: props.block && !iconOnly ? "block" : undefined,
+        appearance: props.variant,
+        size: props.size,
+        shape: iconOnly ? "square" : undefined,
+      }).root, routerLink.value ? { onClickCapture: onClick } : { onClick });
 
       if (routerLink.value) return h(routerLink.value, rootProps, { default: () => [content, spinner] });
       return h(isLink.value ? "a" : "button", rootProps, [content, spinner]);

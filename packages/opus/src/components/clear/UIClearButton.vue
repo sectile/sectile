@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { X } from "@lucide/vue";
 import UIButton from "../button/UIButton.vue";
+import { clearRecipe } from "./clear-recipe";
 
 defineProps<{ label?: string; disabled?: boolean; text?: boolean }>();
 const emit = defineEmits<{ click: [event: MouseEvent] }>();
@@ -8,7 +9,7 @@ const emit = defineEmits<{ click: [event: MouseEvent] }>();
 
 <template>
   <UIButton
-    :class="{ 'ui-clear-button': !text }"
+    v-bind="clearRecipe({ button: text ? undefined : 'icon' }).button"
     type="button"
     size="sm"
     variant="ghost"

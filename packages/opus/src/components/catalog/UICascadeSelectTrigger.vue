@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { CascadeSelectTrigger } from "@sectile/vue/cascade-select";
 import type { MenuPartProps } from "@sectile/vue/menu";
+import { mergeProps } from "vue";
+import { fieldRecipe } from "../control-recipes";
 import UIControlClearFrame from "../clear/UIControlClearFrame.vue";
 import UIPopupTriggerContent from "./UIPopupTriggerContent.vue";
 
@@ -14,13 +16,10 @@ const { as, asChild, size = "md", variant = "outline" } = defineProps<MenuPartPr
 <template>
   <UIControlClearFrame :indicator="!asChild" :size="size" :active="!asChild">
     <CascadeSelectTrigger
-      v-bind="$attrs"
+      v-bind="asChild ? $attrs : mergeProps($attrs, fieldRecipe({ layout: 'popup', size, appearance: variant }).root)"
       v-slot="state"
       :as="as"
       :as-child="asChild"
-      :class="asChild ? undefined : 'ui-field-control ui-popup-trigger'"
-      :data-ui-control-size="asChild ? undefined : size"
-      :data-variant="asChild ? undefined : variant"
     >
       <slot v-if="asChild" v-bind="state" />
       <UIPopupTriggerContent v-else :hide-indicator="state.readonly">

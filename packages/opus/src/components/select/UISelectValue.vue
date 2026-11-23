@@ -2,9 +2,15 @@
 import { SelectValue } from "@sectile/vue/select";
 import { computed } from "vue";
 import UIItemIcon from "../UIItemIcon.vue";
+import { defineRecipe } from "../define-recipe";
 import { useSelectContext, type UISelectOption } from "./select-context";
 
 defineSlots<{ default?(state: { value: string | null; option: UISelectOption | undefined }): unknown }>();
+
+const selectValueRecipe = defineRecipe({
+  slots: { root: { class: "ui-select-value" } },
+  variants: { content: { icons: { root: { "data-option-icons": "true" } } } },
+});
 
 const { uid, options, placeholder, textValue } = useSelectContext();
 const hasIcons = computed(() => options.value.some(option => option.icon));
@@ -14,9 +20,8 @@ const optionFor = (value: string | null) => options.value.find(option => option.
 <template>
   <SelectValue
     :id="`${uid}-value`"
-    class="ui-select-value"
+    v-bind="selectValueRecipe({ content: hasIcons ? 'icons' : undefined }).root"
     :placeholder="placeholder"
-    :data-option-icons="hasIcons || undefined"
   >
     <template v-if="$slots.default || hasIcons" #default="{ value }">
       <slot :value="value" :option="optionFor(value)">
