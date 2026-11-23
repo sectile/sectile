@@ -1,42 +1,182 @@
 <script setup lang="ts">
-import { UIMediaGesture, type UIMediaGestureInput } from "@connextable/ui";
-import { ref } from "vue";
+import { UIButton, UIIconButton, UIMediaGesture, type UIMediaGestureInput } from "@connextable/ui";
+import { Minus, Plus, RotateCcw } from "@lucide/vue";
+import { ref, useTemplateRef } from "vue";
+import { purpleFlowers } from "~/data/lightbox-media";
 
-const position = ref(50);
-function nudge(distance: number) {
-  position.value = Math.round(Math.min(100, Math.max(0, position.value + distance)));
+const viewport = useTemplateRef<HTMLElement>("viewport");
+const view = ref({ scale: 1.25, x: 0, y: 0 });
+const dragging = ref(false);
+const maxScale = 3;
+
+function limitScale(scale: number) {
+  return Math.min(maxScale, Math.max(1, scale));
 }
+
+function setView(scale: number, x: number, y: number) {
+  const edge = (scale - 1) / 2;
+  view.value = {
+    scale,
+    x: Math.max(-edge, Math.min(edge, x)),
+    y: Math.max(-edge, Math.min(edge, y)),
+  };
+}
+
+function pan(dx: number, dy: number) {
+  const surface = viewport.value;
+  if (!surface?.clientWidth || !surface.clientHeight) return;
+  const { scale, x, y } = view.value;
+  setView(scale, x + dx / surface.clientWidth, y + dy / surface.clientHeight);
+}
+
+function zoomBy(change: number) {
+  const { scale, x, y } = view.value;
+  const next = limitScale(scale + change);
+  setView(next, x * next / scale, y * next / scale);
+}
+
+function reset() {
+  setView(1, 0, 0);
+}
+
 function move(input: UIMediaGestureInput) {
-  if (input.kind === "drag") nudge((input.after.x - input.before.x) / 2);
+  dragging.value = true;
+  if (input.kind === "drag") {
+    pan(input.after.x - input.before.x, input.after.y - input.before.y);
+    return;
+  }
+
+  const bounds = viewport.value?.getBoundingClientRect();
+  if (!bounds?.width || !bounds.height) return;
+
+  const [beforeA, beforeB] = input.before;
+  const [afterA, afterB] = input.after;
+  const beforeDistance = Math.hypot(beforeA.x - beforeB.x, beforeA.y - beforeB.y);
+  if (beforeDistance < 1) return;
+  const distance = Math.hypot(afterA.x - afterB.x, afterA.y - afterB.y);
+  const { scale, x, y } = view.value;
+  const next = limitScale(scale * distance / beforeDistance);
+  const ratio = next / scale;
+
+  // Keep the image point between the fingers under their moving midpoint.
+  const beforeX = ((beforeA.x + beforeB.x) / 2 - bounds.left) / bounds.width - 0.5;
+  const beforeY = ((beforeA.y + beforeB.y) / 2 - bounds.top) / bounds.height - 0.5;
+  const afterX = ((afterA.x + afterB.x) / 2 - bounds.left) / bounds.width - 0.5;
+  const afterY = ((afterA.y + afterB.y) / 2 - bounds.top) / bounds.height - 0.5;
+  setView(next, afterX - (beforeX - x) * ratio, afterY - (beforeY - y) * ratio);
 }
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
-    <UIMediaGesture as-child :start="() => true" :admit-pointer="() => true" @move="move">
-      <div class="crop-position__surface" role="slider" tabindex="0" aria-label="이미지 자르기 위치"
-        :aria-valuenow="position" aria-valuemin="0" aria-valuemax="100"
-        @keydown.left.prevent="nudge(-5)" @keydown.right.prevent="nudge(5)"
-        @keydown.home.prevent="position = 0" @keydown.end.prevent="position = 100"
-        @keydown.up.prevent="nudge(5)" @keydown.down.prevent="nudge(-5)">
-        <div class="crop-position__marker" aria-hidden="true" :style="{ left: `${position}%` }" />
-      </div>
-    </UIMediaGesture>
-    <template #footer><output>가로 위치 {{ position }}%</output></template>
+    <section class="gesture-preview" aria-label="사진 확대와 이동">
+      <header class="gesture-preview__header">
+        <strong>{{ purpleFlowers.label }}</strong>
+        <div class="gesture-preview__controls" role="group" aria-label="확대 배율">
+          <UIIconButton size="sm" variant="ghost" :icon="Minus" aria-label="축소"
+            :disabled="view.scale <= 1" @click="zoomBy(-0.25)" />
+          <span class="gesture-preview__zoom">{{ Math.round(view.scale * 100) }}%</span>
+          <UIIconButton size="sm" variant="ghost" :icon="Plus" aria-label="확대"
+            :disabled="view.scale >= maxScale" @click="zoomBy(0.25)" />
+          <UIButton size="sm" variant="ghost" :icon="RotateCcw" :disabled="view.scale === 1" @click="reset">
+            화면에 맞추기
+          </UIButton>
+        </div>
+      </header>
+      <UIMediaGesture as-child :start="() => true" @move="move" @end="dragging = false" v-slot="{ error }">
+        <div
+          ref="viewport"
+          class="gesture-preview__viewport"
+          role="group"
+          tabindex="0"
+          aria-label="방향키로 사진 이동, Home으로 화면에 맞추기"
+          :data-pannable="view.scale > 1 || undefined"
+          :data-dragging="dragging || undefined"
+          @keydown.left.exact.prevent="pan(-32, 0)"
+          @keydown.right.exact.prevent="pan(32, 0)"
+          @keydown.up.exact.prevent="pan(0, -32)"
+          @keydown.down.exact.prevent="pan(0, 32)"
+          @keydown.home.exact.prevent="reset"
+        >
+          <img
+            :src="purpleFlowers.src"
+            :alt="purpleFlowers.alt"
+            width="1280"
+            height="960"
+            draggable="false"
+            :style="{ transform: `translate(${view.x * 100}%, ${view.y * 100}%) scale(${view.scale})` }"
+          />
+          <p v-if="error" class="gesture-preview__feedback" role="status">
+            드래그와 핀치를 사용할 수 없습니다. 위의 버튼과 방향키로 사진을 조작할 수 있습니다.
+          </p>
+        </div>
+      </UIMediaGesture>
+    </section>
   </PlaygroundExample>
 </template>
 
 <style scoped>
-.crop-position__surface {
-  position: relative;
-  inline-size: min(100%, 21rem);
-  height: 6rem;
+.gesture-preview {
+  inline-size: min(100%, 34rem);
   overflow: hidden;
   border: 1px solid var(--ui-color-border);
-  border-radius: var(--ui-radius-md);
-  background: repeating-linear-gradient(90deg, var(--ui-color-surface), var(--ui-color-surface) calc(25% - 1px), var(--ui-color-border) 25%);
-  touch-action: pan-y;
-  cursor: ew-resize;
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-color-surface);
 }
-.crop-position__marker { position: absolute; inset-block: 0; border-inline-start: 3px solid var(--ui-color-accent); }
+
+.gesture-preview__header,
+.gesture-preview__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-xs);
+}
+
+.gesture-preview__header {
+  justify-content: space-between;
+  column-gap: var(--ui-space-md);
+  padding: var(--ui-space-sm) var(--ui-space-md);
+}
+
+.gesture-preview__zoom {
+  min-inline-size: 3.25rem;
+  text-align: center;
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-font-size-body-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.gesture-preview__viewport {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  background: var(--ui-color-surface-muted);
+  touch-action: none;
+}
+
+.gesture-preview__viewport[data-pannable] { cursor: grab; }
+.gesture-preview__viewport[data-dragging] { cursor: grabbing; }
+
+.gesture-preview__viewport:focus-visible {
+  outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
+  outline-offset: var(--ui-focus-ring-offset);
+}
+
+.gesture-preview__viewport img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  user-select: none;
+}
+
+.gesture-preview__feedback {
+  position: absolute;
+  inset: auto 0 0;
+  margin: 0;
+  padding: var(--ui-space-sm) var(--ui-space-md);
+  background: var(--ui-color-surface);
+  font-size: var(--ui-font-size-body-sm);
+}
 </style>
