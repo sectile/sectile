@@ -24,6 +24,7 @@ export function renderTreeChoiceRows<ID extends string>(options: {
   group: Component;
   disclosure: Component;
   label(id: ID): string;
+  renderLabel?(id: ID, label: string): VNodeChild;
   icon?(id: ID): Component | undefined;
   children(parent: ID | null): readonly ID[];
   isBranch?(id: ID): boolean;
@@ -41,7 +42,7 @@ export function renderTreeChoiceRows<ID extends string>(options: {
           icon ? [h(UIItemIcon, { icon })] : []),
       options.beforeLabel?.(id),
       branch && icon && h(UIItemIcon, { icon }),
-      label,
+      options.renderLabel?.(id, label) ?? label,
       options.afterLabel?.(id),
     ]);
     if (!branch) return [row];

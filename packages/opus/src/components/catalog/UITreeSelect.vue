@@ -32,7 +32,10 @@ const props = withDefaults(defineProps<Omit<TreeSelectRootProps<ID>, "nodes"> & 
   required: undefined,
 });
 const emit = defineEmits<TreeSelectEmits<ID>>();
-defineSlots<TreeSelectSlots<ID>>();
+defineSlots<TreeSelectSlots<ID> & {
+  item?(state: { id: ID; label: string }): unknown;
+  empty?(state: { query: string }): unknown;
+}>();
 const slots = useSlots();
 const instance = getCurrentInstance();
 const byID = computed(() => new Map(props.nodes.map(node => [node.id, node])));
@@ -157,6 +160,7 @@ function Rows({ state }: { state: TreeSelectRootSlotProps<ID> }) {
     group: UITreeSelectGroup,
     disclosure: UITreeSelectDisclosure,
     label: labelFor,
+    renderLabel: (id, label) => slots.item?.({ id, label }),
     icon: id => byID.value.get(id)?.icon,
     children: state.getChildren,
     isBranch: state.isBranch,
@@ -202,7 +206,9 @@ defineExpose({
       />
       <TreeSelectContent>
         <Rows v-if="state.getChildren(null).length" :state="state" />
-        <p v-else-if="state.query && !state.pending" role="status">검색 결과가 없습니다.</p>
+        <div v-else-if="!state.pending && (state.query || $slots.empty)" role="status">
+          <slot name="empty" :query="state.query"><p>검색 결과가 없습니다.</p></slot>
+        </div>
       </TreeSelectContent>
     </template>
   </TreeSelectRoot>

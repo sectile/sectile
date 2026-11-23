@@ -340,23 +340,11 @@ export const catalog: readonly CatalogEntry[] = [
     slug: "tree-select",
     title: "UITreeSelect",
     description: "계층 구조의 목록에서 값을 선택합니다.",
-    parts: [
-      "UITreeSelectInput",
-      "UITreeSelectContent",
-      "UITreeSelectItem",
-      "UITreeSelectGroup",
-      "UITreeSelectDisclosure",
-    ],
   },
   {
     slug: "tree-view",
     title: "UITreeView",
     description: "계층 구조를 접고 펼칩니다.",
-    parts: [
-      "UITreeViewGroup",
-      "UITreeViewItem",
-      "UITreeViewDisclosure",
-    ],
   },
   {
     slug: "checkbox-group",

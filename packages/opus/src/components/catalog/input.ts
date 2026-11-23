@@ -118,18 +118,8 @@ export {
   CheckboxTreeDisclosure as UICheckboxTreeDisclosure,
 } from "@sectile/vue/checkbox-tree";
 export { default as UITreeSelect } from "./UITreeSelect.vue";
-export { default as UITreeSelectDisclosure } from "./UITreeSelectDisclosure.vue";
-export {
-  TreeSelectInput as UITreeSelectInput,
-  TreeSelectContent as UITreeSelectContent,
-  TreeSelectItem as UITreeSelectItem,
-} from "@sectile/vue/tree-select";
 export { UITreeView } from "./tree-choice-composition";
-export {
-  TreeViewItem as UITreeViewItem,
-  TreeViewDisclosure as UITreeViewDisclosure,
-} from "@sectile/vue/tree-view";
-export { UICheckboxTreeGroup, UITreeSelectGroup, UITreeViewGroup } from "./tree-groups";
+export { UICheckboxTreeGroup } from "./tree-groups";
 export {
   CheckboxGroupItem as UICheckboxGroupItem,
 } from "@sectile/vue/checkbox-group";

@@ -1,6 +1,6 @@
 import { CheckboxTreeDisclosure, CheckboxTreeItem, CheckboxTreeRoot } from "@sectile/vue/checkbox-tree";
 import { TreeViewDisclosure, TreeViewItem, TreeViewRoot } from "@sectile/vue/tree-view";
-import { computed, defineComponent, h, shallowRef, type Component } from "vue";
+import { computed, defineComponent, h, shallowRef, type Component, type VNodeChild } from "vue";
 import { controlFlag } from "../clear/clearable";
 import type { FormControlProps } from "../control-attrs";
 import { useCompositeValueForm } from "../form/composite-value";
@@ -9,8 +9,11 @@ import { renderTreeChoiceRows, treeChildren, type LabeledTreeNode } from "./tree
 import { UICheckboxTreeGroup, UITreeViewGroup } from "./tree-groups";
 
 type LabeledTreeRoot<Root> = Root extends abstract new (...args: never[]) => infer Instance
-  ? Instance extends { $props: infer Props }
-    ? new () => Instance & { $props: Props & { nodes: readonly LabeledTreeNode[] } & (Root extends typeof CheckboxTreeRoot ? FormControlProps : object) }
+  ? Instance extends { $props: infer Props; $slots: infer Slots }
+    ? new () => Instance & {
+      $props: Props & { nodes: readonly LabeledTreeNode[] } & (Root extends typeof CheckboxTreeRoot ? FormControlProps : object);
+      $slots: Slots & { item?(state: { id: string; label: string }): VNodeChild };
+    }
     : Root
   : Root;
 
@@ -46,6 +49,7 @@ function createTreeChoice<Root extends typeof CheckboxTreeRoot | typeof TreeView
         const content = slots.default || controlFlag(attrs.asChild ?? attrs["as-child"]) ? slots : { default: () => renderTreeChoiceRows({
           ...parts,
           label: id => byID.value.get(id)?.label ?? id,
+          renderLabel: (id, label) => slots.item?.({ id, label }),
           icon: id => byID.value.get(id)?.icon,
           children: parent => children.value.get(parent) ?? [],
         }) };

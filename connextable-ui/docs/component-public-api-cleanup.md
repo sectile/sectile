@@ -11,7 +11,7 @@ Sectile 최신 릴리스와 이전 작업은 `bfebd18`까지 별도 커밋으로
 | ☑ | `UIFormLabel`, `UIFormDescription`, `UIFormMessage` | `UIFormField`의 속성과 이름 있는 슬롯. 필드 이름, 설명, 오류의 접근성 연결을 유지한다. |
 | ☑ | `UIFileInput{Dropzone,Input,Trigger,Clear}` | `UIFileInput`의 기본 선택, 드롭, 지우기와 파일 표시 슬롯. 같은 파일 다시 선택 및 폼 제출을 확인한다. |
 | ☑ | `UITransfer{List,Item,Move}` | `UITransfer`와 `#item`. 두 목록 사이 이동, 비활성 항목과 읽기 전용을 확인한다. |
-| ◐ | `UITreeSelect{Field,Disclosure,Input,Content,Item,Group}`, `UITreeView{Item,Disclosure,Group}` | `UITreeSelectField`는 `da8835b`에서 내부화했다. 트리 루트에서 항목 내용과 빈 상태를 받을 수 있게 한다. 검색, 펼침, 선택과 포커스를 유지한다. |
+| ☑ | `UITreeSelect{Field,Disclosure,Input,Content,Item,Group}`, `UITreeView{Item,Disclosure,Group}` | `UITreeSelectField`는 `da8835b`에서 내부화했다. 트리 루트에서 항목 내용과 빈 상태를 받을 수 있게 한다. 검색, 펼침, 선택과 포커스를 유지한다. |
 | ☑ | `UISlider{Track,Thumb,Range}`, `UIMultiThumbSlider{Track,Thumb,Range}` | 슬라이더 루트의 값과 손잡이 설정. 손잡이 포커스, 키보드 조작과 값 표시를 확인한다. |
 | ☑ | `UISpinButton{Input,Increment,Decrement}`, `UIPinInputInput` | 루트의 레이아웃, 단위, 자리 수 설정. 증감과 인증 코드 입력 흐름을 유지한다. |
 | ☑ | `UIQuantityField{Input,UnitSelect,Value}`, `UIRating{Indicator,Clear}`, `UIEditableEditTrigger` | 수량과 단위, 별점 초기화, 클릭으로 바로 편집을 루트에 맡긴다. 명시적 저장과 취소 슬롯은 유지한다. |

@@ -897,9 +897,9 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     examples: [
       { id: "tree-select-icons", section: "usage-options", title: "트리 선택 항목의 아이콘", description: "노드의 icon을 지정하고 선택 목록을 열어 폴더와 팀 아이콘을 확인합니다." },
       { id: "tree-select-multiple", section: "usage-options", title: "계층에서 여러 값 선택", description: "디자인 아래 두 항목을 모두 선택할 수 있습니다." },
-      { id: "tree-select-disclosure", section: "usage-options", title: "하위 팀 펼치기", description: "화살표를 누르면 하위 팀을 펼치거나 접습니다. 팀 이름을 누르면 해당 팀을 선택합니다.", parts: ["UITreeSelectContent", "UITreeSelectDisclosure", "UITreeSelectGroup", "UITreeSelectItem"] },
+      { id: "tree-select-disclosure", section: "usage-options", title: "하위 팀 펼치기", description: "화살표를 누르면 하위 팀을 펼치거나 접습니다. 팀 이름을 누르면 해당 팀을 선택합니다." },
       { id: "tree-select-disabled-branch", section: "usage-options", title: "잠긴 가지 건너뛰기", description: "디자인 팀의 가지와 자식은 비활성으로 두고 개발 팀의 웹을 선택합니다." },
-      { id: "tree-select-search-empty", section: "examples-2", title: "검색 결과가 없을 때 표시", description: "아래 방향키로 트리를 열고 ‘화면’과 ‘운영’을 입력해 결과를 비교합니다.", parts: ["UITreeSelectInput"] },
+      { id: "tree-select-search-empty", section: "examples-2", title: "검색 결과가 없을 때 표시", description: "아래 방향키로 트리를 열고 ‘화면’과 ‘운영’을 입력해 결과를 비교합니다." },
     ],
     title: "계층형 팀 목록에서 선택",
     description: "팀 이름으로 검색하거나 화살표를 눌러 하위 팀을 펼칩니다. 선택한 팀 이름은 입력창에서 확인할 수 있습니다.",
@@ -912,6 +912,8 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       "selection-mode": "트리에서 한 항목 또는 여러 항목을 선택할지 지정합니다.",
       "default-expanded-values": "처음 표시할 하위 항목의 상위 노드를 지정합니다.",
       "selected-label": { type: "(ids) => string | null", description: "검색 목록을 닫았을 때 입력에 표시할 선택 이름을 지정합니다. 기본값은 선택한 노드의 label을 쉼표로 연결합니다." },
+      "#item": "노드의 id와 label을 받아 행의 내용을 지정합니다.",
+      "#empty": { description: "일치하는 노드가 없을 때 query를 받아 안내를 표시합니다.", example: { id: "tree-select-search-empty", title: "검색 결과가 없을 때 표시" } },
     },
   },
   "tree-view": {
@@ -928,7 +930,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       "nodes[].icon": { type: "Component", description: "이름 앞에 표시할 Vue 아이콘 컴포넌트입니다.", example: { id: "tree-view-icons", title: "폴더와 파일 아이콘" } },
       nodes: "id, parentID, 선택 사항인 label과 icon으로 트리 항목을 구성합니다. icon으로 Vue 컴포넌트를 전달하면 라벨 앞에 나타납니다.",
       "v-model:expanded-values": "현재 펼쳐진 노드 id를 외부 상태에 연결합니다.",
-      "Group for": "하위 그룹이 어느 상위 항목에 속하는지 지정합니다.",
+      "#item": "노드의 id와 label을 받아 행의 내용을 지정합니다.",
     },
   },
   "checkbox-group": {
