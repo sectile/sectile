@@ -48,10 +48,8 @@ const Table = createUIDataTableComponents(table);
           </Table.Cell>
           <Table.Cell column="amount" data-ui-tabular-align="end" data-ui-tabular-numeric>{{ won.format(row.cells.amount) }}원</Table.Cell>
           <Table.Cell column="note" data-ui-tabular-align="end">
-            <UIButton size="sm" variant="ghost" icon-only :aria-label="`${row.cells.name} 상세`"
-              :aria-pressed="opened?.id === row.id" @click="opened = rows.find(item => item.id === row.id)">
-              <ArrowUpRight aria-hidden="true" />
-            </UIButton>
+            <UIButton size="sm" variant="ghost" :icon="ArrowUpRight" :aria-label="`${row.cells.name} 상세`"
+              :aria-pressed="opened?.id === row.id" @click="opened = rows.find(item => item.id === row.id)" />
           </Table.Cell>
         </Table.Body>
       </Table.Root>

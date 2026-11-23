@@ -12,7 +12,7 @@ const items = ref<readonly string[]>(["기획", "디자인", "개발"]);
     <UIReorderGroup as="ul" framed :interaction="interaction" :get-preview-state="getPreviewState">
       <UISequenceReorderItem v-for="item in items" :key="item" :value="item" as="li" :aria-label="item">
         <span>{{ item }}</span>
-        <UIButton class="favorite" size="sm" variant="ghost" icon-only
+        <UIButton class="favorite" size="sm" variant="ghost"
           :aria-label="`${item} 즐겨찾기`" :aria-pressed="favorites.includes(item)"
           @click="favorites = favorites.includes(item) ? favorites.filter((id) => id !== item) : [...favorites, item]">
           <template #leading><Star :fill="favorites.includes(item) ? 'currentColor' : 'none'" aria-hidden="true" /></template>
@@ -20,7 +20,7 @@ const items = ref<readonly string[]>(["기획", "디자인", "개발"]);
       </UISequenceReorderItem>
       <template #preview="{ id }">
         <span>{{ id }}</span>
-        <UIButton class="favorite" size="sm" variant="ghost" icon-only :aria-pressed="favorites.includes(id)">
+        <UIButton class="favorite" size="sm" variant="ghost" :aria-label="`${id} 즐겨찾기`" :aria-pressed="favorites.includes(id)">
           <template #leading><Star :fill="favorites.includes(id) ? 'currentColor' : 'none'" aria-hidden="true" /></template>
         </UIButton>
       </template>

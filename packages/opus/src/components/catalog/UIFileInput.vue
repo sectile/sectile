@@ -138,7 +138,7 @@ defineExpose({
               :title="state.files[0]?.name"
               :aria-describedby="[hint && `${id}-hint`, state.error && `${id}-error`].filter(Boolean).join(' ') || undefined"
             >
-              <UIButton size="sm" variant="ghost" icon-only :class="{ 'ui-file-input__replace': state.files[0] }">
+              <UIButton size="sm" variant="ghost" :class="{ 'ui-file-input__replace': state.files[0] }">
                 <template v-if="!state.files[0]" #leading><ChevronRight /></template>
               </UIButton>
             </FileInputTrigger>

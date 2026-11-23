@@ -26,7 +26,6 @@ const emit = defineEmits<{ "update:expanded": [expanded: boolean] }>();
           class="ui-dashboard-nav-item__toggle"
           variant="ghost"
           size="sm"
-          icon-only
           :aria-label="disclosureLabel"
         >
           <template #leading><ChevronRight /></template>

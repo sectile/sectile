@@ -1,23 +1,14 @@
-<script setup lang="ts">
-import { computed, type Component } from "vue";
+<script lang="ts">
+import { Comment, Fragment, Text, Transition, computed, defineComponent, h, isVNode, mergeProps, renderSlot, type Component, type PropType, type SlotsType, type VNode } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 import UISpinner from "../progress/UISpinner.vue";
-import { useLinkComponent, type LinkPrefetchProps } from "../link-component";
-
-defineOptions({ inheritAttrs: false });
-defineSlots<{
-  default?(): unknown;
-  leading?(): unknown;
-  trailing?(): unknown;
-  loading?(): unknown;
-}>();
+import { linkProps, useLinkComponent, type LinkPrefetchProps } from "../link-component";
 
 export interface UIButtonProps extends LinkPrefetchProps {
   type?: "button" | "reset" | "submit";
   disabled?: boolean;
   loading?: boolean;
   block?: boolean;
-  iconOnly?: boolean;
   icon?: Component;
   trailingIcon?: Component;
   variant?: "solid" | "soft" | "outline" | "ghost";
@@ -30,89 +21,119 @@ export interface UIButtonProps extends LinkPrefetchProps {
   external?: boolean;
 }
 
-const props = withDefaults(
-  defineProps<UIButtonProps>(),
-  { type: "button", variant: "solid", size: "md", prefetch: undefined, noPrefetch: undefined },
-);
-
-const emit = defineEmits<{ click: [event: MouseEvent] }>();
-const linkComponent = useLinkComponent();
-const destination = computed(() => props.to ?? props.href);
-const isLink = computed(() => destination.value != null);
-const nativeHref = computed(() => typeof destination.value === "string" ? destination.value : props.href);
-const routerLink = computed(() => isLink.value && !props.disabled && !props.loading
-  && (props.download == null || props.download === false) ? linkComponent : null);
-const linkDisabled = computed(() => isLink.value && (props.disabled || props.loading
-  || (!routerLink.value && nativeHref.value == null)));
-const elementProps = computed(() => {
-  if (!isLink.value) return { type: props.type, disabled: props.disabled };
-
-  if (routerLink.value) {
-    return {
-      to: destination.value,
-      target: props.target,
-      rel: props.rel,
-      external: props.external,
-      prefetch: props.prefetch,
-      prefetchOn: props.prefetchOn,
-      noPrefetch: props.noPrefetch,
-    };
-  }
-
-  if (linkDisabled.value) return { role: "link", tabindex: -1 };
-
-  return {
-    href: nativeHref.value,
-    target: props.target,
-    rel: props.rel ?? (props.target === "_blank" ? "noopener noreferrer" : undefined),
-    download: props.download,
-  };
-});
-
-function onClick(event: MouseEvent) {
-  if (props.loading || props.disabled || linkDisabled.value) {
-    event.preventDefault();
-    event.stopPropagation();
-    return;
-  }
-  emit("click", event);
+function hasContent(content: unknown): boolean {
+  if (Array.isArray(content)) return content.some(hasContent);
+  if (typeof content === "string") return Boolean(content.trim());
+  if (!isVNode(content)) return typeof content === "number";
+  if (content.type === Text || content.type === Fragment) return hasContent(content.children);
+  return content.type !== Comment;
 }
-</script>
 
-<template>
-  <component
-    :is="routerLink ?? (isLink ? 'a' : 'button')"
-    v-bind="{ ...$attrs, ...elementProps, ...(loading ? { 'aria-busy': true } : {}),
-      ...(loading || linkDisabled ? { 'aria-disabled': true } : {}) }"
-    class="ui-button"
-    :data-disabled="disabled || (linkDisabled && !loading) || undefined"
-    :data-loading="loading || undefined"
-    :data-block="(block && !iconOnly) || undefined"
-    :data-variant="variant"
-    :data-size="size"
-    :data-ui-control-size="size"
-    :data-ui-control-shape="iconOnly ? 'square' : undefined"
-    @click.capture="routerLink && onClick($event)"
-    @click="!routerLink && onClick($event)"
-  >
-    <span class="ui-button__content" :data-hidden="loading || undefined">
-      <span v-if="$slots.leading || icon" class="ui-button__icon" aria-hidden="true">
-        <slot name="leading"><component :is="icon" v-if="icon" focusable="false" /></slot>
-      </span>
-      <slot />
-      <span v-if="$slots.trailing || trailingIcon" class="ui-button__icon" aria-hidden="true">
-        <slot name="trailing"><component :is="trailingIcon" v-if="trailingIcon" focusable="false" /></slot>
-      </span>
-    </span>
-    <Transition name="ui-button-loading">
-      <span v-if="loading" class="ui-button__spinner" aria-hidden="true">
-        <span class="ui-button__icon">
-          <slot name="loading"><UISpinner :variant="iconOnly ? 'spoke' : 'wave'" /></slot>
-        </span>
-      </span>
-    </Transition>
-  </component>
-</template>
+export default defineComponent({
+  inheritAttrs: false,
+  props: {
+    type: { type: String as PropType<UIButtonProps["type"]>, default: "button" },
+    disabled: Boolean,
+    loading: Boolean,
+    block: Boolean,
+    icon: [Object, Function] as PropType<Component>,
+    trailingIcon: [Object, Function] as PropType<Component>,
+    variant: { type: String as PropType<UIButtonProps["variant"]>, default: "solid" },
+    size: { type: String as PropType<UIButtonProps["size"]>, default: "md" },
+    href: linkProps.href,
+    to: linkProps.to,
+    target: String,
+    rel: String,
+    download: [String, Boolean],
+    external: Boolean,
+    prefetch: linkProps.prefetch,
+    prefetchOn: linkProps.prefetchOn,
+    noPrefetch: linkProps.noPrefetch,
+  },
+  emits: { click: (_event: MouseEvent) => true },
+  slots: Object as SlotsType<{ default?: () => VNode[]; leading?: () => VNode[]; trailing?: () => VNode[]; loading?: () => VNode[] }>,
+  setup(props, { attrs, emit, slots }) {
+    const linkComponent = useLinkComponent();
+    const destination = computed(() => props.to ?? props.href);
+    const isLink = computed(() => destination.value != null);
+    const nativeHref = computed(() => typeof destination.value === "string" ? destination.value : props.href);
+    const routerLink = computed(() => isLink.value && !props.disabled && !props.loading
+      && (props.download == null || props.download === false) ? linkComponent : null);
+    const linkDisabled = computed(() => isLink.value && (props.disabled || props.loading
+      || (!routerLink.value && nativeHref.value == null)));
+    const elementProps = computed(() => {
+      if (!isLink.value) return { type: props.type, disabled: props.disabled };
+
+      if (routerLink.value) {
+        return {
+          to: destination.value,
+          target: props.target,
+          rel: props.rel,
+          external: props.external,
+          prefetch: props.prefetch,
+          prefetchOn: props.prefetchOn,
+          noPrefetch: props.noPrefetch,
+        };
+      }
+
+      if (linkDisabled.value) return { role: "link", tabindex: -1 };
+
+      return {
+        href: nativeHref.value,
+        target: props.target,
+        rel: props.rel ?? (props.target === "_blank" ? "noopener noreferrer" : undefined),
+        download: props.download,
+      };
+    });
+
+    function onClick(event: MouseEvent) {
+      if (props.loading || props.disabled || linkDisabled.value) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      emit("click", event);
+    }
+
+    return () => {
+      const label = renderSlot(slots, "default");
+      const leading = renderSlot(slots, "leading", {}, () => props.icon ? [h(props.icon, { focusable: false })] : []);
+      const trailing = renderSlot(slots, "trailing", {}, () => props.trailingIcon ? [h(props.trailingIcon, { focusable: false })] : []);
+      const hasLeading = hasContent(leading);
+      const hasTrailing = hasContent(trailing);
+      const iconOnly = hasLeading !== hasTrailing && !hasContent(label);
+      const content = h("span", { class: "ui-button__content", "data-hidden": props.loading || undefined }, [
+        hasLeading ? h("span", { class: "ui-button__icon", "aria-hidden": true }, [leading]) : null,
+        label,
+        hasTrailing ? h("span", { class: "ui-button__icon", "aria-hidden": true }, [trailing]) : null,
+      ]);
+      const spinner = h(Transition, { name: "ui-button-loading" }, () => props.loading
+        ? h("span", { class: "ui-button__spinner", "aria-hidden": true }, [
+          h("span", { class: "ui-button__icon" }, [renderSlot(slots, "loading", {},
+            () => [h(UISpinner, { variant: iconOnly ? "spoke" : "wave" })])]),
+        ])
+        : null);
+      const rootProps = mergeProps({
+        ...attrs, ...elementProps.value,
+        ...(props.loading ? { "aria-busy": true } : {}),
+        ...(props.loading || linkDisabled.value ? { "aria-disabled": true } : {}),
+      }, {
+        class: "ui-button",
+        "data-disabled": props.disabled || (linkDisabled.value && !props.loading) || undefined,
+        "data-loading": props.loading || undefined,
+        "data-block": (props.block && !iconOnly) || undefined,
+        "data-variant": props.variant,
+        "data-size": props.size,
+        "data-ui-control-size": props.size,
+        "data-ui-control-shape": iconOnly ? "square" : undefined,
+      }, routerLink.value ? { onClickCapture: onClick } : { onClick });
+
+      if (routerLink.value) return h(routerLink.value, rootProps, { default: () => [content, spinner] });
+      return h(isLink.value ? "a" : "button", rootProps, [content, spinner]);
+    };
+  },
+});
+</script>
 
 <style scoped>
 .ui-button {

@@ -87,7 +87,7 @@ defineExpose({
             :disabled="!(action.from === 'source' ? state.sourceValue : state.targetValue).length"
             as-child
           >
-            <UIButton variant="outline" size="sm" icon-only :aria-label="action.label" :title="action.label">
+            <UIButton variant="outline" size="sm" :aria-label="action.label" :title="action.label">
               <template #leading><component :is="action.icon" /></template>
             </UIButton>
           </TransferMove>
@@ -97,7 +97,6 @@ defineExpose({
               :key="action.from"
               variant="outline"
               size="sm"
-              icon-only
               :aria-label="action.label"
               :title="action.label"
               :disabled="state.disabled || state.readonly ||

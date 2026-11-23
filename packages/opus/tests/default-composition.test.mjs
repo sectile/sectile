@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createSSRApp, h } from "vue";
+import { createCommentVNode, createSSRApp, Fragment, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import {
-  UICalendar, UIDatePicker, UIDateRangeField, UIDateRangePicker,
+  UIButton, UICalendar, UIDatePicker, UIDateRangeField, UIDateRangePicker,
   UIDateTimePicker, UIDateTimeRangeField, UIDateTimeRangePicker,
   UIForm, UIFormField, UIMonthPicker, UIMonthRangePicker, UIRangeCalendar,
-  UITemporalProvider, UITimePicker, UITimeRangeField, UIYearPicker, UIYearRangePicker,
+  UITemporalProvider, UITimePicker, UITimeRangeField, UIToggleButton, UIYearPicker, UIYearRangePicker,
 } from "@connextable/ui";
 
 const date = { year: 2026, month: 8, day: 22 };
@@ -21,6 +21,36 @@ const period = { start: dateTime, end: { date: endDate, time: endTime } };
 function render(component, props, content) {
   return renderToString(createSSRApp({ render: () => h(component, props, content) }));
 }
+
+const Icon = () => h("svg");
+
+test("buttons infer the icon-only layout from one icon and no rendered label", async () => {
+  for (const [props, slots] of [
+    [{ icon: Icon }, undefined],
+    [{ trailingIcon: Icon }, { default: () => h(Fragment, null, [" ", createCommentVNode()]) }],
+    [{}, { leading: () => h(Icon) }],
+  ]) {
+    const html = await render(UIButton, { ...props, block: true, loading: true, "aria-label": "Refresh" }, slots);
+    assert.match(html, /aria-label="Refresh"/);
+    assert.match(html, /data-ui-control-shape="square"/);
+    assert.match(html, /class="ui-spinner-spokes"/);
+    assert.doesNotMatch(html, /data-block=/);
+  }
+
+  const toggle = await render(UIToggleButton, { icon: Icon, defaultValue: true, "aria-label": "Pin" });
+  assert.match(toggle, /aria-pressed="true"/);
+  assert.match(toggle, /data-ui-control-shape="square"/);
+});
+
+test("labels and paired icons keep the regular button layout", async () => {
+  const labelled = await render(UIButton, { icon: Icon, block: true, loading: true }, { default: () => "Save" });
+  assert.match(labelled, /data-block="true"/);
+  assert.match(labelled, /Save/);
+  assert.match(labelled, /class="ui-spinner-wave"/);
+
+  const paired = await render(UIButton, { icon: Icon, trailingIcon: Icon, "aria-label": "Compare" });
+  assert.doesNotMatch(labelled + paired, /data-ui-control-shape="square"/);
+});
 
 test("calendar and picker roots provide interactive parts without a default slot", async () => {
   const calendars = [

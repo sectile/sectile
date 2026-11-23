@@ -14,9 +14,7 @@ const tools = [
   <div class="tool-row">
     <UITooltip v-for="tool in tools" :key="tool.label" :group="group" :open-delay="650" side="top">
       <UITooltipTrigger as-child>
-        <UIButton variant="outline" icon-only :aria-label="tool.label">
-          <template #leading><component :is="tool.icon" /></template>
-        </UIButton>
+        <UIButton variant="outline" :icon="tool.icon" :aria-label="tool.label" />
       </UITooltipTrigger>
       <UITooltipContent>{{ tool.description }}</UITooltipContent>
     </UITooltip>

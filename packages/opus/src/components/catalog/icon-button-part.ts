@@ -15,9 +15,7 @@ export function iconButtonPart<Part extends Component>(
           return h(Part, attrs, slots);
         }
         return h(Part, { "aria-label": label, ...attrs, asChild: true }, {
-          default: () => h(UIButton, { variant, size: "sm", iconOnly: true }, {
-            default: () => h(Icon, { "aria-hidden": "true" }),
-          }),
+          default: () => h(UIButton, { variant, size: "sm", icon: Icon }),
         });
       };
     },

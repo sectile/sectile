@@ -40,7 +40,6 @@ export function buttonExampleCode(
     script,
     attributes: {
       ...props,
-      "icon-only": icon ? true : props["icon-only"],
       icon: leadingIcon ? { expression: leadingIcon } : undefined,
       "trailing-icon": trailing ? { expression: trailing } : undefined,
     },

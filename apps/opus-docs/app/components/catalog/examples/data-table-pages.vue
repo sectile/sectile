@@ -51,10 +51,10 @@ const Table = createUIDataTableComponents(table);
         </Table.Body>
       </Table.Root>
       <div class="example-actions example-actions--footer">
-        <UIButton size="sm" variant="outline" icon-only aria-label="이전 페이지" :disabled="accessState.page <= 1"
-          @click="table.dispatch({ type: 'set-access', accessState: pageAccess(accessState.page - 1) })"><ChevronLeft /></UIButton>
-        <UIButton size="sm" variant="outline" icon-only aria-label="다음 페이지" :disabled="accessState.page >= lastPage"
-          @click="table.dispatch({ type: 'set-access', accessState: pageAccess(accessState.page + 1) })"><ChevronRight /></UIButton>
+        <UIButton size="sm" variant="outline" :icon="ChevronLeft" aria-label="이전 페이지" :disabled="accessState.page <= 1"
+          @click="table.dispatch({ type: 'set-access', accessState: pageAccess(accessState.page - 1) })" />
+        <UIButton size="sm" variant="outline" :icon="ChevronRight" aria-label="다음 페이지" :disabled="accessState.page >= lastPage"
+          @click="table.dispatch({ type: 'set-access', accessState: pageAccess(accessState.page + 1) })" />
       </div>
       <template #footer>
         <output>{{ number.format(accessState.page) }} / {{ number.format(lastPage) }} 페이지 (총 {{ number.format(total) }}건)</output>

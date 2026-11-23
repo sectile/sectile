@@ -309,7 +309,7 @@ function onPointerDown(event: PointerEvent) {
             <div class="ui-lightbox__controls">
               <slot name="actions" :item="current" :index="selectedIndex" :total="items.length" />
               <DialogClose as-child>
-                <UIButton class="ui-lightbox__close" variant="ghost" size="sm" icon-only
+                <UIButton class="ui-lightbox__close" variant="ghost" size="sm"
                   :aria-label="labels?.close ?? '닫기'">
                   <template #leading><X /></template>
                 </UIButton>
@@ -338,12 +338,12 @@ function onPointerDown(event: PointerEvent) {
                 </video>
               </div>
               <div v-if="items.length > 1" class="ui-lightbox__navigation">
-                <UIButton class="ui-lightbox__arrow" variant="ghost" icon-only
+                <UIButton class="ui-lightbox__arrow" variant="ghost"
                   :aria-label="labels?.previous ?? '이전 미디어'" :aria-disabled="!canGoBack"
                   :tabindex="canGoBack ? 0 : -1" @click="move(-1)">
                   <template #leading><ChevronLeft class="ui-lightbox__direction" /></template>
                 </UIButton>
-                <UIButton class="ui-lightbox__arrow" variant="ghost" icon-only
+                <UIButton class="ui-lightbox__arrow" variant="ghost"
                   :aria-label="labels?.next ?? '다음 미디어'" :aria-disabled="!canGoForward"
                   :tabindex="canGoForward ? 0 : -1" @click="move(1)">
                   <template #leading><ChevronRight class="ui-lightbox__direction" /></template>

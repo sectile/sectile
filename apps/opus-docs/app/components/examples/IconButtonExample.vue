@@ -37,7 +37,7 @@ const code = computed(() => buttonExampleCode(
   <PlaygroundExample
     id="button-icon-only"
     title="아이콘 전용 버튼"
-    description="icon-only로 아이콘만 표시하고 aria-label에 동작 이름을 붙입니다. loading 슬롯으로 진행 표시를 바꿀 수 있습니다."
+    description="아이콘 하나를 전달하고 본문을 비워 두면 원형 버튼이 됩니다. aria-label에 동작 이름을 붙이고, loading 슬롯으로 진행 표시를 바꿀 수 있습니다."
     :code="code"
   >
     <template #header>
@@ -52,7 +52,7 @@ const code = computed(() => buttonExampleCode(
         <UISelect v-model="spinnerValue" :options="spinners" size="sm" :aria-labelledby="labelId" />
       </PlaygroundExampleControl>
     </template>
-    <UIButton icon-only :aria-label="icon.label" :size="size" :loading="loading" :icon="icon.component">
+    <UIButton :aria-label="icon.label" :size="size" :loading="loading" :icon="icon.component">
       <template v-if="spinner" #loading><UISpinner :variant="spinner" /></template>
     </UIButton>
   </PlaygroundExample>

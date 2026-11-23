@@ -46,7 +46,6 @@ const { data: highlighted } = useAsyncData(
       <UICopyToClipboard :value="code ?? getSource" v-slot="{ status, pending, copied, copy }">
         <span role="status">{{ copied ? "복사됨" : status === "failed" ? "복사 실패" : "" }}</span>
         <UIButton
-          icon-only
           class="playground-code-block__copy"
           aria-label="코드 복사"
           title="코드 복사"

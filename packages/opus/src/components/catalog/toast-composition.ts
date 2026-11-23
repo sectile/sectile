@@ -17,7 +17,7 @@ export const UIToast = defineComponent({
           h(UIItemIcon, { icon: props.icon ?? CircleCheck, class: "ui-toast__status-icon" }),
         h(ToastTitle),
         toast?.description && h(ToastDescription),
-        h(ToastClose as Component, { asChild: true }, () => h(UIButton, { iconOnly: true, size: "sm", variant: "ghost", icon: X })),
+        h(ToastClose as Component, { asChild: true }, () => h(UIButton, { size: "sm", variant: "ghost", icon: X })),
       ] });
   },
 }) as unknown as { new(): InstanceType<typeof ToastRoot> & { $props: { icon?: Component } } };

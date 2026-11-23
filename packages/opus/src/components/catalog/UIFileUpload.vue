@@ -62,7 +62,6 @@ defineSlots<{
         <slot name="picker" :file="file" :disabled="disabled" :readonly="readonly" />
       </span>
       <UIButton v-else
-          icon-only
           size="sm"
           variant="ghost"
           :aria-label="file ? `${file.name} 교체` : '파일 선택'"
@@ -86,7 +85,6 @@ defineSlots<{
         v-if="state?.status === 'uploading'"
         size="sm"
         :variant="$slots.picker ? 'ghost' : 'outline'"
-        :icon-only="!!$slots.picker && !$slots.cancel"
         :aria-label="$slots.picker && !$slots.cancel ? '업로드 취소' : undefined"
         :disabled="disabled"
         @click="editable && attempt?.cancel()"
@@ -98,7 +96,6 @@ defineSlots<{
         v-else-if="state?.status === 'failed' || state?.status === 'canceled' || (!autoStart && !$slots.picker)"
         size="sm"
         :variant="$slots.picker ? 'ghost' : 'solid'"
-        :icon-only="!!$slots.picker && !$slots.upload"
         :aria-label="$slots.picker && !$slots.upload ? '다시 시도' : undefined"
         :disabled="disabled || !attempt?.ready"
         @click="editable && attempt?.start()"

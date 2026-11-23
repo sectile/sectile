@@ -64,7 +64,7 @@
 
 - [x] `UIButton`
   - 기준 문서. 기본 속성, 링크, 로딩/너비, 실용 예제
-- [x] `UIButton`의 `icon-only`
+- [x] `UIButton`의 아이콘 전용 예제
   - 기본 및 사용자 지정 스피너, 원형과 입력 안 모양, 접근성 이름
 - [x] `UIToggleButton`
   - 눌림 상태, 앞뒤 아이콘, 폼 안 동작
