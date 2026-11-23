@@ -1734,7 +1734,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     description: "상단의 연도와 월이 표시된 제목을 눌러 다른 연도와 월로 이동합니다. 날짜를 누르면 v-model에 반영됩니다.",
     api: {
       "v-model": "선택한 날짜 또는 비어 있는 값을 연결합니다.",
-      "v-model:time": { type: "UITimeValue | null", description: "달력 아래의 시간 선택을 연결합니다. null로 연결하면 미선택 상태로 시와 분 목록을 표시합니다. 폼의 날짜 입력 이름과 시간 모델은 독립적입니다.", example: { id: "calendar-with-time", title: "날짜와 방문 시간 고르기" } },
+      "v-model:time": { type: "UITimeValue | null", description: "시간 선택값을 연결합니다. null로 연결하면 미선택 상태로 시와 분 목록을 표시합니다. 폼의 날짜 입력 이름과 시간 모델은 독립적입니다.", example: { id: "calendar-with-time", title: "날짜와 방문 시간 고르기" } },
       "time-precision": "시간 열의 정밀도입니다. 기본값은 minute입니다.",
       "time-policies": "선택할 수 있는 시간의 최솟값과 최댓값 경계를 설정합니다.",
       "default-view": "처음 표시할 달력 보기 단위입니다.",
@@ -1745,7 +1745,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { section: "examples-2", phase: "examples" },
     ],
     examples: [
-      { id: "calendar-with-time", section: "usage-options", framed: true, title: "날짜와 방문 시간 고르기", description: "v-model:time을 연결해 달력에서 날짜를 고르고 아래 목록에서 시와 분을 선택합니다." },
+      { id: "calendar-with-time", section: "usage-options", framed: true, title: "날짜와 방문 시간 고르기", description: "v-model:time을 연결해 달력에서 날짜를 고르고 오른쪽 목록에서 시와 분을 선택합니다. 공간이 좁으면 시간 목록이 달력 아래에 표시됩니다." },
       { id: "calendar-week", section: "usage-options", title: "주 단위 보기", description: "default-view를 week로 지정하면 한 주를 먼저 표시합니다. 이전과 다음 버튼으로 주를 이동합니다." },
       { id: "calendar-unavailable", section: "usage-options", title: "선택을 제한한 날짜", description: "8월 24일을 선택할 수 없는 날짜로 표시합니다." },
       { id: "calendar-input", section: "examples-2", title: "입력과 달력의 날짜 제출", description: "날짜 입력과 달력이 선택값을 공유합니다. 제출한 날짜는 values.releaseDate에서 읽습니다.", parts: ["UICalendarInput"] },

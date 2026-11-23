@@ -160,11 +160,13 @@
   }
 
   :where([data-scope="calendar"], [data-scope="range-calendar"])[data-part="content"] {
+    --ui-calendar-width: 20rem;
+
     box-sizing: border-box;
-    inline-size: 20rem;
+    inline-size: var(--ui-calendar-width);
     max-inline-size: 100%;
     padding: var(--ui-space-sm);
-    border: 1px solid var(--ui-color-border);
+    border: var(--ui-frame-border-width) solid var(--ui-color-border);
     border-radius: var(--ui-radius-md);
     background: var(--ui-color-surface);
   }

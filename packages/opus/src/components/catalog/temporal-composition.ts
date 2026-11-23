@@ -14,7 +14,8 @@ import { compareDateValues, type DateRange, type DateValue } from "@sectile/temp
 import { formatDateTimeFieldValue, type DateTimeFieldFormat, type DateTimeRange, type DateTimeValue } from "@sectile/temporal/date-time-field";
 import type { TimeFieldPolicies, TimeFieldPrecision, TimeValue } from "@sectile/temporal/time-field";
 import { defineComponent, h, shallowRef, type Component, type PropType } from "vue";
-import { controlFlag } from "../clear/clearable";
+import { controlFlag, useFieldClear } from "../clear/clearable";
+import UIFieldClear from "../clear/UIFieldClear.vue";
 import { definedControlAttrs, inputStateAttrs } from "../control-attrs";
 import UIOpeningIcon from "../UIOpeningIcon.vue";
 import UICalendarPeriodHeader from "./UICalendarPeriodHeader.vue";
@@ -124,6 +125,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
     setup(props, { attrs, slots, emit }) {
       const reference = useTemporalReferenceDate();
       const display = useTemporalDisplay();
+      const clear = useFieldClear();
       const highlight = shallowRef<DateValue>();
 
       function selectHighlight(value: DateValue) {
@@ -173,6 +175,8 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
         }, {
           previous: previousButton,
           next: nextButton,
+          clear: inlineTime && clear?.enabled.value && !state.readonly && !state.disabled
+            ? () => h(UIFieldClear, { title: clear.label.value }) : undefined,
           grid: cells,
           default: () => h(DatePickerYearViewTrigger, { class: "ui-opening-trigger", "aria-label": labels.monthYear }, () => [
             display.yearMonth(state.view), h(UIOpeningIcon),
@@ -236,9 +240,10 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
             ? inlineClock(state, `${labels.start} ${labels.time}`, props.startTime, time => emit("update:startTime", time), "start") : undefined;
           const end = inlineTime === "range" && props.endTime !== undefined
             ? inlineClock(state, `${labels.end} ${labels.time}`, props.endTime, time => emit("update:endTime", time), "end") : undefined;
-          return h(content, null, () => [
-            ...renderInputs(), calendar(state, labels), clock,
-            start || end ? h("div", { class: "ui-calendar-time-range" }, [start, end]) : undefined,
+          const hasTime = Boolean(clock || start || end);
+          return h(content, { class: hasTime ? "ui-calendar-with-time" : undefined }, () => [
+            ...renderInputs(), calendar(state, labels),
+            hasTime ? h("div", { class: "ui-calendar-with-time__clocks" }, [clock, start, end]) : undefined,
           ]);
         }
         const dateTimeFormat = attrs.format as DateTimeFieldFormat | undefined;

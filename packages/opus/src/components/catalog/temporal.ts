@@ -294,7 +294,7 @@ export const UITimePicker: ClearableComponent<TimePickerWithInline> = withCleara
 
 export const UICalendarContent: typeof CalendarContent = withClearableControl(CalendarContent, "anchor");
 export const UICalendar: ClearableComponent<CalendarFormComponent<typeof CalendarRoot, CalendarTimeModels>> = withClearableModel(withCalendarDefaults<typeof CalendarRoot, CalendarTimeModels>(CalendarRoot, {
-  content: UICalendarContent, inputs: [CalendarInput], timePicker: UITimePicker, inlineTime: "single",
+  content: CalendarContent, inputs: [CalendarInput], timePicker: UITimePicker, inlineTime: "single",
 }), null, { label: "날짜 지우기" });
 
 export const UIDateTimeRangePicker: ClearableComponent<CalendarFormComponent<typeof DateTimeRangePicker, RangeDateTimePickerOptions>> = withClearableModel(withCalendarDefaults<typeof DateTimeRangePicker, RangeDateTimePickerOptions>(DateTimeRangePicker, {
@@ -414,9 +414,10 @@ const InlineRangeCalendar = defineComponent({
     return () => h(RangeCalendarRoot, { position: false, ...attrs }, slots);
   },
 }) as typeof RangeCalendarRoot;
-export const UIRangeCalendarContent: typeof RangeCalendarContent = withClearableControl(withRangeContentPresentation(RangeCalendarContent), "anchor");
+const InlineRangeCalendarContent: typeof RangeCalendarContent = withRangeContentPresentation(RangeCalendarContent);
+export const UIRangeCalendarContent: typeof RangeCalendarContent = withClearableControl(InlineRangeCalendarContent, "anchor");
 export const UIRangeCalendar: ClearableComponent<CalendarFormComponent<typeof RangeCalendarRoot, RangeCalendarTimeModels>> = withClearableModel(withCalendarDefaults<typeof RangeCalendarRoot, RangeCalendarTimeModels>(InlineRangeCalendar, {
-  content: UIRangeCalendarContent, inputs: [RangeCalendarStartInput, RangeCalendarEndInput],
+  content: InlineRangeCalendarContent, inputs: [RangeCalendarStartInput, RangeCalendarEndInput],
   grid: UIRangeCalendarGrid, cell: UIRangeCalendarCell, monthCell: UIRangeCalendarMonthCell,
   timePicker: UITimePicker, inlineTime: "range",
 }), null, { label: "범위 지우기" });

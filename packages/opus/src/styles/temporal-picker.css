@@ -174,11 +174,26 @@ input.ui-temporal-input {
   &[data-endpoint="end"] { grid-area: end; }
 }
 
-.ui-calendar-time-range {
+.ui-calendar-with-time:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: center;
+  gap: var(--ui-space-md);
+  inline-size: max-content;
+
+  > .ui-temporal-picker__calendar {
+    inline-size: calc(var(--ui-calendar-width) - 2 * (var(--ui-space-sm) + var(--ui-frame-border-width)));
+    max-inline-size: 100%;
+  }
+}
+
+.ui-calendar-with-time__clocks {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: var(--ui-space-md);
+  min-inline-size: 0;
 }
 
 @media (width > 42rem) {
