@@ -37,6 +37,7 @@ const slots = useSlots();
 const instance = getCurrentInstance();
 const byID = computed(() => new Map(props.nodes.map(node => [node.id, node])));
 const labelFor = (id: ID) => byID.value.get(id)?.label ?? id;
+const selectedLabel = (ids: readonly ID[]) => ids.map(labelFor).join(", ");
 const fieldDefaults = useFormFieldDefaults();
 const { required, editable } = useInputState(props);
 
@@ -177,6 +178,7 @@ defineExpose({
     v-bind="{ ...rootAttrs($attrs), ...rootProps }"
     v-slot="state"
     :model-value="selection.value.value"
+    :selected-label="props.selectedLabel ?? selectedLabel"
     :query="search.value.value"
     :open="props.open ?? localOpen"
     :position="false"
@@ -196,9 +198,7 @@ defineExpose({
       <UITreeSelectField
         v-bind="inputAttrs($attrs)"
         :placeholder="props.placeholder ?? '검색 또는 선택'"
-        :query="state.query"
         :selected="state.value.length > 0"
-        :display-value="state.value.map(labelFor).join(', ')"
       />
       <TreeSelectContent>
         <Rows v-if="state.getChildren(null).length" :state="state" />

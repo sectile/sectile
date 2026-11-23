@@ -138,7 +138,6 @@ export {
   CheckboxTreeDisclosure as UICheckboxTreeDisclosure,
 } from "@sectile/vue/checkbox-tree";
 export { default as UITreeSelect } from "./UITreeSelect.vue";
-export { default as UITreeSelectField } from "./UITreeSelectField.vue";
 export { default as UITreeSelectDisclosure } from "./UITreeSelectDisclosure.vue";
 export {
   TreeSelectInput as UITreeSelectInput,
