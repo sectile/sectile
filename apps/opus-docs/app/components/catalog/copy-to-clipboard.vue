@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UICopyToClipboard, UIIconButton } from "@connextable/ui";
+import { UIButton, UICopyToClipboard } from "@connextable/ui";
 import { Check, Copy } from "@lucide/vue";
 
 const orderNumber = "ORD-2026-0148";
@@ -10,10 +10,9 @@ const orderNumber = "ORD-2026-0148";
     <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
       <div class="example-actions">
         <code>{{ orderNumber }}</code>
-        <UIIconButton aria-label="주문번호 복사" variant="ghost" :loading="pending" @click="copy()">
-          <Check v-if="copied" aria-hidden="true" />
-          <Copy v-else aria-hidden="true" />
-        </UIIconButton>
+        <UIButton icon-only aria-label="주문번호 복사" variant="ghost" :loading="pending" @click="copy()">
+          <template #leading><Check v-if="copied" aria-hidden="true" /><Copy v-else aria-hidden="true" /></template>
+        </UIButton>
       </div>
       <template #footer>
         <output>

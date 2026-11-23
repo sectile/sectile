@@ -107,7 +107,7 @@ function onClick(event: MouseEvent) {
     <Transition name="ui-button-loading">
       <span v-if="loading" class="ui-button__spinner" aria-hidden="true">
         <span class="ui-button__icon">
-          <slot name="loading"><UISpinner variant="wave" /></slot>
+          <slot name="loading"><UISpinner :variant="iconOnly ? 'spoke' : 'wave'" /></slot>
         </span>
       </span>
     </Transition>

@@ -20,7 +20,7 @@ const checkbox = example("usage", "체크박스 기본 사용법");
 const dashboard = example("dashboard-example", "사이드바와 본문");
 const disclosure = example("disclosure-example", "펼치기와 접기");
 const input = example("usage", "입력 기본 사용법");
-const iconButton = example("UIIconButton", "아이콘 버튼 설정");
+const iconButton = example("button-icon-only", "아이콘 전용 버튼");
 const toggleButton = example("UIToggleButton", "토글 상태 설정");
 const progress = example("usage", "진행률 기본 사용법");
 const radio = example("usage", "라디오 그룹 기본 사용법");
@@ -36,7 +36,7 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     loading: note("버튼 너비를 유지하면서 가운데 진행 표시를 띄우고 실행을 막습니다.", example("button-loading", "로딩 상태"), "boolean", "false"),
     type: note("submit은 폼을 제출하고 reset은 초기화합니다.", buttonForm, "'button' | 'submit' | 'reset'", "button"),
     form: note("폼 밖의 버튼을 폼 요소의 id와 연결합니다.", buttonForm, "string"),
-    "icon-only": { description: "아이콘 전용 원형 버튼을 만듭니다. aria-label로 동작 이름을 지정합니다.", default: "false" },
+    "icon-only": note("아이콘 전용 원형 버튼을 만듭니다. aria-label로 동작 이름을 지정합니다.", iconButton, "boolean", "false"),
     "icon / trailing-icon": note("텍스트 앞과 뒤에 배치할 Vue 아이콘 컴포넌트를 전달합니다. 각 위치의 슬롯으로 표시 내용을 직접 구성할 수 있습니다.", example("button-leading-icon", "앞과 뒤에 아이콘 배치"), "Component"),
     to: note("Nuxt 내부 경로 문자열이나 라우트 객체를 전달합니다. href보다 우선합니다.", buttonLink, "RouteLocationRaw"),
     href: note("일반 URL이나 파일 경로로 이동합니다. Nuxt 모듈 없이도 문자열 링크로 동작합니다.", buttonLink, "string"),
@@ -48,12 +48,6 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     "#leading / #trailing": note("라벨 앞이나 뒤에 아이콘을 배치합니다.", example("button-leading-icon", "아이콘 위치")),
     "#loading": "로딩 중 가운데 표시할 진행 표시를 직접 지정합니다.",
     "@click": note("실행 가능한 버튼을 누르면 MouseEvent를 받습니다.", example("button-example", "버튼 기본 사용법")),
-  },
-  "icon-button": {
-    icon: note("버튼의 아이콘을 전달합니다. aria-label로 동작 이름을 붙입니다.", iconButton, "Component"),
-    size: note("버튼의 지름을 지정합니다.", iconButton, "'sm' | 'md' | 'lg'", "md"),
-    loading: note("진행 표시를 띄우고 버튼 실행을 막습니다.", iconButton, "boolean", "false"),
-    "#loading": note("기본 스피너 대신 다른 진행 표시를 넣습니다.", iconButton),
   },
   "toggle-button": {
     "v-model": note("켜짐과 꺼짐을 불리언으로 연결합니다. 현재 값은 aria-pressed에도 반영됩니다.", toggleButton, "boolean"),

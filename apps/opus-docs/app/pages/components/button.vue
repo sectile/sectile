@@ -7,6 +7,7 @@ import ButtonFullWidthExample from "~/components/examples/ButtonFullWidthExample
 import ButtonLinkExample from "~/components/examples/ButtonLinkExample.vue";
 import ButtonPendingExample from "~/components/examples/ButtonPendingExample.vue";
 import ButtonUsageExample from "~/components/examples/ButtonUsageExample.vue";
+import IconButtonExample from "~/components/examples/IconButtonExample.vue";
 
 definePageMeta({
   title: "UIButton",
@@ -22,6 +23,7 @@ definePageMeta({
     <PlaygroundExampleSection id="settings-and-behavior" title="설정과 동작">
       <ButtonUsageExample topic="label" />
       <ButtonUsageExample topic="icons" />
+      <IconButtonExample />
       <ButtonUsageExample topic="appearance" />
       <ButtonUsageExample topic="size" />
       <ButtonFullWidthExample />

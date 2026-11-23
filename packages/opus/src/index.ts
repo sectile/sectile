@@ -30,7 +30,6 @@ export { default as UISpinner } from "./components/progress/UISpinner.vue";
 export { ToggleGroupItem as UIToggleGroupItem } from "@sectile/vue/toggle-group";
 export { default as UIButton } from "./components/button/UIButton.vue";
 export { default as UIBadge } from "./components/UIBadge.vue";
-export { default as UIIconButton } from "./components/button/UIIconButton.vue";
 export { default as UICheckbox, type UICheckboxValue } from "./components/selection/UICheckbox.vue";
 export { default as UICheckboxTreeIndicator } from "./components/selection/UICheckboxBox.vue";
 export { default as UIDashboard } from "./components/dashboard/UIDashboard.vue";

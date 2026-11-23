@@ -1,5 +1,5 @@
 export const catalogNavigation = [
-  { title: "동작", slugs: ["button", "icon-button", "toggle-button", "toolbar", "copy-to-clipboard", "async-action"] },
+  { title: "동작", slugs: ["button", "toggle-button", "toolbar", "copy-to-clipboard", "async-action"] },
   { title: "입력 폼", slugs: [
     "input", "editable", "pin-input", "tags-input",
     "number-field", "spin-button", "quantity-field", "slider", "multi-thumb-slider",
@@ -29,9 +29,8 @@ export const catalogNavigation = [
 ] as const;
 
 export const relatedComponents: Readonly<Record<string, readonly string[]>> = {
-  button: ["icon-button", "toggle-button"],
-  "icon-button": ["button", "toggle-button"],
-  "toggle-button": ["button", "icon-button", "toggle-group"],
+  button: ["toggle-button"],
+  "toggle-button": ["button", "toggle-group"],
   "file-upload": ["file-upload-queue"],
   "file-upload-queue": ["file-upload"],
   menu: ["menu-button", "context-menu", "menubar", "navigation-menu"],

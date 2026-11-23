@@ -56,7 +56,7 @@
 - 선택과 편집의 `UICheckboxTreeIndicator`, `UIFieldClear`
 - 폼의 라벨, 설명, 오류는 `UIFormField`의 기본 구조와 이름 있는 슬롯으로 제공한다.
 - 날짜의 `UIDatePickerValue`
-- 표의 `UITabularColumnAction`, `UITabularFilterPopover`
+- 표의 `SortTrigger`, `UITabularFilterPopover`
 
 ## 컴포넌트별 완료 조건
 
@@ -64,7 +64,7 @@
 
 - [x] `UIButton`
   - 기준 문서. 기본 속성, 링크, 로딩/너비, 실용 예제
-- [x] `UIIconButton`
+- [x] `UIButton`의 `icon-only`
   - 기본 및 사용자 지정 스피너, 원형과 입력 안 모양, 접근성 이름
 - [x] `UIToggleButton`
   - 눌림 상태, 앞뒤 아이콘, 폼 안 동작

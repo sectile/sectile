@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIIconButton, UISelect, UISpinner, UISwitch } from "@connextable/ui";
+import { UIButton, UISelect, UISpinner, UISwitch } from "@connextable/ui";
 import { Plus, RefreshCw, Search } from "@lucide/vue";
 import { computed, ref } from "vue";
 import { buttonExampleCode } from "~/utils/button-example-code";
@@ -35,9 +35,9 @@ const code = computed(() => buttonExampleCode(
 
 <template>
   <PlaygroundExample
-    id="UIIconButton"
-    title="UIIconButton"
-    description="icon으로 아이콘을 지정하고 aria-label에 동작 이름을 붙입니다. loading을 켜면 기본 UISpinner가 표시되며, loading 슬롯으로 바꿀 수 있습니다."
+    id="button-icon-only"
+    title="아이콘 전용 버튼"
+    description="icon-only로 아이콘만 표시하고 aria-label에 동작 이름을 붙입니다. loading 슬롯으로 진행 표시를 바꿀 수 있습니다."
     :code="code"
   >
     <template #header>
@@ -52,8 +52,8 @@ const code = computed(() => buttonExampleCode(
         <UISelect v-model="spinnerValue" :options="spinners" size="sm" :aria-labelledby="labelId" />
       </PlaygroundExampleControl>
     </template>
-    <UIIconButton :aria-label="icon.label" :size="size" :loading="loading" :icon="icon.component">
+    <UIButton icon-only :aria-label="icon.label" :size="size" :loading="loading" :icon="icon.component">
       <template v-if="spinner" #loading><UISpinner :variant="spinner" /></template>
-    </UIIconButton>
+    </UIButton>
   </PlaygroundExample>
 </template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UICopyToClipboard, UIIconButton } from "@connextable/ui";
+import { UIButton, UICopyToClipboard } from "@connextable/ui";
 import { Check, Copy } from "@lucide/vue";
 import { useId, useTemplateRef } from "vue";
 import type { CodeLanguage } from "~/utils/highlight-example-code";
@@ -45,7 +45,8 @@ const { data: highlighted } = useAsyncData(
     <div class="playground-code-block__actions">
       <UICopyToClipboard :value="code ?? getSource" v-slot="{ status, pending, copied, copy }">
         <span role="status">{{ copied ? "복사됨" : status === "failed" ? "복사 실패" : "" }}</span>
-        <UIIconButton
+        <UIButton
+          icon-only
           class="playground-code-block__copy"
           aria-label="코드 복사"
           title="코드 복사"
@@ -54,9 +55,8 @@ const { data: highlighted } = useAsyncData(
           :loading="pending"
           @click="copy()"
         >
-          <Check v-if="copied" />
-          <Copy v-else />
-        </UIIconButton>
+          <template #leading><Check v-if="copied" /><Copy v-else /></template>
+        </UIButton>
       </UICopyToClipboard>
     </div>
   </div>

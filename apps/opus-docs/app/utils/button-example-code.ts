@@ -24,8 +24,7 @@ export function buttonExampleCode(
     return [key, value === false ? undefined : value] as const;
   }));
 
-  const component = icon ? "UIIconButton" : "UIButton";
-  const uiImports = loadingSpinner ? `${component}, UISpinner` : component;
+  const uiImports = loadingSpinner ? "UIButton, UISpinner" : "UIButton";
   const icons = [...new Set([leading, trailing, icon].filter(Boolean))];
   const script = [
     `import { ${uiImports} } from "@connextable/ui";`,
@@ -37,10 +36,11 @@ export function buttonExampleCode(
     ...(loadingSpinner ? ["<template #loading>", `  <UISpinner variant="${loadingSpinner}" />`, "</template>"] : []),
   ];
   const leadingIcon = icon ?? leading;
-  return vueExampleCode(component, {
+  return vueExampleCode("UIButton", {
     script,
     attributes: {
       ...props,
+      "icon-only": icon ? true : props["icon-only"],
       icon: leadingIcon ? { expression: leadingIcon } : undefined,
       "trailing-icon": trailing ? { expression: trailing } : undefined,
     },

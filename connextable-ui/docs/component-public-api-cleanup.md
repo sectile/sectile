@@ -24,7 +24,7 @@ Sectile 최신 릴리스와 이전 작업은 `bfebd18`까지 별도 커밋으로
 | 상태 | 대상 | 새 사용법과 확인할 동작 |
 | --- | --- | --- |
 | ☐ | `UITabularColumnAction` | 팩터리에서 제공하는 `SortTrigger`가 기본 버튼과 상태별 아이콘을 그린다. 필터 버튼은 `UITabularFilterPopover` 안에서 그린다. |
-| ☐ | `UIIconButton` | `UIButton`의 `icon-only` 사용으로 통합한다. 접근성 이름, 슬롯 아이콘과 로딩 예제를 옮긴다. |
+| ☑ | `UIIconButton` | `UIButton`의 `icon-only` 사용으로 통합한다. 접근성 이름, 슬롯 아이콘과 로딩 예제를 옮긴다. |
 | ☐ | `UIComboboxResults`, `UIListboxItemText` | 검색 결과는 `UIComboboxContent`의 슬롯으로 받는다. Listbox 항목 텍스트는 항목의 기본 슬롯에 넣고 타입어헤드와 선택 표시를 보존한다. |
 | ☐ | `UINavigationMenu{List,Item,Viewport}`, `UICarousel{Viewport,Track}` | 탐색 목록의 `ul`과 `li` 구조 또는 루트 기본 조합을 사용한다. Carousel은 기본 구조 안에서 슬라이드 콘텐츠와 컨트롤을 바꿀 수 있게 한다. |
 | ☐ | `UITimer{Area,Control,Separator}`, `UIMeterTrack`, `UIMeterGroupList` | 루트가 기본 배치를 제공한다. 시각 형식, 동작 버튼, 범례의 조합 예제에서 필요한 상태는 슬롯에서 받는다. |
