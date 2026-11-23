@@ -1586,7 +1586,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: "chart-windowed-series", section: "navigation", title: "필요한 구간만 불러오는 시간축", description: "차트를 양쪽으로 드래그하면 이동한 날짜의 가상 관측값을 하루 단위로 불러옵니다. 보이는 구간과 앞뒤 하루를 캐시에 두고, Ctrl + 휠로 한 시간에서 일주일까지 확대와 축소합니다." },
       { id: "chart-tooltip", section: "interaction", title: "툴팁 이동과 고정", description: "세 막대를 차례로 가리키면 같은 툴팁이 이동하면서 내용에 맞춰 크기가 바뀝니다. 막대를 클릭하면 그 툴팁이 유지됩니다." },
       { id: "chart-selection-summary", section: "interaction", title: "선택한 팀의 처리량 합산", description: "버튼으로 팀을 여러 개 선택하거나 막대를 눌러 한 팀을 선택합니다. 선택한 막대가 강조되고 처리 건수가 합산됩니다.", parts: ["useChartSelector"] },
-      { id: "chart-provider", section: "interaction", title: "외부 컨트롤과 도넛 차트 연결", description: "차트 밖 버튼과 도넛 구간이 같은 선택 상태를 공유합니다. 가운데에는 선택한 방문 경로의 비중이 표시됩니다.", parts: ["UIChartProvider", "useChart", "createUIChartComponents", "useChartContext"] },
+      { id: "chart-provider", section: "interaction", title: "외부 컨트롤과 도넛 차트 연결", description: "차트 밖 버튼과 도넛 구간이 같은 선택 상태를 공유합니다. 가운데에는 선택한 방문 경로의 비중이 표시됩니다.", parts: ["useChart", "createUIChartComponents", "useChartContext"] },
       { id: "chart-layer-summary", section: "interaction", title: "비교 계열 변경", description: "비교할 주를 바꾸면 점선과 범례가 함께 바뀝니다. 차트 아래에는 비교 계열의 월요일 값이 표시됩니다.", parts: ["useChartLayerSelector"] },
       { id: "chart-grid-lines", section: "rendering", title: "눈금과 보조선", description: "세로 및 가로 보조선을 각각 켜고 끌 수 있습니다. ‘촘촘한 눈금’을 켜면 축의 숫자 사이가 더 잘게 나뉘고 보조선도 같은 위치를 따릅니다.", parts: ["UIChartXAxis", "UIChartYAxis"] },
       { id: "chart-axis-summary", section: "rendering", title: "선형 축과 로그 축 비교", description: "같은 요청 데이터를 선형 축과 로그 축으로 바꿔 보세요. 선과 점이 이동하고 눈금이 바뀝니다. 로그 축에서 10→100과 1,000→10,000은 같은 세로 간격입니다.", parts: ["useChartAxisSelector"] },

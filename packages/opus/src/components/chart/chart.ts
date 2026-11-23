@@ -2,8 +2,6 @@ import { ChartBar, ChartCartesian, ChartLine, ChartRenderer, ChartRoot, ChartXAx
 import { defineComponent, h, onBeforeUnmount, onMounted, shallowRef, unref, watch, type Component, type PropType, type ShallowRef, type VNodeChild } from "vue";
 import { createUIChartRenderer, type ChartGrid, type ChartTickFormatter } from "./chart-renderer";
 import type { ChartCandlestickLayers } from "./chart-candlesticks";
-import UIChartLegend from "./UIChartLegend.vue";
-import UIChartPlot from "./UIChartPlot.vue";
 import UIChartTooltip from "./UIChartTooltip.vue";
 import type { ChartTooltipDatum, ChartTooltipGroup } from "./chart-tooltip";
 
@@ -137,10 +135,8 @@ export const UIChart = themedRoot(ChartRoot);
 const themedSuites = new WeakMap<object, object>();
 
 type UIChartComponents<ID extends string | number> = Readonly<
-  Omit<ReturnType<typeof createChartComponents<ID>>, "Bars" | "Canvas" | "Grid" | "GridLines" | "AxisTicks" | "Ticks" | "Root" | "Plot" | "Legend"> & {
+  Pick<ReturnType<typeof createChartComponents<ID>>, "Provider"> & {
     Root: UIChartComponent;
-    Plot: typeof UIChartPlot;
-    Legend: typeof UIChartLegend;
   }
 >;
 
@@ -148,18 +144,12 @@ export function createUIChartComponents<ID extends string | number>(
   controller: Parameters<typeof createChartComponents<ID>>[0],
 ): UIChartComponents<ID> {
   const suite = createChartComponents(controller);
-  const buildSuite = () => {
-    const { Bars: _bars, Canvas: _canvas, Grid: _grid, GridLines: _gridLines, AxisTicks: _axisTicks, Ticks: _ticks, ...parts } = suite;
-    return Object.freeze({
-      ...parts,
-      Root: themedRoot(suite.Root as typeof ChartRoot, controller),
-      Plot: UIChartPlot,
-      Legend: UIChartLegend,
-    });
-  };
-  const cached = themedSuites.get(suite) as ReturnType<typeof buildSuite> | undefined;
+  const cached = themedSuites.get(suite) as UIChartComponents<ID> | undefined;
   if (cached) return cached;
-  const themed = buildSuite();
+  const themed: UIChartComponents<ID> = Object.freeze({
+    Provider: suite.Provider,
+    Root: themedRoot(suite.Root as typeof ChartRoot, controller),
+  });
   themedSuites.set(suite, themed);
   return themed;
 }

@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import {
   UIChartCenter,
+  UIChartDonut,
+  UIChartLegend,
+  UIChartPlot,
+  UIChartRadial,
+  UIChartRenderer,
   UIToggleGroup,
   UIToggleGroupItem,
   createUIChartComponents,
@@ -64,8 +69,8 @@ const ChannelShare = defineComponent({
         accessibilityLabel: '방문 경로별 비중',
         getAccessibleDatumLabel: id => channels.find(channel => channel.id === id)?.label ?? String(id),
       }">
-        <Chart.Radial>
-          <Chart.Donut
+        <UIChartRadial>
+          <UIChartDonut
             :id="entry.id"
             :data="entry.data"
             :value-field="entry.valueField"
@@ -73,12 +78,12 @@ const ChannelShare = defineComponent({
             :inner-radius="entry.innerRadius"
             :outer-radius="entry.outerRadius"
           />
-        </Chart.Radial>
-        <Chart.Legend :items="legend" />
-        <Chart.Plot>
-          <Chart.Renderer />
+        </UIChartRadial>
+        <UIChartLegend :items="legend" />
+        <UIChartPlot>
+          <UIChartRenderer />
           <ChannelShare />
-        </Chart.Plot>
+        </UIChartPlot>
       </Chart.Root>
     </Chart.Provider>
   </div>

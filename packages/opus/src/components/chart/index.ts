@@ -1,5 +1,4 @@
 export {
-  ChartProvider as UIChartProvider,
   ChartCartesian as UIChartCartesian,
   ChartRadial as UIChartRadial,
   ChartXAxis as UIChartXAxis,

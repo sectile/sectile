@@ -672,7 +672,6 @@ export const catalog: readonly CatalogEntry[] = [
     wide: true,
     tallPreviews: true,
     parts: [
-      "UIChartProvider",
       "UIChartCartesian",
       "UIChartRadial",
       "UIChartXAxis",

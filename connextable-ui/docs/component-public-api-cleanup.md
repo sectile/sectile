@@ -29,7 +29,7 @@ Sectile 최신 릴리스와 이전 작업은 `bfebd18`까지 별도 커밋으로
 | ☐ | `UINavigationMenu{List,Item,Viewport}`, `UICarousel{Viewport,Track}` | 탐색 목록의 `ul`과 `li` 구조 또는 루트 기본 조합을 사용한다. Carousel은 기본 구조 안에서 슬라이드 콘텐츠와 컨트롤을 바꿀 수 있게 한다. |
 | ☐ | `UITimer{Area,Control,Separator}`, `UIMeterTrack`, `UIMeterGroupList` | 루트가 기본 배치를 제공한다. 시각 형식, 동작 버튼, 범례의 조합 예제에서 필요한 상태는 슬롯에서 받는다. |
 | ☐ | 메뉴의 동일 구현 4개 묶음과 `UIStepper{List,Content,Indicator}` | `UIMenuSubContent`, `UIMenuSeparator`, `UIMenuItem`으로 합치고 링크 구현은 공용 메뉴 링크로 제공한다. Stepper는 같은 Tabs 부품을 사용한다. 메뉴와 단계의 키보드 조작과 상태를 유지한다. |
-| ☐ | `UIChartProvider`와 `createUIChartComponents`의 중복 부품 | 독립 차트는 `UIChart`와 공용 차트 부품을 조합한다. 컨트롤러를 받는 팩터리는 `Provider`와 `Root`만 반환한다. 외부 컨트롤, 차트 레이어, 렌더러와 범례를 공용 부품으로 사용한다. |
+| ☑ | `UIChartProvider`와 `createUIChartComponents`의 중복 부품 | 독립 차트는 `UIChart`와 공용 차트 부품을 조합한다. 컨트롤러를 받는 팩터리는 `Provider`와 `Root`만 반환한다. 외부 컨트롤, 차트 레이어, 렌더러와 범례를 공용 부품으로 사용한다. |
 
 ## 완료 확인
 
