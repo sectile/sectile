@@ -22,7 +22,6 @@ export {
   FeedLoadNewer as UIFeedLoadNewer,
 } from "@sectile/vue/feed";
 export {
-  MeterTrack as UIMeterTrack,
   MeterIndicator as UIMeterIndicator,
   MeterValueText as UIMeterValueText,
 } from "@sectile/vue/meter";
@@ -31,7 +30,6 @@ export {
   MeterGroupSegment as UIMeterGroupSegment,
   MeterGroupIndicator as UIMeterGroupIndicator,
   MeterGroupValueText as UIMeterGroupValueText,
-  MeterGroupList as UIMeterGroupList,
   MeterGroupItem as UIMeterGroupItem,
   MeterGroupItemIndicator as UIMeterGroupItemIndicator,
   MeterGroupItemLabel as UIMeterGroupItemLabel,
@@ -40,9 +38,6 @@ export {
 export { UIPaginationFirst, UIPaginationLast } from "./pagination-controls";
 export { default as UIPagination } from "./UIPagination.vue";
 export {
-  TimerArea as UITimerArea,
-  TimerSeparator as UITimerSeparator,
-  TimerControl as UITimerControl,
   TimerItem as UITimerItem,
   TimerActionTrigger as UITimerActionTrigger,
 } from "@sectile/vue/timer";

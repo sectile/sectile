@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIMeter, UIMeterIndicator, UIMeterTrack, UIMeterValueText } from "@connextable/ui";
+import { UIButton, UIMeter } from "@connextable/ui";
 import { ref } from "vue";
 
 const value = ref(25);
@@ -7,10 +7,10 @@ const value = ref(25);
 
 <template>
   <div class="measurement-change">
-    <UIMeter :value="value" :min="0" :max="100" :optimum="25" :low="40" :high="70" label="요청 대기 시간" v-slot="{ zone }">
-      <UIMeterTrack><UIMeterIndicator /></UIMeterTrack>
-      <UIMeterValueText />
-      <output>{{ zone === "optimum" ? "권장 구간" : zone === "suboptimal" ? "주의 구간" : "권장 범위 밖" }}</output>
+    <UIMeter :value="value" :min="0" :max="100" :optimum="25" :low="40" :high="70" label="요청 대기 시간">
+      <template #footer="{ zone }">
+        <output>{{ zone === "optimum" ? "권장 구간" : zone === "suboptimal" ? "주의 구간" : "권장 범위 밖" }}</output>
+      </template>
     </UIMeter>
     <UIButton size="sm" variant="outline" @click="value = value === 25 ? 80 : 25">다른 측정값 보기</UIButton>
   </div>

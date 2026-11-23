@@ -1,16 +1,5 @@
 <script setup lang="ts">
-import {
-  UIMeterGroup,
-  UIMeterGroupIndicator,
-  UIMeterGroupItem,
-  UIMeterGroupItemIndicator,
-  UIMeterGroupItemLabel,
-  UIMeterGroupItemValue,
-  UIMeterGroupList,
-  UIMeterGroupSegment,
-  UIMeterGroupTrack,
-  UIMeterGroupValueText,
-} from "@connextable/ui";
+import { UIMeterGroup } from "@connextable/ui";
 
 const items = [
   { id: 'documents', label: '문서', value: '42' },
@@ -21,19 +10,5 @@ const items = [
 </script>
 
 <template>
-  <UIMeterGroup :items="items" max="100" label="저장 용량">
-    <UIMeterGroupValueText />
-    <UIMeterGroupTrack>
-      <UIMeterGroupSegment v-for="item in items" :key="item.id" :id="item.id">
-        <UIMeterGroupIndicator />
-      </UIMeterGroupSegment>
-    </UIMeterGroupTrack>
-    <UIMeterGroupList>
-      <UIMeterGroupItem v-for="item in items" :key="item.id" :id="item.id">
-        <UIMeterGroupItemIndicator />
-        <UIMeterGroupItemLabel />
-        <UIMeterGroupItemValue />
-      </UIMeterGroupItem>
-    </UIMeterGroupList>
-  </UIMeterGroup>
+  <UIMeterGroup :items="items" max="100" label="저장 용량" />
 </template>

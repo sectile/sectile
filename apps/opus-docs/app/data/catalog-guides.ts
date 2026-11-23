@@ -1247,6 +1247,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       value: "구간 안에서 나타낼 측정값입니다.",
       "min / max": "값을 표시할 구간의 두 경계입니다.",
       "low / high / optimum": "값의 구간과 바람직한 수준을 표현합니다.",
+      "#footer": { description: "측정값 아래에 상태나 기준값을 표시합니다. 현재 구간은 zone으로 받습니다.", example: { id: "meter-optimum", title: "권장 구간에서 벗어난 측정값" } },
     },
   },
   "meter-group": {
@@ -1264,6 +1265,8 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       items: "구간별 id, 이름, 값의 배열을 전달합니다.",
       max: "전체 눈금의 크기입니다.",
       "format-value / format-total": "개별 구간과 합계에 표시할 포맷을 지정합니다.",
+      "#legend": "segments를 받아 범례의 항목 내용을 조합합니다.",
+      "#footer": { description: "범례 아래에 전체 사용량의 상태를 표시합니다.", example: { id: "meter-group-threshold", title: "항목의 합계가 임계값을 넘을 때" } },
     },
   },
   pagination: {
@@ -1292,13 +1295,13 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { section: "usage-options" },
     ],
     examples: [
-      { id: "timer-countdown", section: "usage-options", title: "카운트다운", description: "시간을 줄여 0에 도달하는 동작을 확인합니다.", parts: ["UITimerControl"] },
+      { id: "timer-countdown", section: "usage-options", title: "카운트다운", description: "시간을 줄여 0에 도달하는 동작을 확인합니다.", parts: ["UITimerActionTrigger"] },
       { id: "timer-auto-start", section: "usage-options", title: "자동 시작", description: "버튼을 누르기 전부터 시간이 흐릅니다." },
     ],
     title: "타이머 시작과 정지",
     description: "경과 시간을 분과 초로 표시합니다. 같은 버튼에서 시작, 일시 정지, 계속을 실행하고 초기화로 0에 돌아갑니다.",
     api: {
-      "#default": "실행 상태인 running과 시간인 valueMs를 받습니다.",
+      "#display / #controls / #footer": { description: "표시할 시간, 동작 버튼, 하단 상태를 각각 지정합니다. running, valueMs, completed를 받습니다.", example: { id: "timer-countdown", title: "카운트다운" } },
       "Item type": "분 또는 초처럼 표시할 시간 단위를 지정합니다.",
     },
   },

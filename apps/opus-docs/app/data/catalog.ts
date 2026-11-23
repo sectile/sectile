@@ -484,7 +484,6 @@ export const catalog: readonly CatalogEntry[] = [
     title: "UIMeter",
     description: "범위 내에서 현재 값을 표시합니다.",
     parts: [
-      "UIMeterTrack",
       "UIMeterIndicator",
       "UIMeterValueText",
     ],
@@ -499,7 +498,6 @@ export const catalog: readonly CatalogEntry[] = [
       "UIMeterGroupSegment",
       "UIMeterGroupIndicator",
       "UIMeterGroupValueText",
-      "UIMeterGroupList",
       "UIMeterGroupItem",
       "UIMeterGroupItemIndicator",
       "UIMeterGroupItemLabel",
@@ -520,9 +518,6 @@ export const catalog: readonly CatalogEntry[] = [
     title: "UITimer",
     description: "경과 시간을 표시합니다.",
     parts: [
-      "UITimerArea",
-      "UITimerSeparator",
-      "UITimerControl",
       "UITimerItem",
       "UITimerActionTrigger",
     ],

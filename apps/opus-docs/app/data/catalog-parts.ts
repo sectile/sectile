@@ -158,7 +158,6 @@ const partRoles: Readonly<Record<string, string>> = {
   UIToastViewport: "최근 알림을 앞에 쌓고 마우스나 키보드 포커스로 펼칩니다.",
   UIStepperIndicator: "완료 또는 진행 중 같은 단계 상태를 표시합니다.",
   UICarouselIndicator: "해당 슬라이드로 이동하고 현재 슬라이드를 표시합니다.",
-  UITimerArea: "시간을 표시하는 분과 초 항목을 묶습니다.",
   UITimerItem: "분이나 초처럼 시간의 특정 단위를 표시합니다.",
   UIChartLegend: "차트 밖에 계열 이름, 색, 값을 함께 표시합니다.",
   UIChartScaleLegend: "연속 색상의 최솟값과 최댓값을 표시합니다.",

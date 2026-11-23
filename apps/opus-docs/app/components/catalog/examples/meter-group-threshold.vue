@@ -1,17 +1,5 @@
 <script setup lang="ts">
-import {
-  UIButton,
-  UIMeterGroup,
-  UIMeterGroupIndicator,
-  UIMeterGroupItem,
-  UIMeterGroupItemIndicator,
-  UIMeterGroupItemLabel,
-  UIMeterGroupItemValue,
-  UIMeterGroupList,
-  UIMeterGroupSegment,
-  UIMeterGroupTrack,
-  UIMeterGroupValueText,
-} from "@connextable/ui";
+import { UIButton, UIMeterGroup } from "@connextable/ui";
 import { computed, ref } from "vue";
 
 const expanded = ref(false);
@@ -23,17 +11,10 @@ const items = computed(() => [
 
 <template>
   <div class="usage-change">
-    <UIMeterGroup :items="items" :max="100" :low="55" :high="75" :optimum="30" label="자료실 사용량" v-slot="{ zone }">
-      <UIMeterGroupValueText />
-      <UIMeterGroupTrack>
-        <UIMeterGroupSegment v-for="item in items" :key="item.id" :id="item.id"><UIMeterGroupIndicator /></UIMeterGroupSegment>
-      </UIMeterGroupTrack>
-      <UIMeterGroupList>
-        <UIMeterGroupItem v-for="item in items" :key="item.id" :id="item.id">
-          <UIMeterGroupItemIndicator /><UIMeterGroupItemLabel /><UIMeterGroupItemValue />
-        </UIMeterGroupItem>
-      </UIMeterGroupList>
-      <small role="status">{{ zone === "optimum" ? "여유 있음" : zone === "suboptimal" ? "용량 주의" : "용량 정리 필요" }}</small>
+    <UIMeterGroup :items="items" :max="100" :low="55" :high="75" :optimum="30" label="자료실 사용량">
+      <template #footer="{ zone }">
+        <small role="status">{{ zone === "optimum" ? "여유 있음" : zone === "suboptimal" ? "용량 주의" : "용량 정리 필요" }}</small>
+      </template>
     </UIMeterGroup>
     <UIButton size="sm" variant="outline" @click="expanded = !expanded">미디어 사용량 변경</UIButton>
   </div>

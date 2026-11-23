@@ -8,21 +8,27 @@ import { TimerActionTrigger, TimerArea, TimerControl, TimerItem, TimerRoot, Time
 import { defineComponent, h, type Component, type VNodeChild } from "vue";
 import { controlFlag } from "../clear/clearable";
 
-function withStatusContent<Root extends Component, State>(
+type StatusSlots<State, Name extends string> = Partial<Record<Name, (state: State) => VNodeChild>>;
+
+function withStatusContent<Root extends Component, State, Slots>(
   root: Root,
-  render: (state: State, attrs: Record<string, unknown>) => VNodeChild,
-): Root {
+  render: (state: State, attrs: Record<string, unknown>, slots: Slots) => VNodeChild,
+) {
   return defineComponent({
     inheritAttrs: false,
     setup(_, { attrs, slots }) {
       return () => h(root as Component, attrs, slots.default || controlFlag(attrs.asChild ?? attrs["as-child"])
         ? slots
-        : { default: (state: State) => render(state, attrs) });
+        : { default: (state: State) => render(state, attrs, slots as Slots) });
     },
-  }) as unknown as Root;
+  }) as unknown as (Root extends abstract new (...args: never[]) => infer Instance
+    ? Instance extends { $slots: infer PublicSlots }
+      ? new () => Omit<Instance, "$slots"> & { $slots: PublicSlots & Slots }
+      : Root
+    : Root);
 }
 
-export const UIMeter = withStatusContent(MeterRoot, (state: MeterRootSlotProps, attrs) => {
+export const UIMeter = withStatusContent(MeterRoot, (state: MeterRootSlotProps, attrs, slots: StatusSlots<MeterRootSlotProps, "footer">) => {
   const format = (attrs.formatValue ?? attrs["format-value"]) as ((value: string) => string) | undefined;
   return [
     h("div", { class: "ui-meter__heading" }, [attrs.label ? h("span", String(attrs.label)) : null, h(MeterValueText)]),
@@ -31,36 +37,39 @@ export const UIMeter = withStatusContent(MeterRoot, (state: MeterRootSlotProps, 
       h("span", format?.(state.min) ?? state.min),
       h("span", format?.(state.max) ?? state.max),
     ]),
+    slots.footer?.(state),
   ];
 });
 
-export const UIMeterGroup = withStatusContent(MeterGroupRoot, (state: MeterGroupRootSlotProps, attrs) => [
+export const UIMeterGroup = withStatusContent(MeterGroupRoot, (state: MeterGroupRootSlotProps, attrs, slots: StatusSlots<MeterGroupRootSlotProps, "legend" | "footer">) => [
   h("div", { class: "ui-meter__heading" }, [attrs.label ? h("span", String(attrs.label)) : null, h(MeterGroupValueText)]),
   h(MeterGroupTrack, null, () => state.segments.map(({ id }) =>
     h(MeterGroupSegment, { key: id, id }, () => h(MeterGroupIndicator)))),
-  h(MeterGroupList, null, () => state.segments.map(({ id }) =>
+  h(MeterGroupList, null, () => slots.legend?.(state) ?? state.segments.map(({ id }) =>
     h(MeterGroupItem, { key: id, id }, () => [h(MeterGroupItemIndicator), h(MeterGroupItemLabel), h(MeterGroupItemValue)]))),
+  slots.footer?.(state),
 ]);
 
-export const UITimer = withStatusContent(TimerRoot, (state: TimerSlotProps, attrs) => {
+export const UITimer = withStatusContent(TimerRoot, (state: TimerSlotProps, attrs, slots: StatusSlots<TimerSlotProps, "display" | "controls" | "footer">) => {
   const startMs = Number(attrs.startMs ?? attrs["start-ms"] ?? 0);
   const atStart = state.valueMs === startMs;
   const [action, label, icon] = state.running ? ["pause", "일시 정지", Pause] as const
     : state.completed ? ["restart", "다시 시작", Play] as const
       : atStart ? ["start", "시작", Play] as const : ["resume", "계속", Play] as const;
   return [
-    h(TimerArea, null, () => [
+    h(TimerArea, null, () => slots.display?.(state) ?? [
       state.parts.hours > 0 && h(TimerItem, { type: "hours" }),
       state.parts.hours > 0 && h(TimerSeparator, null, () => ":"),
       h(TimerItem, { type: "minutes" }),
       h(TimerSeparator, null, () => ":"),
       h(TimerItem, { type: "seconds" }),
     ]),
-    h(TimerControl, null, () => [
+    h(TimerControl, null, () => slots.controls?.(state) ?? [
       h(TimerActionTrigger, { action }, () => [h(icon, { "aria-hidden": "true" }), label]),
       h(TimerActionTrigger, { action: "reset", disabled: atStart && !state.running && !state.completed }, () => [
         h(RotateCcw, { "aria-hidden": "true" }), "초기화",
       ]),
     ]),
+    slots.footer?.(state),
   ];
 });
