@@ -6,7 +6,7 @@ import {
   UIButton, UICalendar, UIDatePicker, UIDateRangeField, UIDateRangePicker,
   UIDateTimePicker, UIDateTimeRangeField, UIDateTimeRangePicker,
   UIForm, UIFormField, UIMonthPicker, UIMonthRangePicker, UIRangeCalendar,
-  UITemporalProvider, UITimePicker, UITimeRangeField, UIToggleButton, UIYearPicker, UIYearRangePicker,
+  UITemporalProvider, UITimePicker, UITimeRangeField, UIToggleButton, UIToolbar, UIToolbarItem, UIYearPicker, UIYearRangePicker,
 } from "@connextable/ui";
 
 const date = { year: 2026, month: 8, day: 22 };
@@ -50,6 +50,31 @@ test("labels and paired icons keep the regular button layout", async () => {
 
   const paired = await render(UIButton, { icon: Icon, trailingIcon: Icon, "aria-label": "Compare" });
   assert.doesNotMatch(labelled + paired, /data-ui-control-shape="square"/);
+});
+
+test("toolbar items expose action names, decorative icons and explicit toggle states", async () => {
+  const html = await render(UIToolbar, { items: ["bold", "italic", "copy"], label: "Text formatting" }, () => [
+    h(UIToolbarItem, { value: "bold", label: "Bold", icon: Icon, pressed: false }),
+    h(UIToolbarItem, { value: "italic", pressed: true }, () => "Italic"),
+    h(UIToolbarItem, { value: "copy", label: "Copy", icon: Icon }),
+  ]);
+  assert.match(html, /role="toolbar"[^>]+aria-label="Text formatting"/);
+  const [bold, italic, copy] = html.match(/<button\b[\s\S]*?<\/button>/g);
+  assert.match(bold, /aria-label="Bold"[^>]+aria-pressed="false"/);
+  assert.match(bold, /aria-hidden="true"[^>]*><svg\b/);
+  assert.match(italic, /aria-pressed="true"[\s\S]*Italic/);
+  assert.match(copy, /aria-label="Copy"/);
+  assert.doesNotMatch(copy, /aria-pressed=/);
+});
+
+test("adopted toolbar buttons keep their toggle semantics", async () => {
+  const html = await render(UIToolbar, { items: ["bold"] }, () => h(UIToolbarItem, {
+    value: "bold", label: "Bold", asChild: true,
+  }, () => h(UIToggleButton, { icon: Icon, defaultValue: true })));
+  const buttons = html.match(/<button\b[^>]*>/g);
+  assert.equal(buttons.length, 1);
+  assert.match(buttons[0], /aria-label="Bold"/);
+  assert.match(buttons[0], /aria-pressed="true"/);
 });
 
 test("calendar and picker roots provide interactive parts without a default slot", async () => {

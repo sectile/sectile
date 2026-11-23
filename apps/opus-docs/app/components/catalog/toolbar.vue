@@ -31,11 +31,11 @@ const activeItem = ref<string | null>("bold");
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
     <UIToolbar v-model="activeItem" :items="items" label="문단 서식" @invoke="apply">
-      <UIToolbarItem v-for="tool in formatting" :key="tool.id" :value="tool.id" :aria-pressed="formats[tool.id]">
+      <UIToolbarItem v-for="tool in formatting" :key="tool.id" :value="tool.id" :pressed="formats[tool.id]">
         {{ tool.label }}
       </UIToolbarItem>
       <UIToolbarSeparator />
-      <UIToolbarItem v-for="tool in alignment" :key="tool.id" :value="tool.id" :aria-pressed="align === tool.id">
+      <UIToolbarItem v-for="tool in alignment" :key="tool.id" :value="tool.id" :pressed="align === tool.id">
         {{ tool.label }}
       </UIToolbarItem>
     </UIToolbar>

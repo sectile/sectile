@@ -1,23 +1,24 @@
 <script setup lang="ts">
-import { UIToggleButton, UIToolbar, UIToolbarItem, UIToolbarSeparator } from "@connextable/ui";
+import { UIToolbar, UIToolbarItem, UIToolbarSeparator } from "@connextable/ui";
 import { Bold, Copy } from "@lucide/vue";
 import { ref } from "vue";
 
 const items = ["bold", "copy"];
 const bold = ref(false);
 const copied = ref(false);
+
+function apply(value: string) {
+  if (value === "bold") bold.value = !bold.value;
+  if (value === "copy") copied.value = true;
+}
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
-    <UIToolbar :items="items" label="문단 도구" @invoke="value => { if (value === 'copy') copied = true }">
-      <UIToolbarItem value="bold" as-child>
-        <UIToggleButton v-model="bold" aria-label="굵게">
-          <Bold aria-hidden="true" />
-        </UIToggleButton>
-      </UIToolbarItem>
+    <UIToolbar :items="items" label="문단 도구" @invoke="apply">
+      <UIToolbarItem value="bold" label="굵게" :icon="Bold" :pressed="bold" />
       <UIToolbarSeparator />
-      <UIToolbarItem value="copy" aria-label="복제"><Copy aria-hidden="true" /></UIToolbarItem>
+      <UIToolbarItem value="copy" label="복제" :icon="Copy" />
     </UIToolbar>
     <template #footer>
       <output :style="{ fontWeight: bold ? 700 : 400 }">

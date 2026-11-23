@@ -9,8 +9,8 @@ const activeItem = ref<string | null>("left");
 
 <template>
   <UIToolbar v-model="activeItem" :items="items" orientation="vertical" label="문단 정렬">
-    <UIToolbarItem value="left" aria-label="왼쪽 정렬"><AlignLeft aria-hidden="true" /></UIToolbarItem>
-    <UIToolbarItem value="center" aria-label="가운데 정렬"><AlignCenter aria-hidden="true" /></UIToolbarItem>
-    <UIToolbarItem value="right" aria-label="오른쪽 정렬"><AlignRight aria-hidden="true" /></UIToolbarItem>
+    <UIToolbarItem value="left" label="왼쪽 정렬" :icon="AlignLeft" />
+    <UIToolbarItem value="center" label="가운데 정렬" :icon="AlignCenter" />
+    <UIToolbarItem value="right" label="오른쪽 정렬" :icon="AlignRight" />
   </UIToolbar>
 </template>

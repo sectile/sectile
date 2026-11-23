@@ -41,9 +41,9 @@ export {
 } from "@sectile/vue/timer";
 export {
   ToolbarRoot as UIToolbar,
-  ToolbarItem as UIToolbarItem,
   ToolbarSeparator as UIToolbarSeparator,
 } from "@sectile/vue/toolbar";
+export { default as UIToolbarItem } from "./UIToolbarItem.vue";
 export { WindowSplitterPane as UIWindowSplitterPane } from "@sectile/vue/window-splitter";
 export { UIWindowSplitter } from "./window-splitter";
 export { default as UIWindowSplitterHandle } from "./UIWindowSplitterHandle.vue";
