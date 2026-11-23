@@ -28,18 +28,16 @@ const range = ref({
   end: { year: 2026, month: 8, day: 25 },
 })
 const unavailableDates = new Set(['2026-08-27', '2026-08-29'])
-const policies = {
-  unavailable: (value: { year: number; month: number; day: number }) =>
-    unavailableDates.has(
-      [value.year, String(value.month).padStart(2, '0'), String(value.day).padStart(2, '0')].join('-'),
-    ),
-}
+const unavailable = (value: { year: number; month: number; day: number }) =>
+  unavailableDates.has(
+    [value.year, String(value.month).padStart(2, '0'), String(value.day).padStart(2, '0')].join('-'),
+  );
 
 const display = useTemporalDisplay();
 </script>
 
 <template>
-  <UIDateRangePicker v-model="range" :policies="policies" v-slot="{ value, dates, months, view, viewMode }">
+  <UIDateRangePicker v-model="range" :unavailable="unavailable" v-slot="{ value, dates, months, view, viewMode }">
     <UIDateRangePickerAnchor>
       <UIDateRangePickerStartInput hidden />
       <UIDateRangePickerEndInput hidden />

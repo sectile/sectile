@@ -1,5 +1,6 @@
 import { computed, defineComponent, h, inject, mergeProps, nextTick, provide, shallowRef, watch, type Component, type PropType } from "vue";
 import { Clock } from "@lucide/vue";
+import { clearRecipe } from "../clear/clear-recipe";
 import { TemporalProvider, useTemporalFormatter, type TemporalFormatterOptions } from "@sectile/vue/temporal/temporal-provider";
 import { DateField } from "@sectile/vue/temporal/date-field";
 import { CalendarContent, CalendarInput, CalendarRoot } from "@sectile/vue/temporal/calendar";
@@ -31,11 +32,13 @@ import {
 } from "@sectile/vue/temporal/time-picker";
 import { YearPickerRoot, YearPickerAnchor, YearPickerInput } from "@sectile/vue/temporal/year-picker";
 import { YearRangePickerRoot, YearRangePickerAnchor, YearRangePickerStartInput, YearRangePickerEndInput, YearRangePickerContent, YearRangePickerGrid, YearRangePickerCell } from "@sectile/vue/temporal/year-range-picker";
-import { withClearableControl, withClearableModel, type ClearableComponent } from "../clear/with-clearable";
+import { withClearableControl, withClearableModel } from "../clear/with-clearable";
 import { controlFlag, useFieldClear } from "../clear/clearable";
 import UIFieldClear from "../clear/UIFieldClear.vue";
 import { definedControlAttrs } from "../control-attrs";
 import { useCompositeValueForm } from "../form/composite-value";
+import { withPolicyProps, type ClearablePolicyComponent } from "../policy-props";
+import { timeColumnRecipe } from "./calendar-recipe";
 import UIScrollFade from "../scroll/UIScrollFade.vue";
 import { useScrollArea } from "../scroll/useScrollArea";
 import { provideTemporalEditingFormat, withTemporalEditing, withTemporalEditingFormat, withTemporalInputAppearance } from "./temporal-input";
@@ -43,6 +46,10 @@ import {
   withCalendarDefaults, type CalendarFormComponent, type CalendarTimeModels, type ComposedCalendarComponent, type EditableDatePickerOptions,
   type PeriodPickerComponent, type RangeCalendarTimeModels,
 } from "./temporal-composition";
+import {
+  calendarPolicyProps, datePolicyProps, dateTimeFieldPolicyProps, dateTimePickerPolicyProps,
+  dateTimeRangePickerPolicyProps, timePolicyProps,
+} from "./temporal-policy-props";
 import { TemporalInputFormatProvider, temporalInputFormatsKey, withPickerInputPrecision, type UITemporalInputFormats } from "./temporal-input-format";
 import { withRangeGridPresentation, withRangeCellPresentation, withRangeContentPresentation } from "./temporal-range-presentation";
 import { defaultTemporalFormatting, temporalDisplayFormatsKey, useTemporalDisplay, type UITemporalDisplayFormats } from "./temporal-display";
@@ -61,14 +68,12 @@ export { default as UIDateRangePickerValue } from "./UIDateRangePickerValue.vue"
 const fieldOptions = { placement: "inset", expose: ["element", "focus", "select"] } as const;
 const rangeOptions = { placement: "end", label: "범위 지우기" } as const;
 
-export const UIDateField: ClearableComponent<typeof DateField> =
-  withClearableModel(withTemporalEditing(DateField, "date"), null, fieldOptions);
+export const UIDateField: ClearablePolicyComponent<typeof DateField, typeof datePolicyProps> = withClearableModel(withPolicyProps(withTemporalEditing(DateField, "date"), datePolicyProps, fieldOptions.expose), null, fieldOptions);
 const inheritedFormat = { formatFromParent: true } as const;
 export const UIDateRangeFieldStartInput = withTemporalEditing(DateRangeFieldStartInput, "date", inheritedFormat);
 export const UIDateRangeFieldEndInput = withTemporalEditing(DateRangeFieldEndInput, "date", inheritedFormat);
 export const UIDatePickerInput = withTemporalEditing(DatePickerInput, "date", inheritedFormat);
-export const UIDateTimeField: ClearableComponent<typeof DateTimeField> =
-  withClearableModel(withTemporalEditing(DateTimeField, "date-time", { precision: "minute" }), null, fieldOptions);
+export const UIDateTimeField: ClearablePolicyComponent<typeof DateTimeField, typeof dateTimeFieldPolicyProps> = withClearableModel(withPolicyProps(withTemporalEditing(DateTimeField, "date-time", { precision: "minute" }), dateTimeFieldPolicyProps, fieldOptions.expose), null, fieldOptions);
 export const UIDateTimeRangeFieldStartInput = withTemporalEditing(DateTimeRangeFieldStartInput, "date-time", inheritedFormat);
 export const UIDateTimeRangeFieldEndInput = withTemporalEditing(DateTimeRangeFieldEndInput, "date-time", inheritedFormat);
 const UIDateTimePickerDateTimeInput = withTemporalEditing(DateTimePickerDateTimeInput, "date-time", inheritedFormat);
@@ -78,8 +83,7 @@ const UIDateTimeRangePickerStartDateInput = withTemporalEditing(DateTimeRangePic
 const UIDateTimeRangePickerEndDateInput = withTemporalEditing(DateTimeRangePickerEndDateInput, "date-time-date", inheritedFormat);
 const UIDateTimeRangePickerStartTimeInput = withTemporalEditing(DateTimeRangePickerStartTimeInput, "date-time-time", inheritedFormat);
 const UIDateTimeRangePickerEndTimeInput = withTemporalEditing(DateTimeRangePickerEndTimeInput, "date-time-time", inheritedFormat);
-export const UITimeField: ClearableComponent<typeof TimeField> =
-  withClearableModel(withTemporalEditing(TimeField, "time", { precision: "minute" }), null, fieldOptions);
+export const UITimeField: ClearablePolicyComponent<typeof TimeField, typeof timePolicyProps> = withClearableModel(withPolicyProps(withTemporalEditing(TimeField, "time", { precision: "minute" }), timePolicyProps, fieldOptions.expose), null, fieldOptions);
 // TimePicker installs a reset owner of its own. The input connects the UI model's reset to that field.
 const UITimePickerInput = withTemporalEditing(TimePickerInput, "time", { ...inheritedFormat, reconnectFormReset: true });
 export const UITimeRangeFieldStartInput = withTemporalEditing(TimeRangeFieldStartInput, "time", inheritedFormat);
@@ -139,28 +143,28 @@ function rangeFieldParts(start: Component, end: Component) {
   })];
 }
 
-export const UIDateRangeField: ClearableComponent<typeof DateRangeFieldRoot> = withClearableModel(withTemporalEditingFormat(DateRangeFieldRoot), null, {
+export const UIDateRangeField = withClearableModel(withPolicyProps(withTemporalEditingFormat(DateRangeFieldRoot), datePolicyProps), null, {
   ...rangeOptions,
   defaultParts: rangeFieldParts(UIDateRangeFieldStartInput, UIDateRangeFieldEndInput),
 });
-export const UITimeRangeField: ClearableComponent<typeof TimeRangeFieldRoot> = withClearableModel(withTemporalEditingFormat(TimeRangeFieldRoot), null, {
+export const UITimeRangeField = withClearableModel(withPolicyProps(withTemporalEditingFormat(TimeRangeFieldRoot), timePolicyProps), null, {
   ...rangeOptions,
   defaultParts: rangeFieldParts(UITimeRangeFieldStartInput, UITimeRangeFieldEndInput),
 });
-export const UIDateTimeRangeField: ClearableComponent<typeof DateTimeRangeFieldRoot> = withClearableModel(withTemporalEditingFormat(DateTimeRangeFieldRoot), null, {
+export const UIDateTimeRangeField = withClearableModel(withPolicyProps(withTemporalEditingFormat(DateTimeRangeFieldRoot), dateTimeFieldPolicyProps), null, {
   ...rangeOptions,
   defaultParts: rangeFieldParts(UIDateTimeRangeFieldStartInput, UIDateTimeRangeFieldEndInput),
 });
 export const UIDatePickerAnchor: typeof DatePickerAnchor = withClearableControl(DatePickerAnchor, "anchor");
-export const UIDatePicker: ClearableComponent<CalendarFormComponent<typeof DatePickerRoot>> = withClearableModel(withCalendarDefaults(withTemporalEditingFormat(DatePickerRoot), {
+export const UIDatePicker: ClearablePolicyComponent<CalendarFormComponent<typeof DatePickerRoot>, typeof calendarPolicyProps> = withClearableModel(withPolicyProps(withCalendarDefaults(withTemporalEditingFormat(DatePickerRoot), {
   anchor: UIDatePickerAnchor, inputs: [UIDatePickerInput],
-}), null);
+}), calendarPolicyProps), null);
 export const UIDateRangePickerAnchor: typeof DateRangePickerAnchor = withClearableControl(DateRangePickerAnchor, "anchor");
 export const UIDateRangePickerContent: typeof DateRangePickerContent = withRangeContentPresentation(DateRangePickerContent);
-export const UIDateRangePicker: ClearableComponent<CalendarFormComponent<typeof DateRangePickerRoot, EditableDatePickerOptions>> = withClearableModel(withCalendarDefaults<typeof DateRangePickerRoot, EditableDatePickerOptions>(withTemporalEditingFormat(DateRangePickerRoot), {
+export const UIDateRangePicker: ClearablePolicyComponent<CalendarFormComponent<typeof DateRangePickerRoot, EditableDatePickerOptions>, typeof calendarPolicyProps> = withClearableModel(withPolicyProps(withCalendarDefaults<typeof DateRangePickerRoot, EditableDatePickerOptions>(withTemporalEditingFormat(DateRangePickerRoot), {
   anchor: UIDateRangePickerAnchor, content: UIDateRangePickerContent, inputs: [UIDateRangePickerStartInput, UIDateRangePickerEndInput], summary: true,
   grid: UIDateRangePickerGrid, cell: UIDateRangePickerCell, monthCell: UIDateRangePickerMonthCell,
-}), null, { label: "범위 지우기" });
+}), calendarPolicyProps), null, { label: "범위 지우기" });
 const UIDateTimePickerAnchor: typeof DateTimePickerAnchor = withClearableControl(DateTimePickerAnchor, "anchor");
 const DateTimePicker: typeof DateTimePickerRoot = withTemporalEditingFormat(withPickerInputPrecision(DateTimePickerRoot));
 type DateTimePickerOptions<Layout extends string> = { timeChoices?: boolean; inputLayout?: Layout; portal?: boolean };
@@ -168,11 +172,11 @@ type SingleDateTimePickerOptions = DateTimePickerOptions<"split" | "combined">;
 type RangeDateTimePickerOptions = DateTimePickerOptions<"summary" | "split"> & { summaryLayout?: "inline" | "stacked" };
 const UIDateTimePickerTimeChoices: typeof DateTimePickerTimeChoices = withStyledTimeChoices(DateTimePickerTimeChoices);
 const UIDateTimeRangePickerTimeChoices: typeof DateTimeRangePickerTimeChoices = withStyledTimeChoices(DateTimeRangePickerTimeChoices);
-export const UIDateTimePicker: ClearableComponent<CalendarFormComponent<typeof DateTimePicker, SingleDateTimePickerOptions>> = withClearableModel(withCalendarDefaults<typeof DateTimePicker, SingleDateTimePickerOptions>(DateTimePicker, {
+export const UIDateTimePicker: ClearablePolicyComponent<CalendarFormComponent<typeof DateTimePicker, SingleDateTimePickerOptions>, typeof dateTimePickerPolicyProps> = withClearableModel(withPolicyProps(withCalendarDefaults<typeof DateTimePicker, SingleDateTimePickerOptions>(DateTimePicker, {
   kind: "date-time", anchor: UIDateTimePickerAnchor, inputs: [UIDateTimePickerDateInput, UIDateTimePickerTimeInput],
   alternateInputs: [UIDateTimePickerDateTimeInput],
   timeChoices: UIDateTimePickerTimeChoices,
-}), null);
+}), dateTimePickerPolicyProps), null);
 const DateTimeRangePicker: typeof DateTimeRangePickerRoot = withTemporalEditingFormat(withPickerInputPrecision(DateTimeRangePickerRoot));
 
 const UIDateTimeRangePickerAnchor: typeof DateTimeRangePickerAnchor = withClearableControl(DateTimeRangePickerAnchor, "anchor");
@@ -197,9 +201,10 @@ function withStyledTimeChoices<Part extends Component>(part: Part): Part {
 }
 
 const TimePickerDefaultParts = defineComponent({
-  props: { id: String, label: String, portal: Boolean },
+  props: { id: String, label: String, portal: Boolean, readonly: Boolean, requestClose: Function as PropType<() => void> },
   setup(props) {
     const { locale } = useTemporalDisplay();
+    watch(() => props.readonly, readonly => { if (readonly) props.requestClose?.(); }, { flush: "post" });
     return () => {
       const korean = locale.value.startsWith("ko");
       const label = props.label ?? (korean ? "시간" : "Time");
@@ -209,9 +214,9 @@ const TimePickerDefaultParts = defineComponent({
       });
       return [
         h(UITimePickerInput, { id: props.id, label }),
-        h(TimePickerTrigger, { "aria-label": korean ? "시간 선택 열기" : "Open time picker" }, () =>
+        !props.readonly && h(TimePickerTrigger, { "aria-label": korean ? "시간 선택 열기" : "Open time picker" }, () =>
           h(Clock, { "aria-hidden": true })),
-        props.portal ? h(TimePickerPortal, null, popup) : popup(),
+        !props.readonly && (props.portal ? h(TimePickerPortal, null, popup) : popup()),
       ];
     };
   },
@@ -274,7 +279,7 @@ const TimePickerComposition = defineComponent({
         id: props.inline ? props.id : undefined,
         format: props.format,
         ref: picker,
-        class: framed ? "ui-clearable-inline" : undefined,
+        ...clearRecipe({ placement: framed ? "inline" : undefined }).frame,
       }), {
         default: (state: TimePickerRootSlotProps) => [
           props.inline ? state.parts.map(part => h(UITimePickerColumn, { part, key: part }, {
@@ -283,6 +288,8 @@ const TimePickerComposition = defineComponent({
             id: props.id,
             label: attrs.label as string | undefined,
             portal: props.portal,
+            readonly: state.readonly,
+            requestClose: () => picker.value?.requestClose(),
           }),
           clear?.enabled.value ? h(UIFieldClear) : null,
         ],
@@ -301,41 +308,40 @@ const TimePickerComposition = defineComponent({
   },
 }) as unknown as TimePickerWithInline;
 
-export const UITimePicker: ClearableComponent<TimePickerWithInline> = withClearableModel(TimePickerComposition, null, {
-  expose: ["element", "focus", "select", "requestClose", "selectChoice"],
-});
+const timePickerExpose = ["element", "focus", "select", "requestClose", "selectChoice"];
+export const UITimePicker: ClearablePolicyComponent<TimePickerWithInline, typeof timePolicyProps> = withClearableModel(withPolicyProps(TimePickerComposition, timePolicyProps, timePickerExpose), null, { expose: timePickerExpose });
 
-export const UICalendar: ClearableComponent<ComposedCalendarComponent<typeof CalendarRoot, CalendarTimeModels>> = withClearableModel(withCalendarDefaults<typeof CalendarRoot, CalendarTimeModels>(CalendarRoot, {
+export const UICalendar: ClearablePolicyComponent<ComposedCalendarComponent<typeof CalendarRoot, CalendarTimeModels>, typeof calendarPolicyProps> = withClearableModel(withPolicyProps(withCalendarDefaults<typeof CalendarRoot, CalendarTimeModels>(CalendarRoot, {
   content: CalendarContent, inputs: [CalendarInput], timePicker: UITimePicker, inlineTime: "single",
-}), null, { label: "날짜 지우기" });
+}) as ComposedCalendarComponent<typeof CalendarRoot, CalendarTimeModels>, calendarPolicyProps), null, { label: "날짜 지우기" });
 
-export const UIDateTimeRangePicker: ClearableComponent<CalendarFormComponent<typeof DateTimeRangePicker, RangeDateTimePickerOptions>> = withClearableModel(withCalendarDefaults<typeof DateTimeRangePicker, RangeDateTimePickerOptions>(DateTimeRangePicker, {
+export const UIDateTimeRangePicker: ClearablePolicyComponent<CalendarFormComponent<typeof DateTimeRangePicker, RangeDateTimePickerOptions>, typeof dateTimeRangePickerPolicyProps> = withClearableModel(withPolicyProps(withCalendarDefaults<typeof DateTimeRangePicker, RangeDateTimePickerOptions>(DateTimeRangePicker, {
   kind: "date-time-range", anchor: UIDateTimeRangePickerAnchor, content: UIDateTimeRangePickerContent,
   inputs: [UIDateTimeRangePickerStartDateTimeInput, UIDateTimeRangePickerEndDateTimeInput], summary: true,
   alternateInputs: [UIDateTimeRangePickerStartDateInput, UIDateTimeRangePickerStartTimeInput, UIDateTimeRangePickerEndDateInput, UIDateTimeRangePickerEndTimeInput],
   grid: UIDateTimeRangePickerGrid, cell: UIDateTimeRangePickerCell, monthCell: UIDateTimeRangePickerMonthCell,
   timeChoices: UIDateTimeRangePickerTimeChoices,
-}), null, { label: "범위 지우기" });
+}), dateTimeRangePickerPolicyProps), null, { label: "범위 지우기" });
 const UIMonthPickerAnchor: typeof MonthPickerAnchor = withClearableControl(MonthPickerAnchor, "anchor");
-export const UIMonthPicker: ClearableComponent<PeriodPickerComponent<typeof MonthPickerRoot>> = withClearableModel(withCalendarDefaults<typeof MonthPickerRoot, EditableDatePickerOptions>(MonthPickerRoot, {
+export const UIMonthPicker: ClearablePolicyComponent<PeriodPickerComponent<typeof MonthPickerRoot>, typeof calendarPolicyProps> = withClearableModel(withPolicyProps(withCalendarDefaults<typeof MonthPickerRoot, EditableDatePickerOptions>(MonthPickerRoot, {
   kind: "month", anchor: UIMonthPickerAnchor, inputs: [UIMonthPickerInput], summary: true,
-}), null);
+}) as PeriodPickerComponent<typeof MonthPickerRoot>, calendarPolicyProps), null);
 const UIMonthRangePickerAnchor: typeof MonthRangePickerAnchor = withClearableControl(MonthRangePickerAnchor, "anchor");
 const UIMonthRangePickerContent: typeof MonthRangePickerContent = withRangeContentPresentation(MonthRangePickerContent);
-export const UIMonthRangePicker: ClearableComponent<PeriodPickerComponent<typeof MonthRangePickerRoot>> = withClearableModel(withCalendarDefaults<typeof MonthRangePickerRoot, EditableDatePickerOptions>(MonthRangePickerRoot, {
+export const UIMonthRangePicker: ClearablePolicyComponent<PeriodPickerComponent<typeof MonthRangePickerRoot>, typeof calendarPolicyProps> = withClearableModel(withPolicyProps(withCalendarDefaults<typeof MonthRangePickerRoot, EditableDatePickerOptions>(MonthRangePickerRoot, {
   kind: "month", anchor: UIMonthRangePickerAnchor, content: UIMonthRangePickerContent, inputs: [UIMonthRangePickerStartInput, UIMonthRangePickerEndInput], summary: true,
   grid: UIMonthRangePickerGrid, monthCell: UIMonthRangePickerCell,
-}), null, { label: "범위 지우기" });
+}) as PeriodPickerComponent<typeof MonthRangePickerRoot>, calendarPolicyProps), null, { label: "범위 지우기" });
 const UIYearPickerAnchor: typeof YearPickerAnchor = withClearableControl(YearPickerAnchor, "anchor");
-export const UIYearPicker: ClearableComponent<PeriodPickerComponent<typeof YearPickerRoot>> = withClearableModel(withCalendarDefaults<typeof YearPickerRoot, EditableDatePickerOptions>(YearPickerRoot, {
+export const UIYearPicker: ClearablePolicyComponent<PeriodPickerComponent<typeof YearPickerRoot>, typeof calendarPolicyProps> = withClearableModel(withPolicyProps(withCalendarDefaults<typeof YearPickerRoot, EditableDatePickerOptions>(YearPickerRoot, {
   kind: "year", anchor: UIYearPickerAnchor, inputs: [UIYearPickerInput], summary: true,
-}), null);
+}) as PeriodPickerComponent<typeof YearPickerRoot>, calendarPolicyProps), null);
 const UIYearRangePickerAnchor: typeof YearRangePickerAnchor = withClearableControl(YearRangePickerAnchor, "anchor");
 const UIYearRangePickerContent: typeof YearRangePickerContent = withRangeContentPresentation(YearRangePickerContent);
-export const UIYearRangePicker: ClearableComponent<PeriodPickerComponent<typeof YearRangePickerRoot>> = withClearableModel(withCalendarDefaults<typeof YearRangePickerRoot, EditableDatePickerOptions>(YearRangePickerRoot, {
+export const UIYearRangePicker: ClearablePolicyComponent<PeriodPickerComponent<typeof YearRangePickerRoot>, typeof calendarPolicyProps> = withClearableModel(withPolicyProps(withCalendarDefaults<typeof YearRangePickerRoot, EditableDatePickerOptions>(YearRangePickerRoot, {
   kind: "year", anchor: UIYearRangePickerAnchor, content: UIYearRangePickerContent, inputs: [UIYearRangePickerStartInput, UIYearRangePickerEndInput], summary: true,
   grid: UIYearRangePickerGrid, yearCell: UIYearRangePickerCell,
-}), null, { label: "범위 지우기" });
+}) as PeriodPickerComponent<typeof YearRangePickerRoot>, calendarPolicyProps), null, { label: "범위 지우기" });
 
 export type { DateValue as UIDateValue } from "@sectile/vue/temporal/calendar";
 export type { TimeValue as UITimeValue } from "@sectile/temporal/time-field";
@@ -398,11 +404,11 @@ const InlineRangeCalendar = defineComponent({
   },
 }) as typeof RangeCalendarRoot;
 const InlineRangeCalendarContent: typeof RangeCalendarContent = withRangeContentPresentation(RangeCalendarContent);
-export const UIRangeCalendar: ClearableComponent<ComposedCalendarComponent<typeof RangeCalendarRoot, RangeCalendarTimeModels>> = withClearableModel(withCalendarDefaults<typeof RangeCalendarRoot, RangeCalendarTimeModels>(InlineRangeCalendar, {
+export const UIRangeCalendar: ClearablePolicyComponent<ComposedCalendarComponent<typeof RangeCalendarRoot, RangeCalendarTimeModels>, typeof calendarPolicyProps> = withClearableModel(withPolicyProps(withCalendarDefaults<typeof RangeCalendarRoot, RangeCalendarTimeModels>(InlineRangeCalendar, {
   content: InlineRangeCalendarContent, inputs: [RangeCalendarStartInput, RangeCalendarEndInput],
   grid: InlineRangeGrid, cell: InlineRangeCell, monthCell: InlineRangeMonthCell,
   timePicker: UITimePicker, inlineTime: "range",
-}), null, { label: "범위 지우기" });
+}) as ComposedCalendarComponent<typeof RangeCalendarRoot, RangeCalendarTimeModels>, calendarPolicyProps), null, { label: "범위 지우기" });
 export {
   DatePickerPortal as UIDatePickerPortal,
   DatePickerContent as UIDatePickerContent,
@@ -475,7 +481,7 @@ const UITimePickerColumn = defineComponent({
       return new Intl.NumberFormat(locale.value, { style: "unit", unit: part })
         .formatToParts(1).find(part => part.type === "unit")?.value ?? part;
     });
-    return () => h("div", { class: "ui-time-picker-column ui-inset-frame", "data-time-part": props.part }, [
+    return () => h("div", timeColumnRecipe({ part: props.part }).root, [
       label.value ? h("span", { class: "ui-time-picker-column__label", "aria-hidden": "true" }, label.value) : null,
       h(UIScrollFade, {
         class: "ui-time-picker-column__viewport",

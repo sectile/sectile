@@ -106,7 +106,7 @@ test("editable supplies confirmation controls and lets the clear slot replace it
   const custom = await render(UIEditable, {
     ...props,
     showActions: true,
-    policies: { validate: () => false },
+    validate: () => false,
     invalidMessage: "세 글자 이상 입력하세요.",
   }, { clear: () => h(UIFieldClear, { text: true }) });
   assert.match(custom, /<button[^>]+hidden[^>]+aria-label="편집 저장"|<button[^>]+aria-label="편집 저장"[^>]+hidden/);

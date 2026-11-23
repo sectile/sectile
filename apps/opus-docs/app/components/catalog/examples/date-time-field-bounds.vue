@@ -8,5 +8,5 @@ const initial = ref({ date: { year: 2026, month: 8, day: 22 }, time: { hour: 13,
 </script>
 
 <template>
-  <UIDateTimeField label="예약 일시" v-model="initial" :policies="{ min, max }" precision="minute" />
+  <UIDateTimeField label="예약 일시" v-model="initial" :min="min" :max="max" precision="minute" />
 </template>

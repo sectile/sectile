@@ -109,6 +109,17 @@ test("composed calendar buttons supply localized names and respect custom contro
   assert.match(custom, /<button[^>]+aria-label="Change delivery date"[^>]*>Change/);
 });
 
+test("readonly pickers keep the committed value without opening their selection controls", async () => {
+  for (const [picker, value, display] of [
+    [UIDatePicker, date, /2026/],
+    [UITimePicker, time, /09:30/],
+  ]) {
+    const html = await render(picker, { defaultValue: value, defaultOpen: true, readonly: true });
+    assert.match(html, display);
+    assert.doesNotMatch(html, /aria-haspopup=|role="(?:dialog|listbox)"/);
+  }
+});
+
 test("toolbar items expose action names, decorative icons and explicit toggle states", async () => {
   const html = await render(UIToolbar, { items: ["bold", "italic", "copy"], label: "Text formatting" }, () => [
     h(UIToolbarItem, { value: "bold", label: "Bold", icon: Icon, pressed: false }),
@@ -215,6 +226,14 @@ test("inline calendars include year/month navigation and opt in to independent t
   assert.equal([...range.matchAll(/role="listbox"/g)].length, 4);
 });
 
+test("inline calendars disable dates through the unavailable callback", async () => {
+  const html = await render(UICalendar, { defaultValue: date, unavailable: day => day.day === 24 });
+  const disabled = html.match(/<button\b[^>]+data-sectile-picker-date="2026-08-24"[^>]*>/)?.[0] ?? "";
+  const available = html.match(/<button\b[^>]+data-sectile-picker-date="2026-08-25"[^>]*>/)?.[0] ?? "";
+  assert.match(disabled, /aria-disabled="true"/);
+  assert.match(available, /aria-disabled="false"/);
+});
+
 test("the standalone inline time picker keeps a native submission value and validation target", async () => {
   const html = await render(UIForm, null, () => h(UIFormField, {
     name: "arrival", label: "Arrival", labelMode: "labelledby", required: true,
@@ -226,7 +245,7 @@ test("the standalone inline time picker keeps a native submission value and vali
 
 test("year navigation keeps a year selectable when only part of it is available", async () => {
   const html = await render(UIRangeCalendar, {
-    defaultView: "year", defaultValue: dates, policies: { min: date, max: endDate },
+    defaultView: "year", defaultValue: dates, min: date, max: endDate,
   });
   const yearCells = [...html.matchAll(/<[^>]+role="gridcell"[^>]*>(202[567])년<\//g)];
   assert.deepEqual(yearCells.map(([, year]) => year), ["2025", "2026", "2027"]);

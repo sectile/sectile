@@ -7,7 +7,7 @@ const display = useTemporalDisplay();
 </script>
 
 <template>
-  <UIDatePicker v-model="date" :policies="{ unavailable: (day) => day.year === 2026 && day.month === 8 && day.day === 24 }" v-slot="{ dates, view }">
+  <UIDatePicker v-model="date" :unavailable="(day) => day.year === 2026 && day.month === 8 && day.day === 24" v-slot="{ dates, view }">
     <UIDatePickerAnchor>
       <UIDatePickerInput aria-label="날짜" />
       <UIDatePickerTrigger label="날짜 선택 창 열기" />

@@ -147,6 +147,16 @@
     }
   }
 
+  :where(.ui-calendar-surface) :where(.ui-calendar-grid) > :where([role="gridcell"][data-part="cell"], [role="gridcell"][data-part="month-cell"], [role="gridcell"][data-part="year-cell"]):not(:where([data-in-range], [data-selected], [aria-selected="true"])) {
+    background-color: transparent;
+  }
+
+  @media (hover: hover) {
+    :where(.ui-calendar-surface .ui-calendar-grid:not([data-readonly], [data-disabled])) > :where([role="gridcell"]:hover:not([aria-disabled="true"], [aria-selected="true"], [data-in-range])) {
+      background-color: var(--ui-color-surface-hover);
+    }
+  }
+
   :where(
     [data-scope="calendar"], [data-scope="range-calendar"], [data-scope="date"],
     [data-scope="date-range"], [data-scope="date-time"], [data-scope="date-time-range"]

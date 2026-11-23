@@ -10,7 +10,7 @@ const date = ref({ year: 2026, month: 8, day: 22 });
 </script>
 
 <template>
-  <UIDatePicker v-model="date" :policies="{ min, max }" v-slot="{ dates }">
+  <UIDatePicker v-model="date" :min="min" :max="max" v-slot="{ dates }">
     <UIDatePickerAnchor>
       <UIDatePickerInput aria-label="배송 날짜" />
       <UIDatePickerTrigger label="배송 날짜 선택" />

@@ -1,0 +1,48 @@
+import { attributeVariants, defineRecipe } from "../define-recipe";
+
+const calendarRecipe = defineRecipe({
+  slots: {
+    surface: { class: "ui-calendar-surface" },
+    grid: { class: "ui-calendar-grid" },
+  },
+  variants: {
+    interaction: {
+      editable: {},
+      readonly: { grid: { "data-readonly": "" } },
+      disabled: { grid: { "data-disabled": "" } },
+    },
+    layout: {
+      date: {},
+      inlineTime: { surface: { class: "ui-calendar-with-time" } },
+      pickerTime: { surface: { class: "ui-temporal-picker__with-time", "data-time-layout": "single" } },
+      pickerRangeTime: { surface: { class: "ui-temporal-picker__with-time", "data-time-layout": "range" } },
+    },
+    view: attributeVariants("grid", ["data-view"], ["week", "month", "year"]),
+  },
+  defaults: { interaction: "editable", layout: "date" },
+});
+
+type CalendarVariants = Parameters<typeof calendarRecipe>[0];
+
+export function calendarStyles(state: { disabled: boolean; readonly: boolean }, variants: Pick<NonNullable<CalendarVariants>, "layout" | "view"> = {}) {
+  return calendarRecipe({ ...variants, interaction: state.disabled ? "disabled" : state.readonly ? "readonly" : "editable" });
+}
+
+export const calendarPeriodRecipe = defineRecipe({
+  slots: { root: { class: "ui-calendar-period" } },
+  variants: {
+    navigation: { yearFirst: { root: { "data-year-first": "true" } } },
+    yearList: { open: { root: { "data-year-open": "true" } } },
+    view: attributeVariants("root", ["data-view"], ["week"]),
+  },
+});
+
+export const timeColumnRecipe = defineRecipe({
+  slots: { root: { class: "ui-time-picker-column ui-inset-frame" } },
+  variants: { part: attributeVariants("root", ["data-time-part"], ["hour", "minute", "second", "millisecond", "dayPeriod"]) },
+});
+
+export const calendarTimeRecipe = defineRecipe({
+  slots: { root: { class: "ui-temporal-picker__time" } },
+  variants: { endpoint: attributeVariants("root", ["data-endpoint"], ["start", "end"]) },
+});

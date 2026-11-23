@@ -13,7 +13,7 @@ const hours = ref({
 </script>
 
 <template>
-  <UITimeRangeField precision="minute" :policies="{ min: { hour: 9, minute: 0, second: 0, millisecond: 0 }, max: { hour: 18, minute: 0, second: 0, millisecond: 0 } }" v-model="hours" start-label="개장 시각" end-label="마감 시각">
+  <UITimeRangeField precision="minute" :min="{ hour: 9, minute: 0, second: 0, millisecond: 0 }" :max="{ hour: 18, minute: 0, second: 0, millisecond: 0 }" v-model="hours" start-label="개장 시각" end-label="마감 시각">
     <UITimeRangeFieldStartInput name="opens" />
     <UITimeRangeFieldEndInput name="closes" />
   </UITimeRangeField>

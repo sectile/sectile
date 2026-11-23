@@ -1,4 +1,10 @@
 <script setup lang="ts">
+import { attributeVariants, defineRecipe } from "../define-recipe";
+const rangeValueRecipe = defineRecipe({
+  slots: { root: { class: "ui-picker-range-value" } },
+  variants: { layout: attributeVariants("root", ["data-layout"], ["inline", "stacked"]) },
+  defaults: { layout: "inline" },
+});
 type Endpoint = { datetime: string; label: string };
 
 defineProps<{
@@ -12,7 +18,7 @@ defineProps<{
 </script>
 
 <template>
-  <span class="ui-picker-range-value" :data-layout="layout ?? 'inline'" role="status">
+  <span v-bind="rangeValueRecipe({ layout }).root" role="status">
     <span v-if="!start && !end && placeholder !== undefined" class="ui-picker-range-value__placeholder" data-whole>
       {{ placeholder }}
     </span>

@@ -9,9 +9,12 @@ import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
 import UIOpeningIcon from "../UIOpeningIcon.vue";
 import UICalendarPeriodHeader from "./UICalendarPeriodHeader.vue";
 import { useTemporalDisplay } from "./temporal-display";
+import { calendarStyles } from "./calendar-recipe";
 
-const { highlighted, disabled, min, max, labels } = defineProps<{
+const { highlighted, disabled, min, max, labels, week, scope } = defineProps<{
   highlighted: DateValue;
+  scope: "calendar" | "range-calendar";
+  week?: boolean;
   disabled: boolean;
   min?: DateValue;
   max?: DateValue;
@@ -89,17 +92,17 @@ function focusHighlightedCell(grid: ParentNode | null) {
           <MonthPickerNextYear :aria-label="labels.nextYear"><ChevronRight aria-hidden="true" /></MonthPickerNextYear>
         </template>
         <template #grid>
-          <MonthPickerGrid data-view="year">
+          <MonthPickerGrid v-bind="calendarStyles({ disabled, readonly: false }, { view: 'year' }).grid">
             <MonthPickerCell v-for="month in months.flat()" :key="month.month" :value="month">{{ display.month(month) }}</MonthPickerCell>
           </MonthPickerGrid>
         </template>
       </UICalendarPeriodHeader>
     </MonthPickerRoot>
-    <UICalendarPeriodHeader v-show="!periodOpen" :view="highlighted" data-view="week">
+    <UICalendarPeriodHeader v-show="!periodOpen" :view="highlighted" :week="week">
       <template #previous><slot name="previous" /></template>
       <button
         type="button"
-        data-scope="calendar"
+        :data-scope="scope"
         data-part="year-view-trigger"
         class="ui-opening-trigger"
         :aria-label="labels.monthYear"

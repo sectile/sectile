@@ -10,16 +10,17 @@ import {
 } from "@sectile/vue/temporal/date-picker";
 import { MonthPickerCell } from "@sectile/vue/temporal/month-picker";
 import { YearPickerCell, YearPickerNextPage, YearPickerPreviousPage } from "@sectile/vue/temporal/year-picker";
-import { compareDateValues, type DateRange, type DateValue } from "@sectile/temporal/date-field";
+import { addDateDays, addDateMonths, compareDateValues, type DateRange, type DateValue } from "@sectile/temporal/date-field";
 import { formatDateTimeFieldValue, type DateTimeFieldFormat, type DateTimeRange, type DateTimeValue } from "@sectile/temporal/date-time-field";
-import type { TimeFieldPolicies, TimeFieldPrecision, TimeValue } from "@sectile/temporal/time-field";
+import type { TimeFieldPrecision, TimeValue } from "@sectile/temporal/time-field";
 import { defineComponent, h, shallowRef, type Component, type PropType } from "vue";
 import { controlFlag, useFieldClear } from "../clear/clearable";
 import UIFieldClear from "../clear/UIFieldClear.vue";
 import { definedControlAttrs, inputStateAttrs } from "../control-attrs";
 import UIOpeningIcon from "../UIOpeningIcon.vue";
+import { calendarStyles, calendarTimeRecipe } from "./calendar-recipe";
 import UICalendarPeriodHeader from "./UICalendarPeriodHeader.vue";
-import UIWeekCalendarPeriod from "./UIWeekCalendarPeriod.vue";
+import UIInlineCalendarPeriod from "./UIInlineCalendarPeriod.vue";
 import UIDatePickerValue from "./UIDatePickerValue.vue";
 import UIDateRangePickerValue from "./UIDateRangePickerValue.vue";
 import UIDateTimeRangePickerValue from "./UIDateTimeRangePickerValue.vue";
@@ -47,7 +48,12 @@ interface CalendarComposition {
 
 type CalendarTimeProps = {
   timePrecision?: TimeFieldPrecision;
-  timePolicies?: TimeFieldPolicies;
+  minTime?: TimeValue;
+  maxTime?: TimeValue;
+  hourStep?: number;
+  minuteStep?: number;
+  secondStep?: number;
+  millisecondStep?: number;
 };
 
 export type CalendarTimeModels = CalendarTimeProps & {
@@ -126,7 +132,12 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
       time: Object as PropType<TimeValue | null>,
       startTime: Object as PropType<TimeValue | null>,
       endTime: Object as PropType<TimeValue | null>,
-      timePolicies: Object as PropType<TimeFieldPolicies>,
+      minTime: Object as PropType<TimeValue>,
+      maxTime: Object as PropType<TimeValue>,
+      hourStep: Number,
+      minuteStep: Number,
+      secondStep: Number,
+      millisecondStep: Number,
       timeChoices: { type: Boolean, default: true },
       inputLayout: String as PropType<"split" | "combined" | "summary">,
       summaryLayout: String as PropType<"inline" | "stacked">,
@@ -149,6 +160,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
         const choosingYear = kind === "year";
         const choosingMonth = kind === "month" || state.viewMode === "year" && !choosingYear;
         const week = !choosingYear && !choosingMonth && state.viewMode === "week";
+        const readonlyRange = inlineTime === "range" && state.readonly;
         const previous = choosingYear ? [YearPickerPreviousPage, labels.previousPage] as const
           : choosingMonth ? [DatePickerPreviousYear, labels.previousYear] as const
           : week ? [DatePickerPreviousWeek, labels.previousWeek] as const : [DatePickerPreviousMonth, labels.previousMonth] as const;
@@ -158,7 +170,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
         const previousButton = () => h(previous[0], { "aria-label": previous[1] }, () => h(ChevronLeft, { "aria-hidden": true }));
         const nextButton = () => h(next[0], { "aria-label": next[1] }, () => h(ChevronRight, { "aria-hidden": true }));
         const cells = () => h(grid, {
-          "data-view": choosingYear || kind === "month" ? undefined : state.viewMode,
+          ...calendarStyles(state, { view: choosingYear || kind === "month" ? undefined : state.viewMode }).grid,
           "aria-readonly": state.readonly && !state.disabled || undefined,
           "aria-disabled": state.disabled || undefined,
           ...inputStateAttrs(state.disabled, state.readonly),
@@ -175,20 +187,35 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
         const policies = attrs.policies as { min?: DateValue | DateTimeValue; max?: DateValue | DateTimeValue } | undefined;
         const min = selectedDate(policies?.min);
         const max = selectedDate(policies?.max);
+        function navigate(target: DateValue) {
+          selectHighlight(min && compareDateValues(target, min) < 0 ? min : max && compareDateValues(target, max) > 0 ? max : target);
+        }
+        // Range calendars reject navigation intents in readonly mode. Move the
+        // controlled highlight for browsing without changing the selected range.
+        function moveReadonlyRange(direction: -1 | 1) {
+          const target = week
+            ? addDateDays(state.highlightedValue, direction * 7)
+            : addDateMonths(state.highlightedValue, direction);
+          if (target.ok) navigate(target.value);
+        }
         const slots = {
-          previous: previousButton,
-          next: nextButton,
+          previous: readonlyRange ? () => h("button", {
+            type: "button", "data-scope": "range-calendar", "data-part": week ? "previous-week" : "previous-month", "aria-label": previous[1],
+            disabled: state.disabled, onClick: () => moveReadonlyRange(-1),
+          }, [h(ChevronLeft, { "aria-hidden": true })]) : previousButton,
+          next: readonlyRange ? () => h("button", {
+            type: "button", "data-scope": "range-calendar", "data-part": week ? "next-week" : "next-month", "aria-label": next[1],
+            disabled: state.disabled, onClick: () => moveReadonlyRange(1),
+          }, [h(ChevronRight, { "aria-hidden": true })]) : nextButton,
           clear: inlineTime && clear?.enabled.value && !state.readonly && !state.disabled
             ? () => h(UIFieldClear, { title: clear.label.value }) : undefined,
           grid: cells,
         };
-        function navigate(target: DateValue) {
-          selectHighlight(min && compareDateValues(target, min) < 0 ? min : max && compareDateValues(target, max) > 0 ? max : target);
-        }
-        if (week) {
-          return h(UIWeekCalendarPeriod, {
+        if (week || readonlyRange) {
+          return h(UIInlineCalendarPeriod, {
             class: "ui-temporal-picker__calendar",
-            highlighted: state.highlightedValue, disabled: state.disabled, min, max, labels, onNavigate: navigate,
+            highlighted: state.highlightedValue, disabled: state.disabled, min, max, labels, week, onNavigate: navigate,
+            scope: inlineTime === "range" ? "range-calendar" : "calendar",
           }, slots);
         }
         return h(UICalendarPeriodHeader, {
@@ -207,12 +234,15 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
 
       function inlineClock(state: State, label: string, value: TimeValue | null, update: (value: TimeValue | null) => void, endpoint?: "start" | "end") {
         if (!timePicker) return;
-        return h("div", { class: "ui-temporal-picker__time", "data-endpoint": endpoint }, [
+        return h("div", calendarTimeRecipe({ endpoint }).root, [
           h("span", { class: "ui-field-label", "aria-hidden": true }, label),
           h(CalendarTimeControl, {
             picker: timePicker, label, modelValue: value, disabled: state.disabled, readonly: state.readonly,
             precision: attrs.timePrecision ?? attrs["time-precision"] ?? "minute",
-            policies: props.timePolicies, "onUpdate:modelValue": update,
+            min: props.minTime, max: props.maxTime,
+            hourStep: props.hourStep, minuteStep: props.minuteStep,
+            secondStep: props.secondStep, millisecondStep: props.millisecondStep,
+            "onUpdate:modelValue": update,
           }),
         ]);
       }
@@ -262,7 +292,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
           const end = inlineTime === "range" && props.endTime !== undefined
             ? inlineClock(state, `${labels.end} ${labels.time}`, props.endTime, time => emit("update:endTime", time), "end") : undefined;
           const hasTime = Boolean(clock || start || end);
-          return h(content, { class: hasTime ? "ui-calendar-with-time" : undefined }, () => [
+          return h(content, calendarStyles(state, { layout: hasTime ? "inlineTime" : "date" }).surface, () => [
             ...renderInputs(), calendar(state, labels),
             hasTime ? h("div", { class: "ui-calendar-with-time__clocks" }, [clock, start, end]) : undefined,
           ]);
@@ -285,23 +315,22 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
         function renderTime(endpoint?: "start" | "end") {
           if (!showTimes || !timeChoices) return;
           const label = endpoint ? `${labels[endpoint]} ${labels.time}` : labels.time;
-          return h("div", { class: "ui-temporal-picker__time", "data-endpoint": endpoint ?? "end" }, [
+          return h("div", calendarTimeRecipe({ endpoint: endpoint ?? "end" }).root, [
             h("span", { class: "ui-field-label", "aria-hidden": true }, label),
             h(timeChoices, { label, endpoint, precision: dateTimeFormat?.time.precision ?? attrs.precision ?? "minute" }),
           ]);
         }
         const popup = () => h(content, {
+          ...calendarStyles(state, { layout: showTimes ? range ? "pickerRangeTime" : "pickerTime" : "date" }).surface,
           "aria-label": groupLabel,
-          class: showTimes ? "ui-temporal-picker__with-time" : undefined,
-          "data-time-layout": showTimes ? range ? "range" : "single" : undefined,
         }, () => [range ? renderTime("start") : undefined, calendar(state, labels), renderTime(range ? "end" : undefined)]);
         return [
           h(anchor, inputStateAttrs(state.disabled, state.readonly), () => [
             renderPickerInputs(),
             value,
-            h(DatePickerTrigger, { "aria-label": triggerLabel }, () => h(CalendarDays, { "aria-hidden": true })),
+            !state.readonly && h(DatePickerTrigger, { "aria-label": triggerLabel }, () => h(CalendarDays, { "aria-hidden": true })),
           ]),
-          props.portal ? h(DatePickerPortal, null, popup) : popup(),
+          !state.readonly && (props.portal ? h(DatePickerPortal, null, popup) : popup()),
         ];
       }
 
@@ -313,6 +342,8 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
         if (inlineTime) {
           delete bindings.timePrecision;
           delete bindings["time-precision"];
+          delete bindings.timePolicies;
+          delete bindings["time-policies"];
         }
         return h(root, {
           ...bindings,

@@ -13,12 +13,14 @@ import {
 import type { DateValue } from "@sectile/temporal/date-field";
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
 import UIOpeningIcon from "../UIOpeningIcon.vue";
+import { calendarPeriodRecipe } from "./calendar-recipe";
 import { useTemporalDisplay } from "./temporal-display";
 
 const { view, choosingMonth = false, yearFirst = false, min, max, labels } = defineProps<{
   view: { year: number; month: number };
   choosingMonth?: boolean;
   yearFirst?: boolean;
+  week?: boolean;
   disabled?: boolean;
   min?: DateValue;
   max?: DateValue;
@@ -62,7 +64,7 @@ watch([yearOpen, () => choosingMonth], async ([showYears], _, onCleanup) => {
 </script>
 
 <template>
-  <div ref="period" class="ui-calendar-period" :data-year-first="yearFirst || undefined" :data-year-open="yearOpen || undefined">
+  <div ref="period" v-bind="calendarPeriodRecipe({ navigation: yearFirst ? 'yearFirst' : undefined, yearList: yearOpen ? 'open' : undefined, view: week ? 'week' : undefined }).root">
     <header class="ui-calendar-period-header">
       <slot name="previous" />
       <slot v-if="!choosingMonth">

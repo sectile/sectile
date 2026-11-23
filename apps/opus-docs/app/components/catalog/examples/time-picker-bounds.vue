@@ -8,5 +8,5 @@ const max = { hour: 17, minute: 0, second: 0, millisecond: 0 };
 </script>
 
 <template>
-  <UITimePicker v-model="time" label="시작 시간" precision="minute" :policies="{ min, max }" clearable />
+  <UITimePicker v-model="time" label="시작 시간" precision="minute" :min="min" :max="max" clearable />
 </template>

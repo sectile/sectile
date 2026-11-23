@@ -5,6 +5,7 @@ import { provideFormControlReset } from "@sectile/vue/form-boundary";
 import { useTemporalFormatter } from "@sectile/vue/temporal/temporal-provider";
 import { computed, defineComponent, h, inject, mergeProps, provide, shallowRef, type Component, type ComputedRef, type InjectionKey, type PropType } from "vue";
 import { useFieldClear } from "../clear/clearable";
+import { fieldRecipe } from "../control-recipes";
 
 type TemporalInputKind = "date" | "date-time-date" | "time" | "date-time-time" | "date-time";
 type Formatter = ReturnType<typeof useTemporalFormatter>["value"];
@@ -21,11 +22,7 @@ function editingFormats(explicit: EditingFormat | undefined) {
   return "precision" in explicit ? { time: explicit } : { date: explicit };
 }
 
-const fieldAppearance = {
-  class: "ui-field-control ui-temporal-input",
-  "data-ui-control-size": "md",
-  "data-variant": "outline",
-};
+const fieldAppearance = fieldRecipe({ layout: "temporal" }).root;
 
 export function withTemporalInputAppearance<T extends Component>(part: T, placeholder?: string): T {
   const metadata = part as T & { __sectileSubmissionPart?: number };
