@@ -30,8 +30,8 @@ import "@connextable/ui/styles.css";
 ## 문서 개발
 
 ```sh
-pnpm install --frozen-lockfile
-dvt run dev:docs
+devtools run install:workspace
+devtools run dev:docs
 ```
 
 [문서 배포와 npm 릴리즈](docs/npm-release.md)

@@ -11,15 +11,15 @@ npm의 Trusted Publisher는 GitHub 조직 `connextable`, 저장소 `ui`, 워크�
 로컬에서 패키징을 확인할 수도 있습니다.
 
 ```sh
-pnpm install --frozen-lockfile
-pnpm --filter @connextable/ui build
-node --test packages/ui/tests/*.test.mjs
-node scripts/pack-npm-release.mjs /tmp/connextable-ui-release
+devtools run install:workspace
+devtools run build:workspace
+devtools run -- node --test packages/ui/tests/*.test.mjs
+devtools run -- node scripts/pack-npm-release.mjs /tmp/connextable-ui-release
 ```
 
 ## 공식 문서 배포
 
-Connextable UI 공식 문서는 `apps/docs`의 Nuxt 앱입니다. 저장소 루트에서 `dvt run dev:docs` 또는 `pnpm dev`로 실행합니다.
+Connextable UI 공식 문서는 `apps/docs`의 Nuxt 앱입니다. 저장소 루트에서 `devtools run dev:docs`로 실행합니다.
 
 GitHub Actions의 `Deploy documentation`은 `main`에 푸시하거나 수동 실행하면 문서를 빌드해 Cloudflare Pages의 `connextable-ui`에 배포합니다. `main`에서 실행한 빌드의 산출물을 같은 실행의 배포 작업에서 사용합니다.
 
