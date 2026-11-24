@@ -1,16 +1,25 @@
 import { inject, provide, type InjectionKey } from "vue";
 import { createComponentOwner, type ComponentOwner } from "../component-contract";
 
-const ownerKey: InjectionKey<ComponentOwner> = Symbol("ComponentOwner");
+const ownerKeys = new Map<string, InjectionKey<ComponentOwner>>();
 
-export function provideComponentOwner<const Name extends string>(name: Name) {
-  const owner = createComponentOwner(name);
-  provide(ownerKey, owner);
+function keyFor(name: string) {
+  let key = ownerKeys.get(name);
+  if (!key) {
+    key = Symbol(name);
+    ownerKeys.set(name, key);
+  }
+  return key;
+}
+
+export function provideComponentOwner<const Name extends string>(name: Name, owner = createComponentOwner(name)) {
+  if (owner.name !== name) throw new TypeError(`Cannot provide ${owner.name} as ${name}.`);
+  provide(keyFor(name), owner);
   return owner;
 }
 
 export function useComponentOwner<const Name extends string>(name: Name, expected?: ComponentOwner<Name>): ComponentOwner<Name> {
-  const owner = inject(ownerKey, undefined);
+  const owner = inject(keyFor(name), undefined);
   if (owner?.name !== name || (expected && owner.token !== expected.token)) {
     throw new TypeError(`This component part requires its ${name} provider instance.`);
   }

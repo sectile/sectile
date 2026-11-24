@@ -48,7 +48,7 @@ function styleSortTrigger<Part extends Component>(Trigger: Part): Part {
 
 export const createUIDataTableComponents: typeof createDataTableComponents = (controller) => {
   const parts = createDataTableComponents(controller);
-  return bindFactoryParts("createDataTableComponents", publicFactories.createDataTableComponents, {
+  return bindFactoryParts("createDataTableComponents", publicFactories.createDataTableComponents, controller, {
     ...parts,
     SortTrigger: styleSortTrigger(parts.SortTrigger),
     SelectionControl: styleSelectionControl(parts.SelectionControl, "input"),
@@ -58,7 +58,7 @@ export const createUIDataTableComponents: typeof createDataTableComponents = (co
 
 export const createUIDataGridComponents: typeof createDataGridComponents = (controller) => {
   const parts = createDataGridComponents(controller);
-  return bindFactoryParts("createDataGridComponents", publicFactories.createDataGridComponents, {
+  return bindFactoryParts("createDataGridComponents", publicFactories.createDataGridComponents, controller, {
     ...parts,
     SortTrigger: styleSortTrigger(parts.SortTrigger),
     RowSelectionControl: styleSelectionControl(parts.RowSelectionControl, "input"),
@@ -68,7 +68,7 @@ export const createUIDataGridComponents: typeof createDataGridComponents = (cont
 
 export const createUIDataTreeGridComponents: typeof createDataTreeGridComponents = (controller) => {
   const parts = createDataTreeGridComponents(controller);
-  return bindFactoryParts("createDataTreeGridComponents", publicFactories.createDataTreeGridComponents, {
+  return bindFactoryParts("createDataTreeGridComponents", publicFactories.createDataTreeGridComponents, controller, {
     ...parts,
     SortTrigger: styleSortTrigger(parts.SortTrigger),
     RowSelectionControl: styleSelectionControl(parts.RowSelectionControl, "input"),

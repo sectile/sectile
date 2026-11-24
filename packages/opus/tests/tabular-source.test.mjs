@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
-import { DataGrid, DataTable, createTableData, createDataTreeGridComponents, createTabularSource, useDataTreeGrid } from "@connextable/ui";
+import {
+  DataGrid, DataTable, createTableData, createDataTableComponents, createDataGridComponents, createDataTreeGridComponents,
+  createTabularSource, useDataTable, useDataGrid, useDataTreeGrid,
+} from "@connextable/ui";
 
 const request = {
   protocolVersion: 1,
@@ -99,4 +102,25 @@ test("the styled tree grid projects a remote group aggregate through Sectile", a
   const control = id => html.match(new RegExp(`<button\\b[^>]*\\bid="${id}"[^>]*>`))?.[0];
   assert.match(control("current-group"), /aria-checked="mixed"/);
   assert.match(control("pending-group"), /aria-disabled="true"/);
+});
+
+test("table and grid parts cannot operate on another controller's provider", async () => {
+  for (const [create, use] of [
+    [createDataTableComponents, useDataTable], [createDataGridComponents, useDataGrid], [createDataTreeGridComponents, useDataTreeGrid],
+  ]) {
+    async function render(mismatched) {
+      return renderToString(createSSRApp({
+        setup() {
+          const controller = use({});
+          const owner = create(controller);
+          const other = create(use({}));
+          assert.equal(create(controller), owner);
+          const child = mismatched ? other : owner;
+          return () => h(owner.Provider, null, () => h(owner.Root, null, () => h(child.Header, null, () => "Header")));
+        },
+      }));
+    }
+    assert.match(await render(false), /Header/);
+    await assert.rejects(render(true), /requires its Data(?:Table|Grid|TreeGrid) provider instance/);
+  }
 });

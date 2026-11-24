@@ -161,7 +161,7 @@ export function createUIChartComponents<ID extends string | number>(
   const suite = createChartComponents(controller);
   const cached = themedSuites.get(suite) as UIChartComponents<ID> | undefined;
   if (cached) return cached;
-  const themed: UIChartComponents<ID> = Object.freeze(bindFactoryParts("createChartComponents", publicFactories.createChartComponents, {
+  const themed: UIChartComponents<ID> = Object.freeze(bindFactoryParts("createChartComponents", publicFactories.createChartComponents, controller, {
     Provider: suite.Provider,
     Root: themedRoot(suite.Root as typeof ChartRoot, controller),
   }));
