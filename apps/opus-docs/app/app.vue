@@ -291,7 +291,7 @@ onMounted(() => { mounted.value = true; });
     </template>
     <UIDashboardPanel as="main" id="playground-content" class="playground-main" tabindex="-1" sticky-header>
       <template #header>
-        <UIDashboardNavbar ref="navbar">
+        <UIDashboardNavbar ref="navbar" class="playground-navbar">
           <p class="playground-location">
             문서
             <template v-if="category">
@@ -459,8 +459,11 @@ body {
 }
 
 .playground-main {
-  --ui-dashboard-bar-padding-inline: var(--playground-content-padding-inline);
   --ui-dashboard-panel-padding: var(--playground-content-padding-inline);
+}
+
+.playground-navbar {
+  --ui-dashboard-bar-padding-inline: var(--ui-space-sm);
 }
 
 .playground-main:focus {
