@@ -36,7 +36,7 @@ const brandWordmark = `${baseURL}connextable-ui-wordmark.png`;
 const documentContent = useTemplateRef<HTMLElement>("documentContent");
 const sidebar = useTemplateRef<InstanceType<typeof UIDashboardSidebar>>("sidebar");
 const navbar = useTemplateRef<InstanceType<typeof UIDashboardNavbar>>("navbar");
-const stickySizes = ref<{ header: number; sidebar: number }>();
+const measuredStickyHeight = ref<number>();
 const searchInput = useTemplateRef("searchInput");
 const searchQuery = ref("");
 const expandedItems = ref<Record<string, boolean>>({});
@@ -124,14 +124,22 @@ watch([sidebar, navbar], ([sidebarComponent, navbarComponent], _, onCleanup) => 
   const header = navbarComponent?.$el?.parentElement;
   if (!(sidebarElement instanceof HTMLElement) || !(header instanceof HTMLElement)) return;
 
+  let frame = 0;
   const measure = () => {
-    stickySizes.value = { header: header.getBoundingClientRect().height, sidebar: sidebarElement.getBoundingClientRect().height };
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      const inset = Number.parseFloat(getComputedStyle(header).insetBlockStart) || 0;
+      measuredStickyHeight.value = inset + header.getBoundingClientRect().height;
+    });
   };
   const observer = new ResizeObserver(measure);
   observer.observe(header);
   observer.observe(sidebarElement);
   measure();
-  onCleanup(() => observer.disconnect());
+  onCleanup(() => {
+    observer.disconnect();
+    cancelAnimationFrame(frame);
+  });
 }, { flush: "post" });
 
 function isExpanded({ path, partMatch }: CatalogItem) {
@@ -174,8 +182,8 @@ useHead(() => ({
   ],
   htmlAttrs: {
     lang: "ko",
-    style: stickySizes.value
-      ? `--playground-header-height: ${stickySizes.value.header}px; --playground-sidebar-height: ${stickySizes.value.sidebar}px;`
+    style: measuredStickyHeight.value !== undefined
+      ? `--playground-sticky-height: ${measuredStickyHeight.value}px;`
       : undefined,
   },
 }));
@@ -184,7 +192,7 @@ onMounted(() => { mounted.value = true; });
 </script>
 
 <template>
-  <UIDashboard variant="inset" class="playground-dashboard">
+  <UIDashboard variant="inset" fixed-frame class="playground-dashboard">
     <template #sidebar>
       <UIDashboardSidebar ref="sidebar" label="문서">
         <template #header>
@@ -312,9 +320,9 @@ html {
   --playground-section-title-tracking: -0.025em;
   --playground-example-title-size: clamp(var(--ui-font-size-lg), 2vw, 1.375rem);
   --playground-content-padding-inline: clamp(var(--ui-space-xl), 4vw, 3rem);
-  --playground-sidebar-offset: 0px;
-  --playground-sticky-height: calc(var(--playground-header-height, 3.5rem) + var(--playground-sidebar-offset));
+  --playground-sticky-height: calc(3.5rem + var(--ui-space-sm));
   scroll-padding-block-start: var(--playground-sticky-height);
+  scroll-padding-block-end: var(--ui-space-sm);
 }
 
 body {
@@ -427,7 +435,6 @@ body {
 .playground-main {
   --ui-dashboard-bar-padding-inline: var(--playground-content-padding-inline);
   --ui-dashboard-panel-padding: var(--playground-content-padding-inline);
-  --ui-dashboard-panel-sticky-offset: var(--playground-sidebar-offset);
 }
 
 .playground-main:focus {
@@ -531,7 +538,7 @@ body {
 
 @media (width <= 42rem) {
   html {
-    --playground-sidebar-offset: var(--playground-sidebar-height, 3.5rem);
+    --playground-sticky-height: calc(7rem + 2 * var(--ui-space-sm));
   }
 }
 </style>
