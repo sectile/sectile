@@ -119,9 +119,13 @@ function moveResult(event: KeyboardEvent, direction: -1 | 1) {
           <p v-else class="docs-search__empty" role="status">검색 결과가 없습니다.</p>
         </div>
         <div class="docs-search__island">
-          <span class="docs-search__hint"><kbd>↑</kbd><kbd>↓</kbd> 이동</span>
+          <span class="docs-search__hint">
+            <kbd data-symbol>↑</kbd>
+            <kbd data-symbol>↓</kbd>
+            이동
+          </span>
           <UIButton size="sm" variant="ghost" :disabled="!selected" @click="openSelected">
-            열기 <kbd aria-hidden="true">↵</kbd>
+            열기 <kbd data-symbol aria-hidden="true">↵</kbd>
           </UIButton>
           <UIButton size="sm" variant="ghost" label="검색 닫기" @click="close">
             닫기 <kbd aria-hidden="true">Esc</kbd>
@@ -244,13 +248,21 @@ function moveResult(event: KeyboardEvent, direction: -1 | 1) {
   flex: none;
   place-items: center;
   box-sizing: border-box;
-  inline-size: 1.5rem;
-  block-size: 1.5rem;
+  min-inline-size: var(--ui-space-3xl);
+  block-size: var(--ui-space-2xl);
+  padding-inline: var(--ui-space-xs);
   border: var(--ui-frame-border-width) solid var(--ui-color-divider);
   border-radius: var(--ui-radius-xs);
   background: var(--ui-color-surface);
   color: var(--ui-color-text-muted);
   font: var(--ui-font-size-caption) / 1 var(--ui-font-mono);
+}
+
+.docs-search__island kbd[data-symbol] {
+  min-inline-size: 0;
+  inline-size: var(--ui-space-2xl);
+  padding-inline: 0;
+  font: 650 var(--ui-font-size-lg) / 1 var(--ui-font-sans);
 }
 
 @media (width <= 36rem) {
