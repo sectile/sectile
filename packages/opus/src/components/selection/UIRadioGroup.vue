@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { RadioGroupIndicator, RadioGroupItem, RadioGroupRoot, type RadioGroupItemSlotProps } from "@sectile/vue/radio-group";
+import { RadioGroupItem, RadioGroupRoot, type RadioGroupItemSlotProps } from "@sectile/vue/radio-group";
 import { useId } from "vue";
 import UIFieldClear from "../clear/UIFieldClear.vue";
 import { provideClearable, useClearableValue, type ClearableProps } from "../clear/clearable";
@@ -86,9 +86,7 @@ provideClearable({
         :aria-describedby="option.description ? `${id}-${index}-description` : undefined"
         v-slot="state"
       >
-        <span class="ui-radio-group__ring" aria-hidden="true">
-          <RadioGroupIndicator class="ui-radio-group__indicator" force-present />
-        </span>
+        <span class="ui-radio-group__ring" aria-hidden="true" />
         <UIItemIcon v-if="option.icon" :icon="option.icon" />
         <span class="ui-choice__copy">
           <span :id="`${id}-${index}-label`" class="ui-choice__label">
@@ -140,43 +138,32 @@ provideClearable({
 }
 
 .ui-radio-group__ring {
-  display: grid;
+  --ui-radio-ring-color: var(--ui-color-border-strong);
+  --ui-radio-dot-color: var(--ui-color-accent);
+
   flex: none;
-  place-items: center;
   box-sizing: border-box;
   inline-size: 1.25rem;
   block-size: 1.25rem;
-  border: 1px solid var(--ui-color-border-strong);
+  border: var(--ui-frame-border-width) solid var(--ui-radio-ring-color);
   border-radius: 50%;
-  background: var(--ui-color-surface);
+  background-color: var(--ui-color-surface);
+  background-origin: border-box;
   transition: border-color var(--ui-motion-fast) var(--ui-ease-out);
 }
 
 .ui-choice[aria-checked="true"] .ui-radio-group__ring {
-  border-color: var(--ui-color-accent);
-}
-
-.ui-radio-group__indicator {
-  inline-size: 0.625rem;
-  block-size: 0.625rem;
-  border-radius: 50%;
-  background: var(--ui-color-accent);
-  opacity: 0;
-  transform: scale(0.65);
-  transition:
-    opacity var(--ui-motion-fast) var(--ui-ease-out),
-    transform var(--ui-motion-standard) var(--ui-ease-out);
-}
-
-.ui-choice[aria-checked="true"] .ui-radio-group__indicator {
-  opacity: 1;
-  transform: scale(1);
+  border-color: var(--ui-radio-dot-color);
+  background-image: radial-gradient(circle at center, var(--ui-radio-dot-color) 0.3rem, transparent 0.325rem);
 }
 
 @media (forced-colors: active) {
-  .ui-radio-group__indicator {
+  .ui-radio-group__ring {
+    --ui-radio-ring-color: ButtonText;
+    --ui-radio-dot-color: Highlight;
+
     forced-color-adjust: none;
-    background: ButtonText;
+    background-color: Canvas;
   }
 }
 </style>
