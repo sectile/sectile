@@ -21,6 +21,10 @@ const projects = ref<Project[]>([
   { id: "studio", name: "스튜디오 안내 엽서", kind: "print", updated: Date.UTC(2026, 10, 22) },
   { id: "labels", name: "포장 라벨 재단", kind: "cut", updated: Date.UTC(2026, 10, 21), favorite: true },
   { id: "review", name: "검수 승인 도장", kind: "stamp", updated: Date.UTC(2026, 10, 20) },
+  { id: "posters", name: "전시 안내 포스터", kind: "print", updated: Date.UTC(2026, 10, 19) },
+  { id: "samples", name: "재단 샘플 시트", kind: "cut", updated: Date.UTC(2026, 10, 18) },
+  { id: "receipt", name: "접수 날짜 도장", kind: "stamp", updated: Date.UTC(2026, 10, 17) },
+  { id: "cards", name: "제품 카드 인쇄", kind: "print", updated: Date.UTC(2026, 10, 16) },
   { id: "catalog", name: "이전 시즌 제품 안내서", kind: "print", updated: Date.UTC(2026, 10, 10), archived: true },
 ]);
 const navigation = [
@@ -74,7 +78,7 @@ async function openProject(project: Project, triggerId: string) {
 async function returnToProjects() {
   active.value = undefined;
   await nextTick();
-  (document.getElementById(returnId) ?? dashboardHeading.value)?.focus({ preventScroll: true });
+  (document.getElementById(returnId) ?? dashboardHeading.value)?.focus();
 }
 
 function createProject() {
@@ -150,7 +154,7 @@ function resetDraft(open: boolean) {
         </UIDashboardSidebar>
       </template>
 
-      <UIDashboardPanel as="section" :aria-labelledby="`${fixtureId}-title`">
+      <UIDashboardPanel as="section" :aria-labelledby="`${fixtureId}-title`" scroll-label="프로젝트 목록 스크롤 영역">
         <template #header>
           <UIDashboardNavbar>
             <h3 :id="`${fixtureId}-title`" ref="dashboardHeading" class="projects-heading" tabindex="-1">프로젝트</h3>

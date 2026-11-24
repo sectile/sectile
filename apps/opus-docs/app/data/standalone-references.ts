@@ -72,6 +72,7 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     "#sidebar": note("화면 탐색을 담당하는 UIDashboardSidebar를 배치합니다.", dashboard),
     "#default": note("UIDashboardPanel을 배치해 주요 화면을 구성합니다.", dashboard),
     "#aside": note("목록과 나란히 선택된 항목의 상세 정보를 표시합니다.", example("dashboard-aside", "목록과 상세 패널")),
+    "Panel scroll-label": { ...note("본문에 접근성 이름을 지정하고 본문만 세로로 스크롤합니다. 패널 높이는 Dashboard에서 따르며 --ui-dashboard-panel-height로 지정할 수 있습니다.", dashboard), owner: "UIDashboardPanel", label: "scroll-label" },
     "Panel #header / #toolbar / #footer": { ...note("상단 제목, 본문 조작, 하단 동작을 패널 내부의 독립된 영역에 넣습니다.", example("dashboard-panel-slots", "패널의 헤더와 툴바")), owner: "UIDashboardPanel", label: "#header / #toolbar / #footer" },
   },
   workspace: {

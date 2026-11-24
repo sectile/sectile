@@ -47,9 +47,11 @@ const dashboardRecipe = defineRecipe({
 }
 
 .ui-dashboard__layout {
+  --ui-dashboard-available-height: var(--ui-dashboard-height, 100dvh);
+
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  min-block-size: var(--ui-dashboard-height, 100dvh);
+  min-block-size: var(--ui-dashboard-available-height);
 }
 
 .ui-dashboard__layout--with-sidebar {
@@ -84,13 +86,16 @@ const dashboardRecipe = defineRecipe({
   --ui-dashboard-sidebar-divider: transparent;
 
   .ui-dashboard__layout {
+    --ui-dashboard-available-height: calc(var(--ui-dashboard-height, 100dvh) - 2 * var(--ui-space-sm));
+
     box-sizing: border-box;
     gap: var(--ui-space-sm);
+    min-block-size: var(--ui-dashboard-height, 100dvh);
     padding: var(--ui-space-sm);
   }
 
   .ui-dashboard__sidebar {
-    block-size: var(--ui-dashboard-sidebar-height, calc(var(--ui-dashboard-height, 100dvh) - 2 * var(--ui-space-sm)));
+    block-size: var(--ui-dashboard-sidebar-height, var(--ui-dashboard-available-height));
   }
 
   .ui-dashboard__content {

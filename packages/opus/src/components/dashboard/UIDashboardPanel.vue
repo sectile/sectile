@@ -7,6 +7,7 @@ const panelRecipe = defineRecipe({
   variants: {
     surface: attributeVariants("root", ["data-variant"], ["plain", "outlined", "subtle"]),
     header: { sticky: { header: { "data-sticky": "true" } } },
+    scrolling: { body: { root: { "data-scroll": "body" } } },
   },
   defaults: { surface: "plain" },
 });
@@ -15,10 +16,15 @@ const props = withDefaults(
     as?: "div" | "main" | "section" | "article" | "aside";
     variant?: "plain" | "outlined" | "subtle";
     stickyHeader?: boolean;
+    scrollLabel?: string;
   }>(),
   { as: "div", variant: "plain" },
 );
-const styles = computed(() => panelRecipe({ surface: props.variant, header: props.stickyHeader ? "sticky" : undefined }));
+const styles = computed(() => panelRecipe({
+  surface: props.variant,
+  header: props.stickyHeader ? "sticky" : undefined,
+  scrolling: props.scrollLabel ? "body" : undefined,
+}));
 </script>
 
 <template>
@@ -27,7 +33,8 @@ const styles = computed(() => panelRecipe({ surface: props.variant, header: prop
       <slot name="header" />
       <slot name="toolbar" />
     </header>
-    <div class="ui-dashboard-panel__body">
+    <div class="ui-dashboard-panel__body" :class="{ 'ui-scrollbar': scrollLabel }"
+      :role="scrollLabel ? 'region' : undefined" :aria-label="scrollLabel" :tabindex="scrollLabel ? 0 : undefined">
       <slot />
     </div>
     <footer v-if="$slots.footer" class="ui-dashboard-panel__footer">
@@ -50,6 +57,27 @@ const styles = computed(() => panelRecipe({ surface: props.variant, header: prop
 .ui-dashboard-panel[data-variant="subtle"] {
   border-radius: var(--ui-panel-radius);
   background: var(--ui-dashboard-panel-background, var(--ui-color-surface-muted));
+}
+
+.ui-dashboard-panel[data-scroll="body"] {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  block-size: var(--ui-dashboard-panel-height, var(--ui-dashboard-available-height, 100dvh));
+
+  > :is(.ui-dashboard-panel__header, .ui-dashboard-panel__footer) { flex: none; }
+
+  > .ui-dashboard-panel__body {
+    flex: 1 1 auto;
+    min-block-size: 0;
+    overflow: auto;
+    scrollbar-gutter: stable;
+  }
+
+  > .ui-dashboard-panel__body:focus-visible {
+    outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
+    outline-offset: calc(-1 * var(--ui-focus-ring-width));
+  }
 }
 
 .ui-dashboard-panel__header,

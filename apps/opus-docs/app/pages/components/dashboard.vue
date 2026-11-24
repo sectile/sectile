@@ -39,7 +39,7 @@ onScopeDispose(removeRouteHook);
   <div>
     <PlaygroundExampleSection id="usage" title="기본 사용법">
       <PlaygroundExample id="dashboard-example" title="프로젝트 찾기와 열기"
-        description="검색이나 작업 유형으로 프로젝트를 찾고 그리드와 목록을 전환합니다. 프로젝트를 열면 작업공간으로 이동합니다. 예제의 변경은 이 화면에서만 적용됩니다."
+        description="프로젝트 목록을 스크롤하는 동안 검색과 정렬을 사용할 수 있습니다. 프로젝트를 열면 작업공간으로 이동합니다. 예제의 변경은 이 화면에서만 적용됩니다."
         :source="projectsSource" wide>
         <DashboardProjectsExample />
       </PlaygroundExample>
