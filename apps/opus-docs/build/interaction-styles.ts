@@ -15,7 +15,7 @@ function isPointerCapability(condition: NonNullable<MediaQuery["condition"]>): b
     && ((name === "hover" && value.value === "hover") || (name === "pointer" && value.value === "fine"));
 }
 
-export function interactionStyles() {
+export function interactionStyles(filename = require.resolve("@connextable/ui/styles.css")) {
   return {
     name: "playground:interaction-styles",
     resolveId(id: string) {
@@ -23,7 +23,6 @@ export function interactionStyles() {
     },
     async load(this: { addWatchFile(file: string): void }, id: string) {
       if (id !== `\0${moduleId}`) return;
-      const filename = require.resolve("@connextable/ui/styles.css");
       this.addWatchFile(filename);
       const { code } = transform({
         filename,

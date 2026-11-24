@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import ts from "typescript";
 import type { DeclaredApiMember } from "../app/data/catalog-reference";
 import { catalog, catalogBySlug } from "../app/data/catalog.ts";
@@ -6,7 +7,6 @@ import { catalogNavigation } from "../app/data/catalog-navigation.ts";
 import { layoutSlugs, renderlessSlugs } from "../app/data/docs-navigation.ts";
 import { publicApiSlug, type ApiKind, type PublicApiDetail, type PublicApiItem } from "../app/data/public-api.ts";
 
-const declaration = fileURLToPath(new URL("../../../packages/ui/dist/index.d.ts", import.meta.url));
 const declarationDirectory = fileURLToPath(new URL("../../../packages/ui/dist/", import.meta.url));
 const virtualId = "virtual:public-component-api";
 const apiId = "virtual:public-api";
@@ -85,7 +85,8 @@ function componentKind(name: string, guide?: string): ApiKind {
   return "component";
 }
 
-export function readPublicApi(watchFile?: (path: string) => void) {
+export function readPublicApi(directory = declarationDirectory) {
+  const declaration = join(directory, "index.d.ts");
   const program = ts.createProgram([declaration], {
     module: ts.ModuleKind.ESNext,
     moduleResolution: ts.ModuleResolutionKind.Bundler,
@@ -97,9 +98,6 @@ export function readPublicApi(watchFile?: (path: string) => void) {
   const source = program.getSourceFile(declaration);
   const module = source && checker.getSymbolAtLocation(source);
   if (!module) throw new Error("Build @connextable/ui before generating its Playground API reference.");
-  for (const file of program.getSourceFiles()) {
-    if (file.fileName.startsWith(declarationDirectory)) watchFile?.(file.fileName);
-  }
   const exports = new Map(checker.getExportsOfModule(module).map(symbol => [symbol.name, symbol]));
   const components: Record<string, DeclaredApiMember[]> = {};
   const references = new Map<string, { item: PublicApiItem; detail: PublicApiDetail }>();
@@ -176,7 +174,7 @@ export function readPublicApi(watchFile?: (path: string) => void) {
   return { components, references };
 }
 
-export function publicComponentApi() {
+export function publicComponentApi(directory = declarationDirectory) {
   const resolved = `\0${virtualId}`;
   const standaloneRoots = catalogNavigation.flatMap(group => [...group.slugs]).filter(slug => !catalogBySlug.has(slug)).map(slug =>
     `UI${slug.split("-").map(part => part[0]!.toUpperCase() + part.slice(1)).join("")}`);
@@ -191,15 +189,9 @@ export function publicComponentApi() {
     resolveId(id: string) {
       if (id === virtualId || id.startsWith(`${virtualId}/`) || id === apiId || id.startsWith(`${apiId}/`)) return `\0${id}`;
     },
-    watchChange(id: string) {
-      if (id.startsWith(declarationDirectory)) {
-        declarations = undefined;
-        apiPages = undefined;
-      }
-    },
-    load(this: { addWatchFile(path: string): void }, id: string) {
+    load(id: string) {
       if (id === api || id.startsWith(`${api}/`)) {
-        declarations ??= readPublicApi(file => this.addWatchFile(file));
+        declarations ??= readPublicApi(directory);
         if (!apiPages) {
           const entries = [...declarations.references.values()].sort((a, b) => a.item.name.localeCompare(b.item.name, "en"));
           apiPages = [];
@@ -218,7 +210,7 @@ export function publicComponentApi() {
         return `${modules.join("\n")}\nexport const items = ${JSON.stringify(items)};\nexport const load = {${loaders.join(",")}};`;
       }
       if (id !== resolved && !id.startsWith(`${resolved}/`)) return;
-      declarations ??= readPublicApi(file => this.addWatchFile(file));
+      declarations ??= readPublicApi(directory);
       const families = new Map<string, Record<string, DeclaredApiMember[]>>();
       for (const [name, members] of Object.entries(declarations.components)) {
         const root = name.includes(".") ? `UI${name.split(".")[0]}` : roots.find(prefix => name.startsWith(prefix)) ?? name;

@@ -23,7 +23,7 @@ exec = ["pnpm", "typecheck"]
 [commands."dev:docs"]
 exec = [
   "sh", "-c",
-  'pnpm --filter @connextable/ui build && cd apps/docs && exec ./node_modules/.bin/nuxt dev "$@"',
+  'pnpm --filter @connextable/ui build:docs-dev && cd apps/docs && CONNEXTABLE_DOCS_DEV=1 exec ./node_modules/.bin/nuxt dev "$@"',
   "dev:docs", "--host", "127.0.0.1", "--port", "${bind.DOCS_PORT}", "--strictPort",
 ]
 serve = ["docs"]

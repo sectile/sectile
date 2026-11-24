@@ -4,9 +4,14 @@ import { interactionStyles } from "./build/interaction-styles";
 import { catalogReferenceExamples } from "./build/catalog-reference-examples";
 import { publicComponentApi } from "./build/public-component-api";
 
+const docsDev = process.env.CONNEXTABLE_DOCS_DEV === "1";
+const devUi = new URL("../../packages/ui/node_modules/.cache/connextable-docs/", import.meta.url);
+
 export default defineNuxtConfig({
   compatibilityDate: "2026-11-20",
-  modules: ["@connextable/ui/nuxt"],
+  // Keep the files a running Nuxt server reads away from workspace builds and typechecks.
+  buildDir: docsDev ? "node_modules/.cache/connextable-docs/nuxt" : undefined,
+  modules: [docsDev ? [fileURLToPath(new URL("nuxt.js", devUi)), { css: false }] : "@connextable/ui/nuxt"],
   runtimeConfig: { public: { siteUrl: "" } },
   watch: [
     // Changes to config-time catalog data need to reload the reference generator.
@@ -17,7 +22,15 @@ export default defineNuxtConfig({
   ],
   vite: {
     // Share Vue injection keys and the registry that issues temporal field formats.
-    optimizeDeps: { exclude: ["@sectile/vue", "@sectile/temporal"] },
-    plugins: [highlightExamples(), interactionStyles(), catalogReferenceExamples(), publicComponentApi()],
+    optimizeDeps: { exclude: ["@sectile/vue", "@sectile/temporal", ...(docsDev ? ["@connextable/ui"] : [])] },
+    resolve: docsDev ? {
+      alias: [{ find: /^@connextable\/ui$/, replacement: fileURLToPath(new URL("../../packages/ui/src/build.ts", import.meta.url)) }],
+    } : undefined,
+    plugins: [
+      highlightExamples(),
+      interactionStyles(docsDev ? fileURLToPath(new URL("styles.css", devUi)) : undefined),
+      catalogReferenceExamples(),
+      publicComponentApi(docsDev ? fileURLToPath(devUi) : undefined),
+    ],
   },
 });
