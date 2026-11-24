@@ -17,11 +17,13 @@ assert(directory && versions.has(compiler), "Usage: node scripts/check-npm-types
 const { version } = JSON.parse(readFileSync(new URL("../packages/ui/package.json", import.meta.url), "utf8"));
 const tarball = resolve(directory, `connextable-ui-${version}.tgz`);
 const consumer = mkdtempSync(join(tmpdir(), "connextable-ui-types-"));
+const installation = new URL("../apps/docs/examples/installation/", import.meta.url);
 const checkVue = compiler !== "7";
 const run = (program, args) => execFileSync(program, args, { cwd: consumer, stdio: "inherit" });
 
 try {
   cpSync(fileURLToPath(new URL("./fixtures/npm-types/", import.meta.url)), consumer, { recursive: true });
+  cpSync(new URL("custom/vite.config.ts", installation), join(consumer, "vite.config.ts"));
   if (checkVue) {
     const table = readFileSync(new URL("../apps/docs/tests/nuxt/data-table-types.vue", import.meta.url), "utf8");
     writeFileSync(join(consumer, "app/data-table-types.vue"), table.replace(/(<\/?)UI(?=[A-Z])/g, "$1App"));
@@ -34,8 +36,6 @@ try {
       "@connextable/ui": `file:${tarball}`,
       "@vitejs/plugin-vue": "6.0.11",
       typescript: versions.get(compiler),
-      unimport: "7.0.3",
-      "unplugin-vue-components": "32.1.0",
       vite: "8.3.8",
       vue: "3.5.45",
       ...(checkVue ? { nuxt: "4.6.4", "vue-tsc": "3.3.14" } : {}),
@@ -58,7 +58,6 @@ try {
     rmSync(join(consumer, "connextable-ui.d.ts"));
     run("npm", ["exec", "--no", "--", "nuxt", "typecheck"]);
 
-    const installation = new URL("../apps/docs/examples/installation/", import.meta.url);
     const vueSource = join(consumer, "plain-vue");
     for (const variant of ["src/", "custom/src/"]) {
       cpSync(new URL(variant, installation), vueSource, { recursive: true });
