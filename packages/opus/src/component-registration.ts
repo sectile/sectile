@@ -1,20 +1,35 @@
-import { createComponentOwner, defineComponentContract } from "./component-contract";
-import { provideComponentOwner, useComponentOwner } from "./components/component-owner";
+import { createComponentOwner, defineComponentContract, defineComponentFeature } from "./component-contract";
+import { provideComponentOwner, provideScopedComponentOwner, useComponentOwner, useScopedComponentOwner } from "./components/component-owner";
+import { resolvePublicComponentPorts, type PublicComponentPort } from "./public-component-ports";
 import type { ComponentRegistration, PublicComponentName } from "./public-registry";
+
+const publicPort = defineComponentFeature((input: PublicComponentPort) => input);
+type Capability = NonNullable<ComponentRegistration["features"]>[number];
+
+const scopedFamilies: Partial<Record<string, string>> = {
+  AlertDialog: "alert-dialog", Dialog: "dialog", Drawer: "drawer", Sheet: "drawer",
+  Popover: "popover", Tooltip: "tooltip",
+};
 
 export function bindPublicComponent<const Name extends PublicComponentName, Implementation>(
   name: Name,
   implementation: Implementation,
   registration: ComponentRegistration,
 ): Implementation {
-  const { kind, owner, style, features: capabilities } = registration;
-  const surface = { name, owner, style, capabilities };
-  // Preserve the component itself, including its generics and native provider context.
+  const { kind, owner, style, standalone } = registration;
+  const entries = resolvePublicComponentPorts(name, registration);
+  const features: Partial<Record<Capability, typeof publicPort>> = Object.fromEntries(entries.map(([key]) => [key, publicPort]));
+  const binding: Partial<Record<Capability, PublicComponentPort>> = Object.fromEntries(entries);
+  const surface = { name, owner, style, features };
+  const scope = scopedFamilies[owner];
   if (kind === "part") {
+    if (standalone) return defineComponentContract({ ...surface, kind, standalone: true }).bind(binding).component(implementation);
+    const part = scope ? beforeSetup(implementation, () => { useScopedComponentOwner(scope, owner); }) : implementation;
     return defineComponentContract({ ...surface, kind })
-      .bind({ owner: createComponentOwner(owner) }).component(implementation);
+      .bind({ ...binding, owner: createComponentOwner(owner) }).component(part);
   }
-  return defineComponentContract({ ...surface, kind }).bind({}).component(implementation);
+  const root = scope ? beforeSetup(implementation, () => { provideScopedComponentOwner(scope, createComponentOwner(owner)); }) : implementation;
+  return defineComponentContract({ ...surface, kind }).bind(binding).component(root);
 }
 
 function beforeSetup<Part>(implementation: Part, establish: () => void): Part {

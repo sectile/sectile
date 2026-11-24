@@ -14,12 +14,24 @@ function keyFor(name: string) {
 
 export function provideComponentOwner<const Name extends string>(name: Name, owner = createComponentOwner(name)) {
   if (owner.name !== name) throw new TypeError(`Cannot provide ${owner.name} as ${name}.`);
-  provide(keyFor(name), owner);
+  provideScopedComponentOwner(name, owner);
   return owner;
 }
 
 export function useComponentOwner<const Name extends string>(name: Name, expected?: ComponentOwner<Name>): ComponentOwner<Name> {
-  const owner = inject(keyFor(name), undefined);
+  return useScopedComponentOwner(name, name, expected);
+}
+
+export function provideScopedComponentOwner(scope: string, owner: ComponentOwner) {
+  provide(keyFor(scope), owner);
+}
+
+export function useScopedComponentOwner<const Name extends string>(
+  scope: string,
+  name: Name,
+  expected?: ComponentOwner<Name>,
+): ComponentOwner<Name> {
+  const owner = inject(keyFor(scope), undefined);
   if (owner?.name !== name || (expected && owner.token !== expected.token)) {
     throw new TypeError(`This component part requires its ${name} provider instance.`);
   }

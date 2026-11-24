@@ -1,8 +1,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { effectScope, watch } from "vue";
-import { useOverlay } from "@connextable/ui";
+import { createSSRApp, effectScope, h, watch } from "vue";
+import { Drawer, DrawerTrigger, Sheet, SheetTrigger, useOverlay } from "@connextable/ui";
+import { renderToString } from "vue/server-renderer";
 import { overlayRuntime } from "../dist/components/catalog/useOverlay.js";
+
+test("a nested Sheet cannot adopt a Drawer trigger from an enclosing Drawer", async () => {
+  function render(trigger) {
+    return renderToString(createSSRApp({
+      render: () => h(Drawer, null, {
+        default: () => h(Sheet, null, { default: () => h(trigger, null, () => "Open panel") }),
+      }),
+    }));
+  }
+  assert.match(await render(SheetTrigger), /Open panel/);
+  await assert.rejects(render(DrawerTrigger), /requires its Drawer provider instance/);
+});
 
 test("requests coalesce by key, replace only preparation, and retain data until exit", async () => {
   const loads = [];

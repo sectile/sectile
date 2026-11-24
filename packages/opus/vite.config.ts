@@ -3,6 +3,7 @@ import vue from "@vitejs/plugin-vue";
 import ts from "typescript";
 import { defineConfig } from "vite";
 import { assertPublicExports, componentNames, composableNames, publicComponents, publicFactories, utilityNames } from "./src/public-registry.ts";
+import { resolvePublicComponentPorts } from "./src/public-component-ports.ts";
 import { styleTokenPlugin } from "./style-token-plugin.ts";
 
 function assertComponentBindings() {
@@ -38,7 +39,12 @@ export default defineConfig({
       });
       this.emitFile({
         type: "asset", fileName: "public-registry.json",
-        source: JSON.stringify({ components: publicComponents, composables: composableNames, utilities: utilityNames, factories: publicFactories }),
+        source: JSON.stringify({
+          components: Object.fromEntries(Object.entries(publicComponents).map(([name, definition]) => [
+            name, { ...definition, ports: Object.fromEntries(resolvePublicComponentPorts(name, definition)) },
+          ])),
+          composables: composableNames, utilities: utilityNames, factories: publicFactories,
+        }),
       });
     },
   }],

@@ -38,12 +38,12 @@ type Slots<Spec extends Definition> = Spec extends { slots: readonly (infer Slot
 type BindingParameters<Spec extends Definition> = {
   [Key in keyof Features<Spec>]: Key extends "style"
     ? { recipe: (...options: never[]) => Readonly<Record<Slots<Spec>, StyleBinding>> }
-    : Features<Spec>[Key] extends ComponentFeature<infer Input, unknown> ? Input : never;
+    : NonNullable<Features<Spec>[Key]> extends ComponentFeature<infer Input, unknown> ? Input : never;
 } & (Spec extends { kind: "part"; owner: infer Name extends string; standalone?: false }
   ? { owner: ComponentOwner<Name> } : {});
 type BindingResults<Spec extends Definition, Input extends BindingParameters<Spec>> = {
   readonly [Key in keyof Features<Spec>]: Key extends "style" ? Input[Key & keyof Input]
-    : Features<Spec>[Key] extends ComponentFeature<never, infer Bound> ? Bound : never;
+    : NonNullable<Features<Spec>[Key]> extends ComponentFeature<never, infer Bound> ? Bound : never;
 };
 type Exact<Input, Expected> = Input & Record<Exclude<keyof Input, keyof Expected>, never>;
 
