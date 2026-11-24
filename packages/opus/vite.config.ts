@@ -1,16 +1,10 @@
 import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "vite";
 import { assertPublicExports, componentNames, composableNames, publicComponents, publicFactories, utilityNames } from "./src/public-registry.ts";
-import { styleTokenCss } from "./src/style/style-metadata.ts";
-
-const tokenSheet = "virtual:connextable-style-tokens.css";
+import { styleTokenPlugin } from "./style-token-plugin.ts";
 
 export default defineConfig({
-  plugins: [vue(), {
-    name: "connextable-ui:style-tokens",
-    resolveId(id) { if (id === tokenSheet) return `\0${id}`; },
-    load(id) { if (id === `\0${tokenSheet}`) return styleTokenCss(); },
-  }, {
+  plugins: [vue(), styleTokenPlugin(), {
     name: "connextable-ui:auto-imports",
     generateBundle(_, bundle) {
       const entry = bundle["index.js"];

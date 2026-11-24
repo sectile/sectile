@@ -9,6 +9,7 @@ import { createDOMActionSource } from "../headless/action-source";
 import { roleAttributes, type ButtonLayout } from "../../style/style-roles";
 
 export interface UIButtonProps extends LinkPrefetchProps {
+  id?: string;
   type?: "button" | "reset" | "submit";
   disabled?: boolean;
   loading?: boolean;
@@ -39,6 +40,7 @@ function hasContent(content: unknown): boolean {
 export default defineComponent({
   inheritAttrs: false,
   props: {
+    id: String,
     type: { type: String as PropType<UIButtonProps["type"]>, default: "button" },
     disabled: Boolean,
     loading: Boolean,
@@ -136,6 +138,7 @@ export default defineComponent({
         : null);
       const rootProps = mergeProps({
         ...attrs, ...elementProps.value,
+        ...(props.id !== undefined ? { id: props.id } : {}),
         ...(props.label !== undefined ? { "aria-label": props.label } : {}),
         ...(pending.value ? { "aria-busy": true } : {}),
         ...(unavailable.value || linkDisabled.value ? { "aria-disabled": true } : {}),

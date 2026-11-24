@@ -3,6 +3,7 @@ import { highlightExamples } from "./build/highlight-examples";
 import { interactionStyles } from "./build/interaction-styles";
 import { catalogReferenceExamples } from "./build/catalog-reference-examples";
 import { publicComponentApi } from "./build/public-component-api";
+import { styleTokenPlugin } from "../../packages/ui/style-token-plugin";
 
 const docsDev = process.env.CONNEXTABLE_DOCS_DEV === "1";
 const devUi = new URL("../../packages/ui/node_modules/.cache/connextable-docs/", import.meta.url);
@@ -27,6 +28,7 @@ export default defineNuxtConfig({
       alias: [{ find: /^@connextable\/ui$/, replacement: fileURLToPath(new URL("../../packages/ui/src/build.ts", import.meta.url)) }],
     } : undefined,
     plugins: [
+      ...(docsDev ? [styleTokenPlugin()] : []),
       highlightExamples(),
       interactionStyles(docsDev ? fileURLToPath(new URL("styles.css", devUi)) : undefined),
       catalogReferenceExamples(),

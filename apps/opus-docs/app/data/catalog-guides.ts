@@ -32,6 +32,20 @@ const treeReorderBoardExamples = [
 const uploadExample = { id: "basic-example", title: "파일 선택과 교체" };
 
 export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
+  "command-palette": {
+    title: "로컬 명령과 원격 검색 결과",
+    description: "검색어를 바꾸면 현재 검색에 해당하는 결과만 표시됩니다. 방향키로 항목을 이동하고 Enter로 선택합니다.",
+    api: {
+      groups: "로컬 items 또는 원격 DataSource를 가진 그룹을 전달합니다.",
+      "v-model": "현재 검색어를 연결합니다.",
+      "@select": "선택한 항목 전체를 받습니다.",
+    },
+  },
+  "theme-provider": {
+    title: "조합 부품과 포털에 테마 적용",
+    description: "각 버튼에서 팝오버를 열면 같은 타깃의 포털에서도 팝오버가 자기 테마를 사용합니다.",
+    api: { theme: "defineTheme에서 정의한 색과 밀도 토큰을 현재 범위에 적용합니다." },
+  },
   badge: {
     title: "파일 형식과 검토 상태 표시",
     description: "텍스트를 기본으로 표시합니다. 상태를 더 쉽게 구분하려면 색, 점 또는 아이콘을 함께 사용합니다.",
@@ -105,6 +119,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     framed: true,
     title: "검토 기록 내보내기 준비와 재시도",
     description: "준비 중에는 같은 요청을 한 번만 실행합니다. 첫 요청 실패 후 다시 시도하거나 준비 중에 취소할 수 있습니다.",
+    sections: [{ section: "usage-options", phase: "composition" }],
     examples: [
       { id: "async-action-bindings", section: "usage-options", title: "여러 조작부에서 같은 작업 연결", description: "Button과 자체 버튼이 작업 상태를 공유하고 호출할 때 각자의 출처를 전달합니다." },
     ],

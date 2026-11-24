@@ -23,7 +23,7 @@ const tokens = new Map<string, StyleTokenKind>(Object.values(styleTokens).map(to
 const roleSlots = Object.entries(styleRoles).flatMap(([role, slots]) =>
   Object.entries(slots).map(([slot, definition]) => ({ role, slot, ...definition })));
 const protectedProperties = new Set<string>(roleSlots.flatMap(slot => [...slot.manages]));
-const roleClass = new Map(roleSlots.flatMap(slot => slot.class.split(" ").filter(Boolean).map(name => [name, slot] as const)));
+const roleClass = new Map(roleSlots.flatMap(slot => slot.class.split(" ").filter(Boolean).map((name: string) => [name, slot] as const)));
 
 function matchesProperty(property: string, managed: Iterable<string>) {
   const physical = property.replace(/(^|-)inline-size/g, "$1width").replace(/(^|-)block-size/g, "$1height");
@@ -61,7 +61,7 @@ export function checkStyleSource(source: string, file: string, options: StyleChe
         const loc = declaration.source?.start;
         const at = (rule: string, message: string) => report(rule, message, offset + (loc?.line ?? 1), loc?.column);
         const rules: string[] = [];
-        for (let next = declaration.parent; next; next = next.parent) {
+        for (let next = declaration.parent; next; next = next.type === "root" ? undefined : next.parent as typeof next) {
           if (next.type === "rule") rules.unshift((next as Rule).selector);
         }
         const selector = rules.join(" ");
