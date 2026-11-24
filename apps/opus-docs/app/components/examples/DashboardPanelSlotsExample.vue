@@ -17,7 +17,7 @@ const active = ref(false);
       </template>
       <template #toolbar>
         <UIDashboardToolbar label="목록 필터">
-          <UIToggleButton v-model="active" :icon="ListFilter" label="목록 필터 적용" size="sm" variant="soft" />
+          <UIToggleButton v-model="active" :icon="ListFilter" label="목록 필터 적용" size="sm" variant="ghost" />
           <template v-if="$slots.summary" #trailing><slot name="summary" :filtered="active" /></template>
         </UIDashboardToolbar>
       </template>

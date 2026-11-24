@@ -159,9 +159,7 @@ function fitCanvas() {
 
 <style scoped>
 .workspace-example {
-  --ui-workspace-height: var(--wireframe-workspace-height, 34rem);
   --ui-workspace-inspector-width: min(14rem, 31cqi);
-  --ui-workspace-mobile-stage-height: 20rem;
 
   overflow: clip;
   border: 1px solid var(--ui-color-divider);

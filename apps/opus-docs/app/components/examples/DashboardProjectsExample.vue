@@ -53,7 +53,7 @@ function addProject() {
 </script>
 
 <template>
-  <WorkspaceExample v-if="openProject !== undefined" :label="projectLabel(openProject)" class="project-workspace">
+  <WorkspaceExample v-if="openProject !== undefined" :label="projectLabel(openProject)">
     <template #navigation>
       <UIButton :id="`${id}-back`" :icon="ArrowLeft" label="프로젝트 목록으로 돌아가기" size="sm" variant="ghost"
         @click="returnToProjects" />
@@ -88,9 +88,9 @@ function addProject() {
     <template #filters><UIInput v-model="query" :icon="Search" label="프로젝트 검색" size="sm" clearable /></template>
     <template #view>
       <UIToggleButton v-model="reverseOrder" :icon="ArrowDownUp" label="정렬 순서 뒤집기" size="sm" variant="ghost" />
-      <UIButton :icon="Grid2X2" label="그리드 보기" size="sm" :variant="layout === 'grid' ? 'soft' : 'ghost'"
+      <UIButton :icon="Grid2X2" label="그리드 보기" size="sm" variant="ghost"
         :aria-pressed="layout === 'grid'" @click="layout = 'grid'" />
-      <UIButton :icon="List" label="목록 보기" size="sm" :variant="layout === 'list' ? 'soft' : 'ghost'"
+      <UIButton :icon="List" label="목록 보기" size="sm" variant="ghost"
         :aria-pressed="layout === 'list'" @click="layout = 'list'" />
     </template>
 
@@ -105,7 +105,7 @@ function addProject() {
           </span>
         </button>
         <div class="project-actions">
-          <UIToggleButton v-if="!project.archived" v-model="project.favorite" :icon="Star"
+          <UIToggleButton v-if="!project.archived" v-model="project.favorite" class="project-favorite" :icon="Star"
             :label="`${projectLabel(project.number)} 즐겨찾기`" size="sm" variant="ghost" />
           <UIButton :icon="project.archived ? ArchiveRestore : Archive" size="sm" variant="ghost"
             :label="`${projectLabel(project.number)} ${project.archived ? '복원' : '보관'}`" @click="project.archived = !project.archived" />
@@ -121,7 +121,6 @@ function addProject() {
 
 <style scoped>
 .project-dashboard {
-  --ui-dashboard-height: 28rem;
   --ui-dashboard-sidebar-width: min(12rem, 25cqi);
   --ui-dashboard-nav-item-height: var(--ui-control-height-small);
   --ui-dashboard-panel-padding: var(--ui-space-lg);
@@ -129,8 +128,6 @@ function addProject() {
 
   border-radius: var(--ui-radius-lg);
 }
-
-.project-workspace { --wireframe-workspace-height: 28rem; }
 
 .project-dashboard :deep(.ui-dashboard-nav-group__label) {
   position: absolute;
@@ -175,6 +172,7 @@ function addProject() {
 .project-open:focus-visible { outline: var(--ui-focus-ring-width) solid var(--ui-color-focus); }
 .project-lines { display: grid; gap: var(--ui-space-xs); }
 .project-actions { position: absolute; inset-block-start: var(--ui-space-sm); inset-inline-end: var(--ui-space-sm); display: flex; }
+.project-favorite[aria-pressed="true"] :deep(svg) { fill: currentColor; }
 .project-collection[data-layout="list"] { grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-xs); }
 .project-collection[data-layout="list"] .project-open {
   grid-template-columns: 2.5rem minmax(0, 1fr);

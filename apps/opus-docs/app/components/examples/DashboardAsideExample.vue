@@ -11,12 +11,12 @@ const selection = ref("file");
   <UIDashboard>
     <UIDashboardPanel>
       <template #header><UIDashboardNavbar><slot name="title" /></UIDashboardNavbar></template>
-      <UIButton v-for="item in items" :key="item.id" :icon="item.icon" :label="item.label" size="sm"
-        :variant="selection === item.id ? 'soft' : 'ghost'" :aria-pressed="selection === item.id" @click="selection = item.id" />
+      <UIButton v-for="item in items" :key="item.id" :icon="item.icon" :label="item.label" size="sm" variant="ghost"
+        :aria-pressed="selection === item.id" @click="selection = item.id" />
       <slot />
     </UIDashboardPanel>
     <template #aside>
-      <UIDashboardPanel as="aside" variant="subtle" aria-label="선택한 항목">
+      <UIDashboardPanel as="aside" aria-label="선택한 항목">
         <slot name="detail" :selection="selection" />
       </UIDashboardPanel>
     </template>
