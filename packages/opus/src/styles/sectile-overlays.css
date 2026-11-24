@@ -56,8 +56,8 @@
   :where([data-scope="tooltip"][data-part="content"]) {
     padding: var(--ui-space-xs) var(--ui-space-sm);
     border-radius: var(--ui-radius-sm);
-    background: var(--ui-color-text);
-    color: var(--ui-color-surface);
+    background: var(--ui-color-surface);
+    color: var(--ui-color-text);
     font-size: var(--ui-font-size-metadata);
   }
 
