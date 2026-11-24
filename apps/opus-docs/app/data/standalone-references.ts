@@ -16,7 +16,10 @@ function note(description: string, usage: ReferenceExample, type?: string, initi
 const buttonLink = example("button-link", "링크 버튼");
 const buttonForm = example("form", "폼 버튼");
 const checkbox = example("usage", "체크박스 기본 사용법");
-const dashboard = example("dashboard-example", "사이드바와 본문");
+const dashboard = example("dashboard-example", "프로젝트 찾기와 열기");
+const workspace = example("workspace-example", "제작 시트에서 속성 편집");
+const descriptionList = example("description-list-example", "프로젝트 속성 표시와 편집");
+const ruler = example("ruler-example", "용지에 가로와 세로 눈금 배치");
 const disclosure = example("disclosure-example", "펼치기와 접기");
 const input = example("usage", "입력 기본 사용법");
 const iconButton = example("button-icon-only", "아이콘 전용 버튼");
@@ -65,10 +68,36 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     "name / value": note("폼 제출에 사용할 필드명과 선택값을 지정합니다.", example("checkbox-form", "폼 제출")),
   },
   dashboard: {
+    variant: note("inset은 탐색 배경과 여백을 두고 본문을 둥근 표면에 배치합니다. flush는 가장자리까지 채웁니다.", dashboard),
     "#sidebar": note("화면 탐색을 담당하는 UIDashboardSidebar를 배치합니다.", dashboard),
     "#default": note("UIDashboardPanel을 배치해 주요 화면을 구성합니다.", dashboard),
     "#aside": note("목록과 나란히 선택된 항목의 상세 정보를 표시합니다.", example("dashboard-aside", "목록과 상세 패널")),
     "Panel #header / #toolbar / #footer": { ...note("상단 제목, 본문 조작, 하단 동작을 패널 내부의 독립된 영역에 넣습니다.", example("dashboard-panel-slots", "패널의 헤더와 툴바")), owner: "UIDashboardPanel", label: "#header / #toolbar / #footer" },
+  },
+  workspace: {
+    label: note("키보드로 포커스할 수 있는 작업 영역의 이름입니다.", workspace),
+    "tools-label": note("도구 레일을 접근성 그룹으로 묶고 이름을 지정합니다.", workspace),
+    "inspector-label": note("속성 패널의 접근성 이름입니다.", workspace),
+    "#header": note("프로젝트 이름, 모드, 패널 열기 같은 작업 전체의 동작을 넣습니다.", workspace),
+    "#tools": note("작업에 쓰는 도구를 배치합니다. 좁은 화면에서는 가로로 배치합니다.", workspace),
+    "#default": note("독립적으로 스크롤하는 작업 영역입니다. 캔버스의 데이터와 조작은 사용하는 화면에서 연결합니다.", workspace),
+    "#inspector": note("선택한 객체의 속성이나 입력을 표시합니다. 좁은 화면에서는 작업 영역 아래에 배치합니다.", workspace),
+    "#status": note("선택 상태나 확대 비율과 관련된 표시와 조작을 배치합니다.", workspace),
+  },
+  "description-list": {
+    items: note("id, label, value로 항목과 값을 연결합니다. controlId는 입력의 id와 일치시킵니다.", descriptionList),
+    density: note("편집기 속성 창처럼 공간이 좁으면 compact로 행의 높이를 낮춥니다.", descriptionList),
+    "empty-value": note("값이 null 또는 undefined일 때 기본 슬롯이 표시할 문구입니다.", descriptionList),
+    "#value": note("item을 받아 상태 배지, 값 또는 입력을 배치합니다.", descriptionList),
+  },
+  ruler: {
+    start: note("눈금이 시작하는 좌표입니다.", ruler),
+    end: note("눈금의 마지막 좌표입니다. 용지 또는 작업 영역과 눈금자의 길이를 맞춥니다.", ruler),
+    step: note("눈금 사이의 좌표 간격입니다.", ruler),
+    "major-every": note("몇 번째 눈금마다 긴 선과 라벨을 표시할지 정합니다.", ruler),
+    orientation: note("가로 또는 세로 방향으로 눈금을 배치합니다.", ruler),
+    label: note("축과 단위를 설명하는 접근성 이름입니다.", ruler),
+    "format-label": note("주 눈금의 숫자를 원하는 단위나 형식으로 표시합니다.", ruler),
   },
   disclosure: {
     "v-model": { type: "boolean", description: "true일 때 내용을 표시합니다. 열림 상태를 다른 동작과 공유할 수 있습니다." },
