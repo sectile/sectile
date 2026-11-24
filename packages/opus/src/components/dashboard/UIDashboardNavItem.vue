@@ -63,7 +63,7 @@ const emit = defineEmits<{ "update:expanded": [expanded: boolean] }>();
   --ui-dashboard-nav-row-fill: var(--ui-color-surface-hover);
 }
 
-.ui-dashboard-nav-item__row:has(> a[aria-current]:not([aria-current="false"])) {
+.ui-dashboard-nav-item__row:has(> [aria-current]:not([aria-current="false"])) {
   --ui-dashboard-nav-row-fill: var(--ui-color-accent-soft);
   --ui-dashboard-nav-chevron-color: var(--ui-color-accent);
 }
@@ -80,39 +80,45 @@ const emit = defineEmits<{ "update:expanded": [expanded: boolean] }>();
   rotate: 90deg;
 }
 
-.ui-dashboard-nav-item__row :slotted(a) {
+.ui-dashboard-nav-item__row :slotted(:is(a, button[aria-current])) {
   padding-inline-start: var(--ui-space-xs);
 }
 
-:slotted(a) {
+:slotted(:is(a, button[aria-current])) {
   display: flex;
   box-sizing: border-box;
   align-items: center;
   gap: 0.625rem;
   min-block-size: var(--ui-dashboard-nav-item-height, var(--ui-control-height));
+  inline-size: 100%;
   padding: var(--ui-dashboard-nav-item-padding-block, var(--ui-space-sm)) var(--ui-control-padding-inline);
+  border: 0;
   border-radius: var(--ui-control-radius);
+  background: transparent;
   color: var(--ui-color-text);
+  font: inherit;
   font-size: var(--ui-dashboard-nav-item-font-size, var(--ui-font-size-body));
+  text-align: start;
   text-decoration: none;
   overflow-wrap: anywhere;
+  cursor: pointer;
 }
 
-:slotted(a:hover) {
+:slotted(:is(a, button[aria-current]):hover) {
   background: var(--ui-color-surface-hover);
 }
 
-:slotted(a[aria-current]:not([aria-current="false"])) {
+:slotted(:is(a, button)[aria-current]:not([aria-current="false"])) {
   background: var(--ui-color-accent-soft);
   color: var(--ui-color-accent);
   font-weight: 650;
 }
 
-.ui-dashboard-nav-item__row :slotted(a:is(:hover, [aria-current])) {
+.ui-dashboard-nav-item__row :slotted(:is(a, button[aria-current]):is(:hover, [aria-current]:not([aria-current="false"]))) {
   background: transparent;
 }
 
-:slotted(a:focus-visible) {
+:slotted(:is(a, button[aria-current]):focus-visible) {
   outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
   outline-offset: var(--ui-focus-ring-offset);
 }

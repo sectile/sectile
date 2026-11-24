@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import { defineRecipe } from "../define-recipe";
+import type { VNodeChild } from "vue";
+import { attributeVariants, defineRecipe } from "../define-recipe";
+
+withDefaults(defineProps<{ variant?: "flush" | "inset" }>(), { variant: "flush" });
+defineSlots<{ sidebar?(): VNodeChild; default(): VNodeChild; aside?(): VNodeChild }>();
 
 const dashboardRecipe = defineRecipe({
   slots: {
@@ -8,6 +12,7 @@ const dashboardRecipe = defineRecipe({
     content: { class: "ui-dashboard__content" },
   },
   variants: {
+    surface: attributeVariants("root", ["data-variant"], ["flush", "inset"]),
     navigation: { sidebar: { layout: { class: "ui-dashboard__layout--with-sidebar" } } },
     content: { split: { content: { class: "ui-dashboard__content--split" } } },
   },
@@ -15,7 +20,7 @@ const dashboardRecipe = defineRecipe({
 </script>
 
 <template>
-  <div v-bind="dashboardRecipe().root">
+  <div v-bind="dashboardRecipe({ surface: variant }).root">
     <div v-bind="dashboardRecipe({ navigation: $slots.sidebar ? 'sidebar' : undefined }).layout">
       <div v-if="$slots.sidebar" class="ui-dashboard__sidebar">
         <slot name="sidebar" />
@@ -73,6 +78,30 @@ const dashboardRecipe = defineRecipe({
   min-inline-size: 0;
 }
 
+.ui-dashboard[data-variant="inset"] {
+  --ui-dashboard-background: var(--ui-color-surface-muted);
+  --ui-dashboard-sidebar-background: transparent;
+  --ui-dashboard-sidebar-divider: transparent;
+
+  .ui-dashboard__layout {
+    box-sizing: border-box;
+    gap: var(--ui-space-sm);
+    padding: var(--ui-space-sm);
+  }
+
+  .ui-dashboard__sidebar {
+    block-size: var(--ui-dashboard-sidebar-height, calc(var(--ui-dashboard-height, 100dvh) - 2 * var(--ui-space-sm)));
+  }
+
+  .ui-dashboard__content {
+    min-inline-size: 0;
+    overflow: clip;
+    border: 1px solid var(--ui-color-divider);
+    border-radius: var(--ui-radius-lg);
+    background: var(--ui-color-surface);
+  }
+}
+
 .ui-dashboard__aside {
   display: grid;
   border-inline-start: 1px solid var(--ui-color-divider);
@@ -95,7 +124,8 @@ const dashboardRecipe = defineRecipe({
     grid-template-rows: auto 1fr;
   }
 
-  .ui-dashboard__sidebar {
+  .ui-dashboard__sidebar,
+  .ui-dashboard[data-variant="inset"] .ui-dashboard__sidebar {
     block-size: auto;
   }
 }

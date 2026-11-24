@@ -37,7 +37,7 @@ function closeNavigation() {
 }
 
 function onNavigationClick(event: MouseEvent) {
-  if (event.target instanceof Element && event.target.closest("a[href]")) {
+  if (event.target instanceof Element && event.target.closest("a[href], button[aria-current]")) {
     closeNavigation();
   }
 }
@@ -78,7 +78,7 @@ function onNavigationClick(event: MouseEvent) {
   flex-direction: column;
   box-sizing: border-box;
   block-size: 100%;
-  border-inline-end: 1px solid var(--ui-color-divider);
+  border-inline-end: 1px solid var(--ui-dashboard-sidebar-divider, var(--ui-color-divider));
   background: var(--ui-dashboard-sidebar-background, var(--ui-color-surface));
 }
 
