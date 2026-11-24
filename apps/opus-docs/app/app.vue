@@ -12,13 +12,12 @@ import {
   UITemporalProvider,
 } from "@connextable/ui";
 import { Search } from "@lucide/vue";
-import { computed, nextTick, onMounted, ref, useTemplateRef, watch, type ComponentPublicInstance } from "vue";
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
 import { catalog, catalogBySlug } from "~/data/catalog";
 import { catalogNavigation, relatedComponents } from "~/data/catalog-navigation";
 import { referencePartGroups } from "~/data/catalog-reference";
 import { defaultDocsAppearance, type DocsAppearance } from "~/data/docs-appearance";
 import { standaloneReference } from "~/data/standalone-references";
-import { captureSidebarSearchPositions, sidebarSearchTransition } from "~/utils/sidebar-search-motion";
 import "~/styles/docs-appearance.css";
 import { guidePages } from "#shared/guide-pages";
 import { sitePageUrl } from "#shared/utils/site-url";
@@ -37,7 +36,6 @@ const brandMark = `${baseURL}connextable-ui-icon.svg`;
 const brandWordmark = `${baseURL}connextable-ui-wordmark.png`;
 const documentContent = useTemplateRef<HTMLElement>("documentContent");
 const sidebar = useTemplateRef<InstanceType<typeof UIDashboardSidebar>>("sidebar");
-const sidebarResults = useTemplateRef<ComponentPublicInstance>("sidebarResults");
 const navbar = useTemplateRef<InstanceType<typeof UIDashboardNavbar>>("navbar");
 const appearance = ref<DocsAppearance>({ ...defaultDocsAppearance });
 const sidebarHeight = ref<number>();
@@ -106,19 +104,11 @@ function normalizeSearch(value: string) {
 }
 
 const query = computed(() => normalizeSearch(searchQuery.value));
-const guidePaths = new Set(guidePages.map(({ path }) => path));
-const guideSearchResults = computed<{
-  visible: boolean;
-  items: ReadonlySet<string>;
-}>((previous) => {
-  const matches = new Set(guidePages
+const visibleGuidePaths = computed(() =>
+  new Set(guidePages
     .filter(({ title }) => normalizeSearch(title).includes(query.value))
-    .map(({ path }) => path));
-  return {
-    visible: matches.size > 0,
-    items: matches.size ? matches : previous?.items ?? guidePaths,
-  };
-});
+    .map(({ path }) => path)),
+);
 
 type SidebarItemMatches = ReadonlyMap<string, true | ReadonlySet<string>>;
 
@@ -144,13 +134,13 @@ const searchResults = computed<{
       }
     }
     if (matches.size) visibleGroups.add(group.title);
-    // Keep the last matching rows in place while their group fades out.
+    // Reuse row state while a group is hidden to avoid updating its links.
     const items = matches.size ? matches : previous?.items.get(group.title);
     if (items) renderedItems.set(group.title, items);
   }
   return { groups: visibleGroups, items: renderedItems };
 });
-const noSearchResults = computed(() => !guideSearchResults.value.visible && searchResults.value?.groups.size === 0);
+const noSearchResults = computed(() => visibleGuidePaths.value.size === 0 && searchResults.value?.groups.size === 0);
 
 function showsGroup(group: string) {
   return searchResults.value?.groups.has(group) ?? true;
@@ -168,8 +158,6 @@ function matchingParts(group: string, path: string) {
 watch(query, () => {
   expandedSearchItems.value = {};
   sidebar.value?.scrollNavigationToTop();
-  const container = sidebarResults.value?.$el;
-  if (container instanceof HTMLElement) captureSidebarSearchPositions(container);
 });
 
 watch([sidebar, navbar, () => appearance.value.dashboard], ([sidebarComponent, navbarComponent], _, onCleanup) => {
@@ -279,59 +267,39 @@ onMounted(() => { mounted.value = true; });
             </UIInput>
           </div>
         </template>
-        <TransitionGroup ref="sidebarResults" tag="div" class="playground-sidebar-results" v-bind="sidebarSearchTransition">
-          <p
-            v-show="noSearchResults"
-            key="no-search-results"
-            class="playground-sidebar-search-result playground-sidebar-search__empty"
-            role="status"
-            :inert="!noSearchResults"
+        <p v-show="noSearchResults" class="playground-sidebar-search__empty" role="status">
+          검색 결과가 없습니다.
+        </p>
+        <UIDashboardNavGroup v-show="visibleGuidePaths.size" label="시작하기">
+          <UIDashboardNavItem
+            v-for="guide in guidePages"
+            :key="guide.path"
+            v-show="visibleGuidePaths.has(guide.path)"
           >
-            검색 결과가 없습니다.
-          </p>
-          <UIDashboardNavGroup
-            v-show="guideSearchResults.visible"
-            key="guide-pages"
-            label="시작하기"
-            class="playground-sidebar-search-result"
-            :inert="!guideSearchResults.visible"
-          >
-            <TransitionGroup v-bind="sidebarSearchTransition">
-              <UIDashboardNavItem
-                v-for="guide in guidePages"
-                :key="guide.path"
-                v-show="guideSearchResults.items.has(guide.path)"
-                class="playground-sidebar-search-result"
-                :inert="!guideSearchResults.items.has(guide.path)"
-              >
-                <UIAnchor :to="guide.path" :current="route.path === guide.path ? 'page' : undefined">
-                  {{ guide.title }}
-                </UIAnchor>
-              </UIDashboardNavItem>
-            </TransitionGroup>
-          </UIDashboardNavGroup>
-          <UIDashboardNavGroup
-            v-for="group in groups"
-            :key="group.title"
-            v-show="showsGroup(group.title)"
-            :label="group.title"
-            class="playground-sidebar-search-result"
-            :inert="!showsGroup(group.title)"
-          >
-            <DocsCatalogNavItem
-              v-for="item in group.items"
-              :key="item.path"
-              :path="item.path"
-              :title="item.title"
-              :part-groups="item.partGroups"
-              :matching-parts="matchingParts(group.title, item.path)"
-              :active-part="route.path === item.path ? selectedPart : undefined"
-              :visible="showsItem(group.title, item.path)"
-              :expanded="isExpanded(group.title, item.path)"
-              @update:expanded="setExpanded(item.path, $event)"
-            />
-          </UIDashboardNavGroup>
-        </TransitionGroup>
+            <UIAnchor :to="guide.path" :current="route.path === guide.path ? 'page' : undefined">
+              {{ guide.title }}
+            </UIAnchor>
+          </UIDashboardNavItem>
+        </UIDashboardNavGroup>
+        <UIDashboardNavGroup
+          v-for="group in groups"
+          :key="group.title"
+          v-show="showsGroup(group.title)"
+          :label="group.title"
+        >
+          <DocsCatalogNavItem
+            v-for="item in group.items"
+            :key="item.path"
+            :path="item.path"
+            :title="item.title"
+            :part-groups="item.partGroups"
+            :matching-parts="matchingParts(group.title, item.path)"
+            :active-part="route.path === item.path ? selectedPart : undefined"
+            :visible="showsItem(group.title, item.path)"
+            :expanded="isExpanded(group.title, item.path)"
+            @update:expanded="setExpanded(item.path, $event)"
+          />
+        </UIDashboardNavGroup>
         <template #footer>
           <code class="playground-package">@connextable/ui</code>
         </template>
@@ -445,41 +413,16 @@ body {
   font-size: var(--ui-font-size-body-sm);
 }
 
-.playground-sidebar-results {
-  position: relative;
-  display: grid;
-  gap: var(--ui-space-2xl);
-  isolation: isolate;
-}
-
-.playground-sidebar-search-leave-active {
-  position: absolute;
-  z-index: -1;
-  inset-block-start: var(--playground-sidebar-leave-top, 0);
-  inset-inline: 0;
-  pointer-events: none;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .playground-sidebar-search-enter-active,
-  .playground-sidebar-search-leave-active {
-    transition: opacity var(--ui-motion-fast) var(--ui-ease-out);
-  }
-
-  .playground-sidebar-search-enter-from,
-  .playground-sidebar-search-leave-to {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .playground-sidebar-search-leave-active {
-    visibility: hidden;
-  }
-}
-
 .playground-sidebar-item--leaf > a {
   padding-inline-start: calc(var(--ui-control-height-small) + 2 * var(--ui-space-xs));
+}
+
+.playground-sidebar-item .ui-expandable-content {
+  --ui-motion-standard: 0ms;
+}
+
+.playground-sidebar-item .ui-dashboard-nav-item__toggle {
+  --ui-motion-fast: 0ms;
 }
 
 .playground-dashboard {
