@@ -1,8 +1,10 @@
+import type { TooltipGroup } from "@sectile/vue/tooltip";
 import { defineComponent, inject, provide, type InjectionKey, type PropType, type Ref } from "vue";
 
 interface DashboardSidebarState {
   collapsible: Readonly<Ref<boolean>>;
   collapsed: Readonly<Ref<boolean>>;
+  tooltipGroup: TooltipGroup;
   setCollapsed(collapsed: boolean): void;
 }
 

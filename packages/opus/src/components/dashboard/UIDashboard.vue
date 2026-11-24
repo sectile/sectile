@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { createTooltipGroup } from "@sectile/vue/tooltip";
 import { computed, ref, useTemplateRef, watch, type VNodeChild } from "vue";
 import { attributeVariants, defineRecipe } from "../define-recipe";
 import { DashboardSidebarScope } from "./dashboard-sidebar-context";
@@ -19,6 +20,7 @@ const collapsed = computed(() => collapsible.value && sidebarCollapsed.value);
 const sidebarState = {
   collapsible,
   collapsed,
+  tooltipGroup: createTooltipGroup(),
   setCollapsed(value: boolean) { sidebarCollapsed.value = value; },
 };
 

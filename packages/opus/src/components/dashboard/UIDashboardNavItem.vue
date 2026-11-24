@@ -96,7 +96,8 @@ function updateTooltip(open: boolean) {
     :data-active="isCurrent || undefined"
   >
     <div class="ui-dashboard-nav-item__entry">
-      <UITooltip ref="tooltip" :open="collapsed && tooltipOpen" side="right" @update:open="updateTooltip">
+      <UITooltip ref="tooltip" :open="collapsed && tooltipOpen" :group="sidebar?.tooltipGroup" :suspended="!collapsed"
+        side="right" @update:open="updateTooltip">
         <TooltipTrigger as-child>
           <UIButton class="ui-dashboard-nav-item__action" variant="ghost"
             :href="href" :to="to" :label="label" :aria-current="current || undefined"
