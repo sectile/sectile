@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
 import type { DeclaredApiMember } from "../app/data/catalog-reference";
@@ -10,11 +11,12 @@ import { publicApiSlug, type ApiKind, type PublicApiDetail, type PublicApiItem }
 const declarationDirectory = fileURLToPath(new URL("../../../packages/ui/dist/", import.meta.url));
 const virtualId = "virtual:public-component-api";
 const apiId = "virtual:public-api";
-const factories = {
-  DataTable: "createDataTableComponents",
-  DataGrid: "createDataGridComponents",
-  DataTreeGrid: "createDataTreeGridComponents",
-} as const;
+interface PackageRegistry {
+  readonly components: Record<string, { kind: string; owner: string }>;
+  readonly composables: readonly string[];
+  readonly utilities: readonly string[];
+  readonly factories: Record<string, { owner: string; parts: readonly string[] }>;
+}
 
 function kebab(name: string) {
   return name.replace(/\B[A-Z]/g, letter => `-${letter.toLowerCase()}`);
@@ -77,16 +79,19 @@ function guideOwner(name: string) {
   return guideOwners.get(name) ?? guideOwners.get(componentFamilies.find(root => name.startsWith(root)) ?? "");
 }
 
-function componentKind(name: string, guide?: string): ApiKind {
-  if (name.endsWith("Provider")) return "provider";
+function componentKind(name: string, registeredKind: string, guide?: string): ApiKind {
+  if (registeredKind === "provider") return "provider";
   if (name === "Primitive" || name === "HostPortal" || name.startsWith("Virtualizer")) return "primitive";
   if (layoutSlugs.some(slug => slug === guide)) return "layout";
-  if (renderlessSlugs.some(slug => slug === guide) || /^(Form(?:Field)?Selector|FormControl)$/.test(name)) return "renderless";
+  if (registeredKind === "renderless" || renderlessSlugs.some(slug => slug === guide)) return "renderless";
   return "component";
 }
 
 export function readPublicApi(directory = declarationDirectory) {
   const declaration = join(directory, "index.d.ts");
+  const registry = JSON.parse(readFileSync(join(directory, "public-registry.json"), "utf8")) as PackageRegistry;
+  const composables = new Set(registry.composables);
+  const registered = new Set([...Object.keys(registry.components), ...registry.composables, ...registry.utilities, ...Object.keys(registry.factories)]);
   const program = ts.createProgram([declaration], {
     module: ts.ModuleKind.ESNext,
     moduleResolution: ts.ModuleResolutionKind.Bundler,
@@ -117,7 +122,7 @@ export function readPublicApi(directory = declarationDirectory) {
     references.set(slug, { item: { name, slug, kind, ...guideOwner(name), factory }, detail });
   }
 
-  function record(name: string, symbol: ts.Symbol, factory?: string) {
+  function record(name: string, symbol: ts.Symbol, registeredKind: string, factory?: string) {
     const component = componentInterface(checker, checker.getTypeOfSymbol(symbol));
     if (!component) return false;
     const members: DeclaredApiMember[] = [];
@@ -151,7 +156,7 @@ export function readPublicApi(directory = declarationDirectory) {
       const type = checker.getTypeOfSymbol(member);
       return type.getCallSignatures().length ? [{ name: member.name, type: publicType(checker.typeToString(type, undefined, typeFlags)) }] : [];
     });
-    add(name, componentKind(name, guideOwner(name)?.guide), { members, methods }, factory);
+    add(name, componentKind(name, registeredKind, guideOwner(name)?.guide), { members, methods }, factory);
     return true;
   }
 
@@ -159,25 +164,40 @@ export function readPublicApi(directory = declarationDirectory) {
     const target = symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
     const description = ts.displayPartsToString(target.getDocumentationComment(checker)) || undefined;
     if (target.flags & ts.SymbolFlags.Value) {
-      if (/^[A-Z]/.test(name) && record(name, symbol)) continue;
+      if (!registered.delete(name)) throw new Error(`Unregistered public declaration: ${name}`);
+      const component = registry.components[name];
+      if (component) {
+        if (!record(name, symbol, component.kind)) throw new Error(`Registered component has no Vue declaration: ${name}`);
+        continue;
+      }
       const type = checker.getTypeOfSymbol(symbol);
       const signatures = type.getCallSignatures().map(signature => publicType(checker.signatureToString(signature, undefined, typeFlags)));
-      add(name, /^use[A-Z]/.test(name) ? "composable" : "utility", {
+      add(name, composables.has(name) ? "composable" : "utility", {
         signatures: signatures.length ? signatures : undefined,
         type: signatures.length ? undefined : publicType(checker.typeToString(type, undefined, typeFlags)),
         description,
       });
     } else if (target.flags & ts.SymbolFlags.Type) {
+      if (/^UI[A-Z]/.test(name)) throw new Error(`Prefixed public type: ${name}`);
       const node = target.declarations?.find(declaration => ts.isTypeAliasDeclaration(declaration) || ts.isInterfaceDeclaration(declaration));
       const declaration = node && (ts.isTypeAliasDeclaration(node) || ts.isInterfaceDeclaration(node))
         ? publicType(node.getText().replace(node.name.text, name)) : undefined;
       add(name, "type", { declaration, type: publicType(checker.typeToString(checker.getDeclaredTypeOfSymbol(target), undefined, typeFlags)), description });
     }
   }
-  for (const [namespace, factory] of Object.entries(factories)) {
+  if (registered.size) throw new Error(`Missing public declarations: ${[...registered].join(", ")}`);
+  for (const [factory, { owner, parts }] of Object.entries(registry.factories)) {
     const symbol = exports.get(factory);
     const signature = symbol && checker.getTypeOfSymbol(symbol).getCallSignatures()[0];
-    for (const part of signature?.getReturnType().getProperties() ?? []) record(`${namespace}.${part.name}`, part, factory);
+    const members = signature?.getReturnType().getProperties() ?? [];
+    if (members.length !== parts.length || members.some(part => !parts.includes(part.name))) {
+      throw new Error(`Unexpected return parts for ${factory}`);
+    }
+    for (const part of members) {
+      if (!record(`${owner}.${part.name}`, part, part.name === "Provider" ? "provider" : "part", factory)) {
+        throw new Error(`Missing Vue declaration for ${owner}.${part.name}`);
+      }
+    }
   }
   return { components, references };
 }

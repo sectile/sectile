@@ -122,6 +122,9 @@ export { default as OverlayMotionSurface } from "./components/catalog/UIOverlayM
 export { styleTokens, type StyleToken, type StyleTokenKind, type StyleTokenName } from "./style/style-metadata";
 export { defineStyleRecipe, type StyleBinding, type StyleState } from "./style/defineStyleRecipe";
 export { styleColorPairs, styleRoles, type StyleRole, type StyleRoleSlot, type StyleRoleTarget } from "./style/style-roles";
+export { actionFeature, createComponentOwner, dataFeature, defineComponentContract, defineComponentFeature, styleFeature,
+  type ComponentFeature, type ComponentKind, type ComponentOwner } from "./component-contract";
+export { provideComponentOwner, useComponentOwner } from "./components/component-owner";
 export { default as Fullscreen } from "./components/headless/UIFullscreen.vue";
 export { default as MediaGesture } from "./components/headless/UIMediaGesture.vue";
 export { useFullscreen, type UseFullscreenOptions as FullscreenOptions,

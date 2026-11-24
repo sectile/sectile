@@ -1,6 +1,6 @@
 import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "vite";
-import { isComponentExport, isComposableExport } from "./src/integration";
+import { assertPublicExports, componentNames, composableNames, publicComponents, publicFactories, utilityNames } from "./src/public-registry";
 import { styleTokenCss } from "./src/style/style-metadata";
 
 const tokenSheet = "virtual:connextable-style-tokens.css";
@@ -15,10 +15,15 @@ export default defineConfig({
     generateBundle(_, bundle) {
       const entry = bundle["index.js"];
       if (entry?.type !== "chunk" || !entry.isEntry) this.error("Missing Connextable UI entry for auto-imports.");
+      assertPublicExports(entry.exports);
       this.emitFile({
         type: "asset",
         fileName: "auto-imports.js",
-        source: `export default ${JSON.stringify(entry.exports.filter(name => isComponentExport(name) || isComposableExport(name)))};\n`,
+        source: `export default ${JSON.stringify({ components: componentNames, composables: composableNames })};\n`,
+      });
+      this.emitFile({
+        type: "asset", fileName: "public-registry.json",
+        source: JSON.stringify({ components: publicComponents, composables: composableNames, utilities: utilityNames, factories: publicFactories }),
       });
     },
   }],

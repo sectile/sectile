@@ -180,6 +180,8 @@ const partRoles: Readonly<Record<string, string>> = {
   useDataTreeGridContext: "하위 컴포넌트에서 트리 그리드 Provider의 상태를 읽습니다.",
   useChart: "Vue에서 차트 연결과 차트 상태를 관리합니다.",
   createChartComponents: "컨트롤러를 공유하는 Provider와 Root를 만듭니다. 차트 레이어와 렌더러는 공용 컴포넌트를 사용합니다.",
+  "Chart.Provider": "팩터리에 전달한 차트 컨트롤러를 조합 부품과 공유합니다.",
+  "Chart.Root": "같은 컨트롤러로 차트를 그리며 공통 툴팁과 스타일을 적용합니다.",
   useChartContext: "하위 컴포넌트에서 차트 Provider의 상태를 읽습니다.",
   useChartSelector: "차트 상태에서 관심 있는 부분만 구독합니다.",
   useChartLayerSelector: "특정 계열에 해당하는 상태를 구독합니다.",

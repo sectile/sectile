@@ -1,4 +1,4 @@
-import { Button, createTableData } from "@connextable/ui";
+import { Button, actionFeature, createComponentOwner, createTableData, dataFeature, defineComponentContract, defineComponentFeature, defineStyleRecipe, styleFeature, styleTokens, useActionBinding, useDataSource } from "@connextable/ui";
 import "@connextable/ui/vue";
 import type { GlobalComponents } from "vue";
 
@@ -11,4 +11,41 @@ createTableData({ rows, columns: [{ id: "amout", label: "Amount" }] });
 const button: GlobalComponents["AppButton"] = Button;
 const vueButton: GlobalComponents["UIButton"] = Button;
 
+const action = useActionBinding({ pending: false, invoke() {} });
+const source = useDataSource({ read: (term: string) => [{ id: term }] });
+const recipe = defineStyleRecipe({
+  slots: { root: { role: "field", slot: "root" }, wrapper: { local: true } },
+  variants: {
+    size: { sm: { root: { size: "sm" }, wrapper: { css: { gap: styleTokens["space-sm"].reference } } } },
+  },
+  defaults: { size: "sm" },
+});
+const feature = defineComponentFeature((text: string) => text.trim().length);
+const definition = defineComponentContract({
+  name: "CustomerPicker", kind: "component", slots: ["root", "wrapper"],
+  features: { style: styleFeature, action: actionFeature, data: dataFeature<string, { id: string }[]>(), label: feature },
+});
+const bound = definition.bind({ style: { recipe }, action, data: source, label: "Customer" });
+const custom: typeof Button = bound.component(Button);
+const labelLength: number = bound.bindings.label;
+
+// @ts-expect-error Every declared feature has an input binding.
+definition.bind({ style: { recipe }, action, data: source });
+// @ts-expect-error A number query does not satisfy the string query contract.
+definition.bind({ style: { recipe }, action, data: useDataSource({ read: (id: number) => [{ id: String(id) }] }), label: "" });
+// @ts-expect-error The recipe must include every declared DOM slot.
+definition.bind({ style: { recipe: defineStyleRecipe({ slots: { root: { local: true } } }) }, action, data: source, label: "" });
+// @ts-expect-error Unknown variants must be rejected.
+recipe({ size: "xl" });
+// @ts-expect-error A color token cannot set a length.
+defineStyleRecipe({ slots: { root: { local: true } }, variants: { tone: { bad: { root: { css: { gap: styleTokens["color-accent"].reference } } } } } });
+const withExtraSlot = { root: { size: "md" as const }, typo: { size: "sm" as const } };
+// @ts-expect-error Undeclared slots must be rejected even when spread from a typed object.
+defineStyleRecipe({ slots: { root: { role: "field", slot: "root" } }, variants: { size: { md: { ...withExtraSlot } } } });
+const part = defineComponentContract({ name: "CustomerRow", kind: "part", owner: "CustomerPicker" });
+part.bind({ owner: createComponentOwner("CustomerPicker") });
+// @ts-expect-error The owning component must match the part definition.
+part.bind({ owner: createComponentOwner("Chart") });
+
 export { button, data, vueButton };
+export { custom, labelLength };

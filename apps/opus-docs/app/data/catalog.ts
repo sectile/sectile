@@ -588,6 +588,8 @@ export const catalog: readonly CatalogEntry[] = [
       "ChartRenderer",
       "ChartLegend",
       "ChartScaleLegend",
+      "Chart.Provider",
+      "Chart.Root",
       "useChart",
       "createChartComponents",
       "useChartContext",

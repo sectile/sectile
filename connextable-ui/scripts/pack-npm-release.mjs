@@ -35,7 +35,7 @@ for (const target of [
   packed.exports["./nuxt"].import, packed.exports["./nuxt"].types,
   packed.exports["./vite"].import, packed.exports["./vite"].types,
   packed.exports["./vue"].import, packed.exports["./vue"].types,
-  packed.exports["./styles.css"], "./dist/auto-imports.js", "./README.md",
+  packed.exports["./styles.css"], "./dist/auto-imports.js", "./dist/public-registry.json", "./README.md",
   packed.exports["./style-check"].import, packed.exports["./style-check"].types,
 ]) {
   assert(files.has(`package/${target.slice(2)}`), `Missing packed file: ${target}`);
@@ -76,7 +76,13 @@ try {
     }
     const manifest = new URL("./auto-imports.js", import.meta.resolve("@connextable/ui/vite"));
     const { default: names } = await import(manifest.href);
-    assert.deepEqual(names.toSorted(), Object.keys(ui).filter(name => /^[A-Z]|^use[A-Z]/.test(name)));
+    const registry = JSON.parse(await readFile(new URL("./public-registry.json", manifest)));
+    assert.deepEqual(names.components.toSorted(), Object.keys(registry.components).toSorted());
+    assert.deepEqual(names.composables.toSorted(), registry.composables.toSorted());
+    assert.deepEqual(Object.keys(ui).toSorted(), [
+      ...names.components, ...names.composables, ...registry.utilities, ...Object.keys(registry.factories),
+    ].toSorted());
+    assert.equal(typeof (await import("@connextable/ui/style-check")).checkStyleFiles, "function");
     assert((await readFile(new URL(import.meta.resolve("@connextable/ui/styles.css")))).length > 0);
   `], { cwd: consumer, stdio: "inherit" });
 } finally {
