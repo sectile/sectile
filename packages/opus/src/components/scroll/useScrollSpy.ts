@@ -18,6 +18,7 @@ export interface UIScrollToSectionOptions {
 
 export function useScrollSpy(sections: MaybeRefOrGetter<readonly UIScrollSpySection[]>, options: UIScrollSpyOptions = {}) {
   const activeId = ref<string | null>(null);
+  const scrollProgress = ref(0);
   const mounted = ref(false);
   let frame = 0;
   let requestedId: string | undefined;
@@ -55,6 +56,8 @@ export function useScrollSpy(sections: MaybeRefOrGetter<readonly UIScrollSpySect
     frame = 0;
     const position = layout ??= measure();
     const { scroller, entries, max, readingOffset } = position;
+    const scrollTop = scroller.scrollTop;
+    scrollProgress.value = max > 0 ? Math.max(0, Math.min(scrollTop / max, 1)) : 0;
     const first = entries[0];
     const last = entries.at(-1);
     if (!first || !last) {
@@ -62,7 +65,6 @@ export function useScrollSpy(sections: MaybeRefOrGetter<readonly UIScrollSpySect
       return;
     }
 
-    const scrollTop = scroller.scrollTop;
     if (requestedId) {
       const target = entries.find(section => section.id === requestedId);
       if (target && Math.abs(scrollTop - destination(target.element, position)) < 2) {
@@ -166,5 +168,5 @@ export function useScrollSpy(sections: MaybeRefOrGetter<readonly UIScrollSpySect
   }, { flush: "post" });
   onScopeDispose(() => { if (frame) cancelAnimationFrame(frame); });
 
-  return { activeId: readonly(activeId), refresh, scrollToSection, markTarget };
+  return { activeId: readonly(activeId), scrollProgress: readonly(scrollProgress), refresh, scrollToSection, markTarget };
 }

@@ -12,9 +12,16 @@ const list = useTemplateRef<HTMLUListElement>("list");
 const narrow = ref(false);
 const expanded = ref(false);
 const route = useRoute();
-const rail = shallowRef<{ path: string; length: number; segments: Map<string, { start: number; length: number }> }>();
-const { activeId, markTarget } = useScrollSpy(headings, { content: () => props.content, trackHash: true });
-const indicator = computed(() => activeId.value ? rail.value?.segments.get(activeId.value) : undefined);
+const rail = shallowRef<{ path: string; length: number; indicatorLength: number }>();
+const { activeId, scrollProgress, markTarget } = useScrollSpy(headings, { content: () => props.content, trackHash: true });
+const indicatorStyle = computed(() => {
+  if (!rail.value) return;
+  const { length, indicatorLength } = rail.value;
+  return {
+    strokeDasharray: `${indicatorLength} ${length}`,
+    strokeDashoffset: -(length - indicatorLength) * scrollProgress.value,
+  };
+});
 
 let narrowLayout: MediaQueryList | undefined;
 
@@ -66,15 +73,17 @@ function measureRail() {
     return;
   }
   const rows = Array.from(list.value.querySelectorAll<HTMLAnchorElement>("a"), link => ({
-    id: link.getAttribute("href")!.slice(1),
     x: link.offsetLeft + 1,
     top: link.offsetTop,
     bottom: link.offsetTop + link.offsetHeight,
   }));
-  if (!rows.length) return;
+  const first = rows[0];
+  if (!first) {
+    rail.value = undefined;
+    return;
+  }
 
-  const segments = new Map<string, { start: number; length: number }>();
-  let { x, top: y } = rows[0]!;
+  let { x, top: y } = first;
   let length = 0;
   const path = [`M ${x} ${y}`];
   const lineTo = (nextX: number, nextY: number) => {
@@ -87,16 +96,13 @@ function measureRail() {
   for (const [index, row] of rows.entries()) {
     const previous = rows[index - 1];
     const next = rows[index + 1];
-    const start = length;
     const entry = previous ? Math.min(Math.abs(row.x - previous.x) / 2, (row.bottom - row.top) / 4) : 0;
     const exit = next ? Math.min(Math.abs(row.x - next.x) / 2, (row.bottom - row.top) / 4) : 0;
     lineTo(row.x, row.top + entry);
     lineTo(row.x, row.bottom - exit);
-    // Split each bend at the row boundary so the highlight follows the same track.
     if (next && exit) lineTo((row.x + next.x) / 2, row.bottom);
-    segments.set(row.id, { start, length: length - start });
   }
-  rail.value = { path: path.join(" "), length, segments };
+  rail.value = length > 0 ? { path: path.join(" "), length, indicatorLength: length / rows.length } : undefined;
 }
 
 watch(list, (element, _previous, onCleanup) => {
@@ -142,15 +148,7 @@ onUnmounted(() => {
           <div class="playground-outline__entries">
             <svg v-if="rail" class="playground-outline__rail" aria-hidden="true">
               <path :d="rail.path" class="playground-outline__track" />
-              <path
-                v-if="indicator"
-                :d="rail.path"
-                class="playground-outline__indicator"
-                :style="{
-                  strokeDasharray: `${indicator.length} ${rail.length}`,
-                  strokeDashoffset: -indicator.start,
-                }"
-              />
+              <path :d="rail.path" class="playground-outline__indicator" :style="indicatorStyle" />
             </svg>
             <ul ref="list">
               <li
@@ -229,9 +227,6 @@ onUnmounted(() => {
   stroke: var(--ui-color-accent);
   stroke-width: 2;
   stroke-linecap: round;
-  transition:
-    stroke-dasharray var(--ui-motion-standard) var(--ui-ease-out),
-    stroke-dashoffset var(--ui-motion-standard) var(--ui-ease-out);
 }
 
 .playground-outline ul {
