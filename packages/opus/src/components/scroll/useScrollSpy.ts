@@ -18,7 +18,7 @@ export interface UIScrollToSectionOptions {
 
 export function useScrollSpy(sections: MaybeRefOrGetter<readonly UIScrollSpySection[]>, options: UIScrollSpyOptions = {}) {
   const activeId = ref<string | null>(null);
-  const scrollProgress = ref(0);
+  const sectionProgress = ref(0);
   const mounted = ref(false);
   let frame = 0;
   let requestedId: string | undefined;
@@ -56,38 +56,39 @@ export function useScrollSpy(sections: MaybeRefOrGetter<readonly UIScrollSpySect
     frame = 0;
     const position = layout ??= measure();
     const { scroller, entries, max, readingOffset } = position;
-    const scrollTop = scroller.scrollTop;
-    scrollProgress.value = max > 0 ? Math.max(0, Math.min(scrollTop / max, 1)) : 0;
-    const first = entries[0];
+    const scrollTop = Math.max(0, Math.min(scroller.scrollTop, max));
     const last = entries.at(-1);
-    if (!first || !last) {
+    if (!last) {
       activeId.value = null;
+      sectionProgress.value = 0;
       return;
     }
 
+    const remaining = max - scrollTop;
+    // At the end, include headings below the reading line that cannot scroll any higher.
+    const overflow = Math.max(0, last.offset - max - readingOffset);
+    const approach = Math.min(max, overflow);
+    const bottomProgress = approach > 0 ? Math.max(0, 1 - remaining / approach) : 0;
+    const line = scrollTop + readingOffset + overflow * bottomProgress + 4;
+    let index = entries.length - 1;
+    while (index > 0 && entries[index]!.offset > line) index--;
+    const current = entries[index]!;
+
     if (requestedId) {
       const target = entries.find(section => section.id === requestedId);
-      if (target && Math.abs(scrollTop - destination(target.element, position)) < 2) {
+      if (!target || Math.abs(scrollTop - destination(target.element, position)) >= 2) {
+        requestedId = undefined;
+      } else if (target !== current) {
         activeId.value = target.id;
+        sectionProgress.value = 0.5;
         return;
       }
-      requestedId = undefined;
     }
 
-    const remaining = Math.max(0, max - scrollTop);
-    // At the end, include headings below the reading line that cannot scroll any higher.
-    const overflow = Math.max(0, last.offset - scrollTop - remaining - readingOffset);
-    const approach = Math.min(max, overflow);
-    const progress = approach > 0 ? Math.max(0, 1 - remaining / approach) : 0;
-    const line = scrollTop + readingOffset + overflow * progress;
-    for (let index = entries.length - 1; index >= 0; index--) {
-      const entry = entries[index]!;
-      if (entry.offset <= line + 4) {
-        activeId.value = entry.id;
-        return;
-      }
-    }
-    activeId.value = first.id;
+    const end = entries[index + 1]?.offset ?? max + readingOffset + overflow + 4;
+    const span = end - current.offset;
+    activeId.value = current.id;
+    sectionProgress.value = span > 0 ? Math.max(0, Math.min((line - current.offset) / span, 1)) : 0;
   }
 
   function scheduleUpdate() {
@@ -168,5 +169,5 @@ export function useScrollSpy(sections: MaybeRefOrGetter<readonly UIScrollSpySect
   }, { flush: "post" });
   onScopeDispose(() => { if (frame) cancelAnimationFrame(frame); });
 
-  return { activeId: readonly(activeId), scrollProgress: readonly(scrollProgress), refresh, scrollToSection, markTarget };
+  return { activeId: readonly(activeId), sectionProgress: readonly(sectionProgress), refresh, scrollToSection, markTarget };
 }

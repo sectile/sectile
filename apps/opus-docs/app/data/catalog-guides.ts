@@ -98,7 +98,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       "root / content": "root에 안쪽 스크롤 영역을 넘깁니다. 문서 전체를 추적할 때는 생략합니다. 크기가 바뀌는 본문은 content로 추가 관찰할 수 있습니다.",
       "track-hash": "주소의 해시와 활성 항목을 연결합니다. 섹션 id는 해시에 쓰는 실제 id와 일치해야 합니다.",
       "#default": "activeId, scrollToSection, refresh, markTarget을 받습니다. scrollToSection의 focus를 켜려면 대상이 포커스 가능한 요소여야 합니다.",
-      useScrollSpy: "스크립트에서 읽기 위치와 이동 기능을 연결합니다. scrollProgress는 스크롤 범위 내 현재 위치를 0~1로 제공합니다.",
+      useScrollSpy: "스크립트에서 읽기 위치와 이동 기능을 연결합니다. sectionProgress는 현재 섹션에서 다음 섹션까지의 진행률을 0~1로 제공합니다.",
     },
   },
   "async-action": {

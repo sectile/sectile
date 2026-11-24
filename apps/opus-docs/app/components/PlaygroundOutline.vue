@@ -12,14 +12,24 @@ const list = useTemplateRef<HTMLUListElement>("list");
 const narrow = ref(false);
 const expanded = ref(false);
 const route = useRoute();
-const rail = shallowRef<{ path: string; length: number; indicatorLength: number }>();
-const { activeId, scrollProgress, markTarget } = useScrollSpy(headings, { content: () => props.content, trackHash: true });
+const rail = shallowRef<{
+  path: string;
+  length: number;
+  indicatorLength: number;
+  segments: Map<string, { start: number; end: number }>;
+}>();
+const { activeId, sectionProgress, markTarget } = useScrollSpy(headings, { content: () => props.content, trackHash: true });
 const indicatorStyle = computed(() => {
-  if (!rail.value) return;
-  const { length, indicatorLength } = rail.value;
+  if (!rail.value || !activeId.value) return;
+  const { length, indicatorLength, segments } = rail.value;
+  const segment = segments.get(activeId.value);
+  if (!segment) return;
+  const center = segment.start + (segment.end - segment.start) * sectionProgress.value;
+  const start = Math.max(0, center - indicatorLength / 2);
+  const end = Math.min(length, center + indicatorLength / 2);
   return {
-    strokeDasharray: `${indicatorLength} ${length}`,
-    strokeDashoffset: -(length - indicatorLength) * scrollProgress.value,
+    strokeDasharray: `${end - start} ${length}`,
+    strokeDashoffset: -start,
   };
 });
 
@@ -73,6 +83,7 @@ function measureRail() {
     return;
   }
   const rows = Array.from(list.value.querySelectorAll<HTMLAnchorElement>("a"), link => ({
+    id: link.getAttribute("href")!.slice(1),
     x: link.offsetLeft + 1,
     top: link.offsetTop,
     bottom: link.offsetTop + link.offsetHeight,
@@ -85,6 +96,7 @@ function measureRail() {
 
   let { x, top: y } = first;
   let length = 0;
+  const segments = new Map<string, { start: number; end: number }>();
   const path = [`M ${x} ${y}`];
   const lineTo = (nextX: number, nextY: number) => {
     if (nextX === x && nextY === y) return;
@@ -96,13 +108,15 @@ function measureRail() {
   for (const [index, row] of rows.entries()) {
     const previous = rows[index - 1];
     const next = rows[index + 1];
+    const start = length;
     const entry = previous ? Math.min(Math.abs(row.x - previous.x) / 2, (row.bottom - row.top) / 4) : 0;
     const exit = next ? Math.min(Math.abs(row.x - next.x) / 2, (row.bottom - row.top) / 4) : 0;
     lineTo(row.x, row.top + entry);
     lineTo(row.x, row.bottom - exit);
     if (next && exit) lineTo((row.x + next.x) / 2, row.bottom);
+    segments.set(row.id, { start, end: length });
   }
-  rail.value = length > 0 ? { path: path.join(" "), length, indicatorLength: length / rows.length } : undefined;
+  rail.value = length > 0 ? { path: path.join(" "), length, indicatorLength: length / rows.length, segments } : undefined;
 }
 
 watch(list, (element, _previous, onCleanup) => {
@@ -148,7 +162,7 @@ onUnmounted(() => {
           <div class="playground-outline__entries">
             <svg v-if="rail" class="playground-outline__rail" aria-hidden="true">
               <path :d="rail.path" class="playground-outline__track" />
-              <path :d="rail.path" class="playground-outline__indicator" :style="indicatorStyle" />
+              <path v-if="indicatorStyle" :d="rail.path" class="playground-outline__indicator" :style="indicatorStyle" />
             </svg>
             <ul ref="list">
               <li
