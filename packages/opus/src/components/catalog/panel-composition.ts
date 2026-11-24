@@ -57,7 +57,8 @@ type AttachedController = OverlayController<never, unknown>;
 function focusReturnCandidate(element: unknown): HTMLElement | undefined {
   if (typeof HTMLElement === "undefined" || !(element instanceof HTMLElement)) return;
   if (element.isConnected && element.getClientRects().length && !element.closest("[hidden]")
-    && !element.matches(":disabled, [aria-disabled='true']")) return element;
+    && !element.matches(":disabled, [aria-disabled='true']")
+    && element.ownerDocument.defaultView?.getComputedStyle(element).visibility === "visible") return element;
 }
 
 function focusCandidate(element: unknown): HTMLElement | undefined {
@@ -126,7 +127,10 @@ function withPanelComposition<Props>(root: Component, parts: {
           const node = preparationAnchor.value;
           if (!node) return;
           const observer = new MutationObserver(() => runtime.value?.availabilityChanged(port));
-          observer.observe(node.ownerDocument, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "inert"] });
+          observer.observe(node.ownerDocument, { childList: true, subtree: true });
+          for (let target: HTMLElement | null = node; target; target = target.parentElement) {
+            observer.observe(target, { attributeFilter: ["class", "style", "hidden", "inert", "disabled", "aria-disabled"] });
+          }
           onCleanup(() => observer.disconnect());
         } else {
           const prepared = preparationAnchor.value;

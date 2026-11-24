@@ -65,9 +65,19 @@ watch(owner, (parent, _, onCleanup) => {
   });
 }, { flush: "post" });
 
-function visible(element: HTMLElement | undefined) {
+function visible(element: HTMLElement | undefined): element is HTMLElement {
   return Boolean(element?.isConnected && element.getClientRects().length && !element.closest("[inert], [hidden]")
-    && element.ownerDocument.defaultView?.getComputedStyle(element).visibility !== "hidden");
+    && element.ownerDocument.defaultView?.getComputedStyle(element).visibility === "visible");
+}
+
+function showsFeedback(element: HTMLElement | undefined) {
+  if (!visible(element)) return false;
+  if (element.checkVisibility) return element.checkVisibility({ opacityProperty: true });
+  const view = element.ownerDocument.defaultView;
+  for (let target: HTMLElement | null = element; target; target = target.parentElement) {
+    if (view?.getComputedStyle(target).opacity === "0") return false;
+  }
+  return true;
 }
 
 watch(() => props.state, (state, previous) => {
@@ -89,16 +99,28 @@ watch([owner, hostActive, () => props.state], ([parent, active, state], _, onCle
     const modal = [...parent!.ownerDocument.querySelectorAll<HTMLElement>('[aria-modal="true"][data-state="open"]:not([hidden])')]
       .filter(visible).at(-1);
     available.value = !parent!.closest("[inert], [hidden]") && (!modal || modal.contains(parent!));
-    targetVisible.value = visible(actionSourceElement(state?.source, "feedbackTarget"));
+    targetVisible.value = showsFeedback(actionSourceElement(state?.source, "feedbackTarget"));
   }
   update();
   if (!state) return;
   const observer = new MutationObserver(update);
-  observer.observe(parent.ownerDocument.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["inert", "hidden", "class", "style", "aria-busy", "data-state"] });
+  const { ownerDocument } = parent;
+  observer.observe(ownerDocument.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["inert", "hidden", "class", "style", "aria-busy", "data-state"] });
+  function updateAfterVisualChange(event: Event) {
+    const target = actionSourceElement(state?.source, "feedbackTarget");
+    if (target && event.target instanceof Element && event.target.contains(target)) update();
+  }
+  ownerDocument.addEventListener("transitionend", updateAfterVisualChange, true);
+  ownerDocument.addEventListener("animationend", updateAfterVisualChange, true);
   const delay = state.status === "pending" ? 200 - (Date.now() - state.startedAt) : 0;
   const timer = delay > 0 ? setTimeout(() => { update(); delayed.value = true; }, delay) : undefined;
   if (!timer) delayed.value = true;
-  onCleanup(() => { observer.disconnect(); clearTimeout(timer); });
+  onCleanup(() => {
+    observer.disconnect();
+    clearTimeout(timer);
+    ownerDocument.removeEventListener("transitionend", updateAfterVisualChange, true);
+    ownerDocument.removeEventListener("animationend", updateAfterVisualChange, true);
+  });
 }, { flush: "post" });
 
 onMounted(() => { mounted.value = true; });
