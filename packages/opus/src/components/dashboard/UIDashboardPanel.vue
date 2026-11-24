@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, type VNodeChild } from "vue";
 import { attributeVariants, defineRecipe } from "../define-recipe";
 
 const panelRecipe = defineRecipe({
@@ -20,6 +20,13 @@ const props = withDefaults(
   }>(),
   { as: "div", variant: "plain" },
 );
+defineSlots<{
+  header?(): VNodeChild;
+  toolbar?(): VNodeChild;
+  sidebar?(): VNodeChild;
+  default?(): VNodeChild;
+  footer?(): VNodeChild;
+}>();
 const styles = computed(() => panelRecipe({
   surface: props.variant,
   header: props.stickyHeader ? "sticky" : undefined,
@@ -33,6 +40,9 @@ const styles = computed(() => panelRecipe({
       <slot name="header" />
       <slot name="toolbar" />
     </header>
+    <div v-if="$slots.sidebar" class="ui-dashboard-panel__sidebar">
+      <slot name="sidebar" />
+    </div>
     <div class="ui-dashboard-panel__body" :class="{ 'ui-scrollbar': scrollLabel }"
       :role="scrollLabel ? 'region' : undefined" :aria-label="scrollLabel" :tabindex="scrollLabel ? 0 : undefined">
       <slot />
@@ -81,6 +91,31 @@ const styles = computed(() => panelRecipe({
     outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
     outline-offset: calc(-1 * var(--ui-focus-ring-width));
   }
+}
+
+.ui-dashboard-panel:has(> .ui-dashboard-panel__sidebar) {
+  container: ui-dashboard-panel ui-dashboard / inline-size;
+  display: grid;
+  grid-template-columns: min(var(--ui-dashboard-panel-sidebar-width, 14rem), 34%) minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+
+  > .ui-dashboard-panel__header { grid-area: 1 / 1 / 2 / -1; }
+  > .ui-dashboard-panel__body { grid-area: 3 / 2 / 4 / 3; min-inline-size: 0; }
+  > .ui-dashboard-panel__footer { grid-area: 4 / 1 / 5 / -1; }
+}
+
+.ui-dashboard-panel__sidebar {
+  --ui-dashboard-sidebar-default-background: var(--ui-color-surface-muted);
+  --ui-dashboard-sidebar-default-divider: var(--ui-color-divider);
+
+  grid-area: 3 / 1 / 4 / 2;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+@container ui-dashboard-panel (inline-size <= 42rem) {
+  .ui-dashboard-panel__sidebar { grid-area: 2 / 1 / 3 / -1; }
+  .ui-dashboard-panel:has(> .ui-dashboard-panel__sidebar) > .ui-dashboard-panel__body { grid-column: 1 / -1; }
 }
 
 .ui-dashboard-panel__header,
