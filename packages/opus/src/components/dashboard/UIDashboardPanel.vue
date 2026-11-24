@@ -45,8 +45,10 @@ const styles = computed(() => panelRecipe({
 
 <style scoped>
 .ui-dashboard-panel {
+  --ui-dashboard-panel-surface: var(--ui-color-surface);
+
   min-inline-size: 0;
-  background: var(--ui-dashboard-panel-background, var(--ui-color-surface));
+  background: var(--ui-dashboard-panel-background, var(--ui-dashboard-panel-surface));
 }
 
 .ui-dashboard-panel[data-variant="outlined"] {
@@ -55,8 +57,9 @@ const styles = computed(() => panelRecipe({
 }
 
 .ui-dashboard-panel[data-variant="subtle"] {
+  --ui-dashboard-panel-surface: var(--ui-color-surface-muted);
+
   border-radius: var(--ui-panel-radius);
-  background: var(--ui-dashboard-panel-background, var(--ui-color-surface-muted));
 }
 
 .ui-dashboard-panel[data-scroll="body"] {
@@ -95,7 +98,7 @@ const styles = computed(() => panelRecipe({
   position: sticky;
   z-index: 2;
   inset-block-start: var(--ui-dashboard-panel-sticky-offset, var(--ui-dashboard-frame-offset, 0px));
-  background: var(--ui-dashboard-panel-header-background, var(--ui-dashboard-panel-background, var(--ui-color-surface)));
+  background: var(--ui-dashboard-panel-header-background, var(--ui-dashboard-panel-background, var(--ui-dashboard-panel-surface)));
 }
 
 .ui-dashboard-panel__body,
