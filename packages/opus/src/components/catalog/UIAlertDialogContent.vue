@@ -3,6 +3,9 @@ import { AlertDialogContent } from "@sectile/vue/alert-dialog";
 import type { Component } from "vue";
 import DialogLayout from "./DialogLayout.vue";
 import { overlayPanelRecipe } from "./overlay-recipe";
+import { withOverlayContentSlot } from "./overlay-content-slot";
+
+const Content = withOverlayContentSlot(AlertDialogContent);
 
 const { as, asChild } = defineProps<{ as?: string | Component; asChild?: boolean }>();
 defineSlots<{
@@ -13,12 +16,11 @@ defineSlots<{
 </script>
 
 <template>
-  <AlertDialogContent :as="as" :as-child="asChild" v-bind="overlayPanelRecipe({ surface: asChild ? undefined : 'alert' }).root">
-    <slot v-if="asChild" />
-    <DialogLayout v-else animate-size>
+  <Content :as="as" :as-child="asChild" :adopted-slot="asChild ? $slots.default : undefined" v-bind="overlayPanelRecipe({ surface: asChild ? undefined : 'alert' }).root">
+    <DialogLayout v-if="!asChild" animate-size>
       <slot />
       <template v-if="$slots['footer-leading']" #footer-leading><slot name="footer-leading" /></template>
       <template v-if="$slots.actions" #actions><slot name="actions" /></template>
     </DialogLayout>
-  </AlertDialogContent>
+  </Content>
 </template>

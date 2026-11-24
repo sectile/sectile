@@ -3,6 +3,9 @@ import { DialogClose, DialogContent, type DialogPartProps } from "@sectile/vue/d
 import DialogLayout from "./DialogLayout.vue";
 import OverlayPanelClose from "./OverlayPanelClose.vue";
 import { overlayPanelRecipe } from "./overlay-recipe";
+import { withOverlayContentSlot } from "./overlay-content-slot";
+
+const Content = withOverlayContentSlot(DialogContent);
 
 const { as, asChild, showClose = true, closeLabel = "닫기", movable, moveLabel } = defineProps<DialogPartProps & {
   showClose?: boolean;
@@ -18,12 +21,11 @@ defineSlots<{
 </script>
 
 <template>
-  <DialogContent :as="as" :as-child="asChild" v-bind="overlayPanelRecipe({
+  <Content :as="as" :as-child="asChild" :adopted-slot="asChild ? $slots.default : undefined" v-bind="overlayPanelRecipe({
     surface: asChild ? undefined : 'dialog',
     close: !asChild && showClose ? 'visible' : undefined,
   }).root">
-    <slot v-if="asChild" />
-    <DialogLayout v-else animate-size :movable="movable" :move-label="moveLabel">
+    <DialogLayout v-if="!asChild" animate-size :movable="movable" :move-label="moveLabel">
       <slot />
       <template v-if="$slots['footer-leading']" #footer-leading><slot name="footer-leading" /></template>
       <template v-if="$slots.actions" #actions><slot name="actions" /></template>
@@ -31,5 +33,5 @@ defineSlots<{
         <OverlayPanelClose :part="DialogClose" :label="closeLabel" />
       </template>
     </DialogLayout>
-  </DialogContent>
+  </Content>
 </template>
