@@ -390,7 +390,11 @@ export function assertPublicExports(observed: readonly string[]) {
       throw new Error(`Unknown owner for ${name}: ${registration.owner}`);
     }
   }
-  const expected = new Set([...componentNames, ...composableNames, ...utilityNames, ...Object.keys(publicFactories)]);
+  const expected = new Set<string>();
+  for (const name of [...componentNames, ...composableNames, ...utilityNames, ...Object.keys(publicFactories)]) {
+    if (expected.has(name)) throw new Error(`Duplicate public registration: ${name}`);
+    expected.add(name);
+  }
   const actual = new Set(observed);
   const missing = [...expected].filter(name => !actual.has(name));
   const additional = observed.filter(name => !expected.has(name));

@@ -15,13 +15,19 @@ function assertComponentBindings() {
     for (const { name, initializer } of statement.declarationList.declarations) {
       if (!ts.isIdentifier(name) || !initializer || !ts.isCallExpression(initializer)
         || !ts.isIdentifier(initializer.expression) || initializer.expression.text !== "bindPublicComponent") continue;
-      const [registeredName, , definition] = initializer.arguments;
+      const [registeredName, implementation, definition] = initializer.arguments;
       if (registeredName && ts.isStringLiteral(registeredName) && registeredName.text === name.text
-        && definition && ts.isPropertyAccessExpression(definition) && definition.name.text === name.text) bound.add(name.text);
+        && hasMember(implementation, "source", name.text)
+        && hasMember(definition, "publicComponents", name.text)) bound.add(name.text);
     }
   }
   const missing = componentNames.filter(name => !bound.has(name));
   if (missing.length) throw new Error(`Public components without a contract binding: ${missing.join(", ")}`);
+}
+
+function hasMember(node: ts.Expression | undefined, object: string, member: string) {
+  return node && ts.isPropertyAccessExpression(node) && ts.isIdentifier(node.expression)
+    && node.expression.text === object && node.name.text === member;
 }
 
 export default defineConfig({

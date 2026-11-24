@@ -515,7 +515,7 @@ export const catalog: readonly CatalogEntry[] = [
   },
   {
     slug: "data-tree-grid",
-    title: "UIDataTreeGrid",
+    title: "DataTreeGrid",
     primaryApi: "createDataTreeGridComponents",
     description: "그룹 행과 하위 데이터를 펼쳐 탐색하고, 선택과 셀 편집을 데이터 소스에 연결합니다.",
     wide: true,
