@@ -20,10 +20,12 @@ export function provideOverlayTriggerScope(feedback: OverlayTriggerScope["feedba
   let captured: { source: ActionSource; target: HTMLElement } | undefined;
   const candidates = new Map<ActionSource, () => HTMLElement | undefined>();
   const anchor = shallowRef<HTMLElement>();
+  const count = shallowRef(0);
   const scope: OverlayTriggerScope = {
     feedback,
     anchor,
     currentTrigger() {
+      if (!count.value && !captured) return;
       if (captured?.target.isConnected) return captured.target;
       for (const read of candidates.values()) {
         const target = read();
@@ -39,9 +41,13 @@ export function provideOverlayTriggerScope(feedback: OverlayTriggerScope["feedba
       for (const [source, read] of candidates) if (read()?.isConnected) return source;
     },
     capture(source, target) { captured = { source, target }; },
-    register(source, read) { candidates.set(source, read); },
+    register(source, read) {
+      candidates.set(source, read);
+      count.value = candidates.size;
+    },
     unregister(source) {
       candidates.delete(source);
+      count.value = candidates.size;
       if (captured?.source === source) captured = undefined;
     },
   };

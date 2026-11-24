@@ -3,7 +3,7 @@ import { DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle
 import { DrawerDescription, DrawerHandle, DrawerOverlay, DrawerPortal, DrawerRoot, DrawerTitle, DrawerTrigger, type DrawerRootProps } from "@sectile/vue/drawer";
 import { PopoverArrow, PopoverContent, PopoverDescription, PopoverPortal, PopoverRoot, PopoverTitle, PopoverTrigger, type PopoverRootProps } from "@sectile/vue/popover";
 import { useHostActive } from "@sectile/vue/host-provider";
-import { computed, defineComponent, h, mergeProps, onBeforeUnmount, onMounted, ref, shallowRef, watch, type Component, type PropType, type VNodeChild } from "vue";
+import { computed, defineComponent, h, mergeProps, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, type Component, type PropType, type VNodeChild } from "vue";
 import UIButton from "../button/UIButton.vue";
 import { controlFlag } from "../clear/clearable";
 import { actionSourceElement } from "../headless/action-source";
@@ -38,10 +38,11 @@ type PanelInstance<Props, Data> = {
   };
   requestClose(): void;
 };
-type PanelComponent<Props> = new () => PanelInstance<Props & PanelOptions & PanelEvents, undefined>;
+type AsyncMode<Props> = Omit<Props, "open" | "defaultOpen" | "presentation"> &
+  ("presentation" extends keyof Props ? { presentation?: "overlay" } : object);
 type PanelProps<Props, Input, Data> =
   | (Props & PanelOptions & PanelEvents & { controller?: never })
-  | (Omit<Props, "open" | "defaultOpen"> & PanelOptions & PanelEvents & {
+  | (AsyncMode<Props> & PanelOptions & PanelEvents & {
     controller: OverlayController<Input, Data>;
     open?: never;
     defaultOpen?: never;
@@ -66,6 +67,7 @@ function withPanelComposition<Props>(root: Component, parts: {
   description: Component;
   decoration?: Component;
   sheet?: boolean;
+  positioned?: boolean;
 }): AsyncPanelComponent<Props> {
   const Trigger = withOverlayTrigger(parts.trigger);
   const StyledTrigger = withOverlayTrigger(parts.trigger, true);
@@ -90,8 +92,14 @@ function withPanelComposition<Props>(root: Component, parts: {
       let admitted = false;
       let beforeOpen: HTMLElement | undefined;
       let rootKey = 0;
+      const preparationAnchor = shallowRef<HTMLElement>();
+      const positioning = () => parts.positioned && attrs.position !== false;
+      function anchor() {
+        return focusCandidate(attrs.anchor) ?? focusCandidate(trigger.anchor.value) ?? focusCandidate(trigger.currentTrigger());
+      }
       const port = {
-        available: () => mounted.value && hostActive.value,
+        available: () => mounted.value && hostActive.value && attrs.presentation !== "inline"
+          && (!positioning() || Boolean(preparationAnchor.value ? focusCandidate(preparationAnchor.value) : anchor())),
         presented: () => admitted,
       };
       watch(() => props.controller, (next, previous, onCleanup) => {
@@ -103,10 +111,28 @@ function withPanelComposition<Props>(root: Component, parts: {
         controller.value = detach ? next : undefined;
         if (detach) onCleanup(detach);
       }, { immediate: true, flush: "sync" });
+      watch(() => runtime.value?.feedback.value, (feedback, _, onCleanup) => {
+        if (!positioning()) return;
+        if (feedback?.status === "pending") {
+          preparationAnchor.value = anchor();
+          const node = preparationAnchor.value;
+          if (!node) return;
+          const observer = new MutationObserver(() => runtime.value?.availabilityChanged(port));
+          observer.observe(node.ownerDocument, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "inert"] });
+          onCleanup(() => observer.disconnect());
+        } else {
+          const prepared = preparationAnchor.value;
+          void nextTick(() => {
+            if (!runtime.value?.view.value.ready && runtime.value?.feedback.value?.status !== "pending"
+              && preparationAnchor.value === prepared) preparationAnchor.value = undefined;
+          });
+        }
+      }, { flush: "sync" });
       watch(() => port.available(), () => runtime.value?.availabilityChanged(port), { flush: "sync" });
       watch(() => controller.value?.open.value, (open, previous) => {
         if (open === undefined || open === (previous ?? false)) return;
         if (open) beforeOpen = focusCandidate(document.activeElement);
+        else preparationAnchor.value = undefined;
         if (mounted.value) emit("update:open", open);
       }, { flush: "sync" });
       onMounted(() => { mounted.value = true; });
@@ -133,6 +159,7 @@ function withPanelComposition<Props>(root: Component, parts: {
         const attributes = props.controller ? {
           ...controlled,
           open: view?.open ?? false,
+          ...(positioning() && view?.open && preparationAnchor.value ? { anchor: preparationAnchor.value } : {}),
           restoreFocusTarget: focusCandidate(attrs.restoreFocusTarget ?? attrs["restore-focus-target"])
             ?? focusCandidate(actionSourceElement(view?.ready ? view.source : undefined, "focusTarget"))
             ?? beforeOpen,
@@ -195,14 +222,14 @@ export const UIDialog = withPanelComposition<DialogRootProps & ClosablePanel>(Di
 export const UIAlertDialog = withPanelComposition<AlertDialogRootProps>(AlertDialogRoot, {
   trigger: AlertDialogTrigger, portal: AlertDialogPortal, overlay: AlertDialogOverlay, content: UIAlertDialogContent,
   title: AlertDialogTitle, description: AlertDialogDescription,
-}) as unknown as PanelComponent<AlertDialogRootProps>;
+});
 export const UIDrawer = withPanelComposition<DrawerRootProps & ClosablePanel>(DrawerRoot, {
   ...drawerParts, content: UIDrawerContent,
-}) as unknown as PanelComponent<DrawerRootProps & ClosablePanel>;
+});
 export const UISheet = withPanelComposition<DrawerRootProps & { size?: "sm" | "md" | "lg"; block?: boolean }>(DrawerRoot, {
   ...drawerParts, content: UISheetContent, decoration: DrawerHandle, sheet: true,
-}) as unknown as PanelComponent<DrawerRootProps & { size?: "sm" | "md" | "lg"; block?: boolean }>;
+});
 export const UIPopover = withPanelComposition<PopoverRootProps>(PopoverRoot, {
   trigger: PopoverTrigger, portal: PopoverPortal, content: PopoverContent, decoration: PopoverArrow,
-  title: PopoverTitle, description: PopoverDescription,
-}) as unknown as PanelComponent<PopoverRootProps>;
+  title: PopoverTitle, description: PopoverDescription, positioned: true,
+});

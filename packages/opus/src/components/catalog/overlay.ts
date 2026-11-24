@@ -6,7 +6,7 @@ import * as tooltip from "@sectile/vue/tooltip";
 import type {
   ButtonHTMLAttributes, Component, ComponentPublicInstance, HTMLAttributes, PublicProps, VNodeChild,
 } from "vue";
-import { withOverlayTrigger } from "./overlay-trigger";
+import { withOverlayAnchor, withOverlayTrigger } from "./overlay-trigger";
 
 type PopupPart<Attrs extends HTMLAttributes = HTMLAttributes> = new () =>
   Omit<ComponentPublicInstance, "$props" | "$slots" | "$el"> & {
@@ -33,7 +33,7 @@ export { default as UIToastViewport, type UIToastPosition } from "./UIToastViewp
 export { UITooltip } from "./tooltip";
 export { UIToast } from "./toast-composition";
 export { UIAlertDialog, UIDialog, UIDrawer, UIPopover, UISheet } from "./panel-composition";
-export const UIAlertDialogTrigger = popupButton(alert.AlertDialogTrigger);
+export const UIAlertDialogTrigger = popupButton(withOverlayTrigger(alert.AlertDialogTrigger));
 export const UIAlertDialogOverlay = popupPart(alert.AlertDialogOverlay);
 export const UIAlertDialogTitle = popupPart(alert.AlertDialogTitle);
 export const UIAlertDialogDescription = popupPart(alert.AlertDialogDescription);
@@ -45,7 +45,7 @@ export const UIDialogTitle = popupPart(dialog.DialogTitle);
 export const UIDialogDescription = popupPart(dialog.DialogDescription);
 export const UIDialogClose = popupButton(dialog.DialogClose);
 
-export const UIDrawerTrigger = popupButton(drawer.DrawerTrigger);
+export const UIDrawerTrigger = popupButton(withOverlayTrigger(drawer.DrawerTrigger));
 export const UIDrawerOverlay = popupPart(drawer.DrawerOverlay);
 export const UIDrawerHandle = popupPart(drawer.DrawerHandle);
 export const UIDrawerTitle = popupPart(drawer.DrawerTitle);
@@ -60,8 +60,8 @@ export {
   UIDrawerClose as UISheetClose,
 };
 
-export const UIPopoverTrigger = popupButton(popover.PopoverTrigger);
-export const UIPopoverAnchor = popupPart(popover.PopoverAnchor);
+export const UIPopoverTrigger = popupButton(withOverlayTrigger(popover.PopoverTrigger));
+export const UIPopoverAnchor = popupPart(withOverlayAnchor(popover.PopoverAnchor));
 export const UIPopoverContent = popupPart(popover.PopoverContent);
 export const UIPopoverTitle = popupPart(popover.PopoverTitle);
 export const UIPopoverDescription = popupPart(popover.PopoverDescription);

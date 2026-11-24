@@ -438,6 +438,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: "popover-scroll", section: "examples-2", title: "팝오버 안에서 긴 목록 스크롤", description: "리전 목록을 스크롤해 항목을 선택합니다. 제목과 완료 버튼은 같은 자리에 있습니다." },
       { id: "popover-portal", section: "examples-2", title: "포털로 이동", description: "트리거 옆에 정렬하면서 콘텐츠는 포털에 렌더링합니다.", parts: ["PopoverPortal"] },
       { id: "popover-anchor", section: "examples-3", title: "기준 요소를 따로 지정", description: "열기 버튼과 별개로 배지에 맞춰 팝오버를 배치합니다.", parts: ["PopoverAnchor"] },
+      { id: "popover-prepare", section: "examples-3", title: "문의처를 불러온 뒤 표시", description: "기준 버튼에서 대기 상태를 표시하고 문의처가 준비되면 팝오버를 엽니다." },
     ],
   },
   toast: {
