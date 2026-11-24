@@ -16,7 +16,7 @@ const definitions = {
   "color-on-accent": ["color", "#fff", true],
   "color-text": ["color", "#171a1c", true],
   "color-text-muted": ["color", "#62686c", true],
-  "color-placeholder": ["color", "#70767a", true],
+  "color-placeholder": ["color", "#686e72", true],
   "color-disabled": ["color", "#90969a", true],
   "color-surface": ["color", "#F9FAFB", true],
   "color-surface-muted": ["color", "#eef1f3", true],
