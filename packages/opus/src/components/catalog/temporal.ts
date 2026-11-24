@@ -420,7 +420,7 @@ export {
   DatePickerMonthViewTrigger as UIDatePickerMonthViewTrigger,
   DatePickerYearViewTrigger as UIDatePickerYearViewTrigger,
 } from "@sectile/vue/temporal/date-picker";
-export const UIDatePickerContent = withAnimatedOverlayPart(DatePickerContent);
+export const UIDatePickerContent: typeof DatePickerContent = withAnimatedOverlayPart(DatePickerContent);
 export {
   DateRangePickerPortal as UIDateRangePickerPortal,
   DateRangePickerWeekViewTrigger as UIDateRangePickerWeekViewTrigger,

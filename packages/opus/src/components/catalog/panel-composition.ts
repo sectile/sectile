@@ -236,7 +236,7 @@ export const UIDrawer = withPanelComposition<DrawerRootProps & ClosablePanel>(Dr
 export const UISheet = withPanelComposition<DrawerRootProps & { size?: "sm" | "md" | "lg"; block?: boolean }>(DrawerRoot, {
   ...drawerParts, content: UISheetContent, decoration: DrawerHandle, sheet: true,
 });
-export const UIPopover = withPanelComposition<PopoverRootProps>(PopoverRoot, {
+export const UIPopover: AsyncPanelComponent<PopoverRootProps> = withPanelComposition<PopoverRootProps>(PopoverRoot, {
   trigger: PopoverTrigger, portal: PopoverPortal, content: withAnimatedOverlayPart(PopoverContent, { frame: true }), decoration: PopoverArrow,
   title: PopoverTitle, description: PopoverDescription, positioned: true,
 });

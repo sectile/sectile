@@ -1,5 +1,5 @@
 import type {
-  ReorderInteractionChange, ReorderInteractionSnapshot, TreeReorderTarget,
+  ReorderInteractionChange as SectileReorderInteractionChange, ReorderInteractionSnapshot, TreeReorderTarget,
 } from "@sectile/vue/reorder";
 import { computed, provide, shallowRef, watch, type InjectionKey, type Ref } from "vue";
 
@@ -7,7 +7,7 @@ export type ReorderInteraction<ID extends string> = ReorderInteractionSnapshot<I
   readonly sourceIDs?: readonly ID[];
 };
 
-export type ReorderInteractionChange<ID extends string> = Omit<ReorderInteractionChange<ID>, "interaction"> & {
+export type ReorderInteractionChange<ID extends string> = Omit<SectileReorderInteractionChange<ID>, "interaction"> & {
   readonly interaction: ReorderInteraction<ID>;
 };
 

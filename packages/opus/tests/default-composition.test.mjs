@@ -3,11 +3,11 @@ import test from "node:test";
 import { createCommentVNode, createSSRApp, Fragment, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import {
-  UIButton, UICalendar, UIDatePicker, UIDatePickerCell, UIDatePickerContent, UIDatePickerGrid, UIDatePickerTrigger, UIDescriptionList,
-  UIDateRangeField, UIDateRangePicker,
-  UIDateTimePicker, UIDateTimeRangeField, UIDateTimeRangePicker,
-  UIForm, UIFormField, UIInput, UIListbox, UIMonthPicker, UIMonthRangePicker, UIRangeCalendar, UIRating, UIRuler,
-  UISelect, UIStepper, UITemporalProvider, UITimePicker, UITimeRangeField, UIToggleButton, UIToolbar, UIToolbarItem, UIYearPicker, UIYearRangePicker,
+  Button as UIButton, Calendar as UICalendar, DatePicker as UIDatePicker, DatePickerCell as UIDatePickerCell, DatePickerContent as UIDatePickerContent, DatePickerGrid as UIDatePickerGrid, DatePickerTrigger as UIDatePickerTrigger, DescriptionList as UIDescriptionList,
+  DateRangeField as UIDateRangeField, DateRangePicker as UIDateRangePicker,
+  DateTimePicker as UIDateTimePicker, DateTimeRangeField as UIDateTimeRangeField, DateTimeRangePicker as UIDateTimeRangePicker,
+  Form as UIForm, FormField as UIFormField, Input as UIInput, Listbox as UIListbox, MonthPicker as UIMonthPicker, MonthRangePicker as UIMonthRangePicker, RangeCalendar as UIRangeCalendar, Rating as UIRating, Ruler as UIRuler,
+  Select as UISelect, Stepper as UIStepper, TemporalProvider as UITemporalProvider, TimePicker as UITimePicker, TimeRangeField as UITimeRangeField, ToggleButton as UIToggleButton, Toolbar as UIToolbar, ToolbarItem as UIToolbarItem, YearPicker as UIYearPicker, YearRangePicker as UIYearRangePicker,
 } from "@connextable/ui";
 
 const date = { year: 2026, month: 8, day: 22 };

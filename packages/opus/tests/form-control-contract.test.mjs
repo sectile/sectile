@@ -3,8 +3,8 @@ import test from "node:test";
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import {
-  UICalendar, UICheckboxGroup, UICheckboxTree, UIEditable, UIForm, UIFormControl, UIFormField, UIGridEditor,
-  UIInput, UIPinInput, UIRangeCalendar, UISelect, UITagsInput, UIToggleButton, UIToggleGroup, UITreeSelect,
+  Calendar as UICalendar, CheckboxGroup as UICheckboxGroup, CheckboxTree as UICheckboxTree, Editable as UIEditable, Form as UIForm, FormControl as UIFormControl, FormField as UIFormField, GridEditor as UIGridEditor,
+  Input as UIInput, PinInput as UIPinInput, RangeCalendar as UIRangeCalendar, Select as UISelect, TagsInput as UITagsInput, ToggleButton as UIToggleButton, ToggleGroup as UIToggleGroup, TreeSelect as UITreeSelect,
 } from "@connextable/ui";
 
 const nodes = [{ id: "design", parentID: null, label: "Design" }];

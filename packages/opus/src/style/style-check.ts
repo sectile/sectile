@@ -43,8 +43,9 @@ function groupOf(property: string): StyleTokenKind | undefined {
 }
 
 function ownership(selector: string) {
-  const attrs = [...selector.matchAll(/\[data-ui-style-role\s*=\s*["']?([\w-]+)/g)].map(match => match[1]);
-  const classes = [...selector.matchAll(/\.([\w-]+)/g)].map(match => roleClass.get(match[1])).filter(candidate => candidate !== undefined);
+  const targets = selector.replace(/:has\((?:[^()]|\([^()]*\))*\)/g, "");
+  const attrs = [...targets.matchAll(/\[data-ui-style-role\s*=\s*["']?([\w-]+)/g)].map(match => match[1]);
+  const classes = [...targets.matchAll(/\.([\w-]+)/g)].map(match => roleClass.get(match[1])).filter(candidate => candidate !== undefined);
   return new Set([...roleSlots.filter(slot => attrs.includes(slot.role)), ...classes]);
 }
 
@@ -74,7 +75,9 @@ export function checkStyleSource(source: string, file: string, options: StyleChe
           at("owned-property", `${prop} can affect a managed role. Bind a variant or style a local slot or wrapper.`);
         }
         const group = groupOf(prop);
-        parseValue(value).walk(node => {
+        const parsedValue = parseValue(value);
+        const singleValue = parsedValue.nodes.filter(node => node.type !== "space" && node.type !== "comment").length === 1;
+        parsedValue.walk((node, index, siblings) => {
           if (node.type !== "function") return;
           if (node.value === "v-bind" && (owned || !options.library && matchesProperty(prop, protectedProperties))) {
             at("dynamic-style", `Use a declared style token or named runtime input for ${prop}.`);
@@ -84,7 +87,12 @@ export function checkStyleSource(source: string, file: string, options: StyleChe
           if (!name?.startsWith("--ui-")) return;
           const kind = tokens.get(name);
           if (!kind && !options.library) at("unknown-token", `${name} is not a public style token.`);
-          if (group && kind && group !== kind) at("token-kind", `${name} is a ${kind} token. ${prop} expects ${group}.`);
+          const shadowTerm = group === "shadow" && !singleValue && (kind === "color" || kind === "length");
+          const multiplier = group === "length" && kind === "number" && siblings
+            .slice(Math.max(0, index - 2), index + 3).some(term => term.type === "word" && term.value === "*");
+          if (group && kind && group !== kind && !shadowTerm && !multiplier) {
+            at("token-kind", `${name} is a ${kind} token. ${prop} expects ${group}.`);
+          }
         });
         if (!options.library && !options.roleOwner && group === "color" && !/\bvar\(--ui-/.test(value)
           && !/^(?:transparent|currentcolor|inherit|initial|unset|canvastext|canvas)$/i.test(value.trim())) {

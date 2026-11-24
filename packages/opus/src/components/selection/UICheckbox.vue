@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { CheckboxIndicator, CheckboxRoot, type CheckboxSlotProps, type CheckboxValue } from "@sectile/vue/checkbox";
+import { CheckboxIndicator, CheckboxRoot, type CheckboxSlotProps, type CheckboxValue as SectileCheckboxValue } from "@sectile/vue/checkbox";
 import { mergeProps, useId, type Component } from "vue";
 import { definedControlAttrs, useInputState, type FormControlProps } from "../control-attrs";
 import UICheckboxBox from "./UICheckboxBox.vue";
 import UIItemIcon from "../UIItemIcon.vue";
 import { choiceRecipe } from "../control-recipes";
 
-export type CheckboxValue = CheckboxValue;
+export type CheckboxValue = SectileCheckboxValue;
 
 defineOptions({ inheritAttrs: false, __sectileFormLabelMode: "labelledby" });
 

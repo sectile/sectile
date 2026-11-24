@@ -3,8 +3,8 @@ import test from "node:test";
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import {
-  UICheckboxGroup, UIColorPicker, UICombobox, UIEditable, UIFieldClear, UIFileUpload, UIListbox, UINumberField,
-  UIPinInput, UIQuantityField, UIRating, UISpinButton, UITagsInput, UIToggleGroup, UITreeSelect,
+  CheckboxGroup as UICheckboxGroup, ColorPicker as UIColorPicker, Combobox as UICombobox, Editable as UIEditable, FieldClear as UIFieldClear, FileUpload as UIFileUpload, Listbox as UIListbox, NumberField as UINumberField,
+  PinInput as UIPinInput, QuantityField as UIQuantityField, Rating as UIRating, SpinButton as UISpinButton, TagsInput as UITagsInput, ToggleGroup as UIToggleGroup, TreeSelect as UITreeSelect,
 } from "@connextable/ui";
 
 function render(component, props, slots) {

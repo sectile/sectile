@@ -161,14 +161,4 @@ function focusFromFrame(event: MouseEvent) {
   overflow-wrap: anywhere;
 }
 
-.ui-input__slot > :slotted(:is(button, .ui-button)) {
-  --ui-control-size-height: var(--ui-inset-size);
-  --ui-control-size-padding-block: 0px;
-  --ui-control-size-radius: var(--ui-inset-radius);
-
-  box-sizing: border-box;
-  flex: none;
-  min-block-size: var(--ui-inset-size);
-  border-radius: var(--ui-inset-radius);
-}
 </style>

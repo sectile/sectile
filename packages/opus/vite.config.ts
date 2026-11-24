@@ -1,7 +1,7 @@
 import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "vite";
-import { assertPublicExports, componentNames, composableNames, publicComponents, publicFactories, utilityNames } from "./src/public-registry";
-import { styleTokenCss } from "./src/style/style-metadata";
+import { assertPublicExports, componentNames, composableNames, publicComponents, publicFactories, utilityNames } from "./src/public-registry.ts";
+import { styleTokenCss } from "./src/style/style-metadata.ts";
 
 const tokenSheet = "virtual:connextable-style-tokens.css";
 

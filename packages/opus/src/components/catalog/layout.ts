@@ -1,5 +1,5 @@
 import { ToolbarRoot } from "@sectile/vue/toolbar";
-import { defineComponent, h, mergeProps, type PropType } from "vue";
+import { defineComponent, h, mergeProps, type Component, type PropType } from "vue";
 import { sequenceBoundary, withPolicyProps, type WithPolicyProps } from "../policy-props";
 import { provideCollectionActions, type CollectionActions } from "./collection-actions";
 
@@ -31,7 +31,7 @@ export const UIToolbar = defineComponent({
   props: { actions: Object as PropType<CollectionActions> },
   setup(props, { attrs, slots }) {
     const scope = provideCollectionActions(() => props.actions);
-    return () => h(Toolbar, mergeProps(attrs, { onInvoke: scope.invoke }), slots);
+    return () => h(Toolbar as Component, mergeProps(attrs, { onInvoke: scope.invoke }), slots);
   },
 }) as unknown as ToolbarComponent;
 export { ToolbarSeparator as UIToolbarSeparator } from "@sectile/vue/toolbar";

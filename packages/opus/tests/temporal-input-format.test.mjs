@@ -3,10 +3,10 @@ import test from "node:test";
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import {
-  createUIDateFieldFormat, createUIDateTimeFieldFormat, createUITimeFieldFormat, UIDateField, UIDatePicker, UIDatePickerInput, UIDateRangeField, UIDateRangeFieldStartInput, UIDateRangeFieldEndInput,
-  UIDateTimeField, UIDateTimePicker, UIDateTimeRangePicker,
-  UITemporalProvider, UITimeField, UITimePicker,
-  UITimeRangeField, UITimeRangeFieldStartInput, UITimeRangeFieldEndInput,
+  createDateFieldFormat as createUIDateFieldFormat, createDateTimeFieldFormat as createUIDateTimeFieldFormat, createTimeFieldFormat as createUITimeFieldFormat, DateField as UIDateField, DatePicker as UIDatePicker, DatePickerInput as UIDatePickerInput, DateRangeField as UIDateRangeField, DateRangeFieldStartInput as UIDateRangeFieldStartInput, DateRangeFieldEndInput as UIDateRangeFieldEndInput,
+  DateTimeField as UIDateTimeField, DateTimePicker as UIDateTimePicker, DateTimeRangePicker as UIDateTimeRangePicker,
+  TemporalProvider as UITemporalProvider, TimeField as UITimeField, TimePicker as UITimePicker,
+  TimeRangeField as UITimeRangeField, TimeRangeFieldStartInput as UITimeRangeFieldStartInput, TimeRangeFieldEndInput as UITimeRangeFieldEndInput,
 } from "@connextable/ui";
 
 const date = { year: 2026, month: 8, day: 22 };
