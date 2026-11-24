@@ -2,25 +2,19 @@
 import { UIAnchor, UIDashboardNavItem } from "@connextable/ui";
 import { computed } from "vue";
 
-const { path, title, partGroups, matchingParts, activePart, visible, expanded } = defineProps<{
+const { path, title, partGroups, activePart, expanded } = defineProps<{
   path: string;
   title: string;
   partGroups: readonly { title: string; names: readonly string[] }[];
-  matchingParts?: ReadonlySet<string>;
   activePart?: string;
-  visible: boolean;
   expanded: boolean;
 }>();
 
 defineEmits<{ "update:expanded": [expanded: boolean] }>();
 
-function showsPart(part: string) {
-  return matchingParts?.has(part) ?? true;
-}
-
 const currentPage = computed(() => {
   if (activePart === undefined) return;
-  const activeChild = expanded && activePart && showsPart(activePart)
+  const activeChild = expanded && activePart
     && partGroups.some(section => section.names.includes(activePart));
   return activeChild ? undefined : "page";
 });
@@ -28,7 +22,6 @@ const currentPage = computed(() => {
 
 <template>
   <UIDashboardNavItem
-    v-show="visible"
     class="playground-sidebar-item"
     :class="{ 'playground-sidebar-item--leaf': !partGroups.length }"
     :disclosure-label="partGroups.length ? `${title} 구성 항목` : undefined"
@@ -39,11 +32,10 @@ const currentPage = computed(() => {
       <span>{{ title }}</span>
     </UIAnchor>
     <template v-if="partGroups.length" #children>
-      <li v-for="section in partGroups" :key="section.title"
-        v-show="section.names.some(showsPart)" class="playground-sidebar-part-group">
+      <li v-for="section in partGroups" :key="section.title" class="playground-sidebar-part-group">
         <span class="playground-sidebar-part-label">{{ section.title }}</span>
         <ul :aria-label="section.title" role="list">
-          <UIDashboardNavItem v-for="part in section.names" :key="part" v-show="showsPart(part)">
+          <UIDashboardNavItem v-for="part in section.names" :key="part">
             <UIAnchor
               class="playground-sidebar-link"
               :to="`${path}#${part}`"

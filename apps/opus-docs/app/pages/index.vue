@@ -126,8 +126,10 @@ const appButtonExample = `<template>
 
     <section aria-labelledby="reference">
       <h2 id="reference" data-playground-heading tabindex="-1">예제와 레퍼런스</h2>
-      <p><UIAnchor to="/components/button">버튼 문서</UIAnchor>에서 예제를 실행하고 속성과 슬롯을 확인할 수 있습니다.</p>
       <p><UIAnchor to="/design-system">디자인 시스템</UIAnchor>에서 색상, 타이포그래피와 공통 스타일 토큰을 확인할 수 있습니다.</p>
+      <p><UIAnchor to="/layouts">레이아웃</UIAnchor>에서 서비스 화면과 편집 화면의 구조를 살펴봅니다.</p>
+      <p><UIAnchor to="/components">컴포넌트</UIAnchor>에서 기본 사용법과 조합 예제를 실행할 수 있습니다.</p>
+      <p><UIAnchor to="/api">API 레퍼런스</UIAnchor>에서 공개 컴포넌트, 함수와 타입을 이름으로 찾을 수 있습니다.</p>
     </section>
   </div>
 </template>

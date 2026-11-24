@@ -3,10 +3,13 @@ import ts from "typescript";
 import type { DeclaredApiMember } from "../app/data/catalog-reference";
 import { catalog, catalogBySlug } from "../app/data/catalog.ts";
 import { catalogNavigation } from "../app/data/catalog-navigation.ts";
+import { layoutSlugs, renderlessSlugs } from "../app/data/docs-navigation.ts";
+import { publicApiSlug, type ApiKind, type PublicApiDetail, type PublicApiItem } from "../app/data/public-api.ts";
 
 const declaration = fileURLToPath(new URL("../../../packages/ui/dist/index.d.ts", import.meta.url));
 const declarationDirectory = fileURLToPath(new URL("../../../packages/ui/dist/", import.meta.url));
 const virtualId = "virtual:public-component-api";
+const apiId = "virtual:public-api";
 const factories = {
   DataTable: "createUIDataTableComponents",
   DataGrid: "createUIDataGridComponents",
@@ -27,13 +30,16 @@ function componentInterface(checker: ts.TypeChecker, type: ts.Type) {
   for (const signature of type.getConstructSignatures()) {
     const instance = signature.getReturnType();
     const props = instance.getProperty("$props");
-    if (props) return { props: checker.getTypeOfSymbol(props), slots: instance.getProperty("$slots") };
+    if (props) return { props: checker.getTypeOfSymbol(props), slots: instance.getProperty("$slots"), instance };
   }
   for (const signature of type.getCallSignatures()) {
-    const [props, context] = signature.getParameters();
+    const [props, context, exposed] = signature.getParameters();
     if (props?.name !== "__VLS_props") continue;
     const slots = context && checker.getNonNullableType(checker.getTypeOfSymbol(context)).getProperty("slots");
-    return { props: checker.getTypeOfSymbol(props), slots };
+    const exposedParameter = exposed?.name === "__VLS_exposed"
+      ? checker.getNonNullableType(checker.getTypeOfSymbol(exposed)).getCallSignatures()[0]?.getParameters()[0]
+      : undefined;
+    return { props: checker.getTypeOfSymbol(props), slots, instance: exposedParameter && checker.getTypeOfSymbol(exposedParameter) };
   }
 }
 
@@ -51,7 +57,35 @@ function declaredProps(type: ts.Type) {
   return { variants, members };
 }
 
-export function readPublicComponentApi(watchFile?: (path: string) => void) {
+const guideOwners = new Map<string, { guide: string; guidePart?: string }>();
+for (const { slug, title, parts } of catalog) {
+  guideOwners.set(title, { guide: slug });
+  for (const part of parts ?? []) {
+    if (!guideOwners.has(part)) guideOwners.set(part, { guide: slug, guidePart: part });
+  }
+}
+for (const slug of catalogNavigation.flatMap(group => [...group.slugs])) {
+  if (!catalogBySlug.has(slug)) {
+    const title = `UI${slug.split("-").map(part => part[0]!.toUpperCase() + part.slice(1)).join("")}`;
+    guideOwners.set(title, { guide: slug });
+  }
+}
+const componentFamilies = [...guideOwners.keys()].filter(name => !guideOwners.get(name)?.guidePart)
+  .sort((a, b) => b.length - a.length);
+
+function guideOwner(name: string) {
+  return guideOwners.get(name) ?? guideOwners.get(componentFamilies.find(root => name.startsWith(root)) ?? "");
+}
+
+function componentKind(name: string, guide?: string): ApiKind {
+  if (name.endsWith("Provider")) return "provider";
+  if (name === "UIPrimitive" || name === "UIHostPortal" || name.startsWith("UIVirtualizer")) return "primitive";
+  if (layoutSlugs.some(slug => slug === guide)) return "layout";
+  if (renderlessSlugs.some(slug => slug === guide) || /^(UIForm(?:Field)?Selector|UIFormControl)$/.test(name)) return "renderless";
+  return "component";
+}
+
+export function readPublicApi(watchFile?: (path: string) => void) {
   const program = ts.createProgram([declaration], {
     module: ts.ModuleKind.ESNext,
     moduleResolution: ts.ModuleResolutionKind.Bundler,
@@ -68,10 +102,18 @@ export function readPublicComponentApi(watchFile?: (path: string) => void) {
   }
   const exports = new Map(checker.getExportsOfModule(module).map(symbol => [symbol.name, symbol]));
   const components: Record<string, DeclaredApiMember[]> = {};
+  const references = new Map<string, { item: PublicApiItem; detail: PublicApiDetail }>();
+  const typeFlags = ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.UseAliasDefinedOutsideCurrentScope;
 
-  function record(name: string, symbol: ts.Symbol) {
+  function add(name: string, kind: ApiKind, detail: PublicApiDetail, factory?: string) {
+    const slug = publicApiSlug(name);
+    if (references.has(slug)) throw new Error(`Duplicate public API slug: ${slug}`);
+    references.set(slug, { item: { name, slug, kind, ...guideOwner(name), factory }, detail });
+  }
+
+  function record(name: string, symbol: ts.Symbol, factory?: string) {
     const component = componentInterface(checker, checker.getTypeOfSymbol(symbol));
-    if (!component) return;
+    if (!component) return false;
     const members: DeclaredApiMember[] = [];
     const props = declaredProps(component.props);
     for (const [propName, definitions] of props.members) {
@@ -98,15 +140,40 @@ export function readPublicComponentApi(watchFile?: (path: string) => void) {
       }
     }
     components[name] = members;
+    const methods = component.instance?.getProperties().flatMap(member => {
+      if (member.name.startsWith("$") || member.name.startsWith("_") || props.members.has(member.name) || isVueIntrinsic(member)) return [];
+      const type = checker.getTypeOfSymbol(member);
+      return type.getCallSignatures().length ? [{ name: member.name, type: checker.typeToString(type, undefined, typeFlags) }] : [];
+    });
+    add(name, componentKind(name, guideOwner(name)?.guide), { members, methods }, factory);
+    return true;
   }
 
-  for (const [name, symbol] of exports) if (/^UI[A-Z]/.test(name)) record(name, symbol);
+  for (const [name, symbol] of exports) {
+    const target = symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
+    const description = ts.displayPartsToString(target.getDocumentationComment(checker)) || undefined;
+    if (target.flags & ts.SymbolFlags.Value) {
+      if (/^UI[A-Z]/.test(name) && record(name, symbol)) continue;
+      const type = checker.getTypeOfSymbol(symbol);
+      const signatures = type.getCallSignatures().map(signature => checker.signatureToString(signature, undefined, typeFlags));
+      add(name, /^use[A-Z]/.test(name) ? "composable" : "utility", {
+        signatures: signatures.length ? signatures : undefined,
+        type: signatures.length ? undefined : checker.typeToString(type, undefined, typeFlags),
+        description,
+      });
+    } else if (target.flags & ts.SymbolFlags.Type) {
+      const node = target.declarations?.find(declaration => ts.isTypeAliasDeclaration(declaration) || ts.isInterfaceDeclaration(declaration));
+      const declaration = node && (ts.isTypeAliasDeclaration(node) || ts.isInterfaceDeclaration(node))
+        ? node.getText().replace(node.name.text, name) : undefined;
+      add(name, "type", { declaration, type: checker.typeToString(checker.getDeclaredTypeOfSymbol(target), undefined, typeFlags), description });
+    }
+  }
   for (const [namespace, factory] of Object.entries(factories)) {
     const symbol = exports.get(factory);
     const signature = symbol && checker.getTypeOfSymbol(symbol).getCallSignatures()[0];
-    for (const part of signature?.getReturnType().getProperties() ?? []) record(`${namespace}.${part.name}`, part);
+    for (const part of signature?.getReturnType().getProperties() ?? []) record(`${namespace}.${part.name}`, part, factory);
   }
-  return components;
+  return { components, references };
 }
 
 export function publicComponentApi() {
@@ -115,21 +182,45 @@ export function publicComponentApi() {
     `UI${slug.split("-").map(part => part[0]!.toUpperCase() + part.slice(1)).join("")}`);
   const roots = [...new Set([...catalog.map(entry => entry.title), ...standaloneRoots])]
     .sort((a, b) => b.length - a.length);
-  let declarations: ReturnType<typeof readPublicComponentApi> | undefined;
+  const api = `\0${apiId}`;
+  let declarations: ReturnType<typeof readPublicApi> | undefined;
+  let apiPages: Array<Array<{ item: PublicApiItem; detail: PublicApiDetail }>> | undefined;
 
   return {
     name: "playground:public-component-api",
     resolveId(id: string) {
-      if (id === virtualId || id.startsWith(`${virtualId}/`)) return `\0${id}`;
+      if (id === virtualId || id.startsWith(`${virtualId}/`) || id === apiId || id.startsWith(`${apiId}/`)) return `\0${id}`;
     },
     watchChange(id: string) {
-      if (id.startsWith(declarationDirectory)) declarations = undefined;
+      if (id.startsWith(declarationDirectory)) {
+        declarations = undefined;
+        apiPages = undefined;
+      }
     },
     load(this: { addWatchFile(path: string): void }, id: string) {
+      if (id === api || id.startsWith(`${api}/`)) {
+        declarations ??= readPublicApi(file => this.addWatchFile(file));
+        if (!apiPages) {
+          const entries = [...declarations.references.values()].sort((a, b) => a.item.name.localeCompare(b.item.name, "en"));
+          apiPages = [];
+          for (let index = 0; index < entries.length; index += 24) apiPages.push(entries.slice(index, index + 24));
+        }
+        if (id !== api) {
+          const page = apiPages[Number(id.slice(api.length + 1))] ?? [];
+          return `export default ${JSON.stringify(Object.fromEntries(page.map(({ item, detail }) => [item.slug, detail])))};`;
+        }
+        const modules = apiPages.map((_, index) => `const load${index} = () => import(${JSON.stringify(`${apiId}/${index}`)});`);
+        const items = apiPages.flatMap(page => page.map(({ item }) => item));
+        const loaders = apiPages.flatMap((page, index) => page.map(({ item }) => {
+          const slug = JSON.stringify(item.slug);
+          return `${slug}: () => load${index}().then(module => module.default[${slug}])`;
+        }));
+        return `${modules.join("\n")}\nexport const items = ${JSON.stringify(items)};\nexport const load = {${loaders.join(",")}};`;
+      }
       if (id !== resolved && !id.startsWith(`${resolved}/`)) return;
-      declarations ??= readPublicComponentApi(file => this.addWatchFile(file));
+      declarations ??= readPublicApi(file => this.addWatchFile(file));
       const families = new Map<string, Record<string, DeclaredApiMember[]>>();
-      for (const [name, members] of Object.entries(declarations)) {
+      for (const [name, members] of Object.entries(declarations.components)) {
         const root = name.includes(".") ? `UI${name.split(".")[0]}` : roots.find(prefix => name.startsWith(prefix)) ?? name;
         const family = families.get(root) ?? {};
         family[name] = members;

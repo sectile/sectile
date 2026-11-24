@@ -8,29 +8,21 @@ import {
   UIDashboardPanel,
   UIDashboardSidebar,
   UIHostProvider,
-  UIInput,
   UITemporalProvider,
 } from "@connextable/ui";
-import { Search } from "@lucide/vue";
+import { Blocks, BookOpen, Braces, LayoutDashboard, Palette } from "@lucide/vue";
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
-import { catalog, catalogBySlug } from "~/data/catalog";
-import { catalogNavigation, relatedComponents } from "~/data/catalog-navigation";
-import { referencePartGroups } from "~/data/catalog-reference";
+import { catalogBySlug } from "~/data/catalog";
+import { relatedComponents } from "~/data/catalog-navigation";
 import { defaultDocsAppearance, type DocsAppearance } from "~/data/docs-appearance";
+import { docsSection, docsSections } from "~/data/docs-navigation";
+import { apiGroups } from "~/data/public-api";
 import { standaloneReference } from "~/data/standalone-references";
 import "~/styles/docs-appearance.css";
-import { guidePages } from "#shared/guide-pages";
 import { sitePageUrl } from "#shared/utils/site-url";
-
-type CatalogItem = {
-  path: string;
-  title: string;
-  description?: string;
-  parts: readonly string[];
-};
+import { items as publicApiItems } from "virtual:public-api";
 
 const route = useRoute();
-const router = useRouter();
 const { app: { baseURL }, public: { siteUrl } } = useRuntimeConfig();
 const brandMark = `${baseURL}connextable-ui-icon.svg`;
 const brandWordmark = `${baseURL}connextable-ui-wordmark.png`;
@@ -38,19 +30,20 @@ const documentContent = useTemplateRef<HTMLElement>("documentContent");
 const sidebar = useTemplateRef<InstanceType<typeof UIDashboardSidebar>>("sidebar");
 const navbar = useTemplateRef<InstanceType<typeof UIDashboardNavbar>>("navbar");
 const appearance = ref<DocsAppearance>({ ...defaultDocsAppearance });
+const sidebarCollapsed = ref(true);
 const sidebarHeight = ref<number>();
 const measuredStickyHeight = ref<number>();
-const searchInput = useTemplateRef("searchInput");
-const searchQuery = ref("");
 const expandedItems = ref<Record<string, boolean>>({});
-const expandedSearchItems = ref<Record<string, boolean>>({});
 const mounted = ref(false);
 const selectedPart = computed(() => mounted.value ? route.hash.slice(1) : "");
+const section = computed(() => docsSection(route.path));
+const icons = { start: BookOpen, design: Palette, layouts: LayoutDashboard, components: Blocks, api: Braces };
+const apiItem = computed(() => route.name === "api-name" ? publicApiItems.find(item => item.slug === route.params.name) : undefined);
 const catalogPage = computed(() =>
   route.name === "components-name" ? catalogBySlug.get(String(route.params.name)) : undefined,
 );
 const title = computed(() =>
-  catalogPage.value?.title ?? route.meta.title,
+  apiItem.value?.name ?? catalogPage.value?.title ?? route.meta.title,
 );
 const description = computed(() =>
   catalogPage.value?.description ?? route.meta.description,
@@ -58,106 +51,19 @@ const description = computed(() =>
 const standalone = computed(() => route.path.startsWith("/components/") && !catalogPage.value
   ? standaloneReference(route.path.split("/").filter(Boolean).at(-1) ?? "", route.meta.componentParts ?? [])
   : undefined);
-const entries = new Map<string, CatalogItem>();
-
-for (const { path, meta, aliasOf } of router.getRoutes()) {
-  if (aliasOf || !path.startsWith("/components/") || typeof meta.title !== "string") continue;
-  entries.set(path.slice("/components/".length), {
-    path, title: meta.title, description: typeof meta.description === "string" ? meta.description : undefined,
-    parts: meta.componentParts ?? [],
-  });
-}
-
-for (const { slug, title, description, parts } of catalog) {
-  entries.set(slug, { path: `/components/${slug}`, title, description, parts: parts ?? [] });
-}
-
-const groups = catalogNavigation.map(({ title, slugs }) => ({
-  title,
-  searchTitle: normalizeSearch(title),
-  items: slugs.map((slug) => {
-    const entry = entries.get(slug);
-    if (!entry) throw new Error(`Missing catalog page for ${slug}`);
-    return {
-      ...entry,
-      partGroups: referencePartGroups(entry.parts),
-      searchTitle: normalizeSearch(entry.title),
-      searchDescription: normalizeSearch(entry.description ?? ""),
-      searchParts: entry.parts.map(name => ({ name, text: normalizeSearch(name) })),
-    };
-  }),
-}));
-const categoryByPath = new Map(groups.flatMap(({ title, items }) => items.map(({ path }) => [path, title] as const)));
-const category = computed(() => categoryByPath.get(route.path));
+const guides = useDocsGuides();
+const searchGuides = [...guides.entries.values(), ...docsSections.filter(({ id }) => id === "layouts" || id === "components" || id === "api")];
+const groups = computed(() => section.value.id === "layouts" ? guides.layouts : section.value.id === "components" ? guides.components : []);
+const category = computed(() => groups.value.find(group => group.items.some(item => item.path === route.path))?.title
+  ?? apiGroups.find(group => group.id === apiItem.value?.kind)?.title);
 const related = computed(() => {
-  if (!category.value) return [];
+  if (!route.path.startsWith("/components/")) return [];
   const slug = route.path.split("/").filter(Boolean).at(-1)!;
   return (relatedComponents[slug] ?? []).map(target => {
-    const entry = entries.get(target);
+    const entry = guides.entries.get(target);
     if (!entry) throw new Error(`Missing related component ${slug} / ${target}`);
     return entry;
   });
-});
-
-function normalizeSearch(value: string) {
-  return value.normalize("NFKC").toLowerCase().replace(/[\s_-]+/gu, "");
-}
-
-const query = computed(() => normalizeSearch(searchQuery.value));
-const visibleGuidePaths = computed(() =>
-  new Set(guidePages
-    .filter(({ title }) => normalizeSearch(title).includes(query.value))
-    .map(({ path }) => path)),
-);
-
-type SidebarItemMatches = ReadonlyMap<string, true | ReadonlySet<string>>;
-
-const searchResults = computed<{
-  groups: ReadonlySet<string>;
-  items: ReadonlyMap<string, SidebarItemMatches>;
-} | undefined>((previous) => {
-  const term = query.value;
-  if (!term) return;
-
-  const visibleGroups = new Set<string>();
-  const renderedItems = new Map<string, SidebarItemMatches>();
-  for (const group of groups) {
-    const groupMatches = group.searchTitle.includes(term);
-    const matches = new Map<string, true | ReadonlySet<string>>();
-    for (const item of group.items) {
-      if (item.searchTitle.includes(term)) {
-        matches.set(item.path, true);
-      } else {
-        const parts = item.searchParts.filter(part => part.text.includes(term));
-        if (parts.length) matches.set(item.path, new Set(parts.map(part => part.name)));
-        else if (groupMatches || item.searchDescription.includes(term)) matches.set(item.path, true);
-      }
-    }
-    if (matches.size) visibleGroups.add(group.title);
-    // Reuse row state while a group is hidden to avoid updating its links.
-    const items = matches.size ? matches : previous?.items.get(group.title);
-    if (items) renderedItems.set(group.title, items);
-  }
-  return { groups: visibleGroups, items: renderedItems };
-});
-const noSearchResults = computed(() => visibleGuidePaths.value.size === 0 && searchResults.value?.groups.size === 0);
-
-function showsGroup(group: string) {
-  return searchResults.value?.groups.has(group) ?? true;
-}
-
-function showsItem(group: string, path: string) {
-  return searchResults.value?.items.get(group)?.has(path) ?? true;
-}
-
-function matchingParts(group: string, path: string) {
-  const match = searchResults.value?.items.get(group)?.get(path);
-  return match === true ? undefined : match;
-}
-
-watch(query, () => {
-  expandedSearchItems.value = {};
-  sidebar.value?.scrollNavigationToTop();
 });
 
 watch([sidebar, navbar, () => appearance.value.dashboard], ([sidebarComponent, navbarComponent], _, onCleanup) => {
@@ -184,30 +90,6 @@ watch([sidebar, navbar, () => appearance.value.dashboard], ([sidebarComponent, n
     cancelAnimationFrame(frame);
   });
 }, { flush: "post" });
-
-function isExpanded(group: string, path: string) {
-  if (query.value) {
-    return expandedSearchItems.value[path] ?? Boolean(matchingParts(group, path));
-  }
-
-  return expandedItems.value[path] ?? false;
-}
-
-function setExpanded(path: string, expanded: boolean) {
-  const items = query.value ? expandedSearchItems : expandedItems;
-  items.value[path] = expanded;
-}
-
-function clearSearch() {
-  searchQuery.value = "";
-  searchInput.value?.focus({ preventScroll: true });
-}
-
-function onSearchEscape(event: KeyboardEvent) {
-  if (event.isComposing || !searchQuery.value) return;
-  event.stopPropagation();
-  clearSearch();
-}
 
 const canonical = computed(() => title.value ? sitePageUrl(siteUrl, route.path) : undefined);
 useSeoMeta({
@@ -239,90 +121,65 @@ onMounted(() => { mounted.value = true; });
 </script>
 
 <template>
-  <UIDashboard :variant="appearance.dashboard" class="playground-dashboard" :data-docs-sidebar="appearance.sidebar"
+  <a class="playground-skip" href="#playground-content">본문으로 건너뛰기</a>
+  <UIDashboard v-model:sidebar-collapsed="sidebarCollapsed" collapsible-sidebar :variant="appearance.dashboard"
+    class="playground-dashboard" :data-docs-sidebar="appearance.sidebar"
     :style="sidebarHeight === undefined ? undefined : { '--playground-sidebar-height': `${sidebarHeight}px` }">
     <template #sidebar>
-      <UIDashboardSidebar ref="sidebar" label="문서">
+      <UIDashboardSidebar ref="sidebar" label="문서 탐색">
         <template #header>
-          <a class="playground-skip" href="#playground-content">본문으로 건너뛰기</a>
           <UIAnchor class="playground-brand" to="/">
             <img class="playground-brand__wordmark" :src="brandWordmark" alt="Connextable UI" width="960" height="102" />
           </UIAnchor>
         </template>
-        <template #navigation-header>
-          <div role="search" aria-label="문서" @keydown.esc="onSearchEscape">
-            <UIInput
-              ref="searchInput"
-              v-model="searchQuery"
-              size="sm"
-              variant="outline"
-              role="searchbox"
-              label="문서 검색"
-              placeholder="문서 검색"
-              autocomplete="off"
-              clearable
-              clear-label="검색어 지우기"
-            >
-              <template #leading><Search aria-hidden="true" /></template>
-            </UIInput>
-          </div>
-        </template>
-        <p v-show="noSearchResults" class="playground-sidebar-search__empty" role="status">
-          검색 결과가 없습니다.
-        </p>
-        <UIDashboardNavGroup v-show="visibleGuidePaths.size" label="시작하기">
-          <UIDashboardNavItem
-            v-for="guide in guidePages"
-            :key="guide.path"
-            v-show="visibleGuidePaths.has(guide.path)"
-          >
-            <UIAnchor :to="guide.path" :current="route.path === guide.path ? 'page' : undefined">
-              {{ guide.title }}
-            </UIAnchor>
-          </UIDashboardNavItem>
+        <UIDashboardNavGroup label="문서 영역" class="docs-section-navigation">
+          <UIDashboardNavItem v-for="item in docsSections" :key="item.id" :to="item.path" :label="item.title"
+            :icon="icons[item.id]" :description="item.description"
+            :current="section.id === item.id ? (route.path === item.path ? 'page' : 'location') : undefined" />
         </UIDashboardNavGroup>
-        <UIDashboardNavGroup
-          v-for="group in groups"
-          :key="group.title"
-          v-show="showsGroup(group.title)"
-          :label="group.title"
-        >
-          <DocsCatalogNavItem
-            v-for="item in group.items"
-            :key="item.path"
-            :path="item.path"
-            :title="item.title"
-            :part-groups="item.partGroups"
-            :matching-parts="matchingParts(group.title, item.path)"
-            :active-part="route.path === item.path ? selectedPart : undefined"
-            :visible="showsItem(group.title, item.path)"
-            :expanded="isExpanded(group.title, item.path)"
-            @update:expanded="setExpanded(item.path, $event)"
-          />
-        </UIDashboardNavGroup>
-        <template #footer>
-          <code class="playground-package">@connextable/ui</code>
-        </template>
       </UIDashboardSidebar>
     </template>
-    <UIDashboardPanel as="main" id="playground-content" class="playground-main" tabindex="-1" sticky-header>
+    <UIDashboardPanel as="main" class="playground-main" sticky-header>
       <template #header>
         <UIDashboardNavbar ref="navbar" class="playground-navbar">
-          <p class="playground-location ui-control-text" data-ui-control-size="sm">
-            문서
-            <template v-if="category">
+          <nav aria-label="현재 위치" class="playground-location ui-control-text" data-ui-control-size="sm">
+            <UIAnchor v-if="route.path !== section.path" :to="section.path">{{ section.title }}</UIAnchor>
+            <span v-else>{{ section.title }}</span>
+            <template v-if="category && category !== section.title">
               <span aria-hidden="true">/</span>
               {{ category }}
             </template>
-          </p>
+          </nav>
           <template #trailing>
             <UIHostProvider portal-target="#teleports">
+              <DocsSearch :guides="searchGuides" />
               <DocsAppearanceControl v-model="appearance" />
             </UIHostProvider>
           </template>
         </UIDashboardNavbar>
       </template>
-      <div class="playground-document">
+      <template v-if="groups.length || section.id === 'api'" #sidebar>
+        <UIDashboardSidebar :key="section.id" :label="section.id === 'api' ? 'API 목록' : section.id === 'layouts' ? '레이아웃 목록' : '컴포넌트 목록'"
+          class="docs-panel-navigation">
+          <UIDashboardNavGroup v-if="section.id === 'api'" label="API 분류">
+            <UIDashboardNavItem v-for="group in apiGroups" :key="group.id" :label="group.title"
+              :to="{ path: '/api', hash: `#${group.id}` }" :current="(apiItem?.kind ?? selectedPart) === group.id ? 'location' : undefined" />
+          </UIDashboardNavGroup>
+          <UIDashboardNavGroup v-for="group in groups" :key="group.title" :label="group.title">
+            <DocsCatalogNavItem
+              v-for="item in group.items"
+              :key="item.path"
+              :path="item.path"
+              :title="item.title"
+              :part-groups="item.partGroups"
+              :active-part="route.path === item.path ? selectedPart : undefined"
+              :expanded="expandedItems[item.path] ?? (route.path === item.path && item.parts.includes(selectedPart))"
+              @update:expanded="expandedItems[item.path] = $event"
+            />
+          </UIDashboardNavGroup>
+        </UIDashboardSidebar>
+      </template>
+      <div id="playground-content" class="playground-document" tabindex="-1">
         <header v-if="title" class="playground-document__header">
           <h1>{{ title }}</h1>
           <p v-if="description" class="playground-intro">{{ description }}</p>
@@ -366,8 +223,8 @@ body {
 }
 
 .playground-skip {
-  position: absolute;
-  z-index: 1;
+  position: fixed;
+  z-index: 4;
   inset-block-start: var(--ui-space-sm);
   inset-inline-start: var(--ui-space-sm);
   padding: 0.625rem var(--ui-space-md);
@@ -401,18 +258,6 @@ body {
   outline-offset: var(--ui-focus-ring-offset);
 }
 
-.playground-package {
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-caption);
-}
-
-.playground-sidebar-search__empty {
-  margin: 0;
-  padding-inline: var(--ui-space-xs);
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
-}
-
 .playground-sidebar-item--leaf > a {
   padding-inline-start: calc(var(--ui-control-height-small) + 2 * var(--ui-space-xs));
 }
@@ -426,11 +271,13 @@ body {
 }
 
 .playground-dashboard {
-  --ui-dashboard-sidebar-width: clamp(15rem, 23vw, 17rem);
+  --ui-dashboard-sidebar-width: 14rem;
+  --ui-dashboard-panel-sidebar-width: clamp(14rem, 19vw, 16rem);
 }
 
 .playground-dashboard[data-docs-sidebar="narrow"] {
-  --ui-dashboard-sidebar-width: clamp(12rem, 20vw, 14rem);
+  --ui-dashboard-sidebar-width: 12rem;
+  --ui-dashboard-panel-sidebar-width: 12rem;
 }
 
 @container ui-dashboard (inline-size <= 42rem) {
@@ -490,11 +337,19 @@ body {
   container: playground-document / inline-size;
 }
 
+@container ui-dashboard-panel (inline-size > 42rem) {
+  .playground-main > .ui-dashboard-panel__sidebar > .docs-panel-navigation {
+    position: sticky;
+    inset-block-start: var(--playground-sticky-height);
+    block-size: calc(100dvh - var(--playground-sticky-height) - var(--ui-space-sm));
+  }
+}
+
 .playground-navbar {
   --ui-dashboard-bar-padding-inline: var(--ui-space-sm);
 }
 
-.playground-main:focus {
+.playground-document:focus {
   outline: none;
 }
 
@@ -506,7 +361,11 @@ body {
   font-weight: 650;
 }
 
-.playground-location span {
+.playground-location a {
+  color: inherit;
+}
+
+.playground-location span[aria-hidden] {
   color: var(--ui-color-border-strong);
 }
 
@@ -531,6 +390,28 @@ body {
 .playground-document__content {
   grid-area: content;
   min-inline-size: 0;
+}
+
+.docs-index__items {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--ui-space-xs) var(--ui-space-lg);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.docs-index__items li {
+  min-inline-size: 0;
+  padding-block: var(--ui-space-xs);
+  border-block-start: 1px solid var(--ui-color-divider);
+  overflow-wrap: anywhere;
+}
+
+.docs-index__items p {
+  margin: var(--ui-space-2xs) 0 0;
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-font-size-body-sm);
 }
 
 .playground-document__outline {

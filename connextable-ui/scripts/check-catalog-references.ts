@@ -3,7 +3,9 @@ import { catalog } from "../apps/docs/app/data/catalog.ts";
 import { arrangeCatalogExamples } from "../apps/docs/app/data/catalog-example-sections.ts";
 import { catalogGuides } from "../apps/docs/app/data/catalog-guides.ts";
 import { catalogNavigation, relatedComponents } from "../apps/docs/app/data/catalog-navigation.ts";
-import { readPublicComponentApi } from "../apps/docs/build/public-component-api.ts";
+import { componentNavigation, docsSections, layoutNavigation } from "../apps/docs/app/data/docs-navigation.ts";
+import { apiGroups, publicApiPath, publicApiSlug, type PublicApiDetail, type PublicApiItem } from "../apps/docs/app/data/public-api.ts";
+import { readPublicApi } from "../apps/docs/build/public-component-api.ts";
 
 const docsURL = process.argv[2] ?? process.env.DOCS_URL;
 if (!docsURL) throw new Error("Pass the docs URL as the first argument or set DOCS_URL");
@@ -11,7 +13,7 @@ const origin = new URL(docsURL);
 const componentPath = "/components/";
 const mainSectionOrder = ["usage", "settings-and-behavior", "practical-examples", "examples", "composition-and-extension", "parts", "api"];
 const routeFiles = await readdir(new URL("../apps/docs/app/pages/components/", import.meta.url));
-const standalone = routeFiles.filter(file => file.endsWith(".vue") && !file.startsWith("[")).map(file => file.slice(0, -4));
+const standalone = routeFiles.filter(file => file.endsWith(".vue") && file !== "index.vue" && !file.startsWith("[")).map(file => file.slice(0, -4));
 const routes = new Set([...catalog.map(entry => entry.slug), ...standalone]);
 const slugs = catalogNavigation.flatMap(group => [...group.slugs]);
 const entries = new Map(catalog.map(entry => [entry.slug, entry]));
@@ -21,7 +23,7 @@ const standaloneTitles = new Map(await Promise.all(standalone.map(async slug => 
   if (!title) throw new Error(`Missing component title for ${slug}`);
   return [slug, title] as const;
 })));
-const publicApi = readPublicComponentApi();
+const publicApi = readPublicApi();
 const componentPages = new Set([...catalog.map(entry => entry.title), ...standaloneTitles.values()]);
 const failures: string[] = [];
 const navigationSlugs = new Set<string>(slugs);
@@ -46,6 +48,8 @@ let checkedParts = 0;
 let checkedInitialExamples = 0;
 let checkedDetailedExamples = 0;
 let checkedDeclaredMembers = 0;
+const componentOrder = componentNavigation.flatMap(group => [...group.slugs]);
+const layoutOrder = layoutNavigation.flatMap(group => [...group.slugs]);
 
 async function check(slug: string) {
   const path = `${componentPath}${slug}`;
@@ -61,9 +65,10 @@ async function check(slug: string) {
         const match = /\shref="([^"#]+)(?:#([^"]+))?"/.exec(tag);
         return match ? [match] : [];
       });
-    if (slug === slugs[0]) {
+    if (slug === componentOrder[0] || slug === layoutOrder[0]) {
       const sidebarSlugs = sidebarLinks.flatMap(([, href, hash]) => href?.startsWith(componentPath) && !hash ? [href.slice(componentPath.length)] : []);
-      if (sidebarSlugs.join(" ") !== slugs.join(" ")) failures.push(`${path} rendered sidebar order differs from the catalog`);
+      const expected = slug === layoutOrder[0] ? layoutOrder : componentOrder;
+      if (sidebarSlugs.join(" ") !== expected.join(" ")) failures.push(`${path} rendered sidebar order differs from its guide index`);
     }
     const relatedNavigation = /<nav\b[^>]*\bclass="playground-related"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? "";
     const relatedLinks = [...relatedNavigation.matchAll(/<a\b[^>]*\shref="([^"]+)"/g)].map(([, href]) => href);
@@ -129,21 +134,10 @@ async function check(slug: string) {
 
     const reference = /<div class="playground-reference"[\s\S]*?(?=<\/article>)/.exec(html)?.[0];
     if (!reference) throw new Error("missing shared reference");
-    const components = [...reference.matchAll(/data-api-component="([^"]+)"([\s\S]*?)(?=data-api-component=|<\/details>)/g)]
-      .map(([, name, source]) => [name!, new Set([...source!.matchAll(/data-api-name="([^"]+)"/g)].map(([, member]) => member!))] as const);
-    const renderedApi = new Map(components);
     const entry = entries.get(slug);
-    const expectedApi = [entry?.title ?? standaloneTitles.get(slug)!, ...(entry?.parts ?? [])]
-      .filter(name => !!publicApi[name]?.length);
-    if (!renderedApi.size) failures.push(`${path} has no declaration API reference`);
-    for (const name of new Set([...expectedApi, ...renderedApi.keys()])) {
-      const members = publicApi[name] ?? [];
-      const rendered = renderedApi.get(name);
-      for (const { name: member } of members) {
-        if (!rendered?.has(member)) failures.push(`${path} omits public API ${name} / ${member}`);
-        else checkedDeclaredMembers++;
-      }
-    }
+    const rootApi = publicApiPath(publicApiSlug(entry?.primaryApi ?? entry?.title ?? standaloneTitles.get(slug)!));
+    expectAnchor("declared-api", "link to the full API");
+    if (!reference.includes(`href="${rootApi}"`)) failures.push(`${path} omits its API link ${rootApi}`);
     for (const [, description] of reference.matchAll(/<dd[^>]*>\s*<p[^>]*>([\s\S]*?)<\/p>/g)) {
       if (!description?.trim()) failures.push(`${path} reference entry has no description`);
     }
@@ -170,9 +164,59 @@ async function check(slug: string) {
   }
 }
 
-for (let index = 0; index < slugs.length; index += 8) await Promise.all(slugs.slice(index, index + 8).map(check));
+async function checkApi(entry: { item: PublicApiItem; detail: PublicApiDetail }) {
+  const { item, detail } = entry;
+  const path = publicApiPath(item.slug);
+  try {
+    const response = await fetch(new URL(path, origin));
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const html = await response.text();
+    const rendered = new Set([...html.matchAll(/data-api-name="([^"]+)"/g)].map(([, member]) => member!));
+    if (!html.includes('id="import"')) failures.push(`${path} has no import section`);
+    if (!detail.members && !html.includes('id="signature"')) failures.push(`${path} has no public signature`);
+    for (const { name } of [...detail.members ?? [], ...detail.methods ?? []]) {
+      if (!rendered.has(name)) failures.push(`${path} omits ${name}`);
+      else checkedDeclaredMembers++;
+    }
+    const headings = [...html.matchAll(/<h2\b(?=[^>]*\bdata-playground-heading\b)[^>]*\sid="([^"]+)"/g)].map(([, id]) => id!);
+    const order = ["import", "signature", "returned-components", "models", "props", "slots", "events", "methods", "types"];
+    if (headings.join(" ") !== order.filter(id => headings.includes(id)).join(" ")) failures.push(`${path} has out-of-order API sections`);
+  } catch (error) {
+    failures.push(`${path} ${String(error)}`);
+  }
+}
 
-console.log(`${slugs.length} pages in ${catalogNavigation.length} groups, ${checkedInitialExamples} initially open Vue examples, ${checkedDetailedExamples} detailed examples, ${checkedParts} reference anchors, ${checkedExamples} example links, ${checkedDeclaredMembers} declaration members`);
+async function checkIndexes() {
+  for (const section of docsSections) {
+    const response = await fetch(new URL(section.path, origin));
+    if (!response.ok) {
+      failures.push(`${section.path} HTTP ${response.status}`);
+      continue;
+    }
+    const html = await response.text();
+    const nav = /<nav\b[^>]*aria-label="문서 탐색"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? "";
+    let previous = -1;
+    for (const { path } of docsSections) {
+      const index = nav.indexOf(`href="${path}"`);
+      if (index <= previous) failures.push(`${section.path} missing or out-of-order global link ${path}`);
+      previous = Math.max(index, previous);
+    }
+    if (section.id === "api") {
+      const headings = [...html.matchAll(/<h2\b(?=[^>]*\bdata-playground-heading\b)[^>]*\sid="([^"]+)"/g)].map(([, id]) => id);
+      if (headings.join(" ") !== apiGroups.map(group => group.id).join(" ")) failures.push("API index has out-of-order groups");
+      for (const { item } of publicApi.references.values()) {
+        if (!html.includes(`href="${publicApiPath(item.slug)}"`)) failures.push(`API index omits ${item.name}`);
+      }
+    }
+  }
+}
+
+await checkIndexes();
+for (let index = 0; index < slugs.length; index += 8) await Promise.all(slugs.slice(index, index + 8).map(check));
+const apiEntries = [...publicApi.references.values()];
+for (let index = 0; index < apiEntries.length; index += 8) await Promise.all(apiEntries.slice(index, index + 8).map(checkApi));
+
+console.log(`${slugs.length} guides, ${apiEntries.length} public API pages, ${checkedInitialExamples} initially open Vue examples, ${checkedDetailedExamples} detailed examples, ${checkedParts} reference anchors, ${checkedExamples} example links, ${checkedDeclaredMembers} declaration members`);
 if (failures.length) {
   console.error(failures.sort().join("\n"));
   process.exitCode = 1;

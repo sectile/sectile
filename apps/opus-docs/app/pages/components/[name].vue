@@ -93,7 +93,7 @@ for (const name of entry.parts ?? []) {
       :wide="entry.wide"
       :tall-previews="entry.tallPreviews"
     />
-    <PlaygroundReference :component="entry.title" :parts="parts" :api="api" :declared-parts="entry.parts" />
+    <PlaygroundReference :component="entry.title" :api-name="entry.primaryApi" :parts="parts" :api="api" :declared-parts="entry.parts" />
   </div>
 </template>
 

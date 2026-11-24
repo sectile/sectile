@@ -1,5 +1,5 @@
 import { catalogNavigation } from "../../app/data/catalog-navigation";
-import { guidePages } from "#shared/guide-pages";
+import { docsSections } from "../../app/data/docs-navigation";
 import { sitePageUrl } from "#shared/utils/site-url";
 
 export default defineEventHandler((event) => {
@@ -7,7 +7,7 @@ export default defineEventHandler((event) => {
   if (!sitePageUrl(siteUrl, "/")) throw createError({ statusCode: 404 });
 
   const paths = [
-    ...guidePages.map(({ path }) => path),
+    ...docsSections.map(({ path }) => path),
     ...catalogNavigation.flatMap(group => group.slugs.map(slug => `/components/${slug}`)),
   ];
   const entries = paths.map(path => {

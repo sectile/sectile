@@ -10,7 +10,7 @@ export default defineNuxtConfig({
   runtimeConfig: { public: { siteUrl: "" } },
   watch: [
     // Changes to config-time catalog data need to reload the reference generator.
-    ...["catalog", "catalog-guides", "catalog-reference", "catalog-example-sections"].map(file =>
+    ...["catalog", "catalog-guides", "catalog-navigation", "docs-navigation", "catalog-reference", "catalog-example-sections"].map(file =>
       fileURLToPath(new URL(`./app/data/${file}.ts`, import.meta.url))),
     fileURLToPath(new URL("./app/utils/highlight-example-code.ts", import.meta.url)),
     fileURLToPath(new URL("../../pnpm-lock.yaml", import.meta.url)),
