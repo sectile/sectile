@@ -228,8 +228,15 @@ function onAction() {
   block-size: var(--ui-control-size-icon);
 }
 
+.ui-dashboard-nav-item__chevron,
+.ui-dashboard-nav-item__expander :deep(svg),
+.ui-dashboard-nav-item__toggle :deep(svg) {
+  transition: rotate var(--ui-motion-fast) var(--ui-ease-out);
+}
+
 .ui-dashboard-nav-item__action[aria-expanded="true"] .ui-dashboard-nav-item__chevron,
-.ui-dashboard-nav-item__expander[aria-expanded="true"] :deep(svg) {
+.ui-dashboard-nav-item__expander[aria-expanded="true"] :deep(svg),
+.ui-dashboard-nav-item__toggle[aria-expanded="true"] :deep(svg) {
   rotate: 90deg;
 }
 
@@ -269,14 +276,6 @@ function onAction() {
 
 .ui-dashboard-nav-item__toggle {
   color: var(--ui-dashboard-nav-chevron-color, var(--ui-color-text));
-}
-
-.ui-dashboard-nav-item__toggle :deep(svg) {
-  transition: rotate var(--ui-motion-fast) var(--ui-ease-out);
-}
-
-.ui-dashboard-nav-item__toggle[aria-expanded="true"] :deep(svg) {
-  rotate: 90deg;
 }
 
 .ui-dashboard-nav-item__row :slotted(:is(a, button)) {

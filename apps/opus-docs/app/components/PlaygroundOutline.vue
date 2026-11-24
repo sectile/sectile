@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { ChevronDown } from "@lucide/vue";
-import { useScrollArea, useScrollSpy } from "@connextable/ui";
+import { UIDisclosure, UIDisclosureContent, UIDisclosureTrigger, useScrollArea, useScrollSpy } from "@connextable/ui";
 import { computed, ref, shallowRef, useTemplateRef, watch } from "vue";
 
 const props = defineProps<{ content: HTMLElement | null }>();
@@ -33,10 +32,6 @@ const indicatorStyle = computed(() => {
     strokeDashoffset: -start,
   };
 });
-
-function onOutlineToggle(event: Event) {
-  if (narrow.value && event.currentTarget instanceof HTMLDetailsElement) expanded.value = event.currentTarget.open;
-}
 
 watch(() => route.path, () => { expanded.value = false; });
 
@@ -150,33 +145,34 @@ watch(outline, (element, _, onCleanup) => {
   <div ref="outline" class="playground-outline" :data-compact="narrow || undefined">
     <nav v-if="headings.length" aria-label="이 페이지">
       <h2 id="playground-outline-title" class="playground-outline__title">이 페이지</h2>
-      <details :open="!narrow || expanded" @toggle="onOutlineToggle">
-        <summary class="ui-opening-trigger">
+      <UIDisclosure class="playground-outline__disclosure" :model-value="!narrow || expanded" @update:model-value="expanded = $event">
+        <UIDisclosureTrigger class="playground-outline__toggle" size="sm" variant="ghost">
           이 페이지
-          <span class="ui-inset-icon" aria-hidden="true"><ChevronDown class="ui-opening-chevron" /></span>
-        </summary>
-        <div ref="scroller" class="playground-outline__scroller">
-          <div class="playground-outline__entries">
-            <svg v-if="rail" class="playground-outline__rail" aria-hidden="true">
-              <path :d="rail.path" class="playground-outline__track" />
-              <path v-if="indicatorStyle" :d="rail.path" class="playground-outline__indicator" :style="indicatorStyle" />
-            </svg>
-            <ul ref="list">
-              <li
-                v-for="heading in headings"
-                :key="heading.id"
-                :style="{ '--outline-depth': heading.level - 2 }"
-              >
-                <a
-                  :href="`#${heading.id}`"
-                  :aria-current="activeId === heading.id ? 'location' : undefined"
-                  @click="onOutlineClick($event, heading.id)"
-                >{{ heading.text }}</a>
-              </li>
-            </ul>
+        </UIDisclosureTrigger>
+        <UIDisclosureContent flush>
+          <div ref="scroller" class="playground-outline__scroller">
+            <div class="playground-outline__entries">
+              <svg v-if="rail" class="playground-outline__rail" aria-hidden="true">
+                <path :d="rail.path" class="playground-outline__track" />
+                <path v-if="indicatorStyle" :d="rail.path" class="playground-outline__indicator" :style="indicatorStyle" />
+              </svg>
+              <ul ref="list">
+                <li
+                  v-for="heading in headings"
+                  :key="heading.id"
+                  :style="{ '--outline-depth': heading.level - 2 }"
+                >
+                  <a
+                    :href="`#${heading.id}`"
+                    :aria-current="activeId === heading.id ? 'location' : undefined"
+                    @click="onOutlineClick($event, heading.id)"
+                  >{{ heading.text }}</a>
+                </li>
+              </ul>
+            </div>
           </div>
-        </div>
-      </details>
+        </UIDisclosureContent>
+      </UIDisclosure>
     </nav>
   </div>
 </template>
@@ -200,13 +196,11 @@ watch(outline, (element, _, onCleanup) => {
   font-weight: 700;
 }
 
-.playground-outline details {
-  display: flex;
-  flex-direction: column;
+.playground-outline__disclosure {
   min-block-size: 0;
 }
 
-.playground-outline summary {
+.playground-outline .playground-outline__toggle {
   display: none;
 }
 
@@ -279,23 +273,22 @@ watch(outline, (element, _, onCleanup) => {
     display: none;
   }
 
-  details {
+  .playground-outline__disclosure {
     border: 1px solid var(--ui-color-divider);
     border-radius: var(--ui-radius-md);
   }
 
-  summary {
+  .playground-outline__toggle {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
+    inline-size: 100%;
     padding-inline-start: var(--ui-space-md);
     font-size: var(--ui-font-size-body-sm);
     font-weight: 650;
-    cursor: pointer;
   }
 
-  details[open] summary .ui-opening-chevron {
-    rotate: 180deg;
+  .playground-outline__toggle :deep(.ui-button__content) {
+    justify-content: space-between;
+    inline-size: 100%;
   }
 
   .playground-outline__scroller {

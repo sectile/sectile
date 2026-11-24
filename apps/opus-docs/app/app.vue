@@ -262,14 +262,6 @@ body {
   padding-inline-start: calc(var(--ui-control-height-small) + 2 * var(--ui-space-xs));
 }
 
-.playground-sidebar-item .ui-expandable-content {
-  --ui-motion-standard: 0ms;
-}
-
-.playground-sidebar-item .ui-dashboard-nav-item__toggle {
-  --ui-motion-fast: 0ms;
-}
-
 .playground-dashboard {
   --ui-dashboard-sidebar-width: 14rem;
   --ui-dashboard-panel-sidebar-width: clamp(14rem, 19vw, 16rem);

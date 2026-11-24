@@ -2,16 +2,17 @@
 import { PanelLeftClose, PanelLeftOpen } from "@lucide/vue";
 import { DisclosureRoot, DisclosureTrigger } from "@sectile/vue/disclosure";
 import { computed, ref, useId, useTemplateRef, watch } from "vue";
+import UIOpeningIcon from "../UIOpeningIcon.vue";
 import UIButton from "../button/UIButton.vue";
+import UIDisclosureContent from "../disclosure/UIDisclosureContent.vue";
 import UIScrollArea from "../scroll/UIScrollArea.vue";
 import { defineRecipe } from "../define-recipe";
 import { useDashboardSidebar } from "./dashboard-sidebar-context";
 
 const sidebarRecipe = defineRecipe({
-  slots: { navigation: { class: "ui-dashboard-sidebar__navigation" } },
+  slots: { content: { class: "ui-dashboard-sidebar__content" } },
   variants: {
-    visibility: { open: { navigation: { "data-open": "true" } }, closed: { navigation: { "data-open": "false" } } },
-    header: { present: { navigation: { "data-has-header": "true" } } },
+    header: { present: { content: { "data-has-header": "true" } } },
   },
 });
 
@@ -23,9 +24,30 @@ const collapsible = computed(() => sidebar?.collapsible.value ?? false);
 const collapseLabel = computed(() => `${label} ${collapsed.value ? "펼치기" : "접기"}`);
 const navigationId = useId();
 const open = ref(false);
+const narrow = ref<boolean>();
+const root = useTemplateRef<InstanceType<typeof DisclosureRoot>>("root");
 const toggle = useTemplateRef<InstanceType<typeof UIButton>>("toggle");
 const collapseToggle = useTemplateRef<InstanceType<typeof UIButton>>("collapseToggle");
 const navigationScroll = useTemplateRef<InstanceType<typeof UIScrollArea>>("navigationScroll");
+
+watch(root, (component, _, onCleanup) => {
+  const element = component?.$el;
+  if (!(element instanceof HTMLElement)) return;
+
+  const measure = () => {
+    narrow.value = getComputedStyle(element).getPropertyValue("--ui-dashboard-sidebar-narrow").trim() === "1";
+  };
+  let inlineSize: number | undefined;
+  const observer = new ResizeObserver(([entry]) => {
+    const nextSize = entry?.contentBoxSize?.[0]?.inlineSize ?? entry?.contentRect.width;
+    if (nextSize === inlineSize) return;
+    inlineSize = nextSize;
+    measure();
+  });
+  observer.observe(element);
+  measure();
+  onCleanup(() => observer.disconnect());
+}, { flush: "post" });
 
 watch(collapsed, (compact) => {
   if (!compact) return;
@@ -61,7 +83,9 @@ function onNavigationClick(event: MouseEvent) {
 </script>
 
 <template>
-  <DisclosureRoot v-model="open" as="aside" class="ui-dashboard-sidebar" :data-collapsed="collapsed || undefined" :content-id="navigationId" @keydown.esc="closeNavigation">
+  <DisclosureRoot ref="root" :model-value="!narrow || open" as="aside" class="ui-dashboard-sidebar"
+    :data-collapsed="collapsed || undefined" :data-layout-pending="narrow === undefined || undefined"
+    @update:model-value="open = $event" @keydown.esc="closeNavigation">
     <div class="ui-dashboard-sidebar__top">
       <div v-if="$slots.header" class="ui-dashboard-sidebar__header">
         <slot name="header" />
@@ -70,30 +94,32 @@ function onNavigationClick(event: MouseEvent) {
         variant="ghost" :icon="collapsed ? PanelLeftOpen : PanelLeftClose" :label="collapseLabel" :title="collapseLabel"
         :aria-expanded="!collapsed" :aria-controls="navigationId" @click="sidebar?.setCollapsed(!collapsed)" />
       <DisclosureTrigger as-child>
-        <UIButton ref="toggle" class="ui-dashboard-sidebar__toggle" variant="outline">{{ label }}</UIButton>
+        <UIButton ref="toggle" class="ui-dashboard-sidebar__toggle ui-opening-trigger" variant="outline">
+          {{ label }}
+          <template #trailing><UIOpeningIcon /></template>
+        </UIButton>
       </DisclosureTrigger>
     </div>
-    <nav
-      :id="navigationId"
-      v-bind="sidebarRecipe({ visibility: open ? 'open' : 'closed', header: $slots['navigation-header'] ? 'present' : undefined }).navigation"
-      :aria-label="label"
-      @click="onNavigationClick"
-    >
-      <UIScrollArea ref="navigationScroll" class="ui-dashboard-sidebar__navigation-scroll" :tabindex="-1">
-        <template v-if="$slots['navigation-header']" #header>
-          <div class="ui-dashboard-sidebar__navigation-header"><slot name="navigation-header" /></div>
-        </template>
-        <div class="ui-dashboard-sidebar__navigation-items"><slot /></div>
-      </UIScrollArea>
-    </nav>
-    <div v-if="$slots.footer" class="ui-dashboard-sidebar__footer">
-      <slot name="footer" />
-    </div>
+    <UIDisclosureContent v-bind="sidebarRecipe({ header: $slots['navigation-header'] ? 'present' : undefined }).content" flush>
+      <nav :id="navigationId" class="ui-dashboard-sidebar__navigation" :aria-label="label" @click="onNavigationClick">
+        <UIScrollArea ref="navigationScroll" class="ui-dashboard-sidebar__navigation-scroll" :tabindex="-1">
+          <template v-if="$slots['navigation-header']" #header>
+            <div class="ui-dashboard-sidebar__navigation-header"><slot name="navigation-header" /></div>
+          </template>
+          <div class="ui-dashboard-sidebar__navigation-items"><slot /></div>
+        </UIScrollArea>
+      </nav>
+      <div v-if="$slots.footer" class="ui-dashboard-sidebar__footer">
+        <slot name="footer" />
+      </div>
+    </UIDisclosureContent>
   </DisclosureRoot>
 </template>
 
 <style scoped>
 .ui-dashboard-sidebar {
+  --ui-dashboard-sidebar-narrow: 0;
+
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
@@ -107,7 +133,7 @@ function onNavigationClick(event: MouseEvent) {
   overflow-wrap: anywhere;
 }
 
-.ui-dashboard-sidebar__top:has(+ .ui-dashboard-sidebar__navigation[data-has-header]) .ui-dashboard-sidebar__header {
+.ui-dashboard-sidebar__top:has(+ .ui-dashboard-sidebar__content[data-has-header]) .ui-dashboard-sidebar__header {
   padding-block-end: 0;
 }
 
@@ -146,7 +172,7 @@ function onNavigationClick(event: MouseEvent) {
   padding: var(--ui-space-md);
 }
 
-.ui-dashboard-sidebar__navigation[data-has-header] .ui-dashboard-sidebar__navigation-items {
+.ui-dashboard-sidebar__content[data-has-header] .ui-dashboard-sidebar__navigation-items {
   padding-block-start: 0;
 }
 
@@ -157,6 +183,11 @@ function onNavigationClick(event: MouseEvent) {
 }
 
 @container ui-dashboard (inline-size > 42rem) {
+  .ui-dashboard-sidebar > .ui-dashboard-sidebar__content,
+  .ui-dashboard-sidebar__content > :deep(.ui-expandable-clip) {
+    display: contents;
+  }
+
   .ui-dashboard-sidebar__top:has(.ui-dashboard-sidebar__collapse) {
     display: flex;
     align-items: center;
@@ -184,6 +215,8 @@ function onNavigationClick(event: MouseEvent) {
 
 @container ui-dashboard (inline-size <= 42rem) {
   .ui-dashboard-sidebar {
+    --ui-dashboard-sidebar-narrow: 1;
+
     block-size: auto;
     border-inline-end: 0;
     border-block-end: 1px solid var(--ui-dashboard-sidebar-divider, var(--ui-dashboard-sidebar-default-divider, var(--ui-color-divider)));
@@ -204,8 +237,8 @@ function onNavigationClick(event: MouseEvent) {
 
   .ui-dashboard-sidebar .ui-dashboard-sidebar__collapse { display: none; }
 
-  .ui-dashboard-sidebar__top:has(+ .ui-dashboard-sidebar__navigation[data-open="true"][data-has-header]) {
-    padding-block-end: 0;
+  .ui-dashboard-sidebar[data-layout-pending] > .ui-dashboard-sidebar__content {
+    display: none;
   }
 
   .ui-dashboard-sidebar .ui-dashboard-sidebar__toggle {
@@ -217,9 +250,8 @@ function onNavigationClick(event: MouseEvent) {
     max-block-size: 55dvh;
   }
 
-  .ui-dashboard-sidebar__navigation[data-open="false"],
-  .ui-dashboard-sidebar__navigation[data-open="false"] + .ui-dashboard-sidebar__footer {
-    display: none;
+  .ui-dashboard-sidebar__navigation-header {
+    padding-block-start: 0;
   }
 }
 </style>
