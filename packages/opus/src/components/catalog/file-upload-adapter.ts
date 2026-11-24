@@ -1,6 +1,6 @@
 import type { FileUploadAdapter, FileUploadRequest } from "@sectile/vue/form/file-upload";
 
-export interface UIFileUploadHTTPOptions {
+export interface FileUploadHTTPOptions {
   url: string;
   method?: "POST" | "PUT" | "PATCH";
   fieldName?: string;
@@ -12,7 +12,7 @@ type Upload<Receipt, FileType extends File = File> = (request: FileUploadRequest
 type ReadReceipt<Receipt> = (response: XMLHttpRequest) => Receipt | PromiseLike<Receipt>;
 
 async function sendFile(
-  options: UIFileUploadHTTPOptions & { readReceipt?: ReadReceipt<unknown> },
+  options: FileUploadHTTPOptions & { readReceipt?: ReadReceipt<unknown> },
   { file, signal, reportProgress }: FileUploadRequest<File>,
 ) {
   const xhr = new XMLHttpRequest();
@@ -46,10 +46,10 @@ async function sendFile(
 }
 
 export function createUIFileUploadAdapter<Receipt, FileType extends File = File>(upload: Upload<Receipt, FileType>): FileUploadAdapter<FileType, Receipt>;
-export function createUIFileUploadAdapter<Receipt>(options: UIFileUploadHTTPOptions & { readReceipt: ReadReceipt<Receipt> }): FileUploadAdapter<File, Receipt>;
-export function createUIFileUploadAdapter(options: UIFileUploadHTTPOptions & { readReceipt?: undefined }): FileUploadAdapter<File, string>;
+export function createUIFileUploadAdapter<Receipt>(options: FileUploadHTTPOptions & { readReceipt: ReadReceipt<Receipt> }): FileUploadAdapter<File, Receipt>;
+export function createUIFileUploadAdapter(options: FileUploadHTTPOptions & { readReceipt?: undefined }): FileUploadAdapter<File, string>;
 export function createUIFileUploadAdapter<Receipt, FileType extends File = File>(
-  upload: Upload<Receipt, FileType> | (UIFileUploadHTTPOptions & { readReceipt?: ReadReceipt<unknown> }),
+  upload: Upload<Receipt, FileType> | (FileUploadHTTPOptions & { readReceipt?: ReadReceipt<unknown> }),
 ): FileUploadAdapter<FileType, unknown> {
   const perform = typeof upload === "function" ? upload : (request: FileUploadRequest<FileType>) => sendFile(upload, request);
   async function run(request: FileUploadRequest<FileType>) {

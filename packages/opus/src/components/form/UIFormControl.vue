@@ -2,7 +2,7 @@
 import { Primitive } from "@sectile/vue/primitive";
 import { computed, shallowRef } from "vue";
 import { definedControlAttrs } from "../control-attrs";
-import { useFormControl, type UIFormControlFlags } from "./form-control";
+import { useFormControl, type FormControlFlags } from "./form-control";
 
 const props = withDefaults(defineProps<{
   disabled?: boolean;
@@ -12,7 +12,7 @@ const props = withDefaults(defineProps<{
   reset?: () => void;
   prepareSubmission?: () => void;
 }>(), { disabled: undefined, readonly: undefined, required: undefined });
-defineSlots<{ default(flags: UIFormControlFlags): unknown }>();
+defineSlots<{ default(flags: FormControlFlags): unknown }>();
 
 const element = shallowRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
 function setElement(value: unknown) {

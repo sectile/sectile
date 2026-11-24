@@ -2,11 +2,11 @@
 import { computed, useId, useTemplateRef } from "vue";
 import { attributeVariants, defineRecipe } from "../define-recipe";
 import UIScrollFade from "./UIScrollFade.vue";
-import { scrollEdges, useScrollArea, type UIScrollAreaController, type UIScrollEdge, type UIScrollState } from "./useScrollArea";
+import { scrollEdges, useScrollArea, type ScrollAreaController, type ScrollEdge, type ScrollState } from "./useScrollArea";
 
-type ScrollAreaSlot = Pick<UIScrollAreaController, "scrollTo" | "scrollBy" | "scrollToEdge" | "scrollToElement" | "refresh"> & {
+type ScrollAreaSlot = Pick<ScrollAreaController, "scrollTo" | "scrollBy" | "scrollToEdge" | "scrollToElement" | "refresh"> & {
   viewportId: string;
-  state: UIScrollState;
+  state: ScrollState;
   isScrolling: boolean;
 };
 const scrollAreaRecipe = defineRecipe({
@@ -26,7 +26,7 @@ const props = withDefaults(defineProps<{
   viewportId?: string;
   axis?: "vertical" | "horizontal" | "both";
   scrollbar?: "thin" | "native" | "hidden";
-  fade?: boolean | readonly UIScrollEdge[];
+  fade?: boolean | readonly ScrollEdge[];
   sticky?: readonly (HTMLElement | null)[];
   tabindex?: number;
 }>(), { axis: "vertical", scrollbar: "thin", fade: false, tabindex: 0 });
@@ -37,7 +37,7 @@ defineSlots<{
   header?(state: ScrollAreaSlot): unknown;
   footer?(state: ScrollAreaSlot): unknown;
   controls?(state: ScrollAreaSlot): unknown;
-  fade?(state: ScrollAreaSlot & { edge: UIScrollEdge; visible: boolean }): unknown;
+  fade?(state: ScrollAreaSlot & { edge: ScrollEdge; visible: boolean }): unknown;
 }>();
 
 const id = useId();

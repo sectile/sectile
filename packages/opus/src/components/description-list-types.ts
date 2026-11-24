@@ -1,4 +1,4 @@
-export interface UIDescriptionItem {
+export interface DescriptionItem {
   id: string;
   label: string;
   value?: string | number | null;

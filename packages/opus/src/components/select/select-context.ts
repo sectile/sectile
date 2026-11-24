@@ -1,12 +1,12 @@
 import { inject, type AriaAttributes, type InjectionKey, type Ref } from "vue";
 import type { SelectionOption } from "../selection/selection-options";
 
-export interface UISelectOption extends SelectionOption {}
+export interface SelectOption extends SelectionOption {}
 
 export interface SelectContext {
   uid: string;
   triggerId: Readonly<Ref<string | undefined>>;
-  options: Readonly<Ref<readonly UISelectOption[]>>;
+  options: Readonly<Ref<readonly SelectOption[]>>;
   textValue: Readonly<Ref<(value: string) => string>>;
   aria: Readonly<Ref<{
     label?: string;

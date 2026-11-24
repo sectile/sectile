@@ -1,22 +1,22 @@
 import { onMounted, onScopeDispose, readonly, ref, toValue, watch, type MaybeRefOrGetter } from "vue";
 
-export interface UIScrollSpySection {
+export interface ScrollSpySection {
   id: string;
   element: HTMLElement;
 }
 
-export interface UIScrollSpyOptions {
+export interface ScrollSpyOptions {
   root?: MaybeRefOrGetter<HTMLElement | null | undefined>;
   content?: MaybeRefOrGetter<Element | null | undefined>;
   trackHash?: MaybeRefOrGetter<boolean>;
 }
 
-export interface UIScrollToSectionOptions {
+export interface ScrollToSectionOptions {
   behavior?: ScrollBehavior;
   focus?: boolean;
 }
 
-export function useScrollSpy(sections: MaybeRefOrGetter<readonly UIScrollSpySection[]>, options: UIScrollSpyOptions = {}) {
+export function useScrollSpy(sections: MaybeRefOrGetter<readonly ScrollSpySection[]>, options: ScrollSpyOptions = {}) {
   const activeId = ref<string | null>(null);
   const sectionProgress = ref(0);
   const mounted = ref(false);
@@ -105,7 +105,7 @@ export function useScrollSpy(sections: MaybeRefOrGetter<readonly UIScrollSpySect
     refresh();
   }
 
-  function scrollToSection(id: string, { behavior = "instant", focus = false }: UIScrollToSectionOptions = {}) {
+  function scrollToSection(id: string, { behavior = "instant", focus = false }: ScrollToSectionOptions = {}) {
     if (!mounted.value) return false;
     const section = toValue(sections).find(entry => entry.id === id);
     if (!section?.element.isConnected || !section.element.getClientRects().length) return false;

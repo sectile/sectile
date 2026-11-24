@@ -8,7 +8,7 @@ import { useSelectionOptions, type SelectionOption } from "./selection-options";
 import UIItemIcon from "../UIItemIcon.vue";
 import { choiceRecipe } from "../control-recipes";
 
-export interface UIRadioGroupOption extends SelectionOption {}
+export interface RadioGroupOption extends SelectionOption {}
 
 defineOptions({ inheritAttrs: false, __sectileFormLabelMode: "labelledby" });
 
@@ -25,7 +25,7 @@ const {
   ...controlProps
 } = defineProps<ClearableProps & FormControlProps & {
   label?: string;
-  options: readonly UIRadioGroupOption[];
+  options: readonly RadioGroupOption[];
   variant?: "plain" | "card";
   orientation?: "horizontal" | "vertical";
   modelValue?: string;
@@ -37,7 +37,7 @@ const {
 const emit = defineEmits<{ "update:modelValue": [value: string] }>();
 defineSlots<{
   label?(): unknown;
-  optionLabel?(state: RadioGroupItemSlotProps & { option: UIRadioGroupOption }): unknown;
+  optionLabel?(state: RadioGroupItemSlotProps & { option: RadioGroupOption }): unknown;
 }>();
 const id = useId();
 const state = useInputState({ get disabled() { return disabled; }, get readonly() { return readonly; }, get required() { return required; } });

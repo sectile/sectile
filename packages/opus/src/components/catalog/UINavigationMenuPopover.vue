@@ -14,7 +14,7 @@ const navigationPopoverRecipe = defineRecipe({
   variants: { width: { wide: { root: { "data-wide": "true" } } } },
 });
 
-export interface UINavigationMenuEntry extends LinkPrefetchProps {
+export interface NavigationMenuEntry extends LinkPrefetchProps {
   id: string;
   label: string;
   href?: string;
@@ -23,23 +23,23 @@ export interface UINavigationMenuEntry extends LinkPrefetchProps {
   description?: string;
   icon?: Component;
   disabled?: boolean;
-  children?: readonly UINavigationMenuEntry[];
+  children?: readonly NavigationMenuEntry[];
 }
 
 interface LinkGroup {
   id: string;
   label?: string;
-  links: readonly UINavigationMenuEntry[];
+  links: readonly NavigationMenuEntry[];
 }
 
 const props = defineProps<{
-  items: readonly UINavigationMenuEntry[];
+  items: readonly NavigationMenuEntry[];
   label: string;
   current?: string;
 }>();
 const open = defineModel<boolean>("open", { default: false });
 defineSlots<{
-  label?(state: { entry: UINavigationMenuEntry; open: boolean }): unknown;
+  label?(state: { entry: NavigationMenuEntry; open: boolean }): unknown;
 }>();
 
 const rail = useTemplateRef<HTMLElement>("rail");
@@ -54,7 +54,7 @@ const branches = computed(() => props.items.filter(entry => entry.children?.leng
 const active = computed(() => branches.value.find(entry => entry.id === activeID.value) ?? branches.value[0]);
 const displayed = computed(() => open.value && !!active.value);
 
-function collectGroups(entry: UINavigationMenuEntry, label?: string): LinkGroup[] {
+function collectGroups(entry: NavigationMenuEntry, label?: string): LinkGroup[] {
   const children = entry.children ?? [];
   const links = children.filter(child => !child.children?.length);
   const groups: LinkGroup[] = links.length ? [{ id: entry.id, label, links }] : [];
@@ -92,7 +92,7 @@ function scrollRail(event: Event) {
   }
 }
 
-function activate(entry: UINavigationMenuEntry, target: HTMLElement, keyboard = false) {
+function activate(entry: NavigationMenuEntry, target: HTMLElement, keyboard = false) {
   if (!target.isConnected) return;
   pendingFocus?.disconnect();
   activeID.value = entry.id;
@@ -118,7 +118,7 @@ function activate(entry: UINavigationMenuEntry, target: HTMLElement, keyboard = 
   }
 }
 
-function hover(entry: UINavigationMenuEntry, event: PointerEvent) {
+function hover(entry: NavigationMenuEntry, event: PointerEvent) {
   if (event.pointerType !== "mouse") return;
   cancelHover();
   if (panel.value?.matches(":focus-within")) return;
@@ -141,7 +141,7 @@ function leave(event: PointerEvent) {
   }, 180);
 }
 
-function click(entry: UINavigationMenuEntry, event: MouseEvent) {
+function click(entry: NavigationMenuEntry, event: MouseEvent) {
   cancelHover();
   const keyboard = event.detail === 0;
   const mouse = !keyboard && (!("pointerType" in event) || event.pointerType === "mouse");
@@ -152,7 +152,7 @@ function click(entry: UINavigationMenuEntry, event: MouseEvent) {
   activate(entry, event.currentTarget as HTMLElement, keyboard);
 }
 
-function focusPanel(entry: UINavigationMenuEntry, event: KeyboardEvent) {
+function focusPanel(entry: NavigationMenuEntry, event: KeyboardEvent) {
   cancelHover();
   activate(entry, event.currentTarget as HTMLElement, true);
 }

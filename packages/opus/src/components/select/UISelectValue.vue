@@ -3,9 +3,9 @@ import { SelectValue } from "@sectile/vue/select";
 import { computed } from "vue";
 import UIItemIcon from "../UIItemIcon.vue";
 import { defineRecipe } from "../define-recipe";
-import { useSelectContext, type UISelectOption } from "./select-context";
+import { useSelectContext, type SelectOption } from "./select-context";
 
-defineSlots<{ default?(state: { value: string | null; option: UISelectOption | undefined }): unknown }>();
+defineSlots<{ default?(state: { value: string | null; option: SelectOption | undefined }): unknown }>();
 
 const selectValueRecipe = defineRecipe({
   slots: { root: { class: "ui-select-value" } },

@@ -7,7 +7,7 @@ import { definedControlAttrs, useInputState } from "../control-attrs";
 import { useSelectionOptions } from "../selection/selection-options";
 import UISelectContent from "./UISelectContent.vue";
 import UISelectTrigger from "./UISelectTrigger.vue";
-import { selectKey, type UISelectOption } from "./select-context";
+import { selectKey, type SelectOption } from "./select-context";
 
 defineOptions({ inheritAttrs: false });
 
@@ -27,7 +27,7 @@ const props = withDefaults(defineProps<Pick<SelectRootProps,
   ariaDescribedby?: string;
   ariaInvalid?: AriaAttributes["aria-invalid"];
   ariaErrormessage?: string;
-  options: readonly UISelectOption[];
+  options: readonly SelectOption[];
   size?: "sm" | "md" | "lg";
   variant?: "outline" | "soft";
   contentWidth?: "fit" | "trigger";
@@ -48,8 +48,8 @@ const emit = defineEmits<{
   highlight: [value: string | null];
 }>();
 defineSlots<{
-  value?(state: { value: string | null; option: UISelectOption | undefined }): unknown;
-  "option-leading"?(state: { option: UISelectOption }): unknown;
+  value?(state: { value: string | null; option: SelectOption | undefined }): unknown;
+  "option-leading"?(state: { option: SelectOption }): unknown;
 }>();
 
 const uid = useId();

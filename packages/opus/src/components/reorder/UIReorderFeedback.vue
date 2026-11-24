@@ -1,10 +1,10 @@
 <script setup lang="ts" generic="ID extends string">
 import { Ban } from "@lucide/vue";
 import { onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch, type CSSProperties } from "vue";
-import type { UIReorderInteraction } from "./reorder-selection";
+import type { ReorderInteraction } from "./reorder-selection";
 
 const props = defineProps<{
-  interaction: UIReorderInteraction<ID>;
+  interaction: ReorderInteraction<ID>;
   focus?: (id: ID) => void;
   liftClass?: string;
 }>();

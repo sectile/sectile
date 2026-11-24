@@ -50,8 +50,8 @@ export {
   type TableRow,
   createInitialTabularView,
   createUITabularSource as createTabularSource,
-  type UITabularSourceOptions as TabularSourceOptions,
-  type UITabularSourceResult as TabularSourceResult,
+  type TabularSourceOptions,
+  type TabularSourceResult,
   createUIDataTableComponents as createDataTableComponents,
   createUIDataGridComponents as createDataGridComponents,
   createUIDataTreeGridComponents as createDataTreeGridComponents,
@@ -76,20 +76,20 @@ export {
   UIScrollArea as ScrollArea,
   UIScrollFade as ScrollFade,
   useScrollArea,
-  type UIScrollAreaController as ScrollAreaController,
-  type UIScrollAreaOptions as ScrollAreaOptions,
-  type UIScrollState as ScrollState,
-  type UIScrollEdge as ScrollEdge,
-  type UIScrollToElementOptions as ScrollToElementOptions,
+  type ScrollAreaController,
+  type ScrollAreaOptions,
+  type ScrollState,
+  type ScrollEdge,
+  type ScrollToElementOptions,
   useInfiniteScroll,
-  type UIInfiniteScrollOptions as InfiniteScrollOptions,
-  type UIInfiniteScrollRequest as InfiniteScrollRequest,
+  type InfiniteScrollOptions,
+  type InfiniteScrollRequest,
   UIInfiniteScroll as InfiniteScroll,
   UIScrollSpy as ScrollSpy,
   useScrollSpy,
-  type UIScrollSpyOptions as ScrollSpyOptions,
-  type UIScrollSpySection as ScrollSpySection,
-  type UIScrollToSectionOptions as ScrollToSectionOptions,
+  type ScrollSpyOptions,
+  type ScrollSpySection,
+  type ScrollToSectionOptions,
 } from "./components/scroll";
 export {
   UIVirtualList as VirtualList,
@@ -109,7 +109,7 @@ export {
 export { default as CopyToClipboard } from "./components/headless/UICopyToClipboard.vue";
 export { default as InView } from "./components/headless/UIInView.vue";
 export { default as ConfirmProvider } from "./components/headless/UIConfirmProvider.vue";
-export { createUIConfirmAction as createConfirmAction, useConfirm, type UIConfirmOptions as ConfirmOptions } from "./components/headless/confirm";
+export { createUIConfirmAction as createConfirmAction, useConfirm, type ConfirmOptions } from "./components/headless/confirm";
 export { default as AsyncAction } from "./components/headless/UIAsyncAction.vue";
 export { startAsyncWork, type AsyncActionContext, type AsyncRun, type AsyncWork, type AsyncWorkOutcome } from "./components/headless/actions";
 export { useAsyncAction, type AsyncActionOutcome, type AsyncActionState } from "./components/headless/useAsyncAction";
@@ -127,12 +127,12 @@ export { useMediaGesture, type UseMediaGestureOptions as MediaGestureOptions,
   type MediaGestureInput, type MediaGestureEnd,
   type MediaPointerAdmission } from "@sectile/vue/media-gesture";
 export { default as Lightbox } from "./components/lightbox/UILightbox.vue";
-export type { UILightboxItem as LightboxItem, UILightboxImage as LightboxImage, UILightboxVideo as LightboxVideo } from "./components/lightbox/lightbox-types";
+export type { LightboxItem, LightboxImage, LightboxVideo } from "./components/lightbox/lightbox-types";
 export {
   UINavigationMenu as NavigationMenu,
   UINavigationMenuTrigger as NavigationMenuTrigger,
   UINavigationMenuPopover as NavigationMenuPopover,
-  type UINavigationMenuEntry as NavigationMenuEntry,
+  type NavigationMenuEntry,
 } from "./components/catalog/navigation-menu";
 export { UIAnchor as Anchor } from "./components/catalog/anchor";
 export {
@@ -159,19 +159,19 @@ export {
   UIFileInput as FileInput,
   useFileUpload,
   useFileUploadGroup,
-  type UIFileUploadAdapter as FileUploadAdapter,
-  type UIFileUploadRequest as FileUploadRequest,
+  type FileUploadAdapter,
+  type FileUploadRequest,
   UIFileUpload as FileUpload,
   UIFileUploadQueue as FileUploadQueue,
   createUIFileUploadAdapter as createFileUploadAdapter,
-  type UIFileUploadHTTPOptions as FileUploadHTTPOptions,
+  type FileUploadHTTPOptions,
 } from "./components/catalog/file-input";
 export { default as TagsInput } from "./components/catalog/UITagsInput.vue";
 export { default as FieldClear } from "./components/clear/UIFieldClear.vue";
 export { default as Spinner } from "./components/progress/UISpinner.vue";
 export { default as Button } from "./components/button/UIButton.vue";
 export { default as Badge } from "./components/UIBadge.vue";
-export { default as Checkbox, type UICheckboxValue as CheckboxValue } from "./components/selection/UICheckbox.vue";
+export { default as Checkbox, type CheckboxValue } from "./components/selection/UICheckbox.vue";
 export { default as Dashboard } from "./components/dashboard/UIDashboard.vue";
 export { default as DashboardNavbar } from "./components/dashboard/UIDashboardNavbar.vue";
 export { default as DashboardNavGroup } from "./components/dashboard/UIDashboardNavGroup.vue";
@@ -180,7 +180,7 @@ export { default as DashboardPanel } from "./components/dashboard/UIDashboardPan
 export { default as DashboardSidebar } from "./components/dashboard/UIDashboardSidebar.vue";
 export { default as DashboardToolbar } from "./components/dashboard/UIDashboardToolbar.vue";
 export { default as DescriptionList } from "./components/UIDescriptionList.vue";
-export type { UIDescriptionItem as DescriptionItem } from "./components/description-list-types";
+export type { DescriptionItem } from "./components/description-list-types";
 export { default as Ruler } from "./components/UIRuler.vue";
 export { default as Workspace } from "./components/UIWorkspace.vue";
 export { default as Disclosure } from "./components/disclosure/UIDisclosure.vue";
@@ -190,9 +190,9 @@ export { default as Form } from "./components/form/UIForm.vue";
 export { default as FormControl } from "./components/form/UIFormControl.vue";
 export {
   useFormControl,
-  type UIFormControlFlags as FormControlFlags,
-  type UIFormControlRegistration as FormControlRegistration,
-  type UIFormSubmissionRegistration as FormSubmissionRegistration,
+  type FormControlFlags,
+  type FormControlRegistration,
+  type FormSubmissionRegistration,
 } from "./components/form/form-control";
 export type { FormSubmitEvent } from "@sectile/vue/form";
 export { default as FormField } from "./components/form/UIFormField.vue";
@@ -202,7 +202,7 @@ export { default as FormSubmit } from "./components/form/UIFormSubmit.vue";
 export { default as FormSummary } from "./components/form/UIFormSummary.vue";
 export { default as Input } from "./components/text-input/UIInput.vue";
 export { default as Progress } from "./components/progress/UIProgress.vue";
-export { default as RadioGroup, type UIRadioGroupOption as RadioGroupOption } from "./components/selection/UIRadioGroup.vue";
+export { default as RadioGroup, type RadioGroupOption } from "./components/selection/UIRadioGroup.vue";
 export {
   UITreeReorderDropTarget as TreeReorderDropTarget,
   UISequenceReorderHandle as SequenceReorderHandle,
@@ -211,14 +211,14 @@ export {
   UITreeReorderItem as TreeReorderItem,
   UISequenceReorder as SequenceReorder,
   UITreeReorder as TreeReorder,
-  type UIReorderInteraction as ReorderInteraction,
-  type UIReorderInteractionChange as ReorderInteractionChange,
+  type ReorderInteraction,
+  type ReorderInteractionChange,
   UIReorderFeedback as ReorderFeedback,
   UIReorderGroup as ReorderGroup,
 } from "./components/reorder";
 export { default as ReorderGridItem } from "./components/reorder/UIReorderGridItem.vue";
 export { default as Select } from "./components/select/UISelect.vue";
-export type { UISelectOption as SelectOption } from "./components/select/select-context";
+export type { SelectOption } from "./components/select/select-context";
 export { default as Switch } from "./components/selection/UISwitch.vue";
 export { default as ToggleButton } from "./components/button/UIToggleButton.vue";
 export {
@@ -231,7 +231,7 @@ export {
   UIDrawerContent as DrawerContent,
   UISheetContent as SheetContent,
   UIToastViewport as ToastViewport,
-  type UIToastPosition as ToastPosition,
+  type ToastPosition,
   UITooltip as Tooltip,
   UIToast as Toast,
   UIAlertDialog as AlertDialog,
@@ -278,7 +278,7 @@ export {
   UIToastTitle as ToastTitle,
   UIToastDescription as ToastDescription,
   UIToastClose as ToastClose,
-  type UIToastProviderSlotProps as ToastProviderSlotProps,
+  type ToastProviderSlotProps,
   createUITooltipGroup as createTooltipGroup,
   UITooltipTrigger as TooltipTrigger,
   UITooltipPortal as TooltipPortal,
@@ -347,13 +347,13 @@ export {
 } from "./components/catalog/layout";
 export {
   useTemporalDisplay,
-  type UITemporalDisplayFormats as TemporalDisplayFormats,
-  type UITemporalInputFormats as TemporalInputFormats,
+  type TemporalDisplayFormats,
+  type TemporalInputFormats,
   createUIDateFieldFormat as createDateFieldFormat,
   createUIDateTimeFieldFormat as createDateTimeFieldFormat,
-  type UIDateTimeFieldFormat as DateTimeFieldFormat,
+  type DateTimeFieldFormat,
   createUITimeFieldFormat as createTimeFieldFormat,
-  type UITimeFieldFormat as TimeFieldFormat,
+  type TimeFieldFormat,
   UIDatePickerValue as DatePickerValue,
   UIDateRangePickerValue as DateRangePickerValue,
   UIDatePickerCell as DatePickerCell,
@@ -388,10 +388,10 @@ export {
   UIMonthRangePicker as MonthRangePicker,
   UIYearPicker as YearPicker,
   UIYearRangePicker as YearRangePicker,
-  type UIDateValue as DateValue,
-  type UITimeValue as TimeValue,
-  type UIDateTimeValue as DateTimeValue,
-  type UIDateTimeRange as DateTimeRange,
+  type DateValue,
+  type TimeValue,
+  type DateTimeValue,
+  type DateTimeRange,
   useTemporalReferenceDate,
   useTemporalFormatter,
   UITemporalProvider as TemporalProvider,

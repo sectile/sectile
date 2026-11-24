@@ -52,18 +52,18 @@ import {
   calendarPolicyProps, datePolicyProps, dateTimeFieldPolicyProps, dateTimePickerPolicyProps,
   dateTimeRangePickerPolicyProps, timePolicyProps,
 } from "./temporal-policy-props";
-import { TemporalInputFormatProvider, temporalInputFormatsKey, withPickerInputPrecision, type UITemporalInputFormats } from "./temporal-input-format";
+import { TemporalInputFormatProvider, temporalInputFormatsKey, withPickerInputPrecision, type TemporalInputFormats } from "./temporal-input-format";
 import { withRangeGridPresentation, withRangeCellPresentation, withRangeContentPresentation } from "./temporal-range-presentation";
-import { defaultTemporalFormatting, temporalDisplayFormatsKey, useTemporalDisplay, type UITemporalDisplayFormats } from "./temporal-display";
+import { defaultTemporalFormatting, temporalDisplayFormatsKey, useTemporalDisplay, type TemporalDisplayFormats } from "./temporal-display";
 import type { DateValue } from "@sectile/temporal/date-field";
 import { createTimeFieldFormat, formatTimeFieldValue, type TimeFieldFormat, type TimeFieldPrecision, type TimeValue } from "@sectile/temporal/time-field";
 
-export { useTemporalDisplay, type UITemporalDisplayFormats } from "./temporal-display";
+export { useTemporalDisplay, type TemporalDisplayFormats } from "./temporal-display";
 export * from "./temporal-controls";
-export type { UITemporalInputFormats } from "./temporal-input-format";
+export type { TemporalInputFormats } from "./temporal-input-format";
 export { createDateFieldFormat as createUIDateFieldFormat } from "@sectile/temporal/date-field";
-export { createDateTimeFieldFormat as createUIDateTimeFieldFormat, type DateTimeFieldFormat as UIDateTimeFieldFormat } from "@sectile/temporal/date-time-field";
-export { createTimeFieldFormat as createUITimeFieldFormat, type TimeFieldFormat as UITimeFieldFormat } from "@sectile/temporal/time-field";
+export { createDateTimeFieldFormat as createUIDateTimeFieldFormat, type DateTimeFieldFormat } from "@sectile/temporal/date-time-field";
+export { createTimeFieldFormat as createUITimeFieldFormat, type TimeFieldFormat } from "@sectile/temporal/time-field";
 export { default as UIDatePickerValue } from "./UIDatePickerValue.vue";
 export { default as UIDateRangePickerValue } from "./UIDateRangePickerValue.vue";
 export { UIDatePickerCell } from "./temporal-composition";
@@ -346,9 +346,9 @@ export const UIYearRangePicker: ClearablePolicyComponent<PeriodPickerComponent<t
   grid: UIYearRangePickerGrid, yearCell: UIYearRangePickerCell,
 }) as PeriodPickerComponent<typeof YearRangePickerRoot>, calendarPolicyProps), null, { label: "범위 지우기" });
 
-export type { DateValue as UIDateValue } from "@sectile/vue/temporal/calendar";
-export type { TimeValue as UITimeValue } from "@sectile/temporal/time-field";
-export type { DateTimeValue as UIDateTimeValue, DateTimeRange as UIDateTimeRange } from "@sectile/temporal/date-time-field";
+export type { DateValue } from "@sectile/vue/temporal/calendar";
+export type { TimeValue } from "@sectile/temporal/time-field";
+export type { DateTimeValue, DateTimeRange } from "@sectile/temporal/date-time-field";
 export {
   useTemporalReferenceDate,
   useTemporalFormatter,
@@ -359,8 +359,8 @@ export const UITemporalProvider = defineComponent({
   inheritAttrs: false,
   props: {
     formatting: Object as PropType<Partial<TemporalFormatterOptions>>,
-    formats: Object as PropType<UITemporalDisplayFormats>,
-    inputFormats: Object as PropType<UITemporalInputFormats>,
+    formats: Object as PropType<TemporalDisplayFormats>,
+    inputFormats: Object as PropType<TemporalInputFormats>,
     referenceDate: Object as PropType<DateValue>,
     referenceInstant: Number,
   },

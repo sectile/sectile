@@ -6,7 +6,7 @@ import UICheckboxBox from "./UICheckboxBox.vue";
 import UIItemIcon from "../UIItemIcon.vue";
 import { choiceRecipe } from "../control-recipes";
 
-export type UICheckboxValue = CheckboxValue;
+export type CheckboxValue = CheckboxValue;
 
 defineOptions({ inheritAttrs: false, __sectileFormLabelMode: "labelledby" });
 
@@ -23,14 +23,14 @@ const {
   label?: string;
   icon?: Component;
   description?: string;
-  modelValue?: UICheckboxValue;
-  defaultValue?: UICheckboxValue;
+  modelValue?: CheckboxValue;
+  defaultValue?: CheckboxValue;
   disabled?: boolean;
   readonly?: boolean;
   value?: string;
 } & FormControlProps>();
 
-const emit = defineEmits<{ "update:modelValue": [value: UICheckboxValue] }>();
+const emit = defineEmits<{ "update:modelValue": [value: CheckboxValue] }>();
 defineSlots<{
   label?(state: CheckboxSlotProps): unknown;
   indicator?(state: CheckboxSlotProps): unknown;

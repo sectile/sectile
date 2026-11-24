@@ -5,13 +5,13 @@ interface LightboxItemBase {
   thumbnail?: string;
 }
 
-export interface UILightboxImage extends LightboxItemBase {
+export interface LightboxImage extends LightboxItemBase {
   kind: "image";
   src: string;
   alt: string;
 }
 
-export interface UILightboxVideo extends LightboxItemBase {
+export interface LightboxVideo extends LightboxItemBase {
   kind: "video";
   sources: readonly { src: string; type?: string }[];
   poster?: string;
@@ -27,4 +27,4 @@ export interface UILightboxVideo extends LightboxItemBase {
   crossorigin?: "anonymous" | "use-credentials";
 }
 
-export type UILightboxItem = UILightboxImage | UILightboxVideo;
+export type LightboxItem = LightboxImage | LightboxVideo;

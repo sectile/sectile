@@ -1,31 +1,31 @@
 import { computed, readonly, ref, shallowRef, toValue, watch, type MaybeRefOrGetter } from "vue";
 
 export const scrollEdges = ["top", "right", "bottom", "left"] as const;
-export type UIScrollEdge = typeof scrollEdges[number];
+export type ScrollEdge = typeof scrollEdges[number];
 type ScrollElement = MaybeRefOrGetter<HTMLElement | null | undefined>;
 
-export interface UIScrollAreaOptions {
+export interface ScrollAreaOptions {
   content?: ScrollElement;
 }
 
-export interface UIScrollToElementOptions {
+export interface ScrollToElementOptions {
   axis?: "horizontal" | "vertical" | "both";
   align?: "nearest" | "center";
   behavior?: ScrollBehavior;
 }
 
-export interface UIScrollState {
+export interface ScrollState {
   readonly x: number;
   readonly y: number;
   readonly width: number;
   readonly height: number;
   readonly scrollWidth: number;
   readonly scrollHeight: number;
-  readonly distance: Readonly<Record<UIScrollEdge, number>>;
-  readonly atEdge: Readonly<Record<UIScrollEdge, boolean>>;
+  readonly distance: Readonly<Record<ScrollEdge, number>>;
+  readonly atEdge: Readonly<Record<ScrollEdge, boolean>>;
 }
 
-function scrollState(x = 0, y = 0, width = 0, height = 0, scrollWidth = 0, scrollHeight = 0): UIScrollState {
+function scrollState(x = 0, y = 0, width = 0, height = 0, scrollWidth = 0, scrollHeight = 0): ScrollState {
   const distance = {
     top: y,
     right: Math.max(0, scrollWidth - width - x),
@@ -42,7 +42,7 @@ function clampOffset(value: number, max: number) {
   return Math.max(0, Math.min(value, max));
 }
 
-export function useScrollArea(target: ScrollElement, options: UIScrollAreaOptions = {}) {
+export function useScrollArea(target: ScrollElement, options: ScrollAreaOptions = {}) {
   const element = computed(() => toValue(target) ?? null);
   const state = shallowRef(scrollState());
   const isScrolling = ref(false);
@@ -116,7 +116,7 @@ export function useScrollArea(target: ScrollElement, options: UIScrollAreaOption
     scrollTo({ left: current.x + left, top: current.y + top, behavior });
   }
 
-  function scrollToEdge(edge: UIScrollEdge, behavior?: ScrollBehavior) {
+  function scrollToEdge(edge: ScrollEdge, behavior?: ScrollBehavior) {
     const current = refresh();
     if (edge === "top" || edge === "bottom") {
       scrollTo({ top: edge === "top" ? 0 : current.scrollHeight - current.height, behavior });
@@ -125,7 +125,7 @@ export function useScrollArea(target: ScrollElement, options: UIScrollAreaOption
     }
   }
 
-  function scrollToElement(target: Element | null, { axis = "both", align = "nearest", behavior = "instant" }: UIScrollToElementOptions = {}) {
+  function scrollToElement(target: Element | null, { axis = "both", align = "nearest", behavior = "instant" }: ScrollToElementOptions = {}) {
     const node = element.value;
     if (!node || !target || target === node || !node.contains(target) || !target.getClientRects().length) return;
     const viewport = node.getBoundingClientRect();
@@ -150,4 +150,4 @@ export function useScrollArea(target: ScrollElement, options: UIScrollAreaOption
   return { element, state: readonly(state), isScrolling: readonly(isScrolling), refresh, scrollTo, scrollBy, scrollToEdge, scrollToElement };
 }
 
-export type UIScrollAreaController = ReturnType<typeof useScrollArea>;
+export type ScrollAreaController = ReturnType<typeof useScrollArea>;

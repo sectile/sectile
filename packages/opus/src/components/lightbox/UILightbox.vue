@@ -7,7 +7,7 @@ import { ChevronLeft, ChevronRight, X } from "@lucide/vue";
 import { computed, nextTick, ref, shallowRef, useTemplateRef, watch, type CSSProperties } from "vue";
 import UIButton from "../button/UIButton.vue";
 import LightboxThumbnail from "./LightboxThumbnail.vue";
-import type { UILightboxItem } from "./lightbox-types";
+import type { LightboxItem } from "./lightbox-types";
 import { useLightboxTransition } from "./useLightboxTransition";
 import { attributeVariants, defineRecipe } from "../define-recipe";
 import { useOverlayLayoutMotion } from "../catalog/useOverlayLayoutMotion";
@@ -21,7 +21,7 @@ const {
   items, label = "미디어 보기", labels, loop = true, thumbnails = true, motion = true,
   closeOnInteractOutside = true,
 } = defineProps<{
-  items: readonly UILightboxItem[];
+  items: readonly LightboxItem[];
   label?: string;
   labels?: Partial<{
     previous: string;
@@ -38,9 +38,9 @@ const {
 const open = defineModel<boolean>("open", { default: false });
 const index = defineModel<number>("index", { default: 0 });
 defineSlots<{
-  default?(scope: { items: readonly UILightboxItem[]; openAt: typeof openAt }): unknown;
-  caption?(scope: { item: UILightboxItem; index: number; total: number }): unknown;
-  actions?(scope: { item: UILightboxItem; index: number; total: number }): unknown;
+  default?(scope: { items: readonly LightboxItem[]; openAt: typeof openAt }): unknown;
+  caption?(scope: { item: LightboxItem; index: number; total: number }): unknown;
+  actions?(scope: { item: LightboxItem; index: number; total: number }): unknown;
 }>();
 
 const gallery = useTemplateRef<HTMLElement>("gallery");
@@ -89,7 +89,7 @@ watch([selectedIndex, displayedOpen], () => {
   strip.value?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
 }, { flush: "post" });
 
-function photoThumbnail(element: Element | null | undefined, item: UILightboxItem) {
+function photoThumbnail(element: Element | null | undefined, item: LightboxItem) {
   if (item.kind !== "image") return;
   const image = element?.querySelector("img");
   if (image?.getAttribute("src") === item.src && image.complete && image.naturalWidth) return image;

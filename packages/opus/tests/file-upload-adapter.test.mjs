@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createUIFileUploadAdapter } from "@connextable/ui";
+import { createFileUploadAdapter } from "@connextable/ui";
 
 function request(controller = new AbortController(), reportProgress = () => {}) {
   return { file: new File(["report"], "report.txt"), attempt: 1, signal: controller.signal, reportProgress };
@@ -8,7 +8,7 @@ function request(controller = new AbortController(), reportProgress = () => {}) 
 
 test("callback upload forwards progress and observes the attempt's abort signal", async () => {
   const updates = [];
-  const upload = createUIFileUploadAdapter(({ file, reportProgress }) => {
+  const upload = createFileUploadAdapter(({ file, reportProgress }) => {
     reportProgress({ loaded: file.size, total: file.size });
     return file.name;
   });
@@ -19,7 +19,7 @@ test("callback upload forwards progress and observes the attempt's abort signal"
   const pending = upload(request(controller));
   controller.abort();
   await assert.rejects(pending.result, { name: "AbortError" });
-  await assert.rejects(createUIFileUploadAdapter(() => { throw new Error("SDK unavailable"); })(request()).result, /SDK unavailable/);
+  await assert.rejects(createFileUploadAdapter(() => { throw new Error("SDK unavailable"); })(request()).result, /SDK unavailable/);
 });
 
 test("HTTP upload sends multipart data and handles progress, receipts, errors, and cancellation", async t => {
@@ -44,7 +44,7 @@ test("HTTP upload sends multipart data and handles progress, receipts, errors, a
   });
 
   const updates = [];
-  const upload = createUIFileUploadAdapter({ url: "/api/uploads" });
+  const upload = createFileUploadAdapter({ url: "/api/uploads" });
   const task = upload(request(undefined, update => updates.push(update)));
   assert.equal(xhr.method, "POST");
   assert.equal(xhr.url, "/api/uploads");
@@ -55,7 +55,7 @@ test("HTTP upload sends multipart data and handles progress, receipts, errors, a
   assert.deepEqual(updates, [{ loaded: 60, total: 120 }]);
   assert.equal(await task.result, "ok");
 
-  const parse = createUIFileUploadAdapter({
+  const parse = createFileUploadAdapter({
     url: "/api/uploads/42", method: "PUT", fieldName: "attachment", withCredentials: true,
     headers: { "X-Upload-Token": "test" },
     readReceipt: response => JSON.parse(response.responseText),

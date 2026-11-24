@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { UIBadge } from "@connextable/ui";
+import { Badge } from "@connextable/ui";
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 
 function renderBadge(props, label) {
-  return renderToString(createSSRApp({ render: () => h(UIBadge, props, () => label) }));
+  return renderToString(createSSRApp({ render: () => h(Badge, props, () => label) }));
 }
 
 test("badge labels render with optional decorative markers", async () => {

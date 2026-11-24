@@ -5,7 +5,7 @@ import { useTemplateRef, type ComponentPublicInstance } from "vue";
 import { useOverlayLayoutMotion } from "../catalog/useOverlayLayoutMotion";
 import { actionElement } from "../headless/action-source";
 import UISelectItem from "./UISelectItem.vue";
-import { useSelectContext, type UISelectOption } from "./select-context";
+import { useSelectContext, type SelectOption } from "./select-context";
 
 defineProps<{ width?: "fit" | "trigger" }>();
 const selectContentRecipe = defineRecipe({
@@ -13,7 +13,7 @@ const selectContentRecipe = defineRecipe({
   variants: { width: attributeVariants("root", ["data-width"], ["fit", "trigger"]) },
   defaults: { width: "fit" },
 });
-defineSlots<{ "option-leading"?(state: { option: UISelectOption }): unknown }>();
+defineSlots<{ "option-leading"?(state: { option: SelectOption }): unknown }>();
 
 const { options } = useSelectContext();
 const viewport = useTemplateRef<ComponentPublicInstance>("viewport");

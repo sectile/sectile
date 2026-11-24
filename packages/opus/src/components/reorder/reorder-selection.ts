@@ -3,12 +3,12 @@ import type {
 } from "@sectile/vue/reorder";
 import { computed, provide, shallowRef, watch, type InjectionKey, type Ref } from "vue";
 
-export type UIReorderInteraction<ID extends string> = ReorderInteractionSnapshot<ID> & {
+export type ReorderInteraction<ID extends string> = ReorderInteractionSnapshot<ID> & {
   readonly sourceIDs?: readonly ID[];
 };
 
-export type UIReorderInteractionChange<ID extends string> = Omit<ReorderInteractionChange<ID>, "interaction"> & {
-  readonly interaction: UIReorderInteraction<ID>;
+export type ReorderInteractionChange<ID extends string> = Omit<ReorderInteractionChange<ID>, "interaction"> & {
+  readonly interaction: ReorderInteraction<ID>;
 };
 
 type SelectionContext = {
@@ -24,7 +24,7 @@ interface ReorderSelection<ID extends string, Order> {
   readonly order: Readonly<Ref<Order>>;
   update(next: Order): void;
   change(event: ReorderInteractionChange<ID>): void;
-  interaction(snapshot: ReorderInteractionSnapshot<ID>): UIReorderInteraction<ID>;
+  interaction(snapshot: ReorderInteractionSnapshot<ID>): ReorderInteraction<ID>;
   preview(): Order | undefined;
   moveSingle<Result>(move: () => Result): Result;
 }
@@ -38,7 +38,7 @@ export function useReorderSelection<ID extends string, Order>(options: {
   orderedSources: (order: Order, selected: ReadonlySet<ID>) => readonly ID[];
   move: (order: Order, ids: readonly ID[], target: TreeReorderTarget<ID>) => Order | undefined;
   update: (order: Order) => void;
-  onInteraction: (change: UIReorderInteractionChange<ID>) => void;
+  onInteraction: (change: ReorderInteractionChange<ID>) => void;
 }): ReorderSelection<ID, Order> {
   const order = shallowRef(options.order());
   watch(options.order, value => { order.value = value; });
@@ -87,7 +87,7 @@ export function useReorderSelection<ID extends string, Order>(options: {
     return options.move(session.initial, session.ids, snapshot.target);
   }
 
-  function interaction(snapshot: ReorderInteractionSnapshot<ID>): UIReorderInteraction<ID> {
+  function interaction(snapshot: ReorderInteractionSnapshot<ID>): ReorderInteraction<ID> {
     const session = batch.value;
     return session && session.sourceID === snapshot.sourceID
       ? { ...snapshot, sourceIDs: session.ids, allowed: snapshot.allowed && proposal !== undefined }

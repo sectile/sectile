@@ -1,5 +1,5 @@
 <script lang="ts">
-export type UIToastPosition = `${"top" | "bottom"}-${"start" | "center" | "end"}`;
+export type ToastPosition = `${"top" | "bottom"}-${"start" | "center" | "end"}`;
 </script>
 
 <script setup lang="ts">
@@ -20,7 +20,7 @@ const { as, asChild, label, position = "bottom-end", expand } = defineProps<{
   as?: ToastPartProps["as"];
   asChild?: boolean;
   label?: string;
-  position?: UIToastPosition;
+  position?: ToastPosition;
   expand?: boolean;
 }>();
 

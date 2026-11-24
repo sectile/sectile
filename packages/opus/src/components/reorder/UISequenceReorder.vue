@@ -1,16 +1,16 @@
 <script setup lang="ts" generic="ID extends string">
 import { SequenceReorderRoot, type ReorderRootSlotProps, type SequenceReorderRootProps } from "@sectile/vue/reorder";
 import { moveSequenceBatch } from "./reorder-batch";
-import { useReorderSelection, type UIReorderInteraction, type UIReorderInteractionChange } from "./reorder-selection";
+import { useReorderSelection, type ReorderInteraction, type ReorderInteractionChange } from "./reorder-selection";
 
 const props = defineProps<SequenceReorderRootProps<ID> & { multiple?: boolean }>();
 const selected = defineModel<readonly ID[]>("selected", { default: () => [] });
 const emit = defineEmits<{
   "update:items": [items: readonly NoInfer<ID>[]];
-  "interaction-change": [change: UIReorderInteractionChange<NoInfer<ID>>];
+  "interaction-change": [change: ReorderInteractionChange<NoInfer<ID>>];
 }>();
 defineSlots<{
-  default?(state: Omit<ReorderRootSlotProps<ID>, "interaction"> & { interaction: UIReorderInteraction<ID> }): unknown;
+  default?(state: Omit<ReorderRootSlotProps<ID>, "interaction"> & { interaction: ReorderInteraction<ID> }): unknown;
 }>();
 
 const selection = useReorderSelection({

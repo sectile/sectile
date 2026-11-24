@@ -3,7 +3,7 @@ import { getTreeReorderHierarchy, type TreeReorderState } from "@sectile/core/re
 import type { ReorderRootSlotProps, TreeReorderRootSlotProps } from "@sectile/vue/reorder";
 import { computed, mergeProps, nextTick, normalizeClass, normalizeStyle, ref, useAttrs, useTemplateRef, watch } from "vue";
 import { attributeVariants, defineRecipe } from "../define-recipe";
-import type { UIReorderInteraction } from "./reorder-selection";
+import type { ReorderInteraction } from "./reorder-selection";
 
 defineOptions({ inheritAttrs: false });
 
@@ -25,7 +25,7 @@ const props = withDefaults(defineProps<{
   treeNodes?: TreeReorderState<ID>["nodes"];
   framed?: boolean;
   minRows?: number;
-  interaction?: UIReorderInteraction<ID>;
+  interaction?: ReorderInteraction<ID>;
   getPreviewState?: ReorderRootSlotProps<NoInfer<ID>>["getPreviewState"] | TreeReorderRootSlotProps<NoInfer<ID>>["getPreviewState"];
 }>(), { as: "div", layout: "list", minRows: 2 });
 const styles = computed(() => reorderGroupRecipe({ layout: props.layout, frame: props.framed ? "outlined" : undefined }));

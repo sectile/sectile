@@ -7,17 +7,17 @@ import type {
 } from "@sectile/tabular";
 import type { DataSource } from "../headless/data-source";
 
-export interface UITabularSourceResult<Row extends TabularRow = TabularRow> {
+export interface TabularSourceResult<Row extends TabularRow = TabularRow> {
   readonly rows: readonly Row[];
   readonly matchingLeafCount?: number | "unknown";
   readonly visibleRowCount?: number | "unknown";
   readonly removedRowIDs?: TabularViewResponse["removedRowIDs"];
 }
 
-export interface UITabularSourceOptions<Row extends TabularRow = TabularRow> {
+export interface TabularSourceOptions<Row extends TabularRow = TabularRow> {
   readonly columns: TabularColumnSchema["columns"];
   readonly headers?: TabularColumnSchema["headers"];
-  readonly source: DataSource<TabularRequest, UITabularSourceResult<Row>>;
+  readonly source: DataSource<TabularRequest, TabularSourceResult<Row>>;
 }
 
 function count(value: number | "unknown"): TabularCount {
@@ -25,12 +25,12 @@ function count(value: number | "unknown"): TabularCount {
 }
 
 type ResponseIdentity = Pick<TabularRequest, "protocolVersion" | "requestID" | "sourceGeneration" | "queryRevision" | "expansionRevision" | "access" | "columnSchemaRevision">;
-type SourceColumns = Pick<UITabularSourceOptions, "columns" | "headers">;
+type SourceColumns = Pick<TabularSourceOptions, "columns" | "headers">;
 
 function tabularResponse<Row extends TabularRow>(
   request: ResponseIdentity,
   { columns, headers = [] }: SourceColumns,
-  { rows, matchingLeafCount, visibleRowCount = rows.length, removedRowIDs = [] }: UITabularSourceResult<Row>,
+  { rows, matchingLeafCount, visibleRowCount = rows.length, removedRowIDs = [] }: TabularSourceResult<Row>,
 ): TabularViewResponse<Row> {
   return {
     protocolVersion: request.protocolVersion,
@@ -52,7 +52,7 @@ function tabularResponse<Row extends TabularRow>(
 export function createInitialTabularView<Row extends TabularRow>(
   access: TabularRequest["access"],
   schema: SourceColumns,
-  result: UITabularSourceResult<Row>,
+  result: TabularSourceResult<Row>,
 ): TabularViewResponse<Row> {
   return tabularResponse({
     protocolVersion: 1,
@@ -65,7 +65,7 @@ export function createInitialTabularView<Row extends TabularRow>(
   }, schema, result);
 }
 
-export function createUITabularSource<Row extends TabularRow>({ columns, headers = [], source }: UITabularSourceOptions<Row>) {
+export function createUITabularSource<Row extends TabularRow>({ columns, headers = [], source }: TabularSourceOptions<Row>) {
   const schema = { columns, headers };
   return (request: TabularRequest, context: { readonly signal: AbortSignal }) => {
     const result = source.read(request, context);

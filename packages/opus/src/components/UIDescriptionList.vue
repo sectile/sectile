@@ -1,7 +1,7 @@
-<script setup lang="ts" generic="Item extends UIDescriptionItem = UIDescriptionItem">
+<script setup lang="ts" generic="Item extends DescriptionItem = DescriptionItem">
 import type { VNodeChild } from "vue";
 import { attributeVariants, defineRecipe } from "./define-recipe";
-import type { UIDescriptionItem } from "./description-list-types";
+import type { DescriptionItem } from "./description-list-types";
 
 withDefaults(defineProps<{
   items: readonly Item[];

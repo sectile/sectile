@@ -1,16 +1,16 @@
 import { inject, onScopeDispose, provide, readonly, ref, shallowReadonly, shallowRef, type InjectionKey } from "vue";
 
-export interface UIConfirmOptions {
+export interface ConfirmOptions {
   title: string;
   description: string;
   trigger?: HTMLElement | null;
 }
 
 export function createUIConfirmAction<Input>(
-  request: (input: Input) => UIConfirmOptions,
+  request: (input: Input) => ConfirmOptions,
   execute: (input: Input) => unknown,
 ) {
-  return async (confirm: (options: UIConfirmOptions) => Promise<boolean>, input: Input) => {
+  return async (confirm: (options: ConfirmOptions) => Promise<boolean>, input: Input) => {
     if (!await confirm(request(input))) return false;
     await execute(input);
     return true;
@@ -19,7 +19,7 @@ export function createUIConfirmAction<Input>(
 
 function createConfirmation() {
   const open = ref(false);
-  const request = shallowRef<Readonly<UIConfirmOptions>>();
+  const request = shallowRef<Readonly<ConfirmOptions>>();
   let pending: { owner: symbol; resolve: (accepted: boolean) => void } | undefined;
 
   function settle(accepted: boolean, owner?: symbol) {
@@ -30,7 +30,7 @@ function createConfirmation() {
     resolve(accepted);
   }
 
-  function confirm(options: UIConfirmOptions, owner: symbol) {
+  function confirm(options: ConfirmOptions, owner: symbol) {
     if (pending || typeof document === "undefined") return Promise.resolve(false);
     const focused = document.activeElement;
     const trigger = options.trigger === undefined ? (focused instanceof HTMLElement ? focused : null) : options.trigger;
@@ -62,5 +62,5 @@ export function useConfirm() {
     disposed = true;
     controller.settle(false, owner);
   });
-  return { confirm: (options: UIConfirmOptions) => disposed ? Promise.resolve(false) : controller.confirm(options, owner) };
+  return { confirm: (options: ConfirmOptions) => disposed ? Promise.resolve(false) : controller.confirm(options, owner) };
 }

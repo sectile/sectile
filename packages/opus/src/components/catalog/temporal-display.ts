@@ -9,18 +9,18 @@ type YearMonth = Pick<DateValue, "year" | "month">;
 type DisplayPart = "yearMonth" | "year" | "month" | "day" | "weekday" | "date" | "dateTime";
 
 type CivilDateFormat = Omit<Intl.DateTimeFormatOptions, "calendar" | "timeZone" | "timeZoneName">;
-export type UITemporalDisplayFormats = Partial<Record<DisplayPart, CivilDateFormat>>;
+export type TemporalDisplayFormats = Partial<Record<DisplayPart, CivilDateFormat>>;
 
 export const defaultTemporalFormatting = { locale: "ko-KR-u-hc-h23", timeZone: "Asia/Seoul" };
-export const temporalDisplayFormatsKey: InjectionKey<Readonly<Ref<UITemporalDisplayFormats | undefined>>> =
-  Symbol("UITemporalDisplayFormats");
+export const temporalDisplayFormatsKey: InjectionKey<Readonly<Ref<TemporalDisplayFormats | undefined>>> =
+  Symbol("TemporalDisplayFormats");
 
-const defaultFormats: UITemporalDisplayFormats = {
+const defaultFormats: TemporalDisplayFormats = {
   yearMonth: { year: "numeric", month: "long" },
   year: { year: "numeric" },
   month: { month: "long" },
   weekday: { weekday: "short" },
-} satisfies UITemporalDisplayFormats;
+} satisfies TemporalDisplayFormats;
 
 export function useTemporalDisplay() {
   const temporal = useTemporalFormatter();

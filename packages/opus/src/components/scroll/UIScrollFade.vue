@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, readonly, shallowRef, useTemplateRef, watch } from "vue";
-import { scrollEdges, type UIScrollEdge, type UIScrollState } from "./useScrollArea";
+import { scrollEdges, type ScrollEdge, type ScrollState } from "./useScrollArea";
 
 const props = withDefaults(defineProps<{
-  state: UIScrollState;
-  edges?: readonly UIScrollEdge[];
+  state: ScrollState;
+  edges?: readonly ScrollEdge[];
   sticky?: readonly (HTMLElement | null)[];
 }>(), { edges: () => scrollEdges });
 
@@ -61,12 +61,12 @@ const maskStyle = computed(() => {
   if (!activeEdges.value) return;
   const edges = activeEdges.value.split(" ");
 
-  function fadeSize(edge: UIScrollEdge) {
+  function fadeSize(edge: ScrollEdge) {
     if (!edges.includes(edge)) return;
     return `min(var(--ui-scroll-fade-${edge}, var(--ui-scroll-fade-size, var(--ui-space-lg))), 50%)`;
   }
 
-  function axisMask(startEdge: UIScrollEdge, endEdge: UIScrollEdge) {
+  function axisMask(startEdge: ScrollEdge, endEdge: ScrollEdge) {
     const start = fadeSize(startEdge);
     const end = fadeSize(endEdge);
     if (!start && !end) return;

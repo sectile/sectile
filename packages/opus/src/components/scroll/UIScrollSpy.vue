@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { useScrollSpy, type UIScrollSpySection, type UIScrollToSectionOptions } from "./useScrollSpy";
+import { useScrollSpy, type ScrollSpySection, type ScrollToSectionOptions } from "./useScrollSpy";
 
 const props = defineProps<{
-  sections: readonly UIScrollSpySection[];
+  sections: readonly ScrollSpySection[];
   root?: HTMLElement | null;
   content?: Element | null;
   trackHash?: boolean;
 }>();
 defineSlots<{
   default(state: { activeId: string | null; refresh(): void; markTarget(id: string): void;
-    scrollToSection(id: string, options?: UIScrollToSectionOptions): boolean }): unknown;
+    scrollToSection(id: string, options?: ScrollToSectionOptions): boolean }): unknown;
 }>();
 
 const { activeId, refresh, markTarget, scrollToSection } = useScrollSpy(() => props.sections, {

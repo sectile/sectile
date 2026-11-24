@@ -30,7 +30,7 @@ export { default as UIAlertDialogContent } from "./UIAlertDialogContent.vue";
 export { default as UIDialogContent } from "./UIDialogContent.vue";
 export { default as UIDrawerContent } from "./UIDrawerContent.vue";
 export { default as UISheetContent } from "./UISheetContent.vue";
-export { default as UIToastViewport, type UIToastPosition } from "./UIToastViewport.vue";
+export { default as UIToastViewport, type ToastPosition } from "./UIToastViewport.vue";
 export { UITooltip } from "./tooltip";
 export { UIToast } from "./toast-composition";
 export { UIAlertDialog, UIDialog, UIDrawer, UIPopover, UISheet } from "./panel-composition";
@@ -83,7 +83,7 @@ export {
   ToastTitle as UIToastTitle,
   ToastDescription as UIToastDescription,
   ToastClose as UIToastClose,
-  type ToastProviderSlotProps as UIToastProviderSlotProps,
+  type ToastProviderSlotProps,
 } from "@sectile/vue/toast";
 export { createTooltipGroup as createUITooltipGroup } from "@sectile/vue/tooltip";
 export const UITooltipTrigger = popupButton(tooltip.TooltipTrigger);

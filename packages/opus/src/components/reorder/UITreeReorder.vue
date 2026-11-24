@@ -5,7 +5,7 @@ import {
 } from "@sectile/vue/reorder";
 import { computed, useTemplateRef } from "vue";
 import { moveTreeBatch, treeBatchRoots } from "./reorder-batch";
-import { useReorderSelection, type UIReorderInteraction, type UIReorderInteractionChange } from "./reorder-selection";
+import { useReorderSelection, type ReorderInteraction, type ReorderInteractionChange } from "./reorder-selection";
 
 defineOptions({ inheritAttrs: false });
 type MovePredicate = NonNullable<TreeReorderRootProps<ID>["policies"]>["canMove"];
@@ -18,10 +18,10 @@ const policies = computed(() => ({ canMove: props.canMove, capacity: props.capac
 const selected = defineModel<readonly ID[]>("selected", { default: () => [] });
 const emit = defineEmits<{
   "update:nodes": [nodes: readonly TreeReorderNode<NoInfer<ID>>[]];
-  "interaction-change": [change: UIReorderInteractionChange<NoInfer<ID>>];
+  "interaction-change": [change: ReorderInteractionChange<NoInfer<ID>>];
 }>();
 defineSlots<{
-  default?(state: Omit<TreeReorderRootSlotProps<ID>, "interaction"> & { interaction: UIReorderInteraction<ID> }): unknown;
+  default?(state: Omit<TreeReorderRootSlotProps<ID>, "interaction"> & { interaction: ReorderInteraction<ID> }): unknown;
 }>();
 const root = useTemplateRef<TreeReorderExpose<ID>>("root");
 

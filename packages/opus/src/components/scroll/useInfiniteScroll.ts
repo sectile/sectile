@@ -1,22 +1,22 @@
 import { computed, nextTick, onScopeDispose, ref, toValue, watch, type MaybeRefOrGetter } from "vue";
 import type { DataSource } from "../headless/data-source";
 import { useDataSource } from "../headless/useDataSource";
-import type { UIScrollAreaController, UIScrollEdge } from "./useScrollArea";
+import type { ScrollAreaController, ScrollEdge } from "./useScrollArea";
 
-export interface UIInfiniteScrollRequest {
-  edge: UIScrollEdge;
+export interface InfiniteScrollRequest {
+  edge: ScrollEdge;
 }
 
-export interface UIInfiniteScrollOptions {
-  source: MaybeRefOrGetter<DataSource<UIInfiniteScrollRequest, void>>;
-  edge?: MaybeRefOrGetter<UIScrollEdge>;
+export interface InfiniteScrollOptions {
+  source: MaybeRefOrGetter<DataSource<InfiniteScrollRequest, void>>;
+  edge?: MaybeRefOrGetter<ScrollEdge>;
   distance?: MaybeRefOrGetter<number>;
   hasMore?: MaybeRefOrGetter<boolean>;
   enabled?: MaybeRefOrGetter<boolean>;
   auto?: MaybeRefOrGetter<boolean>;
 }
 
-export function useInfiniteScroll(scroll: UIScrollAreaController, options: UIInfiniteScrollOptions) {
+export function useInfiniteScroll(scroll: ScrollAreaController, options: InfiniteScrollOptions) {
   const revision = ref(0);
   const source = computed(() => {
     const selected = toValue(options.source);

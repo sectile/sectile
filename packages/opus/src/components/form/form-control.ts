@@ -4,11 +4,11 @@ import { computed } from "vue";
 import { useInputState } from "../control-attrs";
 
 export type {
-  FormControlRegistration as UIFormControlRegistration,
-  FormSubmissionRegistration as UIFormSubmissionRegistration,
+  FormControlRegistration,
+  FormSubmissionRegistration,
 } from "@sectile/vue/form";
 
-export type { FormFieldDefaults as UIFormControlFlags } from "@sectile/vue/form-boundary";
+export type { FormFieldDefaults as FormControlFlags } from "@sectile/vue/form-boundary";
 
 export function useFormControl(registration: FormControlRegistration, flags: Readonly<Partial<FormFieldDefaults>> = {}) {
   const { disabled, readonly, required } = useInputState(flags);

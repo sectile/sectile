@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { Image, Play } from "@lucide/vue";
 import { computed, ref, watch } from "vue";
-import type { UILightboxItem } from "./lightbox-types";
+import type { LightboxItem } from "./lightbox-types";
 
-const { item } = defineProps<{ item: UILightboxItem }>();
+const { item } = defineProps<{ item: LightboxItem }>();
 const source = computed(() => item.thumbnail ?? (item.kind === "image" ? item.src : item.poster));
 const failed = ref(false);
 watch(source, () => { failed.value = false; });

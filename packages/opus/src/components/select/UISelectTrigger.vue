@@ -6,12 +6,12 @@ import UIControlClearFrame from "../clear/UIControlClearFrame.vue";
 import UIPopupTriggerContent from "../catalog/UIPopupTriggerContent.vue";
 import { definedControlAttrs } from "../control-attrs";
 import UISelectValue from "./UISelectValue.vue";
-import { useSelectContext, type UISelectOption } from "./select-context";
+import { useSelectContext, type SelectOption } from "./select-context";
 
 defineOptions({ inheritAttrs: false });
 defineProps<{ variant?: "outline" | "soft" }>();
 defineSlots<{
-  value?(scope: { value: string | null; option: UISelectOption | undefined }): unknown;
+  value?(scope: { value: string | null; option: SelectOption | undefined }): unknown;
 }>();
 
 const { uid, triggerId, readonly, size, aria } = useSelectContext();

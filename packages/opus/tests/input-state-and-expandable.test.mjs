@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
-import { UICalendar, UICheckboxTree, UIDisclosure, UIDisclosureContent, UIEditable, UIFileInput, UIFileUploadQueue, UIForm, UIFormField, UIGridEditor, UIPinInput, UISelect, UISequenceReorder, UISequenceReorderItem, UITreeReorder, UITreeReorderItem } from "@connextable/ui";
+import { Calendar, CheckboxTree, Disclosure, DisclosureContent, Editable, FileInput, FileUploadQueue, Form, FormField, GridEditor, PinInput, Select, SequenceReorder, SequenceReorderItem, TreeReorder, TreeReorderItem } from "@connextable/ui";
 
 const render = (component, props, children) => renderToString(createSSRApp({ render: () => h(component, props, children) }));
 
 test("PIN cells inherit readonly, keep their values and defer to disabled", async () => {
   const pin = { length: 4, modelValue: "2846", clearable: true };
-  const readonly = await render(UIForm, null, () => h(UIFormField, { name: "pin", readonly: true }, () => h(UIPinInput, pin)));
+  const readonly = await render(Form, null, () => h(FormField, { name: "pin", readonly: true }, () => h(PinInput, pin)));
   const cells = html => [...html.matchAll(/<input[^>]+data-scope="pin-input"[^>]*>/g)].map(([input]) => input);
   assert.deepEqual(cells(readonly).map(input => input.match(/\bvalue="(\d)"/)?.[1]), ["2", "8", "4", "6"]);
   for (const input of cells(readonly)) {
@@ -17,7 +17,7 @@ test("PIN cells inherit readonly, keep their values and defer to disabled", asyn
   }
   assert.doesNotMatch(readonly, /인증 코드 지우기/);
 
-  const disabled = await render(UIPinInput, { ...pin, readonly: true, disabled: true });
+  const disabled = await render(PinInput, { ...pin, readonly: true, disabled: true });
   assert.equal(cells(disabled).length, 4);
   for (const input of cells(disabled)) {
     assert.match(input, /\sdisabled[ >]/);
@@ -27,13 +27,13 @@ test("PIN cells inherit readonly, keep their values and defer to disabled", asyn
 });
 
 test("a disabled editable value renders an inactive preview button", async () => {
-  const disabled = await render(UIEditable, { modelValue: "확정 값", disabled: true });
+  const disabled = await render(Editable, { modelValue: "확정 값", disabled: true });
   assert.match(disabled, /<button[^>]*\sdisabled[^>]*data-part="preview"[^>]*>확정 값<\/button>/);
 });
 
 for (const { name, Root, Item, props } of [
-  { name: "sequence", Root: UISequenceReorder, Item: UISequenceReorderItem, props: { items: ["fixed", "movable", "native"] } },
-  { name: "tree", Root: UITreeReorder, Item: UITreeReorderItem, props: { nodes: ["fixed", "movable", "native"].map(id => ({ id, parentID: null })) } },
+  { name: "sequence", Root: SequenceReorder, Item: SequenceReorderItem, props: { items: ["fixed", "movable", "native"] } },
+  { name: "tree", Root: TreeReorder, Item: TreeReorderItem, props: { nodes: ["fixed", "movable", "native"].map(id => ({ id, parentID: null })) } },
 ]) {
   test(`${name} reorder items expose one disabled prop on the rendered item`, async () => {
     const html = await render(Root, props, () => [
@@ -61,30 +61,30 @@ for (const { name, Root, Item, props } of [
 }
 
 test("grid cell editors expose native readonly and disabled without losing the displayed value", async () => {
-  const readonly = await render(UIGridEditor, { modelValue: "예정", readonly: true });
+  const readonly = await render(GridEditor, { modelValue: "예정", readonly: true });
   assert.match(readonly, /<input[^>]*\sreadonly[\s>]/);
   assert.match(readonly, /value="예정"/);
 
-  const disabled = await render(UIGridEditor, { modelValue: "확정", disabled: true });
+  const disabled = await render(GridEditor, { modelValue: "확정", disabled: true });
   assert.match(disabled, /<input[^>]*\sdisabled[\s>]/);
   assert.match(disabled, /value="확정"/);
 });
 
 test("read-only file controls keep names and focus while disabled actions cannot be triggered", async () => {
   const file = new File(["memo"], "memo.txt");
-  const input = await render(UIFileInput, { defaultValue: [file], readonly: true });
+  const input = await render(FileInput, { defaultValue: [file], readonly: true });
   assert.match(input, /aria-description="읽기 전용" tabindex="0"/);
   assert.match(input, /memo\.txt/);
   assert.doesNotMatch(input, /<button/);
 
-  const queue = await render(UIFileUploadQueue, {
+  const queue = await render(FileUploadQueue, {
     items: [{ id: "memo", file }], adapter: () => ({ result: Promise.resolve() }), readonly: true,
   });
   assert.match(queue, /aria-description="읽기 전용" tabindex="0"/);
   assert.match(queue, /memo\.txt/);
   assert.doesNotMatch(queue, /<button/);
 
-  const disabled = await render(UIFileUploadQueue, {
+  const disabled = await render(FileUploadQueue, {
     items: [{ id: "memo", file }], adapter: () => ({ result: Promise.resolve() }), disabled: true, readonly: true,
   });
   assert.match(disabled, /role="group"[^>]*aria-disabled="true"/);
@@ -93,21 +93,21 @@ test("read-only file controls keep names and focus while disabled actions cannot
 });
 
 test("read-only calendars expose a readable grid and keep the month navigation usable", async () => {
-  const readonly = await render(UICalendar, { readonly: true });
+  const readonly = await render(Calendar, { readonly: true });
   assert.match(readonly, /aria-readonly="true"[^>]*role="grid"/);
   assert.match(readonly, /<button(?![^>]*\sdisabled[ >])[^>]*data-part="next-month"/);
 
-  const disabled = await render(UICalendar, { disabled: true, readonly: true });
+  const disabled = await render(Calendar, { disabled: true, readonly: true });
   assert.match(disabled, /aria-disabled="true"[^>]*role="grid"/);
   assert.match(disabled, /<button[^>]*\sdisabled[^>]*data-part="next-month"/);
 });
 
 test("initially open disclosures and checkbox branches are present in server output", async () => {
-  const disclosure = await render(UIDisclosure, { modelValue: true }, () => h(UIDisclosureContent, null, () => "Notes"));
+  const disclosure = await render(Disclosure, { modelValue: true }, () => h(DisclosureContent, null, () => "Notes"));
   assert.match(disclosure, /<div(?![^>]*\shidden[ >])[^>]*class="ui-expandable-content"[^>]*data-state="open"/);
   assert.match(disclosure, /Notes/);
 
-  const tree = await render(UICheckboxTree, {
+  const tree = await render(CheckboxTree, {
     nodes: [{ id: "root", parentID: null, label: "Root" }, { id: "child", parentID: "root", label: "Child" }],
     defaultExpandedValues: ["root"],
   });
@@ -116,7 +116,7 @@ test("initially open disclosures and checkbox branches are present in server out
 });
 
 test("a disabled Select keeps the trigger disabled and its popup closed", async () => {
-  const html = await render(UISelect, {
+  const html = await render(Select, {
     options: [{ value: "draft", label: "Draft" }], open: true, disabled: true,
   });
   assert.match(html, /<button[^>]*\sdisabled[^>]*aria-expanded="false"/);

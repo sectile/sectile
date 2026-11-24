@@ -8,7 +8,7 @@ import { TemporalProvider, useTemporalFormatter, useTemporalReferenceDate, type 
 import { computed, defineComponent, getCurrentInstance, h, inject, provide, type Component, type ComponentInternalInstance, type ComputedRef, type InjectionKey, type PropType } from "vue";
 import { defaultTemporalFormatting } from "./temporal-display";
 
-export interface UITemporalInputFormats {
+export interface TemporalInputFormats {
   date?: {
     order?: DateFieldFormatOptions["order"];
     separator?: string;
@@ -23,10 +23,10 @@ export interface UITemporalInputFormats {
   dateTime?: Pick<DateTimeFieldFormatOptions, "order" | "separator">;
 }
 
-export const temporalInputFormatsKey: InjectionKey<ComputedRef<UITemporalInputFormats | undefined>> =
-  Symbol("UITemporalInputFormats");
+export const temporalInputFormatsKey: InjectionKey<ComputedRef<TemporalInputFormats | undefined>> =
+  Symbol("TemporalInputFormats");
 
-function dateFormat(base: DateFieldFormat, options: UITemporalInputFormats["date"]) {
+function dateFormat(base: DateFieldFormat, options: TemporalInputFormats["date"]) {
   if (!options) return base;
   const { order, separator } = options;
   return createDateFieldFormat({
@@ -42,7 +42,7 @@ function localDayPeriods(locale: string): readonly [string, string] {
   return [period(9) ?? "AM", period(21) ?? "PM"];
 }
 
-function timeFormat(base: TimeFieldFormat, options: UITemporalInputFormats["time"], locale: string) {
+function timeFormat(base: TimeFieldFormat, options: TemporalInputFormats["time"], locale: string) {
   if (!options) return base;
   const hourCycle = options.hourCycle ?? base.hourCycle;
   const halfDay = hourCycle === "h11" || hourCycle === "h12";
@@ -69,7 +69,7 @@ function timeFormat(base: TimeFieldFormat, options: UITemporalInputFormats["time
   });
 }
 
-function withInputFormats(base: TemporalFormatter, options: UITemporalInputFormats): TemporalFormatter {
+function withInputFormats(base: TemporalFormatter, options: TemporalInputFormats): TemporalFormatter {
   const date = base.dateFieldFormat();
   const resolvedDate = date.ok ? okResult<DateFieldFormat, never>(dateFormat(date.value, options.date)) : date;
   const times = new Map<TimeFieldPrecision, ReturnType<TemporalFormatter["timeFieldFormat"]>>();
