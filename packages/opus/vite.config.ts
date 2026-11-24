@@ -1,7 +1,27 @@
+import { readFileSync } from "node:fs";
 import vue from "@vitejs/plugin-vue";
+import ts from "typescript";
 import { defineConfig } from "vite";
 import { assertPublicExports, componentNames, composableNames, publicComponents, publicFactories, utilityNames } from "./src/public-registry.ts";
 import { styleTokenPlugin } from "./style-token-plugin.ts";
+
+function assertComponentBindings() {
+  const file = new URL("./src/index.ts", import.meta.url);
+  const entry = ts.createSourceFile(file.pathname, readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true);
+  const bound = new Set<string>();
+  for (const statement of entry.statements) {
+    if (!ts.isVariableStatement(statement) || !statement.modifiers?.some(modifier => modifier.kind === ts.SyntaxKind.ExportKeyword)) continue;
+    for (const { name, initializer } of statement.declarationList.declarations) {
+      if (!ts.isIdentifier(name) || !initializer || !ts.isCallExpression(initializer)
+        || !ts.isIdentifier(initializer.expression) || initializer.expression.text !== "bindPublicComponent") continue;
+      const [registeredName, , definition] = initializer.arguments;
+      if (registeredName && ts.isStringLiteral(registeredName) && registeredName.text === name.text
+        && definition && ts.isPropertyAccessExpression(definition) && definition.name.text === name.text) bound.add(name.text);
+    }
+  }
+  const missing = componentNames.filter(name => !bound.has(name));
+  if (missing.length) throw new Error(`Public components without a contract binding: ${missing.join(", ")}`);
+}
 
 export default defineConfig({
   plugins: [vue(), styleTokenPlugin(), {
@@ -10,6 +30,7 @@ export default defineConfig({
       const entry = bundle["index.js"];
       if (entry?.type !== "chunk" || !entry.isEntry) this.error("Missing Connextable UI entry for auto-imports.");
       assertPublicExports(entry.exports);
+      assertComponentBindings();
       this.emitFile({
         type: "asset",
         fileName: "auto-imports.js",
