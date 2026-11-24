@@ -133,6 +133,9 @@ const workspaceRecipe = defineRecipe({
   .ui-workspace__stage,
   .ui-workspace__inspector { grid-column: 1; }
 
+  .ui-workspace__stage,
+  .ui-workspace__inspector { overscroll-behavior-block: auto; }
+
   .ui-workspace__tools {
     flex-direction: row;
     flex-wrap: wrap;
