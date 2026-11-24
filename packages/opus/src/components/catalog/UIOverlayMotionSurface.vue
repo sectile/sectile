@@ -15,7 +15,7 @@ const layout = useTemplateRef<HTMLElement>("layout");
 const surface = useTemplateRef<HTMLElement>("surface");
 const motion = useOverlayLayoutMotion(() => layout.value, () => surface.value, {
   open: () => props.open ?? layout.value?.dataset.state !== "closed",
-  trackAnchor: props.trackAnchor,
+  trackAnchor: () => Boolean(props.trackAnchor),
   enabled: () => props.motion,
 });
 defineExpose({

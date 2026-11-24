@@ -3,7 +3,7 @@ import { watch } from "vue";
 interface MotionOptions {
   readonly open?: () => boolean;
   readonly continuous?: () => boolean;
-  readonly trackAnchor?: boolean;
+  readonly trackAnchor?: boolean | (() => boolean);
   readonly animateSize?: boolean;
   readonly compress?: boolean;
   readonly enabled?: () => boolean;
@@ -131,6 +131,7 @@ export function useOverlayLayoutMotion(
   surface: () => HTMLElement | null | undefined,
   options: MotionOptions = {},
 ) {
+  const tracksAnchor = () => typeof options.trackAnchor === "function" ? options.trackAnchor() : options.trackAnchor;
   let retarget: (() => void) | undefined;
   let snapCurrent: (() => void) | undefined;
   let takeOffset: (() => { x: number; y: number }) | undefined;
@@ -218,9 +219,11 @@ export function useOverlayLayoutMotion(
         const y = (from.y - to.y) / scale.y;
         const sizes = options.animateSize !== false && inner !== outer && Number.isFinite(Number.parseFloat(width))
           && Number.isFinite(Number.parseFloat(height));
+        const start = document.timeline?.currentTime;
         if (sizes) {
           const geometry = { width: outerWidth, height: outerHeight };
           hold = outer!.animate([geometry, geometry], { duration, fill: "both" });
+          if (start != null) hold.startTime = start;
         }
         const moving = inner!.animate([
           {
@@ -233,6 +236,8 @@ export function useOverlayLayoutMotion(
           },
           { translate: "0px 0px", ...(options.compress ? { scale: "1 1" } : {}), ...(sizes ? { width, height } : {}) },
         ], { duration, easing, fill: "both", composite: sizes || inner !== outer ? "replace" : "add" });
+        // Start both effects on this frame so measuring again can safely detach them.
+        if (start != null) moving.startTime = start;
         animation = moving;
         painted = from;
         inner!.setAttribute("data-ui-layout-moving", "");
@@ -247,7 +252,7 @@ export function useOverlayLayoutMotion(
     }
 
     function track() {
-      return Boolean((options.trackAnchor || animation && animation.playState !== "paused")
+      return Boolean((tracksAnchor() || animation && animation.playState !== "paused")
         && opened() && !outer!.hidden && outer!.isConnected && !outer!.inert);
     }
     function updateTracking() {
@@ -255,12 +260,19 @@ export function useOverlayLayoutMotion(
     }
     const schedule = () => queue.add(measure, track());
     const snap = () => { immediate = true; schedule(); };
-    const observer = new window.MutationObserver(schedule);
+    const observer = new window.MutationObserver(records => {
+      if (outer !== inner && tracksAnchor() && records.some(record => record.target === outer && record.attributeName === "style")) {
+        // A positioning engine can write after our frame callback and before paint.
+        measure()?.();
+      } else {
+        schedule();
+      }
+    });
     observer.observe(outer, { attributeFilter: ["style", "hidden", "inert", "data-state", "data-side", "data-swipe", "data-presentation"] });
     observer.observe(inner, { childList: true, characterData: true, subtree: true, attributeFilter: ["class", "style", "hidden"] });
     const resize = typeof window.ResizeObserver === "function" ? new window.ResizeObserver(schedule) : undefined;
     resize?.observe(outer);
-    const stop = watch(() => [opened(), options.continuous?.(), options.enabled?.()], schedule, { flush: "post" });
+    const stop = watch(() => [opened(), tracksAnchor(), options.continuous?.(), options.enabled?.()], schedule, { flush: "post" });
     motion.addEventListener("change", snap);
     window.addEventListener("resize", snap);
     window.addEventListener("scroll", snap, { capture: true, passive: true });
