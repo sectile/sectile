@@ -14,6 +14,7 @@ import { Blocks, BookOpen, Braces, LayoutDashboard, Palette } from "@lucide/vue"
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
 import { catalogBySlug } from "~/data/catalog";
 import { relatedComponents } from "~/data/catalog-navigation";
+import { helperGroup } from "~/data/catalog-reference";
 import { defaultDocsAppearance, type DocsAppearance } from "~/data/docs-appearance";
 import { docsSection, docsSections } from "~/data/docs-navigation";
 import { apiGroups } from "~/data/public-api";
@@ -33,7 +34,6 @@ const appearance = ref<DocsAppearance>({ ...defaultDocsAppearance });
 const sidebarCollapsed = ref(true);
 const sidebarHeight = ref<number>();
 const measuredStickyHeight = ref<number>();
-const expandedItems = ref<Record<string, boolean>>({});
 const mounted = ref(false);
 const selectedPart = computed(() => mounted.value ? route.hash.slice(1) : "");
 const section = computed(() => docsSection(route.path));
@@ -51,6 +51,7 @@ const description = computed(() =>
 const standalone = computed(() => route.path.startsWith("/components/") && !catalogPage.value
   ? standaloneReference(route.path.split("/").filter(Boolean).at(-1) ?? "", route.meta.componentParts ?? [])
   : undefined);
+const hasParts = computed(() => Boolean(standalone.value?.parts.length || catalogPage.value?.parts?.some(name => !helperGroup(name))));
 const guides = useDocsGuides();
 const searchGuides = [...guides.entries.values(), ...docsSections.filter(({ id }) => id === "layouts" || id === "components" || id === "api")];
 const groups = computed(() => section.value.id === "layouts" ? guides.layouts : section.value.id === "components" ? guides.components : []);
@@ -166,16 +167,12 @@ onMounted(() => { mounted.value = true; });
               :to="{ path: '/api', hash: `#${group.id}` }" :current="(apiItem?.kind ?? selectedPart) === group.id ? 'location' : undefined" />
           </UIDashboardNavGroup>
           <UIDashboardNavGroup v-for="group in groups" :key="group.title" :label="group.title">
-            <DocsCatalogNavItem
-              v-for="item in group.items"
-              :key="item.path"
-              :path="item.path"
-              :title="item.title"
-              :part-groups="item.partGroups"
-              :active-part="route.path === item.path ? selectedPart : undefined"
-              :expanded="expandedItems[item.path] ?? (route.path === item.path && item.parts.includes(selectedPart))"
-              @update:expanded="expandedItems[item.path] = $event"
-            />
+            <UIDashboardNavItem v-for="item in group.items" :key="item.path">
+              <UIAnchor class="playground-sidebar-link" :to="item.path" :title="item.title"
+                :current="route.path === item.path ? 'page' : undefined">
+                <span>{{ item.title }}</span>
+              </UIAnchor>
+            </UIDashboardNavItem>
           </UIDashboardNavGroup>
         </UIDashboardSidebar>
       </template>
@@ -183,6 +180,7 @@ onMounted(() => { mounted.value = true; });
         <header v-if="title" class="playground-document__header">
           <h1>{{ title }}</h1>
           <p v-if="description" class="playground-intro">{{ description }}</p>
+          <UIAnchor v-if="hasParts" class="playground-parts-link" href="#parts">구성 컴포넌트</UIAnchor>
           <nav v-if="related.length" class="playground-related" aria-label="관련 컴포넌트">
             <span>관련 컴포넌트</span>
             <UIAnchor v-for="entry in related" :key="entry.path" :to="entry.path">{{ entry.title }}</UIAnchor>
@@ -258,10 +256,6 @@ body {
   outline-offset: var(--ui-focus-ring-offset);
 }
 
-.playground-sidebar-item--leaf > a {
-  padding-inline-start: calc(var(--ui-control-height-small) + 2 * var(--ui-space-xs));
-}
-
 .playground-dashboard {
   --ui-dashboard-sidebar-width: 14rem;
   --ui-dashboard-panel-sidebar-width: clamp(14rem, 19vw, 16rem);
@@ -287,38 +281,6 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.playground-sidebar-part {
-  display: flex;
-}
-
-.playground-sidebar-part > span {
-  min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.playground-sidebar-part > span + span {
-  flex: 0 0 auto;
-  max-inline-size: 100%;
-}
-
-.playground-sidebar-part-group > ul {
-  display: grid;
-  gap: var(--ui-space-2xs);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.playground-sidebar-part-label {
-  display: block;
-  padding: var(--ui-space-xs) var(--ui-control-padding-inline);
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-metadata);
-  font-weight: 650;
-  word-break: keep-all;
 }
 
 .playground-main {
@@ -431,6 +393,14 @@ body {
   color: var(--ui-color-text-muted);
   word-break: keep-all;
   overflow-wrap: anywhere;
+}
+
+.playground-parts-link {
+  display: inline-block;
+  margin-block-start: var(--ui-space-md);
+  color: var(--ui-color-accent);
+  font-size: var(--ui-font-size-body-sm);
+  font-weight: 650;
 }
 
 .playground-related {

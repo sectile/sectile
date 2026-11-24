@@ -1,12 +1,10 @@
 import { catalog } from "~/data/catalog";
 import { componentNavigation, layoutNavigation } from "~/data/docs-navigation";
-import { referencePartGroups } from "~/data/catalog-reference";
 
 type DocsGuide = {
   path: string;
   title: string;
   description?: string;
-  parts: readonly string[];
 };
 
 export function useDocsGuides() {
@@ -17,11 +15,10 @@ export function useDocsGuides() {
       path,
       title: meta.title,
       description: typeof meta.description === "string" ? meta.description : undefined,
-      parts: meta.componentParts ?? [],
     });
   }
-  for (const { slug, title, description, parts } of catalog) {
-    entries.set(slug, { path: `/components/${slug}`, title, description, parts: parts ?? [] });
+  for (const { slug, title, description } of catalog) {
+    entries.set(slug, { path: `/components/${slug}`, title, description });
   }
 
   function groups(navigation: readonly { title: string; slugs: readonly string[] }[]) {
@@ -30,7 +27,7 @@ export function useDocsGuides() {
       items: slugs.map(slug => {
         const entry = entries.get(slug);
         if (!entry) throw new Error(`Missing guide: ${slug}`);
-        return { ...entry, partGroups: referencePartGroups(entry.parts) };
+        return entry;
       }),
     }));
   }

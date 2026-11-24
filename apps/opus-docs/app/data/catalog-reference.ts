@@ -34,7 +34,6 @@ export interface ReferenceGroup {
 
 const partGroups = ["구조와 배치", "팝업과 위치", "값 입력과 선택", "탐색과 동작", "값과 상태 표시", "공용 부품"] as const;
 const apiGroups = ["속성과 모델", "입력 상태", "데이터 소스와 컨트롤러", "링크", "슬롯", "이벤트와 명령", "메서드", "컴포저블", "팩토리와 유틸리티", "스타일"] as const;
-const sidebarPartGroups: readonly string[] = [...partGroups, "컴포저블", "팩토리와 유틸리티"];
 const sectionIDs: Readonly<Record<string, string>> = {
   "구조와 배치": "structure", "팝업과 위치": "popup", "값 입력과 선택": "input", "공용 부품": "shared",
   "탐색과 동작": "action", "값과 상태 표시": "display", "속성과 모델": "props", "입력 상태": "input-state", "데이터 소스와 컨트롤러": "source",
@@ -57,20 +56,6 @@ export function componentGroup(name: string) {
   if (/(?:Trigger|Disclosure|Close|Previous\w*|Next\w*|First|Last|Clear|Handle|Move|Link|Pause|Reset|Submit|Delete|Increment|Decrement|LoadEarlier|LoadNewer|Control|Dropzone|MenuItem)$/.test(name)) return "탐색과 동작";
   if (/(?:Indicator|Value(?:Text)?|Label|Description|Title|Status|Message|Legend|GridLines|Heading|Caption|Thumb|Icon|Preview|Swatch|Range|Track|Segment|Empty|Series|Line|Bar|Bars|Scatter|Pie|Donut|Heatmap|Candlesticks)$/.test(name)) return "값과 상태 표시";
   return "구조와 배치";
-}
-
-export function referencePartGroups(parts: readonly string[]) {
-  const byGroup = new Map<string, string[]>();
-  for (const name of parts) {
-    const title = helperGroup(name) ?? componentGroup(name);
-    const names = byGroup.get(title);
-    if (names) names.push(name);
-    else byGroup.set(title, [name]);
-  }
-  return sidebarPartGroups.flatMap((title) => {
-    const names = byGroup.get(title);
-    return names ? [{ title, names }] : [];
-  });
 }
 
 export function apiGroup(name: string, description: string) {

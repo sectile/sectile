@@ -141,13 +141,14 @@ async function check(slug: string) {
     for (const [, description] of reference.matchAll(/<dd[^>]*>\s*<p[^>]*>([\s\S]*?)<\/p>/g)) {
       if (!description?.trim()) failures.push(`${path} reference entry has no description`);
     }
-    const parts = sidebarLinks.flatMap(([, href, hash]) => href === path && hash ? [decodeURIComponent(hash)] : []);
-    for (const part of entries.get(slug)?.parts ?? []) {
-      if (!parts.includes(part)) failures.push(`${path} sidebar omits #${part}`);
+    if (sidebarLinks.some(([, , hash]) => hash)) failures.push(`${path} guide sidebar lists in-page anchors`);
+    if (ids.has("parts")) {
+      expectAnchor("parts", "component parts section");
+      if (!html.includes('href="#parts"')) failures.push(`${path} has no shortcut to its component parts`);
     }
-    for (const part of parts) {
+    for (const part of entry?.parts ?? []) {
       if (componentPages.has(part)) failures.push(`${path} lists independent component ${part} as a part`);
-      expectAnchor(part, "sidebar reference");
+      expectAnchor(part, "body reference");
       checkedParts++;
     }
 
