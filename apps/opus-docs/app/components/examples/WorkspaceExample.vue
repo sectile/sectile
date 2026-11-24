@@ -30,13 +30,13 @@ const dimensions = [
   { id: "x", label: "X" }, { id: "y", label: "Y" },
 ] as const;
 type Dimension = typeof dimensions[number]["id"];
+const pairedDimension: Record<Dimension, Dimension> = { width: "x", x: "width", height: "y", y: "height" };
 const fields = dimensions.map(item => ({ ...item, controlId: `${layoutId}-${item.id}` }));
 const drafts = ref<Record<Dimension, string>>({ width: "", height: "", x: "", y: "" });
-const errors = ref<Partial<Record<Dimension, string>>>({});
+const errors = computed(() => Object.fromEntries(dimensions.map(({ id }) => [id, readDimension(id).error])));
 
 watch(selected, (object) => {
   drafts.value = { width: String(object.width), height: String(object.height), x: String(object.x), y: String(object.y) };
-  errors.value = {};
 }, { immediate: true });
 
 watch(sheetArea, (area, _, onCleanup) => {
@@ -67,19 +67,26 @@ function rulerSpan(areaPixels: number, canvasUnits: number) {
   };
 }
 
-function editDimension(field: Dimension, text: string) {
-  drafts.value[field] = text;
+function readDimension(field: Dimension) {
+  const text = drafts.value[field].trim();
   const value = Number(text);
   const object = selected.value;
   const limits = { width: canvas.width - object.x, height: canvas.height - object.y, x: canvas.width - object.width, y: canvas.height - object.height };
   const min = field === "width" || field === "height" ? 1 : 0;
-  if (!text.trim() || !Number.isFinite(value) || value < min || value > limits[field]) {
-    errors.value[field] = `${min}~${limits[field]} px 사이로 입력하세요.`;
-    return;
-  }
+  const max = limits[field];
+  const valid = text !== "" && Number.isFinite(value) && value >= min && value <= max;
+  return { value, error: valid ? undefined : `${min}~${max} px 사이로 입력하세요.` };
+}
 
-  delete errors.value[field];
-  object[field] = value;
+function editDimension(field: Dimension, text: string) {
+  drafts.value[field] = text;
+  const next = readDimension(field);
+  if (next.error) return;
+  selected.value[field] = next.value;
+
+  const paired = pairedDimension[field];
+  const pending = readDimension(paired);
+  if (!pending.error) selected.value[paired] = pending.value;
 }
 
 function setZoom(value: number) {
@@ -100,12 +107,10 @@ function fitCanvas() {
 </script>
 
 <template>
-  <WorkspaceLayout label="작업 캔버스" :properties="showProperties ? fields : undefined" :inspector-id="`${layoutId}-inspector`"
-    :class="['workspace-example', { 'workspace-example--properties': showProperties }]">
+  <WorkspaceLayout class="workspace-example" label="작업 캔버스" :properties="showProperties ? fields : undefined"
+    :inspector-id="`${layoutId}-inspector`">
     <template #header>
-      <div class="workspace-title">
-        <WireframePlaceholder class="workspace-title__line" />
-      </div>
+      <WireframePlaceholder class="layout-preview-title" />
       <UIButton :icon="PanelRight" label="속성 패널" size="sm" variant="outline" :aria-expanded="showProperties"
         :aria-controls="showProperties ? `${layoutId}-inspector` : undefined" @click="showProperties = !showProperties" />
     </template>
@@ -157,26 +162,10 @@ function fitCanvas() {
 <style scoped>
 .workspace-example {
   --ui-workspace-inspector-width: min(14rem, 31cqi);
-
-  overflow: clip;
-  border: 1px solid var(--ui-color-divider);
-  border-radius: var(--ui-radius-lg);
 }
 
-.workspace-title { display: flex; align-items: center; gap: var(--ui-space-sm); }
-.workspace-title__line { --wireframe-inline-size: 7rem; --wireframe-line-height: 0.625rem; }
 .workspace-status-line { --wireframe-inline-size: 4rem; }
 .workspace-error { margin: var(--ui-space-xs) 0 0; color: var(--ui-color-danger); font-size: var(--ui-font-size-caption); }
-
-.workspace-example--properties :deep(dt label) { position: absolute; clip-path: inset(50%); white-space: nowrap; }
-.workspace-example--properties :deep(dt::before) {
-  display: block;
-  inline-size: min(100%, 1.75rem);
-  block-size: 0.375rem;
-  border-radius: var(--ui-radius-full);
-  background: var(--ui-color-divider);
-  content: "";
-}
 
 .workspace-zoom {
   display: flex;

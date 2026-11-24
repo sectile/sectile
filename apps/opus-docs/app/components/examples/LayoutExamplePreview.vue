@@ -22,6 +22,12 @@ defineProps<{ compact?: boolean }>();
 
 .layout-example-preview--compact { --layout-example-min-height: 24rem; }
 
+.layout-example-preview :deep(.ui-workspace) {
+  overflow: clip;
+  border: 1px solid var(--ui-color-divider);
+  border-radius: var(--ui-radius-lg);
+}
+
 .layout-example-preview :deep(.ui-dashboard) {
   --ui-dashboard-sidebar-width: min(12rem, 25cqi);
   --ui-dashboard-panel-padding: var(--ui-space-lg);
@@ -59,7 +65,7 @@ defineProps<{ compact?: boolean }>();
   }
 }
 
-.layout-example-preview :deep(.dashboard-preview-title) {
+.layout-example-preview :deep(.layout-preview-title) {
   --wireframe-inline-size: 8rem;
   --wireframe-line-height: 0.8125rem;
 }

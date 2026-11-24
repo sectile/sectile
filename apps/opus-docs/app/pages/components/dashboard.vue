@@ -52,8 +52,8 @@ onScopeDispose(removeRouteHook);
         description="선택한 항목의 상세를 aside 슬롯에 표시합니다." :source="asideSource" wide>
         <LayoutExamplePreview compact>
           <DashboardAsideExample class="dashboard-wireframe--split">
-            <template #title><WireframePlaceholder class="dashboard-preview-title" /></template>
-            <template #detail-title><WireframePlaceholder class="dashboard-preview-title" /></template>
+            <template #title><WireframePlaceholder class="layout-preview-title" /></template>
+            <template #detail-title><WireframePlaceholder class="layout-preview-title" /></template>
             <template #item="{ item }">
               <span class="dashboard-wireframe__item-lines" :data-item="item.id">
                 <WireframePlaceholder />
@@ -78,8 +78,8 @@ onScopeDispose(removeRouteHook);
         description="사이드바의 링크에서 본문의 해당 위치로 이동합니다." :source="layoutSource" wide>
         <LayoutExamplePreview compact>
           <DashboardExample class="dashboard-wireframe--navigation">
-            <template #brand><WireframePlaceholder class="dashboard-preview-title" /></template>
-            <template #title><WireframePlaceholder class="dashboard-preview-title" /></template>
+            <template #brand><WireframePlaceholder class="layout-preview-title" /></template>
+            <template #title><WireframePlaceholder class="layout-preview-title" /></template>
             <template #link><WireframePlaceholder class="dashboard-preview-nav-label" /></template>
             <template #section>
               <div class="dashboard-wireframe__lines dashboard-wireframe__section">
@@ -95,7 +95,7 @@ onScopeDispose(removeRouteHook);
         :source="panelSource" wide>
         <LayoutExamplePreview compact>
           <DashboardPanelSlotsExample>
-            <template #title><WireframePlaceholder class="dashboard-preview-title" /></template>
+            <template #title><WireframePlaceholder class="layout-preview-title" /></template>
             <template #summary><WireframePlaceholder class="dashboard-wireframe__link" /></template>
             <template #default="{ filtered }">
               <div class="dashboard-wireframe__lines" role="status" :aria-label="filtered ? '항목 1개' : '항목 3개'">

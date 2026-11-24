@@ -46,7 +46,7 @@ async function addProject() {
 
 <template>
   <DashboardProjectLayout>
-    <template #brand><WireframePlaceholder class="dashboard-preview-title" /></template>
+    <template #brand><WireframePlaceholder class="layout-preview-title" /></template>
     <template #navigation>
       <UIDashboardNavItem>
         <button type="button" aria-label="모든 프로젝트" :aria-current="view === 'all' ? 'page' : 'false'"
@@ -68,7 +68,7 @@ async function addProject() {
       </UIDashboardNavItem>
     </template>
 
-    <template #title><WireframePlaceholder class="dashboard-preview-title" /></template>
+    <template #title><WireframePlaceholder class="layout-preview-title" /></template>
     <template #actions><UIButton :icon="Plus" label="프로젝트 추가" size="sm" @click="addProject" /></template>
     <template #filters><UIInput v-model="query" :icon="Search" label="프로젝트 검색" size="sm" clearable /></template>
     <template #view>
