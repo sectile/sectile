@@ -2,33 +2,60 @@ import { AlertDialogDescription, AlertDialogOverlay, AlertDialogPortal, AlertDia
 import { DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle, DialogTrigger, type DialogInteractOutsideHandler, type DialogRootProps, type DialogRootSlotProps, type PopupCloseReason } from "@sectile/vue/dialog";
 import { DrawerDescription, DrawerHandle, DrawerOverlay, DrawerPortal, DrawerRoot, DrawerTitle, DrawerTrigger, type DrawerRootProps } from "@sectile/vue/drawer";
 import { PopoverArrow, PopoverContent, PopoverDescription, PopoverPortal, PopoverRoot, PopoverTitle, PopoverTrigger, type PopoverRootProps } from "@sectile/vue/popover";
-import { defineComponent, h, shallowRef, type Component, type PropType, type VNodeChild } from "vue";
+import { useHostActive } from "@sectile/vue/host-provider";
+import { computed, defineComponent, h, mergeProps, onBeforeUnmount, onMounted, ref, shallowRef, watch, type Component, type PropType, type VNodeChild } from "vue";
 import UIButton from "../button/UIButton.vue";
 import { controlFlag } from "../clear/clearable";
+import { actionSourceElement } from "../headless/action-source";
 import UIAlertDialogContent from "./UIAlertDialogContent.vue";
 import UIDialogContent from "./UIDialogContent.vue";
 import UIDrawerContent from "./UIDrawerContent.vue";
 import UISheetContent from "./UISheetContent.vue";
+import OverlayFeedbackRegion from "./OverlayFeedbackRegion.vue";
+import { provideOverlayTriggerScope, withOverlayTrigger } from "./overlay-trigger";
+import { overlayRuntime, type OverlayController, type OverlayFeedbackState } from "./useOverlay";
 
 type PanelOptions = { title?: string; description?: string; triggerLabel?: string; triggerIcon?: Component; panelClass?: string };
 type ClosablePanel = { showClose?: boolean; closeLabel?: string };
-type PanelSlot = (state: DialogRootSlotProps & { close(): void }) => VNodeChild;
-type PanelComponent<Props> = new () => {
-  $props: Props & PanelOptions & {
+type PanelEvents = {
     "onUpdate:open"?: (open: boolean) => void;
     onCloseRequest?: (reason: PopupCloseReason) => void;
     onAfterClose?: () => void;
     onInteractOutside?: DialogInteractOutsideHandler;
-  };
+};
+type PanelReady<Data> = { ready: true; data: Data } | { ready: false; data: undefined };
+type PanelScope = DialogRootSlotProps & { close(): Promise<void> };
+type PanelSlot<Data> = (state: PanelScope & { ready: true; data: Data }) => VNodeChild;
+type PanelInstance<Props, Data> = {
+  $props: Props;
   $slots: {
-    default?: (state: DialogRootSlotProps) => VNodeChild;
-    trigger?: PanelSlot;
-    body?: PanelSlot;
-    actions?: PanelSlot;
-    "footer-leading"?: PanelSlot;
+    default?: (state: PanelScope & PanelReady<Data>) => VNodeChild;
+    trigger?: (state: PanelScope & PanelReady<Data>) => VNodeChild;
+    body?: PanelSlot<Data>;
+    actions?: PanelSlot<Data>;
+    "footer-leading"?: PanelSlot<Data>;
+    feedback?: (state: OverlayFeedbackState) => VNodeChild;
   };
   requestClose(): void;
 };
+type PanelComponent<Props> = new () => PanelInstance<Props & PanelOptions & PanelEvents, undefined>;
+type PanelProps<Props, Input, Data> =
+  | (Props & PanelOptions & PanelEvents & { controller?: never })
+  | (Omit<Props, "open" | "defaultOpen"> & PanelOptions & PanelEvents & {
+    controller: OverlayController<Input, Data>;
+    open?: never;
+    defaultOpen?: never;
+  });
+type AsyncPanelComponent<Props> = new <Input = never, Data = undefined>(props: PanelProps<Props, Input, Data>) =>
+  PanelInstance<PanelProps<Props, Input, Data>, Data>;
+
+type AttachedController = OverlayController<never, unknown>;
+
+function focusCandidate(element: unknown): HTMLElement | undefined {
+  if (typeof HTMLElement === "undefined" || !(element instanceof HTMLElement)) return;
+  if (element.isConnected && element.getClientRects().length && !element.closest("[inert], [hidden]")
+    && !element.matches(":disabled, [aria-disabled='true']")) return element;
+}
 
 function withPanelComposition<Props>(root: Component, parts: {
   trigger: Component;
@@ -39,7 +66,9 @@ function withPanelComposition<Props>(root: Component, parts: {
   description: Component;
   decoration?: Component;
   sheet?: boolean;
-}): PanelComponent<Props> {
+}): AsyncPanelComponent<Props> {
+  const Trigger = withOverlayTrigger(parts.trigger);
+  const StyledTrigger = withOverlayTrigger(parts.trigger, true);
   return defineComponent({
     inheritAttrs: false,
     props: {
@@ -48,45 +77,113 @@ function withPanelComposition<Props>(root: Component, parts: {
       triggerLabel: String,
       triggerIcon: [Object, Function] as PropType<Component>,
       panelClass: String,
+      controller: Object as PropType<AttachedController>,
     },
-    setup(props, { attrs, slots, expose }) {
+    emits: { "update:open": (_value: boolean) => true },
+    setup(props, { attrs, slots, expose, emit }) {
       const handle = shallowRef<{ requestClose(): void }>();
-      const close = () => handle.value?.requestClose();
-      expose({ requestClose: close });
+      const controller = shallowRef<AttachedController>();
+      const mounted = ref(false);
+      const hostActive = useHostActive();
+      const runtime = computed(() => controller.value?.[overlayRuntime]);
+      const trigger = provideOverlayTriggerScope(computed(() => runtime.value?.feedback.value));
+      let admitted = false;
+      let beforeOpen: HTMLElement | undefined;
+      let rootKey = 0;
+      const port = {
+        available: () => mounted.value && hostActive.value,
+        presented: () => admitted,
+      };
+      watch(() => props.controller, (next, previous, onCleanup) => {
+        if (next !== previous) {
+          rootKey++;
+          admitted = false;
+        }
+        const detach = next?.[overlayRuntime].attach(port);
+        controller.value = detach ? next : undefined;
+        if (detach) onCleanup(detach);
+      }, { immediate: true, flush: "sync" });
+      watch(() => port.available(), () => runtime.value?.availabilityChanged(port), { flush: "sync" });
+      watch(() => controller.value?.open.value, (open, previous) => {
+        if (open === undefined || open === (previous ?? false)) return;
+        if (open) beforeOpen = focusCandidate(document.activeElement);
+        if (mounted.value) emit("update:open", open);
+      }, { flush: "sync" });
+      onMounted(() => { mounted.value = true; });
+      onBeforeUnmount(() => { mounted.value = false; });
+
+      function close() {
+        if (controller.value) return controller.value.close();
+        handle.value?.requestClose();
+        return Promise.resolve();
+      }
+      expose({ requestClose: () => { void close(); } });
+
+      function requestChange(value: boolean) {
+        if (!props.controller) return emit("update:open", value);
+        const current = runtime.value;
+        if (!current) return;
+        return value ? current.trigger.invoke(trigger.claimTrigger() ?? trigger.defaultTrigger()) : close();
+      }
 
       return () => {
-        if (slots.default) return h(root, { ...attrs, ref: handle }, slots);
+        const current = runtime.value;
+        const view = current?.view.value;
+        const { open: _open, defaultOpen: _defaultOpen, "default-open": _defaultOpenKebab, ...controlled } = attrs;
+        const attributes = props.controller ? {
+          ...controlled,
+          open: view?.open ?? false,
+          restoreFocusTarget: focusCandidate(attrs.restoreFocusTarget ?? attrs["restore-focus-target"])
+            ?? focusCandidate(actionSourceElement(view?.ready ? view.source : undefined, "focusTarget"))
+            ?? beforeOpen,
+        } : attrs;
 
-        const { showClose, "show-close": showCloseKebab, closeLabel, "close-label": closeLabelKebab, size, block, ...bindings } = attrs;
+        const { showClose, "show-close": showCloseKebab, closeLabel, "close-label": closeLabelKebab, size, block, ...bindings } = attributes;
         const inline = bindings.presentation === "inline";
         const decorate = parts.sheet ? controlFlag(bindings.swipeToDismiss ?? bindings["swipe-to-dismiss"]) : true;
         const panelProps = parts.sheet ? { size, block: controlFlag(block) } : {
           showClose: showClose === undefined && showCloseKebab === undefined ? undefined : controlFlag(showClose ?? showCloseKebab),
           closeLabel: closeLabel ?? closeLabelKebab,
         };
-        return h(root, { ...bindings, ref: handle }, {
+        const overlay = h(root, mergeProps({
+          ref: handle,
+          key: rootKey,
+          "onUpdate:open": requestChange,
+          onAfterClose() {
+            admitted = false;
+            current?.afterClose(port);
+          },
+        }, bindings), {
           default: (state: DialogRootSlotProps) => {
-            const slotState = { ...state, close };
+            if (state.presentation?.phase === "active") admitted = true;
+            const ready = !props.controller || view?.ready === true;
+            const slotState = { ...state, close, ready, data: view?.data };
+            if (slots.default) return slots.default(slotState);
+
             const panel = () => h(parts.content, { ...panelProps, class: props.panelClass }, {
               default: () => [
                 decorate && parts.decoration && h(parts.decoration),
                 props.title && h(parts.title, null, () => props.title),
                 props.description && h(parts.description, null, () => props.description),
-                slots.body?.(slotState),
+                ready && slots.body?.(slotState),
               ],
-              ...(slots.actions ? { actions: () => slots.actions?.(slotState) } : {}),
-              ...(slots["footer-leading"] ? { "footer-leading": () => slots["footer-leading"]?.(slotState) } : {}),
+              ...(ready && slots.actions ? { actions: () => slots.actions?.(slotState) } : {}),
+              ...(ready && slots["footer-leading"] ? { "footer-leading": () => slots["footer-leading"]?.(slotState) } : {}),
             });
             return [
-              !inline && (slots.trigger || props.triggerLabel) && h(parts.trigger, { asChild: true }, () =>
+              !inline && (slots.trigger || props.triggerLabel) && h(slots.trigger ? Trigger : StyledTrigger, { asChild: true }, () =>
                 slots.trigger?.(slotState) ?? h(UIButton, { variant: "outline", icon: props.triggerIcon }, () => props.triggerLabel)),
               inline ? panel() : h(parts.portal, null, () => [parts.overlay && h(parts.overlay), panel()]),
             ];
           },
         });
+        return current ? [
+          overlay,
+          h(OverlayFeedbackRegion, { state: current.feedback.value, messages: current.messages }, slots.feedback ? { default: slots.feedback } : {}),
+        ] : overlay;
       };
     },
-  }) as unknown as PanelComponent<Props>;
+  }) as unknown as AsyncPanelComponent<Props>;
 }
 
 const drawerParts = { trigger: DrawerTrigger, portal: DrawerPortal, overlay: DrawerOverlay, title: DrawerTitle, description: DrawerDescription };
@@ -98,12 +195,14 @@ export const UIDialog = withPanelComposition<DialogRootProps & ClosablePanel>(Di
 export const UIAlertDialog = withPanelComposition<AlertDialogRootProps>(AlertDialogRoot, {
   trigger: AlertDialogTrigger, portal: AlertDialogPortal, overlay: AlertDialogOverlay, content: UIAlertDialogContent,
   title: AlertDialogTitle, description: AlertDialogDescription,
-});
-export const UIDrawer = withPanelComposition<DrawerRootProps & ClosablePanel>(DrawerRoot, { ...drawerParts, content: UIDrawerContent });
+}) as unknown as PanelComponent<AlertDialogRootProps>;
+export const UIDrawer = withPanelComposition<DrawerRootProps & ClosablePanel>(DrawerRoot, {
+  ...drawerParts, content: UIDrawerContent,
+}) as unknown as PanelComponent<DrawerRootProps & ClosablePanel>;
 export const UISheet = withPanelComposition<DrawerRootProps & { size?: "sm" | "md" | "lg"; block?: boolean }>(DrawerRoot, {
   ...drawerParts, content: UISheetContent, decoration: DrawerHandle, sheet: true,
-});
-export const UIPopover: PanelComponent<PopoverRootProps> = withPanelComposition(PopoverRoot, {
+}) as unknown as PanelComponent<DrawerRootProps & { size?: "sm" | "md" | "lg"; block?: boolean }>;
+export const UIPopover = withPanelComposition<PopoverRootProps>(PopoverRoot, {
   trigger: PopoverTrigger, portal: PopoverPortal, content: PopoverContent, decoration: PopoverArrow,
   title: PopoverTitle, description: PopoverDescription,
-});
+}) as unknown as PanelComponent<PopoverRootProps>;

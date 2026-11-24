@@ -6,6 +6,7 @@ import * as tooltip from "@sectile/vue/tooltip";
 import type {
   ButtonHTMLAttributes, Component, ComponentPublicInstance, HTMLAttributes, PublicProps, VNodeChild,
 } from "vue";
+import { withOverlayTrigger } from "./overlay-trigger";
 
 type PopupPart<Attrs extends HTMLAttributes = HTMLAttributes> = new () =>
   Omit<ComponentPublicInstance, "$props" | "$slots" | "$el"> & {
@@ -38,7 +39,7 @@ export const UIAlertDialogTitle = popupPart(alert.AlertDialogTitle);
 export const UIAlertDialogDescription = popupPart(alert.AlertDialogDescription);
 export const UIAlertDialogClose = popupButton(alert.AlertDialogClose);
 
-export const UIDialogTrigger = popupButton(dialog.DialogTrigger);
+export const UIDialogTrigger = popupButton(withOverlayTrigger(dialog.DialogTrigger));
 export const UIDialogOverlay = popupPart(dialog.DialogOverlay);
 export const UIDialogTitle = popupPart(dialog.DialogTitle);
 export const UIDialogDescription = popupPart(dialog.DialogDescription);

@@ -1,10 +1,10 @@
 <script lang="ts">
-import { Comment, Fragment, Text, Transition, computed, defineComponent, h, isVNode, mergeProps, renderSlot, type Component, type PropType, type SlotsType, type VNode } from "vue";
+import { Comment, Fragment, Text, Transition, computed, defineComponent, h, inject, isVNode, mergeProps, renderSlot, type Component, type PropType, type SlotsType, type VNode } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 import UISpinner from "../progress/UISpinner.vue";
 import { buttonRecipe } from "../control-recipes";
 import { linkProps, useLinkComponent, type LinkPrefetchProps } from "../link-component";
-import type { ActionBinding } from "../headless/action-binding";
+import { actionFeedback, type ActionBinding } from "../headless/action-binding";
 import { createDOMActionSource } from "../headless/action-source";
 
 export interface UIButtonProps extends LinkPrefetchProps {
@@ -64,7 +64,8 @@ export default defineComponent({
     const destination = computed(() => props.to ?? props.href);
     const isLink = computed(() => destination.value != null);
     const command = computed(() => !isLink.value && props.type === "button" ? props.action : undefined);
-    const pending = computed(() => props.loading || Boolean(command.value?.pending.value));
+    const parentFeedback = inject(actionFeedback, undefined);
+    const pending = computed(() => props.loading || Boolean(command.value?.pending.value || parentFeedback?.value));
     const unavailable = computed(() => props.loading || command.value?.canInvoke.value === false);
     let target: HTMLElement | undefined;
     const source = createDOMActionSource({ focusTarget: () => target, feedbackTarget: () => target });

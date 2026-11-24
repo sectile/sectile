@@ -1,0 +1,97 @@
+import { computed, defineComponent, h, inject, mergeProps, provide, shallowRef, type Component, type ComponentPublicInstance, type InjectionKey, type Ref } from "vue";
+import { actionFeedback, type ActionSource } from "../headless/action-binding";
+import { actionElement, createDOMActionSource } from "../headless/action-source";
+import type { OverlayFeedback } from "./useOverlay";
+
+interface OverlayTriggerScope {
+  readonly feedback: Readonly<Ref<OverlayFeedback | undefined>>;
+  readonly anchor: Ref<HTMLElement | undefined>;
+  currentTrigger(): HTMLElement | undefined;
+  claimTrigger(): ActionSource | undefined;
+  defaultTrigger(): ActionSource | undefined;
+  capture(source: ActionSource, target: HTMLElement): void;
+  register(source: ActionSource, get: () => HTMLElement | undefined): void;
+  unregister(source: ActionSource): void;
+}
+
+const triggerScope: InjectionKey<OverlayTriggerScope> = Symbol("OverlayTriggerScope");
+
+export function provideOverlayTriggerScope(feedback: OverlayTriggerScope["feedback"]) {
+  let captured: { source: ActionSource; target: HTMLElement } | undefined;
+  const candidates = new Map<ActionSource, () => HTMLElement | undefined>();
+  const anchor = shallowRef<HTMLElement>();
+  const scope: OverlayTriggerScope = {
+    feedback,
+    anchor,
+    currentTrigger() {
+      if (captured?.target.isConnected) return captured.target;
+      for (const read of candidates.values()) {
+        const target = read();
+        if (target?.isConnected) return target;
+      }
+    },
+    claimTrigger() {
+      const source = captured?.source;
+      captured = undefined;
+      return source;
+    },
+    defaultTrigger() {
+      for (const [source, read] of candidates) if (read()?.isConnected) return source;
+    },
+    capture(source, target) { captured = { source, target }; },
+    register(source, read) { candidates.set(source, read); },
+    unregister(source) {
+      candidates.delete(source);
+      if (captured?.source === source) captured = undefined;
+    },
+  };
+  provide(triggerScope, scope);
+  return scope;
+}
+
+export function withOverlayTrigger(part: Component, feedbackCapable = false) {
+  return defineComponent({
+    inheritAttrs: false,
+    setup(_, { attrs, slots }) {
+      const scope = inject(triggerScope, undefined);
+      let target: HTMLElement | undefined;
+      const source = createDOMActionSource({
+        focusTarget: () => target,
+        feedbackTarget: () => feedbackCapable || target?.hasAttribute("data-loading") ? target : undefined,
+      });
+      const feedback = computed(() => Boolean(
+        scope?.feedback.value?.status === "pending" && scope.feedback.value.source === source,
+      ));
+      if (scope) provide(actionFeedback, feedback);
+
+      function element(instance: Element | ComponentPublicInstance | null) {
+        target = actionElement(instance);
+        if (target) scope?.register(source, () => target);
+        else scope?.unregister(source);
+      }
+
+      return () => h(part, scope ? mergeProps(attrs, {
+        ref: element,
+        onClickCapture(event: MouseEvent) {
+          const current = actionElement(event.currentTarget as Element);
+          if (!current) return;
+          target = current;
+          scope.capture(source, current);
+        },
+      }) : attrs, slots);
+    },
+  });
+}
+
+export function withOverlayAnchor(part: Component) {
+  return defineComponent({
+    inheritAttrs: false,
+    setup(_, { attrs, slots }) {
+      const scope = inject(triggerScope, undefined);
+      function element(instance: Element | ComponentPublicInstance | null) {
+        if (scope) scope.anchor.value = actionElement(instance);
+      }
+      return () => h(part, scope ? { ...attrs, ref: element } : attrs, slots);
+    },
+  });
+}

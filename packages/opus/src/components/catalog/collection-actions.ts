@@ -1,17 +1,13 @@
 import {
-  computed, inject, onScopeDispose, provide, watch, type ComponentPublicInstance, type InjectionKey,
+  computed, inject, onScopeDispose, provide, watch, type InjectionKey,
 } from "vue";
 import type { ActionBinding, ActionSource } from "../headless/action-binding";
 import { createDOMActionSource } from "../headless/action-source";
 
 export type CollectionActions = Readonly<Record<string, ActionBinding>>;
+export { actionElement } from "../headless/action-source";
 type Item = { source: ActionSource; isLink: () => boolean };
 const key: InjectionKey<ReturnType<typeof provideCollectionActions>> = Symbol("CollectionActions");
-
-export function actionElement(instance: Element | ComponentPublicInstance | null | undefined): HTMLElement | undefined {
-  const element: unknown = instance && "$el" in instance ? instance.$el : instance;
-  return element && typeof HTMLElement !== "undefined" && element instanceof HTMLElement ? element : undefined;
-}
 
 export function provideCollectionActions(getActions: () => CollectionActions | undefined, closes = false) {
   const items = new Map<string, Item>();

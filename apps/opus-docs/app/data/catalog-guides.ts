@@ -356,6 +356,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: "dialog-discard", section: "workflows", title: "저장하지 않은 변경사항 확인", description: "메모를 수정하고 창을 닫으면 확인 창이 열립니다. 편집을 계속하거나 변경사항을 버릴 수 있습니다." },
       { id: "dialog-steps", section: "workflows", framed: true, title: "권한 선택과 최종 확인", description: "권한을 고른 뒤 적용할 내용을 확인합니다. 이전 단계로 돌아가 선택을 바꿀 수 있습니다." },
       { id: "dialog-async", section: "workflows", framed: true, title: "저장이 끝나면 닫기", description: "저장하는 동안 진행 상태를 표시하고, 저장이 완료되면 창을 닫아 결과를 보여줍니다." },
+      { id: "dialog-prepare", section: "workflows", framed: true, title: "데이터를 준비한 뒤 열기", description: "기본 트리거, 메뉴와 직접 호출에서 같은 컨트롤러를 사용합니다. 응답을 완료하면 첫 화면에 보고서가 표시됩니다." },
       { id: "dialog-initial-focus", section: "behavior", title: "열렸을 때 첫 포커스", description: "초기 포커스를 이름 입력에 두면 열자마자 입력할 수 있습니다." },
       { id: "dialog-scroll", section: "behavior", title: "긴 본문 스크롤", description: "검사 목록을 스크롤해도 닫기 버튼은 오른쪽 위에 유지됩니다." },
       { id: "dialog-controlled", section: "behavior", title: "열린 상태 제어", description: "바깥 버튼으로 v-model:open을 바꿉니다. restore-focus-target으로 닫을 때 포커스가 돌아갈 버튼을 지정합니다." },

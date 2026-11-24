@@ -1,4 +1,4 @@
-import { computed, markRaw, toValue, type MaybeRefOrGetter, type Ref } from "vue";
+import { computed, markRaw, toValue, type InjectionKey, type MaybeRefOrGetter, type Ref } from "vue";
 
 export interface ActionSource {
   readonly id: symbol;
@@ -9,6 +9,8 @@ export interface ActionBinding {
   readonly canInvoke: Readonly<Ref<boolean>>;
   invoke(source?: ActionSource): void | PromiseLike<unknown>;
 }
+
+export const actionFeedback: InjectionKey<Readonly<Ref<boolean>>> = Symbol("ActionFeedback");
 
 export function useActionBinding(options: {
   pending: MaybeRefOrGetter<boolean>;
