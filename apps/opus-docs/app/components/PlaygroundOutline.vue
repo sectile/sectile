@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { ChevronDown } from "@lucide/vue";
 import { useScrollArea, useScrollSpy } from "@connextable/ui";
-import { computed, onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch } from "vue";
+import { computed, ref, shallowRef, useTemplateRef, watch } from "vue";
 
 const props = defineProps<{ content: HTMLElement | null }>();
 const headingSelector = "[data-playground-heading][id]";
 const headings = shallowRef<{ element: HTMLElement; id: string; text: string; level: number }[]>([]);
+const outline = useTemplateRef<HTMLDivElement>("outline");
 const scroller = useTemplateRef<HTMLDivElement>("scroller");
 const { scrollToElement } = useScrollArea(scroller);
 const list = useTemplateRef<HTMLUListElement>("list");
@@ -32,12 +33,6 @@ const indicatorStyle = computed(() => {
     strokeDashoffset: -start,
   };
 });
-
-let narrowLayout: MediaQueryList | undefined;
-
-function updateLayout() {
-  narrow.value = narrowLayout?.matches ?? false;
-}
 
 function onOutlineToggle(event: Event) {
   if (narrow.value && event.currentTarget instanceof HTMLDetailsElement) expanded.value = event.currentTarget.open;
@@ -138,19 +133,21 @@ watch(activeId, () => {
   scrollToElement(link, { axis: "vertical", align: "center", behavior: "smooth" });
 }, { flush: "post" });
 
-onMounted(() => {
-  narrowLayout = window.matchMedia("(width < 68rem)");
-  updateLayout();
-  narrowLayout.addEventListener("change", updateLayout);
-});
-
-onUnmounted(() => {
-  narrowLayout?.removeEventListener("change", updateLayout);
-});
+watch(outline, (element, _, onCleanup) => {
+  const layout = element?.parentElement;
+  if (!element || !layout) return;
+  const measure = () => {
+    narrow.value = getComputedStyle(element).getPropertyValue("--playground-outline-layout").trim() === "disclosure";
+  };
+  measure();
+  const observer = new ResizeObserver(measure);
+  observer.observe(layout);
+  onCleanup(() => observer.disconnect());
+}, { flush: "post" });
 </script>
 
 <template>
-  <div class="playground-outline">
+  <div ref="outline" class="playground-outline" :data-compact="narrow || undefined">
     <nav v-if="headings.length" aria-label="이 페이지">
       <h2 id="playground-outline-title" class="playground-outline__title">이 페이지</h2>
       <details :open="!narrow || expanded" @toggle="onOutlineToggle">
@@ -277,17 +274,17 @@ onUnmounted(() => {
   outline-offset: var(--ui-focus-ring-offset);
 }
 
-@media (width < 68rem) {
+.playground-outline[data-compact] {
   .playground-outline__title {
     display: none;
   }
 
-  .playground-outline details {
+  details {
     border: 1px solid var(--ui-color-divider);
     border-radius: var(--ui-radius-md);
   }
 
-  .playground-outline summary {
+  summary {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -297,7 +294,7 @@ onUnmounted(() => {
     cursor: pointer;
   }
 
-  .playground-outline details[open] summary .ui-opening-chevron {
+  details[open] summary .ui-opening-chevron {
     rotate: 180deg;
   }
 

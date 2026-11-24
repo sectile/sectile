@@ -462,6 +462,10 @@ body {
   --ui-dashboard-panel-padding: var(--playground-content-padding-inline);
 }
 
+.playground-main > .ui-dashboard-panel__body {
+  container: playground-document / inline-size;
+}
+
 .playground-navbar {
   --ui-dashboard-bar-padding-inline: var(--ui-space-sm);
 }
@@ -547,8 +551,11 @@ body {
   scroll-margin-block-start: 2rem;
 }
 
-@media (width < 68rem) {
+/* Leave room for split previews, the outline, and their gutters. */
+@container playground-document (inline-size < 65rem) {
   .playground-document {
+    --playground-outline-layout: disclosure;
+
     grid-template:
       "header"
       "outline"
