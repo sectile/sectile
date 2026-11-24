@@ -40,8 +40,8 @@ onScopeDispose(removeRouteHook);
 <template>
   <div>
     <PlaygroundExampleSection id="usage" title="기본 사용법">
-      <PlaygroundExample id="dashboard-example" title="프로젝트 찾기와 열기"
-        description="목록을 스크롤하는 동안 검색과 보기 설정을 사용할 수 있습니다. 항목을 열면 작업공간으로 이동합니다. 슬롯에는 서비스의 탐색, 필터, 목록을 연결합니다."
+      <PlaygroundExample id="dashboard-example" title="프로젝트 찾기와 선택"
+        description="목록을 스크롤하는 동안 검색과 보기 설정을 사용할 수 있습니다. 항목을 누르면 목록 안에서 선택됩니다. 슬롯에는 서비스의 탐색, 필터, 목록을 연결합니다."
         :source="projectsSource" wide>
         <LayoutExamplePreview><DashboardProjectsExample /></LayoutExamplePreview>
       </PlaygroundExample>

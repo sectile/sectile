@@ -16,7 +16,7 @@ function note(description: string, usage: ReferenceExample, type?: string, initi
 const buttonLink = example("button-link", "링크 버튼");
 const buttonForm = example("form", "폼 버튼");
 const checkbox = example("usage", "체크박스 기본 사용법");
-const dashboard = example("dashboard-example", "프로젝트 찾기와 열기");
+const dashboard = example("dashboard-example", "프로젝트 찾기와 선택");
 const workspace = example("workspace-example", "캔버스에서 속성 편집");
 const descriptionList = example("description-list-example", "프로젝트 속성 표시와 편집");
 const ruler = example("ruler-example", "용지에 가로와 세로 눈금 배치");

@@ -5,8 +5,6 @@ import { computed, ref, useId, useTemplateRef, watch } from "vue";
 import WireframePlaceholder from "./WireframePlaceholder.vue";
 import WorkspaceLayout from "./compositions/WorkspaceLayout.vue";
 
-withDefaults(defineProps<{ label?: string }>(), { label: "작업 캔버스" });
-
 const canvas = { width: 420, height: 300 };
 const objects = ref([
   { id: "block", name: "블록 1", x: 60, y: 54, width: 120, height: 68 },
@@ -102,11 +100,10 @@ function fitCanvas() {
 </script>
 
 <template>
-  <WorkspaceLayout :label="label" :properties="showProperties ? fields : undefined" :inspector-id="`${layoutId}-inspector`"
+  <WorkspaceLayout label="작업 캔버스" :properties="showProperties ? fields : undefined" :inspector-id="`${layoutId}-inspector`"
     :class="['workspace-example', { 'workspace-example--properties': showProperties }]">
     <template #header>
       <div class="workspace-title">
-        <slot name="navigation" />
         <WireframePlaceholder class="workspace-title__line" />
       </div>
       <UIButton :icon="PanelRight" label="속성 패널" size="sm" variant="outline" :aria-expanded="showProperties"

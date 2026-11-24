@@ -80,11 +80,11 @@ const emit = defineEmits<{ "update:expanded": [expanded: boolean] }>();
   rotate: 90deg;
 }
 
-.ui-dashboard-nav-item__row :slotted(:is(a, button[aria-current])) {
+.ui-dashboard-nav-item__row :slotted(:is(a, button)) {
   padding-inline-start: var(--ui-space-xs);
 }
 
-:slotted(:is(a, button[aria-current])) {
+:slotted(:is(a, button)) {
   display: flex;
   box-sizing: border-box;
   align-items: center;
@@ -104,7 +104,7 @@ const emit = defineEmits<{ "update:expanded": [expanded: boolean] }>();
   cursor: pointer;
 }
 
-:slotted(:is(a, button[aria-current]):hover) {
+:slotted(:is(a, button):hover) {
   background: var(--ui-color-surface-hover);
 }
 
@@ -114,11 +114,11 @@ const emit = defineEmits<{ "update:expanded": [expanded: boolean] }>();
   font-weight: 650;
 }
 
-.ui-dashboard-nav-item__row :slotted(:is(a, button[aria-current]):is(:hover, [aria-current]:not([aria-current="false"]))) {
+.ui-dashboard-nav-item__row :slotted(:is(a, button):is(:hover, [aria-current]:not([aria-current="false"]))) {
   background: transparent;
 }
 
-:slotted(:is(a, button[aria-current]):focus-visible) {
+:slotted(:is(a, button):focus-visible) {
   outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
   outline-offset: var(--ui-focus-ring-offset);
 }
