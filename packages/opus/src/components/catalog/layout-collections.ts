@@ -1,6 +1,6 @@
 import { CarouselIndicator, CarouselIndicatorGroup, CarouselRoot, CarouselTrack, CarouselViewport, type CarouselRootSlotProps } from "@sectile/vue/carousel";
 import { FeedItem, FeedRoot } from "@sectile/vue/feed";
-import { defineComponent, h, type Component, type PropType, type VNodeChild } from "vue";
+import { defineComponent, h, mergeProps, nextTick, shallowRef, watch, type Component, type ComponentPublicInstance, type PropType, type VNodeChild } from "vue";
 import { withPolicyProps, type WithPolicyProps } from "../policy-props";
 import { controlFlag } from "../clear/clearable";
 import { UICarouselNext, UICarouselPrevious } from "./carousel-controls";
@@ -9,6 +9,17 @@ import UICarouselSlide from "./UICarouselSlide.vue";
 
 type Slide = { id: string; title: string; description?: string };
 type Activity = { id: string; title: string; description?: string; time?: string; dateTime?: string; actor?: string; icon?: Component };
+const activityID = (item: string | Activity) => typeof item === "string" ? item : item.id;
+
+function feedScrollport(item: HTMLElement) {
+  const { ownerDocument } = item;
+  const view = ownerDocument.defaultView;
+  if (!view) return;
+  for (let parent = item.parentElement; parent; parent = parent.parentElement) {
+    if (/^(auto|scroll|overlay)$/.test(view.getComputedStyle(parent).overflowY)) return parent;
+  }
+  return ownerDocument.scrollingElement;
+}
 type Collection<Root extends Component, Key extends PropertyKey, Entry, Options, NamedSlots> = new () =>
   Root extends abstract new (...args: never[]) => infer Instance
     ? Instance extends { $props: infer Props; $slots: infer Slots }
@@ -59,14 +70,47 @@ export const UICarousel: WithPolicyProps<typeof CarouselComposition, typeof caro
 export const UIFeed = defineComponent({
   name: "UIFeed",
   inheritAttrs: false,
-  props: { items: { type: Array as PropType<readonly (string | Activity)[]>, required: true } },
+  props: {
+    items: { type: Array as PropType<readonly (string | Activity)[]>, required: true },
+    revision: Number,
+    requestGeneration: Number,
+  },
   setup(props, { attrs, slots }) {
+    const root = shallowRef<ComponentPublicInstance>();
+    let prepend: { anchor: string; revision: number; generation: number } | undefined;
+    function rememberAnchor(direction: "before" | "after", anchor: string | null, revision: number, generation: number) {
+      prepend = direction === "before" && anchor !== null ? { anchor, revision, generation } : undefined;
+    }
+    watch([() => props.revision, () => props.items.map(activityID)], ([revision, next], [, previous]) => {
+      if (!prepend || revision === undefined || revision <= prepend.revision) return;
+      const { anchor, generation } = prepend;
+      prepend = undefined;
+      const feed: unknown = root.value?.$el;
+      if (props.requestGeneration !== undefined && props.requestGeneration !== generation) return;
+      if (!(feed instanceof HTMLElement) || next.indexOf(anchor) <= previous.indexOf(anchor)) return;
+      const item = [...feed.querySelectorAll<HTMLElement>(`[data-sectile-feed-item="${CSS.escape(anchor)}"]`)]
+        .find(candidate => candidate.closest('[data-scope="feed"][data-part="root"]') === feed);
+      const scrollport = item && feedScrollport(item);
+      if (!item || !scrollport) return;
+      const viewport = () => scrollport === item.ownerDocument.scrollingElement ? 0 : scrollport.getBoundingClientRect().top;
+      const before = item.getBoundingClientRect().top - viewport();
+      void nextTick(() => {
+        if (!item.isConnected || !scrollport.isConnected) return;
+        const scale = scrollport instanceof HTMLElement && scrollport !== item.ownerDocument.scrollingElement && scrollport.offsetHeight
+          ? scrollport.getBoundingClientRect().height / scrollport.offsetHeight : 1;
+        const delta = item.getBoundingClientRect().top - viewport() - before;
+        if (scale && Math.abs(delta) >= 0.5) scrollport.scrollBy({ top: delta / scale, behavior: "instant" });
+      });
+    });
     return () => {
       const items = props.items.map(item => typeof item === "string" ? { id: item, title: item } : item);
       const ids = items.map(item => item.id);
-      if (slots.default || controlFlag(attrs.asChild ?? attrs["as-child"])) return h(FeedRoot as Component, { ...attrs, items: ids }, slots);
+      const bindings = mergeProps({ ref: root, onRequestWindow: rememberAnchor }, attrs, {
+        items: ids, revision: props.revision, requestGeneration: props.requestGeneration,
+      });
+      if (slots.default || controlFlag(attrs.asChild ?? attrs["as-child"])) return h(FeedRoot as Component, bindings, slots);
 
-      return h(FeedRoot as Component, { setSize: ids.length, ...attrs, items: ids }, {
+      return h(FeedRoot as Component, { setSize: ids.length, ...bindings }, {
         default: () => items.map(item => h(FeedItem, {
           key: item.id,
           value: item.id,
