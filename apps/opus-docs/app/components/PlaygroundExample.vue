@@ -94,8 +94,8 @@ watch(codeOpen, revealSource, { immediate: true });
         divided flush role="region"
         :aria-label="`${title} Vue 코드`"
       >
-        <PlaygroundCodeBlock v-if="hasOpenedCode && code !== undefined" :code="code" />
-        <PlaygroundCodeBlock v-else-if="hasOpenedCode && renderedSource">
+        <PlaygroundCodeBlock v-if="hasOpenedCode && code !== undefined" :code="code" resizable />
+        <PlaygroundCodeBlock v-else-if="hasOpenedCode && renderedSource" resizable>
           <div v-html="renderedSource" />
         </PlaygroundCodeBlock>
         <p v-else-if="hasOpenedCode" class="playground-example__source-status" role="status">

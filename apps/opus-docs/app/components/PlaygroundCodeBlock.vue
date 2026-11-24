@@ -9,6 +9,7 @@ const props = withDefaults(defineProps<{
   language?: CodeLanguage;
   label?: string;
   filename?: string;
+  resizable?: boolean;
 }>(), { language: "vue" });
 const content = useTemplateRef<HTMLDivElement>("content");
 const getSource = () => content.value?.querySelector("pre code")?.textContent;
@@ -20,8 +21,8 @@ const measuredHeight = ref(minHeight);
 const resizedHeight = ref<number>();
 let drag: { pointerId: number; y: number; height: number } | undefined;
 
-watch(content, (element, _, onCleanup) => {
-  if (!element) return;
+watch([content, () => props.resizable], ([element, resizable], _, onCleanup) => {
+  if (!element || !resizable) return;
   const measure = () => { measuredHeight.value = Math.round(element.getBoundingClientRect().height); };
   const observer = new ResizeObserver(measure);
   measure();
@@ -81,18 +82,19 @@ const { data: highlighted } = useAsyncData(
   <div class="playground-code-block">
     <div v-if="filename" class="playground-code-block__filename"><code>{{ filename }}</code></div>
     <div
-      :id="contentId"
+      :id="resizable ? contentId : undefined"
       ref="content"
-      class="playground-code-block__content ui-scrollbar"
+      class="playground-code-block__content"
+      :class="{ 'playground-code-block__content--resizable ui-scrollbar': resizable }"
       :role="label || filename ? 'region' : undefined"
       :aria-label="label ?? filename"
-      :style="resizedHeight === undefined ? undefined : { blockSize: `${resizedHeight}px`, maxBlockSize: 'none' }"
+      :style="resizable && resizedHeight !== undefined ? { blockSize: `${resizedHeight}px`, maxBlockSize: 'none' } : undefined"
     >
       <div v-if="highlighted?.html && highlighted.code === code && highlighted.language === language" v-html="highlighted.html" />
       <pre v-else-if="code !== undefined" tabindex="0"><code>{{ code }}</code></pre>
       <slot v-else />
     </div>
-    <div class="playground-code-block__resize" role="separator" tabindex="0"
+    <div v-if="resizable" class="playground-code-block__resize" role="separator" tabindex="0"
       aria-orientation="horizontal" aria-label="코드 블록 높이 조절" :aria-controls="contentId"
       :aria-valuemin="minHeight" :aria-valuemax="maxHeight" :aria-valuenow="resizedHeight ?? measuredHeight"
       @pointerdown="startResize" @pointermove="moveResize" @lostpointercapture="stopResize"
@@ -147,7 +149,7 @@ const { data: highlighted } = useAsyncData(
   --ui-button-pressed: transparent;
 }
 
-.playground-code-block__content {
+.playground-code-block__content--resizable {
   min-block-size: 48px;
   max-block-size: 20rem;
   overflow: auto;
@@ -189,6 +191,11 @@ const { data: highlighted } = useAsyncData(
   padding-inline-end: 3.25rem;
   color: var(--ui-color-text);
   font: var(--ui-font-size-metadata)/1.65 var(--ui-font-mono);
+}
+
+.playground-code-block__content:not(.playground-code-block__content--resizable) :deep(pre) {
+  max-block-size: 20rem;
+  overflow: auto;
 }
 
 .playground-code-block :deep(pre:focus-visible) {
