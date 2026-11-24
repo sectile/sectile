@@ -94,7 +94,7 @@ const styles = computed(() => panelRecipe({
 .ui-dashboard-panel__header[data-sticky] {
   position: sticky;
   z-index: 2;
-  inset-block-start: var(--ui-dashboard-panel-sticky-offset, 0px);
+  inset-block-start: var(--ui-dashboard-panel-sticky-offset, var(--ui-dashboard-frame-offset, 0px));
   background: var(--ui-dashboard-panel-header-background, var(--ui-dashboard-panel-background, var(--ui-color-surface)));
 }
 
