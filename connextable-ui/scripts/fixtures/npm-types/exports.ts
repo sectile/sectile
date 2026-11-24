@@ -35,6 +35,8 @@ definition.bind({ style: { recipe }, action, data: source });
 definition.bind({ style: { recipe }, action, data: useDataSource({ read: (id: number) => [{ id: String(id) }] }), label: "" });
 // @ts-expect-error The recipe must include every declared DOM slot.
 definition.bind({ style: { recipe: defineStyleRecipe({ slots: { root: { local: true } } }) }, action, data: source, label: "" });
+// @ts-expect-error The recipe cannot expose a slot beyond the declared DOM slots.
+definition.bind({ style: { recipe: defineStyleRecipe({ slots: { root: { local: true }, wrapper: { local: true }, extra: { local: true } } }) }, action, data: source, label: "" });
 // @ts-expect-error Unknown variants must be rejected.
 recipe({ size: "xl" });
 // @ts-expect-error A color token cannot set a length.
@@ -46,6 +48,13 @@ const part = defineComponentContract({ name: "CustomerRow", kind: "part", owner:
 part.bind({ owner: createComponentOwner("CustomerPicker") });
 // @ts-expect-error The owning component must match the part definition.
 part.bind({ owner: createComponentOwner("Chart") });
+const factory = defineComponentContract({ name: "CustomerParts", kind: "factory", parts: ["Provider", "Root"] }).bind({});
+factory.component({ Provider: Button, Root: Button });
+factory.component(() => ({ Provider: Button, Root: Button }));
+// @ts-expect-error The implementation must include every declared factory part.
+factory.component({ Provider: Button });
+// @ts-expect-error The factory return value may include only the declared parts.
+factory.component(() => ({ Provider: Button, Root: Button, Extra: Button }));
 
 export { button, data, vueButton };
 export { custom, labelLength };

@@ -66,11 +66,10 @@ export function bindFactoryParts<const Name extends string, const Key extends st
   }
   const cached = suites.get(name);
   if (cached) return cached as Parts;
-  const definition = defineComponentContract({ ...registration, name, kind: "factory" });
-  const build = definition.bind({});
+  const factory = defineComponentContract({ ...registration, name, kind: "factory" }).bind({});
   const owner = createComponentOwner(registration.owner);
   const registered = { ...parts };
-  for (const key of registration.parts) {
+  for (const key of factory.definition.parts) {
     if (key === "Provider") {
       const provider = defineComponentContract({ name: `${name}.Provider`, kind: "provider", owner: owner.name }).bind({});
       registered[key] = provider.component(beforeSetup(parts[key], () => { provideComponentOwner(owner.name, owner); }));
@@ -79,7 +78,6 @@ export function bindFactoryParts<const Name extends string, const Key extends st
       registered[key] = part.component(beforeSetup(parts[key], () => { useComponentOwner(owner.name, owner); }));
     }
   }
-  const suite = build.component(registered);
-  suites.set(name, suite);
-  return suite;
+  suites.set(name, registered);
+  return registered;
 }

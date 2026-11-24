@@ -46,6 +46,15 @@ type BindingResults<Spec extends Definition, Input extends BindingParameters<Spe
     : NonNullable<Features<Spec>[Key]> extends ComponentFeature<never, infer Bound> ? Bound : never;
 };
 type Exact<Input, Expected> = Input & Record<Exclude<keyof Input, keyof Expected>, never>;
+type ExactStyleSlots<Spec extends Definition, Input> = Input extends { style: { recipe: (...options: never[]) => infer Bindings } }
+  ? Exclude<keyof Bindings, Slots<Spec>> extends never ? unknown : { style: never }
+  : unknown;
+type FactoryParts<Implementation> = Implementation extends (...args: never[]) => infer Parts ? Parts : Implementation;
+type FactoryShape<Spec extends Definition, Implementation> = Spec extends { kind: "factory"; parts: readonly (infer Part extends string)[] }
+  ? FactoryParts<Implementation> extends Record<Part, unknown>
+    ? Exclude<keyof FactoryParts<Implementation>, Part> extends never ? unknown : never
+    : never
+  : unknown;
 
 export function defineComponentContract<const Spec extends Definition>(specification: Spec) {
   const { kind, name } = specification;
@@ -60,7 +69,7 @@ export function defineComponentContract<const Spec extends Definition>(specifica
 
   return {
     definition: specification,
-    bind<const Input extends BindingParameters<Spec>>(inputs: Exact<Input, BindingParameters<Spec>>) {
+    bind<const Input extends BindingParameters<Spec>>(inputs: Exact<Input, BindingParameters<Spec>> & ExactStyleSlots<Spec, Input>) {
       const values = inputs as Record<string, unknown>;
       const bound: Record<string, unknown> = {};
       if (kind === "part" && !specification.standalone) {
@@ -74,7 +83,7 @@ export function defineComponentContract<const Spec extends Definition>(specifica
       return {
         definition: specification,
         bindings: bound as BindingResults<Spec, Input>,
-        component<Implementation>(implementation: Implementation): Implementation { return implementation; },
+        component<Implementation>(implementation: Implementation & FactoryShape<Spec, Implementation>): Implementation { return implementation; },
       };
     },
   };
