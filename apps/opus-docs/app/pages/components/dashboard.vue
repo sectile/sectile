@@ -75,7 +75,7 @@ onScopeDispose(removeRouteHook);
     </PlaygroundExampleSection>
     <PlaygroundExampleSection id="composition-and-extension" title="조합과 확장">
       <PlaygroundExample id="dashboard-layout" title="사이드바와 본문"
-        description="사이드바의 링크에서 본문의 해당 위치로 이동합니다." :source="layoutSource" wide>
+        description="사이드바에서 본문 섹션으로 이동하고, 헤더에서 현재 섹션의 링크를 복사합니다." :source="layoutSource" wide>
         <LayoutExamplePreview compact>
           <DashboardExample class="dashboard-wireframe--navigation">
             <template #brand><WireframePlaceholder class="layout-preview-title" /></template>
@@ -117,6 +117,14 @@ onScopeDispose(removeRouteHook);
 </template>
 
 <style scoped>
+.dashboard-wireframe--navigation {
+  --ui-dashboard-panel-sticky-offset: var(--playground-sticky-height);
+}
+
+.dashboard-wireframe--navigation :deep(.ui-dashboard-panel__body > div > section) {
+  scroll-margin-block-start: calc(var(--ui-dashboard-navbar-height, 3.5rem) + 1px);
+}
+
 .dashboard-wireframe--navigation :deep(.ui-dashboard-panel__body > div > section + section) {
   margin-block-start: var(--ui-space-3xl);
 }

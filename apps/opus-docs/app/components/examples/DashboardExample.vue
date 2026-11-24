@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import {
+  UIButton,
+  UICopyToClipboard,
   UIDashboard,
   UIDashboardNavbar,
   UIDashboardNavGroup,
@@ -8,8 +10,8 @@ import {
   UIDashboardSidebar,
   useScrollSpy,
 } from "@connextable/ui";
-import { FileText, LayoutGrid } from "@lucide/vue";
-import { useTemplateRef } from "vue";
+import { Check, FileText, LayoutGrid, Link2 } from "@lucide/vue";
+import { computed, useTemplateRef } from "vue";
 
 const sections = [
   { id: "dashboard-basic-overview", label: "개요", icon: LayoutGrid },
@@ -22,6 +24,13 @@ const { activeId } = useScrollSpy(
     element => ({ id: element.id, element })),
   { content, trackHash: true },
 );
+const currentSection = computed(() => activeId.value ?? sections[0].id);
+
+function sectionLink() {
+  const url = new URL(window.location.href);
+  url.hash = currentSection.value;
+  return url.href;
+}
 </script>
 
 <template>
@@ -32,7 +41,7 @@ const { activeId } = useScrollSpy(
         <UIDashboardNavGroup label="팀 공간">
           <UIDashboardNavItem v-for="section in sections" :key="section.id">
             <a :href="`#${section.id}`" :aria-label="section.label"
-              :aria-current="(activeId ?? sections[0].id) === section.id ? 'location' : undefined">
+              :aria-current="currentSection === section.id ? 'location' : undefined">
               <component :is="section.icon" aria-hidden="true" />
               <slot name="link" :section="section">{{ section.label }}</slot>
             </a>
@@ -40,8 +49,19 @@ const { activeId } = useScrollSpy(
         </UIDashboardNavGroup>
       </UIDashboardSidebar>
     </template>
-    <UIDashboardPanel>
-      <template #header><UIDashboardNavbar><slot name="title">문서</slot></UIDashboardNavbar></template>
+    <UIDashboardPanel sticky-header>
+      <template #header>
+        <UIDashboardNavbar>
+          <slot name="title">문서</slot>
+          <template #trailing>
+            <UICopyToClipboard :value="sectionLink" v-slot="{ copy, copied, pending, status }">
+              <span role="status">{{ copied ? "링크 복사됨" : status === "failed" ? "링크 복사 실패" : "" }}</span>
+              <UIButton :icon="copied ? Check : Link2" label="현재 섹션 링크 복사" title="현재 섹션 링크 복사"
+                size="sm" variant="ghost" :loading="pending" @click="copy()" />
+            </UICopyToClipboard>
+          </template>
+        </UIDashboardNavbar>
+      </template>
       <div ref="content">
         <section v-for="section in sections" :id="section.id" :key="section.id" :aria-label="section.label" tabindex="-1">
           <slot name="section" :section="section" />
