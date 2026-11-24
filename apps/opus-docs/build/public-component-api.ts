@@ -6,7 +6,7 @@ import type { DeclaredApiMember } from "../app/data/catalog-reference";
 import { catalog, catalogBySlug } from "../app/data/catalog.ts";
 import { catalogNavigation } from "../app/data/catalog-navigation.ts";
 import { layoutSlugs, renderlessSlugs } from "../app/data/docs-navigation.ts";
-import { publicApiSlug, type ApiKind, type PublicApiDetail, type PublicApiItem } from "../app/data/public-api.ts";
+import { publicApiPath, publicApiSlug, type ApiKind, type PublicApiDetail, type PublicApiItem } from "../app/data/public-api.ts";
 
 const declarationDirectory = fileURLToPath(new URL("../../../packages/ui/dist/", import.meta.url));
 const virtualId = "virtual:public-component-api";
@@ -214,6 +214,10 @@ export function publicComponentApi(directory = declarationDirectory) {
 
   return {
     name: "playground:public-component-api",
+    apiPaths() {
+      declarations ??= readPublicApi(directory);
+      return [...declarations.references.keys()].map(publicApiPath);
+    },
     resolveId(id: string) {
       if (id === virtualId || id.startsWith(`${virtualId}/`) || id === apiId || id.startsWith(`${apiId}/`)) return `\0${id}`;
     },

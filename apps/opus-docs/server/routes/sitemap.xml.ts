@@ -1,6 +1,7 @@
 import { catalogNavigation } from "../../app/data/catalog-navigation";
 import { docsSections } from "../../app/data/docs-navigation";
 import { sitePageUrl } from "#shared/utils/site-url";
+import publicApiPaths from "virtual:public-api-paths";
 
 export default defineEventHandler((event) => {
   const { siteUrl } = useRuntimeConfig(event).public;
@@ -9,6 +10,7 @@ export default defineEventHandler((event) => {
   const paths = [
     ...docsSections.map(({ path }) => path),
     ...catalogNavigation.flatMap(group => group.slugs.map(slug => `/components/${slug}`)),
+    ...publicApiPaths,
   ];
   const entries = paths.map(path => {
     const url = sitePageUrl(siteUrl, path)!.replace(/[&<>"']/g, character =>

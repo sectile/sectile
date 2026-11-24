@@ -7,6 +7,7 @@ import { styleTokenPlugin } from "../../packages/ui/style-token-plugin";
 
 const docsDev = process.env.CONNEXTABLE_DOCS_DEV === "1";
 const devUi = new URL("../../packages/ui/node_modules/.cache/connextable-docs/", import.meta.url);
+const publicApi = publicComponentApi(docsDev ? fileURLToPath(devUi) : undefined);
 
 export default defineNuxtConfig({
   compatibilityDate: "2026-11-20",
@@ -14,6 +15,9 @@ export default defineNuxtConfig({
   buildDir: docsDev ? "node_modules/.cache/connextable-docs/nuxt" : undefined,
   modules: [docsDev ? [fileURLToPath(new URL("nuxt.js", devUi)), { css: false }] : "@connextable/ui/nuxt"],
   runtimeConfig: { public: { siteUrl: "" } },
+  nitro: {
+    virtual: { "virtual:public-api-paths": () => `export default ${JSON.stringify(publicApi.apiPaths())};` },
+  },
   watch: [
     // Changes to config-time catalog data need to reload the reference generator.
     ...["catalog", "catalog-guides", "catalog-navigation", "docs-navigation", "catalog-reference", "catalog-example-sections"].map(file =>
@@ -32,7 +36,7 @@ export default defineNuxtConfig({
       highlightExamples(),
       interactionStyles(docsDev ? fileURLToPath(new URL("styles.css", devUi)) : undefined),
       catalogReferenceExamples(),
-      publicComponentApi(docsDev ? fileURLToPath(devUi) : undefined),
+      publicApi,
     ],
   },
 });
