@@ -33,6 +33,7 @@ const uploadExample = { id: "basic-example", title: "파일 선택과 교체" };
 
 export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
   "command-palette": {
+    framed: true,
     title: "로컬 명령과 원격 검색 결과",
     description: "검색어를 바꾸면 현재 검색에 해당하는 결과만 표시됩니다. 방향키로 항목을 이동하고 Enter로 선택합니다.",
     api: {
@@ -42,6 +43,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     },
   },
   "theme-provider": {
+    framed: true,
     title: "조합 부품과 포털에 테마 적용",
     description: "각 버튼에서 팝오버를 열면 같은 타깃의 포털에서도 팝오버가 자기 테마를 사용합니다.",
     api: { theme: "defineTheme에서 정의한 색과 밀도 토큰을 현재 범위에 적용합니다." },

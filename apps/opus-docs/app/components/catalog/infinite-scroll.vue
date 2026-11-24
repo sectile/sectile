@@ -2,6 +2,8 @@
 import type { DataSource, InfiniteScrollRequest } from "@connextable/ui";
 import { ref, useTemplateRef } from "vue";
 
+defineOptions({ inheritAttrs: false });
+
 const viewport = useTemplateRef<HTMLElement>("viewport");
 const total = 36;
 const shown = ref(8);
