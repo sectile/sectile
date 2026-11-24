@@ -56,7 +56,10 @@ const sections = computed(() => [
             class="playground-reference__group-heading"
             data-playground-heading
             tabindex="-1"
-          ><code v-if="block.owner">{{ block.owner }} </code>{{ group.title }}</h3>
+          >
+            <code v-if="block.owner">{{ `${block.owner} ` }}</code>
+            <span>{{ group.title }}</span>
+          </h3>
           <dl class="playground-reference__entries">
             <div v-for="entry in group.entries" :id="entry.anchor" :key="entry.name" :tabindex="entry.anchor ? -1 : undefined">
               <dt>
@@ -135,6 +138,10 @@ const sections = computed(() => [
 }
 
 .playground-reference__group-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ui-space-xs) var(--ui-space-md);
   margin: 0;
   padding: var(--ui-space-sm) var(--ui-space-lg);
   border-block-end: 1px solid var(--ui-color-divider);
@@ -145,6 +152,20 @@ const sections = computed(() => [
   font-size: var(--ui-font-size-body);
   font-weight: 700;
   overflow-wrap: anywhere;
+}
+
+.playground-reference__group-heading > code {
+  min-inline-size: 0;
+  font-family: var(--ui-font-mono);
+}
+
+.playground-reference__group-heading > code + span {
+  margin-inline-start: auto;
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-font-size-body-sm);
+  font-weight: 600;
+  text-align: end;
+  word-break: keep-all;
 }
 
 .playground-reference__entries {
