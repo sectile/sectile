@@ -79,10 +79,10 @@ onScopeDispose(removeRouteHook);
         <LayoutExamplePreview compact>
           <DashboardExample class="dashboard-wireframe dashboard-wireframe--navigation">
             <template #title><WireframePlaceholder class="dashboard-wireframe__title" /></template>
-            <template #link><WireframePlaceholder class="dashboard-wireframe__link" /></template>
+            <template #link><WireframePlaceholder class="dashboard-wireframe__nav-label" /></template>
             <template #section>
-              <div class="dashboard-wireframe__lines">
-                <WireframePlaceholder class="dashboard-wireframe__title" />
+              <div class="dashboard-wireframe__lines dashboard-wireframe__section">
+                <WireframePlaceholder class="dashboard-wireframe__section-title" />
                 <WireframePlaceholder v-for="index in 3" :key="index" />
               </div>
             </template>
@@ -143,9 +143,13 @@ onScopeDispose(removeRouteHook);
   clip-path: inset(50%);
 }
 
+.dashboard-wireframe--navigation :deep(.ui-dashboard-panel__body > section + section) {
+  margin-block-start: var(--ui-space-3xl);
+}
+
 .dashboard-wireframe--split :deep(.ui-dashboard__primary .ui-dashboard-panel__body > ul) {
   display: grid;
-  gap: var(--ui-space-xs);
+  gap: var(--ui-space-sm);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -153,7 +157,6 @@ onScopeDispose(removeRouteHook);
 
 .dashboard-wireframe--split :deep(.ui-dashboard__primary .ui-button) {
   justify-content: flex-start;
-  padding-block: var(--ui-space-sm);
   border-color: var(--ui-color-divider);
 }
 
@@ -162,23 +165,38 @@ onScopeDispose(removeRouteHook);
 }
 
 .dashboard-wireframe__item-lines {
+  --wireframe-line-height: 0.5625rem;
   display: grid;
-  gap: var(--ui-space-xs);
+  gap: var(--ui-space-sm);
   inline-size: 8rem;
   min-inline-size: 0;
 }
 
 .dashboard-wireframe__item-lines[data-item="folder"] > :first-child { --wireframe-inline-size: 80%; }
-.dashboard-wireframe__title { --wireframe-inline-size: 7rem; --wireframe-line-height: 0.625rem; }
-.dashboard-wireframe__link { --wireframe-inline-size: 4rem; }
+.dashboard-wireframe__title { --wireframe-inline-size: 7rem; --wireframe-line-height: 0.8125rem; }
+.dashboard-wireframe__link { --wireframe-inline-size: 4rem; --wireframe-line-height: 0.5rem; }
+.dashboard-wireframe__nav-label { --wireframe-inline-size: 5rem; --wireframe-line-height: 0.5625rem; }
 
 .dashboard-wireframe__lines {
+  --wireframe-line-height: 0.5625rem;
   display: grid;
-  gap: var(--ui-space-sm);
+  gap: var(--ui-space-md);
   margin-block-start: var(--ui-space-md);
 }
 
 .dashboard-wireframe__lines > :last-child { --wireframe-inline-size: 65%; }
+
+.dashboard-wireframe__section {
+  max-inline-size: 42rem;
+  margin-block-start: 0;
+}
+
+.dashboard-wireframe__section-title {
+  --wireframe-inline-size: 7rem;
+  --wireframe-line-height: 0.75rem;
+  margin-block-end: var(--ui-space-xs);
+}
+
 .dashboard-wireframe__detail {
   max-inline-size: 14rem;
   margin-block-start: 0;

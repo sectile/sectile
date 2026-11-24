@@ -15,7 +15,7 @@ const selection = ref("file");
       </template>
       <ul role="list" aria-label="항목 목록">
         <li v-for="item in items" :key="item.id">
-          <UIButton :icon="item.icon" :label="item.label" size="sm" variant="ghost" block
+          <UIButton :icon="item.icon" :label="item.label" size="lg" variant="ghost" block
             :aria-pressed="selection === item.id" @click="selection = item.id">
             <slot name="item" :item="item">{{ item.label }}</slot>
           </UIButton>

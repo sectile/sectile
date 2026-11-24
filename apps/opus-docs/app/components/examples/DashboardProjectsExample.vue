@@ -105,7 +105,6 @@ async function addProject() {
 <style scoped>
 .project-dashboard {
   --ui-dashboard-sidebar-width: min(12rem, 25cqi);
-  --ui-dashboard-nav-item-height: var(--ui-control-height-small);
   --ui-dashboard-panel-padding: var(--ui-space-lg);
   --ui-dashboard-bar-padding-inline: var(--ui-space-lg);
 
@@ -133,8 +132,8 @@ async function addProject() {
   }
 }
 
-.project-line { --wireframe-inline-size: 6rem; }
-.project-line--title { --wireframe-inline-size: 8rem; --wireframe-line-height: 0.625rem; }
+.project-line { --wireframe-inline-size: 6rem; --wireframe-line-height: 0.5625rem; }
+.project-line--title { --wireframe-inline-size: 8rem; --wireframe-line-height: 0.8125rem; }
 .project-line--short { --wireframe-inline-size: 3.5rem; }
 
 .project-collection {
@@ -175,6 +174,8 @@ async function addProject() {
   cursor: pointer;
 }
 
+.project-select > .project-line--short { --wireframe-line-height: 0.5rem; }
+
 /* Extend card selection across the thumbnail and padding while leaving the actions independently clickable. */
 .project-select::after {
   position: absolute;
@@ -199,10 +200,10 @@ async function addProject() {
   gap: var(--ui-space-2xs);
 }
 .project-favorite[aria-pressed="true"] :deep(svg) { fill: currentColor; }
-.project-collection[data-layout="list"] { grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-xs); }
+.project-collection[data-layout="list"] { grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-sm); }
 .project-collection[data-layout="list"] .project-card {
   grid-template-columns: 2.5rem minmax(0, 1fr) auto;
-  padding-block: var(--ui-space-xs);
+  min-block-size: var(--ui-control-height-large);
 }
 .project-collection[data-layout="list"] .project-thumbnail { grid-column: auto; }
 .project-empty { display: grid; place-items: center; padding: var(--ui-space-lg); color: var(--ui-color-text-muted); }
