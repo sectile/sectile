@@ -18,6 +18,39 @@ function applyEdits(source: string, edits: SourceEdit[]) {
   return source;
 }
 
+async function formatVueExample(source: string) {
+  const code = (await format(source, { parser: "vue", htmlWhitespaceSensitivity: "ignore" })).trimEnd();
+  const template = parse(code).descriptor.template;
+  if (!template?.ast) return code;
+
+  const templateNodes = template.ast.children;
+  const edits: SourceEdit[] = [];
+  function startLine(offset: number, depth: number) {
+    let start = offset;
+    while (code[start - 1] === " " || code[start - 1] === "\t") start--;
+    if (!start || code[start - 1] === "\n") return;
+    edits.push({ start, end: offset, text: `\n${"  ".repeat(depth)}` });
+  }
+
+  function visit(nodes: typeof templateNodes, depth: number) {
+    for (const node of nodes) {
+      const { start, source: markup } = node.loc;
+      const first = markup.search(/\S/);
+      if (first !== -1) startLine(start.offset + first, depth);
+
+      // Preserve the literal whitespace of preformatted and raw text.
+      if (!("tag" in node) || node.tag === "pre" || node.tag === "textarea") continue;
+      visit(node.children, depth + 1);
+      const closing = /<\/[^<>\s]+\s*>$/.exec(markup);
+      if (closing) startLine(start.offset + closing.index, depth);
+    }
+  }
+
+  visit(templateNodes, 1);
+  startLine(template.loc.end.offset, 0);
+  return applyEdits(code, edits);
+}
+
 function removePreviewClasses(source: string) {
   if (!source.includes("example-")) return source;
   const nodes = [...(parse(source).descriptor.template?.ast?.children ?? [])];
@@ -71,7 +104,7 @@ export async function formatExample(source: string) {
   const { descriptor } = parse(source);
   const externalStyles = descriptor.styles.filter(style => "src" in style.attrs);
   if (!source.includes("<PlaygroundExample") && !source.includes("~/data/lightbox-media") && !externalStyles.length) {
-    return (await format(removePreviewClasses(source), { parser: "vue" })).trimEnd();
+    return formatVueExample(removePreviewClasses(source));
   }
 
   const template = descriptor.template;
@@ -151,7 +184,7 @@ export async function formatExample(source: string) {
   }
 
   source = removePreviewClasses(applyEdits(source, edits));
-  return (await format(source, { parser: "vue", htmlWhitespaceSensitivity: "ignore" })).trimEnd();
+  return formatVueExample(source);
 }
 
 export function highlightExamples() {

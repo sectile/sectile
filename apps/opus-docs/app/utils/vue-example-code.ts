@@ -29,12 +29,9 @@ export function vueExampleCode(
   const tag = opening.length + end.length <= 80
     ? [opening + end]
     : [`  <${component}`, ...props.map(prop => `    ${prop}`), `  ${end.trimStart()}`];
-  const closing = `</${component}>`;
-  const inline = children.length === 1 && tag.length === 1
-    && opening.length + 1 + children[0]!.length + closing.length <= 80;
-  const template = inline
-    ? [`${tag[0]}${children[0]}${closing}`]
-    : children.length ? [...tag, ...children.map(line => `    ${line}`), `  ${closing}`] : tag;
+  const template = children.length
+    ? [...tag, ...children.map(line => `    ${line}`), `  </${component}>`]
+    : tag;
 
   return ['<script setup lang="ts">', ...script, "</script>", "", "<template>", ...template, "</template>"].join("\n");
 }

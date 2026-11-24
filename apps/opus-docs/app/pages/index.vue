@@ -9,7 +9,9 @@ import { UIButton } from "@connextable/ui";
 <\/script>
 
 <template>
-  <UIButton>저장</UIButton>
+  <UIButton>
+    저장
+  </UIButton>
 </template>`;
 
 const viteConfig = `import connextableUI from "@connextable/ui/vite";
@@ -44,11 +46,15 @@ const nuxtAppConfig = `export default defineNuxtConfig({
 });`;
 
 const autoImportExample = `<template>
-  <UIButton>저장</UIButton>
+  <UIButton>
+    저장
+  </UIButton>
 </template>`;
 
 const appButtonExample = `<template>
-  <AppButton>저장</AppButton>
+  <AppButton>
+    저장
+  </AppButton>
 </template>`;
 </script>
 

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { highlightExampleCode } from "../app/utils/highlight-example-code.ts";
+import { vueExampleCode } from "../app/utils/vue-example-code.ts";
 import { formatExample } from "./highlight-examples.ts";
 
 test("copyable examples exclude stylesheets and classes owned by the preview", async () => {
@@ -18,15 +19,15 @@ test("copyable examples exclude stylesheets and classes owned by the preview", a
 <style scoped>.demo { max-block-size: 12rem; overflow: auto; }</style>
 `);
   assert.doesNotMatch(code, /example-actions|example-label|preview\.css|PlaygroundExample|Preview output/);
-  assert.match(code, /<div class="demo">Content<\/div>/);
-  assert.match(code, /<span>Detail<\/span>/);
+  assert.match(code, /<div class="demo">\n    Content\n  <\/div>/);
+  assert.match(code, /<span>\n    Detail\n  <\/span>/);
   assert.match(code, /max-block-size: 12rem/);
 });
 
 test("standalone example sources also drop preview layout classes", async () => {
   const code = await formatExample(`<template><div class="example-surface__bar">Content</div></template>
 <style src = "./preview.css" />`);
-  assert.match(code, /<div>Content<\/div>/);
+  assert.match(code, /<div>\n    Content\n  <\/div>/);
   assert.doesNotMatch(code, /example-surface|<style/);
 });
 
@@ -38,8 +39,29 @@ test("form examples can copy their result footer as standalone markup", async ()
     <template v-if="saved" #footer><output>Saved</output></template>
   </PlaygroundExample>
 </template>`);
-  assert.match(code, /<UIForm\s*\/>\s*<footer v-if="saved">\s*<output>Saved<\/output>/);
+  assert.match(code, /<UIForm\s*\/>\s*<footer v-if="saved">\s*<output>\n      Saved\n    <\/output>/);
   assert.doesNotMatch(code, /copy-footer|PlaygroundExample/);
+});
+
+test("file examples put template tags on separate lines and preserve raw text", async () => {
+  const code = await formatExample(`<script setup lang="ts">const label = "<i></i>";</script>
+<template><div><UIButton :disabled="count > 2">{{ label }}</UIButton><section><UIInput /></section><br /><span></span><pre><code>  keep
+ spaces</code></pre><textarea> keep spaces </textarea></div></template>`);
+
+  assert.match(code, /const label = "<i><\/i>";/);
+  assert.match(code, /    <UIButton :disabled="count > 2">\n      \{\{ label \}\}\n    <\/UIButton>\n    <section>\n      <UIInput \/>\n    <\/section>\n    <br \/>\n    <span>\n    <\/span>/);
+  assert.match(code, /<pre><code>  keep\n spaces<\/code><\/pre>/);
+  assert.match(code, /<textarea> keep spaces <\/textarea>/);
+});
+
+test("live example code puts both tags on separate lines for plain text", () => {
+  const code = vueExampleCode("UIButton", {
+    script: ['import { UIButton } from "@connextable/ui";'],
+    attributes: {},
+    children: ["저장"],
+  });
+
+  assert.match(code, /<template>\n  <UIButton>\n    저장\n  <\/UIButton>\n<\/template>$/);
 });
 
 test("Dashboard and Workspace code panels exclude wireframe styles and preview imports", async () => {
