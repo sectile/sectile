@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { ToolbarItem, type ToolbarItemProps, type ToolbarItemSlotProps } from "@sectile/vue/toolbar";
-import type { Component } from "vue";
+import { useTemplateRef, type Component, type ComponentPublicInstance } from "vue";
 import UIItemIcon from "../UIItemIcon.vue";
+import UISpinner from "../progress/UISpinner.vue";
+import { actionElement, useCollectionActionItem } from "./collection-actions";
 
 defineOptions({ inheritAttrs: false });
 
@@ -12,24 +14,29 @@ const props = withDefaults(defineProps<ToolbarItemProps & {
 }>(), { pressed: undefined });
 
 defineSlots<{ default?(state: ToolbarItemSlotProps): unknown }>();
+const element = useTemplateRef<ComponentPublicInstance>("element");
+const action = useCollectionActionItem(() => props.value, () => actionElement(element.value), () => false, () => !props.asChild);
 </script>
 
 <template>
   <ToolbarItem
+    ref="element"
     v-bind="{
       ...$attrs,
       ...(props.label !== undefined ? { 'aria-label': props.label } : {}),
       ...(props.pressed !== undefined ? { 'aria-pressed': props.pressed } : {}),
+      ...(action?.pending.value ? { 'aria-busy': true } : {}),
     }"
     :value="props.value"
-    :disabled="props.disabled"
+    :disabled="props.disabled || action?.canInvoke.value === false"
     :as="props.as"
     :as-child="props.asChild"
     v-slot="state"
   >
     <template v-if="props.asChild"><slot v-bind="state" /></template>
     <template v-else>
-      <UIItemIcon v-if="props.icon" :icon="props.icon" />
+      <UISpinner v-if="action?.pending.value" />
+      <UIItemIcon v-else-if="props.icon" :icon="props.icon" />
       <slot v-bind="state" />
     </template>
   </ToolbarItem>

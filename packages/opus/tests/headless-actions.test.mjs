@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CopyToClipboard, createConfirmAction, startAsyncWork, useAsyncAction } from "@connextable/ui";
-import { createSSRApp, effectScope, h, watch } from "vue";
+import { CopyToClipboard, createConfirmAction, startAsyncWork, useActionBinding, useAsyncAction } from "@connextable/ui";
+import { createSSRApp, effectScope, h, ref, watch } from "vue";
 import { renderToString } from "vue/server-renderer";
 
 test("async work starts independently and observes cancellation before a late rejection", async () => {
@@ -100,6 +100,27 @@ test("the copy slot reads the current text and reports when no value is availabl
     if (original) Object.defineProperty(navigator, "clipboard", original);
     else delete navigator.clipboard;
   }
+});
+
+test("action bindings expose owner state and pass each source on the same stack", async () => {
+  const pending = ref(true);
+  const canInvoke = ref(true);
+  const sources = [];
+  const first = { id: Symbol("first") };
+  const second = { id: Symbol("second") };
+  const call = Promise.resolve();
+  const binding = useActionBinding({ pending, canInvoke, invoke(source) { sources.push(source); return call; } });
+  assert.equal(binding.pending.value, true);
+  assert.equal(binding.invoke(first), call);
+  assert.deepEqual(sources, [first]);
+  canInvoke.value = false;
+  assert.equal(binding.invoke(second), undefined);
+  await call;
+  assert.equal(binding.pending.value, true);
+  pending.value = false;
+  canInvoke.value = true;
+  binding.invoke(second);
+  assert.deepEqual(sources, [first, second]);
 });
 
 test("confirmed actions run only for accepted requests", async () => {

@@ -4,6 +4,7 @@ import { computed, toRef } from "vue";
 import UIButton from "../button/UIButton.vue";
 import { useInputState } from "../control-attrs";
 import FileUploadQueueRow from "./FileUploadQueueRow.vue";
+import { useActionBinding } from "../headless/action-binding";
 
 const props = withDefaults(defineProps<{
   items: readonly FileUploadItem<ID, File>[];
@@ -33,6 +34,17 @@ function reset() {
   return editable.value && ready.value && !busy.value ? queue.reset() : undefined;
 }
 
+const startAction = useActionBinding({
+  pending: busy,
+  canInvoke: () => editable.value && ready.value && !busy.value && props.items.length > 0,
+  invoke: () => { start(); },
+});
+const cancelAction = useActionBinding({
+  pending: false,
+  canInvoke: () => editable.value && ready.value && busy.value,
+  invoke: () => { cancel(); },
+});
+
 defineExpose({ start, cancel, reset, snapshot, getItem: queue.getItem });
 </script>
 
@@ -48,9 +60,9 @@ defineExpose({ start, cancel, reset, snapshot, getItem: queue.getItem });
       <output aria-live="polite">{{ completed }} / {{ items.length }} 완료</output>
       <span v-if="error" role="alert">전송 대기열을 준비하지 못했습니다.</span>
       <template v-if="!readonly || disabled">
-        <UIButton v-if="busy" size="sm" variant="outline" :disabled="disabled || !ready" @click="cancel()">전송 취소</UIButton>
+        <UIButton v-if="busy" size="sm" variant="outline" :disabled="disabled || !ready" :action="cancelAction">전송 취소</UIButton>
         <UIButton v-else-if="allComplete" size="sm" variant="outline" :disabled="disabled || !ready" @click="reset()">초기화</UIButton>
-        <UIButton v-else size="sm" :disabled="disabled || !ready || !items.length" @click="start()">전송 시작</UIButton>
+        <UIButton v-else size="sm" :disabled="disabled || !ready || !items.length" :action="startAction">전송 시작</UIButton>
       </template>
     </div>
   </div>

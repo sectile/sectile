@@ -5,6 +5,7 @@ import UIButton from "../button/UIButton.vue";
 import { inputStateAttrs } from "../control-attrs";
 import UIProgress from "../progress/UIProgress.vue";
 import UIFileRow from "./UIFileRow.vue";
+import { useActionBinding } from "../headless/action-binding";
 
 const props = defineProps<{
   item: FileUploadItem<ID, File>;
@@ -12,7 +13,7 @@ const props = defineProps<{
   disabled: boolean;
   readonly: boolean;
 }>();
-defineEmits<{ start: []; cancel: [] }>();
+const emit = defineEmits<{ start: []; cancel: [] }>();
 
 const snapshot = props.observe(() => props.item.id);
 const editable = computed(() => !props.disabled && !props.readonly);
@@ -20,6 +21,16 @@ const state = computed(() => snapshot.value?.state);
 const status = computed(() => state.value?.status ?? "queued");
 const progress = computed(() => state.value?.total ? 100 * state.value.loaded / state.value.total : null);
 const labels = { queued: "대기", uploading: "전송 중", succeeded: "완료", failed: "실패", canceled: "취소됨" };
+const start = useActionBinding({
+  pending: () => status.value === "uploading",
+  canInvoke: () => editable.value && status.value !== "uploading",
+  invoke: () => emit("start"),
+});
+const cancel = useActionBinding({
+  pending: false,
+  canInvoke: () => editable.value && status.value === "uploading",
+  invoke: () => emit("cancel"),
+});
 </script>
 
 <template>
@@ -27,10 +38,10 @@ const labels = { queued: "대기", uploading: "전송 중", succeeded: "완료",
     <UIFileRow :file="state?.file ?? item.file" v-bind="inputStateAttrs(disabled, readonly)">
       <template #metadata><small :data-status="status">{{ labels[status] }}</small></template>
       <template v-if="editable && status === 'uploading'" #actions>
-        <UIButton size="sm" variant="ghost" :label="`${props.item.file.name} 전송 취소`" @click="$emit('cancel')">취소</UIButton>
+        <UIButton size="sm" variant="ghost" :label="`${props.item.file.name} 전송 취소`" :action="cancel">취소</UIButton>
       </template>
       <template v-else-if="editable && (status === 'failed' || status === 'canceled')" #actions>
-        <UIButton size="sm" variant="ghost" :label="`${props.item.file.name} 다시 시도`" @click="$emit('start')">다시 시도</UIButton>
+        <UIButton size="sm" variant="ghost" :label="`${props.item.file.name} 다시 시도`" :action="start">다시 시도</UIButton>
       </template>
       <UIProgress v-if="status === 'uploading'" class="ui-file-upload-queue__progress" :value="progress" :label="`${props.item.file.name} 전송 진행률`" />
     </UIFileRow>

@@ -4,11 +4,14 @@ import type { RouteLocationRaw } from "vue-router";
 import UISpinner from "../progress/UISpinner.vue";
 import { buttonRecipe } from "../control-recipes";
 import { linkProps, useLinkComponent, type LinkPrefetchProps } from "../link-component";
+import type { ActionBinding } from "../headless/action-binding";
+import { createDOMActionSource } from "../headless/action-source";
 
 export interface UIButtonProps extends LinkPrefetchProps {
   type?: "button" | "reset" | "submit";
   disabled?: boolean;
   loading?: boolean;
+  action?: ActionBinding;
   block?: boolean;
   label?: string;
   icon?: Component;
@@ -37,6 +40,7 @@ export default defineComponent({
     type: { type: String as PropType<UIButtonProps["type"]>, default: "button" },
     disabled: Boolean,
     loading: Boolean,
+    action: Object as PropType<ActionBinding>,
     block: Boolean,
     label: String,
     icon: [Object, Function] as PropType<Component>,
@@ -59,6 +63,11 @@ export default defineComponent({
     const linkComponent = useLinkComponent();
     const destination = computed(() => props.to ?? props.href);
     const isLink = computed(() => destination.value != null);
+    const command = computed(() => !isLink.value && props.type === "button" ? props.action : undefined);
+    const pending = computed(() => props.loading || Boolean(command.value?.pending.value));
+    const unavailable = computed(() => props.loading || command.value?.canInvoke.value === false);
+    let target: HTMLElement | undefined;
+    const source = createDOMActionSource({ focusTarget: () => target, feedbackTarget: () => target });
     const nativeHref = computed(() => typeof destination.value === "string" ? destination.value : props.href);
     const routerLink = computed(() => isLink.value && !props.disabled && !props.loading
       && (props.download == null || props.download === false) ? linkComponent : null);
@@ -95,7 +104,12 @@ export default defineComponent({
         event.stopPropagation();
         return;
       }
+      const action = command.value;
+      if (action) target = event.currentTarget as HTMLElement;
       emit("click", event);
+      if (!event.defaultPrevented && !props.disabled && !props.loading && action?.canInvoke.value) {
+        return action.invoke(source);
+      }
     }
 
     return () => {
@@ -105,12 +119,12 @@ export default defineComponent({
       const hasLeading = hasContent(leading);
       const hasTrailing = hasContent(trailing);
       const iconOnly = hasLeading !== hasTrailing && !hasContent(label);
-      const content = h("span", { class: "ui-button__content", "data-hidden": props.loading || undefined }, [
+      const content = h("span", { class: "ui-button__content", "data-hidden": pending.value || undefined }, [
         hasLeading ? h("span", { class: "ui-button__icon", "aria-hidden": true }, [leading]) : null,
         label,
         hasTrailing ? h("span", { class: "ui-button__icon", "aria-hidden": true }, [trailing]) : null,
       ]);
-      const spinner = h(Transition, { name: "ui-button-loading" }, () => props.loading
+      const spinner = h(Transition, { name: "ui-button-loading" }, () => pending.value
         ? h("span", { class: "ui-button__spinner", "aria-hidden": true }, [
           h("span", { class: "ui-button__icon" }, [renderSlot(slots, "loading", {},
             () => [h(UISpinner, { variant: iconOnly ? "spoke" : "wave" })])]),
@@ -119,11 +133,11 @@ export default defineComponent({
       const rootProps = mergeProps({
         ...attrs, ...elementProps.value,
         ...(props.label !== undefined ? { "aria-label": props.label } : {}),
-        ...(props.loading ? { "aria-busy": true } : {}),
-        ...(props.loading || linkDisabled.value ? { "aria-disabled": true } : {}),
+        ...(pending.value ? { "aria-busy": true } : {}),
+        ...(unavailable.value || linkDisabled.value ? { "aria-disabled": true } : {}),
       }, buttonRecipe({
         interaction: props.disabled || linkDisabled.value && !props.loading ? "disabled" : undefined,
-        activity: props.loading ? "loading" : undefined,
+        activity: pending.value ? "loading" : undefined,
         width: props.block && !iconOnly ? "block" : undefined,
         appearance: props.variant,
         size: props.size,

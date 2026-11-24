@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onScopeDispose, ref, shallowRef, toValue, watch } from "vue";
+import { useActionBinding, type ActionBinding } from "./action-binding";
 
 const props = withDefaults(defineProps<{
   value: string | (() => string | null | undefined);
@@ -13,7 +14,7 @@ let revision = 0;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 defineSlots<{
-  default(state: { copy(): Promise<boolean>; status: Status; pending: boolean; copied: boolean; error: unknown }): unknown;
+  default(state: { copy(): Promise<boolean>; status: Status; pending: boolean; copied: boolean; error: unknown; action: ActionBinding }): unknown;
 }>();
 
 function reset() {
@@ -49,8 +50,13 @@ async function copy() {
 
 watch(() => props.value, reset, { flush: "sync" });
 onScopeDispose(reset);
+const action = useActionBinding({
+  pending: () => status.value === "pending",
+  canInvoke: () => status.value !== "pending",
+  invoke: copy,
+});
 </script>
 
 <template>
-  <slot :copy="copy" :status="status" :pending="status === 'pending'" :copied="status === 'copied'" :error="error" />
+  <slot :copy="copy" :status="status" :pending="status === 'pending'" :copied="status === 'copied'" :error="error" :action="action" />
 </template>

@@ -1,12 +1,13 @@
 import { ContextMenuContent, ContextMenuRoot, ContextMenuTrigger, MenuButtonContent, MenuButtonRoot, MenuRoot, MenuSeparator, MenuSubContent, MenubarRoot, type MenuRootProps, type MenuRootSlotProps } from "@sectile/vue/menu";
 import { ContextMenuSeparator, ContextMenuSubContent } from "@sectile/vue/context-menu";
 import { MenubarContent, MenubarSeparator } from "@sectile/vue/menubar";
-import { defineComponent, h, type Component, type PropType, type VNode, type VNodeChild } from "vue";
+import { defineComponent, h, mergeProps, type Component, type ComponentPublicInstance, type PropType, type VNode, type VNodeChild } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 import { controlFlag } from "../clear/clearable";
 import { policyBindings, type DirectPolicyProps } from "../policy-props";
 import UIMenuButtonTrigger from "./UIMenuButtonTrigger.vue";
 import UIMenuItem from "./UIMenuItem.vue";
+import { actionElement, provideCollectionActions, type CollectionActions } from "./collection-actions";
 
 type Command = MenuRootProps["items"][number] & {
   readonly label?: string;
@@ -23,6 +24,7 @@ type ComposedMenu<Root extends MenuRootComponent> = new () => Omit<InstanceType<
   $props: Omit<InstanceType<Root>["$props"], "items" | "policies"> & DirectPolicyProps<MenuRootProps["policies"], typeof menuPolicyProps> & {
     items: readonly Command[];
     triggerLabel?: string;
+    actions?: CollectionActions;
   } & (Root extends typeof MenuButtonRoot ? { triggerIcon?: Component } : object);
   $slots: InstanceType<Root>["$slots"] & { trigger?: (state: MenuRootSlotProps) => VNodeChild };
 };
@@ -40,11 +42,14 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
       items: { type: Array as PropType<readonly Command[]>, required: true },
       triggerLabel: String,
       triggerIcon: [Object, Function] as PropType<Component>,
+      actions: Object as PropType<CollectionActions>,
     },
     setup(props, { attrs: rawAttrs, slots }) {
       const bindingsFor = policyBindings(rawAttrs, menuPolicyProps);
+      const actions = provideCollectionActions(() => props.actions, Boolean(parts.trigger));
+      const invoke = (value: string) => actions.invoke(value);
       return () => {
-        const attrs = bindingsFor();
+        const attrs = mergeProps(bindingsFor(), { onInvoke: invoke });
         if (slots.default || controlFlag(attrs.asChild ?? attrs["as-child"])) return h(root as Component, { ...attrs, items: props.items }, slots);
 
         const children = new Map<string | null, Command[]>();
@@ -75,6 +80,10 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
           default: (state: MenuRootSlotProps) => parts.trigger && parts.content ? [
             h(parts.trigger, {
               asChild: Boolean(slots.trigger),
+              ref: (instance: Element | ComponentPublicInstance | null) => actions.setTrigger(
+                actionElement(instance), parts.trigger === UIMenuButtonTrigger && !slots.trigger,
+              ),
+              ...(parts.trigger === UIMenuButtonTrigger && !slots.trigger ? { loading: actions.pending.value } : {}),
               ...(props.triggerIcon ? { icon: props.triggerIcon } : {}),
             }, () => slots.trigger?.(state) ?? props.triggerLabel ?? String(attrs.label ?? "메뉴")),
             h(parts.content, null, () => renderRows(null)),

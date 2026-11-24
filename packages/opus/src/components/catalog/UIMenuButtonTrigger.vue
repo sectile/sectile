@@ -4,12 +4,14 @@ import { mergeProps, type Component } from "vue";
 import { fieldRecipe } from "../control-recipes";
 import UIItemIcon from "../UIItemIcon.vue";
 import UIPopupTriggerContent from "./UIPopupTriggerContent.vue";
+import UISpinner from "../progress/UISpinner.vue";
 
 defineOptions({ inheritAttrs: false });
 const { as, asChild, size = "md", variant = "outline" } = defineProps<MenuPartProps & {
   size?: "sm" | "md" | "lg";
   variant?: "outline" | "soft";
   icon?: Component;
+  loading?: boolean;
 }>();
 defineSlots<{
   default?(state: MenuRootSlotProps): unknown;
@@ -20,7 +22,7 @@ defineSlots<{
 
 <template>
   <MenuButtonTrigger
-    v-bind="asChild ? $attrs : mergeProps($attrs, fieldRecipe({ layout: 'popup', size, appearance: variant }).root)"
+    v-bind="asChild ? $attrs : mergeProps($attrs, fieldRecipe({ layout: 'popup', size, appearance: variant }).root, { 'aria-busy': loading || undefined })"
     v-slot="state"
     :as="as"
     :as-child="asChild"
@@ -31,7 +33,10 @@ defineSlots<{
         <slot name="leading"><UIItemIcon :icon="icon" /></slot>
       </template>
       <slot v-bind="state" />
-      <template v-if="$slots.trailing" #trailing><slot name="trailing" /></template>
+      <template v-if="$slots.trailing || loading" #trailing>
+        <UISpinner v-if="loading" aria-hidden="true" />
+        <slot v-else name="trailing" />
+      </template>
     </UIPopupTriggerContent>
   </MenuButtonTrigger>
 </template>

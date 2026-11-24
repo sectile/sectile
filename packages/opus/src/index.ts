@@ -113,6 +113,8 @@ export { createUIConfirmAction as createConfirmAction, useConfirm, type UIConfir
 export { default as AsyncAction } from "./components/headless/UIAsyncAction.vue";
 export { startAsyncWork, type AsyncActionContext, type AsyncRun, type AsyncWork, type AsyncWorkOutcome } from "./components/headless/actions";
 export { useAsyncAction, type AsyncActionOutcome, type AsyncActionState } from "./components/headless/useAsyncAction";
+export { useActionBinding, type ActionBinding, type ActionSource } from "./components/headless/action-binding";
+export { createDOMActionSource } from "./components/headless/action-source";
 export { default as Fullscreen } from "./components/headless/UIFullscreen.vue";
 export { default as MediaGesture } from "./components/headless/UIMediaGesture.vue";
 export { useFullscreen, type UseFullscreenOptions as FullscreenOptions,

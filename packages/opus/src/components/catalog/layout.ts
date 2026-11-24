@@ -1,5 +1,7 @@
 import { ToolbarRoot } from "@sectile/vue/toolbar";
+import { defineComponent, h, mergeProps, type PropType } from "vue";
 import { sequenceBoundary, withPolicyProps, type WithPolicyProps } from "../policy-props";
+import { provideCollectionActions, type CollectionActions } from "./collection-actions";
 
 export { UIAccordion } from "../disclosure/accordion-composition";
 export { UICarousel, UIFeed } from "./layout-collections";
@@ -19,7 +21,19 @@ export { UIPaginationFirst, UIPaginationLast } from "./pagination-controls";
 export { default as UIPagination } from "./UIPagination.vue";
 export { TimerActionTrigger as UITimerActionTrigger } from "@sectile/vue/timer";
 const toolbarPolicyProps = { eligible: true, boundary: sequenceBoundary, maxScan: true } as const;
-export const UIToolbar: WithPolicyProps<typeof ToolbarRoot, typeof toolbarPolicyProps> = withPolicyProps(ToolbarRoot, toolbarPolicyProps);
+type ToolbarInstance = InstanceType<WithPolicyProps<typeof ToolbarRoot, typeof toolbarPolicyProps>>;
+type ToolbarComponent = new () => Omit<ToolbarInstance, "$props"> & {
+  $props: ToolbarInstance["$props"] & { actions?: CollectionActions };
+};
+const Toolbar = withPolicyProps(ToolbarRoot, toolbarPolicyProps);
+export const UIToolbar = defineComponent({
+  inheritAttrs: false,
+  props: { actions: Object as PropType<CollectionActions> },
+  setup(props, { attrs, slots }) {
+    const scope = provideCollectionActions(() => props.actions);
+    return () => h(Toolbar, mergeProps(attrs, { onInvoke: scope.invoke }), slots);
+  },
+}) as unknown as ToolbarComponent;
 export { ToolbarSeparator as UIToolbarSeparator } from "@sectile/vue/toolbar";
 export { default as UIToolbarItem } from "./UIToolbarItem.vue";
 export { WindowSplitterPane as UIWindowSplitterPane } from "@sectile/vue/window-splitter";

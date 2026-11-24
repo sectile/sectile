@@ -105,10 +105,14 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     framed: true,
     title: "검토 기록 내보내기 준비와 재시도",
     description: "준비 중에는 같은 요청을 한 번만 실행합니다. 첫 요청 실패 후 다시 시도하거나 준비 중에 취소할 수 있습니다.",
+    examples: [
+      { id: "async-action-bindings", section: "usage-options", title: "여러 조작부에서 같은 작업 연결", description: "Button과 자체 버튼이 작업 상태를 공유하고 호출할 때 각자의 출처를 전달합니다." },
+    ],
     api: {
       work: "입력과 AbortSignal을 받는 AsyncWork 함수입니다. 네트워크 요청처럼 중단할 수 있는 작업에 signal을 전달합니다.",
       useAsyncAction: "스크립트에서 단일 실행의 상태와 결과를 관리합니다. 이미 실행 중이면 새 요청에 busy를 반환합니다.",
       startAsyncWork: "독립적인 실행 한 건을 시작합니다. 각 실행의 outcome과 cancel을 사용해 여러 요청을 함께 관리할 수 있습니다.",
+      useActionBinding: "같은 작업 상태와 호출을 Button의 action이나 임의의 조작부에 연결합니다.",
       "#default": "state, run(input), cancel을 받습니다. state의 status에 따라 결과나 오류를 읽을 수 있습니다.",
     },
   },
