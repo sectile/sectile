@@ -218,7 +218,7 @@ onMounted(() => { mounted.value = true; });
               ref="searchInput"
               v-model="searchQuery"
               size="sm"
-              variant="soft"
+              variant="outline"
               role="searchbox"
               label="문서 검색"
               placeholder="문서 검색"
