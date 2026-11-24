@@ -117,7 +117,7 @@ onScopeDispose(removeRouteHook);
 </template>
 
 <style scoped>
-.dashboard-wireframe--navigation :deep(.ui-dashboard-panel__body > section + section) {
+.dashboard-wireframe--navigation :deep(.ui-dashboard-panel__body > div > section + section) {
   margin-block-start: var(--ui-space-3xl);
 }
 
