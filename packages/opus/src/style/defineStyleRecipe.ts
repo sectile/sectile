@@ -1,7 +1,7 @@
 import type { CSSProperties } from "vue";
 import { defineRecipe, type ExactVariantSlots } from "../components/define-recipe";
 import type { StyleToken } from "./style-metadata";
-import { roleAttributes, type StyleRole, type StyleRoleTarget } from "./style-roles";
+import { roleAttributes, type ButtonLayout, type StyleRole, type StyleRoleTarget } from "./style-roles";
 
 type SlotTarget = StyleRoleTarget | { readonly local: true };
 type Targets = Record<string, SlotTarget>;
@@ -20,6 +20,7 @@ type Settings = {
   size?: "sm" | "md" | "lg";
   appearance?: "solid" | "soft" | "outline" | "ghost";
   layout?: "popup" | "input" | "inset";
+  buttonLayout?: ButtonLayout;
   width?: "fit" | "trigger" | "block";
   shape?: "square";
   presentation?: "panel" | "floating";
@@ -43,7 +44,7 @@ type StyleStates<Slots> = Partial<Record<keyof Slots, StyleState>>;
 export type StyleBinding = { class?: string; style?: CSSProperties } & Partial<Record<`data-${string}`, string>>;
 
 function settingsFor(role: StyleRole, settings: Settings) {
-  const { size, appearance, layout, width, shape, presentation } = settings;
+  const { size, appearance, layout, width, shape, presentation, buttonLayout } = settings;
   const fieldClass = layout === "input" ? "ui-input" : layout === "inset" ? "ui-input ui-inset-frame" : layout === "popup" ? "ui-popup-trigger" : undefined;
   return {
     ...(role === "field" ? { class: fieldClass } : {}),
@@ -54,6 +55,7 @@ function settingsFor(role: StyleRole, settings: Settings) {
     "data-block": width === "block" ? "true" : undefined,
     "data-ui-control-shape": shape,
     "data-ui-surface-presentation": presentation,
+    "data-ui-button-layout": buttonLayout,
   };
 }
 

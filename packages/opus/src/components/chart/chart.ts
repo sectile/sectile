@@ -1,5 +1,7 @@
 import { ChartBar, ChartCartesian, ChartLine, ChartRenderer, ChartRoot, ChartXAxis, ChartYAxis, createChartComponents, type ChartAxisProps, type ChartRootProps, type ChartRootPublicProps, type ChartRootSlotProps } from "@sectile/vue/chart";
 import { defineComponent, h, onBeforeUnmount, onMounted, shallowRef, unref, watch, type Component, type PropType, type ShallowRef, type VNodeChild } from "vue";
+import { bindFactoryParts } from "../../component-registration";
+import { publicFactories } from "../../public-registry";
 import { defineRecipe } from "../define-recipe";
 import { createUIChartRenderer, type ChartGrid, type ChartTickFormatter } from "./chart-renderer";
 import type { ChartCandlestickLayers } from "./chart-candlesticks";
@@ -159,10 +161,10 @@ export function createUIChartComponents<ID extends string | number>(
   const suite = createChartComponents(controller);
   const cached = themedSuites.get(suite) as UIChartComponents<ID> | undefined;
   if (cached) return cached;
-  const themed: UIChartComponents<ID> = Object.freeze({
+  const themed: UIChartComponents<ID> = Object.freeze(bindFactoryParts("createChartComponents", publicFactories.createChartComponents, {
     Provider: suite.Provider,
     Root: themedRoot(suite.Root as typeof ChartRoot, controller),
-  });
+  }));
   themedSuites.set(suite, themed);
   return themed;
 }

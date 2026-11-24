@@ -2,6 +2,8 @@ import { createDataGridComponents } from "@sectile/vue/data-grid";
 import { createDataTableComponents } from "@sectile/vue/data-table";
 import { createDataTreeGridComponents } from "@sectile/vue/data-tree-grid";
 import { defineComponent, h, mergeProps, type Component } from "vue";
+import { bindFactoryParts } from "../../component-registration";
+import { publicFactories } from "../../public-registry";
 import UICheckboxBox from "../selection/UICheckboxBox.vue";
 import UITabularColumnAction from "./UITabularColumnAction.vue";
 
@@ -46,30 +48,30 @@ function styleSortTrigger<Part extends Component>(Trigger: Part): Part {
 
 export const createUIDataTableComponents: typeof createDataTableComponents = (controller) => {
   const parts = createDataTableComponents(controller);
-  return {
+  return bindFactoryParts("createDataTableComponents", publicFactories.createDataTableComponents, {
     ...parts,
     SortTrigger: styleSortTrigger(parts.SortTrigger),
     SelectionControl: styleSelectionControl(parts.SelectionControl, "input"),
     BulkSelectionControl: styleSelectionControl(parts.BulkSelectionControl, "button"),
-  };
+  });
 };
 
 export const createUIDataGridComponents: typeof createDataGridComponents = (controller) => {
   const parts = createDataGridComponents(controller);
-  return {
+  return bindFactoryParts("createDataGridComponents", publicFactories.createDataGridComponents, {
     ...parts,
     SortTrigger: styleSortTrigger(parts.SortTrigger),
     RowSelectionControl: styleSelectionControl(parts.RowSelectionControl, "input"),
     BulkSelectionControl: styleSelectionControl(parts.BulkSelectionControl, "button"),
-  };
+  });
 };
 
 export const createUIDataTreeGridComponents: typeof createDataTreeGridComponents = (controller) => {
   const parts = createDataTreeGridComponents(controller);
-  return {
+  return bindFactoryParts("createDataTreeGridComponents", publicFactories.createDataTreeGridComponents, {
     ...parts,
     SortTrigger: styleSortTrigger(parts.SortTrigger),
     RowSelectionControl: styleSelectionControl(parts.RowSelectionControl, "input"),
     BulkSelectionControl: styleSelectionControl(parts.BulkSelectionControl, "button"),
-  };
+  });
 };

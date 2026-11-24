@@ -51,9 +51,9 @@ function formatSize(bytes: number) {
       <small v-if="file">{{ formatSize(file.size) }}</small>
       <slot name="metadata" />
     </div>
-    <div v-if="$slots.actions || $slots.picker" class="ui-file-row__actions">
+    <div v-if="$slots.actions || $slots.picker" class="ui-file-row__actions" data-ui-button-context="inset">
       <slot name="actions" />
-      <div v-if="$slots.picker" class="ui-file-row__picker"><slot name="picker" /></div>
+      <div v-if="$slots.picker" class="ui-file-row__picker" data-ui-button-context="row-picker"><slot name="picker" /></div>
     </div>
     <slot />
   </div>
@@ -150,8 +150,6 @@ function formatSize(bytes: number) {
 
 .ui-file-row__picker :deep(button) {
   position: static;
-  --ui-button-hover: transparent;
-  --ui-button-pressed: transparent;
 }
 
 .ui-file-row__picker :deep(button:focus-visible) {
@@ -170,15 +168,4 @@ function formatSize(bytes: number) {
   z-index: 1;
 }
 
-.ui-file-row__actions :deep(.ui-button:not(.ui-clear-button)) {
-  min-block-size: 0;
-  block-size: var(--ui-inset-size);
-  border-radius: var(--ui-inset-radius);
-  white-space: nowrap;
-}
-
-.ui-file-row__actions :deep(.ui-button[data-ui-control-shape="square"]:not(.ui-clear-button)) {
-  inline-size: var(--ui-inset-size);
-  min-inline-size: 0;
-}
 </style>

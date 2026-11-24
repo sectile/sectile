@@ -2,7 +2,7 @@ import type { ComponentKind } from "./component-contract";
 import type { StyleRole } from "./style/style-roles";
 
 type Capability = "action" | "data" | "overlay" | "form" | "collection" | "host" | "status";
-interface Registration {
+export interface ComponentRegistration {
   readonly kind: Exclude<ComponentKind, "factory">;
   readonly owner: string;
   readonly style: StyleRole | "local" | "none";
@@ -309,7 +309,7 @@ export const publicComponents = {
   Workspace: { kind: "component", owner: "Workspace", style: "local" },
   YearPicker: { kind: "component", owner: "YearPicker", style: "local" },
   YearRangePicker: { kind: "component", owner: "YearRangePicker", style: "local" },
-} as const satisfies Record<string, Registration>;
+} as const satisfies Record<string, ComponentRegistration>;
 
 export type PublicComponentName = keyof typeof publicComponents;
 export const componentNames = Object.keys(publicComponents) as PublicComponentName[];
@@ -384,6 +384,11 @@ export const publicFactories = {
 } as const;
 
 export function assertPublicExports(observed: readonly string[]) {
+  for (const [name, registration] of Object.entries(publicComponents)) {
+    if (!Object.hasOwn(publicComponents, registration.owner)) {
+      throw new Error(`Unknown owner for ${name}: ${registration.owner}`);
+    }
+  }
   const expected = new Set([...componentNames, ...composableNames, ...utilityNames, ...Object.keys(publicFactories)]);
   const actual = new Set(observed);
   const missing = [...expected].filter(name => !actual.has(name));

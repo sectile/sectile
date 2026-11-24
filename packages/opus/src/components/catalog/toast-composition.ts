@@ -6,7 +6,7 @@ import UIItemIcon from "../UIItemIcon.vue";
 import { controlFlag } from "../clear/clearable";
 import { withAnimatedOverlayPart } from "./overlay-motion-part";
 
-const ToastSurface = withAnimatedOverlayPart(ToastRoot, { compress: true });
+const ToastSurface = withAnimatedOverlayPart(ToastRoot, { frame: false, trackAnchor: false, compress: true });
 
 export const UIToast = defineComponent({
   name: "UIToast",

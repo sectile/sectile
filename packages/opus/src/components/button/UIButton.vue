@@ -6,7 +6,7 @@ import { buttonRecipe } from "../control-recipes";
 import { linkProps, useLinkComponent, type LinkPrefetchProps } from "../link-component";
 import { actionFeedback, type ActionBinding } from "../headless/action-binding";
 import { createDOMActionSource } from "../headless/action-source";
-import { roleAttributes } from "../../style/style-roles";
+import { roleAttributes, type ButtonLayout } from "../../style/style-roles";
 
 export interface UIButtonProps extends LinkPrefetchProps {
   type?: "button" | "reset" | "submit";
@@ -19,6 +19,7 @@ export interface UIButtonProps extends LinkPrefetchProps {
   trailingIcon?: Component;
   variant?: "solid" | "soft" | "outline" | "ghost";
   size?: "sm" | "md" | "lg";
+  layout?: ButtonLayout;
   href?: string;
   to?: RouteLocationRaw;
   target?: string;
@@ -48,6 +49,7 @@ export default defineComponent({
     trailingIcon: [Object, Function] as PropType<Component>,
     variant: { type: String as PropType<UIButtonProps["variant"]>, default: "solid" },
     size: { type: String as PropType<UIButtonProps["size"]>, default: "md" },
+    layout: String as PropType<ButtonLayout>,
     href: linkProps.href,
     to: linkProps.to,
     target: String,
@@ -143,6 +145,7 @@ export default defineComponent({
         width: props.block && !iconOnly ? "block" : undefined,
         appearance: props.variant,
         size: props.size,
+        layout: props.layout,
         shape: iconOnly ? "square" : undefined,
       }).root, routerLink.value ? { onClickCapture: onClick } : { onClick });
 

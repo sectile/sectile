@@ -91,10 +91,10 @@ function onNavigationClick(event: MouseEvent) {
         <slot name="header" />
       </div>
       <UIButton v-if="collapsible" ref="collapseToggle" class="ui-dashboard-sidebar__collapse"
-        variant="ghost" :icon="collapsed ? PanelLeftOpen : PanelLeftClose" :label="collapseLabel" :title="collapseLabel"
+        variant="ghost" layout="neutral-icon" :icon="collapsed ? PanelLeftOpen : PanelLeftClose" :label="collapseLabel" :title="collapseLabel"
         :aria-expanded="!collapsed" :aria-controls="navigationId" @click="sidebar?.setCollapsed(!collapsed)" />
       <DisclosureTrigger as-child>
-        <UIButton ref="toggle" class="ui-dashboard-sidebar__toggle ui-opening-trigger" variant="outline">
+        <UIButton ref="toggle" class="ui-dashboard-sidebar__toggle ui-opening-trigger" variant="outline" layout="sidebar-toggle">
           {{ label }}
           <template #trailing><UIOpeningIcon /></template>
         </UIButton>
@@ -139,8 +139,6 @@ function onNavigationClick(event: MouseEvent) {
 
 .ui-dashboard-sidebar .ui-dashboard-sidebar__toggle {
   display: none;
-  --ui-button-border: var(--ui-color-divider);
-  --ui-button-ink: var(--ui-color-text);
 }
 
 .ui-dashboard-sidebar__navigation {
@@ -204,8 +202,6 @@ function onNavigationClick(event: MouseEvent) {
   }
 
   .ui-dashboard-sidebar .ui-dashboard-sidebar__collapse {
-    --ui-button-icon-radius: var(--ui-control-radius);
-
     flex: none;
     margin-inline-start: auto;
   }

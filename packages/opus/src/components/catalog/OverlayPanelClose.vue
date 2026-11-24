@@ -8,7 +8,7 @@ defineProps<{ part: Component; label: string }>();
 
 <template>
   <component :is="part" as-child>
-    <UIButton class="ui-dialog__close" size="sm" variant="ghost" :label="label">
+    <UIButton class="ui-dialog__close" size="sm" variant="ghost" layout="surface" :label="label">
       <template #leading><X /></template>
     </UIButton>
   </component>

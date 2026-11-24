@@ -25,6 +25,7 @@ export const buttonRecipe = defineRecipe({
     size: fieldSize,
     appearance: attributeVariants("root", ["data-variant"], ["solid", "soft", "outline", "ghost"]),
     shape: attributeVariants("root", ["data-ui-control-shape"], ["square"]),
+    layout: attributeVariants("root", ["data-ui-button-layout"], ["navigation", "inline", "neutral-icon", "sidebar-toggle", "surface"]),
     width: { block: { root: { "data-block": "true" } } },
     activity: { loading: { root: { "data-loading": "true" } } },
     interaction: { disabled: { root: { "data-disabled": "true" } } },

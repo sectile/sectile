@@ -1,0 +1,435 @@
+// Source implementations and public types. The package root binds each component to its definition.
+export {
+  UIChartCartesian as ChartCartesian,
+  UIChartRadial as ChartRadial,
+  UIChartXAxis as ChartXAxis,
+  UIChartYAxis as ChartYAxis,
+  UIChartLine as ChartLine,
+  UIChartScatter as ChartScatter,
+  UIChartBar as ChartBar,
+  UIChartHeatmap as ChartHeatmap,
+  UIChartPie as ChartPie,
+  UIChartDonut as ChartDonut,
+  UIChartAxisView as ChartAxisView,
+  UIChartNavigation as ChartNavigation,
+  UIChartViewControls as ChartViewControls,
+  UIChartExternalViewControls as ChartExternalViewControls,
+  UIChartPanControl as ChartPanControl,
+  UIChartZoomControl as ChartZoomControl,
+  UIChartResetView as ChartResetView,
+  UIChartRenderer as ChartRenderer,
+  useChart,
+  useChartContext,
+  useChartSelector,
+  useChartLayerSelector,
+  useChartAxisSelector,
+  UIChart as Chart,
+  createUIChartComponents as createChartComponents,
+  type ChartTooltipDatum,
+  type ChartTooltipGroup,
+  UIChartPlot as ChartPlot,
+  UIChartViewToolbar as ChartViewToolbar,
+  UIChartCenter as ChartCenter,
+  UIChartLegend as ChartLegend,
+  UIChartScaleLegend as ChartScaleLegend,
+} from "./components/chart";
+export {
+  UIGrid as Grid,
+  UITreeGrid as TreeGrid,
+  UIGridRow as GridRow,
+  UIGridCell as GridCell,
+  UIGridEditor as GridEditor,
+  UITabularRows as TabularRows,
+  UITabularFilterPopover as TabularFilterPopover,
+  UITabularEditTrigger as TabularEditTrigger,
+  UIDataTable as DataTable,
+  UIDataGrid as DataGrid,
+  createTableData,
+  type TableCell,
+  type TableColumn,
+  type TableData,
+  type TableRow,
+  createInitialTabularView,
+  createUITabularSource as createTabularSource,
+  type TabularSourceOptions,
+  type TabularSourceResult,
+  createUIDataTableComponents as createDataTableComponents,
+  createUIDataGridComponents as createDataGridComponents,
+  createUIDataTreeGridComponents as createDataTreeGridComponents,
+  type TabularGroupSelectionAggregate,
+  type TabularRowSelection,
+  useDataTable,
+  useDataTableContext,
+  useDataGrid,
+  useDataGridContext,
+  useDataTreeGrid,
+  useDataTreeGridContext,
+  type DataTreeGridCommand,
+  UITreeGridHeader as TreeGridHeader,
+  UITreeGridHeaderCell as TreeGridHeaderCell,
+  UITreeGridRow as TreeGridRow,
+  UITreeGridGroup as TreeGridGroup,
+  UITreeGridCell as TreeGridCell,
+  UITreeGridDisclosure as TreeGridDisclosure,
+  UITreeGridEditor as TreeGridEditor,
+} from "./components/tabular";
+export {
+  UIScrollArea as ScrollArea,
+  UIScrollFade as ScrollFade,
+  useScrollArea,
+  type ScrollAreaController,
+  type ScrollAreaOptions,
+  type ScrollState,
+  type ScrollEdge,
+  type ScrollToElementOptions,
+  useInfiniteScroll,
+  type InfiniteScrollOptions,
+  type InfiniteScrollRequest,
+  UIInfiniteScroll as InfiniteScroll,
+  UIScrollSpy as ScrollSpy,
+  useScrollSpy,
+  type ScrollSpyOptions,
+  type ScrollSpySection,
+  type ScrollToSectionOptions,
+} from "./components/scroll";
+export {
+  UIVirtualList as VirtualList,
+  UIVirtualGrid as VirtualGrid,
+  UIVirtualMasonry as VirtualMasonry,
+  UIVirtualSpatial as VirtualSpatial,
+  UIVirtualizer as Virtualizer,
+  UIVirtualizerSurface as VirtualizerSurface,
+  UIVirtualizerItem as VirtualizerItem,
+  UIVirtualizerHeader as VirtualizerHeader,
+  UIVirtualizerFooter as VirtualizerFooter,
+  useVirtualizer,
+  createUniformExtentIndex,
+  createDenseTrackGridLayout,
+  trackGridLayoutStrategy,
+} from "./components/virtual";
+export { default as CopyToClipboard } from "./components/headless/UICopyToClipboard.vue";
+export { default as InView } from "./components/headless/UIInView.vue";
+export { default as ConfirmProvider } from "./components/headless/UIConfirmProvider.vue";
+export { createUIConfirmAction as createConfirmAction, useConfirm, type ConfirmOptions } from "./components/headless/confirm";
+export { default as AsyncAction } from "./components/headless/UIAsyncAction.vue";
+export { startAsyncWork, type AsyncActionContext, type AsyncRun, type AsyncWork, type AsyncWorkOutcome } from "./components/headless/actions";
+export { useAsyncAction, type AsyncActionOutcome, type AsyncActionState } from "./components/headless/useAsyncAction";
+export { useActionBinding, type ActionBinding, type ActionSource } from "./components/headless/action-binding";
+export { createDOMActionSource } from "./components/headless/action-source";
+export type { DataSnapshot, DataSource, DataValue } from "./components/headless/data-source";
+export { useDataSource, type DataController, type DataSourceOptions } from "./components/headless/useDataSource";
+export { useOverlay, type OverlayController, type OverlayFeedbackState, type OverlayMessages, type OverlayOpenOutcome, type OverlayOptions } from "./components/catalog/useOverlay";
+export { default as OverlayMotionSurface } from "./components/catalog/UIOverlayMotionSurface.vue";
+export { styleTokens, type StyleToken, type StyleTokenKind, type StyleTokenName } from "./style/style-metadata";
+export { defineStyleRecipe, type StyleBinding, type StyleState } from "./style/defineStyleRecipe";
+export { styleColorPairs, styleRoles, type ButtonLayout, type StyleRole, type StyleRoleSlot, type StyleRoleTarget } from "./style/style-roles";
+export { actionFeature, createComponentOwner, dataFeature, defineComponentContract, defineComponentFeature, styleFeature,
+  type ComponentFeature, type ComponentKind, type ComponentOwner } from "./component-contract";
+export { provideComponentOwner, useComponentOwner } from "./components/component-owner";
+export { defineTheme, type ThemeDefinition, type ThemeOverrides } from "./style/theme";
+export { default as ThemeProvider } from "./style/UIThemeProvider.vue";
+export { default as CommandPalette } from "./components/catalog/UICommandPalette.vue";
+export { useCommandPalette, type CommandPaletteGroup, type CommandPaletteItem } from "./components/catalog/useCommandPalette";
+export { default as Fullscreen } from "./components/headless/UIFullscreen.vue";
+export { default as MediaGesture } from "./components/headless/UIMediaGesture.vue";
+export { useFullscreen, type UseFullscreenOptions as FullscreenOptions,
+  type FullscreenSnapshot, type FullscreenErrorCode } from "@sectile/vue/fullscreen";
+export { useMediaGesture, type UseMediaGestureOptions as MediaGestureOptions,
+  type MediaGestureInput, type MediaGestureEnd,
+  type MediaPointerAdmission } from "@sectile/vue/media-gesture";
+export { default as Lightbox } from "./components/lightbox/UILightbox.vue";
+export type { LightboxItem, LightboxImage, LightboxVideo } from "./components/lightbox/lightbox-types";
+export {
+  UINavigationMenu as NavigationMenu,
+  UINavigationMenuTrigger as NavigationMenuTrigger,
+  UINavigationMenuPopover as NavigationMenuPopover,
+  type NavigationMenuEntry,
+} from "./components/catalog/navigation-menu";
+export { UIAnchor as Anchor } from "./components/catalog/anchor";
+export {
+  UIContextMenu as ContextMenu,
+  UIMenu as Menu,
+  UIMenuButton as MenuButton,
+  UIMenubar as Menubar,
+  UIContextMenuTrigger as ContextMenuTrigger,
+  UIMenuButtonContent as MenuButtonContent,
+  UIContextMenuContent as ContextMenuContent,
+  UIMenuSubContent as MenuSubContent,
+  UIMenuSeparator as MenuSeparator,
+  UIMenuItemLink as MenuItemLink,
+  UIMenuButtonTrigger as MenuButtonTrigger,
+  UIMenuItem as MenuItem,
+} from "./components/catalog/menu";
+export {
+  UICascadeSelect as CascadeSelect,
+} from "./components/catalog/cascade-select";
+export {
+  UITransfer as Transfer,
+} from "./components/catalog/transfer";
+export {
+  UIFileInput as FileInput,
+  useFileUpload,
+  useFileUploadGroup,
+  type FileUploadAdapter,
+  type FileUploadRequest,
+  UIFileUpload as FileUpload,
+  UIFileUploadQueue as FileUploadQueue,
+  createUIFileUploadAdapter as createFileUploadAdapter,
+  type FileUploadHTTPOptions,
+} from "./components/catalog/file-input";
+export { default as TagsInput } from "./components/catalog/UITagsInput.vue";
+export { default as FieldClear } from "./components/clear/UIFieldClear.vue";
+export { default as Spinner } from "./components/progress/UISpinner.vue";
+export { default as Button } from "./components/button/UIButton.vue";
+export { default as Badge } from "./components/UIBadge.vue";
+export { default as Checkbox, type CheckboxValue } from "./components/selection/UICheckbox.vue";
+export { default as Dashboard } from "./components/dashboard/UIDashboard.vue";
+export { default as DashboardNavbar } from "./components/dashboard/UIDashboardNavbar.vue";
+export { default as DashboardNavGroup } from "./components/dashboard/UIDashboardNavGroup.vue";
+export { default as DashboardNavItem } from "./components/dashboard/UIDashboardNavItem.vue";
+export { default as DashboardPanel } from "./components/dashboard/UIDashboardPanel.vue";
+export { default as DashboardSidebar } from "./components/dashboard/UIDashboardSidebar.vue";
+export { default as DashboardToolbar } from "./components/dashboard/UIDashboardToolbar.vue";
+export { default as DescriptionList } from "./components/UIDescriptionList.vue";
+export type { DescriptionItem } from "./components/description-list-types";
+export { default as Ruler } from "./components/UIRuler.vue";
+export { default as Workspace } from "./components/UIWorkspace.vue";
+export { default as Disclosure } from "./components/disclosure/UIDisclosure.vue";
+export { default as DisclosureContent } from "./components/disclosure/UIDisclosureContent.vue";
+export { default as DisclosureTrigger } from "./components/disclosure/UIDisclosureTrigger.vue";
+export { default as Form } from "./components/form/UIForm.vue";
+export { default as FormControl } from "./components/form/UIFormControl.vue";
+export {
+  useFormControl,
+  type FormControlFlags,
+  type FormControlRegistration,
+  type FormSubmissionRegistration,
+} from "./components/form/form-control";
+export type { FormSubmitEvent } from "@sectile/vue/form";
+export { default as FormField } from "./components/form/UIFormField.vue";
+export { default as FormFieldGroup } from "./components/form/UIFormFieldGroup.vue";
+export { default as FormReset } from "./components/form/UIFormReset.vue";
+export { default as FormSubmit } from "./components/form/UIFormSubmit.vue";
+export { default as FormSummary } from "./components/form/UIFormSummary.vue";
+export { default as Input } from "./components/text-input/UIInput.vue";
+export { default as Progress } from "./components/progress/UIProgress.vue";
+export { default as RadioGroup, type RadioGroupOption } from "./components/selection/UIRadioGroup.vue";
+export {
+  UITreeReorderDropTarget as TreeReorderDropTarget,
+  UISequenceReorderHandle as SequenceReorderHandle,
+  UITreeReorderHandle as TreeReorderHandle,
+  UISequenceReorderItem as SequenceReorderItem,
+  UITreeReorderItem as TreeReorderItem,
+  UISequenceReorder as SequenceReorder,
+  UITreeReorder as TreeReorder,
+  type ReorderInteraction,
+  type ReorderInteractionChange,
+  UIReorderFeedback as ReorderFeedback,
+  UIReorderGroup as ReorderGroup,
+} from "./components/reorder";
+export { default as ReorderGridItem } from "./components/reorder/UIReorderGridItem.vue";
+export { default as Select } from "./components/select/UISelect.vue";
+export type { SelectOption } from "./components/select/select-context";
+export { default as Switch } from "./components/selection/UISwitch.vue";
+export { default as ToggleButton } from "./components/button/UIToggleButton.vue";
+export {
+  FormSelector,
+  FormFieldSelector,
+} from "@sectile/vue/form";
+export {
+  UIAlertDialogContent as AlertDialogContent,
+  UIDialogContent as DialogContent,
+  UIDrawerContent as DrawerContent,
+  UISheetContent as SheetContent,
+  UIToastViewport as ToastViewport,
+  type ToastPosition,
+  UITooltip as Tooltip,
+  UIToast as Toast,
+  UIAlertDialog as AlertDialog,
+  UIDialog as Dialog,
+  UIDrawer as Drawer,
+  UIPopover as Popover,
+  UISheet as Sheet,
+  UIAlertDialogTrigger as AlertDialogTrigger,
+  UIAlertDialogPortal as AlertDialogPortal,
+  UIAlertDialogOverlay as AlertDialogOverlay,
+  UIAlertDialogTitle as AlertDialogTitle,
+  UIAlertDialogDescription as AlertDialogDescription,
+  UIAlertDialogClose as AlertDialogClose,
+  UIDialogTrigger as DialogTrigger,
+  UIDialogPortal as DialogPortal,
+  UIDialogOverlay as DialogOverlay,
+  UIDialogTitle as DialogTitle,
+  UIDialogDescription as DialogDescription,
+  UIDialogClose as DialogClose,
+  UIDrawerTrigger as DrawerTrigger,
+  UIDrawerPortal as DrawerPortal,
+  UIDrawerOverlay as DrawerOverlay,
+  UIDrawerHandle as DrawerHandle,
+  UIDrawerTitle as DrawerTitle,
+  UIDrawerDescription as DrawerDescription,
+  UIDrawerClose as DrawerClose,
+  UISheetTrigger as SheetTrigger,
+  UISheetPortal as SheetPortal,
+  UISheetOverlay as SheetOverlay,
+  UISheetHandle as SheetHandle,
+  UISheetTitle as SheetTitle,
+  UISheetDescription as SheetDescription,
+  UISheetClose as SheetClose,
+  UIPopoverTrigger as PopoverTrigger,
+  UIPopoverAnchor as PopoverAnchor,
+  UIPopoverPortal as PopoverPortal,
+  UIPopoverContent as PopoverContent,
+  UIPopoverTitle as PopoverTitle,
+  UIPopoverDescription as PopoverDescription,
+  UIPopoverClose as PopoverClose,
+  UIPopoverArrow as PopoverArrow,
+  UIToastProvider as ToastProvider,
+  UIToastPortal as ToastPortal,
+  UIToastTitle as ToastTitle,
+  UIToastDescription as ToastDescription,
+  UIToastClose as ToastClose,
+  type ToastProviderSlotProps,
+  createUITooltipGroup as createTooltipGroup,
+  UITooltipTrigger as TooltipTrigger,
+  UITooltipPortal as TooltipPortal,
+  UITooltipContent as TooltipContent,
+  UITooltipArrow as TooltipArrow,
+} from "./components/catalog/overlay";
+export {
+  UICascadeList as CascadeList,
+  UICombobox as Combobox,
+  UIEditable as Editable,
+  UIListbox as Listbox,
+  UICheckboxGroup as CheckboxGroup,
+  UICheckboxTree as CheckboxTree,
+  UIToggleGroup as ToggleGroup,
+  UIQuantityField as QuantityField,
+  UIColorPicker as ColorPicker,
+  UIColorPickerNativeInput as ColorPickerNativeInput,
+  UIColorPickerTextInput as ColorPickerTextInput,
+  UIColorPickerCoordinateInput as ColorPickerCoordinateInput,
+  UIColorPickerAlphaSlider as ColorPickerAlphaSlider,
+  UIColorPickerSwatch as ColorPickerSwatch,
+  UIColorPickerValueText as ColorPickerValueText,
+  UIColorPickerFormatTrigger as ColorPickerFormatTrigger,
+  UINumberField as NumberField,
+  UIRating as Rating,
+  UISlider as Slider,
+  UISpinButton as SpinButton,
+  UIStepper as Stepper,
+  UITreeSelect as TreeSelect,
+  UITreeView as TreeView,
+  UIMultiThumbSlider as MultiThumbSlider,
+  UIPinInput as PinInput,
+} from "./components/catalog/input";
+export {
+  UITabs as Tabs,
+} from "./components/catalog/navigation";
+export {
+  UIAccordion as Accordion,
+  UICarousel as Carousel,
+  UIFeed as Feed,
+  UICarouselIndicatorGroup as CarouselIndicatorGroup,
+  UICarouselIndicator as CarouselIndicator,
+  UICarouselNext as CarouselNext,
+  UICarouselPrevious as CarouselPrevious,
+  UICarouselPause as CarouselPause,
+  UIMeter as Meter,
+  UIMeterGroup as MeterGroup,
+  UITimer as Timer,
+  UIFeedItem as FeedItem,
+  UIFeedLoadEarlier as FeedLoadEarlier,
+  UIFeedLoadNewer as FeedLoadNewer,
+  UIPaginationFirst as PaginationFirst,
+  UIPaginationLast as PaginationLast,
+  UIPagination as Pagination,
+  UITimerActionTrigger as TimerActionTrigger,
+  UIToolbar as Toolbar,
+  UIToolbarSeparator as ToolbarSeparator,
+  UIToolbarItem as ToolbarItem,
+  UIWindowSplitterPane as WindowSplitterPane,
+  UIWindowSplitter as WindowSplitter,
+  UIWindowSplitterHandle as WindowSplitterHandle,
+  UIImage as Image,
+  UIPrimitive as Primitive,
+  UIHostProvider as HostProvider,
+  UIHostPortal as HostPortal,
+} from "./components/catalog/layout";
+export {
+  useTemporalDisplay,
+  type TemporalDisplayFormats,
+  type TemporalInputFormats,
+  createUIDateFieldFormat as createDateFieldFormat,
+  createUIDateTimeFieldFormat as createDateTimeFieldFormat,
+  type DateTimeFieldFormat,
+  createUITimeFieldFormat as createTimeFieldFormat,
+  type TimeFieldFormat,
+  UIDatePickerValue as DatePickerValue,
+  UIDateRangePickerValue as DateRangePickerValue,
+  UIDatePickerCell as DatePickerCell,
+  UIDateField as DateField,
+  UIDateRangeFieldStartInput as DateRangeFieldStartInput,
+  UIDateRangeFieldEndInput as DateRangeFieldEndInput,
+  UIDatePickerInput as DatePickerInput,
+  UIDateTimeField as DateTimeField,
+  UIDateTimeRangeFieldStartInput as DateTimeRangeFieldStartInput,
+  UIDateTimeRangeFieldEndInput as DateTimeRangeFieldEndInput,
+  UITimeField as TimeField,
+  UITimeRangeFieldStartInput as TimeRangeFieldStartInput,
+  UITimeRangeFieldEndInput as TimeRangeFieldEndInput,
+  UIDateRangePickerGrid as DateRangePickerGrid,
+  UIDateRangePickerCell as DateRangePickerCell,
+  UIDateRangePickerMonthCell as DateRangePickerMonthCell,
+  UIDateRangePickerStartInput as DateRangePickerStartInput,
+  UIDateRangePickerEndInput as DateRangePickerEndInput,
+  UIDateRangeField as DateRangeField,
+  UITimeRangeField as TimeRangeField,
+  UIDateTimeRangeField as DateTimeRangeField,
+  UIDatePickerAnchor as DatePickerAnchor,
+  UIDatePicker as DatePicker,
+  UIDateRangePickerAnchor as DateRangePickerAnchor,
+  UIDateRangePickerContent as DateRangePickerContent,
+  UIDateRangePicker as DateRangePicker,
+  UIDateTimePicker as DateTimePicker,
+  UITimePicker as TimePicker,
+  UICalendar as Calendar,
+  UIDateTimeRangePicker as DateTimeRangePicker,
+  UIMonthPicker as MonthPicker,
+  UIMonthRangePicker as MonthRangePicker,
+  UIYearPicker as YearPicker,
+  UIYearRangePicker as YearRangePicker,
+  type DateValue,
+  type TimeValue,
+  type DateTimeValue,
+  type DateTimeRange,
+  useTemporalReferenceDate,
+  useTemporalFormatter,
+  UITemporalProvider as TemporalProvider,
+  UIRangeCalendar as RangeCalendar,
+  UIDatePickerPortal as DatePickerPortal,
+  UIDatePickerContent as DatePickerContent,
+  UIDatePickerGrid as DatePickerGrid,
+  UIDatePickerMonthCell as DatePickerMonthCell,
+  UIDatePickerWeekViewTrigger as DatePickerWeekViewTrigger,
+  UIDatePickerMonthViewTrigger as DatePickerMonthViewTrigger,
+  UIDatePickerYearViewTrigger as DatePickerYearViewTrigger,
+  UIDateRangePickerPortal as DateRangePickerPortal,
+  UIDateRangePickerWeekViewTrigger as DateRangePickerWeekViewTrigger,
+  UIDateRangePickerMonthViewTrigger as DateRangePickerMonthViewTrigger,
+  UIDateRangePickerYearViewTrigger as DateRangePickerYearViewTrigger,
+  UIDatePickerTrigger as DatePickerTrigger,
+  UIDatePickerPreviousWeek as DatePickerPreviousWeek,
+  UIDatePickerNextWeek as DatePickerNextWeek,
+  UIDatePickerPreviousMonth as DatePickerPreviousMonth,
+  UIDatePickerNextMonth as DatePickerNextMonth,
+  UIDatePickerPreviousYear as DatePickerPreviousYear,
+  UIDatePickerNextYear as DatePickerNextYear,
+  UIDateRangePickerTrigger as DateRangePickerTrigger,
+  UIDateRangePickerPreviousWeek as DateRangePickerPreviousWeek,
+  UIDateRangePickerNextWeek as DateRangePickerNextWeek,
+  UIDateRangePickerPreviousMonth as DateRangePickerPreviousMonth,
+  UIDateRangePickerNextMonth as DateRangePickerNextMonth,
+  UIDateRangePickerPreviousYear as DateRangePickerPreviousYear,
+  UIDateRangePickerNextYear as DateRangePickerNextYear,
+} from "./components/catalog/temporal";

@@ -20,29 +20,3 @@ defineProps<{
   </DisclosureTrigger>
 </template>
 
-<style>
-.ui-expandable-heading.ui-button,
-.ui-disclosure[data-variant="outline"] > .ui-disclosure-trigger.ui-button {
-  --ui-control-size-radius: calc(var(--ui-expandable-radius, var(--ui-radius-md)) - 1px);
-  --ui-focus-ring-offset: calc(-1 * var(--ui-focus-ring-width));
-
-  inline-size: 100%;
-}
-
-:is(.ui-expandable-heading.ui-button, .ui-disclosure[data-variant="outline"] > .ui-disclosure-trigger.ui-button)[aria-expanded="true"] {
-  border-end-start-radius: 0;
-  border-end-end-radius: 0;
-}
-
-.ui-expandable-heading .ui-button__content,
-.ui-disclosure[data-variant="outline"] > .ui-disclosure-trigger .ui-button__content {
-  inline-size: 100%;
-  justify-content: flex-start;
-  text-align: start;
-}
-
-:is(.ui-expandable-heading, .ui-disclosure[data-variant="outline"] > .ui-disclosure-trigger)
-  .ui-button__content > .ui-button__icon:last-child {
-  margin-inline-start: auto;
-}
-</style>

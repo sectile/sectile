@@ -101,8 +101,9 @@ function updateTooltip(open: boolean) {
       <UITooltip ref="tooltip" :open="collapsed && tooltipOpen" :group="sidebar?.tooltipGroup" :suspended="!collapsed"
         side="right" @update:open="updateTooltip">
         <TooltipTrigger as-child>
-          <UIButton class="ui-dashboard-nav-item__action" variant="ghost"
+          <UIButton class="ui-dashboard-nav-item__action" variant="ghost" layout="navigation"
             :href="href" :to="to" :label="label" :aria-current="current || undefined"
+            :data-ui-button-active="isCurrent ? '' : undefined"
             :aria-describedby="!collapsed && description ? descriptionId : undefined"
             :aria-expanded="!isLink && $slots.children ? !collapsed && expanded : undefined"
             :aria-controls="!isLink && $slots.children ? contentId : undefined"
@@ -133,7 +134,8 @@ function updateTooltip(open: boolean) {
           </TooltipSurface>
         </TooltipPortal>
       </UITooltip>
-      <UIButton v-if="isLink && $slots.children" class="ui-dashboard-nav-item__expander" variant="ghost" size="sm"
+      <UIButton v-if="isLink && $slots.children" class="ui-dashboard-nav-item__expander" variant="ghost" size="sm" layout="neutral-icon"
+        :data-ui-button-active="isCurrent ? '' : undefined"
         :icon="ChevronRight" :label="disclosureLabel ?? `${label} 하위 메뉴`" :aria-expanded="!collapsed && expanded"
         :aria-controls="contentId" @click="toggleChildren" />
     </div>
@@ -195,23 +197,7 @@ function updateTooltip(open: boolean) {
 .ui-dashboard-nav-item__entry .ui-dashboard-nav-item__action {
   flex: 1 1 auto;
   min-inline-size: 0;
-  min-block-size: var(--ui-dashboard-nav-item-height, var(--ui-control-height));
-  padding: var(--ui-dashboard-nav-item-padding-block, var(--ui-space-sm)) var(--ui-control-padding-inline);
-  border: 0;
-  font-size: var(--ui-dashboard-nav-item-font-size, var(--ui-font-size-body));
-  text-align: start;
   overflow: clip;
-}
-
-.ui-dashboard-nav-item__action :deep(.ui-button__content) {
-  justify-content: flex-start;
-  inline-size: 100%;
-  min-inline-size: 0;
-}
-
-.ui-dashboard-nav-item[data-active] .ui-dashboard-nav-item__entry > :is(.ui-dashboard-nav-item__action, .ui-dashboard-nav-item__expander) {
-  --ui-button-ink: var(--ui-color-accent);
-  --ui-button-hover: var(--ui-color-selected-hover);
 }
 
 .ui-dashboard-nav-item__media {
@@ -294,11 +280,7 @@ function updateTooltip(open: boolean) {
   }
 }
 
-.ui-dashboard-nav-item__entry .ui-dashboard-nav-item__expander {
-  --ui-button-icon-radius: var(--ui-control-radius);
-
-  flex: none;
-}
+.ui-dashboard-nav-item__entry .ui-dashboard-nav-item__expander { flex: none; }
 
 .ui-dashboard-nav-item__chevron,
 .ui-dashboard-nav-item__expander :deep(svg) {

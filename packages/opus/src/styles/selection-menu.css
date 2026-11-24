@@ -72,6 +72,15 @@
   gap: var(--ui-space-2xs);
 }
 
+:where([data-part="content"], [data-part="sub-content"]):is(
+  [data-scope="menu-button"], [data-scope="context-menu"], [data-scope="menu"], [data-scope="menubar"],
+  [data-scope="combobox"], [data-scope="tree-select"]
+) > .ui-overlay-part-frame {
+  display: grid;
+  align-content: start;
+  gap: var(--ui-space-2xs);
+}
+
 :where([data-scope="listbox"][data-part="root"]) {
   --ui-popup-min-width: min(12rem, var(--ui-popup-available-width));
 }
@@ -525,6 +534,13 @@
 :where([data-scope="cascade-select"][data-part="content"]:not([hidden])) {
   --ui-popup-max-width: min(40rem, var(--ui-popup-available-width));
 
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(min(24vw, 7rem), 1fr);
+  gap: var(--ui-space-xs);
+}
+
+[data-scope="cascade-select"][data-part="content"] > .ui-overlay-part-frame {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(min(24vw, 7rem), 1fr);

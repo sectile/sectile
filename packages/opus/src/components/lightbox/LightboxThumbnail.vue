@@ -45,8 +45,8 @@ watch(source, () => { failed.value = false; });
   inline-size: 1.75rem;
   block-size: 1.75rem;
   border-radius: 50%;
-  background: rgb(18 23 27 / 82%);
-  color: #fff;
+  background: var(--ui-color-media-overlay);
+  color: var(--ui-color-on-media-overlay);
 }
 
 .ui-lightbox-thumbnail__play svg {

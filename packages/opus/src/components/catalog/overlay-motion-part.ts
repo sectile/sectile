@@ -1,10 +1,11 @@
 import { defineComponent, h, shallowRef, withDirectives, type Component, type ObjectDirective } from "vue";
 import { controlFlag } from "../clear/clearable";
 import { useOverlayLayoutMotion } from "./useOverlayLayoutMotion";
+import { roleAttributes } from "../../style/style-roles";
 
 export function withAnimatedOverlayPart<Part extends Component>(
   part: Part,
-  { frame = false, trackAnchor = true, compress = false }: { frame?: boolean; trackAnchor?: boolean; compress?: boolean } = {},
+  { frame = true, trackAnchor = true, compress = false }: { frame?: boolean; trackAnchor?: boolean; compress?: boolean } = {},
 ): Part {
   return defineComponent({
     inheritAttrs: false,
@@ -20,7 +21,8 @@ export function withAnimatedOverlayPart<Part extends Component>(
       });
       return () => {
         if (controlFlag(attrs.asChild ?? attrs["as-child"])) return h(part, attrs, slots);
-        return withDirectives(h(part, attrs, frame ? {
+        const bindings = frame ? { ...roleAttributes("overlay-surface", "root"), ...attrs } : attrs;
+        return withDirectives(h(part, bindings, frame ? {
           ...slots,
           default: (state: unknown) => h("div", { ref: display, class: "ui-overlay-part-frame" }, slots.default?.(state)),
         } : slots), [[bind]]);

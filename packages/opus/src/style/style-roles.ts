@@ -30,6 +30,7 @@ export const styleRoles = {
 } as const;
 
 export type StyleRole = keyof typeof styleRoles;
+export type ButtonLayout = "navigation" | "inline" | "neutral-icon" | "sidebar-toggle" | "surface";
 export type StyleRoleSlot<Role extends StyleRole> = keyof typeof styleRoles[Role] & string;
 export type StyleRoleTarget = { [Role in StyleRole]: { readonly role: Role; readonly slot: StyleRoleSlot<Role> } }[StyleRole];
 

@@ -89,9 +89,6 @@ const motion = useOverlayLayoutMotion(() => surface.value?.parentElement, () => 
 }
 
 .ui-dialog-panel .ui-dialog__close {
-  --ui-button-fill: var(--ui-color-surface);
-  --ui-control-size-radius: var(--ui-inset-radius);
-
   position: absolute;
   z-index: 1;
   inset-block-start: var(--ui-frame-padding);

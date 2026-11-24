@@ -1,14 +1,14 @@
 @layer ui.sectile {
   :where([data-scope="chart"][data-part="root"]) {
     --ui-chart-series-1: var(--ui-color-accent);
-    --ui-chart-series-2: #2f8a78;
-    --ui-chart-series-3: #bb8053;
-    --ui-chart-series-4: #686396;
-    --ui-chart-series-5: #5b8ba8;
-    --ui-chart-series-6: #8d6d45;
+    --ui-chart-series-2: var(--ui-color-chart-series-2);
+    --ui-chart-series-3: var(--ui-color-chart-series-3);
+    --ui-chart-series-4: var(--ui-color-chart-series-4);
+    --ui-chart-series-5: var(--ui-color-chart-series-5);
+    --ui-chart-series-6: var(--ui-color-chart-series-6);
     --ui-chart-heatmap-low: var(--ui-color-accent-soft);
     --ui-chart-heatmap-high: var(--ui-color-accent);
-    --ui-chart-rise: #268275;
+    --ui-chart-rise: var(--ui-color-chart-rise);
     --ui-chart-fall: var(--ui-color-danger);
     --ui-chart-label: var(--ui-color-text-muted);
     --ui-chart-grid: color-mix(in srgb, var(--ui-chart-label) 25%, var(--ui-color-divider));

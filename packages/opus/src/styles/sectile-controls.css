@@ -168,11 +168,11 @@
   }
 
   :where([data-scope="meter-group"]):is([data-part="segment"], [data-part="item"]):where(:nth-child(3n + 2)) {
-    --ui-meter-segment-color: #5979a7;
+    --ui-meter-segment-color: var(--ui-color-meter-secondary);
   }
 
   :where([data-scope="meter-group"]):is([data-part="segment"], [data-part="item"]):where(:nth-child(3n + 3)) {
-    --ui-meter-segment-color: #7e6492;
+    --ui-meter-segment-color: var(--ui-color-meter-tertiary);
   }
 
   :where([data-scope="meter-group"][data-part="list"]) {

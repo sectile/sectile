@@ -17,6 +17,7 @@ async function activate(event: MouseEvent) {
   <UIButton
     variant="ghost"
     size="sm"
+    layout="inline"
     class="ui-tabular-edit-trigger"
     @click="activate"
     @keydown.enter.stop
@@ -30,12 +31,5 @@ async function activate(event: MouseEvent) {
 <style scoped>
 .ui-tabular-edit-trigger {
   margin-block: calc((1em * var(--ui-line-height-body) - var(--ui-control-size-height)) / 2);
-  color: inherit;
-  font-weight: inherit;
-  text-align: start;
-}
-
-.ui-tabular-edit-trigger :deep(.ui-button__icon) {
-  color: var(--ui-color-text-muted);
 }
 </style>

@@ -11,6 +11,14 @@
 
 입력의 읽기 전용과 비활성 규칙과 펼침 초기 상태는 [입력 상태와 화면 전환](./input-states-and-motion.md)을 따른다.
 
+## 커스텀 컴포넌트의 공용 스타일
+
+`defineStyleRecipe`로 템플릿 슬롯을 `button`, `field`, `selection-panel`, `choice-row`, `overlay-surface`의 공개 역할과 슬롯에 연결한다. 역할이 제공하는 속성을 실제 DOM 요소에 `v-bind`하고 `@connextable/ui/styles.css`를 로드하면 기본 컴포넌트와 같은 규칙이 적용된다. `defineComponentContract`의 `style` 기능으로 선언한 슬롯에 필요한 레시피를 타입 검사한다. 고유 레이아웃에는 로컬 슬롯을 사용하고 `styleTokens`에서 역할에 맞는 값을 선택한다.
+
+앱의 스타일 검사에는 설치된 패키지의 `@connextable/ui/style-check`를 사용한다. Vue SFC와 CSS 경로를 검사 입력에 포함하고, 문제가 발견되면 보고된 파일과 행에서 역할의 변형이나 로컬 슬롯으로 옮긴다. 실제 상태나 포털에 따른 색과 크기는 해당 DOM에서 확인한다.
+
+`defineTheme`와 `ThemeProvider`로 색과 밀도를 범위별로 설정한다. 포털도 가까운 테마 범위의 유효 설정을 사용한다. 열린 오버레이의 위치와 크기는 공용 모션이 처리하며, 직접 조합한 표면은 `OverlayMotionSurface`를 사용한다.
+
 ## 값 지우기
 
 `clearable`을 켜면 확정값이 있는 편집 가능한 컨트롤에 X 버튼을 표시한다. `clear-label`로 접근성 이름을 지정할 수 있다. Combobox와 TreeSelect는 선택값과 검색어를 함께 지운다. 버튼을 누르면 컨트롤의 평소 모델 갱신 경로를 거쳐 다음 빈 값으로 돌아간다.
