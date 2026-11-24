@@ -23,7 +23,13 @@ const isPrimaryExample = computed(() => primaryExample?.id.value === props.id);
 const preview = useTemplateRef<HTMLElement>("preview");
 onBeforeUnmount(() => unregisterExample?.());
 
-const codeOpen = ref(isPrimaryExample.value);
+const codePreferences = useState<Record<string, boolean>>("playground-code-preferences", () => ({}));
+const codeKey = `${useRoute().path}#${props.id}`;
+const initiallyOpen = isPrimaryExample.value;
+const codeOpen = computed({
+  get: () => codePreferences.value[codeKey] ?? initiallyOpen,
+  set: (open) => { codePreferences.value[codeKey] = open; },
+});
 const hasOpenedCode = ref(false);
 const loadedSource = ref<string>();
 const sourceFailed = ref(false);
