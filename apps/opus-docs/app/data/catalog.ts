@@ -69,6 +69,7 @@ export const catalog: readonly CatalogEntry[] = [
     description: "하위 오버레이의 기본 포털 위치와 쓰기 방향을 지정합니다.",
     parts: ["HostPortal"],
   },
+  { slug: "theme-provider", title: "ThemeProvider", description: "의미 토큰을 하위 컴포넌트와 포털 출력에 적용합니다.", visualStates: false },
   {
     slug: "primitive",
     title: "Primitive",

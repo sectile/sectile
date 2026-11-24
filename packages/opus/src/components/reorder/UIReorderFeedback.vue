@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="ID extends string">
 import { Ban } from "@lucide/vue";
+import { HostPortal } from "@sectile/vue/host-provider";
 import { onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch, type CSSProperties } from "vue";
 import type { ReorderInteraction } from "./reorder-selection";
 
@@ -140,7 +141,7 @@ onBeforeUnmount(() => {
 
 <template>
   <span ref="marker" hidden />
-  <Teleport to="body">
+  <HostPortal>
     <Transition name="ui-reorder-feedback">
       <div
         v-if="blocked"
@@ -160,5 +161,5 @@ onBeforeUnmount(() => {
         <span v-if="lift.count > 1" class="ui-reorder-lift-count">{{ lift.count }}</span>
       </div>
     </Transition>
-  </Teleport>
+  </HostPortal>
 </template>

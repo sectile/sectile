@@ -25,7 +25,7 @@ export const catalogNavigation = [
   { title: "표와 그리드", slugs: ["data-table", "grid", "data-grid", "tree-grid", "data-tree-grid"] },
   { title: "데이터", slugs: ["chart", "reorder", "tree-reorder"] },
   { title: "가상화", slugs: ["virtual-list", "virtual-grid", "virtual-masonry", "virtual-spatial", "virtualizer"] },
-  { title: "기반", slugs: ["primitive", "host-provider", "in-view"] },
+  { title: "기반", slugs: ["primitive", "host-provider", "theme-provider", "in-view"] },
 ] as const;
 
 export const relatedComponents: Readonly<Record<string, readonly string[]>> = {

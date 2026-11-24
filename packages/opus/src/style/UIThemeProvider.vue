@@ -1,0 +1,48 @@
+<script lang="ts">
+import { useHostDirection } from "@sectile/vue/host-provider";
+import { defineComponent, h } from "vue";
+import { useThemeScope } from "./theme";
+
+const ThemePortalBoundary = defineComponent({
+  name: "ThemePortalBoundary",
+  inheritAttrs: false,
+  setup(_, { slots }) {
+    const scope = useThemeScope();
+    const direction = useHostDirection();
+    return () => scope
+      ? h("div", { class: "ui-theme-portal", "data-ui-theme": scope.id, dir: direction.value, style: scope.style.value }, slots.default?.())
+      : slots.default?.();
+  },
+});
+</script>
+
+<script setup lang="ts">
+import { provideHostPortal } from "@sectile/vue/host-provider";
+import { Primitive, type PrimitiveAs } from "@sectile/vue/primitive";
+import { computed, provide, useId } from "vue";
+import { themeScope, themeStyle, type ThemeDefinition } from "./theme";
+
+const props = withDefaults(defineProps<{
+  theme?: ThemeDefinition;
+  as?: PrimitiveAs;
+  asChild?: boolean;
+}>(), { as: "div" });
+defineSlots<{ default?(): unknown }>();
+const parent = useThemeScope();
+const id = useId();
+const theme = computed(() => ({
+  colorScheme: props.theme?.colorScheme ?? parent?.theme.value.colorScheme,
+  tokens: { ...parent?.theme.value.tokens, ...props.theme?.tokens },
+}));
+const style = computed(() => themeStyle(theme.value));
+provide(themeScope, { id, theme, style });
+provideHostPortal(ThemePortalBoundary);
+</script>
+
+<template>
+  <Primitive :as="as" :as-child="asChild" :data-ui-theme="id" :style="style"><slot /></Primitive>
+</template>
+
+<style>
+.ui-theme-portal { display: contents; }
+</style>

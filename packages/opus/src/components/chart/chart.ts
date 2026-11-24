@@ -7,6 +7,7 @@ import UIChartLegend from "./UIChartLegend.vue";
 import UIChartPlot from "./UIChartPlot.vue";
 import UIChartTooltip from "./UIChartTooltip.vue";
 import type { ChartTooltipDatum, ChartTooltipGroup } from "./chart-tooltip";
+import { useThemeScope } from "../../style/theme";
 
 const chartRecipe = defineRecipe({
   slots: { root: {} },
@@ -81,6 +82,7 @@ function themedRoot(
     },
     setup(props, { attrs, slots, expose }) {
       const root = shallowRef<(ChartInstance & { $el: HTMLElement }) | null>(null);
+      const theme = useThemeScope();
       const useTheme = props.dom?.renderer === undefined && props.dom?.renderStyle === undefined;
       const renderer = useTheme
         ? createUIChartRenderer(
@@ -103,7 +105,8 @@ function themedRoot(
         if (renderer?.getDiagnostics().liveResources === 0) root.value?.refresh?.();
       });
       watch(
-        [() => props.fill, () => props.candlesticks, () => props.animateUpdates, () => props.grid, () => props.formatTick, () => props.tooltip],
+        [() => props.fill, () => props.candlesticks, () => props.animateUpdates, () => props.grid, () => props.formatTick, () => props.tooltip,
+          () => theme?.style.value],
         () => renderer?.refreshAppearance(),
         { flush: "post" },
       );

@@ -8,7 +8,7 @@ import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
 import { catalogBySlug } from "~/data/catalog";
 import { relatedComponents } from "~/data/catalog-navigation";
 import { helperGroup } from "~/data/catalog-reference";
-import { defaultDocsAppearance, type DocsAppearance } from "~/data/docs-appearance";
+import { defaultDocsAppearance, docsTheme, type DocsAppearance } from "~/data/docs-appearance";
 import { docsSection, docsSections } from "~/data/docs-navigation";
 import { apiGroups } from "~/data/public-api";
 import { standaloneReference } from "~/data/standalone-references";
@@ -24,6 +24,7 @@ const documentContent = useTemplateRef<HTMLElement>("documentContent");
 const sidebar = useTemplateRef<InstanceType<typeof UIDashboardSidebar>>("sidebar");
 const navbar = useTemplateRef<InstanceType<typeof UIDashboardNavbar>>("navbar");
 const appearance = ref<DocsAppearance>({ ...defaultDocsAppearance });
+const theme = computed(() => docsTheme(appearance.value));
 const sidebarCollapsed = ref(true);
 const sidebarHeight = ref<number>();
 const measuredStickyHeight = ref<number>();
@@ -102,9 +103,6 @@ useHead(() => ({
   htmlAttrs: {
     lang: "ko",
     "data-docs-theme": appearance.value.theme,
-    "data-docs-accent": appearance.value.accent,
-    "data-docs-corners": appearance.value.corners,
-    "data-docs-density": appearance.value.density,
     style: measuredStickyHeight.value !== undefined
       ? `--playground-sticky-height: ${measuredStickyHeight.value}px;`
       : undefined,
@@ -115,6 +113,7 @@ onMounted(() => { mounted.value = true; });
 </script>
 
 <template>
+  <UIThemeProvider :theme="theme" class="playground-theme">
   <a class="playground-skip" href="#playground-content">본문으로 건너뛰기</a>
   <UIDashboard v-model:sidebar-collapsed="sidebarCollapsed" collapsible-sidebar :variant="appearance.dashboard"
     class="playground-dashboard" :data-docs-sidebar="appearance.sidebar"
@@ -193,6 +192,7 @@ onMounted(() => { mounted.value = true; });
       </div>
     </UIDashboardPanel>
   </UIDashboard>
+  </UIThemeProvider>
 </template>
 
 <style>
@@ -207,6 +207,10 @@ html {
 
 body {
   margin: 0;
+}
+
+.playground-theme {
+  min-block-size: 100dvh;
   background: var(--ui-color-surface);
   color: var(--ui-color-text);
   font-family: var(--ui-font-sans);

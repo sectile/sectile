@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, shallowRef } from "vue";
+import { onMounted, onUnmounted, shallowRef, useTemplateRef } from "vue";
+import { styleTokens } from "@connextable/ui";
 
 definePageMeta({
   title: "디자인 시스템",
@@ -22,15 +23,16 @@ const typeScale = [
 ];
 
 const tokenValues = shallowRef<Record<string, string>>({});
+const preview = useTemplateRef<HTMLElement>("preview");
 let reducedMotion: MediaQueryList | undefined;
+let observer: MutationObserver | undefined;
 
 function readTokens() {
-  const style = getComputedStyle(document.documentElement);
+  const element = preview.value;
+  if (!element) return;
+  const style = getComputedStyle(element);
   tokenValues.value = Object.fromEntries(
-    Array.from(style)
-      .filter((token) => token.startsWith("--ui-"))
-      .sort()
-      .map((token) => [token, style.getPropertyValue(token).trim()]),
+    Object.values(styleTokens).map(({ variable }) => [variable, style.getPropertyValue(variable).trim()]),
   );
 }
 
@@ -38,13 +40,21 @@ onMounted(() => {
   readTokens();
   reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   reducedMotion.addEventListener("change", readTokens);
+  const scope = preview.value?.closest("[data-ui-theme]");
+  if (scope) {
+    observer = new MutationObserver(readTokens);
+    observer.observe(scope, { attributes: true, attributeFilter: ["style"] });
+  }
 });
 
-onUnmounted(() => reducedMotion?.removeEventListener("change", readTokens));
+onUnmounted(() => {
+  reducedMotion?.removeEventListener("change", readTokens);
+  observer?.disconnect();
+});
 </script>
 
 <template>
-  <div class="design-overview">
+  <div ref="preview" class="design-overview">
     <section aria-labelledby="design-colors">
       <h2 id="design-colors" data-playground-heading tabindex="-1">색상</h2>
       <ul class="design-palette" role="list">

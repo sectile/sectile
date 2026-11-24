@@ -125,6 +125,8 @@ export { styleColorPairs, styleRoles, type StyleRole, type StyleRoleSlot, type S
 export { actionFeature, createComponentOwner, dataFeature, defineComponentContract, defineComponentFeature, styleFeature,
   type ComponentFeature, type ComponentKind, type ComponentOwner } from "./component-contract";
 export { provideComponentOwner, useComponentOwner } from "./components/component-owner";
+export { defineTheme, type ThemeDefinition, type ThemeOverrides } from "./style/theme";
+export { default as ThemeProvider } from "./style/UIThemeProvider.vue";
 export { default as Fullscreen } from "./components/headless/UIFullscreen.vue";
 export { default as MediaGesture } from "./components/headless/UIMediaGesture.vue";
 export { useFullscreen, type UseFullscreenOptions as FullscreenOptions,
