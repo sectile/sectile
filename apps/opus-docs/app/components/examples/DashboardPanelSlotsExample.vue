@@ -7,7 +7,7 @@ const active = ref(false);
 </script>
 
 <template>
-  <UIDashboard>
+  <UIDashboard variant="inset">
     <UIDashboardPanel>
       <template #header>
         <UIDashboardNavbar>

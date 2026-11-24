@@ -8,7 +8,7 @@ const selection = ref("file");
 </script>
 
 <template>
-  <UIDashboard>
+  <UIDashboard variant="inset">
     <UIDashboardPanel>
       <template #header>
         <UIDashboardNavbar><slot name="title">항목 목록</slot></UIDashboardNavbar>

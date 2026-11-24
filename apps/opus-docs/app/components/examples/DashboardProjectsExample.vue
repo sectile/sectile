@@ -45,30 +45,30 @@ async function addProject() {
 </script>
 
 <template>
-  <DashboardProjectLayout class="project-dashboard">
-    <template #brand><WireframePlaceholder class="project-line project-line--title" /></template>
+  <DashboardProjectLayout>
+    <template #brand><WireframePlaceholder class="dashboard-preview-title" /></template>
     <template #navigation>
       <UIDashboardNavItem>
         <button type="button" aria-label="모든 프로젝트" :aria-current="view === 'all' ? 'page' : 'false'"
           @click="view = 'all'">
-          <LayoutGrid aria-hidden="true" /><WireframePlaceholder class="project-line" />
+          <LayoutGrid aria-hidden="true" /><WireframePlaceholder class="dashboard-preview-nav-label" />
         </button>
       </UIDashboardNavItem>
       <UIDashboardNavItem>
         <button type="button" aria-label="즐겨찾기" :aria-current="view === 'favorites' ? 'page' : 'false'"
           @click="view = 'favorites'">
-          <Star aria-hidden="true" /><WireframePlaceholder class="project-line project-line--short" />
+          <Star aria-hidden="true" /><WireframePlaceholder class="dashboard-preview-nav-label" />
         </button>
       </UIDashboardNavItem>
       <UIDashboardNavItem>
         <button type="button" aria-label="보관함" :aria-current="view === 'archive' ? 'page' : 'false'"
           @click="view = 'archive'">
-          <Archive aria-hidden="true" /><WireframePlaceholder class="project-line project-line--short" />
+          <Archive aria-hidden="true" /><WireframePlaceholder class="dashboard-preview-nav-label" />
         </button>
       </UIDashboardNavItem>
     </template>
 
-    <template #title><WireframePlaceholder class="project-line project-line--title" /></template>
+    <template #title><WireframePlaceholder class="dashboard-preview-title" /></template>
     <template #actions><UIButton :icon="Plus" label="프로젝트 추가" size="sm" @click="addProject" /></template>
     <template #filters><UIInput v-model="query" :icon="Search" label="프로젝트 검색" size="sm" clearable /></template>
     <template #view>
@@ -103,37 +103,7 @@ async function addProject() {
 </template>
 
 <style scoped>
-.project-dashboard {
-  --ui-dashboard-sidebar-width: min(12rem, 25cqi);
-  --ui-dashboard-panel-padding: var(--ui-space-lg);
-  --ui-dashboard-bar-padding-inline: var(--ui-space-lg);
-
-  border-radius: var(--ui-radius-lg);
-}
-
-.project-dashboard :deep(.ui-dashboard-nav-group__label) {
-  position: absolute;
-  clip-path: inset(50%);
-}
-
-.project-dashboard :deep(.ui-dashboard-nav-item svg) {
-  flex: none;
-  inline-size: 1rem;
-  block-size: 1rem;
-}
-
-@container ui-dashboard (inline-size > 42rem) {
-  .project-dashboard :deep(.ui-dashboard-sidebar__header) {
-    display: flex;
-    align-items: center;
-    box-sizing: border-box;
-    min-block-size: var(--ui-dashboard-navbar-height, 3.5rem);
-    padding: var(--ui-space-sm) calc(var(--ui-space-md) + var(--ui-control-padding-inline));
-  }
-}
-
 .project-line { --wireframe-inline-size: 6rem; --wireframe-line-height: 0.5625rem; }
-.project-line--title { --wireframe-inline-size: 8rem; --wireframe-line-height: 0.8125rem; }
 .project-line--short { --wireframe-inline-size: 3.5rem; }
 
 .project-collection {

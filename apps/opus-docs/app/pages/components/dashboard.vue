@@ -51,9 +51,9 @@ onScopeDispose(removeRouteHook);
       <PlaygroundExample id="dashboard-aside" title="목록과 상세 패널"
         description="선택한 항목의 상세를 aside 슬롯에 표시합니다." :source="asideSource" wide>
         <LayoutExamplePreview compact>
-          <DashboardAsideExample class="dashboard-wireframe dashboard-wireframe--split">
-            <template #title><WireframePlaceholder class="dashboard-wireframe__title" /></template>
-            <template #detail-title><WireframePlaceholder class="dashboard-wireframe__title" /></template>
+          <DashboardAsideExample class="dashboard-wireframe--split">
+            <template #title><WireframePlaceholder class="dashboard-preview-title" /></template>
+            <template #detail-title><WireframePlaceholder class="dashboard-preview-title" /></template>
             <template #item="{ item }">
               <span class="dashboard-wireframe__item-lines" :data-item="item.id">
                 <WireframePlaceholder />
@@ -77,9 +77,10 @@ onScopeDispose(removeRouteHook);
       <PlaygroundExample id="dashboard-layout" title="사이드바와 본문"
         description="사이드바의 링크에서 본문의 해당 위치로 이동합니다." :source="layoutSource" wide>
         <LayoutExamplePreview compact>
-          <DashboardExample class="dashboard-wireframe dashboard-wireframe--navigation">
-            <template #title><WireframePlaceholder class="dashboard-wireframe__title" /></template>
-            <template #link><WireframePlaceholder class="dashboard-wireframe__nav-label" /></template>
+          <DashboardExample class="dashboard-wireframe--navigation">
+            <template #brand><WireframePlaceholder class="dashboard-preview-title" /></template>
+            <template #title><WireframePlaceholder class="dashboard-preview-title" /></template>
+            <template #link><WireframePlaceholder class="dashboard-preview-nav-label" /></template>
             <template #section>
               <div class="dashboard-wireframe__lines dashboard-wireframe__section">
                 <WireframePlaceholder class="dashboard-wireframe__section-title" />
@@ -93,8 +94,8 @@ onScopeDispose(removeRouteHook);
         description="필터는 toolbar에, 페이지 제목과 초기화는 header에 배치합니다."
         :source="panelSource" wide>
         <LayoutExamplePreview compact>
-          <DashboardPanelSlotsExample class="dashboard-wireframe">
-            <template #title><WireframePlaceholder class="dashboard-wireframe__title" /></template>
+          <DashboardPanelSlotsExample>
+            <template #title><WireframePlaceholder class="dashboard-preview-title" /></template>
             <template #summary><WireframePlaceholder class="dashboard-wireframe__link" /></template>
             <template #default="{ filtered }">
               <div class="dashboard-wireframe__lines" role="status" :aria-label="filtered ? '항목 1개' : '항목 3개'">
@@ -116,33 +117,6 @@ onScopeDispose(removeRouteHook);
 </template>
 
 <style scoped>
-.dashboard-wireframe {
-  --ui-dashboard-panel-padding: var(--ui-space-lg);
-  --ui-dashboard-bar-padding-inline: var(--ui-space-lg);
-  box-sizing: border-box;
-  overflow: clip;
-  border: 1px solid var(--ui-color-divider);
-  border-radius: var(--ui-radius-md);
-}
-
-.dashboard-wireframe--navigation {
-  --ui-dashboard-sidebar-width: 11rem;
-}
-
-.dashboard-wireframe :deep(.ui-dashboard__primary) { display: grid; }
-
-.dashboard-wireframe :deep(.ui-dashboard-panel) {
-  display: flex;
-  flex-direction: column;
-}
-
-.dashboard-wireframe :deep(.ui-dashboard-panel__body) { flex: 1; }
-
-.dashboard-wireframe--navigation :deep(.ui-dashboard-nav-group__label) {
-  position: absolute;
-  clip-path: inset(50%);
-}
-
 .dashboard-wireframe--navigation :deep(.ui-dashboard-panel__body > section + section) {
   margin-block-start: var(--ui-space-3xl);
 }
@@ -173,9 +147,7 @@ onScopeDispose(removeRouteHook);
 }
 
 .dashboard-wireframe__item-lines[data-item="folder"] > :first-child { --wireframe-inline-size: 80%; }
-.dashboard-wireframe__title { --wireframe-inline-size: 7rem; --wireframe-line-height: 0.8125rem; }
 .dashboard-wireframe__link { --wireframe-inline-size: 4rem; --wireframe-line-height: 0.5rem; }
-.dashboard-wireframe__nav-label { --wireframe-inline-size: 5rem; --wireframe-line-height: 0.5625rem; }
 
 .dashboard-wireframe__lines {
   --wireframe-line-height: 0.5625rem;
