@@ -27,7 +27,6 @@ type CatalogItem = {
   title: string;
   description?: string;
   parts: readonly string[];
-  partMatch?: boolean;
 };
 
 const route = useRoute();
@@ -75,10 +74,17 @@ for (const { slug, title, description, parts } of catalog) {
 
 const groups = catalogNavigation.map(({ title, slugs }) => ({
   title,
+  searchTitle: normalizeSearch(title),
   items: slugs.map((slug) => {
     const entry = entries.get(slug);
     if (!entry) throw new Error(`Missing catalog page for ${slug}`);
-    return entry;
+    return {
+      ...entry,
+      partGroups: referencePartGroups(entry.parts),
+      searchTitle: normalizeSearch(entry.title),
+      searchDescription: normalizeSearch(entry.description ?? ""),
+      searchParts: entry.parts.map(name => ({ name, text: normalizeSearch(name) })),
+    };
   }),
 }));
 const categoryByPath = new Map(groups.flatMap(({ title, items }) => items.map(({ path }) => [path, title] as const)));
@@ -101,22 +107,38 @@ const query = computed(() => normalizeSearch(searchQuery.value));
 const visibleGuides = computed(() =>
   guidePages.filter(({ title }) => normalizeSearch(title).includes(query.value)),
 );
-const visibleGroups = computed(() => {
-  if (!query.value) return groups;
+const searchResults = computed(() => {
+  const term = query.value;
+  if (!term) return;
 
-  return groups.flatMap((group) => {
-    const items = group.items.flatMap((item) => {
-      if (normalizeSearch(item.title).includes(query.value)) return [item];
-
-      const parts = item.parts.filter((part) =>
-        normalizeSearch(part).includes(query.value),
-      );
-      if (parts.length) return [{ ...item, parts, partMatch: true }];
-      return [group.title, item.description ?? ""].some(text => normalizeSearch(text).includes(query.value)) ? [item] : [];
-    });
-    return items.length ? [{ ...group, items }] : [];
-  });
+  const visibleGroups = new Set<string>();
+  const visibleItems = new Map<string, true | ReadonlySet<string>>();
+  for (const group of groups) {
+    const groupMatches = group.searchTitle.includes(term);
+    for (const item of group.items) {
+      if (item.searchTitle.includes(term)) {
+        visibleItems.set(item.path, true);
+      } else {
+        const parts = item.searchParts.filter(part => part.text.includes(term));
+        if (parts.length) visibleItems.set(item.path, new Set(parts.map(part => part.name)));
+        else if (groupMatches || item.searchDescription.includes(term)) visibleItems.set(item.path, true);
+      }
+      if (visibleItems.has(item.path)) visibleGroups.add(group.title);
+    }
+  }
+  return { groups: visibleGroups, items: visibleItems };
 });
+
+function showsItem(group: string, path: string) {
+  const results = searchResults.value;
+  // A hidden group can keep its rows intact until it has a visible match.
+  return !results?.groups.has(group) || results.items.has(path);
+}
+
+function matchingParts(path: string) {
+  const match = searchResults.value?.items.get(path);
+  return match === true ? undefined : match;
+}
 
 watch(query, () => {
   expandedSearchItems.value = {};
@@ -148,9 +170,9 @@ watch([sidebar, navbar, () => appearance.value.dashboard], ([sidebarComponent, n
   });
 }, { flush: "post" });
 
-function isExpanded({ path, partMatch }: CatalogItem) {
+function isExpanded(path: string) {
   if (query.value) {
-    return expandedSearchItems.value[path] ?? Boolean(partMatch);
+    return expandedSearchItems.value[path] ?? Boolean(matchingParts(path));
   }
 
   return expandedItems.value[path] ?? false;
@@ -230,7 +252,7 @@ onMounted(() => { mounted.value = true; });
             </UIInput>
           </div>
         </template>
-        <p v-if="!visibleGuides.length && !visibleGroups.length" class="playground-sidebar-search__empty" role="status">
+        <p v-if="!visibleGuides.length && searchResults?.groups.size === 0" class="playground-sidebar-search__empty" role="status">
           검색 결과가 없습니다.
         </p>
         <UIDashboardNavGroup v-if="visibleGuides.length" label="시작하기">
@@ -241,48 +263,23 @@ onMounted(() => { mounted.value = true; });
           </UIDashboardNavItem>
         </UIDashboardNavGroup>
         <UIDashboardNavGroup
-          v-for="group in visibleGroups"
+          v-for="group in groups"
           :key="group.title"
+          v-show="!searchResults || searchResults.groups.has(group.title)"
           :label="group.title"
         >
-          <UIDashboardNavItem
+          <DocsCatalogNavItem
             v-for="item in group.items"
             :key="item.path"
-            :class="{ 'playground-sidebar-item--leaf': !item.parts.length }"
-            :disclosure-label="item.parts.length ? `${item.title} 구성 항목` : undefined"
-            :expanded="isExpanded(item)"
+            :path="item.path"
+            :title="item.title"
+            :part-groups="item.partGroups"
+            :matching-parts="matchingParts(item.path)"
+            :active-part="route.path === item.path ? selectedPart : undefined"
+            :visible="showsItem(group.title, item.path)"
+            :expanded="isExpanded(item.path)"
             @update:expanded="setExpanded(item.path, $event)"
-          >
-            <UIAnchor
-              class="playground-sidebar-link"
-              :to="item.path"
-              :title="item.title"
-              :current="route.path === item.path && !(isExpanded(item) && item.parts.includes(selectedPart)) ? 'page' : undefined"
-            >
-              <span>{{ item.title }}</span>
-            </UIAnchor>
-            <template v-if="item.parts.length" #children>
-              <li v-for="section in referencePartGroups(item.parts)" :key="section.title" class="playground-sidebar-part-group">
-                <span class="playground-sidebar-part-label">{{ section.title }}</span>
-                <ul :aria-label="section.title" role="list">
-                  <UIDashboardNavItem v-for="part in section.names" :key="part">
-                    <UIAnchor
-                      class="playground-sidebar-link"
-                      :to="{ path: item.path, hash: `#${part}` }"
-                      :aria-label="part"
-                      :title="part"
-                      :current="route.path === item.path && selectedPart === part ? 'location' : undefined"
-                    >
-                      <span v-if="part.startsWith(item.title)" class="playground-sidebar-part">
-                        <span>{{ item.title }}</span><span>{{ part.slice(item.title.length) }}</span>
-                      </span>
-                      <span v-else>{{ part }}</span>
-                    </UIAnchor>
-                  </UIDashboardNavItem>
-                </ul>
-              </li>
-            </template>
-          </UIDashboardNavItem>
+          />
         </UIDashboardNavGroup>
         <template #footer>
           <code class="playground-package">@connextable/ui</code>
