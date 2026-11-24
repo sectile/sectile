@@ -1,68 +1,22 @@
 <script setup lang="ts">
+import installCommand from "../../examples/installation/install.sh?raw";
+import vueSetup from "../../examples/installation/src/main.ts?raw";
+import autoImportExample from "../../examples/installation/src/App.vue?raw";
+import vueAppSetup from "../../examples/installation/custom/src/main.ts?raw";
+import appButtonExample from "../../examples/installation/custom/src/App.vue?raw";
+import directImportExample from "../../examples/installation/direct/src/App.vue?raw";
+import installViteTools from "../../examples/installation/install-vite-tools.sh?raw";
+import runViteCommand from "../../examples/installation/run-vite.sh?raw";
+import viteConfig from "../../examples/installation/vite.config.ts?raw";
+import viteAppConfig from "../../examples/installation/custom/vite.config.ts?raw";
+import viteTypeScriptConfig from "../../examples/installation/tsconfig.app.json?raw";
+import nuxtConfig from "../../examples/installation/nuxt.config.ts?raw";
+import nuxtAppConfig from "../../examples/installation/custom/nuxt.config.ts?raw";
+
 definePageMeta({
   title: "설치와 사용",
   description: "Connextable UI를 설치하고 Vue, Vite, Nuxt에서 첫 컴포넌트를 사용합니다.",
 });
-
-const vueSetup = `import { createApp } from "vue";
-import connextableUI from "@connextable/ui/vue";
-import "@connextable/ui/styles.css";
-import App from "./App.vue";
-
-createApp(App).use(connextableUI).mount("#app");`;
-
-const directImportExample = `<script setup lang="ts">
-import { Button } from "@connextable/ui";
-<\/script>
-
-<template>
-  <Button>
-    저장
-  </Button>
-</template>`;
-
-const viteConfig = `import connextableUI from "@connextable/ui/vite";
-import vue from "@vitejs/plugin-vue";
-import { defineConfig } from "vite";
-
-export default defineConfig({
-  plugins: [vue(), connextableUI()],
-});`;
-
-const viteAppConfig = `import connextableUI from "@connextable/ui/vite";
-import vue from "@vitejs/plugin-vue";
-import { defineConfig } from "vite";
-
-export default defineConfig({
-  plugins: [vue(), connextableUI({ prefix: "App" })],
-});`;
-
-const viteTypeScriptConfig = `{
-  "include": ["src/**/*", "src/**/*.vue", "connextable-ui.d.ts"]
-}`;
-
-const nuxtConfig = `export default defineNuxtConfig({
-  modules: ["@connextable/ui/nuxt"],
-});`;
-
-const nuxtAppConfig = `export default defineNuxtConfig({
-  modules: ["@connextable/ui/nuxt"],
-  connextableUI: {
-    prefix: "App",
-  },
-});`;
-
-const autoImportExample = `<template>
-  <UIButton>
-    저장
-  </UIButton>
-</template>`;
-
-const appButtonExample = `<template>
-  <AppButton>
-    저장
-  </AppButton>
-</template>`;
 </script>
 
 <template>
@@ -70,7 +24,7 @@ const appButtonExample = `<template>
     <section aria-labelledby="install">
       <h2 id="install" data-playground-heading tabindex="-1">설치</h2>
       <p>Vue 3.5.42 이상에서 사용할 수 있습니다. 프로젝트에서 패키지를 설치합니다.</p>
-      <PlaygroundCodeBlock class="docs-installation__code" code="npm install @connextable/ui" language="shellscript" />
+      <PlaygroundCodeBlock class="docs-installation__code" :code="installCommand" language="shellscript" />
     </section>
 
     <section aria-labelledby="typescript">
@@ -90,6 +44,11 @@ const appButtonExample = `<template>
       />
       <PlaygroundCodeBlock class="docs-installation__code" filename="src/App.vue" :code="autoImportExample" />
 
+      <h3 id="vue-prefix" data-playground-heading tabindex="-1">컴포넌트 접두사 바꾸기</h3>
+      <p><code>app.use()</code>에 <code>prefix</code>를 전달합니다. TypeScript에서는 같은 설정을 <code>VueComponentRegistration</code>에 연결하면 편집기와 타입 검사도 <code>AppButton</code>을 인식합니다.</p>
+      <PlaygroundCodeBlock class="docs-installation__code" filename="src/main.ts" :code="vueAppSetup" language="typescript" />
+      <PlaygroundCodeBlock class="docs-installation__code" filename="src/App.vue" :code="appButtonExample" />
+
       <h3 id="vue-direct-import" data-playground-heading tabindex="-1">컴포넌트와 타입 직접 가져오기</h3>
       <p>패키지에서 직접 가져올 때는 <code>Button</code>, <code>CheckboxValue</code> 같은 공개 이름을 사용합니다.</p>
       <PlaygroundCodeBlock class="docs-installation__code" filename="src/App.vue" :code="directImportExample" />
@@ -100,7 +59,7 @@ const appButtonExample = `<template>
       <p>Vite 7.3.x 또는 8.x를 쓰는 Vue 앱에서 자동 임포트 도구를 설치합니다.</p>
       <PlaygroundCodeBlock
         class="docs-installation__code"
-        code="npm install -D unplugin-vue-components unimport"
+        :code="installViteTools"
         language="shellscript"
       />
       <p>기존 <code>plugins</code> 배열에 <code>connextableUI()</code>를 추가합니다.</p>
@@ -110,7 +69,7 @@ const appButtonExample = `<template>
 
       <h3 id="vite-typescript" data-playground-heading tabindex="-1">TypeScript 선언 파일 연결</h3>
       <p>Vite를 한 번 실행하면 프로젝트 루트에 <code>connextable-ui.d.ts</code>가 생성됩니다.</p>
-      <PlaygroundCodeBlock class="docs-installation__code" code="npx vite" language="shellscript" />
+      <PlaygroundCodeBlock class="docs-installation__code" :code="runViteCommand" language="shellscript" />
       <p>앱을 검사하는 TypeScript 설정 파일의 기존 <code>include</code> 배열에 <code>connextable-ui.d.ts</code>를 추가합니다.</p>
       <PlaygroundCodeBlock class="docs-installation__code" filename="tsconfig.app.json" :code="viteTypeScriptConfig" language="json" />
 

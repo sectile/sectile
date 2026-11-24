@@ -57,6 +57,17 @@ try {
     run("npm", ["exec", "--no", "--", "vue-tsc", "--noEmit", "-p", "tsconfig.vite.json"]);
     rmSync(join(consumer, "connextable-ui.d.ts"));
     run("npm", ["exec", "--no", "--", "nuxt", "typecheck"]);
+
+    const installation = new URL("../apps/docs/examples/installation/", import.meta.url);
+    const vueSource = join(consumer, "plain-vue");
+    for (const variant of ["src/", "custom/src/"]) {
+      cpSync(new URL(variant, installation), vueSource, { recursive: true });
+      if (variant === "custom/src/") {
+        cpSync(new URL("./fixtures/npm-types/vue-custom-prefix.ts", import.meta.url), join(vueSource, "registered-types.ts"));
+      }
+      run("npm", ["exec", "--no", "--", "vue-tsc", "--noEmit", "-p", "tsconfig.vue.json"]);
+      rmSync(vueSource, { recursive: true });
+    }
   } else {
     run("npm", ["exec", "--no", "--", "tsc", "--noEmit", "-p", "tsconfig.vite.json"]);
   }

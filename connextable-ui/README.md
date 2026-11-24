@@ -32,6 +32,7 @@ createApp(App).use(connextableUI).mount("#app");
 Nuxt 모듈과 Vite 플러그인도 기본값으로 `UIButton` 같은 템플릿 이름을 등록합니다. 직접 임포트할 때는 `Button`, `CheckboxValue` 같은 공개 이름을 사용합니다.
 
 - [컴포넌트 문서와 예제](https://ui.connextable.com/components/button)
+- [Vue 컴포넌트 접두사 설정](https://ui.connextable.com/#vue-prefix)
 - [Vite 자동 임포트](https://ui.connextable.com/#vite)
 - [Nuxt 모듈 설정](https://ui.connextable.com/#nuxt)
 
