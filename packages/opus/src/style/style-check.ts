@@ -45,8 +45,8 @@ function groupOf(property: string): StyleTokenKind | undefined {
 }
 
 function ownership(selector: string) {
-  const targets = selector.replace(/:(?:has|not)\((?:[^()]|\([^()]*\))*\)/g, "");
-  const attrs = [...targets.matchAll(/\[data-ui-style-role\s*=\s*["']?([\w-]+)/g)].map(match => match[1]);
+  const targets = selector.replace(/:(?:has|not)\((?:[^()]|\([^()]*\))*\)/gi, "");
+  const attrs = [...targets.matchAll(/\[data-ui-style-role\s*=\s*["']?([\w-]+)/gi)].map(match => match[1]);
   const classes = [...targets.matchAll(/\.([\w-]+)/g)].map(match => roleClass.get(match[1])).filter(candidate => candidate !== undefined);
   return new Set([...roleSlots.filter(slot => attrs.includes(slot.role)), ...classes]);
 }
@@ -59,7 +59,8 @@ export function checkStyleSource(source: string, file: string, options: StyleChe
     try {
       const root = parseCss(css, { from: file });
       root.walkDecls(declaration => {
-        const { prop, value } = declaration;
+        const { value } = declaration;
+        const prop = declaration.prop.startsWith("--") ? declaration.prop : declaration.prop.toLowerCase();
         const loc = declaration.source?.start;
         const at = (rule: string, message: string) => report(rule, message, offset + (loc?.line ?? 1), loc?.column);
         const rules: string[] = [];
@@ -75,7 +76,7 @@ export function checkStyleSource(source: string, file: string, options: StyleChe
           at("reserved-variable", `${prop} is owned by Connextable UI. Set theme tokens with defineTheme.`);
         }
         const owned = [...slots].some(slot => matchesProperty(prop, slot.manages));
-        const ambiguous = /:deep\(|:global\(|::v-deep|\[data-(?:scope|part)\b|(?:^|[\s>+~,(])(?:button|input|select|textarea|\*)(?=$|[^\w-])/.test(selector);
+        const ambiguous = /:deep\(|:global\(|::v-deep|\[data-(?:scope|part)\b|(?:^|[\s>+~,(])(?:button|input|select|textarea|\*)(?=$|[^\w-])/i.test(selector);
         if (!owner && (owned || (!options.library && ambiguous && matchesProperty(prop, protectedProperties)))) {
           at("owned-property", `${prop} can affect a managed role. Bind a variant or style a local slot or wrapper.`);
         }
@@ -87,7 +88,7 @@ export function checkStyleSource(source: string, file: string, options: StyleChe
           if (node.value === "v-bind" && (owned || !options.library && matchesProperty(prop, protectedProperties))) {
             at("dynamic-style", `Use a declared style token or named runtime input for ${prop}.`);
           }
-          if (node.value !== "var") return;
+          if (node.value.toLowerCase() !== "var") return;
           const name = node.nodes[0]?.value;
           if (!name?.startsWith("--ui-")) return;
           const kind = tokens.get(name);
@@ -99,7 +100,7 @@ export function checkStyleSource(source: string, file: string, options: StyleChe
             at("token-kind", `${name} is a ${kind} token. ${prop} expects ${group}.`);
           }
         });
-        if (!options.library && !owner && group === "color" && !/\bvar\(--ui-/.test(value)
+        if (!options.library && !owner && group === "color" && !/\bvar\(\s*--ui-/i.test(value)
           && !/^(?:transparent|currentcolor|inherit|initial|unset|canvastext|canvas)$/i.test(value.trim())) {
           at("style-token", `Use a public color token for ${prop}.`);
         }
