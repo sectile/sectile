@@ -54,21 +54,21 @@ const motion = useOverlayLayoutMotion(() => surface.value?.parentElement, () => 
   max-block-size: inherit;
 }
 
-.ui-dialog-panel:is([data-scope="dialog"], [data-scope="alert-dialog"]):not([hidden]) {
+.ui-dialog-panel:is([data-scope="dialog"], [data-scope="alert-dialog"], [data-scope="drawer"][data-presentation="overlay"]):not([hidden]) {
   overflow: visible;
   border-color: transparent;
   background: transparent;
   box-shadow: none;
 }
 
-.ui-dialog-panel:is([data-scope="dialog"], [data-scope="alert-dialog"]) > .ui-dialog__surface {
+.ui-dialog-panel:is([data-scope="dialog"], [data-scope="alert-dialog"], [data-scope="drawer"][data-presentation="overlay"]) > .ui-dialog__surface {
   border-radius: inherit;
   background: var(--ui-color-surface);
   outline: 1px solid var(--ui-color-border);
   box-shadow: var(--ui-shadow-elevated);
 }
 
-.ui-dialog-panel:is([data-scope="dialog"], [data-scope="alert-dialog"]) > .ui-dialog__surface > .ui-dialog__scroll {
+.ui-dialog-panel > .ui-dialog__surface > .ui-dialog__scroll {
   flex: 1 1 auto;
 }
 

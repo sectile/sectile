@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { attributeVariants, defineRecipe } from "../define-recipe";
 import { SelectContent, SelectViewport } from "@sectile/vue/select";
-import { useTemplateRef, type ComponentPublicInstance } from "vue";
+import { useTemplateRef } from "vue";
 import { useOverlayLayoutMotion } from "../catalog/useOverlayLayoutMotion";
-import { actionElement } from "../headless/action-source";
 import { roleAttributes } from "../../style/style-roles";
 import UISelectItem from "./UISelectItem.vue";
 import { useSelectContext, type SelectOption } from "./select-context";
@@ -17,19 +16,20 @@ const selectContentRecipe = defineRecipe({
 defineSlots<{ "option-leading"?(state: { option: SelectOption }): unknown }>();
 
 const { options } = useSelectContext();
-const viewport = useTemplateRef<ComponentPublicInstance>("viewport");
-const surface = () => actionElement(viewport.value);
-useOverlayLayoutMotion(() => surface()?.parentElement, surface, { trackAnchor: true });
+const surface = useTemplateRef<HTMLDivElement>("surface");
+useOverlayLayoutMotion(() => surface.value?.parentElement, () => surface.value, { trackAnchor: true });
 </script>
 
 <template>
-  <SelectContent v-bind="selectContentRecipe({ width }).root">
-    <SelectViewport ref="viewport" v-bind="roleAttributes('selection-panel', 'viewport')">
-      <UISelectItem v-for="option in options" :key="option.value" v-bind="option">
-        <template v-if="$slots['option-leading']" #leading>
-          <slot name="option-leading" :option="option" />
-        </template>
-      </UISelectItem>
-    </SelectViewport>
+  <SelectContent v-bind="selectContentRecipe({ width }).root" data-ui-overlay-positioner>
+    <div ref="surface" v-bind="roleAttributes('overlay-surface', 'root')" class="ui-overlay-part-frame">
+      <SelectViewport v-bind="roleAttributes('selection-panel', 'viewport')">
+        <UISelectItem v-for="option in options" :key="option.value" v-bind="option">
+          <template v-if="$slots['option-leading']" #leading>
+            <slot name="option-leading" :option="option" />
+          </template>
+        </UISelectItem>
+      </SelectViewport>
+    </div>
   </SelectContent>
 </template>

@@ -250,7 +250,7 @@
   margin-inline-start: auto;
 }
 
-[data-ui-style-role="selection-panel"][data-ui-style-slot="root"] {
+[data-ui-style-role="selection-panel"][data-ui-style-slot="root"]:not([data-ui-overlay-positioner]) {
   overflow: clip;
 }
 

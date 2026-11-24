@@ -21,10 +21,12 @@ export function withAnimatedOverlayPart<Part extends Component>(
       });
       return () => {
         if (controlFlag(attrs.asChild ?? attrs["as-child"])) return h(part, attrs, slots);
-        const bindings = frame ? { ...roleAttributes("overlay-surface", "root"), ...attrs } : attrs;
+        const bindings = frame ? { ...attrs, "data-ui-overlay-positioner": "" } : attrs;
         return withDirectives(h(part, bindings, frame ? {
           ...slots,
-          default: (state: unknown) => h("div", { ref: display, class: "ui-overlay-part-frame" }, slots.default?.(state)),
+          default: (state: unknown) => h("div", {
+            ...roleAttributes("overlay-surface", "root"), ref: display, class: "ui-overlay-part-frame",
+          }, slots.default?.(state)),
         } : slots), [[bind]]);
       };
     },

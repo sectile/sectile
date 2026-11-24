@@ -14,6 +14,7 @@ type Job = () => (() => void) | undefined;
 
 const frameQueues = new WeakMap<Document, {
   add(job: Job, track: boolean): void;
+  setTracked(job: Job, track: boolean): void;
   remove(job: Job): void;
   schedule(job: Job): void;
 }>();
@@ -45,12 +46,20 @@ function queueFor(document: Document, window: View) {
     }
   }
   document.addEventListener("visibilitychange", visibility);
+  function setTracked(job: Job, track: boolean) {
+    if (track) {
+      tracked.add(job);
+      request();
+    } else {
+      tracked.delete(job);
+    }
+  }
   const queue = {
     add(job: Job, track: boolean) {
-      if (track) tracked.add(job);
-      else tracked.delete(job);
+      setTracked(job, track);
       queue.schedule(job);
     },
+    setTracked,
     remove(job: Job) {
       tracked.delete(job);
       pending.delete(job);
@@ -95,6 +104,28 @@ function localScale(element: HTMLElement, documentView: View, box: DOMRect) {
   return { x: box.width / element.offsetWidth, y: box.height / element.offsetHeight };
 }
 
+function ancestorOffset(element: HTMLElement, window: View) {
+  let x = 0;
+  let y = 0;
+  for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+    if (!parent.hasAttribute("data-ui-layout-moving")) continue;
+    const css = window.getComputedStyle(parent);
+    if (css.scale && !["none", "1", "1 1"].includes(css.scale)) return;
+    const scale = localScale(parent, window, parent.getBoundingClientRect());
+    if (!scale) return;
+    const [horizontal, vertical] = css.translate.split(" ").map(Number.parseFloat);
+    x += (horizontal || 0) * scale.x;
+    y += (vertical || 0) * scale.y;
+  }
+  return { x, y };
+}
+
+function entering(element: HTMLElement, hold: Animation | undefined, motion: Animation | undefined) {
+  return element.getAnimations?.().some(animation => animation !== hold && animation !== motion
+    && (animation.playState === "running" || animation.pending) && "transitionProperty" in animation
+    && ["opacity", "translate", "transform", "--ui-overlay-offset"].includes(String(animation.transitionProperty)));
+}
+
 export function useOverlayLayoutMotion(
   positioner: () => HTMLElement | null | undefined,
   surface: () => HTMLElement | null | undefined,
@@ -111,6 +142,7 @@ export function useOverlayLayoutMotion(
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const queue = queueFor(document, window);
     let layout: DOMRect | undefined;
+    let painted: DOMRect | undefined;
     let animation: Animation | undefined;
     let hold: Animation | undefined;
     let immediate = false;
@@ -130,27 +162,33 @@ export function useOverlayLayoutMotion(
 
     function measure() {
       if (!outer!.isConnected || !inner!.isConnected || outer!.hidden) {
-        return () => { clear(); seenOpen = false; layout = undefined; };
+        return () => { clear(); seenOpen = false; painted = layout = undefined; updateTracking(); };
       }
       if (!opened()) {
-        return () => { animation?.pause(); seenOpen = false; layout = undefined; };
+        return () => { animation?.pause(); seenOpen = false; painted = layout = undefined; updateTracking(); };
       }
-      if (outer!.inert) return () => { clear(); seenOpen = false; layout = undefined; };
+      if (outer!.inert) return () => { clear(); seenOpen = false; painted = layout = undefined; updateTracking(); };
       const base = window!.getComputedStyle(outer!);
       if (base.visibility === "hidden") return;
+      const offset = ancestorOffset(outer!, window!);
       const direct = immediate || motion.matches || options.enabled?.() === false || options.continuous?.()
-        || outer!.dataset.swipe === "move" || outer!.hasAttribute("data-ui-overlay-dragging");
+        || outer!.dataset.swipe === "move" || outer!.hasAttribute("data-ui-overlay-dragging")
+        || !offset || entering(outer!, hold, animation);
       immediate = false;
-      const from = animation ? inner!.getBoundingClientRect() : layout;
+      const basis = (rect: DOMRect) => offset && (offset.x || offset.y)
+        ? new window!.DOMRect(rect.x - offset.x, rect.y - offset.y, rect.width, rect.height) : rect;
+      const visual = animation ? basis(inner!.getBoundingClientRect()) : undefined;
+      const from = painted ?? layout;
       const resumeSurface = suspend(animation);
       const resumeBox = suspend(hold);
-      const to = inner!.getBoundingClientRect();
+      const to = basis(inner!.getBoundingClientRect());
       if (!(to.width && to.height)) {
         resumeBox?.();
         resumeSurface?.();
         return;
       }
       if (seenOpen && !direct && layout && closeEnough(layout, to)) {
+        painted = visual ?? to;
         resumeBox?.();
         resumeSurface?.();
         return;
@@ -171,7 +209,11 @@ export function useOverlayLayoutMotion(
 
       return () => {
         clear();
-        if (!wasOpen || !from || !scale || closeEnough(from, to)) return;
+        painted = to;
+        if (!wasOpen || !from || !scale || closeEnough(from, to)) {
+          updateTracking();
+          return;
+        }
         const x = (from.x - to.x) / scale.x;
         const y = (from.y - to.y) / scale.y;
         const sizes = options.animateSize !== false && inner !== outer && Number.isFinite(Number.parseFloat(width))
@@ -192,16 +234,30 @@ export function useOverlayLayoutMotion(
           { translate: "0px 0px", ...(options.compress ? { scale: "1 1" } : {}), ...(sizes ? { width, height } : {}) },
         ], { duration, easing, fill: "both", composite: sizes || inner !== outer ? "replace" : "add" });
         animation = moving;
+        painted = from;
         inner!.setAttribute("data-ui-layout-moving", "");
-        moving.onfinish = () => { if (animation === moving) clear(); };
+        updateTracking();
+        moving.onfinish = () => {
+          if (animation !== moving) return;
+          clear();
+          painted = layout;
+          schedule();
+        };
       };
     }
 
-    const schedule = () => queue.add(measure, Boolean(options.trackAnchor && opened() && !outer.hidden && outer.isConnected));
+    function track() {
+      return Boolean((options.trackAnchor || animation && animation.playState !== "paused")
+        && opened() && !outer!.hidden && outer!.isConnected && !outer!.inert);
+    }
+    function updateTracking() {
+      queue.setTracked(measure, track());
+    }
+    const schedule = () => queue.add(measure, track());
     const snap = () => { immediate = true; schedule(); };
     const observer = new window.MutationObserver(schedule);
     observer.observe(outer, { attributeFilter: ["style", "hidden", "inert", "data-state", "data-side", "data-swipe", "data-presentation"] });
-    observer.observe(inner, { childList: true, characterData: true, subtree: true });
+    observer.observe(inner, { childList: true, characterData: true, subtree: true, attributeFilter: ["class", "style", "hidden"] });
     const resize = typeof window.ResizeObserver === "function" ? new window.ResizeObserver(schedule) : undefined;
     resize?.observe(outer);
     const stop = watch(() => [opened(), options.continuous?.(), options.enabled?.()], schedule, { flush: "post" });
@@ -216,6 +272,7 @@ export function useOverlayLayoutMotion(
       const translate = animation ? window.getComputedStyle(inner).translate : "";
       const [x, y] = translate.split(" ").map(Number.parseFloat);
       clear();
+      painted = layout = undefined;
       snap();
       return { x: x || 0, y: y || 0 };
     };
