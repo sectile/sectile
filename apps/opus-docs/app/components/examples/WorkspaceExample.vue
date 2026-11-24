@@ -15,9 +15,15 @@ const showGrid = ref(true);
 const showProperties = ref(true);
 const zoom = ref(100);
 const stage = useTemplateRef<HTMLDivElement>("stage");
+const sheetArea = useTemplateRef<HTMLDivElement>("sheetArea");
+const areaSize = ref({ width: 0, height: 0 });
 const layoutId = useId();
-const scale = computed(() => 2.8 * zoom.value / 100);
+const pixelsPerMillimeter = 2.8;
+const scale = computed(() => pixelsPerMillimeter * zoom.value / 100);
+const rulerStep = 5;
 const majorEvery = computed(() => zoom.value < 55 ? 10 : 5);
+const horizontalRuler = computed(() => rulerSpan(areaSize.value.width, paper.width));
+const verticalRuler = computed(() => rulerSpan(areaSize.value.height, paper.height));
 const dimensions = [
   { id: "width", label: "가로" }, { id: "height", label: "세로" },
   { id: "x", label: "X" }, { id: "y", label: "Y" },
@@ -31,6 +37,34 @@ watch(selected, (object) => {
   drafts.value = { width: String(object.width), height: String(object.height), x: String(object.x), y: String(object.y) };
   errors.value = {};
 }, { immediate: true });
+
+watch(sheetArea, (area, _, onCleanup) => {
+  if (!area) return;
+  const measure = () => {
+    const { width, height } = area.getBoundingClientRect();
+    areaSize.value = { width, height };
+  };
+  const observer = new ResizeObserver(measure);
+  measure();
+  observer.observe(area, { box: "border-box" });
+  onCleanup(() => observer.disconnect());
+}, { flush: "post" });
+
+function rulerSpan(areaPixels: number, paperUnits: number) {
+  const marginUnits = Math.max(0, (areaPixels / scale.value - paperUnits) / 2);
+  const majorInterval = rulerStep * majorEvery.value;
+  const start = -Math.ceil(marginUnits / majorInterval) * majorInterval;
+  const end = paperUnits + marginUnits;
+
+  return {
+    start,
+    end,
+    style: {
+      "--ruler-offset": `${start * scale.value}px`,
+      "--ruler-length": `${(end - start) * scale.value}px`,
+    },
+  };
+}
 
 function editDimension(field: Dimension, text: string) {
   drafts.value[field] = text;
@@ -53,10 +87,13 @@ function setZoom(value: number) {
 
 function fitPaper() {
   const viewport = stage.value?.parentElement;
-  if (!viewport) return;
-  const inset = 64;
-  const widthScale = (viewport.clientWidth - inset) / (paper.width * 2.8);
-  const heightScale = (viewport.clientHeight - inset) / (paper.height * 2.8);
+  const area = sheetArea.value;
+  if (!viewport || !area) return;
+  const padding = getComputedStyle(area);
+  const width = viewport.clientWidth - area.offsetLeft - parseFloat(padding.paddingLeft) - parseFloat(padding.paddingRight);
+  const height = viewport.clientHeight - area.offsetTop - parseFloat(padding.paddingTop) - parseFloat(padding.paddingBottom);
+  const widthScale = width / (paper.width * pixelsPerMillimeter);
+  const heightScale = height / (paper.height * pixelsPerMillimeter);
   setZoom(Math.floor(Math.min(widthScale, heightScale, 1) * 100));
 }
 </script>
@@ -77,10 +114,18 @@ function fitPaper() {
       <UIButton :icon="Scan" label="용지 맞춤" size="sm" variant="ghost" @click="fitPaper" />
     </template>
 
-    <div ref="stage" class="sheet-stage">
-      <div class="sheet-frame" :style="{ '--sheet-width': `${paper.width * scale}px`, '--sheet-height': `${paper.height * scale}px`, '--sheet-grid': `${5 * scale}px` }">
-        <UIRuler class="sheet-ruler-x" :end="paper.width" :major-every="majorEvery" label="가로 눈금, 밀리미터" />
-        <UIRuler class="sheet-ruler-y" :end="paper.height" :major-every="majorEvery" orientation="vertical" label="세로 눈금, 밀리미터" />
+    <div ref="stage" class="sheet-stage" dir="ltr"
+      :style="{ '--sheet-width': `${paper.width * scale}px`, '--sheet-height': `${paper.height * scale}px`, '--sheet-grid': `${rulerStep * scale}px` }">
+      <div class="sheet-ruler-corner" aria-hidden="true">mm</div>
+      <div class="sheet-ruler-rail sheet-ruler-rail--top">
+        <UIRuler class="sheet-ruler-x" :style="horizontalRuler.style" :start="horizontalRuler.start" :end="horizontalRuler.end"
+          :step="rulerStep" :major-every="majorEvery" label="가로 눈금, 밀리미터" />
+      </div>
+      <div class="sheet-ruler-rail sheet-ruler-rail--left">
+        <UIRuler class="sheet-ruler-y" :style="verticalRuler.style" :start="verticalRuler.start" :end="verticalRuler.end"
+          :step="rulerStep" :major-every="majorEvery" orientation="vertical" label="세로 눈금, 밀리미터" />
+      </div>
+      <div ref="sheetArea" class="sheet-area">
         <div class="sheet" :class="{ 'sheet--grid': showGrid }">
           <button v-for="object in objects" :key="object.id" type="button" class="sheet-object" :data-object="object.id"
             :style="{ left: `${object.x / paper.width * 100}%`, top: `${object.y / paper.height * 100}%`, width: `${object.width / paper.width * 100}%`, height: `${object.height / paper.height * 100}%` }"
@@ -123,6 +168,7 @@ function fitPaper() {
 .workspace-example {
   --ui-workspace-height: 34rem;
   --ui-workspace-inspector-width: min(14rem, 31cqi);
+  --ui-workspace-mobile-stage-height: 20rem;
 
   overflow: clip;
   border: 1px solid var(--ui-color-divider);
@@ -148,25 +194,77 @@ function fitPaper() {
 }
 
 .sheet-stage {
+  --sheet-ruler-width: 2.25rem;
+  --sheet-ruler-height: 1.5rem;
+
+  position: relative;
   display: grid;
-  box-sizing: border-box;
+  grid-template: var(--sheet-ruler-height) 1fr / var(--sheet-ruler-width) 1fr;
   inline-size: max-content;
   min-inline-size: 100%;
   min-block-size: 100%;
+}
+
+.sheet-ruler-corner,
+.sheet-ruler-rail {
+  position: sticky;
+  display: grid;
+  background: var(--ui-color-surface);
+}
+
+.sheet-ruler-corner {
+  z-index: 2;
+  grid-area: 1 / 1;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  place-items: center;
+  box-shadow: inset -1px -1px var(--ui-color-divider);
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-font-size-caption);
+}
+
+.sheet-ruler-rail {
+  z-index: 1;
+  overflow: clip;
+}
+
+.sheet-ruler-rail--top {
+  grid-area: 1 / 2;
+  inset-block-start: 0;
+  box-shadow: inset 0 -1px var(--ui-color-divider);
+}
+
+.sheet-ruler-rail--left {
+  grid-area: 2 / 1;
+  inset-inline-start: 0;
+  box-shadow: inset -1px 0 var(--ui-color-divider);
+}
+
+.sheet-ruler-rail > .sheet-ruler-x {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: calc((100% - var(--sheet-width)) / 2 + var(--ruler-offset));
+  inline-size: var(--ruler-length);
+}
+
+.sheet-ruler-rail > .sheet-ruler-y {
+  position: absolute;
+  inset-block-start: calc((100% - var(--sheet-height)) / 2 + var(--ruler-offset));
+  inset-inline: 0;
+  block-size: var(--ruler-length);
+}
+
+.sheet-area {
+  display: grid;
+  grid-area: 2 / 2;
   place-items: center;
   padding: var(--ui-space-lg);
 }
 
-.sheet-frame {
-  display: grid;
-  grid-template: 1.5rem var(--sheet-height) / 2.1rem var(--sheet-width);
-}
-.sheet-ruler-x { grid-area: 1 / 2; }
-.sheet-ruler-y { grid-area: 2 / 1; }
-
 .sheet {
   position: relative;
-  grid-area: 2 / 2;
+  inline-size: var(--sheet-width);
+  block-size: var(--sheet-height);
   background: var(--ui-color-surface);
   outline: 1px solid var(--ui-color-divider);
   box-shadow: var(--ui-shadow-elevated);

@@ -140,7 +140,7 @@ const workspaceRecipe = defineRecipe({
     border-block-end: 1px solid var(--ui-color-divider);
   }
 
-  .ui-workspace__stage { min-block-size: var(--ui-workspace-mobile-stage-height, 16rem); }
+  .ui-workspace__stage { block-size: var(--ui-workspace-mobile-stage-height, 16rem); }
 
   .ui-workspace__inspector {
     border-inline-start: 0;
