@@ -126,6 +126,11 @@
     }
   }
 
+  &:where([data-scope="listbox"])[aria-selected="true"] {
+    background: var(--ui-color-selected);
+    color: var(--ui-color-accent);
+  }
+
   &:is([data-scope="menu"], [data-scope="menubar"], [data-scope="navigation-menu"]):is([aria-current]:not([aria-current="false"]), [aria-expanded="true"]):not([aria-disabled="true"]) {
     background: var(--ui-color-accent-soft);
     color: var(--ui-color-accent);

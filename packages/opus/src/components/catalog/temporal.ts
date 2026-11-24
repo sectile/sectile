@@ -1,4 +1,4 @@
-import { computed, defineComponent, h, inject, mergeProps, nextTick, provide, shallowRef, watch, type Component, type PropType } from "vue";
+import { computed, defineComponent, h, inject, mergeProps, provide, shallowRef, watch, type Component, type PropType } from "vue";
 import { Clock } from "@lucide/vue";
 import { clearRecipe } from "../clear/clear-recipe";
 import { withCalendarDayLabel } from "./calendar-day";
@@ -496,9 +496,6 @@ const UITimePickerColumn = defineComponent({
             },
             onVnodeBeforeUnmount() {
               listbox.value = undefined;
-            },
-            onActivate() {
-              void nextTick(centerSelection);
             },
           }),
           part: props.part,
