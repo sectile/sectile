@@ -14,9 +14,10 @@ const selection = ref("file");
           <span class="ui-control-text" data-ui-control-size="sm"><slot name="title">항목 목록</slot></span>
         </UIDashboardNavbar>
       </template>
-      <ul role="list" aria-label="항목 목록">
+      <ul class="dashboard-aside__items" role="list" aria-label="항목 목록">
         <li v-for="item in items" :key="item.id">
-          <UIButton :icon="item.icon" :label="item.label" size="lg" variant="ghost" block
+          <UIButton :icon="item.icon" :label="item.label" size="lg" layout="inline" block
+            :variant="selection === item.id ? 'soft' : 'outline'"
             :aria-pressed="selection === item.id" @click="selection = item.id">
             <slot name="item" :item="item">{{ item.label }}</slot>
           </UIButton>

@@ -69,7 +69,7 @@ onScopeDispose(removeRouteHook);
       <PlaygroundExample id="dashboard-aside" title="목록과 상세 패널"
         description="선택한 항목의 상세를 aside 슬롯에 표시합니다." :source="asideSource" wide>
         <LayoutExamplePreview compact>
-          <DashboardAsideExample class="dashboard-wireframe--split">
+          <DashboardAsideExample>
             <template #title><WireframePlaceholder class="layout-preview-title" /></template>
             <template #detail-title><WireframePlaceholder class="layout-preview-title" /></template>
             <template #item="{ item }">
@@ -162,21 +162,12 @@ onScopeDispose(removeRouteHook);
   margin-block-start: var(--ui-space-3xl);
 }
 
-.dashboard-wireframe--split :deep(.ui-dashboard__primary .ui-dashboard-panel__body > ul) {
+:deep(.dashboard-aside__items) {
   display: grid;
   gap: var(--ui-space-sm);
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.dashboard-wireframe--split :deep(.ui-dashboard__primary .ui-button) {
-  justify-content: flex-start;
-  border-color: var(--ui-color-divider);
-}
-
-.dashboard-wireframe--split :deep(.ui-dashboard__primary .ui-button[aria-pressed="true"]) {
-  border-color: var(--ui-color-accent);
 }
 
 .dashboard-wireframe__item-lines {

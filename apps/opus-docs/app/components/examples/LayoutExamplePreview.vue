@@ -74,9 +74,4 @@ defineProps<{ compact?: boolean }>();
   --wireframe-inline-size: 6rem;
   --wireframe-line-height: 0.5625rem;
 }
-
-.layout-example-preview :deep(.ui-button[data-variant="ghost"][aria-pressed="true"]) {
-  --ui-button-pressed: transparent;
-  --ui-button-ink: var(--ui-color-accent);
-}
 </style>

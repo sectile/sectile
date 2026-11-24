@@ -189,6 +189,10 @@
   text-align: start;
 }
 
+[data-ui-style-role="button"][data-ui-style-slot="root"][data-ui-button-layout="inline"][data-block] {
+  justify-content: flex-start;
+}
+
 [data-ui-button-layout="inline"] [data-ui-style-role="button"][data-ui-style-slot="icon"] {
   color: var(--ui-color-text-muted);
 }

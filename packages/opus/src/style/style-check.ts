@@ -3,7 +3,7 @@ import { parse as parseVue } from "vue/compiler-sfc";
 import { parse as parseCss, type Rule } from "postcss";
 import parseValue from "postcss-value-parser";
 import { styleTokens, type StyleTokenKind } from "./style-metadata.ts";
-import { styleRoles } from "./style-roles.ts";
+import { styleRoles, type StyleRole } from "./style-roles.ts";
 
 export interface StyleDiagnostic {
   readonly file: string;
@@ -15,13 +15,15 @@ export interface StyleDiagnostic {
 
 export interface StyleCheckOptions {
   readonly library?: boolean;
-  readonly roleOwner?: boolean;
+  readonly roleOwner?: boolean | ((selector: string, property: string, roles: readonly StyleRole[]) => boolean);
   readonly runtimeInputs?: readonly string[];
 }
 
 const tokens = new Map<string, StyleTokenKind>(Object.values(styleTokens).map(token => [token.variable, token.kind]));
-const roleSlots = Object.entries(styleRoles).flatMap(([role, slots]) =>
-  Object.entries(slots).map(([slot, definition]) => ({ role, slot, ...definition })));
+const roleSlots = (Object.keys(styleRoles) as StyleRole[]).flatMap(role => {
+  const slots = styleRoles[role];
+  return Object.entries(slots).map(([slot, definition]) => ({ role, slot, ...definition }));
+});
 const protectedProperties = new Set<string>(roleSlots.flatMap(slot => [...slot.manages]));
 const roleClass = new Map(roleSlots.flatMap(slot => slot.class.split(" ").filter(Boolean).map((name: string) => [name, slot] as const)));
 
@@ -43,7 +45,7 @@ function groupOf(property: string): StyleTokenKind | undefined {
 }
 
 function ownership(selector: string) {
-  const targets = selector.replace(/:has\((?:[^()]|\([^()]*\))*\)/g, "");
+  const targets = selector.replace(/:(?:has|not)\((?:[^()]|\([^()]*\))*\)/g, "");
   const attrs = [...targets.matchAll(/\[data-ui-style-role\s*=\s*["']?([\w-]+)/g)].map(match => match[1]);
   const classes = [...targets.matchAll(/\.([\w-]+)/g)].map(match => roleClass.get(match[1])).filter(candidate => candidate !== undefined);
   return new Set([...roleSlots.filter(slot => attrs.includes(slot.role)), ...classes]);
@@ -66,12 +68,15 @@ export function checkStyleSource(source: string, file: string, options: StyleChe
         }
         const selector = rules.join(" ");
         const slots = ownership(selector);
-        if (!options.roleOwner && prop.startsWith("--ui-") && (!options.library || prop.startsWith("--ui-button-"))) {
+        const owner = typeof options.roleOwner === "function"
+          ? options.roleOwner(selector, prop, [...new Set([...slots].map(slot => slot.role))])
+          : options.roleOwner;
+        if (!owner && prop.startsWith("--ui-") && (!options.library || prop.startsWith("--ui-button-"))) {
           at("reserved-variable", `${prop} is owned by Connextable UI. Set theme tokens with defineTheme.`);
         }
         const owned = [...slots].some(slot => matchesProperty(prop, slot.manages));
         const ambiguous = /:deep\(|:global\(|::v-deep|\[data-(?:scope|part)\b|(?:^|[\s>+~,(])(?:button|input|select|textarea|\*)(?=$|[^\w-])/.test(selector);
-        if (!options.roleOwner && (owned || (!options.library && ambiguous && matchesProperty(prop, protectedProperties)))) {
+        if (!owner && (owned || (!options.library && ambiguous && matchesProperty(prop, protectedProperties)))) {
           at("owned-property", `${prop} can affect a managed role. Bind a variant or style a local slot or wrapper.`);
         }
         const group = groupOf(prop);
@@ -94,7 +99,7 @@ export function checkStyleSource(source: string, file: string, options: StyleChe
             at("token-kind", `${name} is a ${kind} token. ${prop} expects ${group}.`);
           }
         });
-        if (!options.library && !options.roleOwner && group === "color" && !/\bvar\(--ui-/.test(value)
+        if (!options.library && !owner && group === "color" && !/\bvar\(--ui-/.test(value)
           && !/^(?:transparent|currentcolor|inherit|initial|unset|canvastext|canvas)$/i.test(value.trim())) {
           at("style-token", `Use a public color token for ${prop}.`);
         }

@@ -102,7 +102,6 @@ const { data: highlighted } = useAsyncData(
       <UICopyToClipboard :value="code ?? getSource" v-slot="{ status, pending, copied, copy }">
         <span role="status">{{ copied ? "복사됨" : status === "failed" ? "복사 실패" : "" }}</span>
         <UIButton
-          class="playground-code-block__copy"
           label="코드 복사"
           title="코드 복사"
           :icon="copied ? Check : Copy"
@@ -141,11 +140,6 @@ const { data: highlighted } = useAsyncData(
   gap: var(--ui-space-xs);
   color: var(--ui-color-text-muted);
   font-size: var(--ui-font-size-metadata);
-}
-
-.playground-code-block__actions > .playground-code-block__copy[data-variant="ghost"] {
-  --ui-button-hover: transparent;
-  --ui-button-pressed: transparent;
 }
 
 .playground-code-block__content--resizable {
