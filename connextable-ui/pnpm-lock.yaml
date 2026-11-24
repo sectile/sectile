@@ -253,6 +253,12 @@ importers:
       '@sectile/vue':
         specifier: 0.24.0
         version: 0.24.0(@sectile/chart@0.16.2)(@sectile/form@0.15.3)(@sectile/tabular@0.18.1(@sectile/virtual@0.16.2))(@sectile/temporal@0.16.1)(@sectile/virtual@0.16.2)(vue@3.5.45(typescript@6.0.3))
+      postcss:
+        specifier: 8.5.33
+        version: 8.5.33
+      postcss-value-parser:
+        specifier: 4.2.0
+        version: 4.2.0
       unimport:
         specifier: 7.0.3
         version: 7.0.3(acorn@8.19.0)(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.7)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2))

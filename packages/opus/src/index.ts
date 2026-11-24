@@ -119,6 +119,9 @@ export type { DataSnapshot, DataSource, DataValue } from "./components/headless/
 export { useDataSource, type DataController, type DataSourceOptions } from "./components/headless/useDataSource";
 export { useOverlay, type OverlayController, type OverlayFeedbackState, type OverlayMessages, type OverlayOpenOutcome, type OverlayOptions } from "./components/catalog/useOverlay";
 export { default as OverlayMotionSurface } from "./components/catalog/UIOverlayMotionSurface.vue";
+export { styleTokens, type StyleToken, type StyleTokenKind, type StyleTokenName } from "./style/style-metadata";
+export { defineStyleRecipe, type StyleBinding, type StyleState } from "./style/defineStyleRecipe";
+export { styleColorPairs, styleRoles, type StyleRole, type StyleRoleSlot, type StyleRoleTarget } from "./style/style-roles";
 export { default as Fullscreen } from "./components/headless/UIFullscreen.vue";
 export { default as MediaGesture } from "./components/headless/UIMediaGesture.vue";
 export { useFullscreen, type UseFullscreenOptions as FullscreenOptions,

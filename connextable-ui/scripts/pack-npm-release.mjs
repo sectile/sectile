@@ -36,6 +36,7 @@ for (const target of [
   packed.exports["./vite"].import, packed.exports["./vite"].types,
   packed.exports["./vue"].import, packed.exports["./vue"].types,
   packed.exports["./styles.css"], "./dist/auto-imports.js", "./README.md",
+  packed.exports["./style-check"].import, packed.exports["./style-check"].types,
 ]) {
   assert(files.has(`package/${target.slice(2)}`), `Missing packed file: ${target}`);
 }

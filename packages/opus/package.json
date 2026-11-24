@@ -28,6 +28,10 @@
       "types": "./dist/vue.d.ts",
       "import": "./dist/vue.js"
     },
+    "./style-check": {
+      "types": "./dist/style/style-check.d.ts",
+      "import": "./dist/style-check.js"
+    },
     "./styles.css": "./dist/styles.css"
   },
   "publishConfig": {
@@ -35,7 +39,8 @@
     "registry": "https://registry.npmjs.org/"
   },
   "scripts": {
-    "build": "vite build && vue-tsc -p tsconfig.build.json && vue-tsc -p tsconfig.integrations.json",
+    "build": "pnpm check:styles && vite build && vue-tsc -p tsconfig.build.json && vue-tsc -p tsconfig.integrations.json",
+    "check:styles": "node scripts/check-styles.ts",
     "build:docs-dev": "vite build --outDir node_modules/.cache/connextable-docs --emptyOutDir && vue-tsc -p tsconfig.build.json --outDir node_modules/.cache/connextable-docs"
   },
   "dependencies": {
@@ -47,6 +52,8 @@
     "@sectile/temporal": "0.16.1",
     "@sectile/virtual": "0.16.2",
     "@sectile/vue": "0.24.0",
+    "postcss": "8.5.33",
+    "postcss-value-parser": "4.2.0",
     "unimport": "7.0.3",
     "unplugin-vue-components": "32.1.0",
     "vue-router": "^5.5.1"

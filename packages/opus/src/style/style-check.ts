@@ -1,0 +1,138 @@
+import { readFileSync } from "node:fs";
+import { parse as parseVue } from "vue/compiler-sfc";
+import { parse as parseCss, type Rule } from "postcss";
+import parseValue from "postcss-value-parser";
+import { styleTokens, type StyleTokenKind } from "./style-metadata.ts";
+import { styleRoles } from "./style-roles.ts";
+
+export interface StyleDiagnostic {
+  readonly file: string;
+  readonly line: number;
+  readonly column: number;
+  readonly rule: string;
+  readonly message: string;
+}
+
+export interface StyleCheckOptions {
+  readonly library?: boolean;
+  readonly roleOwner?: boolean;
+  readonly runtimeInputs?: readonly string[];
+}
+
+const tokens = new Map<string, StyleTokenKind>(Object.values(styleTokens).map(token => [token.variable, token.kind]));
+const roleSlots = Object.entries(styleRoles).flatMap(([role, slots]) =>
+  Object.entries(slots).map(([slot, definition]) => ({ role, slot, ...definition })));
+const protectedProperties = new Set<string>(roleSlots.flatMap(slot => [...slot.manages]));
+const roleClass = new Map(roleSlots.flatMap(slot => slot.class.split(" ").filter(Boolean).map(name => [name, slot] as const)));
+
+function matchesProperty(property: string, managed: Iterable<string>) {
+  const physical = property.replace(/(^|-)inline-size/g, "$1width").replace(/(^|-)block-size/g, "$1height");
+  for (const owned of managed) {
+    if (property === owned || physical === owned || property.startsWith(`${owned}-`) || owned.startsWith(`${property}-`)) return true;
+  }
+  return property === "all";
+}
+
+function groupOf(property: string): StyleTokenKind | undefined {
+  if (/(?:^color$|-color$|^fill$|^stroke$)/.test(property)) return "color";
+  if (/(?:^padding|^margin|^(?:min-|max-)?(?:width|height|block-size|inline-size)$|(?:^|-)gap$|radius$|^font-size$)/.test(property)) return "length";
+  if (property === "font-family") return "font";
+  if (/duration$/.test(property)) return "time";
+  if (/timing-function$/.test(property)) return "easing";
+  if (/shadow$/.test(property)) return "shadow";
+}
+
+function ownership(selector: string) {
+  const attrs = [...selector.matchAll(/\[data-ui-style-role\s*=\s*["']?([\w-]+)/g)].map(match => match[1]);
+  const classes = [...selector.matchAll(/\.([\w-]+)/g)].map(match => roleClass.get(match[1])).filter(candidate => candidate !== undefined);
+  return new Set([...roleSlots.filter(slot => attrs.includes(slot.role)), ...classes]);
+}
+
+export function checkStyleSource(source: string, file: string, options: StyleCheckOptions = {}): StyleDiagnostic[] {
+  const diagnostics: StyleDiagnostic[] = [];
+  const report = (rule: string, message: string, line = 1, column = 1) => diagnostics.push({ file, line, column, rule, message });
+
+  function stylesheet(css: string, offset: number) {
+    try {
+      const root = parseCss(css, { from: file });
+      root.walkDecls(declaration => {
+        const { prop, value } = declaration;
+        const loc = declaration.source?.start;
+        const at = (rule: string, message: string) => report(rule, message, offset + (loc?.line ?? 1), loc?.column);
+        const rules: string[] = [];
+        for (let next = declaration.parent; next; next = next.parent) {
+          if (next.type === "rule") rules.unshift((next as Rule).selector);
+        }
+        const selector = rules.join(" ");
+        const slots = ownership(selector);
+        if (!options.roleOwner && prop.startsWith("--ui-") && (!options.library || prop.startsWith("--ui-button-"))) {
+          at("reserved-variable", `${prop} is owned by Connextable UI. Set theme tokens with defineTheme.`);
+        }
+        const owned = [...slots].some(slot => matchesProperty(prop, slot.manages));
+        const ambiguous = /:deep\(|:global\(|::v-deep|\[data-(?:scope|part)\b|(?:^|[\s>+~,(])(?:button|input|select|textarea|\*)(?=$|[^\w-])/.test(selector);
+        if (!options.roleOwner && (owned || (!options.library && ambiguous && matchesProperty(prop, protectedProperties)))) {
+          at("owned-property", `${prop} can affect a managed role. Bind a variant or style a local slot or wrapper.`);
+        }
+        const group = groupOf(prop);
+        parseValue(value).walk(node => {
+          if (node.type !== "function") return;
+          if (node.value === "v-bind" && (owned || !options.library && matchesProperty(prop, protectedProperties))) {
+            at("dynamic-style", `Use a declared style token or named runtime input for ${prop}.`);
+          }
+          if (node.value !== "var") return;
+          const name = node.nodes[0]?.value;
+          if (!name?.startsWith("--ui-")) return;
+          const kind = tokens.get(name);
+          if (!kind && !options.library) at("unknown-token", `${name} is not a public style token.`);
+          if (group && kind && group !== kind) at("token-kind", `${name} is a ${kind} token. ${prop} expects ${group}.`);
+        });
+        if (!options.library && !options.roleOwner && group === "color" && !/\bvar\(--ui-/.test(value)
+          && !/^(?:transparent|currentcolor|inherit|initial|unset|canvastext|canvas)$/i.test(value.trim())) {
+          at("style-token", `Use a public color token for ${prop}.`);
+        }
+      });
+    } catch (error) {
+      if (!(error instanceof Error)) throw error;
+      const location = error as Error & { line?: number; column?: number };
+      report("css-parse", location.message, offset + (location.line ?? 1), location.column ?? 1);
+    }
+  }
+
+  if (file.endsWith(".css")) {
+    stylesheet(source, 0);
+  } else if (file.endsWith(".vue")) {
+    const { descriptor } = parseVue(source, { filename: file });
+    for (const block of descriptor.styles) {
+      if (block.src) continue;
+      stylesheet(block.content, block.loc.start.line - 1);
+    }
+    function visit(node: NonNullable<typeof descriptor.template>["ast"] | { type: number; loc?: unknown }) {
+      if (!node) return;
+      if ("props" in node && Array.isArray(node.props)) {
+        for (const prop of node.props) {
+          const line = prop.loc.start.line;
+          const column = prop.loc.start.column;
+          const name = prop.type === 6 ? prop.name : prop.arg?.content;
+          if (!options.library && /^data-(?:ui-style-(?:role|slot|local)|scope|part)$/.test(name ?? "")) {
+            report("reserved-marker", `Bind a style recipe to supply ${name}.`, line, column);
+          }
+          const objectBinding = prop.type === 7 && prop.name === "bind" && !prop.arg && /\bstyle\s*:/.test(prop.exp?.content ?? "");
+          if ((name !== "style" && !objectBinding) || options.library) continue;
+          if (prop.type === 6 && prop.value) stylesheet(`* { ${prop.value.content} }`, line - 1);
+          else if (prop.type === 7 && !options.runtimeInputs?.includes(prop.exp?.content ?? "")) {
+            report("dynamic-style", "Use a local slot or declare the runtime style input.", line, column);
+          }
+        }
+      }
+      if ("children" in node && Array.isArray(node.children)) {
+        for (const child of node.children) visit(child);
+      }
+    }
+    if (descriptor.template?.ast) visit(descriptor.template.ast);
+  }
+  return diagnostics;
+}
+
+export function checkStyleFiles(files: Iterable<string>, options: StyleCheckOptions = {}): StyleDiagnostic[] {
+  return [...files].flatMap(file => checkStyleSource(readFileSync(file, "utf8"), file, options));
+}

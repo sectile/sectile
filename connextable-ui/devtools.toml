@@ -20,6 +20,9 @@ exec = ["pnpm", "build"]
 [commands."typecheck:workspace"]
 exec = ["pnpm", "typecheck"]
 
+[commands."check:styles"]
+exec = ["pnpm", "--filter", "@connextable/ui", "check:styles"]
+
 [commands."dev:docs"]
 exec = [
   "sh", "-c",

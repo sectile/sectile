@@ -1,15 +1,16 @@
 import { attributeVariants, defineRecipe } from "../define-recipe";
+import { roleAttributes } from "../../style/style-roles";
 
 export const overlayPanelRecipe = defineRecipe({
   slots: { root: {} },
   variants: {
     panel: {
-      drawer: { root: { class: "ui-drawer-panel" } },
-      sheet: { root: { class: "ui-sheet-panel" } },
+      drawer: { root: { ...roleAttributes("overlay-surface", "root"), class: "ui-drawer-panel" } },
+      sheet: { root: { ...roleAttributes("overlay-surface", "root"), class: "ui-sheet-panel" } },
     },
     surface: {
-      dialog: { root: { class: "ui-dialog-panel ui-inset-frame" } },
-      alert: { root: { class: "ui-dialog-panel" } },
+      dialog: { root: { ...roleAttributes("overlay-surface", "root"), class: "ui-dialog-panel ui-inset-frame" } },
+      alert: { root: { ...roleAttributes("overlay-surface", "root"), class: "ui-dialog-panel" } },
     },
     close: { visible: { root: { class: "ui-dialog-panel--with-close" } } },
     size: attributeVariants("root", ["data-size"], ["sm", "md", "lg"]),

@@ -1,82 +1,6 @@
-:root {
-  --ui-font-sans: "Pretendard Variable", Pretendard, "Noto Sans KR", ui-sans-serif, system-ui, sans-serif;
-  --ui-font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
-  --ui-font-size-caption: 0.75rem;
-  --ui-font-size-metadata: 0.8125rem;
-  --ui-font-size-body-sm: 0.875rem;
-  --ui-font-size-body: 0.9375rem;
-  --ui-font-size-lg: 1.125rem;
-  --ui-line-height-body: 1.5;
-  --ui-color-accent: #245b73;
-  --ui-color-accent-hover: #19465c;
-  --ui-color-accent-active: #103346;
-  --ui-color-accent-soft: #e9f1f4;
-  --ui-color-on-accent: #fff;
-  --ui-color-text: #171a1c;
-  --ui-color-text-muted: #62686c;
-  --ui-color-placeholder: #70767a;
-  --ui-color-disabled: #90969a;
-  --ui-color-surface: #F9FAFB;
-  --ui-color-surface-muted: #eef1f3;
-  --ui-color-surface-floating: color-mix(in srgb, var(--ui-color-surface-muted) 80%, transparent);
-  --ui-floating-surface-filter: blur(0.75rem);
-  --ui-color-surface-readonly: color-mix(in srgb, var(--ui-color-surface-muted) 45%, var(--ui-color-surface));
-  --ui-color-surface-hover: #edf1f3;
-  --ui-color-surface-active: #e8eef1;
-  --ui-color-hover-shade: color-mix(in srgb, var(--ui-color-accent) 5%, transparent);
-  --ui-color-press-shade: color-mix(in srgb, var(--ui-color-accent) 8%, transparent);
-  --ui-color-selected: var(--ui-color-accent-soft);
-  --ui-color-selected-hover: color-mix(in srgb, var(--ui-color-accent) 12%, var(--ui-color-surface));
-  --ui-color-selected-active: color-mix(in srgb, var(--ui-color-accent) 15%, var(--ui-color-surface));
-  --ui-color-border: #d8dde1;
-  --ui-color-border-hover: #a3abb0;
-  --ui-color-border-strong: #7b8287;
-  --ui-scrollbar-thumb: var(--ui-color-border-strong);
-  --ui-scrollbar-track: transparent;
-  --ui-scrollbar-size: 0.375rem;
-  --ui-color-divider: var(--ui-color-border);
-  --ui-color-focus: #688495;
-  --ui-color-success: #20654d;
-  --ui-color-warning: #845417;
-  --ui-color-danger: #b53a3a;
-  --ui-focus-ring-width: 2px;
-  --ui-focus-ring-offset: calc(-1 * var(--ui-focus-ring-width) - var(--ui-space-2xs));
-  --ui-focus-ring: inset 0 0 0 1px var(--ui-color-focus);
-  --ui-focus-ring-danger: inset 0 0 0 var(--ui-focus-ring-width) color-mix(in srgb, var(--ui-color-danger) 45%, transparent);
-  --ui-shadow-elevated:
-    0 0 0 1px rgb(32 32 31 / 2%), 0 0.125rem 0.375rem rgb(32 32 31 / 4%),
-    0 0.5rem 1.5rem rgb(32 32 31 / 12%);
-  --ui-layer-floating: 200;
-  --ui-radius-2xs: 0.125rem;
-  --ui-radius-xs: 0.25rem;
-  --ui-radius-sm: 0.5rem;
-  --ui-radius-md: 0.75rem;
-  --ui-radius-lg: 1rem;
-  --ui-radius-full: 999px;
-  --ui-panel-radius: 1.25rem;
-  --ui-control-height: 3rem;
-  --ui-control-height-small: 2.25rem;
-  --ui-control-height-large: 3.5rem;
-  --ui-control-radius: var(--ui-radius-sm);
-  --ui-control-padding-inline: var(--ui-space-md);
-  --ui-space-2xs: 0.125rem;
-  --ui-space-xs: 0.25rem;
-  --ui-space-sm: 0.5rem;
-  --ui-space-md: 0.75rem;
-  --ui-space-lg: 1rem;
-  --ui-space-xl: 1.25rem;
-  --ui-space-2xl: 1.5rem;
-  --ui-space-3xl: 2rem;
-  --ui-frame-border-width: 1px;
-  --ui-frame-padding: var(--ui-space-xs);
-  --ui-tree-leaf-marker: radial-gradient(circle 1.5px, currentColor 95%, transparent);
-  --ui-motion-fast: 140ms;
-  --ui-motion-standard: 220ms;
-  --ui-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
-}
 
 @media (prefers-reduced-transparency: reduce) {
-  :root {
+  :root, [data-ui-theme] {
     --ui-color-surface-floating: var(--ui-color-surface-muted);
     --ui-floating-surface-filter: none;
   }
@@ -144,7 +68,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root {
+  :root, [data-ui-theme] {
     --ui-motion-fast: 0ms;
     --ui-motion-standard: 0ms;
   }

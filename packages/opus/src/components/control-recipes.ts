@@ -1,4 +1,5 @@
 import { attributeVariants, defineRecipe } from "./define-recipe";
+import { roleAttributes } from "../style/style-roles";
 
 const sizes = ["sm", "md", "lg"] as const;
 const controlSize = attributeVariants("root", ["data-ui-control-size"], sizes);
@@ -14,7 +15,12 @@ export const inputStateRecipe = defineRecipe({
 });
 
 export const buttonRecipe = defineRecipe({
-  slots: { root: { class: "ui-button" } },
+  slots: {
+    root: roleAttributes("button", "root"),
+    content: roleAttributes("button", "content"),
+    icon: roleAttributes("button", "icon"),
+    spinner: roleAttributes("button", "spinner"),
+  },
   variants: {
     size: fieldSize,
     appearance: attributeVariants("root", ["data-variant"], ["solid", "soft", "outline", "ghost"]),
@@ -27,7 +33,7 @@ export const buttonRecipe = defineRecipe({
 });
 
 export const fieldRecipe = defineRecipe({
-  slots: { root: { class: "ui-field-control" } },
+  slots: { root: roleAttributes("field", "root") },
   variants: {
     size: fieldSize,
     appearance: attributeVariants("root", ["data-variant"], ["outline", "soft"]),

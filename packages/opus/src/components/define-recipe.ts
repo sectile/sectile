@@ -2,6 +2,11 @@ type Style = { class?: string } & Partial<Record<`data-${string}`, string>>;
 type Slots = Record<string, Style>;
 type Axes<Slot extends string> = Record<string, Record<string, Partial<Record<Slot, Style>>>>;
 type Selection<Variants> = { [Axis in keyof Variants]?: keyof Variants[Axis] & string };
+export type ExactVariantSlots<Variants, Slot> = {
+  [Axis in keyof Variants]: {
+    [Value in keyof Variants[Axis]]: Record<Exclude<keyof Variants[Axis][Value], Slot>, never>;
+  };
+};
 
 export function attributeVariants<const Slot extends string, const Value extends string>(
   slot: Slot | readonly Slot[], attributes: readonly `data-${string}`[], values: readonly Value[],
@@ -14,7 +19,7 @@ export function attributeVariants<const Slot extends string, const Value extends
 
 export function defineRecipe<const Base extends Slots, const Variants extends Axes<keyof Base & string>>(recipe: {
   slots: Base;
-  variants: Variants;
+  variants: Variants & ExactVariantSlots<NoInfer<Variants>, keyof Base>;
   defaults?: Selection<NoInfer<Variants>>;
 }) {
   return (selection: Selection<Variants> = {}) => {

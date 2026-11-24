@@ -110,7 +110,7 @@
     display: none;
   }
 
-  &:not([aria-selected="true"], [data-state="checked"], [aria-disabled="true"]) {
+  &:not([aria-selected="true"], [data-state="checked"], [data-ui-selected="true"], [aria-disabled="true"]) {
     &[data-highlighted] {
       background: var(--ui-color-surface-hover);
     }
