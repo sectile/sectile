@@ -1,6 +1,22 @@
 export const packageName = "@connextable/ui";
 export const stylesheet = `${packageName}/styles.css`;
-export const defaultComponentPrefix = "UI";
+
+export interface ComponentOptions {
+  prefix?: string;
+  components?: boolean;
+}
+
+export interface AutoImportOptions extends ComponentOptions {
+  composables?: boolean;
+  css?: boolean;
+}
+
+export const defaultComponentOptions = { prefix: "UI", components: true } as const;
+export const defaultAutoImportOptions = {
+  ...defaultComponentOptions,
+  composables: true,
+  css: true,
+} as const;
 
 export const isComponentExport = (name: string) => /^[A-Z]/.test(name);
 export const isComposableExport = (name: string) => /^use[A-Z]/.test(name);

@@ -1,13 +1,9 @@
 import { addComponent, addImports, addPluginTemplate, defineNuxtModule } from "nuxt/kit";
 import type { NuxtModule } from "nuxt/schema";
 import { linkComponentKey } from "./components/link-component";
-import { defaultComponentPrefix, packageName, readAutoImports, stylesheet } from "./integration";
+import { defaultAutoImportOptions, packageName, readAutoImports, stylesheet, type AutoImportOptions } from "./integration";
 
-export interface ConnextableUIOptions {
-  prefix?: string;
-  components?: boolean;
-  composables?: boolean;
-  css?: boolean;
+export interface ConnextableUIOptions extends AutoImportOptions {
   nuxtLink?: boolean;
 }
 
@@ -18,10 +14,7 @@ const connextableUI: NuxtModule<ConnextableUIOptions> = defineNuxtModule<Connext
     compatibility: { nuxt: "^4.5.0" },
   },
   defaults: {
-    prefix: defaultComponentPrefix,
-    components: true,
-    composables: true,
-    css: true,
+    ...defaultAutoImportOptions,
     nuxtLink: true,
   },
   async setup(options, nuxt) {

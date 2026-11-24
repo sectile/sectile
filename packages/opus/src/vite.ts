@@ -1,21 +1,17 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import type { PluginOption } from "vite";
-import { defaultComponentPrefix, packageName, readAutoImports, stylesheet } from "./integration";
+import { defaultAutoImportOptions, packageName, readAutoImports, stylesheet, type AutoImportOptions } from "./integration";
 
-export interface ConnextableUIViteOptions {
-  prefix?: string;
-  components?: boolean;
-  composables?: boolean;
-  css?: boolean;
+export interface ConnextableUIViteOptions extends AutoImportOptions {
   dts?: string | false;
 }
 
 export default async function connextableUI({
-  prefix = defaultComponentPrefix,
-  components = true,
-  composables = true,
-  css = true,
+  prefix = defaultAutoImportOptions.prefix,
+  components = defaultAutoImportOptions.components,
+  composables = defaultAutoImportOptions.composables,
+  css = defaultAutoImportOptions.css,
   dts = "connextable-ui.d.ts",
 }: ConnextableUIViteOptions = {}): Promise<PluginOption[]> {
   const names = components || composables ? await readAutoImports() : { components: [], composables: [] };

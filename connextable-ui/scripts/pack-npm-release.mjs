@@ -61,6 +61,11 @@ try {
     const app = createSSRApp({}).use(vuePlugin);
     assert.equal(app.component("UIButton"), ui.Button);
     assert.equal(app.component("UIDataTable"), ui.DataTable);
+    const custom = createSSRApp({}).use(vuePlugin, { prefix: "App" });
+    assert.equal(custom.component("AppButton"), ui.Button);
+    assert.equal(custom.component("UIButton"), undefined);
+    const disabled = createSSRApp({}).use(vuePlugin, { components: false });
+    assert.equal(disabled.component("UIButton"), undefined);
     assert.equal(typeof ui.useScrollSpy, "function");
     assert.equal(typeof vitePlugin, "function");
     assert((await vitePlugin({ components: false, composables: false, dts: false }))
