@@ -12,7 +12,7 @@ let tasks = [
 const grid = useDataGrid({
   source: createTabularSource({
     columns: [{ id: "task" }, { id: "status", capabilities: ["edit"] }],
-    load: () => ({ rows: tasks }),
+    source: { read: () => ({ rows: tasks }) },
   }),
 });
 const unsubscribe = grid.subscribeCommands((command) => {

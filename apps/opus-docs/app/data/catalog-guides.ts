@@ -83,11 +83,11 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     description: "목록 끝에 접근하거나 더 보기를 눌러 다음 기록을 요청합니다. 첫 요청은 실패하며 다시 시도로 복구할 수 있습니다.",
     api: {
       target: "스크롤되는 HTMLElement를 전달합니다. 별도의 내용 요소 크기를 관찰하려면 content도 지정합니다.",
-      "load-more": "실제 요청을 반환하는 콜백입니다. 취소를 지원하는 로더에 signal을 전달하고 다음 기록을 추가합니다.",
+      source: "DataSource.read에서 요청한 방향을 읽고 다음 기록을 추가합니다. 취소를 지원하는 로더에 signal을 전달합니다.",
       "edge / distance": "어느 쪽에 얼마나 가까워졌을 때 요청할지 지정합니다. 기본값은 bottom과 48px입니다.",
       "has-more / enabled / auto": "추가 데이터의 유무, 요청 허용 여부, 자동 실행을 제어합니다. auto를 꺼도 수동 요청을 실행할 수 있습니다.",
       "#default": "loading, failure, canLoadMore, loadMore, reset을 받습니다. 실패 후에는 같은 loadMore를 다시 호출합니다.",
-      "useInfiniteScroll(scroll, options)": "useScrollArea 컨트롤러를 받아 edge, distance, hasMore, auto로 요청을 제어합니다. loading, failure, loadMore, reset을 반환하고 로더에 취소용 signal을 전달합니다.",
+      "useInfiniteScroll(scroll, options)": "useScrollArea 컨트롤러와 DataSource를 받아 edge, distance, hasMore, auto로 조회 시점을 제어합니다. source.read에 현재 edge와 취소용 signal을 전달합니다.",
     },
   },
   "scroll-spy": {
@@ -1513,7 +1513,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     description: "첫 페이지의 행을 initialView로 제공해 처음부터 표시합니다. 플랫폼 행을 접으면 load가 새 expansion을 받아 그룹 행만 반환합니다.",
     api: {
       initialView: { group: "데이터 소스와 컨트롤러", type: "DataTreeGridViewResponse", description: "이미 준비된 첫 페이지의 응답입니다. createInitialTabularView에 첫 요청의 범위, 열 스키마, 행을 전달해 만듭니다.", example: { id: "basic-example", title: "서비스의 하위 행 표시" } },
-      source: { type: "DataTreeGridSourceResolver", description: "열 스키마와 요청한 행을 반환합니다. createTabularSource의 load는 expansion을 읽어 펼쳐진 그룹의 하위 행을 노출합니다. 지연 요청은 signal로 취소할 수 있습니다.", example: { id: "data-tree-grid-async", title: "지연 응답으로 하위 행 펼치기" } },
+      source: { type: "DataTreeGridSourceResolver", description: "열 스키마와 요청한 행을 반환합니다. createTabularSource에 전달한 DataSource.read는 expansion을 읽어 펼쳐진 그룹의 하위 행을 결정합니다. 지연 요청은 signal로 취소할 수 있습니다.", example: { id: "data-tree-grid-async", title: "지연 응답으로 하위 행 펼치기" } },
       defaultExpansion: { type: "readonly string[]", default: "[]", description: "처음부터 펼칠 그룹 ID입니다. 값이 없으면 그룹을 접은 상태에서 시작합니다.", example: { id: "basic-example", title: "서비스의 하위 행 표시" } },
       expansion: { type: "Ref<readonly string[]>", description: "펼쳐진 그룹 ID를 외부 상태와 공유합니다. 현재 범위는 Provider 슬롯이나 useDataTreeGridContext에서도 읽을 수 있습니다.", example: { id: "data-tree-grid-expansion", title: "중첩 그룹의 펼침 상태 읽기" } },
       rowSelection: { type: "Ref<DataTreeGridRowSelection>", description: "외부 선택 상태를 연결합니다. 제어형으로 사용할 경우 onRowSelectionChange에서 단일 행과 일괄 선택의 변경값을 반영합니다.", example: { id: "data-tree-grid-group-selection", title: "원격 그룹 전체와 일부 선택" } },

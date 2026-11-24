@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { InfiniteScrollRequest } from "@connextable/ui";
+import type { DataSource, InfiniteScrollRequest } from "@connextable/ui";
 import { ref, useTemplateRef } from "vue";
 
 const viewport = useTemplateRef<HTMLElement>("viewport");
@@ -7,19 +7,21 @@ const total = 36;
 const shown = ref(8);
 const failOnce = ref(true);
 
-async function loadMore({ signal }: InfiniteScrollRequest) {
-  await new Promise(resolve => setTimeout(resolve, 350));
-  signal.throwIfAborted();
-  if (failOnce.value) {
-    failOnce.value = false;
-    throw new Error("기록을 불러오지 못했습니다.");
-  }
-  shown.value = Math.min(shown.value + 8, total);
-}
+const source: DataSource<InfiniteScrollRequest, void> = {
+  async read(_, { signal }) {
+    await new Promise(resolve => setTimeout(resolve, 350));
+    signal.throwIfAborted();
+    if (failOnce.value) {
+      failOnce.value = false;
+      throw new Error("기록을 불러오지 못했습니다.");
+    }
+    shown.value = Math.min(shown.value + 8, total);
+  },
+};
 </script>
 
 <template>
-  <UIInfiniteScroll :target="viewport" :has-more="shown < total" :load-more="loadMore"
+  <UIInfiniteScroll :target="viewport" :has-more="shown < total" :source="source"
     v-slot="{ loading, failure, loadMore: next, canLoadMore }">
     <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
       <div class="activity-log">

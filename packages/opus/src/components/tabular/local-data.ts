@@ -109,7 +109,7 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
   function source(request: TabularRequest, context: { signal: AbortSignal }) {
     queried.value = Object.values(request.query).some(descriptors => descriptors.length > 0);
     if (!queried.value) {
-      return createUITabularSource({ columns: schema.value.columns, load: ({ access }) => localPage(access) })(request, context);
+      return createUITabularSource({ columns: schema.value.columns, source: { read: ({ access }) => localPage(access) } })(request, context);
     }
 
     const result = createClientTabularSource({

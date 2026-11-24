@@ -31,18 +31,20 @@ const scroll = useScrollArea(() => viewport.value?.element, { content });
 const { state } = scroll;
 const { loading, failure, canLoadMore, loadMore } = useInfiniteScroll(scroll, {
   auto, hasMore, distance: 24,
-  async loadMore({ signal }) {
-    await new Promise<void>((resolve) => {
-      const timer = setTimeout(() => { signal.removeEventListener("abort", abort); resolve(); }, 350);
-      function abort() { clearTimeout(timer); resolve(); }
-      signal.addEventListener("abort", abort, { once: true });
-    });
-    if (signal.aborted) return;
-    if (failNext.value) {
-      failNext.value = false;
-      throw new Error("활동 내역을 불러오지 못했습니다.");
-    }
-    displayed.value = Math.min(displayed.value + pageSize, history.length);
+  source: {
+    async read(_, { signal }) {
+      await new Promise<void>((resolve) => {
+        const timer = setTimeout(() => { signal.removeEventListener("abort", abort); resolve(); }, 350);
+        function abort() { clearTimeout(timer); resolve(); }
+        signal.addEventListener("abort", abort, { once: true });
+      });
+      signal.throwIfAborted();
+      if (failNext.value) {
+        failNext.value = false;
+        throw new Error("활동 내역을 불러오지 못했습니다.");
+      }
+      displayed.value = Math.min(displayed.value + pageSize, history.length);
+    },
   },
 });
 </script>

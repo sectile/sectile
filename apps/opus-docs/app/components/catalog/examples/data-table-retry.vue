@@ -11,13 +11,15 @@ const rows = [
 const table = useDataTable({
   source: createTabularSource({
     columns: [{ id: "service" }, { id: "status" }],
-    async load(_request, { signal }) {
-      const fail = failNext.value;
-      failNext.value = false;
-      await new Promise<void>((resolve) => setTimeout(resolve, 400));
-      signal.throwIfAborted();
-      if (fail) throw new Error("일시적으로 응답하지 않습니다.");
-      return { rows };
+    source: {
+      async read(_request, { signal }) {
+        const fail = failNext.value;
+        failNext.value = false;
+        await new Promise<void>((resolve) => setTimeout(resolve, 400));
+        signal.throwIfAborted();
+        if (fail) throw new Error("일시적으로 응답하지 않습니다.");
+        return { rows };
+      },
     },
   }),
 });

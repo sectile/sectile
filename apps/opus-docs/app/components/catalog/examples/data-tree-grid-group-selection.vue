@@ -25,21 +25,23 @@ const tree = useDataTreeGrid({
   defaultExpansion: ["platform"],
   source: createTabularSource({
     columns: [{ id: "selected" }, { id: "service" }, { id: "team" }],
-    load({ expansion }) {
-      const platformOpen = expansion.includes("platform");
-      const integrationsOpen = expansion.includes("integrations");
-      const platform = {
-        kind: "group", id: "platform", parentGroupID: null, depth: 0, expanded: platformOpen,
-        cells: { selected: null, service: "플랫폼", team: "서비스 팀" },
-      } as const;
-      const integrations = {
-        kind: "group", id: "integrations", parentGroupID: "platform", depth: 1, expanded: integrationsOpen,
-        cells: { selected: null, service: "외부 연동", team: "파트너 팀" },
-      } as const;
-      return {
-        rows: platformOpen ? [platform, site, integrations, ...(integrationsOpen ? [api] : []), support] : [platform, support],
-        matchingLeafCount: 3,
-      };
+    source: {
+      read({ expansion }) {
+        const platformOpen = expansion.includes("platform");
+        const integrationsOpen = expansion.includes("integrations");
+        const platform = {
+          kind: "group", id: "platform", parentGroupID: null, depth: 0, expanded: platformOpen,
+          cells: { selected: null, service: "플랫폼", team: "서비스 팀" },
+        } as const;
+        const integrations = {
+          kind: "group", id: "integrations", parentGroupID: "platform", depth: 1, expanded: integrationsOpen,
+          cells: { selected: null, service: "외부 연동", team: "파트너 팀" },
+        } as const;
+        return {
+          rows: platformOpen ? [platform, site, integrations, ...(integrationsOpen ? [api] : []), support] : [platform, support],
+          matchingLeafCount: 3,
+        };
+      },
     },
   }),
 });

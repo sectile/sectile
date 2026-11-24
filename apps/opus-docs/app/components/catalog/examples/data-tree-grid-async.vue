@@ -9,23 +9,25 @@ const departments = [
 
 const source = createTabularSource({
   columns: [{ id: "name" }, { id: "summary" }],
-  async load(request, { signal }) {
-    if (request.expansion.length) await new Promise<void>((resolve) => setTimeout(resolve, 450));
-    signal.throwIfAborted();
-    const rows = departments.flatMap((department) => {
-      const expanded = request.expansion.includes(department.id);
-      const group = {
-        kind: "group" as const, id: department.id, parentGroupID: null, depth: 0, expanded,
-        cells: { name: department.name, summary: `프로젝트 ${department.projects.length}개` },
-      };
-      const children = department.projects.map((name, index) => ({
-        kind: "leaf" as const, id: `${department.id}-${index}`,
-        parentGroupID: department.id, depth: 1,
-        cells: { name, summary: index % 2 ? "검토 중" : "진행 중" },
-      }));
-      return expanded ? [group, ...children] : [group];
-    });
-    return { rows, matchingLeafCount: 5 };
+  source: {
+    async read(request, { signal }) {
+      if (request.expansion.length) await new Promise<void>((resolve) => setTimeout(resolve, 450));
+      signal.throwIfAborted();
+      const rows = departments.flatMap((department) => {
+        const expanded = request.expansion.includes(department.id);
+        const group = {
+          kind: "group" as const, id: department.id, parentGroupID: null, depth: 0, expanded,
+          cells: { name: department.name, summary: `프로젝트 ${department.projects.length}개` },
+        };
+        const children = department.projects.map((name, index) => ({
+          kind: "leaf" as const, id: `${department.id}-${index}`,
+          parentGroupID: department.id, depth: 1,
+          cells: { name, summary: index % 2 ? "검토 중" : "진행 중" },
+        }));
+        return expanded ? [group, ...children] : [group];
+      });
+      return { rows, matchingLeafCount: 5 };
+    },
   },
 });
 const tree = useDataTreeGrid({ source });

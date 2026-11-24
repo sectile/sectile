@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { History } from "@lucide/vue";
-import { computed, onBeforeUnmount, ref, useId } from "vue";
+import { computed, ref, useId } from "vue";
+import { useDataSource } from "@connextable/ui";
 
 const prefix = useId();
 const history = [
@@ -22,35 +23,39 @@ const requestGeneration = ref(0);
 const failed = ref(false);
 const status = ref("");
 let simulateError = true;
-let timer: ReturnType<typeof setTimeout> | undefined;
+let activeGeneration: number | undefined;
+type WindowQuery = { direction: "before" | "after"; anchor: string | null; revision: number; generation: number };
+const reader = useDataSource({
+  async read(query: WindowQuery, { signal }) {
+    const offset = start.value;
+    if (query.direction !== "before" || offset === 0) return offset;
+    await new Promise(resolve => setTimeout(resolve, 600));
+    signal.throwIfAborted();
+    if (offset === 2 && simulateError) {
+      simulateError = false;
+      throw new Error("이전 기록을 불러오지 못했습니다.");
+    }
+    return Math.max(0, offset - 2);
+  },
+}, { key: query => JSON.stringify([query.direction, query.anchor, query.revision, query.generation]) });
 
-function loadHistory(direction: "before" | "after", _anchor: string | null, fromRevision: number, generation: number) {
-  const settle = () => {
-    requestGeneration.value = generation;
-    revision.value = fromRevision + 1;
-  };
-
-  if (direction !== "before" || start.value === 0) {
-    settle();
-    return;
-  }
-
+async function loadHistory(direction: "before" | "after", anchor: string | null, fromRevision: number, generation: number) {
+  if (revision.value !== fromRevision) return;
+  activeGeneration = generation;
   failed.value = false;
   status.value = "이전 상담 기록을 불러오는 중입니다.";
-  timer = setTimeout(() => {
-    if (start.value === 2 && simulateError) {
-      simulateError = false;
-      failed.value = true;
-      status.value = "이전 기록을 불러오지 못했습니다. 다시 시도할 수 있습니다.";
-    } else {
-      start.value = Math.max(0, start.value - 2);
-      status.value = start.value ? "이전 상담 기록 2건을 추가했습니다." : "전체 상담 기록을 불러왔습니다.";
-    }
-    settle();
-  }, 600);
+  const outcome = await reader.request({ direction, anchor, revision: fromRevision, generation });
+  if (activeGeneration !== generation || revision.value !== fromRevision || outcome.status === "canceled") return;
+  if (outcome.status === "failed") {
+    failed.value = true;
+    status.value = "이전 기록을 불러오지 못했습니다. 다시 시도할 수 있습니다.";
+  } else {
+    start.value = outcome.result;
+    status.value = start.value ? "이전 상담 기록 2건을 추가했습니다." : "전체 상담 기록을 불러왔습니다.";
+  }
+  requestGeneration.value = generation;
+  revision.value = fromRevision + 1;
 }
-
-onBeforeUnmount(() => clearTimeout(timer));
 </script>
 
 <template>

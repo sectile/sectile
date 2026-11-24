@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
-import { UIDataGrid, UIDataTable, createTableData, createUIDataTreeGridComponents, createUITabularSource, useDataTreeGrid } from "@connextable/ui";
+import { DataGrid, DataTable, createTableData, createDataTreeGridComponents, createTabularSource, useDataTreeGrid } from "@connextable/ui";
 
 const request = {
   protocolVersion: 1,
@@ -21,7 +21,7 @@ const rows = [
 const context = { signal: new AbortController().signal };
 
 test("a synchronous source preserves request identity and counts group and leaf rows correctly", () => {
-  const source = createUITabularSource({ columns, load: () => ({ rows }) });
+  const source = createTabularSource({ columns, source: { read: () => ({ rows }) } });
   assert.deepEqual(source(request, context), {
     protocolVersion: 1,
     requestID: 3,
@@ -39,12 +39,14 @@ test("a synchronous source preserves request identity and counts group and leaf 
 });
 
 test("an asynchronous source forwards requests and supports counts larger than the loaded page", async () => {
-  const source = createUITabularSource({
+  const source = createTabularSource({
     columns,
-    async load(input, { signal }) {
-      assert.equal(input, request);
-      assert.equal(signal, context.signal);
-      return { rows, matchingLeafCount: "unknown", visibleRowCount: 16, removedRowIDs: ["former"] };
+    source: {
+      async read(input, { signal }) {
+        assert.equal(input, request);
+        assert.equal(signal, context.signal);
+        return { rows, matchingLeafCount: "unknown", visibleRowCount: 16, removedRowIDs: ["former"] };
+      },
     },
   });
   const result = await source(request, context);
@@ -61,7 +63,7 @@ test("local tables and grids render the first page and custom cells on the serve
       { id: "grace", cells: { name: "Grace" } },
     ],
   });
-  for (const component of [UIDataTable, UIDataGrid]) {
+  for (const component of [DataTable, DataGrid]) {
     const app = createSSRApp({
       render: () => h(component, { data, label: "People", pageSize: 1 }, {
         cell: ({ value }) => h("strong", value),
@@ -77,7 +79,7 @@ test("the styled tree grid projects a remote group aggregate through Sectile", a
   const html = await renderToString(createSSRApp({
     setup() {
       const tree = useDataTreeGrid({ defaultRowSelection: { kind: "explicit-rows", rowIDs: ["outside", "inside"] } });
-      const Grid = createUIDataTreeGridComponents(tree);
+      const Grid = createDataTreeGridComponents(tree);
       const { sourceGeneration, queryRevision, rowSelectionRevision } = tree.getSnapshot().tabular.state;
       const membershipRevision = 1;
       tree.dispatch({ type: "sync-group-membership-revision", sourceGeneration, queryRevision, membershipRevision });

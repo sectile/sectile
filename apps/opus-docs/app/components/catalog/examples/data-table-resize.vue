@@ -11,7 +11,7 @@ const table = useDataTable({
   defaultColumnSizeState: { filename: 175 },
   source: createTabularSource({
     columns: [{ id: "filename" }, { id: "team" }, { id: "format" }],
-    load: () => ({ rows: files }),
+    source: { read: () => ({ rows: files }) },
   }),
 });
 const Table = createDataTableComponents(table);

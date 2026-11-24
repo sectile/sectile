@@ -23,7 +23,7 @@ function project(expansion: readonly string[]) {
 const tree = useDataTreeGrid({
   defaultExpansion,
   defaultAccessState: { ...access, visibleRowCount: null, pagination: null },
-  source: createTabularSource({ ...schema, load: ({ expansion }) => project(expansion) }),
+  source: createTabularSource({ ...schema, source: { read: ({ expansion }) => project(expansion) } }),
   initialView: createInitialTabularView(access, schema, project(defaultExpansion)),
 });
 const DataTreeGrid = createDataTreeGridComponents(tree);

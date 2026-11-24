@@ -22,15 +22,17 @@ const won = new Intl.NumberFormat("ko-KR", { style: "currency", currency: "KRW" 
 
 const source = createTabularSource({
   columns: [{ id: "title" }, { id: "status", capabilities: ["filter"] }, { id: "amount", capabilities: ["sort"] }],
-  load({ query }) {
-    const status = query.filters.find(filter => filter.id === "approval-status")?.value;
-    const sort = query.sort.find(entry => entry.columnID === "amount");
-    const rows = expenseRequests.filter(row => !status || row.cells.status === status);
-    if (sort) {
-      const direction = sort.direction === "ascending" ? 1 : -1;
-      rows.sort((a, b) => direction * (a.cells.amount - b.cells.amount));
-    }
-    return { rows };
+  source: {
+    read({ query }) {
+      const status = query.filters.find(filter => filter.id === "approval-status")?.value;
+      const sort = query.sort.find(entry => entry.columnID === "amount");
+      const rows = expenseRequests.filter(row => !status || row.cells.status === status);
+      if (sort) {
+        const direction = sort.direction === "ascending" ? 1 : -1;
+        rows.sort((a, b) => direction * (a.cells.amount - b.cells.amount));
+      }
+      return { rows };
+    },
   },
 });
 const table = useDataTable({ source });

@@ -115,6 +115,8 @@ export { startAsyncWork, type AsyncActionContext, type AsyncRun, type AsyncWork,
 export { useAsyncAction, type AsyncActionOutcome, type AsyncActionState } from "./components/headless/useAsyncAction";
 export { useActionBinding, type ActionBinding, type ActionSource } from "./components/headless/action-binding";
 export { createDOMActionSource } from "./components/headless/action-source";
+export type { DataSnapshot, DataSource, DataValue } from "./components/headless/data-source";
+export { useDataSource, type DataController, type DataSourceOptions } from "./components/headless/useDataSource";
 export { default as Fullscreen } from "./components/headless/UIFullscreen.vue";
 export { default as MediaGesture } from "./components/headless/UIMediaGesture.vue";
 export { useFullscreen, type UseFullscreenOptions as FullscreenOptions,

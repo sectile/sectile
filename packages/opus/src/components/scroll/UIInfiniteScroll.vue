@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { useScrollArea, type UIScrollEdge } from "./useScrollArea";
 import { useInfiniteScroll, type UIInfiniteScrollRequest } from "./useInfiniteScroll";
+import type { DataSource } from "../headless/data-source";
 
 const props = withDefaults(defineProps<{
   target?: HTMLElement | null;
   content?: HTMLElement | null;
-  loadMore: (request: UIInfiniteScrollRequest) => void | Promise<void>;
+  source: DataSource<UIInfiniteScrollRequest, void>;
   edge?: UIScrollEdge;
   distance?: number;
   hasMore?: boolean;
@@ -20,7 +21,7 @@ defineSlots<{
 
 const scroll = useScrollArea(() => props.target, { content: () => props.content });
 const { loading, failure, canLoadMore, loadMore, reset } = useInfiniteScroll(scroll, {
-  loadMore: request => props.loadMore(request),
+  source: () => props.source,
   edge: () => props.edge,
   distance: () => props.distance,
   enabled: () => props.enabled,

@@ -8,14 +8,16 @@ const pageAccess = (page: number, itemsPerPage: number) => ({
 });
 const source = createTabularSource({
   columns: [{ id: "title" }],
-  load(request) {
-    const { page, itemsPerPage } = request.access.kind === "page" ? request.access : pageAccess(1, sizes[0]!);
-    const start = (page - 1) * itemsPerPage;
-    const rows = Array.from({ length: Math.min(itemsPerPage, total - start) }, (_, index) => {
-      const id = start + index + 1;
-      return { id: String(id), kind: "leaf" as const, cells: { title: `정산 내역 #${id}` } };
-    });
-    return { rows, matchingLeafCount: total, visibleRowCount: total };
+  source: {
+    read(request) {
+      const { page, itemsPerPage } = request.access.kind === "page" ? request.access : pageAccess(1, sizes[0]!);
+      const start = (page - 1) * itemsPerPage;
+      const rows = Array.from({ length: Math.min(itemsPerPage, total - start) }, (_, index) => {
+        const id = start + index + 1;
+        return { id: String(id), kind: "leaf" as const, cells: { title: `정산 내역 #${id}` } };
+      });
+      return { rows, matchingLeafCount: total, visibleRowCount: total };
+    },
   },
 });
 const table = useDataTable({ source, defaultAccessState: pageAccess(3, sizes[0]!) });

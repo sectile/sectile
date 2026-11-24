@@ -5,6 +5,7 @@ import type {
   TabularRow,
   TabularViewResponse,
 } from "@sectile/tabular";
+import type { DataSource } from "../headless/data-source";
 
 export interface UITabularSourceResult<Row extends TabularRow = TabularRow> {
   readonly rows: readonly Row[];
@@ -16,8 +17,7 @@ export interface UITabularSourceResult<Row extends TabularRow = TabularRow> {
 export interface UITabularSourceOptions<Row extends TabularRow = TabularRow> {
   readonly columns: TabularColumnSchema["columns"];
   readonly headers?: TabularColumnSchema["headers"];
-  readonly load: (request: TabularRequest, context: { readonly signal: AbortSignal }) =>
-    UITabularSourceResult<Row> | PromiseLike<UITabularSourceResult<Row>>;
+  readonly source: DataSource<TabularRequest, UITabularSourceResult<Row>>;
 }
 
 function count(value: number | "unknown"): TabularCount {
@@ -65,10 +65,10 @@ export function createInitialTabularView<Row extends TabularRow>(
   }, schema, result);
 }
 
-export function createUITabularSource<Row extends TabularRow>({ columns, headers = [], load }: UITabularSourceOptions<Row>) {
+export function createUITabularSource<Row extends TabularRow>({ columns, headers = [], source }: UITabularSourceOptions<Row>) {
   const schema = { columns, headers };
   return (request: TabularRequest, context: { readonly signal: AbortSignal }) => {
-    const result = load(request, context);
+    const result = source.read(request, context);
     return "then" in result ? Promise.resolve(result).then(result => tabularResponse(request, schema, result))
       : tabularResponse(request, schema, result);
   };

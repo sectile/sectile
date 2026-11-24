@@ -1,13 +1,14 @@
-import { computed, nextTick, onScopeDispose, readonly, ref, shallowRef, toValue, watch, type MaybeRefOrGetter } from "vue";
+import { computed, nextTick, onScopeDispose, ref, toValue, watch, type MaybeRefOrGetter } from "vue";
+import type { DataSource } from "../headless/data-source";
+import { useDataSource } from "../headless/useDataSource";
 import type { UIScrollAreaController, UIScrollEdge } from "./useScrollArea";
 
 export interface UIInfiniteScrollRequest {
   edge: UIScrollEdge;
-  signal: AbortSignal;
 }
 
 export interface UIInfiniteScrollOptions {
-  loadMore: (request: UIInfiniteScrollRequest) => void | Promise<void>;
+  source: MaybeRefOrGetter<DataSource<UIInfiniteScrollRequest, void>>;
   edge?: MaybeRefOrGetter<UIScrollEdge>;
   distance?: MaybeRefOrGetter<number>;
   hasMore?: MaybeRefOrGetter<boolean>;
@@ -16,8 +17,18 @@ export interface UIInfiniteScrollOptions {
 }
 
 export function useInfiniteScroll(scroll: UIScrollAreaController, options: UIInfiniteScrollOptions) {
-  const loading = ref(false);
-  const failure = shallowRef<{ cause: unknown } | null>(null);
+  const revision = ref(0);
+  const source = computed(() => {
+    const selected = toValue(options.source);
+    return { selected, revision: revision.value };
+  });
+  const reader = useDataSource(computed(() => {
+    const { selected } = source.value;
+    return { read: selected.read.bind(selected) };
+  }));
+  const syncing = ref(false);
+  const loading = computed(() => syncing.value || reader.snapshot.value.status === "pending");
+  const failure = computed(() => reader.snapshot.value.status === "failed" ? { cause: reader.snapshot.value.error } : null);
   const edge = computed(() => toValue(options.edge) ?? "bottom");
   const distance = computed(() => Math.max(0, toValue(options.distance) ?? 48));
   const enabled = computed(() => toValue(options.enabled) ?? true);
@@ -28,38 +39,23 @@ export function useInfiniteScroll(scroll: UIScrollAreaController, options: UIInf
   const visible = computed(() => scroll.state.value.width > 0 && scroll.state.value.height > 0);
   const nearEdge = computed(() => visible.value && scroll.state.value.distance[edge.value] <= distance.value);
   const canLoadMore = computed(() => enabled.value && hasMore.value && !!scroll.element.value && !loading.value);
-  let request: AbortController | undefined;
   let attemptedExtent: number | undefined;
   let disposed = false;
 
   async function loadMore() {
     if (disposed || !canLoadMore.value) return false;
-    const current = new AbortController();
-    request = current;
+    const generation = revision.value;
     attemptedExtent = extent.value;
-    loading.value = true;
-    failure.value = null;
+    syncing.value = true;
     try {
-      await options.loadMore({ edge: edge.value, signal: current.signal });
+      const outcome = await reader.request({ edge: edge.value });
       await nextTick();
-      if (current.signal.aborted) return false;
+      if (outcome.status !== "succeeded" || generation !== revision.value) return false;
       scroll.refresh();
       return true;
-    } catch (cause) {
-      if (!current.signal.aborted) failure.value = { cause };
-      return false;
     } finally {
-      if (request === current) {
-        request = undefined;
-        loading.value = false;
-      }
+      if (generation === revision.value) syncing.value = false;
     }
-  }
-
-  function cancel() {
-    request?.abort();
-    request = undefined;
-    loading.value = false;
   }
 
   function check() {
@@ -70,18 +66,18 @@ export function useInfiniteScroll(scroll: UIScrollAreaController, options: UIInf
   }
 
   function reset() {
-    cancel();
+    revision.value++;
+    syncing.value = false;
     attemptedExtent = undefined;
-    failure.value = null;
     void nextTick(check);
   }
 
-  watch([scroll.element, edge, enabled], reset, { flush: "sync" });
+  watch([scroll.element, edge, enabled, () => toValue(options.source)], reset, { flush: "sync" });
   watch([canLoadMore, auto, nearEdge, extent], check, { immediate: true, flush: "post" });
   onScopeDispose(() => {
     disposed = true;
-    cancel();
+    reader.cancel();
   });
 
-  return { loading: readonly(loading), failure: readonly(failure), canLoadMore, loadMore, reset };
+  return { loading, failure, canLoadMore, loadMore, reset };
 }
