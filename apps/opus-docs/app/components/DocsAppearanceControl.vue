@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIPopover, UIPopoverContent, UIPopoverPortal, UIPopoverTitle, UIPopoverTrigger, UIRadioGroup } from "@connextable/ui";
+import { UIButton, UIPopover, UIPopoverContent, UIPopoverPortal, UIPopoverTitle, UIPopoverTrigger, UIToggleGroup } from "@connextable/ui";
 import { SlidersHorizontal } from "@lucide/vue";
 import { defaultDocsAppearance, docsAppearanceOptions, type DocsAppearance } from "~/data/docs-appearance";
 
@@ -14,7 +14,7 @@ const groups = [
   ] },
 ] as const;
 
-function updateAppearance(key: keyof DocsAppearance, value: string) {
+function updateAppearance(key: keyof DocsAppearance, [value]: readonly string[]) {
   if (docsAppearanceOptions[key].some(option => option.value === value)) {
     appearance.value = { ...appearance.value, [key]: value };
   }
@@ -29,14 +29,17 @@ function updateAppearance(key: keyof DocsAppearance, value: string) {
     <UIPopoverPortal>
       <UIPopoverContent class="docs-appearance-panel ui-scrollbar">
         <header class="docs-appearance-panel__header">
-          <UIPopoverTitle>문서 스타일</UIPopoverTitle>
+          <UIPopoverTitle class="ui-control-text" data-ui-control-size="sm">문서 스타일</UIPopoverTitle>
           <UIButton size="sm" variant="ghost" @click="appearance = { ...defaultDocsAppearance }">초기화</UIButton>
         </header>
         <fieldset v-for="group in groups" :key="group.title" class="docs-appearance-panel__group">
           <legend>{{ group.title }}</legend>
-          <UIRadioGroup v-for="field in group.fields" :key="field.key" :label="field.label" orientation="horizontal"
-            :options="docsAppearanceOptions[field.key]" :model-value="appearance[field.key]"
-            @update:model-value="value => updateAppearance(field.key, value)" />
+          <div v-for="field in group.fields" :key="field.key" class="docs-appearance-panel__field">
+            <span class="ui-control-text" data-ui-control-size="sm">{{ field.label }}</span>
+            <UIToggleGroup :label="field.label" :options="docsAppearanceOptions[field.key]"
+              :model-value="[appearance[field.key]]" :multiple="false" :deselectable="false"
+              @update:model-value="values => updateAppearance(field.key, values)" />
+          </div>
         </fieldset>
       </UIPopoverContent>
     </UIPopoverPortal>
@@ -69,5 +72,13 @@ function updateAppearance(key: keyof DocsAppearance, value: string) {
 
 .docs-appearance-panel__group + .docs-appearance-panel__group { border-block-start: 1px solid var(--ui-color-divider); }
 .docs-appearance-panel__group legend { padding-inline: 0 var(--ui-space-xs); color: var(--ui-color-text-muted); }
-.docs-appearance-panel__group > :deep(.ui-radio-group) { margin-block-start: var(--ui-space-md); }
+
+.docs-appearance-panel__field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-2xs) var(--ui-space-sm);
+  margin-block-start: var(--ui-space-sm);
+}
 </style>
