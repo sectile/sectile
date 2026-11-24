@@ -70,10 +70,16 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
   dashboard: {
     variant: note("inset은 본문이 문서와 함께 스크롤될 때도 둥근 프레임을 화면에 고정합니다. 상단에 별도 탐색 영역이 있으면 --ui-dashboard-frame-top으로 프레임의 시작 위치를 맞춥니다. flush는 가장자리까지 채웁니다.", dashboard),
     "#sidebar": note("화면 탐색을 담당하는 UIDashboardSidebar를 배치합니다.", dashboard),
+    "collapsible-sidebar": note("바깥 사이드바에 접기 버튼을 표시합니다. 접으면 아이콘, 대표 미디어 또는 짧은 이름을 보여줍니다.", example("dashboard-navigation", "바깥 탐색과 패널 사이드바"), "boolean", "false"),
+    "v-model:sidebar-collapsed": note("바깥 사이드바의 접힘 상태를 연결합니다. 좁은 화면에서는 메뉴 버튼으로 탐색을 엽니다.", example("dashboard-navigation", "바깥 탐색과 패널 사이드바"), "boolean", "false"),
     "#default": note("UIDashboardPanel을 배치해 주요 화면을 구성합니다.", dashboard),
     "#aside": note("목록과 나란히 선택된 항목의 상세 정보를 표시합니다.", example("dashboard-aside", "목록과 상세 패널")),
     "Panel scroll-label": { ...note("본문에 접근성 이름을 지정하고 본문만 세로로 스크롤합니다. 패널 높이는 Dashboard에서 따르며 --ui-dashboard-panel-height로 지정할 수 있습니다.", dashboard), owner: "UIDashboardPanel", label: "scroll-label" },
+    "Panel #sidebar": { ...note("헤더 아래, 본문의 시작 쪽에 페이지 전용 탐색을 둡니다. 패널 너비가 좁아지면 메뉴가 본문 위로 이동합니다.", example("dashboard-navigation", "바깥 탐색과 패널 사이드바")), owner: "UIDashboardPanel", label: "#sidebar" },
     "Panel #header / #toolbar / #footer": { ...note("상단 제목, 본문 조작, 하단 동작을 패널 내부의 독립된 영역에 넣습니다.", example("dashboard-panel-slots", "패널의 헤더와 툴바")), owner: "UIDashboardPanel", label: "#header / #toolbar / #footer" },
+    "NavItem label / description": { ...note("항목의 이름과 보조 설명을 지정합니다. 이름은 접힌 상태에서도 접근성 이름으로 사용합니다.", example("dashboard-navigation", "바깥 탐색과 패널 사이드바")), owner: "UIDashboardNavItem", label: "label / description" },
+    "NavItem short-label": { ...note("대표 미디어가 없을 때 사용할 짧은 이름입니다. 생략하면 이름의 첫 두 글자를 사용합니다.", example("dashboard-navigation", "바깥 탐색과 패널 사이드바")), owner: "UIDashboardNavItem", label: "short-label" },
+    "NavItem #media": { ...note("아이콘 자리에 프로필 이미지나 대표 표시를 배치합니다.", example("dashboard-navigation", "바깥 탐색과 패널 사이드바")), owner: "UIDashboardNavItem", label: "#media" },
   },
   workspace: {
     label: note("키보드로 포커스할 수 있는 작업 영역의 이름입니다.", workspace),

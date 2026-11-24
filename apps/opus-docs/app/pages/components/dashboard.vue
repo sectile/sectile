@@ -10,6 +10,8 @@ import DashboardAsideExample from "~/components/examples/DashboardAsideExample.v
 import asideSource from "~/components/examples/DashboardAsideExample.vue?example-code&raw";
 import DashboardPanelSlotsExample from "~/components/examples/DashboardPanelSlotsExample.vue";
 import panelSource from "~/components/examples/DashboardPanelSlotsExample.vue?example-code&raw";
+import DashboardNavigationExample from "~/components/examples/DashboardNavigationExample.vue";
+import navigationSource from "~/components/examples/DashboardNavigationExample.vue?example-code&raw";
 import LayoutExamplePreview from "~/components/examples/LayoutExamplePreview.vue";
 import WireframePlaceholder from "~/components/examples/WireframePlaceholder.vue";
 import { dashboardParts } from "~/data/dashboard-parts";
@@ -48,6 +50,22 @@ onScopeDispose(removeRouteHook);
       </PlaygroundExample>
     </PlaygroundExampleSection>
     <PlaygroundExampleSection id="examples" title="실전 예제">
+      <PlaygroundExample id="dashboard-navigation" title="바깥 탐색과 패널 사이드바"
+        description="바깥 탐색을 접어도 대표 표시가 남습니다. 프로젝트 목록에서는 패널 안쪽의 메뉴로 개요와 활동 기록을 오갑니다."
+        :source="navigationSource" wide>
+        <LayoutExamplePreview>
+          <DashboardNavigationExample class="dashboard-wireframe--nested">
+            <template #brand><WireframePlaceholder class="layout-preview-title" /></template>
+            <template #title><WireframePlaceholder class="layout-preview-title" /></template>
+            <template #default="{ page, section }">
+              <div class="dashboard-wireframe__lines dashboard-wireframe__section">
+                <WireframePlaceholder block />
+                <WireframePlaceholder v-for="index in page === 'projects' && section === 'activity' ? 5 : 3" :key="index" />
+              </div>
+            </template>
+          </DashboardNavigationExample>
+        </LayoutExamplePreview>
+      </PlaygroundExample>
       <PlaygroundExample id="dashboard-aside" title="목록과 상세 패널"
         description="선택한 항목의 상세를 aside 슬롯에 표시합니다." :source="asideSource" wide>
         <LayoutExamplePreview compact>
@@ -117,6 +135,22 @@ onScopeDispose(removeRouteHook);
 </template>
 
 <style scoped>
+.dashboard-wireframe--nested :deep(:is(.ui-dashboard-nav-item__name, .ui-dashboard-nav-item__description)) {
+  display: block;
+  min-block-size: 0.5rem;
+  max-inline-size: 100%;
+  border-radius: var(--ui-radius-full);
+  background: var(--ui-color-divider);
+  font-size: 0;
+}
+
+.dashboard-wireframe--nested :deep(.ui-dashboard-nav-item__name) { inline-size: 4rem; }
+
+.dashboard-wireframe--nested :deep(.ui-dashboard-nav-item__description) {
+  inline-size: 6.5rem;
+  margin-block-start: var(--ui-space-xs);
+}
+
 .dashboard-wireframe--navigation {
   --ui-dashboard-panel-sticky-offset: var(--playground-sticky-height);
 }
