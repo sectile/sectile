@@ -119,10 +119,11 @@ export function useOverlay<Input, Data>(options: OverlayOptions<Input, Data>): O
 
   function failInput(cause: unknown, source?: ActionSource) {
     if (!attempt && !view.value.open && !closing.value) {
-      error.value = cause;
-      feedback.value = {
+      const failure: OverlayFeedback = {
         status: "failed", message: messages.error ?? "내용을 불러오지 못했습니다.", source, startedAt: Date.now(),
       };
+      feedback.value = failure;
+      if (feedback.value === failure) error.value = cause;
     }
     const result: OverlayOpenOutcome<Payload> = { status: "failed", error: cause };
     return Promise.resolve(result);
@@ -138,6 +139,8 @@ export function useOverlay<Input, Data>(options: OverlayOptions<Input, Data>): O
     } catch (cause) {
       return failInput(cause, source);
     }
+    if (disposed || display.value !== port || !port.available()) return Promise.resolve({ status: "canceled" });
+    if (closing.value) return Promise.resolve({ status: "busy" });
     if (attempt) {
       if (Object.is(attempt.key, key)) return attempt.outcome;
       if (attempt.committing) return Promise.resolve({ status: "busy" });

@@ -38,3 +38,43 @@ test("retry uses the failed input and source replacement discards previous data"
   scope.stop();
   assert.equal((await source.request("b")).status, "canceled");
 });
+
+test("invalid query keys fail through the outcome without replacing an active read", async () => {
+  const error = new Error("invalid key");
+  let resolve;
+  let valid = false;
+  const source = useDataSource({ read: () => new Promise(ready => { resolve = ready; }) }, {
+    initial: { query: "initial", result: "prepared" },
+    key(query) { if (!valid && query === "invalid") throw error; return query; },
+  });
+
+  assert.deepEqual(await source.request("invalid"), { status: "failed", error });
+  assert.deepEqual(source.snapshot.value, {
+    status: "failed", query: "invalid", error, data: { query: "initial", result: "prepared" },
+  });
+  valid = true;
+  const retry = source.retry();
+  assert.equal(source.snapshot.value.query, "invalid");
+  resolve("retried");
+  assert.deepEqual(await retry, { status: "succeeded", result: "retried" });
+
+  const active = source.request("valid");
+  valid = false;
+  assert.deepEqual(await source.request("invalid"), { status: "failed", error });
+  assert.equal(source.snapshot.value.status, "pending");
+  assert.equal(source.snapshot.value.query, "valid");
+  resolve("latest");
+  assert.deepEqual(await active, { status: "succeeded", result: "latest" });
+});
+
+test("disposing the data scope while resolving a key prevents the read", async () => {
+  const scope = effectScope();
+  let reads = 0;
+  const source = scope.run(() => useDataSource({ read: () => { reads++; } }, {
+    key(query) { scope.stop(); return query; },
+  }));
+
+  assert.equal((await source.request("query")).status, "canceled");
+  assert.equal(reads, 0);
+  assert.equal(source.snapshot.value.status, "idle");
+});

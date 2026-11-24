@@ -33,6 +33,7 @@ export function useDataSource<Query, Result>(
   let disposed = false;
   let currentSource = toValue(source);
   const abortReason = (message: string) => new DOMException(message, "AbortError");
+  const disposedOutcome = () => Promise.resolve({ status: "canceled", reason: abortReason("The source was disposed.") } as const);
 
   function cancel(reason: unknown = abortReason("The request was canceled.")) {
     const current = active;
@@ -43,8 +44,16 @@ export function useDataSource<Query, Result>(
   }
 
   function request(query: Query): Promise<AsyncWorkOutcome<ResultValue>> {
-    if (disposed) return Promise.resolve({ status: "canceled", reason: abortReason("The source was disposed.") });
-    const key = options.key ? options.key(query) : query;
+    if (disposed) return disposedOutcome();
+    let key: unknown;
+    try {
+      key = options.key ? options.key(query) : query;
+    } catch (error) {
+      if (disposed) return disposedOutcome();
+      if (!active) snapshot.value = { status: "failed", query, data, error };
+      return Promise.resolve({ status: "failed", error });
+    }
+    if (disposed) return disposedOutcome();
     if (active && Object.is(active.key, key)) return active.outcome;
     const previous = active;
     const controller = new AbortController();

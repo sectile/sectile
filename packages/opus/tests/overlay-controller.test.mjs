@@ -77,3 +77,40 @@ test("a synchronous close at commit and a disappearing display cancel the reques
   assert.equal(controller.pending.value, false);
   owner.stop();
 });
+
+test("an input error subscriber can start a new request without losing its pending feedback", async () => {
+  const error = new Error("invalid key");
+  let resolve;
+  const controller = useOverlay({
+    key(input) { if (input === "invalid") throw error; return input; },
+    load: () => new Promise(ready => { resolve = ready; }),
+  });
+  const detach = controller[overlayRuntime].attach({ available: () => true, presented: () => false });
+  let replacement;
+  const stop = watch(controller.error, cause => {
+    if (cause) replacement = controller.requestOpen("valid");
+  }, { flush: "sync" });
+
+  assert.deepEqual(await controller.requestOpen("invalid"), { status: "failed", error });
+  assert.ok(replacement);
+  assert.equal(controller.pending.value, true);
+  assert.equal(controller.error.value, undefined);
+  resolve("prepared");
+  assert.deepEqual(await replacement, { status: "accepted", data: "prepared" });
+  stop();
+  detach();
+});
+
+test("disposing the overlay while resolving a key prevents the load", async () => {
+  const scope = effectScope();
+  let loads = 0;
+  const controller = scope.run(() => useOverlay({
+    load: () => { loads++; },
+    key(input) { scope.stop(); return input; },
+  }));
+  controller[overlayRuntime].attach({ available: () => true, presented: () => false });
+
+  assert.deepEqual(await controller.requestOpen("query"), { status: "canceled" });
+  assert.equal(loads, 0);
+  assert.equal(controller.pending.value, false);
+});
