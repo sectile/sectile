@@ -3,10 +3,15 @@ import { computed, type VNodeChild } from "vue";
 import { attributeVariants, defineRecipe } from "../define-recipe";
 
 const panelRecipe = defineRecipe({
-  slots: { root: { class: "ui-dashboard-panel" }, header: { class: "ui-dashboard-panel__header" } },
+  slots: {
+    root: { class: "ui-dashboard-panel" },
+    header: { class: "ui-dashboard-panel__header" },
+    footer: { class: "ui-dashboard-panel__footer" },
+  },
   variants: {
     surface: attributeVariants("root", ["data-variant"], ["plain", "outlined", "subtle"]),
     header: { sticky: { header: { "data-sticky": "true" } } },
+    footer: { floating: { footer: { "data-floating": "" } } },
     scrolling: { body: { root: { "data-scroll": "body" } } },
   },
   defaults: { surface: "plain" },
@@ -16,6 +21,7 @@ const props = withDefaults(
     as?: "div" | "main" | "section" | "article" | "aside";
     variant?: "plain" | "outlined" | "subtle";
     stickyHeader?: boolean;
+    floatingFooter?: boolean;
     scrollLabel?: string;
   }>(),
   { as: "div", variant: "plain" },
@@ -30,6 +36,7 @@ defineSlots<{
 const styles = computed(() => panelRecipe({
   surface: props.variant,
   header: props.stickyHeader ? "sticky" : undefined,
+  footer: props.floatingFooter ? "floating" : undefined,
   scrolling: props.scrollLabel ? "body" : undefined,
 }));
 </script>
@@ -47,7 +54,7 @@ const styles = computed(() => panelRecipe({
       :role="scrollLabel ? 'region' : undefined" :aria-label="scrollLabel" :tabindex="scrollLabel ? 0 : undefined">
       <slot />
     </div>
-    <footer v-if="$slots.footer" class="ui-dashboard-panel__footer">
+    <footer v-if="$slots.footer" v-bind="styles.footer">
       <slot name="footer" />
     </footer>
   </component>
@@ -143,5 +150,20 @@ const styles = computed(() => panelRecipe({
 
 .ui-dashboard-panel__footer {
   border-block-start-width: 1px;
+}
+
+.ui-dashboard-panel__footer[data-floating] {
+  align-self: end;
+  box-sizing: border-box;
+  inline-size: fit-content;
+  max-inline-size: calc(100% - 2 * var(--ui-space-md));
+  margin: var(--ui-space-md);
+  margin-inline-start: auto;
+  padding: var(--ui-space-sm) var(--ui-space-md);
+  border: var(--ui-frame-border-width) solid var(--ui-color-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-color-surface-floating);
+  backdrop-filter: var(--ui-floating-surface-filter);
+  box-shadow: var(--ui-shadow-elevated);
 }
 </style>

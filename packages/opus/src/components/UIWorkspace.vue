@@ -6,6 +6,7 @@ defineProps<{
   label: string;
   toolsLabel?: string;
   inspectorLabel?: string;
+  floatingControls?: boolean;
 }>();
 
 defineSlots<{
@@ -21,12 +22,13 @@ const workspaceRecipe = defineRecipe({
   variants: {
     tools: { visible: { body: { "data-tools": "visible" } } },
     inspector: { visible: { body: { "data-inspector": "visible" } } },
+    controls: { floating: { root: { "data-floating-controls": "" } } },
   },
 });
 </script>
 
 <template>
-  <div v-bind="workspaceRecipe().root">
+  <div v-bind="workspaceRecipe({ controls: floatingControls ? 'floating' : undefined }).root">
     <header v-if="$slots.header" class="ui-workspace__header"><slot name="header" /></header>
     <div v-bind="workspaceRecipe({ tools: $slots.tools ? 'visible' : undefined, inspector: $slots.inspector ? 'visible' : undefined }).body">
       <div v-if="$slots.tools" class="ui-workspace__tools" :role="toolsLabel ? 'group' : undefined" :aria-label="toolsLabel">
@@ -107,6 +109,29 @@ const workspaceRecipe = defineRecipe({
   grid-column: 2;
   background: var(--ui-workspace-stage-background, var(--ui-color-surface-muted));
   overscroll-behavior: contain;
+}
+
+.ui-workspace[data-floating-controls] {
+  > .ui-workspace__body > .ui-workspace__tools,
+  > .ui-workspace__status {
+    box-sizing: border-box;
+    max-inline-size: calc(100% - 2 * var(--ui-space-md));
+    margin: var(--ui-space-md);
+    border: var(--ui-frame-border-width) solid var(--ui-color-border);
+    border-radius: var(--ui-radius-md);
+    background: var(--ui-color-surface-floating);
+    backdrop-filter: var(--ui-floating-surface-filter);
+    box-shadow: var(--ui-shadow-elevated);
+  }
+
+  > .ui-workspace__body > .ui-workspace__tools {
+    align-self: start;
+    max-block-size: calc(100% - 2 * var(--ui-space-md));
+  }
+
+  > .ui-workspace__status {
+    justify-self: end;
+  }
 }
 
 .ui-workspace__stage:focus-visible {

@@ -8,7 +8,7 @@ const active = ref(false);
 
 <template>
   <UIDashboard variant="inset">
-    <UIDashboardPanel>
+    <UIDashboardPanel floating-footer>
       <template #header>
         <UIDashboardNavbar>
           <span v-if="$slots.title" class="ui-control-text" data-ui-control-size="sm"><slot name="title" /></span>

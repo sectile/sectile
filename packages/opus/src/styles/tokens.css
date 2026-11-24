@@ -18,6 +18,8 @@
   --ui-color-disabled: #90969a;
   --ui-color-surface: #F9FAFB;
   --ui-color-surface-muted: #eef1f3;
+  --ui-color-surface-floating: color-mix(in srgb, var(--ui-color-surface-muted) 80%, transparent);
+  --ui-floating-surface-filter: blur(0.75rem);
   --ui-color-surface-readonly: color-mix(in srgb, var(--ui-color-surface-muted) 45%, var(--ui-color-surface));
   --ui-color-surface-hover: #edf1f3;
   --ui-color-surface-active: #e8eef1;
@@ -71,6 +73,13 @@
   --ui-motion-fast: 140ms;
   --ui-motion-standard: 220ms;
   --ui-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --ui-color-surface-floating: var(--ui-color-surface-muted);
+    --ui-floating-surface-filter: none;
+  }
 }
 
 :where([data-ui-control-size],

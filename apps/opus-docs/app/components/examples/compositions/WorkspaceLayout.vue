@@ -18,7 +18,7 @@ defineSlots<{
 </script>
 
 <template>
-  <UIWorkspace :label="label" tools-label="작업 도구" inspector-label="선택 항목의 속성">
+  <UIWorkspace :label="label" tools-label="작업 도구" inspector-label="선택 항목의 속성" floating-controls>
     <template v-if="$slots.header" #header><slot name="header" /></template>
     <template v-if="$slots.tools" #tools><slot name="tools" /></template>
     <slot />
