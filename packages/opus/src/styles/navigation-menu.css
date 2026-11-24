@@ -158,7 +158,14 @@
 }
 
 .ui-navigation-rail {
+  position: relative;
   max-inline-size: 100%;
+}
+
+.ui-navigation-popover__anchor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 
 .ui-navigation-rail__items {
@@ -177,6 +184,7 @@
 }
 
 .ui-navigation-popover__row.ui-opening-trigger {
+  position: relative;
   --ui-opening-trigger-border: 0px;
 }
 

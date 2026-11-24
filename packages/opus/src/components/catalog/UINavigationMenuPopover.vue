@@ -44,6 +44,7 @@ defineSlots<{
 
 const rail = useTemplateRef<HTMLElement>("rail");
 const panel = useTemplateRef<HTMLElement>("panel");
+const positionAnchor = useTemplateRef<HTMLElement>("positionAnchor");
 const panelID = useId();
 const activeID = shallowRef<string>();
 const anchor = shallowRef<HTMLElement | null>(null);
@@ -53,6 +54,7 @@ let pendingFocus: MutationObserver | undefined;
 const branches = computed(() => props.items.filter(entry => entry.children?.length && !entry.disabled));
 const active = computed(() => branches.value.find(entry => entry.id === activeID.value) ?? branches.value[0]);
 const displayed = computed(() => open.value && !!active.value);
+const anchorTarget = computed(() => anchor.value ?? rail.value);
 
 function collectGroups(entry: NavigationMenuEntry, label?: string): LinkGroup[] {
   const children = entry.children ?? [];
@@ -193,8 +195,8 @@ onBeforeUnmount(() => {
 
 <template>
   <PopoverRoot
-    :open="displayed"
-    :anchor="anchor ?? rail"
+    :open="displayed && !!positionAnchor"
+    :anchor="positionAnchor"
     :label="active?.label ?? label"
     :described-by="null"
     :auto-focus="false"
@@ -203,6 +205,7 @@ onBeforeUnmount(() => {
     side="bottom"
     align="start"
     strategy="fixed"
+    tracking="animation-frame"
     :side-offset="6"
     close-on-interact-outside
     @update:open="open = $event"
@@ -245,6 +248,10 @@ onBeforeUnmount(() => {
         </li>
       </ul>
     </nav>
+    <!-- Move the same positioning element between triggers so an open panel keeps its connection. -->
+    <Teleport v-if="anchorTarget" :to="anchorTarget">
+      <span ref="positionAnchor" class="ui-navigation-popover__anchor" aria-hidden="true" />
+    </Teleport>
     <PopoverPortal>
       <PopoverContent
         v-bind="navigationPopoverRecipe({ width: widePanel ? 'wide' : undefined }).root"
