@@ -78,8 +78,8 @@ function onNavigationClick(event: MouseEvent) {
   flex-direction: column;
   box-sizing: border-box;
   block-size: 100%;
-  border-inline-end: 1px solid var(--ui-dashboard-sidebar-divider, var(--ui-color-divider));
-  background: var(--ui-dashboard-sidebar-background, var(--ui-color-surface));
+  border-inline-end: 1px solid var(--ui-dashboard-sidebar-divider, var(--ui-dashboard-sidebar-default-divider, var(--ui-color-divider)));
+  background: var(--ui-dashboard-sidebar-background, var(--ui-dashboard-sidebar-default-background, var(--ui-color-surface)));
 }
 
 .ui-dashboard-sidebar__header {
@@ -140,7 +140,7 @@ function onNavigationClick(event: MouseEvent) {
   .ui-dashboard-sidebar {
     block-size: auto;
     border-inline-end: 0;
-    border-block-end: 1px solid var(--ui-color-divider);
+    border-block-end: 1px solid var(--ui-dashboard-sidebar-divider, var(--ui-dashboard-sidebar-default-divider, var(--ui-color-divider)));
   }
 
   .ui-dashboard-sidebar__top {

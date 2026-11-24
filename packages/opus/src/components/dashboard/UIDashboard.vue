@@ -59,6 +59,9 @@ const dashboardRecipe = defineRecipe({
 }
 
 .ui-dashboard__sidebar {
+  --ui-dashboard-sidebar-default-background: var(--ui-color-surface);
+  --ui-dashboard-sidebar-default-divider: var(--ui-color-divider);
+
   position: sticky;
   z-index: 1;
   inset-block-start: 0;
@@ -81,11 +84,9 @@ const dashboardRecipe = defineRecipe({
 }
 
 .ui-dashboard[data-variant="inset"] {
-  --ui-dashboard-background: var(--ui-color-surface-muted);
-  --ui-dashboard-sidebar-background: transparent;
-  --ui-dashboard-sidebar-divider: transparent;
+  background: var(--ui-dashboard-background, var(--ui-color-surface-muted));
 
-  .ui-dashboard__layout {
+  > .ui-dashboard__layout {
     --ui-dashboard-available-height: calc(var(--ui-dashboard-height, 100dvh) - 2 * var(--ui-space-sm));
 
     box-sizing: border-box;
@@ -94,11 +95,14 @@ const dashboardRecipe = defineRecipe({
     padding: var(--ui-space-sm);
   }
 
-  .ui-dashboard__sidebar {
+  > .ui-dashboard__layout > .ui-dashboard__sidebar {
+    --ui-dashboard-sidebar-default-background: transparent;
+    --ui-dashboard-sidebar-default-divider: transparent;
+
     block-size: var(--ui-dashboard-sidebar-height, var(--ui-dashboard-available-height));
   }
 
-  .ui-dashboard__content {
+  > .ui-dashboard__layout > .ui-dashboard__content {
     min-inline-size: 0;
     overflow: clip;
     border: 1px solid var(--ui-color-divider);
@@ -130,8 +134,13 @@ const dashboardRecipe = defineRecipe({
   }
 
   .ui-dashboard__sidebar,
-  .ui-dashboard[data-variant="inset"] .ui-dashboard__sidebar {
+  .ui-dashboard[data-variant="inset"] > .ui-dashboard__layout > .ui-dashboard__sidebar {
     block-size: auto;
+  }
+
+  .ui-dashboard[data-variant="inset"] > .ui-dashboard__layout > .ui-dashboard__sidebar {
+    --ui-dashboard-sidebar-default-background: var(--ui-color-surface-muted);
+    --ui-dashboard-sidebar-default-divider: var(--ui-color-divider);
   }
 }
 </style>
