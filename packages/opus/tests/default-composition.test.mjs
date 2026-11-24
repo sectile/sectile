@@ -3,10 +3,10 @@ import test from "node:test";
 import { createCommentVNode, createSSRApp, Fragment, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import {
-  UIButton, UICalendar, UIDatePicker, UIDatePickerCell, UIDatePickerContent, UIDatePickerGrid, UIDatePickerTrigger,
+  UIButton, UICalendar, UIDatePicker, UIDatePickerCell, UIDatePickerContent, UIDatePickerGrid, UIDatePickerTrigger, UIDescriptionList,
   UIDateRangeField, UIDateRangePicker,
   UIDateTimePicker, UIDateTimeRangeField, UIDateTimeRangePicker,
-  UIForm, UIFormField, UIInput, UIListbox, UIMonthPicker, UIMonthRangePicker, UIRangeCalendar, UIRating,
+  UIForm, UIFormField, UIInput, UIListbox, UIMonthPicker, UIMonthRangePicker, UIRangeCalendar, UIRating, UIRuler,
   UISelect, UIStepper, UITemporalProvider, UITimePicker, UITimeRangeField, UIToggleButton, UIToolbar, UIToolbarItem, UIYearPicker, UIYearRangePicker,
 } from "@connextable/ui";
 
@@ -24,6 +24,27 @@ function render(component, props, content) {
 }
 
 const Icon = () => h("svg");
+
+test("description items keep their input labels and distinguish zero from a missing value", async () => {
+  const html = await render(UIDescriptionList, {
+    items: [
+      { id: "name", label: "Name", controlId: "project-name" },
+      { id: "offset", label: "Offset", value: 0 },
+      { id: "notes", label: "Notes", value: null },
+    ],
+    emptyValue: "Unspecified",
+  }, { value: ({ item }) => item.controlId ? h("input", { id: item.controlId }) : createCommentVNode() });
+
+  assert.match(html, /<label[^>]*for="project-name"[^>]*>Name<\/label>/);
+  assert.match(html, /<input[^>]*id="project-name"/);
+  assert.match(html, /<dd[^>]*>(?:<!--.*?-->)*0(?:<!--.*?-->)*<\/dd>/);
+  assert.match(html, /Unspecified/);
+});
+
+test("fractional rulers include a major tick when the end lies on the interval", async () => {
+  const html = await render(UIRuler, { end: 0.3, step: 0.1, majorEvery: 1, formatLabel: value => `${value} mm` });
+  assert.match(html, />0\.3 mm<\/span>/);
+});
 
 test("stepper labels can describe the next available step without replacing the button", async () => {
   const html = await render(UIStepper, {

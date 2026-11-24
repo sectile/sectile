@@ -36,6 +36,10 @@ export { default as UIDashboardNavItem } from "./components/dashboard/UIDashboar
 export { default as UIDashboardPanel } from "./components/dashboard/UIDashboardPanel.vue";
 export { default as UIDashboardSidebar } from "./components/dashboard/UIDashboardSidebar.vue";
 export { default as UIDashboardToolbar } from "./components/dashboard/UIDashboardToolbar.vue";
+export { default as UIDescriptionList } from "./components/UIDescriptionList.vue";
+export type { UIDescriptionItem } from "./components/description-list-types";
+export { default as UIRuler } from "./components/UIRuler.vue";
+export { default as UIWorkspace } from "./components/UIWorkspace.vue";
 export { default as UIDisclosure } from "./components/disclosure/UIDisclosure.vue";
 export { default as UIDisclosureContent } from "./components/disclosure/UIDisclosureContent.vue";
 export { default as UIDisclosureTrigger } from "./components/disclosure/UIDisclosureTrigger.vue";
