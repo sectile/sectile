@@ -265,6 +265,10 @@
   overscroll-behavior: contain;
 }
 
+:where([data-ui-style-role="choice-row"][data-ui-style-slot="root"]) {
+  color: var(--ui-color-text);
+}
+
 [data-ui-style-role="choice-row"][data-ui-style-slot="root"]:has([data-ui-style-role="choice-row"][data-ui-style-slot="description"]) {
   min-block-size: 4rem;
 }
