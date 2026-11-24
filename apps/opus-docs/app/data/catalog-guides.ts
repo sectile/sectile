@@ -123,7 +123,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     description: "준비 중에는 같은 요청을 한 번만 실행합니다. 첫 요청 실패 후 다시 시도하거나 준비 중에 취소할 수 있습니다.",
     sections: [{ section: "usage-options", phase: "composition" }],
     examples: [
-      { id: "async-action-bindings", section: "usage-options", title: "여러 조작부에서 같은 작업 연결", description: "Button과 자체 버튼이 작업 상태를 공유하고 호출할 때 각자의 출처를 전달합니다." },
+      { id: "async-action-bindings", section: "usage-options", framed: true, title: "여러 조작부에서 같은 작업 연결", description: "Button과 자체 버튼이 작업 상태를 공유하고 호출할 때 각자의 출처를 전달합니다." },
     ],
     api: {
       work: "입력과 AbortSignal을 받는 AsyncWork 함수입니다. 네트워크 요청처럼 중단할 수 있는 작업에 signal을 전달합니다.",
@@ -457,7 +457,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: "popover-scroll", section: "examples-2", title: "팝오버 안에서 긴 목록 스크롤", description: "리전 목록을 스크롤해 항목을 선택합니다. 제목과 완료 버튼은 같은 자리에 있습니다." },
       { id: "popover-portal", section: "examples-2", title: "포털로 이동", description: "트리거 옆에 정렬하면서 콘텐츠는 포털에 렌더링합니다.", parts: ["PopoverPortal"] },
       { id: "popover-anchor", section: "examples-3", title: "기준 요소를 따로 지정", description: "열기 버튼과 별개로 배지에 맞춰 팝오버를 배치합니다.", parts: ["PopoverAnchor"] },
-      { id: "popover-prepare", section: "examples-3", title: "문의처를 불러온 뒤 표시", description: "기준 버튼에서 대기 상태를 표시하고 문의처가 준비되면 팝오버를 엽니다." },
+      { id: "popover-prepare", section: "examples-3", framed: true, title: "문의처를 불러온 뒤 표시", description: "기준 버튼에서 대기 상태를 표시하고 문의처가 준비되면 팝오버를 엽니다." },
     ],
   },
   toast: {
