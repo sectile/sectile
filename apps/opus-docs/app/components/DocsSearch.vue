@@ -124,10 +124,10 @@ function moveResult(event: KeyboardEvent, direction: -1 | 1) {
             <kbd data-symbol>↓</kbd>
             이동
           </span>
-          <UIButton size="sm" variant="ghost" :disabled="!selected" @click="openSelected">
+          <UIButton class="docs-search__action" size="sm" variant="ghost" :disabled="!selected" @click="openSelected">
             열기 <kbd data-symbol aria-hidden="true">↵</kbd>
           </UIButton>
-          <UIButton size="sm" variant="ghost" label="검색 닫기" @click="close">
+          <UIButton class="docs-search__action" size="sm" variant="ghost" label="검색 닫기" @click="close">
             닫기 <kbd aria-hidden="true">Esc</kbd>
           </UIButton>
         </div>
@@ -220,20 +220,30 @@ function moveResult(event: KeyboardEvent, direction: -1 | 1) {
   text-align: end;
 }
 .docs-search__island {
+  --docs-search-key-size: calc(var(--ui-space-lg) + var(--ui-space-xs));
+
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
   justify-self: end;
-  gap: var(--ui-space-xs);
+  gap: var(--ui-space-2xs);
   box-sizing: border-box;
   max-inline-size: 100%;
-  padding: var(--ui-space-xs);
+  padding: var(--ui-space-2xs) var(--ui-space-xs);
   border: var(--ui-frame-border-width) solid var(--ui-color-border);
-  border-radius: var(--ui-radius-md);
+  border-radius: var(--ui-radius-full);
   background: var(--ui-color-surface-floating);
   backdrop-filter: var(--ui-floating-surface-filter);
   box-shadow: var(--ui-shadow-elevated);
+}
+.docs-search__island .docs-search__action {
+  --ui-control-size-height: calc(var(--ui-control-height-small) - 3 * var(--ui-space-2xs));
+  --ui-control-size-radius: var(--ui-radius-full);
+  --ui-control-size-padding-block: 0;
+  --ui-control-size-padding-inline: var(--ui-space-sm);
+
+  font-weight: 500;
 }
 .docs-search__hint {
   display: inline-flex;
@@ -248,21 +258,20 @@ function moveResult(event: KeyboardEvent, direction: -1 | 1) {
   flex: none;
   place-items: center;
   box-sizing: border-box;
-  min-inline-size: var(--ui-space-3xl);
-  block-size: var(--ui-space-2xl);
-  padding-inline: var(--ui-space-xs);
+  min-inline-size: calc(var(--docs-search-key-size) + var(--ui-space-sm));
+  block-size: var(--docs-search-key-size);
+  padding-inline: var(--ui-space-2xs);
   border: var(--ui-frame-border-width) solid var(--ui-color-divider);
   border-radius: var(--ui-radius-xs);
-  background: var(--ui-color-surface);
   color: var(--ui-color-text-muted);
   font: var(--ui-font-size-caption) / 1 var(--ui-font-mono);
 }
 
 .docs-search__island kbd[data-symbol] {
   min-inline-size: 0;
-  inline-size: var(--ui-space-2xl);
+  inline-size: var(--docs-search-key-size);
   padding-inline: 0;
-  font: 650 var(--ui-font-size-lg) / 1 var(--ui-font-sans);
+  font: 400 var(--ui-font-size-body) / 1 var(--ui-font-sans);
 }
 
 @media (width <= 36rem) {
