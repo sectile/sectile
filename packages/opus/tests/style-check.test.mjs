@@ -31,9 +31,10 @@ test("component-local layout and semantic token expressions remain available", (
 test("CSS casing preserves managed-property and token checks", () => {
   const issues = checkStyleSource(`BUTTON { PADDING: 2px; }
     .ui-button { MIN-BLOCK-SIZE: 3rem; }
-    .local { COLOR: VAR( --ui-color-text); }
-    .local { GAP: VAR(--ui-color-text); }`, "app.css");
+    .local { COLOR: VAR(/* token */ --ui-color-text); }
+    .local { GAP: VAR(--ui-color-text); }
+    .local { COLOR: VAR(--UI-color-text); }`, "app.css");
   assert.deepEqual(issues.map(({ rule, line }) => [rule, line]), [
-    ["owned-property", 1], ["owned-property", 2], ["token-kind", 4],
+    ["owned-property", 1], ["owned-property", 2], ["token-kind", 4], ["style-token", 5],
   ]);
 });

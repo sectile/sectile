@@ -83,14 +83,17 @@ export function checkStyleSource(source: string, file: string, options: StyleChe
         const group = groupOf(prop);
         const parsedValue = parseValue(value);
         const singleValue = parsedValue.nodes.filter(node => node.type !== "space" && node.type !== "comment").length === 1;
+        let usesPublicToken = false;
         parsedValue.walk((node, index, siblings) => {
           if (node.type !== "function") return;
           if (node.value === "v-bind" && (owned || !options.library && matchesProperty(prop, protectedProperties))) {
             at("dynamic-style", `Use a declared style token or named runtime input for ${prop}.`);
           }
           if (node.value.toLowerCase() !== "var") return;
-          const name = node.nodes[0]?.value;
-          if (!name?.startsWith("--ui-")) return;
+          const token = node.nodes.find(term => term.type !== "space" && term.type !== "comment");
+          if (token?.type !== "word" || !token.value.startsWith("--ui-")) return;
+          usesPublicToken = true;
+          const name = token.value;
           const kind = tokens.get(name);
           if (!kind && !options.library) at("unknown-token", `${name} is not a public style token.`);
           const shadowTerm = group === "shadow" && !singleValue && (kind === "color" || kind === "length");
@@ -100,7 +103,7 @@ export function checkStyleSource(source: string, file: string, options: StyleChe
             at("token-kind", `${name} is a ${kind} token. ${prop} expects ${group}.`);
           }
         });
-        if (!options.library && !owner && group === "color" && !/\bvar\(\s*--ui-/i.test(value)
+        if (!options.library && !owner && group === "color" && !usesPublicToken
           && !/^(?:transparent|currentcolor|inherit|initial|unset|canvastext|canvas)$/i.test(value.trim())) {
           at("style-token", `Use a public color token for ${prop}.`);
         }
