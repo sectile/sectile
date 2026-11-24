@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { File, Folder } from "@lucide/vue";
 import { onMounted, onScopeDispose, ref } from "vue";
 import DashboardAnatomy from "~/components/examples/DashboardAnatomy.vue";
 import DashboardExample from "~/components/examples/DashboardExample.vue";
@@ -50,15 +51,22 @@ onScopeDispose(removeRouteHook);
       <PlaygroundExample id="dashboard-aside" title="목록과 상세 패널"
         description="선택한 항목의 상세를 aside 슬롯에 표시합니다." :source="asideSource" wide>
         <LayoutExamplePreview compact>
-          <DashboardAsideExample class="dashboard-wireframe">
+          <DashboardAsideExample class="dashboard-wireframe dashboard-wireframe--split">
             <template #title><WireframePlaceholder class="dashboard-wireframe__title" /></template>
-            <div class="dashboard-wireframe__lines">
-              <WireframePlaceholder v-for="index in 4" :key="index" />
-            </div>
+            <template #detail-title><WireframePlaceholder class="dashboard-wireframe__title" /></template>
+            <template #item="{ item }">
+              <span class="dashboard-wireframe__item-lines" :data-item="item.id">
+                <WireframePlaceholder />
+                <WireframePlaceholder class="dashboard-wireframe__link" />
+              </span>
+            </template>
             <template #detail="{ selection }">
               <div class="dashboard-wireframe__lines dashboard-wireframe__detail">
-                <WireframePlaceholder block />
-                <WireframePlaceholder v-for="index in selection === 'file' ? 3 : 5" :key="index" />
+                <div class="dashboard-wireframe__detail-preview">
+                  <WireframePlaceholder block />
+                  <component :is="selection === 'file' ? File : Folder" aria-hidden="true" />
+                </div>
+                <WireframePlaceholder v-for="index in 3" :key="index" />
               </div>
             </template>
           </DashboardAsideExample>
@@ -109,6 +117,8 @@ onScopeDispose(removeRouteHook);
 
 <style scoped>
 .dashboard-wireframe {
+  --ui-dashboard-panel-padding: var(--ui-space-lg);
+  --ui-dashboard-bar-padding-inline: var(--ui-space-lg);
   box-sizing: border-box;
   overflow: clip;
   border: 1px solid var(--ui-color-divider);
@@ -133,6 +143,32 @@ onScopeDispose(removeRouteHook);
   clip-path: inset(50%);
 }
 
+.dashboard-wireframe--split :deep(.ui-dashboard__primary .ui-dashboard-panel__body > ul) {
+  display: grid;
+  gap: var(--ui-space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dashboard-wireframe--split :deep(.ui-dashboard__primary .ui-button) {
+  justify-content: flex-start;
+  padding-block: var(--ui-space-sm);
+  border-color: var(--ui-color-divider);
+}
+
+.dashboard-wireframe--split :deep(.ui-dashboard__primary .ui-button[aria-pressed="true"]) {
+  border-color: var(--ui-color-accent);
+}
+
+.dashboard-wireframe__item-lines {
+  display: grid;
+  gap: var(--ui-space-xs);
+  inline-size: 8rem;
+  min-inline-size: 0;
+}
+
+.dashboard-wireframe__item-lines[data-item="folder"] > :first-child { --wireframe-inline-size: 80%; }
 .dashboard-wireframe__title { --wireframe-inline-size: 7rem; --wireframe-line-height: 0.625rem; }
 .dashboard-wireframe__link { --wireframe-inline-size: 4rem; }
 
@@ -143,7 +179,23 @@ onScopeDispose(removeRouteHook);
 }
 
 .dashboard-wireframe__lines > :last-child { --wireframe-inline-size: 65%; }
-.dashboard-wireframe__detail { max-inline-size: 14rem; }
+.dashboard-wireframe__detail {
+  max-inline-size: 14rem;
+  margin-block-start: 0;
+}
+
+.dashboard-wireframe__detail-preview {
+  display: grid;
+  place-items: center;
+}
+
+.dashboard-wireframe__detail-preview > * { grid-area: 1 / 1; }
+
+.dashboard-wireframe__detail-preview > svg {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  color: var(--ui-color-text-muted);
+}
 
 .dashboard-anatomy {
   margin-block-end: 3rem;

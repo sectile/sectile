@@ -81,13 +81,11 @@ async function addProject() {
 
     <ul v-if="visibleProjects.length" class="project-collection" :data-layout="layout" role="list" aria-label="프로젝트 목록">
       <li v-for="project in visibleProjects" :key="project.number" class="project-card">
+        <WireframePlaceholder block class="project-thumbnail" />
         <button :id="projectId(project.number)" type="button" class="project-select" :aria-label="projectLabel(project.number)"
           :aria-pressed="selectedProject === project.number" @click="toggleProject(project.number)">
-          <WireframePlaceholder block />
-          <span class="project-lines">
-            <WireframePlaceholder class="project-line" />
-            <WireframePlaceholder class="project-line project-line--short" />
-          </span>
+          <WireframePlaceholder class="project-line" />
+          <WireframePlaceholder class="project-line project-line--short" />
         </button>
         <div class="project-actions">
           <UIToggleButton v-if="!project.archived" v-model="project.favorite" class="project-favorite" :icon="Star"
@@ -125,6 +123,16 @@ async function addProject() {
   block-size: 1rem;
 }
 
+@container ui-dashboard (inline-size > 42rem) {
+  .project-dashboard :deep(.ui-dashboard-sidebar__header) {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-block-size: var(--ui-dashboard-navbar-height, 3.5rem);
+    padding: var(--ui-space-sm) calc(var(--ui-space-md) + var(--ui-control-padding-inline));
+  }
+}
+
 .project-line { --wireframe-inline-size: 6rem; }
 .project-line--title { --wireframe-inline-size: 8rem; --wireframe-line-height: 0.625rem; }
 .project-line--short { --wireframe-inline-size: 3.5rem; }
@@ -138,33 +146,65 @@ async function addProject() {
   list-style: none;
 }
 
-.project-card { position: relative; min-inline-size: 0; }
-
-.project-select {
+.project-card {
+  position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
   box-sizing: border-box;
-  inline-size: 100%;
   min-inline-size: 0;
-  gap: var(--ui-space-md);
+  gap: var(--ui-space-sm);
   padding: var(--ui-space-sm);
   border: 1px solid var(--ui-color-divider);
   border-radius: var(--ui-radius-md);
   background: var(--ui-color-surface);
+}
+
+.project-thumbnail { grid-column: 1 / -1; }
+
+.project-select {
+  display: grid;
+  align-content: center;
+  gap: var(--ui-space-xs);
+  min-inline-size: 0;
+  min-block-size: var(--ui-control-height-small);
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
   cursor: pointer;
 }
 
-.project-select:hover { background: var(--ui-color-surface-hover); }
-.project-select[aria-pressed="true"] { border-color: var(--ui-color-accent); }
-.project-select:focus-visible { outline: var(--ui-focus-ring-width) solid var(--ui-color-focus); }
-.project-lines { display: grid; gap: var(--ui-space-xs); }
-.project-actions { position: absolute; inset-block-start: var(--ui-space-sm); inset-inline-end: var(--ui-space-sm); display: flex; }
+/* Extend card selection across the thumbnail and padding while leaving the actions independently clickable. */
+.project-select::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: "";
+}
+
+.project-card:hover { background: var(--ui-color-surface-hover); }
+.project-card:has(> .project-select[aria-pressed="true"]) { border-color: var(--ui-color-accent); }
+.project-select:focus-visible { outline: none; }
+.project-select:focus-visible::after {
+  outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
+  outline-offset: var(--ui-focus-ring-offset);
+}
+
+.project-actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2xs);
+}
 .project-favorite[aria-pressed="true"] :deep(svg) { fill: currentColor; }
 .project-collection[data-layout="list"] { grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-xs); }
-.project-collection[data-layout="list"] .project-select {
-  grid-template-columns: 2.5rem minmax(0, 1fr);
-  align-items: center;
-  padding-inline-end: calc(2 * var(--ui-control-height-small) + var(--ui-space-sm));
+.project-collection[data-layout="list"] .project-card {
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  padding-block: var(--ui-space-xs);
 }
+.project-collection[data-layout="list"] .project-thumbnail { grid-column: auto; }
 .project-empty { display: grid; place-items: center; padding: var(--ui-space-lg); color: var(--ui-color-text-muted); }
 .project-empty > span { position: absolute; clip-path: inset(50%); white-space: nowrap; }
 </style>

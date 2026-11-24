@@ -10,13 +10,23 @@ const selection = ref("file");
 <template>
   <UIDashboard>
     <UIDashboardPanel>
-      <template #header><UIDashboardNavbar><slot name="title" /></UIDashboardNavbar></template>
-      <UIButton v-for="item in items" :key="item.id" :icon="item.icon" :label="item.label" size="sm" variant="ghost"
-        :aria-pressed="selection === item.id" @click="selection = item.id" />
-      <slot />
+      <template #header>
+        <UIDashboardNavbar><slot name="title">항목 목록</slot></UIDashboardNavbar>
+      </template>
+      <ul role="list" aria-label="항목 목록">
+        <li v-for="item in items" :key="item.id">
+          <UIButton :icon="item.icon" :label="item.label" size="sm" variant="ghost" block
+            :aria-pressed="selection === item.id" @click="selection = item.id">
+            <slot name="item" :item="item">{{ item.label }}</slot>
+          </UIButton>
+        </li>
+      </ul>
     </UIDashboardPanel>
     <template #aside>
       <UIDashboardPanel as="aside" aria-label="선택한 항목">
+        <template #header>
+          <UIDashboardNavbar><slot name="detail-title">항목 상세</slot></UIDashboardNavbar>
+        </template>
         <slot name="detail" :selection="selection" />
       </UIDashboardPanel>
     </template>
