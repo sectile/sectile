@@ -1,29 +1,24 @@
 <script setup lang="ts">
-import { UIToggleButton, UIDashboard, UIDashboardNavbar, UIDashboardPanel } from "@connextable/ui";
+import { UIButton, UIDashboard, UIDashboardNavbar, UIDashboardPanel } from "@connextable/ui";
+import { File, Folder } from "@lucide/vue";
 import { ref } from "vue";
 
-const selection = ref("가이드");
+const items = [{ id: "file", label: "파일", icon: File }, { id: "folder", label: "폴더", icon: Folder }];
+const selection = ref("file");
 </script>
 
 <template>
-  <UIDashboard class="example">
+  <UIDashboard>
     <UIDashboardPanel>
-      <template #header><UIDashboardNavbar>문서 목록</UIDashboardNavbar></template>
-      <UIToggleButton v-for="title in ['가이드', '변경 기록']" :key="title" size="sm" variant="ghost"
-        :model-value="selection === title" @update:model-value="selection = title">{{ title }}</UIToggleButton>
+      <template #header><UIDashboardNavbar><slot name="title" /></UIDashboardNavbar></template>
+      <UIButton v-for="item in items" :key="item.id" :icon="item.icon" :label="item.label" size="sm"
+        :variant="selection === item.id ? 'soft' : 'ghost'" :aria-pressed="selection === item.id" @click="selection = item.id" />
+      <slot />
     </UIDashboardPanel>
     <template #aside>
-      <UIDashboardPanel as="aside" variant="subtle" aria-label="선택한 문서">
-        <strong>{{ selection }}</strong>
-        <p>{{ selection === "가이드" ? "팀의 공통 규칙입니다." : "최근 변경 사항입니다." }}</p>
+      <UIDashboardPanel as="aside" variant="subtle" aria-label="선택한 항목">
+        <slot name="detail" :selection="selection" />
       </UIDashboardPanel>
     </template>
   </UIDashboard>
 </template>
-
-<style scoped>
-.example {
-  --ui-dashboard-height: 16rem;
-  border: 1px solid var(--ui-color-divider);
-}
-</style>

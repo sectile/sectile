@@ -7,33 +7,29 @@ import {
   UIDashboardPanel,
   UIDashboardSidebar,
 } from "@connextable/ui";
+
+const sections = [
+  { id: "dashboard-basic-overview", label: "개요" },
+  { id: "dashboard-basic-notes", label: "메모" },
+];
 </script>
 
 <template>
-  <UIDashboard class="example">
+  <UIDashboard>
     <template #sidebar>
       <UIDashboardSidebar label="프로젝트">
         <UIDashboardNavGroup label="팀 공간">
-          <UIDashboardNavItem><a href="#dashboard-basic-overview" aria-current="location">개요</a></UIDashboardNavItem>
-          <UIDashboardNavItem><a href="#dashboard-basic-notes">메모</a></UIDashboardNavItem>
+          <UIDashboardNavItem v-for="section in sections" :key="section.id">
+            <a :href="`#${section.id}`" :aria-label="section.label"><slot name="link" :section="section">{{ section.label }}</slot></a>
+          </UIDashboardNavItem>
         </UIDashboardNavGroup>
       </UIDashboardSidebar>
     </template>
     <UIDashboardPanel>
-      <template #header><UIDashboardNavbar>팀 공간</UIDashboardNavbar></template>
-      <h3 id="dashboard-basic-overview">개요</h3>
-      <p>팀에서 관리하는 항목을 확인합니다.</p>
-      <h3 id="dashboard-basic-notes">메모</h3>
-      <p>공유할 변경 내역을 남깁니다.</p>
+      <template #header><UIDashboardNavbar><slot name="title" /></UIDashboardNavbar></template>
+      <section v-for="section in sections" :id="section.id" :key="section.id" :aria-label="section.label" tabindex="-1">
+        <slot name="section" :section="section" />
+      </section>
     </UIDashboardPanel>
   </UIDashboard>
 </template>
-
-<style scoped>
-.example {
-  --ui-dashboard-height: 18rem;
-  --ui-dashboard-sidebar-width: 11rem;
-  --ui-dashboard-sidebar-height: auto;
-  border: 1px solid var(--ui-color-divider);
-}
-</style>

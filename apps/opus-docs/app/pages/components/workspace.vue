@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import WorkspaceExample from "~/components/examples/WorkspaceExample.vue";
-import source from "~/components/examples/WorkspaceExample.vue?example-code&raw";
+import source from "~/components/examples/compositions/WorkspaceLayout.vue?example-code&raw";
 
 definePageMeta({
   title: "UIWorkspace",
@@ -11,8 +11,8 @@ definePageMeta({
 
 <template>
   <PlaygroundExampleSection id="usage" title="기본 사용법">
-    <PlaygroundExample id="workspace-example" title="제작 시트에서 속성 편집"
-      description="시트의 도장을 선택하고 속성에서 위치와 크기를 바로 바꿉니다. 작업 영역의 위쪽과 왼쪽에서 용지 기준 밀리미터 눈금을 확인할 수 있습니다."
+    <PlaygroundExample id="workspace-example" title="캔버스에서 속성 편집"
+      description="블록을 선택하고 속성에서 위치와 크기를 바로 바꿉니다. 레이아웃의 기본 슬롯에는 서비스의 캔버스를, property 슬롯에는 속성 입력을 연결합니다."
       :source="source" wide>
       <WorkspaceExample />
     </PlaygroundExample>

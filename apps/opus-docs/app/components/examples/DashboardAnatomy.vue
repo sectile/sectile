@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import PlaygroundAnatomy from "~/components/PlaygroundAnatomy.vue";
 import { dashboardParts } from "~/data/dashboard-parts";
+import WireframePlaceholder from "./WireframePlaceholder.vue";
 
 const part = defineModel<string>({ required: true });
 </script>
@@ -9,23 +10,25 @@ const part = defineModel<string>({ required: true });
   <PlaygroundAnatomy v-model="part" label="대시보드 구성 영역" :parts="dashboardParts">
     <div class="dashboard-diagram">
       <div class="dashboard-diagram__sidebar" data-ui-anatomy-part="UIDashboardSidebar">
-        <strong>작업 공간</strong>
+        <WireframePlaceholder class="dashboard-diagram__title" />
         <div class="dashboard-diagram__nav" data-ui-anatomy-part="UIDashboardNavGroup">
-          <span class="dashboard-diagram__caption">탐색</span>
-          <div class="dashboard-diagram__nav-item" data-ui-anatomy-part="UIDashboardNavItem">개요</div>
-          <div class="dashboard-diagram__nav-item" data-ui-anatomy-part="UIDashboardNavItem">설정</div>
+          <div v-for="index in 2" :key="index" class="dashboard-diagram__nav-item" data-ui-anatomy-part="UIDashboardNavItem">
+            <WireframePlaceholder class="dashboard-diagram__short" />
+          </div>
         </div>
       </div>
       <div class="dashboard-diagram__panel" data-ui-anatomy-part="UIDashboardPanel">
         <div class="dashboard-diagram__bar" data-ui-anatomy-part="UIDashboardNavbar">
-          <strong>프로젝트</strong>
-          <span class="dashboard-diagram__caption">새 프로젝트</span>
+          <WireframePlaceholder class="dashboard-diagram__title" />
+          <WireframePlaceholder class="dashboard-diagram__short" />
         </div>
         <div class="dashboard-diagram__bar dashboard-diagram__toolbar" data-ui-anatomy-part="UIDashboardToolbar">
-          <span>상태 필터</span>
-          <span class="dashboard-diagram__caption">전체</span>
+          <WireframePlaceholder class="dashboard-diagram__short" />
+          <WireframePlaceholder class="dashboard-diagram__short" />
         </div>
-        <div class="dashboard-diagram__body">프로젝트 목록</div>
+        <div class="dashboard-diagram__body">
+          <WireframePlaceholder v-for="index in 3" :key="index" block />
+        </div>
       </div>
     </div>
   </PlaygroundAnatomy>
@@ -39,8 +42,6 @@ const part = defineModel<string>({ required: true });
   border: 1px solid var(--ui-color-divider);
   border-radius: var(--ui-control-radius);
   background: var(--ui-color-surface);
-  font-size: var(--ui-font-size-body-sm);
-  overflow-wrap: anywhere;
 }
 
 .dashboard-diagram__sidebar {
@@ -59,10 +60,8 @@ const part = defineModel<string>({ required: true });
   background: var(--ui-color-surface-muted);
 }
 
-.dashboard-diagram__caption {
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-metadata);
-}
+.dashboard-diagram__title { --wireframe-inline-size: 5rem; --wireframe-line-height: 0.625rem; }
+.dashboard-diagram__short { --wireframe-inline-size: 2.75rem; }
 
 .dashboard-diagram__nav-item {
   padding: var(--ui-space-xs) 0.375rem;
@@ -88,7 +87,10 @@ const part = defineModel<string>({ required: true });
 }
 
 .dashboard-diagram__body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 3rem), 1fr));
+  align-content: start;
+  gap: var(--ui-space-sm);
   padding: var(--ui-space-lg) var(--ui-space-md);
-  color: var(--ui-color-text-muted);
 }
 </style>

@@ -1,15 +1,19 @@
 <script setup lang="ts">
-import { UIButton, UIDescriptionList, UIInput, UIRuler, UIToggleButton, UIWorkspace } from "@connextable/ui";
+import { UIButton, UIInput, UIRuler, UIToggleButton } from "@connextable/ui";
 import { Grid2X2, Minus, PanelRight, Plus, Scan } from "@lucide/vue";
 import { computed, ref, useId, useTemplateRef, watch } from "vue";
+import WireframePlaceholder from "./WireframePlaceholder.vue";
+import WorkspaceLayout from "./compositions/WorkspaceLayout.vue";
 
-const paper = { width: 148, height: 105 };
+withDefaults(defineProps<{ label?: string }>(), { label: "작업 캔버스" });
+
+const canvas = { width: 420, height: 300 };
 const objects = ref([
-  { id: "review", name: "검토 도장", x: 22, y: 20, width: 42, height: 24 },
-  { id: "approve", name: "승인 도장", x: 88, y: 22, width: 31, height: 31 },
-  { id: "received", name: "접수 도장", x: 42, y: 66, width: 60, height: 22 },
+  { id: "block", name: "블록 1", x: 60, y: 54, width: 120, height: 68 },
+  { id: "circle", name: "블록 2", x: 250, y: 62, width: 88, height: 88 },
+  { id: "bar", name: "블록 3", x: 118, y: 184, width: 172, height: 62 },
 ]);
-const selectedId = ref("review");
+const selectedId = ref("block");
 const selected = computed(() => objects.value.find(object => object.id === selectedId.value)!);
 const showGrid = ref(true);
 const showProperties = ref(true);
@@ -18,12 +22,11 @@ const stage = useTemplateRef<HTMLDivElement>("stage");
 const sheetArea = useTemplateRef<HTMLDivElement>("sheetArea");
 const areaSize = ref({ width: 0, height: 0 });
 const layoutId = useId();
-const pixelsPerMillimeter = 2.8;
-const scale = computed(() => pixelsPerMillimeter * zoom.value / 100);
-const rulerStep = 5;
+const scale = computed(() => zoom.value / 100);
+const rulerStep = 10;
 const majorEvery = computed(() => zoom.value < 55 ? 10 : 5);
-const horizontalRuler = computed(() => rulerSpan(areaSize.value.width, paper.width));
-const verticalRuler = computed(() => rulerSpan(areaSize.value.height, paper.height));
+const horizontalRuler = computed(() => rulerSpan(areaSize.value.width, canvas.width));
+const verticalRuler = computed(() => rulerSpan(areaSize.value.height, canvas.height));
 const dimensions = [
   { id: "width", label: "가로" }, { id: "height", label: "세로" },
   { id: "x", label: "X" }, { id: "y", label: "Y" },
@@ -50,11 +53,11 @@ watch(sheetArea, (area, _, onCleanup) => {
   onCleanup(() => observer.disconnect());
 }, { flush: "post" });
 
-function rulerSpan(areaPixels: number, paperUnits: number) {
-  const marginUnits = Math.max(0, (areaPixels / scale.value - paperUnits) / 2);
+function rulerSpan(areaPixels: number, canvasUnits: number) {
+  const marginUnits = Math.max(0, (areaPixels / scale.value - canvasUnits) / 2);
   const majorInterval = rulerStep * majorEvery.value;
   const start = -Math.ceil(marginUnits / majorInterval) * majorInterval;
-  const end = paperUnits + marginUnits;
+  const end = canvasUnits + marginUnits;
 
   return {
     start,
@@ -70,10 +73,10 @@ function editDimension(field: Dimension, text: string) {
   drafts.value[field] = text;
   const value = Number(text);
   const object = selected.value;
-  const limits = { width: paper.width - object.x, height: paper.height - object.y, x: paper.width - object.width, y: paper.height - object.height };
+  const limits = { width: canvas.width - object.x, height: canvas.height - object.y, x: canvas.width - object.width, y: canvas.height - object.height };
   const min = field === "width" || field === "height" ? 1 : 0;
   if (!text.trim() || !Number.isFinite(value) || value < min || value > limits[field]) {
-    errors.value[field] = `${min}~${limits[field]} mm 사이로 입력하세요.`;
+    errors.value[field] = `${min}~${limits[field]} px 사이로 입력하세요.`;
     return;
   }
 
@@ -85,88 +88,78 @@ function setZoom(value: number) {
   zoom.value = Math.min(160, Math.max(25, value));
 }
 
-function fitPaper() {
+function fitCanvas() {
   const viewport = stage.value?.parentElement;
   const area = sheetArea.value;
   if (!viewport || !area) return;
   const padding = getComputedStyle(area);
   const width = viewport.clientWidth - area.offsetLeft - parseFloat(padding.paddingLeft) - parseFloat(padding.paddingRight);
   const height = viewport.clientHeight - area.offsetTop - parseFloat(padding.paddingTop) - parseFloat(padding.paddingBottom);
-  const widthScale = width / (paper.width * pixelsPerMillimeter);
-  const heightScale = height / (paper.height * pixelsPerMillimeter);
+  const widthScale = width / canvas.width;
+  const heightScale = height / canvas.height;
   setZoom(Math.floor(Math.min(widthScale, heightScale, 1) * 100));
 }
 </script>
 
 <template>
-  <UIWorkspace label="도장 제작 시트" tools-label="제작 도구" inspector-label="선택한 도장의 속성" class="workspace-example">
+  <WorkspaceLayout :label="label" :properties="showProperties ? fields : undefined" :inspector-id="`${layoutId}-inspector`"
+    :class="['workspace-example', { 'workspace-example--properties': showProperties }]">
     <template #header>
       <div class="workspace-title">
-        <h3>입출고 확인 도장</h3>
-        <p>A6 가로 ({{ paper.width }} × {{ paper.height }} mm)</p>
+        <slot name="navigation" />
+        <WireframePlaceholder class="workspace-title__line" />
       </div>
-      <UIButton :icon="PanelRight" size="sm" variant="outline" :aria-expanded="showProperties"
-        :aria-controls="`${layoutId}-inspector`" @click="showProperties = !showProperties">속성</UIButton>
+      <UIButton :icon="PanelRight" label="속성 패널" size="sm" variant="outline" :aria-expanded="showProperties"
+        :aria-controls="showProperties ? `${layoutId}-inspector` : undefined" @click="showProperties = !showProperties" />
     </template>
 
     <template #tools>
       <UIToggleButton v-model="showGrid" :icon="Grid2X2" label="격자 표시" size="sm" variant="ghost" />
-      <UIButton :icon="Scan" label="용지 맞춤" size="sm" variant="ghost" @click="fitPaper" />
+      <UIButton :icon="Scan" label="캔버스 맞춤" size="sm" variant="ghost" @click="fitCanvas" />
     </template>
 
     <div ref="stage" class="sheet-stage" dir="ltr"
-      :style="{ '--sheet-width': `${paper.width * scale}px`, '--sheet-height': `${paper.height * scale}px`, '--sheet-grid': `${rulerStep * scale}px` }">
-      <div class="sheet-ruler-corner" aria-hidden="true">mm</div>
+      :style="{ '--sheet-width': `${canvas.width * scale}px`, '--sheet-height': `${canvas.height * scale}px`, '--sheet-grid': `${rulerStep * scale}px` }">
+      <div class="sheet-ruler-corner" aria-hidden="true" />
       <div class="sheet-ruler-rail sheet-ruler-rail--top">
         <UIRuler class="sheet-ruler-x" :style="horizontalRuler.style" :start="horizontalRuler.start" :end="horizontalRuler.end"
-          :step="rulerStep" :major-every="majorEvery" label="가로 눈금, 밀리미터" />
+          :step="rulerStep" :major-every="majorEvery" label="가로 눈금, 픽셀" />
       </div>
       <div class="sheet-ruler-rail sheet-ruler-rail--left">
         <UIRuler class="sheet-ruler-y" :style="verticalRuler.style" :start="verticalRuler.start" :end="verticalRuler.end"
-          :step="rulerStep" :major-every="majorEvery" orientation="vertical" label="세로 눈금, 밀리미터" />
+          :step="rulerStep" :major-every="majorEvery" orientation="vertical" label="세로 눈금, 픽셀" />
       </div>
       <div ref="sheetArea" class="sheet-area">
         <div class="sheet" :class="{ 'sheet--grid': showGrid }">
           <button v-for="object in objects" :key="object.id" type="button" class="sheet-object" :data-object="object.id"
-            :style="{ left: `${object.x / paper.width * 100}%`, top: `${object.y / paper.height * 100}%`, width: `${object.width / paper.width * 100}%`, height: `${object.height / paper.height * 100}%` }"
-            :aria-pressed="object.id === selectedId" :aria-label="object.name" @click="selectedId = object.id">
-            {{ object.name.replace(' 도장', '') }}
-          </button>
+            :style="{ left: `${object.x / canvas.width * 100}%`, top: `${object.y / canvas.height * 100}%`, width: `${object.width / canvas.width * 100}%`, height: `${object.height / canvas.height * 100}%` }"
+            :aria-pressed="object.id === selectedId" :aria-label="object.name" @click="selectedId = object.id" />
         </div>
       </div>
     </div>
 
-    <template v-if="showProperties" #inspector>
-      <section :id="`${layoutId}-inspector`" class="workspace-properties" :aria-labelledby="`${layoutId}-selection`">
-        <h4 :id="`${layoutId}-selection`">{{ selected.name }}</h4>
-        <UIDescriptionList density="compact" :items="fields">
-          <template #value="{ item }">
-            <UIInput :id="item.controlId" :model-value="drafts[item.id]" inputmode="decimal" size="sm"
-              :aria-invalid="errors[item.id] ? 'true' : undefined"
-              :aria-describedby="errors[item.id] ? `${item.controlId}-error` : undefined"
-              @update:model-value="value => editDimension(item.id, value)">
-              <template #trailing><span class="workspace-unit">mm</span></template>
-            </UIInput>
-            <p v-if="errors[item.id]" :id="`${item.controlId}-error`" role="status" class="workspace-error">{{ errors[item.id] }}</p>
-          </template>
-        </UIDescriptionList>
-      </section>
+    <template #property="{ item }">
+      <UIInput :id="item.controlId" :model-value="drafts[item.id]" inputmode="decimal" size="sm"
+        :aria-invalid="errors[item.id] ? 'true' : undefined"
+        :aria-describedby="errors[item.id] ? `${item.controlId}-error` : undefined"
+        @update:model-value="value => editDimension(item.id, value)" />
+      <p v-if="errors[item.id]" :id="`${item.controlId}-error`" role="status" class="workspace-error">{{ errors[item.id] }}</p>
     </template>
 
     <template #status>
-      <span>{{ selected.name }} 선택됨</span>
+      <WireframePlaceholder class="workspace-status-line" />
       <div class="workspace-zoom">
         <UIButton :icon="Minus" label="축소" size="sm" variant="ghost" :disabled="zoom <= 25" @click="setZoom(zoom - 10)" />
         <span>{{ zoom }}%</span>
         <UIButton :icon="Plus" label="확대" size="sm" variant="ghost" :disabled="zoom >= 160" @click="setZoom(zoom + 10)" />
       </div>
     </template>
-  </UIWorkspace>
+  </WorkspaceLayout>
 </template>
 
 <style scoped>
 .workspace-example {
-  --ui-workspace-height: 34rem;
+  --ui-workspace-height: var(--wireframe-workspace-height, 34rem);
   --ui-workspace-inspector-width: min(14rem, 31cqi);
   --ui-workspace-mobile-stage-height: 20rem;
 
@@ -175,16 +168,20 @@ function fitPaper() {
   border-radius: var(--ui-radius-lg);
 }
 
-.workspace-title h3,
-.workspace-title p,
-.workspace-properties h4 { margin: 0; }
-.workspace-title h3,
-.workspace-properties h4 { font-size: var(--ui-font-size-body); }
-.workspace-title p,
-.workspace-unit { color: var(--ui-color-text-muted); font-size: var(--ui-font-size-caption); }
-.workspace-unit { padding-inline-end: var(--ui-space-xs); }
+.workspace-title { display: flex; align-items: center; gap: var(--ui-space-sm); }
+.workspace-title__line { --wireframe-inline-size: 7rem; --wireframe-line-height: 0.625rem; }
+.workspace-status-line { --wireframe-inline-size: 4rem; }
 .workspace-error { margin: var(--ui-space-xs) 0 0; color: var(--ui-color-danger); font-size: var(--ui-font-size-caption); }
-.workspace-properties h4 { margin-block-end: var(--ui-space-sm); }
+
+.workspace-example--properties :deep(dt label) { position: absolute; clip-path: inset(50%); white-space: nowrap; }
+.workspace-example--properties :deep(dt::before) {
+  display: block;
+  inline-size: min(100%, 1.75rem);
+  block-size: 0.375rem;
+  border-radius: var(--ui-radius-full);
+  background: var(--ui-color-divider);
+  content: "";
+}
 
 .workspace-zoom {
   display: flex;
@@ -219,8 +216,6 @@ function fitPaper() {
   inset-inline-start: 0;
   place-items: center;
   box-shadow: inset -1px -1px var(--ui-color-divider);
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-caption);
 }
 
 .sheet-ruler-rail {
@@ -278,21 +273,15 @@ function fitPaper() {
 
 .sheet-object {
   position: absolute;
-  display: grid;
   box-sizing: border-box;
-  place-items: center;
-  overflow: clip;
   padding: 0;
-  border: 1px solid currentColor;
+  border: 1px solid var(--ui-color-border-strong);
   border-radius: var(--ui-radius-xs);
-  background: var(--ui-color-surface);
-  color: var(--ui-color-danger);
-  font: 650 var(--ui-font-size-caption)/1.1 var(--ui-font-sans);
+  background: var(--ui-color-surface-muted);
   cursor: pointer;
 }
 
-.sheet-object[data-object="approve"] { border-radius: 50%; }
-.sheet-object[data-object="received"] { color: var(--ui-color-accent); }
+.sheet-object[data-object="circle"] { border-radius: var(--ui-radius-full); }
 .sheet-object[aria-pressed="true"] { outline: 2px solid var(--ui-color-accent); outline-offset: 3px; }
 .sheet-object:focus-visible { box-shadow: 0 0 0 4px var(--ui-color-focus); }
 </style>

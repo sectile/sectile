@@ -1,35 +1,28 @@
 <script setup lang="ts">
 import { UIButton, UIToggleButton, UIDashboard, UIDashboardNavbar, UIDashboardPanel, UIDashboardToolbar } from "@connextable/ui";
+import { ListFilter, RotateCcw } from "@lucide/vue";
 import { ref } from "vue";
 
 const active = ref(false);
 </script>
 
 <template>
-  <UIDashboard class="example">
+  <UIDashboard>
     <UIDashboardPanel>
       <template #header>
         <UIDashboardNavbar>
-          <template #leading>프로젝트</template>
-          실행 내역
-          <template #trailing><UIButton size="sm" variant="ghost" @click="active = false">초기화</UIButton></template>
+          <slot name="title" />
+          <template #trailing><UIButton :icon="RotateCcw" label="초기화" size="sm" variant="ghost" @click="active = false" /></template>
         </UIDashboardNavbar>
       </template>
       <template #toolbar>
-        <UIDashboardToolbar label="실행 내역 필터">
-          <UIToggleButton size="sm" variant="soft" v-model="active">진행 중</UIToggleButton>
-          <template #trailing><span aria-live="polite">{{ active ? "1건" : "2건" }}</span></template>
+        <UIDashboardToolbar label="목록 필터">
+          <UIToggleButton v-model="active" :icon="ListFilter" label="목록 필터 적용" size="sm" variant="soft" />
+          <template v-if="$slots.summary" #trailing><slot name="summary" :filtered="active" /></template>
         </UIDashboardToolbar>
       </template>
-      <p>{{ active ? "타입 검사 진행 중" : "빌드를 마쳤으며 타입 검사 진행 중" }}</p>
-      <template #footer>방금 갱신됨</template>
+      <slot :filtered="active" />
+      <template v-if="$slots.footer" #footer><slot name="footer" /></template>
     </UIDashboardPanel>
   </UIDashboard>
 </template>
-
-<style scoped>
-.example {
-  --ui-dashboard-height: 15rem;
-  border: 1px solid var(--ui-color-divider);
-}
-</style>

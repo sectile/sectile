@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { formatExample } from "./highlight-examples.ts";
 
@@ -38,4 +39,18 @@ test("form examples can copy their result footer as standalone markup", async ()
 </template>`);
   assert.match(code, /<UIForm\s*\/>\s*<footer v-if="saved">\s*<output>Saved<\/output>/);
   assert.doesNotMatch(code, /copy-footer|PlaygroundExample/);
+});
+
+test("Dashboard and Workspace code panels exclude wireframe styles and preview imports", async () => {
+  const app = new URL("../app/", import.meta.url);
+  for (const page of ["dashboard", "workspace"]) {
+    const route = await readFile(new URL(`pages/components/${page}.vue`, app), "utf8");
+    const sources = [...route.matchAll(/from "~\/([^"?]+)\?example-code&raw"/g)].map(([, path]) => path!);
+    assert.ok(sources.length, page);
+    for (const path of sources) {
+      const code = await formatExample(await readFile(new URL(path, app), "utf8"));
+      assert.match(code, /from "@connextable\/ui"/, path);
+      assert.doesNotMatch(code, /<style\b|\bfrom\s+["'](?:[.~@]\/|\.\.\/)|WireframePlaceholder/, path);
+    }
+  }
 });
