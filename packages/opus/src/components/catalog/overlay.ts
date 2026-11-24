@@ -1,3 +1,29 @@
+import * as alert from "@sectile/vue/alert-dialog";
+import * as dialog from "@sectile/vue/dialog";
+import * as drawer from "@sectile/vue/drawer";
+import * as popover from "@sectile/vue/popover";
+import * as tooltip from "@sectile/vue/tooltip";
+import type {
+  ButtonHTMLAttributes, Component, ComponentPublicInstance, HTMLAttributes, PublicProps, VNodeChild,
+} from "vue";
+
+type PopupPart<Attrs extends HTMLAttributes = HTMLAttributes> = new () =>
+  Omit<ComponentPublicInstance, "$props" | "$slots" | "$el"> & {
+    $props: dialog.DialogPartProps & Attrs & PublicProps;
+    $slots: { default?(): VNodeChild };
+    $el: Node | null;
+  };
+
+// Sectile's popup factory erases these declarations to Component. Restore the
+// primitive props and native attributes at the boundary without wrapping the parts.
+function popupPart<Attrs extends HTMLAttributes = HTMLAttributes>(component: Component): PopupPart<Attrs> {
+  return component as unknown as PopupPart<Attrs>;
+}
+
+function popupButton(component: Component) {
+  return popupPart<ButtonHTMLAttributes>(component);
+}
+
 export { default as UIAlertDialogContent } from "./UIAlertDialogContent.vue";
 export { default as UIDialogContent } from "./UIDialogContent.vue";
 export { default as UIDrawerContent } from "./UIDrawerContent.vue";
@@ -6,50 +32,49 @@ export { default as UIToastViewport, type UIToastPosition } from "./UIToastViewp
 export { UITooltip } from "./tooltip";
 export { UIToast } from "./toast-composition";
 export { UIAlertDialog, UIDialog, UIDrawer, UIPopover, UISheet } from "./panel-composition";
+export const UIAlertDialogTrigger = popupButton(alert.AlertDialogTrigger);
+export const UIAlertDialogOverlay = popupPart(alert.AlertDialogOverlay);
+export const UIAlertDialogTitle = popupPart(alert.AlertDialogTitle);
+export const UIAlertDialogDescription = popupPart(alert.AlertDialogDescription);
+export const UIAlertDialogClose = popupButton(alert.AlertDialogClose);
+
+export const UIDialogTrigger = popupButton(dialog.DialogTrigger);
+export const UIDialogOverlay = popupPart(dialog.DialogOverlay);
+export const UIDialogTitle = popupPart(dialog.DialogTitle);
+export const UIDialogDescription = popupPart(dialog.DialogDescription);
+export const UIDialogClose = popupButton(dialog.DialogClose);
+
+export const UIDrawerTrigger = popupButton(drawer.DrawerTrigger);
+export const UIDrawerOverlay = popupPart(drawer.DrawerOverlay);
+export const UIDrawerHandle = popupPart(drawer.DrawerHandle);
+export const UIDrawerTitle = popupPart(drawer.DrawerTitle);
+export const UIDrawerDescription = popupPart(drawer.DrawerDescription);
+export const UIDrawerClose = popupButton(drawer.DrawerClose);
 export {
-  AlertDialogTrigger as UIAlertDialogTrigger,
-  AlertDialogPortal as UIAlertDialogPortal,
-  AlertDialogOverlay as UIAlertDialogOverlay,
-  AlertDialogTitle as UIAlertDialogTitle,
-  AlertDialogDescription as UIAlertDialogDescription,
-  AlertDialogClose as UIAlertDialogClose,
-} from "@sectile/vue/alert-dialog";
+  UIDrawerTrigger as UISheetTrigger,
+  UIDrawerOverlay as UISheetOverlay,
+  UIDrawerHandle as UISheetHandle,
+  UIDrawerTitle as UISheetTitle,
+  UIDrawerDescription as UISheetDescription,
+  UIDrawerClose as UISheetClose,
+};
+
+export const UIPopoverTrigger = popupButton(popover.PopoverTrigger);
+export const UIPopoverAnchor = popupPart(popover.PopoverAnchor);
+export const UIPopoverContent = popupPart(popover.PopoverContent);
+export const UIPopoverTitle = popupPart(popover.PopoverTitle);
+export const UIPopoverDescription = popupPart(popover.PopoverDescription);
+export const UIPopoverClose = popupButton(popover.PopoverClose);
+export const UIPopoverArrow = popupPart(popover.PopoverArrow);
+
 export {
-  DialogTrigger as UIDialogTrigger,
-  DialogPortal as UIDialogPortal,
-  DialogOverlay as UIDialogOverlay,
-  DialogTitle as UIDialogTitle,
-  DialogDescription as UIDialogDescription,
-  DialogClose as UIDialogClose,
-} from "@sectile/vue/dialog";
-export {
-  DrawerTrigger as UIDrawerTrigger,
-  DrawerPortal as UIDrawerPortal,
-  DrawerOverlay as UIDrawerOverlay,
-  DrawerHandle as UIDrawerHandle,
-  DrawerTitle as UIDrawerTitle,
-  DrawerDescription as UIDrawerDescription,
-  DrawerClose as UIDrawerClose,
-} from "@sectile/vue/drawer";
-export {
-  DrawerTrigger as UISheetTrigger,
-  DrawerPortal as UISheetPortal,
-  DrawerOverlay as UISheetOverlay,
-  DrawerHandle as UISheetHandle,
-  DrawerTitle as UISheetTitle,
-  DrawerDescription as UISheetDescription,
-  DrawerClose as UISheetClose,
-} from "@sectile/vue/drawer";
-export {
-  PopoverTrigger as UIPopoverTrigger,
-  PopoverAnchor as UIPopoverAnchor,
-  PopoverPortal as UIPopoverPortal,
-  PopoverContent as UIPopoverContent,
-  PopoverTitle as UIPopoverTitle,
-  PopoverDescription as UIPopoverDescription,
-  PopoverClose as UIPopoverClose,
-  PopoverArrow as UIPopoverArrow,
-} from "@sectile/vue/popover";
+  HostPortal as UIAlertDialogPortal,
+  HostPortal as UIDialogPortal,
+  HostPortal as UIDrawerPortal,
+  HostPortal as UISheetPortal,
+  HostPortal as UIPopoverPortal,
+  HostPortal as UITooltipPortal,
+} from "@sectile/vue/host-provider";
 export {
   ToastProvider as UIToastProvider,
   ToastPortal as UIToastPortal,
@@ -58,10 +83,7 @@ export {
   ToastClose as UIToastClose,
   type ToastProviderSlotProps as UIToastProviderSlotProps,
 } from "@sectile/vue/toast";
-export {
-  createTooltipGroup as createUITooltipGroup,
-  TooltipTrigger as UITooltipTrigger,
-  TooltipPortal as UITooltipPortal,
-  TooltipContent as UITooltipContent,
-  TooltipArrow as UITooltipArrow,
-} from "@sectile/vue/tooltip";
+export { createTooltipGroup as createUITooltipGroup } from "@sectile/vue/tooltip";
+export const UITooltipTrigger = popupButton(tooltip.TooltipTrigger);
+export const UITooltipContent = popupPart(tooltip.TooltipContent);
+export const UITooltipArrow = popupPart(tooltip.TooltipArrow);
