@@ -19,4 +19,3 @@ defineProps<{
     </UIButton>
   </DisclosureTrigger>
 </template>
-

@@ -33,4 +33,3 @@ useOverlayLayoutMotion(() => surface()?.parentElement, surface, { trackAnchor: t
     </SelectViewport>
   </SelectContent>
 </template>
-
