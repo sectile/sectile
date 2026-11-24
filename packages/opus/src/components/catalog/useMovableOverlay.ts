@@ -116,6 +116,7 @@ export function useMovableOverlay(
     const win = box?.ownerDocument.defaultView;
     if (!box || !win) return;
     box.setAttribute("data-ui-overlay-movable", "");
+    let closed = box.dataset.state === "closed";
     function reset() {
       cleanup(false);
       point = origin();
@@ -124,8 +125,17 @@ export function useMovableOverlay(
     }
     const fit = () => {
       if (!box.isConnected || box.hidden) reset();
-      else if (box.inert || box.dataset.state === "closed") cleanup(false);
-      else move(point);
+      else if (box.dataset.state === "closed") {
+        closed = true;
+        cleanup(false);
+      } else {
+        if (closed) {
+          closed = false;
+          reset();
+        }
+        if (box.inert) cleanup(false);
+        else move(point);
+      }
     };
     const size = typeof win.ResizeObserver === "function" ? new win.ResizeObserver(fit) : undefined;
     size?.observe(box);
