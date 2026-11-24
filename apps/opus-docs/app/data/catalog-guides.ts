@@ -106,10 +106,10 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     title: "검토 기록 내보내기 준비와 재시도",
     description: "준비 중에는 같은 요청을 한 번만 실행합니다. 첫 요청 실패 후 다시 시도하거나 준비 중에 취소할 수 있습니다.",
     api: {
-      action: "실행할 함수입니다. AbortSignal을 전달받습니다. 네트워크 요청이나 작업에서 이 signal을 사용해야 실제 취소가 적용됩니다.",
-      createAsyncAction: "실행 전후에 취소 여부를 확인하는 함수를 만듭니다. 같은 함수를 컴포넌트나 다른 비동기 콜백에 전달할 수 있습니다.",
-      disabled: "새 요청의 실행을 막습니다. 실행 중인 요청은 cancel로 취소합니다.",
-      "#default": "run, cancel, status, pending, result, error를 받습니다. 취소하거나 컴포넌트가 사라지면 늦은 결과를 사용하지 않습니다.",
+      work: "입력과 AbortSignal을 받는 AsyncWork 함수입니다. 네트워크 요청처럼 중단할 수 있는 작업에 signal을 전달합니다.",
+      useAsyncAction: "스크립트에서 단일 실행의 상태와 결과를 관리합니다. 이미 실행 중이면 새 요청에 busy를 반환합니다.",
+      startAsyncWork: "독립적인 실행 한 건을 시작합니다. 각 실행의 outcome과 cancel을 사용해 여러 요청을 함께 관리할 수 있습니다.",
+      "#default": "state, run(input), cancel을 받습니다. state의 status에 따라 결과나 오류를 읽을 수 있습니다.",
     },
   },
   "media-gesture": {

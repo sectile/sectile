@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createAsyncAction, type InfiniteScrollRequest } from "@connextable/ui";
+import type { InfiniteScrollRequest } from "@connextable/ui";
 import { ref, useTemplateRef } from "vue";
 
 const viewport = useTemplateRef<HTMLElement>("viewport");
@@ -7,7 +7,7 @@ const total = 36;
 const shown = ref(8);
 const failOnce = ref(true);
 
-const loadMore = createAsyncAction(async ({ signal }: InfiniteScrollRequest) => {
+async function loadMore({ signal }: InfiniteScrollRequest) {
   await new Promise(resolve => setTimeout(resolve, 350));
   signal.throwIfAborted();
   if (failOnce.value) {
@@ -15,7 +15,7 @@ const loadMore = createAsyncAction(async ({ signal }: InfiniteScrollRequest) => 
     throw new Error("기록을 불러오지 못했습니다.");
   }
   shown.value = Math.min(shown.value + 8, total);
-});
+}
 </script>
 
 <template>

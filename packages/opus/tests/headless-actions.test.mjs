@@ -1,24 +1,78 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createUIAsyncAction, createUIConfirmAction, UICopyToClipboard } from "@connextable/ui";
-import { createSSRApp, h } from "vue";
+import { CopyToClipboard, createConfirmAction, startAsyncWork, useAsyncAction } from "@connextable/ui";
+import { createSSRApp, effectScope, h, watch } from "vue";
 import { renderToString } from "vue/server-renderer";
 
-test("async actions skip an already canceled request and reject a late result", async () => {
+test("async work starts independently and observes cancellation before a late rejection", async () => {
   const controller = new AbortController();
-  let release;
-  let executions = 0;
-  const action = createUIAsyncAction(({ requestID }) => {
-    executions++;
-    return new Promise(resolve => { release = () => resolve(requestID); });
+  const executions = new Map();
+  const work = (id, { signal }) => new Promise((resolve, reject) => {
+    executions.set(id, { resolve, reject, signal });
   });
-  const request = { signal: controller.signal, requestID: "export" };
-  const pending = action(request);
-  controller.abort();
-  release();
-  await assert.rejects(pending, { name: "AbortError" });
-  await assert.rejects(action(request), { name: "AbortError" });
-  assert.equal(executions, 1);
+  const first = startAsyncWork(work, "first", { signal: controller.signal });
+  const second = startAsyncWork(work, "second");
+  controller.abort("replaced");
+  assert.deepEqual(await first.outcome, { status: "canceled", reason: "replaced" });
+  assert.equal(executions.get("first").signal.aborted, true);
+  assert.equal(executions.get("second").signal.aborted, false);
+  executions.get("first").reject(new Error("late rejection"));
+  executions.get("second").resolve(undefined);
+  assert.deepEqual(await second.outcome, { status: "succeeded", result: undefined });
+  const skipped = startAsyncWork(work, "skipped", { signal: controller.signal });
+  assert.deepEqual(await skipped.outcome, { status: "canceled", reason: "replaced" });
+  assert.equal(executions.has("skipped"), false);
+});
+
+test("synchronous work starts immediately and settles at the observation boundary", async () => {
+  const failure = new DOMException("request rejected", "AbortError");
+  const failed = startAsyncWork(() => { throw failure; }, undefined);
+  assert.deepEqual(await failed.outcome, { status: "failed", error: failure });
+  const canceled = startAsyncWork(() => { throw failure; }, undefined);
+  canceled.cancel("before observation");
+  assert.deepEqual(await canceled.outcome, { status: "canceled", reason: "before observation" });
+});
+
+test("a synchronous state subscriber can cancel the reservation before work starts", async () => {
+  const scope = effectScope();
+  const inputs = [];
+  let second;
+  const action = scope.run(() => {
+    const action = useAsyncAction(input => {
+      inputs.push(input);
+      return input;
+    });
+    watch(action.state, state => {
+      if (state.status === "pending" && !second) {
+        action.cancel("replaced");
+        second = true;
+        second = action.run("new");
+      }
+    }, { flush: "sync" });
+    return action;
+  });
+  assert.deepEqual(await action.run("old"), { status: "canceled", reason: "replaced" });
+  assert.deepEqual(await second, { status: "succeeded", result: "new" });
+  assert.deepEqual(inputs, ["new"]);
+  scope.stop();
+  assert.equal((await action.run("disposed")).status, "canceled");
+});
+
+test("work and abort listeners can invoke the same action without publishing stale state", async () => {
+  let insideWork;
+  let next;
+  const action = useAsyncAction((input, { signal }) => {
+    if (input === "next") return input;
+    insideWork = action.run("duplicate");
+    signal.addEventListener("abort", () => { next = action.run("next"); }, { once: true });
+    return Promise.resolve(input);
+  });
+  const initial = action.run("initial");
+  action.cancel("changed");
+  assert.deepEqual(await insideWork, { status: "busy" });
+  assert.deepEqual(await initial, { status: "canceled", reason: "changed" });
+  assert.deepEqual(await next, { status: "succeeded", result: "next" });
+  assert.deepEqual(action.state.value, { status: "succeeded", result: "next" });
 });
 
 test("the copy slot reads the current text and reports when no value is available", async () => {
@@ -32,7 +86,7 @@ test("the copy slot reads the current text and reports when no value is availabl
     let current = "first";
     let copy;
     await renderToString(createSSRApp({
-      render: () => h(UICopyToClipboard, { value: () => current, copiedDuration: 0 }, {
+      render: () => h(CopyToClipboard, { value: () => current, copiedDuration: 0 }, {
         default: (state) => { copy = state.copy; },
       }),
     }));
@@ -50,7 +104,7 @@ test("the copy slot reads the current text and reports when no value is availabl
 
 test("confirmed actions run only for accepted requests", async () => {
   const seen = [];
-  const action = createUIConfirmAction(
+  const action = createConfirmAction(
     row => ({ title: "Delete draft?", description: row }),
     row => { seen.push(row); },
   );

@@ -111,7 +111,8 @@ export { default as InView } from "./components/headless/UIInView.vue";
 export { default as ConfirmProvider } from "./components/headless/UIConfirmProvider.vue";
 export { createUIConfirmAction as createConfirmAction, useConfirm, type UIConfirmOptions as ConfirmOptions } from "./components/headless/confirm";
 export { default as AsyncAction } from "./components/headless/UIAsyncAction.vue";
-export { createUIAsyncAction as createAsyncAction, type UIAsyncActionContext as AsyncActionContext, type UIAsyncActionHandler as AsyncActionHandler } from "./components/headless/actions";
+export { startAsyncWork, type AsyncActionContext, type AsyncRun, type AsyncWork, type AsyncWorkOutcome } from "./components/headless/actions";
+export { useAsyncAction, type AsyncActionOutcome, type AsyncActionState } from "./components/headless/useAsyncAction";
 export { default as Fullscreen } from "./components/headless/UIFullscreen.vue";
 export { default as MediaGesture } from "./components/headless/UIMediaGesture.vue";
 export { useFullscreen, type UseFullscreenOptions as FullscreenOptions,
