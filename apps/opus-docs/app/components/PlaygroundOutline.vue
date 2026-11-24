@@ -143,7 +143,7 @@ watch(outline, (element, _, onCleanup) => {
 
 <template>
   <div ref="outline" class="playground-outline" :data-compact="narrow || undefined">
-    <nav v-if="headings.length" aria-label="이 페이지">
+    <nav v-if="headings.length" :key="route.path" aria-label="이 페이지">
       <h2 id="playground-outline-title" class="playground-outline__title">이 페이지</h2>
       <UIDisclosure class="playground-outline__disclosure" :model-value="!narrow || expanded" @update:model-value="expanded = $event">
         <UIDisclosureTrigger class="playground-outline__toggle" size="sm" variant="ghost">
@@ -188,6 +188,26 @@ watch(outline, (element, _, onCleanup) => {
   flex: 1;
   flex-direction: column;
   min-inline-size: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .playground-outline nav {
+    animation: playground-outline-enter var(--ui-motion-fast) var(--ui-ease-out);
+  }
+
+  @keyframes playground-outline-enter {
+    from {
+      clip-path: inset(0 0 100% 0);
+      translate: var(--ui-space-sm) 0;
+      opacity: 0;
+    }
+
+    to {
+      clip-path: inset(0);
+      translate: 0;
+      opacity: 1;
+    }
+  }
 }
 
 .playground-outline__title {
