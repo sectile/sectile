@@ -101,6 +101,7 @@ export function useOverlayLayoutMotion(
 ) {
   let retarget: (() => void) | undefined;
   let snapCurrent: (() => void) | undefined;
+  let takeOffset: (() => { x: number; y: number }) | undefined;
   watch([positioner, surface], ([outer, inner], _, onCleanup) => {
     if (!outer || !inner) return;
     const document = outer.ownerDocument;
@@ -209,6 +210,13 @@ export function useOverlayLayoutMotion(
     window.visualViewport?.addEventListener("scroll", snap);
     retarget = schedule;
     snapCurrent = snap;
+    takeOffset = () => {
+      const translate = animation ? window.getComputedStyle(inner).translate : "";
+      const [x, y] = translate.split(" ").map(Number.parseFloat);
+      clear();
+      snap();
+      return { x: x || 0, y: y || 0 };
+    };
     schedule();
     onCleanup(() => {
       stop();
@@ -222,7 +230,12 @@ export function useOverlayLayoutMotion(
       window.visualViewport?.removeEventListener("resize", snap);
       window.visualViewport?.removeEventListener("scroll", snap);
       retarget = snapCurrent = undefined;
+      takeOffset = undefined;
     });
   }, { immediate: true, flush: "post" });
-  return { retarget: () => retarget?.(), snap: () => snapCurrent?.() };
+  return {
+    retarget: () => retarget?.(),
+    snap: () => snapCurrent?.(),
+    takeOffset: () => takeOffset?.() ?? { x: 0, y: 0 },
+  };
 }

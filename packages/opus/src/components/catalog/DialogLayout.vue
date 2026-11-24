@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { useTemplateRef } from "vue";
 import { useOverlayLayoutMotion } from "./useOverlayLayoutMotion";
+import OverlayMoveControls from "./OverlayMoveControls.vue";
 
-const { animateSize = false } = defineProps<{ animateSize?: boolean }>();
+const { animateSize = false, movable = false, moveLabel } = defineProps<{ animateSize?: boolean; movable?: boolean; moveLabel?: string }>();
 defineSlots<{
   default?(): unknown;
   close?(): unknown;
@@ -11,11 +12,12 @@ defineSlots<{
 }>();
 
 const surface = useTemplateRef<HTMLDivElement>("surface");
-useOverlayLayoutMotion(() => surface.value?.parentElement, () => surface.value, { enabled: () => animateSize });
+const motion = useOverlayLayoutMotion(() => surface.value?.parentElement, () => surface.value, { enabled: () => animateSize });
 </script>
 
 <template>
   <div ref="surface" class="ui-dialog__surface">
+    <OverlayMoveControls v-if="movable" :layout="surface?.parentElement" :label="moveLabel" :take-offset="motion.takeOffset" />
     <div class="ui-dialog__scroll ui-scrollbar">
       <div class="ui-dialog__body"><slot /></div>
     </div>

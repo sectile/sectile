@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { useTemplateRef } from "vue";
 import { useOverlayLayoutMotion } from "./useOverlayLayoutMotion";
+import OverlayMoveControls from "./OverlayMoveControls.vue";
 
 const props = withDefaults(defineProps<{
   open?: boolean;
   trackAnchor?: boolean;
   motion?: boolean;
+  movable?: boolean;
+  moveLabel?: string;
 }>(), { open: undefined, motion: true });
 defineSlots<{ default(): unknown }>();
 const layout = useTemplateRef<HTMLElement>("layout");
@@ -23,7 +26,10 @@ defineExpose({
 
 <template>
   <div ref="layout" class="ui-overlay-motion-layout">
-    <div ref="surface" class="ui-overlay-motion-frame"><slot /></div>
+    <div ref="surface" class="ui-overlay-motion-frame">
+      <OverlayMoveControls v-if="movable && !trackAnchor && open !== false" :layout="layout" :label="moveLabel" :take-offset="motion.takeOffset" />
+      <slot />
+    </div>
   </div>
 </template>
 

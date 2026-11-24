@@ -17,6 +17,7 @@ import { overlayRuntime, type OverlayController, type OverlayFeedbackState } fro
 
 type PanelOptions = { title?: string; description?: string; triggerLabel?: string; triggerIcon?: Component; panelClass?: string };
 type ClosablePanel = { showClose?: boolean; closeLabel?: string };
+type MovablePanel = { movable?: boolean; moveLabel?: string };
 type PanelEvents = {
     "onUpdate:open"?: (open: boolean) => void;
     onCloseRequest?: (reason: PopupCloseReason) => void;
@@ -68,6 +69,7 @@ function withPanelComposition<Props>(root: Component, parts: {
   decoration?: Component;
   sheet?: boolean;
   positioned?: boolean;
+  movable?: boolean;
 }): AsyncPanelComponent<Props> {
   const Trigger = withOverlayTrigger(parts.trigger);
   const StyledTrigger = withOverlayTrigger(parts.trigger, true);
@@ -165,12 +167,16 @@ function withPanelComposition<Props>(root: Component, parts: {
             ?? beforeOpen,
         } : attrs;
 
-        const { showClose, "show-close": showCloseKebab, closeLabel, "close-label": closeLabelKebab, size, block, ...bindings } = attributes;
+        const {
+          showClose, "show-close": showCloseKebab, closeLabel, "close-label": closeLabelKebab,
+          movable, moveLabel, "move-label": moveLabelKebab, size, block, ...bindings
+        } = attributes;
         const inline = bindings.presentation === "inline";
         const decorate = parts.sheet ? controlFlag(bindings.swipeToDismiss ?? bindings["swipe-to-dismiss"]) : true;
         const panelProps = parts.sheet ? { size, block: controlFlag(block) } : {
           showClose: showClose === undefined && showCloseKebab === undefined ? undefined : controlFlag(showClose ?? showCloseKebab),
           closeLabel: closeLabel ?? closeLabelKebab,
+          ...(parts.movable ? { movable: controlFlag(movable), moveLabel: moveLabel ?? moveLabelKebab } : {}),
         };
         const overlay = h(root, mergeProps({
           ref: handle,
@@ -215,9 +221,9 @@ function withPanelComposition<Props>(root: Component, parts: {
 
 const drawerParts = { trigger: DrawerTrigger, portal: DrawerPortal, overlay: DrawerOverlay, title: DrawerTitle, description: DrawerDescription };
 
-export const UIDialog = withPanelComposition<DialogRootProps & ClosablePanel>(DialogRoot, {
+export const UIDialog = withPanelComposition<DialogRootProps & ClosablePanel & MovablePanel>(DialogRoot, {
   trigger: DialogTrigger, portal: DialogPortal, overlay: DialogOverlay, content: UIDialogContent,
-  title: DialogTitle, description: DialogDescription,
+  title: DialogTitle, description: DialogDescription, movable: true,
 });
 export const UIAlertDialog = withPanelComposition<AlertDialogRootProps>(AlertDialogRoot, {
   trigger: AlertDialogTrigger, portal: AlertDialogPortal, overlay: AlertDialogOverlay, content: UIAlertDialogContent,
