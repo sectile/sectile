@@ -54,10 +54,15 @@ type AsyncPanelComponent<Props> = new <Input = never, Data = undefined>(props: P
 
 type AttachedController = OverlayController<never, unknown>;
 
-function focusCandidate(element: unknown): HTMLElement | undefined {
+function focusReturnCandidate(element: unknown): HTMLElement | undefined {
   if (typeof HTMLElement === "undefined" || !(element instanceof HTMLElement)) return;
-  if (element.isConnected && element.getClientRects().length && !element.closest("[inert], [hidden]")
+  if (element.isConnected && element.getClientRects().length && !element.closest("[hidden]")
     && !element.matches(":disabled, [aria-disabled='true']")) return element;
+}
+
+function focusCandidate(element: unknown): HTMLElement | undefined {
+  const candidate = focusReturnCandidate(element);
+  if (candidate && !candidate.closest("[inert]")) return candidate;
 }
 
 function withPanelComposition<Props>(root: Component, parts: {
@@ -163,8 +168,9 @@ function withPanelComposition<Props>(root: Component, parts: {
           ...controlled,
           open: view?.open ?? false,
           ...(positioning() && view?.open && preparationAnchor.value ? { anchor: preparationAnchor.value } : {}),
-          restoreFocusTarget: focusCandidate(attrs.restoreFocusTarget ?? attrs["restore-focus-target"])
-            ?? focusCandidate(actionSourceElement(view?.ready ? view.source : undefined, "focusTarget"))
+          // The active modal can make its opener inert until its own close releases the layer.
+          restoreFocusTarget: focusReturnCandidate(attrs.restoreFocusTarget ?? attrs["restore-focus-target"])
+            ?? focusReturnCandidate(actionSourceElement(view?.ready ? view.source : undefined, "focusTarget"))
             ?? beforeOpen,
         } : attrs;
 
