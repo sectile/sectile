@@ -184,7 +184,7 @@ onMounted(() => { mounted.value = true; });
 </script>
 
 <template>
-  <UIDashboard class="playground-dashboard">
+  <UIDashboard variant="inset" class="playground-dashboard">
     <template #sidebar>
       <UIDashboardSidebar ref="sidebar" label="문서">
         <template #header>
@@ -424,12 +424,10 @@ body {
   word-break: keep-all;
 }
 
-.playground-main.ui-dashboard-panel {
+.playground-main {
   --ui-dashboard-bar-padding-inline: var(--playground-content-padding-inline);
   --ui-dashboard-panel-padding: var(--playground-content-padding-inline);
   --ui-dashboard-panel-sticky-offset: var(--playground-sidebar-offset);
-
-  --ui-dashboard-panel-background: #fff;
 }
 
 .playground-main:focus {
