@@ -6,10 +6,12 @@ import { computed, ref, useId, useTemplateRef, watch, type AriaAttributes, type 
 import type { RouteLocationRaw } from "vue-router";
 import UIButton from "../button/UIButton.vue";
 import { UITooltip } from "../catalog/tooltip";
+import { withAnimatedOverlayPart } from "../catalog/overlay-motion-part";
 import UIDisclosure from "../disclosure/UIDisclosure.vue";
 import UIDisclosureContent from "../disclosure/UIDisclosureContent.vue";
 import { useDashboardSidebar } from "./dashboard-sidebar-context";
 
+const TooltipSurface = withAnimatedOverlayPart(TooltipContent, { frame: true });
 const { label, description, shortLabel, icon, href, to, current, active, disclosureLabel } = defineProps<{
   label?: string;
   description?: string;
@@ -125,10 +127,10 @@ function updateTooltip(open: boolean) {
         </TooltipTrigger>
         <!-- Keep the compact tooltip mounted so its interaction can apply the hover delay. -->
         <TooltipPortal v-if="collapsed">
-          <TooltipContent>
+          <TooltipSurface>
             <TooltipArrow />
             {{ label }}
-          </TooltipContent>
+          </TooltipSurface>
         </TooltipPortal>
       </UITooltip>
       <UIButton v-if="isLink && $slots.children" class="ui-dashboard-nav-item__expander" variant="ghost" size="sm"

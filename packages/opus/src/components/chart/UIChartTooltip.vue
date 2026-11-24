@@ -3,6 +3,7 @@ import { hitTestChartProjection } from "@sectile/chart/query";
 import type { ChartRootProps, ChartRootSlotProps } from "@sectile/vue/chart";
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, useId, useTemplateRef, watch } from "vue";
 import { chartSeriesColor } from "./chart-colors";
+import { useOverlayLayoutMotion } from "../catalog/useOverlayLayoutMotion";
 import { createSharedChartTooltip, resolveChartTooltip, type ChartTooltipDatum, type ChartTooltipGroup, type ChartTooltipTarget } from "./chart-tooltip";
 
 const props = defineProps<{
@@ -23,6 +24,10 @@ const shown = shallowRef<ChartTooltipTarget>();
 const pointer = shallowRef<{ x: number; y: number }>();
 const open = ref(false);
 const follow = ref(false);
+useOverlayLayoutMotion(() => shell.value, () => content.value, {
+  open: () => open.value,
+  continuous: () => mode.value === "pointer" || mode.value === "touch",
+});
 const geometry = ref<{ translate: string; width: string; height: string; transformOrigin: string }>();
 const bandGeometry = ref<{ translate: string; width: string; height: string }>();
 let host: HTMLElement | null = null;

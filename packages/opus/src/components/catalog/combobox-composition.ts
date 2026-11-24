@@ -7,9 +7,11 @@ import { computed, defineComponent, h, type Component, type PropType, type Slots
 import { withClearableControl } from "../clear/with-clearable";
 import { definedControlAttrs } from "../control-attrs";
 import UIItemIcon from "../UIItemIcon.vue";
+import { withAnimatedOverlayPart } from "./overlay-motion-part";
 
 const SearchInput = withClearableControl(ComboboxInput, "input");
 const CustomEditor = withClearableControl(ComboboxEditor, "input");
+const Suggestions = withAnimatedOverlayPart(ComboboxContent);
 
 type Instance = InstanceType<typeof ComboboxRoot>;
 type ComboboxItemOption = ComboboxRootProps["items"][number] & { readonly icon?: Component };
@@ -39,7 +41,7 @@ export const ComboboxComposition = defineComponent({
         default: () => [
           slots.editor ? h(CustomEditor, null, slots.editor)
             : h(SearchInput, { ...input, placeholder: props.placeholder ?? "검색 또는 선택" }),
-          h(ComboboxContent, null, () => [
+          h(Suggestions, null, () => [
             h(ComboboxResults, null, {
               default: ({ items }: ComboboxResultsSlotProps) => items.map(({ id, label }) => {
                 const icon = itemsByID.value.get(id)?.icon;

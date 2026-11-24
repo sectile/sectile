@@ -13,6 +13,9 @@ import UIFieldClear from "../clear/UIFieldClear.vue";
 import { inputStateAttrs, useInputState } from "../control-attrs";
 import UICascadeSelectTrigger from "./UICascadeSelectTrigger.vue";
 import UIItemIcon from "../UIItemIcon.vue";
+import { withAnimatedOverlayPart } from "./overlay-motion-part";
+
+const CascadePopup = withAnimatedOverlayPart(CascadeSelectContent);
 
 type CascadeNode = CascadeListRootProps["nodes"][number] & { readonly icon?: Component };
 type CascadeOptions = { columnLabels?: readonly string[]; nodes: readonly CascadeNode[] };
@@ -94,7 +97,7 @@ export const CascadeSelectComposition = defineComponent({
             ...inputStateAttrs(state.disabled, state.readonly),
           },
             () => h(CascadeSelectValue, { placeholder: (placeholder ?? "항목 선택") as string })),
-          h(CascadeSelectContent, null, () => renderCascadeColumns(state, labelFor, labels, attrs.nodes as CascadeOptions["nodes"], selectParts)),
+          h(CascadePopup, null, () => renderCascadeColumns(state, labelFor, labels, attrs.nodes as CascadeOptions["nodes"], selectParts)),
         ],
       });
     };

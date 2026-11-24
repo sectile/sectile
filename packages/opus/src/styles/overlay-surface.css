@@ -24,6 +24,12 @@
   }
 }
 
+.ui-overlay-part-frame {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
 @property --ui-overlay-offset {
   syntax: "<length>";
   inherits: false;
@@ -134,7 +140,7 @@
   }
 }
 
-:where(.ui-sheet-panel) > [data-part="handle"][data-scope="drawer"] {
+:where(.ui-sheet-panel, .ui-sheet-panel > .ui-overlay-part-frame) > [data-part="handle"][data-scope="drawer"] {
   display: grid;
   place-items: center;
   inline-size: 3rem;
@@ -167,11 +173,11 @@
   }
 }
 
-:where(.ui-sheet-panel)[data-side="top"] > [data-part="handle"][data-scope="drawer"] {
+:where(.ui-sheet-panel)[data-side="top"] [data-part="handle"][data-scope="drawer"] {
   margin-block: var(--ui-space-sm) calc(-1 * var(--ui-space-sm));
 }
 
-:where(.ui-sheet-panel):is([data-side="left"], [data-side="right"]) > [data-part="handle"][data-scope="drawer"] {
+:where(.ui-sheet-panel):is([data-side="left"], [data-side="right"]) [data-part="handle"][data-scope="drawer"] {
   position: absolute;
   inset-block-start: 50%;
   inline-size: 1.5rem;
@@ -185,14 +191,14 @@
   }
 }
 
-:where(.ui-sheet-panel)[data-side="left"]:has(> [data-part="handle"][data-scope="drawer"]) {
+:where(.ui-sheet-panel)[data-side="left"]:has([data-part="handle"][data-scope="drawer"]) {
   padding-right: 2.5rem;
-  > [data-part="handle"][data-scope="drawer"] { right: var(--ui-space-xs); }
+  & [data-part="handle"][data-scope="drawer"] { right: var(--ui-space-xs); }
 }
 
-:where(.ui-sheet-panel)[data-side="right"]:has(> [data-part="handle"][data-scope="drawer"]) {
+:where(.ui-sheet-panel)[data-side="right"]:has([data-part="handle"][data-scope="drawer"]) {
   padding-left: 2.5rem;
-  > [data-part="handle"][data-scope="drawer"] { left: var(--ui-space-xs); }
+  & [data-part="handle"][data-scope="drawer"] { left: var(--ui-space-xs); }
 }
 
 .ui-toast-stack {
@@ -301,8 +307,7 @@
   transform-origin: center var(--ui-toast-stack-origin);
   transform: translateY(calc(var(--ui-toast-stack-flow) * var(--ui-toast-stack-distance)))
     scale(var(--ui-toast-stack-scale-x), var(--ui-toast-stack-scale-y));
-  transition: transform var(--ui-motion-standard) var(--ui-ease-out),
-    translate var(--ui-motion-fast) var(--ui-ease-out);
+  transition: translate var(--ui-motion-fast) var(--ui-ease-out);
 
   &[data-swipe="move"] { transition: none; }
 }
@@ -410,7 +415,7 @@
   }
 }
 
-[data-scope="popover"][data-part="content"]:has(> [data-part="arrow"]) {
+[data-scope="popover"][data-part="content"]:has(> [data-part="arrow"], > .ui-overlay-part-frame > [data-part="arrow"]) {
   overflow: visible;
 }
 

@@ -1,0 +1,30 @@
+import { defineComponent, h, shallowRef, withDirectives, type Component, type ObjectDirective } from "vue";
+import { controlFlag } from "../clear/clearable";
+import { useOverlayLayoutMotion } from "./useOverlayLayoutMotion";
+
+export function withAnimatedOverlayPart<Part extends Component>(
+  part: Part,
+  { frame = false, trackAnchor = true, compress = false }: { frame?: boolean; trackAnchor?: boolean; compress?: boolean } = {},
+): Part {
+  return defineComponent({
+    inheritAttrs: false,
+    setup(_, { attrs, slots }) {
+      const positioner = shallowRef<HTMLElement>();
+      const display = shallowRef<HTMLElement>();
+      const bind: ObjectDirective<HTMLElement> = {
+        mounted(element) { positioner.value = element; },
+        beforeUnmount(element) { if (positioner.value === element) positioner.value = undefined; },
+      };
+      useOverlayLayoutMotion(() => positioner.value, () => frame ? display.value : positioner.value, {
+        trackAnchor, animateSize: frame, compress,
+      });
+      return () => {
+        if (controlFlag(attrs.asChild ?? attrs["as-child"])) return h(part, attrs, slots);
+        return withDirectives(h(part, attrs, frame ? {
+          ...slots,
+          default: (state: unknown) => h("div", { ref: display, class: "ui-overlay-part-frame" }, slots.default?.(state)),
+        } : slots), [[bind]]);
+      };
+    },
+  }) as unknown as Part;
+}

@@ -10,6 +10,7 @@ import LightboxThumbnail from "./LightboxThumbnail.vue";
 import type { UILightboxItem } from "./lightbox-types";
 import { useLightboxTransition } from "./useLightboxTransition";
 import { attributeVariants, defineRecipe } from "../define-recipe";
+import { useOverlayLayoutMotion } from "../catalog/useOverlayLayoutMotion";
 
 const lightboxRecipe = defineRecipe({
   slots: { overlay: { class: "ui-lightbox__overlay" }, panel: { class: "ui-lightbox__panel" } },
@@ -59,6 +60,11 @@ const selectedIndex = computed(() =>
 );
 const current = computed(() => items[selectedIndex.value]);
 const displayedOpen = computed(() => open.value && Boolean(current.value));
+const layoutMotion = useOverlayLayoutMotion(() => panel.value, () => visual.value, {
+  open: () => displayedOpen.value,
+  enabled: () => motion,
+  continuous: () => transition.isRunning() || visual.value?.hasAttribute("data-dragging") === true,
+});
 const mediaKey = computed(() => {
   const item = current.value;
   if (!item) return undefined;
@@ -257,6 +263,7 @@ const gesture = useMediaGesture({
       if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
       start.horizontal = true;
       surface.setAttribute("data-dragging", "");
+      layoutMotion.snap();
     }
     const offset = (dx < 0) !== start.rtl ? 1 : -1;
     const distance = Math.min(Math.abs(dx), start.width * 0.45) * (canMove(offset) ? 1 : 0.2);

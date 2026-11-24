@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { attributeVariants, defineRecipe } from "../define-recipe";
 import { SelectContent, SelectViewport } from "@sectile/vue/select";
+import { useTemplateRef, type ComponentPublicInstance } from "vue";
+import { useOverlayLayoutMotion } from "../catalog/useOverlayLayoutMotion";
+import { actionElement } from "../headless/action-source";
 import UISelectItem from "./UISelectItem.vue";
 import { useSelectContext, type UISelectOption } from "./select-context";
 
@@ -13,11 +16,14 @@ const selectContentRecipe = defineRecipe({
 defineSlots<{ "option-leading"?(state: { option: UISelectOption }): unknown }>();
 
 const { options } = useSelectContext();
+const viewport = useTemplateRef<ComponentPublicInstance>("viewport");
+const surface = () => actionElement(viewport.value);
+useOverlayLayoutMotion(() => surface()?.parentElement, surface, { trackAnchor: true });
 </script>
 
 <template>
   <SelectContent v-bind="selectContentRecipe({ width }).root">
-    <SelectViewport class="ui-select-content__viewport ui-scrollbar">
+    <SelectViewport ref="viewport" class="ui-select-content__viewport ui-scrollbar">
       <UISelectItem v-for="option in options" :key="option.value" v-bind="option">
         <template v-if="$slots['option-leading']" #leading>
           <slot name="option-leading" :option="option" />

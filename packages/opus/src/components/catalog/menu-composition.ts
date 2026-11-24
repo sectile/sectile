@@ -8,6 +8,7 @@ import { policyBindings, type DirectPolicyProps } from "../policy-props";
 import UIMenuButtonTrigger from "./UIMenuButtonTrigger.vue";
 import UIMenuItem from "./UIMenuItem.vue";
 import { actionElement, provideCollectionActions, type CollectionActions } from "./collection-actions";
+import { withAnimatedOverlayPart } from "./overlay-motion-part";
 
 type Command = MenuRootProps["items"][number] & {
   readonly label?: string;
@@ -94,11 +95,11 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
   }) as unknown as ComposedMenu<Root>;
 }
 
-export const UIMenu = withCommands(MenuRoot, { separator: MenuSeparator, submenu: MenuSubContent });
+export const UIMenu = withCommands(MenuRoot, { separator: MenuSeparator, submenu: withAnimatedOverlayPart(MenuSubContent) });
 export const UIMenuButton: ComposedMenu<typeof MenuButtonRoot> = withCommands(MenuButtonRoot, {
-  separator: MenuSeparator, submenu: MenuSubContent, trigger: UIMenuButtonTrigger, content: MenuButtonContent,
+  separator: MenuSeparator, submenu: withAnimatedOverlayPart(MenuSubContent), trigger: UIMenuButtonTrigger, content: withAnimatedOverlayPart(MenuButtonContent),
 });
 export const UIContextMenu: ComposedMenu<typeof ContextMenuRoot> = withCommands(ContextMenuRoot, {
-  separator: ContextMenuSeparator, submenu: ContextMenuSubContent, trigger: ContextMenuTrigger, content: ContextMenuContent,
+  separator: ContextMenuSeparator, submenu: withAnimatedOverlayPart(ContextMenuSubContent), trigger: ContextMenuTrigger, content: withAnimatedOverlayPart(ContextMenuContent),
 });
-export const UIMenubar = withCommands(MenubarRoot, { separator: MenubarSeparator, submenu: MenubarContent, menubar: true });
+export const UIMenubar = withCommands(MenubarRoot, { separator: MenubarSeparator, submenu: withAnimatedOverlayPart(MenubarContent), menubar: true });

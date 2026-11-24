@@ -12,6 +12,7 @@ import UIDialogContent from "./UIDialogContent.vue";
 import UIDrawerContent from "./UIDrawerContent.vue";
 import UISheetContent from "./UISheetContent.vue";
 import OverlayFeedbackRegion from "./OverlayFeedbackRegion.vue";
+import { withAnimatedOverlayPart } from "./overlay-motion-part";
 import { provideOverlayTriggerScope, withOverlayTrigger } from "./overlay-trigger";
 import { overlayRuntime, type OverlayController, type OverlayFeedbackState } from "./useOverlay";
 
@@ -236,6 +237,6 @@ export const UISheet = withPanelComposition<DrawerRootProps & { size?: "sm" | "m
   ...drawerParts, content: UISheetContent, decoration: DrawerHandle, sheet: true,
 });
 export const UIPopover = withPanelComposition<PopoverRootProps>(PopoverRoot, {
-  trigger: PopoverTrigger, portal: PopoverPortal, content: PopoverContent, decoration: PopoverArrow,
+  trigger: PopoverTrigger, portal: PopoverPortal, content: withAnimatedOverlayPart(PopoverContent, { frame: true }), decoration: PopoverArrow,
   title: PopoverTitle, description: PopoverDescription, positioned: true,
 });

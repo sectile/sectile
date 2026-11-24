@@ -6,7 +6,7 @@ import { TemporalProvider, useTemporalFormatter, type TemporalFormatterOptions }
 import { DateField } from "@sectile/vue/temporal/date-field";
 import { CalendarContent, CalendarInput, CalendarRoot } from "@sectile/vue/temporal/calendar";
 import { DateRangeFieldRoot, DateRangeFieldStartInput, DateRangeFieldEndInput } from "@sectile/vue/temporal/date-range-field";
-import { DatePickerRoot, DatePickerAnchor, DatePickerInput } from "@sectile/vue/temporal/date-picker";
+import { DatePickerRoot, DatePickerAnchor, DatePickerContent, DatePickerInput } from "@sectile/vue/temporal/date-picker";
 import { DateTimeField } from "@sectile/vue/temporal/date-time-field";
 import { DateTimeRangeFieldRoot, DateTimeRangeFieldStartInput, DateTimeRangeFieldEndInput } from "@sectile/vue/temporal/date-time-range-field";
 import {
@@ -36,6 +36,7 @@ import { YearRangePickerRoot, YearRangePickerAnchor, YearRangePickerStartInput, 
 import { withClearableControl, withClearableModel } from "../clear/with-clearable";
 import { controlFlag, useFieldClear } from "../clear/clearable";
 import UIFieldClear from "../clear/UIFieldClear.vue";
+import { withAnimatedOverlayPart } from "./overlay-motion-part";
 import { definedControlAttrs } from "../control-attrs";
 import { useCompositeValueForm } from "../form/composite-value";
 import { withPolicyProps, type ClearablePolicyComponent } from "../policy-props";
@@ -162,9 +163,9 @@ export const UIDatePicker: ClearablePolicyComponent<CalendarFormComponent<typeof
   anchor: UIDatePickerAnchor, inputs: [UIDatePickerInput],
 }), calendarPolicyProps), null);
 export const UIDateRangePickerAnchor: typeof DateRangePickerAnchor = withClearableControl(DateRangePickerAnchor, "anchor");
-export const UIDateRangePickerContent: typeof DateRangePickerContent = withRangeContentPresentation(DateRangePickerContent);
+export const UIDateRangePickerContent: typeof DateRangePickerContent = withAnimatedOverlayPart(withRangeContentPresentation(DateRangePickerContent));
 export const UIDateRangePicker: ClearablePolicyComponent<CalendarFormComponent<typeof DateRangePickerRoot, EditableDatePickerOptions>, typeof calendarPolicyProps> = withClearableModel(withPolicyProps(withCalendarDefaults<typeof DateRangePickerRoot, EditableDatePickerOptions>(withTemporalEditingFormat(DateRangePickerRoot), {
-  anchor: UIDateRangePickerAnchor, content: UIDateRangePickerContent, inputs: [UIDateRangePickerStartInput, UIDateRangePickerEndInput], summary: true,
+  anchor: UIDateRangePickerAnchor, content: withRangeContentPresentation(DateRangePickerContent), inputs: [UIDateRangePickerStartInput, UIDateRangePickerEndInput], summary: true,
   grid: UIDateRangePickerGrid, cell: UIDateRangePickerCell, monthCell: UIDateRangePickerMonthCell,
 }), calendarPolicyProps), null, { label: "범위 지우기" });
 const UIDateTimePickerAnchor: typeof DateTimePickerAnchor = withClearableControl(DateTimePickerAnchor, "anchor");
@@ -413,24 +414,25 @@ export const UIRangeCalendar: ClearablePolicyComponent<ComposedCalendarComponent
 }) as ComposedCalendarComponent<typeof RangeCalendarRoot, RangeCalendarTimeModels>, calendarPolicyProps), null, { label: "범위 지우기" });
 export {
   DatePickerPortal as UIDatePickerPortal,
-  DatePickerContent as UIDatePickerContent,
   DatePickerGrid as UIDatePickerGrid,
   DatePickerMonthCell as UIDatePickerMonthCell,
   DatePickerWeekViewTrigger as UIDatePickerWeekViewTrigger,
   DatePickerMonthViewTrigger as UIDatePickerMonthViewTrigger,
   DatePickerYearViewTrigger as UIDatePickerYearViewTrigger,
 } from "@sectile/vue/temporal/date-picker";
+export const UIDatePickerContent = withAnimatedOverlayPart(DatePickerContent);
 export {
   DateRangePickerPortal as UIDateRangePickerPortal,
   DateRangePickerWeekViewTrigger as UIDateRangePickerWeekViewTrigger,
   DateRangePickerMonthViewTrigger as UIDateRangePickerMonthViewTrigger,
   DateRangePickerYearViewTrigger as UIDateRangePickerYearViewTrigger,
 } from "@sectile/vue/temporal/date-range-picker";
+const TimePopup = withAnimatedOverlayPart(TimePickerContent);
 const UITimePickerContent = defineComponent({
   name: "UITimePickerContent",
   inheritAttrs: false,
   setup(_, { attrs, slots }) {
-    return () => h(TimePickerContent, attrs, {
+    return () => h(TimePopup, attrs, {
       default: (state: TimePickerContentSlotProps) => slots.default?.({
         ...state,
         columns: state.columns.map(column => ({ ...column, choices: column.choices.filter(choice => !choice.disabled) })),

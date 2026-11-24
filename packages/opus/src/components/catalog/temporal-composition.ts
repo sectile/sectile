@@ -27,6 +27,7 @@ import UIDateRangePickerValue from "./UIDateRangePickerValue.vue";
 import UIDateTimeRangePickerValue from "./UIDateTimeRangePickerValue.vue";
 import { UIDatePickerTrigger } from "./temporal-controls";
 import { useTemporalDisplay } from "./temporal-display";
+import { withAnimatedOverlayPart } from "./overlay-motion-part";
 
 type Value = DateValue | DateRange | DateTimeValue | DateTimeRange | null;
 type State = Omit<DatePickerRootSlotProps, "value"> & { value: Value };
@@ -126,6 +127,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
   const { kind = "day", anchor, content = DatePickerContent, inputs = [], alternateInputs, grid = DatePickerGrid, cell = UIDatePickerCell, monthCell, yearCell, timePicker, timeChoices, inlineTime } = options;
   const range = inputs.length === 2 && kind !== "date-time";
   const periodPicker = kind === "month" || kind === "year";
+  const PickerPopup = withAnimatedOverlayPart(content);
   const metadata = root as Root & { __sectileFormLabelMode?: "for" | "labelledby" };
   return defineComponent({
     inheritAttrs: false,
@@ -330,7 +332,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
             h(timeChoices, { label, endpoint, precision: dateTimeFormat?.time.precision ?? attrs.precision ?? "minute" }),
           ]);
         }
-        const popup = () => h(content, {
+        const popup = () => h(PickerPopup, {
           ...calendarStyles(state, { layout: showTimes ? range ? "pickerRangeTime" : "pickerTime" : "date" }).surface,
           "aria-label": groupLabel,
         }, () => [range ? renderTime("start") : undefined, calendar(state, labels), renderTime(range ? "end" : undefined)]);

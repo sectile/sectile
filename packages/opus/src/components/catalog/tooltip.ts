@@ -1,5 +1,8 @@
 import { TooltipArrow, TooltipContent, TooltipRoot, TooltipTrigger, type TooltipGroup, type TooltipRootSlotProps } from "@sectile/vue/tooltip";
 import { defineComponent, h, shallowRef, watch, type PropType, type VNodeChild } from "vue";
+import { withAnimatedOverlayPart } from "./overlay-motion-part";
+
+const TooltipSurface = withAnimatedOverlayPart(TooltipContent, { frame: true });
 
 type TooltipInstance = InstanceType<typeof TooltipRoot>;
 type TooltipWithText = new () => Omit<TooltipInstance, "$props" | "$slots"> & {
@@ -45,7 +48,7 @@ export const UITooltip = defineComponent({
         props.group && h(TooltipGroupMember, { group: props.group, open: state.open, close: requestClose }),
         slots.default ? slots.default(state) : slots.trigger && [
           h(TooltipTrigger, { asChild: true }, () => slots.trigger?.(state)),
-          h(TooltipContent, null, () => [h(TooltipArrow), props.text]),
+          h(TooltipSurface, null, () => [h(TooltipArrow), props.text]),
         ],
       ],
     });

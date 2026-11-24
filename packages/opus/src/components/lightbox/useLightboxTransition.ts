@@ -97,5 +97,5 @@ export function useLightboxTransition() {
   }
 
   onBeforeUnmount(() => stop(false));
-  return { start, stop, canStart, isClosing: () => active?.direction === "close" };
+  return { start, stop, canStart, isRunning: () => Boolean(active), isClosing: () => active?.direction === "close" };
 }

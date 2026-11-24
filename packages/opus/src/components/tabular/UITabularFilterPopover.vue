@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTitle, PopoverTrigger } from "@sectile/vue/popover";
 import UITabularColumnAction from "./UITabularColumnAction.vue";
+import { withAnimatedOverlayPart } from "../catalog/overlay-motion-part";
+
+const FilterSurface = withAnimatedOverlayPart(PopoverContent, { frame: true });
 
 defineProps<{ label: string; value?: string }>();
 defineSlots<{ default?(scope: { value: string }): unknown }>();
@@ -14,10 +17,10 @@ defineSlots<{ default?(scope: { value: string }): unknown }>();
       <UITabularColumnAction kind="filter" :label="label" :active="Boolean(value)" />
     </PopoverTrigger>
     <PopoverPortal>
-      <PopoverContent class="ui-tabular-filter-popover">
+      <FilterSurface class="ui-tabular-filter-popover">
         <PopoverTitle class="ui-tabular-filter-popover__title">{{ label }}</PopoverTitle>
         <slot :value="value ?? ''" />
-      </PopoverContent>
+      </FilterSurface>
     </PopoverPortal>
   </PopoverRoot>
 </template>
@@ -31,7 +34,7 @@ defineSlots<{ default?(scope: { value: string }): unknown }>();
   inline-size: 15rem;
 }
 
-.ui-tabular-filter-popover:not([hidden]) {
+.ui-tabular-filter-popover:not([hidden]) > .ui-overlay-part-frame {
   display: grid;
   gap: var(--ui-space-sm);
 }

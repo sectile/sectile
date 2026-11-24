@@ -23,7 +23,7 @@ defineSlots<{
     close: !asChild && showClose ? 'visible' : undefined,
   }).root">
     <slot v-if="asChild" />
-    <DialogLayout v-else>
+    <DialogLayout v-else animate-size>
       <slot />
       <template v-if="$slots['footer-leading']" #footer-leading><slot name="footer-leading" /></template>
       <template v-if="$slots.actions" #actions><slot name="actions" /></template>

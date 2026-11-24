@@ -5,6 +5,7 @@ interface MotionOptions {
   readonly continuous?: () => boolean;
   readonly trackAnchor?: boolean;
   readonly animateSize?: boolean;
+  readonly compress?: boolean;
   readonly enabled?: () => boolean;
 }
 
@@ -182,12 +183,13 @@ export function useOverlayLayoutMotion(
         const moving = inner!.animate([
           {
             translate: `${x}px ${y}px`,
+            ...(options.compress ? { scale: `${from.width / to.width} ${from.height / to.height}` } : {}),
             ...(sizes ? {
               width: `${Math.max(0, Number.parseFloat(width) + (from.width - to.width) / scale.x)}px`,
               height: `${Math.max(0, Number.parseFloat(height) + (from.height - to.height) / scale.y)}px`,
             } : {}),
           },
-          { translate: "0px 0px", ...(sizes ? { width, height } : {}) },
+          { translate: "0px 0px", ...(options.compress ? { scale: "1 1" } : {}), ...(sizes ? { width, height } : {}) },
         ], { duration, easing, fill: "both", composite: sizes || inner !== outer ? "replace" : "add" });
         animation = moving;
         inner!.setAttribute("data-ui-layout-moving", "");

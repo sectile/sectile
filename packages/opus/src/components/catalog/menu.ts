@@ -1,9 +1,12 @@
+import { ContextMenuContent, MenuButtonContent, MenuSubContent } from "@sectile/vue/menu";
+import { withAnimatedOverlayPart } from "./overlay-motion-part";
+
 export { UIContextMenu, UIMenu, UIMenuButton, UIMenubar } from "./menu-composition";
+export const UIMenuButtonContent = withAnimatedOverlayPart(MenuButtonContent);
+export const UIContextMenuContent = withAnimatedOverlayPart(ContextMenuContent);
+export const UIMenuSubContent = withAnimatedOverlayPart(MenuSubContent);
 export {
   ContextMenuTrigger as UIContextMenuTrigger,
-  MenuButtonContent as UIMenuButtonContent,
-  ContextMenuContent as UIContextMenuContent,
-  MenuSubContent as UIMenuSubContent,
   MenuSeparator as UIMenuSeparator,
 } from "@sectile/vue/menu";
 export { MenuItemLink as UIMenuItemLink } from "./menu-item-link";

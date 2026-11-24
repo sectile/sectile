@@ -20,6 +20,9 @@ import { renderTreeChoiceRows, type LabeledTreeNode } from "./tree-choice-rows";
 import { UITreeSelectGroup } from "./tree-groups";
 import UITreeSelectDisclosure from "./UITreeSelectDisclosure.vue";
 import UITreeSelectField from "./UITreeSelectField.vue";
+import { withAnimatedOverlayPart } from "./overlay-motion-part";
+
+const TreeSelectPopup = withAnimatedOverlayPart(TreeSelectContent);
 
 defineOptions({ inheritAttrs: false });
 const props = withDefaults(defineProps<Omit<TreeSelectRootProps<ID>, "nodes" | "policies"> & ClearableProps & {
@@ -213,12 +216,12 @@ defineExpose({
         :placeholder="props.placeholder ?? '검색 또는 선택'"
         :selected="state.value.length > 0"
       />
-      <TreeSelectContent>
+      <TreeSelectPopup>
         <Rows v-if="state.getChildren(null).length" :state="state" />
         <div v-else-if="!state.pending && (state.query || $slots.empty)" role="status">
           <slot name="empty" :query="state.query"><p>검색 결과가 없습니다.</p></slot>
         </div>
-      </TreeSelectContent>
+      </TreeSelectPopup>
     </template>
   </TreeSelectRoot>
 </template>

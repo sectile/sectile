@@ -7,6 +7,7 @@ import type {
   ButtonHTMLAttributes, Component, ComponentPublicInstance, HTMLAttributes, PublicProps, VNodeChild,
 } from "vue";
 import { withOverlayAnchor, withOverlayTrigger } from "./overlay-trigger";
+import { withAnimatedOverlayPart } from "./overlay-motion-part";
 
 type PopupPart<Attrs extends HTMLAttributes = HTMLAttributes> = new () =>
   Omit<ComponentPublicInstance, "$props" | "$slots" | "$el"> & {
@@ -62,7 +63,7 @@ export {
 
 export const UIPopoverTrigger = popupButton(withOverlayTrigger(popover.PopoverTrigger));
 export const UIPopoverAnchor = popupPart(withOverlayAnchor(popover.PopoverAnchor));
-export const UIPopoverContent = popupPart(popover.PopoverContent);
+export const UIPopoverContent = popupPart(withAnimatedOverlayPart(popover.PopoverContent, { frame: true }));
 export const UIPopoverTitle = popupPart(popover.PopoverTitle);
 export const UIPopoverDescription = popupPart(popover.PopoverDescription);
 export const UIPopoverClose = popupButton(popover.PopoverClose);
@@ -86,5 +87,5 @@ export {
 } from "@sectile/vue/toast";
 export { createTooltipGroup as createUITooltipGroup } from "@sectile/vue/tooltip";
 export const UITooltipTrigger = popupButton(tooltip.TooltipTrigger);
-export const UITooltipContent = popupPart(tooltip.TooltipContent);
+export const UITooltipContent = popupPart(withAnimatedOverlayPart(tooltip.TooltipContent, { frame: true }));
 export const UITooltipArrow = popupPart(tooltip.TooltipArrow);

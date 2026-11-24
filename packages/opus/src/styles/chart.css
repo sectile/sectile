@@ -362,15 +362,6 @@
     scale: 1;
   }
 
-  :where(.ui-chart-tooltip[data-follow="true"]) {
-    transition:
-      opacity var(--ui-motion-fast) var(--ui-ease-out),
-      scale var(--ui-motion-fast) var(--ui-ease-out),
-      translate var(--ui-motion-fast) var(--ui-ease-out),
-      width var(--ui-motion-standard) var(--ui-ease-out),
-      height var(--ui-motion-standard) var(--ui-ease-out);
-  }
-
   :where(.ui-chart-tooltip__content) {
     display: grid;
     gap: var(--ui-space-xs);
