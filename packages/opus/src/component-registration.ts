@@ -36,16 +36,16 @@ function beforeSetup<Part>(implementation: Part, establish: () => void): Part {
   if (!implementation || typeof implementation !== "object") {
     throw new TypeError("A controller-bound factory part must be a Vue component with options.");
   }
-  type Setup = (this: unknown, ...args: unknown[]) => unknown;
+  type Setup = (this: unknown, props: unknown, context: unknown) => unknown;
   const options = implementation as { setup?: Setup; __vccOpts?: { setup?: Setup } };
   const base = options.__vccOpts ?? options;
   const { setup } = base;
   // Keep the original component options, setup result, exposed ref, props and slots.
   const checked = {
     ...base,
-    setup(this: unknown, ...args: unknown[]) {
+    setup(this: unknown, props: unknown, context: unknown) {
       establish();
-      return setup?.apply(this, args);
+      return setup?.call(this, props, context);
     },
   };
   return (options.__vccOpts ? { ...options, __vccOpts: checked } : checked) as Part;
