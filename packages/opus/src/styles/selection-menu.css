@@ -242,10 +242,10 @@
   }
 
   :where([data-ui-tree-select-positioned]) [data-scope="tree-select"][data-part="content"] {
-    --ui-popup-width: anchor-size(width);
+    --ui-popup-width: min(anchor-size(width), var(--ui-popup-available-width), var(--ui-popup-max-width, 25rem));
     position: fixed;
     inset-block-start: calc(anchor(end) + var(--ui-space-xs));
-    inset-inline-start: anchor(start);
+    inset-inline-start: clamp(var(--ui-space-xs), anchor(start), calc(100dvi - var(--ui-popup-width) - var(--ui-space-xs)));
     position-anchor: --ui-tree-select;
     position-try-fallbacks: flip-block;
   }

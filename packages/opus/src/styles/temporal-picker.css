@@ -144,21 +144,27 @@ input.ui-temporal-input {
 }
 
 .ui-temporal-picker__with-time:not([hidden]) {
-  display: grid;
-  grid-template-areas: "start calendar end";
-  grid-template-columns: max-content minmax(0, 20rem) max-content;
-  gap: var(--ui-space-md);
+  --ui-temporal-time-areas: "start calendar end";
+  --ui-temporal-time-columns: max-content minmax(0, 20rem) max-content;
   inline-size: max-content;
   max-inline-size: min(calc(100dvw - 1rem), var(--sectile-position-available-width, 100dvw));
-  padding: var(--ui-space-md);
 
   &[data-time-layout="single"] {
-    grid-template-areas: "calendar end";
-    grid-template-columns: minmax(0, 20rem) max-content;
+    --ui-temporal-time-areas: "calendar end";
+    --ui-temporal-time-columns: minmax(0, 20rem) max-content;
   }
 }
 
-:is(.ui-temporal-picker__with-time, .ui-calendar-with-time) > .ui-temporal-picker__calendar {
+:is(.ui-temporal-picker__with-time:not([hidden], [data-ui-overlay-positioner]),
+  .ui-temporal-picker__with-time:not([hidden]) > .ui-overlay-part-frame) {
+  display: grid;
+  grid-template-areas: var(--ui-temporal-time-areas);
+  grid-template-columns: var(--ui-temporal-time-columns);
+  gap: var(--ui-space-md);
+  padding: var(--ui-space-md);
+}
+
+:is(.ui-temporal-picker__with-time, .ui-calendar-with-time, .ui-temporal-picker__with-time > .ui-overlay-part-frame) > .ui-temporal-picker__calendar {
   grid-area: calendar;
   align-self: start;
 }
@@ -198,14 +204,14 @@ input.ui-temporal-input {
 
 @media (width <= 42rem) {
   .ui-temporal-picker__with-time:not([hidden]) {
-    grid-template-areas: "calendar calendar" "start end";
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    --ui-temporal-time-areas: "calendar calendar" "start end";
+    --ui-temporal-time-columns: repeat(2, minmax(0, 1fr));
     inline-size: min(22rem, calc(100dvw - 1rem));
     max-block-size: min(38rem, var(--sectile-position-available-height, 85dvh));
 
     &[data-time-layout="single"] {
-      grid-template-areas: "calendar" "end";
-      grid-template-columns: minmax(0, 1fr);
+      --ui-temporal-time-areas: "calendar" "end";
+      --ui-temporal-time-columns: minmax(0, 1fr);
     }
   }
 }
