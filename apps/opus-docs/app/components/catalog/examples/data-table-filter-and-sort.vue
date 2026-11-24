@@ -13,7 +13,7 @@ const expenseRequests = [
   { kind: "leaf", id: "E-121", cells: { title: "촬영 장비 임대", status: "대기", amount: 320000 } },
   { kind: "leaf", id: "E-122", cells: { title: "테스트 기기 구매", status: "승인", amount: 1250000 } },
   { kind: "leaf", id: "E-123", cells: { title: "세미나 장소 대관", status: "대기", amount: 960000 } },
-  { kind: "leaf", id: "E-124", cells: { title: "워크숍 자료 인쇄", status: "대기", amount: 85000 } },
+  { kind: "leaf", id: "E-124", cells: { title: "워크숍 소모품", status: "대기", amount: 85000 } },
   { kind: "leaf", id: "E-125", cells: { title: "디자인 도구 구독", status: "승인", amount: 220000 } },
 ] as const;
 const statusOptions = [

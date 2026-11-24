@@ -2,7 +2,7 @@
 import { UIEditable, UIFieldClear } from "@connextable/ui";
 import { ref } from "vue";
 
-const name = ref("인쇄 작업 안내");
+const name = ref("프로젝트 안내");
 </script>
 
 <template>

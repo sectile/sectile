@@ -14,7 +14,11 @@ definePageMeta({
     <PlaygroundExample id="description-list-example" title="프로젝트 속성 표시와 편집"
       description="value 슬롯에 상태 표시나 입력을 넣습니다. controlId를 입력의 id와 연결하면 항목 이름이 라벨로 동작합니다."
       :source="source">
-      <DescriptionListExample />
+      <DescriptionListExample class="description-list-preview" />
     </PlaygroundExample>
   </PlaygroundExampleSection>
 </template>
+
+<style scoped>
+.description-list-preview { inline-size: min(100%, 26rem); }
+</style>

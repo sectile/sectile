@@ -6,7 +6,7 @@ import { UIToggleButton, createUIDataTableComponents, useDataTable } from "@conn
 const rows = [
   { kind: "leaf", id: "EX-018", cells: { name: "장비 대여", amount: 86000, note: "워크숍에서 사용할 프로젝터 1대와 화면을 대여했습니다." } },
   { kind: "leaf", id: "EX-027", cells: { name: "회의실 이용", amount: 145000, note: "외부 인터뷰 3회에 사용한 회의실 비용입니다." } },
-  { kind: "leaf", id: "EX-031", cells: { name: "자료 인쇄", amount: 32000, note: "참가자에게 나눠 준 안내 자료 40부를 출력했습니다." } },
+  { kind: "leaf", id: "EX-031", cells: { name: "교통비", amount: 32000, note: "행사 장소까지 이동하며 사용한 교통비입니다." } },
 ] as const;
 const opened = ref<(typeof rows)[number]>();
 const won = new Intl.NumberFormat("ko-KR");
