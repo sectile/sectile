@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UIRadioGroup, UISheet, UISheetClose, UISheetContent, UISheetDescription, UISheetOverlay, UISheetTitle, UISheetTrigger } from "@connextable/ui";
 import { computed, ref } from "vue";
 
 const scopes = [

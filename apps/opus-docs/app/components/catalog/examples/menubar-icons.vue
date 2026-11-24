@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIMenubar } from "@connextable/ui";
 import { FolderOpen, Save } from "@lucide/vue";
 
 const commands = [

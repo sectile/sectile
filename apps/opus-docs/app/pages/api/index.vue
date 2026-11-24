@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIAnchor } from "@connextable/ui";
 import { groupPublicApi, publicApiPath } from "~/data/public-api";
 import { items } from "virtual:public-api";
 

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIToggleButton } from "@connextable/ui";
 import { shallowRef, useId, useTemplateRef, watch } from "vue";
 
 const props = defineProps<{

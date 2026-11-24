@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { UICheckbox, type UICheckboxValue } from "@connextable/ui";
+import { type CheckboxValue } from "@connextable/ui";
 import { computed, ref } from "vue";
 
-const build = ref<UICheckboxValue>(false);
-const typecheck = ref<UICheckboxValue>(false);
+const build = ref<CheckboxValue>(false);
+const typecheck = ref<CheckboxValue>(false);
 
-const all = computed<UICheckboxValue>({
+const all = computed<CheckboxValue>({
   get: () => build.value === true && typecheck.value === true,
   set: (checked) => {
     build.value = checked === true;

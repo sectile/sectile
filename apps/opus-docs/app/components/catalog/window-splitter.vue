@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIToggleButton, UIWindowSplitter } from "@connextable/ui";
 
 import { ref } from "vue";
 

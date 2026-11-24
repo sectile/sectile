@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createUIDataTableComponents, useDataTable } from "@connextable/ui";
+import { createDataTableComponents, useDataTable } from "@connextable/ui";
 
 import { ref } from "vue";
 
@@ -21,7 +21,7 @@ const table = useDataTable({
     removedRowIDs: [],
   }),
 });
-const DataTable = createUIDataTableComponents(table);
+const DataTable = createDataTableComponents(table);
 </script>
 
 <template>

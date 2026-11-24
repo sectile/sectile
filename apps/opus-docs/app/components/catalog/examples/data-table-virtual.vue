@@ -1,8 +1,12 @@
 <script setup lang="ts">
 import { computed, shallowRef, useTemplateRef } from "vue";
 import {
-  UIButton, createDenseTrackGridLayout, createUniformExtentIndex,
-  createUIDataTableComponents, trackGridLayoutStrategy, useDataTable, useVirtualizer,
+  createDenseTrackGridLayout,
+  createUniformExtentIndex,
+  createDataTableComponents,
+  trackGridLayoutStrategy,
+  useDataTable,
+  useVirtualizer,
 } from "@connextable/ui";
 
 const total = 20_000;
@@ -41,7 +45,7 @@ const table = useDataTable({
     };
   },
 });
-const Table = createUIDataTableComponents(table);
+const Table = createDataTableComponents(table);
 
 const { scrollTo } = useVirtualizer({
   state: layout, strategy: trackGridLayoutStrategy, scrollport, surface,

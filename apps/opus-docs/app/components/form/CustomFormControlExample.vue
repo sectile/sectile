@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIForm, UIFormControl, UIFormField, UIFormReset, UIFormSubmit, UISwitch, type UIFormSubmitEvent } from "@connextable/ui";
+import { type FormSubmitEvent } from "@connextable/ui";
 import { ref } from "vue";
 
 const initial = "OPS-2026";
@@ -8,7 +8,7 @@ const readonly = ref(false);
 const disabled = ref(false);
 const message = ref("");
 
-function submit({ values }: UIFormSubmitEvent) {
+function submit({ values }: FormSubmitEvent) {
   message.value = typeof values.reference === "string" ? `참조 번호 ${values.reference} 제출 완료` : "제출된 참조 번호 없음";
 }
 </script>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UITemporalProvider, useTemporalDisplay, useTemporalReferenceDate } from "@connextable/ui";
+import { useTemporalDisplay, useTemporalReferenceDate } from "@connextable/ui";
 import { defineComponent, h } from "vue";
 
 const ReferenceDate = defineComponent({

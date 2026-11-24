@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton } from "@connextable/ui";
 import { ref } from "vue";
 
 defineProps<{ tokenValues: Readonly<Record<string, string>> }>();

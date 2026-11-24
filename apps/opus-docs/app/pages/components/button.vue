@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIAnchor } from "@connextable/ui";
 import ButtonAsyncExample from "~/components/examples/ButtonAsyncExample.vue";
 import ButtonExample from "~/components/examples/ButtonExample.vue";
 import ButtonFormExample from "~/components/examples/ButtonFormExample.vue";
@@ -10,7 +9,7 @@ import ButtonUsageExample from "~/components/examples/ButtonUsageExample.vue";
 import IconButtonExample from "~/components/examples/IconButtonExample.vue";
 
 definePageMeta({
-  title: "UIButton",
+  title: "Button",
   description: "화면 동작을 실행하거나 다른 페이지로 이동합니다.",
 });
 </script>
@@ -30,8 +29,8 @@ definePageMeta({
       <ButtonUsageExample topic="disabled" />
       <ButtonUsageExample topic="loading" />
       <p class="button-page__intro">
-        이동에 버튼 스타일이 필요하면 UIButton에 주소를 전달합니다.
-        본문에 넣는 텍스트 링크는 <UIAnchor to="/components/anchor">UIAnchor</UIAnchor>로 표시합니다.
+        이동에 버튼 스타일이 필요하면 Button에 주소를 전달합니다.
+        본문에 넣는 텍스트 링크는 <UIAnchor to="/components/anchor">Anchor</UIAnchor>로 표시합니다.
       </p>
       <ButtonLinkExample />
     </PlaygroundExampleSection>

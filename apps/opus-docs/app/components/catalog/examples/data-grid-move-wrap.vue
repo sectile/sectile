@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, createUIDataGridComponents, useDataGrid } from "@connextable/ui";
+import { createDataGridComponents, useDataGrid } from "@connextable/ui";
 import { ArrowLeft, ArrowRight } from "@lucide/vue";
 import { computed } from "vue";
 
@@ -20,7 +20,7 @@ const grid = useDataGrid({
     removedRowIDs: [],
   }),
 });
-const Grid = createUIDataGridComponents(grid);
+const Grid = createDataGridComponents(grid);
 const cursor = computed(() => grid.snapshot.value.cursor.current);
 
 function move(direction: "left" | "right") {

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIQuantityField } from "@connextable/ui";
 import { ref } from "vue";
 
 const value = ref<{ value: string; unit: string } | null>({ value: "1.25", unit: "metre" });

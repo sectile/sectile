@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIBadge, UIVirtualSpatial } from "@connextable/ui";
 
 const nodes = Array.from({ length: 1000 }, (_, index) => ({
   id: `선반 ${index + 1}`,

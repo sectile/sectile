@@ -7,7 +7,7 @@ function example(id: string, title: string): ReferenceExample {
   return { id, title };
 }
 
-const form = example("UIFormField", "필드와 라벨");
+const form = example("FormField", "필드와 라벨");
 
 function note(description: string, usage: ReferenceExample, type?: string, initial?: string): ApiNote {
   return { description, example: usage, type, default: initial };
@@ -23,7 +23,7 @@ const ruler = example("ruler-example", "용지에 가로와 세로 눈금 배치
 const disclosure = example("disclosure-example", "펼치기와 접기");
 const input = example("usage", "입력 기본 사용법");
 const iconButton = example("button-icon-only", "아이콘 전용 버튼");
-const toggleButton = example("UIToggleButton", "토글 상태 설정");
+const toggleButton = example("ToggleButton", "토글 상태 설정");
 const progress = example("usage", "진행률 기본 사용법");
 const radio = example("usage", "라디오 그룹 기본 사용법");
 const select = example("select-example", "항목 선택과 해제");
@@ -69,18 +69,18 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
   },
   dashboard: {
     variant: note("inset은 본문이 문서와 함께 스크롤될 때도 둥근 프레임을 화면에 고정합니다. 상단에 별도 탐색 영역이 있으면 --ui-dashboard-frame-top으로 프레임의 시작 위치를 맞춥니다. flush는 가장자리까지 채웁니다.", dashboard),
-    "#sidebar": note("화면 탐색을 담당하는 UIDashboardSidebar를 배치합니다.", dashboard),
+    "#sidebar": note("화면 탐색을 담당하는 DashboardSidebar를 배치합니다.", dashboard),
     "collapsible-sidebar": note("바깥 사이드바에 접기 버튼을 표시합니다. 접으면 아이콘, 대표 미디어 또는 짧은 이름을 보여줍니다.", example("dashboard-navigation", "바깥 탐색과 패널 사이드바"), "boolean", "false"),
     "v-model:sidebar-collapsed": note("바깥 사이드바의 접힘 상태를 연결합니다. 좁은 화면에서는 메뉴 버튼으로 탐색을 엽니다.", example("dashboard-navigation", "바깥 탐색과 패널 사이드바"), "boolean", "false"),
-    "#default": note("UIDashboardPanel을 배치해 주요 화면을 구성합니다.", dashboard),
+    "#default": note("DashboardPanel을 배치해 주요 화면을 구성합니다.", dashboard),
     "#aside": note("목록과 나란히 선택된 항목의 상세 정보를 표시합니다.", example("dashboard-aside", "목록과 상세 패널")),
-    "Panel scroll-label": { ...note("본문에 접근성 이름을 지정하고 본문만 세로로 스크롤합니다. 패널 높이는 Dashboard에서 따르며 --ui-dashboard-panel-height로 지정할 수 있습니다.", dashboard), owner: "UIDashboardPanel", label: "scroll-label" },
-    "Panel #sidebar": { ...note("헤더 아래, 본문의 시작 쪽에 페이지 전용 탐색을 둡니다. 패널 너비가 좁아지면 메뉴가 본문 위로 이동합니다.", example("dashboard-navigation", "바깥 탐색과 패널 사이드바")), owner: "UIDashboardPanel", label: "#sidebar" },
-    "Panel #header / #toolbar / #footer": { ...note("상단 제목, 본문 조작, 하단 동작을 패널 내부의 독립된 영역에 넣습니다.", example("dashboard-panel-slots", "패널의 헤더와 툴바")), owner: "UIDashboardPanel", label: "#header / #toolbar / #footer" },
-    "Panel floating-footer": { ...note("하단 동작을 내용 너비에 맞는 반투명 표면에 배치합니다.", example("dashboard-panel-slots", "패널의 헤더와 툴바")), owner: "UIDashboardPanel", label: "floating-footer" },
-    "NavItem label / description": { ...note("항목의 이름과 보조 설명을 지정합니다. 이름은 접힌 상태에서도 접근성 이름으로 사용합니다.", example("dashboard-navigation", "바깥 탐색과 패널 사이드바")), owner: "UIDashboardNavItem", label: "label / description" },
-    "NavItem short-label": { ...note("대표 미디어가 없을 때 사용할 짧은 이름입니다. 생략하면 이름의 첫 두 글자를 사용합니다.", example("dashboard-navigation", "바깥 탐색과 패널 사이드바")), owner: "UIDashboardNavItem", label: "short-label" },
-    "NavItem #media": { ...note("아이콘 자리에 프로필 이미지나 대표 표시를 배치합니다.", example("dashboard-navigation", "바깥 탐색과 패널 사이드바")), owner: "UIDashboardNavItem", label: "#media" },
+    "Panel scroll-label": { ...note("본문에 접근성 이름을 지정하고 본문만 세로로 스크롤합니다. 패널 높이는 Dashboard에서 따르며 --ui-dashboard-panel-height로 지정할 수 있습니다.", dashboard), owner: "DashboardPanel", label: "scroll-label" },
+    "Panel #sidebar": { ...note("헤더 아래, 본문의 시작 쪽에 페이지 전용 탐색을 둡니다. 패널 너비가 좁아지면 메뉴가 본문 위로 이동합니다.", example("dashboard-navigation", "바깥 탐색과 패널 사이드바")), owner: "DashboardPanel", label: "#sidebar" },
+    "Panel #header / #toolbar / #footer": { ...note("상단 제목, 본문 조작, 하단 동작을 패널 내부의 독립된 영역에 넣습니다.", example("dashboard-panel-slots", "패널의 헤더와 툴바")), owner: "DashboardPanel", label: "#header / #toolbar / #footer" },
+    "Panel floating-footer": { ...note("하단 동작을 내용 너비에 맞는 반투명 표면에 배치합니다.", example("dashboard-panel-slots", "패널의 헤더와 툴바")), owner: "DashboardPanel", label: "floating-footer" },
+    "NavItem label / description": { ...note("항목의 이름과 보조 설명을 지정합니다. 이름은 접힌 상태에서도 접근성 이름으로 사용합니다.", example("dashboard-navigation", "바깥 탐색과 패널 사이드바")), owner: "DashboardNavItem", label: "label / description" },
+    "NavItem short-label": { ...note("대표 미디어가 없을 때 사용할 짧은 이름입니다. 생략하면 이름의 첫 두 글자를 사용합니다.", example("dashboard-navigation", "바깥 탐색과 패널 사이드바")), owner: "DashboardNavItem", label: "short-label" },
+    "NavItem #media": { ...note("아이콘 자리에 프로필 이미지나 대표 표시를 배치합니다.", example("dashboard-navigation", "바깥 탐색과 패널 사이드바")), owner: "DashboardNavItem", label: "#media" },
   },
   workspace: {
     label: note("키보드로 포커스할 수 있는 작업 영역의 이름입니다.", workspace),
@@ -111,26 +111,26 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
   disclosure: {
     "v-model": { type: "boolean", description: "true일 때 내용을 표시합니다. 열림 상태를 다른 동작과 공유할 수 있습니다." },
     disabled: note("트리거로 내용을 펼치거나 접는 동작을 막습니다.", example("disclosure-disabled", "비활성 트리거"), "boolean", "false"),
-    "Trigger icon": { ...note("트리거의 라벨 앞에 아이콘을 표시합니다.", example("UIDisclosureTrigger", "트리거 구성"), "Component"), owner: "UIDisclosureTrigger", label: "icon" },
-    "Content divided": { ...note("본문 윗부분에 경계선을 표시합니다.", example("UIDisclosureContent", "본문 구성"), "boolean", "false"), owner: "UIDisclosureContent", label: "divided" },
-    "#default": note("UIDisclosureTrigger와 UIDisclosureContent를 연결합니다.", disclosure),
+    "Trigger icon": { ...note("트리거의 라벨 앞에 아이콘을 표시합니다.", example("DisclosureTrigger", "트리거 구성"), "Component"), owner: "DisclosureTrigger", label: "icon" },
+    "Content divided": { ...note("본문 윗부분에 경계선을 표시합니다.", example("DisclosureContent", "본문 구성"), "boolean", "false"), owner: "DisclosureContent", label: "divided" },
+    "#default": note("DisclosureTrigger와 DisclosureContent를 연결합니다.", disclosure),
   },
   form: {
-    "@submit": note("UIFormSubmitEvent의 values에서 필드 이름으로 제출값을 읽습니다. 중첩 경로는 객체와 배열로 조립되며, schema가 있으면 검증하고 변환한 값이 전달됩니다.", example("form-submit", "기본 제출"), "UIFormSubmitEvent"),
+    "@submit": note("FormSubmitEvent의 values에서 필드 이름으로 제출값을 읽습니다. 중첩 경로는 객체와 배열로 조립되며, schema가 있으면 검증하고 변환한 값이 전달됩니다.", example("form-submit", "기본 제출"), "FormSubmitEvent"),
     schema: note("필드 값을 검증하고 지원하는 스키마 변환을 제출 데이터에 적용합니다.", example("form-schema", "스키마 검사와 제출")),
-    "Field name": { ...note("제출 객체에서 사용할 필드 키입니다. 같은 필드 안에 라벨과 입력을 배치합니다.", form, "string"), owner: "UIFormField", label: "name" },
-    "Field required": { ...note("라벨에 필수 표시를 추가합니다. PIN은 모든 자리, 다중 선택은 한 개 이상의 값이 필요합니다.", example("composite-fields", "복합 입력 검증과 제출"), "boolean"), owner: "UIFormField", label: "required" },
-    "Field form": { owner: "UIFormField", label: "form", type: "string", description: "입력을 연결할 폼의 id입니다." },
-    "Field #label / #description / #message": { owner: "UIFormField", label: "#label / #description / #message", group: "슬롯", description: "필드가 접근성 연결을 관리하며 슬롯은 라벨, 설명, 검증 메시지의 내용을 받습니다." },
-    "Field readonly": { owner: "UIFormField", label: "readonly", type: "boolean", description: "지정하면 하위 입력이 읽기 전용 상태를 상속합니다. UIFormFieldGroup에도 적용할 수 있습니다." },
-    "Field disabled": { owner: "UIFormField", label: "disabled", type: "boolean", description: "하위 입력을 비활성화합니다. UIFormFieldGroup에도 적용할 수 있습니다." },
-    "Field Group v-model": { ...note("서로 관련된 입력의 값을 하나의 객체로 관리합니다. 기본 슬롯의 field(key)로 이름과 모델 바인딩을 함께 연결할 수 있습니다.", example("UIFormFieldGroup", "객체 값으로 필드 그룹 연결")), owner: "UIFormFieldGroup", label: "v-model" },
-    "Control get-value / reset": { ...note("get-value로 현재 입력 모델을 읽고 reset에서 처음 값으로 되돌립니다. 기본 슬롯에는 부모 필드에서 상속한 입력 상태를 전달합니다.", example("UIFormControl", "직접 만든 입력을 폼에 연결")), owner: "UIFormControl", label: "get-value / reset" },
-    useFormControl: { group: "컴포저블", description: "복합 위젯의 제어 요소, 포커스 대상, 제출 요소를 UIFormField에 등록합니다. 결과의 controlProps와 flags를 해당 요소에 연결합니다." },
+    "Field name": { ...note("제출 객체에서 사용할 필드 키입니다. 같은 필드 안에 라벨과 입력을 배치합니다.", form, "string"), owner: "FormField", label: "name" },
+    "Field required": { ...note("라벨에 필수 표시를 추가합니다. PIN은 모든 자리, 다중 선택은 한 개 이상의 값이 필요합니다.", example("composite-fields", "복합 입력 검증과 제출"), "boolean"), owner: "FormField", label: "required" },
+    "Field form": { owner: "FormField", label: "form", type: "string", description: "입력을 연결할 폼의 id입니다." },
+    "Field #label / #description / #message": { owner: "FormField", label: "#label / #description / #message", group: "슬롯", description: "필드가 접근성 연결을 관리하며 슬롯은 라벨, 설명, 검증 메시지의 내용을 받습니다." },
+    "Field readonly": { owner: "FormField", label: "readonly", type: "boolean", description: "지정하면 하위 입력이 읽기 전용 상태를 상속합니다. FormFieldGroup에도 적용할 수 있습니다." },
+    "Field disabled": { owner: "FormField", label: "disabled", type: "boolean", description: "하위 입력을 비활성화합니다. FormFieldGroup에도 적용할 수 있습니다." },
+    "Field Group v-model": { ...note("서로 관련된 입력의 값을 하나의 객체로 관리합니다. 기본 슬롯의 field(key)로 이름과 모델 바인딩을 함께 연결할 수 있습니다.", example("FormFieldGroup", "객체 값으로 필드 그룹 연결")), owner: "FormFieldGroup", label: "v-model" },
+    "Control get-value / reset": { ...note("get-value로 현재 입력 모델을 읽고 reset에서 처음 값으로 되돌립니다. 기본 슬롯에는 부모 필드에서 상속한 입력 상태를 전달합니다.", example("FormControl", "직접 만든 입력을 폼에 연결")), owner: "FormControl", label: "get-value / reset" },
+    useFormControl: { group: "컴포저블", description: "복합 위젯의 제어 요소, 포커스 대상, 제출 요소를 FormField에 등록합니다. 결과의 controlProps와 flags를 해당 요소에 연결합니다." },
     "#default": note("필드, 오류 요약, 제출과 초기화 버튼을 한 폼으로 조합합니다.", example("form-actions", "제출과 초기화 버튼 배치")),
   },
   input: {
-    label: note("입력창의 접근성 이름을 지정합니다. UIFormField로 감싸면 필드 라벨을 연결할 수 있습니다.", input, "string"),
+    label: note("입력창의 접근성 이름을 지정합니다. FormField로 감싸면 필드 라벨을 연결할 수 있습니다.", input, "string"),
     variant: note("outline은 테두리를 표시하고 soft는 배경으로 입력 영역을 구분합니다.", example("input-example", "텍스트 입력"), "'outline' | 'soft'", "outline"),
     size: note("글자 크기와 입력 영역의 최소 높이를 조절합니다.", example("input-example", "텍스트 입력"), "'sm' | 'md' | 'lg'", "md"),
     "v-model": note("입력 중 텍스트와 바깥 모델을 연결합니다.", input),
@@ -151,7 +151,7 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     "#value": note("현재 진행값을 받아 단위와 문맥을 함께 표시합니다.", example("progress-value", "값 표시")),
   },
   "radio-group": {
-    options: note("각 선택지의 value와 label을 전달합니다. description, icon과 disabled는 선택 사항입니다.", example("radio-example", "한 항목 선택"), "readonly UIRadioGroupOption[]"),
+    options: note("각 선택지의 value와 label을 전달합니다. description, icon과 disabled는 선택 사항입니다.", example("radio-example", "한 항목 선택"), "readonly RadioGroupOption[]"),
     "options[].icon": note("각 선택지의 라벨 앞에 표시할 Vue 아이콘 컴포넌트입니다.", example("radio-icons", "라디오 옵션 아이콘"), "Component"),
     "v-model": note("선택된 항목의 value를 읽고 변경합니다.", radio, "string"),
     orientation: note("항목의 배치 방향과 그룹 내부의 방향키 탐색을 지정합니다.", example("radio-horizontal", "가로 배치")),
@@ -160,7 +160,7 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     name: note("폼으로 보낼 선택값의 필드 이름입니다.", example("radio-form", "폼에 연결"), "string"),
   },
   select: {
-    options: note("value와 label로 선택지를 구성합니다. disabled로 지정한 항목은 선택할 수 없습니다.", select, "readonly UISelectOption[]"),
+    options: note("value와 label로 선택지를 구성합니다. disabled로 지정한 항목은 선택할 수 없습니다.", select, "readonly SelectOption[]"),
     "options[].icon": note("목록 항목과 선택값의 이름 앞에 표시할 Vue 아이콘 컴포넌트입니다.", example("select-icons", "선택지와 선택값의 아이콘"), "Component"),
     "v-model": note("현재 value를 받습니다. 지우면 null로 돌아갑니다.", select, "string | null"),
     placeholder: note("아직 항목을 선택하지 않았을 때 표시할 문구입니다.", select, "string", "선택"),
@@ -192,14 +192,14 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
 
 const partDescriptions: Readonly<Record<string, string>> = {
   ...dashboardParts, ...disclosureParts,
-  UIFormField: "입력을 필드 이름, 라벨, 도움말, 검증 상태에 연결합니다.",
-  UIFormFieldGroup: "관련 입력을 하나의 필드셋으로 묶고 모델 객체의 각 키를 개별 입력에 연결합니다.",
-  UIFormSubmit: "폼을 제출합니다. 제출을 처리하는 동안 진행 표시를 제공하고 중복 제출을 막습니다.",
-  UIFormReset: "입력값과 검증 상태를 폼의 초기 상태로 되돌립니다.",
-  UIFormSummary: "폼 전체의 검증 오류나 서버에서 받은 제출 실패를 요약합니다.",
-  UIFormSelector: "폼 전체에서 선택한 상태를 구독합니다. 수정된 필드가 있는지 표시할 때 사용할 수 있습니다.",
-  UIFormFieldSelector: "지정한 이름의 필드에서 필요한 상태만 구독합니다. 필드 방문 상태 등을 표시할 때 사용할 수 있습니다.",
-  UIFormControl: "별도 래퍼 없이 input 또는 textarea에 필드 이름, 라벨 연결, 입력 상태를 적용합니다.",
+  FormField: "입력을 필드 이름, 라벨, 도움말, 검증 상태에 연결합니다.",
+  FormFieldGroup: "관련 입력을 하나의 필드셋으로 묶고 모델 객체의 각 키를 개별 입력에 연결합니다.",
+  FormSubmit: "폼을 제출합니다. 제출을 처리하는 동안 진행 표시를 제공하고 중복 제출을 막습니다.",
+  FormReset: "입력값과 검증 상태를 폼의 초기 상태로 되돌립니다.",
+  FormSummary: "폼 전체의 검증 오류나 서버에서 받은 제출 실패를 요약합니다.",
+  FormSelector: "폼 전체에서 선택한 상태를 구독합니다. 수정된 필드가 있는지 표시할 때 사용할 수 있습니다.",
+  FormFieldSelector: "지정한 이름의 필드에서 필요한 상태만 구독합니다. 필드 방문 상태 등을 표시할 때 사용할 수 있습니다.",
+  FormControl: "별도 래퍼 없이 input 또는 textarea에 필드 이름, 라벨 연결, 입력 상태를 적용합니다.",
 };
 
 export function standaloneReference(slug: string, names: readonly string[]) {

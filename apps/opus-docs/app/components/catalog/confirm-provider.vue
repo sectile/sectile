@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { createUIConfirmAction, UIAlertDialog, UIButton, UIConfirmProvider } from "@connextable/ui";
+import { createConfirmAction } from "@connextable/ui";
 import { ref } from "vue";
 
 const rows = ref(["8월 정산 초안", "9월 정산 초안"]);
 
-const remove = createUIConfirmAction(
+const remove = createConfirmAction(
   ({ row, event }: { row: string; event: MouseEvent }) => ({
     title: "초안을 삭제할까요?",
     description: `${row} 항목이 목록에서 사라집니다.`,

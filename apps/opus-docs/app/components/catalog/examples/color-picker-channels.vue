@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIColorPickerSwatch, UIColorPicker, UIColorPickerCoordinateInput, UIColorPickerValueText } from "@connextable/ui";
 import { ref } from "vue";
 
 const selectedColor = ref("#4168be");

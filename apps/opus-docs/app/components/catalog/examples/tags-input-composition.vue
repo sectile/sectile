@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { Check } from "@lucide/vue";
-import { UITagsInput } from "@connextable/ui";
 import { ref } from "vue";
 
 const tags = ref<readonly string[]>(["승인", "검토"]);

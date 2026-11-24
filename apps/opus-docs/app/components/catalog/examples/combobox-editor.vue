@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UICombobox, UIInput } from "@connextable/ui";
 import { computed, ref, useId } from "vue";
 
 const inputId = useId();

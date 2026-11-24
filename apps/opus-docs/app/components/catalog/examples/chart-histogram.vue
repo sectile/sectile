@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIChart, UIChartBar, UIChartCartesian, UIChartPlot, UIChartRenderer, UIChartXAxis, UIChartYAxis } from "@connextable/ui";
 
 const responses = [4, 8, 15, 18, 21, 21, 22, 26, 28, 29, 32, 34, 35, 35, 36, 38, 39, 39, 43, 44, 45, 46, 49, 52, 55, 62, 71];
 const bins = Array.from({ length: 8 }, (_, index) => {

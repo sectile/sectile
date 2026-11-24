@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createUIDataTableComponents, useDataTable } from "@connextable/ui";
+import { createDataTableComponents, useDataTable } from "@connextable/ui";
 
 const stages = ["초안", "검토 중", "공개"];
 const names = ["이용 가이드", "릴리스 노트", "운영 매뉴얼", "구성 안내"];
@@ -16,7 +16,7 @@ const table = useDataTable({
     removedRowIDs: [],
   }),
 });
-const Table = createUIDataTableComponents(table);
+const Table = createDataTableComponents(table);
 </script>
 
 <template>

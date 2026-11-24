@@ -4,14 +4,21 @@ definePageMeta({
   description: "Connextable UI를 설치하고 Vue, Vite, Nuxt에서 첫 컴포넌트를 사용합니다.",
 });
 
-const vueExample = `<script setup lang="ts">
-import { UIButton } from "@connextable/ui";
+const vueSetup = `import { createApp } from "vue";
+import connextableUI from "@connextable/ui/vue";
+import "@connextable/ui/styles.css";
+import App from "./App.vue";
+
+createApp(App).use(connextableUI).mount("#app");`;
+
+const directImportExample = `<script setup lang="ts">
+import { Button } from "@connextable/ui";
 <\/script>
 
 <template>
-  <UIButton>
+  <Button>
     저장
-  </UIButton>
+  </Button>
 </template>`;
 
 const viteConfig = `import connextableUI from "@connextable/ui/vite";
@@ -62,7 +69,7 @@ const appButtonExample = `<template>
   <div class="docs-installation">
     <section aria-labelledby="install">
       <h2 id="install" data-playground-heading tabindex="-1">설치</h2>
-      <p>Vue 3.5.41 이상에서 사용할 수 있습니다. 프로젝트에서 패키지를 설치합니다.</p>
+      <p>Vue 3.5.42 이상에서 사용할 수 있습니다. 프로젝트에서 패키지를 설치합니다.</p>
       <PlaygroundCodeBlock class="docs-installation__code" code="npm install @connextable/ui" language="shellscript" />
     </section>
 
@@ -73,16 +80,19 @@ const appButtonExample = `<template>
     </section>
 
     <section aria-labelledby="vue">
-      <h2 id="vue" data-playground-heading tabindex="-1">Vue에서 직접 임포트</h2>
-      <p>앱 진입점에 스타일시트 임포트를 한 번 추가합니다.</p>
+      <h2 id="vue" data-playground-heading tabindex="-1">Vue</h2>
+      <p>앱 진입점에서 플러그인과 스타일시트를 연결합니다. 플러그인이 <code>UIButton</code> 같은 이름으로 컴포넌트를 등록합니다.</p>
       <PlaygroundCodeBlock
         class="docs-installation__code"
         filename="src/main.ts"
-        code='import "@connextable/ui/styles.css";'
+        :code="vueSetup"
         language="typescript"
       />
-      <p>사용할 컴포넌트를 가져와 템플릿에 넣습니다.</p>
-      <PlaygroundCodeBlock class="docs-installation__code" filename="src/App.vue" :code="vueExample" />
+      <PlaygroundCodeBlock class="docs-installation__code" filename="src/App.vue" :code="autoImportExample" />
+
+      <h3 id="vue-direct-import" data-playground-heading tabindex="-1">컴포넌트와 타입 직접 가져오기</h3>
+      <p>패키지에서 직접 가져올 때는 <code>Button</code>, <code>CheckboxValue</code> 같은 공개 이름을 사용합니다.</p>
+      <PlaygroundCodeBlock class="docs-installation__code" filename="src/App.vue" :code="directImportExample" />
     </section>
 
     <section aria-labelledby="vite">
@@ -95,7 +105,7 @@ const appButtonExample = `<template>
       />
       <p>기존 <code>plugins</code> 배열에 <code>connextableUI()</code>를 추가합니다.</p>
       <PlaygroundCodeBlock class="docs-installation__code" filename="vite.config.ts" :code="viteConfig" language="typescript" />
-      <p>플러그인은 컴포넌트와 컴포저블을 자동 임포트하고, Vite가 처리하는 HTML에 스타일시트를 등록합니다.</p>
+      <p>플러그인은 <code>UIButton</code> 같은 템플릿 이름과 컴포저블을 자동 임포트하고, Vite가 처리하는 HTML에 스타일시트를 등록합니다.</p>
       <PlaygroundCodeBlock class="docs-installation__code" filename="src/App.vue" :code="autoImportExample" />
 
       <h3 id="vite-typescript" data-playground-heading tabindex="-1">TypeScript 선언 파일 연결</h3>

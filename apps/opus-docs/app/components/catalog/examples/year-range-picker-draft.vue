@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { UIYearRangePicker, useTemporalDisplay, type UIDateValue } from "@connextable/ui";
+import { useTemporalDisplay, type DateValue } from "@connextable/ui";
 import { ref } from "vue";
 
 const referenceDate = { year: 2026, month: 1, day: 1 };
-const range = ref<{ start: UIDateValue; end: UIDateValue } | null>(null);
+const range = ref<{ start: DateValue; end: DateValue } | null>(null);
 const display = useTemporalDisplay();
 </script>
 

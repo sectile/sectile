@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { UIDateField, type UIDateValue, useTemporalDisplay } from "@connextable/ui";
+import { type DateValue, useTemporalDisplay } from "@connextable/ui";
 import { ref } from "vue";
 
-const date = ref<UIDateValue | null>({ year: 2026, month: 8, day: 22 });
+const date = ref<DateValue | null>({ year: 2026, month: 8, day: 22 });
 const min = { year: 2026, month: 8, day: 1 };
 const max = { year: 2026, month: 8, day: 31 };
 const display = useTemporalDisplay();

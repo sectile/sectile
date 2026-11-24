@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIChart, UIChartBar, UIChartCartesian, UIChartLegend, UIChartLine, UIChartPlot, UIChartRenderer, UIChartXAxis, UIChartYAxis } from "@connextable/ui";
 
 const incidents = [
   { reason: "타임아웃", count: 183 },

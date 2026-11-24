@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { createUIDateFieldFormat, createUIDateTimeFieldFormat, createUITimeFieldFormat, UIDateTimePicker, type UIDateTimeValue } from "@connextable/ui";
+import { createDateFieldFormat, createDateTimeFieldFormat, createTimeFieldFormat, type DateTimeValue } from "@connextable/ui";
 import { ref } from "vue";
 
-const format = createUIDateTimeFieldFormat({
-  date: createUIDateFieldFormat({ order: ["day", "month", "year"], literals: ["", "/", "/", ""] }),
-  time: createUITimeFieldFormat({ precision: "minute" }),
+const format = createDateTimeFieldFormat({
+  date: createDateFieldFormat({ order: ["day", "month", "year"], literals: ["", "/", "/", ""] }),
+  time: createTimeFieldFormat({ precision: "minute" }),
   separator: " / ",
 });
-const appointment = ref<UIDateTimeValue | null>({
+const appointment = ref<DateTimeValue | null>({
   date: { year: 2026, month: 8, day: 22 },
   time: { hour: 9, minute: 30, second: 0, millisecond: 0 },
 });

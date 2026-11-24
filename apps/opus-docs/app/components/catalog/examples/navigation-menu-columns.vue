@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { UINavigationMenuPopover, type UINavigationMenuEntry } from "@connextable/ui";
+import { type NavigationMenuEntry } from "@connextable/ui";
 
-const items: readonly UINavigationMenuEntry[] = [
+const items: readonly NavigationMenuEntry[] = [
   { id: "data", label: "데이터 도구", children: [
     { id: "table", label: "데이터 테이블", href: "/components/data-table", description: "행과 열을 중심으로 데이터를 탐색합니다." },
     { id: "chart", label: "차트", href: "/components/chart", description: "시계열과 분포를 시각화합니다." },

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { UICalendar, useTemporalDisplay, type UIDateValue, type UITimeValue } from "@connextable/ui";
+import { useTemporalDisplay, type DateValue, type TimeValue } from "@connextable/ui";
 import { ref } from "vue";
 
-const date = ref<UIDateValue | null>({ year: 2026, month: 8, day: 22 });
-const time = ref<UITimeValue | null>(null);
+const date = ref<DateValue | null>({ year: 2026, month: 8, day: 22 });
+const time = ref<TimeValue | null>(null);
 const display = useTemporalDisplay();
 </script>
 

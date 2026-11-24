@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UINumberField, UISelect, UISwitch } from "@connextable/ui";
 import { computed, ref } from "vue";
 import { vueExampleCode } from "~/utils/vue-example-code";
 
@@ -17,7 +16,6 @@ const attributes = computed(() => ({
 }));
 const code = computed(() => vueExampleCode("UINumberField", {
   script: [
-    'import { UINumberField } from "@connextable/ui";',
     'import { ref } from "vue";',
     "",
     'const length = ref<string | null>("12.5");',

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIForm, UIFormField, UIInput, type UIFormSubmitEvent } from "@connextable/ui";
+import { type FormSubmitEvent } from "@connextable/ui";
 import { ref } from "vue";
 
 const items = ref([{ id: 1, value: "" }]);
@@ -14,7 +14,7 @@ function removeItem(id: number) {
   items.value = items.value.filter((item) => item.id !== id);
 }
 
-function submit({ values }: UIFormSubmitEvent) {
+function submit({ values }: FormSubmitEvent) {
   submittedItems.value = Array.isArray(values.items) ? values.items.map(String) : [];
 }
 </script>

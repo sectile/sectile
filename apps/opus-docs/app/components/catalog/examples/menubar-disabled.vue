@@ -1,10 +1,4 @@
 <script setup lang="ts">
-import {
-  UIMenubar,
-  UIMenuSubContent,
-  UIMenuItemLink,
-  UIMenuSeparator,
-} from "@connextable/ui";
 
 import { ref } from 'vue'
 

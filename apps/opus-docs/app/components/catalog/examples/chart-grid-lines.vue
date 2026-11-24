@@ -1,14 +1,4 @@
 <script setup lang="ts">
-import {
-  UIToggleButton,
-  UIChart,
-  UIChartCartesian,
-  UIChartPlot,
-  UIChartRenderer,
-  UIChartScatter,
-  UIChartXAxis,
-  UIChartYAxis,
-} from "@connextable/ui";
 import { computed, ref } from "vue";
 
 const readings = [

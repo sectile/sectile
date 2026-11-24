@@ -1,6 +1,6 @@
-import type { UILightboxImage, UILightboxItem, UILightboxVideo } from "@connextable/ui";
+import type { LightboxImage, LightboxItem, LightboxVideo } from "@connextable/ui";
 
-export const pinkFlower: UILightboxImage = {
+export const pinkFlower: LightboxImage = {
   id: "pink-flower",
   kind: "image",
   label: "연분홍 꽃잎",
@@ -9,7 +9,7 @@ export const pinkFlower: UILightboxImage = {
   alt: "넓고 연분홍빛을 띠는 꽃잎 여러 장이 겹쳐 있는 모습",
 };
 
-export const bees: UILightboxImage = {
+export const bees: LightboxImage = {
   id: "bees",
   kind: "image",
   label: "꽃에 내려앉은 벌",
@@ -18,7 +18,7 @@ export const bees: UILightboxImage = {
   alt: "보랏빛 꽃 안쪽에 모인 벌",
 };
 
-export const flowering: UILightboxVideo = {
+export const flowering: LightboxVideo = {
   id: "flowering",
   kind: "video",
   label: "꽃봉오리가 열리는 순간",
@@ -27,7 +27,7 @@ export const flowering: UILightboxVideo = {
   sources: [{ src: "/lightbox-media/flower", type: "video/mp4" }],
 };
 
-export const purpleFlowers: UILightboxImage = {
+export const purpleFlowers: LightboxImage = {
   id: "purple-flowers",
   kind: "image",
   label: "보랏빛 꽃 무리",
@@ -36,9 +36,9 @@ export const purpleFlowers: UILightboxImage = {
   alt: "작은 보랏빛 꽃 여러 송이가 화면 안에 모여 있는 모습",
 };
 
-export const observationMedia: readonly UILightboxItem[] = [pinkFlower, flowering, bees, purpleFlowers];
+export const observationMedia: readonly LightboxItem[] = [pinkFlower, flowering, bees, purpleFlowers];
 
-export const bunnyExcerpt: UILightboxVideo = {
+export const bunnyExcerpt: LightboxVideo = {
   id: "bunny",
   kind: "video",
   label: "빅 벅 버니 예고편",

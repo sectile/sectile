@@ -1,9 +1,5 @@
 <script setup lang="ts">
 import { ChevronRight, FileText, Folder } from "@lucide/vue";
-import {
-  UITabularRows, UITreeGrid, UITreeGridCell, UITreeGridDisclosure,
-  UITreeGridHeader, UITreeGridHeaderCell, UITreeGridRow,
-} from "@connextable/ui";
 
 const files = [
   { id: "team", parentID: null, name: "팀 문서", level: 1, folder: true, date: "—" },

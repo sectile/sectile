@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UICopyToClipboard } from "@connextable/ui";
 import { Check, Copy } from "@lucide/vue";
 import { ref, useId, useTemplateRef, watch } from "vue";
 import type { CodeLanguage } from "~/utils/highlight-example-code";

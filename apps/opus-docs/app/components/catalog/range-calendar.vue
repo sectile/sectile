@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { UIRangeCalendar, type UIDateValue } from "@connextable/ui";
+import { type DateValue } from "@connextable/ui";
 import { ref } from "vue";
 
 defineProps<{ readonly?: boolean }>();
 
-const stay = ref<{ start: UIDateValue; end: UIDateValue } | null>({
+const stay = ref<{ start: DateValue; end: DateValue } | null>({
   start: { year: 2026, month: 8, day: 22 },
   end: { year: 2026, month: 8, day: 25 },
 });

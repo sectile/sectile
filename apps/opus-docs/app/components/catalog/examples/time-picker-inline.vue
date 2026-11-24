@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { UIForm, UIFormField, UIFormSubmit, UITimePicker, type UITimeValue } from "@connextable/ui";
+import { type TimeValue } from "@connextable/ui";
 import { ref } from "vue";
 
-const time = ref<UITimeValue | null>(null);
+const time = ref<TimeValue | null>(null);
 const submitted = ref("");
 </script>
 

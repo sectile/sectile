@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UIInput, UISwitch } from "@connextable/ui";
 import { onMounted, reactive, shallowRef, useTemplateRef } from "vue";
 
 const sizes = ["sm", "md", "lg"] as const;

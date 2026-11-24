@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIReorderFeedback, UIReorderGroup, UISequenceReorder, UISequenceReorderItem } from "@connextable/ui";
 import { computed, nextTick, onScopeDispose, ref, useTemplateRef } from "vue";
 
 const items = ref<readonly string[]>(["표지", "요약", "참고 자료"]);

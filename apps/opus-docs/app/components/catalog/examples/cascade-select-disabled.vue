@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UICascadeSelect } from "@connextable/ui";
 
 const nodes = [{ id: '아시아', parentID: null }, { id: '한국', parentID: '아시아' }, { id: '서울', parentID: '한국' }]
 </script>

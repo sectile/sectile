@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UITabs } from "@connextable/ui";
 import { LayoutDashboard, Settings } from "@lucide/vue";
 import { ref } from "vue";
 

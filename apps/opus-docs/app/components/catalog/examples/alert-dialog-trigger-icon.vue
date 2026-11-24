@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UIAlertDialog } from "@connextable/ui";
 import { Archive } from "@lucide/vue";
 
 </script>

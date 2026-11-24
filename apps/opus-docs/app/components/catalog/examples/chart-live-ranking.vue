@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UIChart, UIChartBar, UIChartCartesian, UIChartPlot, UIChartRenderer, UIChartXAxis, UIChartYAxis } from "@connextable/ui";
 import { computed, ref, watchEffect } from "vue";
 
 const hour = ref(0);

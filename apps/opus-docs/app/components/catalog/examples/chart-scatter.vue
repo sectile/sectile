@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIChart, UIChartCartesian, UIChartScatter, UIChartPlot, UIChartRenderer, UIChartXAxis, UIChartYAxis } from "@connextable/ui";
 const rows = [
   [5, 42], [8, 37], [9, 45], [11, 36], [12, 42], [14, 28], [14, 36], [15, 34],
   [17, 39], [18, 27], [19, 31], [20, 34], [22, 28], [23, 33], [25, 26], [26, 29],

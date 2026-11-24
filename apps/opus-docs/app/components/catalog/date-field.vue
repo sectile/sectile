@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { UIDateField, type UIDateValue } from "@connextable/ui";
+import { type DateValue } from "@connextable/ui";
 import { ref, useId } from "vue";
 
 defineProps<{ readonly?: boolean }>();
 
 const id = useId();
-const value = ref<UIDateValue | null>({ year: 2026, month: 8, day: 22 });
+const value = ref<DateValue | null>({ year: 2026, month: 8, day: 22 });
 </script>
 
 <template>

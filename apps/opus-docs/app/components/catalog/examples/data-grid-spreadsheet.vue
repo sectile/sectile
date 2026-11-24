@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onScopeDispose, ref } from "vue";
-import { UITabularEditTrigger, createUIDataGridComponents, useDataGrid } from "@connextable/ui";
+import { createDataGridComponents, useDataGrid } from "@connextable/ui";
 
 const total = ref(1200);
 let rows = [["교육", 320], ["장비", 640], ["도서", 240]].map(([subject, budget], index) => ({
@@ -15,7 +15,7 @@ const grid = useDataGrid({
     removedRowIDs: [],
   }),
 });
-const Grid = createUIDataGridComponents(grid);
+const Grid = createDataGridComponents(grid);
 const number = new Intl.NumberFormat("ko-KR");
 
 onScopeDispose(grid.subscribeCommands(command => {

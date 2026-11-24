@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {
-  UIButton, UIToast, UIToastClose, UIToastPortal, UIToastProvider, UIToastTitle, UIToastViewport,
-  type UIToastPosition, type UIToastProviderSlotProps,
+  type ToastPosition,
+  type ToastProviderSlotProps,
 } from "@connextable/ui";
 import { ref } from "vue";
 
@@ -13,11 +13,11 @@ const positions = [
   { value: "bottom-center", label: "가운데 아래" },
   { value: "bottom-end", label: "오른쪽 아래" },
 ] as const;
-const position = ref<UIToastPosition>("bottom-end");
+const position = ref<ToastPosition>("bottom-end");
 let nextID = 0;
 
 function showAt(
-  option: typeof positions[number], toast: UIToastProviderSlotProps["toast"], dismissAll: () => void,
+  option: typeof positions[number], toast: ToastProviderSlotProps["toast"], dismissAll: () => void,
 ) {
   if (position.value !== option.value) dismissAll();
   position.value = option.value;

@@ -1,13 +1,6 @@
 <script setup lang="ts">
 import {
-  UIChart,
-  UIChartBar,
-  UIChartCartesian,
-  UIChartPlot,
-  UIChartRenderer,
-  UIChartXAxis,
-  UIChartYAxis,
-  UIToggleGroup,
+  Chart as UIChart,
   useChartSelector,
 } from "@connextable/ui";
 import { computed, defineComponent, h, ref } from "vue";

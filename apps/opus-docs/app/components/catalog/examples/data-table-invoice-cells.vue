@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createTableData, UIBadge, UIDataTable } from "@connextable/ui";
+import { createTableData } from "@connextable/ui";
 
 const invoices = createTableData({
   columns: [

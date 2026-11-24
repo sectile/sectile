@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UITransfer } from "@connextable/ui";
 
 import { shallowRef } from "vue";
 

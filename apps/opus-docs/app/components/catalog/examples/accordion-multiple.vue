@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIAccordion } from "@connextable/ui";
 
 const questions = [
   { value: "delivery", label: "배송", description: "출고 후 영업일 기준 1~2일 소요됩니다." },

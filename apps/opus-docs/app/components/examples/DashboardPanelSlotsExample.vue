@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UIToggleButton, UIDashboard, UIDashboardNavbar, UIDashboardPanel, UIDashboardToolbar } from "@connextable/ui";
 import { ListFilter, RotateCcw } from "@lucide/vue";
 import { ref } from "vue";
 

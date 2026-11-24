@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIBadge, UITabularRows, createUIDataTreeGridComponents, useDataTreeGrid } from "@connextable/ui";
+import { createDataTreeGridComponents, useDataTreeGrid } from "@connextable/ui";
 import { ChevronRight, CircleCheck, TriangleAlert } from "@lucide/vue";
 
 const regions = [
@@ -28,7 +28,7 @@ const tree = useDataTreeGrid({
     };
   },
 });
-const Tree = createUIDataTreeGridComponents(tree);
+const Tree = createDataTreeGridComponents(tree);
 </script>
 
 <template>

@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { UIForm, UIFormField, UIFormReset, UIFormSubmit, UIInput, type UIFormSubmitEvent } from "@connextable/ui";
+import { FormField as UIFormField, type FormSubmitEvent } from "@connextable/ui";
 import { ref } from "vue";
 import source from "./FormSubmitExample.vue?example-code&raw";
 
 const name = ref("");
 const submitted = ref("");
 
-function submit({ values }: UIFormSubmitEvent) {
+function submit({ values }: FormSubmitEvent) {
   submitted.value = typeof values.name === "string" ? values.name : "";
 }
 </script>

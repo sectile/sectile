@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIChart, UIChartCartesian, UIChartHeatmap, UIChartPlot, UIChartRenderer, UIChartScaleLegend, UIChartXAxis, UIChartYAxis } from "@connextable/ui";
 const days = ["월", "화", "수", "목", "금", "토", "일"];
 const shifts = [
   { label: "09시", counts: [18, 24, 22, 17, 25, 9, 6] },

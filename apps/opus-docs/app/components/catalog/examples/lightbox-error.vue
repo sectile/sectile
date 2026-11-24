@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { UILightbox, type UILightboxItem } from "@connextable/ui";
+import { type LightboxItem } from "@connextable/ui";
 import { pinkFlower, purpleFlowers } from "~/data/lightbox-media";
 
-const items: readonly UILightboxItem[] = [
+const items: readonly LightboxItem[] = [
   {
     ...pinkFlower,
     label: "원본이 사라진 사진",

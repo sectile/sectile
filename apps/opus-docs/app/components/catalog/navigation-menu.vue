@@ -1,10 +1,4 @@
 <script setup lang="ts">
-import {
-  UINavigationMenu,
-  UIMenuSubContent,
-  UIMenuItemLink,
-  UINavigationMenuTrigger,
-} from "@connextable/ui";
 
 const items = [
   { id: "guides", parentID: null },

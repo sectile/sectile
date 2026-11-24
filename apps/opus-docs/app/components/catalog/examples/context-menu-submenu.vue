@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIContextMenu, UIMenuItem, UIMenuSubContent, UIContextMenuContent, UIContextMenuTrigger } from "@connextable/ui";
 import { CircleCheck, ClipboardList, FolderInput, PencilLine } from "@lucide/vue";
 import { ref } from "vue";
 

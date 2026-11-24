@@ -1,20 +1,4 @@
 <script setup lang="ts">
-import {
-  UIButton,
-  UIChart,
-  UIChartAxisView,
-  UIChartCartesian,
-  UIChartExternalViewControls,
-  UIChartLegend,
-  UIChartPlot,
-  UIChartRenderer,
-  UIChartResetView,
-  UIChartScatter,
-  UIChartViewControls,
-  UIChartXAxis,
-  UIChartYAxis,
-  UIChartZoomControl,
-} from "@connextable/ui";
 import { computed, onUnmounted, ref, shallowRef } from "vue";
 
 const day = 86_400_000;

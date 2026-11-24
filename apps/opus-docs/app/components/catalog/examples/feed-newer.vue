@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIBadge, UIButton, UIFeed, UIFeedItem, UIFeedLoadNewer } from "@connextable/ui";
 import { ArrowDown, Bell, CircleCheck } from "@lucide/vue";
 import { computed, onBeforeUnmount, ref, useId } from "vue";
 

@@ -1,8 +1,4 @@
 <script setup lang="ts">
-import {
-  UIDrawer, UIDrawerContent, UIDrawerDescription,
-  UIDrawerOverlay, UIDrawerPortal, UIDrawerTitle, UIDrawerTrigger,
-} from "@connextable/ui";
 
 const directions = [
   { side: "left", label: "왼쪽", title: "프로젝트 탐색", description: "프로젝트와 문서 목록을 여는 위치입니다." },

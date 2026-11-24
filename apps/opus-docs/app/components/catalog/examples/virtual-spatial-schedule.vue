@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { CalendarClock } from "@lucide/vue";
-import { UIToggleButton, UIVirtualSpatial } from "@connextable/ui";
 
 const delayed = ref(false);
 const tracks = ["정기 백업", "품질 검사", "스테이징 배포", "데이터 검증"];

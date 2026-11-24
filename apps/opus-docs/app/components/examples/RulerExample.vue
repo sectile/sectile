@@ -1,7 +1,3 @@
-<script setup lang="ts">
-import { UIRuler } from "@connextable/ui";
-</script>
-
 <template>
   <div class="ruler-sheet">
     <UIRuler class="ruler-x" :end="148" label="가로 눈금, 밀리미터" />

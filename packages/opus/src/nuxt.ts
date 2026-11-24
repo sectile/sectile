@@ -1,7 +1,7 @@
 import { addComponent, addImports, addPluginTemplate, defineNuxtModule } from "nuxt/kit";
 import type { NuxtModule } from "nuxt/schema";
 import { linkComponentKey } from "./components/link-component";
-import { packageName, readAutoImports, stylesheet } from "./integration";
+import { defaultComponentPrefix, packageName, readAutoImports, stylesheet } from "./integration";
 
 export interface ConnextableUIOptions {
   prefix?: string;
@@ -18,7 +18,7 @@ const connextableUI: NuxtModule<ConnextableUIOptions> = defineNuxtModule<Connext
     compatibility: { nuxt: "^4.5.0" },
   },
   defaults: {
-    prefix: "UI",
+    prefix: defaultComponentPrefix,
     components: true,
     composables: true,
     css: true,
@@ -44,7 +44,7 @@ export default defineNuxtPlugin(nuxtApp => {
       const names = await readAutoImports();
       if (options.components) {
         for (const name of names.components) {
-          addComponent({ name: `${options.prefix}${name.slice(2)}`, filePath: packageName, export: name });
+          addComponent({ name: `${options.prefix}${name}`, filePath: packageName, export: name });
         }
       }
       if (options.composables) {

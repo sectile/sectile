@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIEditable, UIFieldClear } from "@connextable/ui";
 import { ref } from "vue";
 
 const name = ref("프로젝트 안내");

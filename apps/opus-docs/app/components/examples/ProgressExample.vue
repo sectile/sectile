@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { UIButton, UIProgress } from "@connextable/ui";
 import { computed, ref } from "vue";
 import { vueExampleCode } from "~/utils/vue-example-code";
 
 const progress = ref(25);
 const code = computed(() => vueExampleCode("UIProgress", {
-  script: ['import { UIProgress } from "@connextable/ui";'],
+  script: [],
   attributes: { label: "검사 진행률", value: progress.value, showValue: true },
 }));
 </script>

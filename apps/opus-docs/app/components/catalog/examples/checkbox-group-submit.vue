@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { UICheckboxGroup, UIForm, UIFormField, UIFormSubmit, type UIFormSubmitEvent } from "@connextable/ui";
+import { type FormSubmitEvent } from "@connextable/ui";
 import { ref } from "vue";
 
 const channels = ["메일", "문자", "앱"];
 const result = ref<string[]>([]);
 
-function submit({ values }: UIFormSubmitEvent) {
+function submit({ values }: FormSubmitEvent) {
   const { channels } = values;
   result.value = Array.isArray(channels) ? channels.map(String) : [channels].filter(value => typeof value === "string");
 }

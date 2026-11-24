@@ -1,14 +1,3 @@
-<script setup lang="ts">
-import {
-  UIDrawer,
-  UIDrawerContent,
-  UIDrawerDescription,
-  UIDrawerOverlay,
-  UIDrawerTitle,
-  UIDrawerTrigger,
-} from "@connextable/ui";
-</script>
-
 <template>
   <UIDrawer side="right" :close-on-interact-outside="false">
     <UIDrawerTrigger>필터 열기</UIDrawerTrigger>

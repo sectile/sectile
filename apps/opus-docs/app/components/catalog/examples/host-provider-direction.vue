@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIHostProvider, UITabs } from "@connextable/ui";
 import { ref } from "vue";
 const tabs = ["요약", "파일", "설정"];
 

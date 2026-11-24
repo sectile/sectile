@@ -1,12 +1,4 @@
 <script setup lang="ts">
-import {
-  UIDrawer,
-  UIDrawerContent,
-  UIDrawerDescription,
-  UIDrawerOverlay,
-  UIDrawerTitle,
-  UIDrawerTrigger,
-} from "@connextable/ui";
 
 const recent = Array.from({ length: 36 }, (_, index) => `기록 ${index + 1}`);
 </script>

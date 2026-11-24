@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { Package } from "@lucide/vue";
-import { UIButton, UIToggleButton, UIVirtualGrid } from "@connextable/ui";
 
 const items = Array.from({ length: 400 }, (_, index) => ({
   id: index + 1, label: `자재 ${index + 1}`, weight: 20 + index % 41,

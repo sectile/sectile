@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UIForm, UIFormField, UIInput } from "@connextable/ui";
 import { ref, useId } from "vue";
 import source from "./ButtonFormExample.vue?example-code&raw";
 

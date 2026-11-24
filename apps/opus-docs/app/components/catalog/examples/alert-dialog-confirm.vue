@@ -1,14 +1,4 @@
 <script setup lang="ts">
-import {
-  UIButton,
-  UIAlertDialog,
-  UIAlertDialogClose,
-  UIAlertDialogContent,
-  UIAlertDialogDescription,
-  UIAlertDialogOverlay,
-  UIAlertDialogTitle,
-  UIAlertDialogTrigger,
-} from "@connextable/ui";
 
 import { ref } from "vue";
 

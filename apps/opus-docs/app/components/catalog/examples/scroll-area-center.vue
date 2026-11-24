@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UIToggleButton, UIScrollArea } from "@connextable/ui";
 import { ref, useTemplateRef } from "vue";
 
 const selected = ref(12);

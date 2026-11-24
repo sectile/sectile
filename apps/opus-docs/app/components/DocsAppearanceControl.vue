@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UIPopover, UIPopoverContent, UIPopoverPortal, UIPopoverTitle, UIPopoverTrigger, UIToggleGroup } from "@connextable/ui";
 import { SlidersHorizontal } from "@lucide/vue";
 import { defaultDocsAppearance, docsAppearanceOptions, type DocsAppearance } from "~/data/docs-appearance";
 

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UICheckboxTree } from "@connextable/ui";
 
 const nodes = [
   { id: "notifications", parentID: null, label: "알림 채널" },

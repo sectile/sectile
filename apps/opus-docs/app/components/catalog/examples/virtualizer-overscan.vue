@@ -1,10 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import {
-  UIToggleButton,
-  UIVirtualizer,
-  UIVirtualizerItem,
-  UIVirtualizerSurface,
   createDenseTrackGridLayout,
   createUniformExtentIndex,
   trackGridLayoutStrategy,

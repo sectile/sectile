@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIReorderFeedback, UIReorderGroup, UITreeReorder, UITreeReorderDropTarget, UITreeReorderItem } from "@connextable/ui";
 import { ref, useTemplateRef } from "vue";
 
 const lanes = ["대기", "검토 중"];

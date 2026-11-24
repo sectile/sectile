@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UISheet, UISheetClose, UISheetContent, UISheetDescription, UISheetOverlay, UISheetPortal, UISheetTitle, UISheetTrigger } from "@connextable/ui";
 
 const stock = [
   { location: "마포점", available: "24개", dispatch: "오늘 출고" },

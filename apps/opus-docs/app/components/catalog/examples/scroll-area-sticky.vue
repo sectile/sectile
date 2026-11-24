@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UICheckbox, type UICheckboxValue, UIBadge, UIScrollArea } from "@connextable/ui";
+import { type CheckboxValue } from "@connextable/ui";
 import { computed, ref } from "vue";
 
 const selected = ref<string[]>([]);
@@ -12,7 +12,7 @@ const requests = [
   ready: index % 3 !== 1,
   checked: computed({
     get: () => selected.value.includes(title),
-    set(checked: UICheckboxValue) {
+    set(checked: CheckboxValue) {
       selected.value = checked === true
         ? [...selected.value, title]
         : selected.value.filter(item => item !== title);
@@ -21,7 +21,7 @@ const requests = [
 }));
 const filterOpen = ref(false);
 const summaryOpen = ref(false);
-const readyOnly = ref<UICheckboxValue>(false);
+const readyOnly = ref<CheckboxValue>(false);
 const visible = computed(() => readyOnly.value === true ? requests.filter(request => request.ready) : requests);
 </script>
 

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UIScrollSpy } from "@connextable/ui";
 import { computed, useTemplateRef } from "vue";
 
 const chapters = [

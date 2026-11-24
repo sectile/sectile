@@ -1,14 +1,11 @@
 <script setup lang="ts">
 import {
-  UIToggleButton,
-  UIDateRangePicker,
-  UITemporalProvider,
-  type UITemporalDisplayFormats,
+  type TemporalDisplayFormats,
 } from "@connextable/ui";
 import { ref } from "vue";
 
 const range = ref({ start: { year: 2026, month: 8, day: 22 }, end: { year: 2026, month: 8, day: 25 } });
-const formats: UITemporalDisplayFormats = {
+const formats: TemporalDisplayFormats = {
   date: { year: "numeric", month: "long", day: "numeric", weekday: "short" },
   yearMonth: { year: "numeric", month: "2-digit" },
 };

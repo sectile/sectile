@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIEditable } from "@connextable/ui";
 import { ref } from "vue";
 
 const title = ref("11월 정산 배포");

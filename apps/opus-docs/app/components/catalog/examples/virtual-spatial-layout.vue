@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { UIToggleButton, UIVirtualSpatial } from "@connextable/ui";
 
 const compact = ref(false);
 const stations = Array.from({ length: 96 }, (_, index) => ({

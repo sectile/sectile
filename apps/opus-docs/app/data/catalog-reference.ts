@@ -47,12 +47,12 @@ export function helperGroup(name: string) {
 }
 
 export function componentGroup(name: string) {
-  if (/^UI(?:Tabular\w+|Reorder(?:Group|Feedback)|Menu(?:Item|ItemLink|Separator|SubContent))$/.test(name)) return "공용 부품";
+  if (/^(?:Tabular\w+|Reorder(?:Group|Feedback)|Menu(?:Item|ItemLink|Separator|SubContent))$/.test(name)) return "공용 부품";
   if (/\.(?:Provider|Root|Header|HeaderRow|ColumnHeader|Body|Row|Cell)$/.test(name)) return "구조와 배치";
   if (/(?:Portal|Overlay|Backdrop|Anchor|Arrow|SubContent|Viewport)$/.test(name)
-    || /^UI(?:AlertDialog|Dialog|Drawer|Sheet|Tooltip|Popover|Select|Combobox|TreeSelect|CascadeSelect|Menu(?:Button)?|ContextMenu|.*Picker)Content$/.test(name)) return "팝업과 위치";
+    || /^(?:AlertDialog|Dialog|Drawer|Sheet|Tooltip|Popover|Select|Combobox|TreeSelect|CascadeSelect|Menu(?:Button)?|ContextMenu|.*Picker)Content$/.test(name)) return "팝업과 위치";
   if (/(?:SelectionControl|Editor|Input|Select|Slider|Thumb|Cell|Picker|TimeChoices|EditTrigger)$/.test(name) && !/(HeaderCell|ColumnHeader)$/.test(name)
-    || /^UI(?:CheckboxGroup|CheckboxTree|RadioGroup|Select|Combobox|Listbox|TreeSelect|CascadeList|CascadeSelect|ToggleGroup)Item$/.test(name)) return "값 입력과 선택";
+    || /^(?:CheckboxGroup|CheckboxTree|RadioGroup|Select|Combobox|Listbox|TreeSelect|CascadeList|CascadeSelect|ToggleGroup)Item$/.test(name)) return "값 입력과 선택";
   if (/(?:Trigger|Disclosure|Close|Previous\w*|Next\w*|First|Last|Clear|Handle|Move|Link|Pause|Reset|Submit|Delete|Increment|Decrement|LoadEarlier|LoadNewer|Control|Dropzone|MenuItem)$/.test(name)) return "탐색과 동작";
   if (/(?:Indicator|Value(?:Text)?|Label|Description|Title|Status|Message|Legend|GridLines|Heading|Caption|Thumb|Icon|Preview|Swatch|Range|Track|Segment|Empty|Series|Line|Bar|Bars|Scatter|Pie|Donut|Heatmap|Candlesticks)$/.test(name)) return "값과 상태 표시";
   return "구조와 배치";
@@ -65,7 +65,7 @@ export function apiGroup(name: string, description: string) {
   if (/^(?:to|href|external|rel|target|download|no-prefetch|prefetch(?:-on)?)(?:\b|\s)/.test(name)) return "링크";
   if (/^(?:readonly|disabled|loading|required|invalid)(?:\b|\s)/.test(name)) return "입력 상태";
   if (/^use[A-Z]/.test(name)) return "컴포저블";
-  if (name.startsWith("createUI")) return "팩토리와 유틸리티";
+  if (/^create[A-Z]/.test(name)) return "팩토리와 유틸리티";
   if (/^(?:(?:source|defaultAccessState|defaultExpansion|rowSelection|expansion|isCellDisabled)\b|controller\.)/.test(name)) return "데이터 소스와 컨트롤러";
   if (name.includes("(") || /^scroll(?:To|By)/.test(name)) return "메서드";
   if (description.endsWith("이벤트입니다.")) return "이벤트와 명령";

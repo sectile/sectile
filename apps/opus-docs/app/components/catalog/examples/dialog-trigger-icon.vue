@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIDialog } from "@connextable/ui";
 import { ClipboardList } from "@lucide/vue";
 
 </script>

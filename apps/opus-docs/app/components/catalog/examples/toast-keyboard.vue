@@ -1,7 +1,4 @@
 <script setup lang="ts">
-import {
-  UIButton, UICheckbox, UIToast, UIToastClose, UIToastProvider, UIToastTitle, UIToastViewport,
-} from "@connextable/ui";
 import { X } from "@lucide/vue";
 import { ref } from "vue";
 

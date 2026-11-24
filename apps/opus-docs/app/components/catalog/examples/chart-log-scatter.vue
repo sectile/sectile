@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIChart, UIChartCartesian, UIChartLegend, UIChartPlot, UIChartRenderer, UIChartScatter, UIChartXAxis, UIChartYAxis } from "@connextable/ui";
 
 const sizes = [1, 2, 4, 8, 15, 28, 60, 125, 280, 550, 1300, 2800];
 const original = sizes.map((size, index) => ({

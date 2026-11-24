@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UITimePicker } from "@connextable/ui";
 import { ref } from "vue";
 
 const time = ref({ hour: 10, minute: 30, second: 0, millisecond: 0 });

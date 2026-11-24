@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIMonthRangePicker } from "@connextable/ui";
 
 import { ref } from "vue";
 const reportingPeriod = ref({

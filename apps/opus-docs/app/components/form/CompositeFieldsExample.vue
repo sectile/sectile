@@ -1,8 +1,4 @@
 <script setup lang="ts">
-import {
-  UICalendar, UICheckboxGroup, UICheckboxTree, UIForm, UIFormField, UIFormReset,
-  UIFormSubmit, UIPinInput, UITagsInput, UIToggleButton, UIToggleGroup, UITreeSelect,
-} from "@connextable/ui";
 import { ref } from "vue";
 
 const teams = [{ id: "design", parentID: null, label: "디자인" }];

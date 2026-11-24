@@ -1,13 +1,11 @@
 <script setup lang="ts">
 import {
-  UICalendar,
-  UITemporalProvider,
-  type UIDateValue,
+  type DateValue,
 } from "@connextable/ui";
 import { ref } from "vue";
 
 const referenceDate = { year: 2026, month: 8, day: 22 };
-const date = ref<UIDateValue | null>(null);
+const date = ref<DateValue | null>(null);
 </script>
 
 <template>

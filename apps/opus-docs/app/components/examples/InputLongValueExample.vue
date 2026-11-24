@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIInput } from "@connextable/ui";
 import { Search } from "@lucide/vue";
 import { ref } from "vue";
 

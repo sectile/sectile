@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIRadioGroup } from "@connextable/ui";
 import { ref } from "vue";
 const options = [
   { value: "start", label: "왼쪽" },

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIRadioGroup } from "@connextable/ui";
 import { ref } from "vue";
 const options = [
   { value: "all", label: "모든 메일", description: "업데이트와 이벤트를 함께 받습니다." },

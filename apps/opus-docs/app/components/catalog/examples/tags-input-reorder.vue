@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UITagsInput } from "@connextable/ui";
 import { shallowRef } from "vue";
 
 const tags = shallowRef<readonly string[]>(["긴급", "검토", "보류"]);

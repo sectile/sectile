@@ -1,13 +1,4 @@
 <script setup lang="ts">
-import {
-  UIChart,
-  UIChartBar,
-  UIChartCartesian,
-  UIChartPlot,
-  UIChartRenderer,
-  UIChartXAxis,
-  UIChartYAxis,
-} from "@connextable/ui";
 
 const requests = [
   { id: "web", team: "웹", count: 18 },

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import {
-  UIButton, UIVirtualizer, UIVirtualizerItem, UIVirtualizerSurface,
-  createDenseTrackGridLayout, createUniformExtentIndex, trackGridLayoutStrategy,
+  createDenseTrackGridLayout,
+  createUniformExtentIndex,
+  trackGridLayoutStrategy,
 } from "@connextable/ui";
 import { ref, useTemplateRef } from "vue";
 

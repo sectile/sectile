@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UILightbox, UISwitch } from "@connextable/ui";
 import { ref } from "vue";
 import { pinkFlower, purpleFlowers } from "~/data/lightbox-media";
 

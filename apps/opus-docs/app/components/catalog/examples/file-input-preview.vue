@@ -1,8 +1,3 @@
-<script setup lang="ts">
-import { UIFileInput } from "@connextable/ui";
-
-</script>
-
 <template>
   <UIFileInput
     label="스크린샷 첨부"

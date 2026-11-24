@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIToolbar, UIToolbarItem } from "@connextable/ui";
 import { Bold, Italic } from "@lucide/vue";
 import { ref } from "vue";
 

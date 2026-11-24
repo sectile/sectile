@@ -1,8 +1,5 @@
 <script setup lang="ts">
 import {
-  UIDateRangeField,
-  UIDateRangeFieldStartInput,
-  UIDateRangeFieldEndInput,
   useTemporalDisplay,
 } from "@connextable/ui";
 import { ref } from "vue";

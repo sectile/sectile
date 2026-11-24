@@ -3,9 +3,6 @@ import {
   createDenseTrackGridLayout,
   createUniformExtentIndex,
   trackGridLayoutStrategy,
-  UIVirtualizer,
-  UIVirtualizerItem,
-  UIVirtualizerSurface,
 } from "@connextable/ui";
 
 const count = 30;

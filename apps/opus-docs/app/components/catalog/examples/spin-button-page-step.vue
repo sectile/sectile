@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UISpinButton } from "@connextable/ui";
 import { ref } from "vue";
 
 const value = ref("4");

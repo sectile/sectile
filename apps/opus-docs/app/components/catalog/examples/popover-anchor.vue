@@ -1,18 +1,3 @@
-<script setup lang="ts">
-import {
-  UIButton,
-  UIPopover,
-  UIPopoverAnchor,
-  UIPopoverArrow,
-  UIPopoverClose,
-  UIPopoverContent,
-  UIPopoverDescription,
-  UIPopoverTitle,
-  UIPopoverTrigger,
-} from "@connextable/ui";
-
-</script>
-
 <template>
   <UIPopover side="bottom" align="center">
     <UIPopoverTrigger as-child><UIButton variant="outline">팀 정보 열기</UIButton></UIPopoverTrigger>

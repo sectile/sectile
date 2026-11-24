@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { createUITooltipGroup, UIButton, UITooltip, UITooltipContent, UITooltipTrigger } from "@connextable/ui";
+import { createTooltipGroup } from "@connextable/ui";
 import { Copy, Download, Link } from "@lucide/vue";
 
-const group = createUITooltipGroup({ skipDelay: 300 });
+const group = createTooltipGroup({ skipDelay: 300 });
 const tools = [
   { label: "복사", icon: Copy, description: "선택한 텍스트를 복사합니다." },
   { label: "다운로드", icon: Download, description: "문서를 PDF로 저장합니다." },

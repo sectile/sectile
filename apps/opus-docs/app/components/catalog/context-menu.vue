@@ -1,7 +1,4 @@
 <script setup lang="ts">
-import {
-  UIButton, UIContextMenu, UIInput,
-} from "@connextable/ui";
 import { nextTick, ref, useId } from "vue";
 
 const initialFiles = [

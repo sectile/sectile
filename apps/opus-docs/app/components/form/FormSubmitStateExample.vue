@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIForm, UIFormSubmit } from "@connextable/ui";
 import { ref } from "vue";
 
 async function save() {

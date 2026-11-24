@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIStepper } from "@connextable/ui";
 import { CreditCard, Truck } from "@lucide/vue";
 import { ref } from "vue";
 

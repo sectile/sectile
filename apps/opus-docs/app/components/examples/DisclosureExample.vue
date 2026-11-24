@@ -1,7 +1,3 @@
-<script setup lang="ts">
-import { UIDisclosure, UIDisclosureContent, UIDisclosureTrigger } from "@connextable/ui";
-</script>
-
 <template>
   <UIDisclosure variant="outline">
     <UIDisclosureTrigger variant="ghost">상세 정보</UIDisclosureTrigger>

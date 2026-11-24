@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIBadge, UIDescriptionList, UIInput } from "@connextable/ui";
 import { ref, useId } from "vue";
 
 const name = ref("프로젝트 A");

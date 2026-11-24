@@ -3,7 +3,7 @@ import RulerExample from "~/components/examples/RulerExample.vue";
 import source from "~/components/examples/RulerExample.vue?example-code&raw";
 
 definePageMeta({
-  title: "UIRuler",
+  title: "Ruler",
   description: "주어진 범위와 간격에 맞춰 가로 또는 세로 눈금을 표시합니다.",
   visualStates: false,
 });

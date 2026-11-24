@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIDrawer } from "@connextable/ui";
 import { ListFilter } from "@lucide/vue";
 
 </script>

@@ -17,7 +17,9 @@ const words = (text: string) => text.normalize("NFKC")
 export function createDocsSearch(entries: readonly DocsSearchEntry[]) {
   const index = entries.map(entry => {
     const slug = entry.path.split("/").at(-1) ?? "";
-    return { entry, keys: [normalize(entry.title), normalize(slug)], words: words(`${entry.title} ${slug}`), text: normalize(entry.description ?? "") };
+    const keys = [normalize(entry.title), normalize(slug)];
+    if (entry.kind === "component" || entry.kind === "layout") keys.push(normalize(`UI${entry.title}`));
+    return { entry, keys, words: words(`${entry.title} ${slug}`), text: normalize(entry.description ?? "") };
   });
 
   return (query: string) => {

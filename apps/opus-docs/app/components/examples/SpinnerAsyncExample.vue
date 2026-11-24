@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UISpinner } from "@connextable/ui";
 import { onScopeDispose, ref } from "vue";
 
 const busy = ref(false);

@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import type { PluginOption } from "vite";
-import { packageName, readAutoImports, stylesheet } from "./integration";
+import { defaultComponentPrefix, packageName, readAutoImports, stylesheet } from "./integration";
 
 export interface ConnextableUIViteOptions {
   prefix?: string;
@@ -12,7 +12,7 @@ export interface ConnextableUIViteOptions {
 }
 
 export default async function connextableUI({
-  prefix = "UI",
+  prefix = defaultComponentPrefix,
   components = true,
   composables = true,
   css = true,
@@ -20,7 +20,7 @@ export default async function connextableUI({
 }: ConnextableUIViteOptions = {}): Promise<PluginOption[]> {
   const names = components || composables ? await readAutoImports() : { components: [], composables: [] };
   const componentNames = new Map((components ? names.components : []).map(
-    name => [`${prefix}${name.slice(2)}`, name] as const,
+    name => [`${prefix}${name}`, name] as const,
   ));
   const composableNames = composables ? names.composables : [];
 

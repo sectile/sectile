@@ -1,14 +1,5 @@
 <script setup lang="ts">
 import {
-  UIButton,
-  UIChart,
-  UIChartCartesian,
-  UIChartLegend,
-  UIChartLine,
-  UIChartPlot,
-  UIChartRenderer,
-  UIChartXAxis,
-  UIChartYAxis,
   useChartAxisSelector,
 } from "@connextable/ui";
 import { computed, defineComponent, h, ref } from "vue";

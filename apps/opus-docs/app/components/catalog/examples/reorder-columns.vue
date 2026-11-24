@@ -1,8 +1,4 @@
 <script setup lang="ts">
-import {
-  UICheckbox, UIReorderFeedback, UIReorderGroup, UITreeReorder,
-  UITreeReorderDropTarget, UITreeReorderHandle, UITreeReorderItem,
-} from "@connextable/ui";
 import { GripVertical } from "@lucide/vue";
 import { ref, useTemplateRef } from "vue";
 

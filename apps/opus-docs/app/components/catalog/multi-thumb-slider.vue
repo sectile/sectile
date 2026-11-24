@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIMultiThumbSlider, UISelect } from "@connextable/ui";
 import { computed, ref } from "vue";
 import { vueExampleCode } from "~/utils/vue-example-code";
 
@@ -17,7 +16,6 @@ const attributes = computed(() => ({
 }));
 const code = computed(() => vueExampleCode("UIMultiThumbSlider", {
   script: [
-    'import { UIMultiThumbSlider } from "@connextable/ui";',
     'import { ref } from "vue";',
     "",
     'const thumbs = ["시작값", "끝값"];',

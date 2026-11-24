@@ -1,9 +1,4 @@
 <script setup lang="ts">
-import {
-  UIGrid,
-  UIGridCell,
-  UIGridRow,
-} from "@connextable/ui";
 
 const rows = [['이름', '상태'], ['Sectile', '준비됨']]
 

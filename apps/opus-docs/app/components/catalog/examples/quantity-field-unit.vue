@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIQuantityField } from "@connextable/ui";
 import { reactive } from "vue";
 
 function createExample(label: string, unit: string, symbol: string, value: string, displayUnits: string[]) {

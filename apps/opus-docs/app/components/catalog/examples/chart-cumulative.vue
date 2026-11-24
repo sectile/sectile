@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIChart, UIChartCartesian, UIChartLine, UIChartPlot, UIChartRenderer, UIChartXAxis, UIChartYAxis } from "@connextable/ui";
 
 const frequencies = [9, 18, 31, 22, 13, 5, 2];
 let completed = 0;

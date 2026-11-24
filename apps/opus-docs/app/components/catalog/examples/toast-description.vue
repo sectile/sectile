@@ -1,13 +1,4 @@
 <script setup lang="ts">
-import {
-  UIButton,
-  UIToast,
-  UIToastClose,
-  UIToastDescription,
-  UIToastProvider,
-  UIToastTitle,
-  UIToastViewport,
-} from "@connextable/ui";
 
 let sequence = 0;
 const notification = () => ({ id: `notice-${++sequence}`, title: "문서 저장 완료", description: "새 버전이 변경 내역에 추가됐습니다.", kind: "success" as const });

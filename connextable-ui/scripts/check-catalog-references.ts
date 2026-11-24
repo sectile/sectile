@@ -19,7 +19,7 @@ const slugs = catalogNavigation.flatMap(group => [...group.slugs]);
 const entries = new Map(catalog.map(entry => [entry.slug, entry]));
 const standaloneTitles = new Map(await Promise.all(standalone.map(async slug => {
   const source = await readFile(new URL(`../apps/docs/app/pages/components/${slug}.vue`, import.meta.url), "utf8");
-  const title = /definePageMeta\(\s*\{\s*title:\s*"(UI\w+)"/.exec(source)?.[1];
+  const title = /definePageMeta\(\s*\{\s*title:\s*"([A-Z]\w+)"/.exec(source)?.[1];
   if (!title) throw new Error(`Missing component title for ${slug}`);
   return [slug, title] as const;
 })));
@@ -125,7 +125,7 @@ async function check(slug: string) {
       const sectionEnd = html.indexOf("</section>", sourceStart);
       const code = /<pre\b[^>]*>([\s\S]*?)<\/pre>/.exec(html.slice(sourceStart, sectionEnd))?.[1];
       const source = code?.replace(/<[^>]*>/g, "").replace(/&(?:#x3c|#60|lt);/gi, "<");
-      if (!source || !/<script\b/.test(source) || !/<template\b/.test(source)) {
+      if (!source || !/<template\b/.test(source)) {
         failures.push(`${path} first example has no complete Vue source`);
       } else {
         checkedInitialExamples++;

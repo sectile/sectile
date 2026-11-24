@@ -1,13 +1,4 @@
 <script setup lang="ts">
-import {
-  UIButton,
-  UICheckbox,
-  UIToast,
-  UIToastClose,
-  UIToastProvider,
-  UIToastTitle,
-  UIToastViewport,
-} from "@connextable/ui";
 import { ref } from "vue";
 
 const expand = ref(false);

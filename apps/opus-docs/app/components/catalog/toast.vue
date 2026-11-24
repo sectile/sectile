@@ -1,10 +1,4 @@
 <script setup lang="ts">
-import {
-  UIButton,
-  UIToast,
-  UIToastProvider,
-  UIToastViewport,
-} from "@connextable/ui";
 
 let sequence = 0;
 const notification = () => ({ id: `notice-${++sequence}`, title: "변경사항 저장 완료" });

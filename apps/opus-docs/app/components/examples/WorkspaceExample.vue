@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UIInput, UIRuler, UIToggleButton } from "@connextable/ui";
 import { Grid2X2, Minus, PanelRight, Plus, Scan } from "@lucide/vue";
 import { computed, ref, useId, useTemplateRef, watch } from "vue";
 import WireframePlaceholder from "./WireframePlaceholder.vue";

@@ -1,19 +1,18 @@
 <script setup lang="ts">
 import {
-  UIButton, UISpinner, UIToast, UIToastClose, UIToastDescription, UIToastProvider, UIToastTitle, UIToastViewport,
-  type UIToastProviderSlotProps,
+  type ToastProviderSlotProps,
 } from "@connextable/ui";
 import { CircleAlert, CircleCheck } from "@lucide/vue";
 import { onBeforeUnmount, ref, shallowRef } from "vue";
 
-type ToastInput = Parameters<UIToastProviderSlotProps["toast"]>[0];
+type ToastInput = Parameters<ToastProviderSlotProps["toast"]>[0];
 const reportID = "report-update";
 const notices = shallowRef<readonly ToastInput[]>([]);
 const running = ref(false);
 const status = ref("");
 let timer: ReturnType<typeof setTimeout> | undefined;
 
-function generate(toast: UIToastProviderSlotProps["toast"], update: UIToastProviderSlotProps["update"], retry = false) {
+function generate(toast: ToastProviderSlotProps["toast"], update: ToastProviderSlotProps["update"], retry = false) {
   const loading = { title: "정산 보고서 생성 중", description: "11월 주문 내역을 모으고 있습니다.", kind: "loading", durationMs: null };
   running.value = true;
   status.value = retry ? "다시 생성 중" : "생성 중";

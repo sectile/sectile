@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIChart, UIChartBar, UIChartCartesian, UIChartPlot, UIChartRenderer, UIChartXAxis, UIChartYAxis } from "@connextable/ui";
 
 const changes = [
   { id: "hosting", area: "호스팅", change: -24 },

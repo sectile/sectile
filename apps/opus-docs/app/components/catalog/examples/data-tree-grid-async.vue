@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { ChevronRight } from "@lucide/vue";
-import { UITabularRows, createUIDataTreeGridComponents, createUITabularSource, useDataTreeGrid } from "@connextable/ui";
+import { createDataTreeGridComponents, createTabularSource, useDataTreeGrid } from "@connextable/ui";
 
 const departments = [
   { id: "product", name: "제품", projects: ["접근성 검토", "검색 개선", "온보딩"] },
   { id: "operations", name: "운영", projects: ["백업 점검", "문의 응답"] },
 ] as const;
 
-const source = createUITabularSource({
+const source = createTabularSource({
   columns: [{ id: "name" }, { id: "summary" }],
   async load(request, { signal }) {
     if (request.expansion.length) await new Promise<void>((resolve) => setTimeout(resolve, 450));
@@ -29,7 +29,7 @@ const source = createUITabularSource({
   },
 });
 const tree = useDataTreeGrid({ source });
-const Tree = createUIDataTreeGridComponents(tree);
+const Tree = createDataTreeGridComponents(tree);
 </script>
 
 <template>

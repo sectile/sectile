@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { UIRangeCalendar, useTemporalDisplay, type UIDateValue } from "@connextable/ui";
+import { useTemporalDisplay, type DateValue } from "@connextable/ui";
 import { ref } from "vue";
 
-const range = ref<{ start: UIDateValue; end: UIDateValue } | null>(null);
+const range = ref<{ start: DateValue; end: DateValue } | null>(null);
 const min = { year: 2026, month: 8, day: 20 };
 const max = { year: 2026, month: 8, day: 27 };
 const display = useTemporalDisplay();

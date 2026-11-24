@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIChart, UIChartCartesian, UIChartHeatmap, UIChartPlot, UIChartRenderer, UIChartScaleLegend, UIChartXAxis, UIChartYAxis } from "@connextable/ui";
 
 const regions = ["서울", "도쿄", "싱가포르"];
 const hours = ["08시", "10시", "12시", "14시", "16시", "18시"];

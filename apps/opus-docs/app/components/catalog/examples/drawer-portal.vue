@@ -1,16 +1,3 @@
-<script setup lang="ts">
-import {
-  UIDrawer,
-  UIDrawerContent,
-  UIDrawerDescription,
-  UIDrawerOverlay,
-  UIDrawerPortal,
-  UIDrawerTitle,
-  UIDrawerTrigger,
-} from "@connextable/ui";
-
-</script>
-
 <template>
   <UIDrawer side="left">
     <UIDrawerTrigger>배포 조건 보기</UIDrawerTrigger>

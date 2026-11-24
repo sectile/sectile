@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIMenu, UIMenuItem, UIMenuSeparator } from "@connextable/ui";
 import { Copy, Download, Pencil } from "@lucide/vue";
 
 const commands = [

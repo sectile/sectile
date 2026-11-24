@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UIFeed, UIFeedItem } from "@connextable/ui";
 import { MessageSquare } from "@lucide/vue";
 import { computed, onBeforeUnmount, ref, useId } from "vue";
 

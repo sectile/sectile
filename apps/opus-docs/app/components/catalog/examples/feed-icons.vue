@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIFeed } from "@connextable/ui";
 import { CircleCheck, Rocket } from "@lucide/vue";
 
 const entries = [

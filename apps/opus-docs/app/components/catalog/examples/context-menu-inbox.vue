@@ -1,8 +1,4 @@
 <script setup lang="ts">
-import {
-  UIButton, UIContextMenu, UIContextMenuContent, UIMenuItem,
-  UIMenuSeparator, UIContextMenuTrigger,
-} from "@connextable/ui";
 import { Archive, Mail, MailOpen, Star } from "@lucide/vue";
 import { ref } from "vue";
 

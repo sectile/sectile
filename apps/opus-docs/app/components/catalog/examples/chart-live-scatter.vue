@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UIChart, UIChartCartesian, UIChartLegend, UIChartPlot, UIChartRenderer, UIChartScatter, UIChartXAxis, UIChartYAxis } from "@connextable/ui";
 import { computed, ref, watchEffect } from "vue";
 
 const phase = ref(0);

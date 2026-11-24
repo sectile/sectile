@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createInitialTabularView, createUIDataTreeGridComponents, createUITabularSource, useDataTreeGrid } from "@connextable/ui";
+import { createInitialTabularView, createDataTreeGridComponents, createTabularSource, useDataTreeGrid } from "@connextable/ui";
 import { ChevronRight } from "@lucide/vue";
 
 const children = [
@@ -23,10 +23,10 @@ function project(expansion: readonly string[]) {
 const tree = useDataTreeGrid({
   defaultExpansion,
   defaultAccessState: { ...access, visibleRowCount: null, pagination: null },
-  source: createUITabularSource({ ...schema, load: ({ expansion }) => project(expansion) }),
+  source: createTabularSource({ ...schema, load: ({ expansion }) => project(expansion) }),
   initialView: createInitialTabularView(access, schema, project(defaultExpansion)),
 });
-const DataTreeGrid = createUIDataTreeGridComponents(tree);
+const DataTreeGrid = createDataTreeGridComponents(tree);
 </script>
 
 <template>

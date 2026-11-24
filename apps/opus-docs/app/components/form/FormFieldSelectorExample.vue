@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIForm, UIFormField, UIFormFieldSelector, UIInput } from "@connextable/ui";
 import { ref, useId } from "vue";
 
 defineOptions({ inheritAttrs: false });

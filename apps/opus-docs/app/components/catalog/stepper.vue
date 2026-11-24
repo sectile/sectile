@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIStepper } from "@connextable/ui";
 import { ref } from "vue";
 
 const steps = [

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createUIDataGridComponents, UISelect, UITabularFilterPopover, useDataGrid } from "@connextable/ui";
+import { createDataGridComponents, useDataGrid } from "@connextable/ui";
 import { computed } from "vue";
 
 const tasks = [
@@ -27,7 +27,7 @@ const data = useDataGrid({
     };
   },
 });
-const DataGrid = createUIDataGridComponents(data);
+const DataGrid = createDataGridComponents(data);
 
 const statusFilter = computed({
   get() {

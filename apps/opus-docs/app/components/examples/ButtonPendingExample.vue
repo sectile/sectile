@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton } from "@connextable/ui";
 import { onScopeDispose, ref } from "vue";
 import source from "./ButtonPendingExample.vue?example-code&raw";
 

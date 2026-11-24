@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UICheckbox } from "@connextable/ui";
 import { Bell } from "@lucide/vue";
 import { ref } from "vue";
 

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIToggleButton } from "@connextable/ui";
 import { Pin, PinOff } from "@lucide/vue";
 import { ref } from "vue";
 

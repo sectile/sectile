@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIImage } from "@connextable/ui";
 const invalid = "data:image/png;base64,AA==";
 </script>
 

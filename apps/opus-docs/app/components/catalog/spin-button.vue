@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UISelect, UISpinButton } from "@connextable/ui";
 import { computed, ref, watch } from "vue";
 import { vueExampleCode } from "~/utils/vue-example-code";
 
@@ -22,7 +21,6 @@ const attributes = computed(() => ({
 }));
 const code = computed(() => vueExampleCode("UISpinButton", {
   script: [
-    'import { UISpinButton } from "@connextable/ui";',
     'import { ref } from "vue";',
     "",
     'const count = ref("5");',

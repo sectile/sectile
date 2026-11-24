@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UILightbox } from "@connextable/ui";
 import { ref } from "vue";
 import { observationMedia } from "~/data/lightbox-media";
 

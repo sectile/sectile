@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UIToast, UIToastClose, UIToastProvider, UIToastTitle, UIToastViewport, UIToastPortal } from "@connextable/ui";
 
 let nextID = 0;
 </script>

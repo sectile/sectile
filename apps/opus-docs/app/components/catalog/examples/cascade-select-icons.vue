@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UICascadeSelect } from "@connextable/ui";
 import { Earth, Flag, MapPin } from "@lucide/vue";
 import { ref } from "vue";
 

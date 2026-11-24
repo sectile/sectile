@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createUIDataTableComponents, useDataTable, useDataTableContext } from "@connextable/ui";
+import { createDataTableComponents, useDataTable, useDataTableContext } from "@connextable/ui";
 import { defineComponent, h } from "vue";
 
 const users = [
@@ -17,7 +17,7 @@ const data = useDataTable({
     removedRowIDs: [],
   }),
 });
-const DataTable = createUIDataTableComponents(data);
+const DataTable = createDataTableComponents(data);
 
 const SelectionSummary = defineComponent({
   setup() {

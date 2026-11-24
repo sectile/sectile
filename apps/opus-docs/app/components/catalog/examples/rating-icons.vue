@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIRating } from "@connextable/ui";
 import { Heart } from "@lucide/vue";
 import { ref } from "vue";
 

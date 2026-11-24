@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIToggleButton, UIVirtualMasonry } from "@connextable/ui";
 import { ref } from "vue";
 
 const sequential = ref(false);

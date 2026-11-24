@@ -1,7 +1,3 @@
-<script setup lang="ts">
-import { UIAnchor } from "@connextable/ui";
-</script>
-
 <template>
   <nav aria-label="디자인 시스템">
     <UIAnchor href="/design-system#design-colors" current="location">색상 토큰</UIAnchor>

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIAnchor, UIButton, UIDialog, UIInput } from "@connextable/ui";
 import { BookOpen, Braces, FileText, LayoutDashboard, Search } from "@lucide/vue";
 import { computed, onMounted, onUnmounted, ref, useTemplateRef, watch } from "vue";
 import { guidePages } from "#shared/guide-pages";

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useTemplateRef, watchPostEffect } from "vue";
-import { UIButton, createUIDataTableComponents, useDataTable } from "@connextable/ui";
+import { createDataTableComponents, useDataTable } from "@connextable/ui";
 
 const total = 192;
 const batch = 24;
@@ -31,7 +31,7 @@ const table = useDataTable({
     };
   },
 });
-const Table = createUIDataTableComponents(table);
+const Table = createDataTableComponents(table);
 const status = table.status;
 
 function loadMore() {

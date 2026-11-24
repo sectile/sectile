@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UIChart, UIChartBar, UIChartCartesian, UIChartLegend, UIChartLine, UIChartPlot, UIChartRenderer, UIChartXAxis, UIChartYAxis } from "@connextable/ui";
 import { computed, ref } from "vue";
 
 const updated = ref(false);

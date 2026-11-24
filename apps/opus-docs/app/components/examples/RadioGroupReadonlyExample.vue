@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIRadioGroup } from "@connextable/ui";
 import { ref } from "vue";
 const options = [
   { value: "internal", label: "내부 공개" },

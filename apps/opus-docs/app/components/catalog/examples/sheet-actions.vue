@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UISheet, UISheetClose, UISheetContent, UISheetDescription, UISheetOverlay, UISheetTitle, UISheetTrigger } from "@connextable/ui";
 import { Archive, ArchiveRestore, Copy } from "@lucide/vue";
 import { ref } from "vue";
 

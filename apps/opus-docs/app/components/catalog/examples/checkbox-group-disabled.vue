@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UICheckboxGroup } from "@connextable/ui";
 
 const options = [
   { value: "email", label: "이메일" },

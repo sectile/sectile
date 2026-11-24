@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UIInput, UISelect, UISwitch } from "@connextable/ui";
 import { ArrowRight, Check, Plus, Search, UserRound } from "@lucide/vue";
 import { computed, ref } from "vue";
 import { buttonExampleCode } from "~/utils/button-example-code";

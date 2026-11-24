@@ -1,9 +1,4 @@
 <script setup lang="ts">
-import {
-  UIDateRangeField,
-  UIDateRangeFieldEndInput,
-  UIDateRangeFieldStartInput,
-} from "@connextable/ui";
 
 import { ref } from 'vue'
 const range = ref<{ start: { year: number; month: number; day: number }; end: { year: number; month: number; day: number } } | null>({

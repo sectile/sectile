@@ -16,7 +16,7 @@ import CheckboxFormExample from "~/components/form/CheckboxFormExample.vue";
 import formSource from "~/components/form/CheckboxFormExample.vue?example-code&raw";
 
 definePageMeta({
-  title: "UICheckbox",
+  title: "Checkbox",
   description: "독립 항목을 선택하거나, 일부만 선택된 상태를 표시합니다.",
 });
 </script>

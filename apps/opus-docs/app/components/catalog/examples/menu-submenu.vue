@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIMenu, UIMenuItem, UIMenuSubContent } from "@connextable/ui";
 import { ref } from "vue";
 
 const items = [

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UITagsInput } from "@connextable/ui";
 import { ref } from "vue";
 
 const normalize = (value: string) => value.trim().toLowerCase();

@@ -24,6 +24,10 @@
       "types": "./dist/vite.d.ts",
       "import": "./dist/vite.js"
     },
+    "./vue": {
+      "types": "./dist/vue.d.ts",
+      "import": "./dist/vue.js"
+    },
     "./styles.css": "./dist/styles.css"
   },
   "publishConfig": {

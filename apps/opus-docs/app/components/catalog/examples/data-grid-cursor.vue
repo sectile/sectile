@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createUIDataGridComponents, useDataGrid, useDataGridContext } from "@connextable/ui";
+import { createDataGridComponents, useDataGrid, useDataGridContext } from "@connextable/ui";
 import { defineComponent, h } from "vue";
 
 const tasks = [
@@ -17,7 +17,7 @@ const data = useDataGrid({
     removedRowIDs: [],
   }),
 });
-const DataGrid = createUIDataGridComponents(data);
+const DataGrid = createDataGridComponents(data);
 
 const CursorSummary = defineComponent({
   setup() {

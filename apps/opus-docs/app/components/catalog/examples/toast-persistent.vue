@@ -1,12 +1,4 @@
 <script setup lang="ts">
-import {
-  UIButton,
-  UIToast,
-  UIToastClose,
-  UIToastProvider,
-  UIToastTitle,
-  UIToastViewport,
-} from "@connextable/ui";
 
 const durations = [
   { label: "2초", title: "클립보드에 복사했습니다", durationMs: 2000 },

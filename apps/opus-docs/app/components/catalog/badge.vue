@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIBadge } from "@connextable/ui";
 import { Check } from "@lucide/vue";
 </script>
 

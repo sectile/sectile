@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createUIDataTableComponents, useDataTable } from "@connextable/ui";
+import { createDataTableComponents, useDataTable } from "@connextable/ui";
 
 const rows = [
   { kind: "leaf", id: "web", cells: { channel: "웹", march: 680, april: 810, may: 990, june: 1040 } },
@@ -30,7 +30,7 @@ const table = useDataTable({
     removedRowIDs: [],
   }),
 });
-const Table = createUIDataTableComponents(table);
+const Table = createDataTableComponents(table);
 const number = new Intl.NumberFormat("ko-KR");
 </script>
 

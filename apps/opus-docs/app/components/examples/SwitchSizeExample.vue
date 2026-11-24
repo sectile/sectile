@@ -1,7 +1,3 @@
-<script setup lang="ts">
-import { UISwitch } from "@connextable/ui";
-</script>
-
 <template>
   <div class="switch-size-example">
     <UISwitch variant="outline" label="작게" size="sm" />

@@ -1,10 +1,4 @@
 <script setup lang="ts">
-import {
-  UIContextMenu,
-  UIContextMenuContent,
-  UIMenuItem,
-  UIContextMenuTrigger,
-} from "@connextable/ui";
 import { ref } from "vue";
 
 const items = [{ id: "rename", parentID: null }, { id: "duplicate", parentID: null }];

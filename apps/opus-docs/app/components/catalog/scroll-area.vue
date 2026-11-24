@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UIScrollArea } from "@connextable/ui";
 
 const changes = [
   { time: "09:00", title: "정산 보고서 생성", detail: "10월 거래 내역 128건을 포함했습니다." },

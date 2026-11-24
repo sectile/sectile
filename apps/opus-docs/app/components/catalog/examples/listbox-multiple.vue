@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIListbox } from "@connextable/ui";
 import { ref } from "vue";
 
 const channels = ["이메일", "문자", "푸시"];

@@ -28,7 +28,7 @@ import SelectPortalExample from "~/components/select/SelectPortalExample.vue";
 import portalSource from "~/components/select/SelectPortalExample.vue?example-code&raw";
 
 definePageMeta({
-  title: "UISelect",
+  title: "Select",
   description: "목록에서 항목 하나를 선택합니다. 옵션에 설명과 상태 표시를 조합할 수 있습니다.",
 });
 

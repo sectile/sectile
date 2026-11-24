@@ -1,9 +1,4 @@
 <script setup lang="ts">
-import {
-  UITabularRows, UITreeGrid, UITreeGridCell, UITreeGridDisclosure,
-  UITreeGridHeader, UITreeGridHeaderCell, UITreeGridRow,
-  UIBadge,
-} from "@connextable/ui";
 import { ChevronRight } from "@lucide/vue";
 
 const headers = ["서비스", "담당 팀", "상태"];

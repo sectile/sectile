@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { onScopeDispose, shallowRef, useTemplateRef } from "vue";
-import { UIButton, UISpinner, UIVirtualList } from "@connextable/ui";
 
 const total = 10_000;
 const pageSize = 50;

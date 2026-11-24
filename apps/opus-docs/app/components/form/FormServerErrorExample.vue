@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIForm, UIFormField, UIFormSubmit, UIInput, UIFormSummary } from "@connextable/ui";
 import { ref } from "vue";
 
 const firstAttempt = ref(true);

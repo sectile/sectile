@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton } from "@connextable/ui";
 import { ref } from "vue";
 import source from "./ButtonExample.vue?example-code&raw";
 

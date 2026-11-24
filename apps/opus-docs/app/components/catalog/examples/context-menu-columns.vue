@@ -1,8 +1,4 @@
 <script setup lang="ts">
-import {
-  UIButton, UIContextMenu, UIContextMenuContent, UIMenuItem,
-  UIMenuSeparator, UIContextMenuTrigger,
-} from "@connextable/ui";
 import { ArrowDownWideNarrow, ArrowUpNarrowWide, EyeOff } from "@lucide/vue";
 import { computed, ref } from "vue";
 

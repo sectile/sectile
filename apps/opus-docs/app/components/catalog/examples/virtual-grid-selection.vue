@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ref, useTemplateRef } from "vue";
-import { UIButton, UIToggleButton, UIVirtualGrid } from "@connextable/ui";
 
 const items = Array.from({ length: 1600 }, (_, index) => index + 1);
 const selected = ref(12);

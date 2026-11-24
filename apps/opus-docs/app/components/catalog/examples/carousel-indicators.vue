@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UICarousel, UICarouselIndicator, UICarouselIndicatorGroup, UICarouselNext, UICarouselPrevious } from "@connextable/ui";
 import { ref } from "vue";
 
 const slides = [

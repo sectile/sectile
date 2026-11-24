@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIMeterGroup } from "@connextable/ui";
 
 const items = [
   { id: "documents", label: "문서", value: 42 },

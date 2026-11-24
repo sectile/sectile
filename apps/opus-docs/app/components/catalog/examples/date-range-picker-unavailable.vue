@@ -1,24 +1,5 @@
 <script setup lang="ts">
 import {
-  UIDateRangePickerValue,
-  UIDateRangePicker,
-  UIDateRangePickerAnchor,
-  UIDateRangePickerCell,
-  UIDateRangePickerContent,
-  UIDateRangePickerEndInput,
-  UIDateRangePickerGrid,
-  UIDateRangePickerMonthCell,
-  UIDateRangePickerMonthViewTrigger,
-  UIDateRangePickerNextMonth,
-  UIDateRangePickerNextWeek,
-  UIDateRangePickerNextYear,
-  UIDateRangePickerPreviousMonth,
-  UIDateRangePickerPreviousWeek,
-  UIDateRangePickerPreviousYear,
-  UIDateRangePickerStartInput,
-  UIDateRangePickerTrigger,
-  UIDateRangePickerWeekViewTrigger,
-  UIDateRangePickerYearViewTrigger,
   useTemporalDisplay,
 } from "@connextable/ui";
 

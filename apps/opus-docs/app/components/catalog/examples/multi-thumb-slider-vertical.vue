@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIMultiThumbSlider } from "@connextable/ui";
 import { ref } from "vue";
 
 const thumbs = ["하한", "상한"];

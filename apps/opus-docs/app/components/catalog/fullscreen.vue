@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UIFullscreen } from "@connextable/ui";
 import { Maximize, Minimize } from "@lucide/vue";
 import { ref } from "vue";
 import { pinkFlower } from "~/data/lightbox-media";

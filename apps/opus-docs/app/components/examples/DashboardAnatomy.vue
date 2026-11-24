@@ -9,20 +9,20 @@ const part = defineModel<string>({ required: true });
 <template>
   <PlaygroundAnatomy v-model="part" label="대시보드 구성 영역" :parts="dashboardParts">
     <div class="dashboard-diagram">
-      <div class="dashboard-diagram__sidebar" data-ui-anatomy-part="UIDashboardSidebar">
+      <div class="dashboard-diagram__sidebar" data-ui-anatomy-part="DashboardSidebar">
         <WireframePlaceholder class="dashboard-diagram__title" />
-        <div class="dashboard-diagram__nav" data-ui-anatomy-part="UIDashboardNavGroup">
-          <div v-for="index in 2" :key="index" class="dashboard-diagram__nav-item" data-ui-anatomy-part="UIDashboardNavItem">
+        <div class="dashboard-diagram__nav" data-ui-anatomy-part="DashboardNavGroup">
+          <div v-for="index in 2" :key="index" class="dashboard-diagram__nav-item" data-ui-anatomy-part="DashboardNavItem">
             <WireframePlaceholder class="dashboard-diagram__short" />
           </div>
         </div>
       </div>
-      <div class="dashboard-diagram__panel" data-ui-anatomy-part="UIDashboardPanel">
-        <div class="dashboard-diagram__bar" data-ui-anatomy-part="UIDashboardNavbar">
+      <div class="dashboard-diagram__panel" data-ui-anatomy-part="DashboardPanel">
+        <div class="dashboard-diagram__bar" data-ui-anatomy-part="DashboardNavbar">
           <WireframePlaceholder class="dashboard-diagram__title" />
           <WireframePlaceholder class="dashboard-diagram__short" />
         </div>
-        <div class="dashboard-diagram__bar dashboard-diagram__toolbar" data-ui-anatomy-part="UIDashboardToolbar">
+        <div class="dashboard-diagram__bar dashboard-diagram__toolbar" data-ui-anatomy-part="DashboardToolbar">
           <WireframePlaceholder class="dashboard-diagram__short" />
           <WireframePlaceholder class="dashboard-diagram__short" />
         </div>

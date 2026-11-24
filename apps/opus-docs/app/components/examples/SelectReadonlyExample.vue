@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UISelect } from "@connextable/ui";
 import { ref } from "vue";
 const options = [
   { value: "standard", label: "표준" },

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UIChart, UIChartBar, UIChartCartesian, UIChartPlot, UIChartRenderer, UIChartXAxis, UIChartYAxis } from "@connextable/ui";
 import { computed, ref } from "vue";
 
 const may = { id: "may", month: "5월", count: 120 };

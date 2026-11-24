@@ -35,33 +35,33 @@ test("form examples can copy their result footer as standalone markup", async ()
   const code = await formatExample(`
 <template>
   <PlaygroundExample title="Preview" copy-footer>
-    <UIForm />
+    <Form />
     <template v-if="saved" #footer><output>Saved</output></template>
   </PlaygroundExample>
 </template>`);
-  assert.match(code, /<UIForm\s*\/>\s*<footer v-if="saved">\s*<output>\n      Saved\n    <\/output>/);
+  assert.match(code, /<Form\s*\/>\s*<footer v-if="saved">\s*<output>\n      Saved\n    <\/output>/);
   assert.doesNotMatch(code, /copy-footer|PlaygroundExample/);
 });
 
 test("file examples put template tags on separate lines and preserve raw text", async () => {
   const code = await formatExample(`<script setup lang="ts">const label = "<i></i>";</script>
-<template><div><UIButton :disabled="count > 2">{{ label }}</UIButton><section><UIInput /></section><br /><span></span><pre><code>  keep
+<template><div><Button :disabled="count > 2">{{ label }}</Button><section><Input /></section><br /><span></span><pre><code>  keep
  spaces</code></pre><textarea> keep spaces </textarea></div></template>`);
 
   assert.match(code, /const label = "<i><\/i>";/);
-  assert.match(code, /    <UIButton :disabled="count > 2">\n      \{\{ label \}\}\n    <\/UIButton>\n    <section>\n      <UIInput \/>\n    <\/section>\n    <br \/>\n    <span>\n    <\/span>/);
+  assert.match(code, /    <Button :disabled="count > 2">\n      \{\{ label \}\}\n    <\/Button>\n    <section>\n      <Input \/>\n    <\/section>\n    <br \/>\n    <span>\n    <\/span>/);
   assert.match(code, /<pre><code>  keep\n spaces<\/code><\/pre>/);
   assert.match(code, /<textarea> keep spaces <\/textarea>/);
 });
 
 test("live example code puts both tags on separate lines for plain text", () => {
   const code = vueExampleCode("UIButton", {
-    script: ['import { UIButton } from "@connextable/ui";'],
+    script: [],
     attributes: {},
     children: ["저장"],
   });
 
-  assert.match(code, /<template>\n  <UIButton>\n    저장\n  <\/UIButton>\n<\/template>$/);
+  assert.equal(code, "<template>\n  <UIButton>\n    저장\n  </UIButton>\n</template>");
 });
 
 test("Dashboard and Workspace code panels exclude wireframe styles and preview imports", async () => {
@@ -72,7 +72,7 @@ test("Dashboard and Workspace code panels exclude wireframe styles and preview i
     assert.ok(sources.length, page);
     for (const path of sources) {
       const code = await formatExample(await readFile(new URL(path, app), "utf8"));
-      assert.match(code, /from "@connextable\/ui"/, path);
+      assert.match(code, /<UI(?:Dashboard|Workspace)[\s>]/, path);
       assert.doesNotMatch(code, /<style\b|\bfrom\s+["'](?:[.~@]\/|\.\.\/)|WireframePlaceholder/, path);
     }
   }

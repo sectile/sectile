@@ -10,14 +10,14 @@ import contentSource from "~/components/examples/DisclosureContentExample.vue?ex
 import { disclosureParts } from "~/data/disclosure-parts";
 
 definePageMeta({
-  title: "UIDisclosure",
+  title: "Disclosure",
   description: "버튼으로 연결된 콘텐츠를 펼치고 접습니다.",
   componentParts: Object.keys(disclosureParts),
 });
 
 const parts = {
-  UIDisclosureTrigger: { component: DisclosureTriggerExample, source: triggerSource },
-  UIDisclosureContent: { component: DisclosureContentExample, source: contentSource },
+  DisclosureTrigger: { component: DisclosureTriggerExample, source: triggerSource },
+  DisclosureContent: { component: DisclosureContentExample, source: contentSource },
 } satisfies Record<keyof typeof disclosureParts, { component: unknown; source: string }>;
 </script>
 

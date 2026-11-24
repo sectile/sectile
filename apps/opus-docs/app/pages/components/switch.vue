@@ -16,7 +16,7 @@ import SwitchFormExample from "~/components/form/SwitchFormExample.vue";
 import formSource from "~/components/form/SwitchFormExample.vue?example-code&raw";
 
 definePageMeta({
-  title: "UISwitch",
+  title: "Switch",
   description: "알림이나 자동 저장처럼 켜고 끄는 설정에 사용합니다.",
 });
 </script>

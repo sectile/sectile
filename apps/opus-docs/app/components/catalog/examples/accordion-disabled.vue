@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIAccordion } from "@connextable/ui";
 
 const items = [
   { value: "general", label: "기본 설정", description: "프로젝트 이름과 기본 언어를 관리합니다." },

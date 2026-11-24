@@ -1,14 +1,4 @@
 <script setup lang="ts">
-import {
-  UITreeGrid,
-  UITreeGridCell,
-  UITreeGridDisclosure,
-  UITreeGridEditor,
-  UITreeGridGroup,
-  UITreeGridHeader,
-  UITreeGridRow,
-  UITabularEditTrigger,
-} from "@connextable/ui";
 import { ChevronRight } from "@lucide/vue";
 import { reactive, ref } from "vue";
 

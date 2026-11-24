@@ -36,9 +36,18 @@ import CustomFormControlExample from "~/components/form/CustomFormControlExample
 import customControlSource from "~/components/form/CustomFormControlExample.vue?example-code&raw";
 
 definePageMeta({
-  title: "UIForm",
+  title: "Form",
   description: "입력과 동작을 묶어 유효성을 검사하고 값을 제출합니다.",
-  componentParts: ["UIFormField", "UIFormFieldGroup", "UIFormSubmit", "UIFormReset", "UIFormSummary", "UIFormSelector", "UIFormFieldSelector", "UIFormControl"],
+  componentParts: [
+    "FormField",
+    "FormFieldGroup",
+    "FormSubmit",
+    "FormReset",
+    "FormSummary",
+    "FormSelector",
+    "FormFieldSelector",
+    "FormControl",
+  ],
 });
 </script>
 
@@ -49,8 +58,8 @@ definePageMeta({
     </PlaygroundExampleSection>
     <PlaygroundExampleSection id="settings-and-behavior" title="설정과 동작">
       <PlaygroundExample
-        id="UIFormField"
-        title="UIFormField"
+        id="FormField"
+        title="FormField"
         description="필드 안의 입력에 라벨과 도움말이 자동으로 연결됩니다."
         :source="fieldSource"
       >
@@ -63,8 +72,8 @@ definePageMeta({
         :source="requiredSource"
       />
       <FormFieldGroupExample
-        id="UIFormFieldGroup"
-        title="UIFormFieldGroup"
+        id="FormFieldGroup"
+        title="FormFieldGroup"
         description="입력마다 field에 그룹 값의 키를 전달합니다. 이름과 성을 바꾸면 작성자 객체 하나가 갱신되고, 제출할 때는 같은 이름 아래 두 값이 묶입니다."
         :source="fieldGroupSource"
       />
@@ -87,14 +96,14 @@ definePageMeta({
         :source="actionsSource"
       />
       <FormSubmitStateExample
-        id="UIFormSubmit"
-        title="UIFormSubmit"
+        id="FormSubmit"
+        title="FormSubmit"
         description="제출 함수가 완료될 때까지 로딩 상태를 표시하고 추가 제출을 막습니다."
         :source="submitStateSource"
       />
       <PlaygroundExample
-        id="UIFormReset"
-        title="UIFormReset"
+        id="FormReset"
+        title="FormReset"
         description="값을 바꾼 다음 초기화하면 폼의 처음 값으로 돌아갑니다."
         :source="resetSource"
       >
@@ -121,8 +130,8 @@ definePageMeta({
         :source="dynamicFieldsSource"
       />
       <PlaygroundExample
-        id="UIFormSummary"
-        title="UIFormSummary"
+        id="FormSummary"
+        title="FormSummary"
         description="폼 전체의 검증 오류나 제출 실패 메시지를 표시합니다."
         :source="summarySource"
       >
@@ -135,13 +144,13 @@ definePageMeta({
       </PlaygroundExample>
     </PlaygroundExampleSection>
     <PlaygroundExampleSection id="composition-and-extension" title="조합과 확장">
-      <CustomFormControlExample id="UIFormControl" title="직접 만든 입력을 폼에 연결"
+      <CustomFormControlExample id="FormControl" title="직접 만든 입력을 폼에 연결"
         description="참조 번호를 고쳐 제출하거나 초기화해 보세요. 읽기 전용과 비활성 상태는 부모 필드에서 제어합니다."
         :source="customControlSource"
       />
-      <FormFieldSelectorExample id="UIFormFieldSelector" title="UIFormFieldSelector" description="필드 하나가 방문된 상태를 구독해 표시합니다." :source="FormFieldSelectorExampleSource"
+      <FormFieldSelectorExample id="FormFieldSelector" title="FormFieldSelector" description="필드 하나가 방문된 상태를 구독해 표시합니다." :source="FormFieldSelectorExampleSource"
       />
-      <FormSelectorExample id="UIFormSelector" title="UIFormSelector" description="폼 전체에 수정된 필드가 있는지 구독합니다." :source="FormSelectorExampleSource"
+      <FormSelectorExample id="FormSelector" title="FormSelector" description="폼 전체에 수정된 필드가 있는지 구독합니다." :source="FormSelectorExampleSource"
       />
     </PlaygroundExampleSection>
   </div>

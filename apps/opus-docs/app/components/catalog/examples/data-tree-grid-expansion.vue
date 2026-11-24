@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createUIDataTreeGridComponents, useDataTreeGrid, useDataTreeGridContext } from "@connextable/ui";
+import { createDataTreeGridComponents, useDataTreeGrid, useDataTreeGridContext } from "@connextable/ui";
 import { ChevronRight } from "@lucide/vue";
 import { defineComponent, h } from "vue";
 
@@ -30,7 +30,7 @@ const tree = useDataTreeGrid({
     };
   },
 });
-const DataTreeGrid = createUIDataTreeGridComponents(tree);
+const DataTreeGrid = createDataTreeGridComponents(tree);
 
 const ExpansionSummary = defineComponent({
   setup() {

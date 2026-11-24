@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIReorderFeedback, UIReorderGroup, UISequenceReorder, UISequenceReorderItem } from "@connextable/ui";
 import { ref } from "vue";
 
 const durations: Record<string, number> = {

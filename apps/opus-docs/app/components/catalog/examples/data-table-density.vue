@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIToggleButton, createUIDataTableComponents, useDataTable } from "@connextable/ui";
+import { createDataTableComponents, useDataTable } from "@connextable/ui";
 import { ref } from "vue";
 
 const compact = ref(false);
@@ -15,7 +15,7 @@ const table = useDataTable({
     removedRowIDs: [],
   }),
 });
-const Table = createUIDataTableComponents(table);
+const Table = createDataTableComponents(table);
 </script>
 
 <template>

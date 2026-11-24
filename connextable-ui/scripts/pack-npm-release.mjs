@@ -34,6 +34,7 @@ for (const target of [
   packed.exports["."].import, packed.exports["."].types,
   packed.exports["./nuxt"].import, packed.exports["./nuxt"].types,
   packed.exports["./vite"].import, packed.exports["./vite"].types,
+  packed.exports["./vue"].import, packed.exports["./vue"].types,
   packed.exports["./styles.css"], "./dist/auto-imports.js", "./README.md",
 ]) {
   assert(files.has(`package/${target.slice(2)}`), `Missing packed file: ${target}`);
@@ -53,7 +54,13 @@ try {
     import { readFile } from "node:fs/promises";
     import * as ui from "@connextable/ui";
     import vitePlugin from "@connextable/ui/vite";
-    assert(ui.UIButton);
+    import vuePlugin from "@connextable/ui/vue";
+    import { createSSRApp } from "vue";
+    assert(ui.Button);
+    assert(!Object.keys(ui).some(name => /^(?:UI|createUI)[A-Z]/.test(name)));
+    const app = createSSRApp({}).use(vuePlugin);
+    assert.equal(app.component("UIButton"), ui.Button);
+    assert.equal(app.component("UIDataTable"), ui.DataTable);
     assert.equal(typeof ui.useScrollSpy, "function");
     assert.equal(typeof vitePlugin, "function");
     assert((await vitePlugin({ components: false, composables: false, dts: false }))
@@ -63,7 +70,7 @@ try {
     }
     const manifest = new URL("./auto-imports.js", import.meta.resolve("@connextable/ui/vite"));
     const { default: names } = await import(manifest.href);
-    assert.deepEqual(names.toSorted(), Object.keys(ui).filter(name => /^(?:UI|use)[A-Z]/.test(name)));
+    assert.deepEqual(names.toSorted(), Object.keys(ui).filter(name => /^[A-Z]|^use[A-Z]/.test(name)));
     assert((await readFile(new URL(import.meta.resolve("@connextable/ui/styles.css")))).length > 0);
   `], { cwd: consumer, stdio: "inherit" });
 } finally {

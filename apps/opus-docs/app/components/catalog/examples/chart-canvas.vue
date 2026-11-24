@@ -1,13 +1,6 @@
 <script setup lang="ts">
 import {
-  UIChart,
-  UIChartRenderer,
-  UIChartCartesian,
-  UIChartLegend,
-  UIChartLine,
-  UIChartPlot,
-  UIChartXAxis,
-  UIChartYAxis,
+  Chart as UIChart,
 } from "@connextable/ui";
 import { nextTick, useTemplateRef } from "vue";
 

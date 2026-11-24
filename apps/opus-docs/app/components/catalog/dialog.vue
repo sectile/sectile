@@ -1,7 +1,3 @@
-<script setup lang="ts">
-import { UIDialog } from "@connextable/ui";
-</script>
-
 <template>
   <UIDialog
     trigger-label="배포 요약 열기"

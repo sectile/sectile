@@ -1,10 +1,7 @@
 <script setup lang="ts">
 import {
-  createUIDataTableComponents,
-  createUITabularSource,
-  UIBadge,
-  UIRadioGroup,
-  UITabularFilterPopover,
+  createDataTableComponents,
+  createTabularSource,
   useDataTable,
 } from "@connextable/ui";
 import { computed } from "vue";
@@ -23,7 +20,7 @@ const statusOptions = [
 ];
 const won = new Intl.NumberFormat("ko-KR", { style: "currency", currency: "KRW" });
 
-const source = createUITabularSource({
+const source = createTabularSource({
   columns: [{ id: "title" }, { id: "status", capabilities: ["filter"] }, { id: "amount", capabilities: ["sort"] }],
   load({ query }) {
     const status = query.filters.find(filter => filter.id === "approval-status")?.value;
@@ -37,7 +34,7 @@ const source = createUITabularSource({
   },
 });
 const table = useDataTable({ source });
-const Table = createUIDataTableComponents(table);
+const Table = createDataTableComponents(table);
 
 const statusFilter = computed({
   get() {

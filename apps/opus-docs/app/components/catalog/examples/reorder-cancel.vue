@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIReorderFeedback, UIReorderGroup, UISequenceReorder, UISequenceReorderItem } from "@connextable/ui";
 import { ref } from "vue";
 
 const items = ref<readonly string[]>(["기획", "디자인", "개발"]);

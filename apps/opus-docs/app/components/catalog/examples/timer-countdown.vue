@@ -1,7 +1,3 @@
-<script setup lang="ts">
-import { UITimer, UITimerActionTrigger } from "@connextable/ui";
-</script>
-
 <template>
   <UITimer countdown :start-ms="5000" label="검토 타이머">
     <template #controls="{ running, completed }">

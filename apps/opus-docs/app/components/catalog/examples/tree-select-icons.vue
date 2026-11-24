@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UITreeSelect } from "@connextable/ui";
 import { Folder, Palette } from "@lucide/vue";
 import { ref } from "vue";
 

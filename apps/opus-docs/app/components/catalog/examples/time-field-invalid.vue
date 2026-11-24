@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UITimeField, useTemporalDisplay } from "@connextable/ui";
+import { TimeField as UITimeField, useTemporalDisplay } from "@connextable/ui";
 import { ref } from "vue";
 
 type TimeValue = InstanceType<typeof UITimeField>["$props"]["modelValue"];

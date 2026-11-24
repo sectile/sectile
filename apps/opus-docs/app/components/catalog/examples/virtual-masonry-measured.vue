@@ -1,7 +1,4 @@
 <script setup lang="ts">
-import {
-  UIVirtualMasonry,
-} from "@connextable/ui";
 
 const cards = Array.from({ length: 1000 }, (_, index) => ({
   id: `노트 ${index + 1}`,

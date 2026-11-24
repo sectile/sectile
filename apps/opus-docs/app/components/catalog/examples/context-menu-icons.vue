@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UIContextMenu } from "@connextable/ui";
 import { Copy, Pin } from "@lucide/vue";
 
 const commands = [

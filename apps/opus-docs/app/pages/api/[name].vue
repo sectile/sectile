@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIAnchor } from "@connextable/ui";
 import { computed } from "vue";
 import { catalogBySlug } from "~/data/catalog";
 import { catalogGuides } from "~/data/catalog-guides";
@@ -27,7 +26,7 @@ let overview: ApiNote | undefined;
 
 if (item.guide) {
   const guide = item.guide;
-  const guideName = catalogBySlug.get(guide)?.title ?? `UI${guide.split("-").map(part => part[0]!.toUpperCase() + part.slice(1)).join("")}`;
+  const guideName = catalogBySlug.get(guide)?.title ?? guide.split("-").map(part => part[0]!.toUpperCase() + part.slice(1)).join("");
   const guideNotes = { ...stateApiNotes(guide), ...catalogGuides[guide]?.api, ...standaloneApi[guide] };
   for (const [key, value] of Object.entries(guideNotes)) {
     const note = { example: referenceExamples[guide]?.[key], ...(typeof value === "string" ? { description: value } : value) };

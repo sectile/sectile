@@ -1,12 +1,7 @@
 <script setup lang="ts">
 import {
-  UIDateTimeRangeField,
-  UIDateTimeRangeFieldStartInput,
-  UIDateTimeRangeFieldEndInput,
-  UIForm,
-  UIFormFieldGroup,
-  UIFormSubmit,
-  type UIFormSubmitEvent,
+  DateTimeRangeField as UIDateTimeRangeField,
+  type FormSubmitEvent,
 } from "@connextable/ui";
 import { computed, ref } from "vue";
 
@@ -22,7 +17,7 @@ const fieldValues = computed({
 });
 const submitted = ref("");
 
-function submit({ values }: UIFormSubmitEvent<{ period?: { start?: string; end?: string } }>) {
+function submit({ values }: FormSubmitEvent<{ period?: { start?: string; end?: string } }>) {
   const { start, end } = values.period ?? {};
   submitted.value = start && end ? `${start} ~ ${end}` : "";
 }

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIChart, UIChartCartesian, UIChartLegend, UIChartLine, UIChartPlot, UIChartRenderer, UIChartXAxis, UIChartYAxis } from "@connextable/ui";
 
 const week = ["월", "화", "수", "목", "금", "토", "일"];
 const desktop = [80, 74, 92, 88, 96, 63, 58].map((visits, index) => ({

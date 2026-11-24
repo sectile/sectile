@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createTableData, UIDataGrid, UIDataTable, type TableRow } from "@connextable/ui";
+import { createTableData, type TableRow } from "@connextable/ui";
 
 interface Invoice {
   amount: number;

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIReorderFeedback, UIReorderGroup, UITreeReorder, UITreeReorderDropTarget, UITreeReorderItem } from "@connextable/ui";
 import { FileText, Image as ImageIcon } from "@lucide/vue";
 import { ref, useTemplateRef } from "vue";
 

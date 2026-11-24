@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIReorderFeedback, UIReorderGroup, UISequenceReorder, UISequenceReorderItem } from "@connextable/ui";
 import { ref } from "vue";
 
 const tabs = ref<readonly string[]>(["개요", "최근 활동", "첨부 파일", "버전 기록"]);

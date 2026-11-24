@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { UIToggleButton, createUIDataTableComponents, createUITabularSource, useDataTable } from "@connextable/ui";
+import { createDataTableComponents, createTabularSource, useDataTable } from "@connextable/ui";
 
 const total = 37;
 const sizes = [4, 8, 12];
 const pageAccess = (page: number, itemsPerPage: number) => ({
   kind: "page" as const, page, itemsPerPage, visibleRowCount: null, pagination: null,
 });
-const source = createUITabularSource({
+const source = createTabularSource({
   columns: [{ id: "title" }],
   load(request) {
     const { page, itemsPerPage } = request.access.kind === "page" ? request.access : pageAccess(1, sizes[0]!);
@@ -19,7 +19,7 @@ const source = createUITabularSource({
   },
 });
 const table = useDataTable({ source, defaultAccessState: pageAccess(3, sizes[0]!) });
-const Table = createUIDataTableComponents(table);
+const Table = createDataTableComponents(table);
 
 function setSize(size: number, page: number, previousSize: number) {
   const first = (page - 1) * previousSize;

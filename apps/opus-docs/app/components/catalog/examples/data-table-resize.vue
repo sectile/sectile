@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createUIDataTableComponents, createUITabularSource, useDataTable } from "@connextable/ui";
+import { createDataTableComponents, createTabularSource, useDataTable } from "@connextable/ui";
 
 const files = [
   { kind: "leaf", id: "guide", cells: { filename: "신규 입점사 계약 검토 및 등록 절차.pdf", team: "운영", format: "PDF" } },
@@ -9,12 +9,12 @@ const files = [
 
 const table = useDataTable({
   defaultColumnSizeState: { filename: 175 },
-  source: createUITabularSource({
+  source: createTabularSource({
     columns: [{ id: "filename" }, { id: "team" }, { id: "format" }],
     load: () => ({ rows: files }),
   }),
 });
-const Table = createUIDataTableComponents(table);
+const Table = createDataTableComponents(table);
 </script>
 
 <template>

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIFileInput, UISelect, UISwitch } from "@connextable/ui";
 import { computed, shallowRef, ref } from "vue";
 import { vueExampleCode } from "~/utils/vue-example-code";
 
@@ -18,7 +17,6 @@ const attributes = computed(() => ({
 }));
 const code = computed(() => vueExampleCode("UIFileInput", {
   script: [
-    'import { UIFileInput } from "@connextable/ui";',
     'import { shallowRef } from "vue";',
     "",
     'const sampleFile = new File(["예제 검토 내용"], "검토 메모.txt", { type: "text/plain" });',

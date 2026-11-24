@@ -1,15 +1,3 @@
-<script setup lang="ts">
-import {
-  UIDialog,
-  UIDialogContent,
-  UIDialogDescription,
-  UIDialogOverlay,
-  UIDialogTitle,
-  UIDialogTrigger,
-} from "@connextable/ui";
-
-</script>
-
 <template>
   <UIDialog>
     <UIDialogTrigger>검사 결과 열기</UIDialogTrigger>

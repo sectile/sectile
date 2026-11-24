@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UISheet, UISheetClose, UISheetContent, UISheetDescription, UISheetHandle, UISheetOverlay, UISheetTitle, UISheetTrigger } from "@connextable/ui";
 import { ref } from "vue";
 
 const read = ref(false);

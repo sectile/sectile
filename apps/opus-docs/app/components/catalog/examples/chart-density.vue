@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIChart, UIChartCartesian, UIChartPlot, UIChartRenderer, UIChartScatter, UIChartXAxis, UIChartYAxis } from "@connextable/ui";
 
 const centers = [[25, 65, 384, 8], [58, 45, 256, 16], [78, 72, 128, 13]] as const;
 const calls = centers.flatMap(([centerX, centerY, count, spread], cluster) => Array.from({ length: count }, (_, index) => {

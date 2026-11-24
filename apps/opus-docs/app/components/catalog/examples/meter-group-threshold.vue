@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UIMeterGroup } from "@connextable/ui";
 import { computed, ref } from "vue";
 
 const expanded = ref(false);

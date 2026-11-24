@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIChart, UIChartCenter, UIChartDonut, UIChartLegend, UIChartRadial, UIChartPlot, UIChartRenderer } from "@connextable/ui";
 const rows = [
   { id: "complete", value: 68, label: "완료" },
   { id: "active", value: 21, label: "진행 중" },

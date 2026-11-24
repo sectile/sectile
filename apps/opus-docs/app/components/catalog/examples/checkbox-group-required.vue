@@ -1,10 +1,4 @@
 <script setup lang="ts">
-import {
-  UICheckboxGroup,
-  UIForm,
-  UIFormField,
-  UIFormSubmit,
-} from "@connextable/ui";
 import { array, minLength, object, optional, pipe, string, transform, union } from "valibot";
 import { ref } from "vue";
 

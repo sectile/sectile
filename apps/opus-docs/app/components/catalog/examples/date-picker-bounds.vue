@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIDatePicker, UIDatePickerAnchor, UIDatePickerInput, UIDatePickerTrigger, UIDatePickerContent, UIDatePickerGrid, UIDatePickerCell, useTemporalDisplay } from "@connextable/ui";
+import { useTemporalDisplay } from "@connextable/ui";
 import { ref } from "vue";
 
 const min = { year: 2026, month: 8, day: 20 };

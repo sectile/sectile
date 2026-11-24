@@ -3,7 +3,7 @@ import DescriptionListExample from "~/components/examples/DescriptionListExample
 import source from "~/components/examples/DescriptionListExample.vue?example-code&raw";
 
 definePageMeta({
-  title: "UIDescriptionList",
+  title: "DescriptionList",
   description: "이름과 값, 상태, 바로 편집할 수 있는 입력을 같은 행에 표시합니다.",
   visualStates: false,
 });

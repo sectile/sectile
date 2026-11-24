@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UICheckbox, UIDrawer } from "@connextable/ui";
 import { computed, ref } from "vue";
 
 const activeOnly = ref(false);

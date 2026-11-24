@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIChart, UIChartBar, UIChartCartesian, UIChartLegend, UIChartLine, UIChartPlot, UIChartRenderer, UIChartXAxis, UIChartYAxis } from "@connextable/ui";
 
 const activity = [37, 48, 44, 63, 57, 74].map((count, index) => ({
   id: `actual-${index}`,

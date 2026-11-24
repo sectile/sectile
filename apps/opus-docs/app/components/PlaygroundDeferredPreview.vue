@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIInView } from "@connextable/ui";
 import { nextTick, ref, shallowRef, useTemplateRef, type Component } from "vue";
 
 const props = defineProps<{

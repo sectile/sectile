@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onScopeDispose, ref } from "vue";
-import { UITabularEditTrigger, createUIDataGridComponents, useDataGrid } from "@connextable/ui";
+import { createDataGridComponents, useDataGrid } from "@connextable/ui";
 
 const message = ref("수량 옆 편집 버튼을 누르세요.");
 let rows = [
@@ -17,7 +17,7 @@ const grid = useDataGrid({
     removedRowIDs: [],
   }),
 });
-const Grid = createUIDataGridComponents(grid);
+const Grid = createDataGridComponents(grid);
 onScopeDispose(grid.subscribeCommands((command) => {
   if (command.type === "cancel-edit") message.value = "변경을 취소했습니다.";
   if (command.type !== "commit-edit" || typeof command.value !== "number") return;

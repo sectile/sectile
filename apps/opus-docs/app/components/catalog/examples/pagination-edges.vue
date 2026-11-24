@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIPagination, UIPaginationFirst, UIPaginationLast } from "@connextable/ui";
 import { ref } from "vue";
 
 const currentPage = ref(3);

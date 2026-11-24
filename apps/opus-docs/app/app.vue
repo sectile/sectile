@@ -1,14 +1,7 @@
 <script setup lang="ts">
 import {
-  UIAnchor,
-  UIDashboard,
-  UIDashboardNavbar,
-  UIDashboardNavGroup,
-  UIDashboardNavItem,
-  UIDashboardPanel,
-  UIDashboardSidebar,
-  UIHostProvider,
-  UITemporalProvider,
+  DashboardNavbar as UIDashboardNavbar,
+  DashboardSidebar as UIDashboardSidebar,
 } from "@connextable/ui";
 import { Blocks, BookOpen, Braces, LayoutDashboard, Palette } from "@lucide/vue";
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";

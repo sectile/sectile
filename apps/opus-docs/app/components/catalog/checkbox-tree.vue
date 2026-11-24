@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UICheckboxTree } from "@connextable/ui";
 import { ref } from "vue";
 
 const nodes = [

@@ -33,5 +33,7 @@ export function vueExampleCode(
     ? [...tag, ...children.map(line => `    ${line}`), `  </${component}>`]
     : tag;
 
-  return ['<script setup lang="ts">', ...script, "</script>", "", "<template>", ...template, "</template>"].join("\n");
+  const scriptSource = script.join("\n").trim();
+  const setup = scriptSource ? ['<script setup lang="ts">', scriptSource, "</script>", ""] : [];
+  return [...setup, "<template>", ...template, "</template>"].join("\n");
 }

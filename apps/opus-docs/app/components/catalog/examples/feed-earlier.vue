@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UIFeed, UIFeedItem, UIFeedLoadEarlier } from "@connextable/ui";
 import { History } from "@lucide/vue";
 import { computed, onBeforeUnmount, ref, useId } from "vue";
 

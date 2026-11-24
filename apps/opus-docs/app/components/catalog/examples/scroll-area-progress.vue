@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIProgress, UIScrollArea, type UIScrollState } from "@connextable/ui";
+import { type ScrollState } from "@connextable/ui";
 
 const guide = [
   { title: "검토 범위 정하기", detail: "배포 요청서에서 변경되는 기능과 영향을 받는 팀을 확인합니다. 점검에서 제외한 기능은 담당자와 합의한 범위를 기록합니다." },
@@ -14,7 +14,7 @@ const guide = [
   { title: "기록 마무리", detail: "배포 시각과 확인한 버전을 변경 기록에 남깁니다. 후속 확인이 필요한 항목에는 담당자와 다음 점검 시각을 연결합니다." },
 ];
 
-function percent(state: UIScrollState) {
+function percent(state: ScrollState) {
   const maxOffset = state.scrollHeight - state.height;
   return maxOffset > 0 ? Math.round(100 * state.y / maxOffset) : 0;
 }

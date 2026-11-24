@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIReorderFeedback, UIReorderGroup, UITreeReorder, UITreeReorderItem } from "@connextable/ui";
 import { LockKeyhole } from "@lucide/vue";
 import { ref } from "vue";
 

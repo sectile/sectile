@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UICombobox } from "@connextable/ui";
 import { ref } from "vue";
 
 const environment = ref<string | null>("production");

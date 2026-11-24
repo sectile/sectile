@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UIToast, UIToastProvider, UIToastViewport } from "@connextable/ui";
 import { Download } from "@lucide/vue";
 
 let sequence = 0;

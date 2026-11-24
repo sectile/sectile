@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIToolbar, UIToolbarItem } from "@connextable/ui";
 import { AlignCenter, AlignLeft, AlignRight } from "@lucide/vue";
 import { ref } from "vue";
 

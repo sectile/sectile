@@ -1,14 +1,3 @@
-<script setup lang="ts">
-import {
-  UIDialog,
-  UIDialogContent,
-  UIDialogOverlay,
-  UIDialogPortal,
-  UIDialogTitle,
-  UIDialogTrigger,
-} from "@connextable/ui";
-</script>
-
 <template>
   <div class="example-scrollport">
     <UIDialog>

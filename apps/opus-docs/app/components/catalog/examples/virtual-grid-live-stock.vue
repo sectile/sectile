@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { Package } from "@lucide/vue";
-import { UIButton, UIBadge, UIVirtualGrid } from "@connextable/ui";
 
 const initial = Array.from({ length: 320 }, (_, index) => ({
   id: index + 1, name: ["라벨 롤", "유리 물병", "접이식 박스", "휴대용 조명"][index % 4]!,

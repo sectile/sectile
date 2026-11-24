@@ -36,8 +36,7 @@ export function publicApiPath(slug: string) {
 }
 
 export function publicApiSlug(name: string) {
-  return name.replace(/^UI(?=[A-Z])/, "UI-")
-    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1-$2")
+  return name.replace(/([A-Z]+)([A-Z][a-z])/g, "$1-$2")
     .replace(/([a-z\d])([A-Z])/g, "$1-$2")
     .replaceAll(".", "-")
     .toLowerCase();

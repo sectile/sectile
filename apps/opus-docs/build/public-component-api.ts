@@ -11,9 +11,9 @@ const declarationDirectory = fileURLToPath(new URL("../../../packages/ui/dist/",
 const virtualId = "virtual:public-component-api";
 const apiId = "virtual:public-api";
 const factories = {
-  DataTable: "createUIDataTableComponents",
-  DataGrid: "createUIDataGridComponents",
-  DataTreeGrid: "createUIDataTreeGridComponents",
+  DataTable: "createDataTableComponents",
+  DataGrid: "createDataGridComponents",
+  DataTreeGrid: "createDataTreeGridComponents",
 } as const;
 
 function kebab(name: string) {
@@ -66,7 +66,7 @@ for (const { slug, title, parts } of catalog) {
 }
 for (const slug of catalogNavigation.flatMap(group => [...group.slugs])) {
   if (!catalogBySlug.has(slug)) {
-    const title = `UI${slug.split("-").map(part => part[0]!.toUpperCase() + part.slice(1)).join("")}`;
+    const title = slug.split("-").map(part => part[0]!.toUpperCase() + part.slice(1)).join("");
     guideOwners.set(title, { guide: slug });
   }
 }
@@ -79,9 +79,9 @@ function guideOwner(name: string) {
 
 function componentKind(name: string, guide?: string): ApiKind {
   if (name.endsWith("Provider")) return "provider";
-  if (name === "UIPrimitive" || name === "UIHostPortal" || name.startsWith("UIVirtualizer")) return "primitive";
+  if (name === "Primitive" || name === "HostPortal" || name.startsWith("Virtualizer")) return "primitive";
   if (layoutSlugs.some(slug => slug === guide)) return "layout";
-  if (renderlessSlugs.some(slug => slug === guide) || /^(UIForm(?:Field)?Selector|UIFormControl)$/.test(name)) return "renderless";
+  if (renderlessSlugs.some(slug => slug === guide) || /^(Form(?:Field)?Selector|FormControl)$/.test(name)) return "renderless";
   return "component";
 }
 
@@ -99,6 +99,14 @@ export function readPublicApi(directory = declarationDirectory) {
   const module = source && checker.getSymbolAtLocation(source);
   if (!module) throw new Error("Build @connextable/ui before generating its Playground API reference.");
   const exports = new Map(checker.getExportsOfModule(module).map(symbol => [symbol.name, symbol]));
+  const aliases = new Map<string, string>();
+  for (const [name, symbol] of exports) {
+    for (const declaration of symbol.declarations ?? []) {
+      if (ts.isExportSpecifier(declaration) && declaration.propertyName) aliases.set(declaration.propertyName.text, name);
+    }
+    if (symbol.flags & ts.SymbolFlags.Alias) aliases.set(checker.getAliasedSymbol(symbol).name, name);
+  }
+  const publicType = (type: string) => type.replace(/\b(?:UI|createUI)[A-Z]\w*/g, name => aliases.get(name) ?? name);
   const components: Record<string, DeclaredApiMember[]> = {};
   const references = new Map<string, { item: PublicApiItem; detail: PublicApiDetail }>();
   const typeFlags = ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.UseAliasDefinedOutsideCurrentScope;
@@ -119,7 +127,7 @@ export function readPublicApi(directory = declarationDirectory) {
       const key = event ? `@${kebab(propName[2]!.toLowerCase() + propName.slice(3))}` : kebab(propName);
       const types = new Set(definitions.map(definition => {
         const type = checker.getTypeOfSymbol(definition);
-        return checker.typeToString(event ? checker.getNonNullableType(type) : type, undefined, ts.TypeFormatFlags.NoTruncation);
+        return publicType(checker.typeToString(event ? checker.getNonNullableType(type) : type, undefined, ts.TypeFormatFlags.NoTruncation));
       }));
       const type = event && types.size > 1 ? [...types].map(signature => `(${signature})`).join(" | ") : [...types].join(" | ");
       members.push({
@@ -133,7 +141,7 @@ export function readPublicApi(directory = declarationDirectory) {
         if (isVueIntrinsic(slot) || slot.name.startsWith("$")) continue;
         members.push({
           name: `#${slot.name}`,
-          type: checker.typeToString(checker.getNonNullableType(checker.getTypeOfSymbol(slot)), undefined, ts.TypeFormatFlags.NoTruncation),
+          type: publicType(checker.typeToString(checker.getNonNullableType(checker.getTypeOfSymbol(slot)), undefined, ts.TypeFormatFlags.NoTruncation)),
         });
       }
     }
@@ -141,7 +149,7 @@ export function readPublicApi(directory = declarationDirectory) {
     const methods = component.instance?.getProperties().flatMap(member => {
       if (member.name.startsWith("$") || member.name.startsWith("_") || props.members.has(member.name) || isVueIntrinsic(member)) return [];
       const type = checker.getTypeOfSymbol(member);
-      return type.getCallSignatures().length ? [{ name: member.name, type: checker.typeToString(type, undefined, typeFlags) }] : [];
+      return type.getCallSignatures().length ? [{ name: member.name, type: publicType(checker.typeToString(type, undefined, typeFlags)) }] : [];
     });
     add(name, componentKind(name, guideOwner(name)?.guide), { members, methods }, factory);
     return true;
@@ -151,19 +159,19 @@ export function readPublicApi(directory = declarationDirectory) {
     const target = symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
     const description = ts.displayPartsToString(target.getDocumentationComment(checker)) || undefined;
     if (target.flags & ts.SymbolFlags.Value) {
-      if (/^UI[A-Z]/.test(name) && record(name, symbol)) continue;
+      if (/^[A-Z]/.test(name) && record(name, symbol)) continue;
       const type = checker.getTypeOfSymbol(symbol);
-      const signatures = type.getCallSignatures().map(signature => checker.signatureToString(signature, undefined, typeFlags));
+      const signatures = type.getCallSignatures().map(signature => publicType(checker.signatureToString(signature, undefined, typeFlags)));
       add(name, /^use[A-Z]/.test(name) ? "composable" : "utility", {
         signatures: signatures.length ? signatures : undefined,
-        type: signatures.length ? undefined : checker.typeToString(type, undefined, typeFlags),
+        type: signatures.length ? undefined : publicType(checker.typeToString(type, undefined, typeFlags)),
         description,
       });
     } else if (target.flags & ts.SymbolFlags.Type) {
       const node = target.declarations?.find(declaration => ts.isTypeAliasDeclaration(declaration) || ts.isInterfaceDeclaration(declaration));
       const declaration = node && (ts.isTypeAliasDeclaration(node) || ts.isInterfaceDeclaration(node))
-        ? node.getText().replace(node.name.text, name) : undefined;
-      add(name, "type", { declaration, type: checker.typeToString(checker.getDeclaredTypeOfSymbol(target), undefined, typeFlags), description });
+        ? publicType(node.getText().replace(node.name.text, name)) : undefined;
+      add(name, "type", { declaration, type: publicType(checker.typeToString(checker.getDeclaredTypeOfSymbol(target), undefined, typeFlags)), description });
     }
   }
   for (const [namespace, factory] of Object.entries(factories)) {
@@ -177,7 +185,7 @@ export function readPublicApi(directory = declarationDirectory) {
 export function publicComponentApi(directory = declarationDirectory) {
   const resolved = `\0${virtualId}`;
   const standaloneRoots = catalogNavigation.flatMap(group => [...group.slugs]).filter(slug => !catalogBySlug.has(slug)).map(slug =>
-    `UI${slug.split("-").map(part => part[0]!.toUpperCase() + part.slice(1)).join("")}`);
+    slug.split("-").map(part => part[0]!.toUpperCase() + part.slice(1)).join(""));
   const roots = [...new Set([...catalog.map(entry => entry.title), ...standaloneRoots])]
     .sort((a, b) => b.length - a.length);
   const api = `\0${apiId}`;
@@ -213,7 +221,7 @@ export function publicComponentApi(directory = declarationDirectory) {
       declarations ??= readPublicApi(directory);
       const families = new Map<string, Record<string, DeclaredApiMember[]>>();
       for (const [name, members] of Object.entries(declarations.components)) {
-        const root = name.includes(".") ? `UI${name.split(".")[0]}` : roots.find(prefix => name.startsWith(prefix)) ?? name;
+        const root = name.includes(".") ? name.split(".")[0]! : roots.find(prefix => name.startsWith(prefix)) ?? name;
         const family = families.get(root) ?? {};
         family[name] = members;
         families.set(root, family);

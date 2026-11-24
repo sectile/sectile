@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIToggleButton, UIDateField, UITemporalProvider, UITimeField } from "@connextable/ui";
 import { ref } from "vue";
 
 const locales = [

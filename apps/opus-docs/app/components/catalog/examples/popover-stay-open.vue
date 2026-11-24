@@ -1,15 +1,4 @@
 <script setup lang="ts">
-import {
-  UIButton,
-  UIInput,
-  UIPopover,
-  UIPopoverArrow,
-  UIPopoverClose,
-  UIPopoverContent,
-  UIPopoverDescription,
-  UIPopoverTitle,
-  UIPopoverTrigger,
-} from "@connextable/ui";
 import { ref } from "vue";
 
 const memo = ref("결제 승인 오류가 재현되는지 확인");

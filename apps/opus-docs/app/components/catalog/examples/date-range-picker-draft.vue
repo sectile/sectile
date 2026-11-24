@@ -1,19 +1,10 @@
 <script setup lang="ts">
 import {
-  UIDateRangePickerValue,
-  UIDateRangePicker,
-  UIDateRangePickerAnchor,
-  UIDateRangePickerCell,
-  UIDateRangePickerContent,
-  UIDateRangePickerEndInput,
-  UIDateRangePickerGrid,
-  UIDateRangePickerStartInput,
-  UIDateRangePickerTrigger,
   useTemporalDisplay,
-  type UIDateValue,
+  type DateValue,
 } from "@connextable/ui";
 import { ref } from "vue";
-const range = ref<{ start: UIDateValue; end: UIDateValue } | null>(null);
+const range = ref<{ start: DateValue; end: DateValue } | null>(null);
 const display = useTemporalDisplay();
 </script>
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIDisclosure, UIDisclosureContent, UIDisclosureTrigger, useScrollArea, useScrollSpy } from "@connextable/ui";
+import { useScrollArea, useScrollSpy } from "@connextable/ui";
 import { computed, ref, shallowRef, useTemplateRef, watch } from "vue";
 
 const props = defineProps<{ content: HTMLElement | null }>();

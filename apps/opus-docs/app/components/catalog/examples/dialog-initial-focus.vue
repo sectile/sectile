@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UIDialog, UIDialogClose, UIDialogContent, UIDialogOverlay, UIDialogTitle, UIDialogTrigger, UIInput } from "@connextable/ui";
 import { ref, useTemplateRef } from "vue";
 
 const name = useTemplateRef<{ $el: HTMLElement }>("name");

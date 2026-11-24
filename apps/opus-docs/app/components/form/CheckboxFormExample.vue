@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UICheckbox, UIForm, UIFormField } from "@connextable/ui";
 import { ref } from "vue";
 
 const submitted = ref<string | null>(null);

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { UIVirtualList, UIInput } from "@connextable/ui";
 import { Search } from "@lucide/vue";
 
 const names = ["서울", "부산", "인천", "대전", "광주", "대구"];

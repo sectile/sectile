@@ -24,10 +24,8 @@ export function buttonExampleCode(
     return [key, value === false ? undefined : value] as const;
   }));
 
-  const uiImports = loadingSpinner ? "UIButton, UISpinner" : "UIButton";
   const icons = [...new Set([leading, trailing, icon].filter(Boolean))];
   const script = [
-    `import { ${uiImports} } from "@connextable/ui";`,
     ...(icons.length ? [`import { ${icons.join(", ")} } from "@lucide/vue";`] : []),
     ...(declarations.length ? ["", ...declarations] : []),
   ];

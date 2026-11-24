@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UIFileInput } from "@connextable/ui";
 import { useTemplateRef } from "vue";
 
 const attachment = useTemplateRef("attachment");

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UICombobox } from "@connextable/ui";
 import { FlaskConical, Server } from "@lucide/vue";
 import { ref } from "vue";
 

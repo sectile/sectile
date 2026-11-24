@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import {
-  createUIDataTreeGridComponents, createUITabularSource, useDataTreeGrid,
-  type DataTreeGridCommand, type TabularGroupSelectionAggregate, type TabularRowSelection,
+  createDataTreeGridComponents,
+  createTabularSource,
+  useDataTreeGrid,
+  type DataTreeGridCommand,
+  type TabularGroupSelectionAggregate,
+  type TabularRowSelection,
 } from "@connextable/ui";
 import { ChevronRight } from "@lucide/vue";
 import { computed, watch } from "vue";
@@ -19,7 +23,7 @@ const membershipRevision = 1;
 
 const tree = useDataTreeGrid({
   defaultExpansion: ["platform"],
-  source: createUITabularSource({
+  source: createTabularSource({
     columns: [{ id: "selected" }, { id: "service" }, { id: "team" }],
     load({ expansion }) {
       const platformOpen = expansion.includes("platform");
@@ -39,7 +43,7 @@ const tree = useDataTreeGrid({
     },
   }),
 });
-const DataTreeGrid = createUIDataTreeGridComponents(tree);
+const DataTreeGrid = createDataTreeGridComponents(tree);
 const state = computed(() => tree.snapshot.value.tabular.state);
 watch([() => state.value.sourceGeneration, () => state.value.queryRevision], ([sourceGeneration, queryRevision]) => {
   tree.dispatch({ type: "sync-group-membership-revision", sourceGeneration, queryRevision, membershipRevision });

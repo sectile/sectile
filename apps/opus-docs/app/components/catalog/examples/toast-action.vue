@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {
-  UIButton, UIToast, UIToastClose, UIToastDescription, UIToastProvider, UIToastTitle, UIToastViewport,
+  Button as UIButton,
 } from "@connextable/ui";
 import { Archive } from "@lucide/vue";
 import { nextTick, ref, useTemplateRef } from "vue";

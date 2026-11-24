@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIPopover } from "@connextable/ui";
 import { Truck } from "@lucide/vue";
 
 </script>

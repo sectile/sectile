@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { UIButton, UICheckbox, type UICheckboxValue } from "@connextable/ui";
+import { type CheckboxValue } from "@connextable/ui";
 import { ref } from "vue";
 
-const checked = ref<UICheckboxValue>("indeterminate");
+const checked = ref<CheckboxValue>("indeterminate");
 </script>
 
 <template>

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UISelect } from "@connextable/ui";
 import { LayoutGrid, List } from "@lucide/vue";
 import { ref } from "vue";
 

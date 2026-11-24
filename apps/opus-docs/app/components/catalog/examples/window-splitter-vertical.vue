@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIWindowSplitter, UIWindowSplitterPane, UIWindowSplitterHandle } from "@connextable/ui";
 import { ref } from "vue";
 
 const position = ref("45");

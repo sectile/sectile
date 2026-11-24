@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UIDialog, UIDialogContent, UIDialogDescription, UIDialogOverlay, UIDialogTitle } from "@connextable/ui";
 import { ref, shallowRef } from "vue";
 
 const open = ref(false);

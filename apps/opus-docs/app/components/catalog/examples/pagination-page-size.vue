@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UISelect, UIPagination } from "@connextable/ui";
 
 import { computed, ref } from "vue";
 

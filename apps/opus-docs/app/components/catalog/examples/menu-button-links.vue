@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIMenuButton, UIMenuButtonContent, UIMenuButtonTrigger, UIMenuItem } from "@connextable/ui";
 
 const items = [
   { id: "colors", parentID: null },

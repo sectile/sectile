@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIDateTimeRangeField, UIDateTimeRangeFieldEndInput, UIDateTimeRangeFieldStartInput } from "@connextable/ui";
 import { ref } from "vue";
 
 const range = ref({

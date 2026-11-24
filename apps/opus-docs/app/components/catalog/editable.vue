@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIEditable, UISwitch } from "@connextable/ui";
 import { computed, ref } from "vue";
 import { vueExampleCode } from "~/utils/vue-example-code";
 
@@ -16,7 +15,6 @@ const attributes = computed(() => ({
 }));
 const code = computed(() => vueExampleCode("UIEditable", {
   script: [
-    'import { UIEditable } from "@connextable/ui";',
     'import { ref } from "vue";',
     "",
     `const text = ref(${JSON.stringify(initialValue)});`,

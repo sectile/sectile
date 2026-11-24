@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UISelect } from "@connextable/ui";
 const options = [
   { value: "csv", label: "CSV" },
   { value: "md", label: "Markdown" },

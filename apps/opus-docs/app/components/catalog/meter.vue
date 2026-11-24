@@ -1,7 +1,3 @@
-<script setup lang="ts">
-import { UIMeter } from "@connextable/ui";
-</script>
-
 <template>
   <UIMeter
     :value="82"

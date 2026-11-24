@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIInput, UISelect, UISwitch } from "@connextable/ui";
 import { computed, ref } from "vue";
 import { vueExampleCode } from "~/utils/vue-example-code";
 
@@ -31,7 +30,6 @@ const presentation = computed(() => ({
 }));
 const code = computed(() => vueExampleCode("UIInput", {
   script: [
-    'import { UIInput } from "@connextable/ui";',
     'import { ref } from "vue";',
     "",
     `const text = ref(${JSON.stringify(initialValue)});`,

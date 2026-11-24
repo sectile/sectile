@@ -1,14 +1,3 @@
-<script setup lang="ts">
-import {
-  UIDashboard,
-  UIDashboardNavbar,
-  UIDashboardNavGroup,
-  UIDashboardPanel,
-  UIDashboardSidebar,
-  UIDashboardToolbar,
-} from "@connextable/ui";
-</script>
-
 <template>
   <UIDashboard variant="inset">
     <template #sidebar>

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIWindowSplitter } from "@connextable/ui";
 import { ref } from "vue";
 
 const size = ref("34");

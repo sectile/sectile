@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { createUIAsyncAction, UIAsyncAction, UIButton } from "@connextable/ui";
+import { createAsyncAction } from "@connextable/ui";
 import { Check, Download } from "@lucide/vue";
 import { ref } from "vue";
 
 const failOnce = ref(true);
 
-const createExport = createUIAsyncAction(async ({ signal }) => {
+const createExport = createAsyncAction(async ({ signal }) => {
   await new Promise(resolve => setTimeout(resolve, 1200));
   signal.throwIfAborted();
   if (failOnce.value) {

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UIForm, UIFormFieldGroup, UIInput } from "@connextable/ui";
 import { object, string } from "valibot";
 import { ref } from "vue";
 

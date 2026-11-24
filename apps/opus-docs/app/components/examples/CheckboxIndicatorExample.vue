@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UICheckbox } from "@connextable/ui";
 import { Plus } from "@lucide/vue";
 </script>
 

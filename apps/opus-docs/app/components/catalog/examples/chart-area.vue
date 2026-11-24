@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIChart, UIChartCartesian, UIChartLegend, UIChartLine, UIChartPlot, UIChartRenderer, UIChartXAxis, UIChartYAxis } from "@connextable/ui";
 
 const traffic = [24, 32, 29, 46, 38, 56, 51, 68, 61, 77, 73, 88].map((visits, index) => ({
   id: index,

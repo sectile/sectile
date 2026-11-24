@@ -1,18 +1,3 @@
-<script setup lang="ts">
-import {
-  UIButton,
-  UIPopover,
-  UIPopoverArrow,
-  UIPopoverClose,
-  UIPopoverContent,
-  UIPopoverPortal,
-  UIPopoverDescription,
-  UIPopoverTitle,
-  UIPopoverTrigger,
-} from "@connextable/ui";
-
-</script>
-
 <template>
   <UIPopover side="bottom" align="center">
     <UIPopoverTrigger as-child><UIButton variant="outline">편집 권한 확인</UIButton></UIPopoverTrigger>

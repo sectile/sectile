@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIToggleGroup } from "@connextable/ui";
 import { AlignCenter, AlignLeft, AlignRight } from "@lucide/vue";
 import { ref } from "vue";
 

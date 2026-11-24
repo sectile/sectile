@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIFeed } from "@connextable/ui";
 
 const activities = [
   { id: "deployed", title: "결제 서비스 v2.8.4 재배포 완료", detail: "서울 리전에서 결제 승인과 주문 확정이 정상 동작하는지 확인했습니다.", actor: "배포 봇", time: "14:32" },

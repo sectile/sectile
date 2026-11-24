@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIHostPortal, UIHostProvider } from "@connextable/ui";
 import { useId } from "vue";
 
 const target = useId();

@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import {
-  UIButton, UICheckbox, type UICheckboxValue, UIPopover, UIPopoverArrow, UIPopoverClose,
-  UIPopoverContent, UIPopoverPortal, UIPopoverTitle, UIPopoverTrigger,
+  type CheckboxValue,
 } from "@connextable/ui";
 import { computed, reactive } from "vue";
 
 const regions = ["서울", "도쿄", "싱가포르", "시드니", "프랑크푸르트", "런던", "버지니아", "오리건", "상파울루"];
-const checkedRegions = reactive<Record<string, UICheckboxValue>>(
+const checkedRegions = reactive<Record<string, CheckboxValue>>(
   Object.fromEntries(regions.map(region => [region, region === "서울"])),
 );
 const selectedCount = computed(() => regions.filter(region => checkedRegions[region] === true).length);

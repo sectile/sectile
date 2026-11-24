@@ -1,5 +1,5 @@
-<script setup lang="ts" generic="Item extends UIDescriptionItem">
-import { UIDescriptionList, UIWorkspace, type UIDescriptionItem } from "@connextable/ui";
+<script setup lang="ts" generic="Item extends DescriptionItem">
+import { type DescriptionItem } from "@connextable/ui";
 import type { VNodeChild } from "vue";
 
 defineProps<{

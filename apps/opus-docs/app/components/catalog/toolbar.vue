@@ -1,9 +1,4 @@
 <script setup lang="ts">
-import {
-  UIToolbar,
-  UIToolbarItem,
-  UIToolbarSeparator,
-} from "@connextable/ui";
 
 import { ref } from "vue";
 

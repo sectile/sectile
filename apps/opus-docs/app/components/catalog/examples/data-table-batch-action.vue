@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { Archive } from "@lucide/vue";
-import { UIButton, UITabularRows, createUIDataTableComponents, useDataTable } from "@connextable/ui";
+import { createDataTableComponents, useDataTable } from "@connextable/ui";
 
 const initialRows = ["오류 추적", "검색 리뉴얼", "분석 이벤트", "접근성 점검"].map((name, index) => ({
   id: String(index + 1), kind: "leaf" as const, cells: { select: null, name },
@@ -17,7 +17,7 @@ const table = useDataTable({
     removedRowIDs: initialRows.filter(row => !rows.includes(row)).map(row => row.id),
   }),
 });
-const Table = createUIDataTableComponents(table);
+const Table = createDataTableComponents(table);
 const selected = computed(() => {
   const selection = table.snapshot.value.state.rowSelection;
   return rows.filter(row => selection.kind === "all-matching"

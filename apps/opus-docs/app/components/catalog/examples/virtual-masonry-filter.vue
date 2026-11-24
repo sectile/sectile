@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { NotebookPen } from "@lucide/vue";
-import { UIToggleButton, UIVirtualMasonry } from "@connextable/ui";
 
 const kinds = ["검토", "인터뷰", "현장 기록"] as const;
 const selected = ref<(typeof kinds)[number]>();

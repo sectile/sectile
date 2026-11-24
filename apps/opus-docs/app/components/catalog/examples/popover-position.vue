@@ -1,7 +1,3 @@
-<script setup lang="ts">
-import { UIButton, UIPopover, UIPopoverArrow, UIPopoverContent, UIPopoverTitle, UIPopoverDescription, UIPopoverTrigger } from "@connextable/ui";
-</script>
-
 <template>
   <UIPopover side="bottom" align="end">
     <UIPopoverTrigger as-child><UIButton variant="outline">필터 조건 확인</UIButton></UIPopoverTrigger>

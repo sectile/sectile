@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIYearRangePicker } from "@connextable/ui";
 
 import { ref } from "vue";
 const roadmap = ref({

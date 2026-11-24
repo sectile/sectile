@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { UIDateRangePicker, type UIDateValue } from "@connextable/ui";
+import { type DateValue } from "@connextable/ui";
 import { ref } from "vue";
 
 defineProps<{ readonly?: boolean }>();
 
-const range = ref<{ start: UIDateValue; end: UIDateValue } | null>({
+const range = ref<{ start: DateValue; end: DateValue } | null>({
   start: { year: 2026, month: 8, day: 22 },
   end: { year: 2026, month: 8, day: 25 },
 });

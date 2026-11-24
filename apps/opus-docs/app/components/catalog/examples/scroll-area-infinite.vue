@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef } from "vue";
-import { UIButton, UIScrollFade, UISwitch, useInfiniteScroll, useScrollArea } from "@connextable/ui";
+import { useInfiniteScroll, useScrollArea } from "@connextable/ui";
 
 const actions = [
   { title: "검토 요청", detail: "초안을 공유하고 의견을 요청했습니다." },

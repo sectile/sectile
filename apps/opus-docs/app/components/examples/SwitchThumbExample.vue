@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UISwitch } from "@connextable/ui";
 import { Check } from "@lucide/vue";
 import { ref } from "vue";
 

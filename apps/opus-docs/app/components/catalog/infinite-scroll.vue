@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createUIAsyncAction, UIButton, UIInfiniteScroll, type UIInfiniteScrollRequest } from "@connextable/ui";
+import { createAsyncAction, type InfiniteScrollRequest } from "@connextable/ui";
 import { ref, useTemplateRef } from "vue";
 
 const viewport = useTemplateRef<HTMLElement>("viewport");
@@ -7,7 +7,7 @@ const total = 36;
 const shown = ref(8);
 const failOnce = ref(true);
 
-const loadMore = createUIAsyncAction(async ({ signal }: UIInfiniteScrollRequest) => {
+const loadMore = createAsyncAction(async ({ signal }: InfiniteScrollRequest) => {
   await new Promise(resolve => setTimeout(resolve, 350));
   signal.throwIfAborted();
   if (failOnce.value) {

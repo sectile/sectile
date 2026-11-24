@@ -1,9 +1,4 @@
 <script setup lang="ts">
-import {
-  UIButton, UIAlertDialog, UIAlertDialogClose, UIAlertDialogContent, UIAlertDialogDescription, UIAlertDialogOverlay,
-  UIAlertDialogPortal, UIAlertDialogTitle, UIDialog, UIDialogContent, UIDialogDescription, UIDialogOverlay,
-  UIDialogPortal, UIDialogTitle, UIDialogTrigger, UIInput,
-} from "@connextable/ui";
 import { nextTick, ref, useTemplateRef } from "vue";
 
 const open = ref(false);

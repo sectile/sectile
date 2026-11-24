@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UITabularEditTrigger, createUIDataTreeGridComponents, useDataTreeGrid } from "@connextable/ui";
+import { createDataTreeGridComponents, useDataTreeGrid } from "@connextable/ui";
 import { ChevronRight } from "@lucide/vue";
 import { onScopeDispose, ref } from "vue";
 
@@ -36,7 +36,7 @@ onScopeDispose(tree.subscribeCommands(command => {
   saved.value = owner;
   tree.reload();
 }));
-const DataTreeGrid = createUIDataTreeGridComponents(tree);
+const DataTreeGrid = createDataTreeGridComponents(tree);
 </script>
 
 <template>

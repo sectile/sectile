@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIInput } from "@connextable/ui";
 import { ref, useId } from "vue";
 
 const subdomain = ref("");

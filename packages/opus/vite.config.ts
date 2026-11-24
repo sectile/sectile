@@ -1,5 +1,6 @@
 import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "vite";
+import { isComponentExport, isComposableExport } from "./src/integration";
 
 export default defineConfig({
   plugins: [vue(), {
@@ -10,13 +11,13 @@ export default defineConfig({
       this.emitFile({
         type: "asset",
         fileName: "auto-imports.js",
-        source: `export default ${JSON.stringify(entry.exports.filter(name => /^(?:UI|use)[A-Z]/.test(name)))};\n`,
+        source: `export default ${JSON.stringify(entry.exports.filter(name => isComponentExport(name) || isComposableExport(name)))};\n`,
       });
     },
   }],
   build: {
     lib: {
-      entry: { index: "src/build.ts", nuxt: "src/nuxt.ts", vite: "src/vite.ts" },
+      entry: { index: "src/build.ts", nuxt: "src/nuxt.ts", vite: "src/vite.ts", vue: "src/vue.ts" },
       formats: ["es"],
       fileName: (_format, name) => `${name}.js`,
       cssFileName: "styles",

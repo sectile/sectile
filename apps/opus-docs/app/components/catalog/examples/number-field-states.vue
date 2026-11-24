@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UINumberField } from "@connextable/ui";
 import { computed, reactive, useId } from "vue";
 
 const id = useId();

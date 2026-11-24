@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UITransfer } from "@connextable/ui";
 
 const nodes = [
   { id: "available", parentID: null },

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UITransfer } from "@connextable/ui";
 import { ref } from "vue";
 
 const nodes = ref<readonly { id: string; parentID: string | null }[]>([

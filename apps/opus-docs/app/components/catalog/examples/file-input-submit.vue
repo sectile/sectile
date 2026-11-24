@@ -1,10 +1,6 @@
 <script setup lang="ts">
 import {
-  UIButton,
-  UIFileInput,
-  UIForm,
-  UIFormField,
-  type UIFormSubmitEvent,
+  type FormSubmitEvent,
 } from "@connextable/ui";
 import { ref, useTemplateRef } from "vue";
 
@@ -15,7 +11,7 @@ function selectSample() {
   input.value?.selectFiles([new File(["검토용 메모"], "review.txt", { type: "text/plain" })]);
 }
 
-function readAttachment({ values }: UIFormSubmitEvent) {
+function readAttachment({ values }: FormSubmitEvent) {
   const file = values.attachment;
   submitted.value = file instanceof File && file.name ? `제출한 파일 ${file.name}` : "첨부 없음";
 }

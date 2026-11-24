@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UILightbox } from "@connextable/ui";
 import { Play } from "@lucide/vue";
 import { bunnyExcerpt } from "~/data/lightbox-media";
 </script>

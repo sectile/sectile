@@ -24,7 +24,8 @@ function exampleUses(source: string, title: string, parts: readonly string[]) {
 
   for (const { node, parent } of pending) {
     if (!("tag" in node)) continue;
-    for (const child of node.children) pending.push({ node: child, parent: node.tag });
+    const component = node.tag.replace(/^UI(?=[A-Z])/, "");
+    for (const child of node.children) pending.push({ node: child, parent: component });
     if (node.tag === "template") {
       if (!aliases.has(parent)) continue;
       for (const prop of node.props) {
@@ -32,18 +33,18 @@ function exampleUses(source: string, title: string, parts: readonly string[]) {
       }
       continue;
     }
-    if (!aliases.has(node.tag)) continue;
-    used.add(node.tag);
+    if (!aliases.has(component)) continue;
+    used.add(component);
     for (const prop of node.props) {
       if (prop.type === 6) {
         used.add(prop.name);
-        if (node.tag === title) rootProps.add(prop.name);
+        if (component === title) rootProps.add(prop.name);
         continue;
       }
       const arg = prop.arg?.type === 4 ? prop.arg.content : undefined;
       if (prop.name === "bind" && arg) {
         used.add(arg);
-        if (node.tag === title) rootProps.add(arg);
+        if (component === title) rootProps.add(arg);
       }
       if (prop.name === "model") used.add(arg ? `v-model:${arg}` : "v-model");
       if (prop.name === "slot") used.add(`#${arg ?? "default"}`);

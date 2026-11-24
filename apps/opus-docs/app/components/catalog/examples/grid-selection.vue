@@ -1,9 +1,4 @@
 <script setup lang="ts">
-import {
-  UIGrid,
-  UIGridCell,
-  UIGridRow,
-} from "@connextable/ui";
 
 import { ref } from "vue";
 

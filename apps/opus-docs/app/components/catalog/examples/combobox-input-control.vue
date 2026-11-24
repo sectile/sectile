@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UICombobox } from "@connextable/ui";
 import { ref, useId } from "vue";
 
 const query = ref("");

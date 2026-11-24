@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UIDialog, UIDialogContent, UIDialogDescription, UIDialogOverlay, UIDialogPortal, UIDialogTitle, UIDialogTrigger, UIRadioGroup } from "@connextable/ui";
 import { nextTick, ref, useTemplateRef } from "vue";
 
 const roles = [

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIVirtualGrid } from "@connextable/ui";
 
 const tiles = Array.from({ length: 200 }, (_, index) => ({
   id: index + 1,

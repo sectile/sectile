@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createUIDataGridComponents, useDataGrid } from "@connextable/ui";
+import { createDataGridComponents, useDataGrid } from "@connextable/ui";
 
 const tasks = [
   { kind: "leaf", id: "1", cells: { selected: null, task: "시안 검토", status: "완료" } },
@@ -17,7 +17,7 @@ const grid = useDataGrid({
     removedRowIDs: [],
   }),
 });
-const DataGrid = createUIDataGridComponents(grid);
+const DataGrid = createDataGridComponents(grid);
 </script>
 
 <template>

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UISelect, UISlider, UISwitch } from "@connextable/ui";
 import { computed, ref } from "vue";
 import { vueExampleCode } from "~/utils/vue-example-code";
 
@@ -18,7 +17,6 @@ const attributes = computed(() => ({
 }));
 const code = computed(() => vueExampleCode("UISlider", {
   script: [
-    'import { UISlider } from "@connextable/ui";',
     'import { ref } from "vue";',
     "",
     'const value = ref("40");',

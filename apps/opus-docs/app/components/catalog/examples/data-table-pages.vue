@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ChevronLeft, ChevronRight } from "@lucide/vue";
-import { UIButton, createUIDataTableComponents, useDataTable } from "@connextable/ui";
+import { createDataTableComponents, useDataTable } from "@connextable/ui";
 
 const total = 25_000;
 const pageSize = 6;
@@ -30,7 +30,7 @@ const table = useDataTable({
     };
   },
 });
-const Table = createUIDataTableComponents(table);
+const Table = createDataTableComponents(table);
 </script>
 
 <template>

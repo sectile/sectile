@@ -1,7 +1,4 @@
 <script setup lang="ts">
-import {
-  UIButton, UICheckbox, UISelect, UIToast, UIToastClose, UIToastDescription, UIToastProvider, UIToastTitle, UIToastViewport,
-} from "@connextable/ui";
 import { computed, ref } from "vue";
 
 const directions = [

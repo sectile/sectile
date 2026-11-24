@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { UICheckbox, UISwitch, type UICheckboxValue } from "@connextable/ui";
+import { type CheckboxValue } from "@connextable/ui";
 import { computed, ref } from "vue";
 import { vueExampleCode } from "~/utils/vue-example-code";
 
-const checked = ref<UICheckboxValue>(false);
+const checked = ref<CheckboxValue>(false);
 const disabled = ref(false);
 const readonly = ref(false);
 const attributes = computed(() => ({
@@ -13,10 +13,10 @@ const attributes = computed(() => ({
 }));
 const code = computed(() => vueExampleCode("UICheckbox", {
   script: [
-    'import { UICheckbox, type UICheckboxValue } from "@connextable/ui";',
+    'import { type CheckboxValue } from "@connextable/ui";',
     'import { ref } from "vue";',
     "",
-    "const checked = ref<UICheckboxValue>(false);",
+    "const checked = ref<CheckboxValue>(false);",
   ],
   attributes: { "v-model": "checked", ...attributes.value },
 }));

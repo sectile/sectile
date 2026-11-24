@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIToggleButton, UIReorderFeedback, UIReorderGroup, UISequenceReorder, UISequenceReorderItem } from "@connextable/ui";
 import { Star } from "@lucide/vue";
 import { ref } from "vue";
 

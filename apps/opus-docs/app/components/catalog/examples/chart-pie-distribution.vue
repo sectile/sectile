@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UIChart, UIChartLegend, UIChartPie, UIChartPlot, UIChartRadial, UIChartRenderer } from "@connextable/ui";
 import { computed, ref } from "vue";
 
 const channels = [

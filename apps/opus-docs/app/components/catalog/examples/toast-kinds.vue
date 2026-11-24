@@ -1,7 +1,4 @@
 <script setup lang="ts">
-import {
-  UIButton, UIToast, UIToastClose, UIToastDescription, UIToastProvider, UIToastTitle, UIToastViewport,
-} from "@connextable/ui";
 import { CircleAlert, CircleCheck, Info, TriangleAlert } from "@lucide/vue";
 
 const notices = {

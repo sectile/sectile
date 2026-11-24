@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UITreeView } from "@connextable/ui";
 import { FileCode, Folder } from "@lucide/vue";
 import { ref } from "vue";
 

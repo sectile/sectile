@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UITabularEditTrigger, createUIDataGridComponents, createUITabularSource, useDataGrid } from "@connextable/ui";
+import { createDataGridComponents, createTabularSource, useDataGrid } from "@connextable/ui";
 
 import { onScopeDispose, ref } from "vue";
 
@@ -10,7 +10,7 @@ let tasks = [
 ] satisfies { kind: "leaf"; id: string; cells: { task: string; status: string } }[];
 
 const grid = useDataGrid({
-  source: createUITabularSource({
+  source: createTabularSource({
     columns: [{ id: "task" }, { id: "status", capabilities: ["edit"] }],
     load: () => ({ rows: tasks }),
   }),
@@ -24,7 +24,7 @@ const unsubscribe = grid.subscribeCommands((command) => {
 });
 onScopeDispose(unsubscribe);
 
-const DataGrid = createUIDataGridComponents(grid);
+const DataGrid = createDataGridComponents(grid);
 </script>
 
 <template>

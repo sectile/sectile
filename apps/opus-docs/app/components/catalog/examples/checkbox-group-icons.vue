@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UICheckboxGroup } from "@connextable/ui";
 import { Mail, Smartphone } from "@lucide/vue";
 import { ref } from "vue";
 

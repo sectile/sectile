@@ -1,19 +1,4 @@
 <script setup lang="ts">
-import {
-  UIChart,
-  UIChartAxisView,
-  UIChartCartesian,
-  UIChartExternalViewControls,
-  UIChartLine,
-  UIChartPanControl,
-  UIChartPlot,
-  UIChartRenderer,
-  UIChartResetView,
-  UIChartViewControls,
-  UIChartXAxis,
-  UIChartYAxis,
-  UIChartZoomControl,
-} from "@connextable/ui";
 
 const day = 86_400_000;
 const formatDate = new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", timeZone: "UTC" });

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UINumberField } from "@connextable/ui";
 import { ref } from "vue";
 
 const value = ref<string | null>("50");

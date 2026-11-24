@@ -1,13 +1,7 @@
 <script setup lang="ts">
 import {
-  UIChartCenter,
-  UIChartDonut,
-  UIChartLegend,
-  UIChartPlot,
-  UIChartRadial,
-  UIChartRenderer,
-  UIToggleGroup,
-  createUIChartComponents,
+  ChartCenter as UIChartCenter,
+  createChartComponents,
   useChart,
   useChartContext,
 } from "@connextable/ui";
@@ -28,7 +22,7 @@ const { controller, dispatch, snapshot } = useChart<string>({
     layers: [entry],
   },
 });
-const Chart = createUIChartComponents(controller);
+const Chart = createChartComponents(controller);
 const selectedChannels = computed({
   get() {
     const selection = snapshot.value.state.selection;

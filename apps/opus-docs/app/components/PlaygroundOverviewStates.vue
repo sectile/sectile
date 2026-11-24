@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIInput, UISelect } from "@connextable/ui";
 import { computed, ref } from "vue";
 
 const normal = ref("");

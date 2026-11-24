@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { UIFileUpload, createUIFileUploadAdapter } from "@connextable/ui";
+import { createFileUploadAdapter } from "@connextable/ui";
 
-const upload = createUIFileUploadAdapter(({ file, signal }) => file.stream().pipeTo(new WritableStream(), { signal }));
+const upload = createFileUploadAdapter(({ file, signal }) => file.stream().pipeTo(new WritableStream(), { signal }));
 </script>
 
 <template>

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIImage } from "@connextable/ui";
 import { ImageOff } from "@lucide/vue";
 
 const invalidImage = "data:image/png;base64,AA==";

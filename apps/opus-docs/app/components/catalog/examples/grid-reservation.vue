@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { UIBadge, UIGrid, UIGridCell, UIGridRow } from "@connextable/ui";
 
 const days = ["월요일", "화요일", "수요일"];
 const times = ["09:00", "10:30", "13:00", "14:30"];

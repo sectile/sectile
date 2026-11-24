@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIVirtualMasonry } from "@connextable/ui";
 
 const notes = [
   { title: "접근성 검토", text: "로그인 폼을 키보드만으로 탐색하고 오류가 난 필드로 포커스가 이동하는지 확인했다." },

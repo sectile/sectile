@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIAccordion } from "@connextable/ui";
 import { ref } from "vue";
 
 const openSection = ref<string | readonly string[]>("general");

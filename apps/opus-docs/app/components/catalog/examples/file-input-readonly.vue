@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIFileInput } from "@connextable/ui";
 import { ref } from "vue";
 
 const contract = new File(["확정한 납품 일정"], "확정된 납품 일정.txt", { type: "text/plain" });

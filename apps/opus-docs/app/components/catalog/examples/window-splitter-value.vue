@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIWindowSplitter, UIWindowSplitterHandle, UIWindowSplitterPane } from "@connextable/ui";
 import { GripVertical } from "@lucide/vue";
 import { ref } from "vue";
 

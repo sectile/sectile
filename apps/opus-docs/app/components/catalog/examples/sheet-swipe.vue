@@ -1,17 +1,3 @@
-<script setup lang="ts">
-import {
-  UISheet,
-  UISheetClose,
-  UISheetContent,
-  UISheetDescription,
-  UISheetHandle,
-  UISheetOverlay,
-  UISheetTitle,
-  UISheetTrigger,
-} from "@connextable/ui";
-
-</script>
-
 <template>
   <UISheet side="bottom" swipe-to-dismiss>
     <UISheetTrigger>보기 설정 열기</UISheetTrigger>

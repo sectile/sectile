@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIChart } from "@connextable/ui";
 
 const revenue = [128, 135, 132, 149, 146, 163, 168].map((amount, index) => ({
   id: index,

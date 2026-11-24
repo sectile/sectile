@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ref, useTemplateRef } from "vue";
-import { UIButton, UIVirtualSpatial } from "@connextable/ui";
 
 const map = useTemplateRef("map");
 const current = ref<number>();

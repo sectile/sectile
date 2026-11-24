@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { UIDateTimeRangePicker, type UIDateTimeRange } from "@connextable/ui";
+import { type DateTimeRange } from "@connextable/ui";
 import { ref } from "vue";
 
-const range = ref<UIDateTimeRange | null>(null);
+const range = ref<DateTimeRange | null>(null);
 </script>
 
 <template>

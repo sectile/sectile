@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIBadge, UIVirtualGrid } from "@connextable/ui";
 
 const items = Array.from({ length: 1000 }, (_, index) => ({
   id: `tile-${index}`,

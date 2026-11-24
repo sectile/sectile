@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIEditable } from "@connextable/ui";
 import { ref } from "vue";
 
 const validate = (draft: string) => draft.trim().length >= 3;

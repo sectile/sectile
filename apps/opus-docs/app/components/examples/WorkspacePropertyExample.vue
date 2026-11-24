@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIDescriptionList, UINumberField, UIWorkspace } from "@connextable/ui";
 import { ref, useId } from "vue";
 
 const canvasWidth = 420;

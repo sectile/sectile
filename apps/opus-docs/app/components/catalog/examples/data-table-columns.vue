@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { UIToggleButton, createUIDataTableComponents, useDataTable } from "@connextable/ui";
+import { createDataTableComponents, useDataTable } from "@connextable/ui";
 
 const columns = [
   { id: "filename", label: "문서" },
@@ -22,7 +22,7 @@ const table = useDataTable({
     removedRowIDs: [],
   }),
 });
-const Table = createUIDataTableComponents(table);
+const Table = createDataTableComponents(table);
 const columnState = computed(() => table.snapshot.value.state.columnState);
 const visible = computed(() => columns.filter(column => !columnState.value.hidden.includes(column.id)));
 

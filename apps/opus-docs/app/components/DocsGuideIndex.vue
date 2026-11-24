@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIAnchor } from "@connextable/ui";
 
 const { section } = defineProps<{ section: "layouts" | "components" }>();
 const guides = useDocsGuides();

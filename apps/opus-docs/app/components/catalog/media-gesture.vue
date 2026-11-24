@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UIMediaGesture, type UIMediaGestureInput } from "@connextable/ui";
+import { type MediaGestureInput } from "@connextable/ui";
 import { Minus, Plus, RotateCcw } from "@lucide/vue";
 import { ref, useTemplateRef } from "vue";
 import { purpleFlowers } from "~/data/lightbox-media";
@@ -39,7 +39,7 @@ function reset() {
   setView(1, 0, 0);
 }
 
-function move(input: UIMediaGestureInput) {
+function move(input: MediaGestureInput) {
   dragging.value = true;
   if (input.kind === "drag") {
     pan(input.after.x - input.before.x, input.after.y - input.before.y);

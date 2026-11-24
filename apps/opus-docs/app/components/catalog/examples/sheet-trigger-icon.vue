@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UISheet } from "@connextable/ui";
 import { ArrowDownUp } from "@lucide/vue";
 
 </script>

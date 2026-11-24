@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UICopyToClipboard } from "@connextable/ui";
 import { Check, Copy } from "@lucide/vue";
 
 const orderNumber = "ORD-2026-0148";

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIAccordion } from "@connextable/ui";
 import { Archive, Settings } from "@lucide/vue";
 import { ref } from "vue";
 

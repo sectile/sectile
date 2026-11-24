@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UIBadge, UIScrollArea } from "@connextable/ui";
 
 const reservations = [
   { day: "월", date: "23", time: "10:00", title: "시안 리뷰", room: "회의실 A" },

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UISwitch } from "@connextable/ui";
 import { ref } from "vue";
 
 const enabled = ref(true);

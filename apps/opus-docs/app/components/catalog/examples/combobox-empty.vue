@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UICombobox } from "@connextable/ui";
 
 const teams = [
   { id: "design", label: "디자인" },

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { UIFileUpload, createUIFileUploadAdapter } from "@connextable/ui";
+import { createFileUploadAdapter } from "@connextable/ui";
 
 const file = new File(["로컬 예제 파일"], "검토 메모.txt", { type: "text/plain" });
 let attempts = 0;
-const adapter = createUIFileUploadAdapter(async ({ file, signal }) => {
+const adapter = createFileUploadAdapter(async ({ file, signal }) => {
   const firstAttempt = ++attempts === 1;
   await new Promise<void>(resolve => setTimeout(resolve, 1400));
   signal.throwIfAborted();

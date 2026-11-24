@@ -1,12 +1,4 @@
 <script setup lang="ts">
-import {
-  UIDashboard,
-  UIDashboardNavbar,
-  UIDashboardNavGroup,
-  UIDashboardNavItem,
-  UIDashboardPanel,
-  UIDashboardSidebar,
-} from "@connextable/ui";
 import { Folder } from "@lucide/vue";
 import { ref } from "vue";
 

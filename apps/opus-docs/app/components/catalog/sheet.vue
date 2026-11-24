@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UISheet } from "@connextable/ui";
 import { ref } from "vue";
 
 const choices = ["최근 수정순", "이름순", "생성일순"];

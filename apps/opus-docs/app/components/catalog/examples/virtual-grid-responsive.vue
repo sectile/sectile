@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIToggleButton, UIVirtualGrid } from "@connextable/ui";
 
 import { ref } from "vue";
 

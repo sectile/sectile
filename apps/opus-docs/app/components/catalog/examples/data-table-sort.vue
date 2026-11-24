@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UITabularRows, createUIDataTableComponents, useDataTable } from "@connextable/ui";
+import { createDataTableComponents, useDataTable } from "@connextable/ui";
 
 const users = [
   { kind: "leaf", id: "1", cells: { name: "서준", team: "플랫폼" } },
@@ -27,7 +27,7 @@ const table = useDataTable({
     };
   },
 });
-const DataTable = createUIDataTableComponents(table);
+const DataTable = createDataTableComponents(table);
 </script>
 
 <template>

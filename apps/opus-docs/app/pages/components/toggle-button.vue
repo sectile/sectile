@@ -4,7 +4,7 @@ import ButtonToggleIconExample from "~/components/examples/ButtonToggleIconExamp
 import iconSource from "~/components/examples/ButtonToggleIconExample.vue?example-code&raw";
 
 definePageMeta({
-  title: "UIToggleButton",
+  title: "ToggleButton",
   description: "한 동작의 켜짐과 꺼짐을 전환합니다.",
 });
 </script>

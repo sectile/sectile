@@ -1,8 +1,4 @@
 <script setup lang="ts">
-import {
-  UIButton, UIPopover, UIPopoverArrow, UIPopoverContent, UIPopoverDescription,
-  UIPopoverPortal, UIPopoverTitle, UIPopoverTrigger,
-} from "@connextable/ui";
 
 const placements = [
   { side: "top", label: "위" },

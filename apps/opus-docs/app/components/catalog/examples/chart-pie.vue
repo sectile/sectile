@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIChart, UIChartLegend, UIChartPie, UIChartRadial, UIChartPlot, UIChartRenderer } from "@connextable/ui";
 const rows = [
   { id: "기획", value: 30, label: "기획" },
   { id: "디자인", value: 45, label: "디자인" },

@@ -1,7 +1,4 @@
 <script setup lang="ts">
-import {
-  UIVirtualSpatial,
-} from "@connextable/ui";
 
 const nodes = Array.from({ length: 1000 }, (_, index) => ({
   id: `지점 ${index + 1}`,

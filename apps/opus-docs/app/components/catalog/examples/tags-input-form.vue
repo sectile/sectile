@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { UIButton, UIForm, UIFormField, UITagsInput, type UIFormSubmitEvent } from "@connextable/ui";
+import { type FormSubmitEvent } from "@connextable/ui";
 import { ref } from "vue";
 
 const submitted = ref("");
 
-function submit({ values }: UIFormSubmitEvent) {
+function submit({ values }: FormSubmitEvent) {
   const { topics } = values;
   submitted.value = Array.isArray(topics) ? topics.join(", ") : String(topics ?? "");
 }

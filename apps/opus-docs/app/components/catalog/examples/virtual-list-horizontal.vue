@@ -1,7 +1,4 @@
 <script setup lang="ts">
-import {
-  UIVirtualList,
-} from "@connextable/ui";
 
 const rows = Array.from({ length: 1000 }, (_, index) => ({
   id: index + 1,

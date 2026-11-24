@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UILightbox } from "@connextable/ui";
 import { bees } from "~/data/lightbox-media";
 </script>
 

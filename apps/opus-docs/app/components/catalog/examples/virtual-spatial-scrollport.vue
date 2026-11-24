@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIVirtualSpatial } from "@connextable/ui";
 import { useTemplateRef } from "vue";
 
 const scrollport = useTemplateRef<HTMLElement>("scrollport");

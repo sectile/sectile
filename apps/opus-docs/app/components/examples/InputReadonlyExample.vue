@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIInput } from "@connextable/ui";
 import { ref } from "vue";
 
 const text = ref("Connextable UI");

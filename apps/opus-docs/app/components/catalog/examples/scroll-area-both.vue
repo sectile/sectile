@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UIScrollArea } from "@connextable/ui";
 import { computed, useTemplateRef } from "vue";
 
 const corner = useTemplateRef("corner");

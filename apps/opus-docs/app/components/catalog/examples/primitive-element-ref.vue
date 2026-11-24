@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UIPrimitive } from "@connextable/ui";
 import { shallowRef } from "vue";
 
 const target = shallowRef<HTMLElement | null>(null);

@@ -1,17 +1,4 @@
 <script setup lang="ts">
-import {
-  UIChart,
-  UIChartAxisView,
-  UIChartCartesian,
-  UIChartLegend,
-  UIChartLine,
-  UIChartNavigation,
-  UIChartPlot,
-  UIChartRenderer,
-  UIChartViewToolbar,
-  UIChartXAxis,
-  UIChartYAxis,
-} from "@connextable/ui";
 
 const minute = 60_000;
 const start = Date.UTC(2026, 6, 1);

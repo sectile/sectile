@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UIVirtualGrid } from "@connextable/ui";
 import { nextTick, ref } from "vue";
 
 const grid = ref<{ scrollToID(id: number, alignment: "start"): unknown } | null>(null);

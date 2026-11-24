@@ -1,16 +1,4 @@
 <script setup lang="ts">
-import {
-  UIChart,
-  UIChartAxisView,
-  UIChartCartesian,
-  UIChartNavigation,
-  UIChartPlot,
-  UIChartRenderer,
-  UIChartScatter,
-  UIChartViewToolbar,
-  UIChartXAxis,
-  UIChartYAxis,
-} from "@connextable/ui";
 import { useId } from "vue";
 
 const instructionsId = useId();

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UICheckboxGroup, UIPopover } from "@connextable/ui";
 import { ref, useId } from "vue";
 
 const titleID = useId();

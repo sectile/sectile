@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIDisclosure, UIDisclosureContent, UIDisclosureTrigger } from "@connextable/ui";
 import { Keyboard } from "@lucide/vue";
 </script>
 

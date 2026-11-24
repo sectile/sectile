@@ -1,16 +1,6 @@
 <script setup lang="ts">
 import {
-  UIChart,
-  UIChartAxisView,
-  UIChartCartesian,
-  UIChartLegend,
-  UIChartLine,
-  UIChartNavigation,
-  UIChartPlot,
-  UIChartRenderer,
-  UIChartViewToolbar,
-  UIChartXAxis,
-  UIChartYAxis,
+  Chart as UIChart,
 } from "@connextable/ui";
 import { onMounted, ref, shallowRef, unref, useTemplateRef, watch } from "vue";
 

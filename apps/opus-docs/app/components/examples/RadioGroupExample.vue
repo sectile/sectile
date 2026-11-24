@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIRadioGroup, UISwitch } from "@connextable/ui";
 import { computed, ref } from "vue";
 import { vueExampleCode } from "~/utils/vue-example-code";
 
@@ -21,7 +20,6 @@ const attributes = computed(() => ({
 }));
 const code = computed(() => vueExampleCode("UIRadioGroup", {
   script: [
-    'import { UIRadioGroup } from "@connextable/ui";',
     'import { ref } from "vue";',
     "",
     "const options = [",

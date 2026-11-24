@@ -1,7 +1,3 @@
-<script setup lang="ts">
-import { UISpinner } from "@connextable/ui";
-</script>
-
 <template>
   <div class="status" role="status">
     <UISpinner />

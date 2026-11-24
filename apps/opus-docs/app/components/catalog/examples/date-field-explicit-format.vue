@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { createUIDateFieldFormat, UIDateField, type UIDateValue } from "@connextable/ui";
+import { createDateFieldFormat, type DateValue } from "@connextable/ui";
 import { ref } from "vue";
 
-const date = ref<UIDateValue | null>({ year: 2026, month: 8, day: 22 });
-const format = createUIDateFieldFormat({
+const date = ref<DateValue | null>({ year: 2026, month: 8, day: 22 });
+const format = createDateFieldFormat({
   order: ["day", "month", "year"],
   literals: ["", "/", "/", ""],
 });

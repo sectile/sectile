@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { onScopeDispose, ref, shallowRef, useTemplateRef } from "vue";
-import { UIButton, UIVirtualList } from "@connextable/ui";
 
 const batchSize = 40;
 const total = 480;

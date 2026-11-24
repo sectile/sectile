@@ -11,7 +11,7 @@ import SpinnerWaveExample from "~/components/examples/SpinnerWaveExample.vue";
 import waveSource from "~/components/examples/SpinnerWaveExample.vue?example-code&raw";
 
 definePageMeta({
-  title: "UISpinner",
+  title: "Spinner",
   description: "완료 시점을 알 수 없는 작업이 진행 중임을 표시합니다.",
 });
 </script>

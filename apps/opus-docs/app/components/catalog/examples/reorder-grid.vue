@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIReorderFeedback, UIReorderGridItem, UIReorderGroup, UITreeReorder } from "@connextable/ui";
 import { ref } from "vue";
 
 const photos: Record<string, string> = {

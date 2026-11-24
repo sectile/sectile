@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIDisclosure, UIDisclosureContent, UIDisclosureTrigger } from "@connextable/ui";
 import { computed, inject, onBeforeUnmount, ref, useTemplateRef, watch } from "vue";
 import { playgroundPrimaryExampleKey } from "~/utils/playground-primary-example";
 import PlaygroundCodeBlock from "./PlaygroundCodeBlock.vue";

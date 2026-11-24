@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createTableData, UIDataTable, UISelect } from "@connextable/ui";
+import { createTableData } from "@connextable/ui";
 import { computed, ref } from "vue";
 
 const column = {

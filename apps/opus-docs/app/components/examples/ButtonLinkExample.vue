@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIButton, UISelect, UISwitch } from "@connextable/ui";
 import { computed, ref } from "vue";
 import { buttonExampleCode } from "~/utils/button-example-code";
 

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIDisclosure, UIDisclosureContent, UIDisclosureTrigger } from "@connextable/ui";
 import { ref } from "vue";
 
 const open = ref(true);

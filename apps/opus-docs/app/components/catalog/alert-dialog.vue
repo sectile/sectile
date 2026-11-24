@@ -1,8 +1,3 @@
-<script setup lang="ts">
-import { UIButton, UIAlertDialog } from "@connextable/ui";
-
-</script>
-
 <template>
   <UIAlertDialog
     trigger-label="프로젝트 삭제"

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UIButton, UITabularRows, createUIDataTableComponents, useDataTable } from "@connextable/ui";
+import { createDataTableComponents, useDataTable } from "@connextable/ui";
 import { ref, watchEffect } from "vue";
 
 let rows = ["문서 검색", "파일 다운로드", "알림 조회", "계정 설정", "팀 초대"].map((service, index) => ({
@@ -16,7 +16,7 @@ const table = useDataTable({
     removedRowIDs: [],
   }),
 });
-const Table = createUIDataTableComponents(table);
+const Table = createDataTableComponents(table);
 
 function update() {
   updateCount.value++;

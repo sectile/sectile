@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createTableData, UIDataTable } from "@connextable/ui";
+import { createTableData } from "@connextable/ui";
 
 const members = createTableData({
   columns: [

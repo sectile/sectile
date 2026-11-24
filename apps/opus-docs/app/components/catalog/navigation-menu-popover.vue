@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { UINavigationMenuPopover, type UINavigationMenuEntry } from "@connextable/ui";
+import { type NavigationMenuEntry } from "@connextable/ui";
 
-const items: readonly UINavigationMenuEntry[] = [
+const items: readonly NavigationMenuEntry[] = [
   { id: "design", label: "디자인 시스템", href: "/" },
   { id: "components", label: "컴포넌트", children: [
     { id: "button", label: "버튼", href: "/components/button", description: "작업 실행과 아이콘 버튼" },

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UISwitch, UITagsInput } from "@connextable/ui";
 import { computed, ref } from "vue";
 import { vueExampleCode } from "~/utils/vue-example-code";
 
@@ -17,7 +16,6 @@ const attributes = computed(() => ({
 }));
 const code = computed(() => vueExampleCode("UITagsInput", {
   script: [
-    'import { UITagsInput } from "@connextable/ui";',
     'import { ref } from "vue";',
     "",
     `const tags = ref<readonly string[]>([${initialTags.map(tag => JSON.stringify(tag)).join(", ")}]);`,

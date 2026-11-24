@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { nextTick, ref, shallowRef, useTemplateRef } from "vue";
 import { ArrowDown, MessageSquare } from "@lucide/vue";
-import { UIButton, UIVirtualList } from "@connextable/ui";
 
 const replies = ["요청을 접수했습니다.", "첨부 파일을 확인했습니다.", "담당 팀에 전달했습니다.", "수정한 문서를 올렸습니다."];
 const messages = shallowRef(Array.from({ length: 120 }, (_, index) => index + 1));

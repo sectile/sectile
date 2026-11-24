@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ChevronDown } from "@lucide/vue";
-import { UIButton, UIVirtualMasonry } from "@connextable/ui";
 import { ref } from "vue";
 
 const expanded = ref<number>();

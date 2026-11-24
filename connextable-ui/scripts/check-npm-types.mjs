@@ -23,10 +23,8 @@ const run = (program, args) => execFileSync(program, args, { cwd: consumer, stdi
 try {
   cpSync(fileURLToPath(new URL("./fixtures/npm-types/", import.meta.url)), consumer, { recursive: true });
   if (checkVue) {
-    cpSync(
-      new URL("../apps/docs/tests/nuxt/data-table-types.vue", import.meta.url),
-      join(consumer, "app/data-table-types.vue"),
-    );
+    const table = readFileSync(new URL("../apps/docs/tests/nuxt/data-table-types.vue", import.meta.url), "utf8");
+    writeFileSync(join(consumer, "app/data-table-types.vue"), table.replace(/(<\/?)UI(?=[A-Z])/g, "$1App"));
   }
 
   writeFileSync(join(consumer, "package.json"), JSON.stringify({

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIAnchor } from "@connextable/ui";
 import { ArrowRight } from "@lucide/vue";
 
 </script>

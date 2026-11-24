@@ -1,13 +1,5 @@
 <script setup lang="ts">
 import {
-  UIButton,
-  UICopyToClipboard,
-  UIDashboard,
-  UIDashboardNavbar,
-  UIDashboardNavGroup,
-  UIDashboardNavItem,
-  UIDashboardPanel,
-  UIDashboardSidebar,
   useScrollSpy,
 } from "@connextable/ui";
 import { Check, FileText, LayoutGrid, Link2 } from "@lucide/vue";

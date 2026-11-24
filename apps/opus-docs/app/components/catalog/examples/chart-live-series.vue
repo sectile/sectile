@@ -1,15 +1,4 @@
 <script setup lang="ts">
-import {
-  UIButton,
-  UIChart,
-  UIChartCartesian,
-  UIChartLegend,
-  UIChartLine,
-  UIChartPlot,
-  UIChartRenderer,
-  UIChartXAxis,
-  UIChartYAxis,
-} from "@connextable/ui";
 import { computed, onUnmounted, ref, shallowRef } from "vue";
 
 const windowSize = 40;

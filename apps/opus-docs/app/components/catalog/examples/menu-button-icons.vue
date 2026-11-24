@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIMenuButton } from "@connextable/ui";
 import { FilePlus, FolderPlus, Plus } from "@lucide/vue";
 
 const commands = [

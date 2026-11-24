@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIVirtualList } from "@connextable/ui";
 import { ref } from "vue";
 
 const rows = Array.from({ length: 50_000 }, (_, index) => index + 1);

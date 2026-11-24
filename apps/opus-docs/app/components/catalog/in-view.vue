@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { UIInView } from "@connextable/ui";
 
 const photos = [
   { src: "/lightbox/pink-flower.jpg", caption: "연분홍 꽃잎", alt: "연분홍 꽃잎이 여러 겹으로 포개진 모습" },

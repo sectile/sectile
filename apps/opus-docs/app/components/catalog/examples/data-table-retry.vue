@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { UIButton, createUIDataTableComponents, createUITabularSource, useDataTable } from "@connextable/ui";
+import { createDataTableComponents, createTabularSource, useDataTable } from "@connextable/ui";
 
 const failNext = ref(false);
 const rows = [
@@ -9,7 +9,7 @@ const rows = [
 ] as const;
 
 const table = useDataTable({
-  source: createUITabularSource({
+  source: createTabularSource({
     columns: [{ id: "service" }, { id: "status" }],
     async load(_request, { signal }) {
       const fail = failNext.value;
@@ -21,7 +21,7 @@ const table = useDataTable({
     },
   }),
 });
-const Table = createUIDataTableComponents(table);
+const Table = createDataTableComponents(table);
 const failed = computed(() => table.status.value === "error");
 
 function requestAgain() {

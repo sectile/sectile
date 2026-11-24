@@ -1,11 +1,4 @@
 <script setup lang="ts">
-import {
-  UIContextMenu,
-  UIContextMenuContent,
-  UIMenuItem,
-  UIMenuSeparator,
-  UIContextMenuTrigger,
-} from "@connextable/ui";
 import { Bold, Italic, RotateCcw } from "@lucide/vue";
 import { ref } from "vue";
 
