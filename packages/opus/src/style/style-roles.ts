@@ -22,7 +22,7 @@ export const styleRoles = {
     copy: { class: "ui-select-item__copy", manages: ["display", "gap"] },
     label: { class: "ui-select-item__label", manages: ["font", "color"] },
     description: { class: "ui-select-item__description", manages: ["color", "font-size"] },
-    indicator: { class: "ui-select-item__indicator", manages: ["color", "visibility"] },
+    indicator: { class: "ui-select-item__indicator", manages: ["color", "opacity", "visibility"] },
   },
   "overlay-surface": {
     root: { class: "", manages: surfaceProperties },

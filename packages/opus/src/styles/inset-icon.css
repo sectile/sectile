@@ -1,5 +1,5 @@
 /* Decorative affordances use the same square and inset as a field action. */
-:is(.ui-inset-icon,
+:is(.ui-inset-icon, .ui-select-item__indicator,
     :where([data-scope="cascade-list"], [data-scope="cascade-select"], [data-scope="select"], [data-scope="listbox"])
       :is([data-part="item-indicator"], [data-part="item-chevron"])):not([hidden]) {
   display: inline-grid;
@@ -67,10 +67,10 @@
   --ui-icon-size: 1.125rem;
 }
 
-:where([data-scope="select"], [data-scope="listbox"])[data-part="item-indicator"] {
+:where(.ui-select-item__indicator, :where([data-scope="select"], [data-scope="listbox"])[data-part="item-indicator"]) {
   transition: opacity var(--ui-motion-fast) var(--ui-ease-out);
 
-  &[data-state="unchecked"] {
+  &:is([data-state="unchecked"], .ui-select-item:is([aria-selected="false"], [aria-pressed="false"]) > .ui-select-item__indicator) {
     opacity: 0;
   }
 }

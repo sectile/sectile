@@ -278,6 +278,11 @@
   overflow-wrap: anywhere;
 }
 
+[data-ui-style-role="choice-row"][data-ui-style-slot="label"] {
+  color: inherit;
+  font: inherit;
+}
+
 [data-ui-style-role="choice-row"][data-ui-style-slot="description"] {
   color: var(--ui-color-text-muted);
   font-size: var(--ui-font-size-metadata);

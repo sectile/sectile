@@ -186,17 +186,17 @@
   --ui-icon-frame-size: calc(var(--ui-option-row-height) - 2 * var(--ui-frame-padding));
   --ui-icon-frame-glyph: 1rem;
 
-  &:has(> :is(.ui-option-indicator, .ui-menu-item__chevron, [data-part="item-chevron"], [data-part="item-indicator"])) {
+  &:has(> :is(.ui-select-item__indicator, .ui-option-indicator, .ui-menu-item__chevron, [data-part="item-chevron"], [data-part="item-indicator"])) {
     padding-block: var(--ui-frame-padding);
     padding-inline-end: var(--ui-frame-padding);
   }
 
-  > :is(.ui-option-indicator, .ui-menu-item__chevron, [data-part="item-chevron"], [data-part="item-indicator"]) {
+  > :is(.ui-select-item__indicator, .ui-option-indicator, .ui-menu-item__chevron, [data-part="item-chevron"], [data-part="item-indicator"]) {
     margin-inline-start: auto;
     white-space: nowrap;
   }
 
-  &:not([aria-disabled="true"]) > :is(.ui-option-indicator, [data-part="item-indicator"]) {
+  &:not([aria-disabled="true"]) > :is(.ui-select-item__indicator, .ui-option-indicator, [data-part="item-indicator"]) {
     color: var(--ui-color-accent);
   }
 
