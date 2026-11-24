@@ -202,10 +202,13 @@ async function addProject() {
 .project-favorite[aria-pressed="true"] :deep(svg) { fill: currentColor; }
 .project-collection[data-layout="list"] { grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-sm); }
 .project-collection[data-layout="list"] .project-card {
-  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  grid-template-columns: var(--ui-control-height-small) minmax(0, 1fr) auto;
   min-block-size: var(--ui-control-height-large);
 }
-.project-collection[data-layout="list"] .project-thumbnail { grid-column: auto; }
+.project-collection[data-layout="list"] .project-thumbnail {
+  grid-column: auto;
+  aspect-ratio: 1;
+}
 .project-empty { display: grid; place-items: center; padding: var(--ui-space-lg); color: var(--ui-color-text-muted); }
 .project-empty > span { position: absolute; clip-path: inset(50%); white-space: nowrap; }
 </style>
