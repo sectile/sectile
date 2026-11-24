@@ -68,7 +68,7 @@ watch([yearOpen, () => choosingMonth], async ([showYears], _, onCleanup) => {
     <header class="ui-calendar-period-header">
       <slot name="previous" />
       <slot v-if="!choosingMonth">
-        <strong>{{ display.yearMonth(view) }}</strong>
+        <strong class="ui-control-text" data-ui-control-size="sm">{{ display.yearMonth(view) }}</strong>
       </slot>
       <YearPickerRoot
         v-if="choosingMonth"
@@ -88,7 +88,7 @@ watch([yearOpen, () => choosingMonth], async ([showYears], _, onCleanup) => {
         <YearPickerContent class="ui-calendar-period-header__years" :aria-label="selectYearLabel">
           <header>
             <YearPickerPreviousPage :aria-label="previousYearsLabel"><ChevronLeft aria-hidden="true" /></YearPickerPreviousPage>
-            <strong>{{ display.yearRange(years[0]?.[0], years.at(-1)?.at(-1)) }}</strong>
+            <strong class="ui-control-text" data-ui-control-size="sm">{{ display.yearRange(years[0]?.[0], years.at(-1)?.at(-1)) }}</strong>
             <YearPickerNextPage :aria-label="nextYearsLabel"><ChevronRight aria-hidden="true" /></YearPickerNextPage>
           </header>
           <YearPickerGrid>

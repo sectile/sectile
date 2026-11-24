@@ -110,7 +110,7 @@ function fitCanvas() {
   <WorkspaceLayout class="workspace-example" label="작업 캔버스" :properties="showProperties ? fields : undefined"
     :inspector-id="`${layoutId}-inspector`">
     <template #header>
-      <WireframePlaceholder class="layout-preview-title" />
+      <span class="ui-control-text" data-ui-control-size="sm"><WireframePlaceholder class="layout-preview-title" /></span>
       <UIButton :icon="PanelRight" label="속성 패널" size="sm" variant="outline" :aria-expanded="showProperties"
         :aria-controls="showProperties ? `${layoutId}-inspector` : undefined" @click="showProperties = !showProperties" />
     </template>
@@ -149,10 +149,10 @@ function fitCanvas() {
     </template>
 
     <template #status>
-      <WireframePlaceholder class="workspace-status-line" />
+      <span class="ui-control-text" data-ui-control-size="sm"><WireframePlaceholder class="workspace-status-line" /></span>
       <div class="workspace-zoom">
         <UIButton :icon="Minus" label="축소" size="sm" variant="ghost" :disabled="zoom <= 25" @click="setZoom(zoom - 10)" />
-        <span>{{ zoom }}%</span>
+        <span class="ui-control-text" data-ui-control-size="sm">{{ zoom }}%</span>
         <UIButton :icon="Plus" label="확대" size="sm" variant="ghost" :disabled="zoom >= 160" @click="setZoom(zoom + 10)" />
       </div>
     </template>

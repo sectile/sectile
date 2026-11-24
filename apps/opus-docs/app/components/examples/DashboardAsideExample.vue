@@ -11,7 +11,9 @@ const selection = ref("file");
   <UIDashboard variant="inset">
     <UIDashboardPanel>
       <template #header>
-        <UIDashboardNavbar><slot name="title">항목 목록</slot></UIDashboardNavbar>
+        <UIDashboardNavbar>
+          <span class="ui-control-text" data-ui-control-size="sm"><slot name="title">항목 목록</slot></span>
+        </UIDashboardNavbar>
       </template>
       <ul role="list" aria-label="항목 목록">
         <li v-for="item in items" :key="item.id">
@@ -25,7 +27,9 @@ const selection = ref("file");
     <template #aside>
       <UIDashboardPanel as="aside" aria-label="선택한 항목">
         <template #header>
-          <UIDashboardNavbar><slot name="detail-title">항목 상세</slot></UIDashboardNavbar>
+          <UIDashboardNavbar>
+            <span class="ui-control-text" data-ui-control-size="sm"><slot name="detail-title">항목 상세</slot></span>
+          </UIDashboardNavbar>
         </template>
         <slot name="detail" :selection="selection" />
       </UIDashboardPanel>

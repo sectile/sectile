@@ -37,8 +37,8 @@ test("description items keep their input labels and distinguish zero from a miss
 
   assert.match(html, /<label[^>]*for="project-name"[^>]*>Name<\/label>/);
   assert.match(html, /<input[^>]*id="project-name"/);
-  assert.match(html, /<dd[^>]*>(?:<!--.*?-->)*0(?:<!--.*?-->)*<\/dd>/);
-  assert.match(html, /Unspecified/);
+  const displayedValues = Array.from(html.matchAll(/<dd[^>]*>(.*?)<\/dd>/gs), ([, value]) => value.replace(/<[^>]+>/g, ""));
+  assert.deepEqual(displayedValues.slice(1), ["0", "Unspecified"]);
 });
 
 test("fractional rulers include a major tick when the end lies on the interval", async () => {

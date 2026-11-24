@@ -11,14 +11,16 @@ const active = ref(false);
     <UIDashboardPanel>
       <template #header>
         <UIDashboardNavbar>
-          <slot name="title" />
+          <span v-if="$slots.title" class="ui-control-text" data-ui-control-size="sm"><slot name="title" /></span>
           <template #trailing><UIButton :icon="RotateCcw" label="초기화" size="sm" variant="ghost" @click="active = false" /></template>
         </UIDashboardNavbar>
       </template>
       <template #toolbar>
         <UIDashboardToolbar label="목록 필터">
           <UIToggleButton v-model="active" :icon="ListFilter" label="목록 필터 적용" size="sm" variant="ghost" />
-          <template v-if="$slots.summary" #trailing><slot name="summary" :filtered="active" /></template>
+          <template v-if="$slots.summary" #trailing>
+            <span class="ui-control-text" data-ui-control-size="sm"><slot name="summary" :filtered="active" /></span>
+          </template>
         </UIDashboardToolbar>
       </template>
       <slot :filtered="active" />

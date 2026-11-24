@@ -292,7 +292,7 @@ onMounted(() => { mounted.value = true; });
     <UIDashboardPanel as="main" id="playground-content" class="playground-main" tabindex="-1" sticky-header>
       <template #header>
         <UIDashboardNavbar ref="navbar" class="playground-navbar">
-          <p class="playground-location">
+          <p class="playground-location ui-control-text" data-ui-control-size="sm">
             문서
             <template v-if="category">
               <span aria-hidden="true">/</span>
@@ -471,12 +471,10 @@ body {
 }
 
 .playground-location {
-  display: flex;
   flex-wrap: wrap;
-  gap: 0.625rem;
+  gap: var(--ui-space-sm);
   margin: 0;
   color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-metadata);
   font-weight: 650;
 }
 

@@ -26,8 +26,8 @@ const listRecipe = defineRecipe({
       </dt>
       <dd>
         <slot name="value" :item="item">
-          <span v-if="item.value == null" class="ui-description-list__empty">{{ emptyValue }}</span>
-          <template v-else>{{ item.value }}</template>
+          <span class="ui-control-text" :class="{ 'ui-description-list__empty': item.value == null }"
+            :data-ui-control-size="density === 'compact' ? 'sm' : 'md'">{{ item.value ?? emptyValue }}</span>
         </slot>
       </dd>
     </div>

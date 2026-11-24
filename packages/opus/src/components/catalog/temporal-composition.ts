@@ -187,7 +187,11 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
 
         if (choosingYear) {
           const title = display.yearRange(state.years[0]?.[0], state.years.at(-1)?.at(-1));
-          return [h("header", [previousButton(), h("strong", title), nextButton()]), cells()];
+          return [h("header", [
+            previousButton(),
+            h("strong", { class: "ui-control-text", "data-ui-control-size": "sm" }, title),
+            nextButton(),
+          ]), cells()];
         }
 
         const policies = attrs.policies as { min?: DateValue | DateTimeValue; max?: DateValue | DateTimeValue } | undefined;

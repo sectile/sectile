@@ -306,7 +306,7 @@ function onPointerDown(event: PointerEvent) {
       <DialogContent as-child>
         <div v-if="current" ref="panel" v-bind="lightboxRecipe({ motion: motion ? undefined : 'off' }).panel" @keydown="onKeydown">
           <header class="ui-lightbox__header">
-            <div class="ui-lightbox__heading">
+            <div class="ui-lightbox__heading ui-control-text" data-ui-control-size="sm">
               <DialogTitle>{{ label }}</DialogTitle>
               <span v-if="items.length > 1" class="ui-lightbox__counter" aria-hidden="true">
                 {{ selectedIndex + 1 }} / {{ items.length }}
@@ -459,6 +459,7 @@ function onPointerDown(event: PointerEvent) {
 
 .ui-lightbox__heading {
   flex-wrap: wrap;
+  font-size: inherit;
   overflow-wrap: anywhere;
 }
 

@@ -68,7 +68,9 @@ async function addProject() {
       </UIDashboardNavItem>
     </template>
 
-    <template #title><WireframePlaceholder class="layout-preview-title" /></template>
+    <template #title>
+      <span class="ui-control-text" data-ui-control-size="sm"><WireframePlaceholder class="layout-preview-title" /></span>
+    </template>
     <template #actions><UIButton :icon="Plus" label="프로젝트 추가" size="sm" @click="addProject" /></template>
     <template #filters><UIInput v-model="query" :icon="Search" label="프로젝트 검색" size="sm" clearable /></template>
     <template #view>
