@@ -1,0 +1,88 @@
+import { computed, effectScope, getCurrentScope, onScopeDispose, shallowRef, toValue, watch, type EffectScope, type MaybeRefOrGetter } from "vue";
+import type { DataSource, DataValue } from "../headless/data-source";
+import { useDataSource, type DataController } from "../headless/useDataSource";
+
+export interface CommandPaletteItem {
+  readonly id: string;
+  readonly label: string;
+  readonly description?: string;
+}
+
+export type CommandPaletteGroup<Item extends CommandPaletteItem> = {
+  readonly id: string;
+  readonly label: string;
+} & (
+  | { readonly items: readonly Item[]; readonly filter?: (query: string, items: readonly Item[]) => readonly Item[]; readonly source?: never }
+  | { readonly source: DataSource<string, readonly Item[]>; readonly initial?: DataValue<string, readonly Item[]>; readonly items?: never }
+);
+
+interface Reader<Item extends CommandPaletteItem> {
+  readonly scope: EffectScope;
+  readonly source: DataSource<string, readonly Item[]>;
+  readonly controller: DataController<string, readonly Item[]>;
+}
+
+export function useCommandPalette<Item extends CommandPaletteItem>(
+  groups: MaybeRefOrGetter<readonly CommandPaletteGroup<Item>[]>,
+  options: {
+    query: MaybeRefOrGetter<string>;
+    active?: MaybeRefOrGetter<boolean>;
+  },
+) {
+  const readers = shallowRef(new Map<string, Reader<Item>>());
+  const query = computed(() => toValue(options.query).trim());
+  const active = computed(() => toValue(options.active) ?? true);
+
+  watch(() => toValue(groups), definitions => {
+    const previous = readers.value;
+    const next = new Map<string, Reader<Item>>();
+    const seen = new Set<string>();
+    for (const group of definitions) {
+      if (seen.has(group.id)) throw new TypeError(`Duplicate command group: ${group.id}`);
+      seen.add(group.id);
+      const source = group.source;
+      if (!source) continue;
+      const candidate = previous.get(group.id);
+      if (candidate?.source === source) {
+        next.set(group.id, candidate);
+      } else {
+        const scope = effectScope(true);
+        const controller = scope.run(() => useDataSource(source, { initial: group.initial }))!;
+        next.set(group.id, { source, controller, scope });
+      }
+    }
+    for (const [id, owner] of previous) if (next.get(id) !== owner) owner.scope.stop();
+    readers.value = next;
+  }, { immediate: true, flush: "sync" });
+
+  watch([query, active, readers], ([term, enabled, current]) => {
+    for (const { controller } of current.values()) {
+      if (!enabled || !term) controller.cancel();
+      else void controller.request(term);
+    }
+  }, { immediate: true, flush: "sync" });
+
+  if (getCurrentScope()) onScopeDispose(() => {
+    for (const { scope } of readers.value.values()) scope.stop();
+  });
+
+  return computed(() => toValue(groups).map(group => {
+    if (!group.source) {
+      const items = group.items ?? [];
+      const pattern = query.value.toLocaleLowerCase();
+      return {
+        id: group.id, label: group.label, status: "ready" as const,
+        items: group.filter ? group.filter(query.value, items) : pattern
+          ? items.filter(item => `${item.label} ${item.description ?? ""}`.toLocaleLowerCase().includes(pattern)) : items,
+      };
+    }
+    const controller = readers.value.get(group.id)?.controller;
+    const snapshot = controller?.snapshot.value;
+    const current = snapshot?.query === query.value;
+    const retry = current && snapshot.status === "failed" && controller ? () => controller.retry() : undefined;
+    return {
+      id: group.id, label: group.label, status: current ? snapshot.status : "idle" as const, retry,
+      items: snapshot?.data?.query === query.value ? snapshot.data.result : [],
+    };
+  }));
+}

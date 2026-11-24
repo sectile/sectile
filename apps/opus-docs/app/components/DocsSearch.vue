@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { BookOpen, Braces, FileText, LayoutDashboard, Search } from "@lucide/vue";
+import { useCommandPalette, type CommandPaletteGroup } from "@connextable/ui";
 import { computed, onMounted, onUnmounted, ref, useTemplateRef, watch } from "vue";
 import { guidePages } from "#shared/guide-pages";
 import { createDocsSearch, type DocsSearchEntry, type DocsSearchKind } from "~/data/docs-search";
@@ -34,8 +35,16 @@ const searchRegion = useTemplateRef<HTMLDivElement>("searchRegion");
 const resultsList = useTemplateRef<HTMLDivElement>("resultsList");
 const router = useRouter();
 const searchBox = () => searchRegion.value?.querySelector<HTMLInputElement>('[role="searchbox"]') ?? undefined;
-const groups = computed(() => !query.value.trim() ? [{ title: "바로가기", entries: shortcuts }]
-  : Array.from(search(query.value), ([kind, entries]) => ({ title: categories[kind].title, entries })));
+type SearchItem = DocsSearchEntry & { id: string; label: string };
+const paletteGroups = computed((): readonly CommandPaletteGroup<SearchItem>[] => {
+  const makeItems = (entries: readonly DocsSearchEntry[]) => entries.map(entry => ({ ...entry, id: entry.path, label: entry.title }));
+  if (!query.value.trim()) return [{ id: "shortcuts", label: "바로가기", items: makeItems(shortcuts) }];
+  return Array.from(search(query.value), ([kind, entries]) => ({
+    id: kind, label: categories[kind].title, items: makeItems(entries), filter: (_term, items) => items,
+  }));
+});
+const palette = useCommandPalette(paletteGroups, { query, active: open });
+const groups = computed(() => palette.value.map(group => ({ title: group.label, entries: group.items })));
 const results = computed(() => groups.value.flatMap(group => group.entries));
 const selected = computed(() => results.value.find(item => item.path === activePath.value) ?? results.value[0]);
 

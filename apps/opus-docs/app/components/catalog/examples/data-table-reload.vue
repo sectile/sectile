@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createDataTableComponents, useActionBinding, useDataTable } from "@connextable/ui";
+import { createDataTableComponents, createTabularSource, useActionBinding, useDataTable } from "@connextable/ui";
 
 const users = [
   { kind: "leaf", id: "1", cells: { name: "민지", team: "디자인" } },
@@ -7,18 +7,16 @@ const users = [
 ] as const;
 
 const table = useDataTable({
-  source: async (request) => {
-    await new Promise<void>((resolve) => setTimeout(resolve, 700));
-    return {
-    ...request,
-    rows: users,
-    viewRevision: request.requestID,
-    matchingLeafCount: { kind: "known", value: users.length },
-    visibleRowCount: { kind: "known", value: users.length },
-    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: "name" }, { id: "team" }], headers: [] },
-    removedRowIDs: [],
-    };
-  },
+  source: createTabularSource({
+    columns: [{ id: "name" }, { id: "team" }],
+    source: {
+      async read(_request, { signal }) {
+        await new Promise<void>(resolve => setTimeout(resolve, 700));
+        signal.throwIfAborted();
+        return { rows: users };
+      },
+    },
+  }),
 });
 const DataTable = createDataTableComponents(table);
 const reload = useActionBinding({

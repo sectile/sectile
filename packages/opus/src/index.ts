@@ -127,6 +127,8 @@ export { actionFeature, createComponentOwner, dataFeature, defineComponentContra
 export { provideComponentOwner, useComponentOwner } from "./components/component-owner";
 export { defineTheme, type ThemeDefinition, type ThemeOverrides } from "./style/theme";
 export { default as ThemeProvider } from "./style/UIThemeProvider.vue";
+export { default as CommandPalette } from "./components/catalog/UICommandPalette.vue";
+export { useCommandPalette, type CommandPaletteGroup, type CommandPaletteItem } from "./components/catalog/useCommandPalette";
 export { default as Fullscreen } from "./components/headless/UIFullscreen.vue";
 export { default as MediaGesture } from "./components/headless/UIMediaGesture.vue";
 export { useFullscreen, type UseFullscreenOptions as FullscreenOptions,

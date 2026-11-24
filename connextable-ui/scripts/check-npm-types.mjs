@@ -49,7 +49,10 @@ try {
   ]);
   run(process.execPath, ["--input-type=module", "-e", `
     import { resolveConfig } from "vite";
+    import assert from "node:assert/strict";
+    import { checkStyleFiles } from "@connextable/ui/style-check";
     await resolveConfig({}, "build");
+    assert.deepEqual(checkStyleFiles(["app/CustomerPicker.vue", "app/StyleConsumer.vue"]), []);
   `]);
   run("npm", ["exec", "--no", "--", "tsc", "--noEmit", "-p", "tsconfig.exports.json"]);
 

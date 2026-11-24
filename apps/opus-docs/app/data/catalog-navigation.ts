@@ -1,5 +1,5 @@
 export const catalogNavigation = [
-  { title: "동작", slugs: ["button", "toggle-button", "toolbar", "copy-to-clipboard", "async-action"] },
+  { title: "동작", slugs: ["button", "toggle-button", "toolbar", "copy-to-clipboard", "async-action", "command-palette"] },
   { title: "입력 폼", slugs: [
     "input", "editable", "pin-input", "tags-input",
     "number-field", "spin-button", "quantity-field", "slider", "multi-thumb-slider",
