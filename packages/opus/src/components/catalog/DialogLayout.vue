@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { useTemplateRef, watch } from "vue";
+import { useTemplateRef } from "vue";
+import { useOverlayLayoutMotion } from "./useOverlayLayoutMotion";
 
 const { animateSize = false } = defineProps<{ animateSize?: boolean }>();
 defineSlots<{
@@ -9,95 +10,21 @@ defineSlots<{
   actions?(): unknown;
 }>();
 
-const body = useTemplateRef<HTMLDivElement>("body");
-const footer = useTemplateRef<HTMLDivElement>("footer");
-
-watch(body, (content, _, onCleanup) => {
-  const panel = content?.parentElement?.parentElement;
-  if (!animateSize || !content || !panel || typeof ResizeObserver === "undefined" || !panel.animate) return;
-
-  const view = panel.ownerDocument.defaultView;
-  if (!view) return;
-  const preference = view.matchMedia("(prefers-reduced-motion: reduce)");
-  let height: number | undefined;
-  let motion: Animation | undefined;
-
-  const cancelMotion = () => {
-    motion?.cancel();
-    motion = undefined;
-  };
-
-  const updateSize = () => {
-    if (panel.hidden || panel.dataset.state !== "open") return;
-
-    const from = motion ? Number.parseFloat(view.getComputedStyle(panel).blockSize) : height;
-    cancelMotion();
-    const natural = view.getComputedStyle(panel);
-    height = Number.parseFloat(natural.blockSize);
-    if (preference.matches || !from || !height || Math.abs(from - height) < 0.5) return;
-
-    const token = natural.getPropertyValue("--ui-motion-standard").trim();
-    const duration = Number.parseFloat(token) * (token.endsWith("ms") ? 1 : 1000);
-    if (!Number.isFinite(duration) || duration <= 0) return;
-
-    const moving = panel.animate([{ blockSize: `${from}px` }, { blockSize: `${height}px` }], {
-      duration,
-      easing: natural.getPropertyValue("--ui-ease-out").trim() || "ease-out",
-      fill: "both",
-    });
-    motion = moving;
-    moving.onfinish = () => {
-      if (motion === moving) cancelMotion();
-    };
-  };
-
-  const resetSize = () => {
-    cancelMotion();
-    height = undefined;
-    updateSize();
-  };
-
-  const syncPresence = () => {
-    if (!panel.hidden && panel.dataset.state === "closed") {
-      // Keep the current size while the exit fades the panel out.
-      motion?.pause();
-    } else {
-      resetSize();
-    }
-  };
-
-  // The body and footer keep their natural sizes even while the panel constrains its scroll area.
-  const resize = new ResizeObserver(updateSize);
-  resize.observe(content, { box: "border-box" });
-  const stopFooter = watch(footer, (element, previous) => {
-    if (previous) resize.unobserve(previous);
-    if (element) resize.observe(element, { box: "border-box" });
-    updateSize();
-  }, { immediate: true, flush: "post" });
-  const presence = new MutationObserver(syncPresence);
-  presence.observe(panel, { attributeFilter: ["data-state", "hidden"] });
-  preference.addEventListener("change", resetSize);
-  view.addEventListener("resize", resetSize);
-  onCleanup(() => {
-    stopFooter();
-    resize.disconnect();
-    presence.disconnect();
-    preference.removeEventListener("change", resetSize);
-    view.removeEventListener("resize", resetSize);
-    cancelMotion();
-  });
-}, { flush: "post" });
+const surface = useTemplateRef<HTMLDivElement>("surface");
+useOverlayLayoutMotion(() => surface.value?.parentElement, () => surface.value, { enabled: () => animateSize });
 </script>
 
 <template>
-  <div class="ui-dialog__scroll ui-scrollbar">
-    <div ref="body" class="ui-dialog__body"><slot /></div>
+  <div ref="surface" class="ui-dialog__surface">
+    <div class="ui-dialog__scroll ui-scrollbar">
+      <div class="ui-dialog__body"><slot /></div>
+    </div>
+    <div v-if="$slots['footer-leading'] || $slots.actions" class="ui-dialog__footer">
+      <div v-if="$slots['footer-leading']" class="ui-dialog__footer-leading"><slot name="footer-leading" /></div>
+      <div v-if="$slots.actions" class="ui-dialog__actions"><slot name="actions" /></div>
+    </div>
+    <slot name="close" />
   </div>
-  <div v-if="$slots['footer-leading'] || $slots.actions" ref="footer" class="ui-dialog__footer">
-    <div v-if="$slots['footer-leading']" class="ui-dialog__footer-leading"><slot name="footer-leading" /></div>
-    <div v-if="$slots.actions" class="ui-dialog__actions"><slot name="actions" /></div>
-  </div>
-  <slot name="close" />
 </template>
 
 <style>
@@ -116,7 +43,16 @@ watch(body, (content, _, onCleanup) => {
   overscroll-behavior: contain;
 }
 
-.ui-dialog-panel:is([data-scope="dialog"], [data-scope="alert-dialog"]) > .ui-dialog__scroll {
+.ui-dialog__surface {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  inline-size: 100%;
+  max-block-size: inherit;
+}
+
+.ui-dialog-panel:is([data-scope="dialog"], [data-scope="alert-dialog"]) > .ui-dialog__surface > .ui-dialog__scroll {
   flex: 1 1 auto;
 }
 

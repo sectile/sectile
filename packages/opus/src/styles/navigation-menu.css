@@ -123,7 +123,6 @@
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   box-sizing: border-box;
   inline-size: min(var(--ui-navigation-panel-width), var(--sectile-position-available-width, calc(100vw - 1.5rem)));
-  block-size: var(--ui-navigation-positioner-height, auto);
   max-block-size: min(24rem, var(--sectile-position-available-height, 75dvh));
   padding: 0;
   border: 0;
@@ -150,7 +149,7 @@
   pointer-events: auto;
 }
 
-.ui-navigation-popover[data-navigation-moving] > .ui-navigation-popover__surface {
+.ui-navigation-popover__surface[data-ui-layout-moving] {
   overflow: hidden;
 }
 

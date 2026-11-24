@@ -4,7 +4,7 @@ import { computed, nextTick, onBeforeUnmount, shallowRef, useId, useTemplateRef,
 import type { RouteLocationRaw } from "vue-router";
 import type { LinkPrefetchProps } from "../link-component";
 import { UIAnchor } from "./anchor";
-import { useNavigationPanelMotion } from "./useNavigationPanelMotion";
+import { useOverlayLayoutMotion } from "./useOverlayLayoutMotion";
 import UIItemIcon from "../UIItemIcon.vue";
 import UIOpeningIcon from "../UIOpeningIcon.vue";
 import { defineRecipe } from "../define-recipe";
@@ -72,7 +72,11 @@ const widePanel = computed(() =>
   groups.value.some(group => group.links.length > 1 && group.links.some(link => link.description)),
 );
 
-const resetPanelMotion = useNavigationPanelMotion(panel, displayed, () => [anchor.value, groups.value]);
+const motion = useOverlayLayoutMotion(() => panel.value?.parentElement, () => panel.value, {
+  open: () => displayed.value,
+  trackAnchor: true,
+});
+watch([anchor, groups], motion.retarget, { flush: "post" });
 
 function cancelHover() {
   clearTimeout(hoverTimer);
@@ -203,7 +207,6 @@ onBeforeUnmount(() => {
     close-on-interact-outside
     @update:open="open = $event"
     @close-request="dismiss"
-    @after-close="resetPanelMotion"
   >
     <nav ref="rail" class="ui-navigation-rail" :aria-label="label" @pointerenter="cancelHover" @pointerleave="leave">
       <ul class="ui-navigation-rail__items ui-scrollbar" @scroll="scrollRail">

@@ -118,6 +118,7 @@ export { createDOMActionSource } from "./components/headless/action-source";
 export type { DataSnapshot, DataSource, DataValue } from "./components/headless/data-source";
 export { useDataSource, type DataController, type DataSourceOptions } from "./components/headless/useDataSource";
 export { useOverlay, type OverlayController, type OverlayFeedbackState, type OverlayMessages, type OverlayOpenOutcome, type OverlayOptions } from "./components/catalog/useOverlay";
+export { default as OverlayMotionSurface } from "./components/catalog/UIOverlayMotionSurface.vue";
 export { default as Fullscreen } from "./components/headless/UIFullscreen.vue";
 export { default as MediaGesture } from "./components/headless/UIMediaGesture.vue";
 export { useFullscreen, type UseFullscreenOptions as FullscreenOptions,
