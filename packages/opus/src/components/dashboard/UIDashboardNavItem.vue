@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { ChevronRight } from "@lucide/vue";
 import { DisclosureTrigger } from "@sectile/vue/disclosure";
-import { TooltipArrow, TooltipContent, TooltipPortal, TooltipRoot, TooltipTrigger } from "@sectile/vue/tooltip";
-import { computed, ref, useId, watch, type AriaAttributes, type Component, type VNodeChild } from "vue";
+import { TooltipArrow, TooltipContent, TooltipPortal, TooltipTrigger } from "@sectile/vue/tooltip";
+import { computed, ref, useId, useTemplateRef, watch, type AriaAttributes, type Component, type VNodeChild } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 import UIButton from "../button/UIButton.vue";
+import { UITooltip } from "../catalog/tooltip";
 import UIDisclosure from "../disclosure/UIDisclosure.vue";
 import UIDisclosureContent from "../disclosure/UIDisclosureContent.vue";
 import { useDashboardSidebar } from "./dashboard-sidebar-context";
@@ -27,11 +28,13 @@ const collapsed = computed(() => sidebar?.collapsed.value ?? false);
 const isLink = computed(() => (to ?? href) != null);
 const isCurrent = computed(() => active || (!!current && current !== "false"));
 const tooltipOpen = ref(false);
+const tooltip = useTemplateRef<InstanceType<typeof UITooltip>>("tooltip");
+let pointerActivation = false;
 const contentId = useId();
 const descriptionId = useId();
 
 watch(collapsed, (compact) => {
-  if (!compact) tooltipOpen.value = false;
+  if (!compact) closeTooltip();
 });
 
 const compactText = computed(() => {
@@ -53,7 +56,34 @@ function toggleChildren() {
 }
 
 function onAction() {
+  closeTooltip();
   if (!isLink.value && slots.children) toggleChildren();
+}
+
+function closeTooltip() {
+  tooltipOpen.value = false;
+  tooltip.value?.requestClose();
+}
+
+function onPointerDown() {
+  // Focus from a pointer press must not reopen the tooltip before the click arrives.
+  pointerActivation = true;
+  closeTooltip();
+}
+
+function allowTooltip() {
+  pointerActivation = false;
+}
+
+function onPointerLeave(event: PointerEvent) {
+  allowTooltip();
+  if (event.currentTarget instanceof HTMLElement && event.currentTarget.matches(":focus:not(:focus-visible)")) {
+    closeTooltip();
+  }
+}
+
+function updateTooltip(open: boolean) {
+  tooltipOpen.value = collapsed.value && !pointerActivation && open;
 }
 </script>
 
@@ -66,8 +96,7 @@ function onAction() {
     :data-active="isCurrent || undefined"
   >
     <div class="ui-dashboard-nav-item__entry">
-      <TooltipRoot :open="collapsed && tooltipOpen" side="right" unmount-on-exit
-        @update:open="tooltipOpen = collapsed && $event">
+      <UITooltip ref="tooltip" :open="collapsed && tooltipOpen" side="right" @update:open="updateTooltip">
         <TooltipTrigger as-child>
           <UIButton class="ui-dashboard-nav-item__action" variant="ghost"
             :href="href" :to="to" :label="label" :aria-current="current || undefined"
@@ -75,6 +104,9 @@ function onAction() {
             :aria-expanded="!isLink && $slots.children ? !collapsed && expanded : undefined"
             :aria-controls="!isLink && $slots.children ? contentId : undefined"
             :data-dashboard-destination="isLink || !$slots.children ? '' : undefined"
+            @pointerdown="onPointerDown"
+            @pointerleave="onPointerLeave"
+            @blur="allowTooltip"
             @click="onAction"
           >
             <span class="ui-dashboard-nav-item__media" aria-hidden="true">
@@ -90,13 +122,14 @@ function onAction() {
             <ChevronRight v-if="!isLink && $slots.children" class="ui-dashboard-nav-item__chevron" aria-hidden="true" />
           </UIButton>
         </TooltipTrigger>
+        <!-- Keep the compact tooltip mounted so its interaction can apply the hover delay. -->
         <TooltipPortal v-if="collapsed">
           <TooltipContent>
             <TooltipArrow />
             {{ label }}
           </TooltipContent>
         </TooltipPortal>
-      </TooltipRoot>
+      </UITooltip>
       <UIButton v-if="isLink && $slots.children" class="ui-dashboard-nav-item__expander" variant="ghost" size="sm"
         :icon="ChevronRight" :label="disclosureLabel ?? `${label} 하위 메뉴`" :aria-expanded="!collapsed && expanded"
         :aria-controls="contentId" @click="toggleChildren" />

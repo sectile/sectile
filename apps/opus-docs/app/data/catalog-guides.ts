@@ -478,10 +478,10 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
   },
   tooltip: {
     title: "버튼에 짧은 도움말 연결",
-    description: "트리거에 마우스를 올리거나 Tab으로 이동해 보세요. 콘텐츠는 부가 설명을 제공하고 트리거는 독립적으로 사용할 수 있습니다.",
+    description: "트리거에 마우스를 올려 잠시 기다리거나 Tab으로 이동해 보세요. 키보드로 포커스를 옮기면 도움말이 바로 표시됩니다.",
     api: {
       side: "트리거를 기준으로 도움말이 표시되는 방향입니다.",
-      "open-delay": "포인터를 올렸을 때 표시까지 기다리는 시간입니다. 밀리초 단위입니다.",
+      "open-delay": { description: "포인터를 올렸을 때 표시까지 기다리는 시간입니다. 밀리초 단위로 지정합니다.", default: "500" },
       group: "같은 createUITooltipGroup 결과를 전달하면 첫 도구에서만 대기하고, 그룹 안에서 이어서 이동할 때는 즉시 표시합니다.",
       "default-open": "초기 표시 상태를 지정합니다.",
     },

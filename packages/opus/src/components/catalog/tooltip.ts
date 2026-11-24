@@ -34,13 +34,13 @@ const TooltipGroupMember = defineComponent({
 export const UITooltip = defineComponent({
   name: "UITooltip",
   inheritAttrs: false,
-  props: { group: Object as PropType<TooltipGroup>, text: String },
+  props: { group: Object as PropType<TooltipGroup>, text: String, openDelay: { type: Number, default: 500 } },
   setup(props, { attrs, expose, slots }) {
     const root = shallowRef<InstanceType<typeof TooltipRoot> | null>(null);
     const requestClose = () => root.value?.requestClose();
     expose({ requestClose });
 
-    return () => h(TooltipRoot, { ...attrs, group: props.group, ref: root }, {
+    return () => h(TooltipRoot, { ...attrs, group: props.group, openDelay: props.openDelay, ref: root }, {
       default: (state: TooltipRootSlotProps) => [
         props.group && h(TooltipGroupMember, { group: props.group, open: state.open, close: requestClose }),
         slots.default ? slots.default(state) : slots.trigger && [
