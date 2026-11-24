@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { PanelLeftClose, PanelLeftOpen } from "@lucide/vue";
 import { DisclosureRoot, DisclosureTrigger } from "@sectile/vue/disclosure";
-import { ref, useId, useTemplateRef } from "vue";
+import { computed, ref, useId, useTemplateRef, watch } from "vue";
 import UIButton from "../button/UIButton.vue";
 import UIScrollArea from "../scroll/UIScrollArea.vue";
 import { defineRecipe } from "../define-recipe";
+import { useDashboardSidebar } from "./dashboard-sidebar-context";
 
 const sidebarRecipe = defineRecipe({
   slots: { navigation: { class: "ui-dashboard-sidebar__navigation" } },
@@ -13,12 +15,27 @@ const sidebarRecipe = defineRecipe({
   },
 });
 
-defineProps<{ label: string }>();
+const { label } = defineProps<{ label: string }>();
 
+const sidebar = useDashboardSidebar();
+const collapsed = computed(() => sidebar?.collapsed.value ?? false);
+const collapsible = computed(() => sidebar?.collapsible.value ?? false);
+const collapseLabel = computed(() => `${label} ${collapsed.value ? "펼치기" : "접기"}`);
 const navigationId = useId();
 const open = ref(false);
 const toggle = useTemplateRef<InstanceType<typeof UIButton>>("toggle");
+const collapseToggle = useTemplateRef<InstanceType<typeof UIButton>>("collapseToggle");
 const navigationScroll = useTemplateRef<InstanceType<typeof UIScrollArea>>("navigationScroll");
+
+watch(collapsed, (compact) => {
+  if (!compact) return;
+  const button = collapseToggle.value?.$el;
+  if (!(button instanceof HTMLElement)) return;
+  const active = button.ownerDocument.activeElement;
+  if (active !== button && button.closest(".ui-dashboard-sidebar")?.contains(active)) {
+    button.focus({ preventScroll: true });
+  }
+});
 
 defineExpose({
   scrollNavigationToTop() {
@@ -37,18 +54,21 @@ function closeNavigation() {
 }
 
 function onNavigationClick(event: MouseEvent) {
-  if (event.target instanceof Element && event.target.closest("a[href], button[aria-current]")) {
+  if (event.target instanceof Element && event.target.closest('a[href], button[aria-current]:not([aria-current="false"]), button[data-dashboard-destination]')) {
     closeNavigation();
   }
 }
 </script>
 
 <template>
-  <DisclosureRoot v-model="open" as="aside" class="ui-dashboard-sidebar" :content-id="navigationId" @keydown.esc="closeNavigation">
+  <DisclosureRoot v-model="open" as="aside" class="ui-dashboard-sidebar" :data-collapsed="collapsed || undefined" :content-id="navigationId" @keydown.esc="closeNavigation">
     <div class="ui-dashboard-sidebar__top">
       <div v-if="$slots.header" class="ui-dashboard-sidebar__header">
         <slot name="header" />
       </div>
+      <UIButton v-if="collapsible" ref="collapseToggle" class="ui-dashboard-sidebar__collapse"
+        variant="ghost" :icon="collapsed ? PanelLeftOpen : PanelLeftClose" :label="collapseLabel" :title="collapseLabel"
+        :aria-expanded="!collapsed" :aria-controls="navigationId" @click="sidebar?.setCollapsed(!collapsed)" />
       <DisclosureTrigger as-child>
         <UIButton ref="toggle" class="ui-dashboard-sidebar__toggle" variant="outline">{{ label }}</UIButton>
       </DisclosureTrigger>
@@ -136,6 +156,32 @@ function onNavigationClick(event: MouseEvent) {
   overflow-wrap: anywhere;
 }
 
+@container ui-dashboard (inline-size > 42rem) {
+  .ui-dashboard-sidebar__top:has(.ui-dashboard-sidebar__collapse) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ui-space-xs);
+    padding: var(--ui-space-sm) var(--ui-space-md) 0;
+  }
+
+  .ui-dashboard-sidebar__top:has(.ui-dashboard-sidebar__collapse) .ui-dashboard-sidebar__header {
+    min-inline-size: 0;
+    padding: 0;
+  }
+
+  .ui-dashboard-sidebar .ui-dashboard-sidebar__collapse {
+    --ui-button-icon-radius: var(--ui-control-radius);
+
+    flex: none;
+    margin-inline-start: auto;
+  }
+
+  .ui-dashboard-sidebar[data-collapsed] :is(.ui-dashboard-sidebar__header, .ui-dashboard-sidebar__navigation-header, .ui-dashboard-sidebar__footer) {
+    display: none;
+  }
+}
+
 @container ui-dashboard (inline-size <= 42rem) {
   .ui-dashboard-sidebar {
     block-size: auto;
@@ -155,6 +201,8 @@ function onNavigationClick(event: MouseEvent) {
   .ui-dashboard-sidebar__header {
     padding: 0;
   }
+
+  .ui-dashboard-sidebar .ui-dashboard-sidebar__collapse { display: none; }
 
   .ui-dashboard-sidebar__top:has(+ .ui-dashboard-sidebar__navigation[data-open="true"][data-has-header]) {
     padding-block-end: 0;

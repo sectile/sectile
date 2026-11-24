@@ -1,22 +1,40 @@
 <script setup lang="ts">
-import { ref, useTemplateRef, watch, type VNodeChild } from "vue";
+import { computed, ref, useTemplateRef, watch, type VNodeChild } from "vue";
 import { attributeVariants, defineRecipe } from "../define-recipe";
+import { DashboardSidebarScope } from "./dashboard-sidebar-context";
 
 const props = withDefaults(defineProps<{
   variant?: "flush" | "inset";
-}>(), { variant: "flush" });
+  collapsibleSidebar?: boolean;
+}>(), { variant: "flush", collapsibleSidebar: false });
+const sidebarCollapsed = defineModel<boolean>("sidebarCollapsed", { default: false });
 defineSlots<{ sidebar?(): VNodeChild; default(): VNodeChild; aside?(): VNodeChild }>();
 
+const layout = useTemplateRef<HTMLDivElement>("layout");
 const sidebar = useTemplateRef<HTMLDivElement>("sidebar");
 const sidebarHeight = ref<number>();
-watch([sidebar, () => props.variant], ([element, variant], _, onCleanup) => {
-  if (!element || variant !== "inset") {
+const stacked = ref(false);
+const collapsible = computed(() => props.collapsibleSidebar && !stacked.value);
+const collapsed = computed(() => collapsible.value && sidebarCollapsed.value);
+const sidebarState = {
+  collapsible,
+  collapsed,
+  setCollapsed(value: boolean) { sidebarCollapsed.value = value; },
+};
+
+watch([layout, sidebar, () => props.variant, () => props.collapsibleSidebar], ([container, element, variant, canCollapse], _, onCleanup) => {
+  if (!container || !element || (variant !== "inset" && !canCollapse)) {
     sidebarHeight.value = undefined;
+    stacked.value = false;
     return;
   }
-  const measure = () => { sidebarHeight.value = element.getBoundingClientRect().height; };
+  const measure = () => {
+    sidebarHeight.value = variant === "inset" ? element.getBoundingClientRect().height : undefined;
+    stacked.value = canCollapse && getComputedStyle(container).getPropertyValue("--ui-dashboard-stacked").trim() === "1";
+  };
   const observer = new ResizeObserver(measure);
-  observer.observe(element, { box: "border-box" });
+  if (variant === "inset") observer.observe(element, { box: "border-box" });
+  if (canCollapse) observer.observe(container, { box: "border-box" });
   measure();
   onCleanup(() => observer.disconnect());
 }, { flush: "post" });
@@ -30,6 +48,7 @@ const dashboardRecipe = defineRecipe({
   variants: {
     surface: attributeVariants("root", ["data-variant"], ["flush", "inset"]),
     navigation: { sidebar: { layout: { class: "ui-dashboard__layout--with-sidebar" } } },
+    sidebar: { collapsed: { layout: { "data-sidebar-collapsed": "" } } },
     content: { split: { content: { class: "ui-dashboard__content--split" } } },
   },
 });
@@ -37,10 +56,12 @@ const dashboardRecipe = defineRecipe({
 
 <template>
   <div v-bind="dashboardRecipe({ surface: variant }).root">
-    <div v-bind="dashboardRecipe({ navigation: $slots.sidebar ? 'sidebar' : undefined }).layout"
+    <div ref="layout" v-bind="dashboardRecipe({ navigation: $slots.sidebar ? 'sidebar' : undefined, sidebar: collapsed ? 'collapsed' : undefined }).layout"
       :style="sidebarHeight === undefined ? undefined : { '--ui-dashboard-frame-sidebar-height': `${sidebarHeight}px` }">
       <div v-if="$slots.sidebar" ref="sidebar" class="ui-dashboard__sidebar">
-        <slot name="sidebar" />
+        <DashboardSidebarScope :state="sidebarState">
+          <slot name="sidebar" />
+        </DashboardSidebarScope>
       </div>
       <div v-bind="dashboardRecipe({ content: $slots.aside ? 'split' : undefined }).content">
         <div class="ui-dashboard__primary">
@@ -66,6 +87,7 @@ const dashboardRecipe = defineRecipe({
 .ui-dashboard__layout {
   --ui-dashboard-available-height: var(--ui-dashboard-height, 100dvh);
   --ui-dashboard-frame-offset: initial;
+  --ui-dashboard-stacked: 0;
 
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -74,6 +96,12 @@ const dashboardRecipe = defineRecipe({
 
 .ui-dashboard__layout--with-sidebar {
   grid-template-columns: var(--ui-dashboard-sidebar-width, 15rem) minmax(0, 1fr);
+}
+
+@container ui-dashboard (inline-size > 42rem) {
+  .ui-dashboard__layout--with-sidebar[data-sidebar-collapsed] {
+    grid-template-columns: var(--ui-dashboard-sidebar-collapsed-width, calc(var(--ui-control-height) + 2 * var(--ui-space-md))) minmax(0, 1fr);
+  }
 }
 
 .ui-dashboard__sidebar {
@@ -189,6 +217,8 @@ const dashboardRecipe = defineRecipe({
 
 @container ui-dashboard (inline-size <= 42rem) {
   .ui-dashboard__layout--with-sidebar {
+    --ui-dashboard-stacked: 1;
+
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto 1fr;
   }
