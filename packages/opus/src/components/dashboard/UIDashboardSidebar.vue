@@ -87,7 +87,7 @@ function onNavigationClick(event: MouseEvent) {
     :data-collapsed="collapsed || undefined" :data-layout-pending="narrow === undefined || undefined"
     @update:model-value="open = $event" @keydown.esc="closeNavigation">
     <div class="ui-dashboard-sidebar__top">
-      <div v-if="$slots.header" class="ui-dashboard-sidebar__header">
+      <div v-if="$slots.header" class="ui-dashboard-sidebar__header" :inert="collapsed || undefined">
         <slot name="header" />
       </div>
       <UIButton v-if="collapsible" ref="collapseToggle" class="ui-dashboard-sidebar__collapse"
@@ -192,13 +192,15 @@ function onNavigationClick(event: MouseEvent) {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--ui-space-xs);
     padding: var(--ui-space-sm) var(--ui-space-md) 0;
   }
 
   .ui-dashboard-sidebar__top:has(.ui-dashboard-sidebar__collapse) .ui-dashboard-sidebar__header {
+    flex: 1;
     min-inline-size: 0;
     padding: 0;
+    overflow: clip;
+    transition: opacity var(--ui-motion-fast) var(--ui-ease-out), visibility 0s;
   }
 
   .ui-dashboard-sidebar .ui-dashboard-sidebar__collapse {
@@ -208,7 +210,13 @@ function onNavigationClick(event: MouseEvent) {
     margin-inline-start: auto;
   }
 
-  .ui-dashboard-sidebar[data-collapsed] :is(.ui-dashboard-sidebar__header, .ui-dashboard-sidebar__navigation-header, .ui-dashboard-sidebar__footer) {
+  .ui-dashboard-sidebar[data-collapsed] .ui-dashboard-sidebar__header {
+    opacity: 0;
+    visibility: hidden;
+    transition-delay: 0s, var(--ui-motion-fast);
+  }
+
+  .ui-dashboard-sidebar[data-collapsed] :is(.ui-dashboard-sidebar__navigation-header, .ui-dashboard-sidebar__footer) {
     display: none;
   }
 }

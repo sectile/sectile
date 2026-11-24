@@ -90,7 +90,7 @@ function updateTooltip(open: boolean) {
 <template>
   <component v-if="label"
     :is="$slots.children ? UIDisclosure : 'li'"
-    v-bind="$slots.children ? { as: 'li', modelValue: expanded, contentId } : {}"
+    v-bind="$slots.children ? { as: 'li', modelValue: !collapsed && expanded, contentId } : {}"
     class="ui-dashboard-nav-item"
     :data-collapsed="collapsed || undefined"
     :data-active="isCurrent || undefined"
@@ -115,7 +115,7 @@ function updateTooltip(open: boolean) {
                 <span v-else class="ui-dashboard-nav-item__initials">{{ compactText }}</span>
               </slot>
             </span>
-            <span class="ui-dashboard-nav-item__label">
+            <span class="ui-dashboard-nav-item__label" :data-described="Boolean(description) || undefined">
               <span class="ui-dashboard-nav-item__name">{{ label }}</span>
               <span v-if="description" :id="descriptionId" class="ui-dashboard-nav-item__description">{{ description }}</span>
             </span>
@@ -143,7 +143,8 @@ function updateTooltip(open: boolean) {
     as="li"
     class="ui-dashboard-nav-item"
     :data-collapsed="collapsed || undefined"
-    v-model="expanded"
+    :model-value="!collapsed && expanded"
+    @update:model-value="expanded = $event"
   >
     <div class="ui-dashboard-nav-item__row">
       <DisclosureTrigger as-child>
@@ -176,6 +177,8 @@ function updateTooltip(open: boolean) {
 }
 
 .ui-dashboard-nav-item__entry {
+  --ui-dashboard-nav-media-size: calc(var(--ui-control-height-small) * 2 / 3);
+
   display: flex;
   align-items: center;
   gap: var(--ui-space-2xs);
@@ -194,6 +197,7 @@ function updateTooltip(open: boolean) {
   border: 0;
   font-size: var(--ui-dashboard-nav-item-font-size, var(--ui-font-size-body));
   text-align: start;
+  overflow: clip;
 }
 
 .ui-dashboard-nav-item__action :deep(.ui-button__content) {
@@ -211,7 +215,7 @@ function updateTooltip(open: boolean) {
   display: grid;
   flex: none;
   place-items: center;
-  inline-size: calc(var(--ui-control-height-small) * 2 / 3);
+  inline-size: var(--ui-dashboard-nav-media-size);
   aspect-ratio: 1;
   overflow: hidden;
   border-radius: var(--ui-radius-sm);
@@ -242,10 +246,49 @@ function updateTooltip(open: boolean) {
   overflow-wrap: anywhere;
 }
 
+.ui-dashboard-nav-item__label[data-described] {
+  align-items: center;
+  min-block-size: calc(2 * var(--ui-font-size-body) + var(--ui-space-2xs));
+  line-height: 1.2;
+}
+
+.ui-dashboard-nav-item__label[data-described] > * {
+  grid-area: 1 / 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ui-dashboard-nav-item__label[data-described] .ui-dashboard-nav-item__name {
+  font-size: calc(var(--ui-font-size-body) * 1.1);
+  transform-origin: left center;
+  transform: translateY(calc(-0.875 * var(--ui-space-sm) * var(--ui-dashboard-nav-detail, 0)))
+    scale(calc(1 - 0.12 * var(--ui-dashboard-nav-detail, 0)));
+  transition: transform var(--ui-motion-fast) var(--ui-ease-out);
+}
+
+.ui-dashboard-nav-item__label[data-described] .ui-dashboard-nav-item__name:dir(rtl) {
+  transform-origin: right center;
+}
+
 .ui-dashboard-nav-item__description {
   color: var(--ui-color-text-muted);
   font-size: var(--ui-font-size-metadata);
   font-weight: 400;
+  opacity: var(--ui-dashboard-nav-detail, 0);
+  translate: 0 calc(var(--ui-space-sm) * (0.5 + 0.5 * var(--ui-dashboard-nav-detail, 0)));
+  transition: opacity var(--ui-motion-fast) var(--ui-ease-out), translate var(--ui-motion-fast) var(--ui-ease-out);
+}
+
+.ui-dashboard-nav-item__action:focus-visible {
+  --ui-dashboard-nav-detail: 1;
+}
+
+@media (hover: hover) {
+  .ui-dashboard-nav-item__action:hover {
+    --ui-dashboard-nav-detail: 1;
+  }
 }
 
 .ui-dashboard-nav-item__entry .ui-dashboard-nav-item__expander {
@@ -274,16 +317,38 @@ function updateTooltip(open: boolean) {
 }
 
 @container ui-dashboard (inline-size > 42rem) {
+  .ui-dashboard-nav-item__entry .ui-dashboard-nav-item__action {
+    padding-inline-start: var(--ui-space-lg);
+    transition: background-color var(--ui-motion-fast) var(--ui-ease-out),
+      padding-inline-start var(--ui-motion-standard) var(--ui-ease-out);
+  }
+
+  .ui-dashboard-nav-item__label {
+    overflow: clip;
+    transition: opacity var(--ui-motion-fast) var(--ui-ease-out), visibility 0s;
+  }
+
+  .ui-dashboard-nav-item__name {
+    min-inline-size: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
   .ui-dashboard-nav-item[data-collapsed] > .ui-dashboard-nav-item__entry .ui-dashboard-nav-item__action {
-    padding-inline: 0;
+    padding-inline-start: max(0px, calc((var(--ui-dashboard-sidebar-rail-width) - 2 * var(--ui-space-md)
+      - var(--ui-frame-border-width) - var(--ui-dashboard-nav-media-size)) / 2));
+    padding-inline-end: 0;
   }
 
-  .ui-dashboard-nav-item[data-collapsed] > .ui-dashboard-nav-item__entry .ui-dashboard-nav-item__action :deep(.ui-button__content) {
-    justify-content: center;
+  .ui-dashboard-nav-item[data-collapsed] > .ui-dashboard-nav-item__entry .ui-dashboard-nav-item__label {
+    visibility: hidden;
+    opacity: 0;
+    transition-delay: 0s, var(--ui-motion-fast);
   }
 
-  .ui-dashboard-nav-item[data-collapsed] > .ui-dashboard-nav-item__entry :is(.ui-dashboard-nav-item__label, .ui-dashboard-nav-item__chevron, .ui-dashboard-nav-item__expander),
-  .ui-dashboard-nav-item[data-collapsed] > :is(.ui-dashboard-nav-item__child-content, .ui-dashboard-nav-item__children),
+  .ui-dashboard-nav-item[data-collapsed] > .ui-dashboard-nav-item__entry :is(.ui-dashboard-nav-item__chevron, .ui-dashboard-nav-item__expander),
+  .ui-dashboard-nav-item[data-collapsed] > .ui-dashboard-nav-item__children,
   .ui-dashboard-nav-item[data-collapsed] > .ui-dashboard-nav-item__row > .ui-dashboard-nav-item__toggle {
     display: none;
   }

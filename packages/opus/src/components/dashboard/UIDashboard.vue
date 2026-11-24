@@ -28,14 +28,27 @@ watch([layout, sidebar, () => props.variant, () => props.collapsibleSidebar], ([
     stacked.value = false;
     return;
   }
-  const measure = () => {
-    sidebarHeight.value = variant === "inset" ? element.getBoundingClientRect().height : undefined;
+  const measureMode = () => {
     stacked.value = canCollapse && getComputedStyle(container).getPropertyValue("--ui-dashboard-stacked").trim() === "1";
   };
-  const observer = new ResizeObserver(measure);
+  let inlineSize: number | undefined;
+  const observer = new ResizeObserver(entries => {
+    for (const entry of entries) {
+      const box = entry.borderBoxSize?.[0];
+      if (entry.target === element) {
+        sidebarHeight.value = box?.blockSize ?? element.getBoundingClientRect().height;
+      } else {
+        const nextSize = box?.inlineSize ?? entry.contentRect.width;
+        if (nextSize === inlineSize) continue;
+        inlineSize = nextSize;
+        measureMode();
+      }
+    }
+  });
   if (variant === "inset") observer.observe(element, { box: "border-box" });
   if (canCollapse) observer.observe(container, { box: "border-box" });
-  measure();
+  sidebarHeight.value = variant === "inset" ? element.getBoundingClientRect().height : undefined;
+  measureMode();
   onCleanup(() => observer.disconnect());
 }, { flush: "post" });
 
@@ -48,7 +61,10 @@ const dashboardRecipe = defineRecipe({
   variants: {
     surface: attributeVariants("root", ["data-variant"], ["flush", "inset"]),
     navigation: { sidebar: { layout: { class: "ui-dashboard__layout--with-sidebar" } } },
-    sidebar: { collapsed: { layout: { "data-sidebar-collapsed": "" } } },
+    sidebar: {
+      expanded: { layout: { "data-sidebar-collapsible": "" } },
+      collapsed: { layout: { "data-sidebar-collapsible": "", "data-sidebar-collapsed": "" } },
+    },
     content: { split: { content: { class: "ui-dashboard__content--split" } } },
   },
 });
@@ -56,7 +72,7 @@ const dashboardRecipe = defineRecipe({
 
 <template>
   <div v-bind="dashboardRecipe({ surface: variant }).root">
-    <div ref="layout" v-bind="dashboardRecipe({ navigation: $slots.sidebar ? 'sidebar' : undefined, sidebar: collapsed ? 'collapsed' : undefined }).layout"
+    <div ref="layout" v-bind="dashboardRecipe({ navigation: $slots.sidebar ? 'sidebar' : undefined, sidebar: collapsible ? (collapsed ? 'collapsed' : 'expanded') : undefined }).layout"
       :style="sidebarHeight === undefined ? undefined : { '--ui-dashboard-frame-sidebar-height': `${sidebarHeight}px` }">
       <div v-if="$slots.sidebar" ref="sidebar" class="ui-dashboard__sidebar">
         <DashboardSidebarScope :state="sidebarState">
@@ -88,6 +104,7 @@ const dashboardRecipe = defineRecipe({
   --ui-dashboard-available-height: var(--ui-dashboard-height, 100dvh);
   --ui-dashboard-frame-offset: initial;
   --ui-dashboard-stacked: 0;
+  --ui-dashboard-sidebar-rail-width: var(--ui-dashboard-sidebar-collapsed-width, calc(var(--ui-control-height) + 2 * var(--ui-space-md)));
 
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -99,8 +116,12 @@ const dashboardRecipe = defineRecipe({
 }
 
 @container ui-dashboard (inline-size > 42rem) {
+  .ui-dashboard__layout--with-sidebar[data-sidebar-collapsible] {
+    transition: grid-template-columns var(--ui-motion-standard) var(--ui-ease-out);
+  }
+
   .ui-dashboard__layout--with-sidebar[data-sidebar-collapsed] {
-    grid-template-columns: var(--ui-dashboard-sidebar-collapsed-width, calc(var(--ui-control-height) + 2 * var(--ui-space-md))) minmax(0, 1fr);
+    grid-template-columns: var(--ui-dashboard-sidebar-rail-width) minmax(0, 1fr);
   }
 }
 

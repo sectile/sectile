@@ -148,7 +148,6 @@ onScopeDispose(removeRouteHook);
 
 .dashboard-wireframe--nested :deep(.ui-dashboard-nav-item__description) {
   inline-size: 6.5rem;
-  margin-block-start: var(--ui-space-xs);
 }
 
 .dashboard-wireframe--navigation {
