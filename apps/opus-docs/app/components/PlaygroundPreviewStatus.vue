@@ -1,11 +1,24 @@
 <script setup lang="ts">
-defineProps<{ loading: boolean; failed: boolean; tall?: boolean }>();
+import { ref, watch } from "vue";
+
+const props = defineProps<{ loading: boolean; failed: boolean; tall?: boolean }>();
 defineEmits<{ retry: [] }>();
+
+const showLoading = ref(false);
+watch(() => props.loading, (loading, _, onCleanup) => {
+  if (!loading) {
+    showLoading.value = false;
+    return;
+  }
+
+  const timer = setTimeout(() => { showLoading.value = true; }, 300);
+  onCleanup(() => clearTimeout(timer));
+}, { immediate: true });
 </script>
 
 <template>
   <div class="playground-preview-status" :class="{ 'playground-preview-status--tall': tall }">
-    <template v-if="loading">
+    <template v-if="showLoading">
       <UISpinner />
       <span role="status">예제를 불러오는 중입니다.</span>
     </template>

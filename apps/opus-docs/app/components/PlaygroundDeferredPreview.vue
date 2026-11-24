@@ -34,7 +34,7 @@ async function loadPreview() {
 
 <template>
   <UIInView class="playground-deferred-preview" :class="{ 'playground-deferred-preview--framed': example }"
-    :aria-busy="loading || undefined" once fallback root-margin="160px 0px" @enter="loadPreview">
+    :aria-busy="loading || undefined" once fallback root-margin="480px 0px" @enter="loadPreview">
     <component :is="component" v-if="component" v-bind="example" />
     <div v-else ref="pending">
       <slot name="pending" :loading="loading" :failed="failed" :retry="loadPreview" />
