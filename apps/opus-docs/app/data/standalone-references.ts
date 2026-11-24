@@ -68,12 +68,7 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     "name / value": note("폼 제출에 사용할 필드명과 선택값을 지정합니다.", example("checkbox-form", "폼 제출")),
   },
   dashboard: {
-    variant: note("inset은 탐색 배경과 여백을 두고 본문을 둥근 표면에 배치합니다. flush는 가장자리까지 채웁니다.", dashboard),
-    "fixed-frame": {
-      description: "inset에서 화면 높이의 프레임을 유지하고 본문은 문서로 스크롤합니다. 이 문서 화면에서 사용합니다. 상단에 별도 탐색 영역이 있으면 --ui-dashboard-frame-top으로 프레임의 시작 위치를 맞춥니다.",
-      type: "boolean",
-      default: "false",
-    },
+    variant: note("inset은 본문이 문서와 함께 스크롤될 때도 둥근 프레임을 화면에 고정합니다. 상단에 별도 탐색 영역이 있으면 --ui-dashboard-frame-top으로 프레임의 시작 위치를 맞춥니다. flush는 가장자리까지 채웁니다.", dashboard),
     "#sidebar": note("화면 탐색을 담당하는 UIDashboardSidebar를 배치합니다.", dashboard),
     "#default": note("UIDashboardPanel을 배치해 주요 화면을 구성합니다.", dashboard),
     "#aside": note("목록과 나란히 선택된 항목의 상세 정보를 표시합니다.", example("dashboard-aside", "목록과 상세 패널")),

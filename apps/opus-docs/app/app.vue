@@ -239,7 +239,7 @@ onMounted(() => { mounted.value = true; });
 </script>
 
 <template>
-  <UIDashboard :variant="appearance.dashboard" fixed-frame class="playground-dashboard" :data-docs-sidebar="appearance.sidebar"
+  <UIDashboard :variant="appearance.dashboard" class="playground-dashboard" :data-docs-sidebar="appearance.sidebar"
     :style="sidebarHeight === undefined ? undefined : { '--playground-sidebar-height': `${sidebarHeight}px` }">
     <template #sidebar>
       <UIDashboardSidebar ref="sidebar" label="문서">
