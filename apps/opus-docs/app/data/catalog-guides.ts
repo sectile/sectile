@@ -378,7 +378,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: "dialog-initial-focus", section: "behavior", title: "열렸을 때 첫 포커스", description: "초기 포커스를 이름 입력에 두면 열자마자 입력할 수 있습니다." },
       { id: "dialog-scroll", section: "behavior", title: "긴 본문 스크롤", description: "검사 목록을 스크롤해도 닫기 버튼은 오른쪽 위에 유지됩니다." },
       { id: "dialog-controlled", section: "behavior", title: "열린 상태 제어", description: "바깥 버튼으로 v-model:open을 바꿉니다. restore-focus-target으로 닫을 때 포커스가 돌아갈 버튼을 지정합니다." },
-      { id: "dialog-movable", section: "behavior", title: "열린 대화상자 옮기기", description: "이동 버튼을 끌거나 탭해서 연 방향 버튼과 가운데 이동을 사용합니다." },
+      { id: "dialog-movable", section: "behavior", framed: true, title: "열린 대화상자 옮기기", description: "이동 버튼을 끌거나 탭해서 연 방향 버튼과 가운데 이동을 사용합니다." },
       { id: "dialog-portal", section: "behavior", title: "포털로 본문 배치", description: "오버레이와 본문을 DialogPortal에 넣으면 트리거와 다른 DOM 영역에 창을 렌더링할 수 있습니다.", parts: ["DialogPortal"] },
     ],
   },

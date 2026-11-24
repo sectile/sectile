@@ -46,6 +46,7 @@ const mounted = ref(false);
 const available = ref(false);
 const targetVisible = ref(false);
 const delayed = ref(false);
+let previousFocus: HTMLElement | undefined;
 
 const owner = computed(() => {
   if (!mounted.value) return;
@@ -65,9 +66,18 @@ watch(owner, (parent, _, onCleanup) => {
 }, { flush: "post" });
 
 function visible(element: HTMLElement | undefined) {
-  return Boolean(element?.getClientRects().length && !element.closest("[inert], [hidden]")
+  return Boolean(element?.isConnected && element.getClientRects().length && !element.closest("[inert], [hidden]")
     && element.ownerDocument.defaultView?.getComputedStyle(element).visibility !== "hidden");
 }
+
+watch(() => props.state, (state, previous) => {
+  const document = owner.value?.ownerDocument;
+  if (!document || state?.status !== "pending") return;
+  const active = document.activeElement;
+  const insideFeedback = stack.value?.contains(active);
+  if (previous?.status === "failed" && insideFeedback) return;
+  previousFocus = active instanceof HTMLElement && active !== document.body && !insideFeedback ? active : undefined;
+}, { flush: "sync" });
 
 watch([owner, hostActive, () => props.state], ([parent, active, state], _, onCleanup) => {
   delayed.value = false;
@@ -97,31 +107,42 @@ const announce = computed(() => available.value ? props.state?.message : undefin
 const shown = computed(() => available.value && props.state && (props.state.status === "failed" || (delayed.value && !targetVisible.value))
   ? props.state : undefined);
 
-function activate(handler: (() => void) | undefined, event: MouseEvent, state: OverlayFeedback) {
-  const active = event.currentTarget as HTMLElement;
-  const restore = active === active.ownerDocument.activeElement;
+function activate(handler: (() => void) | undefined, state: OverlayFeedback) {
+  const document = stack.value?.ownerDocument;
+  const active = document?.activeElement;
+  const restore = active instanceof HTMLElement && stack.value?.contains(active);
   handler?.();
-  if (restore) void nextTick(() => {
-    if (active.isConnected || (active.ownerDocument.activeElement !== active.ownerDocument.body
-      && active.ownerDocument.activeElement !== active)) return;
-    const target = actionSourceElement(state.source, "focusTarget");
-    if (visible(target)) target?.focus();
-    else if (visible(hostLayer?.element.value)) hostLayer?.element.value?.focus();
+  if (restore && document) void nextTick(() => {
+    if (active.isConnected || document.activeElement !== document.body && document.activeElement !== active) return;
+    const candidate = [actionSourceElement(state.source, "focusTarget"), previousFocus, hostLayer?.element.value]
+      .find(element => visible(element) && !element?.matches(":disabled, [aria-disabled='true']"));
+    candidate?.focus({ preventScroll: true });
   });
 }
+
+const feedback = computed<OverlayFeedbackState | undefined>(() => {
+  const state = shown.value;
+  if (!state) return;
+  return {
+    status: state.status,
+    message: state.message,
+    ...(state.cancel ? { cancel: () => activate(state.cancel, state) } : {}),
+    ...(state.retry ? { retry: () => activate(state.retry, state) } : {}),
+  };
+});
 </script>
 
 <template>
   <HostPortal v-if="stack" :to="stack">
     <span class="ui-overlay-feedback-announcement" role="status" aria-atomic="true">{{ announce }}</span>
-    <slot v-if="shown && $slots.default" v-bind="shown" />
-    <div v-else-if="shown" class="ui-overlay-feedback">
-      <UISpinner v-if="shown.status === 'pending'" />
-      <span>{{ shown.message }}</span>
-      <UIButton v-if="shown.cancel" variant="ghost" size="sm" @click="activate(shown.cancel, $event, shown)">
+    <slot v-if="feedback && $slots.default" v-bind="feedback" />
+    <div v-else-if="feedback" class="ui-overlay-feedback">
+      <UISpinner v-if="feedback.status === 'pending'" aria-hidden="true" />
+      <span aria-hidden="true">{{ feedback.message }}</span>
+      <UIButton v-if="feedback.cancel" variant="ghost" size="sm" @click="feedback.cancel">
         {{ messages.cancel ?? "취소" }}
       </UIButton>
-      <UIButton v-if="shown.retry" variant="outline" size="sm" @click="activate(shown.retry, $event, shown)">
+      <UIButton v-if="feedback.retry" variant="outline" size="sm" @click="feedback.retry">
         {{ messages.retry ?? "다시 시도" }}
       </UIButton>
     </div>
