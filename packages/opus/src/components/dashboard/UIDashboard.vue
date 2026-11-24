@@ -79,7 +79,7 @@ const dashboardRecipe = defineRecipe({
 }
 
 .ui-dashboard__sidebar {
-  --ui-dashboard-sidebar-default-background: var(--ui-color-surface);
+  --ui-dashboard-sidebar-default-background: var(--ui-color-surface-muted);
   --ui-dashboard-sidebar-default-divider: var(--ui-color-divider);
 
   position: sticky;
