@@ -44,6 +44,21 @@ defineStyleRecipe({ slots: { root: { local: true } }, variants: { tone: { bad: {
 const withExtraSlot = { root: { size: "md" as const }, typo: { size: "sm" as const } };
 // @ts-expect-error Undeclared slots must be rejected even when spread from a typed object.
 defineStyleRecipe({ slots: { root: { role: "field", slot: "root" } }, variants: { size: { md: { ...withExtraSlot } } } });
+const managedOverride = { appearance: "solid" as const, css: { color: styleTokens["color-text"].reference } };
+// @ts-expect-error A managed slot cannot override its CSS through a spread variant.
+defineStyleRecipe({ slots: { root: { role: "button", slot: "root" } }, variants: { tone: { default: { root: { ...managedOverride } } } } });
+const undeclaredProperty = { gap: styleTokens["space-sm"].reference, width: "50px" };
+// @ts-expect-error Local inline CSS must use the declared property and token contract.
+defineStyleRecipe({ slots: { root: { local: true } }, variants: { size: { sm: { root: { css: { ...undeclaredProperty } } } } } });
+const extraState = { pending: true, activating: true };
+// @ts-expect-error State keys remain exact when passed through a variable.
+recipe(undefined, { root: extraState });
+const extraDefaults = { size: "md" as const, tone: "quiet" };
+// @ts-expect-error Only defined variant axes may be supplied as defaults.
+defineStyleRecipe({ slots: { root: { role: "button", slot: "root" } }, variants: { size: { md: { root: { size: "md" } } } }, defaults: extraDefaults });
+const ambiguousSlot = { role: "button", slot: "root", local: true } as const;
+// @ts-expect-error A named slot has one style owner.
+defineStyleRecipe({ slots: { root: ambiguousSlot } });
 const part = defineComponentContract({ name: "CustomerRow", kind: "part", owner: "CustomerPicker" });
 part.bind({ owner: createComponentOwner("CustomerPicker") });
 // @ts-expect-error The owning component must match the part definition.

@@ -3,7 +3,8 @@ import { defineRecipe, type ExactVariantSlots } from "../components/define-recip
 import type { StyleToken } from "./style-metadata";
 import { roleAttributes, type ButtonLayout, type StyleRole, type StyleRoleTarget } from "./style-roles";
 
-type SlotTarget = StyleRoleTarget | { readonly local: true };
+type SlotTarget = (StyleRoleTarget & { readonly local?: never })
+  | { readonly local: true; readonly role?: never; readonly slot?: never };
 type Targets = Record<string, SlotTarget>;
 type LocalStyle = Readonly<{
   color?: StyleToken<"color">;
@@ -25,11 +26,24 @@ type Settings = {
   shape?: "square";
   presentation?: "panel" | "floating";
 };
+type SlotSettings<Target extends SlotTarget> = Target extends { local: true } ? { readonly css?: LocalStyle } : Settings;
 type StyleAxes<Slots extends Targets> = Record<string, Record<string, Partial<{
-  [Slot in keyof Slots]: Slots[Slot] extends { local: true } ? { readonly css?: LocalStyle } : Settings;
+  [Slot in keyof Slots]: SlotSettings<Slots[Slot]>;
 }>>>;
 type AxisValues<Variants> = { [Axis in keyof Variants]?: keyof Variants[Axis] & string };
 type ExactInputs<Value, Allowed> = Value & Record<Exclude<keyof Value, keyof Allowed>, never>;
+type ExactLocalCss<Target, Value> = Target extends { local: true }
+  ? Value extends { css: infer Css } ? { css: ExactInputs<Css, LocalStyle> } : unknown
+  : unknown;
+type ExactVariantSettings<Slots extends Targets, Variants> = {
+  [Axis in keyof Variants]: {
+    [Value in keyof Variants[Axis]]: {
+      [Slot in keyof Variants[Axis][Value] & keyof Slots]:
+        ExactInputs<Variants[Axis][Value][Slot], SlotSettings<Slots[Slot]>>
+        & ExactLocalCss<Slots[Slot], Variants[Axis][Value][Slot]>;
+    };
+  };
+};
 
 export interface StyleState {
   readonly pending?: boolean;
@@ -41,6 +55,7 @@ export interface StyleState {
   readonly open?: boolean;
 }
 type StyleStates<Slots> = Partial<Record<keyof Slots, StyleState>>;
+type ExactStyleStates<State> = { [Slot in keyof State]: ExactInputs<State[Slot], StyleState> };
 export type StyleBinding = { class?: string; style?: CSSProperties } & Partial<Record<`data-${string}`, string>>;
 
 function settingsFor(role: StyleRole, settings: Settings) {
@@ -64,15 +79,19 @@ const stateAttributes = {
   selected: "data-ui-selected", highlighted: "data-highlighted", open: "data-ui-open",
 } as const;
 
-export function defineStyleRecipe<const Slots extends Targets, const Variants extends StyleAxes<NoInfer<Slots>> = {}>(recipe: {
+export function defineStyleRecipe<
+  const Slots extends Targets,
+  const Variants extends StyleAxes<NoInfer<Slots>> = {},
+  const Defaults extends AxisValues<NoInfer<Variants>> = AxisValues<NoInfer<Variants>>,
+>(recipe: {
   readonly slots: Slots;
-  readonly variants?: Variants & ExactVariantSlots<NoInfer<Variants>, keyof Slots>;
-  readonly defaults?: AxisValues<NoInfer<Variants>>;
+  readonly variants?: Variants & ExactVariantSlots<NoInfer<Variants>, keyof Slots> & ExactVariantSettings<Slots, NoInfer<Variants>>;
+  readonly defaults?: ExactInputs<Defaults, AxisValues<NoInfer<Variants>>>;
 }) {
   const initial: Record<string, StyleBinding> = {};
   const definition = recipe.slots as Targets;
   for (const [name, slot] of Object.entries(definition)) {
-    if ("local" in slot) initial[name] = { "data-ui-style-local": name };
+    if (slot.local) initial[name] = { "data-ui-style-local": name };
     else {
       const marked = roleAttributes(slot.role, slot.slot as never);
       const defaults = slot.slot === "root" ? settingsFor(slot.role, {
@@ -95,8 +114,8 @@ export function defineStyleRecipe<const Slots extends Targets, const Variants ex
       for (const [name, settings] of Object.entries(slots)) {
         const slot = definition[name];
         if (!slot) continue;
-        if ("local" in slot && settings.css) localForSlots[name] = settings.css;
-        if ("role" in slot) {
+        if (slot.local && settings.css) localForSlots[name] = settings.css;
+        if (!slot.local) {
           valuesForSlots[name] = Object.fromEntries(Object.entries(settingsFor(slot.role, settings)).filter(([, value]) => value !== undefined));
         }
       }
@@ -107,7 +126,7 @@ export function defineStyleRecipe<const Slots extends Targets, const Variants ex
   const resolve = defineRecipe({ slots: initial, variants });
   return function bind<const Values extends AxisValues<Variants>, const State extends StyleStates<Slots>>(
     selection?: ExactInputs<Values, AxisValues<Variants>>,
-    state?: ExactInputs<State, StyleStates<Slots>>,
+    state?: ExactInputs<State, StyleStates<Slots>> & ExactStyleStates<NoInfer<State>>,
   ): { readonly [Slot in keyof Slots]: StyleBinding } {
     const choices = { ...recipe.defaults, ...selection } as Record<string, string | undefined>;
     const result: Record<string, StyleBinding> = resolve(choices);
