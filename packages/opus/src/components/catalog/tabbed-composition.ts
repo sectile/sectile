@@ -1,8 +1,9 @@
 import { StepperContent, StepperList, StepperNext, StepperPrevious, StepperRoot, StepperStep, type StepperActionSlotProps } from "@sectile/vue/stepper";
-import { TabsContent, TabsIndicator, TabsList, TabsRoot, TabsTrigger } from "@sectile/vue/tabs";
+import { TabsContent, TabsList, TabsRoot, TabsTrigger, type TabsRootSlotProps } from "@sectile/vue/tabs";
 import { defineComponent, h, type Component, type PropType, type SlotsType, type VNodeChild } from "vue";
 import UIButton from "../button/UIButton.vue";
 import UIItemIcon from "../UIItemIcon.vue";
+import { renderSegmentLabel, UISelectionThumb } from "../selection/selection-thumb";
 
 type TabbedItem = { value: string; label: string; description?: string; disabled?: boolean; icon?: Component };
 type TabbedRoot = typeof TabsRoot | typeof StepperRoot;
@@ -20,7 +21,7 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
   list: Component;
   trigger: Component;
   content: Component;
-  indicator?: Component;
+  thumb?: boolean;
   actions?: boolean;
 }): ComposedTabs<Root> {
   return defineComponent({
@@ -40,12 +41,13 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
           items: values,
           disabledItems: [...new Set([...(disabled ?? []), ...items.filter(item => item.disabled).map(item => item.value)])],
         }, {
-          default: () => [
+          default: (state: TabsRootSlotProps) => [
             h(parts.list, { label }, () => [
-              ...items.map(item => h(parts.trigger, { key: item.value, value: item.value }, () => item.icon
-                ? h("span", { class: "ui-tabbed-item__label" }, [h(UIItemIcon, { icon: item.icon }), item.label])
-                : item.label)),
-              parts.indicator && h(parts.indicator),
+              ...items.map(item => h(parts.trigger, {
+                key: item.value, value: item.value, "data-ui-segment": parts.thumb ? item.value : undefined,
+              }, () => parts.thumb ? renderSegmentLabel(item) : item.icon
+                ? h("span", { class: "ui-tabbed-item__label" }, [h(UIItemIcon, { icon: item.icon }), item.label]) : item.label)),
+              parts.thumb && h(UISelectionThumb, { items, value: state.value }),
             ]),
             ...items.map(item => h(parts.content, { key: item.value, value: item.value }, () => [
               slots.panel ? slots.panel({ item }) : item.description && h("p", item.description),
@@ -66,7 +68,7 @@ export const UITabs = withTabbedComposition(TabsRoot, {
   list: TabsList,
   trigger: TabsTrigger,
   content: TabsContent,
-  indicator: TabsIndicator,
+  thumb: true,
 });
 
 export const UIStepper = withTabbedComposition(StepperRoot, {

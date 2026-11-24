@@ -1,13 +1,14 @@
 import { Check } from "@lucide/vue";
 import { CheckboxGroupItem, CheckboxGroupRoot } from "@sectile/vue/checkbox-group";
 import { ListboxItem, ListboxItemIndicator, ListboxItemText, ListboxRoot } from "@sectile/vue/listbox";
-import { ToggleGroupItem, ToggleGroupRoot } from "@sectile/vue/toggle-group";
+import { ToggleGroupItem, ToggleGroupRoot, type ToggleGroupRootSlotProps } from "@sectile/vue/toggle-group";
 import { defineComponent, h, type Component, type PropType, type VNode } from "vue";
 import { controlFlag, useFieldClear } from "../clear/clearable";
 import UIFieldClear from "../clear/UIFieldClear.vue";
 import { useInputState } from "../control-attrs";
 import { useCompositeValueForm } from "../form/composite-value";
 import { type SelectionOption } from "../selection/selection-options";
+import { renderSegmentLabel, UISelectionThumb } from "../selection/selection-thumb";
 import UICheckboxGroupIndicator from "../selection/UICheckboxGroupIndicator.vue";
 import UIItemIcon from "../UIItemIcon.vue";
 
@@ -57,11 +58,17 @@ function withOptions<Root extends SelectionRoot>(
         if (props.label !== undefined) bindings[group ? "label" : "aria-label"] = props.label;
         const labels = new Map(options.map(option => [option.value, option]));
         const rendered = (attrs.renderedItems ?? attrs["rendered-items"]) as readonly string[] | undefined;
+        const visibleOptions = (rendered ?? items).flatMap(value => {
+          const option = labels.get(value);
+          return option ? [option] : [];
+        });
+        const hasThumb = root === ToggleGroupRoot && !controlFlag(attrs.multiple);
         const content = {
-          default: () => [(rendered ?? items).flatMap(value => {
-            const option = labels.get(value);
-            return option ? [renderItem(option, props.indicatorIcon)] : [];
-          }), group && clear?.enabled.value ? h(UIFieldClear) : null],
+          default: (slot: ToggleGroupRootSlotProps) => [
+            visibleOptions.map(option => renderItem(option, props.indicatorIcon)),
+            hasThumb && h(UISelectionThumb, { items: visibleOptions, value: slot.value[0] }),
+            group && clear?.enabled.value ? h(UIFieldClear) : null,
+          ],
         };
 
         if (props.options && root !== CheckboxGroupRoot) {
@@ -87,8 +94,9 @@ function withOptions<Root extends SelectionRoot>(
 export const CheckboxGroupComposition = withOptions(CheckboxGroupRoot, ({ value, label, disabled, icon }) =>
   h(CheckboxGroupItem, { key: value, value, disabled }, () => [h(UICheckboxGroupIndicator), icon && h(UIItemIcon, { icon }), label]));
 
-export const ToggleGroupComposition = withOptions(ToggleGroupRoot, ({ value, label, disabled, icon }) =>
-  h(ToggleGroupItem, { key: value, value, disabled }, () => [icon && h(UIItemIcon, { icon }), label]));
+export const ToggleGroupComposition = withOptions(ToggleGroupRoot, option =>
+  h(ToggleGroupItem, { key: option.value, value: option.value, disabled: option.disabled, "data-ui-segment": option.value },
+    () => renderSegmentLabel(option)));
 
 export const ListboxComposition = withOptions(ListboxRoot, ({ value, label, disabled, icon }, indicatorIcon = Check) =>
   h(ListboxItem, { key: value, value, disabled }, () => [
