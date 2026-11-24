@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { highlightExampleCode } from "../app/utils/highlight-example-code.ts";
 import { formatExample } from "./highlight-examples.ts";
 
 test("copyable examples exclude stylesheets and classes owned by the preview", async () => {
@@ -53,4 +54,11 @@ test("Dashboard and Workspace code panels exclude wireframe styles and preview i
       assert.doesNotMatch(code, /<style\b|\bfrom\s+["'](?:[.~@]\/|\.\.\/)|WireframePlaceholder/, path);
     }
   }
+});
+
+test("example syntax colors can follow the docs theme without rewriting the code", async () => {
+  const html = await highlightExampleCode("const count = 1", "typescript");
+  assert.match(html, /--shiki-light:/);
+  assert.match(html, /--shiki-dark:/);
+  assert.equal(html.match(/<code>(.*)<\/code>/)?.[1]?.replace(/<[^>]*>/g, ""), "const count = 1");
 });

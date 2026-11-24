@@ -1,6 +1,7 @@
 import { createHighlighterCore } from "shiki/core";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 import githubLight from "shiki/themes/github-light.mjs";
+import githubDark from "shiki/themes/github-dark.mjs";
 import type { ShikiTransformer } from "shiki/types";
 
 const grammars = {
@@ -25,7 +26,7 @@ export async function highlightExampleCode(code: string, language: CodeLanguage 
   const engine = await (highlighter ??= createHighlighterCore({
     engine: createJavaScriptRegexEngine(),
     langs: [],
-    themes: [githubLight],
+    themes: [githubLight, githubDark],
   }));
   let load = languageLoads.get(language);
   if (!load) {
@@ -39,7 +40,8 @@ export async function highlightExampleCode(code: string, language: CodeLanguage 
 
   return engine.codeToHtml(code, {
     lang: language,
-    theme: "github-light",
+    themes: { light: "github-light", dark: "github-dark" },
+    defaultColor: false,
     transformers: [usePlaygroundBackground],
   });
 }

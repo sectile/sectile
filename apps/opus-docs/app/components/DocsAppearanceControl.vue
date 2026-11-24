@@ -1,0 +1,73 @@
+<script setup lang="ts">
+import { UIButton, UIPopover, UIPopoverContent, UIPopoverPortal, UIPopoverTitle, UIPopoverTrigger, UIRadioGroup } from "@connextable/ui";
+import { SlidersHorizontal } from "@lucide/vue";
+import { defaultDocsAppearance, docsAppearanceOptions, type DocsAppearance } from "~/data/docs-appearance";
+
+const appearance = defineModel<DocsAppearance>({ required: true });
+const groups = [
+  { title: "Dashboard", fields: [{ key: "dashboard", label: "프레임" }, { key: "sidebar", label: "사이드바 폭" }] },
+  { title: "전역 스타일", fields: [
+    { key: "theme", label: "테마" },
+    { key: "accent", label: "강조색" },
+    { key: "corners", label: "모서리" },
+    { key: "density", label: "밀도" },
+  ] },
+] as const;
+
+function updateAppearance(key: keyof DocsAppearance, value: string) {
+  if (docsAppearanceOptions[key].some(option => option.value === value)) {
+    appearance.value = { ...appearance.value, [key]: value };
+  }
+}
+</script>
+
+<template>
+  <UIPopover side="bottom" align="end">
+    <UIPopoverTrigger as-child>
+      <UIButton :icon="SlidersHorizontal" label="문서 스타일" size="sm" variant="ghost">스타일</UIButton>
+    </UIPopoverTrigger>
+    <UIPopoverPortal>
+      <UIPopoverContent class="docs-appearance-panel ui-scrollbar">
+        <header class="docs-appearance-panel__header">
+          <UIPopoverTitle>문서 스타일</UIPopoverTitle>
+          <UIButton size="sm" variant="ghost" @click="appearance = { ...defaultDocsAppearance }">초기화</UIButton>
+        </header>
+        <fieldset v-for="group in groups" :key="group.title" class="docs-appearance-panel__group">
+          <legend>{{ group.title }}</legend>
+          <UIRadioGroup v-for="field in group.fields" :key="field.key" :label="field.label" orientation="horizontal"
+            :options="docsAppearanceOptions[field.key]" :model-value="appearance[field.key]"
+            @update:model-value="value => updateAppearance(field.key, value)" />
+        </fieldset>
+      </UIPopoverContent>
+    </UIPopoverPortal>
+  </UIPopover>
+</template>
+
+<style scoped>
+.docs-appearance-panel {
+  inline-size: min(22rem, calc(100vi - 2rem));
+  max-block-size: min(36rem, 75dvh, var(--sectile-position-available-height, 75dvh));
+  padding: var(--ui-space-lg);
+  overscroll-behavior: contain;
+}
+
+.docs-appearance-panel__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-xs);
+}
+
+.docs-appearance-panel__group {
+  min-inline-size: 0;
+  margin: var(--ui-space-md) 0 0;
+  padding: 0;
+  border: 0;
+  font-size: var(--ui-font-size-body-sm);
+}
+
+.docs-appearance-panel__group + .docs-appearance-panel__group { border-block-start: 1px solid var(--ui-color-divider); }
+.docs-appearance-panel__group legend { padding-inline: 0 var(--ui-space-xs); color: var(--ui-color-text-muted); }
+.docs-appearance-panel__group > :deep(.ui-radio-group) { margin-block-start: var(--ui-space-md); }
+</style>

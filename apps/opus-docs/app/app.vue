@@ -12,11 +12,13 @@ import {
   UITemporalProvider,
 } from "@connextable/ui";
 import { Search } from "@lucide/vue";
-import { computed, onMounted, ref, useTemplateRef, watch } from "vue";
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
 import { catalog, catalogBySlug } from "~/data/catalog";
 import { catalogNavigation, relatedComponents } from "~/data/catalog-navigation";
 import { referencePartGroups } from "~/data/catalog-reference";
+import { defaultDocsAppearance, type DocsAppearance } from "~/data/docs-appearance";
 import { standaloneReference } from "~/data/standalone-references";
+import "~/styles/docs-appearance.css";
 import { guidePages } from "#shared/guide-pages";
 import { sitePageUrl } from "#shared/utils/site-url";
 
@@ -36,6 +38,8 @@ const brandWordmark = `${baseURL}connextable-ui-wordmark.png`;
 const documentContent = useTemplateRef<HTMLElement>("documentContent");
 const sidebar = useTemplateRef<InstanceType<typeof UIDashboardSidebar>>("sidebar");
 const navbar = useTemplateRef<InstanceType<typeof UIDashboardNavbar>>("navbar");
+const appearance = ref<DocsAppearance>({ ...defaultDocsAppearance });
+const sidebarHeight = ref<number>();
 const measuredStickyHeight = ref<number>();
 const searchInput = useTemplateRef("searchInput");
 const searchQuery = ref("");
@@ -119,7 +123,7 @@ watch(query, () => {
   sidebar.value?.scrollNavigationToTop();
 });
 
-watch([sidebar, navbar], ([sidebarComponent, navbarComponent], _, onCleanup) => {
+watch([sidebar, navbar, () => appearance.value.dashboard], ([sidebarComponent, navbarComponent], _, onCleanup) => {
   const sidebarElement = sidebarComponent?.$el;
   const header = navbarComponent?.$el?.parentElement;
   if (!(sidebarElement instanceof HTMLElement) || !(header instanceof HTMLElement)) return;
@@ -127,7 +131,9 @@ watch([sidebar, navbar], ([sidebarComponent, navbarComponent], _, onCleanup) => 
   let frame = 0;
   const measure = () => {
     cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(() => {
+    frame = requestAnimationFrame(async () => {
+      sidebarHeight.value = sidebarElement.getBoundingClientRect().height;
+      await nextTick();
       const inset = Number.parseFloat(getComputedStyle(header).insetBlockStart) || 0;
       measuredStickyHeight.value = inset + header.getBoundingClientRect().height;
     });
@@ -182,6 +188,10 @@ useHead(() => ({
   ],
   htmlAttrs: {
     lang: "ko",
+    "data-docs-theme": appearance.value.theme,
+    "data-docs-accent": appearance.value.accent,
+    "data-docs-corners": appearance.value.corners,
+    "data-docs-density": appearance.value.density,
     style: measuredStickyHeight.value !== undefined
       ? `--playground-sticky-height: ${measuredStickyHeight.value}px;`
       : undefined,
@@ -192,7 +202,8 @@ onMounted(() => { mounted.value = true; });
 </script>
 
 <template>
-  <UIDashboard variant="inset" fixed-frame class="playground-dashboard">
+  <UIDashboard :variant="appearance.dashboard" fixed-frame class="playground-dashboard" :data-docs-sidebar="appearance.sidebar"
+    :style="sidebarHeight === undefined ? undefined : { '--playground-sidebar-height': `${sidebarHeight}px` }">
     <template #sidebar>
       <UIDashboardSidebar ref="sidebar" label="문서">
         <template #header>
@@ -288,6 +299,11 @@ onMounted(() => { mounted.value = true; });
               {{ category }}
             </template>
           </p>
+          <template #trailing>
+            <UIHostProvider portal-target="#teleports">
+              <DocsAppearanceControl v-model="appearance" />
+            </UIHostProvider>
+          </template>
         </UIDashboardNavbar>
       </template>
       <div class="playground-document">
@@ -387,6 +403,16 @@ body {
 
 .playground-dashboard {
   --ui-dashboard-sidebar-width: clamp(15rem, 23vw, 17rem);
+}
+
+.playground-dashboard[data-docs-sidebar="narrow"] {
+  --ui-dashboard-sidebar-width: clamp(12rem, 20vw, 14rem);
+}
+
+@container ui-dashboard (inline-size <= 42rem) {
+  .playground-dashboard[data-variant="flush"] .playground-main {
+    --ui-dashboard-panel-sticky-offset: var(--playground-sidebar-height, 3.5rem);
+  }
 }
 
 .playground-sidebar-link,
