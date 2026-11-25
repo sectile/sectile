@@ -14,6 +14,9 @@ range = [14600, 14699]
 [commands."install:workspace"]
 exec = ["pnpm", "install", "--frozen-lockfile"]
 
+[commands."resolve:workspace"]
+exec = ["pnpm", "install", "--no-frozen-lockfile", "--lockfile-only"]
+
 [commands."build:workspace"]
 exec = ["pnpm", "build"]
 

@@ -233,26 +233,26 @@ importers:
         specifier: 'catalog:'
         version: 1.76.0(vue@3.5.45(typescript@6.0.3))
       '@sectile/chart':
-        specifier: 0.16.2
-        version: 0.16.2
+        specifier: 0.16.3
+        version: 0.16.3
       '@sectile/core':
-        specifier: 0.16.1
-        version: 0.16.1
+        specifier: 0.17.0
+        version: 0.17.0
       '@sectile/form':
-        specifier: 0.15.3
-        version: 0.15.3
+        specifier: 0.15.4
+        version: 0.15.4
       '@sectile/tabular':
-        specifier: 0.18.1
-        version: 0.18.1(@sectile/virtual@0.16.2)
+        specifier: 0.18.2
+        version: 0.18.2(@sectile/virtual@0.16.3)
       '@sectile/temporal':
-        specifier: 0.16.1
-        version: 0.16.1
-      '@sectile/virtual':
         specifier: 0.16.2
         version: 0.16.2
+      '@sectile/virtual':
+        specifier: 0.16.3
+        version: 0.16.3
       '@sectile/vue':
-        specifier: 0.24.0
-        version: 0.24.0(@sectile/chart@0.16.2)(@sectile/form@0.15.3)(@sectile/tabular@0.18.1(@sectile/virtual@0.16.2))(@sectile/temporal@0.16.1)(@sectile/virtual@0.16.2)(vue@3.5.45(typescript@6.0.3))
+        specifier: 0.25.0
+        version: 0.25.0(@sectile/chart@0.16.3)(@sectile/form@0.15.4)(@sectile/tabular@0.18.2(@sectile/virtual@0.16.3))(@sectile/temporal@0.16.2)(@sectile/virtual@0.16.3)(vue@3.5.45(typescript@6.0.3))
       postcss:
         specifier: 8.5.33
         version: 8.5.33
@@ -1143,16 +1143,16 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@sectile/chart@0.16.2':
-    resolution: {integrity: sha512-U6gNOX4qBw/eGhlJBrn77gP6rRctbrHZlPje4R5UXOZJM7QmElLUdGdHZawTyCOPqJcgOcAO0YRjCHOUi0uQJw==}
+  '@sectile/chart@0.16.3':
+    resolution: {integrity: sha512-z6282Renbq7SG/NZOWjEPFqJeBWi3QrZlPWdoPG5+j8iIB1En6SdN1494HH5SByEhrZkPb/aPIHmkoJ3hhHikQ==}
     engines: {node: '>=24'}
 
-  '@sectile/core@0.16.1':
-    resolution: {integrity: sha512-6EmlkyJIUkwEERXmbjC4P0Y6iIrPlTY2LcvfJi/liDo5Z548rcGG4qJ07CCp3aS65no6A2JOi3aXjq4t8DheGA==}
+  '@sectile/core@0.17.0':
+    resolution: {integrity: sha512-wKDzY8/mGA+uiTFkk2wEScoNo0GrA07lC8R4k6r5ZNgyfk4ZnWMWlmBXzF+eWCasb48CucT6Y2RbziHaO6pRUQ==}
     engines: {node: '>=24'}
 
-  '@sectile/dom@0.23.1':
-    resolution: {integrity: sha512-9vCT0oEG1k9lRCyN1mUP/ql5GUuOBLYC5/JVezvAqtky/eP6MuKQeB4EnL4EoC3jjYyXk/nkb8qnXNUggCv2kg==}
+  '@sectile/dom@0.24.0':
+    resolution: {integrity: sha512-Z8RCC9tHiY47w7ie3Lv6NGsOfoDnTX9Qf6x5uyvQ2UaTAXSUmzxt/RRhV8dig5Z7AdzCRE+nfsmWa1p/1bRY+Q==}
     engines: {node: '>=24'}
     peerDependencies:
       '@sectile/chart': ^0.16.1
@@ -1172,12 +1172,12 @@ packages:
       '@sectile/virtual':
         optional: true
 
-  '@sectile/form@0.15.3':
-    resolution: {integrity: sha512-BAHiJkicGxuvsogr6VRc9EuYLLV3A2eMNbME6jqyKNmpI8OH4SZwwwlz9L/BU/oEduqFOfaKw3CI3vXTs3y/Kw==}
+  '@sectile/form@0.15.4':
+    resolution: {integrity: sha512-vTJF+XDLpmxtzV1XJ8azd891QUNzozPQ3sEvu1tzhLU6PNnXX6fVh1V0hn0+jt4nX1E61Y4hyN/rU6FE54Eq7A==}
     engines: {node: '>=24'}
 
-  '@sectile/tabular@0.18.1':
-    resolution: {integrity: sha512-TRY47g5sLGBG+jXtM1SwUlICisJpioTm7hdVPRYV5nAJLW+p6OoX/em+AAvkYV9EBO2Y9R2pNIGiMOLI3kG2HQ==}
+  '@sectile/tabular@0.18.2':
+    resolution: {integrity: sha512-JTGjoKPyQlLOg2m1Decdw6Cjqke3nSP/7Fsoa8XZ75li2fBu4pPTA+Slj1jiTaxB4IB6Qt6de9a3dqpr9EBPFw==}
     engines: {node: '>=24'}
     peerDependencies:
       '@sectile/virtual': ^0.16.1
@@ -1185,16 +1185,16 @@ packages:
       '@sectile/virtual':
         optional: true
 
-  '@sectile/temporal@0.16.1':
-    resolution: {integrity: sha512-PpYDif2764QC/AZKihrS+pKegRd/e+La9noXJTOozBfPnu02oPXxMGJ5TT/ISr+y8ZCFoGrs+iEda/lvDlYTyQ==}
+  '@sectile/temporal@0.16.2':
+    resolution: {integrity: sha512-PRlOOrugTb5zT1xHPdyEXtjwUil7S3W0NGyr91kBFCLS0kSYX4ulwLGSnI1v0emsOae7sGVcQNyoWIQYlPyMGQ==}
     engines: {node: '>=24'}
 
-  '@sectile/virtual@0.16.2':
-    resolution: {integrity: sha512-LG815IIxLAqnWgc1ZT+Re68zKK7YjV7ckvEkexZeaVCJyDyi/UClHuSRDG5JTagijIlKwXU1gdXRXNp79QtybA==}
+  '@sectile/virtual@0.16.3':
+    resolution: {integrity: sha512-md2JGl0cGu6K9tUBrhOI/YB/MxWW0joHAqMJTmqMZ+PVzoeEFLbBncfQpYH4xQyAVAXpNPvMf92wMFY77Eu20A==}
     engines: {node: '>=24'}
 
-  '@sectile/vue@0.24.0':
-    resolution: {integrity: sha512-3ghLvx/kKzgXtOj1fG1KDmHd07sjVXsL4VUCfomEFQ3E7hxGhvB9gST3Zhn564IFYJ9bQ4vfxf2T2PF1+UCm5Q==}
+  '@sectile/vue@0.25.0':
+    resolution: {integrity: sha512-C0Xab2/7rZFzuArUCvVkRaA/bnCVR/Ytw2tlzh+gL4Efbm5ki3nv+1XRmTyk8oaHLsoT6GGcx1JESwcBInq2Hg==}
     engines: {node: '>=24'}
     peerDependencies:
       '@sectile/chart': ^0.16.1
@@ -4456,51 +4456,51 @@ snapshots:
   '@rollup/rollup-win32-x64-msvc@4.68.7':
     optional: true
 
-  '@sectile/chart@0.16.2':
+  '@sectile/chart@0.16.3':
     dependencies:
-      '@sectile/core': 0.16.1
+      '@sectile/core': 0.17.0
 
-  '@sectile/core@0.16.1': {}
+  '@sectile/core@0.17.0': {}
 
-  '@sectile/dom@0.23.1(@sectile/chart@0.16.2)(@sectile/form@0.15.3)(@sectile/tabular@0.18.1(@sectile/virtual@0.16.2))(@sectile/temporal@0.16.1)(@sectile/virtual@0.16.2)':
+  '@sectile/dom@0.24.0(@sectile/chart@0.16.3)(@sectile/form@0.15.4)(@sectile/tabular@0.18.2(@sectile/virtual@0.16.3))(@sectile/temporal@0.16.2)(@sectile/virtual@0.16.3)':
     dependencies:
-      '@sectile/core': 0.16.1
+      '@sectile/core': 0.17.0
     optionalDependencies:
-      '@sectile/chart': 0.16.2
-      '@sectile/form': 0.15.3
-      '@sectile/tabular': 0.18.1(@sectile/virtual@0.16.2)
-      '@sectile/temporal': 0.16.1
-      '@sectile/virtual': 0.16.2
+      '@sectile/chart': 0.16.3
+      '@sectile/form': 0.15.4
+      '@sectile/tabular': 0.18.2(@sectile/virtual@0.16.3)
+      '@sectile/temporal': 0.16.2
+      '@sectile/virtual': 0.16.3
 
-  '@sectile/form@0.15.3':
+  '@sectile/form@0.15.4':
     dependencies:
-      '@sectile/core': 0.16.1
+      '@sectile/core': 0.17.0
 
-  '@sectile/tabular@0.18.1(@sectile/virtual@0.16.2)':
+  '@sectile/tabular@0.18.2(@sectile/virtual@0.16.3)':
     dependencies:
-      '@sectile/core': 0.16.1
+      '@sectile/core': 0.17.0
     optionalDependencies:
-      '@sectile/virtual': 0.16.2
+      '@sectile/virtual': 0.16.3
 
-  '@sectile/temporal@0.16.1':
+  '@sectile/temporal@0.16.2':
     dependencies:
-      '@sectile/core': 0.16.1
+      '@sectile/core': 0.17.0
 
-  '@sectile/virtual@0.16.2':
+  '@sectile/virtual@0.16.3':
     dependencies:
-      '@sectile/core': 0.16.1
+      '@sectile/core': 0.17.0
 
-  '@sectile/vue@0.24.0(@sectile/chart@0.16.2)(@sectile/form@0.15.3)(@sectile/tabular@0.18.1(@sectile/virtual@0.16.2))(@sectile/temporal@0.16.1)(@sectile/virtual@0.16.2)(vue@3.5.45(typescript@6.0.3))':
+  '@sectile/vue@0.25.0(@sectile/chart@0.16.3)(@sectile/form@0.15.4)(@sectile/tabular@0.18.2(@sectile/virtual@0.16.3))(@sectile/temporal@0.16.2)(@sectile/virtual@0.16.3)(vue@3.5.45(typescript@6.0.3))':
     dependencies:
-      '@sectile/core': 0.16.1
-      '@sectile/dom': 0.23.1(@sectile/chart@0.16.2)(@sectile/form@0.15.3)(@sectile/tabular@0.18.1(@sectile/virtual@0.16.2))(@sectile/temporal@0.16.1)(@sectile/virtual@0.16.2)
+      '@sectile/core': 0.17.0
+      '@sectile/dom': 0.24.0(@sectile/chart@0.16.3)(@sectile/form@0.15.4)(@sectile/tabular@0.18.2(@sectile/virtual@0.16.3))(@sectile/temporal@0.16.2)(@sectile/virtual@0.16.3)
       vue: 3.5.45(typescript@6.0.3)
     optionalDependencies:
-      '@sectile/chart': 0.16.2
-      '@sectile/form': 0.15.3
-      '@sectile/tabular': 0.18.1(@sectile/virtual@0.16.2)
-      '@sectile/temporal': 0.16.1
-      '@sectile/virtual': 0.16.2
+      '@sectile/chart': 0.16.3
+      '@sectile/form': 0.15.4
+      '@sectile/tabular': 0.18.2(@sectile/virtual@0.16.3)
+      '@sectile/temporal': 0.16.2
+      '@sectile/virtual': 0.16.3
 
   '@shikijs/core@4.6.0':
     dependencies:

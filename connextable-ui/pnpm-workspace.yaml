@@ -12,11 +12,11 @@ allowBuilds:
   esbuild@0.28.2: true
 
 minimumReleaseAgeExclude:
-  - '@sectile/chart@0.16.2'
-  - '@sectile/core@0.16.1'
-  - '@sectile/dom@0.23.1'
-  - '@sectile/form@0.15.3'
-  - '@sectile/tabular@0.18.1'
-  - '@sectile/temporal@0.16.1'
-  - '@sectile/virtual@0.16.2'
-  - '@sectile/vue@0.24.0'
+  - '@sectile/chart@0.16.3'
+  - '@sectile/core@0.17.0'
+  - '@sectile/dom@0.24.0'
+  - '@sectile/form@0.15.4'
+  - '@sectile/tabular@0.18.2'
+  - '@sectile/temporal@0.16.2'
+  - '@sectile/virtual@0.16.3'
+  - '@sectile/vue@0.25.0'
