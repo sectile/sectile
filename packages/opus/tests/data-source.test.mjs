@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { useDataSource } from "@connextable/ui";
+import { useCommandPalette, useDataSource } from "@connextable/ui";
 import { effectScope, shallowRef } from "vue";
 
 test("query ownership retains the previous projection but only commits the latest query", async () => {
@@ -77,4 +77,51 @@ test("disposing the data scope while resolving a key prevents the read", async (
   assert.equal((await source.request("query")).status, "canceled");
   assert.equal(reads, 0);
   assert.equal(source.snapshot.value.status, "idle");
+});
+
+test("remote command groups finish the current query when another group changes it during lookup", async () => {
+  const scope = effectScope();
+  try {
+    const query = shallowRef("A");
+    const active = shallowRef(false);
+    const reads = [];
+    const groups = [
+      { id: "first", label: "First", source: { read(input) {
+        reads.push(["first", input]);
+        if (input === "A") query.value = "B";
+        return [{ id: input, label: input }];
+      } } },
+      { id: "second", label: "Second", source: { read(input) {
+        reads.push(["second", input]);
+        return [{ id: input, label: input }];
+      } } },
+    ];
+    const results = scope.run(() => useCommandPalette(groups, { query, active }));
+
+    active.value = true;
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(reads, [["first", "A"], ["first", "B"], ["second", "B"]]);
+    assert.deepEqual(results.value.map(group => [group.status, group.items[0]?.id]), [["ready", "B"], ["ready", "B"]]);
+  } finally {
+    scope.stop();
+  }
+});
+
+test("updating group definitions requests only newly attached remote sources", async () => {
+  const scope = effectScope();
+  try {
+    const reads = [];
+    const group = id => ({ id, label: id, source: { read(query) { reads.push([id, query]); return []; } } });
+    const first = group("first");
+    const second = group("second");
+    const groups = shallowRef([first]);
+    scope.run(() => useCommandPalette(groups, { query: "B" }));
+    await new Promise(resolve => setImmediate(resolve));
+    groups.value = [{ ...first, label: "Renamed first" }];
+    groups.value = [second, ...groups.value];
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(reads, [["first", "B"], ["second", "B"]]);
+  } finally {
+    scope.stop();
+  }
 });

@@ -20,6 +20,7 @@ interface Reader<Item extends CommandPaletteItem> {
   readonly scope: EffectScope;
   readonly source: DataSource<string, readonly Item[]>;
   readonly controller: DataController<string, readonly Item[]>;
+  query?: string;
 }
 
 export function useCommandPalette<Item extends CommandPaletteItem>(
@@ -40,6 +41,8 @@ export function useCommandPalette<Item extends CommandPaletteItem>(
     for (const group of definitions) {
       if (seen.has(group.id)) throw new TypeError(`Duplicate command group: ${group.id}`);
       seen.add(group.id);
+    }
+    for (const group of definitions) {
       const source = group.source;
       if (!source) continue;
       const candidate = previous.get(group.id);
@@ -51,14 +54,23 @@ export function useCommandPalette<Item extends CommandPaletteItem>(
         next.set(group.id, { source, controller, scope });
       }
     }
-    for (const [id, owner] of previous) if (next.get(id) !== owner) owner.scope.stop();
-    readers.value = next;
+    if (previous.size === next.size && [...next].every(([id, reader]) => previous.get(id) === reader)) return;
+    try {
+      readers.value = next;
+    } finally {
+      for (const [id, owner] of previous) if (next.get(id) !== owner) owner.scope.stop();
+    }
   }, { immediate: true, flush: "sync" });
 
   watch([query, active, readers], ([term, enabled, current]) => {
-    for (const { controller } of current.values()) {
-      if (!enabled || !term) controller.cancel();
-      else void controller.request(term);
+    const requested = enabled && term ? term : undefined;
+    for (const reader of current.values()) {
+      // A source or an abort listener can change the query or groups synchronously.
+      if (query.value !== term || active.value !== enabled || readers.value !== current) return;
+      if (reader.query === requested) continue;
+      reader.query = requested;
+      if (requested === undefined) reader.controller.cancel();
+      else void reader.controller.request(requested);
     }
   }, { immediate: true, flush: "sync" });
 
