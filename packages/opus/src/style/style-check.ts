@@ -129,12 +129,23 @@ export function checkStyleSource(source: string, file: string, options: StyleChe
         for (const prop of node.props) {
           const line = prop.loc.start.line;
           const column = prop.loc.start.column;
-          const name = prop.type === 6 ? prop.name : prop.arg?.content;
-          if (!options.library && /^data-(?:ui-style-(?:role|slot|local)|scope|part)$/.test(name ?? "")) {
-            report("reserved-marker", `Bind a style recipe to supply ${name}.`, line, column);
+          if (options.library || prop.type === 7 && prop.name !== "bind") continue;
+          const names = [prop.type === 6 ? prop.name : prop.arg?.content];
+          const binding = prop.type === 7 && !prop.arg && prop.exp?.type === 4 ? prop.exp.ast : undefined;
+          if (binding && binding.type === "ObjectExpression") {
+            for (const entry of binding.properties) {
+              if (entry.type === "SpreadElement") continue;
+              if (entry.key.type === "StringLiteral") names.push(entry.key.value);
+              else if (!entry.computed && entry.key.type === "Identifier") names.push(entry.key.name);
+            }
           }
-          const objectBinding = prop.type === 7 && prop.name === "bind" && !prop.arg && /\bstyle\s*:/.test(prop.exp?.content ?? "");
-          if ((name !== "style" && !objectBinding) || options.library) continue;
+          const attributes = new Set(names.flatMap(name => name?.toLowerCase() ?? []));
+          for (const name of attributes) {
+            if (/^data-(?:ui-style-(?:role|slot|local)|scope|part)$/.test(name)) {
+              report("reserved-marker", `Bind a style recipe to supply ${name}.`, line, column);
+            }
+          }
+          if (!attributes.has("style")) continue;
           if (prop.type === 6 && prop.value) stylesheet(`* { ${prop.value.content} }`, line - 1);
           else if (prop.type === 7 && !options.runtimeInputs?.includes(prop.exp?.content ?? "")) {
             report("dynamic-style", "Use a local slot or declare the runtime style input.", line, column);

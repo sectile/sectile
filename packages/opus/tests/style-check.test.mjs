@@ -38,3 +38,16 @@ test("CSS casing preserves managed-property and token checks", () => {
     ["owned-property", 1], ["owned-property", 2], ["token-kind", 4], ["style-token", 5],
   ]);
 });
+
+test("template style and role checks use attribute names and literal v-bind keys", () => {
+  const issues = checkStyleSource(`<template>
+    <div STYLE="color: red" DATA-UI-STYLE-ROLE="button"></div>
+    <div v-bind="{ 'style': runtimeStyle, 'data-part': 'button' }"></div>
+    <div v-bind="{ ['style']: runtimeStyle }"></div>
+    <div v-bind="{ title: 'style: example' }"></div>
+  </template>`, "App.vue");
+  assert.deepEqual(issues.map(({ rule, line }) => [rule, line]), [
+    ["owned-property", 2], ["style-token", 2], ["reserved-marker", 2], ["reserved-marker", 3],
+    ["dynamic-style", 3], ["dynamic-style", 4],
+  ]);
+});
