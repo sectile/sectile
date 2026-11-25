@@ -2,7 +2,7 @@ import { computed, defineComponent, h, inject, mergeProps, provide, shallowRef, 
 import { Clock } from "@lucide/vue";
 import { clearRecipe } from "../clear/clear-recipe";
 import { withCalendarDayLabel } from "./calendar-day";
-import { TemporalProvider, useTemporalFormatter, type TemporalFormatterOptions } from "@sectile/vue/temporal/temporal-provider";
+import { TemporalProvider, useTemporalEditingFormatter, useTemporalFormatter, type TemporalFormatterOptions } from "@sectile/vue/temporal/temporal-provider";
 import { DateField } from "@sectile/vue/temporal/date-field";
 import { CalendarContent, CalendarInput, CalendarRoot } from "@sectile/vue/temporal/calendar";
 import { DateRangeFieldRoot, DateRangeFieldStartInput, DateRangeFieldEndInput } from "@sectile/vue/temporal/date-range-field";
@@ -235,7 +235,7 @@ const InlineTimeField = defineComponent({
     precision: String as PropType<TimeFieldPrecision>,
   },
   setup(props, { slots }) {
-    const formatter = useTemporalFormatter();
+    const formatter = useTemporalEditingFormatter();
     const { locale } = useTemporalDisplay();
     const renderField = useCompositeValueForm(props, {
       focus: '[role="listbox"]',
@@ -243,8 +243,8 @@ const InlineTimeField = defineComponent({
       values() {
         if (!props.value) return [];
         const precision = props.precision ?? "minute";
-        const format = formatter.value?.timeFieldFormat(precision);
-        return [formatTimeFieldValue(props.value, format?.ok ? format.value : createTimeFieldFormat({ precision }))];
+        const format = formatter.timeFieldFormat(precision);
+        return [formatTimeFieldValue(props.value, format ?? createTimeFieldFormat({ precision }))];
       },
     });
     return () => renderField(bindings => slots.default?.(bindings)[0]);
@@ -452,7 +452,7 @@ const UITimePickerColumn = defineComponent({
   },
   setup(props, { attrs, slots }) {
     const { locale } = useTemporalDisplay();
-    const formatter = useTemporalFormatter();
+    const formatter = useTemporalEditingFormatter();
     const listbox = shallowRef<HTMLElement>();
     const { state: scrollState, scrollToElement } = useScrollArea(listbox);
     const centerSelection = () => {
@@ -476,8 +476,8 @@ const UITimePickerColumn = defineComponent({
       if (props.label !== undefined) return props.label;
       const { part } = props;
       if (part === "dayPeriod") {
-        const format = formatter.value?.timeFieldFormat();
-        return (format?.ok && format.value.dayPeriods?.join(" / ")) || "AM / PM";
+        const format = formatter.timeFieldFormat("minute");
+        return format?.dayPeriods?.join(" / ") || "AM / PM";
       }
       const korean = { hour: "시", minute: "분", second: "초", millisecond: "밀리초" };
       if (locale.value.startsWith("ko")) return korean[part];

@@ -1,11 +1,10 @@
-import { okResult } from "@sectile/core/result";
 import { createDateFieldFormat, type DateFieldFormat, type DateFieldFormatOptions } from "@sectile/temporal/date-field";
-import { createDateTimeFieldFormat, type DateTimeFieldFormatOptions, type DateTimeRange, type DateTimeValue } from "@sectile/temporal/date-time-field";
+import { createDateTimeFieldFormat, type DateTimeFieldFormat, type DateTimeFieldFormatOptions, type DateTimeRange, type DateTimeValue } from "@sectile/temporal/date-time-field";
 import { createTimeFieldFormat, type TimeFieldFormat, type TimeFieldHourCycle, type TimeFieldPrecision } from "@sectile/temporal/time-field";
 import type { DateTimePickerRoot } from "@sectile/vue/temporal/date-time-picker";
 import type { DateTimeRangePickerRoot } from "@sectile/vue/temporal/date-time-range-picker";
-import { TemporalProvider, useTemporalFormatter, useTemporalReferenceDate, type TemporalFormatter } from "@sectile/vue/temporal/temporal-provider";
-import { computed, defineComponent, getCurrentInstance, h, inject, provide, type Component, type ComponentInternalInstance, type ComputedRef, type InjectionKey, type PropType } from "vue";
+import { TemporalProvider, useTemporalFormatter, type TemporalEditingFormats, type TemporalFormatter } from "@sectile/vue/temporal/temporal-provider";
+import { computed, defineComponent, h, inject, type Component, type ComputedRef, type InjectionKey, type PropType } from "vue";
 import { defaultTemporalFormatting } from "./temporal-display";
 
 export interface TemporalInputFormats {
@@ -69,81 +68,37 @@ function timeFormat(base: TimeFieldFormat, options: TemporalInputFormats["time"]
   });
 }
 
-function withInputFormats(base: TemporalFormatter, options: TemporalInputFormats): TemporalFormatter {
-  const date = base.dateFieldFormat();
-  const resolvedDate = date.ok ? okResult<DateFieldFormat, never>(dateFormat(date.value, options.date)) : date;
-  const times = new Map<TimeFieldPrecision, ReturnType<TemporalFormatter["timeFieldFormat"]>>();
-  const dateTimes = new Map<TimeFieldPrecision, ReturnType<TemporalFormatter["dateTimeFieldFormat"]>>();
-
-  return {
-    ...base,
-    dateOrder: options.date?.order ?? base.dateOrder,
-    dateFieldFormat: () => resolvedDate,
-    timeFieldFormat(precision = "minute") {
-      const cached = times.get(precision);
-      if (cached) return cached;
-      const fallback = base.timeFieldFormat(precision);
-      if (!fallback.ok || !options.time) return fallback;
-      const result = okResult<TimeFieldFormat, never>(timeFormat(fallback.value, options.time, base.locale));
-      times.set(precision, result);
-      return result;
-    },
-    dateTimeFieldFormat(precision = "minute") {
-      const cached = dateTimes.get(precision);
-      if (cached) return cached;
-      const fallback = base.dateTimeFieldFormat(precision);
-      if (!fallback.ok) return fallback;
-      const format = fallback.value;
-      const result = okResult<ReturnType<typeof createDateTimeFieldFormat>, never>(createDateTimeFieldFormat({
-        date: options.date && resolvedDate.ok ? resolvedDate.value : format.date,
-        time: timeFormat(format.time, options.time, base.locale),
-        order: options.dateTime?.order ?? format.order,
-        separator: options.dateTime?.separator ?? format.separator,
-      }));
-      dateTimes.set(precision, result);
-      return result;
-    },
-  };
-}
-
-interface SectileTemporalContext {
-  formatter: ReturnType<typeof useTemporalFormatter>;
-  referenceDate: ReturnType<typeof useTemporalReferenceDate>;
-}
-
-type ProviderInstance = ComponentInternalInstance & { provides: Record<symbol, SectileTemporalContext | undefined> };
-
-function provideTemporalFormatter(transform: (formatter: TemporalFormatter) => TemporalFormatter) {
-  const formatter = useTemporalFormatter();
-  const referenceDate = useTemporalReferenceDate();
-  let provider = (getCurrentInstance()?.parent as ProviderInstance | undefined)?.provides;
-  // Vue's TemporalProvider accepts locale and time zone. Combined and time
-  // fields still read custom editing formats through its formatter.
-  while (provider) {
-    const context = provider;
-    const key = Object.getOwnPropertySymbols(context).find(symbol =>
-      context[symbol]?.formatter === formatter && context[symbol]?.referenceDate === referenceDate);
-    if (key !== undefined) {
-      provide(key, {
-        ...context[key],
-        formatter: computed(() => formatter.value && transform(formatter.value)),
-      });
-      return true;
+function createEditingFormats(base: TemporalFormatter, options: TemporalInputFormats): TemporalEditingFormats {
+  const baseDate = base.dateFieldFormat();
+  const date = options.date && baseDate.ok ? dateFormat(baseDate.value, options.date) : undefined;
+  const time: Partial<Record<TimeFieldPrecision, TimeFieldFormat>> = {};
+  const dateTime: Partial<Record<TimeFieldPrecision, DateTimeFieldFormat>> = {};
+  for (const precision of ["minute", "second", "millisecond"] as const) {
+    if (options.time) {
+      const baseTime = base.timeFieldFormat(precision);
+      if (baseTime.ok) time[precision] = timeFormat(baseTime.value, options.time, base.locale);
     }
-    provider = Object.getPrototypeOf(provider);
+    const baseDateTime = base.dateTimeFieldFormat(precision);
+    if (!baseDateTime.ok) continue;
+    const format = baseDateTime.value;
+    dateTime[precision] = createDateTimeFieldFormat({
+      date: date ?? format.date,
+      time: timeFormat(format.time, options.time, base.locale),
+      order: options.dateTime?.order ?? format.order,
+      separator: options.dateTime?.separator ?? format.separator,
+    });
   }
-  return false;
+  return { ...(date === undefined ? {} : { date }), time, dateTime };
 }
 
 export const TemporalInputFormatProvider = defineComponent({
   setup(_, { slots }) {
     const formats = inject(temporalInputFormatsKey, undefined);
-    const connected = provideTemporalFormatter(formatter =>
-      formats?.value ? withInputFormats(formatter, formats.value) : formatter);
-    return () => {
-      if (!connected && formats?.value) throw new Error("UITemporalProvider could not connect inputFormats to Sectile.");
-      return slots.default?.();
-    };
+    const formatter = useTemporalFormatter();
+    const editingFormats = computed(() => formats?.value && formatter.value
+      ? createEditingFormats(formatter.value, formats.value)
+      : undefined);
+    return () => h(TemporalProvider, { editingFormats: editingFormats.value }, slots);
   },
 });
 

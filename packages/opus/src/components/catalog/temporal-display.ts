@@ -1,7 +1,7 @@
 import { formatDateFieldValue, type DateValue } from "@sectile/temporal/date-field";
 import { formatDateTimeFieldValue, formatDateTimeValue, type DateTimeValue } from "@sectile/temporal/date-time-field";
 import { formatTimeFieldValue, type TimeValue } from "@sectile/temporal/time-field";
-import { useTemporalFormatter } from "@sectile/vue/temporal/temporal-provider";
+import { useTemporalEditingFormatter, useTemporalFormatter } from "@sectile/vue/temporal/temporal-provider";
 import { computed, inject, type InjectionKey, type Ref } from "vue";
 
 type Year = Pick<DateValue, "year">;
@@ -24,6 +24,7 @@ const defaultFormats: TemporalDisplayFormats = {
 
 export function useTemporalDisplay() {
   const temporal = useTemporalFormatter();
+  const editing = useTemporalEditingFormatter();
   const formats = inject(temporalDisplayFormatsKey, undefined);
   const locale = computed(() => temporal.value?.locale ?? defaultTemporalFormatting.locale);
   const dayNumber = computed(() => new Intl.NumberFormat(locale.value, { useGrouping: false }));
@@ -71,21 +72,19 @@ export function useTemporalDisplay() {
     date(value: DateValue) {
       const display = formatters.value("date");
       if (display) return display.format(civilDate(value));
-      const format = temporal.value?.dateFieldFormat();
-      return formatDateFieldValue(value, format?.ok ? format.value : undefined);
+      return formatDateFieldValue(value, editing.dateFieldFormat());
     },
     dateTime(value: DateTimeValue) {
       const display = formatters.value("dateTime");
       if (display) return display.format(civilDate(value.date, value.time));
       const { second, millisecond } = value.time;
       const precision = millisecond ? "millisecond" : second ? "second" : "minute";
-      const format = temporal.value?.dateTimeFieldFormat(precision);
-      return format?.ok ? formatDateTimeFieldValue(value, format.value) : formatDateTimeValue(value).replace("T", " ");
+      const format = editing.dateTimeFieldFormat(precision);
+      return format ? formatDateTimeFieldValue(value, format) : formatDateTimeValue(value).replace("T", " ");
     },
     time(value: TimeValue) {
       const precision = value.millisecond ? "millisecond" : value.second ? "second" : "minute";
-      const format = temporal.value?.timeFieldFormat(precision);
-      return formatTimeFieldValue(value, format?.ok ? format.value : undefined);
+      return formatTimeFieldValue(value, editing.timeFieldFormat(precision));
     },
   };
 }

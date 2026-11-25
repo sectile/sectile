@@ -1,7 +1,6 @@
 <script setup lang="ts" generic="ID extends string">
 import { SequenceReorderRoot, type ReorderRootSlotProps, type SequenceReorderRootProps } from "@sectile/vue/reorder";
-import { moveSequenceBatch } from "./reorder-batch";
-import { useReorderSelection, type ReorderInteraction, type ReorderInteractionChange } from "./reorder-selection";
+import { useReorderSelection, type ReorderInteractionChange } from "./reorder-selection";
 
 const props = defineProps<SequenceReorderRootProps<ID> & { multiple?: boolean }>();
 const selected = defineModel<readonly ID[]>("selected", { default: () => [] });
@@ -10,32 +9,22 @@ const emit = defineEmits<{
   "interaction-change": [change: ReorderInteractionChange<NoInfer<ID>>];
 }>();
 defineSlots<{
-  default?(state: Omit<ReorderRootSlotProps<ID>, "interaction"> & { interaction: ReorderInteraction<ID> }): unknown;
+  default?(state: ReorderRootSlotProps<ID>): unknown;
 }>();
 
-const selection = useReorderSelection({
+const selectedSources = useReorderSelection({
   multiple: () => props.multiple ?? false,
   locked: () => props.disabled ?? false,
-  controlled: () => props.controlled ?? false,
-  order: () => props.items,
+  contains: id => props.items.includes(id),
   selected,
-  orderedSources: (items, ids) => items.filter(id => ids.has(id)),
-  move: moveSequenceBatch,
-  update: items => emit("update:items", items),
-  onInteraction: change => emit("interaction-change", change),
 });
-const order = selection.order;
-
-function preview(state: ReorderRootSlotProps<ID>) {
-  const items = selection.preview();
-  return items === undefined ? state.getPreviewState() : { ok: true as const, value: { ids: items } };
-}
 </script>
 
 <template>
   <SequenceReorderRoot
-    :items="multiple ? order : items"
-    :controlled="multiple || controlled"
+    :items="items"
+    :controlled="controlled"
+    :getSourceIDs="getSourceIDs ?? selectedSources"
     :as="as"
     :as-child="asChild"
     :disabled="disabled"
@@ -44,14 +33,10 @@ function preview(state: ReorderRootSlotProps<ID>) {
     :orientation="orientation"
     :role-description="roleDescription"
     :keyboard-mode="keyboardMode ?? (multiple ? 'preview' : undefined)"
-    @update:items="selection.update"
-    @interaction-change="selection.change"
+    @update:items="emit('update:items', $event)"
+    @interaction-change="emit('interaction-change', $event)"
     v-slot="state"
   >
-    <slot
-      v-bind="state"
-      :interaction="selection.interaction(state.interaction)"
-      :get-preview-state="multiple ? () => preview(state) : state.getPreviewState"
-    />
+    <slot v-bind="state" />
   </SequenceReorderRoot>
 </template>

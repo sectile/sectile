@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { History } from "@lucide/vue";
-import { computed, ref, useId } from "vue";
+import { computed, ref, useId, useTemplateRef } from "vue";
 import { useDataSource } from "@connextable/ui";
 
 const prefix = useId();
+const scrollport = useTemplateRef<HTMLElement>("scrollport");
 const history = [
   { id: "opened", title: "배송지 정정 문의 접수", actor: "고객", time: "09:12", detail: "주문을 완료한 뒤 배송 주소의 동과 호수가 이전 주소로 표시된 것을 확인했습니다." },
   { id: "assigned", title: "배송 상담팀 배정", actor: "고객센터", time: "09:15", detail: "택배사로 송장을 전달하기 전에 주소를 변경할 수 있는지 확인을 요청했습니다." },
@@ -67,7 +68,7 @@ async function loadHistory(direction: "before" | "after", anchor: string | null,
       </header>
       <UIFeed
         v-slot="{ pending }" :items="items" :revision="revision" :request-generation="requestGeneration"
-        :get-position="getPosition" label="배송지 정정 상담 기록"
+        :get-position="getPosition" :scrollport="scrollport ?? undefined" label="배송지 정정 상담 기록"
         class="feed-demo__list" @request-window="loadHistory"
       >
         <UIFeedLoadEarlier v-if="start > 0" as-child>
@@ -75,7 +76,7 @@ async function loadHistory(direction: "before" | "after", anchor: string | null,
             {{ pending === "before" ? "이전 기록 불러오는 중…" : failed ? "이전 기록 다시 시도" : "이전 상담 기록 불러오기" }}
           </UIButton>
         </UIFeedLoadEarlier>
-        <div class="feed-demo__scroll" style="max-block-size: 21rem; overflow: auto">
+        <div ref="scrollport" class="feed-demo__scroll" style="max-block-size: 21rem; overflow: auto">
           <UIFeedItem
             v-for="event in visible" :key="event.id" :value="event.id"
             :aria-labelledby="`${prefix}-${event.id}`" :aria-setsize="history.length" class="feed-demo__entry"

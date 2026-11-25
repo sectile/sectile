@@ -4,8 +4,7 @@ import {
   type TreeReorderRootProps, type TreeReorderRootSlotProps, type TreeReorderTarget,
 } from "@sectile/vue/reorder";
 import { computed, useTemplateRef } from "vue";
-import { moveTreeBatch, treeBatchRoots } from "./reorder-batch";
-import { useReorderSelection, type ReorderInteraction, type ReorderInteractionChange } from "./reorder-selection";
+import { useReorderSelection, type ReorderInteractionChange } from "./reorder-selection";
 
 defineOptions({ inheritAttrs: false });
 type MovePredicate = NonNullable<TreeReorderRootProps<ID>["policies"]>["canMove"];
@@ -21,35 +20,20 @@ const emit = defineEmits<{
   "interaction-change": [change: ReorderInteractionChange<NoInfer<ID>>];
 }>();
 defineSlots<{
-  default?(state: Omit<TreeReorderRootSlotProps<ID>, "interaction"> & { interaction: ReorderInteraction<ID> }): unknown;
+  default?(state: TreeReorderRootSlotProps<ID>): unknown;
 }>();
 const root = useTemplateRef<TreeReorderExpose<ID>>("root");
 
-const selection = useReorderSelection({
+const selectedSources = useReorderSelection({
   multiple: () => props.multiple ?? false,
   locked: () => Boolean(props.disabled || props.readonly),
-  controlled: () => props.controlled ?? false,
-  order: () => props.nodes,
+  contains: id => props.nodes.some(node => node.id === id),
   selected,
-  orderedSources: treeBatchRoots<ID>,
-  move: (nodes, ids, target) => moveTreeBatch(nodes, ids, target, {
-    ...policies.value,
-    maxDepth: props.layout === "columns" ? 1 : undefined,
-  }),
-  update: nodes => emit("update:nodes", nodes),
-  onInteraction: change => emit("interaction-change", change),
 });
-const order = selection.order;
-
-function preview(state: TreeReorderRootSlotProps<ID>) {
-  const nodes = selection.preview();
-  return nodes === undefined ? state.getPreviewState() : { ok: true as const, value: { nodes } };
-}
 
 defineExpose({
   element: computed(() => root.value?.element ?? null),
-  move: (id: NoInfer<ID>, target: TreeReorderTarget<NoInfer<ID>>) =>
-    selection.moveSingle(() => root.value?.move(id, target) ?? false),
+  move: (id: NoInfer<ID>, target: TreeReorderTarget<NoInfer<ID>>) => root.value?.move(id, target) ?? false,
   canMove: (id: NoInfer<ID>, target: TreeReorderTarget<NoInfer<ID>>) => root.value?.canMove(id, target) ?? false,
   focus: (id?: NoInfer<ID>) => root.value?.focus(id),
 });
@@ -59,8 +43,9 @@ defineExpose({
   <TreeReorderRoot
     ref="root"
     v-bind="{ ...$attrs, policies }"
-    :nodes="multiple ? order : nodes"
-    :controlled="multiple || controlled"
+    :nodes="nodes"
+    :controlled="controlled"
+    :getSourceIDs="getSourceIDs ?? selectedSources"
     :as="as"
     :as-child="asChild"
     :direction="direction"
@@ -72,14 +57,10 @@ defineExpose({
     :readonly="readonly"
     :role-description="roleDescription"
     :keyboard-mode="keyboardMode ?? (multiple ? 'preview' : undefined)"
-    @update:nodes="selection.update"
-    @interaction-change="selection.change"
+    @update:nodes="emit('update:nodes', $event)"
+    @interaction-change="emit('interaction-change', $event)"
     v-slot="state"
   >
-    <slot
-      v-bind="state"
-      :interaction="selection.interaction(state.interaction)"
-      :get-preview-state="multiple ? () => preview(state) : state.getPreviewState"
-    />
+    <slot v-bind="state" />
   </TreeReorderRoot>
 </template>

@@ -2,13 +2,13 @@ import { createDateFieldFormat, formatDateFieldValue, parseDateFieldValue, type 
 import { createTimeFieldFormat, formatTimeFieldValue, parseTimeFieldValue, type TimeFieldFormat, type TimeFieldPrecision } from "@sectile/temporal/time-field";
 import { createDateTimeFieldFormat, formatDateTimeFieldValue, parseDateTimeFieldValue, type DateTimeFieldFormat } from "@sectile/temporal/date-time-field";
 import { provideFormControlReset } from "@sectile/vue/form-boundary";
-import { useTemporalFormatter } from "@sectile/vue/temporal/temporal-provider";
+import { useTemporalEditingFormatter } from "@sectile/vue/temporal/temporal-provider";
 import { computed, defineComponent, h, inject, mergeProps, provide, shallowRef, type Component, type ComputedRef, type InjectionKey, type PropType } from "vue";
 import { useFieldClear } from "../clear/clearable";
 import { fieldRecipe } from "../control-recipes";
 
 type TemporalInputKind = "date" | "date-time-date" | "time" | "date-time-time" | "date-time";
-type Formatter = ReturnType<typeof useTemporalFormatter>["value"];
+type Formatter = ReturnType<typeof useTemporalEditingFormatter>;
 type EditingFormat = DateFieldFormat | TimeFieldFormat | DateTimeFieldFormat;
 const editingFormatKey: InjectionKey<ComputedRef<EditingFormat | undefined>> = Symbol("UITemporalEditingFormat");
 
@@ -55,18 +55,14 @@ function flexibleTime(text: string) {
   return result.ok ? result.value : undefined;
 }
 
-function resolvedFormat<T>(result: { ok: true; value: T } | { ok: false } | undefined) {
-  return result?.ok ? result.value : undefined;
-}
-
 function normalize(text: string, kind: TemporalInputKind, precision: TimeFieldPrecision, formatter: Formatter, explicit: EditingFormat | undefined) {
   const input = text.normalize("NFKC").trim();
   const date = datePrefix(input);
   const formats = editingFormats(explicit);
   if (kind === "date" || kind === "date-time-date") {
     const format = formats.date ?? (kind === "date-time-date"
-      ? resolvedFormat(formatter?.dateTimeFieldFormat(precision))?.date
-      : resolvedFormat(formatter?.dateFieldFormat()));
+      ? formatter.dateTimeFieldFormat(precision)?.date
+      : formatter.dateFieldFormat());
     if (parseDateFieldValue(text, format).ok) return text;
     if (input !== text && parseDateFieldValue(input, format).ok) return input;
     return date && /^[.\s]*$/.test(date.tail) ? formatDateFieldValue(date.date, format) : undefined;
@@ -74,8 +70,8 @@ function normalize(text: string, kind: TemporalInputKind, precision: TimeFieldPr
 
   const onlyTime = kind === "time" || kind === "date-time-time";
   const timeFormat = formats.time ?? (kind === "date-time-time"
-    ? resolvedFormat(formatter?.dateTimeFieldFormat(precision))?.time
-    : resolvedFormat(formatter?.timeFieldFormat(precision))) ?? createTimeFieldFormat({ precision });
+    ? formatter.dateTimeFieldFormat(precision)?.time
+    : formatter.timeFieldFormat(precision)) ?? createTimeFieldFormat({ precision });
   const timeText = onlyTime ? input : date?.tail.replace(/^(?:T|\.\s*|\s+)/, "");
   const time = timeText && flexibleTime(timeText);
   const fitsPrecision = time &&
@@ -87,7 +83,7 @@ function normalize(text: string, kind: TemporalInputKind, precision: TimeFieldPr
     return fitsPrecision ? formatTimeFieldValue(time, timeFormat) : undefined;
   }
 
-  const dateTimeFormat = formats.dateTime ?? resolvedFormat(formatter?.dateTimeFieldFormat(precision)) ?? createDateTimeFieldFormat({
+  const dateTimeFormat = formats.dateTime ?? formatter.dateTimeFieldFormat(precision) ?? createDateTimeFieldFormat({
     date: createDateFieldFormat({ order: ["year", "month", "day"] }),
     time: timeFormat,
     separator: "T",
@@ -125,7 +121,7 @@ export function withTemporalEditing<T extends Component>(
         const reset = useFieldClear()?.reset;
         if (reset) provideFormControlReset(reset);
       }
-      const formatter = useTemporalFormatter();
+      const formatter = useTemporalEditingFormatter();
       const parentFormat = formatFromParent ? inject(editingFormatKey, undefined) : undefined;
       const control = shallowRef<{ element?: HTMLInputElement; $el?: unknown }>();
       const element = () => control.value?.element ?? (control.value?.$el instanceof HTMLInputElement ? control.value.$el : null);
@@ -142,7 +138,7 @@ export function withTemporalEditing<T extends Component>(
         const precision = configured === "minute" || configured === "second" || configured === "millisecond" ? configured
           : input.placeholder.includes("SSS") ? "millisecond"
           : input.placeholder.includes("ss") ? "second" : "minute";
-        return normalize(text, kind, precision, formatter.value, (attrs.format as EditingFormat | undefined) ?? parentFormat?.value);
+        return normalize(text, kind, precision, formatter, (attrs.format as EditingFormat | undefined) ?? parentFormat?.value);
       }
 
       function editableInput(event: Event) {

@@ -1,6 +1,6 @@
 import { CarouselIndicator, CarouselIndicatorGroup, CarouselRoot, CarouselTrack, CarouselViewport, type CarouselRootSlotProps } from "@sectile/vue/carousel";
 import { FeedItem, FeedRoot } from "@sectile/vue/feed";
-import { defineComponent, h, mergeProps, nextTick, shallowRef, watch, type Component, type ComponentPublicInstance, type PropType, type VNodeChild } from "vue";
+import { defineComponent, h, mergeProps, nextTick, onMounted, onUpdated, shallowRef, watch, type Component, type ComponentPublicInstance, type PropType, type VNodeChild } from "vue";
 import { withPolicyProps, type WithPolicyProps } from "../policy-props";
 import { controlFlag } from "../clear/clearable";
 import { UICarouselNext, UICarouselPrevious } from "./carousel-controls";
@@ -9,16 +9,20 @@ import UICarouselSlide from "./UICarouselSlide.vue";
 
 type Slide = { id: string; title: string; description?: string };
 type Activity = { id: string; title: string; description?: string; time?: string; dateTime?: string; actor?: string; icon?: Component };
+const feedRootSelector = '[data-scope="feed"][data-part="root"]';
 const activityID = (item: string | Activity) => typeof item === "string" ? item : item.id;
 
-function feedScrollport(item: HTMLElement) {
-  const { ownerDocument } = item;
+function feedScrollport(root: HTMLElement) {
+  const { ownerDocument } = root;
   const view = ownerDocument.defaultView;
   if (!view) return;
-  for (let parent = item.parentElement; parent; parent = parent.parentElement) {
+  const item = Array.from(root.querySelectorAll("[data-sectile-feed-item]"))
+    .find(candidate => candidate.closest(feedRootSelector) === root);
+  for (let parent: HTMLElement | null = item?.parentElement ?? root; parent; parent = parent.parentElement) {
     if (/^(auto|scroll|overlay)$/.test(view.getComputedStyle(parent).overflowY)) return parent;
   }
-  return ownerDocument.scrollingElement;
+  const viewport = ownerDocument.scrollingElement;
+  return viewport instanceof HTMLElement ? viewport : undefined;
 }
 type Collection<Root extends Component, Key extends PropertyKey, Entry, Options, NamedSlots> = new () =>
   Root extends abstract new (...args: never[]) => infer Instance
@@ -74,39 +78,63 @@ export const UIFeed = defineComponent({
     items: { type: Array as PropType<readonly (string | Activity)[]>, required: true },
     revision: Number,
     requestGeneration: Number,
+    scrollport: Object as PropType<HTMLElement>,
   },
   setup(props, { attrs, slots }) {
     const root = shallowRef<ComponentPublicInstance>();
-    let prepend: { anchor: string; revision: number; generation: number } | undefined;
-    function rememberAnchor(direction: "before" | "after", anchor: string | null, revision: number, generation: number) {
-      prepend = direction === "before" && anchor !== null ? { anchor, revision, generation } : undefined;
-    }
-    watch([() => props.revision, () => props.items.map(activityID)], ([revision, next], [, previous]) => {
-      if (!prepend || revision === undefined || revision <= prepend.revision) return;
-      const { anchor, generation } = prepend;
-      prepend = undefined;
+    const inferredScrollport = shallowRef<HTMLElement>();
+    const scrollport = () => props.scrollport ?? inferredScrollport.value;
+    let earlier: { anchor: string; revision: number; generation: number } | undefined;
+
+    function resolveScrollport() {
+      if (props.scrollport) return;
       const feed: unknown = root.value?.$el;
+      inferredScrollport.value = feed instanceof HTMLElement ? feedScrollport(feed) : undefined;
+    }
+    function rememberEarlier(direction: "before" | "after", anchor: string | null, revision: number, generation: number) {
+      earlier = direction === "before" && anchor !== null ? { anchor, revision, generation } : undefined;
+    }
+
+    onMounted(resolveScrollport);
+    onUpdated(resolveScrollport);
+
+    watch([() => props.revision, () => props.items.map(activityID)], ([revision, ids], [, previous], onCleanup) => {
+      if (!earlier || revision === undefined || revision <= earlier.revision) return;
+      const { anchor, generation } = earlier;
+      earlier = undefined;
       if (props.requestGeneration !== undefined && props.requestGeneration !== generation) return;
-      if (!(feed instanceof HTMLElement) || next.indexOf(anchor) <= previous.indexOf(anchor)) return;
-      const item = [...feed.querySelectorAll<HTMLElement>(`[data-sectile-feed-item="${CSS.escape(anchor)}"]`)]
-        .find(candidate => candidate.closest('[data-scope="feed"][data-part="root"]') === feed);
-      const scrollport = item && feedScrollport(item);
-      if (!item || !scrollport) return;
-      const viewport = () => scrollport === item.ownerDocument.scrollingElement ? 0 : scrollport.getBoundingClientRect().top;
-      const before = item.getBoundingClientRect().top - viewport();
-      void nextTick(() => {
-        if (!item.isConnected || !scrollport.isConnected) return;
-        const scale = scrollport instanceof HTMLElement && scrollport !== item.ownerDocument.scrollingElement && scrollport.offsetHeight
-          ? scrollport.getBoundingClientRect().height / scrollport.offsetHeight : 1;
-        const delta = item.getBoundingClientRect().top - viewport() - before;
-        if (scale && Math.abs(delta) >= 0.5) scrollport.scrollBy({ top: delta / scale, behavior: "instant" });
-      });
+      const previousIndex = previous.indexOf(anchor);
+      if (previousIndex < 0 || ids.indexOf(anchor) <= previousIndex) return;
+
+      const feed: unknown = root.value?.$el;
+      const viewport = scrollport();
+      if (!(feed instanceof HTMLElement) || !viewport) return;
+      const item = Array.from(feed.querySelectorAll<HTMLElement>(`[data-sectile-feed-item="${CSS.escape(anchor)}"]`))
+        .find(candidate => candidate.closest(feedRootSelector) === feed);
+      if (!item || !viewport.contains(item)) return;
+      const documentViewport = viewport === feed.ownerDocument.scrollingElement;
+      const offset = () => item.getBoundingClientRect().top - (documentViewport ? 0 : viewport.getBoundingClientRect().top);
+      const previousOffset = offset();
+      let current = true;
+      onCleanup(() => { current = false; });
+
+      // A focus queued for the request can scroll before Sectile restores the accepted window.
+      // Measure the remaining offset after Sectile's nextTick restoration.
+      void nextTick(() => queueMicrotask(() => {
+        if (!current || scrollport() !== viewport || !viewport.isConnected || !viewport.contains(item)) return;
+        const delta = offset() - previousOffset;
+        if (Math.abs(delta) < 0.5) return;
+        const scale = !documentViewport && viewport.offsetHeight
+          ? viewport.getBoundingClientRect().height / viewport.offsetHeight : 1;
+        if (scale > 0) viewport.scrollBy({ top: delta / scale, behavior: "instant" });
+      }));
     });
+
     return () => {
       const items = props.items.map(item => typeof item === "string" ? { id: item, title: item } : item);
       const ids = items.map(item => item.id);
-      const bindings = mergeProps({ ref: root, onRequestWindow: rememberAnchor }, attrs, {
-        items: ids, revision: props.revision, requestGeneration: props.requestGeneration,
+      const bindings = mergeProps({ ref: root, onRequestWindow: rememberEarlier }, attrs, {
+        items: ids, revision: props.revision, requestGeneration: props.requestGeneration, scrollport: scrollport(),
       });
       if (slots.default || controlFlag(attrs.asChild ?? attrs["as-child"])) return h(FeedRoot as Component, bindings, slots);
 
