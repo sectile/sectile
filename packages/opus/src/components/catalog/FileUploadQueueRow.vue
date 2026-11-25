@@ -12,6 +12,7 @@ const props = defineProps<{
   observe: (id: () => ID) => Readonly<Ref<FileUploadItemSnapshot<File, Receipt> | undefined>>;
   disabled: boolean;
   readonly: boolean;
+  canStart: boolean;
 }>();
 const emit = defineEmits<{ start: []; cancel: [] }>();
 
@@ -23,7 +24,7 @@ const progress = computed(() => state.value?.total ? 100 * state.value.loaded / 
 const labels = { queued: "대기", uploading: "전송 중", succeeded: "완료", failed: "실패", canceled: "취소됨" };
 const start = useActionBinding({
   pending: () => status.value === "uploading",
-  canInvoke: () => editable.value && status.value !== "uploading",
+  canInvoke: () => props.canStart && status.value !== "uploading",
   invoke: () => emit("start"),
 });
 const cancel = useActionBinding({
