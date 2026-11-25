@@ -119,7 +119,7 @@ onMounted(() => { mounted.value = true; });
     class="playground-dashboard" :data-docs-sidebar="appearance.sidebar"
     :style="sidebarHeight === undefined ? undefined : { '--playground-sidebar-height': `${sidebarHeight}px` }">
     <template #sidebar>
-      <UIDashboardSidebar ref="sidebar" label="문서 탐색">
+      <UIDashboardSidebar ref="sidebar" label="문서 탐색" class="docs-section-sidebar">
         <template #header>
           <UIAnchor class="playground-brand" to="/">
             <img class="playground-brand__wordmark" :src="brandWordmark" alt="Connextable UI" width="960" height="102" />
@@ -153,7 +153,7 @@ onMounted(() => { mounted.value = true; });
       </template>
       <template v-if="groups.length || section.id === 'api'" #sidebar>
         <UIDashboardSidebar :key="section.id" :label="section.id === 'api' ? 'API 목록' : section.id === 'layouts' ? '레이아웃 목록' : '컴포넌트 목록'"
-          class="docs-panel-navigation">
+          class="docs-panel-navigation" fade>
           <UIDashboardNavGroup v-if="section.id === 'api'" label="API 분류">
             <UIDashboardNavItem v-for="group in apiGroups" :key="group.id" :label="group.title"
               :to="{ path: '/api', hash: `#${group.id}` }" :current="(apiItem?.kind ?? selectedPart) === group.id ? 'location' : undefined" />
@@ -281,11 +281,34 @@ body {
 }
 
 .playground-main {
+  --playground-navigation-surface: color-mix(in srgb, var(--ui-color-surface), var(--ui-color-surface-muted));
   --ui-dashboard-panel-padding: var(--playground-content-padding-inline);
+}
+
+.playground-main > .ui-dashboard-panel__header {
+  --ui-dashboard-panel-header-background: var(--playground-navigation-surface);
+  border-block-end: 0;
 }
 
 .playground-main > .ui-dashboard-panel__body {
   container: playground-document / inline-size;
+}
+
+.docs-section-sidebar,
+.docs-panel-navigation {
+  --ui-dashboard-sidebar-divider: transparent;
+}
+
+.docs-panel-navigation {
+  --ui-dashboard-sidebar-background: var(--playground-navigation-surface);
+}
+
+.docs-panel-navigation .ui-dashboard-nav-group__label {
+  padding-inline: var(--ui-space-xs);
+  color: var(--ui-color-accent);
+  font-size: var(--ui-font-size-body-sm);
+  font-weight: 750;
+  white-space: normal;
 }
 
 @container ui-dashboard-panel (inline-size > 42rem) {

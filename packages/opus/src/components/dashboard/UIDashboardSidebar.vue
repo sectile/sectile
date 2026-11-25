@@ -16,7 +16,7 @@ const sidebarRecipe = defineRecipe({
   },
 });
 
-const { label } = defineProps<{ label: string }>();
+const { label, fade } = defineProps<{ label: string; fade?: boolean }>();
 
 const sidebar = useDashboardSidebar();
 const collapsed = computed(() => sidebar?.collapsed.value ?? false);
@@ -102,7 +102,7 @@ function onNavigationClick(event: MouseEvent) {
     </div>
     <UIDisclosureContent v-bind="sidebarRecipe({ header: $slots['navigation-header'] ? 'present' : undefined }).content" flush>
       <nav :id="navigationId" class="ui-dashboard-sidebar__navigation" :aria-label="label" @click="onNavigationClick">
-        <UIScrollArea ref="navigationScroll" class="ui-dashboard-sidebar__navigation-scroll" :tabindex="-1">
+        <UIScrollArea ref="navigationScroll" class="ui-dashboard-sidebar__navigation-scroll" :fade="fade" :tabindex="-1">
           <template v-if="$slots['navigation-header']" #header>
             <div class="ui-dashboard-sidebar__navigation-header"><slot name="navigation-header" /></div>
           </template>
