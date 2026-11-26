@@ -3,7 +3,6 @@
   inline-size: 22rem;
   max-inline-size: 100%;
   display: grid;
-  gap: var(--ui-space-2xs);
   padding: var(--ui-space-xs);
   border: 1px solid var(--ui-color-divider);
   border-radius: var(--ui-control-radius);
@@ -33,17 +32,25 @@
   color: var(--ui-color-text-muted);
 }
 
-.ui-tree-item__leaf[data-leaf-dot] {
-  background-image: var(--ui-tree-leaf-marker);
-}
-
-/* Custom rows without a disclosure keep the same glyph column as the default rows. */
+/* Custom rows without a disclosure reserve space before the row content. */
 :where([data-scope="tree-view"], [data-scope="checkbox-tree"], [data-scope="tree-select"])[data-part="item"]:not(:has(> :is([data-part="disclosure"], .ui-tree-item__leaf)))::before {
   content: "";
   flex: 0 0 var(--ui-tree-leading-size);
   block-size: var(--ui-tree-leading-size);
   color: var(--ui-color-text-muted);
+}
+
+:where([data-scope="tree-view"], [data-scope="tree-select"])[data-part="item"] > .ui-tree-item__leaf[data-leaf-dot],
+:where([data-scope="tree-view"], [data-scope="tree-select"])[data-part="item"]:not(:has(> :is([data-part="disclosure"], .ui-tree-item__leaf)))::before {
   background-image: var(--ui-tree-leaf-marker);
+}
+
+:where([data-scope="checkbox-tree"])[data-part="item"] > .ui-tree-item__leaf[data-leaf-dot] {
+  --ui-icon-frame-size: var(--ui-space-sm);
+}
+
+:where([data-scope="checkbox-tree"])[data-part="item"]:not(:has(> :is([data-part="disclosure"], .ui-tree-item__leaf)))::before {
+  flex-basis: var(--ui-space-sm);
 }
 
 :where([data-scope="tree-view"], [data-scope="checkbox-tree"], [data-scope="tree-select"])[data-part="disclosure"] {
@@ -71,20 +78,41 @@
 
 :where([data-scope="tree-view"], [data-scope="checkbox-tree"], [data-scope="tree-select"])[data-part="group"] {
   display: grid;
-  gap: var(--ui-space-2xs);
   margin-inline-start: 0.875rem;
-  padding-inline-start: var(--ui-space-xs);
-  border-inline-start: 1px solid var(--ui-color-divider);
 
   &[hidden] {
     display: none;
   }
 }
 
+:where([data-scope="tree-view"], [data-scope="checkbox-tree"], [data-scope="tree-select"])[data-part="group"]:not(.ui-expandable-content),
+.ui-tree-group__rows {
+  padding-inline-start: var(--ui-space-xs);
+  border-inline-start: 1px solid var(--ui-color-divider);
+}
+
+:where([data-scope="tree-view"], [data-scope="checkbox-tree"], [data-scope="tree-select"]).ui-expandable-content[data-part="group"] {
+  border-inline-start: 0;
+}
+
 .ui-tree-group__rows {
   display: grid;
   align-content: start;
-  gap: var(--ui-space-2xs);
+  margin-block-start: var(--ui-space-2xs);
+}
+
+/* Space each row separately so a collapsed group can occupy zero height. */
+:where(
+  :is([data-scope="tree-view"], [data-scope="checkbox-tree"])[data-part="root"],
+  [data-scope="tree-select"][data-part="content"],
+  :is([data-scope="tree-view"], [data-scope="checkbox-tree"], [data-scope="tree-select"])[data-part="group"]:not(.ui-expandable-content),
+  .ui-tree-group__rows
+) {
+  row-gap: 0;
+
+  > [data-part="item"] ~ :is([data-part="item"], [data-part="group"]:not(.ui-expandable-content)) {
+    margin-block-start: var(--ui-space-2xs);
+  }
 }
 
 /* TreeSelect hides rows as soon as they leave its visible items. Keep their boxes
@@ -146,7 +174,6 @@
 :where([data-scope="tree-select"])[data-part="content"]:not([hidden]) {
   display: grid;
   align-content: start;
-  gap: var(--ui-space-2xs);
 }
 
 :where([data-scope="cascade-list"])[data-part="root"] {

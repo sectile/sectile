@@ -1,6 +1,7 @@
 .ui-expandable-content:not([hidden]) {
   display: grid;
   grid-template-rows: 0fr;
+  overflow: clip;
 }
 
 .ui-expandable-content[data-ui-motion-ready]:not([hidden]) {
@@ -11,10 +12,6 @@
   grid-template-rows: 1fr;
 }
 
-.ui-expandable-content[data-part="group"][data-state="closed"]:not([hidden]) {
-  margin-block-start: calc(-1 * var(--ui-space-2xs));
-}
-
 @starting-style {
   .ui-expandable-content[data-ui-motion-from-hidden][data-ui-motion-ready][data-state="open"]:not([hidden]) {
     grid-template-rows: 0fr;
@@ -22,9 +19,10 @@
 }
 
 .ui-expandable-clip {
+  /* Keep the inner content at its natural height while the outer grid clips it. */
+  align-self: start;
   min-block-size: 0;
   min-inline-size: 0;
-  overflow: hidden;
 }
 
 .ui-expandable-body {

@@ -29,8 +29,8 @@ function createTreeGroup(name: string, Group: typeof TreeViewGroup) {
         }, {
           default: (state: TreeViewRootSlotProps) => h(
             "div",
-            { class: "ui-expandable-clip ui-tree-group__rows" },
-            slots.default?.(state) ?? [],
+            { class: "ui-expandable-clip" },
+            [h("div", { class: "ui-tree-group__rows" }, slots.default?.(state) ?? [])],
           ),
         });
       };
