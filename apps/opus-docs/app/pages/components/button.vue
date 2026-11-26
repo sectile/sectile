@@ -8,6 +8,11 @@ import ButtonPendingExample from "~/components/examples/ButtonPendingExample.vue
 import ButtonUsageExample from "~/components/examples/ButtonUsageExample.vue";
 import IconButtonExample from "~/components/examples/IconButtonExample.vue";
 
+const prefetchCode = `<template>
+  <UIButton to="/components/dialog" prefetch-on="interaction">Dialog 문서 열기</UIButton>
+  <UIButton to="/components/data-table" no-prefetch>DataTable 문서 열기</UIButton>
+</template>`;
+
 definePageMeta({
   title: "Button",
   description: "화면 동작을 실행하거나 다른 페이지로 이동합니다.",
@@ -33,6 +38,11 @@ definePageMeta({
         본문에 넣는 텍스트 링크는 <UIAnchor to="/components/anchor">Anchor</UIAnchor>로 표시합니다.
       </p>
       <ButtonLinkExample />
+      <section class="button-page__prefetch" aria-labelledby="button-prefetch">
+        <h3 id="button-prefetch" data-playground-heading tabindex="-1">내부 링크 프리패치</h3>
+        <p>설정을 생략하면 Nuxt의 기본값을 따릅니다. <code>prefetch-on</code>으로 가시성이나 상호작용을 기준으로 미리 가져올 시점을 정하고, <code>no-prefetch</code>로 개별 링크의 프리패치를 끕니다.</p>
+        <PlaygroundCodeBlock :code="prefetchCode" label="Button의 내부 링크 프리패치" />
+      </section>
     </PlaygroundExampleSection>
     <PlaygroundExampleSection id="examples" title="실전 예제">
       <ButtonPendingExample />
@@ -49,4 +59,7 @@ definePageMeta({
   word-break: keep-all;
 }
 
+.button-page__prefetch { margin-block-end: 3rem; }
+.button-page__prefetch h3 { margin-block: 0 var(--ui-space-sm); }
+.button-page__prefetch p { margin-block: 0 var(--ui-space-md); color: var(--ui-color-text-muted); }
 </style>

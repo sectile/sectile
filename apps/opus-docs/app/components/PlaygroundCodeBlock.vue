@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { Check, Copy } from "@lucide/vue";
-import { ref, useId, useTemplateRef, watch } from "vue";
+import { computed, ref, useId, useTemplateRef, watch } from "vue";
+import type { ExampleSource } from "~/utils/example-source-file";
 import type { CodeLanguage } from "~/utils/highlight-example-code";
+import { preparePlaygroundCodeHighlight, rememberPlaygroundCodeHighlight } from "~/utils/playground-code-highlight";
 
 const props = withDefaults(defineProps<{
   code?: string;
+  source?: ExampleSource;
   language?: CodeLanguage;
   label?: string;
   filename?: string;
@@ -13,12 +16,39 @@ const props = withDefaults(defineProps<{
 const content = useTemplateRef<HTMLDivElement>("content");
 const getSource = () => content.value?.querySelector("pre code")?.textContent;
 const contentId = useId();
-const minHeight = 48;
+const minHeight = 160;
+const minBlockSize = `${minHeight}px`;
 const maxHeight = 960;
 const heightStep = 24;
 const measuredHeight = ref(minHeight);
 const resizedHeight = ref<number>();
 let drag: { pointerId: number; y: number; height: number } | undefined;
+
+function toggleFold(event: MouseEvent) {
+  if (!(event.target instanceof Element)) return;
+  const control = event.target.closest(".playground-code-fold, .playground-code-fold-marker");
+  const line = control?.closest(".line");
+  const code = line?.parentElement;
+  const button = line?.querySelector<HTMLButtonElement>(".playground-code-fold");
+  const marker = line?.querySelector<HTMLButtonElement>(".playground-code-fold-marker");
+  if (!button || !marker || !code) return;
+
+  const expand = button.getAttribute("aria-expanded") === "false";
+  const { foldStart, foldEnd } = button.dataset;
+  button.setAttribute("aria-expanded", String(expand));
+  button.setAttribute("aria-label", `${foldStart}–${foldEnd}행 ${expand ? "접기" : "펼치기"}`);
+  if (control === marker) button.focus({ preventScroll: true });
+  marker.hidden = expand;
+
+  // A nested fold keeps its own state while its parent is collapsed.
+  let hiddenThrough = 0;
+  for (const [index, row] of Array.from(code.children).entries()) {
+    if (!(row instanceof HTMLElement)) continue;
+    row.hidden = index + 1 <= hiddenThrough;
+    const fold = row.querySelector<HTMLButtonElement>(".playground-code-fold[aria-expanded='false']");
+    if (fold) hiddenThrough = Math.max(hiddenThrough, Number(fold.dataset.foldEnd));
+  }
+}
 
 watch([content, () => props.resizable], ([element, resizable], _, onCleanup) => {
   if (!element || !resizable) return;
@@ -36,8 +66,6 @@ function setHeight(height: number) {
 function startResize(event: PointerEvent) {
   if (!event.isPrimary || event.button !== 0 || !(event.currentTarget instanceof HTMLElement)) return;
   drag = { pointerId: event.pointerId, y: event.clientY, height: measuredHeight.value };
-  event.preventDefault();
-  event.currentTarget.focus({ preventScroll: true });
   event.currentTarget.setPointerCapture(event.pointerId);
 }
 
@@ -61,20 +89,29 @@ function resizeWithKeyboard(event: KeyboardEvent) {
   event.preventDefault();
 }
 
-const { data: highlighted } = useAsyncData(
+const { data: highlighted, status: highlightStatus, refresh } = await useAsyncData(
   `playground-code:${useId()}`,
   async () => {
-    const { code, language } = props;
-    if (code === undefined) return { code, language };
-    try {
-      const { highlightExampleCode } = await import("~/utils/highlight-example-code");
-      return { code, language, html: await highlightExampleCode(code, language) };
-    } catch {
-      return { code, language };
-    }
+    const { code, language, source } = props;
+    if (code !== undefined) return { html: undefined, highlight: await preparePlaygroundCodeHighlight(code, language) };
+    return { html: typeof source === "function" ? await source() : source, highlight: undefined };
   },
-  { immediate: props.code !== undefined, lazy: true, deep: false, watch: [() => props.code, () => props.language] },
+  {
+    immediate: props.code !== undefined || typeof props.source === "function",
+    deep: false,
+    watch: [() => props.code, () => props.language, () => props.source],
+  },
 );
+
+// Initial SSR highlights also belong to the browser's source cache after hydration.
+if (import.meta.client && highlighted.value?.highlight) rememberPlaygroundCodeHighlight(highlighted.value.highlight);
+
+// Keep the displayed revision until an update commits and copy that same revision.
+const renderedHTML = computed(() => {
+  if (props.code !== undefined) return highlighted.value?.highlight?.html;
+  return typeof props.source === "string" ? props.source : highlighted.value?.html;
+});
+const copySource = computed(() => props.code === undefined ? getSource : highlighted.value?.highlight?.code ?? props.code);
 </script>
 
 <template>
@@ -83,27 +120,31 @@ const { data: highlighted } = useAsyncData(
     <div
       :id="resizable ? contentId : undefined"
       ref="content"
-      class="playground-code-block__content"
-      :class="{ 'playground-code-block__content--resizable ui-scrollbar': resizable }"
+      class="playground-code-block__content ui-scrollbar"
+      :class="{ 'playground-code-block__content--resizable': resizable }"
       :role="label || filename ? 'region' : undefined"
       :aria-label="label ?? filename"
+      :aria-busy="highlightStatus === 'pending' ? true : undefined"
       :style="resizable && resizedHeight !== undefined ? { blockSize: `${resizedHeight}px`, maxBlockSize: 'none' } : undefined"
+      @click="toggleFold"
     >
-      <div v-if="highlighted?.html && highlighted.code === code && highlighted.language === language" v-html="highlighted.html" />
-      <pre v-else-if="code !== undefined" tabindex="0"><code>{{ code }}</code></pre>
-      <slot v-else />
+      <div v-if="renderedHTML" v-html="renderedHTML" />
+      <div v-else-if="highlightStatus !== 'pending'" class="playground-code-block__error">
+        <span role="status">코드를 불러오지 못했습니다.</span>
+        <UIButton size="sm" variant="outline" @click="refresh()">다시 시도</UIButton>
+      </div>
     </div>
     <div v-if="resizable" class="playground-code-block__resize" role="separator" tabindex="0"
       aria-orientation="horizontal" aria-label="코드 블록 높이 조절" :aria-controls="contentId"
       :aria-valuemin="minHeight" :aria-valuemax="maxHeight" :aria-valuenow="resizedHeight ?? measuredHeight"
       @pointerdown="startResize" @pointermove="moveResize" @lostpointercapture="stopResize"
       @keydown="resizeWithKeyboard" />
-    <div class="playground-code-block__actions">
-      <UICopyToClipboard :value="code ?? getSource" v-slot="{ status, pending, copied, copy }">
+    <div v-if="renderedHTML || code !== undefined" class="playground-code-block__actions">
+      <UICopyToClipboard :value="copySource" v-slot="{ status, pending, copied, copy }">
         <span role="status">{{ copied ? "복사됨" : status === "failed" ? "복사 실패" : "" }}</span>
         <UIButton
-          label="코드 복사"
-          title="코드 복사"
+          :label="filename ? `${filename} 코드 복사` : '코드 복사'"
+          :title="filename ? `${filename} 코드 복사` : '코드 복사'"
           :icon="copied ? Check : Copy"
           size="sm"
           variant="ghost"
@@ -118,6 +159,10 @@ const { data: highlighted } = useAsyncData(
 <style scoped>
 .playground-code-block {
   position: relative;
+  min-block-size: calc(var(--ui-control-height-small) + 2 * var(--ui-space-xs));
+  align-content: center;
+  overflow: clip;
+  background: var(--playground-code-surface);
 }
 
 .playground-code-block__filename {
@@ -126,6 +171,7 @@ const { data: highlighted } = useAsyncData(
   min-block-size: 2.75rem;
   padding-inline: var(--ui-space-lg) 3.25rem;
   border-block-end: 1px solid var(--ui-color-divider);
+  background: var(--playground-code-header-surface);
   color: var(--ui-color-text-muted);
   font: var(--ui-font-size-metadata)/1.65 var(--ui-font-mono);
   overflow-wrap: anywhere;
@@ -142,10 +188,26 @@ const { data: highlighted } = useAsyncData(
   font-size: var(--ui-font-size-metadata);
 }
 
-.playground-code-block__content--resizable {
-  min-block-size: 48px;
+@media (hover: hover) {
+  .playground-code-block__actions {
+    transition: opacity var(--ui-motion-fast) var(--ui-ease-out);
+  }
+
+  .playground-code-block:not(:hover) > .playground-code-block__actions:not(:has(:focus-visible)) {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+.playground-code-block__content {
   max-block-size: 20rem;
+  isolation: isolate;
   overflow: auto;
+  scroll-padding-block: var(--ui-space-xs);
+}
+
+.playground-code-block__content--resizable {
+  min-block-size: v-bind(minBlockSize);
 }
 
 .playground-code-block__resize {
@@ -154,6 +216,7 @@ const { data: highlighted } = useAsyncData(
   place-items: center;
   box-sizing: border-box;
   border-block-start: 1px solid var(--ui-color-divider);
+  background: var(--playground-code-header-surface);
   cursor: ns-resize;
   touch-action: none;
   user-select: none;
@@ -167,32 +230,180 @@ const { data: highlighted } = useAsyncData(
   content: "";
 }
 
-.playground-code-block__resize:hover,
-.playground-code-block__resize:focus-visible {
+.playground-code-block__resize:hover {
   background: var(--ui-color-surface-hover);
 }
 
 .playground-code-block__resize:focus-visible {
+  outline: none;
+}
+
+.playground-code-block__resize:focus-visible::before {
   outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
-  outline-offset: calc(-1 * var(--ui-focus-ring-width));
+  outline-offset: var(--ui-space-2xs);
+}
+
+.playground-code-block__error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-sm);
+  padding: var(--ui-space-sm) 3.25rem var(--ui-space-sm) var(--ui-space-lg);
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-font-size-body-sm);
 }
 
 .playground-code-block :deep(pre) {
   box-sizing: border-box;
   margin: 0;
-  padding: 0.875rem var(--ui-space-lg);
+  padding: var(--ui-space-md) var(--ui-space-lg);
   padding-inline-end: 3.25rem;
   color: var(--ui-color-text);
   font: var(--ui-font-size-metadata)/1.65 var(--ui-font-mono);
 }
 
-.playground-code-block__content:not(.playground-code-block__content--resizable) :deep(pre) {
-  max-block-size: 20rem;
-  overflow: auto;
+.playground-code-block :deep(pre.shiki) {
+  --playground-code-fold-width: 1.25rem;
+  --playground-code-gutter-width: calc(var(--playground-code-line-width, 1ch) + var(--playground-code-fold-width) + var(--ui-space-sm) + var(--ui-space-xs));
+
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr);
+  padding: 0;
+}
+
+.playground-code-block :deep(pre.shiki:not(:has(.playground-code-fold))) {
+  --playground-code-fold-width: 0px;
+}
+
+.playground-code-block :deep(pre.shiki > code) {
+  grid-area: 1 / 1;
+  display: block;
+  padding-block: var(--ui-space-md);
+  padding-inline-end: 3.25rem;
+  white-space: normal;
+}
+
+.playground-code-block :deep(pre.shiki:has(.playground-code-gutter) > code) {
+  padding-block: var(--ui-space-xs);
+}
+
+.playground-code-block :deep(pre.shiki:has(.playground-code-gutter)::before) {
+  grid-area: 1 / 1;
+  justify-self: start;
+  position: sticky;
+  z-index: 1;
+  inset-inline-start: 0;
+  inline-size: var(--playground-code-gutter-width);
+  background: var(--playground-code-gutter-surface);
+  content: "";
+}
+
+.playground-code-block :deep(pre.shiki:not(:has(.playground-code-gutter)) > code) {
+  padding-inline-start: var(--ui-space-lg);
+}
+
+.playground-code-block :deep(pre.shiki > code > .line) {
+  display: block;
+  min-block-size: 1lh;
+  white-space: pre;
+}
+
+.playground-code-block :deep(pre.shiki > code > .line[hidden]) {
+  display: none;
+}
+
+.playground-code-block :deep(.playground-code-gutter) {
+  position: sticky;
+  z-index: 2;
+  inset-inline-start: 0;
+  display: inline-grid;
+  box-sizing: border-box;
+  grid-template-columns: minmax(0, 1fr) var(--playground-code-fold-width);
+  align-items: center;
+  inline-size: var(--playground-code-gutter-width);
+  block-size: 1lh;
+  margin-inline-end: var(--ui-space-sm);
+  padding-inline: var(--ui-space-sm) var(--ui-space-xs);
+  vertical-align: top;
+  color: var(--ui-color-text-muted);
+  user-select: none;
+}
+
+.playground-code-block :deep(.playground-code-line-number) {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.playground-code-block :deep(.playground-code-line-number::before) {
+  content: attr(data-line-number);
+}
+
+.playground-code-block :deep(.playground-code-fold) {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-sm);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.playground-code-block :deep(.playground-code-fold::before) {
+  inline-size: 0.33rem;
+  block-size: 0.33rem;
+  border-inline-end: 1.5px solid currentColor;
+  border-block-end: 1.5px solid currentColor;
+  transform: translateY(-1px) rotate(45deg);
+  content: "";
+}
+
+.playground-code-block :deep(.playground-code-fold[aria-expanded="false"]::before) {
+  transform: rotate(-45deg);
+}
+
+.playground-code-block :deep(.playground-code-fold:hover) {
+  background: var(--ui-color-surface-hover);
+}
+
+.playground-code-block :deep(.playground-code-fold[aria-expanded="false"]),
+.playground-code-block :deep(.playground-code-fold-marker) {
+  background: var(--ui-color-accent-soft);
+  color: var(--ui-color-accent);
+}
+
+.playground-code-block :deep(.playground-code-fold:focus-visible),
+.playground-code-block :deep(.playground-code-fold-marker:focus-visible) {
+  outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
+  outline-offset: calc(-1 * var(--ui-focus-ring-width));
+}
+
+.playground-code-block :deep(.playground-code-fold-marker) {
+  appearance: none;
+  margin-inline-start: var(--ui-space-sm);
+  padding: 0 var(--ui-space-sm);
+  border: 0;
+  border-radius: var(--ui-radius-sm);
+  font: inherit;
+  font-size: 0.875em;
+  line-height: 1.4;
+  cursor: pointer;
+  user-select: none;
+}
+
+.playground-code-block :deep(.playground-code-fold-marker::before) {
+  content: "… " attr(data-label);
+}
+
+.playground-code-block :deep(.playground-code-fold-marker:hover) {
+  text-decoration: underline;
 }
 
 .playground-code-block :deep(pre:focus-visible) {
   outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
-  outline-offset: var(--ui-focus-ring-offset);
+  outline-offset: calc(-1 * var(--ui-focus-ring-width));
 }
 </style>

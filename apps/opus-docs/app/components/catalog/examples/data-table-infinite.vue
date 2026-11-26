@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { useTemplateRef, watchPostEffect } from "vue";
+import { useTemplateRef } from "vue";
 import { createDataTableComponents, useDataTable } from "@connextable/ui";
 
 const total = 192;
 const batch = 24;
 const scrollport = useTemplateRef<HTMLElement>("scrollport");
-const tail = useTemplateRef<HTMLElement>("tail");
 const access = (size: number, revision: number) => ({
   kind: "window" as const,
   window: { start: 0, size, total, revision, requestGeneration: 0, pending: null },
@@ -45,14 +44,6 @@ function loadMore() {
   if (size < total) table.dispatch({ type: "set-access", accessState: access(Math.min(size + batch, total), revision + 1) });
 }
 
-watchPostEffect(onCleanup => {
-  if (!scrollport.value || !tail.value) return;
-  const observer = new IntersectionObserver(([entry]) => {
-    if (entry?.isIntersecting && status.value !== "error") loadMore();
-  }, { root: scrollport.value, rootMargin: "0px 0px 384px 0px" });
-  observer.observe(tail.value);
-  onCleanup(() => observer.disconnect());
-});
 </script>
 
 <template>
@@ -71,7 +62,8 @@ watchPostEffect(onCleanup => {
             <Table.Cell column="name">{{ row.cells.name }}</Table.Cell>
           </Table.Body>
         </Table.Root>
-        <div v-if="rows.length < total" ref="tail" aria-hidden="true" class="event-end" />
+        <UIInView v-if="scrollport && rows.length < total" :root="scrollport" root-margin="0px 0px 384px 0px"
+          aria-hidden="true" class="event-end" @enter="status !== 'error' && loadMore()" />
       </div>
       <div class="example-surface__bar">
         <output aria-live="polite">

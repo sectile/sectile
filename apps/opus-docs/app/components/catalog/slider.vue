@@ -19,9 +19,9 @@ const attributes = computed(() => ({
 }));
 const code = computed(() => vueExampleCode("UISlider", {
   script: [
-    'import { ref } from "vue";',
+    'import { ref } from "vue"',
     "",
-    'const value = ref("40");',
+    'const value = ref("40")',
   ],
   attributes: { "v-model": "value", ...attributes.value },
 }));

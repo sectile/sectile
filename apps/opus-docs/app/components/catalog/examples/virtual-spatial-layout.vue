@@ -17,18 +17,16 @@ const position = computed(() => {
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <template #header>
+      <UISwitch v-model="compact" variant="outline" size="sm" label="4열로 배치" />
+    </template>
     <UIVirtualSpatial :items="stations" :get-i-d="station => station.id" :get-rect="position"
       :item-attributes="station => ({ 'data-ui-virtual-current': station.id % 11 === 0 || undefined })"
       size-ownership="declared" data-ui-virtual-layout-motion aria-label="점검 구역 배치도">
       <template #item="{ value }">{{ value.name }}</template>
     </UIVirtualSpatial>
-    <div class="example-actions example-actions--footer">
-      <UIToggleButton size="sm" variant="outline" v-model="compact">4열로 배치</UIToggleButton>
-    </div>
     <template #footer>
       <output>{{ compact ? '4열 배치' : '8열 배치' }} (구역 {{ stations.length }}개)</output>
     </template>
   </PlaygroundExample>
 </template>
-
-<style scoped src="../example-actions.css" />

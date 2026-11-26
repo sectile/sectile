@@ -19,26 +19,30 @@ const Table = createDataTableComponents(table);
 </script>
 
 <template>
-  <div class="example-surface">
-    <div class="example-surface__bar">
-      <strong>시간대별 상담</strong>
-      <UIToggleButton size="sm" :variant="compact ? 'soft' : 'outline'" v-model="compact">촘촘하게</UIToggleButton>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <template #header>
+      <UISwitch v-model="compact" variant="outline" size="sm" label="촘촘한 행 간격" />
+    </template>
+    <div class="example-surface">
+      <div class="example-surface__bar">
+        <strong>시간대별 상담</strong>
+      </div>
+      <Table.Provider>
+        <Table.Root aria-label="시간대별 상담" data-ui-tabular-striped :data-ui-tabular-density="compact ? 'compact' : undefined">
+          <Table.Header>
+            <Table.HeaderRow>
+              <Table.ColumnHeader column="hour">시간</Table.ColumnHeader>
+              <Table.ColumnHeader column="count" data-ui-tabular-align="end">상담 건수</Table.ColumnHeader>
+            </Table.HeaderRow>
+          </Table.Header>
+          <Table.Body v-slot="{ row }">
+            <Table.Cell column="hour" data-ui-tabular-primary>{{ row.cells.hour }}</Table.Cell>
+            <Table.Cell column="count" data-ui-tabular-numeric data-ui-tabular-align="end">{{ row.cells.count }}건</Table.Cell>
+          </Table.Body>
+        </Table.Root>
+      </Table.Provider>
     </div>
-    <Table.Provider>
-      <Table.Root aria-label="시간대별 상담" data-ui-tabular-striped :data-ui-tabular-density="compact ? 'compact' : undefined">
-        <Table.Header>
-          <Table.HeaderRow>
-            <Table.ColumnHeader column="hour">시간</Table.ColumnHeader>
-            <Table.ColumnHeader column="count" data-ui-tabular-align="end">상담 건수</Table.ColumnHeader>
-          </Table.HeaderRow>
-        </Table.Header>
-        <Table.Body v-slot="{ row }">
-          <Table.Cell column="hour" data-ui-tabular-primary>{{ row.cells.hour }}</Table.Cell>
-          <Table.Cell column="count" data-ui-tabular-numeric data-ui-tabular-align="end">{{ row.cells.count }}건</Table.Cell>
-        </Table.Body>
-      </Table.Root>
-    </Table.Provider>
-  </div>
+  </PlaygroundExample>
 </template>
 
 <style scoped src="../example-surface.css" />

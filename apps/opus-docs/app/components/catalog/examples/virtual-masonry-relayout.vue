@@ -10,6 +10,9 @@ const cards = Array.from({ length: 200 }, (_, index) => ({
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <template #header>
+      <UISwitch v-model="compact" variant="outline" size="sm" label="좁은 너비" />
+    </template>
     <div>
       <UIVirtualMasonry
         data-ui-virtual-layout-motion
@@ -29,14 +32,9 @@ const cards = Array.from({ length: 200 }, (_, index) => ({
           </article>
         </template>
       </UIVirtualMasonry>
-      <div class="example-actions example-actions--footer">
-        <UIToggleButton size="sm" variant="outline" v-model="compact">좁은 너비</UIToggleButton>
-      </div>
     </div>
     <template #footer>
       <output>{{ compact ? "좁은 뷰포트" : "넓은 뷰포트" }}</output>
     </template>
   </PlaygroundExample>
 </template>
-
-<style scoped src="../example-actions.css" />

@@ -9,7 +9,7 @@ const commands = [
 ];
 const read = ref(false);
 const starred = ref(false);
-const archived = ref(false);
+const archived = defineModel<boolean>("archived", { default: false });
 
 function invoke(command: string) {
   if (command === "read") read.value = !read.value;
@@ -39,10 +39,7 @@ function invoke(command: string) {
         <UIMenuItem value="archive" :icon="Archive">보관처리</UIMenuItem>
       </UIContextMenuContent>
     </UIContextMenu>
-    <template v-else>
-      <span role="status">받은편지함이 비었습니다.</span>
-      <UIButton variant="outline" size="sm" @click="archived = false">받은편지함으로 복원</UIButton>
-    </template>
+    <span v-else role="status">받은편지함이 비었습니다.</span>
   </div>
 </template>
 

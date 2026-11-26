@@ -47,12 +47,9 @@ const selected = ref<keyof typeof sources>("App.vue");
 
 <style scoped>
 .split-example {
+  --ui-window-splitter-pane-padding: 0;
   inline-size: 100%;
   min-block-size: 13rem;
-}
-
-.split-example :deep([data-part="pane"]) {
-  padding: 0;
 }
 
 .split-example__header {

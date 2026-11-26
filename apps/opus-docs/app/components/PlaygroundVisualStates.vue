@@ -313,6 +313,7 @@ watch([board, styles, specimen], ([container, library, sample]) => {
   margin: 0;
   border: 1px solid var(--ui-color-border);
   border-radius: var(--ui-radius-md);
+  background: var(--playground-demo-surface);
 }
 
 .playground-visual-states__sample {
@@ -331,16 +332,12 @@ watch([board, styles, specimen], ([container, library, sample]) => {
   justify-content: center;
   gap: var(--ui-space-xs);
   padding: var(--ui-space-xs) var(--ui-space-sm);
-  border-block-start: 1px solid var(--ui-color-divider);
+  border-end-start-radius: inherit;
+  border-end-end-radius: inherit;
+  background: var(--playground-document-surface);
   color: var(--ui-color-text-muted);
   font-size: var(--ui-font-size-body-sm);
   text-align: center;
-}
-
-.playground-visual-states figcaption > span {
-  padding-inline: var(--ui-space-xs);
-  border: 1px solid var(--ui-color-divider);
-  border-radius: var(--ui-radius-sm);
 }
 
 .playground-visual-states p {

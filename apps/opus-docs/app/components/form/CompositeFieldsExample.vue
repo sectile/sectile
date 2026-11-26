@@ -12,19 +12,19 @@ const submitted = ref("");
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
     <UIForm @submit="({ values }) => { submitted = JSON.stringify(values) }" @reset="submitted = ''">
       <UIFormField name="pin" label="확인 코드" description="네 자리를 모두 입력하세요." required>
-        <UIPinInput :length="4" label="확인 코드" clearable />
+        <UIPinInput :length="4" label="확인 코드" />
       </UIFormField>
       <UIFormField name="topics" label="검토 주제" required>
-        <UITagsInput placeholder="예: 화면 검토" clearable />
+        <UITagsInput placeholder="예: 화면 검토" />
       </UIFormField>
       <UIFormField name="channels" label="알림 채널" description="채널을 하나 이상 고르세요." required>
-        <UICheckboxGroup :options="channels" clearable />
+        <UICheckboxGroup :options="channels" />
       </UIFormField>
       <UIFormField name="periods" label="가능한 시간대" required>
         <UIToggleGroup :options="periods" multiple />
       </UIFormField>
       <UIFormField name="teams" label="알릴 팀" required>
-        <UICheckboxTree :nodes="teams" clearable />
+        <UICheckboxTree :nodes="teams" />
       </UIFormField>
       <UIFormField name="owner" label="담당 팀" description="팀 이름으로 검색할 수 있습니다." required>
         <UITreeSelect :nodes="teams" clearable />

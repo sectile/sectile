@@ -33,11 +33,9 @@ definePageMeta({
 });
 
 const appearanceExamples = [
-  { id: "select-trigger-variant", title: "선택 버튼 스타일", description: "variant로 선택 버튼의 배경과 테두리를 바꿉니다.", component: SelectTriggerExample, source: triggerSource },
   { id: "select-content-width", title: "목록 너비", description: "목록의 내용에 맞춘 너비와 버튼에 맞춘 너비를 비교합니다.", component: SelectContentExample, source: contentSource },
   { id: "select-option-description", title: "옵션 보조 설명", description: "상태 목록을 열어 옵션의 description을 확인합니다.", component: SelectItemExample, source: itemSource },
   { id: "select-value", title: "선택값 직접 표시", description: "#value 슬롯에 선택값과 빈 상태의 문구를 넣습니다.", component: SelectValueExample, source: valueSource },
-  { id: "select-portal", title: "포털에 선택 목록 배치", description: "잘릴 수 있는 영역 안에 버튼을 배치하고 portal로 목록을 바깥에 렌더링합니다.", component: SelectPortalExample, source: portalSource },
 ];
 </script>
 
@@ -95,6 +93,11 @@ const appearanceExamples = [
       />
     </PlaygroundExampleSection>
     <PlaygroundExampleSection id="composition-and-extension" title="조합과 확장">
+      <SelectTriggerExample
+        id="select-trigger-variant" title="선택 버튼 스타일"
+        description="채워진 배경을 켜면 variant가 outline에서 soft로 바뀝니다. 목록과 선택값은 유지됩니다."
+        :source="triggerSource"
+      />
       <PlaygroundExample
         v-for="entry in appearanceExamples"
         :id="entry.id"
@@ -105,6 +108,11 @@ const appearanceExamples = [
       >
         <component :is="entry.component" />
       </PlaygroundExample>
+      <SelectPortalExample
+        id="select-portal" title="포털에 선택 목록 배치"
+        description="페이지 포털을 끄고 목록을 열면 테두리에서 잘립니다. 포털을 켜고 다시 열면 영역 밖까지 표시됩니다."
+        :source="portalSource"
+      />
       <PlaygroundExample
         id="select-item-marker"
         title="옵션 앞 상태 표시"

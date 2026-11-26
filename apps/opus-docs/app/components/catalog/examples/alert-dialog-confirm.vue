@@ -1,8 +1,5 @@
 <script setup lang="ts">
-
-import { ref } from "vue";
-
-const archived = ref(false);
+const archived = defineModel<boolean>("archived", { default: false });
 </script>
 
 <template>

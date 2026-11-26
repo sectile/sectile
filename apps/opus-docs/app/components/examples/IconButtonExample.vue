@@ -28,7 +28,7 @@ const spinner = computed<"arc" | "wave" | undefined>(() => {
 });
 const code = computed(() => buttonExampleCode(
   { label: icon.value.label, size: size.value, loading: loading.value },
-  { label: "", icon: icon.value.value, loadingSpinner: spinner.value },
+  { label: "", icon: icon.value.value, loadingSpinner: loading.value ? spinner.value : undefined },
 ));
 </script>
 
@@ -40,15 +40,15 @@ const code = computed(() => buttonExampleCode(
     :code="code"
   >
     <template #header>
-      <PlaygroundExampleControl v-slot="{ labelId }" label="아이콘">
-        <UISelect v-model="iconValue" :options="icons" size="sm" :aria-labelledby="labelId" />
-      </PlaygroundExampleControl>
       <PlaygroundExampleControl v-slot="{ labelId }" label="size">
         <UISelect v-model="sizeValue" :options="sizeOptions" size="sm" :aria-labelledby="labelId" />
       </PlaygroundExampleControl>
       <UISwitch variant="outline" v-model="loading" label="loading" size="sm" />
-      <PlaygroundExampleControl v-slot="{ labelId }" label="진행 표시">
+      <PlaygroundExampleControl v-if="loading" v-slot="{ labelId }" label="진행 표시">
         <UISelect v-model="spinnerValue" :options="spinners" size="sm" :aria-labelledby="labelId" />
+      </PlaygroundExampleControl>
+      <PlaygroundExampleControl v-else v-slot="{ labelId }" label="아이콘">
+        <UISelect v-model="iconValue" :options="icons" size="sm" :aria-labelledby="labelId" />
       </PlaygroundExampleControl>
     </template>
     <UIButton :label="icon.label" :size="size" :loading="loading" :icon="icon.component">

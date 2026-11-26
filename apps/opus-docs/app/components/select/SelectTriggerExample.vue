@@ -10,18 +10,10 @@ const soft = ref(false);
 </script>
 
 <template>
-  <div class="select-trigger-example">
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <template #header>
+      <UISwitch v-model="soft" variant="outline" size="sm" label="채워진 배경" />
+    </template>
     <UISelect v-model="order" label="정렬 기준" :options="options" :variant="soft ? 'soft' : 'outline'" />
-    <UISwitch variant="outline" v-model="soft" label="Soft 스타일" />
-  </div>
+  </PlaygroundExample>
 </template>
-
-<style scoped>
-.select-trigger-example {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: var(--ui-space-sm) var(--ui-space-lg);
-}
-
-</style>

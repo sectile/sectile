@@ -51,13 +51,13 @@ const { loading, failure, canLoadMore, loadMore } = useInfiniteScroll(scroll, {
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <template #header>
+      <UISwitch v-model="auto" variant="outline" size="sm" label="자동으로 더 불러오기" />
+      <UIButton size="sm" variant="outline" :disabled="!hasMore || loading || failNext" @click="failNext = true">
+        다음 요청 실패시키기
+      </UIButton>
+    </template>
     <div class="activity-scroll">
-      <div class="activity-scroll__tools">
-        <UISwitch variant="outline" v-model="auto" size="sm" label="자동으로 더 불러오기" />
-        <UIButton size="sm" variant="ghost" :disabled="!hasMore || loading || failNext" @click="failNext = true">
-          다음 요청 실패시키기
-        </UIButton>
-      </div>
       <div class="activity-scroll__frame">
         <UIScrollFade ref="viewport" class="activity-scroll__viewport ui-scrollbar" role="region"
           aria-label="최근 활동" tabindex="0" :aria-busy="loading" :state="state" :edges="['bottom']">
@@ -111,8 +111,7 @@ const { loading, failure, canLoadMore, loadMore } = useInfiniteScroll(scroll, {
 }
 .activity-scroll__viewport time { font-size: var(--ui-font-size-caption); font-variant-numeric: tabular-nums; }
 .activity-scroll__viewport li p { margin: var(--ui-space-xs) 0 0; color: var(--ui-color-text-muted); font-size: var(--ui-font-size-body-sm); }
-.activity-scroll__tools, .activity-scroll__actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--ui-space-sm); }
-.activity-scroll__tools { margin-block-end: var(--ui-space-sm); }
+.activity-scroll__actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--ui-space-sm); }
 .activity-scroll__actions { margin-block-start: var(--ui-space-sm); color: var(--ui-color-text-muted); font-size: var(--ui-font-size-metadata); }
 .activity-scroll__actions button[aria-disabled="true"]:not([data-loading]) { color: var(--ui-color-disabled); cursor: default; }
 </style>

@@ -6,8 +6,10 @@ const steps = ref<readonly string[]>(["준비", "검토", "승인"]);
 </script>
 
 <template>
-  <div class="lock-example">
-    <UIToggleButton size="sm" variant="outline" v-model="locked">순서 잠금</UIToggleButton>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <template #header>
+      <UISwitch v-model="locked" variant="outline" size="sm" label="순서 잠금" />
+    </template>
     <UISequenceReorder v-model:items="steps" :disabled="locked" label="검토 절차" keyboard-mode="preview"
       v-slot="{ interaction, getPreviewState }">
       <UIReorderGroup framed as="ol" :interaction="interaction" :get-preview-state="getPreviewState">
@@ -15,16 +17,5 @@ const steps = ref<readonly string[]>(["준비", "검토", "승인"]);
       </UIReorderGroup>
       <UIReorderFeedback :interaction="interaction" />
     </UISequenceReorder>
-  </div>
+  </PlaygroundExample>
 </template>
-
-<style scoped>
-.lock-example {
-  display: grid;
-  gap: var(--ui-space-md);
-}
-
-.lock-example > button {
-  justify-self: start;
-}
-</style>

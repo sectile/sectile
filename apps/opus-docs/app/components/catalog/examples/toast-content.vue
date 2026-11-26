@@ -27,7 +27,7 @@ let nextID = 0;
             </div>
           </div>
         </div>
-        <UIToastClose>닫기</UIToastClose>
+        <UIToastClose class="report-close">닫기</UIToastClose>
       </UIToast>
     </UIToastViewport>
   </UIToastProvider>
@@ -51,5 +51,5 @@ let nextID = 0;
 
 .toast-report__file svg { flex: none; color: var(--ui-color-accent); }
 .toast-report__meta { font-size: var(--ui-font-size-metadata); color: var(--ui-color-text-muted); }
-.toast-report + :deep([data-part="close"]) { align-self: start; }
+.report-close { align-self: start; }
 </style>

@@ -17,12 +17,12 @@ const attributes = computed(() => ({
 }));
 const code = computed(() => vueExampleCode("UISelect", {
   script: [
-    'import { ref } from "vue";',
+    'import { ref } from "vue"',
     "",
     "const options = [",
     ...options.map(({ value, label }) => `  { value: "${value}", label: "${label}" },`),
-    "];",
-    'const density = ref<string | null>("comfortable");',
+    "]",
+    'const density = ref<string | null>("comfortable")',
   ],
   attributes: { "v-model": "density", options: { expression: "options" }, ...attributes.value },
 }));

@@ -1,61 +1,52 @@
 <script setup lang="ts">
-import { computed, inject, onBeforeUnmount, ref, useTemplateRef, watch } from "vue";
+import { computed, inject, onBeforeUnmount, useTemplateRef, watch } from "vue";
 import { playgroundPrimaryExampleKey } from "~/utils/playground-primary-example";
+import { guideThumbnailKey } from "~/utils/guide-thumbnail";
+import type { ExampleSource, ExampleSourceFile } from "~/utils/example-source-file";
+import type { VueExampleCode } from "~/utils/vue-example-code";
 import PlaygroundCodeBlock from "./PlaygroundCodeBlock.vue";
+import PlaygroundSourceFiles from "./PlaygroundSourceFiles.vue";
 
-const props = defineProps<{
-  id: string;
-  title: string;
+const props = withDefaults(defineProps<{
+  id?: string;
+  title?: string;
   description?: string;
-  source?: string | (() => Promise<string>);
-  code?: string;
+  source?: ExampleSource;
+  sources?: readonly ExampleSourceFile[];
+  code?: VueExampleCode;
   wide?: boolean;
   inline?: boolean;
-  pending?: boolean;
-  // Includes the footer in the standalone code generated for this example.
+  // Include footer content that is outside an output element in the copyable example.
   copyFooter?: boolean;
-}>();
+}>(), { id: "", title: "" });
 
-const primaryExample = inject(playgroundPrimaryExampleKey, undefined);
+const thumbnail = inject(guideThumbnailKey, false);
+if (!thumbnail && (!props.id || !props.title)) throw new Error("A document example requires an id and a title");
+if (!thumbnail && props.code === undefined && !props.sources?.length && props.source === undefined) {
+  throw new Error(`Missing copyable source for ${props.id}`);
+}
+const primaryExample = thumbnail ? undefined : inject(playgroundPrimaryExampleKey, undefined);
 const unregisterExample = primaryExample?.register(props.id);
 const isPrimaryExample = computed(() => primaryExample?.id.value === props.id);
 const preview = useTemplateRef<HTMLElement>("preview");
 onBeforeUnmount(() => unregisterExample?.());
 
 const codePreferences = useState<Record<string, boolean>>("playground-code-preferences", () => ({}));
-const codeKey = `${useRoute().path}#${props.id}`;
+const route = useRoute();
+const codeKey = `${route.path}#${props.id}`;
 const initiallyOpen = isPrimaryExample.value;
 const codeOpen = computed({
   get: () => codePreferences.value[codeKey] ?? initiallyOpen,
   set: (open) => { codePreferences.value[codeKey] = open; },
 });
-const hasOpenedCode = ref(false);
-const loadedSource = ref<string>();
-const sourceFailed = ref(false);
-const renderedSource = computed(() => typeof props.source === "string" ? props.source : loadedSource.value);
-let loadingSource = false;
-
-async function revealSource(open: boolean) {
-  if (!open) return;
-  hasOpenedCode.value = true;
-  if (typeof props.source !== "function" || loadingSource || loadedSource.value !== undefined) return;
-
-  loadingSource = true;
-  sourceFailed.value = false;
-  try {
-    loadedSource.value = await props.source();
-  } catch {
-    sourceFailed.value = true;
-  } finally {
-    loadingSource = false;
-  }
-}
-
-watch(codeOpen, revealSource, { immediate: true });
+watch(() => route.query.code, id => {
+  if (id === props.id) codeOpen.value = true;
+}, { immediate: true });
 </script>
 
 <template>
-  <section class="playground-example" :aria-labelledby="id">
+  <slot v-if="thumbnail" />
+  <section v-else class="playground-example" :aria-labelledby="id">
     <h3 :id="id" data-playground-heading tabindex="-1">{{ title }}</h3>
     <p v-if="description" class="playground-example__description">{{ description }}</p>
     <UIDisclosure
@@ -64,10 +55,12 @@ watch(codeOpen, revealSource, { immediate: true });
       variant="outline"
       :content-id="`${id}-source`"
     >
-      <header v-if="$slots.header" class="playground-example__header ui-field-layout">
+      <!-- Preview settings belong here. Controls that users operate in the example stay in its default slot. -->
+      <div v-if="$slots.header" class="playground-example__header ui-field-layout" role="group" aria-label="미리보기 설정">
         <slot name="header" />
-      </header>
+      </div>
       <div
+        v-if="$slots.default"
         ref="preview"
         class="playground-example__preview ui-field-layout"
         :class="{ 'playground-example__preview--wide': wide, 'playground-example__preview--inline': inline }"
@@ -75,10 +68,9 @@ watch(codeOpen, revealSource, { immediate: true });
         <slot />
       </div>
       <footer v-if="$slots.footer" class="playground-example__footer">
-        <span class="playground-example__result-label">결과</span>
         <slot name="footer" />
       </footer>
-      <div v-if="!pending" class="playground-example__code-bar">
+      <div class="playground-example__code">
         <UIDisclosureTrigger
           class="playground-example__toggle"
           size="sm"
@@ -87,20 +79,11 @@ watch(codeOpen, revealSource, { immediate: true });
         >
           {{ codeOpen ? "코드 접기" : "코드 보기" }}
         </UIDisclosureTrigger>
+        <UIDisclosureContent divided flush lazy-mount role="region" :aria-label="`${title} Vue 코드`">
+          <PlaygroundSourceFiles v-if="sources?.length" :files="sources" />
+          <PlaygroundCodeBlock v-else :code="code" :source="source" resizable />
+        </UIDisclosureContent>
       </div>
-      <UIDisclosureContent
-        v-if="!pending"
-        divided flush role="region"
-        :aria-label="`${title} Vue 코드`"
-      >
-        <PlaygroundCodeBlock v-if="hasOpenedCode && code !== undefined" :code="code" resizable />
-        <PlaygroundCodeBlock v-else-if="hasOpenedCode && renderedSource" resizable>
-          <div v-html="renderedSource" />
-        </PlaygroundCodeBlock>
-        <p v-else-if="hasOpenedCode" class="playground-example__source-status" role="status">
-          {{ sourceFailed ? "코드를 불러오지 못했습니다. 코드를 다시 열어 주세요." : "코드를 불러오는 중입니다." }}
-        </p>
-      </UIDisclosureContent>
     </UIDisclosure>
   </section>
   <PlaygroundVisualStates v-if="primaryExample?.visualStates && isPrimaryExample && preview" :source="preview" />
@@ -131,14 +114,9 @@ watch(codeOpen, revealSource, { immediate: true });
   overflow-wrap: anywhere;
 }
 
-.playground-example .playground-example__source-status {
-  padding: var(--ui-space-sm) var(--ui-space-md);
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
-}
-
 .playground-example__frame {
   margin-block-start: var(--ui-space-lg);
+  background: var(--playground-document-surface);
 }
 
 .playground-example__preview {
@@ -185,19 +163,14 @@ watch(codeOpen, revealSource, { immediate: true });
   padding: var(--ui-space-sm) var(--ui-space-md);
 }
 
-.playground-example__header {
-  border-block-end: 1px solid var(--ui-color-divider);
-}
-
 .playground-example__footer {
-  border-block-start: 1px solid var(--ui-color-divider);
   color: var(--ui-color-text-muted);
   font-size: var(--ui-font-size-body-sm);
   line-height: var(--ui-line-height-body);
   overflow-wrap: anywhere;
 }
 
-.playground-example__result-label {
+.playground-example__footer:empty {
   display: none;
 }
 
@@ -211,8 +184,8 @@ watch(codeOpen, revealSource, { immediate: true });
   background: var(--ui-color-accent-soft);
 }
 
-.playground-example__footer:has(> :deep(output)) .playground-example__result-label {
-  display: block;
+.playground-example__footer:has(> :deep(output))::before {
+  content: "결과";
   color: var(--ui-color-accent);
   font-size: var(--ui-font-size-metadata);
   font-weight: 650;
@@ -237,9 +210,15 @@ watch(codeOpen, revealSource, { immediate: true });
   max-inline-size: 100%;
 }
 
-.playground-example__code-bar {
+.playground-example__code {
   display: grid;
-  border-block-start: 1px solid var(--ui-color-divider);
+  overflow: clip;
+  border-end-start-radius: calc(var(--ui-expandable-radius) - var(--ui-frame-border-width));
+  border-end-end-radius: calc(var(--ui-expandable-radius) - var(--ui-frame-border-width));
+}
+
+:is(.playground-example__header, .playground-example__preview, .playground-example__footer:not(:empty)) ~ .playground-example__code {
+  border-block-start: var(--ui-frame-border-width) solid var(--ui-color-divider);
 }
 
 .playground-example__toggle {
@@ -247,15 +226,10 @@ watch(codeOpen, revealSource, { immediate: true });
   --ui-control-size-padding-block: var(--ui-space-2xs);
   --ui-control-size-font: var(--ui-font-size-metadata);
   --ui-control-size-radius: 0;
-  --ui-focus-ring-offset: calc(-1 * var(--ui-focus-ring-width));
+  --ui-focus-ring-offset: calc(-1 * (var(--ui-focus-ring-width) + var(--ui-space-xs)));
 
   inline-size: 100%;
   white-space: nowrap;
-}
-
-.playground-example__toggle[aria-expanded="false"] {
-  border-end-start-radius: calc(var(--ui-expandable-radius) - var(--ui-frame-border-width));
-  border-end-end-radius: calc(var(--ui-expandable-radius) - var(--ui-frame-border-width));
 }
 
 </style>

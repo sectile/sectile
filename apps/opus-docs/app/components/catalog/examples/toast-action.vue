@@ -1,32 +1,46 @@
 <script setup lang="ts">
 import {
   Button as UIButton,
+  type ToastProviderSlotProps,
 } from "@connextable/ui";
 import { Archive } from "@lucide/vue";
-import { nextTick, ref, useTemplateRef } from "vue";
+import { nextTick, useTemplateRef, watch } from "vue";
 
-const archived = ref(false);
+const archived = defineModel<boolean>("archived", { default: false });
+const duration = 10000;
 const archiveButton = useTemplateRef<InstanceType<typeof UIButton>>("archiveButton");
 let nextID = 0;
+let dismissArchiveNotice: (() => void) | undefined;
 
-async function restore(id: string, dismiss: (id: string) => void) {
+function archive(toast: ToastProviderSlotProps["toast"], dismiss: ToastProviderSlotProps["dismiss"]) {
+  archived.value = true;
+  const id = `archive-${++nextID}`;
+  toast({ id, title: "문서를 보관했습니다", description: "11월 정산 검토", durationMs: duration });
+  dismissArchiveNotice = () => dismiss(id);
+}
+
+watch(archived, (isArchived) => {
+  if (isArchived) return;
+  dismissArchiveNotice?.();
+  dismissArchiveNotice = undefined;
+});
+
+async function undoArchive() {
   archived.value = false;
-  dismiss(id);
   await nextTick();
   archiveButton.value?.$el.focus();
 }
 </script>
 
 <template>
-  <UIToastProvider :hotkey="false" :max-visible="1" close-label="보관 알림 닫기" v-slot="{ toasts, toast, dismiss, dismissAll }">
+  <UIToastProvider :hotkey="false" :max-visible="1" close-label="보관 알림 닫기" v-slot="{ toasts, toast, dismiss }">
     <div class="toast-document">
       <div>
         <strong>11월 정산 검토</strong>
         <div class="toast-document__location" role="status">{{ archived ? "보관함" : "작업 목록" }}</div>
       </div>
-      <UIButton v-if="archived" size="sm" variant="outline" @click="archived = false; dismissAll()">복원하기</UIButton>
-      <UIButton :icon="Archive" v-else ref="archiveButton" size="sm" variant="outline"
-        @click="archived = true; toast({ id: `archive-${++nextID}`, title: '문서를 보관했습니다', description: '11월 정산 검토', durationMs: 10000 })"
+      <UIButton :icon="Archive" v-if="!archived" ref="archiveButton" size="sm" variant="outline"
+        @click="archive(toast, dismiss)"
       >
         보관하기
       </UIButton>
@@ -36,9 +50,9 @@ async function restore(id: string, dismiss: (id: string) => void) {
         <div class="toast-action">
           <UIToastTitle />
           <UIToastDescription />
-          <UIButton size="sm" variant="outline" @click="restore(item.id, dismiss)">실행 취소</UIButton>
+          <UIButton class="toast-action__undo" size="sm" variant="outline" @click="undoArchive">실행 취소</UIButton>
         </div>
-        <UIToastClose>닫기</UIToastClose>
+        <UIToastClose class="toast-action__close">닫기</UIToastClose>
       </UIToast>
     </UIToastViewport>
   </UIToastProvider>
@@ -65,9 +79,9 @@ async function restore(id: string, dismiss: (id: string) => void) {
   gap: var(--ui-space-xs);
 }
 
-.toast-action :deep(.ui-button) {
+.toast-action__undo {
   margin-block-start: var(--ui-space-xs);
 }
 
-.toast-action + :deep([data-part="close"]) { align-self: start; }
+.toast-action__close { align-self: start; }
 </style>

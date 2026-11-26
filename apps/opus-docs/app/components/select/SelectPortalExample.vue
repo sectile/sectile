@@ -7,17 +7,23 @@ const options = [
 ];
 
 const selected = ref<string | null>("compact");
+const portal = ref(true);
 </script>
 
 <template>
-  <div class="select-portal-example">
-    <UISelect v-model="selected" label="목록 여백" :options="options" portal />
-  </div>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <template #header>
+      <UISwitch v-model="portal" variant="outline" size="sm" label="페이지 포털 사용" />
+    </template>
+    <div class="select-portal-example">
+      <UISelect v-model="selected" label="목록 여백" :options="options" :portal="portal" />
+    </div>
+  </PlaygroundExample>
 </template>
 
 <style scoped>
 .select-portal-example {
-  overflow: clip;
+  contain: paint;
   padding: var(--ui-space-md);
   border: 1px dashed var(--ui-color-border);
   border-radius: var(--ui-control-radius);

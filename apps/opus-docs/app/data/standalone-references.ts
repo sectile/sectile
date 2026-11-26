@@ -14,6 +14,7 @@ function note(description: string, usage: ReferenceExample, type?: string, initi
 }
 
 const buttonLink = example("button-link", "링크 버튼");
+const buttonPrefetch = example("button-prefetch", "내부 링크 프리패치");
 const buttonForm = example("form", "폼 버튼");
 const checkbox = example("usage", "체크박스 기본 사용법");
 const dashboard = example("dashboard-example", "프로젝트 찾기와 선택");
@@ -44,8 +45,8 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     href: note("일반 URL이나 파일 경로로 이동합니다. Nuxt 모듈 없이도 문자열 링크로 동작합니다.", buttonLink, "string"),
     "target / rel": note("_blank로 새 탭에서 열고 rel로 noopener 등의 링크 관계를 지정합니다.", buttonLink),
     "external / download": note("external은 NuxtLink에서 외부 이동을 강제합니다. download에는 파일명이나 boolean을 전달합니다.", buttonLink),
-    "prefetch / no-prefetch": note("개별 링크의 프리패치를 제어합니다. 두 속성을 생략하면 Nuxt 설정을 따릅니다.", buttonLink),
-    "prefetch-on": note("visibility, interaction 또는 트리거별 사용 여부를 지정합니다.", buttonLink),
+    "prefetch / no-prefetch": note("개별 링크의 프리패치를 제어합니다. 두 속성을 생략하면 Nuxt 설정을 따릅니다.", buttonPrefetch),
+    "prefetch-on": note("visibility, interaction 또는 트리거별 사용 여부를 지정합니다.", buttonPrefetch),
     "#default": note("텍스트 라벨을 넣습니다.", example("button-example", "버튼 기본 사용법")),
     "#leading / #trailing": note("라벨 앞이나 뒤에 아이콘을 배치합니다. 한쪽 슬롯만 채우고 본문을 비우면 원형 버튼으로 표시합니다.", example("button-leading-icon", "아이콘 위치")),
     "#loading": "로딩 중 가운데 표시할 진행 표시를 직접 지정합니다.",

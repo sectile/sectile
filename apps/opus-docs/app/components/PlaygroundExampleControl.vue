@@ -15,6 +15,7 @@ const labelId = useId();
 <style scoped>
 .playground-example-control {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--ui-space-xs);
   min-inline-size: 0;

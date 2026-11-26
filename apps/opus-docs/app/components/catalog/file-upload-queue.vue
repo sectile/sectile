@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { createFileUploadAdapter } from "@connextable/ui";
 
-const items = ["요구사항.txt", "작업 안내.txt", "점검 목록.txt"].map(name => ({
+const filenames = ["요구사항.txt", "신규 주문 관리 화면 접근성 검토 및 배포 승인 체크리스트.txt", "작업 안내.txt"];
+const items = filenames.map(name => ({
   id: name,
   file: new File(["로컬 예제"], name, { type: "text/plain" }),
 }));

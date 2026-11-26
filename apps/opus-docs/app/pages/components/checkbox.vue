@@ -9,7 +9,6 @@ import CheckboxExample from "~/components/examples/CheckboxExample.vue";
 import CheckboxSelectAllExample from "~/components/examples/CheckboxSelectAllExample.vue";
 import selectAllSource from "~/components/examples/CheckboxSelectAllExample.vue?example-code&raw";
 import CheckboxIndeterminateExample from "~/components/examples/CheckboxIndeterminateExample.vue";
-import indeterminateSource from "~/components/examples/CheckboxIndeterminateExample.vue?example-code&raw";
 import CheckboxDisabledExample from "~/components/examples/CheckboxDisabledExample.vue";
 import disabledSource from "~/components/examples/CheckboxDisabledExample.vue?example-code&raw";
 import CheckboxFormExample from "~/components/form/CheckboxFormExample.vue";
@@ -27,14 +26,11 @@ definePageMeta({
       <CheckboxExample />
     </PlaygroundExampleSection>
     <PlaygroundExampleSection id="settings-and-behavior" title="설정과 동작">
-      <PlaygroundExample
+      <CheckboxIndeterminateExample
         id="checkbox-indeterminate"
         title="혼합 상태"
-        description="indeterminate를 전달하면 체크 대신 가로선이 표시됩니다."
-        :source="indeterminateSource"
-      >
-        <CheckboxIndeterminateExample />
-      </PlaygroundExample>
+        description="indeterminate를 전달하면 체크 대신 가로선이 표시됩니다. 체크 상태를 바꾼 뒤 헤더에서 혼합 상태를 다시 설정할 수 있습니다."
+      />
       <PlaygroundExample
         id="checkbox-disabled"
         title="비활성"

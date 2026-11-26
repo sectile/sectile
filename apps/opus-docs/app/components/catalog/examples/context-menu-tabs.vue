@@ -13,13 +13,15 @@ const commands = [
   { id: "close", parentID: null },
 ];
 const tabs = ref(initialTabs.map(tab => ({ ...tab })));
-const orderedTabs = computed(() => tabs.value.toSorted((a, b) => Number(b.pinned) - Number(a.pinned)));
+const removedIDs = defineModel<readonly number[]>("removedIDs", { default: () => [] });
+const orderedTabs = computed(() => tabs.value.filter(tab => !removedIDs.value.includes(tab.id))
+  .toSorted((a, b) => Number(b.pinned) - Number(a.pinned)));
 let nextID = 4;
 
 function invoke(command: string, tab: typeof initialTabs[number]) {
   if (command === "pin") tab.pinned = !tab.pinned;
   if (command === "duplicate") tabs.value.push({ ...tab, id: nextID++, label: `${tab.label} 사본`, pinned: false });
-  if (command === "close") tabs.value = tabs.value.filter(entry => entry.id !== tab.id);
+  if (command === "close") removedIDs.value = [...removedIDs.value, tab.id];
 }
 </script>
 
@@ -40,7 +42,6 @@ function invoke(command: string, tab: typeof initialTabs[number]) {
       </UIContextMenu>
     </li>
   </ul>
-  <UIButton v-if="!tabs.length" size="sm" variant="outline" @click="tabs = initialTabs.map(tab => ({ ...tab }))">탭 복원</UIButton>
 </template>
 
 <style scoped>

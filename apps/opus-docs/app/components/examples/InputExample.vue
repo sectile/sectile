@@ -30,9 +30,9 @@ const presentation = computed(() => ({
 }));
 const code = computed(() => vueExampleCode("UIInput", {
   script: [
-    'import { ref } from "vue";',
+    'import { ref } from "vue"',
     "",
-    `const text = ref(${JSON.stringify(initialValue)});`,
+    `const text = ref(${JSON.stringify(initialValue)})`,
   ],
   attributes: { "v-model": "text", ...presentation.value },
 }));

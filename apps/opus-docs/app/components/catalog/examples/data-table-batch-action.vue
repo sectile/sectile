@@ -1,49 +1,41 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, watch } from "vue";
 import { Archive } from "@lucide/vue";
 import { createDataTableComponents, useDataTable } from "@connextable/ui";
 
 const initialRows = ["오류 추적", "검색 리뉴얼", "분석 이벤트", "접근성 점검"].map((name, index) => ({
   id: String(index + 1), kind: "leaf" as const, cells: { select: null, name },
 }));
-let rows = initialRows;
-const archived = ref(0);
+const removedIDs = defineModel<readonly string[]>("removedIDs", { default: () => [] });
+const rows = computed(() => initialRows.filter(row => !removedIDs.value.includes(row.id)));
 const table = useDataTable({
   source: request => ({
-    ...request, rows, viewRevision: request.requestID,
-    matchingLeafCount: { kind: "known", value: rows.length },
-    visibleRowCount: { kind: "known", value: rows.length },
+    ...request, rows: rows.value, viewRevision: request.requestID,
+    matchingLeafCount: { kind: "known", value: rows.value.length },
+    visibleRowCount: { kind: "known", value: rows.value.length },
     columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: "select" }, { id: "name" }], headers: [] },
-    removedRowIDs: initialRows.filter(row => !rows.includes(row)).map(row => row.id),
+    removedRowIDs: removedIDs.value,
   }),
 });
+watch(rows, () => table.reload());
 const Table = createDataTableComponents(table);
 const selected = computed(() => {
   const selection = table.snapshot.value.state.rowSelection;
-  return rows.filter(row => selection.kind === "all-matching"
+  return rows.value.filter(row => selection.kind === "all-matching"
     ? !selection.excludedRowIDs.includes(row.id)
     : selection.rowIDs.includes(row.id));
 });
 
 function archive() {
-  const marked = selected.value;
-  rows = rows.filter(row => !marked.includes(row));
-  archived.value += marked.length;
+  removedIDs.value = [...removedIDs.value, ...selected.value.map(row => row.id)];
   table.dispatch({ type: "set-row-selection", selection: { kind: "explicit-rows", rowIDs: [] } });
-  table.reload();
-}
-
-function reset() {
-  rows = initialRows;
-  archived.value = 0;
-  table.reload();
 }
 </script>
 
 <template>
   <div class="example-surface">
     <div class="example-surface__bar">
-      <output aria-live="polite">{{ selected.length }}개 선택, {{ archived }}개 보관</output>
+      <output aria-live="polite">{{ selected.length }}개 선택, {{ removedIDs.length }}개 보관</output>
       <UIButton :icon="Archive" size="sm" :disabled="!selected.length" @click="archive">선택 항목 보관
       </UIButton>
     </div>
@@ -69,10 +61,6 @@ function reset() {
         </Table.Body>
       </Table.Root>
     </Table.Provider>
-    <div class="example-surface__bar" v-if="archived === initialRows.length">
-      <output>모든 프로젝트를 보관했습니다.</output>
-      <UIButton size="sm" variant="outline" @click="reset">예제 초기화</UIButton>
-    </div>
   </div>
 </template>
 

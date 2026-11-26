@@ -25,34 +25,38 @@ const latencyDomain = { kind: "numeric", minimum: 0, maximum: 180 } as const;
 </script>
 
 <template>
-  <UIChart
-    v-slot="{ projection }"
-    animate-updates
-    :grid="grid"
-    :dom="{
-      accessibilityLabel: '동시 요청 수와 응답 시간의 눈금 비교',
-      getAccessibleDatumLabel: id => {
-        const reading = readings.find(row => row.id === id);
-        return reading ? `동시 요청 ${reading.load}건에 ${reading.latency} ms` : String(id);
-      },
-    }"
-  >
-    <UIChartCartesian>
-      <UIChartXAxis id="load" scale="linear" field="load" :domain="loadDomain" :ticks="ticks" label="동시 요청 (건)" />
-      <UIChartYAxis id="latency" scale="linear" field="latency" :domain="latencyDomain" :ticks="ticks" label="응답 시간 (ms)" />
-      <UIChartScatter id="readings" :data="readings" x-axis="load" y-axis="latency" label="응답 시간 (ms)" />
-    </UIChartCartesian>
-    <UIChartPlot><UIChartRenderer /></UIChartPlot>
-    <div class="example-actions example-actions--footer">
-      <output v-if="projection?.layout">
-        세로 {{ vertical ? "켜짐" : "꺼짐" }}, 가로 {{ horizontal ? "켜짐" : "꺼짐" }},
-        축마다 눈금 {{ projection.layout.axes[0]?.ticks.length }}개
-      </output>
-      <UIToggleButton size="sm" variant="outline" v-model="vertical">세로 보조선</UIToggleButton>
-      <UIToggleButton size="sm" variant="outline" v-model="horizontal">가로 보조선</UIToggleButton>
-      <UIToggleButton size="sm" variant="outline" v-model="dense">촘촘한 눈금</UIToggleButton>
-    </div>
-  </UIChart>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <template #header>
+      <UISwitch v-model="vertical" variant="outline" size="sm" label="세로 보조선" />
+      <UISwitch v-model="horizontal" variant="outline" size="sm" label="가로 보조선" />
+      <UISwitch v-model="dense" variant="outline" size="sm" label="촘촘한 눈금" />
+    </template>
+    <UIChart
+      v-slot="{ projection }"
+      animate-updates
+      :grid="grid"
+      :dom="{
+        accessibilityLabel: '동시 요청 수와 응답 시간의 눈금 비교',
+        getAccessibleDatumLabel: id => {
+          const reading = readings.find(row => row.id === id);
+          return reading ? `동시 요청 ${reading.load}건에 ${reading.latency} ms` : String(id);
+        },
+      }"
+    >
+      <UIChartCartesian>
+        <UIChartXAxis id="load" scale="linear" field="load" :domain="loadDomain" :ticks="ticks" label="동시 요청 (건)" />
+        <UIChartYAxis id="latency" scale="linear" field="latency" :domain="latencyDomain" :ticks="ticks" label="응답 시간 (ms)" />
+        <UIChartScatter id="readings" :data="readings" x-axis="load" y-axis="latency" label="응답 시간 (ms)" />
+      </UIChartCartesian>
+      <UIChartPlot><UIChartRenderer /></UIChartPlot>
+      <div class="example-actions example-actions--footer">
+        <output v-if="projection?.layout">
+          세로 {{ vertical ? "켜짐" : "꺼짐" }}, 가로 {{ horizontal ? "켜짐" : "꺼짐" }},
+          축마다 눈금 {{ projection.layout.axes[0]?.ticks.length }}개
+        </output>
+      </div>
+    </UIChart>
+  </PlaygroundExample>
 </template>
 
 <style scoped src="../example-actions.css" />

@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import installCommand from "../../examples/installation/install.sh?raw";
-import vueSetup from "../../examples/installation/src/main.ts?raw";
-import autoImportExample from "../../examples/installation/src/App.vue?raw";
-import vueAppSetup from "../../examples/installation/custom/src/main.ts?raw";
-import appButtonExample from "../../examples/installation/custom/src/App.vue?raw";
-import directImportExample from "../../examples/installation/direct/src/App.vue?raw";
+import vueSetup from "../../examples/installation/src/main.ts?example-source&raw";
+import autoImportExample from "../../examples/installation/src/App.vue?example-source&raw";
+import vueAppSetup from "../../examples/installation/custom/src/main.ts?example-source&raw";
+import appButtonExample from "../../examples/installation/custom/src/App.vue?example-source&raw";
+import directImportExample from "../../examples/installation/direct/src/App.vue?example-source&raw";
 import runViteCommand from "../../examples/installation/run-vite.sh?raw";
-import viteConfig from "../../examples/installation/vite.config.ts?raw";
-import viteAppConfig from "../../examples/installation/custom/vite.config.ts?raw";
+import viteConfig from "../../examples/installation/vite.config.ts?example-source&raw";
+import viteAppConfig from "../../examples/installation/custom/vite.config.ts?example-source&raw";
 import viteTypeScriptConfig from "../../examples/installation/tsconfig.app.json?raw";
-import nuxtConfig from "../../examples/installation/nuxt.config.ts?raw";
-import nuxtAppConfig from "../../examples/installation/custom/nuxt.config.ts?raw";
+import nuxtConfig from "../../examples/installation/nuxt.config.ts?example-source&raw";
+import nuxtAppConfig from "../../examples/installation/custom/nuxt.config.ts?example-source&raw";
 
 definePageMeta({
   title: "설치와 사용",
@@ -24,6 +24,11 @@ definePageMeta({
       <h2 id="install" data-playground-heading tabindex="-1">설치</h2>
       <p>Vue 3.5.42 이상에서 사용할 수 있습니다. 프로젝트에서 패키지를 설치합니다.</p>
       <PlaygroundCodeBlock class="docs-installation__code" :code="installCommand" language="shellscript" />
+    </section>
+
+    <section aria-labelledby="base-styles">
+      <h2 id="base-styles" data-playground-heading tabindex="-1">브라우저 기본 스타일</h2>
+      <p>앱 전체에 일관된 박스 모델과 폼 글꼴 상속을 적용하려면 앱 진입점에서 <code>import "@connextable/ui/base.css"</code>를 추가합니다. Nuxt에서는 <code>nuxt.config.ts</code>의 <code>css</code> 배열에 경로를 추가합니다. 기본 스타일은 낮은 우선순위의 CSS 레이어에 있으므로 앱에서 덮어쓸 수 있습니다. 컴포넌트 자체의 스타일은 기존 <code>@connextable/ui/styles.css</code>에 포함됩니다.</p>
     </section>
 
     <section aria-labelledby="typescript">
@@ -83,6 +88,7 @@ definePageMeta({
 
     <section aria-labelledby="reference">
       <h2 id="reference" data-playground-heading tabindex="-1">예제와 레퍼런스</h2>
+      <p><UIAnchor to="/components/app-provider">AppProvider</UIAnchor>를 앱 루트에 두면 포털, 테마, 날짜 설정과 함께 기본 알림과 확인창을 사용할 수 있습니다.</p>
       <p><UIAnchor to="/design-system">디자인 시스템</UIAnchor>에서 색상, 타이포그래피와 공통 스타일 토큰을 확인할 수 있습니다.</p>
       <p><UIAnchor to="/layouts">레이아웃</UIAnchor>에서 서비스 화면과 편집 화면의 구조를 살펴봅니다.</p>
       <p><UIAnchor to="/components">컴포넌트</UIAnchor>에서 기본 사용법과 조합 예제를 실행할 수 있습니다.</p>
@@ -117,7 +123,6 @@ definePageMeta({
   min-inline-size: 0;
   border: 1px solid var(--ui-color-border);
   border-radius: var(--ui-radius-md);
-  background: var(--ui-color-surface-muted);
 }
 
 .docs-installation__code + .docs-installation__code {

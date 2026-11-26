@@ -13,12 +13,16 @@ const showWeekday = ref(false);
 </script>
 
 <template>
-  <div class="formatting-example">
-    <UIToggleButton variant="outline" size="sm" v-model="showWeekday">요일 표시</UIToggleButton>
-    <UITemporalProvider :formats="showWeekday ? formats : undefined">
-      <UIDateRangePicker v-model="range" label="표기 예제의 날짜 범위" />
-    </UITemporalProvider>
-  </div>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <template #header>
+      <UISwitch v-model="showWeekday" variant="outline" size="sm" label="요일 표시" />
+    </template>
+    <div class="formatting-example">
+      <UITemporalProvider :formats="showWeekday ? formats : undefined">
+        <UIDateRangePicker v-model="range" label="표기 예제의 날짜 범위" />
+      </UITemporalProvider>
+    </div>
+  </PlaygroundExample>
 </template>
 
 <style scoped>

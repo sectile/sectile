@@ -9,6 +9,11 @@ const submitted = ref("");
 function submit({ values }: FormSubmitEvent) {
   submitted.value = typeof values.name === "string" ? values.name : "";
 }
+
+function reset() {
+  name.value = "";
+  submitted.value = "";
+}
 </script>
 
 <template>
@@ -19,7 +24,7 @@ function submit({ values }: FormSubmitEvent) {
     :source="source"
     copy-footer
   >
-    <UIForm @submit="submit" @reset="name = ''; submitted = ''">
+    <UIForm @submit="submit" @reset="reset">
       <UIFormField name="name" label="이름" required>
         <UIInput v-model="name" />
       </UIFormField>

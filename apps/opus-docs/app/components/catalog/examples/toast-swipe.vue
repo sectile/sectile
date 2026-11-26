@@ -14,27 +14,27 @@ let nextID = 0;
 </script>
 
 <template>
-  <UIToastProvider :hotkey="false" :default-duration-ms="null" :max-visible="1"
-    :swipe-direction="direction.value" :swipe-threshold="longerSwipe ? 80 : 40" close-label="알림 닫기"
-    v-slot="{ toasts, toast }"
-  >
-    <div class="toast-gesture-controls">
-      <UISelect v-model="selected" :options="directions" label="스와이프 방향" />
-      <UICheckbox v-model="longerSwipe" label="닫기 거리 80px" />
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <template #header>
+      <PlaygroundExampleControl v-slot="{ labelId }" label="스와이프 방향">
+        <UISelect v-model="selected" :options="directions" size="sm" :aria-labelledby="labelId" />
+      </PlaygroundExampleControl>
+      <UISwitch v-model="longerSwipe" variant="outline" size="sm" label="닫기 거리 80px" />
+    </template>
+    <UIToastProvider :hotkey="false" :default-duration-ms="null" :max-visible="1"
+      :swipe-direction="direction.value" :swipe-threshold="longerSwipe ? 80 : 40" close-label="알림 닫기"
+      v-slot="{ toasts, toast }"
+    >
       <UIButton @click="toast({ id: `swipe-${++nextID}`, title: '스와이프로 닫기', description: '알림 본문을 선택한 방향으로 밀어 보세요.' })">스와이프 알림 표시</UIButton>
-    </div>
-    <UIToastViewport position="bottom-center" style="--ui-toast-block-offset: 5rem" label="스와이프 알림">
-      <UIToast v-for="item in toasts" :key="item.id" :value="item.id">
-        <div>
-          <UIToastTitle />
-          <UIToastDescription />
-        </div>
-        <UIToastClose>닫기</UIToastClose>
-      </UIToast>
-    </UIToastViewport>
-  </UIToastProvider>
+      <UIToastViewport position="bottom-center" style="--ui-toast-block-offset: 5rem" label="스와이프 알림">
+        <UIToast v-for="item in toasts" :key="item.id" :value="item.id">
+          <div>
+            <UIToastTitle />
+            <UIToastDescription />
+          </div>
+          <UIToastClose>닫기</UIToastClose>
+        </UIToast>
+      </UIToastViewport>
+    </UIToastProvider>
+  </PlaygroundExample>
 </template>
-
-<style scoped>
-.toast-gesture-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--ui-space-md); }
-</style>

@@ -20,6 +20,9 @@ const counts = ref({ visible: 0, mounted: 0 });
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <template #header>
+      <UISwitch v-model="overscan" variant="outline" size="sm" label="준비 범위 확장" />
+    </template>
     <UIVirtualizer :default-state="state" :strategy="trackGridLayoutStrategy"
       :overscan="overscan ? 160 : 0" aria-label="버퍼 범위를 비교하는 좌석 배치" v-slot="{ placements }"
       @plan-change="plan => counts = { visible: plan.placements.filter(item => item.visible).length, mounted: plan.placements.length }">
@@ -29,13 +32,8 @@ const counts = ref({ visible: 0, mounted: 0 });
         </UIVirtualizerItem>
       </UIVirtualizerSurface>
     </UIVirtualizer>
-    <div class="example-actions example-actions--footer">
-      <UIToggleButton size="sm" variant="outline" v-model="overscan">준비 범위 확장</UIToggleButton>
-    </div>
     <template #footer>
       <output>보이는 셀 {{ counts.visible }}개, 준비한 셀 {{ counts.mounted }}개</output>
     </template>
   </PlaygroundExample>
 </template>
-
-<style scoped src="../example-actions.css" />

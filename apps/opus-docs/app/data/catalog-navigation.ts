@@ -20,15 +20,18 @@ export const catalogNavigation = [
   { title: "메뉴", slugs: ["menu-button", "menu", "context-menu", "menubar"] },
   { title: "오버레이", slugs: ["dialog", "alert-dialog", "confirm-provider", "drawer", "sheet", "popover", "tooltip"] },
   { title: "레이아웃", slugs: ["dashboard", "workspace", "description-list", "ruler", "window-splitter", "scroll-area", "infinite-scroll", "disclosure", "accordion"] },
-  { title: "콘텐츠와 미디어", slugs: ["image", "carousel", "lightbox", "fullscreen", "media-gesture", "feed"] },
+  { title: "콘텐츠와 미디어", slugs: ["overflow-text", "image", "carousel", "lightbox", "fullscreen", "media-gesture", "feed"] },
   { title: "상태 표시", slugs: ["badge", "toast", "spinner", "progress", "meter", "meter-group", "timer"] },
   { title: "표와 그리드", slugs: ["data-table", "grid", "data-grid", "tree-grid", "data-tree-grid"] },
   { title: "데이터", slugs: ["chart", "reorder", "tree-reorder"] },
   { title: "가상화", slugs: ["virtual-list", "virtual-grid", "virtual-masonry", "virtual-spatial", "virtualizer"] },
-  { title: "기반", slugs: ["primitive", "host-provider", "theme-provider", "in-view"] },
+  { title: "기반", slugs: ["primitive", "app-provider", "host-provider", "theme-provider", "in-view"] },
 ] as const;
 
 export const relatedComponents: Readonly<Record<string, readonly string[]>> = {
+  "app-provider": ["host-provider", "theme-provider", "temporal-provider", "toast", "confirm-provider"],
+  "alert-dialog": ["confirm-provider"],
+  toast: ["app-provider"],
   button: ["toggle-button"],
   "toggle-button": ["button", "toggle-group"],
   "file-upload": ["file-upload-queue"],

@@ -7,22 +7,20 @@ let nextID = 0;
 </script>
 
 <template>
-  <UIToastProvider :hotkey="['F9']" :dismiss-on-escape="closeOnEscape" :default-duration-ms="null"
-    :max-visible="1" close-label="검토 알림 닫기" v-slot="{ toasts, toast }"
-  >
-    <div class="toast-shortcuts">
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <template #header>
+      <UISwitch v-model="closeOnEscape" variant="outline" size="sm" label="Escape로 닫기" />
+    </template>
+    <UIToastProvider :hotkey="['F9']" :dismiss-on-escape="closeOnEscape" :default-duration-ms="null"
+      :max-visible="1" close-label="검토 알림 닫기" v-slot="{ toasts, toast }"
+    >
       <UIButton @click="toast({ id: `keyboard-${++nextID}`, title: '새 검토 요청이 도착했습니다' })">검토 알림 표시</UIButton>
-      <UICheckbox v-model="closeOnEscape" label="Escape로 닫기" />
-    </div>
-    <UIToastViewport label="검토 알림">
-      <UIToast v-for="item in toasts" :key="item.id" :value="item.id">
-        <UIToastTitle />
-        <UIToastClose><X aria-hidden="true" /></UIToastClose>
-      </UIToast>
-    </UIToastViewport>
-  </UIToastProvider>
+      <UIToastViewport label="검토 알림">
+        <UIToast v-for="item in toasts" :key="item.id" :value="item.id">
+          <UIToastTitle />
+          <UIToastClose><X aria-hidden="true" /></UIToastClose>
+        </UIToast>
+      </UIToastViewport>
+    </UIToastProvider>
+  </PlaygroundExample>
 </template>
-
-<style scoped>
-.toast-shortcuts { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--ui-space-md); }
-</style>

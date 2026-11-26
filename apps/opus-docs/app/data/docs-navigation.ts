@@ -10,7 +10,7 @@ export const docsSections = [
 
 export const layoutSlugs = ["dashboard", "workspace"] as const;
 export const renderlessSlugs = ["in-view", "copy-to-clipboard", "async-action", "fullscreen", "media-gesture", "infinite-scroll", "scroll-spy"] as const;
-export const providerSlugs = ["host-provider", "theme-provider", "temporal-provider", "confirm-provider"] as const;
+export const providerSlugs = ["app-provider", "host-provider", "theme-provider", "temporal-provider", "confirm-provider"] as const;
 const separated = new Set<string>([...layoutSlugs, ...renderlessSlugs, ...providerSlugs]);
 
 export const componentNavigation = [

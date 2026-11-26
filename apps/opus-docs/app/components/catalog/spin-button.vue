@@ -21,9 +21,9 @@ const attributes = computed(() => ({
 }));
 const code = computed(() => vueExampleCode("UISpinButton", {
   script: [
-    'import { ref } from "vue";',
+    'import { ref } from "vue"',
     "",
-    'const count = ref("5");',
+    'const count = ref("5")',
   ],
   attributes: { "v-model": "count", ...attributes.value },
 }));

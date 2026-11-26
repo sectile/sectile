@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, ref, useId } from "vue";
+import { computed, nextTick, ref, useId } from "vue";
 
 const initialFiles = [
   { id: 1, name: "배포 체크리스트.md", size: "4 KB" },
@@ -11,6 +11,8 @@ const commands = [
   { id: "delete", parentID: null, label: "삭제", tone: "danger", separatorBefore: true },
 ] as const;
 const files = ref([...initialFiles]);
+const removedIDs = defineModel<readonly number[]>("removedIDs", { default: () => [] });
+const visibleFiles = computed(() => files.value.filter(file => !removedIDs.value.includes(file.id)));
 const nameInputID = useId();
 const editing = ref<number>();
 const draft = ref("");
@@ -30,7 +32,7 @@ function invoke(command: string, file: typeof initialFiles[number]) {
     files.value.push({ ...file, id: nextID++, name });
     status.value = `${name}을 추가했습니다.`;
   } else if (command === "delete") {
-    files.value = files.value.filter(entry => entry.id !== file.id);
+    removedIDs.value = [...removedIDs.value, file.id];
     if (editing.value === file.id) editing.value = undefined;
     status.value = `${file.name}을 제거했습니다.`;
   }
@@ -49,7 +51,7 @@ function rename() {
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
     <div class="file-example">
       <ul class="file-example__list" aria-label="예제 파일">
-        <li v-for="file in files" :key="file.id">
+        <li v-for="file in visibleFiles" :key="file.id">
           <UIContextMenu :items="commands" :label="`${file.name} 작업`" @invoke="invoke($event, file)">
             <template #trigger>
               <div tabindex="0" aria-keyshortcuts="Shift+F10" class="file-example__row">
@@ -60,12 +62,11 @@ function rename() {
           </UIContextMenu>
         </li>
       </ul>
-      <form v-if="editing !== undefined" class="file-example__actions" @submit.prevent="rename" @keydown.esc="editing = undefined">
-        <UIInput :id="nameInputID" v-model="draft" label="새 파일 이름" />
-        <UIButton type="submit" size="sm" :disabled="!draft.trim()">저장</UIButton>
+      <UIForm v-if="editing !== undefined" class="file-example__actions" @submit="rename" @keydown.esc="editing = undefined">
+        <UIInput :id="nameInputID" v-model="draft" name="filename" label="새 파일 이름" />
+        <UIFormSubmit size="sm" :disabled="!draft.trim()">저장</UIFormSubmit>
         <UIButton type="button" size="sm" variant="ghost" @click="editing = undefined">취소</UIButton>
-      </form>
-      <UIButton v-if="!files.length" size="sm" variant="outline" @click="files = [...initialFiles]; status = ''">예제 파일 복원</UIButton>
+      </UIForm>
     </div>
     <template #footer>
       <output>{{ status }}</output>
@@ -113,7 +114,7 @@ function rename() {
   color: var(--ui-color-text-muted);
 }
 
-.file-example__actions {
+.file-example > .file-example__actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;

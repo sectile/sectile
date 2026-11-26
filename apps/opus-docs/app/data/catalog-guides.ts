@@ -1,4 +1,9 @@
 import type { ApiNotes } from "./catalog-reference";
+import type { ExampleRestore } from "../composables/useExampleRestore";
+
+export function catalogExampleSourcePath(preview: string, sourceFile?: string) {
+  return sourceFile ? `sources/${sourceFile}.vue` : preview;
+}
 
 export interface CatalogExample {
   id: string;
@@ -7,6 +12,8 @@ export interface CatalogExample {
   section?: string;
   framed?: boolean;
   parts?: readonly string[];
+  restore?: ExampleRestore;
+  sourceFile?: string;
 }
 
 export interface CatalogExampleSection {
@@ -21,6 +28,8 @@ interface CatalogGuide {
   api?: ApiNotes;
   sections?: readonly CatalogExampleSection[];
   examples?: readonly CatalogExample[];
+  restore?: ExampleRestore;
+  sourceFile?: string;
 }
 
 const treeReorderBoardExamples = [
@@ -34,10 +43,13 @@ const uploadExample = { id: "basic-example", title: "파일 선택과 교체" };
 export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
   "command-palette": {
     framed: true,
-    title: "로컬 명령과 원격 검색 결과",
-    description: "검색어를 바꾸면 현재 검색에 해당하는 결과만 표시됩니다. 방향키로 항목을 이동하고 Enter로 선택합니다.",
+    title: "운영 화면과 보고서 열기",
+    description: "작업 검색에서 ‘정산’을 입력해 보세요. 화면 바로가기가 먼저 표시되고, 예제 데이터로 조회한 보고서가 이어서 나타납니다. 방향키와 Enter로 항목을 열면 아래 운영 화면에 반영됩니다.",
+    examples: [
+      { id: "command-palette-retry", framed: true, title: "보고서 검색에 실패했을 때 다시 시도하기", description: "예제의 첫 번째 보고서 조회는 실패합니다. 팔레트 안의 다시 시도를 눌러 같은 검색어로 결과를 받아 보세요." },
+    ],
     api: {
-      groups: "로컬 items 또는 원격 DataSource를 가진 그룹을 전달합니다.",
+      groups: "즉시 탐색할 items와 검색어로 조회할 DataSource를 그룹별로 전달합니다. 각 항목에 제목, 설명, 아이콘을 지정할 수 있습니다.",
       "v-model": "현재 검색어를 연결합니다.",
       "@select": "선택한 항목 전체를 받습니다.",
     },
@@ -50,7 +62,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
   },
   badge: {
     title: "파일 형식과 검토 상태 표시",
-    description: "텍스트를 기본으로 표시합니다. 상태를 더 쉽게 구분하려면 색, 점 또는 아이콘을 함께 사용합니다.",
+    description: "기본색부터 강조, 성공, 주의, 오류까지 다섯 가지 톤을 비교합니다. 점이나 아이콘을 추가해도 배지 높이는 같습니다.",
     api: {
       tone: { default: "neutral", description: "배지의 색을 지정합니다." },
       dot: { default: "false", description: "텍스트 앞에 장식용 점을 표시합니다." },
@@ -82,15 +94,45 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       "#default": "inView로 요소가 보이는지, hasEntered로 지금까지 한 번이라도 보였는지 확인합니다.",
     },
   },
+  "overflow-text": {
+    title: "정산 목록에서 긴 파일명 확인",
+    description: "긴 파일명에 마우스를 잠시 올리거나 Tab과 방향키로 행에 포커스하세요. 파일명이 한 번 이동하고 확장자는 제자리에 남습니다. 터치나 모션 감소 환경에서는 파일을 선택하면 목록 아래에서 전체 이름을 읽을 수 있습니다.",
+    api: {
+      text: "한 줄로 표시할 텍스트입니다. 공간이 부족하면 말줄임표를 표시하고, 호버 또는 키보드 포커스가 유지되면 숨겨진 끝까지 한 번 이동합니다.",
+      suffix: "확장자처럼 항상 제자리에 남길 문자열입니다. 필요한 점이나 공백을 포함해 전달합니다.",
+      "preserve-extension": "text에 파일명을 넘기면 마지막 확장자를 분리해 제자리에 둡니다. suffix를 전달하면 그 값을 사용합니다.",
+      trigger: "호버와 포커스를 감지할 요소입니다. 생략하면 OverflowText 자신을 사용하고, parent를 전달하면 바로 바깥 요소를 사용합니다. 다른 요소는 HTMLElement로 전달할 수 있습니다.",
+      disabled: "말줄임표를 유지하며 텍스트 이동을 끕니다.",
+      "#default": "강조나 날짜 표기처럼 한 줄에 들어갈 인라인 콘텐츠를 표시합니다. 문자열은 text로 전달할 수 있습니다.",
+    },
+  },
   "confirm-provider": {
     framed: true,
+    restore: { model: "removedIDs" },
     title: "여러 초안을 한 확인창에서 삭제",
-    description: "각 초안의 삭제를 눌러 같은 확인창을 엽니다. 취소하거나 Escape를 누르면 목록이 유지되고, 삭제를 확정하면 해당 초안만 사라집니다.",
+    description: "각 초안의 삭제를 눌러 같은 확인창을 엽니다. 삭제를 확정한 초안은 5초 후 돌아옵니다.",
+    sections: [{ section: "usage-options", phase: "composition" }],
+    examples: [
+      { id: "confirm-provider-decision", section: "usage-options", framed: true, title: "승인과 반려에 같은 확인창 사용", description: "승인과 반려는 확인창 하나를 공유합니다. dialog 슬롯에서 요청에 맞는 배지와 확정 버튼을 표시하고, 확정하면 검토 결과를 바꿉니다." },
+    ],
     api: {
       "#default": "confirm({ title, description, trigger })를 전달합니다. 확인하면 true가 되고, 취소하거나 다른 확인 요청이 진행 중이면 false가 됩니다.",
       "#dialog": "open, request, accept, cancel을 받습니다. AlertDialog의 open과 restore-focus-target에 연결하고 Escape 등으로 닫힐 때 cancel을 호출합니다.",
       useConfirm: "Provider 하위 컴포넌트의 setup에서 confirm을 가져옵니다. 요청한 컴포넌트가 사라지면 그 요청을 취소합니다.",
-      createConfirmAction: "입력에서 확인창 문구를 만들고, 사용자가 확인한 경우에만 작업을 실행하는 함수를 만듭니다.",
+      createConfirmAction: "createRequest는 입력으로 확인창 제목, 설명과 포커스를 돌려줄 대상을 정합니다. execute는 확인한 뒤 같은 입력으로 작업을 실행합니다. 만든 함수에 confirm과 입력을 전달하면 작업 완료 시 true, 확인이 취소되면 false를 받습니다.",
+    },
+  },
+  "app-provider": {
+    framed: true,
+    title: "루트에서 승인 확인과 알림 연결",
+    description: "AppProvider 아래에서 useConfirm과 useToast를 사용합니다. 보고서를 승인하면 기본 확인창을 거쳐 알림이 표시됩니다.",
+    api: {
+      host: "하위 컴포넌트의 포털 대상, 방향, 호스트 설정을 지정합니다. Nuxt 앱에서는 portalTarget에 #teleports를 전달할 수 있습니다.",
+      theme: "테마 토큰을 앱과 포털에 적용합니다.",
+      temporal: "날짜와 시간의 기본 로캘, 시간대, 형식을 지정합니다.",
+      toast: "알림 표시 위치, 영역 이름과 ToastProvider 동작을 지정합니다. 알림이 있을 때 표시 영역을 만듭니다.",
+      confirm: "기본 확인창의 확인 및 취소 버튼 문구를 지정합니다.",
+      "#confirm": "기본 확인창을 직접 구성합니다. open, request, accept, cancel을 받습니다.",
     },
   },
   "infinite-scroll": {
@@ -123,17 +165,19 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     description: "준비 중에는 같은 요청을 한 번만 실행합니다. 첫 요청 실패 후 다시 시도하거나 준비 중에 취소할 수 있습니다.",
     sections: [{ section: "usage-options", phase: "composition" }],
     examples: [
-      { id: "async-action-bindings", section: "usage-options", framed: true, title: "여러 조작부에서 같은 작업 연결", description: "Button과 자체 버튼이 작업 상태를 공유하고 호출할 때 각자의 출처를 전달합니다." },
+      { id: "async-action-bindings", section: "usage-options", framed: true, title: "상단 버튼과 편집기 단축키로 임시저장", description: "공지 제목을 바꾸면 임시저장을 실행할 수 있습니다. 상단 버튼과 별도로 마운트한 편집기의 Ctrl+S 또는 ⌘+S는 같은 ActionBinding으로 저장을 요청합니다. 예제는 저장된 제목을 메모리에 보관합니다.", parts: ["useActionBinding", "useShortcuts"] },
     ],
     api: {
       work: "입력과 AbortSignal을 받는 AsyncWork 함수입니다. 네트워크 요청처럼 중단할 수 있는 작업에 signal을 전달합니다.",
       useAsyncAction: "스크립트에서 단일 실행의 상태와 결과를 관리합니다. 이미 실행 중이면 새 요청에 busy를 반환합니다.",
-      startAsyncWork: "독립적인 실행 한 건을 시작합니다. 각 실행의 outcome과 cancel을 사용해 여러 요청을 함께 관리할 수 있습니다.",
+      startAsyncWork: "work와 input을 전달해 독립적인 실행 한 건을 시작합니다. signal로 외부 취소를 연결하고, 반환된 outcome과 cancel로 해당 실행을 관리합니다.",
       useActionBinding: "같은 작업 상태와 호출을 Button의 action이나 임의의 조작부에 연결합니다.",
+      useShortcuts: "키 조합에 명령을 연결합니다. target으로 편집기 안에 범위를 두고, 입력 중에도 실행해야 하면 allowInEditable을 켭니다.",
       "#default": "state, run(input), cancel을 받습니다. state의 status에 따라 결과나 오류를 읽을 수 있습니다.",
     },
   },
   "media-gesture": {
+    sourceFile: "media-gesture",
     framed: true,
     title: "사진 확대와 이동",
     description: "사진을 드래그해 움직이거나 두 손가락으로 배율을 바꿉니다. 확대 버튼을 쓸 수도 있습니다. 사진에 포커스하면 방향키로 이동하고 Home으로 화면에 맞출 수 있습니다.",
@@ -168,7 +212,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: "lightbox-single", section: "media", title: "세로 사진 한 장 열기", description: "한 장일 때는 사진과 설명에 집중할 수 있도록 이동 버튼과 썸네일을 숨깁니다." },
       { id: "lightbox-video", section: "media", title: "예고편 재생과 자막", description: "재생과 일시정지, 재생 위치, 음소거, 한국어 자막을 조작해 보세요. 예고편은 처음에 음소거되어 있고, 끝까지 재생하면 반복됩니다." },
       { id: "lightbox-controlled", section: "behavior", framed: true, title: "마지막으로 본 자료 다시 열기", description: "현재 위치를 페이지와 공유합니다. 썸네일 없이 방향키로 탐색하고, 마지막 항목 다음에는 첫 항목으로 돌아갑니다." },
-      { id: "lightbox-motion", section: "behavior", title: "열기와 항목 전환 효과 비교", description: "효과를 켜고 사진을 열어 보세요. 화살표로 마지막과 첫 사진 사이를 이어서 탐색합니다. 닫으면 화면에 보이는 현재 사진의 썸네일로 돌아갑니다." },
+      { id: "lightbox-motion", framed: true, section: "behavior", title: "열기와 항목 전환 효과 비교", description: "효과를 켜고 사진을 열어 보세요. 화살표로 마지막과 첫 사진 사이를 이어서 탐색합니다. 닫으면 화면에 보이는 현재 사진의 썸네일로 돌아갑니다." },
       { id: "lightbox-error", section: "behavior", title: "열 수 없는 원본 건너뛰기", description: "원본이 없는 사진에는 안내를 표시합니다. 다음 버튼으로 다른 자료를 계속 확인할 수 있습니다." },
     ],
     api: {
@@ -239,9 +283,9 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     ],
     examples: [
       { id: "temporal-provider-format", section: "usage-options", title: "같은 시각의 지역별 기준일", description: "같은 기준 시각이 서울과 뉴욕에서 각각 어떤 날짜인지 표시합니다.", parts: ["useTemporalDisplay", "useTemporalReferenceDate"] },
-      { id: "temporal-provider-locale", section: "usage-options", title: "입력의 언어와 시간제 변경", description: "한국어 24시간제와 미국 영어 12시간제를 전환합니다. 날짜 순서와 시간 표기가 바뀐 뒤에도 같은 예약값을 편집할 수 있습니다.", parts: ["DateField", "TimeField"] },
-      { id: "temporal-provider-input-formats", framed: true, section: "usage-options", title: "입력 순서와 구분자 지정", description: "날짜에 25/08/2026, 예약 일시에 06.45 오후, 25/08/2026을 입력하고 Enter를 누릅니다. 서식을 전환하거나 예약 일시를 제출해 확정한 값을 확인합니다.", parts: ["DateField", "TimeField", "DateTimeField"] },
-      { id: "temporal-provider-nested", section: "examples-2", title: "기준일 재정의", description: "안쪽 Provider의 기준 날짜를 따로 지정합니다." },
+      { id: "temporal-provider-locale", framed: true, section: "usage-options", title: "입력의 언어와 시간제 변경", description: "한국어 24시간제와 미국 영어 12시간제를 전환합니다. 날짜 순서와 시간 표기가 바뀐 뒤에도 같은 예약값을 편집할 수 있습니다.", parts: ["DateField", "TimeField"] },
+      { id: "temporal-provider-input-formats", framed: true, section: "usage-options", title: "입력 순서와 구분자 지정", description: "예약 일시를 제출한 뒤 사용자 지정 서식을 전환하고 다시 제출해 보세요. 두 서식에 표시된 같은 예약 일시는 동일한 YYYY-MM-DDTHH:mm 값으로 제출됩니다. 예약 일시를 수정하면 제출값도 바뀝니다.", parts: ["DateField", "TimeField", "DateTimeField"] },
+      { id: "temporal-provider-nested", section: "examples-2", title: "현재 예약과 다음 시즌 미리보기", description: "현재 예약 달력은 공통 기준일인 2026년 8월 22일을 오늘로 표시합니다. 미리보기만 별도 Provider로 감싸면 다음 시즌 달력은 2027년 1월 10일을 오늘로 표시합니다. 두 달력이 처음 보여 주는 달과 테두리가 있는 날짜를 비교해 보세요.", parts: ["Calendar"] },
     ],
     title: "달력의 기준 날짜 지정",
     description: "하위 달력이 2026년 8월을 처음 표시하고 22일을 기준일로 표시합니다. 선택한 날짜는 달력의 모델로 따로 읽습니다.",
@@ -334,9 +378,9 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     ],
     examples: [
       { id: "alert-dialog-trigger-icon", section: "usage-options", title: "확인 창 열기 버튼의 아이콘", description: "trigger-icon에 Vue 컴포넌트를 전달해 기본 열기 버튼의 라벨 앞에 표시합니다." },
-      { id: "alert-dialog-confirm", section: "usage-options", framed: true, title: "확인한 경우에만 반영", description: "취소하면 결과가 유지되고, 확인하면 변경 사항이 표시됩니다." },
+      { id: "alert-dialog-confirm", section: "usage-options", framed: true, restore: { model: "archived" }, title: "확인한 경우에만 반영", description: "확인하면 보관 상태가 표시되고, 5초 후 활성 목록 상태로 돌아옵니다. 취소하면 현재 상태가 유지됩니다." },
       { id: "alert-dialog-pending", section: "usage-options", framed: true, title: "저장 중 확인 버튼 잠금", description: "완료 처리를 누르면 저장이 끝날 때까지 확인 버튼에 로딩 상태를 표시합니다." },
-      { id: "alert-dialog-portal", section: "examples-2", title: "확인 창을 포털에 배치", description: "트리거는 현재 영역에 두고 표시되는 확인 창은 포털로 이동합니다.", parts: ["AlertDialogPortal"] },
+      { id: "alert-dialog-portal", section: "examples-2", framed: true, title: "확인 창을 포털에 배치", description: "페이지 포털을 끄고 확인 창을 열면 카드 경계에서 잘립니다. Escape로 닫고 포털을 켜서 다시 열면 확인 창 전체가 표시됩니다.", parts: ["AlertDialogPortal"] },
     ],
     title: "삭제하기 전에 확인 받기",
     description: "트리거를 누르면 확인 창이 열립니다. 제목과 설명에 삭제 대상과 영향을 명시하고, 취소와 확인 동작을 배치합니다.",
@@ -347,6 +391,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       "trigger-icon": { type: "Component", description: "기본 열기 버튼의 텍스트 앞에 표시할 아이콘입니다.", example: { id: "alert-dialog-trigger-icon", title: "확인 창 열기 버튼의 아이콘" } },
       "#actions": "취소와 확인 버튼을 배치하고, 슬롯의 close로 확인 창을 닫습니다.",
       "Content #footer-leading": "하단 왼쪽에 상태나 보조 콘텐츠를 배치합니다.",
+      useConfirm: "AppProvider 또는 ConfirmProvider 하위에서 confirm을 가져옵니다. await confirm(options)로 확인이면 true, 취소하면 false를 받습니다.",
     },
   },
   dialog: {
@@ -394,8 +439,8 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     ],
     examples: [
       { id: "drawer-trigger-icon", section: "usage-options", title: "드로어 열기 버튼의 아이콘", description: "trigger-icon에 Vue 컴포넌트를 전달해 기본 열기 버튼의 라벨 앞에 표시합니다." },
-      { id: "drawer-directions", section: "usage-options", title: "네 방향에서 패널 열기", description: "side에 지정한 화면 가장자리에서 패널이 들어옵니다." },
-      { id: "drawer-outside", section: "usage-options", title: "바깥을 눌러도 열린 패널 유지", description: "오버레이를 눌러도 패널을 유지합니다. 닫기 버튼이나 Escape로 종료할 수 있습니다." },
+      { id: "drawer-directions", section: "usage-options", framed: true, title: "네 방향에서 패널 열기", description: "헤더에서 방향을 고르고 보고서 요약을 열면 side에 지정한 화면 가장자리에서 같은 패널이 들어옵니다." },
+      { id: "drawer-outside", framed: true, section: "usage-options", title: "바깥을 눌러도 열린 패널 유지", description: "패널을 열고 배경을 눌러 보세요. 헤더에서 바깥 클릭으로 닫기를 켰을 때는 패널이 닫힙니다. 닫기 버튼이나 Escape는 설정에 관계없이 사용할 수 있습니다." },
       { id: "drawer-scroll", section: "examples-2", title: "긴 패널 본문 끝까지 읽기", description: "활동 기록을 스크롤해도 닫기 버튼은 오른쪽 위에 유지됩니다." },
       { id: "drawer-portal", section: "examples-2", title: "포털에서 패널 표시", description: "포털에 패널과 오버레이를 배치합니다.", parts: ["DrawerPortal"] },
     ],
@@ -422,7 +467,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: "sheet-actions", section: "workflows", framed: true, title: "보고서 작업 선택", description: "짧은 작업 목록에 size=sm을 적용합니다. 사본을 만들거나 보고서를 보관하면 버튼 옆에 결과가 표시됩니다." },
       { id: "sheet-sharing", section: "workflows", title: "공유 범위 적용과 취소", description: "보고서에 접근할 범위를 고릅니다. 적용을 눌러야 선택이 반영됩니다." },
       { id: "sheet-scroll", section: "workflows", title: "긴 목록에서 수령 지점 선택", description: "주소와 운영 시간을 함께 표시하도록 size=lg를 적용합니다. 목록을 스크롤해 방문할 지점을 선택합니다." },
-      { id: "sheet-width", section: "presentation", title: "가용 너비에서 지점별 재고 비교", description: "block을 지정하면 시트가 양쪽 여백 사이를 채웁니다. 화면이 좁아지면 재고 카드가 세로로 배치됩니다.", parts: ["SheetContent"] },
+      { id: "sheet-width", framed: true, section: "presentation", title: "가용 너비에서 지점별 재고 비교", description: "헤더의 가용 너비 채우기를 전환하고 같은 재고 시트를 열어 너비를 비교합니다. 좁은 화면에서는 재고 카드가 세로로 배치됩니다.", parts: ["SheetContent"] },
       { id: "sheet-top", section: "presentation", title: "화면 위쪽에서 공지 보기", description: "side=top으로 열리는 방향을, CSS의 --ui-sheet-width로 화면에 따른 너비를 지정합니다. 손잡이를 위로 밀거나 확인을 눌러 닫습니다." },
       { id: "sheet-swipe", section: "presentation", title: "손잡이를 끌어 닫기", description: "손잡이를 아래로 끌거나 닫기 버튼을 누릅니다.", parts: ["SheetHandle"] },
     ],
@@ -456,11 +501,11 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     ],
     examples: [
       { id: "popover-trigger-icon", section: "usage-options", title: "팝오버 열기 버튼의 아이콘", description: "trigger-icon에 Vue 컴포넌트를 전달해 기본 열기 버튼의 라벨 앞에 표시합니다." },
-      { id: "popover-directions", section: "usage-options", title: "네 방향과 화살표", description: "각 버튼을 눌러 방향에 따라 화살표가 트리거 쪽을 가리키는지 확인합니다.", parts: ["PopoverArrow"] },
+      { id: "popover-directions", section: "usage-options", framed: true, title: "네 방향과 화살표", description: "헤더에서 방향을 고르고 공유 범위를 열면 화살표가 트리거를 가리킵니다. 공간이 부족하면 반대쪽에 표시될 수 있습니다.", parts: ["PopoverArrow"] },
       { id: "popover-position", section: "usage-options", title: "트리거 끝에 정렬", description: "side와 align을 함께 지정해 팝오버를 트리거의 아래쪽 끝에 맞춥니다." },
-      { id: "popover-stay-open", section: "usage-options", title: "바깥 클릭 시 열림 유지", description: "바깥을 눌러도 열린 상태를 유지하고 완료 버튼으로 닫습니다." },
+      { id: "popover-stay-open", framed: true, section: "usage-options", title: "바깥 클릭 시 열림 유지", description: "메모를 연 뒤 바깥을 눌러 보세요. 헤더에서 바깥 클릭으로 닫기를 켰을 때는 메모 창이 닫힙니다. 메모 내용은 다시 열어도 유지됩니다." },
       { id: "popover-scroll", section: "examples-2", title: "팝오버 안에서 긴 목록 스크롤", description: "리전 목록을 스크롤해 항목을 선택합니다. 제목과 완료 버튼은 같은 자리에 있습니다." },
-      { id: "popover-portal", section: "examples-2", title: "포털로 이동", description: "트리거 옆에 정렬하면서 콘텐츠는 포털에 렌더링합니다.", parts: ["PopoverPortal"] },
+      { id: "popover-portal", section: "examples-2", framed: true, title: "포털로 이동", description: "페이지 포털을 끈 채 권한 안내를 열면 테두리에서 잘립니다. 포털을 켜고 다시 열면 카드 밖에 표시됩니다.", parts: ["PopoverPortal"] },
       { id: "popover-anchor", section: "examples-3", title: "기준 요소를 따로 지정", description: "열기 버튼과 별개로 배지에 맞춰 팝오버를 배치합니다.", parts: ["PopoverAnchor"] },
       { id: "popover-prepare", section: "examples-3", framed: true, title: "문의처를 불러온 뒤 표시", description: "기준 버튼에서 대기 상태를 표시하고 문의처가 준비되면 팝오버를 엽니다." },
     ],
@@ -473,22 +518,23 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     ],
     examples: [
       { id: "toast-icon", section: "content", title: "알림 제목 앞 아이콘", description: "Toast의 icon으로 내보내기 알림에 다운로드 아이콘을 표시합니다." },
-      { id: "toast-positions", section: "placement", title: "화면의 여섯 위치에서 알림 띄우기", description: "같은 위치를 여러 번 누르면 알림이 쌓입니다. 마우스를 올리거나 포커스를 옮기면 위쪽 스택은 아래로, 아래쪽 스택은 위로 펼쳐집니다.", parts: ["ToastViewport"] },
-      { id: "toast-queue", section: "placement", title: "표시 개수와 스택 펼침", description: "세 알림을 연속으로 띄워 최근 두 개만 남는 모습을 확인합니다. 항상 펼치기를 켜거나 알림을 한꺼번에 닫을 수 있습니다." },
+      { id: "toast-positions", section: "placement", framed: true, title: "화면의 여섯 위치에서 알림 띄우기", description: "헤더에서 위치를 고르고 검토 알림을 여러 번 띄웁니다. 마우스를 올리거나 포커스를 옮기면 위쪽 스택은 아래로, 아래쪽 스택은 위로 펼쳐집니다.", parts: ["ToastViewport"] },
+      { id: "toast-queue", framed: true, section: "placement", title: "표시 개수와 스택 펼침", description: "세 알림을 연속으로 띄워 최근 두 개만 남는 모습을 확인합니다. 항상 펼치기를 켜거나 알림을 한꺼번에 닫을 수 있습니다." },
       { id: "toast-portal", section: "placement", title: "알림 영역을 포털에 렌더링", description: "ToastPortal로 알림 영역을 옮겨 화면 위에 표시합니다.", parts: ["ToastPortal"] },
       { id: "toast-description", section: "content", title: "제목과 상세 설명", description: "문서가 저장됐다는 결과와 새 버전을 찾을 위치를 함께 표시합니다.", parts: ["ToastDescription"] },
       { id: "toast-kinds", section: "content", title: "알림 유형별 표시", description: "작업의 결과에 따라 아이콘과 문구를 바꿉니다. 오류 알림은 보조 기술에서 즉시 알릴 수 있도록 alert로 표시됩니다." },
       { id: "toast-content", section: "content", title: "알림에 파일 요약 넣기", description: "내보내기 결과의 파일 이름, 주문 건수와 크기를 알림 안에 표시합니다." },
-      { id: "toast-action", section: "content", title: "알림에서 문서 보관 취소", description: "문서를 보관한 뒤 알림의 실행 취소를 누르면 문서가 작업 목록으로 돌아옵니다." },
+      { id: "toast-action", section: "content", restore: { model: "archived", delay: 10000 }, title: "알림에서 문서 보관 취소", description: "보관한 문서는 10초 후 작업 목록으로 돌아옵니다. 알림의 실행 취소를 누르면 즉시 복원됩니다." },
       { id: "toast-update", section: "content", title: "실패한 작업을 다시 시도", description: "예제 보고서 생성은 첫 시도에 실패합니다. 알림에서 다시 시도를 누르면 같은 알림에 진행 중과 완료 결과가 차례로 표시됩니다." },
-      { id: "toast-persistent", section: "dismissal", title: "알림마다 표시 시간 지정", description: "2초나 8초 뒤 닫히는 알림과 사용자가 직접 닫을 때까지 남는 알림을 비교합니다." },
+      { id: "toast-persistent", section: "dismissal", framed: true, title: "알림마다 표시 시간 지정", description: "헤더에서 표시 시간을 고르고 저장 알림을 띄웁니다. 직접 닫기를 선택하면 알림이 자동으로 사라지지 않습니다." },
       { id: "toast-pause", section: "dismissal", framed: true, title: "자동 닫힘 잠시 멈춤", description: "알림 위에 마우스를 올리거나 포커스를 둔 동안 시간이 멈춥니다. 이 예제는 다른 창에 있는 동안에도 시간을 멈춥니다." },
-      { id: "toast-keyboard", section: "dismissal", title: "단축키로 이동하고 Escape로 닫기", description: "F9로 알림 영역에 이동합니다. Escape로 닫기 설정을 바꿔 보고 Tab으로 닫기 버튼에도 접근할 수 있습니다.", parts: ["ToastClose"] },
-      { id: "toast-swipe", section: "dismissal", title: "스와이프 방향과 닫기 거리", description: "위, 아래, 왼쪽, 오른쪽 중 한 방향을 선택합니다. 닫기 거리는 기본 40px이며 설정을 켜면 80px입니다." },
+      { id: "toast-keyboard", framed: true, section: "dismissal", title: "단축키로 이동하고 Escape로 닫기", description: "F9로 알림 영역에 이동합니다. Escape로 닫기 설정을 바꿔 보고 Tab으로 닫기 버튼에도 접근할 수 있습니다.", parts: ["ToastClose"] },
+      { id: "toast-swipe", framed: true, section: "dismissal", title: "스와이프 방향과 닫기 거리", description: "위, 아래, 왼쪽, 오른쪽 중 한 방향을 선택합니다. 닫기 거리는 기본 40px이며 설정을 켜면 80px입니다." },
     ],
     title: "저장 완료 알림 띄우기",
-    description: "버튼을 여러 번 눌러 알림을 쌓을 수 있습니다. 스택에 마우스를 올리거나 키보드로 포커스를 옮기면 전체 알림이 펼쳐집니다.",
+    description: "앱 루트를 AppProvider로 감싸고, 하위 컴포넌트에서 useToast를 호출하세요. 알림 표시를 여러 번 누르면 AppProvider가 관리하는 알림 영역에 새 알림이 쌓입니다.",
     api: {
+      useToast: "가까운 AppProvider 또는 ToastProvider의 알림을 추가하고, ID로 업데이트하거나 닫습니다.",
       "icon": { type: "Component", description: "알림 제목 앞에 표시할 아이콘입니다. 생략하면 성공 알림에 기본 체크 아이콘을 표시합니다.", example: { id: "toast-icon", title: "알림 제목 앞 아이콘" } },
       "Viewport position": "top 또는 bottom을 start, center, end 중 하나와 조합합니다. 기본값은 bottom-end입니다. start와 end는 글의 방향을 따릅니다.",
       "Viewport expand": "항상 스택을 펼쳐 표시합니다. 기본 스택은 마우스를 올리거나 키보드 포커스가 들어오면 펼쳐집니다.",
@@ -521,7 +567,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     ],
     examples: [
       { id: "tooltip-position", section: "usage-options", title: "옆으로 배치", description: "트리거의 오른쪽에 화살표가 있는 도움말을 표시합니다." },
-      { id: "tooltip-delay", section: "usage-options", title: "도구 사이 이동 시 지연 건너뛰기", description: "첫 도구 위에 650ms 동안 머문 뒤 옆 도구로 이동하면 도움말이 즉시 표시됩니다. 그룹을 벗어난 뒤 300ms가 지나면 첫 대기가 다시 적용됩니다." },
+      { id: "tooltip-delay", framed: true, section: "usage-options", title: "도구 사이 이동 시 지연 건너뛰기", description: "첫 도구 위에서 650ms를 기다린 다음 옆 도구로 바로 이동합니다. 헤더의 설정을 켜면 옆 도구의 도움말은 바로 뜹니다. 그룹을 벗어났다 300ms 뒤 돌아오면 다시 대기합니다." },
       { id: "tooltip-portal", section: "examples-2", title: "포털에 도움말 출력", description: "도움말의 위치는 트리거를 기준으로 잡고 콘텐츠는 포털로 보냅니다.", parts: ["TooltipPortal"] },
     ],
   },
@@ -535,7 +581,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: "cascade-list-markers", section: "usage-options", title: "선택 표시와 다음 계층", description: "체크와 꺾쇠로 현재 위치를 확인합니다." },
     ],
     title: "단계별로 지역 고르기",
-    description: "id와 parentID로 계층을 지정하면 목록이 열별로 표시됩니다. 도시 하나를 선택하거나 선택을 지워 보세요.",
+    description: "id와 parentID로 계층을 지정하면 목록이 열별로 표시됩니다. 권역과 국가를 거쳐 도시를 선택해 보세요.",
     api: {
       "nodes[].icon": { type: "Component", description: "이름 앞에 표시할 Vue 아이콘 컴포넌트입니다.", example: { id: "cascade-list-icons", title: "계층별 항목 아이콘" } },
       nodes: "id와 parentID로 계층을 지정합니다. 노드에 icon을 넣으면 열의 항목 이름 앞에 표시합니다.",
@@ -648,19 +694,16 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: "editable-validation", section: "validation", title: "이름 길이 제한", description: "validate 함수로 이름을 검사합니다. 세 글자 미만이면 편집을 유지하므로 같은 자리에서 수정할 수 있습니다." },
     ],
     title: "표시 중인 값을 바로 편집",
-    description: "값을 눌러 같은 자리에서 편집합니다. Enter로 확정하고 Escape로 취소합니다.",
+    description: "값을 눌러 같은 자리에서 수정하거나 내용을 비웁니다. Enter로 확정하고 Escape로 취소합니다.",
     api: {
       "v-model": "마지막으로 확정한 텍스트를 연결합니다.",
       placeholder: { type: "string", description: "값이 없을 때 기본 미리보기와 편집 입력에 표시할 문구입니다.", example: { id: "basic-example", title: "표시 중인 값을 바로 편집" } },
       "submit-on-blur": "입력에서 포커스가 벗어날 때 값을 확정합니다.",
       readonly: "현재 값을 표시하고 편집을 막습니다.",
       validate: "확정할 수 있는 초안인지 판단하는 함수입니다.",
+      "allow-empty": "편집 내용을 비운 상태로 저장할 수 있는지 지정합니다.",
       "invalid-message": "초안을 확정할 수 없을 때 편집 입력 아래에 표시할 문구입니다.",
       "show-actions": "편집 중에 저장 및 취소 버튼을 표시합니다.",
-      "#clear": "기본 지우기 버튼 대신 표시할 콘텐츠입니다. FieldClear로 필드의 지우기 동작을 연결할 수 있습니다.",
-      "FieldClear label": { owner: "FieldClear", label: "label", description: "필드에서 제공한 지우기 버튼 이름을 덮어씁니다." },
-      "FieldClear text": { owner: "FieldClear", label: "text", description: "지우기 아이콘 옆에 이름도 표시합니다." },
-      "FieldClear footer": { owner: "FieldClear", label: "footer", description: "지우기 버튼을 하단 배치용 컨테이너로 감쌉니다." },
     },
   },
   listbox: {
@@ -1027,7 +1070,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       "v-model": "입력한 코드를 문자열로 연결합니다.",
       placeholder: { type: "string", default: "◦", description: "아직 채우지 않은 각 칸에 표시할 기호입니다.", example: { id: "basic-example", title: "여섯 자리 인증 코드 입력" } },
       mask: "입력한 문자를 가립니다.",
-      readonly: { description: "입력한 코드를 표시하고 칸의 포커스를 유지합니다. 타이핑, 붙여넣기, 지우기로 값이 바뀌지 않습니다.", example: { id: "basic-example", title: "여섯 자리 인증 코드 입력" } },
+      readonly: { description: "입력한 코드를 표시하고 칸의 포커스를 유지합니다. 타이핑, 붙여넣기, Backspace 입력은 값을 바꾸지 않습니다.", example: { id: "basic-example", title: "여섯 자리 인증 코드 입력" } },
       disabled: { description: "모든 칸의 입력과 키보드 포커스를 비활성화합니다. 연결된 값은 유지합니다.", example: { id: "basic-example", title: "여섯 자리 인증 코드 입력" } },
       "@completion": { type: "(completed: boolean) => void", description: "모든 자리를 채우면 true, 다시 비어 있는 자리가 생기면 false를 전달합니다. 값은 v-model에서 읽습니다.", example: { id: "basic-example", title: "여섯 자리 인증 코드 입력" } },
       "Input index": "이 입력 칸이 맡는 0부터 시작하는 인덱스입니다.",
@@ -1097,6 +1140,12 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       "v-model": "선택된 탭의 식별자를 연결합니다.",
       "#panel": "현재 탭의 item으로 콘텐츠를 직접 구성합니다.",
       "activation-mode": "포커스만으로 탭을 활성화할지, 키로 확정할지 지정합니다.",
+      variant: "document는 편집기용 가로 탭입니다. Workspace의 작업 영역에 배치할 수 있습니다.",
+      "items[].closeLabel": { type: "string", description: "document 탭의 닫기 버튼 이름입니다. 닫기 버튼 또는 Delete 키로 close를 요청합니다." },
+      "@close": "닫으려는 탭의 value를 전달합니다. 사용하는 화면에서 탭을 닫고 다음 활성 탭을 선택합니다.",
+      "@reorder": "드래그 또는 Alt+방향키가 요청한 value 순서를 전달합니다. 사용하는 화면에서 items에 새 순서를 반영합니다.",
+      "#actions": "작업 탭 목록 옆에 새 탭처럼 목록 전체에 적용되는 동작을 놓습니다.",
+      "#empty": "열린 작업 탭이 없을 때 표시할 본문입니다.",
     },
     sections: [
       { section: "usage-options" },
@@ -1129,22 +1178,23 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
   },
   "context-menu": {
     framed: true,
+    restore: { model: "removedIDs" },
     sections: [
       { section: "scenarios", phase: "examples" },
       { section: "behavior" },
     ],
     examples: [
       { id: "context-menu-icons", section: "behavior", title: "명령 앞에 아이콘 표시", description: "회의 기록에서 우클릭하거나 Shift+F10을 눌러 각 명령의 아이콘을 봅니다." },
-      { id: "context-menu-tabs", section: "scenarios", title: "문서 탭 고정과 복제", description: "탭에서 메뉴를 열어 고정하면 목록 앞에 표시됩니다. 탭을 복제하거나 닫을 수도 있습니다." },
+      { id: "context-menu-tabs", section: "scenarios", restore: { model: "removedIDs" }, title: "문서 탭 고정과 복제", description: "탭을 고정하면 목록 앞에 표시됩니다. 탭을 복제하거나 닫을 수도 있습니다. 닫은 탭은 5초 후 돌아옵니다." },
       { id: "context-menu-columns", section: "scenarios", title: "표의 열 정렬과 숨기기", description: "재고나 단가 머리글에서 메뉴를 열면 해당 열을 기준으로 정렬하거나 숨길 수 있습니다." },
-      { id: "context-menu-inbox", section: "scenarios", title: "받은 메일 정리", description: "메일을 읽음으로 바꾸거나 중요 표시를 붙이고 받은편지함에서 보관할 수 있습니다." },
+      { id: "context-menu-inbox", section: "scenarios", restore: { model: "archived" }, title: "받은 메일 정리", description: "메일을 읽음으로 바꾸거나 중요 표시를 붙일 수 있습니다. 보관한 메일은 5초 후 받은편지함으로 돌아옵니다." },
       { id: "context-menu-submenu", section: "scenarios", title: "보드 카드 옮기기", description: "카드에서 메뉴를 열고 ‘다른 열로 이동’의 하위 메뉴에서 목적지를 고릅니다.", parts: ["MenuSubContent"] },
       { id: "context-menu-separator", section: "scenarios", title: "문장 서식 적용과 초기화", description: "문장에서 메뉴를 열어 굵게 또는 기울임을 적용해 보세요. 서식 지우기는 구분선 아래에 있습니다.", parts: ["MenuSeparator"] },
       { id: "context-menu-keyboard", section: "behavior", framed: true, title: "키보드로 메뉴 열기", description: "영역에 포커스를 두고 Shift+F10으로 메뉴를 엽니다." },
       { id: "context-menu-disabled", section: "behavior", framed: true, title: "삭제할 수 없는 항목", description: "복제는 실행할 수 있고 삭제는 방향키 탐색에서 건너뜁니다." },
     ],
     title: "대상 파일의 이름 변경과 복제",
-    description: "파일에서 우클릭하거나 Shift+F10을 눌러 메뉴를 여세요. 이름 변경, 복제, 삭제는 메뉴를 연 파일에 적용됩니다.",
+    description: "파일에서 우클릭하거나 Shift+F10을 눌러 메뉴를 여세요. 이름 변경, 복제, 삭제는 메뉴를 연 파일에 적용되며 삭제한 파일은 5초 후 돌아옵니다.",
     api: {
       "items[].icon": { type: "Component", description: "이름 앞에 표시할 Vue 아이콘 컴포넌트입니다.", example: { id: "context-menu-icons", title: "명령 앞에 아이콘 표시" } },
       items: "우클릭 메뉴에 표시할 명령을 지정합니다. 항목에 icon을 넣으면 명령 이름 앞에 표시합니다.",
@@ -1330,7 +1380,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: "pagination-siblings", section: "usage-options", title: "인접 페이지 수 조절", description: "현재 페이지 양쪽에 한 페이지씩 표시하고 떨어진 범위는 생략합니다." },
       { id: "pagination-edges", section: "usage-options", title: "첫 페이지와 마지막 페이지로 이동", description: "범위의 양 끝으로 곧바로 이동합니다. 이미 도착한 방향의 버튼은 비활성화됩니다.", parts: ["PaginationFirst", "PaginationLast"] },
       { id: "pagination-empty", section: "usage-options", title: "데이터가 없을 때", description: "빈 결과에서는 이동 항목이 없는 상태를 확인합니다." },
-      { id: "pagination-page-size", section: "examples-2", title: "페이지 크기 변경", description: "한 페이지에 표시할 수를 바꾸면 전체 페이지 수가 달라집니다." },
+      { id: "pagination-page-size", section: "examples-2", framed: true, title: "페이지 크기 변경", description: "20개씩 보기와 40개씩 보기를 전환해 페이지 수가 12개에서 6개로 줄어드는 것을 확인합니다. 크기를 바꾸면 첫 페이지로 돌아갑니다." },
     ],
   },
   timer: {
@@ -1408,7 +1458,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: "scroll-area-both", section: "usage-options", title: "공간별 예약표를 두 방향으로 탐색", description: "첫 열의 시간과 상단의 회의실 이름이 제자리에 남습니다. 안쪽에 더 볼 내용이 있으면 고정 행과 열 바로 뒤에서 페이드가 시작됩니다." },
       { id: "scroll-area-center", section: "usage-options", title: "월별 점검 목록의 선택 항목으로 이동", description: "선택한 달로 이동을 누르면 현재 선택된 달이 보이는 위치로 스크롤됩니다. 다시 직접 스크롤할 수 있습니다.", parts: ["useScrollArea"] },
       { id: "scroll-area-progress", section: "examples-2", title: "읽기 위치를 푸터에 표시", description: "가이드를 읽는 위치에 따라 고정 푸터의 진행률이 갱신됩니다. 처음으로 버튼으로 스크롤 위치를 되돌릴 수 있습니다." },
-      { id: "scroll-area-infinite", section: "examples-2", framed: true, title: "활동 240건 추가 로드와 재시도", description: "처음 24건을 표시하고 목록 끝에 다가갈 때마다 24건씩 더 읽습니다. 자동 로드를 끄고 직접 요청하거나 다음 요청을 실패시켜 재시도할 수 있습니다.", parts: ["ScrollFade", "useScrollArea"] },
+      { id: "scroll-area-infinite", sourceFile: "scroll-area-infinite", section: "examples-2", framed: true, title: "활동 240건 추가 로드와 재시도", description: "처음 24건을 표시하고 목록 끝에 다가갈 때마다 24건씩 더 읽습니다. 미리보기에서는 다음 요청을 실패시켜 재시도를 확인할 수 있습니다.", parts: ["ScrollFade", "useScrollArea"] },
     ],
     api: {
       "axis / scrollbar": "세로, 가로, 양축을 선택하고 스크롤바를 thin, native, hidden 중 하나로 지정합니다.",
@@ -1463,7 +1513,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: "data-table-pinned-column", section: "structure", title: "가로 스크롤에서 첫 열 고정", description: "월별 수치를 가로로 스크롤해도 채널 이름을 계속 확인할 수 있습니다." },
       { id: "data-table-selection", section: "selection", framed: true, title: "행 단위 선택", description: "선택 컨트롤을 눌러 한 행을 선택합니다.", parts: ["DataTable.SelectionControl"] },
       { id: "data-table-bulk-selection", section: "selection", title: "검색 범위의 행 전체 선택", description: "헤더에서 전체 선택을 누르면 Provider를 읽는 요약과 행별 체크가 함께 갱신됩니다.", parts: ["DataTable.BulkSelectionControl", "useDataTableContext"] },
-      { id: "data-table-batch-action", section: "selection", title: "선택한 행 일괄 보관", description: "프로젝트를 하나 이상 선택하고 보관하세요. 표에서 해당 행이 사라지고 보관 수가 갱신됩니다." },
+      { id: "data-table-batch-action", section: "selection", restore: { model: "removedIDs" }, title: "선택한 행 일괄 보관", description: "프로젝트를 선택하고 보관하면 해당 행이 표에서 사라졌다가 5초 후 돌아옵니다." },
       { id: "data-table-pages", section: "source", framed: true, title: "2만 5천 건의 페이지 탐색", description: "이전과 다음 페이지를 누르면 소스가 요청받은 여섯 행을 반환합니다.", parts: ["DataTable.Body", "DataTable.Cell"] },
       { id: "data-table-page-size", section: "source", title: "페이지 크기를 바꿔도 보고 있던 행 유지", description: "페이지당 표시 개수를 바꾸면 기존 첫 행이 포함된 페이지를 요청합니다." },
       { id: "data-table-infinite", section: "source", title: "다음 기록 미리 불러오기", description: "표의 끝에 가까워지면 다음 24건을 미리 불러옵니다. 아래 버튼으로도 다음 기록을 불러올 수 있습니다." },
@@ -1474,7 +1524,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: "data-table-invoice-cells", section: "presentation", title: "청구서에 결제 상태와 금액 표시", description: "셀 슬롯에서 고객명과 청구서 번호를 묶고, 결제 상태는 Badge로 표시합니다. 날짜와 금액은 표시할 때만 서식을 적용합니다." },
       { id: "data-table-column-presets", section: "presentation", title: "출고 준비와 배송 추적 보기 전환", description: "출고 준비에서는 창고 위치와 포장 수량을 확인합니다. 배송 추적으로 바꾸면 같은 주문에서 운송장 번호와 택배사를 먼저 볼 수 있습니다." },
       { id: "data-table-filter-and-sort", section: "presentation", framed: true, title: "승인 대기 비용을 큰 금액부터 확인", description: "승인 상태에서 ‘대기’를 고른 뒤 요청 금액을 내림차순으로 정렬합니다. 필터를 바꿔도 금액 정렬은 유지됩니다.", parts: ["DataTable.SortTrigger", "TabularFilterPopover"] },
-      { id: "data-table-density", section: "presentation", title: "행 간격과 줄무늬", description: "같은 표를 기본 간격과 촘촘한 간격으로 비교합니다. 숫자는 오른쪽에서 자릿수를 맞춥니다." },
+      { id: "data-table-density", framed: true, section: "presentation", title: "행 간격과 줄무늬", description: "같은 표를 기본 간격과 촘촘한 간격으로 비교합니다. 숫자는 오른쪽에서 자릿수를 맞춥니다." },
       { id: "data-table-row-details", section: "presentation", title: "행별 상세 조회", description: "각 비용의 상세 버튼을 눌러 표 아래에서 사용 목적을 확인합니다." },
     ],
     title: "팀 구성원 데이터 표시",
@@ -1538,7 +1588,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     title: "서비스의 하위 행 표시",
     description: "첫 페이지의 행을 initialView로 제공해 처음부터 표시합니다. 플랫폼 행을 접으면 load가 새 expansion을 받아 그룹 행만 반환합니다.",
     api: {
-      initialView: { group: "데이터 소스와 컨트롤러", type: "DataTreeGridViewResponse", description: "이미 준비된 첫 페이지의 응답입니다. createInitialTabularView에 첫 요청의 범위, 열 스키마, 행을 전달해 만듭니다.", example: { id: "basic-example", title: "서비스의 하위 행 표시" } },
+      initialView: { group: "데이터 소스와 컨트롤러", type: "DataTreeGridViewResponse", description: "이미 준비된 첫 페이지의 응답입니다. createInitialTabularView에 조회 범위 access, 열 스키마 schema, 첫 조회 결과 result를 전달해 만듭니다.", example: { id: "basic-example", title: "서비스의 하위 행 표시" } },
       source: { type: "DataTreeGridSourceResolver", description: "열 스키마와 요청한 행을 반환합니다. createTabularSource에 전달한 DataSource.read는 expansion을 읽어 펼쳐진 그룹의 하위 행을 결정합니다. 지연 요청은 signal로 취소할 수 있습니다.", example: { id: "data-tree-grid-async", title: "지연 응답으로 하위 행 펼치기" } },
       defaultExpansion: { type: "readonly string[]", default: "[]", description: "처음부터 펼칠 그룹 ID입니다. 값이 없으면 그룹을 접은 상태에서 시작합니다.", example: { id: "basic-example", title: "서비스의 하위 행 표시" } },
       expansion: { type: "Ref<readonly string[]>", description: "펼쳐진 그룹 ID를 외부 상태와 공유합니다. 현재 범위는 Provider 슬롯이나 useDataTreeGridContext에서도 읽을 수 있습니다.", example: { id: "data-tree-grid-expansion", title: "중첩 그룹의 펼침 상태 읽기" } },
@@ -1636,9 +1686,9 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: "chart-selection-summary", section: "interaction", title: "선택한 팀의 처리량 합산", description: "버튼으로 팀을 여러 개 선택하거나 막대를 눌러 한 팀을 선택합니다. 선택한 막대가 강조되고 처리 건수가 합산됩니다.", parts: ["useChartSelector"] },
       { id: "chart-provider", section: "interaction", title: "외부 컨트롤과 도넛 차트 연결", description: "차트 밖 버튼과 도넛 구간이 같은 선택 상태를 공유합니다. 가운데에는 선택한 방문 경로의 비중이 표시됩니다.", parts: ["useChart", "createChartComponents", "useChartContext"] },
       { id: "chart-layer-summary", section: "interaction", title: "비교 계열 변경", description: "비교할 주를 바꾸면 점선과 범례가 함께 바뀝니다. 차트 아래에는 비교 계열의 월요일 값이 표시됩니다.", parts: ["useChartLayerSelector"] },
-      { id: "chart-grid-lines", section: "rendering", title: "눈금과 보조선", description: "세로 및 가로 보조선을 각각 켜고 끌 수 있습니다. ‘촘촘한 눈금’을 켜면 축의 숫자 사이가 더 잘게 나뉘고 보조선도 같은 위치를 따릅니다.", parts: ["ChartXAxis", "ChartYAxis"] },
-      { id: "chart-axis-summary", section: "rendering", title: "선형 축과 로그 축 비교", description: "같은 요청 데이터를 선형 축과 로그 축으로 바꿔 보세요. 선과 점이 이동하고 눈금이 바뀝니다. 로그 축에서 10→100과 1,000→10,000은 같은 세로 간격입니다.", parts: ["useChartAxisSelector"] },
-      { id: "chart-canvas", section: "rendering", title: "Canvas 해상도 비교", description: "렌더 배율에 따른 비트맵 크기와 실제 픽셀의 차이를 살펴봅니다.", parts: ["ChartRenderer"] },
+      { id: "chart-grid-lines", framed: true, section: "rendering", title: "눈금과 보조선", description: "세로 및 가로 보조선을 각각 켜고 끌 수 있습니다. ‘촘촘한 눈금’을 켜면 축의 숫자 사이가 더 잘게 나뉘고 보조선도 같은 위치를 따릅니다.", parts: ["ChartXAxis", "ChartYAxis"] },
+      { id: "chart-axis-summary", framed: true, section: "rendering", title: "선형 축과 로그 축 비교", description: "같은 요청 데이터를 선형 축과 로그 축으로 바꿔 보세요. 선과 점이 이동하고 눈금이 바뀝니다. 로그 축에서 10→100과 1,000→10,000은 같은 세로 간격입니다.", parts: ["useChartAxisSelector"] },
+      { id: "chart-canvas", sourceFile: "chart-canvas", section: "rendering", title: "Canvas 해상도 비교", description: "렌더 배율에 따른 비트맵 크기와 실제 픽셀의 차이를 살펴봅니다.", parts: ["ChartRenderer"] },
     ],
   },
   reorder: {
@@ -1661,7 +1711,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { section: "examples-3", phase: "composition" },
     ],
     examples: [
-      { id: "reorder-disabled", section: "usage-options", title: "목록 전체 이동 잠금", description: "잠금이 켜져 있으면 어떤 카드도 들어 올릴 수 없습니다. 잠금을 해제하면 같은 목록을 정렬할 수 있습니다." },
+      { id: "reorder-disabled", framed: true, section: "usage-options", title: "목록 전체 이동 잠금", description: "잠금이 켜져 있으면 어떤 카드도 들어 올릴 수 없습니다. 잠금을 해제하면 같은 목록을 정렬할 수 있습니다." },
       { id: "reorder-locked", section: "usage-options", title: "이동이 잠긴 항목", description: "‘시스템 블록’에 disabled를 지정해 드래그와 키보드 이동을 잠급니다. 다른 블록의 순서는 바꿀 수 있습니다." },
       { id: "reorder-handle-icon", section: "usage-options", title: "아이콘 손잡이", description: "손잡이 아이콘을 잡아 옮기세요. 화면 낭독기에서 각 손잡이를 구분할 수 있도록 label을 지정합니다.", parts: ["SequenceReorderHandle"] },
       { id: "reorder-handle-button", section: "usage-options", title: "텍스트 버튼 손잡이", description: "as-child로 Button에 손잡이 동작을 연결합니다. 각 항목의 ‘이동’ 버튼을 잡아 순서를 바꿔 보세요." },
@@ -1670,7 +1720,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: "reorder-multiple", section: "examples-2", framed: true, title: "섹션 여러 개 함께 이동", description: "‘배송 안내’와 ‘반품 안내’를 선택한 뒤 손잡이 하나를 잡고 두 섹션을 위로 옮겨 보세요. 떨어져 있던 항목도 기존 순서를 유지한 채 나란히 놓입니다.", parts: ["SequenceReorderItem"] },
       { id: "reorder-cancel", section: "examples-3", title: "미리보기 도중 취소", description: "Space와 방향키로 옮긴 뒤 Esc로 기존 순서를 복원합니다." },
       { id: "reorder-nested-action", section: "examples-3", title: "클릭 버튼과 정렬 영역", description: "카드 본문은 끌어 옮기고 내부 버튼은 즐겨찾기 상태를 바꿉니다." },
-      { id: "reorder-sorted", section: "examples-3", title: "자동 정렬과 수동 순서", description: "이름순 정렬을 켜면 수동 이동이 잠깁니다. 스위치를 끄면 이전에 배치한 수동 순서를 다시 볼 수 있습니다." },
+      { id: "reorder-sorted", framed: true, section: "examples-3", title: "자동 정렬과 수동 순서", description: "이름순 정렬을 켜면 수동 이동이 잠깁니다. 스위치를 끄면 이전에 배치한 수동 순서를 다시 볼 수 있습니다." },
       { id: "reorder-save", section: "examples-3", framed: true, title: "저장 실패 시 순서 복원", description: "이동하면 새 순서를 바로 보여 줍니다. 첫 저장은 실패를 재현해 이전 순서로 복원합니다. 다시 옮기면 저장에 성공합니다." },
     ],
   },
@@ -1897,7 +1947,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     ],
     examples: [
       { id: "date-range-picker-unavailable", section: "usage-options", title: "범위 끝점으로 선택할 수 없는 날짜", description: "8월 27일과 29일은 시작일이나 종료일로 선택할 수 없습니다. 두 끝점 사이에는 포함될 수 있습니다." },
-      { id: "date-range-picker-formatting", section: "usage-options", title: "날짜 범위의 표기 변경", description: "요일 표시를 누르면 Provider의 date와 yearMonth 서식이 선택값과 달력 제목에 함께 적용됩니다." },
+      { id: "date-range-picker-formatting", framed: true, section: "usage-options", title: "날짜 범위의 표기 변경", description: "요일 표시를 누르면 Provider의 date와 yearMonth 서식이 선택값과 달력 제목에 함께 적용됩니다." },
       { id: "date-range-picker-draft", section: "examples-2", framed: true, title: "두 끝점을 선택해야 범위 확정", description: "첫 날짜를 고른 후에는 확정한 범위가 없습니다. 마지막 날짜를 고르면 아래에 범위가 표시됩니다." },
       { id: "date-range-picker-portal", section: "examples-2", title: "범위 달력을 포털에 표시", description: "시작일과 종료일 입력에 연결된 달력을 포털에 배치합니다.", parts: ["DateRangePickerPortal"] },
     ],

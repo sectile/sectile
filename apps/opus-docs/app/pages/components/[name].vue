@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Component } from "vue";
 import { catalogBySlug } from "~/data/catalog";
-import { catalogGuides } from "~/data/catalog-guides";
+import { catalogExampleSourcePath, catalogGuides } from "~/data/catalog-guides";
 import { describeCatalogPart } from "~/data/catalog-parts";
 import { helperGroup, stateApiNotes, type ReferenceRow } from "~/data/catalog-reference";
 import referenceExamples from "virtual:catalog-reference-examples";
@@ -15,15 +15,17 @@ const previews = import.meta.glob<Component>(
   "../../components/catalog/*.vue",
   { import: "default" },
 );
-const sources = import.meta.glob<{ default: string; readonlySource?: string }>(
-  "../../components/catalog/*.vue",
+const sources = import.meta.glob<{ default?: string; readonlySource?: string }>(
+  ["../../components/catalog/*.vue", "../../components/catalog/sources/*.vue"],
   { query: "?example-code&raw" },
 );
 const route = useRoute();
 const entry = catalogBySlug.get(String(route.params.name))!;
 const guide = catalogGuides[entry.slug];
 const path = `../../components/catalog/${entry.slug}.vue`;
-const [Preview, { default: source, readonlySource }] = await Promise.all([previews[path]!(), sources[path]!()]);
+const sourcePath = `../../components/catalog/${catalogExampleSourcePath(`${entry.slug}.vue`, guide?.sourceFile)}`;
+const [Preview, sourceModule] = await Promise.all([previews[path]!(), sources[sourcePath]!()]);
+const { default: source, readonlySource } = sourceModule;
 const links = referenceExamples[entry.slug] ?? {};
 const stateNotes = stateApiNotes(entry.slug);
 const notes = { ...guide?.api };
@@ -70,6 +72,7 @@ for (const name of entry.parts ?? []) {
           wide: entry.wide,
         }"
         :framed="guide?.framed"
+        :restore="guide?.restore"
         :preview="Preview"
         :readonly-source="readonlySource"
       >
@@ -91,7 +94,6 @@ for (const name of entry.parts ?? []) {
       :examples="guide.examples"
       :groups="guide.sections"
       :wide="entry.wide"
-      :tall-previews="entry.tallPreviews"
     />
     <PlaygroundReference :component="entry.title" :api-name="entry.primaryApi" :parts="parts" :api="api" :declared-parts="entry.parts" />
   </div>

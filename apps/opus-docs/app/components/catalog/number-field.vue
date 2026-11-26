@@ -16,9 +16,9 @@ const attributes = computed(() => ({
 }));
 const code = computed(() => vueExampleCode("UINumberField", {
   script: [
-    'import { ref } from "vue";',
+    'import { ref } from "vue"',
     "",
-    'const length = ref<string | null>("12.5");',
+    'const length = ref<string | null>("12.5")',
   ],
   attributes: { "v-model": "length", ...attributes.value },
 }));

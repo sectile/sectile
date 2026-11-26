@@ -8,8 +8,10 @@ const visibleOrder = computed(() => byName.value ? [...manualOrder.value].sort(c
 </script>
 
 <template>
-  <div class="reorder-sorted">
-    <UISwitch variant="outline" v-model="byName" size="sm" label="이름순 정렬" />
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <template #header>
+      <UISwitch v-model="byName" variant="outline" size="sm" label="이름순 정렬" />
+    </template>
     <UISequenceReorder
       :items="visibleOrder" controlled label="팀 표시 순서" :disabled="byName" keyboard-mode="preview"
       @update:items="manualOrder = $event" v-slot="{ interaction, getPreviewState }"
@@ -21,17 +23,5 @@ const visibleOrder = computed(() => byName.value ? [...manualOrder.value].sort(c
       </UIReorderGroup>
       <UIReorderFeedback :interaction="interaction" />
     </UISequenceReorder>
-  </div>
+  </PlaygroundExample>
 </template>
-
-<style scoped>
-.reorder-sorted {
-  display: grid;
-  justify-items: stretch;
-  gap: var(--ui-space-sm);
-}
-
-.reorder-sorted > :first-child {
-  justify-self: start;
-}
-</style>

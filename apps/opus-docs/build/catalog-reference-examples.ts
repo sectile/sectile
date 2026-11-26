@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { parse } from "vue/compiler-sfc";
 import { catalog } from "../app/data/catalog";
 import { arrangeCatalogExamples } from "../app/data/catalog-example-sections";
-import { catalogGuides } from "../app/data/catalog-guides";
+import { catalogExampleSourcePath, catalogGuides } from "../app/data/catalog-guides";
 import { stateApiNotes, type ReferenceExample } from "../app/data/catalog-reference";
 
 const moduleID = "virtual:catalog-reference-examples";
@@ -71,14 +71,14 @@ export function catalogReferenceExamples() {
         const guide = catalogGuides[entry.slug];
         if (!guide) throw new Error(`Missing component guide for ${entry.slug}`);
         const sections = [
-          { id: "basic-example", title: guide.title, file: `${entry.slug}.vue`, parts: undefined },
+          { id: "basic-example", title: guide.title, file: `${entry.slug}.vue`, sourceFile: guide.sourceFile, parts: undefined },
           ...arrangeCatalogExamples(guide.examples ?? [], guide.sections)
             .flatMap(phase => phase.examples)
             .map(example => ({ ...example, file: `examples/${example.id}.vue` })),
         ];
         const notes = Object.keys({ ...stateApiNotes(entry.slug), ...guide.api });
         const results = await Promise.all(sections.map(async example => {
-          const file = fileURLToPath(new URL(example.file, base));
+          const file = fileURLToPath(new URL(catalogExampleSourcePath(example.file, example.sourceFile), base));
           this.addWatchFile(file);
           const content = await readFile(file, "utf8");
           return { example, ...exampleUses(content, entry.title, entry.parts ?? []) };

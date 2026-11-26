@@ -1,15 +1,65 @@
 /// <reference types="node" />
 
 import { readFile } from "node:fs/promises";
-import { format } from "prettier";
+import { basename, dirname, relative, resolve } from "node:path";
+import ts from "typescript";
 import { babelParse, parse } from "vue/compiler-sfc";
 import * as lightboxMedia from "../app/data/lightbox-media.ts";
 import { highlightExampleCode } from "../app/utils/highlight-example-code.ts";
+import { catalogGuides } from "../app/data/catalog-guides.ts";
+import type { ExampleRestore } from "../app/composables/useExampleRestore.ts";
+import { exampleImports, validateExampleControls, validateExampleVue } from "./example-imports.ts";
+import { formatDocsCode } from "./format-docs-code.ts";
 
 const exampleCodeQuery = "?example-code&raw";
+const exampleFilesQuery = "?example-files&raw";
+const exampleSourceQuery = "?example-source&raw";
 const previewClass = /^example-(?:actions|column-heading|label|surface)(?:$|__|--)/;
 
 type SourceEdit = { start: number; end: number; text: string };
+
+const catalogSources = new Map(Object.entries(catalogGuides).flatMap(([slug, guide]) => [
+  [slug, guide] as const,
+  ...(guide.examples ?? []).map(example => [`examples/${example.id}`, example] as const),
+]));
+
+function catalogSource(filename: string) {
+  const path = filename.match(/\/components\/catalog\/([^?]+)\.vue$/)?.[1];
+  return path ? catalogSources.get(path) : undefined;
+}
+
+function standaloneRestoreModel(source: string, model: ExampleRestore["model"]) {
+  const { scriptSetup } = parse(source).descriptor;
+  if (!scriptSetup) throw new Error(`Missing setup for preview model ${model}`);
+  const file = ts.createSourceFile("example.ts", scriptSetup.content, ts.ScriptTarget.Latest, true);
+  const offset = scriptSetup.loc.start.offset;
+  const edits: SourceEdit[] = [];
+  let vueImports: ts.NamedImports | undefined;
+  for (const statement of file.statements) {
+    if (ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier) && statement.moduleSpecifier.text === "vue") {
+      const bindings = statement.importClause?.namedBindings;
+      if (bindings && ts.isNamedImports(bindings) && !statement.importClause?.isTypeOnly) vueImports = bindings;
+    }
+    if (!ts.isVariableStatement(statement)) continue;
+    for (const { initializer: call } of statement.declarationList.declarations) {
+      if (!call || !ts.isCallExpression(call) || !ts.isIdentifier(call.expression) || call.expression.text !== "defineModel") continue;
+      const [name, options] = call.arguments;
+      if (!name || !ts.isStringLiteral(name) || name.text !== model || !options || !ts.isObjectLiteralExpression(options)) continue;
+      const value = options.properties.find(property => ts.isPropertyAssignment(property) && property.name.getText(file) === "default");
+      if (!value || !ts.isPropertyAssignment(value)) continue;
+      const initial = value.initializer;
+      const data = ts.isArrowFunction(initial) && !ts.isBlock(initial.body) ? initial.body.getText(file) : initial.getText(file);
+      const type = call.typeArguments?.[0]?.getText(file);
+      edits.push({ start: offset + call.getStart(file), end: offset + call.getEnd(), text: `ref${type ? `<${type}>` : ""}(${data})` });
+    }
+  }
+  if (edits.length !== 1) throw new Error(`Expected one preview model named ${model}`);
+  if (!vueImports?.elements.some(element => element.name.text === "ref" && !element.isTypeOnly)) {
+    const start = offset + (vueImports ? vueImports.getStart(file) + 1 : 0);
+    edits.push({ start, end: start, text: vueImports ? " ref," : '\nimport { ref } from "vue";\n' });
+  }
+  return applyEdits(source, edits);
+}
 
 function applyEdits(source: string, edits: SourceEdit[]) {
   for (const { start, end, text } of edits.sort((a, b) => b.start - a.start)) {
@@ -18,8 +68,51 @@ function applyEdits(source: string, edits: SourceEdit[]) {
   return source;
 }
 
+function objectMethodEdits(source: string, offset: number, kind: ts.ScriptKind): SourceEdit[] {
+  const file = ts.createSourceFile("example", source, ts.ScriptTarget.Latest, false, kind);
+  const edits: SourceEdit[] = [];
+
+  function usesLexicalBinding(node: ts.Node): boolean {
+    return node.kind === ts.SyntaxKind.ThisKeyword || node.kind === ts.SyntaxKind.ThisType ||
+      node.kind === ts.SyntaxKind.SuperKeyword || (ts.isIdentifier(node) && node.text === "arguments") ||
+      (ts.isMetaProperty(node) && node.keywordToken === ts.SyntaxKind.NewKeyword) ||
+      ts.forEachChild(node, child => usesLexicalBinding(child) || undefined) === true;
+  }
+
+  function visit(node: ts.Node) {
+    if (ts.isPropertyAssignment(node) && ts.isArrowFunction(node.initializer)) {
+      const { name, initializer: arrow } = node;
+      const asyncModifier = arrow.modifiers?.find(modifier => modifier.kind === ts.SyntaxKind.AsyncKeyword);
+      const start = name.getStart(file);
+      const head = asyncModifier?.end ?? arrow.getStart(file);
+      // A literal __proto__ property changes the object's prototype, and a method would not.
+      if ((ts.isIdentifier(name) || ts.isStringLiteral(name) || ts.isNumericLiteral(name)) && name.text !== "__proto__" &&
+          !/\/[*\/]/.test(source.slice(name.end, head)) && !usesLexicalBinding(arrow)) {
+        const parenthesized = arrow.getChildren(file).some(child => child.kind === ts.SyntaxKind.OpenParenToken);
+        const block = ts.isBlock(arrow.body);
+        edits.push({ start: offset + start, end: offset + head, text: `${asyncModifier ? "async " : ""}${name.getText(file)}${parenthesized ? "" : "("}` });
+        edits.push({ start: offset + arrow.equalsGreaterThanToken.getStart(file), end: offset + arrow.equalsGreaterThanToken.end,
+          text: `${parenthesized ? "" : ")"}${block ? " " : " { return ("}` });
+        if (!block) edits.push({ start: offset + arrow.body.end, end: offset + arrow.body.end, text: "); }" });
+      }
+    }
+    ts.forEachChild(node, visit);
+  }
+
+  visit(file);
+  return edits;
+}
+
 async function formatVueExample(source: string) {
-  const code = (await format(source, { parser: "vue", htmlWhitespaceSensitivity: "ignore" })).trimEnd();
+  const { script, scriptSetup } = parse(source).descriptor;
+  const methods = [script, scriptSetup].flatMap(block => {
+    if (!block || "src" in block.attrs) return [];
+    const kind = block.lang === "ts" ? ts.ScriptKind.TS : block.lang === "tsx" ? ts.ScriptKind.TSX
+      : block.lang === "jsx" ? ts.ScriptKind.JSX : ts.ScriptKind.JS;
+    return objectMethodEdits(block.content, block.loc.start.offset, kind);
+  });
+  source = applyEdits(source, methods);
+  const code = (await formatDocsCode(source, { parser: "vue", htmlWhitespaceSensitivity: "ignore" })).trimEnd();
   const template = parse(code).descriptor.template;
   if (!template?.ast) return code;
 
@@ -100,7 +193,8 @@ function readonlyExampleSources(source: string) {
   return { editable: render(false), readonly: render(true) };
 }
 
-export async function formatExample(source: string) {
+export async function formatExample(source: string, restore?: ExampleRestore, filename = "Example.vue") {
+  if (restore) source = standaloneRestoreModel(source, restore.model);
   const { descriptor } = parse(source);
   const externalStyles = descriptor.styles.filter(style => "src" in style.attrs);
   if (!source.includes("<PlaygroundExample") && !source.includes("~/data/lightbox-media") && !externalStyles.length) {
@@ -127,7 +221,17 @@ export async function formatExample(source: string) {
         if (slot && "arg" in slot) {
           const name = slot.arg && "content" in slot.arg ? slot.arg.content : undefined;
           const children = node.children.map(child => child.loc.source).join("\n");
-          if (name === "footer" && copyFooter) {
+          if (name === "header") {
+            const controls = [...node.children];
+            for (const control of controls) {
+              if (!("tag" in control)) continue;
+              controls.push(...control.children);
+              const event = control.props.find(prop => prop.type === 7 && (prop.name === "on" ||
+                (prop.name === "bind" && prop.arg?.type === 4 && /^on[A-Z-]/.test(prop.arg.content))));
+              if (event) throw new Error(`${filename}: ${event.loc.source} in the preview header needs an explicit copyable source. Put example actions in the example body.`);
+            }
+          }
+          if (name === "footer" && (copyFooter || /<output(?:\s|>)/.test(children))) {
             const condition = node.props.find(prop => prop.name === "if");
             return `<footer${condition ? ` ${condition.loc.source}` : ""}>\n${children}\n</footer>`;
           }
@@ -187,21 +291,73 @@ export async function formatExample(source: string) {
   return formatVueExample(source);
 }
 
+async function readExampleFiles(entry: string, watch: (file: string) => void) {
+  const root = dirname(entry);
+  const files = new Map<string, { path: string; code: string; language: "vue" | "typescript" }>();
+  async function visit(filename: string) {
+    const path = relative(root, filename).replaceAll("\\", "/");
+    if (path === ".." || path.startsWith("../")) throw new Error(`Example import escapes its file tree: ${path}`);
+    if (files.has(path)) return;
+    const language = filename.endsWith(".vue") ? "vue" : "typescript";
+    if (language === "typescript" && !filename.endsWith(".ts")) throw new Error(`Unsupported example file: ${path}`);
+    watch(filename);
+    const source = await readFile(filename, "utf8");
+    const imports = exampleImports(filename, source);
+    const code = language === "vue" ? await formatVueExample(source) : (await formatDocsCode(source, { parser: "typescript" })).trimEnd();
+    if (language === "vue") validateExampleVue(filename, code);
+    files.set(path, { path, code, language });
+    for (const specifier of imports) {
+      if (!specifier.startsWith(".")) continue;
+      const target = resolve(dirname(filename), specifier);
+      await visit(/\.[\w]+$/.test(specifier) ? target : `${target}.ts`);
+    }
+  }
+  await visit(entry);
+  return [...files.values()];
+}
+
+function ownsSource(source: string) {
+  const root = parse(source).descriptor.template?.ast?.children.find(node => "tag" in node);
+  return root && "tag" in root && root.tag === "PlaygroundExample" && root.props.some(prop =>
+    prop.type === 7 && prop.name === "bind" && prop.arg?.type === 4 && ["code", "sources"].includes(prop.arg.content));
+}
+
 export function highlightExamples() {
   return {
     name: "playground:highlight-examples",
     enforce: "pre" as const,
     async load(this: { addWatchFile(file: string): void }, id: string) {
+      if (id.endsWith(exampleSourceQuery)) {
+        const filename = id.slice(0, -exampleSourceQuery.length);
+        this.addWatchFile(filename);
+        const source = await readFile(filename, "utf8");
+        const code = filename.endsWith(".vue") ? await formatVueExample(source)
+          : (await formatDocsCode(source, { filepath: filename })).trimEnd();
+        if (filename.endsWith(".vue")) validateExampleControls(filename, parse(code).descriptor.template);
+        return `export default ${JSON.stringify(code)};`;
+      }
+      if (id.endsWith(`.vue${exampleFilesQuery}`)) {
+        const files = await readExampleFiles(id.slice(0, -exampleFilesQuery.length), file => this.addWatchFile(file));
+        return `export default ${JSON.stringify(files)};`;
+      }
       if (!id.endsWith(`.vue${exampleCodeQuery}`)) return;
 
       const filename = id.slice(0, -exampleCodeQuery.length);
       this.addWatchFile(filename);
 
       const source = await readFile(filename, "utf8");
+      const ownership = catalogSource(filename);
+      if (ownership?.sourceFile || ownsSource(source)) return "export default undefined;";
+      const explicitSource = filename.includes("/components/catalog/sources/");
+      if (explicitSource) exampleImports(filename, source);
       const variants = readonlyExampleSources(source);
-      const highlight = async (code: string) => highlightExampleCode(
-        await formatExample(code),
-      );
+      const highlight = async (raw: string) => {
+        const code = await formatExample(raw, ownership?.restore, filename);
+        const missing = exampleImports(filename, code, { sharedPreview: !explicitSource }).find(specifier => specifier.startsWith("."));
+        if (missing) throw new Error(`${basename(filename)} imports ${missing}. Use ?example-files&raw for related files.`);
+        validateExampleVue(filename, code);
+        return highlightExampleCode(code);
+      };
       const html = await highlight(variants?.editable ?? source);
       if (variants) {
         const readonlyHtml = await highlight(variants.readonly);

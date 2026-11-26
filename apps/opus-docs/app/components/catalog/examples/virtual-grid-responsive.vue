@@ -11,6 +11,9 @@ const items = Array.from({ length: 1000 }, (_, index) => ({
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <template #header>
+      <UISwitch v-model="compact" variant="outline" size="sm" label="좁은 너비" />
+    </template>
     <UIVirtualGrid :style="{ maxInlineSize: compact ? '14rem' : '29rem' }"
       data-ui-virtual-layout-motion
       :items="items"
@@ -22,13 +25,8 @@ const items = Array.from({ length: 1000 }, (_, index) => ({
     >
       <template #item="{ value }">{{ value.title }}</template>
     </UIVirtualGrid>
-    <div class="example-actions example-actions--footer">
-      <UIToggleButton size="sm" variant="outline" v-model="compact">좁은 너비</UIToggleButton>
-    </div>
     <template #footer>
       <output>{{ compact ? '좁은 뷰포트' : '넓은 뷰포트' }}</output>
     </template>
   </PlaygroundExample>
 </template>
-
-<style scoped src="../example-actions.css" />

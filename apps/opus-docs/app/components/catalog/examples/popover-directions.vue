@@ -1,33 +1,32 @@
 <script setup lang="ts">
+import { computed, ref } from "vue";
 
 const placements = [
-  { side: "top", label: "위" },
-  { side: "right", label: "오른쪽" },
-  { side: "bottom", label: "아래" },
-  { side: "left", label: "왼쪽" },
+  { value: "top", label: "위" },
+  { value: "right", label: "오른쪽" },
+  { value: "bottom", label: "아래" },
+  { value: "left", label: "왼쪽" },
 ] as const;
+const selected = ref<string | null>("bottom");
+const side = computed(() => placements.find(placement => placement.value === selected.value)?.value ?? "bottom");
 </script>
 
 <template>
-  <div class="placement-options">
-    <UIPopover v-for="placement in placements" :key="placement.side" :side="placement.side" :side-offset="10">
-      <UIPopoverTrigger as-child><UIButton variant="outline">{{ placement.label }}</UIButton></UIPopoverTrigger>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <template #header>
+      <PlaygroundExampleControl v-slot="{ labelId }" label="열리는 방향">
+        <UISelect v-model="selected" :options="placements" size="sm" :aria-labelledby="labelId" />
+      </PlaygroundExampleControl>
+    </template>
+    <UIPopover :side="side" :side-offset="10">
+      <UIPopoverTrigger as-child><UIButton variant="outline">공유 범위 확인</UIButton></UIPopoverTrigger>
       <UIPopoverPortal>
         <UIPopoverContent>
           <UIPopoverArrow />
-          <UIPopoverTitle>{{ placement.label }}에 배치</UIPopoverTitle>
-          <UIPopoverDescription>공간이 부족하면 반대쪽에 표시됩니다.</UIPopoverDescription>
+          <UIPopoverTitle>보고서 공유 범위</UIPopoverTitle>
+          <UIPopoverDescription>정산팀 구성원만 보고서를 볼 수 있습니다.</UIPopoverDescription>
         </UIPopoverContent>
       </UIPopoverPortal>
     </UIPopover>
-  </div>
+  </PlaygroundExample>
 </template>
-
-<style scoped>
-.placement-options {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--ui-space-sm);
-}
-</style>

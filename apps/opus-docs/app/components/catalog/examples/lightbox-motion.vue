@@ -6,10 +6,14 @@ const motion = ref(true);
 </script>
 
 <template>
-  <div class="lightbox-motion-example">
-    <UISwitch variant="outline" v-model="motion" label="확대와 이동 효과" />
-    <UILightbox :items="[pinkFlower, purpleFlowers]" label="전환 효과 비교" :motion="motion" loop />
-  </div>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <template #header>
+      <UISwitch v-model="motion" variant="outline" size="sm" label="확대와 이동 효과" />
+    </template>
+    <div class="lightbox-motion-example">
+      <UILightbox :items="[pinkFlower, purpleFlowers]" label="전환 효과 비교" :motion="motion" loop />
+    </div>
+  </PlaygroundExample>
 </template>
 
 <style scoped>

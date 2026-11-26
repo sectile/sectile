@@ -4,14 +4,15 @@ interface CatalogEntry {
   description: string;
   wide?: boolean;
   visualStates?: boolean;
-  tallPreviews?: boolean;
   primaryApi?: string;
   parts?: readonly string[];
 }
 
 export const catalog: readonly CatalogEntry[] = [
+  { slug: "app-provider", title: "AppProvider", description: "앱 전체에 포털, 테마, 날짜 설정과 기본 알림 및 확인창을 제공합니다.", visualStates: false },
   { slug: "copy-to-clipboard", title: "CopyToClipboard", description: "커스텀 버튼에 텍스트 복사와 결과 상태를 연결합니다.", visualStates: false },
   { slug: "in-view", title: "InView", description: "뷰포트 또는 스크롤 영역에서 요소가 보이는 시점을 감지합니다.", visualStates: false },
+  { slug: "overflow-text", title: "OverflowText", description: "한 줄에 말줄임표로 표시한 텍스트를 호버나 키보드 포커스에서 가로로 펼쳐 읽습니다.", visualStates: false },
   { slug: "confirm-provider", title: "ConfirmProvider", description: "여러 요청을 한 확인창에 연결하고 선택 결과를 기다립니다.", visualStates: false },
   { slug: "infinite-scroll", title: "InfiniteScroll", description: "현재 목록 끝에 접근하면 다음 데이터를 요청합니다.", visualStates: false, parts: ["useInfiniteScroll"] },
   { slug: "scroll-spy", title: "ScrollSpy", description: "현재 읽는 섹션을 알리고 지정한 섹션으로 이동합니다.", visualStates: false },
@@ -52,7 +53,6 @@ export const catalog: readonly CatalogEntry[] = [
     title: "Virtualizer",
     description: "사용자가 정의한 배치 방식에서 보이는 항목만 렌더링합니다.",
     wide: true,
-    tallPreviews: true,
     parts: [
       "VirtualizerSurface", "VirtualizerItem", "VirtualizerHeader", "VirtualizerFooter", "useVirtualizer",
       "createUniformExtentIndex", "createDenseTrackGridLayout", "trackGridLayoutStrategy",
@@ -563,7 +563,6 @@ export const catalog: readonly CatalogEntry[] = [
     title: "Chart",
     description: "추이, 비교, 분포, 비중에 맞는 차트를 구성합니다.",
     wide: true,
-    tallPreviews: true,
     parts: [
       "ChartCartesian",
       "ChartRadial",
@@ -615,28 +614,24 @@ export const catalog: readonly CatalogEntry[] = [
     title: "VirtualList",
     description: "화면에 보이는 구간의 목록을 렌더링합니다.",
     wide: true,
-    tallPreviews: true,
   },
   {
     slug: "virtual-grid",
     title: "VirtualGrid",
     description: "행과 열 중 보이는 구간을 렌더링합니다.",
     wide: true,
-    tallPreviews: true,
   },
   {
     slug: "virtual-masonry",
     title: "VirtualMasonry",
     description: "서로 다른 높이의 항목을 가상화된 열에 배치합니다.",
     wide: true,
-    tallPreviews: true,
   },
   {
     slug: "virtual-spatial",
     title: "VirtualSpatial",
     description: "좌표로 배치된 항목에서 보이는 구간을 렌더링합니다.",
     wide: true,
-    tallPreviews: true,
   },
   {
     slug: "calendar",

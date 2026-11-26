@@ -35,24 +35,26 @@ const AxisSummary = defineComponent({
 </script>
 
 <template>
-  <UIChart animate-updates tooltip="shared" :dom="{
-    accessibilityLabel: '서비스별 요청 수의 선형 및 로그 축 비교',
-    getAccessibleDatumLabel: id => labels.get(String(id)) ?? String(id),
-  }">
-    <UIChartLegend :items="series" />
-    <UIChartCartesian>
-      <UIChartXAxis id="hour" scale="categorical" field="hour" :ticks="hours.length" />
-      <UIChartYAxis id="requests" :scale="scale" field="count" :domain="domain" :ticks="5" label="요청 수" unit="건" />
-      <UIChartLine v-for="layer in series" :id="layer.id" :key="layer.id" :data="layer.data" :label="layer.label" x-axis="hour" y-axis="requests" />
-    </UIChartCartesian>
-    <UIChartPlot><UIChartRenderer /></UIChartPlot>
-    <div class="example-actions example-actions--footer">
-      <AxisSummary />
-      <UIButton size="sm" variant="outline" @click="logarithmic = !logarithmic">
-        {{ logarithmic ? "선형 축으로 보기" : "로그 축으로 보기" }}
-      </UIButton>
-    </div>
-  </UIChart>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <template #header>
+      <UISwitch v-model="logarithmic" variant="outline" size="sm" label="로그 축" />
+    </template>
+    <UIChart animate-updates tooltip="shared" :dom="{
+      accessibilityLabel: '서비스별 요청 수의 선형 및 로그 축 비교',
+      getAccessibleDatumLabel: id => labels.get(String(id)) ?? String(id),
+    }">
+      <UIChartLegend :items="series" />
+      <UIChartCartesian>
+        <UIChartXAxis id="hour" scale="categorical" field="hour" :ticks="hours.length" />
+        <UIChartYAxis id="requests" :scale="scale" field="count" :domain="domain" :ticks="5" label="요청 수" unit="건" />
+        <UIChartLine v-for="layer in series" :id="layer.id" :key="layer.id" :data="layer.data" :label="layer.label" x-axis="hour" y-axis="requests" />
+      </UIChartCartesian>
+      <UIChartPlot><UIChartRenderer /></UIChartPlot>
+      <div class="example-actions example-actions--footer">
+        <AxisSummary />
+      </div>
+    </UIChart>
+  </PlaygroundExample>
 </template>
 
 <style scoped src="../example-actions.css" />

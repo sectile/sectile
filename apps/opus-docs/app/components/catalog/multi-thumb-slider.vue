@@ -18,10 +18,10 @@ const attributes = computed(() => ({
 }));
 const code = computed(() => vueExampleCode("UIMultiThumbSlider", {
   script: [
-    'import { ref } from "vue";',
+    'import { ref } from "vue"',
     "",
-    'const thumbs = ["시작값", "끝값"];',
-    'const values = ref(["120", "340"]);',
+    'const thumbs = ["시작값", "끝값"]',
+    'const values = ref(["120", "340"])',
   ],
   attributes: {
     "v-model": "values",

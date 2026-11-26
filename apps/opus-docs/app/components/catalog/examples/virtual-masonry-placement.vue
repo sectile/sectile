@@ -10,6 +10,9 @@ const notes = Array.from({ length: 120 }, (_, index) => ({
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <template #header>
+      <UISwitch v-model="sequential" variant="outline" size="sm" label="열을 번갈아 사용" />
+    </template>
     <div>
       <UIVirtualMasonry
         data-ui-virtual-layout-motion
@@ -29,16 +32,9 @@ const notes = Array.from({ length: 120 }, (_, index) => ({
           </article>
         </template>
       </UIVirtualMasonry>
-      <div class="example-actions example-actions--footer">
-        <UIToggleButton size="sm" variant="outline" v-model="sequential">
-          열을 번갈아 사용
-        </UIToggleButton>
-      </div>
     </div>
     <template #footer>
       <output>{{ sequential ? '열을 번갈아 사용' : '가장 짧은 열부터 사용' }}</output>
     </template>
   </PlaygroundExample>
 </template>
-
-<style scoped src="../example-actions.css" />

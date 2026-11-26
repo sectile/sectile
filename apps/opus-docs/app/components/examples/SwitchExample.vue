@@ -17,9 +17,9 @@ const attributes = computed(() => ({
 }));
 const code = computed(() => vueExampleCode("UISwitch", {
   script: [
-    'import { ref } from "vue";',
+    'import { ref } from "vue"',
     "",
-    "const receiveCommentNotifications = ref(true);",
+    "const receiveCommentNotifications = ref(true)",
   ],
   attributes: { "v-model": "receiveCommentNotifications", ...attributes.value },
 }));

@@ -19,11 +19,16 @@ export default defineNuxtConfig({
     ...["catalog", "catalog-guides", "catalog-navigation", "docs-navigation", "catalog-reference", "catalog-example-sections"].map(file =>
       fileURLToPath(new URL(`./app/data/${file}.ts`, import.meta.url))),
     fileURLToPath(new URL("./app/utils/highlight-example-code.ts", import.meta.url)),
+    fileURLToPath(new URL("./build/highlight-examples.ts", import.meta.url)),
     fileURLToPath(new URL("./build/format-docs-code.ts", import.meta.url)),
     fileURLToPath(new URL("./build/public-component-api.ts", import.meta.url)),
     fileURLToPath(new URL("./build/public-api-module.ts", import.meta.url)),
     fileURLToPath(new URL("./build/public-api-project.ts", import.meta.url)),
     fileURLToPath(new URL("../../packages/ui/tsconfig.build.json", import.meta.url)),
+    fileURLToPath(new URL("./build/example-imports.ts", import.meta.url)),
+    fileURLToPath(new URL("./build/catalog-reference-examples.ts", import.meta.url)),
+    fileURLToPath(new URL("../../packages/ui/style-token-plugin.ts", import.meta.url)),
+    fileURLToPath(new URL("../../packages/ui/src/style/interaction-state.ts", import.meta.url)),
     fileURLToPath(new URL("../../pnpm-lock.yaml", import.meta.url)),
   ],
   vite: {

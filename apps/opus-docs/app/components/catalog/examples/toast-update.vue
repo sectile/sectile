@@ -47,9 +47,9 @@ onBeforeUnmount(() => clearTimeout(timer));
         <div class="toast-job__body">
           <UIToastTitle />
           <UIToastDescription />
-          <UIButton v-if="item.kind === 'error'" size="sm" variant="outline" @click="generate(toast, update, true)">다시 시도</UIButton>
+          <UIButton v-if="item.kind === 'error'" class="toast-job__retry" size="sm" variant="outline" @click="generate(toast, update, true)">다시 시도</UIButton>
         </div>
-        <UIToastClose>닫기</UIToastClose>
+        <UIToastClose class="toast-job__close">닫기</UIToastClose>
       </UIToast>
     </UIToastViewport>
   </UIToastProvider>
@@ -59,8 +59,8 @@ onBeforeUnmount(() => clearTimeout(timer));
 .toast-job { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-md); }
 .toast-job__status { color: var(--ui-color-text-muted); font-size: var(--ui-font-size-body-sm); }
 .toast-job__body { display: grid; justify-items: start; }
-.toast-job__body :deep(.ui-button) { margin-block-start: var(--ui-space-sm); }
-.toast-job__body + :deep([data-part="close"]) { align-self: start; }
+.toast-job__retry { margin-block-start: var(--ui-space-sm); }
+.toast-job__close { align-self: start; }
 .toast-job__error { color: var(--ui-color-danger); }
 .toast-job__success { color: var(--ui-color-accent); }
 </style>

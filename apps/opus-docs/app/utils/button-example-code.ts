@@ -14,11 +14,11 @@ export function buttonExampleCode(
   },
 ) {
   const declarations = editableLabel
-    ? [`const label = ${JSON.stringify(label).replaceAll("<", "\\u003c")};`]
+    ? [`const label = ${JSON.stringify(label).replaceAll("<", "\\u003c")}`]
     : [];
   const props = Object.fromEntries(Object.entries(attributes).map(([key, value]) => {
     if (typeof value === "object") {
-      declarations.push(`const ${key} = ${JSON.stringify(value, null, 2)};`);
+      declarations.push(`const ${key} = ${JSON.stringify(value, null, 2)}`);
       return [key, { expression: key }] as const;
     }
     return [key, value === false ? undefined : value] as const;
@@ -26,7 +26,7 @@ export function buttonExampleCode(
 
   const icons = [...new Set([leading, trailing, icon].filter(Boolean))];
   const script = [
-    ...(icons.length ? [`import { ${icons.join(", ")} } from "@lucide/vue";`] : []),
+    ...(icons.length ? [`import { ${icons.join(", ")} } from "@lucide/vue"`] : []),
     ...(declarations.length ? ["", ...declarations] : []),
   ];
   const children = [
