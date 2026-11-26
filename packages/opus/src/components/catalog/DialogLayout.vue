@@ -2,8 +2,14 @@
 import { useTemplateRef } from "vue";
 import { useOverlayLayoutMotion } from "./useOverlayLayoutMotion";
 import OverlayMoveControls from "./OverlayMoveControls.vue";
+import type { OverlayMovePoint } from "./useMovableOverlay";
 
-const { animateSize = false, movable = false, moveLabel } = defineProps<{ animateSize?: boolean; movable?: boolean; moveLabel?: string }>();
+const { animateSize = false, movable = false, moveLabel, savedPosition } = defineProps<{
+  animateSize?: boolean;
+  movable?: boolean;
+  moveLabel?: string;
+  savedPosition?: OverlayMovePoint;
+}>();
 defineSlots<{
   default?(): unknown;
   close?(): unknown;
@@ -16,8 +22,9 @@ const motion = useOverlayLayoutMotion(() => surface.value?.parentElement, () => 
 </script>
 
 <template>
-  <div ref="surface" class="ui-dialog__surface">
-    <OverlayMoveControls v-if="movable" :layout="surface?.parentElement" :label="moveLabel" :take-offset="motion.takeOffset" />
+  <div ref="surface" class="ui-dialog__surface" :class="{ 'ui-dialog__surface--movable': movable }">
+    <OverlayMoveControls v-if="movable" class="ui-dialog__move" :layout="surface?.parentElement" :label="moveLabel"
+      :saved-position="savedPosition" :take-offset="motion.takeOffset" />
     <div class="ui-dialog__scroll ui-scrollbar">
       <div class="ui-dialog__body"><slot /></div>
     </div>
@@ -91,15 +98,45 @@ const motion = useOverlayLayoutMotion(() => surface.value?.parentElement, () => 
   --ui-dialog-close-edge: calc(var(--ui-frame-padding) + var(--ui-control-height-small));
 }
 
-.ui-dialog-panel--with-close:not([data-presentation="inline"]) .ui-dialog__body > [data-part="title"]:first-child {
+.ui-dialog__surface--movable {
+  --ui-dialog-move-inset: var(--ui-space-sm);
+  --ui-dialog-title-end: calc(var(--ui-dialog-move-inset) + var(--ui-control-height-small));
+}
+
+.ui-dialog-panel--with-close > .ui-dialog__surface--movable {
+  --ui-dialog-move-inset: calc(var(--ui-dialog-close-edge) + var(--ui-space-2xs));
+}
+
+.ui-dialog__surface > .ui-dialog__move {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: var(--ui-frame-padding, var(--ui-space-sm));
+  inset-inline-end: var(--ui-dialog-move-inset);
+  padding: 0;
+}
+
+.ui-dialog__move > .ui-overlay-move-options {
+  position: absolute;
+  inset-block-start: calc(100% + var(--ui-space-2xs));
+  inset-inline-end: 0;
+  inline-size: max-content;
+  max-inline-size: calc(100dvw - 6rem);
+  padding: var(--ui-space-xs);
+  border: 1px solid var(--ui-color-border);
+  border-radius: var(--ui-control-radius);
+  background: var(--ui-color-surface);
+  box-shadow: var(--ui-shadow-elevated);
+}
+
+.ui-dialog-panel:is(.ui-dialog-panel--with-close, :has(> .ui-dialog__surface--movable)):not([data-presentation="inline"]) .ui-dialog__body > [data-part="title"]:first-child {
   box-sizing: border-box;
-  min-block-size: max(0px, calc(var(--ui-dialog-close-edge) - var(--ui-dialog-padding)));
-  padding-inline-end: max(0px, calc(var(--ui-dialog-close-edge) + var(--ui-space-sm) - var(--ui-dialog-padding)));
+  min-block-size: max(0px, calc(var(--ui-space-sm) + var(--ui-control-height-small) - var(--ui-dialog-padding)));
+  padding-inline-end: max(0px, calc(var(--ui-dialog-title-end, var(--ui-dialog-close-edge)) + var(--ui-space-sm) - var(--ui-dialog-padding)));
   overflow-wrap: anywhere;
 }
 
-.ui-dialog-panel--with-close:not([data-presentation="inline"]) .ui-dialog__body:not(:has(> [data-part="title"]:first-child)) {
-  padding-block-start: calc(var(--ui-dialog-close-edge) + var(--ui-space-sm));
+.ui-dialog-panel:is(.ui-dialog-panel--with-close, :has(> .ui-dialog__surface--movable)):not([data-presentation="inline"]) .ui-dialog__body:not(:has(> [data-part="title"]:first-child)) {
+  padding-block-start: calc(2 * var(--ui-space-sm) + var(--ui-control-height-small));
 }
 
 .ui-dialog-panel .ui-dialog__close {

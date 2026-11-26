@@ -2,17 +2,18 @@
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Move } from "@lucide/vue";
 import { ref, useId, useTemplateRef } from "vue";
 import UIButton from "../button/UIButton.vue";
-import { useMovableOverlay } from "./useMovableOverlay";
+import { useMovableOverlay, type OverlayMovePoint } from "./useMovableOverlay";
 
 const props = withDefaults(defineProps<{
   layout?: HTMLElement | null;
   label?: string;
+  savedPosition?: OverlayMovePoint;
   takeOffset: () => { x: number; y: number };
 }>(), { label: "패널 이동" });
 const expanded = ref(false);
 const id = useId();
 const controls = useTemplateRef<HTMLElement>("controls");
-const move = useMovableOverlay(() => props.layout, () => expanded.value ? controls.value : null, props.takeOffset);
+const move = useMovableOverlay(() => props.layout, () => expanded.value ? controls.value : null, props.takeOffset, () => props.savedPosition);
 const steps = [
   { x: -16, y: 0, icon: ArrowLeft, label: "왼쪽으로 이동" },
   { x: 16, y: 0, icon: ArrowRight, label: "오른쪽으로 이동" },
@@ -30,10 +31,15 @@ function closeControls(event: KeyboardEvent) {
   event.stopPropagation();
   move.handle.value?.querySelector("button")?.focus();
 }
+
+function leaveControls(event: FocusEvent) {
+  if (event.relatedTarget instanceof Node && controls.value?.contains(event.relatedTarget)) return;
+  expanded.value = false;
+}
 </script>
 
 <template>
-  <div ref="controls" class="ui-overlay-move-controls" @keydown.esc="closeControls">
+  <div ref="controls" class="ui-overlay-move-controls" @keydown.esc="closeControls" @focusout="leaveControls">
     <span ref="handle">
       <UIButton
         class="ui-overlay-move-handle" :label="label" :icon="Move" variant="ghost" size="sm"
@@ -56,7 +62,13 @@ function closeControls(event: KeyboardEvent) {
   --ui-overlay-safe-right: env(safe-area-inset-right, 0px);
   --ui-overlay-safe-bottom: env(safe-area-inset-bottom, 0px);
   --ui-overlay-safe-left: env(safe-area-inset-left, 0px);
-  translate: var(--ui-overlay-move-x, 0px) var(--ui-overlay-move-y, 0px);
+  --ui-overlay-move-x: 0px;
+  --ui-overlay-move-y: 0px;
+  translate: var(--ui-overlay-move-x) var(--ui-overlay-move-y);
+}
+
+[data-ui-overlay-movable][data-scope="dialog"][data-part="content"] {
+  translate: calc(-50% + var(--ui-overlay-move-x)) calc(-50% + var(--ui-overlay-move-y));
 }
 
 .ui-overlay-move-controls, .ui-overlay-move-options {

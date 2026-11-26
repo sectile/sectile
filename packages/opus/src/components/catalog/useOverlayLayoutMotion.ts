@@ -148,6 +148,7 @@ export function useOverlayLayoutMotion(
     let hold: Animation | undefined;
     let immediate = false;
     let seenOpen = false;
+    let wasEntering = false;
 
     function clear() {
       animation?.cancel();
@@ -161,20 +162,30 @@ export function useOverlayLayoutMotion(
       return options.open?.() ?? (state ? state === "open" : !outer!.hidden);
     }
 
+    function resetGeometry() {
+      seenOpen = wasEntering = false;
+      painted = layout = undefined;
+      updateTracking();
+    }
+
     function measure() {
       if (!outer!.isConnected || !inner!.isConnected || outer!.hidden) {
-        return () => { clear(); seenOpen = false; painted = layout = undefined; updateTracking(); };
+        return () => { clear(); resetGeometry(); };
       }
       if (!opened()) {
-        return () => { animation?.pause(); seenOpen = false; painted = layout = undefined; updateTracking(); };
+        return () => { animation?.pause(); resetGeometry(); };
       }
-      if (outer!.inert) return () => { clear(); seenOpen = false; painted = layout = undefined; updateTracking(); };
+      if (outer!.inert) return () => { clear(); resetGeometry(); };
       const base = window!.getComputedStyle(outer!);
       if (base.visibility === "hidden") return;
       const offset = ancestorOffset(outer!, window!);
+      const isEntering = entering(outer!, hold, animation);
+      // Refresh the baseline after the CSS entrance scale has settled.
+      // Otherwise the next resize can start from the smaller opening frame.
       const direct = immediate || motion.matches || options.enabled?.() === false || options.continuous?.()
         || outer!.dataset.swipe === "move" || outer!.hasAttribute("data-ui-overlay-dragging")
-        || !offset || entering(outer!, hold, animation);
+        || !offset || isEntering || wasEntering;
+      wasEntering = Boolean(isEntering);
       immediate = false;
       const basis = (rect: DOMRect) => offset && (offset.x || offset.y)
         ? new window!.DOMRect(rect.x - offset.x, rect.y - offset.y, rect.width, rect.height) : rect;
@@ -218,23 +229,28 @@ export function useOverlayLayoutMotion(
         const x = (from.x - to.x) / scale.x;
         const y = (from.y - to.y) / scale.y;
         const sizes = options.animateSize !== false && inner !== outer && Number.isFinite(Number.parseFloat(width))
-          && Number.isFinite(Number.parseFloat(height));
+          && Number.isFinite(Number.parseFloat(height))
+          && (Math.abs(from.width - to.width) >= 0.5 || Math.abs(from.height - to.height) >= 0.5);
         const start = document.timeline?.currentTime;
         if (sizes) {
           const geometry = { width: outerWidth, height: outerHeight };
           hold = outer!.animate([geometry, geometry], { duration, fill: "both" });
           if (start != null) hold.startTime = start;
         }
+        // A flex positioner is held at the destination size. Keep it from
+        // shrinking the surface before the explicit dimensions interpolate.
+        const dimensions = sizes ? { width, height, flexShrink: "0" } : {};
         const moving = inner!.animate([
           {
             translate: `${x}px ${y}px`,
             ...(options.compress ? { scale: `${from.width / to.width} ${from.height / to.height}` } : {}),
             ...(sizes ? {
+              ...dimensions,
               width: `${Math.max(0, Number.parseFloat(width) + (from.width - to.width) / scale.x)}px`,
               height: `${Math.max(0, Number.parseFloat(height) + (from.height - to.height) / scale.y)}px`,
             } : {}),
           },
-          { translate: "0px 0px", ...(options.compress ? { scale: "1 1" } : {}), ...(sizes ? { width, height } : {}) },
+          { translate: "0px 0px", ...(options.compress ? { scale: "1 1" } : {}), ...dimensions },
         ], { duration, easing, fill: "both", composite: sizes || inner !== outer ? "replace" : "add" });
         // Start both effects on this frame so measuring again can safely detach them.
         if (start != null) moving.startTime = start;
@@ -252,7 +268,7 @@ export function useOverlayLayoutMotion(
     }
 
     function track() {
-      return Boolean((tracksAnchor() || animation && animation.playState !== "paused")
+      return Boolean((tracksAnchor() || wasEntering || animation && animation.playState !== "paused")
         && opened() && !outer!.hidden && outer!.isConnected && !outer!.inert);
     }
     function updateTracking() {

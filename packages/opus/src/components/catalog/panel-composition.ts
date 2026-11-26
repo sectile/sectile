@@ -18,7 +18,7 @@ import { overlayRuntime, type OverlayController, type OverlayFeedbackState } fro
 
 type PanelOptions = { title?: string; description?: string; triggerLabel?: string; triggerIcon?: Component; panelClass?: string };
 type ClosablePanel = { showClose?: boolean; closeLabel?: string };
-type MovablePanel = { movable?: boolean; moveLabel?: string };
+type MovablePanel = { movable?: boolean; moveLabel?: string; rememberPosition?: boolean };
 type PanelEvents = {
     "onUpdate:open"?: (open: boolean) => void;
     onCloseRequest?: (reason: PopupCloseReason) => void;
@@ -180,14 +180,19 @@ function withPanelComposition<Props>(root: Component, parts: {
 
         const {
           showClose, "show-close": showCloseKebab, closeLabel, "close-label": closeLabelKebab,
-          movable, moveLabel, "move-label": moveLabelKebab, size, block, ...bindings
+          movable, moveLabel, "move-label": moveLabelKebab, rememberPosition, "remember-position": rememberPositionKebab,
+          size, block, ...bindings
         } = attributes;
         const inline = bindings.presentation === "inline";
         const decorate = parts.sheet ? controlFlag(bindings.swipeToDismiss ?? bindings["swipe-to-dismiss"]) : true;
         const panelProps = parts.sheet ? { size, block: controlFlag(block) } : {
           showClose: showClose === undefined && showCloseKebab === undefined ? undefined : controlFlag(showClose ?? showCloseKebab),
           closeLabel: closeLabel ?? closeLabelKebab,
-          ...(parts.movable ? { movable: controlFlag(movable), moveLabel: moveLabel ?? moveLabelKebab } : {}),
+          ...(parts.movable ? {
+            movable: controlFlag(movable),
+            moveLabel: moveLabel ?? moveLabelKebab,
+            rememberPosition: controlFlag(rememberPosition ?? rememberPositionKebab),
+          } : {}),
         };
         const overlay = h(root, mergeProps({
           ref: handle,

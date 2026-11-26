@@ -1,16 +1,17 @@
 import { useTemplateRef, watch } from "vue";
 
-type Point = { x: number; y: number };
-const origin = (): Point => ({ x: 0, y: 0 });
+export type OverlayMovePoint = { x: number; y: number };
+const origin = (): OverlayMovePoint => ({ x: 0, y: 0 });
 
 export function useMovableOverlay(
   layout: () => HTMLElement | undefined | null,
   controls: () => HTMLElement | null,
-  takeOffset: () => Point,
+  takeOffset: () => OverlayMovePoint,
+  savedPosition: () => OverlayMovePoint | undefined,
 ) {
   const handle = useTemplateRef<HTMLElement>("handle");
   let point = origin();
-  let drag: { id: number; target: HTMLElement; press: Point; saved: Point; start: Point; started: boolean } | undefined;
+  let drag: { id: number; target: HTMLElement; press: OverlayMovePoint; saved: OverlayMovePoint; start: OverlayMovePoint; started: boolean } | undefined;
   let suppressClick = false;
 
   function frame() {
@@ -37,7 +38,7 @@ export function useMovableOverlay(
     };
   }
 
-  function move(wish: Point) {
+  function move(wish: OverlayMovePoint) {
     const geometry = frame();
     if (!geometry) return;
     const { box, rect, grip, scale, bounds } = geometry;
@@ -51,6 +52,11 @@ export function useMovableOverlay(
     };
     box.style.setProperty("--ui-overlay-move-x", `${point.x}px`);
     box.style.setProperty("--ui-overlay-move-y", `${point.y}px`);
+  }
+
+  function remember() {
+    const saved = savedPosition();
+    if (saved) Object.assign(saved, point);
   }
 
   function cleanup(restore: boolean) {
@@ -97,7 +103,9 @@ export function useMovableOverlay(
   }
 
   function finish(event: PointerEvent, restore = false) {
-    if (event.pointerId === drag?.id) cleanup(restore);
+    if (event.pointerId !== drag?.id) return;
+    if (drag.started && !restore) remember();
+    cleanup(restore);
   }
 
   function acceptClick(event: MouseEvent) {
@@ -109,7 +117,9 @@ export function useMovableOverlay(
 
   function nudge(x: number, y: number) {
     const scale = frame()?.scale;
-    if (scale) move({ x: point.x + x / scale.x, y: point.y + y / scale.y });
+    if (!scale) return;
+    move({ x: point.x + x / scale.x, y: point.y + y / scale.y });
+    remember();
   }
 
   watch(layout, (box, _, onCleanup) => {
@@ -134,27 +144,39 @@ export function useMovableOverlay(
           reset();
         }
         if (box.inert) cleanup(false);
-        else move(point);
+        else move(drag?.started ? point : savedPosition() ?? point);
       }
+    };
+    const fitAfterTransition = (event: TransitionEvent) => {
+      if (event.target === box && event.propertyName === "transform") fit();
     };
     const size = typeof win.ResizeObserver === "function" ? new win.ResizeObserver(fit) : undefined;
     size?.observe(box);
     const observer = new win.MutationObserver(fit);
     observer.observe(box, { attributeFilter: ["data-state", "hidden", "inert"] });
+    // Entrance scaling can temporarily leave more room than the settled panel has.
+    box.addEventListener("transitionend", fitAfterTransition);
     win.addEventListener("resize", fit);
     win.visualViewport?.addEventListener("resize", fit);
     win.visualViewport?.addEventListener("scroll", fit);
+    fit();
     onCleanup(() => {
       reset();
       box.removeAttribute("data-ui-overlay-movable");
       box.removeAttribute("data-ui-overlay-dragging");
       size?.disconnect();
       observer.disconnect();
+      box.removeEventListener("transitionend", fitAfterTransition);
       win.removeEventListener("resize", fit);
       win.visualViewport?.removeEventListener("resize", fit);
       win.visualViewport?.removeEventListener("scroll", fit);
     });
   }, { immediate: true, flush: "post" });
 
-  return { handle, down, pointerMove, finish, acceptClick, nudge, center: () => move(origin()) };
+  function center() {
+    move(origin());
+    remember();
+  }
+
+  return { handle, down, pointerMove, finish, acceptClick, nudge, center };
 }
