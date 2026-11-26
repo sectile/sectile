@@ -1,26 +1,29 @@
+<script setup lang="ts">
+const details = [
+  { id: "period", label: "정산 기간", value: "11월 1일–30일" },
+  { id: "gross", label: "판매 금액", value: "₩2,800,000" },
+  { id: "deduction", label: "환불 및 수수료", value: "−₩320,000" },
+  { id: "amount", label: "지급 예정액", value: "₩2,480,000" },
+  { id: "date", label: "지급 예정일", value: "12월 5일" },
+];
+</script>
+
 <template>
-  <UIDialog
-    trigger-label="배포 요약 열기"
-    title="결제 서비스 배포 요약"
-    description="결제 재시도 과정에서 중복 승인을 방지하는 수정 사항이 포함됩니다."
-  >
-    <template #body>
-      <dl class="release-details">
-        <dt>버전</dt><dd>v2.8.4</dd>
-        <dt>대상 리전</dt><dd>서울</dd>
-        <dt>배포 예정</dt><dd>11월 24일 오후 2시</dd>
-      </dl>
-    </template>
-  </UIDialog>
+  <div class="example-surface--dialog example-surface__row">
+    <div class="example-surface__context">
+      <strong>11월 판매 정산</strong>
+      <small>12월 5일 지급 예정</small>
+    </div>
+    <UIDialog trigger-label="정산 요약 보기" title="11월 판매 정산"
+      description="판매 금액에서 환불과 수수료를 빼고 지급합니다.">
+      <template #body>
+        <UIDescriptionList :items="details" density="compact">
+          <template #value="{ item }"><strong v-if="item.id === 'amount'">{{ item.value }}</strong></template>
+        </UIDescriptionList>
+      </template>
+      <template #actions="{ close }"><UIButton @click="close()">확인</UIButton></template>
+    </UIDialog>
+  </div>
 </template>
 
-<style scoped>
-.release-details {
-  display: grid;
-  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
-  gap: var(--ui-space-sm) var(--ui-space-md);
-  font-size: var(--ui-font-size-body-sm);
-}
-.release-details dt { color: var(--ui-color-text-muted); }
-.release-details dd { margin: 0; }
-</style>
+<style scoped src="./dialog-example.css" />

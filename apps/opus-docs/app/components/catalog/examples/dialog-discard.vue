@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { nextTick, ref, useTemplateRef } from "vue";
+import { ref, useTemplateRef } from "vue";
 
 const open = ref(false);
 const confirmDiscard = ref(false);
-const saved = ref("결제 오류를 재현한 주문 번호를 기록합니다.");
+const saved = ref("주문 OR-1142의 부분 환불 금액을 확인했습니다.");
 const draft = ref(saved.value);
 const memo = useTemplateRef<{ control: { $el: HTMLElement } | null }>("memo");
+let discarding = false;
 
 function changeOpen(value: boolean) {
   if (!value && draft.value !== saved.value) {
@@ -16,38 +17,61 @@ function changeOpen(value: boolean) {
   open.value = value;
 }
 
-async function discard() {
+function discard() {
+  discarding = true;
   confirmDiscard.value = false;
-  await nextTick();
+}
+
+function afterConfirmation() {
+  if (!discarding) return;
+  discarding = false;
+  open.value = false;
+}
+
+function save() {
+  saved.value = draft.value;
   open.value = false;
 }
 </script>
 
 <template>
-  <UIDialog :open="open" @update:open="changeOpen">
-    <UIDialogTrigger as-child><UIButton variant="outline">정산 메모 편집</UIButton></UIDialogTrigger>
-    <UIDialogPortal>
-      <UIDialogOverlay />
-      <UIDialogContent>
-        <UIDialogTitle>정산 메모</UIDialogTitle>
-        <UIDialogDescription>다음 검토 때 참고할 내용을 남깁니다.</UIDialogDescription>
-        <UIInput ref="memo" v-model="draft" multiline :rows="4" label="정산 메모 내용" placeholder="예: 수수료 항목 확인" />
-        <template #footer-leading>{{ draft !== saved ? "저장하지 않은 변경사항" : "저장됨" }}</template>
-        <template #actions><UIButton @click="saved = draft; open = false">저장</UIButton></template>
-        <UIAlertDialog v-model:open="confirmDiscard" :restore-focus-target="memo?.control?.$el">
-          <UIAlertDialogPortal>
-            <UIAlertDialogOverlay />
-            <UIAlertDialogContent>
-              <UIAlertDialogTitle>저장하지 않고 닫을까요?</UIAlertDialogTitle>
-              <UIAlertDialogDescription>이번에 입력한 메모는 사라집니다.</UIAlertDialogDescription>
-              <template #actions>
-                <UIAlertDialogClose as-child><UIButton variant="outline">계속 편집</UIButton></UIAlertDialogClose>
-                <UIButton @click="discard">변경사항 버리기</UIButton>
-              </template>
-            </UIAlertDialogContent>
-          </UIAlertDialogPortal>
-        </UIAlertDialog>
-      </UIDialogContent>
-    </UIDialogPortal>
-  </UIDialog>
+  <div class="example-surface--dialog example-surface__row">
+    <div class="example-surface__context">
+      <strong>11월 정산 인수인계 메모</strong>
+      <output>{{ saved || '저장된 메모 없음' }}</output>
+    </div>
+    <UIDialog :open="open" @update:open="changeOpen">
+      <UIDialogTrigger as-child><UIButton variant="outline">메모 편집</UIButton></UIDialogTrigger>
+      <UIDialogPortal>
+        <UIDialogOverlay />
+        <UIDialogContent>
+          <UIDialogTitle>정산 인수인계 메모 편집</UIDialogTitle>
+          <UIDialogDescription>다음 담당자가 이어서 확인할 내용을 남깁니다.</UIDialogDescription>
+          <UIInput ref="memo" v-model="draft" multiline :rows="4" label="인수인계 메모" />
+          <template #footer-leading>
+            <UIBadge v-if="draft !== saved" tone="warning">미저장</UIBadge>
+          </template>
+          <template #actions>
+            <UIDialogClose as-child><UIButton variant="outline">닫기</UIButton></UIDialogClose>
+            <UIButton :disabled="draft === saved" @click="save">저장</UIButton>
+          </template>
+          <UIAlertDialog v-model:open="confirmDiscard" :restore-focus-target="memo?.control?.$el" @after-close="afterConfirmation">
+            <UIAlertDialogPortal>
+              <UIAlertDialogOverlay />
+              <UIAlertDialogContent>
+                <UIAlertDialogTitle>저장하지 않고 닫을까요?</UIAlertDialogTitle>
+                <UIAlertDialogDescription>이번에 수정한 내용이 사라지고 마지막으로 저장한 메모가 남습니다.</UIAlertDialogDescription>
+                <template #actions>
+                  <UIAlertDialogClose as-child><UIButton variant="outline">계속 편집</UIButton></UIAlertDialogClose>
+                  <UIButton @click="discard">변경사항 버리기</UIButton>
+                </template>
+              </UIAlertDialogContent>
+            </UIAlertDialogPortal>
+          </UIAlertDialog>
+        </UIDialogContent>
+      </UIDialogPortal>
+    </UIDialog>
+  </div>
 </template>
+
+<style scoped src="../dialog-example.css" />

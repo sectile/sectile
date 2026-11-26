@@ -105,7 +105,7 @@ export const catalog: readonly CatalogEntry[] = [
   {
     slug: "dialog",
     title: "Dialog",
-    description: "배경과 구분된 대화상자에서 내용을 표시합니다.",
+    description: "현재 화면에서 상세 내용을 확인하거나 짧은 작업을 마치는 데 사용하는 대화상자입니다.",
     parts: [
       "DialogTrigger",
       "DialogPortal",
