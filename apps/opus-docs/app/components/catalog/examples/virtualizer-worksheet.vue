@@ -16,18 +16,23 @@ const cells = Array.from({ length: rows * columns }, (_, index) => {
 const target = cells[1399]!;
 const current = ref("");
 const worksheet = useTemplateRef<{ scrollTo(id: string, alignment: "center"): unknown }>("worksheet");
-const state = createDenseTrackGridLayout(
-  createUniformExtentIndex(rows, { kind: "exact", value: 47 }),
-  createUniformExtentIndex(columns, { kind: "exact", value: 107 }),
-  cells,
-);
+const state = createDenseTrackGridLayout({
+  rows: createUniformExtentIndex(rows, { kind: "exact", value: 47 }),
+  columns: createUniformExtentIndex(columns, { kind: "exact", value: 107 }),
+  ids: cells,
+});
+
+function goToTarget() {
+  current.value = target;
+  worksheet.value?.scrollTo(target, "center");
+}
 </script>
 
 <template>
   <div class="example-surface">
     <div class="example-surface__bar">
       <output>{{ current ? `${current} 선택됨` : `${rows}행 × ${columns}열` }}</output>
-      <UIButton size="sm" variant="outline" @click="current = target; worksheet?.scrollTo(target, 'center')">
+      <UIButton size="sm" variant="outline" @click="goToTarget">
         {{ target }}로 이동
       </UIButton>
     </div>

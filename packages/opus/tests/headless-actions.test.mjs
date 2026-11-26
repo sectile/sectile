@@ -10,8 +10,8 @@ test("async work starts independently and observes cancellation before a late re
   const work = (id, { signal }) => new Promise((resolve, reject) => {
     executions.set(id, { resolve, reject, signal });
   });
-  const first = startAsyncWork(work, "first", { signal: controller.signal });
-  const second = startAsyncWork(work, "second");
+  const first = startAsyncWork({ work, input: "first", signal: controller.signal });
+  const second = startAsyncWork({ work, input: "second" });
   controller.abort("replaced");
   assert.deepEqual(await first.outcome, { status: "canceled", reason: "replaced" });
   assert.equal(executions.get("first").signal.aborted, true);
@@ -19,16 +19,16 @@ test("async work starts independently and observes cancellation before a late re
   executions.get("first").reject(new Error("late rejection"));
   executions.get("second").resolve(undefined);
   assert.deepEqual(await second.outcome, { status: "succeeded", result: undefined });
-  const skipped = startAsyncWork(work, "skipped", { signal: controller.signal });
+  const skipped = startAsyncWork({ work, input: "skipped", signal: controller.signal });
   assert.deepEqual(await skipped.outcome, { status: "canceled", reason: "replaced" });
   assert.equal(executions.has("skipped"), false);
 });
 
 test("synchronous work starts immediately and settles at the observation boundary", async () => {
   const failure = new DOMException("request rejected", "AbortError");
-  const failed = startAsyncWork(() => { throw failure; }, undefined);
+  const failed = startAsyncWork({ work: () => { throw failure; }, input: undefined });
   assert.deepEqual(await failed.outcome, { status: "failed", error: failure });
-  const canceled = startAsyncWork(() => { throw failure; }, undefined);
+  const canceled = startAsyncWork({ work: () => { throw failure; }, input: undefined });
   canceled.cancel("before observation");
   assert.deepEqual(await canceled.outcome, { status: "canceled", reason: "before observation" });
 });
@@ -125,10 +125,10 @@ test("action bindings expose owner state and pass each source on the same stack"
 
 test("confirmed actions run only for accepted requests", async () => {
   const seen = [];
-  const action = createConfirmAction(
-    row => ({ title: "Delete draft?", description: row }),
-    row => { seen.push(row); },
-  );
+  const action = createConfirmAction({
+    createRequest: row => ({ title: "Delete draft?", description: row }),
+    execute: row => { seen.push(row); },
+  });
   assert.equal(await action(async () => false, "first"), false);
   assert.equal(await action(async request => request.description === "second", "second"), true);
   assert.deepEqual(seen, ["second"]);

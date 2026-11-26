@@ -65,7 +65,11 @@ export function useDataSource<Query, Result>(
     previous?.controller.abort(abortReason("The request was replaced."));
     if (active === owner) snapshot.value = { status: "pending", query, data };
 
-    void startAsyncWork((input: Query, context) => selected.read(input, context), query, { signal: controller.signal }).outcome.then(result => {
+    void startAsyncWork({
+      work: (input, context) => selected.read(input, context),
+      input: query,
+      signal: controller.signal,
+    }).outcome.then(result => {
       if (active !== owner) {
         resolve({ status: "canceled", reason: controller.signal.reason });
         return;

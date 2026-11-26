@@ -162,7 +162,7 @@ export function useOverlay<Input, Data>(options: OverlayOptions<Input, Data>): O
     }
     cancelRequest(prior);
 
-    void startAsyncWork(options.load, input, { signal: request.abort.signal }).outcome.then(async result => {
+    void startAsyncWork({ work: options.load, input, signal: request.abort.signal }).outcome.then(async result => {
       if (attempt !== request) return;
       if (display.value !== port || !port.available() || result.status === "canceled") {
         void close();

@@ -125,7 +125,7 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
   const defaultAccessState = pageAccess();
   const access = { kind: defaultAccessState.kind, page: defaultAccessState.page, itemsPerPage: defaultAccessState.itemsPerPage };
   const initialView = rowsByID.value.size === rowIDs.value.length
-    ? createInitialTabularView(access, schema.value, localPage(access)) : undefined;
+    ? createInitialTabularView({ access, schema: schema.value, result: localPage(access) }) : undefined;
   const options = { source, defaultAccessState, initialView };
   const view = mode === "table" ? useDataTable(options) : useDataGrid(options);
   const parts = mode === "table"

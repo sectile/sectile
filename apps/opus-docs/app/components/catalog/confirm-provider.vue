@@ -1,17 +1,21 @@
 <script setup lang="ts">
 import { createConfirmAction } from "@connextable/ui";
-import { ref } from "vue";
+import { computed } from "vue";
 
-const rows = ref(["8월 정산 초안", "9월 정산 초안"]);
+const drafts = ["8월 정산 초안", "9월 정산 초안"];
+const removedIDs = defineModel<readonly string[]>("removedIDs", { default: () => [] });
+const rows = computed(() => drafts.filter(draft => !removedIDs.value.includes(draft)));
 
-const remove = createConfirmAction(
-  ({ row, event }: { row: string; event: MouseEvent }) => ({
+const remove = createConfirmAction<{ row: string; event: MouseEvent }>({
+  createRequest: ({ row, event }) => ({
     title: "초안을 삭제할까요?",
     description: `${row} 항목이 목록에서 사라집니다.`,
     trigger: event.currentTarget instanceof HTMLElement ? event.currentTarget : null,
   }),
-  ({ row }) => { rows.value = rows.value.filter(item => item !== row); },
-);
+  execute({ row }) {
+    removedIDs.value = [...removedIDs.value, row];
+  },
+});
 </script>
 
 <template>

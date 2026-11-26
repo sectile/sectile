@@ -27,7 +27,7 @@ export function useAsyncAction<Input, Result>(work: AsyncWork<Input, Result>) {
     const owner = new AbortController();
     active = owner;
     state.value = { status: "pending" };
-    const outcome = await startAsyncWork(work, input, { signal: owner.signal }).outcome;
+    const outcome = await startAsyncWork({ work, input, signal: owner.signal }).outcome;
     if (active !== owner) return { status: "canceled", reason: owner.signal.reason };
     active = undefined;
     state.value = outcome.status === "canceled" ? { status: "idle" } : outcome;

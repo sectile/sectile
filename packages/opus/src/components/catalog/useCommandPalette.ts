@@ -1,11 +1,12 @@
-import { computed, effectScope, getCurrentScope, onScopeDispose, shallowRef, toValue, watch, type EffectScope, type MaybeRefOrGetter } from "vue";
-import type { DataSource, DataValue } from "../headless/data-source";
+import { computed, effectScope, getCurrentScope, onScopeDispose, shallowRef, toValue, watch, type Component, type ComputedRef, type EffectScope, type MaybeRefOrGetter } from "vue";
+import type { DataSnapshot, DataSource, DataValue } from "../headless/data-source";
 import { useDataSource, type DataController } from "../headless/useDataSource";
 
 export interface CommandPaletteItem {
   readonly id: string;
   readonly label: string;
   readonly description?: string;
+  readonly icon?: Component;
 }
 
 export type CommandPaletteGroup<Item extends CommandPaletteItem> = {
@@ -23,18 +24,30 @@ interface Reader<Item extends CommandPaletteItem> {
   query?: string;
 }
 
-export function useCommandPalette<Item extends CommandPaletteItem>(
-  groups: MaybeRefOrGetter<readonly CommandPaletteGroup<Item>[]>,
-  options: {
-    query: MaybeRefOrGetter<string>;
-    active?: MaybeRefOrGetter<boolean>;
-  },
-) {
+export interface CommandPaletteOptions<Item extends CommandPaletteItem> {
+  readonly groups: MaybeRefOrGetter<readonly CommandPaletteGroup<Item>[]>;
+  readonly query: MaybeRefOrGetter<string>;
+  readonly active?: MaybeRefOrGetter<boolean>;
+}
+
+export type CommandPaletteResult<Item extends CommandPaletteItem> = {
+  id: string;
+  label: string;
+  items: readonly Item[];
+} & (
+  | { status: "ready"; retry?: undefined }
+  | {
+      status: DataSnapshot<string, readonly Item[]>["status"];
+      retry: DataController<string, readonly Item[]>["retry"] | undefined;
+    }
+);
+
+export function useCommandPalette<Item extends CommandPaletteItem>(options: CommandPaletteOptions<Item>): ComputedRef<CommandPaletteResult<Item>[]> {
   const readers = shallowRef(new Map<string, Reader<Item>>());
   const query = computed(() => toValue(options.query).trim());
   const active = computed(() => toValue(options.active) ?? true);
 
-  watch(() => toValue(groups), definitions => {
+  watch(() => toValue(options.groups), definitions => {
     const previous = readers.value;
     const next = new Map<string, Reader<Item>>();
     const seen = new Set<string>();
@@ -78,7 +91,7 @@ export function useCommandPalette<Item extends CommandPaletteItem>(
     for (const { scope } of readers.value.values()) scope.stop();
   });
 
-  return computed(() => toValue(groups).map(group => {
+  return computed(() => toValue(options.groups).map(group => {
     if (!group.source) {
       const items = group.items ?? [];
       const pattern = query.value.toLocaleLowerCase();

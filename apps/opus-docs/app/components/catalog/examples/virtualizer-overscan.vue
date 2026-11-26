@@ -9,11 +9,11 @@ import {
 const columns = 24;
 const rows = 120;
 const ids = Array.from({ length: rows * columns }, (_, index) => index);
-const state = createDenseTrackGridLayout(
-  createUniformExtentIndex(rows, { kind: "exact", value: 40 }),
-  createUniformExtentIndex(columns, { kind: "exact", value: 112 }),
+const state = createDenseTrackGridLayout({
+  rows: createUniformExtentIndex(rows, { kind: "exact", value: 40 }),
+  columns: createUniformExtentIndex(columns, { kind: "exact", value: 112 }),
   ids,
-);
+});
 const overscan = ref(false);
 const counts = ref({ visible: 0, mounted: 0 });
 </script>

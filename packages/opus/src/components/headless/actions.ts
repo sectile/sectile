@@ -15,11 +15,13 @@ export interface AsyncRun<Result> {
   cancel(reason?: unknown): void;
 }
 
-export function startAsyncWork<Input, Result>(
-  work: AsyncWork<Input, Result>,
-  input: Input,
-  { signal }: { signal?: AbortSignal } = {},
-): AsyncRun<Awaited<Result>> {
+export interface StartAsyncWorkOptions<Input, Result> {
+  readonly work: AsyncWork<Input, Result>;
+  readonly input: Input;
+  readonly signal?: AbortSignal;
+}
+
+export function startAsyncWork<Input, Result>({ work, input, signal }: StartAsyncWorkOptions<Input, Result>): AsyncRun<Awaited<Result>> {
   const controller = new AbortController();
   let settled = false;
   let resolveOutcome!: (outcome: AsyncWorkOutcome<Awaited<Result>>) => void;

@@ -27,6 +27,12 @@ function count(value: number | "unknown"): TabularCount {
 type ResponseIdentity = Pick<TabularRequest, "protocolVersion" | "requestID" | "sourceGeneration" | "queryRevision" | "expansionRevision" | "access" | "columnSchemaRevision">;
 type SourceColumns = Pick<TabularSourceOptions, "columns" | "headers">;
 
+export interface InitialTabularViewOptions<Row extends TabularRow = TabularRow> {
+  readonly access: TabularRequest["access"];
+  readonly schema: SourceColumns;
+  readonly result: TabularSourceResult<Row>;
+}
+
 function tabularResponse<Row extends TabularRow>(
   request: ResponseIdentity,
   { columns, headers = [] }: SourceColumns,
@@ -49,11 +55,7 @@ function tabularResponse<Row extends TabularRow>(
 }
 
 /** Build the response to the controller's first request from an already available projection. */
-export function createInitialTabularView<Row extends TabularRow>(
-  access: TabularRequest["access"],
-  schema: SourceColumns,
-  result: TabularSourceResult<Row>,
-): TabularViewResponse<Row> {
+export function createInitialTabularView<Row extends TabularRow>({ access, schema, result }: InitialTabularViewOptions<Row>): TabularViewResponse<Row> {
   return tabularResponse({
     protocolVersion: 1,
     requestID: 1,

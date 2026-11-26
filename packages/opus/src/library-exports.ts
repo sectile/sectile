@@ -50,6 +50,7 @@ export {
   type TableData,
   type TableRow,
   createInitialTabularView,
+  type InitialTabularViewOptions,
   createUITabularSource as createTabularSource,
   type TabularSourceOptions,
   type TabularSourceResult,
@@ -105,14 +106,15 @@ export {
   useVirtualizer,
   createUniformExtentIndex,
   createDenseTrackGridLayout,
+  type DenseTrackGridLayoutOptions,
   trackGridLayoutStrategy,
 } from "./components/virtual";
 export { default as CopyToClipboard } from "./components/headless/UICopyToClipboard.vue";
 export { default as InView } from "./components/headless/UIInView.vue";
 export { default as ConfirmProvider } from "./components/headless/UIConfirmProvider.vue";
-export { createUIConfirmAction as createConfirmAction, useConfirm, type ConfirmOptions } from "./components/headless/confirm";
+export { createUIConfirmAction as createConfirmAction, useConfirm, type ConfirmActionOptions, type ConfirmOptions } from "./components/headless/confirm";
 export { default as AsyncAction } from "./components/headless/UIAsyncAction.vue";
-export { startAsyncWork, type AsyncActionContext, type AsyncRun, type AsyncWork, type AsyncWorkOutcome } from "./components/headless/actions";
+export { startAsyncWork, type AsyncActionContext, type AsyncRun, type AsyncWork, type AsyncWorkOutcome, type StartAsyncWorkOptions } from "./components/headless/actions";
 export { useAsyncAction, type AsyncActionOutcome, type AsyncActionState } from "./components/headless/useAsyncAction";
 export { useActionBinding, type ActionBinding, type ActionSource } from "./components/headless/action-binding";
 export { createDOMActionSource } from "./components/headless/action-source";
@@ -129,7 +131,7 @@ export { provideComponentOwner, useComponentOwner } from "./components/component
 export { defineTheme, type ThemeDefinition, type ThemeOverrides } from "./style/theme";
 export { default as ThemeProvider } from "./style/UIThemeProvider.vue";
 export { default as CommandPalette } from "./components/catalog/UICommandPalette.vue";
-export { useCommandPalette, type CommandPaletteGroup, type CommandPaletteItem } from "./components/catalog/useCommandPalette";
+export { useCommandPalette, type CommandPaletteGroup, type CommandPaletteItem, type CommandPaletteOptions, type CommandPaletteResult } from "./components/catalog/useCommandPalette";
 export { default as Fullscreen } from "./components/headless/UIFullscreen.vue";
 export { default as MediaGesture } from "./components/headless/UIMediaGesture.vue";
 export { useFullscreen, type UseFullscreenOptions as FullscreenOptions,

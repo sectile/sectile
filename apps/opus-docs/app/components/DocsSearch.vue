@@ -43,7 +43,7 @@ const paletteGroups = computed((): readonly CommandPaletteGroup<SearchItem>[] =>
     id: kind, label: categories[kind].title, items: makeItems(entries), filter: (_term, items) => items,
   }));
 });
-const palette = useCommandPalette(paletteGroups, { query, active: open });
+const palette = useCommandPalette({ groups: paletteGroups, query, active: open });
 const groups = computed(() => palette.value.map(group => ({ title: group.label, entries: group.items })));
 const results = computed(() => groups.value.flatMap(group => group.entries));
 const selected = computed(() => results.value.find(item => item.path === activePath.value) ?? results.value[0]);

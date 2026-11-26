@@ -24,7 +24,7 @@ const tree = useDataTreeGrid({
   defaultExpansion,
   defaultAccessState: { ...access, visibleRowCount: null, pagination: null },
   source: createTabularSource({ ...schema, source: { read: ({ expansion }) => project(expansion) } }),
-  initialView: createInitialTabularView(access, schema, project(defaultExpansion)),
+  initialView: createInitialTabularView({ access, schema, result: project(defaultExpansion) }),
 });
 const DataTreeGrid = createDataTreeGridComponents(tree);
 </script>

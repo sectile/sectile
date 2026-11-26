@@ -6,12 +6,16 @@ export interface ConfirmOptions {
   trigger?: HTMLElement | null;
 }
 
-export function createUIConfirmAction<Input>(
-  request: (input: Input) => ConfirmOptions,
-  execute: (input: Input) => unknown,
-) {
+export interface ConfirmActionOptions<Input> {
+  /** Builds the title, description, and optional focus return target for this input. */
+  createRequest: (input: Input) => ConfirmOptions;
+  /** Performs the work after confirmation. The action waits for asynchronous work. */
+  execute: (input: Input) => unknown;
+}
+
+export function createUIConfirmAction<Input>({ createRequest, execute }: ConfirmActionOptions<Input>) {
   return async (confirm: (options: ConfirmOptions) => Promise<boolean>, input: Input) => {
-    if (!await confirm(request(input))) return false;
+    if (!await confirm(createRequest(input))) return false;
     await execute(input);
     return true;
   };

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 import { useCommandPalette, useDataSource } from "@connextable/ui";
 import { effectScope, shallowRef } from "vue";
 
@@ -96,10 +97,10 @@ test("remote command groups finish the current query when another group changes 
         return [{ id: input, label: input }];
       } } },
     ];
-    const results = scope.run(() => useCommandPalette(groups, { query, active }));
+    const results = scope.run(() => useCommandPalette({ groups, query, active }));
 
     active.value = true;
-    await new Promise(resolve => setImmediate(resolve));
+    await setImmediate();
     assert.deepEqual(reads, [["first", "A"], ["first", "B"], ["second", "B"]]);
     assert.deepEqual(results.value.map(group => [group.status, group.items[0]?.id]), [["ready", "B"], ["ready", "B"]]);
   } finally {
@@ -115,11 +116,11 @@ test("updating group definitions requests only newly attached remote sources", a
     const first = group("first");
     const second = group("second");
     const groups = shallowRef([first]);
-    scope.run(() => useCommandPalette(groups, { query: "B" }));
-    await new Promise(resolve => setImmediate(resolve));
+    scope.run(() => useCommandPalette({ groups, query: "B" }));
+    await setImmediate();
     groups.value = [{ ...first, label: "Renamed first" }];
     groups.value = [second, ...groups.value];
-    await new Promise(resolve => setImmediate(resolve));
+    await setImmediate();
     assert.deepEqual(reads, [["first", "B"], ["second", "B"]]);
   } finally {
     scope.stop();

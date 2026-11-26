@@ -9,11 +9,11 @@ const count = 30;
 const ids = Array.from({ length: count * count }, (_, index) =>
   `${Math.floor(index / count) + 1}행 ${index % count + 1}열`,
 );
-const state = createDenseTrackGridLayout(
-  createUniformExtentIndex(count, { kind: "exact", value: 36 }),
-  createUniformExtentIndex(count, { kind: "exact", value: 96 }),
+const state = createDenseTrackGridLayout({
+  rows: createUniformExtentIndex(count, { kind: "exact", value: 36 }),
+  columns: createUniformExtentIndex(count, { kind: "exact", value: 96 }),
   ids,
-);
+});
 </script>
 
 <template>

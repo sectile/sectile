@@ -16,11 +16,11 @@ const number = new Intl.NumberFormat("ko-KR");
 const scrollport = useTemplateRef<HTMLElement>("scrollport");
 const surface = useTemplateRef<HTMLElement>("surface");
 const ids = Array.from({ length: total }, (_, index) => index);
-const layout = shallowRef(createDenseTrackGridLayout(
-  createUniformExtentIndex(total, { kind: "exact", value: rowHeight }),
-  createUniformExtentIndex(1, { kind: "exact", value: 1 }),
+const layout = shallowRef(createDenseTrackGridLayout({
+  rows: createUniformExtentIndex(total, { kind: "exact", value: rowHeight }),
+  columns: createUniformExtentIndex(1, { kind: "exact", value: 1 }),
   ids,
-));
+}));
 const access = (start: number, size: number, revision: number) => ({
   kind: "window" as const,
   window: { start, size, total, revision, requestGeneration: 0, pending: null },
