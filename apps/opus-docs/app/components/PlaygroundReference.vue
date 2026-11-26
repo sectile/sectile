@@ -3,8 +3,7 @@ import { ArrowRight } from "@lucide/vue";
 import { computed } from "vue";
 import { referenceBlocks, type ReferenceRow } from "~/data/catalog-reference";
 import { publicApiPath, publicApiSlug } from "~/data/public-api";
-import declarationLoaders from "virtual:public-component-api";
-import { items as publicApiItems } from "virtual:public-api";
+import { items as publicApiItems, load } from "#build/docs-public-api.js";
 
 const props = defineProps<{
   component: string;
@@ -16,9 +15,11 @@ const props = defineProps<{
 const declaredNames = computed(() => [...new Set([props.component, ...(props.declaredParts ?? []), ...props.parts.map(part => part.name)])]);
 const { data: publicApi } = useAsyncData(`public-api:${useRoute().path}`, async () => {
   const names = new Set([...declaredNames.value, ...props.api.flatMap(entry => entry.owner ? [entry.owner] : [])]);
-  const loaders = new Set([...names].flatMap(name => declarationLoaders[name] ?? []));
-  const loaded = await Promise.all([...loaders].map(load => load()));
-  return Object.fromEntries(loaded.flatMap(family => Object.entries(family).filter(([name]) => names.has(name))));
+  const members = await Promise.all([...names].map(async name => {
+    const detail = await load[publicApiSlug(name)]?.();
+    return [name, detail?.members ?? []] as const;
+  }));
+  return Object.fromEntries(members);
 });
 const publicNames = new Set(publicApiItems.map(item => item.name));
 const primaryApi = computed(() => props.apiName ?? props.component);
@@ -49,7 +50,7 @@ const sections = computed(() => [
         <section
           v-for="group in block.groups"
           :key="group.id"
-          class="playground-reference__group"
+          class="playground-reference__group docs-reference-frame"
           :aria-labelledby="`${section.id}-${group.id}`"
         >
           <h3
@@ -62,27 +63,23 @@ const sections = computed(() => [
             <span>{{ group.title }}</span>
           </h3>
           <dl class="playground-reference__entries">
-            <div v-for="entry in group.entries" :id="entry.anchor" :key="entry.name" :tabindex="entry.anchor ? -1 : undefined">
-              <dt>
+            <DocsReferenceRow v-for="entry in group.entries" :id="entry.anchor" :key="entry.name" :tabindex="entry.anchor ? -1 : undefined"
+              :name="entry.label ?? entry.name" :type="entry.type">
+              <template #term>
                 <code>{{ entry.label ?? entry.name }}</code>
-                <span v-if="entry.type" class="playground-reference__meta">
-                  <span>타입</span><code>{{ entry.type }}</code>
-                </span>
                 <span v-if="entry.default" class="playground-reference__meta">
                   <span>기본값</span><code>{{ entry.default }}</code>
                 </span>
-              </dt>
-              <dd>
-                <p>{{ entry.description }}</p>
-                <UIAnchor v-if="publicNames.has(entry.anchor ?? entry.name)"
-                  class="playground-reference__api-link" :to="publicApiPath(publicApiSlug(entry.anchor ?? entry.name))">
-                  <span>API 레퍼런스</span><ArrowRight aria-hidden="true" />
-                </UIAnchor>
-                <UIAnchor v-if="entry.example" class="playground-reference__example" :to="{ path: $route.path, hash: `#${entry.example.id}` }">
-                  <span>{{ entry.example.title }} 예제</span><ArrowRight aria-hidden="true" />
-                </UIAnchor>
-              </dd>
-            </div>
+              </template>
+              <p>{{ entry.description }}</p>
+              <UIAnchor v-if="publicNames.has(entry.anchor ?? entry.name)"
+                class="playground-reference__api-link" :to="publicApiPath(publicApiSlug(entry.anchor ?? entry.name))">
+                <span>API 레퍼런스</span><ArrowRight aria-hidden="true" />
+              </UIAnchor>
+              <UIAnchor v-if="entry.example" class="playground-reference__example" :to="{ path: $route.path, hash: `#${entry.example.id}` }">
+                <span>{{ entry.example.title }} 예제</span><ArrowRight aria-hidden="true" />
+              </UIAnchor>
+            </DocsReferenceRow>
           </dl>
         </section>
       </div>
@@ -106,8 +103,7 @@ const sections = computed(() => [
 }
 
 .playground-reference__group {
-  border: 1px solid var(--ui-color-border);
-  border-radius: var(--ui-radius-md);
+  border-color: var(--ui-color-border);
 }
 
 .playground-reference__group + .playground-reference__group {
@@ -122,8 +118,6 @@ const sections = computed(() => [
   margin: 0;
   padding: var(--ui-space-sm) var(--ui-space-lg);
   border-block-end: 1px solid var(--ui-color-divider);
-  border-start-start-radius: calc(var(--ui-radius-md) - 1px);
-  border-start-end-radius: calc(var(--ui-radius-md) - 1px);
   background: var(--ui-color-surface-muted);
   color: var(--ui-color-text);
   font-size: var(--ui-font-size-body);
@@ -150,9 +144,10 @@ const sections = computed(() => [
 }
 
 .playground-reference__entries > div {
+  --docs-reference-row-inset: var(--ui-space-lg);
   display: grid;
-  grid-template-columns: minmax(0, min(15rem, 34%)) minmax(0, 1fr);
-  gap: var(--ui-space-sm) var(--ui-space-xl);
+  grid-template-columns: minmax(0, 16rem) minmax(0, 1fr);
+  column-gap: var(--ui-space-xl);
   align-items: start;
   padding: var(--ui-space-md) var(--ui-space-lg);
   overflow-wrap: anywhere;
@@ -166,11 +161,6 @@ const sections = computed(() => [
   background: var(--ui-color-accent-soft);
 }
 
-.playground-reference__entries > div:focus-visible {
-  outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
-  outline-offset: var(--ui-focus-ring-offset);
-}
-
 .playground-reference__entries dt > code,
 .playground-reference__entries dt a > code {
   color: var(--ui-color-accent);
@@ -182,12 +172,11 @@ const sections = computed(() => [
   font-size: var(--ui-font-size-body-sm);
 }
 
-.playground-reference__entries dd,
 .playground-reference__entries p {
   margin: 0;
 }
 
-.playground-reference__entries dd {
+.playground-reference__entries :deep(dd) {
   color: var(--ui-color-text);
   font-size: var(--ui-font-size-body);
   line-height: 1.55;
@@ -204,7 +193,7 @@ const sections = computed(() => [
   font-size: var(--ui-font-size-metadata);
 }
 
-.playground-reference__meta code {
+.playground-reference__meta :deep(code) {
   color: var(--ui-color-text);
   font-size: inherit;
 }
@@ -226,6 +215,10 @@ const sections = computed(() => [
 @container playground-reference (width < 34rem) {
   .playground-reference__entries > div {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .playground-reference__entries :deep(.docs-reference-row > dd:first-of-type) {
+    margin-block-start: var(--ui-space-sm);
   }
 }
 </style>

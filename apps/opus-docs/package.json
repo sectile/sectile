@@ -16,6 +16,8 @@
   },
   "devDependencies": {
     "@types/node": "26.6.6",
+    "@volar/typescript": "2.4.30",
+    "@vue/language-core": "3.3.14",
     "lightningcss": "1.33.0",
     "prettier": "3.9.9",
     "shiki": "4.6.0",

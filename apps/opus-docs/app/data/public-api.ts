@@ -35,6 +35,10 @@ export function publicApiPath(slug: string) {
   return `/api/${slug}`;
 }
 
+export function isLongReferenceType(type: string) {
+  return type.length > 72 || type.includes("\n");
+}
+
 export function publicApiSlug(name: string) {
   return name.replace(/([A-Z]+)([A-Z][a-z])/g, "$1-$2")
     .replace(/([a-z\d])([A-Z])/g, "$1-$2")

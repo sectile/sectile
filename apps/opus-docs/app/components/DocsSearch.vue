@@ -6,7 +6,7 @@ import { guidePages } from "#shared/guide-pages";
 import { createDocsSearch, type DocsSearchEntry, type DocsSearchKind } from "~/data/docs-search";
 import { layoutSlugs } from "~/data/docs-navigation";
 import { apiGroups, publicApiPath } from "~/data/public-api";
-import { items } from "virtual:public-api";
+import { items } from "#build/docs-public-api.js";
 
 const { guides } = defineProps<{ guides: Iterable<{ path: string; title: string; description?: string }> }>();
 const kinds = new Map(apiGroups.map(group => [group.id, group.title]));

@@ -14,7 +14,7 @@ import { apiGroups } from "~/data/public-api";
 import { standaloneReference } from "~/data/standalone-references";
 import "~/styles/docs-appearance.css";
 import { sitePageUrl } from "#shared/utils/site-url";
-import { items as publicApiItems } from "virtual:public-api";
+import { items as publicApiItems } from "#build/docs-public-api.js";
 
 const route = useRoute();
 const { app: { baseURL }, public: { siteUrl } } = useRuntimeConfig();

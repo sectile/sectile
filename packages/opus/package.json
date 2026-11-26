@@ -42,7 +42,7 @@
   "scripts": {
     "build": "pnpm check:styles && vite build && vue-tsc -p tsconfig.build.json && vue-tsc -p tsconfig.integrations.json",
     "check:styles": "node scripts/check-styles.ts",
-    "build:docs-dev": "vite build --outDir node_modules/.cache/connextable-docs --emptyOutDir && vue-tsc -p tsconfig.build.json --outDir node_modules/.cache/connextable-docs"
+    "build:docs-dev": "vite build --outDir node_modules/.cache/connextable-docs --emptyOutDir"
   },
   "dependencies": {
     "@lucide/vue": "catalog:",

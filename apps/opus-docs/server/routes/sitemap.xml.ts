@@ -10,7 +10,7 @@ export default defineEventHandler((event) => {
   const paths = [
     ...docsSections.map(({ path }) => path),
     ...catalogNavigation.flatMap(group => group.slugs.map(slug => `/components/${slug}`)),
-    ...publicApiPaths,
+    ...publicApiPaths(),
   ];
   const entries = paths.map(path => {
     const url = sitePageUrl(siteUrl, path)!.replace(/[&<>"']/g, character =>

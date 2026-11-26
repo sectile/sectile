@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { groupPublicApi, publicApiPath } from "~/data/public-api";
-import { items } from "virtual:public-api";
+import { items } from "#build/docs-public-api.js";
 
 definePageMeta({ title: "API 레퍼런스", description: "패키지의 공개 컴포넌트, 함수, 타입을 이름으로 찾아봅니다." });
 const groups = groupPublicApi(items);

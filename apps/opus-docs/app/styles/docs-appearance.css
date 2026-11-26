@@ -1,6 +1,34 @@
 html[data-docs-theme="light"] { color-scheme: light; }
 html[data-docs-theme="dark"] { color-scheme: dark; }
 
+.playground-theme {
+  --playground-shell-surface: light-dark(
+    color-mix(in srgb, var(--ui-color-surface-muted) 94%, var(--ui-color-text)),
+    color-mix(in srgb, var(--ui-color-surface) 74%, black)
+  );
+  --playground-navigation-surface: light-dark(
+    var(--ui-color-surface-muted),
+    color-mix(in srgb, var(--ui-color-surface) 86%, black)
+  );
+  --playground-document-surface: light-dark(white, var(--ui-color-surface));
+  --playground-code-surface: light-dark(
+    color-mix(in srgb, var(--playground-document-surface) 70%, var(--ui-color-surface-muted)),
+    color-mix(in srgb, var(--playground-document-surface) 95%, var(--ui-color-text))
+  );
+  --playground-code-header-surface: var(--playground-navigation-surface);
+  --playground-code-gutter-surface: color-mix(in srgb, var(--playground-code-header-surface) 94%, var(--ui-color-text));
+  --playground-demo-surface: light-dark(
+    color-mix(in srgb, var(--ui-color-surface-muted) 97%, var(--ui-color-text)),
+    var(--ui-color-surface-muted)
+  );
+}
+
+.docs-reference-frame {
+  overflow: clip;
+  border: var(--ui-frame-border-width) solid var(--ui-color-divider);
+  border-radius: var(--ui-radius-md);
+}
+
 .shiki span { color: var(--shiki-light, inherit); }
 html[data-docs-theme="dark"] .shiki span { color: var(--shiki-dark, inherit); }
 html[data-docs-theme="dark"] .playground-brand__wordmark { filter: brightness(0) invert(1); }

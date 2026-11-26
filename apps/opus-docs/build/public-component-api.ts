@@ -6,13 +6,19 @@ import type { DeclaredApiMember } from "../app/data/catalog-reference";
 import { catalog, catalogBySlug } from "../app/data/catalog.ts";
 import { catalogNavigation } from "../app/data/catalog-navigation.ts";
 import { layoutSlugs, renderlessSlugs } from "../app/data/docs-navigation.ts";
-import { publicApiPath, publicApiSlug, type ApiKind, type PublicApiDetail, type PublicApiItem } from "../app/data/public-api.ts";
+import { isLongReferenceType, publicApiSlug, type ApiKind, type PublicApiDetail, type PublicApiItem } from "../app/data/public-api.ts";
+import { formatDocsCode } from "./format-docs-code.ts";
 
 const declarationDirectory = fileURLToPath(new URL("../../../packages/ui/dist/", import.meta.url));
-const virtualId = "virtual:public-component-api";
-const apiId = "virtual:public-api";
-interface PackageRegistry {
-  readonly components: Record<string, { kind: string; owner: string }>;
+export const publicDeclarationOptions = {
+  module: ts.ModuleKind.ESNext,
+  moduleResolution: ts.ModuleResolutionKind.Bundler,
+  target: ts.ScriptTarget.ESNext,
+  skipLibCheck: true,
+  strict: true,
+} satisfies ts.CompilerOptions;
+export interface PackageRegistry {
+  readonly components: Record<string, { kind: string }>;
   readonly composables: readonly string[];
   readonly utilities: readonly string[];
   readonly factories: Record<string, { owner: string; parts: readonly string[] }>;
@@ -90,15 +96,13 @@ function componentKind(name: string, registeredKind: string, guide?: string): Ap
 export function readPublicApi(directory = declarationDirectory) {
   const declaration = join(directory, "index.d.ts");
   const registry = JSON.parse(readFileSync(join(directory, "public-registry.json"), "utf8")) as PackageRegistry;
+  const program = ts.createProgram([declaration], publicDeclarationOptions);
+  return extractPublicApi(program, declaration, registry);
+}
+
+export function extractPublicApi(program: ts.Program, declaration: string, registry: PackageRegistry) {
   const composables = new Set(registry.composables);
   const registered = new Set([...Object.keys(registry.components), ...registry.composables, ...registry.utilities, ...Object.keys(registry.factories)]);
-  const program = ts.createProgram([declaration], {
-    module: ts.ModuleKind.ESNext,
-    moduleResolution: ts.ModuleResolutionKind.Bundler,
-    target: ts.ScriptTarget.ESNext,
-    skipLibCheck: true,
-    strict: true,
-  });
   const checker = program.getTypeChecker();
   const source = program.getSourceFile(declaration);
   const module = source && checker.getSymbolAtLocation(source);
@@ -112,7 +116,6 @@ export function readPublicApi(directory = declarationDirectory) {
     if (symbol.flags & ts.SymbolFlags.Alias) aliases.set(checker.getAliasedSymbol(symbol).name, name);
   }
   const publicType = (type: string) => type.replace(/\b(?:UI|createUI)[A-Z]\w*/g, name => aliases.get(name) ?? name);
-  const components: Record<string, DeclaredApiMember[]> = {};
   const references = new Map<string, { item: PublicApiItem; detail: PublicApiDetail }>();
   const typeFlags = ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.UseAliasDefinedOutsideCurrentScope;
 
@@ -150,7 +153,6 @@ export function readPublicApi(directory = declarationDirectory) {
         });
       }
     }
-    components[name] = members;
     const methods = component.instance?.getProperties().flatMap(member => {
       if (member.name.startsWith("$") || member.name.startsWith("_") || props.members.has(member.name) || isVueIntrinsic(member)) return [];
       const type = checker.getTypeOfSymbol(member);
@@ -199,64 +201,42 @@ export function readPublicApi(directory = declarationDirectory) {
       }
     }
   }
-  return { components, references };
+  return { references };
 }
 
-export function publicComponentApi(directory = declarationDirectory) {
-  const resolved = `\0${virtualId}`;
-  const standaloneRoots = catalogNavigation.flatMap(group => [...group.slugs]).filter(slug => !catalogBySlug.has(slug)).map(slug =>
-    slug.split("-").map(part => part[0]!.toUpperCase() + part.slice(1)).join(""));
-  const roots = [...new Set([...catalog.map(entry => entry.title), ...standaloneRoots])]
-    .sort((a, b) => b.length - a.length);
-  const api = `\0${apiId}`;
-  let declarations: ReturnType<typeof readPublicApi> | undefined;
-  let apiPages: Array<Array<{ item: PublicApiItem; detail: PublicApiDetail }>> | undefined;
+export function createPublicApiFormatter() {
+  const formattedTypes = new Map<string, Promise<string>>();
+  const referenceFormat = { parser: "typescript", printWidth: 84, trailingComma: "none" } as const;
 
-  return {
-    name: "playground:public-component-api",
-    apiPaths() {
-      declarations ??= readPublicApi(directory);
-      return [...declarations.references.keys()].map(publicApiPath);
-    },
-    resolveId(id: string) {
-      if (id === virtualId || id.startsWith(`${virtualId}/`) || id === apiId || id.startsWith(`${apiId}/`)) return `\0${id}`;
-    },
-    load(id: string) {
-      if (id === api || id.startsWith(`${api}/`)) {
-        declarations ??= readPublicApi(directory);
-        if (!apiPages) {
-          const entries = [...declarations.references.values()].sort((a, b) => a.item.name.localeCompare(b.item.name, "en"));
-          apiPages = [];
-          for (let index = 0; index < entries.length; index += 24) apiPages.push(entries.slice(index, index + 24));
-        }
-        if (id !== api) {
-          const page = apiPages[Number(id.slice(api.length + 1))] ?? [];
-          return `export default ${JSON.stringify(Object.fromEntries(page.map(({ item, detail }) => [item.slug, detail])))};`;
-        }
-        const modules = apiPages.map((_, index) => `const load${index} = () => import(${JSON.stringify(`${apiId}/${index}`)});`);
-        const items = apiPages.flatMap(page => page.map(({ item }) => item));
-        const loaders = apiPages.flatMap((page, index) => page.map(({ item }) => {
-          const slug = JSON.stringify(item.slug);
-          return `${slug}: () => load${index}().then(module => module.default[${slug}])`;
-        }));
-        return `${modules.join("\n")}\nexport const items = ${JSON.stringify(items)};\nexport const load = {${loaders.join(",")}};`;
-      }
-      if (id !== resolved && !id.startsWith(`${resolved}/`)) return;
-      declarations ??= readPublicApi(directory);
-      const families = new Map<string, Record<string, DeclaredApiMember[]>>();
-      for (const [name, members] of Object.entries(declarations.components)) {
-        const root = name.includes(".") ? name.split(".")[0]! : roots.find(prefix => name.startsWith(prefix)) ?? name;
-        const family = families.get(root) ?? {};
-        family[name] = members;
-        families.set(root, family);
-      }
-      if (id !== resolved) return `export default ${JSON.stringify(families.get(id.slice(resolved.length + 1)) ?? {})};`;
+  function formatMemberType(type: string) {
+    if (!isLongReferenceType(type) && !type.includes(";")) return type;
+    let formatted = formattedTypes.get(type);
+    if (!formatted) {
+      const prefix = "type Reference =";
+      formatted = formatDocsCode(`${prefix} ${type}`, referenceFormat)
+        .then(code => code.slice(prefix.length).trim())
+        .catch(() => type);
+      formattedTypes.set(type, formatted);
+    }
+    return formatted;
+  }
 
-      const loaders = [...families].map(([root], index) =>
-        `const load${index} = () => import(${JSON.stringify(`${virtualId}/${root}`)}).then(module => module.default);`);
-      const entries = [...families.values()].flatMap((family, index) =>
-        Object.keys(family).map(name => `${JSON.stringify(name)}: load${index}`));
-      return `${loaders.join("\n")}\nexport default { ${entries.join(",")} };`;
-    },
+  async function formatMembers(members: DeclaredApiMember[]) {
+    return Promise.all(members.map(async member => ({ ...member, type: await formatMemberType(member.type) })));
+  }
+
+  async function formatSignature(name: string, signature: string) {
+    return (await formatDocsCode(`declare function ${name}${signature}`, referenceFormat)).trimEnd();
+  }
+
+  return async function formatDetail(name: string, detail: PublicApiDetail): Promise<PublicApiDetail> {
+    return {
+      ...detail,
+      members: detail.members && await formatMembers(detail.members),
+      methods: detail.methods && await formatMembers(detail.methods),
+      declaration: detail.declaration && (await formatDocsCode(detail.declaration, referenceFormat)).trimEnd(),
+      type: detail.type && await formatMemberType(detail.type),
+      signatures: detail.signatures && await Promise.all(detail.signatures.map(signature => formatSignature(name, signature))),
+    };
   };
 }

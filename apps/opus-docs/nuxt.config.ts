@@ -2,27 +2,28 @@ import { fileURLToPath } from "node:url";
 import { highlightExamples } from "./build/highlight-examples";
 import { interactionStyles } from "./build/interaction-styles";
 import { catalogReferenceExamples } from "./build/catalog-reference-examples";
-import { publicComponentApi } from "./build/public-component-api";
+import publicApiModule from "./build/public-api-module";
 import { styleTokenPlugin } from "../../packages/ui/style-token-plugin";
 
 const docsDev = process.env.CONNEXTABLE_DOCS_DEV === "1";
 const devUi = new URL("../../packages/ui/node_modules/.cache/connextable-docs/", import.meta.url);
-const publicApi = publicComponentApi(docsDev ? fileURLToPath(devUi) : undefined);
 
 export default defineNuxtConfig({
   compatibilityDate: "2026-11-20",
   // Keep the files a running Nuxt server reads away from workspace builds and typechecks.
   buildDir: docsDev ? "node_modules/.cache/connextable-docs/nuxt" : undefined,
-  modules: [docsDev ? [fileURLToPath(new URL("nuxt.js", devUi)), { css: false }] : "@connextable/ui/nuxt"],
+  modules: [docsDev ? [fileURLToPath(new URL("nuxt.js", devUi)), { css: false }] : "@connextable/ui/nuxt", publicApiModule],
   runtimeConfig: { public: { siteUrl: "" } },
-  nitro: {
-    virtual: { "virtual:public-api-paths": () => `export default ${JSON.stringify(publicApi.apiPaths())};` },
-  },
   watch: [
-    // Changes to config-time catalog data need to reload the reference generator.
+    // Reload the docs module when its build code or config-time catalog data changes.
     ...["catalog", "catalog-guides", "catalog-navigation", "docs-navigation", "catalog-reference", "catalog-example-sections"].map(file =>
       fileURLToPath(new URL(`./app/data/${file}.ts`, import.meta.url))),
     fileURLToPath(new URL("./app/utils/highlight-example-code.ts", import.meta.url)),
+    fileURLToPath(new URL("./build/format-docs-code.ts", import.meta.url)),
+    fileURLToPath(new URL("./build/public-component-api.ts", import.meta.url)),
+    fileURLToPath(new URL("./build/public-api-module.ts", import.meta.url)),
+    fileURLToPath(new URL("./build/public-api-project.ts", import.meta.url)),
+    fileURLToPath(new URL("../../packages/ui/tsconfig.build.json", import.meta.url)),
     fileURLToPath(new URL("../../pnpm-lock.yaml", import.meta.url)),
   ],
   vite: {
@@ -36,7 +37,6 @@ export default defineNuxtConfig({
       highlightExamples(),
       interactionStyles(docsDev ? fileURLToPath(new URL("styles.css", devUi)) : undefined),
       catalogReferenceExamples(),
-      publicApi,
     ],
   },
 });
