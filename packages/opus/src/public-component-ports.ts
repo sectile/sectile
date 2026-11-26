@@ -133,7 +133,7 @@ const directPorts = {
   Spinner: { status: ["prop:label", "prop:variant"] },
   Stepper: { collection: ["prop:items", "prop:modelValue", "prop:onActivate", "slot:panel"] },
   Switch: { form: model },
-  Tabs: { collection: ["prop:items", "prop:modelValue", "prop:onActivate", "slot:panel"] },
+  Tabs: { collection: ["prop:items", "prop:modelValue", "prop:onActivate", "prop:variant", "prop:onClose", "prop:onReorder", "slot:panel", "slot:actions", "slot:empty"] },
   TagsInput: { form: model },
   TemporalProvider: { host: ["prop:referenceDate", "prop:formatting", "prop:inputFormats"] },
   ThemeProvider: { host: ["prop:theme", "prop:asChild", "slot:default"] },

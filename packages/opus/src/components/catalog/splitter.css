@@ -20,7 +20,7 @@
 :where([data-scope="window-splitter"][data-part="pane"]) {
   min-inline-size: 0;
   min-block-size: 0;
-  padding: var(--ui-space-md);
+  padding: var(--ui-window-splitter-pane-padding, var(--ui-space-md));
   overflow: auto;
 }
 

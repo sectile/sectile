@@ -8,6 +8,7 @@ const props = defineProps<{
   interaction: ReorderInteraction<ID>;
   focus?: (id: ID) => void;
   liftClass?: string;
+  pointerOrigin?: { x: number; y: number };
 }>();
 
 type LiftItem = { id: ID; label: string; count: number };
@@ -63,14 +64,15 @@ function syncFeedback() {
   if (clientPoint) {
     const rect = active.getBoundingClientRect();
     const style = getComputedStyle(active);
-    grab ??= { x: clientPoint.x - rect.left, y: clientPoint.y - rect.top };
+    const origin = props.pointerOrigin ?? clientPoint;
+    grab ??= { x: origin.x - rect.left, y: origin.y - rect.top };
     lift.value = {
       id: sourceID,
       count: moving.size,
       label: lift.value?.id === sourceID ? lift.value.label : (active.getAttribute("aria-label") ?? active.innerText.trim()),
       style: {
         ...bounds(rect, clientPoint.x - grab.x, clientPoint.y - grab.y),
-        borderRadius: style.borderRadius,
+        borderRadius: `var(--ui-reorder-lift-radius, ${style.borderRadius})`,
         padding: style.padding,
       },
     };

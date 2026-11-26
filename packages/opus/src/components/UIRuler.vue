@@ -43,7 +43,7 @@ const ticks = computed(() => {
   <div v-bind="rulerRecipe({ axis: orientation }).root" :role="label ? 'img' : undefined" :aria-label="label" :aria-hidden="!label || undefined">
     <span v-for="tick in ticks" :key="tick.position" class="ui-ruler__tick" :data-major="tick.major || undefined"
       :style="{ '--ui-ruler-position': tick.position }" aria-hidden="true">
-      <span v-if="tick.major" class="ui-ruler__label">{{ tick.label }}</span>
+      <span v-if="tick.label" class="ui-ruler__label">{{ tick.label }}</span>
     </span>
   </div>
 </template>
@@ -55,7 +55,7 @@ const ticks = computed(() => {
   min-inline-size: 0;
   min-block-size: 0;
   color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-caption);
+  font-size: var(--ui-ruler-font-size, calc(var(--ui-font-size-caption) / 1.2));
   font-variant-numeric: tabular-nums;
   line-height: 1;
   user-select: none;
@@ -69,14 +69,13 @@ const ticks = computed(() => {
   --ui-ruler-mark-size: var(--ui-space-xs);
 
   position: absolute;
-  display: flex;
   background: var(--ui-color-border-strong);
 }
 
 .ui-ruler__tick[data-major] { --ui-ruler-mark-size: var(--ui-space-sm); }
 
 .ui-ruler[data-orientation="horizontal"] .ui-ruler__tick {
-  inset-inline-start: var(--ui-ruler-position);
+  inset-inline-start: calc(var(--ui-ruler-position) - 0.5px);
   inset-block-end: 0;
   inline-size: 1px;
   block-size: var(--ui-ruler-mark-size);
@@ -84,7 +83,7 @@ const ticks = computed(() => {
 
 .ui-ruler[data-orientation="vertical"] .ui-ruler__tick {
   inset-inline-end: 0;
-  inset-block-start: var(--ui-ruler-position);
+  inset-block-start: calc(var(--ui-ruler-position) - 0.5px);
   inline-size: var(--ui-ruler-mark-size);
   block-size: 1px;
 }
@@ -92,12 +91,20 @@ const ticks = computed(() => {
 .ui-ruler__label { position: absolute; white-space: nowrap; }
 
 .ui-ruler[data-orientation="horizontal"] .ui-ruler__label {
-  inset-inline-start: var(--ui-space-2xs);
   inset-block-end: calc(100% + var(--ui-space-2xs));
+  left: 50%;
+  translate: -50% 0;
 }
 
 .ui-ruler[data-orientation="vertical"] .ui-ruler__label {
-  inset-inline-end: calc(100% + var(--ui-space-2xs));
-  inset-block-start: var(--ui-space-2xs);
+  top: 50%;
+  right: calc(100% + var(--ui-space-2xs));
+  translate: 0 -50%;
+  writing-mode: sideways-lr;
+}
+
+.ui-ruler[data-orientation="vertical"] .ui-ruler__label:dir(rtl) {
+  right: auto;
+  left: calc(100% + var(--ui-space-2xs));
 }
 </style>

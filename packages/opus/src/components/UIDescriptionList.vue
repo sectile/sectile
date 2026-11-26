@@ -62,12 +62,16 @@ const listRecipe = defineRecipe({
 }
 
 .ui-description-list__row + .ui-description-list__row {
-  border-block-start: 1px solid var(--ui-color-divider);
+  border-block-start: var(--ui-description-divider-width, 1px) solid var(--ui-color-divider);
 }
 
 .ui-description-list dt,
 .ui-description-list__empty {
   color: var(--ui-color-text-muted);
+}
+
+.ui-description-list dt {
+  word-break: keep-all;
 }
 
 .ui-description-list dd {
