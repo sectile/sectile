@@ -31,8 +31,20 @@ const selection = ref("file");
             <span class="ui-control-text" data-ui-control-size="sm"><slot name="detail-title">항목 상세</slot></span>
           </UIDashboardNavbar>
         </template>
-        <slot name="detail" :selection="selection" />
+        <slot name="detail" :selection="selection">
+          <p>{{ selection === "file" ? "검토 체크리스트.pdf" : "배포 자료 폴더" }}</p>
+        </slot>
       </UIDashboardPanel>
     </template>
   </UIDashboard>
 </template>
+
+<style scoped>
+.dashboard-aside__items {
+  display: grid;
+  gap: var(--ui-space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+</style>

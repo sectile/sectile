@@ -1,17 +1,14 @@
 <script setup lang="ts">
-import { File, Folder } from "@lucide/vue";
 import { onMounted, onScopeDispose, ref } from "vue";
 import DashboardAnatomy from "~/components/examples/DashboardAnatomy.vue";
 import DashboardExample from "~/components/examples/DashboardExample.vue";
 import layoutSource from "~/components/examples/DashboardExample.vue?example-code&raw";
-import DashboardProjectsExample from "~/components/examples/DashboardProjectsExample.vue";
-import projectsSource from "~/components/examples/compositions/DashboardProjectLayout.vue?example-code&raw";
-import DashboardAsideExample from "~/components/examples/DashboardAsideExample.vue";
+import projectSources from "~/components/examples/DashboardProjectsExample.vue?example-files&raw";
 import asideSource from "~/components/examples/DashboardAsideExample.vue?example-code&raw";
 import DashboardPanelSlotsExample from "~/components/examples/DashboardPanelSlotsExample.vue";
 import panelSource from "~/components/examples/DashboardPanelSlotsExample.vue?example-code&raw";
-import DashboardNavigationExample from "~/components/examples/DashboardNavigationExample.vue";
 import navigationSource from "~/components/examples/DashboardNavigationExample.vue?example-code&raw";
+import LayoutExampleGallery from "~/components/examples/LayoutExampleGallery.vue";
 import LayoutExamplePreview from "~/components/examples/LayoutExamplePreview.vue";
 import WireframePlaceholder from "~/components/examples/WireframePlaceholder.vue";
 import { dashboardParts } from "~/data/dashboard-parts";
@@ -42,58 +39,22 @@ onScopeDispose(removeRouteHook);
 
 <template>
   <div>
-    <PlaygroundExampleSection id="usage" title="기본 사용법">
-      <PlaygroundExample id="dashboard-example" title="프로젝트 찾기와 선택"
-        description="목록을 스크롤하는 동안 검색과 보기 설정을 사용할 수 있습니다. 항목을 누르면 목록 안에서 선택됩니다. 슬롯에는 서비스의 탐색, 필터, 목록을 연결합니다."
-        :source="projectsSource" wide>
-        <LayoutExamplePreview><DashboardProjectsExample /></LayoutExamplePreview>
-      </PlaygroundExample>
+    <PlaygroundExampleSection id="usage" title="화면 예제">
+      <LayoutExampleGallery layout="dashboard" />
     </PlaygroundExampleSection>
-    <PlaygroundExampleSection id="examples" title="실전 예제">
-      <PlaygroundExample id="dashboard-navigation" title="바깥 탐색과 패널 사이드바"
-        description="바깥 탐색을 접어도 대표 표시가 남습니다. 프로젝트 목록에서는 패널 안쪽의 메뉴로 개요와 활동 기록을 오갑니다."
-        :source="navigationSource" wide>
-        <LayoutExamplePreview>
-          <DashboardNavigationExample class="dashboard-wireframe--nested">
-            <template #brand><WireframePlaceholder class="layout-preview-title" /></template>
-            <template #title><WireframePlaceholder class="layout-preview-title" /></template>
-            <template #default="{ page, section }">
-              <div class="dashboard-wireframe__lines dashboard-wireframe__section">
-                <WireframePlaceholder block />
-                <WireframePlaceholder v-for="index in page === 'projects' && section === 'activity' ? 5 : 3" :key="index" />
-              </div>
-            </template>
-          </DashboardNavigationExample>
-        </LayoutExamplePreview>
-      </PlaygroundExample>
+    <PlaygroundExampleSection id="examples" title="예제 코드">
       <PlaygroundExample id="dashboard-aside" title="목록과 상세 패널"
-        description="선택한 항목의 상세를 aside 슬롯에 표시합니다." :source="asideSource" wide>
-        <LayoutExamplePreview compact>
-          <DashboardAsideExample>
-            <template #title><WireframePlaceholder class="layout-preview-title" /></template>
-            <template #detail-title><WireframePlaceholder class="layout-preview-title" /></template>
-            <template #item="{ item }">
-              <span class="dashboard-wireframe__item-lines" :data-item="item.id">
-                <WireframePlaceholder />
-                <WireframePlaceholder class="dashboard-wireframe__link" />
-              </span>
-            </template>
-            <template #detail="{ selection }">
-              <div class="dashboard-wireframe__lines dashboard-wireframe__detail">
-                <div class="dashboard-wireframe__detail-preview">
-                  <WireframePlaceholder block />
-                  <component :is="selection === 'file' ? File : Folder" aria-hidden="true" />
-                </div>
-                <WireframePlaceholder v-for="index in 3" :key="index" />
-              </div>
-            </template>
-          </DashboardAsideExample>
-        </LayoutExamplePreview>
-      </PlaygroundExample>
+        description="선택한 항목의 상세를 aside 슬롯에 표시합니다." :source="asideSource" />
+      <PlaygroundExample id="dashboard-example" title="목록 선택과 상세 패널 연결"
+        description="목록 보기를 전환하거나 항목을 선택할 수 있습니다. 선택한 값으로 상세 패널의 내용을 갱신합니다."
+        :sources="projectSources" />
+      <PlaygroundExample id="dashboard-navigation" title="바깥 탐색과 패널 사이드바"
+        description="전체 화면의 탐색과 패널 내부의 탐색을 두 위치에 배치합니다. 바깥 사이드바를 접으면 각 항목의 대표 표시를 남길 수 있습니다."
+        :source="navigationSource" />
     </PlaygroundExampleSection>
     <PlaygroundExampleSection id="composition-and-extension" title="조합과 확장">
       <PlaygroundExample id="dashboard-layout" title="사이드바와 본문"
-        description="사이드바에서 본문 섹션으로 이동하고, 헤더에서 현재 섹션의 링크를 복사합니다." :source="layoutSource" wide>
+        description="사이드바 링크를 본문의 섹션에 연결합니다. 헤더에 현재 섹션 링크를 복사하는 동작을 배치할 수 있습니다." :source="layoutSource" wide>
         <LayoutExamplePreview compact>
           <DashboardExample class="dashboard-wireframe--navigation">
             <template #brand><WireframePlaceholder class="layout-preview-title" /></template>
@@ -109,7 +70,7 @@ onScopeDispose(removeRouteHook);
         </LayoutExamplePreview>
       </PlaygroundExample>
       <PlaygroundExample id="dashboard-panel-slots" title="패널의 헤더와 툴바"
-        description="필터는 toolbar에, 페이지 제목과 초기화는 header에 배치합니다."
+        description="header에 패널 제목과 상단 동작을, toolbar에 본문에 적용할 조작을 배치합니다."
         :source="panelSource" wide>
         <LayoutExamplePreview compact>
           <DashboardPanelSlotsExample>
@@ -135,21 +96,6 @@ onScopeDispose(removeRouteHook);
 </template>
 
 <style scoped>
-.dashboard-wireframe--nested :deep(:is(.ui-dashboard-nav-item__name, .ui-dashboard-nav-item__description)) {
-  display: block;
-  min-block-size: 0.5rem;
-  max-inline-size: 100%;
-  border-radius: var(--ui-radius-full);
-  background: var(--ui-color-divider);
-  font-size: 0;
-}
-
-.dashboard-wireframe--nested :deep(.ui-dashboard-nav-item__name) { inline-size: 4rem; }
-
-.dashboard-wireframe--nested :deep(.ui-dashboard-nav-item__description) {
-  inline-size: 6.5rem;
-}
-
 .dashboard-wireframe--navigation {
   --ui-dashboard-panel-sticky-offset: var(--playground-sticky-height);
 }
@@ -160,14 +106,6 @@ onScopeDispose(removeRouteHook);
 
 .dashboard-wireframe--navigation :deep(.ui-dashboard-panel__body > div > section + section) {
   margin-block-start: var(--ui-space-3xl);
-}
-
-:deep(.dashboard-aside__items) {
-  display: grid;
-  gap: var(--ui-space-sm);
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .dashboard-wireframe__item-lines {

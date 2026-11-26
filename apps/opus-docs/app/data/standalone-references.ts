@@ -17,8 +17,9 @@ const buttonLink = example("button-link", "링크 버튼");
 const buttonPrefetch = example("button-prefetch", "내부 링크 프리패치");
 const buttonForm = example("form", "폼 버튼");
 const checkbox = example("usage", "체크박스 기본 사용법");
-const dashboard = example("dashboard-example", "프로젝트 찾기와 선택");
-const workspace = example("workspace-example", "캔버스에서 속성 편집");
+const dashboard = example("dashboard-example", "목록 선택과 상세 패널 연결");
+const workspace = example("workspace-example", "작업 탭과 캔버스 탐색");
+const workspaceProperty = example("workspace-property", "속성 패널에서 캔버스 요소 편집");
 const descriptionList = example("description-list-example", "프로젝트 속성 표시와 편집");
 const ruler = example("ruler-example", "용지에 가로와 세로 눈금 배치");
 const disclosure = example("disclosure-example", "펼치기와 접기");
@@ -84,14 +85,14 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     "NavItem #media": { ...note("아이콘 자리에 프로필 이미지나 대표 표시를 배치합니다.", example("dashboard-navigation", "바깥 탐색과 패널 사이드바")), owner: "DashboardNavItem", label: "#media" },
   },
   workspace: {
-    label: note("키보드로 포커스할 수 있는 작업 영역의 이름입니다.", workspace),
+    label: note("키보드로 포커스할 수 있는 작업 영역의 이름입니다.", workspaceProperty),
     "tools-label": note("도구 레일을 접근성 그룹으로 묶고 이름을 지정합니다.", workspace),
-    "inspector-label": note("속성 패널의 접근성 이름입니다.", workspace),
-    "floating-controls": note("도구와 하단 상태를 가장자리에서 띄운 반투명 표면으로 표시합니다.", workspace),
+    "inspector-label": note("속성 패널의 접근성 이름입니다.", workspaceProperty),
+    "floating-controls": "도구와 하단 상태를 가장자리에서 띄운 반투명 표면으로 표시합니다.",
     "#header": note("프로젝트 이름, 모드, 패널 열기 같은 작업 전체의 동작을 넣습니다.", workspace),
     "#tools": note("작업에 쓰는 도구를 배치합니다. 좁은 화면에서는 가로로 배치합니다.", workspace),
-    "#default": note("독립적으로 스크롤하는 작업 영역입니다. 캔버스의 데이터와 조작은 사용하는 화면에서 연결합니다.", workspace),
-    "#inspector": note("선택한 객체의 속성이나 입력을 표시합니다. 좁은 화면에서는 작업 영역 아래에 배치합니다.", workspace),
+    "#default": note("독립적으로 스크롤하는 작업 영역입니다. 캔버스의 데이터와 조작은 사용하는 화면에서 연결합니다.", workspaceProperty),
+    "#inspector": note("선택한 객체의 속성이나 입력을 표시합니다. 좁은 화면에서는 작업 영역 아래에 배치합니다.", workspaceProperty),
     "#status": note("선택 상태나 확대 비율과 관련된 표시와 조작을 배치합니다.", workspace),
   },
   "description-list": {

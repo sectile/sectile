@@ -1,0 +1,31 @@
+<script setup lang="ts">
+import { Maximize2 } from "@lucide/vue";
+import { layoutExamples } from "~/data/layout-examples";
+import DocsGuideCard from "../guide-index/DocsGuideCard.vue";
+
+defineProps<{ layout: "dashboard" | "workspace" }>();
+</script>
+
+<template>
+  <ul class="layout-example-gallery" role="list">
+    <li v-for="example in layoutExamples.filter(item => item.layout === layout)" :key="example.id">
+      <DocsGuideCard :path="`/layout-preview/${example.id}`" :title="example.title" :description="example.summary"
+        :link-label="`${example.title} 큰 화면으로 열기`" :link-icon="Maximize2" :preview="{ load: example.load, framing: 'layout' }">
+        <template #title><span>{{ example.title }}</span></template>
+      </DocsGuideCard>
+    </li>
+  </ul>
+</template>
+
+<style scoped>
+.layout-example-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--layout-gallery-card-width, 17rem)), 1fr));
+  gap: var(--ui-space-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.layout-example-gallery > li { min-inline-size: 0; }
+</style>

@@ -2,19 +2,23 @@
 import { Archive, ArchiveRestore, ArrowDownUp, Grid2X2, LayoutGrid, List, Plus, Search, SearchX, Star } from "@lucide/vue";
 import { computed, nextTick, ref, useId } from "vue";
 import DashboardProjectLayout from "./compositions/DashboardProjectLayout.vue";
-import WireframePlaceholder from "./WireframePlaceholder.vue";
 
 const id = useId();
+const views = [
+  { value: "all", label: "전체", icon: LayoutGrid },
+  { value: "favorites", label: "즐겨찾기", icon: Star },
+  { value: "archive", label: "보관함", icon: Archive },
+] as const;
 const projects = ref(Array.from({ length: 13 }, (_, index) => ({
   number: index + 1,
   favorite: index % 3 === 0,
   archived: index === 12,
 })));
-const view = ref<"all" | "favorites" | "archive">("all");
+const view = ref<typeof views[number]["value"]>("all");
 const layout = ref<"grid" | "list">("grid");
 const query = ref("");
 const reverseOrder = ref(false);
-const selectedProject = ref<number>();
+const selectedProject = ref<number | undefined>(1);
 const projectLabel = (number: number) => `프로젝트 ${number}`;
 const projectId = (number: number) => `${id}-project-${number}`;
 
@@ -26,6 +30,15 @@ const visibleProjects = computed(() => {
     && projectLabel(project.number).includes(match),
   );
   return reverseOrder.value ? matches.reverse() : matches;
+});
+const viewTitle = computed(() => view.value === "all" ? "전체 프로젝트" : views.find(item => item.value === view.value)?.label);
+const activeProject = computed(() => visibleProjects.value.find(project => project.number === selectedProject.value));
+const projectDetails = computed(() => {
+  const project = activeProject.value;
+  return project ? [
+    { id: "status", label: "상태", value: project.archived ? "보관됨" : "활성" },
+    ...(project.archived ? [] : [{ id: "favorite", label: "즐겨찾기", value: project.favorite ? "등록됨" : "미등록" }]),
+  ] : [];
 });
 
 function toggleProject(number: number) {
@@ -45,33 +58,17 @@ async function addProject() {
 
 <template>
   <DashboardProjectLayout>
-    <template #brand><WireframePlaceholder class="layout-preview-title" /></template>
+    <template #brand><strong class="project-heading">팀 작업 공간</strong></template>
     <template #navigation>
-      <UIDashboardNavItem>
-        <button type="button" aria-label="모든 프로젝트" :aria-current="view === 'all' ? 'page' : 'false'"
-          @click="view = 'all'">
-          <LayoutGrid aria-hidden="true" /><WireframePlaceholder class="dashboard-preview-nav-label" />
-        </button>
-      </UIDashboardNavItem>
-      <UIDashboardNavItem>
-        <button type="button" aria-label="즐겨찾기" :aria-current="view === 'favorites' ? 'page' : 'false'"
-          @click="view = 'favorites'">
-          <Star aria-hidden="true" /><WireframePlaceholder class="dashboard-preview-nav-label" />
-        </button>
-      </UIDashboardNavItem>
-      <UIDashboardNavItem>
-        <button type="button" aria-label="보관함" :aria-current="view === 'archive' ? 'page' : 'false'"
-          @click="view = 'archive'">
-          <Archive aria-hidden="true" /><WireframePlaceholder class="dashboard-preview-nav-label" />
-        </button>
-      </UIDashboardNavItem>
+      <UIDashboardNavItem v-for="item in views" :key="item.value" :label="item.label" :icon="item.icon"
+        :current="view === item.value ? 'page' : undefined" @click="view = item.value" />
     </template>
 
     <template #title>
-      <span class="ui-control-text" data-ui-control-size="sm"><WireframePlaceholder class="layout-preview-title" /></span>
+      <strong class="project-heading">{{ viewTitle }}</strong>
     </template>
     <template #actions><UIButton :icon="Plus" label="프로젝트 추가" size="sm" @click="addProject" /></template>
-    <template #filters><UIInput v-model="query" :icon="Search" label="프로젝트 검색" size="sm" clearable /></template>
+    <template #filters><UIInput v-model="query" :icon="Search" label="프로젝트 검색" placeholder="프로젝트 검색" size="sm" clearable /></template>
     <template #view>
       <UIToggleButton v-model="reverseOrder" :icon="ArrowDownUp" label="정렬 순서 뒤집기" size="sm" variant="ghost" />
       <UIButton :icon="Grid2X2" label="그리드 보기" size="sm" variant="ghost"
@@ -82,12 +79,11 @@ async function addProject() {
 
     <ul v-if="visibleProjects.length" class="project-collection" :data-layout="layout" role="list" aria-label="프로젝트 목록">
       <li v-for="project in visibleProjects" :key="project.number" class="project-card">
-        <WireframePlaceholder block class="project-thumbnail" />
-        <button :id="projectId(project.number)" type="button" class="project-select" :aria-label="projectLabel(project.number)"
+        <span class="project-thumbnail" aria-hidden="true" />
+        <UIPrimitive :id="projectId(project.number)" as="button" type="button" class="project-select" :aria-label="projectLabel(project.number)"
           :aria-pressed="selectedProject === project.number" @click="toggleProject(project.number)">
-          <WireframePlaceholder class="project-line" />
-          <WireframePlaceholder class="project-line project-line--short" />
-        </button>
+          {{ projectLabel(project.number) }}
+        </UIPrimitive>
         <div class="project-actions">
           <UIToggleButton v-if="!project.archived" v-model="project.favorite" class="project-favorite" :icon="Star"
             :label="`${projectLabel(project.number)} 즐겨찾기`" size="sm" variant="ghost" />
@@ -100,12 +96,28 @@ async function addProject() {
       <SearchX aria-hidden="true" />
       <span>표시할 프로젝트가 없습니다.</span>
     </div>
+    <template #detail>
+      <div v-if="activeProject" class="project-detail">
+        <strong class="project-heading">{{ projectLabel(activeProject.number) }}</strong>
+        <UIDescriptionList :items="projectDetails" density="compact" />
+      </div>
+      <p v-else class="project-detail-empty">프로젝트를 선택하세요.</p>
+    </template>
   </DashboardProjectLayout>
 </template>
 
 <style scoped>
-.project-line { --wireframe-inline-size: 6rem; --wireframe-line-height: 0.5625rem; }
-.project-line--short { --wireframe-inline-size: 3.5rem; }
+.project-heading {
+  font-size: var(--ui-font-size-body-sm);
+  font-weight: 650;
+}
+
+.project-detail { display: grid; gap: var(--ui-space-sm); }
+.project-detail-empty {
+  margin: 0;
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-font-size-body-sm);
+}
 
 .project-collection {
   display: grid;
@@ -130,7 +142,13 @@ async function addProject() {
   background: var(--ui-color-surface);
 }
 
-.project-thumbnail { grid-column: 1 / -1; }
+.project-thumbnail {
+  grid-column: 1 / -1;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--ui-color-divider);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-color-surface-muted);
+}
 
 .project-select {
   display: grid;
@@ -142,10 +160,13 @@ async function addProject() {
   border: 0;
   border-radius: inherit;
   background: transparent;
+  color: var(--ui-color-text);
+  font: inherit;
+  font-size: var(--ui-font-size-body-sm);
+  text-align: start;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
-
-.project-select > .project-line--short { --wireframe-line-height: 0.5rem; }
 
 /* Extend card selection across the thumbnail and padding while leaving the actions independently clickable. */
 .project-select::after {

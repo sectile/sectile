@@ -1,29 +1,44 @@
 <script setup lang="ts">
 import { Grid2X2, Minus, PanelRight, Plus, Scan } from "@lucide/vue";
 import { computed, ref, useId, useTemplateRef, watch } from "vue";
-import WireframePlaceholder from "./WireframePlaceholder.vue";
+import WorkspaceCanvas from "./compositions/WorkspaceCanvas.vue";
 import WorkspaceLayout from "./compositions/WorkspaceLayout.vue";
 
-const canvas = { width: 420, height: 300 };
-const objects = ref([
+const { fitOnOpen } = defineProps<{ fitOnOpen?: boolean }>();
+const formats = {
+  print: { width: 210, height: 150, unit: "mm", unitLabel: "밀리미터", pixelsPerUnit: 2, step: 5 },
+  digital: { width: 420, height: 300, unit: "px", unitLabel: "픽셀", pixelsPerUnit: 1, step: 10 },
+};
+const starterObjects = [
   { id: "block", name: "블록 1", x: 60, y: 54, width: 120, height: 68 },
   { id: "circle", name: "블록 2", x: 250, y: 62, width: 88, height: 88 },
   { id: "bar", name: "블록 3", x: 118, y: 184, width: 172, height: 62 },
-]);
-const selectedId = ref("block");
-const selected = computed(() => objects.value.find(object => object.id === selectedId.value)!);
+];
+const zoomLimits = { min: 25, max: 160 };
+
+function createDocument(value: string, label: string, format: keyof typeof formats) {
+  const canvas = formats[format];
+  const factor = canvas.pixelsPerUnit;
+  return {
+    value, label, canvas, selectedId: "block", view: fitOnOpen ? null : { x: 0, y: 0, zoom: 100 },
+    objects: starterObjects.map(object => ({ ...object, x: object.x / factor, y: object.y / factor,
+      width: object.width / factor, height: object.height / factor })),
+  };
+}
+
+const initialDocuments = [createDocument("print", "인쇄 시안", "print"), createDocument("digital", "웹 시안", "digital")];
+const documents = ref(initialDocuments);
+const activeId = ref("print");
+let nextDocument = 1;
+const activeDocument = computed(() => documents.value.find(document => document.value === activeId.value));
+const tabItems = computed(() => documents.value.map(({ value, label }) => ({ value, label, closeLabel: `${label} 닫기` })));
+const canvas = computed(() => activeDocument.value?.canvas ?? formats.print);
+const selected = computed(() => activeDocument.value?.objects.find(object => object.id === activeDocument.value?.selectedId));
 const showGrid = ref(true);
 const showProperties = ref(true);
-const zoom = ref(100);
-const stage = useTemplateRef<HTMLDivElement>("stage");
-const sheetArea = useTemplateRef<HTMLDivElement>("sheetArea");
-const areaSize = ref({ width: 0, height: 0 });
+const zoom = computed(() => activeDocument.value?.view?.zoom ?? 100);
+const preview = useTemplateRef<InstanceType<typeof WorkspaceCanvas>>("preview");
 const layoutId = useId();
-const scale = computed(() => zoom.value / 100);
-const rulerStep = 10;
-const majorEvery = computed(() => zoom.value < 55 ? 10 : 5);
-const horizontalRuler = computed(() => rulerSpan(areaSize.value.width, canvas.width));
-const verticalRuler = computed(() => rulerSpan(areaSize.value.height, canvas.height));
 const dimensions = [
   { id: "width", label: "가로" }, { id: "height", label: "세로" },
   { id: "x", label: "X" }, { id: "y", label: "Y" },
@@ -35,124 +50,104 @@ const drafts = ref<Record<Dimension, string>>({ width: "", height: "", x: "", y:
 const errors = computed(() => Object.fromEntries(dimensions.map(({ id }) => [id, readDimension(id).error])));
 
 watch(selected, (object) => {
+  if (!object) return;
   drafts.value = { width: String(object.width), height: String(object.height), x: String(object.x), y: String(object.y) };
 }, { immediate: true });
 
-watch(sheetArea, (area, _, onCleanup) => {
-  if (!area) return;
-  const measure = () => {
-    const { width, height } = area.getBoundingClientRect();
-    areaSize.value = { width, height };
-  };
-  const observer = new ResizeObserver(measure);
-  measure();
-  observer.observe(area, { box: "border-box" });
-  onCleanup(() => observer.disconnect());
-}, { flush: "post" });
+function addDocument() {
+  const number = nextDocument++;
+  const document = createDocument(`draft-${number}`, `인쇄 시안 ${number + 1}`, "print");
+  documents.value = [...documents.value, document];
+  activeId.value = document.value;
+}
 
-function rulerSpan(areaPixels: number, canvasUnits: number) {
-  const marginUnits = Math.max(0, (areaPixels / scale.value - canvasUnits) / 2);
-  const majorInterval = rulerStep * majorEvery.value;
-  const start = -Math.ceil(marginUnits / majorInterval) * majorInterval;
-  const end = canvasUnits + marginUnits;
+function closeDocument(value: string) {
+  const index = documents.value.findIndex(document => document.value === value);
+  if (index === -1) return;
+  documents.value = documents.value.filter(document => document.value !== value);
+  if (activeId.value === value) activeId.value = (documents.value[index] ?? documents.value[index - 1])?.value ?? "";
+}
 
-  return {
-    start,
-    end,
-    style: {
-      "--ruler-offset": `${start * scale.value}px`,
-      "--ruler-length": `${(end - start) * scale.value}px`,
-    },
-  };
+function reorderDocuments(values: readonly string[]) {
+  const documentsById = new Map(documents.value.map(document => [document.value, document]));
+  const ordered = values.map(value => documentsById.get(value));
+  if (ordered.length === documents.value.length && ordered.every(document => document !== undefined)) documents.value = ordered;
 }
 
 function readDimension(field: Dimension) {
   const text = drafts.value[field].trim();
   const value = Number(text);
   const object = selected.value;
-  const limits = { width: canvas.width - object.x, height: canvas.height - object.y, x: canvas.width - object.width, y: canvas.height - object.height };
+  if (!object) return { value, error: undefined };
+  const limits = { width: canvas.value.width - object.x, height: canvas.value.height - object.y, x: canvas.value.width - object.width, y: canvas.value.height - object.height };
   const min = field === "width" || field === "height" ? 1 : 0;
   const max = limits[field];
   const valid = text !== "" && Number.isFinite(value) && value >= min && value <= max;
-  return { value, error: valid ? undefined : `${min}~${max} px 사이로 입력하세요.` };
+  return { value, error: valid ? undefined : `${min}~${max} ${canvas.value.unit} 사이로 입력하세요.` };
 }
 
 function editDimension(field: Dimension, text: string) {
   drafts.value[field] = text;
   const next = readDimension(field);
-  if (next.error) return;
-  selected.value[field] = next.value;
+  const object = selected.value;
+  if (next.error || !object) return;
+  object[field] = next.value;
 
   const paired = pairedDimension[field];
   const pending = readDimension(paired);
-  if (!pending.error) selected.value[paired] = pending.value;
-}
-
-function setZoom(value: number) {
-  zoom.value = Math.min(160, Math.max(25, value));
-}
-
-function fitCanvas() {
-  const viewport = stage.value?.parentElement;
-  const area = sheetArea.value;
-  if (!viewport || !area) return;
-  const padding = getComputedStyle(area);
-  const width = viewport.clientWidth - area.offsetLeft - parseFloat(padding.paddingLeft) - parseFloat(padding.paddingRight);
-  const height = viewport.clientHeight - area.offsetTop - parseFloat(padding.paddingTop) - parseFloat(padding.paddingBottom);
-  const widthScale = width / canvas.width;
-  const heightScale = height / canvas.height;
-  setZoom(Math.floor(Math.min(widthScale, heightScale, 1) * 100));
+  if (!pending.error) object[paired] = pending.value;
 }
 </script>
 
 <template>
-  <WorkspaceLayout class="workspace-example" label="작업 캔버스" :properties="showProperties ? fields : undefined"
+  <WorkspaceLayout class="workspace-example" label="작업 캔버스" :properties="showProperties && selected ? fields : undefined"
     :inspector-id="`${layoutId}-inspector`">
     <template #header>
-      <span class="ui-control-text" data-ui-control-size="sm"><WireframePlaceholder class="layout-preview-title" /></span>
+      <strong class="workspace-title">레이아웃 초안</strong>
       <UIButton :icon="PanelRight" label="속성 패널" size="sm" variant="outline" :aria-expanded="showProperties"
         :aria-controls="showProperties ? `${layoutId}-inspector` : undefined" @click="showProperties = !showProperties" />
     </template>
 
     <template #tools>
       <UIToggleButton v-model="showGrid" :icon="Grid2X2" label="격자 표시" size="sm" variant="ghost" />
-      <UIButton :icon="Scan" label="캔버스 맞춤" size="sm" variant="ghost" @click="fitCanvas" />
+      <UIButton :icon="Scan" label="캔버스 맞춤" size="sm" variant="ghost" :disabled="!activeDocument" @click="preview?.fit()" />
     </template>
 
-    <div ref="stage" class="sheet-stage" dir="ltr"
-      :style="{ '--sheet-width': `${canvas.width * scale}px`, '--sheet-height': `${canvas.height * scale}px`, '--sheet-grid': `${rulerStep * scale}px` }">
-      <div class="sheet-ruler-corner" aria-hidden="true" />
-      <div class="sheet-ruler-rail sheet-ruler-rail--top">
-        <UIRuler class="sheet-ruler-x" :style="horizontalRuler.style" :start="horizontalRuler.start" :end="horizontalRuler.end"
-          :step="rulerStep" :major-every="majorEvery" label="가로 눈금, 픽셀" />
-      </div>
-      <div class="sheet-ruler-rail sheet-ruler-rail--left">
-        <UIRuler class="sheet-ruler-y" :style="verticalRuler.style" :start="verticalRuler.start" :end="verticalRuler.end"
-          :step="rulerStep" :major-every="majorEvery" orientation="vertical" label="세로 눈금, 픽셀" />
-      </div>
-      <div ref="sheetArea" class="sheet-area">
-        <div class="sheet" :class="{ 'sheet--grid': showGrid }">
-          <button v-for="object in objects" :key="object.id" type="button" class="sheet-object" :data-object="object.id"
+    <UITabs v-model="activeId" class="workspace-tabs" variant="document" activation-mode="manual" :items="tabItems"
+      label="열린 작업" @close="closeDocument" @reorder="reorderDocuments">
+      <template #actions>
+        <UIButton :icon="Plus" label="새 작업 탭" size="sm" variant="ghost" @click="addDocument" />
+      </template>
+      <template #panel="{ item }">
+        <WorkspaceCanvas v-if="activeDocument?.value === item.value" ref="preview" v-model:view="activeDocument.view"
+          :canvas="canvas" :zoom-limits="zoomLimits" :grid="showGrid">
+          <UIPrimitive v-for="object in activeDocument.objects" :key="object.id" as="button" type="button" class="sheet-object" :data-object="object.id"
             :style="{ left: `${object.x / canvas.width * 100}%`, top: `${object.y / canvas.height * 100}%`, width: `${object.width / canvas.width * 100}%`, height: `${object.height / canvas.height * 100}%` }"
-            :aria-pressed="object.id === selectedId" :aria-label="object.name" @click="selectedId = object.id" />
-        </div>
-      </div>
-    </div>
+            :aria-pressed="object.id === activeDocument.selectedId" :aria-label="object.name" @click="activeDocument.selectedId = object.id" />
+        </WorkspaceCanvas>
+      </template>
+      <template #empty><p class="workspace-empty">새 작업 탭을 열어 시안을 편집하세요.</p></template>
+    </UITabs>
 
+    <template #inspector-heading>
+      <strong v-if="selected" class="workspace-inspector-heading">{{ selected.name }} 속성</strong>
+    </template>
     <template #property="{ item }">
       <UIInput :id="item.controlId" :model-value="drafts[item.id]" inputmode="decimal" size="sm"
         :aria-invalid="errors[item.id] ? 'true' : undefined"
         :aria-describedby="errors[item.id] ? `${item.controlId}-error` : undefined"
-        @update:model-value="value => editDimension(item.id, value)" />
+        @update:model-value="value => editDimension(item.id, value)">
+        <template #trailing>{{ canvas.unit }}</template>
+      </UIInput>
       <p v-if="errors[item.id]" :id="`${item.controlId}-error`" role="status" class="workspace-error">{{ errors[item.id] }}</p>
     </template>
 
     <template #status>
-      <span class="ui-control-text" data-ui-control-size="sm"><WireframePlaceholder class="workspace-status-line" /></span>
-      <div class="workspace-zoom">
-        <UIButton :icon="Minus" label="축소" size="sm" variant="ghost" :disabled="zoom <= 25" @click="setZoom(zoom - 10)" />
-        <span class="ui-control-text" data-ui-control-size="sm">{{ zoom }}%</span>
-        <UIButton :icon="Plus" label="확대" size="sm" variant="ghost" :disabled="zoom >= 160" @click="setZoom(zoom + 10)" />
+      <span v-if="activeDocument" class="workspace-dimensions" aria-label="캔버스 크기">{{ canvas.width }} × {{ canvas.height }} {{ canvas.unit }}</span>
+      <div v-if="activeDocument" class="workspace-zoom">
+        <UIButton :icon="Minus" label="축소" size="sm" variant="ghost" :disabled="zoom <= zoomLimits.min" @click="preview?.zoomBy(-10)" />
+        <span class="ui-control-text" data-ui-control-size="sm">{{ Math.round(zoom) }}%</span>
+        <UIButton :icon="Plus" label="확대" size="sm" variant="ghost" :disabled="zoom >= zoomLimits.max" @click="preview?.zoomBy(10)" />
       </div>
     </template>
   </WorkspaceLayout>
@@ -163,7 +158,26 @@ function fitCanvas() {
   --ui-workspace-inspector-width: min(14rem, 31cqi);
 }
 
-.workspace-status-line { --wireframe-inline-size: 4rem; }
+.workspace-tabs { block-size: 100%; }
+
+.workspace-empty {
+  margin: 0;
+  padding: var(--ui-space-lg);
+  color: var(--ui-color-text-muted);
+}
+
+.workspace-title,
+.workspace-inspector-heading {
+  font-size: var(--ui-font-size-body-sm);
+  font-weight: 650;
+}
+
+.workspace-inspector-heading {
+  display: block;
+  margin-block-end: var(--ui-space-sm);
+}
+
+.workspace-dimensions { font-variant-numeric: tabular-nums; }
 .workspace-error { margin: var(--ui-space-xs) 0 0; color: var(--ui-color-danger); font-size: var(--ui-font-size-caption); }
 
 .workspace-zoom {
@@ -171,87 +185,6 @@ function fitCanvas() {
   align-items: center;
   gap: var(--ui-space-xs);
   font-variant-numeric: tabular-nums;
-}
-
-.sheet-stage {
-  --sheet-ruler-width: 2.25rem;
-  --sheet-ruler-height: 1.5rem;
-
-  position: relative;
-  display: grid;
-  grid-template: var(--sheet-ruler-height) 1fr / var(--sheet-ruler-width) 1fr;
-  inline-size: max-content;
-  min-inline-size: 100%;
-  min-block-size: 100%;
-}
-
-.sheet-ruler-corner,
-.sheet-ruler-rail {
-  position: sticky;
-  display: grid;
-  background: var(--ui-color-surface);
-}
-
-.sheet-ruler-corner {
-  z-index: 2;
-  grid-area: 1 / 1;
-  inset-block-start: 0;
-  inset-inline-start: 0;
-  place-items: center;
-  box-shadow: inset -1px -1px var(--ui-color-divider);
-}
-
-.sheet-ruler-rail {
-  z-index: 1;
-  overflow: clip;
-}
-
-.sheet-ruler-rail--top {
-  grid-area: 1 / 2;
-  inset-block-start: 0;
-  box-shadow: inset 0 -1px var(--ui-color-divider);
-}
-
-.sheet-ruler-rail--left {
-  grid-area: 2 / 1;
-  inset-inline-start: 0;
-  box-shadow: inset -1px 0 var(--ui-color-divider);
-}
-
-.sheet-ruler-rail > .sheet-ruler-x {
-  position: absolute;
-  inset-block-end: 0;
-  inset-inline-start: calc((100% - var(--sheet-width)) / 2 + var(--ruler-offset));
-  inline-size: var(--ruler-length);
-}
-
-.sheet-ruler-rail > .sheet-ruler-y {
-  position: absolute;
-  inset-block-start: calc((100% - var(--sheet-height)) / 2 + var(--ruler-offset));
-  inset-inline: 0;
-  block-size: var(--ruler-length);
-}
-
-.sheet-area {
-  display: grid;
-  grid-area: 2 / 2;
-  place-items: center;
-  padding: var(--ui-space-lg);
-}
-
-.sheet {
-  position: relative;
-  inline-size: var(--sheet-width);
-  block-size: var(--sheet-height);
-  background: var(--ui-color-surface);
-  outline: 1px solid var(--ui-color-divider);
-  box-shadow: var(--ui-shadow-elevated);
-}
-
-.sheet--grid {
-  background-image: linear-gradient(to right, var(--ui-color-divider) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--ui-color-divider) 1px, transparent 1px);
-  background-size: var(--sheet-grid) var(--sheet-grid);
 }
 
 .sheet-object {
