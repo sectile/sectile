@@ -11,5 +11,5 @@ const stay = ref<{ start: DateValue; end: DateValue } | null>({
 </script>
 
 <template>
-  <UIRangeCalendar v-model="stay" label="숙박 달력" clearable :readonly="readonly" />
+  <UIRangeCalendar v-model="stay" label="숙박 달력" :readonly="readonly" />
 </template>

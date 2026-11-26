@@ -4,21 +4,19 @@ import { vueExampleCode } from "~/utils/vue-example-code";
 
 const initialTags = ["Vue", "DOM", "접근성"];
 const tags = ref<readonly string[]>(initialTags);
-const clearable = ref(true);
 const splitPaste = ref(false);
 const reorderable = ref(false);
 const attributes = computed(() => ({
   label: "프로젝트 기술",
   placeholder: "기술 추가",
-  clearable: clearable.value || undefined,
   splitPaste: splitPaste.value || undefined,
   reorderable: reorderable.value || undefined,
 }));
 const code = computed(() => vueExampleCode("UITagsInput", {
   script: [
-    'import { ref } from "vue";',
+    'import { ref } from "vue"',
     "",
-    `const tags = ref<readonly string[]>([${initialTags.map(tag => JSON.stringify(tag)).join(", ")}]);`,
+    `const tags = ref<readonly string[]>([${initialTags.map(tag => JSON.stringify(tag)).join(", ")}])`,
   ],
   attributes: { "v-model": "tags", ...attributes.value },
 }));
@@ -27,7 +25,6 @@ const code = computed(() => vueExampleCode("UITagsInput", {
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }" :code="code">
     <template #header>
-      <UISwitch variant="outline" v-model="clearable" size="sm" label="clearable" />
       <UISwitch variant="outline" v-model="splitPaste" size="sm" label="split-paste" />
       <UISwitch variant="outline" v-model="reorderable" size="sm" label="reorderable" />
     </template>

@@ -10,7 +10,7 @@ const submitted = ref("");
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
     <UIForm @submit="({ values }) => { submitted = String(values.arrival ?? '') }">
       <UIFormField name="arrival" label="도착 시간" label-mode="labelledby" required>
-        <UITimePicker v-model="time" inline clearable />
+        <UITimePicker v-model="time" inline />
       </UIFormField>
       <div class="example-actions example-actions--column-gap-md"><UIFormSubmit>시간 확정</UIFormSubmit></div>
     </UIForm>

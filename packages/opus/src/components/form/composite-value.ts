@@ -1,10 +1,15 @@
 import { compositeControlCapabilities, provideFormControlOwner, useFormControl, type FormSubmissionRegistration } from "@sectile/vue/form";
-import { h, mergeProps, onBeforeUnmount, onMounted, onUpdated, shallowRef, type VNodeChild } from "vue";
-import { useFieldClear } from "../clear/clearable";
+import { h, inject, mergeProps, onBeforeUnmount, onMounted, onUpdated, provide, shallowRef, type InjectionKey, type VNodeChild } from "vue";
 import { useInputState, type FormControlProps } from "../control-attrs";
 
 type Props = FormControlProps & { disabled?: boolean; readonly?: boolean };
 const ownedSubmission = ["name", "form", "disabled", "readonly", "required"] as const;
+
+const compositeValueResetKey: InjectionKey<() => void> = Symbol("compositeValueReset");
+
+export function provideCompositeValueReset(reset: () => void) {
+  provide(compositeValueResetKey, reset);
+}
 
 // This adapter is for widgets without a native validation target for the whole value.
 export function useCompositeValueForm(props: Props, options: {
@@ -15,7 +20,7 @@ export function useCompositeValueForm(props: Props, options: {
   requiredMessage?: string;
 }) {
   const state = useInputState(props);
-  const clear = useFieldClear();
+  const modelReset = inject(compositeValueResetKey, undefined);
   const constraint = shallowRef<HTMLSelectElement>();
   // Keep the visible control as the first sibling, including with as-child projection.
   const root = () => (constraint.value?.previousElementSibling as HTMLElement | undefined) ?? null;
@@ -41,7 +46,7 @@ export function useCompositeValueForm(props: Props, options: {
   let nativeForm: HTMLFormElement | undefined;
   function resetNative(event: Event) {
     queueMicrotask(() => {
-      if (!event.defaultPrevented && event.target === nativeForm) (options.reset ?? clear?.reset)?.();
+      if (!event.defaultPrevented && event.target === nativeForm) (options.reset ?? modelReset)?.();
     });
   }
   function syncNativeForm(next?: HTMLFormElement) {

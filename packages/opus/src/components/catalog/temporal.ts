@@ -1,6 +1,5 @@
 import { computed, defineComponent, h, inject, mergeProps, provide, shallowRef, watch, type Component, type PropType } from "vue";
 import { Clock } from "@lucide/vue";
-import { clearRecipe } from "../clear/clear-recipe";
 import { withCalendarDayLabel } from "./calendar-day";
 import { TemporalProvider, useTemporalEditingFormatter, useTemporalFormatter, type TemporalFormatterOptions } from "@sectile/vue/temporal/temporal-provider";
 import { DateField } from "@sectile/vue/temporal/date-field";
@@ -33,13 +32,13 @@ import {
 } from "@sectile/vue/temporal/time-picker";
 import { YearPickerRoot, YearPickerAnchor, YearPickerInput } from "@sectile/vue/temporal/year-picker";
 import { YearRangePickerRoot, YearRangePickerAnchor, YearRangePickerStartInput, YearRangePickerEndInput, YearRangePickerContent, YearRangePickerGrid, YearRangePickerCell } from "@sectile/vue/temporal/year-range-picker";
-import { withClearableControl, withClearableModel } from "../clear/with-clearable";
+import { withClearableControl, withClearableModel, withControlModel } from "../clear/with-clearable";
 import { controlFlag, useFieldClear } from "../clear/clearable";
 import UIFieldClear from "../clear/UIFieldClear.vue";
 import { withAnimatedOverlayPart } from "./overlay-motion-part";
 import { definedControlAttrs } from "../control-attrs";
 import { useCompositeValueForm } from "../form/composite-value";
-import { withPolicyProps, type ClearablePolicyComponent } from "../policy-props";
+import { withPolicyProps, type ClearablePolicyComponent, type WithPolicyProps } from "../policy-props";
 import { timeColumnRecipe } from "./calendar-recipe";
 import UIScrollFade from "../scroll/UIScrollFade.vue";
 import { useScrollArea } from "../scroll/useScrollArea";
@@ -276,14 +275,13 @@ const TimePickerComposition = defineComponent({
     } satisfies TimePickerExpose);
 
     function renderPicker(bindings: Record<string, unknown>) {
-      const framed = props.inline && clear?.enabled.value;
-      return h(TimePickerRoot, mergeProps(bindings, {
+      return h(TimePickerRoot, {
+        ...bindings,
         asChild: false,
         id: props.inline ? props.id : undefined,
         format: props.format,
         ref: picker,
-        ...clearRecipe({ placement: framed ? "inline" : undefined }).frame,
-      }), {
+      }, {
         default: (state: TimePickerRootSlotProps) => [
           props.inline ? state.parts.map(part => h(UITimePickerColumn, { part, key: part }, {
             default: renderTimeItems,
@@ -294,7 +292,7 @@ const TimePickerComposition = defineComponent({
             readonly: state.readonly,
             requestClose: () => picker.value?.requestClose(),
           }),
-          clear?.enabled.value ? h(UIFieldClear) : null,
+          !props.inline && clear?.enabled.value ? h(UIFieldClear) : null,
         ],
       });
     }
@@ -314,9 +312,9 @@ const TimePickerComposition = defineComponent({
 const timePickerExpose = ["element", "focus", "select", "requestClose", "selectChoice"];
 export const UITimePicker: ClearablePolicyComponent<TimePickerWithInline, typeof timePolicyProps> = withClearableModel(withPolicyProps(TimePickerComposition, timePolicyProps, timePickerExpose), null, { expose: timePickerExpose });
 
-export const UICalendar: ClearablePolicyComponent<ComposedCalendarComponent<typeof CalendarRoot, CalendarTimeModels>, typeof calendarPolicyProps> = withClearableModel(withPolicyProps(withCalendarDefaults<typeof CalendarRoot, CalendarTimeModels>(CalendarRoot, {
+export const UICalendar: WithPolicyProps<ComposedCalendarComponent<typeof CalendarRoot, CalendarTimeModels>, typeof calendarPolicyProps> = withControlModel(withPolicyProps(withCalendarDefaults<typeof CalendarRoot, CalendarTimeModels>(CalendarRoot, {
   content: CalendarContent, inputs: [CalendarInput], timePicker: UITimePicker, inlineTime: "single",
-}) as ComposedCalendarComponent<typeof CalendarRoot, CalendarTimeModels>, calendarPolicyProps), null, { label: "날짜 지우기" });
+}) as ComposedCalendarComponent<typeof CalendarRoot, CalendarTimeModels>, calendarPolicyProps), null);
 
 export const UIDateTimeRangePicker: ClearablePolicyComponent<CalendarFormComponent<typeof DateTimeRangePicker, RangeDateTimePickerOptions>, typeof dateTimeRangePickerPolicyProps> = withClearableModel(withPolicyProps(withCalendarDefaults<typeof DateTimeRangePicker, RangeDateTimePickerOptions>(DateTimeRangePicker, {
   kind: "date-time-range", anchor: UIDateTimeRangePickerAnchor, content: UIDateTimeRangePickerContent,
@@ -415,11 +413,11 @@ const InlineRangeCalendar = defineComponent({
   },
 }) as typeof RangeCalendarRoot;
 const InlineRangeCalendarContent: typeof RangeCalendarContent = withRangeContentPresentation(RangeCalendarContent);
-export const UIRangeCalendar: ClearablePolicyComponent<ComposedCalendarComponent<typeof RangeCalendarRoot, RangeCalendarTimeModels>, typeof calendarPolicyProps> = withClearableModel(withPolicyProps(withCalendarDefaults<typeof RangeCalendarRoot, RangeCalendarTimeModels>(InlineRangeCalendar, {
+export const UIRangeCalendar: WithPolicyProps<ComposedCalendarComponent<typeof RangeCalendarRoot, RangeCalendarTimeModels>, typeof calendarPolicyProps> = withControlModel(withPolicyProps(withCalendarDefaults<typeof RangeCalendarRoot, RangeCalendarTimeModels>(InlineRangeCalendar, {
   content: InlineRangeCalendarContent, inputs: [RangeCalendarStartInput, RangeCalendarEndInput],
   grid: InlineRangeGrid, cell: InlineRangeCell, monthCell: InlineRangeMonthCell,
   timePicker: UITimePicker, inlineTime: "range",
-}) as ComposedCalendarComponent<typeof RangeCalendarRoot, RangeCalendarTimeModels>, calendarPolicyProps), null, { label: "범위 지우기" });
+}) as ComposedCalendarComponent<typeof RangeCalendarRoot, RangeCalendarTimeModels>, calendarPolicyProps), null);
 export {
   DatePickerPortal as UIDatePickerPortal,
   DatePickerGrid as UIDatePickerGrid,

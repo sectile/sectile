@@ -4,7 +4,7 @@ import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { renderedElements } from "./rendered-elements.mjs";
 import {
-  CheckboxGroup as UICheckboxGroup, ColorPicker as UIColorPicker, Combobox as UICombobox, Editable as UIEditable, FieldClear as UIFieldClear, FileUpload as UIFileUpload, Listbox as UIListbox, NumberField as UINumberField,
+  CheckboxGroup as UICheckboxGroup, ColorPicker as UIColorPicker, Combobox as UICombobox, Editable as UIEditable, FileUpload as UIFileUpload, Listbox as UIListbox, NumberField as UINumberField,
   PinInput as UIPinInput, QuantityField as UIQuantityField, Rating as UIRating, SpinButton as UISpinButton, TagsInput as UITagsInput, ToggleGroup as UIToggleGroup, TreeSelect as UITreeSelect,
 } from "@connextable/ui";
 
@@ -12,12 +12,11 @@ function render(component, props, slots) {
   return renderToString(createSSRApp({ render: () => h(component, props, slots) }));
 }
 
-test("PIN length controls how many inputs render, including with clearing enabled", async () => {
+test("PIN length controls how many inputs render", async () => {
   const standard = await render(UIPinInput, { label: "인증 코드" });
   assert.equal([...standard.matchAll(/<input[^>]*type="text"/g)].length, 6);
-  const masked = await render(UIPinInput, { length: 4, defaultValue: "2846", mask: true, clearable: true });
+  const masked = await render(UIPinInput, { length: 4, defaultValue: "2846", mask: true });
   assert.equal([...masked.matchAll(/<input[^>]*type="password"/g)].length, 4);
-  assert.match(masked, /aria-label="인증 코드 지우기"/);
   const custom = await render(UIPinInput, { length: 1, label: "보안 키" });
   assert.match(custom, /aria-label="보안 키 1자리 중 1번째"/);
 });
@@ -48,11 +47,11 @@ test("simple choice roots render their options and preserve disabled choices", a
   const options = [{ value: "email", label: "이메일" }, { value: "sms", label: "문자", disabled: true }];
   for (const component of [UICheckboxGroup, UIListbox, UIToggleGroup]) {
     const defaultValue = component === UIListbox ? "email" : ["email"];
-    const html = await render(component, { options, defaultValue, clearable: true });
+    const html = await render(component, { options, defaultValue });
     assert.match(html, /이메일/);
     assert.match(html, /문자/);
     assert.match(html, /aria-disabled="true"| disabled/);
-    assert.match(html, /aria-label="선택 지우기"/);
+    assert.match(html, /aria-checked="true"|aria-selected="true"|aria-pressed="true"|\schecked[\s>]/);
   }
   const combo = await render(UICombobox, { items: [{ id: "email", label: "이메일" }], defaultOpen: true, placeholder: "알림 검색" });
   assert.match(combo, /placeholder="알림 검색"/);
@@ -71,21 +70,22 @@ test("a custom combobox editor still has the default results and accessible inpu
   assert.match(html, /role="option"[^>]*>[^]*디자인/);
 });
 
-test("decorating a tag preserves its text, delete action and the field controls", async () => {
-  const props = { defaultValue: ["승인", "검토"], clearable: true, placeholder: "상태 추가" };
+test("decorating tags preserves their text and individual delete actions", async () => {
+  const props = { defaultValue: ["승인", "검토"], placeholder: "상태 추가" };
   const slots = { "tag-icon": ({ tag }) => tag === "승인" ? h("svg", { "data-status": "approved" }) : null };
   for (const reorderable of [false, true]) {
     const html = await render(UITagsInput, { ...props, reorderable }, slots);
     assert.match(html, /<span[^>]*aria-hidden="true"[^>]*>(?:<!--.*?-->)*<svg data-status="approved"/);
     assert.match(html, />승인<\/span>/);
     assert.match(html, /aria-label="승인 삭제"/);
+    assert.match(html, /aria-label="검토 삭제"/);
     assert.match(html, /<input[^>]+placeholder="상태 추가"/);
-    assert.match(html, /aria-label="태그 모두 지우기"/);
+    assert.doesNotMatch(html, /aria-label="태그 모두 지우기"/);
     assert.equal(html.includes('aria-label="승인 이동"'), reorderable);
   }
   const readonly = await render(UITagsInput, { ...props, readonly: true }, slots);
   assert.match(readonly, /data-status="approved"/);
-  assert.doesNotMatch(readonly, /aria-label="승인 삭제"|aria-label="태그 모두 지우기"/);
+  assert.doesNotMatch(readonly, /aria-label="승인 삭제"|aria-label="검토 삭제"/);
 });
 
 test("editable and numeric roots supply the common input and actions", async () => {
@@ -98,10 +98,9 @@ test("editable and numeric roots supply the common input and actions", async () 
   assert.match(spinButton, /aria-label="줄이기"/);
 });
 
-test("editable supplies confirmation controls and lets the clear slot replace its button", async () => {
-  const props = { defaultValue: "배포 이름", clearable: true, clearLabel: "이름 지우기" };
+test("editable supplies optional confirmation controls", async () => {
+  const props = { defaultValue: "배포 이름" };
   const basic = await render(UIEditable, props);
-  assert.match(basic, /aria-label="이름 지우기"/);
   assert.doesNotMatch(basic, /aria-label="편집 저장"|aria-label="편집 취소"/);
 
   const custom = await render(UIEditable, {
@@ -109,12 +108,11 @@ test("editable supplies confirmation controls and lets the clear slot replace it
     showActions: true,
     validate: () => false,
     invalidMessage: "세 글자 이상 입력하세요.",
-  }, { clear: () => h(UIFieldClear, { text: true }) });
+  });
   assert.match(custom, /<button[^>]+hidden[^>]+aria-label="편집 저장"|<button[^>]+aria-label="편집 저장"[^>]+hidden/);
   assert.match(custom, /<button[^>]+hidden[^>]+aria-label="편집 취소"|<button[^>]+aria-label="편집 취소"[^>]+hidden/);
   assert.match(custom, /<small[^>]+aria-live="polite"><\/small>/);
-  assert.doesNotMatch(custom, /aria-label="이름 지우기"|aria-invalid="true"|세 글자 이상 입력하세요/);
-  assert.match(custom.replace(/<!--.*?-->/g, ""), />이름 지우기<\//);
+  assert.doesNotMatch(custom, /aria-invalid="true"|세 글자 이상 입력하세요/);
 });
 
 test("composed editors pass placeholders to their inputs without using them as values", async () => {

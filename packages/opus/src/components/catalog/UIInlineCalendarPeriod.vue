@@ -114,7 +114,6 @@ function focusHighlightedCell(grid: ParentNode | null) {
         {{ display.yearMonth(highlighted) }} <UIOpeningIcon />
       </button>
       <template #next><slot name="next" /></template>
-      <template v-if="$slots.clear" #clear><slot name="clear" /></template>
       <template #grid><slot name="grid" /></template>
     </UICalendarPeriodHeader>
   </div>

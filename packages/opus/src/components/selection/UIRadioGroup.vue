@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { RadioGroupItem, RadioGroupRoot, type RadioGroupItemSlotProps } from "@sectile/vue/radio-group";
+import { provideFormControlReset } from "@sectile/vue/form-boundary";
 import { useId } from "vue";
-import UIFieldClear from "../clear/UIFieldClear.vue";
-import { provideClearable, useClearableValue, type ClearableProps } from "../clear/clearable";
+import { useClearableValue } from "../clear/clearable";
 import { definedControlAttrs, useInputState, type FormControlProps } from "../control-attrs";
 import { useSelectionOptions, type SelectionOption } from "./selection-options";
 import UIItemIcon from "../UIItemIcon.vue";
@@ -20,10 +20,8 @@ const {
   disabled = undefined,
   readonly = undefined,
   required = undefined,
-  clearable,
-  clearLabel,
   ...controlProps
-} = defineProps<ClearableProps & FormControlProps & {
+} = defineProps<FormControlProps & {
   label?: string;
   options: readonly RadioGroupOption[];
   variant?: "plain" | "card";
@@ -47,15 +45,7 @@ const selection = useClearableValue(
   controlProps.defaultValue ?? "",
   value => emit("update:modelValue", value),
 );
-provideClearable({
-  enabled: () => clearable,
-  label: () => clearLabel,
-  disabled: () => disabled,
-  readonly: () => readonly,
-  hasValue: () => selection.value.value !== "",
-  clear: () => selection.set(""),
-  reset: selection.reset,
-});
+provideFormControlReset(selection.reset);
 </script>
 
 <template>
@@ -100,7 +90,6 @@ provideClearable({
         </span>
       </RadioGroupItem>
     </RadioGroupRoot>
-    <UIFieldClear text class="ui-radio-group__clear" />
   </div>
 </template>
 
@@ -109,10 +98,6 @@ provideClearable({
   display: grid;
   gap: var(--ui-space-sm);
   min-inline-size: 0;
-}
-
-.ui-radio-group__clear {
-  justify-self: end;
 }
 
 .ui-radio-group__label {

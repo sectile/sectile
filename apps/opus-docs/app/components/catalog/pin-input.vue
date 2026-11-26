@@ -12,7 +12,6 @@ const completed = ref(false);
 const selectedLength = ref<string | null>("6");
 const length = computed(() => selectedLength.value === "4" ? 4 : 6);
 const mask = ref(false);
-const clearable = ref(true);
 const readonly = ref(false);
 const disabled = ref(false);
 watch(length, count => { code.value = code.value.slice(0, count); });
@@ -21,16 +20,15 @@ const attributes = computed(() => ({
   label: "인증 코드",
   length: length.value,
   mask: mask.value || undefined,
-  clearable: clearable.value || undefined,
   readonly: readonly.value || undefined,
   disabled: disabled.value || undefined,
 }));
 const source = computed(() => vueExampleCode("UIPinInput", {
   script: [
-    'import { ref } from "vue";',
+    'import { ref } from "vue"',
     "",
-    `const code = ref(${JSON.stringify(initialCode)});`,
-    "const completed = ref(false);",
+    `const code = ref(${JSON.stringify(initialCode)})`,
+    "const completed = ref(false)",
   ],
   attributes: { "v-model": "code", "@completion": "completed = $event", ...attributes.value },
 }));
@@ -43,7 +41,6 @@ const source = computed(() => vueExampleCode("UIPinInput", {
         <UISelect v-model="selectedLength" :options="lengths" size="sm" :aria-labelledby="labelId" />
       </PlaygroundExampleControl>
       <UISwitch variant="outline" v-model="mask" size="sm" label="mask" />
-      <UISwitch variant="outline" v-model="clearable" size="sm" label="clearable" />
       <UISwitch variant="outline" v-model="readonly" size="sm" label="readonly" />
       <UISwitch variant="outline" v-model="disabled" size="sm" label="disabled" />
     </template>

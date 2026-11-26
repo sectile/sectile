@@ -1,5 +1,7 @@
+import { provideFormControlReset } from "@sectile/vue/form-boundary";
 import { defineComponent, h, mergeProps, shallowRef, type Component, type Slots, type VNode, type VNodeChild } from "vue";
 import UIFieldClear from "./UIFieldClear.vue";
+import { provideCompositeValueReset } from "../form/composite-value";
 import { clearRecipe } from "./clear-recipe";
 import { controlFlag, hasClearableValue, provideClearable, useClearableValue, useFieldClear, type ClearableProps } from "./clearable";
 
@@ -18,57 +20,79 @@ const clearableProps = {
   clearLabel: String,
 };
 
+type ControlModelOptions = { expose?: readonly string[] };
+type ClearOptions = {
+  label?: string;
+  clearInput?: boolean;
+  placement?: "inset" | "end";
+  defaultParts?: (attrs: Attrs) => VNode[];
+};
+
+export function withControlModel<Part extends Component>(
+  part: Part,
+  empty: ModelValue | ((attrs: Attrs) => ModelValue),
+  options: ControlModelOptions = {},
+): Part {
+  return wrapControlModel(part, empty, options);
+}
+
 export function withClearableModel<Part extends Component>(
   part: Part,
   empty: ModelValue | ((attrs: Attrs) => ModelValue),
-  options: {
-    label?: string;
-    clearInput?: boolean;
-    placement?: "inset" | "end" | "panel";
-    expose?: readonly string[];
-    defaultParts?: (attrs: Attrs) => VNode[];
-  } = {},
+  options: ControlModelOptions & ClearOptions = {},
 ): ClearableComponent<Part> {
+  return wrapControlModel(part, empty, { expose: options.expose, clear: options }) as unknown as ClearableComponent<Part>;
+}
+
+function wrapControlModel<Part extends Component>(
+  part: Part,
+  empty: ModelValue | ((attrs: Attrs) => ModelValue),
+  { expose: exposedKeys, clear: clearOptions }: ControlModelOptions & { clear?: ClearOptions },
+): Part {
   const metadata = part as Part & { __sectileFormLabelMode?: "for" | "labelledby" };
   return defineComponent({
     inheritAttrs: false,
     __sectileFormLabelMode: metadata.__sectileFormLabelMode,
-    props: clearableProps,
-    emits: options.clearInput ? ["update:modelValue", "update:inputValue"] : ["update:modelValue"],
+    props: clearOptions ? clearableProps : undefined,
+    emits: clearOptions?.clearInput ? ["update:modelValue", "update:inputValue"] : ["update:modelValue"],
     setup(props, { attrs, slots, emit, expose }) {
-      const handle = options.expose ? shallowRef<ControlHandle>() : undefined;
+      const handle = exposedKeys ? shallowRef<ControlHandle>() : undefined;
       const emptyValue = () => typeof empty === "function" ? empty(attrs) : empty;
       const model = useClearableValue(
         () => readAttr<ModelValue>(attrs, "modelValue", "model-value"),
         readAttr<ModelValue>(attrs, "defaultValue", "default-value") ?? emptyValue(),
         value => emit("update:modelValue", value),
       );
-      const input = options.clearInput ? useClearableValue(
+      const input = clearOptions?.clearInput ? useClearableValue(
         () => readAttr<string>(attrs, "inputValue", "input-value"),
         readAttr<string>(attrs, "defaultInputValue", "default-input-value") ?? "",
         value => emit("update:inputValue", value),
       ) : undefined;
-      provideClearable({
-        enabled: () => props.clearable,
-        label: () => props.clearLabel ?? options.label,
-        disabled: () => controlFlag(attrs.disabled),
-        readonly: () => controlFlag(attrs.readonly),
-        hasValue: () => hasClearableValue(model.value.value) || Boolean(input?.value.value),
-        clear() {
-          if (hasClearableValue(model.value.value)) model.set(emptyValue());
-          if (input?.value.value) input.set("");
-        },
-        reset() {
-          model.reset();
-          input?.reset();
-        },
-      });
-      if (options.expose && handle) {
-        const exposed = Object.fromEntries(options.expose.filter(key => key !== "element").map(key => [key, (...args: unknown[]) => {
+      function reset() {
+        model.reset();
+        input?.reset();
+      }
+      provideCompositeValueReset(reset);
+      if (clearOptions) {
+        provideClearable({
+          enabled: () => props.clearable,
+          label: () => props.clearLabel ?? clearOptions.label,
+          disabled: () => controlFlag(attrs.disabled),
+          readonly: () => controlFlag(attrs.readonly),
+          hasValue: () => hasClearableValue(model.value.value) || Boolean(input?.value.value),
+          clear() {
+            if (hasClearableValue(model.value.value)) model.set(emptyValue());
+            if (input?.value.value) input.set("");
+          },
+          reset,
+        });
+      } else provideFormControlReset(reset);
+      if (exposedKeys && handle) {
+        const exposed = Object.fromEntries(exposedKeys.filter(key => key !== "element").map(key => [key, (...args: unknown[]) => {
           const method = handle.value?.[key];
           if (typeof method === "function") return method(...args);
         }]));
-        if (options.expose.includes("element")) {
+        if (exposedKeys.includes("element")) {
           Object.defineProperty(exposed, "element", { enumerable: true, get: () => handle.value?.element ?? null });
         }
         expose(exposed);
@@ -84,21 +108,20 @@ export function withClearableModel<Part extends Component>(
         });
       };
       return () => {
-        const defaultParts = options.defaultParts;
+        const defaultParts = clearOptions?.defaultParts;
         const asChild = isAsChild(attrs);
         const content = slots.default || asChild || !defaultParts ? slots : { ...slots, default: () => defaultParts(attrs) };
-        if (!options.placement || !props.clearable || asChild) return h(part, bindings(), content);
-        if (options.placement === "end") {
+        if (!clearOptions?.placement || !props.clearable || asChild) return h(part, bindings(), content);
+        if (clearOptions.placement === "end") {
           return h(part, bindings(), appendClear(content));
         }
-        const inset = options.placement === "inset";
-        return h(inset ? "span" : "div", clearRecipe({ placement: options.placement }).frame, [
+        return h("span", clearRecipe({ placement: "inset" }).frame, [
           h(part, bindings(), content),
           h(UIFieldClear),
         ]);
       };
     },
-  }) as unknown as ClearableComponent<Part>;
+  }) as unknown as Part;
 }
 
 function readAttr<Value>(attrs: Attrs, camel: string, kebab: string): Value | undefined {

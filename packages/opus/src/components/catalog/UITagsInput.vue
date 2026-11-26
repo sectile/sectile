@@ -6,17 +6,15 @@ import {
   type TagsInputRootProps,
   type TagsInputRootSlotProps,
 } from "@sectile/vue/tags-input";
-import { computed, mergeProps, nextTick, ref, type SetupContext } from "vue";
-import UIClearButton from "../clear/UIClearButton.vue";
-import { resolveClearFocus } from "../clear/clear-focus";
-import { useClearableValue, type ClearableProps } from "../clear/clearable";
+import { computed, mergeProps, ref, type SetupContext } from "vue";
+import { useClearableValue } from "../clear/clearable";
 import { definedControlAttrs } from "../control-attrs";
 import { fieldRecipe } from "../control-recipes";
 import { useCompositeValueForm } from "../form/composite-value";
 import UITagChips from "./UITagChips.vue";
 
 defineOptions({ inheritAttrs: false, __sectileFormLabelMode: "labelledby" });
-const props = withDefaults(defineProps<Omit<TagsInputRootProps, "asChild" | "policies"> & ClearableProps & {
+const props = withDefaults(defineProps<Omit<TagsInputRootProps, "asChild" | "policies"> & {
   size?: "sm" | "md" | "lg";
   variant?: "outline" | "soft";
   placeholder?: string;
@@ -36,7 +34,7 @@ defineSlots<{
 
 const policies = computed(() => ({ maxTags: props.maxTags, normalize: props.normalize, allowDuplicate: props.allowDuplicate }));
 const rootProps = computed(() => {
-  const { size, variant, placeholder, clearable, clearLabel, splitPaste, reorderable, name, form, required, maxTags, normalize, allowDuplicate, ...nativeProps } = props;
+  const { size, variant, placeholder, splitPaste, reorderable, name, form, required, maxTags, normalize, allowDuplicate, ...nativeProps } = props;
   return definedControlAttrs({
     ...nativeProps,
     removeLabel: nativeProps.removeLabel ?? ((tag: string) => `${tag} 삭제`),
@@ -62,13 +60,6 @@ function FormValue(_: unknown, { slots }: SetupContext) {
 function updateValue(value: readonly string[]) {
   notice.value = "";
   tags.set(value);
-}
-
-async function clearTags(event: MouseEvent) {
-  const restoreFocus = resolveClearFocus(event);
-  updateValue([]);
-  await nextTick();
-  restoreFocus();
 }
 
 function paste(event: ClipboardEvent, scope: TagsInputRootSlotProps) {
@@ -130,14 +121,6 @@ function paste(event: ClipboardEvent, scope: TagsInputRootSlotProps) {
         :aria-describedby="$attrs['aria-describedby'] ?? bindings['aria-describedby']"
         :aria-invalid="$attrs['aria-invalid'] ?? bindings['aria-invalid']"
         @paste="paste($event, state)"
-      />
-      <UIClearButton
-        v-if="clearable && state.value.length && !state.readonly && !state.disabled"
-        :label="clearLabel ?? '태그 모두 지우기'"
-        class="ui-clear-button--when-available"
-        data-scope="tags-input"
-        data-part="clear"
-        @click="clearTags"
       />
       <span v-if="splitPaste" class="ui-tags-input__announcement" role="status">{{ notice }}</span>
     </TagsInputRoot>

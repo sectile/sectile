@@ -7,8 +7,6 @@ export const clearRecipe = defineRecipe({
       input: { frame: { class: "ui-clearable-control" } },
       trigger: { frame: { class: "ui-clearable-control ui-clearable-control--trigger" } },
       inset: { frame: { class: "ui-clearable-control ui-clearable-control--temporal" } },
-      panel: { frame: { class: "ui-clearable-panel" } },
-      inline: { frame: { class: "ui-clearable-inline" } },
     },
     button: { icon: { button: { class: "ui-clear-button" } } },
   },

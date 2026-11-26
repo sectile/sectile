@@ -195,6 +195,7 @@ export const catalog: readonly CatalogEntry[] = [
     slug: "cascade-select",
     title: "CascadeSelect",
     description: "계층을 따라 내려가 항목을 선택합니다.",
+    parts: ["FieldClear"],
   },
   {
     slug: "color-picker",
@@ -224,9 +225,6 @@ export const catalog: readonly CatalogEntry[] = [
     slug: "editable",
     title: "Editable",
     description: "내용을 표시하다가 같은 자리에서 편집합니다.",
-    parts: [
-      "FieldClear",
-    ],
   },
   {
     slug: "listbox",

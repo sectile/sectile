@@ -16,6 +16,5 @@ const channels = ref<readonly string[]>(["email"]);
     :nodes="nodes"
     :default-expanded-values="['notifications']"
     label="알림 채널"
-    clearable
   />
 </template>

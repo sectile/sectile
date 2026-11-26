@@ -8,7 +8,7 @@ const selected = ref<string | readonly string[]>([]);
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
     <div>
-      <UIListbox v-model="selected" :items="channels" selection-mode="multiple" label="알림 수단" clearable />
+      <UIListbox v-model="selected" :items="channels" selection-mode="multiple" label="알림 수단" />
     </div>
     <template #footer>
       <output>선택 {{ (typeof selected === "string" ? selected : selected.join(", ")) || "없음" }}</output>

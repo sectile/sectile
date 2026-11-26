@@ -27,14 +27,16 @@
 
 ## 값 지우기
 
-`clearable`을 켜면 확정값이 있는 편집 가능한 컨트롤에 X 버튼을 표시한다. `clear-label`로 접근성 이름을 지정할 수 있다. Combobox와 TreeSelect는 선택값과 검색어를 함께 지운다. 버튼을 누르면 컨트롤의 평소 모델 갱신 경로를 거쳐 다음 빈 값으로 돌아간다.
+`clearable`을 지원하는 필드는 버튼을 눌러 현재 값을 비울 수 있다. `clear-label`로 접근성 이름을 지정한다. Combobox와 TreeSelect는 선택값과 검색어를 함께 지운다. 버튼을 누르면 기존 모델 갱신 경로를 거쳐 다음 빈 값으로 돌아간다.
 
 | 빈 값 | 컴포넌트 |
 | --- | --- |
-| `null` | Select, Combobox, CascadeSelect, CascadeList, NumberField, QuantityField, 날짜와 시간 필드와 피커, Calendar, RangeCalendar |
-| `[]` | TreeSelect, 다중 Listbox, CheckboxGroup, CheckboxTree, ToggleGroup, TagsInput, FileInput |
-| `""` | Input, Editable, PinInput, 단일 Listbox, RadioGroup, Rating |
+| `null` | Select, Combobox, CascadeSelect, NumberField, QuantityField, 날짜와 시간 필드와 팝업 피커 |
+| `[]` | TreeSelect, FileInput |
+| `""` | Input |
 
-피커의 X는 여는 버튼 옆에 배치한다. Listbox와 같은 조합형 그룹은 항목과 별도의 버튼을 배치한다. 기본 배치가 없는 사용자 정의 트리거에는 `UIFieldClear`를 조합할 수 있다. FileInput은 기본으로 제거 버튼을 표시하며 `:clearable="false"`로 숨길 수 있다. 화면에서 관리하는 필터 전체를 해제할 때는 `UIButton`에 해당 동작을 연결한다.
+지우기 버튼은 컨트롤의 기본 테두리와 배경을 사용한다. 피커의 X는 여는 버튼 옆에 배치한다. 기본 배치가 없는 사용자 정의 트리거에는 `UIFieldClear`를 조합할 수 있다. FileInput은 기본으로 제거 버튼을 표시하며 `:clearable="false"`로 숨길 수 있다.
+
+TagsInput은 각 칩에서 해당 태그를 삭제한다. 체크박스와 토글 그룹은 각 항목에서 선택을 바꾼다. 선택 목록과 달력에서 빈 값이 필요한 화면은 ‘선택 안 함’, ‘날짜 제한 해제’처럼 뜻이 분명한 동작을 제공한다. 폼 초기화는 각 컨트롤의 기본값으로 되돌린다.
 
 Checkbox와 Switch는 컨트롤 자체로 해제한다. Slider, SpinButton, ColorPicker의 모델은 항상 값을 가진다. Transfer의 할당 결과는 목록 간 이동 버튼으로 변경한다.

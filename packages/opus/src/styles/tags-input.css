@@ -135,9 +135,11 @@
   outline-offset: var(--ui-focus-ring-offset);
 }
 
-.ui-tags-input [data-part="item-delete"]:hover:not(:disabled) {
-  background: var(--ui-color-surface-hover);
-  color: var(--ui-color-text);
+@media (hover: hover) {
+  .ui-tags-input [data-part="item-delete"]:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--ui-color-surface-hover);
+    color: var(--ui-color-text);
+  }
 }
 
 .ui-tags-input [data-part="item-delete"]:active:not(:disabled) {

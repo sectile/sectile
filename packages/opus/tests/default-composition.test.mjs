@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createCommentVNode, createSSRApp, Fragment, h } from "vue";
 import { renderToString } from "vue/server-renderer";
+import { renderedElements } from "./rendered-elements.mjs";
 import {
   Button as UIButton, Calendar as UICalendar, DatePicker as UIDatePicker, DatePickerCell as UIDatePickerCell, DatePickerContent as UIDatePickerContent, DatePickerGrid as UIDatePickerGrid, DatePickerTrigger as UIDatePickerTrigger, DescriptionList as UIDescriptionList,
   DateRangeField as UIDateRangeField, DateRangePicker as UIDateRangePicker,
@@ -51,14 +52,16 @@ test("stepper labels can describe the next available step without replacing the 
     items: [{ value: "draft", label: "초안" }, { value: "done", label: "완료" }],
     defaultValue: "draft",
   }, { "next-label": ({ targetValue }) => targetValue === "done" ? "완료로 이동" : "마지막 단계" });
-  assert.match(html, /<button\b[^>]*>[^]*완료로 이동[^]*<\/button>/);
+  const next = renderedElements(html).find(({ tag, text }) => tag === "button" && text === "완료로 이동");
+  assert.ok(next, "the custom label belongs to the next-step button");
+  assert.ok(!next.attrs.has("disabled"));
 });
 
 test("select custom content keeps the built-in trigger and options in the configured portal", async () => {
   const context = {};
   const app = createSSRApp({
     render: () => h(UISelect, {
-      options: [{ value: "review", label: "검토" }],
+      options: [{ value: "review", label: "검토" }, { value: "pending", label: "대기" }, { value: "archived", label: "보관", disabled: true }],
       defaultValue: "review",
       defaultOpen: true,
       label: "상태",
@@ -78,6 +81,12 @@ test("select custom content keeps the built-in trigger and options in the config
   assert.match(popup, /data-width="trigger"/);
   assert.match(popup, /role="option"/);
   assert.match(popup, /data-mark="review"/);
+  const options = renderedElements(popup).filter(({ attrs }) => attrs.get("role") === "option");
+  assert.deepEqual(options.map(({ attrs }) => [attrs.get("aria-selected"), attrs.get("aria-disabled"), attrs.get("data-ui-feedback")]), [
+    ["true", undefined, "suppressed"],
+    ["false", undefined, undefined],
+    ["false", "true", "suppressed"],
+  ]);
 });
 
 test("buttons infer the icon-only layout from one icon and no rendered label", async () => {
@@ -96,6 +105,7 @@ test("buttons infer the icon-only layout from one icon and no rendered label", a
   const toggle = await render(UIToggleButton, { icon: Icon, defaultValue: true, label: "Pin" });
   assert.match(toggle, /aria-label="Pin"/);
   assert.match(toggle, /aria-pressed="true"/);
+  assert.match(toggle, /data-ui-feedback="suppressed"/);
   assert.match(toggle, /data-ui-control-shape="square"/);
 });
 
@@ -167,13 +177,24 @@ test("toolbar items expose action names, decorative icons and explicit toggle st
     h(UIToolbarItem, { value: "italic", pressed: true }, () => "Italic"),
     h(UIToolbarItem, { value: "copy", label: "Copy", icon: Icon }),
   ]);
-  assert.match(html, /role="toolbar"[^>]+aria-label="Text formatting"/);
-  const [bold, italic, copy] = html.match(/<button\b[\s\S]*?<\/button>/g);
-  assert.match(bold, /aria-label="Bold"[^>]+aria-pressed="false"/);
-  assert.match(bold, /aria-hidden="true"[^>]*><svg\b/);
-  assert.match(italic, /aria-pressed="true"[\s\S]*Italic/);
-  assert.match(copy, /aria-label="Copy"/);
-  assert.doesNotMatch(copy, /aria-pressed=/);
+  const elements = renderedElements(html);
+  const toolbar = elements.find(({ attrs }) => attrs.get("role") === "toolbar");
+  assert.equal(toolbar?.attrs.get("aria-label"), "Text formatting");
+  const [bold, italic, copy] = elements.filter(({ tag }) => tag === "button");
+  assert.equal(bold.attrs.get("aria-label"), "Bold");
+  assert.equal(bold.attrs.get("aria-pressed"), "false");
+  const icon = elements.find(({ tag }) => tag === "svg");
+  let hidden = false;
+  let element = icon;
+  for (; element && element !== bold; element = element.parent) {
+    hidden ||= element.attrs.get("aria-hidden") === "true";
+  }
+  assert.equal(element, bold, "the icon belongs to the Bold action");
+  assert.ok(hidden, "the Bold icon is decorative");
+  assert.equal(italic.text, "Italic");
+  assert.equal(italic.attrs.get("aria-pressed"), "true");
+  assert.equal(copy.attrs.get("aria-label"), "Copy");
+  assert.ok(!copy.attrs.has("aria-pressed"));
 });
 
 test("adopted toolbar buttons keep their toggle semantics", async () => {
@@ -276,12 +297,15 @@ test("inline calendars disable dates through the unavailable callback", async ()
 });
 
 test("the standalone inline time picker keeps a native submission value and validation target", async () => {
+  const props = { defaultValue: time, clearable: true, clearLabel: "시간 지우기" };
   const html = await render(UIForm, null, () => h(UIFormField, {
     name: "arrival", label: "Arrival", labelMode: "labelledby", required: true,
-  }, () => h(UITimePicker, { inline: true, defaultValue: time })));
+  }, () => h(UITimePicker, { ...props, inline: true })));
   assert.match(html, /<input[^>]+name="arrival"[^>]+value="09:30"/);
   assert.match(html, /<select[^>]+class="ui-form-constraint"[^>]+required/);
-  assert.doesNotMatch(html, /aria-haspopup="dialog"/);
+  assert.doesNotMatch(html, /aria-haspopup="dialog"|aria-label="시간 지우기"/);
+  const popup = await render(UITimePicker, props);
+  assert.match(popup, /aria-label="시간 지우기"/);
 });
 
 test("year navigation keeps a year selectable when only part of it is available", async () => {

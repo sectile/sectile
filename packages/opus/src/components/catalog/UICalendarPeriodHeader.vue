@@ -98,11 +98,7 @@ watch([yearOpen, () => choosingMonth], async ([showYears], _, onCleanup) => {
           </YearPickerGrid>
         </YearPickerContent>
       </YearPickerRoot>
-      <div v-if="$slots.clear" class="ui-calendar-period-header__end">
-        <slot name="next" />
-        <slot name="clear" />
-      </div>
-      <slot v-else name="next" />
+      <slot name="next" />
     </header>
     <slot name="grid" />
   </div>
@@ -150,24 +146,6 @@ watch([yearOpen, () => choosingMonth], async ([showYears], _, onCleanup) => {
   align-items: center;
   gap: var(--ui-calendar-period-gap) var(--ui-space-xs);
   text-align: center;
-}
-
-.ui-calendar-period-header:has(> .ui-calendar-period-header__end) {
-  grid-template-columns: minmax(var(--ui-calendar-cell-height), 1fr) auto minmax(max-content, 1fr);
-}
-
-.ui-calendar-period-header__end {
-  display: grid;
-  grid-template-columns: auto var(--ui-calendar-cell-height);
-  justify-self: end;
-  align-items: center;
-  gap: var(--ui-space-2xs);
-}
-
-.ui-calendar-period-header__end > :slotted(.ui-clear-button) {
-  --ui-clear-size: var(--ui-calendar-cell-height);
-
-  grid-column: 2;
 }
 
 .ui-calendar-period-header__year {

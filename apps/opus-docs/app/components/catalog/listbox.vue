@@ -12,7 +12,7 @@ const selected = ref("production");
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
-    <UIListbox v-model="selected" :options="options" label="실행 환경" clearable />
+    <UIListbox v-model="selected" :options="options" label="실행 환경" />
     <template #footer><output>{{ options.find(option => option.value === selected)?.label ?? "선택 없음" }}</output></template>
   </PlaygroundExample>
 </template>

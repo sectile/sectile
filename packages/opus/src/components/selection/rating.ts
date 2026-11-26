@@ -1,20 +1,15 @@
 import { Star } from "@lucide/vue";
-import { RatingClear, RatingItem, RatingRoot, type RatingRootSlotProps } from "@sectile/vue/rating";
+import { RatingItem, RatingRoot } from "@sectile/vue/rating";
 import { defineComponent, h, type Component, type PropType } from "vue";
-import { withClearButton } from "../clear/clear-button-part";
-import { clearRecipe } from "../clear/clear-recipe";
 import { controlFlag } from "../clear/clearable";
-import type { ClearableComponent } from "../clear/with-clearable";
 import { useInputState } from "../control-attrs";
 
-const UIRatingClear: typeof RatingClear = withClearButton(RatingClear, "평가 지우기");
-type RatingInstance = InstanceType<ClearableComponent<typeof RatingRoot>>;
+type RatingInstance = InstanceType<typeof RatingRoot>;
 
 export const UIRating = defineComponent({
   inheritAttrs: false,
   __sectileFormLabelMode: "labelledby",
   props: {
-    clearLabel: String,
     label: String,
     icon: [Object, Function] as PropType<Component>,
   },
@@ -25,25 +20,21 @@ export const UIRating = defineComponent({
       get readonly() { return controlFlag(attrs.readonly); },
     });
     return () => {
-      const items = attrs.items as readonly string[];
+      const { clearable: _clearable, clearLabel: _clearLabel, "clear-label": _clearLabelAttr, ...rootAttrs } = attrs;
+      const items = rootAttrs.items as readonly string[];
       return h(RatingRoot, {
-        ...attrs,
+        ...rootAttrs,
         asChild: false,
         items,
         required: required.value && editable.value,
-        class: [attrs.class, clearRecipe({ placement: controlFlag(attrs.clearable) ? "inline" : undefined }).frame.class],
         ...(props.label !== undefined ? { "aria-label": props.label } : {}),
       }, {
-        default: (state: RatingRootSlotProps) => {
-          const children = items.map(value =>
-            h(RatingItem, { key: value, value, "aria-label": value }, () =>
-              h(props.icon ?? Star, { "aria-hidden": "true", focusable: "false" })));
-          if (!state.clearable || !state.value || state.disabled || state.readonly) return children;
-          return [...children, h(UIRatingClear, { "aria-label": props.clearLabel })];
-        },
+        default: () => items.map(value =>
+          h(RatingItem, { key: value, value, "aria-label": value }, () =>
+            h(props.icon ?? Star, { "aria-hidden": "true", focusable: "false" }))),
       });
     };
   },
 }) as unknown as new () => Omit<RatingInstance, "$props" | "$slots"> & {
-  $props: Omit<RatingInstance["$props"], "asChild"> & { label?: string; icon?: Component };
+  $props: Omit<RatingInstance["$props"], "asChild" | "clearable"> & { label?: string; icon?: Component };
 };

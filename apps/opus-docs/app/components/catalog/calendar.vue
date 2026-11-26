@@ -9,5 +9,5 @@ const selected = ref<DateValue | null>(initial);
 </script>
 
 <template>
-  <UICalendar v-model="selected" :default-highlighted-value="initial" label="배포 달력" clearable :readonly="readonly" />
+  <UICalendar v-model="selected" :default-highlighted-value="initial" label="배포 달력" :readonly="readonly" />
 </template>

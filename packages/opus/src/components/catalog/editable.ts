@@ -10,15 +10,13 @@ import {
   type EditableRootProps,
   type EditableRootSlotProps,
 } from "@sectile/vue/editable";
-import { defineComponent, h, useId, type PropType, type SlotsType, type VNodeChild } from "vue";
-import UIFieldClear from "../clear/UIFieldClear.vue";
-import { withClearableModel } from "../clear/with-clearable";
+import { defineComponent, h, useId, type PropType } from "vue";
+import { withControlModel } from "../clear/with-clearable";
 import { definedControlAttrs, type FormControlProps } from "../control-attrs";
-import { withPolicyProps, type ClearablePolicyComponent } from "../policy-props";
+import { withPolicyProps, type WithPolicyProps } from "../policy-props";
 import { iconButtonPart } from "./icon-button-part";
 
 type EditableInstance = InstanceType<typeof EditableRoot>;
-type EditableSlots = { clear?: () => VNodeChild };
 type EditableCompositionInstance = new () => Omit<EditableInstance, "$props" | "$slots"> & {
   $props: Omit<EditableInstance["$props"], "asChild"> & FormControlProps & {
     placeholder?: string;
@@ -27,7 +25,6 @@ type EditableCompositionInstance = new () => Omit<EditableInstance, "$props" | "
     showActions?: boolean;
     invalidMessage?: string;
   };
-  $slots: EditableSlots;
 };
 
 const SaveButton = iconButtonPart(EditableSubmitTrigger, Check, "편집 저장", "ghost");
@@ -46,8 +43,7 @@ const EditableComposition = defineComponent({
     policies: Object as PropType<EditableRootProps["policies"]>,
     invalidMessage: String,
   },
-  slots: Object as SlotsType<EditableSlots>,
-  setup(props, { attrs, slots }) {
+  setup(props, { attrs }) {
     const messageId = useId();
 
     function focusInvalidPreview(event: Event) {
@@ -84,7 +80,6 @@ const EditableComposition = defineComponent({
               }),
               showActions ? h(SaveButton) : null,
               showActions ? h(CancelButton) : null,
-              slots.clear ? slots.clear() : h(UIFieldClear),
             ]),
             invalidMessage ? h("small", {
               id: messageId,
@@ -99,5 +94,5 @@ const EditableComposition = defineComponent({
 }) as unknown as EditableCompositionInstance;
 
 const editablePolicyProps = { normalize: true, validate: true, allowEmpty: ["allowEmpty", true] } as const;
-export const UIEditable: ClearablePolicyComponent<typeof EditableComposition, typeof editablePolicyProps> =
-  withClearableModel(withPolicyProps(EditableComposition, editablePolicyProps), "", { label: "값 지우기" });
+export const UIEditable: WithPolicyProps<typeof EditableComposition, typeof editablePolicyProps> =
+  withControlModel(withPolicyProps(EditableComposition, editablePolicyProps), "");

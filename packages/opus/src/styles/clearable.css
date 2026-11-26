@@ -11,22 +11,16 @@
 
 :where(
   .ui-inset-frame,
-  .ui-clearable-inline,
   .ui-file-row__actions,
   .ui-number-control,
   .ui-quantity-control,
   .ui-tree-select-field,
   [data-part="anchor"],
   [data-scope="time-picker"][data-part="root"],
-  [data-scope="toggle-group"][data-part="root"],
   [data-scope$="-range-field"][data-part="root"]
 ) > .ui-clear-button {
   --ui-clear-size: var(--ui-inset-size, 2rem);
   --ui-clear-radius: var(--ui-inset-radius, var(--ui-radius-sm));
-}
-
-.ui-clear-button--when-available:disabled {
-  display: none;
 }
 
 :where(.ui-clearable-control) {
@@ -59,12 +53,6 @@
   inline-size: 100%;
 }
 
-:where([data-scope="editable"][data-part="area"]) > .ui-clear-button {
-  --ui-clear-size: 1.5rem;
-  grid-area: 1 / 2;
-  margin-inline-start: var(--ui-space-2xs);
-}
-
 .ui-clearable-control--trigger:has(> .ui-popup-trigger > .ui-popup-trigger__indicator),
 .ui-tree-select-field {
   --ui-clear-offset: var(--ui-field-secondary-icon-inset);
@@ -78,25 +66,6 @@
   }
 }
 
-.ui-clearable-panel {
-  display: inline-grid;
-  grid-template-columns: minmax(0, 1fr);
-  max-inline-size: 100%;
-  border: var(--ui-frame-border-width) solid var(--ui-color-border);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-color-surface);
-
-  > :is([data-scope="listbox"], [data-scope="checkbox-tree"])[data-part="root"] {
-    border: 0;
-    background: transparent;
-  }
-
-  > .ui-clear-button {
-    justify-self: end;
-    margin: 0 var(--ui-space-xs) var(--ui-space-xs);
-  }
-}
-
 :is(.ui-number-control, .ui-quantity-control):has(> .ui-clear-button) {
   align-items: center;
   padding-inline-end: var(--ui-frame-padding);
@@ -106,23 +75,6 @@
 
 .ui-quantity-control > .ui-clearable-control {
   flex: 1 1 auto;
-}
-
-.ui-clearable-inline:is([data-scope="rating"], [data-scope="time-picker"])[data-part="root"] {
-  --ui-frame-radius: var(--ui-radius-md);
-
-  box-sizing: border-box;
-  max-inline-size: 100%;
-  padding: var(--ui-frame-padding);
-  border: var(--ui-frame-border-width) solid var(--ui-color-border);
-  border-radius: var(--ui-frame-radius);
-  background: var(--ui-color-surface);
-
-  > .ui-clear-button { align-self: center; }
-}
-
-.ui-clearable-inline[data-scope="time-picker"][data-part="root"] {
-  inline-size: fit-content;
 }
 
 :where([data-scope="pin-input"][data-part="root"]) {
@@ -140,21 +92,6 @@
   }
 }
 
-:where([data-scope="checkbox-group"][data-part="root"],
-  :is([data-scope="calendar"], [data-scope="range-calendar"])[data-part="content"]
-) > .ui-clear-button {
-  grid-column: 1 / -1;
-  justify-self: end;
-}
-
-[data-scope="toggle-group"][data-part="root"] > .ui-clear-button {
-  align-self: center;
-}
-
-[data-scope="toggle-group"][data-part="root"][data-orientation="vertical"] > .ui-clear-button {
-  align-self: end;
-}
-
 .ui-clearable-footer {
   display: flex;
   flex: 0 0 100%;
@@ -170,7 +107,7 @@
 }
 :where(
   [data-part="anchor"]:is([data-scope^="date"], [data-scope^="month-"], [data-scope^="year-"]),
-  [data-scope="time-picker"][data-part="root"]:not(.ui-clearable-inline)
+  [data-scope="time-picker"][data-part="root"]:not(:has(> .ui-time-picker-column))
 ):has(> .ui-clear-button) {
   > .ui-clear-button {
     grid-row: 1;

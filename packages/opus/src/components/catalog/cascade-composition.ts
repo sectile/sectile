@@ -8,8 +8,7 @@ import {
   CascadeSelectItemIndicator, CascadeSelectRoot, CascadeSelectValue,
 } from "@sectile/vue/cascade-select";
 import { defineComponent, h, type Component } from "vue";
-import { controlFlag, useFieldClear } from "../clear/clearable";
-import UIFieldClear from "../clear/UIFieldClear.vue";
+import { controlFlag } from "../clear/clearable";
 import { inputStateAttrs, useInputState } from "../control-attrs";
 import UICascadeSelectTrigger from "./UICascadeSelectTrigger.vue";
 import UIItemIcon from "../UIItemIcon.vue";
@@ -61,7 +60,6 @@ export const CascadeListComposition = defineComponent({
   __sectileFormLabelMode: "labelledby",
   setup(_, { attrs }) {
     const { required, editable } = useCascadeRequired(attrs);
-    const clear = useFieldClear();
     return () => {
       const { columnLabels, "column-labels": columnLabelsKebab, ...rootAttrs } = attrs;
       const bindings = { ...rootAttrs, asChild: false, required: required.value && editable.value };
@@ -71,7 +69,6 @@ export const CascadeListComposition = defineComponent({
         default: (state: CascadeListRootSlotProps) => [
           h(CascadeListValue, null, () => state.valuePath.map(labelFor).join(" / ") || String(attrs.label ?? "")),
           ...renderCascadeColumns(state, labelFor, labels, attrs.nodes as CascadeOptions["nodes"], listParts),
-          clear?.enabled.value ? h(UIFieldClear, { footer: true }) : null,
         ],
       });
     };

@@ -19,6 +19,5 @@ const region = ref<string | null>("서울");
     :nodes="nodes"
     :column-labels="['권역', '국가', '도시']"
     label="배송 지역"
-    clearable
   />
 </template>

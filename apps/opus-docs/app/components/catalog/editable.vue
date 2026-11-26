@@ -9,15 +9,14 @@ const submitOnBlur = ref(false);
 const attributes = computed(() => ({
   label: "배포 이름",
   placeholder: "예: 11월 정산 배포",
-  clearable: true,
   readonly: readonly.value || undefined,
   submitOnBlur: submitOnBlur.value || undefined,
 }));
 const code = computed(() => vueExampleCode("UIEditable", {
   script: [
-    'import { ref } from "vue";',
+    'import { ref } from "vue"',
     "",
-    `const text = ref(${JSON.stringify(initialValue)});`,
+    `const text = ref(${JSON.stringify(initialValue)})`,
   ],
   attributes: { "v-model": "text", ...attributes.value },
 }));

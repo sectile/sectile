@@ -66,7 +66,7 @@ Sectile 최신 릴리스와 이전 작업은 `bfebd18`까지 별도 커밋으로
 
 - [x] 수량 환산 정책은 `UIQuantityField`의 `unit`, `unit-system`으로 선택한다. 공개 생성기 별칭을 제거하고 변환과 단위 슬롯을 루트 API로 검증한다.
 - [x] `UITagsInput`은 입력창과 태그 삭제 및 정렬을 구성한다. `#tag-icon` 슬롯으로 칩의 아이콘을 받는다.
-- [x] `UIEditable`은 바로 편집과 키보드 조작을 구성한다. `invalid-message`, `show-actions`, `#clear`로 검증 메시지, 저장 및 취소 표시, 지우기 버튼을 설정한다.
+- [x] `UIEditable`은 바로 편집과 키보드 조작을 구성한다. `invalid-message`로 검증 메시지를 지정하고 `show-actions`로 저장 및 취소 버튼을 표시한다.
 - [x] Meter와 MeterGroup의 값, 눈금, 범례 부품과 Timer의 시간 단위를 루트에 맡긴다. 형식, 범례, 표시 및 동작 슬롯으로 조합한다.
 - [x] Rating 항목과 Carousel 슬라이드 래퍼를 내부화한다. 평가는 `items`와 `icon`으로, 슬라이드 본문은 `#slide`로 구성한다.
 
@@ -80,7 +80,7 @@ Sectile 최신 릴리스와 이전 작업은 `bfebd18`까지 별도 커밋으로
 | ☑ | `UITreeSelect{Field,Disclosure,Input,Content,Item,Group}`, `UITreeView{Item,Disclosure,Group}` | `UITreeSelectField`는 `da8835b`에서 내부화했다. 트리 루트에서 항목 내용과 빈 상태를 받을 수 있게 한다. 검색, 펼침, 선택과 포커스를 유지한다. |
 | ☑ | `UISlider{Track,Thumb,Range}`, `UIMultiThumbSlider{Track,Thumb,Range}` | 슬라이더 루트의 값과 손잡이 설정. 손잡이 포커스, 키보드 조작과 값 표시를 확인한다. |
 | ☑ | `UISpinButton{Input,Increment,Decrement}`, `UIPinInputInput` | 루트의 레이아웃, 단위, 자리 수 설정. 증감과 인증 코드 입력 흐름을 유지한다. |
-| ☑ | `UIQuantityField{Input,UnitSelect,Value}`, `UIRating{Indicator,Clear}`, `UIEditableEditTrigger` | 수량과 단위, 별점 초기화, 클릭으로 바로 편집을 루트에 맡긴다. 명시적 저장과 취소 슬롯은 유지한다. |
+| ☑ | `UIQuantityField{Input,UnitSelect,Value}`, `UIRating{Indicator,Clear}`, `UIEditableEditTrigger` | 수량과 단위, 별점 표시와 선택, 클릭으로 바로 편집을 루트에 맡긴다. 명시적 저장과 취소 슬롯은 유지한다. |
 | ☑ | `UIColorPicker{Area,AreaSurface,AreaThumb,HueSlider,ChannelInput,CoordinateSlider,Control,Label}` | 기본 색상 영역과 색조는 루트가 그린다. 고급 서식 예제는 필요한 입력과 제목을 직접 배치한다. |
 | ☑ | `UIPagination{Item,Next,Previous}` | 일반 페이지 이동은 기본 조합으로 제공한다. `First`와 `Last`를 독립 배치하는 예제를 유지한다. |
 | ☑ | `UIDateTimePicker`의 루트 외 20개, `UIDateTimeRangePicker`의 루트 외 24개 | `input-layout`, `precision`, `format`, `portal`, `readonly`, `v-model:open`으로 기본 화면을 구성한다. 단일 및 범위 편집과 사용자 지정 서식을 확인한다. 달력의 별도 조합 API는 계속 제공한다. |

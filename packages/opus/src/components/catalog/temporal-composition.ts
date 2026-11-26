@@ -14,8 +14,7 @@ import { addDateDays, addDateMonths, compareDateValues, type DateRange, type Dat
 import { formatDateTimeFieldValue, type DateTimeFieldFormat, type DateTimeRange, type DateTimeValue } from "@sectile/temporal/date-time-field";
 import type { TimeFieldPrecision, TimeValue } from "@sectile/temporal/time-field";
 import { defineComponent, h, shallowRef, type Component, type PropType } from "vue";
-import { controlFlag, useFieldClear } from "../clear/clearable";
-import UIFieldClear from "../clear/UIFieldClear.vue";
+import { controlFlag } from "../clear/clearable";
 import { definedControlAttrs, inputStateAttrs } from "../control-attrs";
 import UIOpeningIcon from "../UIOpeningIcon.vue";
 import { provideCalendarDayLabel, withCalendarDayLabel } from "./calendar-day";
@@ -155,7 +154,6 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
       const reference = useTemporalReferenceDate();
       const display = useTemporalDisplay();
       provideCalendarDayLabel(display.locale);
-      const clear = useFieldClear();
       const highlight = shallowRef<DateValue>();
 
       function selectHighlight(value: DateValue) {
@@ -219,8 +217,6 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
             type: "button", "data-scope": "range-calendar", "data-part": week ? "next-week" : "next-month", "aria-label": next[1],
             disabled: state.disabled, onClick: () => moveReadonlyRange(1),
           }, [h(ChevronRight, { "aria-hidden": true })]) : nextButton,
-          clear: inlineTime && clear?.enabled.value && !state.readonly && !state.disabled
-            ? () => h(UIFieldClear, { title: clear.label.value }) : undefined,
           grid: cells,
         };
         if (week || readonlyRange) {

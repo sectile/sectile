@@ -1,10 +1,8 @@
 import { PinInputInput, PinInputRoot, type PinInputRootProps, type PinInputRootSlotProps } from "@sectile/vue/pin-input";
-import { defineComponent, h, mergeProps, nextTick, watch, type VNode } from "vue";
-import UIFieldClear from "../clear/UIFieldClear.vue";
-import { clearRecipe } from "../clear/clear-recipe";
-import { controlFlag, useFieldClear } from "../clear/clearable";
-import { withClearableModel } from "../clear/with-clearable";
-import { withPolicyProps, type ClearablePolicyComponent } from "../policy-props";
+import { defineComponent, h, nextTick, watch, type VNode } from "vue";
+import { controlFlag } from "../clear/clearable";
+import { withControlModel } from "../clear/with-clearable";
+import { withPolicyProps, type WithPolicyProps } from "../policy-props";
 import { useInputState } from "../control-attrs";
 import { useCompositeValueForm } from "../form/composite-value";
 
@@ -35,7 +33,6 @@ const PinInputComposition = defineComponent({
     completion: (_completed: boolean) => true,
   },
   setup(props, { attrs, slots, emit }) {
-    const clear = useFieldClear();
     const { readonly, disabled, editable, attrs: stateAttrs } = useInputState(props);
     const value = () => props.modelValue ?? "";
     const complete = () => Array.from(value()).length === props.length;
@@ -88,7 +85,7 @@ const PinInputComposition = defineComponent({
     }
 
     return () => {
-      // The wrapper reports completion from its own model, including clear and paste.
+      // Report completion from the shared model so pasted codes count too.
       const { onComplete: _onComplete, onCompleteOnce: _onCompleteOnce, ...rootAttrs } = attrs;
       const bindings = {
         ...rootAttrs,
@@ -101,13 +98,10 @@ const PinInputComposition = defineComponent({
         "onUpdate:modelValue": (value: string) => { if (editable.value) emit("update:modelValue", value); },
       };
       if (controlFlag(attrs.asChild ?? attrs["as-child"])) return renderForm(metadata => h(PinInputRoot, { ...metadata, ...bindings }, slots));
-      return renderForm(metadata => h(PinInputRoot, mergeProps({ ...metadata, ...bindings }, {
-        ...clearRecipe({ placement: clear?.enabled.value ? "inline" : undefined }).frame,
-      }), {
+      return renderForm(metadata => h(PinInputRoot, { ...metadata, ...bindings }, {
         default: (state: PinInputRootSlotProps) => {
           currentState = state;
-          const cells = slots.default?.(state) ?? defaultCells();
-          return clear?.enabled.value ? [...cells, h(UIFieldClear)] : cells;
+          return slots.default?.(state) ?? defaultCells();
         },
       }));
     };
@@ -115,7 +109,5 @@ const PinInputComposition = defineComponent({
 });
 
 const pinInputPolicyProps = { accept: true } as const;
-export const UIPinInput: ClearablePolicyComponent<PinInputComponent, typeof pinInputPolicyProps> =
-  withClearableModel(withPolicyProps(PinInputComposition as unknown as PinInputComponent, pinInputPolicyProps), "", {
-    label: "인증 코드 지우기",
-  });
+export const UIPinInput: WithPolicyProps<PinInputComponent, typeof pinInputPolicyProps> =
+  withControlModel(withPolicyProps(PinInputComposition as unknown as PinInputComponent, pinInputPolicyProps), "");
