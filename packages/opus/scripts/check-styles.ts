@@ -3,6 +3,8 @@ import { checkStyleSource, type StyleCheckOptions } from "../src/style/style-che
 
 const roleOwners: Record<string, StyleCheckOptions["roleOwner"]> = {
   "src/styles/roles.css": true,
+  "src/styles/input-state.css": (selector, property) =>
+    property === "cursor" && selector.startsWith(":where([data-ui-style-role], [data-scope][data-part], [data-ui-input-state]"),
   "src/styles/selection-menu.css": (_selector, property, roles) =>
     !property.startsWith("--ui-button-") && roles.length > 0
     && roles.every(role => role === "selection-panel" || role === "choice-row"),

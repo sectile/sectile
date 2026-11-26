@@ -90,8 +90,10 @@ const { forcePresent = true, ...props } = defineProps<CarouselSlideProps>();
   background: var(--ui-color-border-hover);
 }
 
-[data-scope="carousel"][data-part="indicator"]:empty:hover:not(:disabled) {
-  background: var(--ui-color-surface-hover);
+@media (hover: hover) {
+  [data-scope="carousel"][data-part="indicator"]:empty:hover:not(:--ui-feedback-suppressed) {
+    background: var(--ui-color-surface-hover);
+  }
 }
 
 [data-scope="carousel"][data-part="indicator"][data-state="active"]:empty::before {

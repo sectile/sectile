@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ToolbarItem, type ToolbarItemProps, type ToolbarItemSlotProps } from "@sectile/vue/toolbar";
 import { useTemplateRef, type Component, type ComponentPublicInstance } from "vue";
+import { interactionStyleAttributes } from "../../style/interaction-state";
 import UIItemIcon from "../UIItemIcon.vue";
 import UISpinner from "../progress/UISpinner.vue";
 import { actionElement, useCollectionActionItem } from "./collection-actions";
@@ -26,6 +27,7 @@ const action = useCollectionActionItem(() => props.value, () => actionElement(el
       ...(props.label !== undefined ? { 'aria-label': props.label } : {}),
       ...(props.pressed !== undefined ? { 'aria-pressed': props.pressed } : {}),
       ...(action?.pending.value ? { 'aria-busy': true } : {}),
+      ...interactionStyleAttributes({ selected: props.pressed, pending: action?.pending.value }),
     }"
     :value="props.value"
     :disabled="props.disabled || action?.canInvoke.value === false"

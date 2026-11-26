@@ -1,6 +1,7 @@
 import type { PrimitiveAs } from "@sectile/vue/primitive";
 import { SequenceReorderItem, TreeReorderItem, type ReorderItemSlotProps } from "@sectile/vue/reorder";
 import { defineComponent, h, inject, mergeProps, shallowRef, watchEffect, type PropType, type SlotsType, type VNodeChild } from "vue";
+import { interactionStyleAttributes } from "../../style/interaction-state";
 import { reorderSelectionKey } from "./reorder-selection";
 
 type ItemSlot = ReorderItemSlotProps & {
@@ -63,6 +64,7 @@ function createReorderItem(name: string, Item: typeof SequenceReorderItem) {
           // Sectile checks the DOM attribute when admitting pointer and keyboard input.
           ...(props.disabled ? { disabled: true, "aria-disabled": "true" } : {}),
           ...(selected ? { "data-ui-reorder-selected": "" } : {}),
+          ...interactionStyleAttributes({ selected, disabled: props.disabled }),
         }, {
           default: (state: ReorderItemSlotProps) => slots.default?.({ ...state, selectable, selected, toggleSelected }) ?? [],
         });

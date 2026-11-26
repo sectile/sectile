@@ -2,6 +2,20 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { checkStyleSource } from "@connextable/ui/style-check";
 
+test("pointer hover rules require a hover-capable media query when enabled", () => {
+  const source = `.item {
+    &:hover { color: var(--ui-color-accent); }
+    &:focus-visible { color: var(--ui-color-focus); }
+    @media (hover: hover) and (pointer: fine) {
+      &:hover { color: var(--ui-color-accent); }
+    }
+  }`;
+  assert.deepEqual(checkStyleSource(source, "item.css"), []);
+  assert.deepEqual(checkStyleSource(source, "item.css", { requireHoverMedia: true }).map(({ rule, line }) => [rule, line]), [
+    ["hover-media", 2],
+  ]);
+});
+
 test("style checks identify managed overrides even when the value is a valid token", () => {
   const issues = checkStyleSource(`<template><button>Save</button></template>
     <style scoped>
@@ -16,6 +30,17 @@ test("style checks reject unknown fallback tokens, wrong categories and unverifi
   const issues = checkStyleSource(`<template><div :style="dynamic" data-ui-style-slot="root" /></template>
     <style>.own-layout { gap: var(--ui-color-accent, var(--ui-missing)); }</style>`, "App.vue");
   assert.deepEqual(issues.map(issue => issue.rule).sort(), ["dynamic-style", "reserved-marker", "token-kind", "unknown-token"]);
+});
+
+test("selection-dependent hover or press fills use the shared feedback state", () => {
+  const issues = checkStyleSource(`@media (hover: hover) {
+    .row:hover:not([aria-selected="true"]) { background: var(--ui-color-surface-hover); }
+    .row:hover:not(:--ui-feedback-suppressed) { background: var(--ui-color-surface-hover); }
+  }
+  .row[aria-selected="true"] { background: var(--ui-color-selected); }
+  .row[aria-selected="true"]:focus-visible { outline: 2px solid var(--ui-color-focus); }
+  .row[aria-selected="true"]:active { border-color: var(--ui-color-accent); }`, "item.css", { requireSharedFeedbackState: true });
+  assert.deepEqual(issues.map(({ rule, line }) => [rule, line]), [["feedback-state", 2], ["feedback-state", 7]]);
 });
 
 test("component-local layout and semantic token expressions remain available", () => {

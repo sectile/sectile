@@ -81,8 +81,14 @@
     background: var(--ui-color-surface);
     transition: background-color var(--ui-motion-fast) var(--ui-ease-out);
 
-    &:where(:not([data-scope="grid"]):is(:hover, :focus-within)) {
+    &:where(:not([data-scope="grid"]):focus-within) {
       background: var(--ui-color-surface-hover);
+    }
+
+    @media (hover: hover) {
+      &:where(:hover:not([data-scope="grid"], :--ui-feedback-suppressed)) {
+        background: var(--ui-color-surface-hover);
+      }
     }
 
     &:where([aria-selected="true"], :has(> [data-part="cell"] input:checked[data-part$="selection-control"])) {
@@ -92,8 +98,14 @@
 
   :where([data-ui-tabular-striped]) :where([data-part="row"]:nth-child(even):not(
     [aria-selected="true"], :has(input:checked[data-part$="selection-control"])
-  ):is([data-scope="grid"], :not(:hover, :focus-within))) {
+  ):is([data-scope="grid"], :not(:focus-within))) {
     background: var(--ui-color-surface-readonly);
+  }
+
+  @media (hover: hover) {
+    :where([data-ui-tabular-striped]) :where([data-part="row"]:nth-child(even):hover:not([data-scope="grid"], :--ui-feedback-suppressed)) {
+      background: var(--ui-color-surface-hover);
+    }
   }
 
   :where([data-scope="tree-grid"], [data-scope="data-tree-grid"]):where([data-part="row"][aria-expanded])
@@ -102,8 +114,10 @@
   }
 
   :where([data-scope="grid"][data-part="cell"]) {
-    &:where(:hover:not([aria-disabled="true"])) {
-      background: var(--ui-color-surface-hover);
+    @media (hover: hover) {
+      &:where(:hover:not(:--ui-feedback-suppressed)) {
+        background: var(--ui-color-surface-hover);
+      }
     }
 
     &:where([aria-selected="true"]) {
@@ -358,9 +372,11 @@
     color: var(--ui-color-text-muted);
   }
 
-  :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"], [data-scope="tree-grid"])
-    :is(button[data-part="sort-trigger"], button[data-part="disclosure"], button[data-part="row-disclosure"], button[data-part="column-resize-handle"]):where(:hover:not(:disabled, [aria-disabled="true"])) {
-    background: var(--ui-color-surface-hover);
+  @media (hover: hover) {
+    :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"], [data-scope="tree-grid"])
+      :is(button[data-part="sort-trigger"], button[data-part="disclosure"], button[data-part="row-disclosure"], button[data-part="column-resize-handle"]):where(:hover:not(:disabled, [aria-disabled="true"])) {
+      background: var(--ui-color-surface-hover);
+    }
   }
 
   :where([data-scope="tree-grid"][data-part="disclosure"][data-state="open"],

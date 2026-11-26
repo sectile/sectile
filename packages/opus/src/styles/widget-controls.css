@@ -173,13 +173,13 @@
 }
 
 @media (hover: hover) {
-  :where([data-scope="rating"][data-part="item"]:hover:not(:disabled, [aria-disabled="true"], [aria-readonly="true"], [data-readonly] *)) > svg {
+  :where([data-scope="rating"][data-part="item"]:hover:not(:--ui-feedback-suppressed)) > svg {
     color: var(--ui-color-accent-hover);
     scale: 1.12;
   }
 }
 
-:where([data-scope="rating"][data-part="item"]:active:not(:disabled, [aria-disabled="true"], [aria-readonly="true"], [data-readonly] *)) > svg {
+:where([data-scope="rating"][data-part="item"]:active:not(:--ui-feedback-suppressed)) > svg {
   scale: 0.9;
 }
 

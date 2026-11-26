@@ -34,6 +34,14 @@ export type ButtonLayout = "navigation" | "inline" | "neutral-icon" | "sidebar-t
 export type StyleRoleSlot<Role extends StyleRole> = keyof typeof styleRoles[Role] & string;
 export type StyleRoleTarget = { [Role in StyleRole]: { readonly role: Role; readonly slot: StyleRoleSlot<Role> } }[StyleRole];
 
+export const fieldLayoutClasses = {
+  input: "ui-input",
+  inset: "ui-inset-frame ui-input ui-input--with-slots",
+  popup: "ui-popup-trigger",
+  tags: "ui-tags-input ui-inset-frame",
+  temporal: "ui-temporal-input",
+} as const;
+
 export const styleColorPairs = {
   button: {
     solid: [["color-on-accent", "color-accent"], ["color-on-accent", "color-accent-hover"], ["color-on-accent", "color-accent-active"]],

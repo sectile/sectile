@@ -43,8 +43,16 @@
       transition: background-color var(--ui-motion-fast) var(--ui-ease-out);
     }
 
-    &[data-part="item"]:is(:hover, [data-highlighted]):not([aria-disabled="true"]) {
-      background: var(--ui-color-surface-hover);
+    &[data-part="item"]:not(:--ui-feedback-suppressed) {
+      &[data-highlighted] {
+        background: var(--ui-color-surface-hover);
+      }
+
+      @media (hover: hover) {
+        &:hover {
+          background: var(--ui-color-surface-hover);
+        }
+      }
     }
 
     &[data-part="item"]:focus-visible {
@@ -52,7 +60,7 @@
       outline-offset: var(--ui-focus-ring-offset);
     }
 
-    &[data-part="item"]:is([aria-expanded="true"], [aria-current]:not([aria-current="false"])) {
+    &[data-part="item"]:is([aria-expanded="true"], [aria-current]:not([aria-current="false"])):not(:disabled, [aria-disabled="true"]) {
       background: var(--ui-color-accent-soft);
       color: var(--ui-color-accent);
     }
@@ -60,7 +68,6 @@
     &[data-part="item"][aria-disabled="true"] {
       background: transparent;
       color: var(--ui-color-disabled);
-      cursor: default;
     }
 
     &[data-part="item"] > svg {
@@ -234,8 +241,16 @@
     cursor: pointer;
   }
 
-  &:hover:not(:disabled, [aria-disabled="true"]) {
-    background: var(--ui-color-surface-hover);
+  &:not(:--ui-feedback-suppressed, [aria-expanded="true"]) {
+    @media (hover: hover) {
+      &:hover {
+        background: var(--ui-color-surface-hover);
+      }
+    }
+
+    &:active {
+      background: var(--ui-color-surface-active);
+    }
   }
 
   &:focus-visible {
@@ -243,17 +258,13 @@
     outline-offset: var(--ui-focus-ring-offset);
   }
 
-  &:is([aria-current="page"], [aria-expanded="true"]) {
+  &:is([aria-current]:not([aria-current="false"]), [aria-expanded="true"]):not(:disabled, [aria-disabled="true"]) {
     background: var(--ui-color-accent-soft);
     color: var(--ui-color-accent);
   }
 
   &:is(:disabled, [aria-disabled="true"]) {
     color: var(--ui-color-disabled);
-  }
-
-  &:active:not(:disabled, [aria-disabled="true"]) {
-    background: var(--ui-color-surface-active);
   }
 
   small {

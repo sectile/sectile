@@ -1,6 +1,6 @@
 # 컴포넌트 공통 스타일
 
-- 기본 표면에는 `--ui-color-surface` (`#F9FAFB`)를 사용한다. 호버와 누름에는 `--ui-color-surface-hover`, `--ui-color-surface-active`를 쓴다. 배경으로 선택을 표현하는 컨트롤에는 `--ui-color-selected`와 해당 호버와 누름 토큰을 사용한다.
+- 기본 표면에는 `--ui-color-surface` (`#F9FAFB`)를 사용한다. 미선택 항목의 호버와 누름에는 `--ui-color-surface-hover`, `--ui-color-surface-active`를 쓴다. 선택 배경과 반경은 호버와 누름 중에도 유지한다. 키보드 포커스는 윤곽으로 표시한다. 같은 배경과 반경은 표면을 그리는 요소에서 함께 지정한다.
 - 컨트롤의 인라인 SVG 아이콘은 컴포넌트가 정한 크기를 사용한다. 아이콘을 바꿀 때는 SVG를 렌더링하는 컴포넌트를 전달한다. TagsInput 칩의 상태, 지우기, 이동 아이콘은 칩 글자 크기를 기준으로 맞춘다.
 - Select, Combobox, TreeSelect, CascadeSelect, CascadeList, Listbox는 같은 행 스타일을 쓴다. 확정값은 오른쪽 체크로 표시한다. TreeSelect의 펼침 상태는 가지의 화살표 방향으로 표시한다. 행 배경은 미선택 항목의 호버, 누름, 키보드 강조에 사용한다.
 - 프레임은 테두리와 안쪽 여백을 한 곳에서 정의한다. `--ui-inset-distance`는 테두리와 여백의 합이다. 정사각형 액션은 `--ui-inset-size`를 양 축에 쓰고, 모서리 반경은 `--ui-inset-radius`를 사용한다. 이 반경은 프레임 반경에서 `--ui-inset-distance`를 뺀 값이다. 중첩된 프레임과 선택 목록에도 같은 관계를 적용한다.
@@ -14,6 +14,12 @@
 ## 커스텀 컴포넌트의 공용 스타일
 
 `defineStyleRecipe`로 템플릿 슬롯을 `button`, `field`, `selection-panel`, `choice-row`, `overlay-surface`의 공개 역할과 슬롯에 연결한다. 역할이 제공하는 속성을 실제 DOM 요소에 `v-bind`하고 `@connextable/ui/styles.css`를 로드하면 기본 컴포넌트와 같은 규칙이 적용된다. `defineComponentContract`의 `style` 기능으로 선언한 슬롯에 필요한 레시피를 타입 검사한다. 고유 레이아웃에는 로컬 슬롯을 사용하고 `styleTokens`에서 역할에 맞는 값을 선택한다.
+
+버튼 루트는 `disabled`, `readonly`, `pending`, `selected`를, 필드 루트는 `disabled`, `readonly`, `invalid`, `open`을, 선택 행 루트는 `disabled`, `readonly`, `selected`, `highlighted`를 받는다. 상태를 결정하는 컴포넌트가 같은 값으로 레시피, 네이티브 속성, ARIA 속성을 연결한다. 오버레이의 표시 여부와 포커스는 오버레이 동작이 관리한다.
+
+라이브러리의 호버와 누름 스타일은 `:not(:--ui-feedback-suppressed)`로 선택, 비활성, 읽기 전용, 처리 중 상태를 공통으로 처리한다. 빌드는 이 선택자를 네이티브 속성과 Sectile의 상태를 포함하는 표준 CSS로 변환한다. 새 컨트롤에서는 선택과 호버, 선택과 키보드 포커스, 선택과 비활성이 겹치는 경우를 확인한다.
+
+앱 전체에 박스 모델, 폼 글꼴 상속, 문서 여백과 네이티브 비활성 커서를 적용하려면 `@connextable/ui/base.css`를 추가한다. 컴포넌트 스타일은 자체 컨트롤의 네이티브 기본값을 정규화한다. 포인터 전용 호버는 `@media (hover: hover)` 안에서 선언하고 키보드 포커스는 별도로 지정한다.
 
 앱의 스타일 검사에는 설치된 패키지의 `@connextable/ui/style-check`를 사용한다. Vue SFC와 CSS 경로를 검사 입력에 포함하고, 문제가 발견되면 보고된 파일과 행에서 역할의 변형이나 로컬 슬롯으로 옮긴다. 실제 상태나 포털에 따른 색과 크기는 해당 DOM에서 확인한다.
 

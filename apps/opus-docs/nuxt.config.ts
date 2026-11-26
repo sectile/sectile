@@ -26,13 +26,13 @@ export default defineNuxtConfig({
     fileURLToPath(new URL("../../pnpm-lock.yaml", import.meta.url)),
   ],
   vite: {
+    css: docsDev ? { postcss: { plugins: [styleTokenPlugin()] } } : undefined,
     // Share Vue injection keys and the registry that issues temporal field formats.
     optimizeDeps: { exclude: ["@sectile/vue", "@sectile/temporal", ...(docsDev ? ["@connextable/ui"] : [])] },
     resolve: docsDev ? {
       alias: [{ find: /^@connextable\/ui$/, replacement: fileURLToPath(new URL("../../packages/ui/src/build.ts", import.meta.url)) }],
     } : undefined,
     plugins: [
-      ...(docsDev ? [styleTokenPlugin()] : []),
       highlightExamples(),
       interactionStyles(docsDev ? fileURLToPath(new URL("styles.css", devUi)) : undefined),
       catalogReferenceExamples(),

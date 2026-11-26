@@ -12,9 +12,16 @@
     text-decoration-color var(--ui-motion-fast) var(--ui-ease-out);
 }
 
-.ui-anchor:is(:hover, :focus-visible):not([aria-disabled="true"]) {
+.ui-anchor:focus-visible:not([aria-disabled="true"], [aria-current]:not([aria-current="false"])) {
   color: var(--ui-color-accent-hover);
   text-decoration-color: currentColor;
+}
+
+@media (hover: hover) {
+  .ui-anchor:hover:not(:--ui-feedback-suppressed) {
+    color: var(--ui-color-accent-hover);
+    text-decoration-color: currentColor;
+  }
 }
 
 .ui-anchor[aria-current]:not([aria-current="false"], [aria-disabled="true"]) {
@@ -30,5 +37,4 @@
 .ui-anchor[aria-disabled="true"] {
   color: var(--ui-color-disabled);
   text-decoration: none;
-  cursor: default;
 }

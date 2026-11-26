@@ -1,20 +1,26 @@
-/* Native controls and Sectile parts share state tokens. Disabled takes precedence. */
-:where(input[readonly], textarea[readonly], [aria-readonly="true"], [data-readonly],
-  [data-ui-readonly], [data-ui-input-state="readonly"]) {
+/* Resolve state on styled controls and preserve inheritance within composed widgets. */
+:where([data-ui-style-role], [data-scope][data-part], [data-ui-input-state], [data-ui-readonly],
+  .ui-field-control, .ui-input__control, .ui-anchor, .ui-document-tabs__control
+):where([readonly], [aria-readonly="true"], [data-readonly], [data-ui-readonly], [data-ui-input-state="readonly"]) {
   --ui-input-state-surface: var(--ui-color-surface-readonly);
   --ui-input-state-cursor: default;
 }
 
-:where(:disabled, [aria-disabled="true"], [data-disabled], [data-ui-input-state="disabled"]) {
+:where(input, textarea):where([data-ui-style-role], [data-scope][data-part], .ui-input__control):where([readonly]) {
+  --ui-input-state-cursor: text;
+}
+
+:where([data-ui-style-role], [data-scope][data-part], [data-ui-input-state], [data-ui-readonly],
+  .ui-field-control, .ui-input__control, .ui-anchor, .ui-document-tabs__control
+):where(:disabled, [aria-disabled="true"], [data-disabled], [data-ui-input-state="disabled"]) {
   --ui-input-state-surface: var(--ui-color-surface-muted);
   --ui-input-state-ink: var(--ui-color-disabled);
   --ui-input-state-cursor: not-allowed;
 }
 
-:is(input, textarea, button, [data-part], [data-ui-input-state]):where(
-  :disabled, [aria-disabled="true"], [aria-readonly="true"], [readonly],
-  [data-disabled], [data-readonly], [data-ui-readonly], [data-ui-input-state]
-) {
+:where([data-ui-style-role], [data-scope][data-part], [data-ui-input-state], [data-ui-readonly],
+  .ui-field-control, .ui-input__control, .ui-anchor, .ui-document-tabs__control
+):is(:disabled, [aria-disabled="true"], [data-disabled], [data-ui-input-state], [aria-readonly="true"], [data-readonly], [data-ui-readonly], [readonly]) {
   cursor: var(--ui-input-state-cursor);
 }
 
@@ -24,7 +30,8 @@
 
 /* Keep value targets visually locked while disclosure and calendar navigation stay available. */
 :where([data-scope="transfer"][data-part="item"], [data-scope="listbox"][data-part="item"],
-  [data-scope="cascade-list"][data-part="item"], [data-scope="toggle-group"][data-part="item"],
+  [data-scope="cascade-list"][data-part="item"], [data-scope="tree-view"][data-part="item"],
+  [data-scope="toggle-group"][data-part="item"],
   [data-scope="rating"][data-part="item"], [data-scope="color-picker"][data-part="area"],
   [data-scope="color-picker"][data-part="native-input"], [data-scope="editable"][data-part="preview"],
   [data-scope="slider"][data-part="track"], [data-scope="multi-thumb-slider"][data-part="track"],

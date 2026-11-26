@@ -86,12 +86,12 @@
     touch-action: var(--ui-reorder-touch-action);
     cursor: grab;
 
-    &:active {
+    &:active:not(:--ui-feedback-suppressed) {
       background-image: linear-gradient(var(--ui-color-press-shade), var(--ui-color-press-shade));
     }
 
     @media (hover: hover) {
-      &:hover:not(:active) {
+      &:hover:not(:active, :--ui-feedback-suppressed) {
         background-image: linear-gradient(var(--ui-color-hover-shade), var(--ui-color-hover-shade));
       }
     }
@@ -117,13 +117,14 @@
     color: var(--ui-color-accent);
   }
 
-  :where([data-scope$="-reorder"][data-part="handle"]:hover:enabled:not(:focus-visible)) {
-    background: var(--ui-color-surface-hover);
+  @media (hover: hover) {
+    :where([data-scope$="-reorder"][data-part="handle"]:hover:enabled:not(:focus-visible, [aria-disabled="true"])) {
+      background: var(--ui-color-surface-hover);
+    }
   }
 
-  :where([data-scope$="-reorder"][data-part="handle"]:disabled) {
+  :where([data-scope$="-reorder"][data-part="handle"]:is(:disabled, [aria-disabled="true"])) {
     color: var(--ui-color-disabled);
-    cursor: default;
   }
 
   :where([data-ui-reorder-source="pointer"]) {
@@ -146,7 +147,7 @@
   border-radius: var(--ui-reorder-handle-radius);
 }
 
-.ui-button[data-scope$="-reorder"][data-part="handle"] {
+.ui-button[data-scope$="-reorder"][data-part="handle"]:not(:disabled, [data-disabled], [aria-disabled="true"]) {
   cursor: grab;
 }
 
@@ -158,10 +159,6 @@
 .ui-button[data-scope$="-reorder"][data-part="handle"][data-variant="ghost"]:focus-visible {
   background: var(--ui-color-accent-soft);
   color: var(--ui-color-accent);
-}
-
-.ui-button[data-scope$="-reorder"][data-part="handle"]:disabled {
-  cursor: default;
 }
 
 .ui-reorder-group-shell {

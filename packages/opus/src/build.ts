@@ -1,8 +1,8 @@
+import "./styles/native-controls.css";
 import "./styles/chart.css";
 import "./styles/tabular.css";
 import "./components/catalog/splitter.css";
 import "./styles/virtual.css";
-import "virtual:connextable-style-tokens.css";
 import "./styles/tokens.css";
 import "./styles/inset-icon.css";
 import "./styles/scrollbar.css";

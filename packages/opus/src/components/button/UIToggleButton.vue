@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ToggleButton, type ToggleButtonProps, type ToggleButtonSlotProps } from "@sectile/vue/toggle-button";
 import type { SetupContext } from "vue";
+import { interactionStyleAttributes } from "../../style/interaction-state";
 import { useClearableValue } from "../clear/clearable";
 import type { FormControlProps } from "../control-attrs";
 import { useCompositeValueForm } from "../form/composite-value";
@@ -37,7 +38,8 @@ function FormValue(_: unknown, { slots }: SetupContext) {
       as-child
       @update:model-value="pressed.set"
     >
-      <UIButton :size="size" :variant="variant" :label="label" :icon="icon" :trailing-icon="trailingIcon">
+      <UIButton v-bind="interactionStyleAttributes({ ...state, selected: state.pressed })"
+        :size="size" :variant="variant" :label="label" :icon="icon" :trailing-icon="trailingIcon">
         <template v-if="$slots.leading" #leading><slot name="leading" v-bind="state" /></template>
         <slot v-bind="state" />
         <template v-if="$slots.trailing" #trailing><slot name="trailing" v-bind="state" /></template>

@@ -207,7 +207,7 @@ defineExpose({
   cursor: var(--ui-input-state-cursor, pointer);
 }
 
-.ui-transfer__item[data-highlighted] {
+.ui-transfer__item[data-highlighted]:not(:--ui-feedback-suppressed) {
   background: var(--ui-color-surface-hover);
 }
 

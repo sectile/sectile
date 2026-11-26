@@ -1,7 +1,8 @@
 import type { CSSProperties } from "vue";
 import { defineRecipe, type ExactVariantSlots } from "../components/define-recipe";
+import { interactionStyleAttributes } from "./interaction-state";
 import type { StyleToken } from "./style-metadata";
-import { roleAttributes, type ButtonLayout, type StyleRole, type StyleRoleTarget } from "./style-roles";
+import { fieldLayoutClasses, roleAttributes, type ButtonLayout, type StyleRole, type StyleRoleTarget } from "./style-roles";
 
 type SlotTarget = (StyleRoleTarget & { readonly local?: never })
   | { readonly local: true; readonly role?: never; readonly slot?: never };
@@ -26,7 +27,16 @@ type Settings = {
   shape?: "square";
   presentation?: "panel" | "floating";
 };
-type SlotSettings<Target extends SlotTarget> = Target extends { local: true } ? { readonly css?: LocalStyle } : Settings;
+type RoleSettings = {
+  button: Pick<Settings, "size" | "appearance" | "buttonLayout" | "shape"> & { width?: "fit" | "block" };
+  field: Pick<Settings, "size" | "layout"> & { appearance?: "outline" | "soft" };
+  "selection-panel": { width?: "fit" | "trigger" };
+  "choice-row": never;
+  "overlay-surface": Pick<Settings, "presentation">;
+};
+type SlotSettings<Target extends SlotTarget> = Target extends { local: true } ? { readonly css?: LocalStyle }
+  : Target extends { role: infer Role extends StyleRole; slot: "root" } ? RoleSettings[Role]
+  : never;
 type StyleAxes<Slots extends Targets> = Record<string, Record<string, Partial<{
   [Slot in keyof Slots]: SlotSettings<Slots[Slot]>;
 }>>>;
@@ -54,20 +64,32 @@ export interface StyleState {
   readonly highlighted?: boolean;
   readonly open?: boolean;
 }
-type StyleStates<Slots> = Partial<Record<keyof Slots, StyleState>>;
-type ExactStyleStates<State> = { [Slot in keyof State]: ExactInputs<State[Slot], StyleState> };
+const statesByRole = {
+  button: ["disabled", "readonly", "pending", "selected"],
+  field: ["disabled", "readonly", "invalid", "open"],
+  "selection-panel": [],
+  "choice-row": ["disabled", "readonly", "selected", "highlighted"],
+  "overlay-surface": [],
+} as const satisfies Record<StyleRole, readonly (keyof StyleState)[]>;
+
+type SlotState<Target> = Target extends { role: infer Role extends StyleRole; slot: "root" }
+  ? (typeof statesByRole)[Role][number] extends never ? never : Pick<StyleState, (typeof statesByRole)[Role][number]>
+  : never;
+type StyleStates<Slots> = { [Slot in keyof Slots]?: SlotState<Slots[Slot]> };
+type ExactStyleStates<Slots, State> = {
+  [Slot in keyof State & keyof Slots]: ExactInputs<State[Slot], SlotState<Slots[Slot]>>;
+};
 export type StyleBinding = { class?: string; style?: CSSProperties } & Partial<Record<`data-${string}`, string>>;
 
 function settingsFor(role: StyleRole, settings: Settings) {
   const { size, appearance, layout, width, shape, presentation, buttonLayout } = settings;
-  const fieldClass = layout === "input" ? "ui-input" : layout === "inset" ? "ui-input ui-inset-frame" : layout === "popup" ? "ui-popup-trigger" : undefined;
   return {
-    ...(role === "field" ? { class: fieldClass } : {}),
+    "data-ui-field-layout": role === "field" ? layout : undefined,
     "data-ui-control-size": size,
     "data-size": size,
     "data-variant": appearance,
     "data-width": width,
-    "data-block": width === "block" ? "true" : undefined,
+    "data-block": role === "button" && width ? String(width === "block") : undefined,
     "data-ui-control-shape": shape,
     "data-ui-surface-presentation": presentation,
     "data-ui-button-layout": buttonLayout,
@@ -100,7 +122,7 @@ export function defineStyleRecipe<
         layout: slot.role === "field" ? "popup" : undefined,
         presentation: slot.role === "overlay-surface" ? "floating" : undefined,
       }) : {};
-      initial[name] = { ...defaults, ...marked, class: [marked.class, "class" in defaults ? defaults.class : undefined].filter(Boolean).join(" ") };
+      initial[name] = { ...defaults, ...marked };
     }
   }
   const variants: Record<string, Record<string, Record<string, StyleBinding>>> = {};
@@ -115,7 +137,7 @@ export function defineStyleRecipe<
         const slot = definition[name];
         if (!slot) continue;
         if (slot.local && settings.css) localForSlots[name] = settings.css;
-        if (!slot.local) {
+        if (!slot.local && slot.slot === "root") {
           valuesForSlots[name] = Object.fromEntries(Object.entries(settingsFor(slot.role, settings)).filter(([, value]) => value !== undefined));
         }
       }
@@ -126,10 +148,14 @@ export function defineStyleRecipe<
   const resolve = defineRecipe({ slots: initial, variants });
   return function bind<const Values extends AxisValues<Variants>, const State extends StyleStates<Slots>>(
     selection?: ExactInputs<Values, AxisValues<Variants>>,
-    state?: ExactInputs<State, StyleStates<Slots>> & ExactStyleStates<NoInfer<State>>,
+    state?: ExactInputs<State, StyleStates<Slots>> & ExactStyleStates<Slots, NoInfer<State>>,
   ): { readonly [Slot in keyof Slots]: StyleBinding } {
     const choices = { ...recipe.defaults, ...selection } as Record<string, string | undefined>;
     const result: Record<string, StyleBinding> = resolve(choices);
+    for (const [name, slot] of Object.entries(result)) {
+      const layout = slot["data-ui-field-layout"] as Settings["layout"];
+      if (layout) result[name] = { ...slot, class: `${slot.class} ${fieldLayoutClasses[layout]}` };
+    }
     for (const [axis, value] of Object.entries(choices)) {
       if (value === undefined) continue;
       for (const [name, css] of Object.entries(local[axis]?.[value] ?? {})) {
@@ -138,11 +164,12 @@ export function defineStyleRecipe<
       }
     }
     for (const [name, flags] of Object.entries((state ?? {}) as Record<string, StyleState>)) {
-      const slot = result[name];
-      if (!slot) continue;
-      const attrs = Object.fromEntries(Object.entries(stateAttributes)
-        .filter(([key]) => flags[key as keyof StyleState]).map(([, attribute]) => [attribute, "true"]));
-      result[name] = { ...slot, ...attrs };
+      const target = definition[name];
+      if (!target || target.local || target.slot !== "root" || !flags) continue;
+      const active = statesByRole[target.role].filter(key => flags[key]);
+      const attrs = Object.fromEntries(active.map(key => [stateAttributes[key], "true"]));
+      const feedback = interactionStyleAttributes(Object.fromEntries(active.map(key => [key, true])));
+      result[name] = { ...result[name], ...attrs, ...feedback };
     }
     return result as { readonly [Slot in keyof Slots]: StyleBinding };
   };

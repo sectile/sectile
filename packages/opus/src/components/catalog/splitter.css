@@ -92,7 +92,7 @@
   }
 
   &[aria-disabled="true"] {
-    cursor: default;
+    cursor: var(--ui-input-state-cursor, not-allowed);
   }
 
   @media (forced-colors: active) {

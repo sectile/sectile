@@ -1,0 +1,23 @@
+@layer ui.base, ui.controls, ui.sectile;
+
+@layer ui.base {
+  :where(*), ::before, ::after {
+    box-sizing: border-box;
+  }
+
+  :where(body) {
+    margin: 0;
+  }
+
+  :where(button, input, select, textarea),
+  :where(input)::file-selector-button {
+    margin: 0;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+  }
+
+  :where(button, input, select, textarea):disabled {
+    cursor: not-allowed;
+  }
+}

@@ -1,5 +1,5 @@
 import { attributeVariants, defineRecipe } from "./define-recipe";
-import { roleAttributes } from "../style/style-roles";
+import { fieldLayoutClasses, roleAttributes } from "../style/style-roles";
 
 const sizes = ["sm", "md", "lg"] as const;
 const controlSize = attributeVariants("root", ["data-ui-control-size"], sizes);
@@ -40,11 +40,11 @@ export const fieldRecipe = defineRecipe({
     appearance: attributeVariants("root", ["data-variant"], ["outline", "soft"]),
     clear: { enabled: { root: { "data-clearable": "true" } } },
     layout: {
-      input: { root: { class: "ui-input" } },
-      inset: { root: { class: "ui-inset-frame ui-input ui-input--with-slots" } },
-      popup: { root: { class: "ui-popup-trigger" } },
-      tags: { root: { class: "ui-tags-input ui-inset-frame" } },
-      temporal: { root: { class: "ui-temporal-input" } },
+      input: { root: { class: fieldLayoutClasses.input } },
+      inset: { root: { class: fieldLayoutClasses.inset } },
+      popup: { root: { class: fieldLayoutClasses.popup } },
+      tags: { root: { class: fieldLayoutClasses.tags } },
+      temporal: { root: { class: fieldLayoutClasses.temporal } },
     },
   },
   defaults: { size: "md", appearance: "outline" },

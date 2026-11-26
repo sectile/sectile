@@ -56,13 +56,15 @@
     --ui-field-border: var(--ui-color-border);
     --ui-field-surface: var(--ui-input-state-surface, var(--ui-color-surface-readonly));
     caret-color: transparent;
-    cursor: default;
+    cursor: var(--ui-input-state-cursor, default);
   }
 
-  &:hover:where(:not(:disabled, :focus-within, [data-ui-input-state], [data-ui-readonly], [readonly], [aria-readonly="true"], [data-readonly],
-    :has(> :is(input, textarea):is(:disabled, [readonly]):not([hidden], [type="hidden"])):not(:has(> [data-part="trigger"]:enabled))
-  )) {
-    --ui-field-border: var(--ui-color-border-hover);
+  @media (hover: hover) {
+    &:hover:where(:not(:disabled, :focus-within, [data-ui-input-state], [data-ui-readonly], [readonly], [aria-readonly="true"], [data-readonly], [aria-disabled="true"], [data-disabled],
+      :has(> :is(input, textarea):is(:disabled, [readonly]):not([hidden], [type="hidden"])):not(:has(> [data-part="trigger"]:enabled))
+    )) {
+      --ui-field-border: var(--ui-color-border-hover);
+    }
   }
 
   &:is(:disabled, [aria-disabled="true"], [data-ui-input-state="disabled"], [data-disabled], :has(> :is(input, textarea):disabled, > [data-part="trigger"]:disabled)) {
@@ -73,7 +75,7 @@
   }
 
   &:is(:focus-visible, :has(> :focus-visible, > :is(label, [role="group"]) > .ui-temporal-input:focus-visible)),
-  &:is([data-state="open"], [aria-expanded="true"], :has(> [data-part="trigger"][aria-expanded="true"])):where(:not(.ui-select-trigger)) {
+  &:is([data-ui-open="true"], [data-state="open"], [aria-expanded="true"], :has(> [data-part="trigger"][aria-expanded="true"])):where(:not(.ui-select-trigger, :disabled, [data-disabled], [aria-disabled="true"])) {
     --ui-field-border: var(--ui-color-focus);
   }
 
@@ -82,11 +84,9 @@
     --ui-field-shadow: var(--ui-focus-ring);
   }
 
-  &:is([aria-invalid="true"], :has(> [aria-invalid="true"], > :is(label, [role="group"]) > .ui-temporal-input[aria-invalid="true"])) {
+  &:is([data-invalid="true"], [aria-invalid="true"], :has(> [aria-invalid="true"], > :is(label, [role="group"]) > .ui-temporal-input[aria-invalid="true"])) {
     --ui-field-border: var(--ui-color-danger);
-  }
 
-  &:is([aria-invalid="true"], :has(> [aria-invalid="true"], > :is(label, [role="group"]) > .ui-temporal-input[aria-invalid="true"])) {
     &:is(:focus-visible, :has(> :focus-visible, > :is(label, [role="group"]) > .ui-temporal-input:focus-visible)) {
       --ui-field-shadow: var(--ui-focus-ring-danger);
     }
@@ -270,8 +270,10 @@
       color: var(--ui-color-disabled);
     }
 
-    &:hover:enabled {
-      background: var(--ui-color-surface-hover);
+    @media (hover: hover) {
+      &:hover:enabled:not([aria-disabled="true"]) {
+        background: var(--ui-color-surface-hover);
+      }
     }
 
     &:active:enabled {
@@ -364,8 +366,10 @@
   padding-inline-end: var(--ui-frame-padding);
 }
 
-.ui-quantity-control .ui-select-trigger:hover:enabled:not([data-ui-readonly]) {
-  background: var(--ui-color-surface-hover);
+@media (hover: hover) {
+  .ui-quantity-control .ui-select-trigger:hover:enabled:not([data-ui-readonly], [aria-disabled="true"]) {
+    background: var(--ui-color-surface-hover);
+  }
 }
 
 .ui-quantity-control .ui-select-trigger:active:enabled:not([data-ui-readonly]) {

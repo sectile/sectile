@@ -31,13 +31,19 @@ function hasMember(node: ts.Expression | undefined, object: string, member: stri
 }
 
 export default defineConfig({
-  plugins: [vue(), styleTokenPlugin(), {
+  css: { postcss: { plugins: [styleTokenPlugin()] } },
+  plugins: [vue(), {
     name: "connextable-ui:auto-imports",
     generateBundle(_, bundle) {
       const entry = bundle["index.js"];
       if (entry?.type !== "chunk" || !entry.isEntry) this.error("Missing Connextable UI entry for auto-imports.");
       assertPublicExports(entry.exports);
       assertComponentBindings();
+      this.emitFile({
+        type: "asset",
+        fileName: "base.css",
+        source: readFileSync(new URL("./src/styles/base.css", import.meta.url), "utf8"),
+      });
       this.emitFile({
         type: "asset",
         fileName: "auto-imports.js",

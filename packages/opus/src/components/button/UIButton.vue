@@ -7,6 +7,7 @@ import { linkProps, useLinkComponent, type LinkPrefetchProps } from "../link-com
 import { actionFeedback, type ActionBinding } from "../headless/action-binding";
 import { createDOMActionSource } from "../headless/action-source";
 import { roleAttributes, type ButtonLayout } from "../../style/style-roles";
+import { interactionStyleAttributes } from "../../style/interaction-state";
 
 export interface UIButtonProps extends LinkPrefetchProps {
   id?: string;
@@ -105,7 +106,7 @@ export default defineComponent({
     });
 
     function onClick(event: MouseEvent) {
-      if (props.loading || props.disabled || linkDisabled.value) {
+      if (unavailable.value || props.disabled || linkDisabled.value) {
         event.preventDefault();
         event.stopPropagation();
         return;
@@ -136,14 +137,16 @@ export default defineComponent({
             () => [h(UISpinner, { variant: iconOnly ? "spoke" : "wave" })])]),
         ])
         : null);
+      const interactionDisabled = props.disabled || !pending.value && (unavailable.value || linkDisabled.value);
       const rootProps = mergeProps({
         ...attrs, ...elementProps.value,
+        ...interactionStyleAttributes({ disabled: interactionDisabled, pending: pending.value }),
         ...(props.id !== undefined ? { id: props.id } : {}),
         ...(props.label !== undefined ? { "aria-label": props.label } : {}),
         ...(pending.value ? { "aria-busy": true } : {}),
         ...(unavailable.value || linkDisabled.value ? { "aria-disabled": true } : {}),
       }, buttonRecipe({
-        interaction: props.disabled || linkDisabled.value && !props.loading ? "disabled" : undefined,
+        interaction: interactionDisabled ? "disabled" : undefined,
         activity: pending.value ? "loading" : undefined,
         width: props.block && !iconOnly ? "block" : undefined,
         appearance: props.variant,

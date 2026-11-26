@@ -174,8 +174,10 @@
     background: transparent;
   }
 
-  :where(.ui-chart-view-toolbar button[data-scope="chart"]:hover:enabled) {
-    background: var(--ui-color-surface-hover);
+  @media (hover: hover) {
+    :where(.ui-chart-view-toolbar button[data-scope="chart"]:hover:enabled:not([aria-disabled="true"])) {
+      background: var(--ui-color-surface-hover);
+    }
   }
 
   :where(.ui-chart-view-toolbar svg) {

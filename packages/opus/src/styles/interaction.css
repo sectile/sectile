@@ -1,20 +1,19 @@
 @import "./widget-controls.css";
 @import "./hierarchical-controls.css";
 
-/* Keep the selected fill visible when a control is hovered or pressed. */
+/* Generic feedback applies to unselected parts without a component-owned press surface. */
 :where(
-  button[data-scope][data-part]:not(.ui-button, .ui-popup-trigger, .ui-select-trigger, .ui-choice,
-    [data-scope="rating"], [data-scope="toggle-group"], [data-scope="spin-button"], [data-scope="tags-input"],
+  button[data-scope][data-part]:not(.ui-button, .ui-popup-trigger, .ui-select-trigger, .ui-choice, .ui-document-tabs__trigger,
+    [data-scope="rating"], [data-scope="toggle-group"], [data-scope="tabs"], [data-scope="toolbar"],
+    [data-scope="checkbox-group"][data-part="item"], [data-scope="spin-button"], [data-scope="tags-input"],
     [data-scope$="-reorder"][data-part="item"]),
   [data-scope="editable"][data-part="preview"],
-  [data-scope="listbox"][role="option"],
-  [data-scope="cascade-list"][role="option"],
   [data-scope="transfer"][role="option"],
   [data-scope="tree-view"][role="treeitem"],
   [data-scope="checkbox-tree"][role="treeitem"],
   :is([data-scope="grid"], [data-scope="tree-grid"], [data-scope="data-grid"])[role="gridcell"]
-):active:not(:where(:disabled, [aria-disabled="true"], [aria-readonly="true"], [data-ui-readonly], [data-readonly] *)),
-.ui-choice:enabled:active:not([aria-readonly="true"]) {
+):active:not(:--ui-feedback-suppressed),
+.ui-choice:enabled:active:not(:--ui-feedback-suppressed, [aria-readonly="true"] *) {
   background-image: linear-gradient(var(--ui-color-press-shade), var(--ui-color-press-shade));
 }
 
@@ -194,18 +193,12 @@
   }
 
   :where(
-    [data-scope="calendar"][data-part="cell"],
-    [data-scope="range-calendar"][data-part="cell"],
-    [data-scope="tabs"][data-part="trigger"],
-    [data-scope="toggle-group"][data-part="item"],
     [data-scope="stepper"][data-part="step"],
     [data-scope="editable"][data-part="preview"],
-    [data-scope="listbox"][role="option"],
-    [data-scope="cascade-list"][role="option"],
     [data-scope="transfer"][role="option"],
     [data-scope="tree-view"][role="treeitem"],
     [data-scope="checkbox-tree"][role="treeitem"]
-  ):hover:not(:where(:active, :disabled, [aria-disabled="true"], [aria-readonly="true"], [data-readonly] *)) {
+  ):hover:not(:active, :--ui-feedback-suppressed) {
     background-image: linear-gradient(var(--ui-color-hover-shade), var(--ui-color-hover-shade));
   }
 

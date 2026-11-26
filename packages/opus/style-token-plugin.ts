@@ -1,11 +1,22 @@
+import type { Plugin } from "postcss";
+import { interactionStateSelectors } from "./src/style/interaction-state.ts";
 import { styleTokenCss } from "./src/style/style-metadata.ts";
 
-const tokenSheet = "virtual:connextable-style-tokens.css";
-
-export function styleTokenPlugin() {
+export function styleTokenPlugin(): Plugin {
   return {
-    name: "connextable-ui:style-tokens",
-    resolveId(id: string) { if (id === tokenSheet) return `\0${id}`; },
-    load(id: string) { if (id === `\0${tokenSheet}`) return styleTokenCss(); },
+    postcssPlugin: "connextable-style-tokens",
+    Rule(rule) {
+      rule.selector = rule.selector.replace(/:--ui-[\w-]+/g, selector => {
+        if (!Object.hasOwn(interactionStateSelectors, selector)) {
+          throw rule.error(`Unknown UI state selector ${selector}`);
+        }
+        return interactionStateSelectors[selector as keyof typeof interactionStateSelectors];
+      });
+    },
+    AtRule: {
+      "connextable-style-tokens"(rule) {
+        rule.replaceWith(styleTokenCss());
+      },
+    },
   };
 }

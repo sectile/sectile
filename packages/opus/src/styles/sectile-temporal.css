@@ -152,7 +152,9 @@
   }
 
   @media (hover: hover) {
-    :where(.ui-calendar-surface .ui-calendar-grid:not([data-readonly], [data-disabled])) > :where([role="gridcell"]:hover:not([aria-disabled="true"], [aria-selected="true"], [data-in-range])) {
+    :where(.ui-calendar-grid, :is([data-scope="calendar"], [data-scope="range-calendar"])[data-part="grid"]):not(:where(
+      [data-readonly], [data-disabled], [data-readonly] *, [data-disabled] *
+    )) > :where([role="gridcell"]:hover:not(:--ui-feedback-suppressed)) {
       background-color: var(--ui-color-surface-hover);
     }
   }

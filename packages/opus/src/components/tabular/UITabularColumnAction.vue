@@ -14,6 +14,7 @@ defineProps<{
     class="ui-tabular-column-action"
     size="sm"
     variant="ghost"
+    data-ui-button-context="column-action"
     :label="label"
     :title="label"
     :data-active="active || undefined"
@@ -38,10 +39,5 @@ defineProps<{
   flex: none;
   min-inline-size: var(--ui-control-size-height);
   color: var(--ui-color-text-muted);
-}
-
-.ui-tabular-column-action:is([data-active], [aria-expanded="true"], [aria-pressed="true"]) {
-  background: var(--ui-color-accent-soft);
-  color: var(--ui-color-accent);
 }
 </style>

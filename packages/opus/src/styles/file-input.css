@@ -50,8 +50,10 @@
   cursor: pointer;
 }
 
-.ui-file-input__picker:enabled:not([aria-disabled="true"], [data-ui-readonly], [data-dragging]):hover {
-  background: var(--ui-color-surface-hover);
+@media (hover: hover) {
+  .ui-file-input__picker:enabled:not([aria-disabled="true"], [data-ui-readonly], [data-dragging]):hover {
+    background: var(--ui-color-surface-hover);
+  }
 }
 
 .ui-file-input__picker:enabled:not([aria-disabled="true"], [data-ui-readonly], [data-dragging]):active {

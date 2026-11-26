@@ -16,6 +16,8 @@ export interface StyleDiagnostic {
 export interface StyleCheckOptions {
   readonly library?: boolean;
   readonly roleOwner?: boolean | ((selector: string, property: string, roles: readonly StyleRole[]) => boolean);
+  readonly requireHoverMedia?: boolean;
+  readonly requireSharedFeedbackState?: boolean;
   readonly runtimeInputs?: readonly string[];
 }
 
@@ -58,6 +60,16 @@ export function checkStyleSource(source: string, file: string, options: StyleChe
   function stylesheet(css: string, offset: number) {
     try {
       const root = parseCss(css, { from: file });
+      if (options.requireHoverMedia) {
+        root.walkRules(/:hover\b/i, rule => {
+          for (let ancestor = rule.parent; ancestor && ancestor.type !== "root"; ancestor = ancestor.parent) {
+            if (ancestor.type === "atrule" && ancestor.name === "media"
+              && /^\(\s*hover\s*:\s*hover\s*\)(?:\s+and\s+[^,]+)?$/i.test(ancestor.params)) return;
+          }
+          const location = rule.source?.start;
+          report("hover-media", "Place :hover selectors inside @media (hover: hover).", offset + (location?.line ?? 1), location?.column);
+        });
+      }
       root.walkDecls(declaration => {
         const { value } = declaration;
         const prop = declaration.prop.startsWith("--") ? declaration.prop : declaration.prop.toLowerCase();
@@ -68,6 +80,11 @@ export function checkStyleSource(source: string, file: string, options: StyleChe
           if (next.type === "rule") rules.unshift((next as Rule).selector);
         }
         const selector = rules.join(" ");
+        if (options.requireSharedFeedbackState && /:(?:hover|active)\b/.test(selector)
+          && /\[(?:aria-(?:checked|current|pressed|selected)|data-(?:ui-)?selected|data-ui-reorder-selected)\b/.test(selector)
+          && /^(?:background(?:-|$)|border(?:-|$)|box-shadow$|color$)/.test(prop)) {
+          at("feedback-state", "Use :--ui-feedback-suppressed for selection state in hover and active surface styles.");
+        }
         const slots = ownership(selector);
         const owner = typeof options.roleOwner === "function"
           ? options.roleOwner(selector, prop, [...new Set([...slots].map(slot => slot.role))])

@@ -199,7 +199,9 @@
     content: "";
   }
 
-  &:hover { background: var(--ui-color-surface-hover); }
+  @media (hover: hover) {
+    &:hover { background: var(--ui-color-surface-hover); }
+  }
   &:active {
     background: var(--ui-color-surface-active);
     cursor: grabbing;
@@ -362,18 +364,20 @@
   transition: opacity var(--ui-motion-fast) var(--ui-ease-out);
 }
 
-.ui-toast-stack:is(:hover, :focus-within, [data-ui-toast-expanded]) {
-  block-size: var(--ui-toast-expanded-height, 0px);
+@media (hover: hover) {
+  .ui-toast-stack:is(:hover, :focus-within, [data-ui-toast-expanded]) {
+    block-size: var(--ui-toast-expanded-height, 0px);
 
-  & [data-scope="toast"][data-part="root"] {
-    --ui-toast-stack-distance: var(--ui-toast-offset, 0px);
-    --ui-toast-stack-scale-x: 1;
-    --ui-toast-stack-scale-y: 1;
-  }
+    & [data-scope="toast"][data-part="root"] {
+      --ui-toast-stack-distance: var(--ui-toast-offset, 0px);
+      --ui-toast-stack-scale-x: 1;
+      --ui-toast-stack-scale-y: 1;
+    }
 
-  & [data-ui-toast-front="false"] > * {
-    opacity: 1;
-    pointer-events: auto;
+    & [data-ui-toast-front="false"] > * {
+      opacity: 1;
+      pointer-events: auto;
+    }
   }
 }
 
@@ -423,9 +427,16 @@
   font: inherit;
   cursor: pointer;
 
-  &:hover, &:focus-visible {
+  &:focus-visible {
     background: var(--ui-color-surface-hover);
     color: var(--ui-color-text);
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--ui-color-surface-hover);
+      color: var(--ui-color-text);
+    }
   }
 }
 

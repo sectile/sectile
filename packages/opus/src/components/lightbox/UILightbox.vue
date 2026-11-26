@@ -417,9 +417,11 @@ function onPointerDown(event: PointerEvent) {
   overflow-wrap: anywhere;
 }
 
-:is(.ui-lightbox__trigger, .ui-lightbox__choice):hover {
-  border-color: var(--ui-color-border-hover);
-  background: var(--ui-color-surface-hover);
+@media (hover: hover) {
+  :is(.ui-lightbox__trigger, .ui-lightbox__choice):hover:not(:--ui-feedback-suppressed) {
+    border-color: var(--ui-color-border-hover);
+    background: var(--ui-color-surface-hover);
+  }
 }
 
 :is(.ui-lightbox__trigger, .ui-lightbox__choice):focus-visible {
@@ -576,8 +578,10 @@ function onPointerDown(event: PointerEvent) {
   pointer-events: auto;
 }
 
-.ui-lightbox__navigation .ui-lightbox__arrow:hover:not([aria-disabled="true"]) {
-  background-color: var(--ui-color-surface-hover);
+@media (hover: hover) {
+  .ui-lightbox__navigation .ui-lightbox__arrow:hover:not(:disabled, [aria-disabled="true"]) {
+    background-color: var(--ui-color-surface-hover);
+  }
 }
 
 .ui-lightbox__navigation .ui-lightbox__arrow:active:not([aria-disabled="true"]) {
@@ -586,7 +590,7 @@ function onPointerDown(event: PointerEvent) {
 
 .ui-lightbox__arrow[aria-disabled="true"] {
   opacity: 0.5;
-  cursor: default;
+  cursor: var(--ui-input-state-cursor, not-allowed);
 }
 
 .ui-lightbox__error {

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { PaginationItem, PaginationRoot, type PaginationControlLabelResolver, type PaginationRootProps, type PaginationRootSlotProps } from "@sectile/vue/pagination";
+import { interactionStyleAttributes } from "../../style/interaction-state";
 import UIButton from "../button/UIButton.vue";
 import { defineRecipe } from "../define-recipe";
 import { UIPaginationFirst, UIPaginationLast, UIPaginationNext, UIPaginationPrevious } from "./pagination-controls";
@@ -38,7 +39,8 @@ defineSlots<{ default?(state: PaginationRootSlotProps): unknown }>();
         <UIPaginationPrevious v-if="showControls" />
         <template v-for="(item, index) in state.items" :key="item.type === 'page' ? item.page : `${item.type}-${index}`">
           <PaginationItem v-if="item.type === 'page'" as-child :item="item" v-slot="{ selected }">
-            <UIButton size="sm" :variant="selected ? 'soft' : 'ghost'" :label="getPageLabel(item.page)"
+            <UIButton v-bind="interactionStyleAttributes({ selected })" size="sm"
+              :variant="selected ? 'soft' : 'ghost'" :label="getPageLabel(item.page)"
               class="ui-pagination__page">{{ item.page }}</UIButton>
           </PaginationItem>
           <span v-else-if="item.type === 'ellipsis'" class="ui-pagination__ellipsis" aria-hidden="true">…</span>

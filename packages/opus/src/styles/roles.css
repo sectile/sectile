@@ -1,3 +1,7 @@
+:where([data-ui-style-role="button"][data-ui-style-slot="root"]) {
+  position: relative;
+}
+
 [data-ui-style-role="button"][data-ui-style-slot="root"] {
   --ui-button-fill: var(--ui-color-accent);
   --ui-button-ink: var(--ui-color-on-accent);
@@ -5,7 +9,6 @@
   --ui-button-hover: var(--ui-color-accent-hover);
   --ui-button-pressed: var(--ui-color-accent-active);
 
-  position: relative;
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
@@ -23,7 +26,7 @@
   transition: background-color var(--ui-motion-fast) var(--ui-ease-out);
 }
 
-[data-ui-style-role="button"][data-ui-style-slot="root"][data-block] {
+[data-ui-style-role="button"][data-ui-style-slot="root"][data-block="true"] {
   display: flex;
   inline-size: 100%;
 }
@@ -56,12 +59,19 @@
   --ui-button-fill: transparent;
 }
 
-[data-ui-style-role="button"][data-ui-style-slot="root"]:not(:disabled, [data-disabled], [data-loading], [data-readonly]):hover {
-  background: var(--ui-button-hover);
+[data-ui-style-role="button"][data-ui-style-slot="root"]:not(:--ui-feedback-suppressed) {
+  @media (hover: hover) {
+    &:hover {
+      background: var(--ui-button-hover);
+    }
+  }
+
+  &:active {
+    background: var(--ui-button-pressed);
+  }
 }
 
-[data-ui-style-role="button"][data-ui-style-slot="root"]:not(:disabled, [data-disabled], [data-loading], [data-readonly]):active,
-[data-ui-style-role="button"][data-ui-style-slot="root"]:not(:disabled, [data-disabled])[aria-pressed="true"] {
+[data-ui-style-role="button"][data-ui-style-slot="root"]:is([aria-pressed="true"], [data-ui-selected="true"]):not(:disabled, [data-disabled], [aria-disabled="true"]) {
   background: var(--ui-button-pressed);
 }
 
@@ -70,23 +80,23 @@
   outline-offset: var(--ui-focus-ring-offset);
 }
 
-[data-ui-style-role="button"][data-ui-style-slot="root"][data-variant="solid"]:focus-visible {
+[data-ui-style-role="button"][data-ui-style-slot="root"][data-variant="solid"]:not(:disabled, [data-disabled], [aria-disabled="true"]:not([data-loading]), [data-readonly], [aria-readonly="true"]):focus-visible {
   outline-color: var(--ui-color-on-accent);
 }
 
-[data-ui-style-role="button"][data-ui-style-slot="root"]:is(:disabled, [data-disabled]) {
+[data-ui-style-role="button"][data-ui-style-slot="root"]:is(:disabled, [data-disabled], [aria-disabled="true"]:not([data-loading])) {
   background: var(--ui-input-state-surface, var(--ui-color-surface-muted));
   color: var(--ui-input-state-ink, var(--ui-color-disabled));
-  cursor: not-allowed;
+  cursor: var(--ui-input-state-cursor, not-allowed);
 }
 
-[data-ui-style-role="button"][data-ui-style-slot="root"][data-readonly]:not(:disabled, [data-disabled]) {
+[data-ui-style-role="button"][data-ui-style-slot="root"]:is([data-readonly], [aria-readonly="true"]):not(:disabled, [data-disabled], [aria-disabled="true"], [data-loading]) {
   background: var(--ui-input-state-surface);
   color: var(--ui-color-text);
   cursor: var(--ui-input-state-cursor);
 }
 
-[data-ui-style-role="button"][data-ui-style-slot="root"][data-readonly][aria-pressed="true"]:not(:disabled, [data-disabled]) {
+[data-ui-style-role="button"][data-ui-style-slot="root"]:is([data-readonly], [aria-readonly="true"])[aria-pressed="true"]:not(:disabled, [data-disabled], [aria-disabled="true"]) {
   border-color: var(--ui-color-accent);
 }
 
@@ -159,6 +169,7 @@
   min-block-size: var(--ui-dashboard-nav-item-height, var(--ui-control-height));
   padding: var(--ui-dashboard-nav-item-padding-block, var(--ui-space-sm)) var(--ui-control-padding-inline);
   border: 0;
+  border-radius: var(--ui-control-radius);
   font-size: var(--ui-dashboard-nav-item-font-size, var(--ui-font-size-body));
   text-align: start;
 }
@@ -171,11 +182,10 @@
 
 [data-ui-style-role="button"][data-ui-style-slot="root"][data-ui-button-active] {
   --ui-button-ink: var(--ui-color-accent);
-  --ui-button-hover: var(--ui-color-selected-hover);
 }
 
 [data-ui-style-role="button"][data-ui-style-slot="root"][data-ui-button-layout="neutral-icon"] {
-  --ui-button-icon-radius: var(--ui-control-radius);
+  --ui-button-icon-radius: var(--ui-control-size-radius);
 }
 
 [data-ui-style-role="button"][data-ui-style-slot="root"][data-ui-button-layout="sidebar-toggle"] {
@@ -189,7 +199,7 @@
   text-align: start;
 }
 
-[data-ui-style-role="button"][data-ui-style-slot="root"][data-ui-button-layout="inline"][data-block] {
+[data-ui-style-role="button"][data-ui-style-slot="root"][data-ui-button-layout="inline"][data-block="true"] {
   justify-content: flex-start;
 }
 
@@ -202,9 +212,17 @@
   --ui-control-size-radius: var(--ui-inset-radius);
 }
 
-[data-ui-button-context="row-picker"] [data-ui-style-role="button"][data-ui-style-slot="root"] {
+[data-ui-button-context="row-picker"] [data-ui-style-role="button"][data-ui-style-slot="root"],
+[data-ui-button-context="navigation-row"] > [data-ui-style-role="button"][data-ui-style-slot="root"] {
   --ui-button-hover: transparent;
   --ui-button-pressed: transparent;
+}
+
+[data-ui-button-context="column-action"][data-ui-style-role="button"][data-ui-style-slot="root"]:is([data-active], [aria-expanded="true"], [aria-pressed="true"]) {
+  --ui-button-fill: var(--ui-color-accent-soft);
+  --ui-button-ink: var(--ui-color-accent);
+  --ui-button-hover: var(--ui-button-fill);
+  --ui-button-pressed: var(--ui-button-fill);
 }
 
 [data-ui-button-context="inset"] [data-ui-style-role="button"][data-ui-style-slot="root"]:not(.ui-clear-button) {
@@ -296,7 +314,8 @@
   font-size: var(--ui-font-size-metadata);
 }
 
-[data-ui-style-role="choice-row"][data-ui-style-slot="root"][aria-disabled="true"] [data-ui-style-role="choice-row"][data-ui-style-slot="description"] {
+[data-ui-style-role="choice-row"][data-ui-style-slot="root"]:is(:disabled, [aria-disabled="true"], [data-disabled])
+  [data-ui-style-role="choice-row"][data-ui-style-slot="description"] {
   color: inherit;
 }
 
@@ -317,6 +336,6 @@
   box-shadow: var(--ui-shadow-elevated);
 }
 
-[data-ui-style-role="field"][data-ui-style-slot="root"][data-invalid="true"] {
-  box-shadow: var(--ui-focus-ring-danger);
+:where([data-ui-style-role="overlay-surface"][data-ui-style-slot="root"][data-ui-surface-presentation="panel"]) {
+  box-shadow: none;
 }

@@ -22,10 +22,16 @@
     transition: background-color var(--ui-motion-fast) var(--ui-ease-out);
   }
 
-  :where(button[data-scope][data-part]):where(:hover:not(
-    :disabled, [aria-disabled="true"], [aria-readonly="true"], [data-readonly] *, [data-scope$="-reorder"][data-part="item"]
-  )) {
-    background: var(--ui-color-surface-hover);
+  :where([data-scope][data-part]):not(:--ui-feedback-suppressed) {
+    &:where([data-highlighted], [data-state="highlighted"]) {
+      background: var(--ui-color-surface-hover);
+    }
+
+    @media (hover: hover) {
+      &:where(button:hover:not([data-scope$="-reorder"][data-part="item"])) {
+        background: var(--ui-color-surface-hover);
+      }
+    }
   }
 
   :where([data-scope][data-part]):where(:focus-visible) {
@@ -38,7 +44,8 @@
     cursor: var(--ui-input-state-cursor, not-allowed);
   }
 
-  :where([data-scope][data-part]):where([aria-selected="true"], [aria-checked="true"], [aria-pressed="true"], [aria-current="page"], [data-state="selected"]) {
+  :where([data-scope][data-part]):where([aria-selected="true"], [aria-checked="true"], [aria-pressed="true"],
+    [aria-current]:not([aria-current="false"]), [data-state="selected"]) {
     background: var(--ui-color-accent-soft);
     color: var(--ui-color-accent);
   }
@@ -58,7 +65,6 @@
   :where(input[data-scope][data-part], textarea[data-scope][data-part]):where([readonly], [aria-readonly="true"]) {
     background: var(--ui-input-state-surface, var(--ui-color-surface-readonly));
     caret-color: transparent;
-    cursor: default;
   }
 
   :where(input[data-scope][data-part]:not([type="file"], [type="hidden"], [type="range"]), textarea[data-scope][data-part]):disabled {
@@ -261,8 +267,10 @@
     color: var(--ui-color-disabled);
   }
 
-  :where(button[data-scope="timer"][data-part="action-trigger"]):hover:not(:disabled, [aria-disabled="true"]) {
-    background: var(--ui-color-surface-hover);
+  @media (hover: hover) {
+    :where(button[data-scope="timer"][data-part="action-trigger"]):hover:not(:disabled, [aria-disabled="true"]) {
+      background: var(--ui-color-surface-hover);
+    }
   }
 
   :where(button[data-scope="timer"][data-part="action-trigger"]):active:not(:disabled, [aria-disabled="true"]) {

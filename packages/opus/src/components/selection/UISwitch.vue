@@ -93,8 +93,6 @@ const state = useInputState({ get disabled() { return disabled; }, get readonly(
   --ui-switch-travel: var(--ui-control-size-icon);
   --ui-switch-direction: 1;
   --ui-switch-checked-fill: var(--ui-color-accent);
-  --ui-switch-checked-hover: var(--ui-color-accent-hover);
-  --ui-switch-checked-active: var(--ui-color-accent-active);
   --ui-switch-thumb-fill: var(--ui-color-surface);
   --ui-switch-checked-thumb-fill: var(--ui-color-on-accent);
   --ui-switch-checked-thumb-ink: var(--ui-color-accent);
@@ -120,8 +118,6 @@ const state = useInputState({ get disabled() { return disabled; }, get readonly(
 .ui-switch[data-variant="outline"] .ui-switch__track {
   --ui-switch-track-radius: calc(var(--ui-switch-thumb-size) / 2 + var(--ui-switch-track-padding) + 1px);
   --ui-switch-checked-fill: var(--ui-color-surface);
-  --ui-switch-checked-hover: var(--ui-color-accent-soft);
-  --ui-switch-checked-active: var(--ui-color-surface-active);
   --ui-switch-thumb-fill: var(--ui-color-text-muted);
   --ui-switch-checked-thumb-fill: var(--ui-color-accent);
   --ui-switch-checked-thumb-ink: var(--ui-color-on-accent);
@@ -142,20 +138,14 @@ const state = useInputState({ get disabled() { return disabled; }, get readonly(
   background: var(--ui-switch-checked-fill);
 }
 
-.ui-switch:enabled:not([aria-readonly="true"]):hover .ui-switch__track {
-  background: var(--ui-color-surface-hover);
+@media (hover: hover) {
+  .ui-switch:enabled:not(:--ui-feedback-suppressed):hover .ui-switch__track {
+    background: var(--ui-color-surface-hover);
+  }
 }
 
-.ui-switch:enabled:not([aria-readonly="true"]):active .ui-switch__track {
+.ui-switch:enabled:not(:--ui-feedback-suppressed):active .ui-switch__track {
   background: var(--ui-color-surface-active);
-}
-
-.ui-switch[aria-checked="true"]:enabled:not([aria-readonly="true"]):hover .ui-switch__track {
-  background: var(--ui-switch-checked-hover);
-}
-
-.ui-switch[aria-checked="true"]:enabled:not([aria-readonly="true"]):active .ui-switch__track {
-  background: var(--ui-switch-checked-active);
 }
 
 .ui-switch__thumb {
