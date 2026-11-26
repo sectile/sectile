@@ -51,12 +51,33 @@ let checkedDeclaredMembers = 0;
 const componentOrder = componentNavigation.flatMap(group => [...group.slugs]);
 const layoutOrder = layoutNavigation.flatMap(group => [...group.slugs]);
 
+async function checkInitialStyles(path: string, html: string) {
+  const head = html.split("</head>", 1)[0] ?? "";
+  const pageURL = new URL(path, origin);
+  const stylesheets = [...head.matchAll(/<link\b[^>]*\brel="stylesheet"[^>]*>/g)]
+    .flatMap(([tag]) => {
+      const href = /\shref="([^"]+)"/.exec(tag)?.[1];
+      return href ? [new URL(href.replaceAll("&amp;", "&"), pageURL)] : [];
+    })
+    .filter(url => url.origin === pageURL.origin);
+  if (!stylesheets.length && !/<style\b/.test(head)) failures.push(`${path} has no initial styles`);
+  await Promise.all(stylesheets.map(async url => {
+    const response = await fetch(url, { headers: { accept: "text/css,*/*;q=0.1" } });
+    await response.body?.cancel();
+    const contentType = response.headers.get("content-type");
+    if (!response.ok || !contentType?.startsWith("text/css")) {
+      failures.push(`${path} stylesheet ${url.pathname} returned HTTP ${response.status} (${contentType ?? "no content type"})`);
+    }
+  }));
+}
+
 async function check(slug: string) {
   const path = `${componentPath}${slug}`;
   try {
     const response = await fetch(new URL(path, origin));
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const html = await response.text();
+    if (slug === "number-field") await checkInitialStyles(path, html);
     const ids = new Map<string, number>();
     for (const [, id] of html.matchAll(/\sid="([^"]+)"/g)) ids.set(id!, (ids.get(id!) ?? 0) + 1);
 
@@ -97,13 +118,18 @@ async function check(slug: string) {
       failures.push(`${path} top-level sections do not follow the catalog order`);
     }
 
+    const [firstToggle, ...otherExampleToggles] = html.matchAll(/<button\s[^>]*\bplayground-example__toggle\b[^>]*>/g);
+    const renderedExampleControls = new Set(otherExampleToggles.map(([tag]) => /\saria-controls="([^"]+)"/.exec(tag)?.[1]));
     const guide = catalogGuides[slug];
     if (guide) {
       const expected = [{ id: "usage", level: 2 }, { id: "basic-example", level: 3 }];
       for (const phase of arrangeCatalogExamples(guide.examples ?? [], guide.sections)) {
         expected.push({ id: phase.id, level: 2 });
         expected.push(...phase.examples.map(example => ({ id: example.id, level: 3 })));
-        checkedDetailedExamples += phase.examples.length;
+        for (const { id } of phase.examples) {
+          if (renderedExampleControls.has(`${id}-source`)) checkedDetailedExamples++;
+          else failures.push(`${path} lacks initial controls for example #${id}`);
+        }
       }
       expected.push({ id: "api", level: 2 });
       let previousIndex = -1;
@@ -115,7 +141,6 @@ async function check(slug: string) {
       }
     }
 
-    const firstToggle = /<button\s[^>]*\bplayground-example__toggle\b[^>]*>/.exec(html);
     const sourceID = firstToggle?.[0].match(/\saria-controls="([^"]+)"/)?.[1];
     if (!firstToggle?.[0].includes('aria-expanded="true"') || !sourceID) {
       failures.push(`${path} first example code is closed or missing`);
@@ -175,6 +200,16 @@ async function checkApi(entry: { item: PublicApiItem; detail: PublicApiDetail })
     const rendered = new Set([...html.matchAll(/data-api-name="([^"]+)"/g)].map(([, member]) => member!));
     if (!html.includes('id="import"')) failures.push(`${path} has no import section`);
     if (!detail.members && !html.includes('id="signature"')) failures.push(`${path} has no public signature`);
+    const codeSections = [...html.matchAll(/<section\b[^>]*\baria-labelledby="(?:import|signature)"[^>]*>([\s\S]*?)<\/section>/g)];
+    const codeBlocks = codeSections.flatMap(([, section]) => section!.match(/<pre\b[^>]*>[\s\S]*?<\/pre>/g) ?? []);
+    const expectedCodeBlocks = 1 + (detail.signatures?.length ?? 0) + Number(Boolean(detail.declaration || detail.type));
+    if (codeBlocks.length !== expectedCodeBlocks || codeBlocks.some(block => !block.includes("--shiki-light:"))) {
+      failures.push(`${path} has unhighlighted or missing API code`);
+    }
+    const signatures = codeBlocks.slice(1, 1 + (detail.signatures?.length ?? 0));
+    if (signatures.some(block => !block.replace(/<[^>]*>/g, "").startsWith(`declare function ${entry.item.name}`))) {
+      failures.push(`${path} omits the TypeScript function declaration from its signature`);
+    }
     for (const { name } of [...detail.members ?? [], ...detail.methods ?? []]) {
       if (!rendered.has(name)) failures.push(`${path} omits ${name}`);
       else checkedDeclaredMembers++;
@@ -201,6 +236,14 @@ async function checkIndexes() {
       const index = nav.indexOf(`href="${path}"`);
       if (index <= previous) failures.push(`${section.path} missing or out-of-order global link ${path}`);
       previous = Math.max(index, previous);
+    }
+    if (section.id === "components" || section.id === "layouts") {
+      const expected = section.id === "components" ? componentOrder : layoutOrder;
+      const cards = [...html.matchAll(/<a\s[^>]*\bdocs-guide-card__link\b[^>]*>/g)]
+        .map(([tag]) => /\shref="([^"]+)"/.exec(tag)?.[1]);
+      if (cards.join(" ") !== expected.map(slug => `${componentPath}${slug}`).join(" ")) {
+        failures.push(`${section.path} rendered cards differ from the guide index`);
+      }
     }
     if (section.id === "api") {
       const headings = [...html.matchAll(/<h2\b(?=[^>]*\bdata-playground-heading\b)[^>]*\sid="([^"]+)"/g)].map(([, id]) => id);

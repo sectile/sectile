@@ -46,4 +46,17 @@ devtools run install:workspace
 devtools run dev:docs
 ```
 
+## 검증
+
+| 명령 | 검증 대상 |
+| --- | --- |
+| `devtools run typecheck:workspace` | 문구 규칙, 공개 선언과 스타일 계약, 문서 예제 소스, Nuxt 타입 |
+| `devtools run test:ui` | 빌드된 UI 패키지의 상태 전이, 입력값과 폼 계약, SSR 조합 |
+| `devtools run test:docs-examples` | 복사 가능한 예제 소스, 파일 트리, 구문 강조와 코드 접기 |
+| `devtools run check:docs-references` | 실행 중인 문서 앱의 초기 스타일, 가이드 및 공개 API 링크 |
+| `devtools run check:npm-package <경로>` | tarball에 포함된 파일과 설치한 패키지의 공개 진입점 |
+| `devtools run check:npm-types <경로> <컴파일러>` | 설치한 tarball의 TypeScript 선언과 소비 앱 설정 |
+
+`test:ui`는 `typecheck:workspace` 또는 `build:workspace`가 만든 패키지를 사용합니다. PR은 UI 테스트와 문서 타입 검사를 함께 실행합니다.
+
 [문서 배포와 npm 릴리즈](docs/npm-release.md)

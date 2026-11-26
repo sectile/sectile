@@ -29,6 +29,8 @@ const files = globSync(["src/**/*.{css,vue}", "../../apps/docs/{app,examples}/**
 const diagnostics = files.flatMap(file => checkStyleSource(readFileSync(file, "utf8"), file, {
   library: true,
   roleOwner: roleOwners[file],
+  requireHoverMedia: file.startsWith("src/"),
+  requireSharedFeedbackState: file.startsWith("src/"),
 }));
 
 for (const { file, line, column, rule, message } of diagnostics) {

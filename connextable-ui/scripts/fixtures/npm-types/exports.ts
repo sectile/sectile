@@ -52,7 +52,15 @@ const undeclaredProperty = { gap: styleTokens["space-sm"].reference, width: "50p
 defineStyleRecipe({ slots: { root: { local: true } }, variants: { size: { sm: { root: { css: { ...undeclaredProperty } } } } } });
 const extraState = { pending: true, activating: true };
 // @ts-expect-error State keys remain exact when passed through a variable.
-recipe(undefined, { root: extraState });
+defineStyleRecipe({ slots: { root: { role: "button", slot: "root" } } })(undefined, { root: extraState });
+recipe(undefined, { root: { invalid: true, open: true } });
+const fieldState = { invalid: true, selected: true };
+// @ts-expect-error A field cannot select a row, even when the state comes from a variable.
+recipe(undefined, { root: fieldState });
+// @ts-expect-error A local slot has no built-in interaction states.
+recipe(undefined, { wrapper: { disabled: true } });
+// @ts-expect-error Button layouts are accepted only by button roots.
+defineStyleRecipe({ slots: { root: { role: "field", slot: "root" } }, variants: { density: { compact: { root: { buttonLayout: "inline" } } } } });
 const extraDefaults = { size: "md" as const, tone: "quiet" };
 // @ts-expect-error Only defined variant axes may be supplied as defaults.
 defineStyleRecipe({ slots: { root: { role: "button", slot: "root" } }, variants: { size: { md: { root: { size: "md" } } } }, defaults: extraDefaults });

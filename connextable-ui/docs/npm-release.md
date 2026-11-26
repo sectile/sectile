@@ -13,8 +13,9 @@ npm의 Trusted Publisher는 GitHub 조직 `connextable`, 저장소 `ui`, 워크�
 ```sh
 devtools run install:workspace
 devtools run build:workspace
-devtools run -- node --test packages/ui/tests/*.test.mjs
-devtools run -- node scripts/pack-npm-release.mjs /tmp/connextable-ui-release
+devtools run test:ui
+devtools run check:npm-package /tmp/connextable-ui-release
+devtools run check:npm-types /tmp/connextable-ui-release 5.9
 ```
 
 ## 공식 문서 배포

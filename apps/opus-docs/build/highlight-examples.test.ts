@@ -1,14 +1,21 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { parse } from "vue/compiler-sfc";
+import { catalog } from "../app/data/catalog.ts";
+import { catalogExampleSourcePath, catalogGuides } from "../app/data/catalog-guides.ts";
 import { highlightExampleCode } from "../app/utils/highlight-example-code.ts";
+import { preparePlaygroundCodeHighlight, rememberPlaygroundCodeHighlight } from "../app/utils/playground-code-highlight.ts";
 import { vueExampleCode } from "../app/utils/vue-example-code.ts";
-import { formatExample } from "./highlight-examples.ts";
+import { formatExample, highlightExamples } from "./highlight-examples.ts";
+import { exampleImports, validateExampleControls, validateExampleVue } from "./example-imports.ts";
 
 test("copyable examples exclude stylesheets and classes owned by the preview", async () => {
   const code = await formatExample(`
 <template>
   <PlaygroundExample title="Preview">
+    <template #header><Switch label="Preview settings" /></template>
     <div class="example-actions example-actions--footer demo">Content</div>
     <span class="example-label__detail">Detail</span>
     <template #footer>Preview output</template>
@@ -18,7 +25,7 @@ test("copyable examples exclude stylesheets and classes owned by the preview", a
 <style src="./preview.css"></style>
 <style scoped>.demo { max-block-size: 12rem; overflow: auto; }</style>
 `);
-  assert.doesNotMatch(code, /example-actions|example-label|preview\.css|PlaygroundExample|Preview output/);
+  assert.doesNotMatch(code, /example-actions|example-label|preview\.css|PlaygroundExample|Preview output|Preview settings/);
   assert.match(code, /<div class="demo">\n    Content\n  <\/div>/);
   assert.match(code, /<span>\n    Detail\n  <\/span>/);
   assert.match(code, /max-block-size: 12rem/);
@@ -31,10 +38,80 @@ test("standalone example sources also drop preview layout classes", async () => 
   assert.doesNotMatch(code, /example-surface|<style/);
 });
 
-test("form examples can copy their result footer as standalone markup", async () => {
+test("example scripts use method shorthand for object callbacks with compatible bindings", async () => {
+  const code = await formatExample(`<script setup lang="ts">
+const action = createConfirmAction({
+  createRequest: ({ title }: Input) => ({ title, description: title }),
+  execute: async (input: Input): Promise<void> => { await save(input); },
+  select: id => id,
+  generic: <T,>(item: T) => item,
+  source: { read: query => fetchRows(query) },
+});
+function parent(this: Context, value: string) {
+  return { read: () => this.value, first: () => arguments[0], __proto__: () => value };
+}
+</script><template><Button /></template>`);
+  assert.match(code, /createRequest\(\{ title \}: Input\) \{\s+return \{ title, description: title \}\n/);
+  assert.match(code, /async execute\(input: Input\): Promise<void> \{\s+await save\(input\)\n/);
+  assert.match(code, /select\(id\) \{\s+return id\n/);
+  assert.match(code, /generic<T>\(item: T\) \{\s+return item\n/);
+  assert.match(code, /read\(query\) \{\s+return fetchRows\(query\)\n/);
+  assert.match(code, /read: \(\) => this\.value/);
+  assert.match(code, /first: \(\) => arguments\[0\]/);
+  assert.match(code, /__proto__: \(\) => value/);
+});
+
+test("multi-file examples include the imported components in their file tree", async () => {
+  const app = new URL("../app/components/catalog/examples/async-action-bindings/App.vue", import.meta.url);
+  const watched: string[] = [];
+  const built = await highlightExamples().load.call({ addWatchFile(path) { watched.push(path); } }, `${fileURLToPath(app)}?example-files&raw`);
+  const files: { path: string; code: string }[] = JSON.parse(built!.slice("export default ".length, -1));
+  assert.deepEqual(files.map(file => file.path), ["App.vue", "editor/DraftEditor.vue"]);
+  assert.deepEqual(new Set(watched), new Set(files.map(file => fileURLToPath(new URL(file.path, app)))));
+  const code = files[0]!.code;
+  assert.match(code, /canInvoke\(\) \{/);
+  assert.match(code, /invoke\(\) \{/);
+  assert.match(code, /^<script setup lang="ts">/);
+  for (const file of files) {
+    const { script, scriptSetup } = parse(file.code).descriptor;
+    assert.doesNotMatch((scriptSetup ?? script)?.content ?? "", /;[\t ]*$/m, file.path);
+  }
+});
+
+test("example formatting removes statement terminators while retaining syntax and literal content", async () => {
+  const code = await formatExample(`<script setup lang="ts">
+const label = "a;b";
+console.log(label);
+[1, 2].forEach(value => console.log(value));
+for (let index = 0; index < 2; index++) {
+  console.log(index);
+}
+</script><template><span>{{ label }}</span></template>`);
+  assert.doesNotMatch(code, /;[\t ]*$/m);
+  assert.match(code, /const label = "a;b"/);
+  assert.match(code, /^;\[1, 2\]\.forEach/m);
+  assert.match(code, /for \(let index = 0; index < 2; index\+\+\)/);
+  validateExampleVue("Example.vue", code);
+});
+
+test("copyable examples omit the preview restoration runtime", async () => {
+  const catalog = new URL("../app/components/catalog/", import.meta.url);
+  const examples = Object.entries(catalogGuides).flatMap(([slug, guide]) => [
+    ...(guide.restore ? [{ path: `${slug}.vue`, restore: guide.restore }] : []),
+    ...(guide.examples ?? []).flatMap(example => example.restore ? [{ path: `examples/${example.id}.vue`, restore: example.restore }] : []),
+  ]);
+  assert.ok(examples.length);
+  for (const { path, restore } of examples) {
+    const code = await formatExample(await readFile(new URL(path, catalog), "utf8"), restore);
+    assert.ok(code.includes("const " + restore.model + " = ref"), path);
+    assert.doesNotMatch(code, /\b(?:defineModel|useExampleRestore|restoreLater|restoreNow|setTimeout|clearTimeout)\b/, path);
+  }
+});
+
+test("output elements stay with the standalone code that updates them", async () => {
   const code = await formatExample(`
 <template>
-  <PlaygroundExample title="Preview" copy-footer>
+  <PlaygroundExample title="Preview">
     <Form />
     <template v-if="saved" #footer><output>Saved</output></template>
   </PlaygroundExample>
@@ -43,12 +120,110 @@ test("form examples can copy their result footer as standalone markup", async ()
   assert.doesNotMatch(code, /copy-footer|PlaygroundExample/);
 });
 
+test("a shared snippet cannot silently drop an action from the preview header", async () => {
+  await assert.rejects(formatExample(`<template>
+  <PlaygroundExample title="Preview">
+    <template #header><UIButton @click="failNext = true">Fail next request</UIButton></template>
+    <UIButton @click="load">Load</UIButton>
+  </PlaygroundExample>
+</template>`), /preview header needs an explicit copyable source/);
+});
+
+test("standalone templates cannot resolve components or bindings from the docs app", () => {
+  assert.throws(() => validateExampleVue("Example.vue", "<template><PreviewFixture /></template>"), /import PreviewFixture/);
+  assert.throws(() => validateExampleVue("Example.vue", '<template><UIButton @click="load">Load</UIButton></template>'), /no binding for load/);
+  assert.doesNotThrow(() => validateExampleVue("Example.vue", '<script setup>function load() {}</script><template><UIButton @click="load">Load</UIButton></template>'));
+});
+
+test("copyable examples use shared controls", () => {
+  for (const [tag, component] of [
+    ["input", "UIInput"], ["textarea", "UIInput"], ["select", "UISelect"], ["option", "UISelect"],
+    ["optgroup", "UISelect"], ["datalist", "UICombobox"], ["button", "UIButton"], ["form", "UIForm"],
+  ]) {
+    assert.throws(() => exampleImports("Example.vue", `<template><${tag} /></template>`), new RegExp(`use ${component}`));
+  }
+  assert.doesNotThrow(() => exampleImports("Example.vue", `<template>
+    <UIForm>
+      <UIInput />
+      <UISelect :options="[{ value: 'mixed', label: 'Mixed' }]" />
+      <UIButton type="submit">Save</UIButton>
+    </UIForm>
+  </template>`));
+  assert.doesNotThrow(() => exampleImports("Example.vue", '<template><UIFormControl><UIPrimitive as="input" /></UIFormControl></template>'));
+});
+
+test("copyable code uses public packages and component parts", () => {
+  assert.throws(() => exampleImports("Example.vue", '<script setup>import { helper } from "~/composables/preview";</script>'), /public dependencies/);
+  assert.throws(() => exampleImports("Example.vue", '<script setup>document.querySelector(\'canvas[data-part="renderer"]\')</script>'), /public slots/);
+  assert.throws(() => exampleImports("Example.vue", '<template><PlaygroundExample /></template>'), /docs preview/);
+  assert.throws(() => exampleImports("Example.vue", '<script setup>new IntersectionObserver(() => {})</script>'), /use InView/);
+  assert.deepEqual([...exampleImports("Example.vue", '<script setup>import { Button } from "@connextable/ui";</script>')], ["@connextable/ui"]);
+});
+
+test("DOM measurement requires deliberate source ownership", () => {
+  const code = '<script setup>const width = target.getBoundingClientRect().width;</script>';
+  assert.throws(() => exampleImports("Example.vue", code, { sharedPreview: true }), /DOM measurement in the preview needs an explicit copyable source/);
+  assert.doesNotThrow(() => exampleImports("Example.vue", code));
+});
+
+test("a catalog preview with a separate source never copies the preview", async () => {
+  const root = new URL("../app/components/catalog/", import.meta.url);
+  const loader = highlightExamples().load;
+  const context = { addWatchFile() {} };
+  const load = (path: string) => loader.call(context, fileURLToPath(new URL(path + ".vue", root)) + "?example-code&raw");
+  for (const preview of ["media-gesture", "examples/chart-canvas", "examples/scroll-area-infinite"]) {
+    assert.equal(await load(preview), "export default undefined;");
+    assert.match((await load("sources/" + preview.replace(/^examples\//, "")))!, /^export default "/);
+  }
+});
+
+test("published example sources resolve from every catalog entry and explicit import", async context => {
+  const app = new URL("../app/", import.meta.url);
+  const directory = new URL("components/catalog/", app);
+  const modules = new Map<string, boolean>();
+  const loader = highlightExamples().load;
+  for (const entry of catalog) {
+    const guide = catalogGuides[entry.slug];
+    assert.ok(guide, entry.slug);
+    for (const { preview, sourceFile } of [
+      { preview: `${entry.slug}.vue`, sourceFile: guide.sourceFile },
+      ...(guide.examples ?? []).map(example => ({ preview: `examples/${example.id}.vue`, sourceFile: example.sourceFile })),
+    ]) {
+      const path = fileURLToPath(new URL(catalogExampleSourcePath(preview, sourceFile), directory));
+      modules.set(`${path}?example-code&raw`, sourceFile !== undefined);
+    }
+  }
+
+  for (const path of await readdir(app, { recursive: true })) {
+    if (!/\.(?:vue|ts)$/.test(path)) continue;
+    const file = new URL(path, app);
+    const source = await readFile(file, "utf8");
+    if (path.endsWith(".vue")) validateExampleControls(path, parse(source).descriptor.template);
+    for (const [, specifier] of source.matchAll(/(?:\bfrom\s+|\bimport\s*\(\s*)["']([^"']+\.(?:vue|ts)\?example-(?:code|files|source)&raw)["']/g)) {
+      const imported = /^(?:~|@)\//.test(specifier!) ? new URL(specifier!.slice(2), app) : new URL(specifier!, file);
+      modules.set(fileURLToPath(imported) + imported.search, true);
+    }
+  }
+
+  for (const [module, requiresSource] of modules) {
+    const output = await loader.call({ addWatchFile() {} }, module);
+    assert.ok(output, module);
+    if (requiresSource) assert.notEqual(output, "export default undefined;", module);
+    if (module.endsWith("?example-source&raw")) {
+      const code = JSON.parse(output.slice("export default ".length, -1));
+      const script = module.includes(".vue?") ? parse(code).descriptor.scriptSetup?.content ?? "" : code;
+      assert.doesNotMatch(script, /;[\t ]*$/m, module);
+    }
+  }
+  context.diagnostic(`Checked ${modules.size} source modules, including alternate and multi-file examples.`);
+});
+
 test("file examples put template tags on separate lines and preserve raw text", async () => {
   const code = await formatExample(`<script setup lang="ts">const label = "<i></i>";</script>
 <template><div><Button :disabled="count > 2">{{ label }}</Button><section><Input /></section><br /><span></span><pre><code>  keep
  spaces</code></pre><textarea> keep spaces </textarea></div></template>`);
 
-  assert.match(code, /const label = "<i><\/i>";/);
+  assert.match(code, /const label = "<i><\/i>"\n/);
   assert.match(code, /    <Button :disabled="count > 2">\n      \{\{ label \}\}\n    <\/Button>\n    <section>\n      <Input \/>\n    <\/section>\n    <br \/>\n    <span>\n    <\/span>/);
   assert.match(code, /<pre><code>  keep\n spaces<\/code><\/pre>/);
   assert.match(code, /<textarea> keep spaces <\/textarea>/);
@@ -73,14 +248,75 @@ test("Dashboard and Workspace code panels exclude wireframe styles and preview i
     for (const path of sources) {
       const code = await formatExample(await readFile(new URL(path, app), "utf8"));
       assert.match(code, /<UI(?:Dashboard|Workspace)[\s>]/, path);
-      assert.doesNotMatch(code, /<style\b|\bfrom\s+["'](?:[.~@]\/|\.\.\/)|WireframePlaceholder/, path);
+      assert.doesNotMatch(code, /<style\b[^>]*\bsrc=|\bfrom\s+["'](?:[.~@]\/|\.\.\/)|WireframePlaceholder/, path);
     }
   }
 });
 
-test("example syntax colors can follow the docs theme without rewriting the code", async () => {
-  const html = await highlightExampleCode("const count = 1", "typescript");
+test("a one-line API type keeps its syntax colors without a gutter", async () => {
+  const html = await highlightExampleCode("string | undefined\r\n  \r\n", "typescript");
   assert.match(html, /--shiki-light:/);
   assert.match(html, /--shiki-dark:/);
-  assert.equal(html.match(/<code>(.*)<\/code>/)?.[1]?.replace(/<[^>]*>/g, ""), "const count = 1");
+  assert.doesNotMatch(html, /playground-code-gutter/);
+  assert.equal(html.match(/<code>(.*)<\/code>/)?.[1]?.replace(/<[^>]*>/g, ""), "string | undefined");
+});
+
+test("code highlights are reused for the same source and language across viewers", async () => {
+  const code = '["ready"]';
+  const first = preparePlaygroundCodeHighlight(code, "json");
+  assert.equal(preparePlaygroundCodeHighlight(code, "json"), first);
+  const highlighted = await first;
+  assert.equal(await preparePlaygroundCodeHighlight(code, "json"), highlighted);
+  assert.notEqual(await preparePlaygroundCodeHighlight(code, "typescript"), highlighted);
+  assert.notEqual(await preparePlaygroundCodeHighlight('["changed"]', "json"), highlighted);
+
+  const serverCode = "npm run docs";
+  const serverHighlight = { code: serverCode, language: "shellscript" as const, html: await highlightExampleCode(serverCode, "shellscript") };
+  rememberPlaygroundCodeHighlight(serverHighlight);
+  assert.equal(await preparePlaygroundCodeHighlight(serverCode, "shellscript"), serverHighlight);
+});
+
+test("installation commands display one highlighted line without a gutter", async () => {
+  for (const filename of ["install.sh", "run-vite.sh"]) {
+    const source = await readFile(new URL(`../examples/installation/${filename}`, import.meta.url), "utf8");
+    const html = await highlightExampleCode(source, "shellscript");
+    assert.match(html, /--shiki-light:/);
+    assert.equal([...html.matchAll(/class="line"/g)].length, 1, filename);
+    assert.doesNotMatch(html, /playground-code-gutter/);
+  }
+});
+
+test("numbered code removes only blank lines at the end", async () => {
+  const html = await highlightExampleCode('{\r\n  "files": [],\r\n\r\n  "include": ["src"]\r\n}\r\n  \r\n', "json");
+  assert.deepEqual([...html.matchAll(/data-line-number="(\d+)"/g)].map(([, number]) => Number(number)), [1, 2, 3, 4, 5]);
+  assert.match(html.replace(/<[^>]*>/g, ""), /"files": \[\],\r?\n\r?\n  "include": \["src"\]/);
+});
+
+test("the code gutter keeps original line numbers and source text across Vue sections and nested folds", async () => {
+  const source = [
+    '<script setup lang="ts">',
+    "const save = () => {",
+    "  return {",
+    "    ok: true,",
+    "  };",
+    "};",
+    "</script>",
+    "",
+    "<template>",
+    "  <button>Save</button>",
+    "</template>",
+  ].join("\n");
+  const html = await highlightExampleCode(source);
+  assert.match(html, /--playground-code-line-width: 2ch/);
+  assert.deepEqual([...html.matchAll(/data-line-number="(\d+)"/g)].map(([, number]) => Number(number)),
+    source.split("\n").map((_, index) => index + 1));
+  const foldRanges = [...html.matchAll(/<[a-z][^>]*\sdata-fold-start="\d+"[^>]*>/g)].map(([tag]) => [
+    Number(/\sdata-fold-start="(\d+)"/.exec(tag)?.[1]),
+    Number(/\sdata-fold-end="(\d+)"/.exec(tag)?.[1]),
+  ]);
+  assert.deepEqual(foldRanges, [[1, 6], [2, 5], [3, 4], [9, 10]]);
+  assert.deepEqual([...html.matchAll(/data-label="(\d+)줄 접힘"/g)].map(([, count]) => Number(count)), [5, 3, 1, 1]);
+  const text = html.match(/<code>([\s\S]*)<\/code>/)?.[1]?.replace(/<[^>]*>/g, "")
+    .replaceAll("&#x3C;", "<").replaceAll("&lt;", "<").replaceAll("&gt;", ">");
+  assert.equal(text, source);
 });

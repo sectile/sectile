@@ -26,6 +26,18 @@ exec = ["pnpm", "typecheck"]
 [commands."check:styles"]
 exec = ["pnpm", "--filter", "@connextable/ui", "check:styles"]
 
+[commands."test:docs-examples"]
+exec = ["pnpm", "--filter", "@connextable/ui-docs", "test:examples"]
+
+[commands."test:ui"]
+exec = ["pnpm", "--filter", "@connextable/ui", "test"]
+
+[commands."check:npm-package"]
+exec = ["node", "scripts/pack-npm-release.mjs"]
+
+[commands."check:npm-types"]
+exec = ["node", "scripts/check-npm-types.mjs"]
+
 [commands."dev:docs"]
 exec = [
   "sh", "-c",

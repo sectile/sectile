@@ -13,10 +13,10 @@ const attributes = computed(() => ({
 }));
 const code = computed(() => vueExampleCode("UICheckbox", {
   script: [
-    'import { type CheckboxValue } from "@connextable/ui";',
-    'import { ref } from "vue";',
+    'import { type CheckboxValue } from "@connextable/ui"',
+    'import { ref } from "vue"',
     "",
-    "const checked = ref<CheckboxValue>(false);",
+    "const checked = ref<CheckboxValue>(false)",
   ],
   attributes: { "v-model": "checked", ...attributes.value },
 }));

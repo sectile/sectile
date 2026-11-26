@@ -29,7 +29,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check:copy
       - run: pnpm --filter @connextable/ui build
-      - run: node --test packages/ui/tests/*.test.mjs
+      - run: pnpm --filter @connextable/ui test
       - name: Pack and verify the npm artifact
         run: node scripts/pack-npm-release.mjs "$RUNNER_TEMP/npm-release"
       - id: bundle

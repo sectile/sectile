@@ -5,7 +5,8 @@
   "scripts": {
     "build": "nuxt build",
     "dev": "nuxt dev",
-    "typecheck": "nuxt typecheck"
+    "test:examples": "node --test build/highlight-examples.test.ts",
+    "typecheck": "pnpm test:examples && nuxt typecheck"
   },
   "dependencies": {
     "@connextable/ui": "workspace:*",

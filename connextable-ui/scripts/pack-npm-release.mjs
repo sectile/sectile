@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const [destination] = process.argv.slice(2);
 assert(destination, "Usage: node scripts/pack-npm-release.mjs <artifact-directory>");
@@ -35,7 +36,7 @@ for (const target of [
   packed.exports["./nuxt"].import, packed.exports["./nuxt"].types,
   packed.exports["./vite"].import, packed.exports["./vite"].types,
   packed.exports["./vue"].import, packed.exports["./vue"].types,
-  packed.exports["./styles.css"], "./dist/auto-imports.js", "./dist/public-registry.json", "./README.md",
+  packed.exports["./styles.css"], packed.exports["./base.css"], "./dist/auto-imports.js", "./dist/public-registry.json", "./README.md",
   packed.exports["./style-check"].import, packed.exports["./style-check"].types,
 ]) {
   assert(files.has(`package/${target.slice(2)}`), `Missing packed file: ${target}`);
@@ -45,6 +46,9 @@ for (const [dependency, range] of Object.entries({ ...packed.dependencies, ...pa
 }
 
 const consumer = mkdtempSync(join(tmpdir(), "connextable-ui-consumer-"));
+const styleFixtures = ["CustomerPicker.vue", "StyleConsumer.vue"].map(file =>
+  fileURLToPath(new URL(`./fixtures/npm-types/app/${file}`, import.meta.url)),
+);
 try {
   execFileSync("npm", [
     "install", "--ignore-scripts", "--no-audit", "--no-fund", "--no-package-lock",
@@ -54,6 +58,7 @@ try {
     import assert from "node:assert/strict";
     import { readFile } from "node:fs/promises";
     import * as ui from "@connextable/ui";
+    import { checkStyleFiles } from "@connextable/ui/style-check";
     import vitePlugin from "@connextable/ui/vite";
     import vuePlugin from "@connextable/ui/vue";
     import { createSSRApp } from "vue";
@@ -82,9 +87,10 @@ try {
     assert.deepEqual(Object.keys(ui).toSorted(), [
       ...names.components, ...names.composables, ...registry.utilities, ...Object.keys(registry.factories),
     ].toSorted());
-    assert.equal(typeof (await import("@connextable/ui/style-check")).checkStyleFiles, "function");
+    assert.deepEqual(checkStyleFiles(process.argv.slice(1)), []);
     assert((await readFile(new URL(import.meta.resolve("@connextable/ui/styles.css")))).length > 0);
-  `], { cwd: consumer, stdio: "inherit" });
+    assert((await readFile(new URL(import.meta.resolve("@connextable/ui/base.css")))).length > 0);
+  `, ...styleFixtures], { cwd: consumer, stdio: "inherit" });
 } finally {
   rmSync(consumer, { recursive: true, force: true });
 }

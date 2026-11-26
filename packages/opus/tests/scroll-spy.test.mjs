@@ -7,11 +7,26 @@ test("scroll spy progresses within each heading interval and follows clamped anc
   const scroller = Object.assign(new EventTarget(), { scrollTop: 0, scrollHeight: 2400, clientHeight: 400 });
   const viewport = new EventTarget();
   let frame;
-  globalThis.window = viewport;
-  globalThis.document = { scrollingElement: scroller, documentElement: scroller, body: scroller };
-  globalThis.getComputedStyle = () => ({ scrollPaddingTop: "0", scrollMarginTop: "0" });
-  globalThis.requestAnimationFrame = (callback) => { frame = callback; return 1; };
-  globalThis.cancelAnimationFrame = () => { frame = undefined; };
+  const globals = {
+    window: viewport,
+    document: { scrollingElement: scroller, documentElement: scroller, body: scroller },
+    getComputedStyle: () => ({ scrollPaddingTop: "0", scrollMarginTop: "0" }),
+    requestAnimationFrame: (callback) => { frame = callback; return 1; },
+    cancelAnimationFrame: () => { frame = undefined; },
+  };
+  const originals = new Map(Object.keys(globals).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+  let app;
+  t.after(() => {
+    try {
+      app?.unmount();
+    } finally {
+      for (const [key, descriptor] of originals) {
+        if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+        else delete globalThis[key];
+      }
+    }
+  });
+  Object.assign(globalThis, globals);
 
   const sections = [["intro", 100], ["example", 900], ["summary", 1600], ["api", 1900]].map(([id, offset]) => ({
     id,
@@ -22,14 +37,13 @@ test("scroll spy progresses within each heading interval and follows clamped anc
     },
   }));
   let spy;
-  const app = createRenderer({ insert() {}, remove() {}, createComment: () => ({}) }).createApp({
+  app = createRenderer({ insert() {}, remove() {}, createComment: () => ({}) }).createApp({
     setup() {
       spy = useScrollSpy(sections);
       return () => null;
     },
   });
   app.mount({});
-  t.after(() => app.unmount());
   await nextTick();
 
   function readAt(top) {
