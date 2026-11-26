@@ -190,26 +190,6 @@ watch(outline, (element, _, onCleanup) => {
   min-inline-size: 0;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .playground-outline nav {
-    animation: playground-outline-enter var(--ui-motion-fast) var(--ui-ease-out);
-  }
-
-  @keyframes playground-outline-enter {
-    from {
-      clip-path: inset(0 0 100% 0);
-      translate: var(--ui-space-sm) 0;
-      opacity: 0;
-    }
-
-    to {
-      clip-path: inset(0);
-      translate: 0;
-      opacity: 1;
-    }
-  }
-}
-
 .playground-outline__title {
   margin: 0 0 var(--ui-space-sm);
   font-size: var(--ui-font-size-metadata);

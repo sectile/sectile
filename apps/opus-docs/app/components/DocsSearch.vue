@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { BookOpen, Braces, FileText, LayoutDashboard, Search } from "@lucide/vue";
-import { useCommandPalette, type CommandPaletteGroup } from "@connextable/ui";
-import { computed, onMounted, onUnmounted, ref, useTemplateRef, watch } from "vue";
+import { useCommandPalette, useShortcuts, type CommandPaletteGroup } from "@connextable/ui";
+import { computed, ref, useTemplateRef, watch } from "vue";
 import { guidePages } from "#shared/guide-pages";
 import { createDocsSearch, type DocsSearchEntry, type DocsSearchKind } from "~/data/docs-search";
 import { layoutSlugs } from "~/data/docs-navigation";
+import { docsHeaderButton } from "~/data/docs-appearance";
 import { apiGroups, publicApiPath } from "~/data/public-api";
 import { items } from "#build/docs-public-api.js";
 
@@ -48,13 +49,7 @@ const groups = computed(() => palette.value.map(group => ({ title: group.label, 
 const results = computed(() => groups.value.flatMap(group => group.entries));
 const selected = computed(() => results.value.find(item => item.path === activePath.value) ?? results.value[0]);
 
-function shortcut(event: KeyboardEvent) {
-  if (event.isComposing || !(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "k") return;
-  event.preventDefault();
-  open.value = true;
-}
-onMounted(() => window.addEventListener("keydown", shortcut));
-onUnmounted(() => window.removeEventListener("keydown", shortcut));
+useShortcuts({ "Mod+K": { allowInEditable: true, handler: () => { open.value = true; } } });
 watch(open, value => {
   if (value) return;
   query.value = "";
@@ -97,7 +92,7 @@ function moveResult(event: KeyboardEvent, direction: -1 | 1) {
   <UIDialog v-model:open="open" title="문서 검색" panel-class="docs-search-panel" :show-close="false"
     :initial-focus="searchBox()">
     <template #trigger>
-      <UIButton size="sm" variant="ghost" :icon="Search" label="문서 검색" title="문서 검색 (Ctrl/⌘ K)">
+      <UIButton v-bind="docsHeaderButton" :icon="Search" label="문서 검색" title="문서 검색 (Ctrl/⌘ K)" aria-keyshortcuts="Control+K Meta+K">
         <span class="docs-search-label">검색</span>
       </UIButton>
     </template>

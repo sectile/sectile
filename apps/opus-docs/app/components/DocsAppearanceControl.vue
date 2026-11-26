@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { SlidersHorizontal } from "@lucide/vue";
-import { defaultDocsAppearance, docsAppearanceOptions, type DocsAppearance } from "~/data/docs-appearance";
+import { defaultDocsAppearance, docsAppearanceOptions, docsHeaderButton, type DocsAppearance } from "~/data/docs-appearance";
 
 const appearance = defineModel<DocsAppearance>({ required: true });
 const groups = [
@@ -23,7 +23,7 @@ function updateAppearance(key: keyof DocsAppearance, [value]: readonly string[])
 <template>
   <UIPopover side="bottom" align="end">
     <UIPopoverTrigger as-child>
-      <UIButton :icon="SlidersHorizontal" label="문서 스타일" size="sm" variant="ghost">스타일</UIButton>
+      <UIButton v-bind="docsHeaderButton" :icon="SlidersHorizontal" label="문서 스타일">스타일</UIButton>
     </UIPopoverTrigger>
     <UIPopoverPortal>
       <UIPopoverContent class="docs-appearance-panel ui-scrollbar">

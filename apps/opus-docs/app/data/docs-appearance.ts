@@ -1,5 +1,7 @@
 import { defineTheme, type ThemeOverrides } from "@connextable/ui";
 
+export const docsHeaderButton = { size: "sm", variant: "ghost" } as const;
+
 export const docsAppearanceOptions = {
   dashboard: [{ value: "inset", label: "인셋" }, { value: "flush", label: "전체 너비" }],
   sidebar: [{ value: "regular", label: "기본" }, { value: "narrow", label: "좁게" }],
@@ -14,7 +16,7 @@ export type DocsAppearance = {
 };
 
 export const defaultDocsAppearance: Readonly<DocsAppearance> = {
-  dashboard: "inset",
+  dashboard: "flush",
   sidebar: "regular",
   theme: "light",
   accent: "default",

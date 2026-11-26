@@ -2,13 +2,14 @@
 import {
   DashboardNavbar as UIDashboardNavbar,
   DashboardSidebar as UIDashboardSidebar,
+  OverflowText,
 } from "@connextable/ui";
 import { Blocks, BookOpen, Braces, LayoutDashboard, Palette } from "@lucide/vue";
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
 import { catalogBySlug } from "~/data/catalog";
 import { relatedComponents } from "~/data/catalog-navigation";
 import { helperGroup } from "~/data/catalog-reference";
-import { defaultDocsAppearance, docsTheme, type DocsAppearance } from "~/data/docs-appearance";
+import { defaultDocsAppearance, docsHeaderButton, docsTheme, type DocsAppearance } from "~/data/docs-appearance";
 import { docsSection, docsSections } from "~/data/docs-navigation";
 import { apiGroups } from "~/data/public-api";
 import { standaloneReference } from "~/data/standalone-references";
@@ -22,6 +23,7 @@ const brandMark = `${baseURL}connextable-ui-icon.svg`;
 const brandWordmark = `${baseURL}connextable-ui-wordmark.png`;
 const documentContent = useTemplateRef<HTMLElement>("documentContent");
 const sidebar = useTemplateRef<InstanceType<typeof UIDashboardSidebar>>("sidebar");
+const sidebarToggleTarget = useTemplateRef<HTMLDivElement>("sidebarToggleTarget");
 const navbar = useTemplateRef<InstanceType<typeof UIDashboardNavbar>>("navbar");
 const appearance = ref<DocsAppearance>({ ...defaultDocsAppearance });
 const theme = computed(() => docsTheme(appearance.value));
@@ -113,21 +115,30 @@ onMounted(() => { mounted.value = true; });
 </script>
 
 <template>
-  <UIThemeProvider :theme="theme" class="playground-theme">
+  <UIAppProvider :host="{ portalTarget: '#teleports' }" :theme="theme" class="playground-theme"
+    :toast="{ label: '문서 알림', provider: { closeLabel: '알림 닫기' } }" :confirm="{ acceptLabel: '확인', cancelLabel: '취소' }">
+  <NuxtPage v-if="$route.meta.layoutPreview" />
+  <template v-else>
   <a class="playground-skip" href="#playground-content">본문으로 건너뛰기</a>
   <UIDashboard v-model:sidebar-collapsed="sidebarCollapsed" collapsible-sidebar :variant="appearance.dashboard"
     class="playground-dashboard" :data-docs-sidebar="appearance.sidebar"
     :style="sidebarHeight === undefined ? undefined : { '--playground-sidebar-height': `${sidebarHeight}px` }">
     <template #sidebar>
-      <UIDashboardSidebar ref="sidebar" label="문서 탐색" class="docs-section-sidebar">
+      <UIDashboardSidebar ref="sidebar" label="문서 탐색" class="docs-section-sidebar"
+        :toggle-target="sidebarToggleTarget" :toggle-button-style="docsHeaderButton">
         <template #header>
           <UIAnchor class="playground-brand" to="/">
             <img class="playground-brand__wordmark" :src="brandWordmark" alt="Connextable UI" width="960" height="102" />
           </UIAnchor>
         </template>
-        <UIDashboardNavGroup label="문서 영역" class="docs-section-navigation">
+        <template #collapsed-header>
+          <UIAnchor class="playground-brand playground-brand--compact" to="/">
+            <img :src="brandMark" alt="Connextable UI" width="24" height="24" />
+          </UIAnchor>
+        </template>
+        <UIDashboardNavGroup>
           <UIDashboardNavItem v-for="item in docsSections" :key="item.id" :to="item.path" :label="item.title"
-            :icon="icons[item.id]" :description="item.description"
+            :icon="icons[item.id]"
             :current="section.id === item.id ? (route.path === item.path ? 'page' : 'location') : undefined" />
         </UIDashboardNavGroup>
       </UIDashboardSidebar>
@@ -135,6 +146,9 @@ onMounted(() => { mounted.value = true; });
     <UIDashboardPanel as="main" class="playground-main" sticky-header>
       <template #header>
         <UIDashboardNavbar ref="navbar" class="playground-navbar">
+          <template #leading>
+            <div ref="sidebarToggleTarget" class="playground-sidebar-toggle" />
+          </template>
           <nav aria-label="현재 위치" class="playground-location ui-control-text" data-ui-control-size="sm">
             <UIAnchor v-if="route.path !== section.path" :to="section.path">{{ section.title }}</UIAnchor>
             <span v-else>{{ section.title }}</span>
@@ -144,10 +158,8 @@ onMounted(() => { mounted.value = true; });
             </template>
           </nav>
           <template #trailing>
-            <UIHostProvider portal-target="#teleports">
-              <DocsSearch :guides="searchGuides" />
-              <DocsAppearanceControl v-model="appearance" />
-            </UIHostProvider>
+            <DocsSearch :guides="searchGuides" />
+            <DocsAppearanceControl v-model="appearance" />
           </template>
         </UIDashboardNavbar>
       </template>
@@ -160,9 +172,9 @@ onMounted(() => { mounted.value = true; });
           </UIDashboardNavGroup>
           <UIDashboardNavGroup v-for="group in groups" :key="group.title" :label="group.title">
             <UIDashboardNavItem v-for="item in group.items" :key="item.path">
-              <UIAnchor class="playground-sidebar-link" :to="item.path" :title="item.title"
+              <UIAnchor class="playground-sidebar-link" :to="item.path"
                 :current="route.path === item.path ? 'page' : undefined">
-                <span>{{ item.title }}</span>
+                <OverflowText :text="item.title" trigger="parent" />
               </UIAnchor>
             </UIDashboardNavItem>
           </UIDashboardNavGroup>
@@ -181,18 +193,15 @@ onMounted(() => { mounted.value = true; });
         <PlaygroundOutline :content="documentContent" class="playground-document__outline" />
         <article ref="documentContent" class="playground-document__content">
           <PlaygroundComponentExamples :key="route.path" :visual-states="route.path.startsWith('/components/') && Boolean(title) && catalogPage?.visualStates !== false && route.meta.visualStates !== false">
-            <UIHostProvider portal-target="#teleports">
-              <UITemporalProvider>
-                <NuxtPage />
-              </UITemporalProvider>
-            </UIHostProvider>
+            <NuxtPage />
             <PlaygroundReference v-if="standalone && typeof title === 'string'" :component="title" v-bind="standalone" />
           </PlaygroundComponentExamples>
         </article>
       </div>
     </UIDashboardPanel>
   </UIDashboard>
-  </UIThemeProvider>
+  </template>
+  </UIAppProvider>
 </template>
 
 <style>
@@ -211,7 +220,7 @@ body {
 
 .playground-theme {
   min-block-size: 100dvh;
-  background: var(--ui-color-surface);
+  background: var(--playground-shell-surface);
   color: var(--ui-color-text);
   font-family: var(--ui-font-sans);
   line-height: var(--ui-line-height-body);
@@ -237,7 +246,7 @@ body {
   display: inline-flex;
   align-items: center;
   max-inline-size: 100%;
-  min-block-size: 2rem;
+  min-block-size: var(--ui-control-height);
 }
 
 .playground-brand__wordmark {
@@ -247,6 +256,11 @@ body {
   block-size: auto;
 }
 
+.playground-brand--compact {
+  justify-content: center;
+  inline-size: var(--ui-control-height);
+}
+
 .playground-brand:focus-visible,
 .playground-skip:focus-visible {
   outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
@@ -254,8 +268,13 @@ body {
 }
 
 .playground-dashboard {
+  --ui-dashboard-background: var(--playground-shell-surface);
   --ui-dashboard-sidebar-width: 14rem;
   --ui-dashboard-panel-sidebar-width: clamp(14rem, 19vw, 16rem);
+}
+
+.playground-dashboard[data-variant="flush"] {
+  --ui-dashboard-background: var(--playground-navigation-surface);
 }
 
 .playground-dashboard[data-docs-sidebar="narrow"] {
@@ -269,34 +288,62 @@ body {
   }
 }
 
-.playground-sidebar-link,
-.playground-sidebar-link > span {
+.playground-sidebar-link {
   min-inline-size: 0;
 }
 
-.playground-sidebar-link > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .playground-main {
-  --playground-navigation-surface: color-mix(in srgb, var(--ui-color-surface), var(--ui-color-surface-muted));
+  --ui-dashboard-panel-background: var(--playground-document-surface);
   --ui-dashboard-panel-padding: var(--playground-content-padding-inline);
+
+  min-block-size: 100%;
 }
 
 .playground-main > .ui-dashboard-panel__header {
-  --ui-dashboard-panel-header-background: var(--playground-navigation-surface);
-  border-block-end: 0;
+  border-block-end-color: color-mix(in srgb, var(--ui-color-divider) 65%, transparent);
 }
 
 .playground-main > .ui-dashboard-panel__body {
+  --ui-dashboard-background: initial;
+  --ui-dashboard-panel-background: initial;
+
   container: playground-document / inline-size;
 }
 
 .docs-section-sidebar,
 .docs-panel-navigation {
   --ui-dashboard-sidebar-divider: transparent;
+}
+
+.ui-dashboard__sidebar > .docs-section-sidebar .ui-dashboard-sidebar__collapse {
+  display: none;
+}
+
+.docs-section-sidebar {
+  --ui-dashboard-sidebar-background: var(--playground-shell-surface);
+}
+
+.playground-dashboard[data-variant="flush"] .docs-section-sidebar {
+  --ui-dashboard-sidebar-divider: color-mix(in srgb, var(--ui-color-divider) 72%, transparent);
+}
+
+.docs-section-sidebar .ui-dashboard-nav-item__action {
+  .ui-dashboard-nav-item__media {
+    color: var(--ui-color-text-muted);
+    transition: color var(--ui-motion-fast) var(--ui-ease-out);
+  }
+
+  &:is([data-ui-button-active], :focus-visible, :active) .ui-dashboard-nav-item__media {
+    color: inherit;
+  }
+
+  @media (hover: hover) {
+    &:hover .ui-dashboard-nav-item__media { color: inherit; }
+  }
+}
+
+.playground-main > .ui-dashboard-panel__sidebar {
+  background: var(--playground-navigation-surface);
 }
 
 .docs-panel-navigation {
@@ -312,15 +359,25 @@ body {
 }
 
 @container ui-dashboard-panel (inline-size > 42rem) {
+  .playground-main.ui-dashboard-panel:has(> .ui-dashboard-panel__sidebar) {
+    > .ui-dashboard-panel__header[data-sticky] { grid-column: 2; }
+
+    > .ui-dashboard-panel__sidebar { grid-row: 1 / 4; }
+  }
+
   .playground-main > .ui-dashboard-panel__sidebar > .docs-panel-navigation {
     position: sticky;
-    inset-block-start: var(--playground-sticky-height);
-    block-size: calc(100dvh - var(--playground-sticky-height) - var(--ui-space-sm));
+    inset-block-start: var(--ui-dashboard-frame-offset, 0px);
+    block-size: var(--ui-dashboard-available-height);
   }
 }
 
 .playground-navbar {
   --ui-dashboard-bar-padding-inline: var(--ui-space-sm);
+}
+
+.playground-sidebar-toggle:empty {
+  inline-size: var(--ui-control-height-small);
 }
 
 .playground-document:focus {
@@ -438,6 +495,11 @@ body {
   scroll-margin-block-start: 2rem;
 }
 
+.playground-document [data-playground-heading]:focus-visible {
+  outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
+  outline-offset: var(--ui-space-2xs);
+}
+
 /* Leave room for split previews, the outline, and their gutters. */
 @container playground-document (inline-size < 65rem) {
   .playground-document {
@@ -460,6 +522,10 @@ body {
 @media (width <= 42rem) {
   html {
     --playground-sticky-height: calc(7rem + 2 * var(--ui-space-sm));
+  }
+
+  .playground-navbar > .ui-dashboard-navbar__leading:has(> .playground-sidebar-toggle:empty) {
+    display: none;
   }
 }
 </style>
