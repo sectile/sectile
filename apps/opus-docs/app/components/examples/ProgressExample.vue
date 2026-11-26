@@ -12,8 +12,8 @@ const code = computed(() => vueExampleCode("UIProgress", {
 <template>
   <PlaygroundExample
     id="progress-example"
-    title="검사 진행률"
-    description="value에 현재 진행률을 전달합니다. 단계를 완료할 때마다 진행 바가 채워집니다."
+    title="진행값으로 막대 채우기"
+    description="value에 현재 진행값을 전달합니다. 진행 막대는 value가 max에서 차지하는 비율만큼 채워집니다."
     :code="code"
     wide
   >

@@ -29,7 +29,7 @@ definePageMeta({
       <CheckboxIndeterminateExample
         id="checkbox-indeterminate"
         title="혼합 상태"
-        description="indeterminate를 전달하면 체크 대신 가로선이 표시됩니다. 체크 상태를 바꾼 뒤 헤더에서 혼합 상태를 다시 설정할 수 있습니다."
+        description="indeterminate 상태에서는 체크 표시 대신 가로선이 표시됩니다."
       />
       <PlaygroundExample
         id="checkbox-disabled"
@@ -40,7 +40,7 @@ definePageMeta({
         <CheckboxDisabledExample />
       </PlaygroundExample>
       <PlaygroundExample id="checkbox-readonly" title="읽기 전용"
-        description="켜진 상태를 표시합니다. 사용자 입력으로는 상태가 바뀌지 않습니다." :source="CheckboxReadonlyExampleSource">
+        description="readonly를 지정하면 현재 체크 상태를 읽을 수 있고 사용자 입력으로 상태를 바꿀 수 없습니다." :source="CheckboxReadonlyExampleSource">
         <CheckboxReadonlyExample />
       </PlaygroundExample>
       <PlaygroundExample
@@ -54,7 +54,7 @@ definePageMeta({
       <CheckboxFormExample
         id="checkbox-form"
         title="선택값 제출"
-        description="체크하면 해당 값이 values.notifications로 제출됩니다."
+        description="폼 필드 이름과 체크 시 제출할 값을 지정합니다. 체크한 상태에서 해당 값이 제출됩니다."
         :source="formSource"
       />
     </PlaygroundExampleSection>
@@ -62,7 +62,7 @@ definePageMeta({
       <PlaygroundExample
         id="checkbox-select-all"
         title="전체 선택"
-        description="모두 선택을 누르면 두 검사 항목의 선택이 함께 바뀝니다."
+        description="전체 선택 체크박스를 개별 체크 상태에 연결합니다. 일부만 선택됐을 때는 전체 선택에 혼합 상태를 표시합니다."
         :source="selectAllSource"
       >
         <CheckboxSelectAllExample />

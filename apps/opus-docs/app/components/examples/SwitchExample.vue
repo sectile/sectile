@@ -28,8 +28,8 @@ const code = computed(() => vueExampleCode("UISwitch", {
 <template>
   <PlaygroundExample
     id="switch-example"
-    title="댓글 알림 설정"
-    description="v-model에 불리언을 연결합니다. 크기와 수정 가능 여부를 바꿔 볼 수 있습니다."
+    title="불리언 상태 전환"
+    description="v-model에 불리언을 연결하면 스위치를 조작할 때마다 켜짐 상태가 갱신됩니다."
     :code="code"
   >
     <template #header>

@@ -7,7 +7,7 @@ function example(id: string, title: string): ReferenceExample {
   return { id, title };
 }
 
-const form = example("FormField", "필드와 라벨");
+const form = example("FormField", "라벨과 도움말을 입력에 연결");
 
 function note(description: string, usage: ReferenceExample, type?: string, initial?: string): ApiNote {
   return { description, example: usage, type, default: initial };
@@ -20,16 +20,16 @@ const checkbox = example("usage", "체크박스 기본 사용법");
 const dashboard = example("dashboard-example", "목록 선택과 상세 패널 연결");
 const workspace = example("workspace-example", "작업 탭과 캔버스 탐색");
 const workspaceProperty = example("workspace-property", "속성 패널에서 캔버스 요소 편집");
-const descriptionList = example("description-list-example", "프로젝트 속성 표시와 편집");
-const ruler = example("ruler-example", "용지에 가로와 세로 눈금 배치");
+const descriptionList = example("description-list-example", "항목 값 표시와 인라인 편집");
+const ruler = example("ruler-example", "가로와 세로 눈금의 좌표 범위");
 const disclosure = example("disclosure-example", "펼치기와 접기");
 const input = example("usage", "입력 기본 사용법");
 const iconButton = example("button-icon-only", "아이콘 전용 버튼");
-const toggleButton = example("ToggleButton", "토글 상태 설정");
-const progress = example("usage", "진행률 기본 사용법");
+const toggleButton = example("ToggleButton", "토글 상태 연결");
+const progress = example("usage", "진행값으로 막대 채우기");
 const radio = example("usage", "라디오 그룹 기본 사용법");
 const select = example("select-example", "항목 선택과 해제");
-const switchExample = example("usage", "스위치 기본 사용법");
+const switchExample = example("usage", "불리언 상태 전환");
 
 export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
   button: {
@@ -56,7 +56,7 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
   "toggle-button": {
     "v-model": note("켜짐과 꺼짐을 불리언으로 연결합니다. 현재 값은 aria-pressed에도 반영됩니다.", toggleButton, "boolean"),
     label: note("버튼의 접근성 이름을 지정합니다. 같은 동작을 켜고 끌 때 이름을 유지합니다.", toggleButton, "string"),
-    "icon / trailing-icon": note("토글의 텍스트 앞이나 뒤에 아이콘을 표시합니다. v-model 값에 따라 다른 아이콘을 전달할 수 있습니다. 한쪽에만 아이콘을 전달하고 본문을 비우면 원형 버튼으로 표시합니다.", example("button-toggle-icon", "고정 상태에 따라 아이콘 바꾸기"), "Component"),
+    "icon / trailing-icon": note("토글의 텍스트 앞이나 뒤에 아이콘을 표시합니다. v-model 값에 따라 다른 아이콘을 전달할 수 있습니다. 한쪽에만 아이콘을 전달하고 본문을 비우면 원형 버튼으로 표시합니다.", example("button-toggle-icon", "토글 상태에 따라 아이콘 변경"), "Component"),
     readonly: note("현재 값을 표시하고 전환 동작을 막습니다.", toggleButton, "boolean"),
     disabled: note("토글과 키보드 포커스를 비활성화합니다.", toggleButton, "boolean"),
   },
@@ -108,13 +108,14 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     "major-every": note("몇 번째 눈금마다 긴 선과 라벨을 표시할지 정합니다.", ruler),
     orientation: note("가로 또는 세로 방향으로 눈금을 배치합니다.", ruler),
     label: note("축과 단위를 설명하는 접근성 이름입니다.", ruler),
-    "format-label": note("주 눈금의 숫자를 원하는 단위나 형식으로 표시합니다.", ruler),
+    "format-label": note("주 눈금 값의 표시 형식을 정합니다. 예를 들어 value에 mm를 붙여 표시할 수 있습니다. 좌표 범위와 간격은 start, end, step으로 지정합니다.", ruler),
   },
   disclosure: {
     "v-model": { type: "boolean", description: "true일 때 내용을 표시합니다. 열림 상태를 다른 동작과 공유할 수 있습니다." },
     disabled: note("트리거로 내용을 펼치거나 접는 동작을 막습니다.", example("disclosure-disabled", "비활성 트리거"), "boolean", "false"),
-    "Trigger icon": { ...note("트리거의 라벨 앞에 아이콘을 표시합니다.", example("DisclosureTrigger", "트리거 구성"), "Component"), owner: "DisclosureTrigger", label: "icon" },
-    "Content divided": { ...note("본문 윗부분에 경계선을 표시합니다.", example("DisclosureContent", "본문 구성"), "boolean", "false"), owner: "DisclosureContent", label: "divided" },
+    "Trigger icon": { ...note("트리거의 라벨 앞에 아이콘을 표시합니다.", example("DisclosureTrigger", "트리거 모양과 아이콘 지정"), "Component"), owner: "DisclosureTrigger", label: "icon" },
+    "Content divided": { ...note("본문 윗부분에 경계선을 표시합니다.", example("DisclosureContent", "본문의 첫 렌더링과 구분선"), "boolean", "false"), owner: "DisclosureContent", label: "divided" },
+    "Content lazy-mount": { ...note("본문을 처음 펼칠 때 렌더링합니다. 이후에는 접혀도 본문과 내부 상태를 유지해 닫힘 전환과 다시 열기를 지원합니다.", example("DisclosureContent", "본문의 첫 렌더링과 구분선"), "boolean", "false"), owner: "DisclosureContent", label: "lazy-mount" },
     "#default": note("DisclosureTrigger와 DisclosureContent를 연결합니다.", disclosure),
   },
   form: {
@@ -126,8 +127,8 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     "Field #label / #description / #message": { owner: "FormField", label: "#label / #description / #message", group: "슬롯", description: "필드가 접근성 연결을 관리하며 슬롯은 라벨, 설명, 검증 메시지의 내용을 받습니다." },
     "Field readonly": { owner: "FormField", label: "readonly", type: "boolean", description: "지정하면 하위 입력이 읽기 전용 상태를 상속합니다. FormFieldGroup에도 적용할 수 있습니다." },
     "Field disabled": { owner: "FormField", label: "disabled", type: "boolean", description: "하위 입력을 비활성화합니다. FormFieldGroup에도 적용할 수 있습니다." },
-    "Field Group v-model": { ...note("서로 관련된 입력의 값을 하나의 객체로 관리합니다. 기본 슬롯의 field(key)로 이름과 모델 바인딩을 함께 연결할 수 있습니다.", example("FormFieldGroup", "객체 값으로 필드 그룹 연결")), owner: "FormFieldGroup", label: "v-model" },
-    "Control get-value / reset": { ...note("get-value로 현재 입력 모델을 읽고 reset에서 처음 값으로 되돌립니다. 기본 슬롯에는 부모 필드에서 상속한 입력 상태를 전달합니다.", example("FormControl", "직접 만든 입력을 폼에 연결")), owner: "FormControl", label: "get-value / reset" },
+    "Field Group v-model": { ...note("서로 관련된 입력의 값을 하나의 객체로 관리합니다. 기본 슬롯의 field(key)로 이름과 모델 바인딩을 함께 연결할 수 있습니다.", example("FormFieldGroup", "여러 입력을 객체 값으로 묶기")), owner: "FormFieldGroup", label: "v-model" },
+    "Control get-value / reset": { ...note("get-value로 현재 입력 모델을 읽고 reset에서 처음 값으로 되돌립니다. 기본 슬롯에는 부모 필드에서 상속한 입력 상태를 전달합니다.", example("FormControl", "사용자 정의 입력을 폼에 연결")), owner: "FormControl", label: "get-value / reset" },
     useFormControl: { group: "컴포저블", description: "복합 위젯의 제어 요소, 포커스 대상, 제출 요소를 FormField에 등록합니다. 결과의 controlProps와 flags를 해당 요소에 연결합니다." },
     "#default": note("필드, 오류 요약, 제출과 초기화 버튼을 한 폼으로 조합합니다.", example("form-actions", "제출과 초기화 버튼 배치")),
   },
@@ -136,15 +137,15 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     variant: note("outline은 테두리를 표시하고 soft는 배경으로 입력 영역을 구분합니다.", example("input-example", "텍스트 입력"), "'outline' | 'soft'", "outline"),
     size: note("글자 크기와 입력 영역의 최소 높이를 조절합니다.", example("input-example", "텍스트 입력"), "'sm' | 'md' | 'lg'", "md"),
     "v-model": note("입력 중 텍스트와 바깥 모델을 연결합니다.", input),
-    placeholder: note("빈 입력창에 입력할 내용이나 형식의 예를 표시합니다.", example("input-leading", "주소의 고정 접두사와 접미사"), "string"),
-    icon: note("입력 앞에 아이콘을 표시합니다. 사용자 정의 내용은 leading 슬롯에 넣습니다.", example("input-long", "좁은 검색창에서 아이콘 표시"), "Component"),
+    placeholder: note("빈 입력창에 입력할 내용이나 형식의 예를 표시합니다.", example("input-leading", "입력 앞뒤에 고정 텍스트 표시"), "string"),
+    icon: note("입력 앞에 아이콘을 표시합니다. 사용자 정의 내용은 leading 슬롯에 넣습니다.", example("input-long", "긴 입력에서 아이콘과 지우기 버튼 배치"), "Component"),
     multiline: note("여러 줄 입력으로 표시합니다.", example("input-multiline", "여러 줄 입력"), "boolean", "false"),
     rows: note("여러 줄 입력의 초기 표시 줄 수입니다.", example("input-multiline", "여러 줄 입력"), "number"),
-    clearable: note("편집할 수 있는 값이 있을 때 지우기 버튼을 표시합니다.", example("input-long", "좁은 입력과 지우기"), "boolean", "false"),
+    clearable: note("편집할 수 있는 값이 있을 때 지우기 버튼을 표시합니다.", example("input-long", "긴 입력에서 아이콘과 지우기 버튼 배치"), "boolean", "false"),
     readonly: note("값을 읽거나 복사할 수 있고 입력은 잠깁니다.", example("input-readonly", "읽기 전용"), "boolean", "false"),
     disabled: note("입력과 키보드 포커스를 비활성화합니다.", example("input-states", "입력 상태"), "boolean", "false"),
-    "#leading": note("입력 앞에 아이콘 또는 접두사를 배치합니다.", example("input-leading", "주소의 고정 접두사와 접미사")),
-    "#trailing": note("입력 뒤에 접미사나 보조 콘텐츠를 배치합니다.", example("input-leading", "주소의 고정 접두사와 접미사")),
+    "#leading": note("입력 앞에 아이콘 또는 접두사를 배치합니다.", example("input-leading", "입력 앞뒤에 고정 텍스트 표시")),
+    "#trailing": note("입력 뒤에 접미사나 보조 콘텐츠를 배치합니다.", example("input-leading", "입력 앞뒤에 고정 텍스트 표시")),
   },
   progress: {
     value: note("현재 진행량을 숫자로 전달합니다. null이면 완료 비율이 정해지지 않은 상태를 표시합니다.", example("progress-indeterminate", "미확정 진행률"), "number | null"),

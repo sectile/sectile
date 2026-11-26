@@ -17,8 +17,8 @@ definePageMeta({
     <PlaygroundExampleSection id="settings-and-behavior" title="설정과 동작">
       <PlaygroundExample
         id="button-toggle-icon"
-        title="고정 상태에 따라 아이콘 바꾸기"
-        description="v-model로 연결한 고정 상태에 따라 핀 아이콘을 바꿉니다. 고정이 풀려 있으면 사선이 그어진 핀이 표시됩니다."
+        title="토글 상태에 따라 아이콘 변경"
+        description="v-model의 상태를 기준으로 icon에 전달할 아이콘을 바꿉니다."
         :source="iconSource"
       >
         <ButtonToggleIconExample />

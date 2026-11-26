@@ -37,7 +37,7 @@ async function save() {
   <PlaygroundExample
     id="button-async"
     title="비동기 요청과 재시도"
-    description="요청이 끝날 때까지 loading을 유지합니다. 이 예제는 첫 저장에 실패하고 재시도하면 성공합니다."
+    description="비동기 요청이 진행되는 동안 loading을 켭니다. 실패를 표시하고 같은 동작을 다시 실행할 수 있게 구성합니다."
     :source="source"
   >
     <UIButton :loading="pending" @click="save">초안 저장</UIButton>

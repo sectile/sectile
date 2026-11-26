@@ -48,7 +48,7 @@ definePageMeta({
       <PlaygroundExample
         id="radio-icons"
         title="라디오 옵션 아이콘"
-        description="options의 icon으로 이메일과 앱 푸시를 구분합니다."
+        description="options의 icon으로 각 옵션 이름 앞에 표시할 아이콘을 지정합니다."
         :source="iconSource"
       >
         <RadioGroupIconExample />
@@ -56,7 +56,7 @@ definePageMeta({
       <RadioGroupFormExample
         id="radio-form"
         title="선택값 제출"
-        description="그룹에서 선택한 값을 제출 핸들러의 values.density에서 읽습니다."
+        description="그룹의 선택값을 폼 필드 이름으로 제출합니다."
         :source="formSource"
       />
     </PlaygroundExampleSection>

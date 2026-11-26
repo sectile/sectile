@@ -54,15 +54,15 @@ definePageMeta({
       <PlaygroundExample
         id="switch-icon"
         title="스위치 라벨 아이콘"
-        description="icon으로 배포 알림 라벨 앞에 아이콘을 표시합니다."
+        description="icon으로 스위치 라벨 앞에 아이콘을 표시합니다."
         :source="iconSource"
       >
         <SwitchIconExample />
       </PlaygroundExample>
       <SwitchFormExample
         id="switch-form"
-        title="설정 제출"
-        description="스위치가 켜졌을 때 UIFormField의 name으로 값이 제출됩니다."
+        title="켜짐 값 제출"
+        description="스위치가 켜졌을 때 UIFormField에 연결한 이름으로 값을 제출합니다."
         :source="formSource"
       />
     </PlaygroundExampleSection>

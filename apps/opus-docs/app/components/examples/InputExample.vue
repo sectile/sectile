@@ -43,8 +43,8 @@ const code = computed(() => vueExampleCode("UIInput", {
     :id="multiline ? 'input-multiline' : 'input-example'"
     :title="multiline ? '여러 줄 입력' : '텍스트 입력'"
     :description="multiline
-      ? 'multiline과 rows로 여러 줄 입력을 구성합니다. 테두리형과 배경형을 비교하고 읽기 전용, 비활성, 오류 상태를 바꿔 보세요.'
-      : 'v-model로 입력값을 연결합니다. 크기, 모양, 지우기 버튼, 읽기 전용과 비활성 상태를 바꿔 볼 수 있습니다.'"
+      ? 'multiline을 켜면 여러 줄을 입력할 수 있습니다. rows로 처음 표시할 줄 수를 지정합니다.'
+      : 'v-model로 한 줄 입력의 현재 값을 읽고 바꿉니다. clearable을 켜면 입력값을 지우는 버튼을 표시합니다.'"
     :code="code"
   >
     <template #header>

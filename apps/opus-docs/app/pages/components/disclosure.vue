@@ -16,15 +16,16 @@ definePageMeta({
 });
 
 const parts = {
-  DisclosureTrigger: { component: DisclosureTriggerExample, source: triggerSource },
-  DisclosureContent: { component: DisclosureContentExample, source: contentSource },
-} satisfies Record<keyof typeof disclosureParts, { component: unknown; source: string }>;
+  DisclosureTrigger: { title: "트리거 모양과 아이콘 지정", component: DisclosureTriggerExample, source: triggerSource },
+  DisclosureContent: { title: "본문의 첫 렌더링과 구분선", component: DisclosureContentExample, source: contentSource },
+} satisfies Record<keyof typeof disclosureParts, { title: string; component: unknown; source: string }>;
 </script>
 
 <template>
   <div>
     <PlaygroundExampleSection id="usage" title="기본 사용법">
-      <PlaygroundExample id="disclosure-example" title="펼치기와 접기" :source="source">
+      <PlaygroundExample id="disclosure-example" title="펼치기와 접기"
+        description="DisclosureTrigger를 눌러 연결된 DisclosureContent를 펼치거나 접습니다." :source="source">
         <DisclosureExample />
       </PlaygroundExample>
     </PlaygroundExampleSection>
@@ -39,7 +40,7 @@ const parts = {
         v-for="(part, name) in parts"
         :id="name"
         :key="name"
-        :title="name"
+        :title="part.title"
         :description="disclosureParts[name]"
         :source="part.source"
       >

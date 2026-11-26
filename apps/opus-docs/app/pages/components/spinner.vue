@@ -56,7 +56,7 @@ definePageMeta({
         <SpinnerStatusExample />
       </PlaygroundExample>
       <PlaygroundExample id="spinner-async" title="영역의 로딩 상태"
-        description="새로 고침을 누르면 작업 중에만 스피너가 표시되고 완료 메시지가 나타납니다." :source="SpinnerAsyncExampleSource">
+        description="비동기 작업 중에만 스피너를 표시합니다. 작업 완료 후에는 같은 영역에 완료 상태를 안내할 수 있습니다." :source="SpinnerAsyncExampleSource">
         <SpinnerAsyncExample />
       </PlaygroundExample>
     </PlaygroundExampleSection>

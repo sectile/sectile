@@ -11,8 +11,8 @@ definePageMeta({
 
 <template>
   <PlaygroundExampleSection id="usage" title="기본 사용법">
-    <PlaygroundExample id="ruler-example" title="용지에 가로와 세로 눈금 배치"
-      description="눈금자와 용지가 같은 축의 길이를 공유하도록 배치합니다. 용지의 단위와 크기는 사용하는 화면에서 정합니다."
+    <PlaygroundExample id="ruler-example" title="가로와 세로 눈금의 좌표 범위"
+      description="orientation으로 눈금의 방향을 지정하고 end로 축의 마지막 값을 정합니다. 기준 단위와 눈금이 놓일 축의 길이는 사용하는 화면에 맞춰 지정합니다."
       :source="source">
       <RulerExample />
     </PlaygroundExample>

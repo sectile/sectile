@@ -33,8 +33,8 @@ definePageMeta({
 });
 
 const appearanceExamples = [
-  { id: "select-content-width", title: "목록 너비", description: "목록의 내용에 맞춘 너비와 버튼에 맞춘 너비를 비교합니다.", component: SelectContentExample, source: contentSource },
-  { id: "select-option-description", title: "옵션 보조 설명", description: "상태 목록을 열어 옵션의 description을 확인합니다.", component: SelectItemExample, source: itemSource },
+  { id: "select-content-width", title: "목록 너비", description: "content-width로 목록 너비를 옵션 내용 또는 열기 버튼에 맞춥니다.", component: SelectContentExample, source: contentSource },
+  { id: "select-option-description", title: "옵션 보조 설명", description: "각 옵션의 description으로 이름 아래에 표시할 보조 설명을 지정합니다.", component: SelectItemExample, source: itemSource },
   { id: "select-value", title: "선택값 직접 표시", description: "#value 슬롯에 선택값과 빈 상태의 문구를 넣습니다.", component: SelectValueExample, source: valueSource },
 ];
 </script>
@@ -57,14 +57,14 @@ const appearanceExamples = [
         description="현재 선택을 표시합니다. 트리거를 눌러도 값을 바꾸는 목록은 열리지 않습니다." :source="SelectReadonlyExampleSource">
         <SelectReadonlyExample />
       </PlaygroundExample>
-      <PlaygroundExample id="select-typeahead" title="키보드로 이름 검색"
-        description="목록을 열고 P 또는 M을 눌러 해당 글자로 시작하는 형식으로 이동합니다." :source="SelectTypeaheadExampleSource">
+      <PlaygroundExample id="select-typeahead" title="입력한 글자로 항목 탐색"
+        description="목록을 열고 글자를 입력하면 해당 글자로 시작하는 항목으로 이동합니다." :source="SelectTypeaheadExampleSource">
         <SelectTypeaheadExample />
       </PlaygroundExample>
       <PlaygroundExample
         id="select-icons"
         title="선택지와 선택값의 아이콘"
-        description="options의 icon은 목록과 선택값에 표시됩니다. 보기 방식을 바꿔 비교합니다."
+        description="options의 icon으로 목록 항목과 현재 선택값 앞에 같은 아이콘을 표시합니다."
         :source="iconSource"
       >
         <SelectIconExample />
@@ -72,7 +72,7 @@ const appearanceExamples = [
       <PlaygroundExample
         id="select-content-scroll"
         title="긴 옵션 목록"
-        description="목록을 열고 스크롤하거나 End 키로 마지막 도시까지 이동합니다."
+        description="긴 선택 목록은 팝업 안에서 스크롤합니다. 키보드로 탐색하거나 End 키로 목록 끝으로 이동할 수 있습니다."
         :source="scrollSource"
       >
         <SelectContentScrollExample />
@@ -88,14 +88,14 @@ const appearanceExamples = [
       <SelectFormExample
         id="select-form"
         title="선택값 제출"
-        description="선택한 값을 제출 핸들러의 values.density에서 읽습니다."
+        description="폼을 제출하면 필드에 연결한 이름으로 선택값을 읽습니다."
         :source="formSource"
       />
     </PlaygroundExampleSection>
     <PlaygroundExampleSection id="composition-and-extension" title="조합과 확장">
       <SelectTriggerExample
         id="select-trigger-variant" title="선택 버튼 스타일"
-        description="채워진 배경을 켜면 variant가 outline에서 soft로 바뀝니다. 목록과 선택값은 유지됩니다."
+        description="variant로 열기 버튼의 테두리나 배경 스타일을 바꿉니다. 현재 선택값은 유지됩니다."
         :source="triggerSource"
       />
       <PlaygroundExample
@@ -110,7 +110,7 @@ const appearanceExamples = [
       </PlaygroundExample>
       <SelectPortalExample
         id="select-portal" title="포털에 선택 목록 배치"
-        description="페이지 포털을 끄고 목록을 열면 테두리에서 잘립니다. 포털을 켜고 다시 열면 영역 밖까지 표시됩니다."
+        description="선택 목록을 포털 대상에 렌더링하면 입력을 감싸는 요소의 잘림 영역을 벗어나 표시할 수 있습니다."
         :source="portalSource"
       />
       <PlaygroundExample

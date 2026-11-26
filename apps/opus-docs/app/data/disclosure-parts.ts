@@ -5,5 +5,5 @@ type DisclosurePart = Exclude<
 
 export const disclosureParts = {
   DisclosureTrigger: "버튼에 크기와 스타일을 지정합니다. 펼침 상태에 따라 화살표 방향이 바뀝니다.",
-  DisclosureContent: "divided를 지정하면 펼친 콘텐츠 위에 구분선이 표시됩니다.",
+  DisclosureContent: "lazy-mount는 처음 펼칠 때 본문을 렌더링하고, divided는 본문 위에 구분선을 표시합니다.",
 } satisfies Record<DisclosurePart, string>;

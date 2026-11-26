@@ -16,7 +16,7 @@ const source = computed(() => vueExampleCode("UIToggleButton", {
 <template>
   <PlaygroundExample
     id="ToggleButton"
-    title="ToggleButton"
+    title="토글 상태 연결"
     description="v-model로 켜짐 상태를 연결하면 aria-pressed가 함께 바뀝니다."
     :code="source"
   >

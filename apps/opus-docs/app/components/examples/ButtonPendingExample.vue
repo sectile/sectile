@@ -21,7 +21,7 @@ onScopeDispose(() => clearTimeout(timer));
   <PlaygroundExample
     id="button-pending"
     title="요청 중 중복 실행 방지"
-    description="저장을 연속으로 눌러 요청이 한 번만 처리되는지 확인하세요."
+    description="요청의 대기 상태를 loading에 연결하면 작업 중 버튼의 추가 실행을 막을 수 있습니다."
     :source="source"
   >
     <UIButton :loading="pending" @click="save">저장</UIButton>

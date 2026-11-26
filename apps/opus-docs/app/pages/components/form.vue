@@ -59,8 +59,8 @@ definePageMeta({
     <PlaygroundExampleSection id="settings-and-behavior" title="설정과 동작">
       <PlaygroundExample
         id="FormField"
-        title="FormField"
-        description="필드 안의 입력에 라벨과 도움말이 자동으로 연결됩니다."
+        title="라벨과 도움말을 입력에 연결"
+        description="FormField 안에 입력을 배치하면 필드의 라벨과 도움말이 입력에 연결됩니다."
         :source="fieldSource"
       >
         <FormFieldExample />
@@ -73,8 +73,8 @@ definePageMeta({
       />
       <FormFieldGroupExample
         id="FormFieldGroup"
-        title="FormFieldGroup"
-        description="입력마다 field에 그룹 값의 키를 전달합니다. 이름과 성을 바꾸면 작성자 객체 하나가 갱신되고, 제출할 때는 같은 이름 아래 두 값이 묶입니다."
+        title="여러 입력을 객체 값으로 묶기"
+        description="field에 그룹 객체의 키를 전달합니다. 개별 입력이 바뀌면 그룹 객체가 갱신되며, 제출할 때도 같은 그룹 이름 아래 값이 묶입니다."
         :source="fieldGroupSource"
       />
       <FormFieldGroupModelsExample
@@ -92,19 +92,19 @@ definePageMeta({
       <FormActionsExample
         id="form-actions"
         title="제출과 초기화 버튼 배치"
-        description="초기화와 제출 버튼을 오른쪽에 묶습니다. 제출 결과는 예제의 하단에 표시합니다."
+        description="초기화와 제출 버튼을 폼의 동작 영역에 함께 배치합니다."
         :source="actionsSource"
       />
       <FormSubmitStateExample
         id="FormSubmit"
-        title="FormSubmit"
-        description="제출 함수가 완료될 때까지 로딩 상태를 표시하고 추가 제출을 막습니다."
+        title="제출 중 로딩과 재제출 방지"
+        description="FormSubmit은 제출이 완료될 때까지 로딩 상태를 표시하고 추가 제출을 막습니다."
         :source="submitStateSource"
       />
       <PlaygroundExample
         id="FormReset"
-        title="FormReset"
-        description="값을 바꾼 다음 초기화하면 폼의 처음 값으로 돌아갑니다."
+        title="폼 값을 초기 상태로 복원"
+        description="FormReset으로 폼을 초기화합니다. 제어하는 입력값은 폼의 reset 이벤트에서 초기값으로 되돌립니다."
         :source="resetSource"
       >
         <FormResetExample />
@@ -114,43 +114,43 @@ definePageMeta({
       <CompositeFieldsExample
         id="composite-fields"
         title="복합 입력 검증과 제출"
-        description="빈 폼을 확정하면 입력별 필수 조건을 확인할 수 있습니다. 값을 채우고 확정하면 실제 제출값을 확인합니다. 초기화를 누르면 입력 상태가 기본값으로 돌아갑니다."
+        description="복합 입력마다 필수 조건을 적용합니다. 조건을 모두 충족하면 각 필드 이름으로 값을 제출하고, 초기화하면 입력 상태를 기본값으로 되돌립니다."
         :source="compositeFieldsSource"
       />
       <FormSchemaExample
         id="form-schema"
         title="스키마 검증"
-        description="Standard Schema를 schema에 전달합니다. 수량이 유효하면 숫자로 변환된 값이 submit의 values에 들어갑니다."
+        description="Standard Schema를 schema에 전달합니다. 검증에 성공하면 변환한 값을 submit 이벤트의 values에서 받을 수 있습니다."
         :source="schemaSource"
       />
       <DynamicFieldsExample
         id="dynamic-fields"
         title="동적 필드"
-        description="각 입력에 items와 현재 인덱스를 이름으로 지정합니다. 화면에 남은 항목만 검증하고, 제출값은 values.items 배열에서 순서대로 읽습니다."
+        description="입력 이름에 배열의 키와 현재 인덱스를 지정합니다. 등록된 필드만 검증하고, 제출값은 해당 배열 키에서 순서대로 읽습니다."
         :source="dynamicFieldsSource"
       />
       <PlaygroundExample
         id="FormSummary"
-        title="FormSummary"
-        description="폼 전체의 검증 오류나 제출 실패 메시지를 표시합니다."
+        title="폼 전체 오류 표시"
+        description="FormSummary에 폼 전체의 검증 오류나 제출 실패 메시지를 표시합니다."
         :source="summarySource"
       >
         <FormSummaryExample />
       </PlaygroundExample>
-      <FormServerErrorExample id="form-server-error" title="저장 실패 후 재시도" description="첫 저장에서 오류 요약을 확인합니다. 같은 값을 다시 제출하면 저장합니다." :source="FormServerErrorExampleSource"
+      <FormServerErrorExample id="form-server-error" title="제출 실패 표시와 재시도" description="제출에 실패하면 FormSummary에 오류를 표시합니다. 입력값을 유지하면서 제출을 다시 시도할 수 있습니다." :source="FormServerErrorExampleSource"
       />
-      <PlaygroundExample id="form-revalidate" title="검증 시점" description="validate에 검증 함수를 전달합니다. 짧은 제목을 입력하고 Tab을 누르면 오류가 나타납니다. 세 글자 이상으로 늘리면 오류가 사라집니다." :source="FormRevalidationExampleSource">
+      <PlaygroundExample id="form-revalidate" title="검증 시점" description="필드의 validate에 검증 함수를 전달합니다. 입력을 벗어날 때 유효성을 검사하고, 입력값을 고치면 오류를 다시 평가합니다." :source="FormRevalidationExampleSource">
         <FormRevalidationExample />
       </PlaygroundExample>
     </PlaygroundExampleSection>
     <PlaygroundExampleSection id="composition-and-extension" title="조합과 확장">
-      <CustomFormControlExample id="FormControl" title="직접 만든 입력을 폼에 연결"
-        description="참조 번호를 고쳐 제출하거나 초기화해 보세요. 읽기 전용과 비활성 상태는 부모 필드에서 제어합니다."
+      <CustomFormControlExample id="FormControl" title="사용자 정의 입력을 폼에 연결"
+        description="FormControl의 get-value로 현재 입력값을 읽고 reset으로 초기값을 복원합니다. 읽기 전용과 비활성 상태는 부모 필드에서 제어할 수 있습니다."
         :source="customControlSource"
       />
-      <FormFieldSelectorExample id="FormFieldSelector" title="FormFieldSelector" description="필드 하나가 방문된 상태를 구독해 표시합니다." :source="FormFieldSelectorExampleSource"
+      <FormFieldSelectorExample id="FormFieldSelector" title="개별 필드의 상태 구독" description="FormFieldSelector로 필드에 포커스를 둔 적이 있는지 구독해 표시합니다." :source="FormFieldSelectorExampleSource"
       />
-      <FormSelectorExample id="FormSelector" title="FormSelector" description="폼 전체에 수정된 필드가 있는지 구독합니다." :source="FormSelectorExampleSource"
+      <FormSelectorExample id="FormSelector" title="폼 전체의 상태 구독" description="FormSelector로 폼에 수정된 필드가 있는지 구독해 표시합니다." :source="FormSelectorExampleSource"
       />
     </PlaygroundExampleSection>
   </div>

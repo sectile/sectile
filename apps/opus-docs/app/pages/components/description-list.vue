@@ -11,8 +11,8 @@ definePageMeta({
 
 <template>
   <PlaygroundExampleSection id="usage" title="기본 사용법">
-    <PlaygroundExample id="description-list-example" title="프로젝트 속성 표시와 편집"
-      description="value 슬롯에 상태 표시나 입력을 넣습니다. controlId를 입력의 id와 연결하면 항목 이름이 라벨로 동작합니다."
+    <PlaygroundExample id="description-list-example" title="항목 값 표시와 인라인 편집"
+      description="value 슬롯에 상태 표시나 입력을 넣습니다. controlId를 입력의 id와 연결하면 항목 이름이 입력의 라벨로 동작합니다."
       :source="source">
       <DescriptionListExample class="description-list-preview" />
     </PlaygroundExample>
