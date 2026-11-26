@@ -21,6 +21,7 @@ export const publicComponents = {
   AlertDialogTitle: { kind: "part", owner: "AlertDialog", style: "local", features: ["overlay"] },
   AlertDialogTrigger: { kind: "part", owner: "AlertDialog", style: "local", features: ["overlay"] },
   Anchor: { kind: "component", owner: "Anchor", style: "local", features: ["action"] },
+  AppProvider: { kind: "provider", owner: "AppProvider", style: "local", features: ["host", "overlay", "status"] },
   AsyncAction: { kind: "renderless", owner: "AsyncAction", style: "none", features: ["action"] },
   Badge: { kind: "component", owner: "Badge", style: "local" },
   Button: { kind: "component", owner: "Button", style: "button", features: ["action"] },
@@ -342,9 +343,11 @@ export const composableNames = [
   "useOverlay",
   "useScrollArea",
   "useScrollSpy",
+  "useShortcuts",
   "useTemporalDisplay",
   "useTemporalFormatter",
   "useTemporalReferenceDate",
+  "useToast",
   "useVirtualizer",
 ] as const;
 

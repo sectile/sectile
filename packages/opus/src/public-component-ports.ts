@@ -49,6 +49,7 @@ const directPorts = {
   Accordion: { collection: ["prop:items", "prop:modelValue", "slot:panel"] },
   AlertDialog: { action: prepared, overlay: popup },
   Anchor: { action: ["prop:to", "prop:href", "prop:disabled"] },
+  AppProvider: { host: ["prop:host", "prop:theme", "prop:temporal", "slot:default"], overlay: ["prop:confirm", "slot:confirm"], status: ["prop:toast"] },
   AsyncAction: { action: ["prop:work", "slot:default"] },
   Button: { action: ["prop:action", "prop:onClick", "prop:type", "prop:to"] },
   Calendar: { form: model },

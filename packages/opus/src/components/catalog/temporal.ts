@@ -354,14 +354,22 @@ export {
   useTemporalFormatter,
 } from "@sectile/vue/temporal/temporal-provider";
 
+export interface TemporalProviderProps {
+  formatting?: Partial<TemporalFormatterOptions>;
+  formats?: TemporalDisplayFormats;
+  inputFormats?: TemporalInputFormats;
+  referenceDate?: DateValue;
+  referenceInstant?: number;
+}
+
 export const UITemporalProvider = defineComponent({
   name: "UITemporalProvider",
   inheritAttrs: false,
   props: {
-    formatting: Object as PropType<Partial<TemporalFormatterOptions>>,
-    formats: Object as PropType<TemporalDisplayFormats>,
-    inputFormats: Object as PropType<TemporalInputFormats>,
-    referenceDate: Object as PropType<DateValue>,
+    formatting: Object as PropType<TemporalProviderProps["formatting"]>,
+    formats: Object as PropType<TemporalProviderProps["formats"]>,
+    inputFormats: Object as PropType<TemporalProviderProps["inputFormats"]>,
+    referenceDate: Object as PropType<TemporalProviderProps["referenceDate"]>,
     referenceInstant: Number,
   },
   setup(props, { slots }) {

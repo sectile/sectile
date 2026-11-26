@@ -14,6 +14,7 @@ export const AlertDialogPortal: typeof source.AlertDialogPortal = /* @__PURE__ *
 export const AlertDialogTitle: typeof source.AlertDialogTitle = /* @__PURE__ */ bindPublicComponent("AlertDialogTitle", source.AlertDialogTitle, publicComponents.AlertDialogTitle);
 export const AlertDialogTrigger: typeof source.AlertDialogTrigger = /* @__PURE__ */ bindPublicComponent("AlertDialogTrigger", source.AlertDialogTrigger, publicComponents.AlertDialogTrigger);
 export const Anchor: typeof source.Anchor = /* @__PURE__ */ bindPublicComponent("Anchor", source.Anchor, publicComponents.Anchor);
+export const AppProvider: typeof source.AppProvider = /* @__PURE__ */ bindPublicComponent("AppProvider", source.AppProvider, publicComponents.AppProvider);
 export const AsyncAction: typeof source.AsyncAction = /* @__PURE__ */ bindPublicComponent("AsyncAction", source.AsyncAction, publicComponents.AsyncAction);
 export const Badge: typeof source.Badge = /* @__PURE__ */ bindPublicComponent("Badge", source.Badge, publicComponents.Badge);
 export const Button: typeof source.Button = /* @__PURE__ */ bindPublicComponent("Button", source.Button, publicComponents.Button);

@@ -110,6 +110,8 @@ export {
   trackGridLayoutStrategy,
 } from "./components/virtual";
 export { default as CopyToClipboard } from "./components/headless/UICopyToClipboard.vue";
+export { default as AppProvider, type AppProviderProps, type AppProviderToastOptions, type AppProviderConfirmOptions } from "./components/UIAppProvider.vue";
+export { useToast } from "@sectile/vue/toast";
 export { default as InView } from "./components/headless/UIInView.vue";
 export { default as ConfirmProvider } from "./components/headless/UIConfirmProvider.vue";
 export { createUIConfirmAction as createConfirmAction, useConfirm, type ConfirmActionOptions, type ConfirmOptions } from "./components/headless/confirm";
@@ -117,6 +119,7 @@ export { default as AsyncAction } from "./components/headless/UIAsyncAction.vue"
 export { startAsyncWork, type AsyncActionContext, type AsyncRun, type AsyncWork, type AsyncWorkOutcome, type StartAsyncWorkOptions } from "./components/headless/actions";
 export { useAsyncAction, type AsyncActionOutcome, type AsyncActionState } from "./components/headless/useAsyncAction";
 export { useActionBinding, type ActionBinding, type ActionSource } from "./components/headless/action-binding";
+export { useShortcuts, type Shortcuts, type ShortcutOptions, type ShortcutsOptions } from "./components/headless/useShortcuts";
 export { createDOMActionSource } from "./components/headless/action-source";
 export type { DataSnapshot, DataSource, DataValue } from "./components/headless/data-source";
 export { useDataSource, type DataController, type DataSourceOptions } from "./components/headless/useDataSource";
@@ -408,6 +411,7 @@ export {
   useTemporalReferenceDate,
   useTemporalFormatter,
   UITemporalProvider as TemporalProvider,
+  type TemporalProviderProps,
   UIRangeCalendar as RangeCalendar,
   UIDatePickerPortal as DatePickerPortal,
   UIDatePickerContent as DatePickerContent,
