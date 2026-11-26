@@ -149,15 +149,15 @@ defineExpose({
       <template v-if="inlineFile">
         <UIFileRow
           :file="state.files[0]"
+          :placeholder="state.readonly ? '선택한 파일 없음' : pickerLabel ?? '파일 선택'"
           :size="size"
           :preview="preview"
           v-bind="inputStateAttrs(state.disabled, state.readonly)"
           :aria-invalid="state.error ? 'true' : undefined"
         >
           <template v-if="!state.files.length" #icon><Paperclip /></template>
-          <template #name>
-            <slot v-if="state.files[0]" name="file-name" :file="state.files[0]">{{ state.files[0].name }}</slot>
-            <template v-else>{{ state.readonly ? '선택한 파일 없음' : pickerLabel ?? '파일 선택' }}</template>
+          <template v-if="$slots['file-name'] && state.files[0]" #name>
+            <slot name="file-name" :file="state.files[0]" />
           </template>
           <template v-if="!state.readonly || state.disabled" #picker>
             <FileInputTrigger
@@ -234,7 +234,7 @@ defineExpose({
       <TransitionGroup v-if="!inlineFile" tag="ul" name="ui-file" class="ui-file-input__files" aria-label="선택한 파일">
         <li v-for="({ file, key }, index) in fileRows(state.files)" :key="key">
           <UIFileRow :file="file" :size="size" :preview="preview" v-bind="inputStateAttrs(state.disabled, state.readonly)">
-            <template #name><slot name="file-name" :file="file">{{ file.name }}</slot></template>
+            <template v-if="$slots['file-name']" #name><slot name="file-name" :file="file" /></template>
             <template v-if="clearable && !state.disabled && !state.readonly" #actions>
               <UIClearButton :label="`${file.name} 제거`" @click="remove(index, state)" />
             </template>

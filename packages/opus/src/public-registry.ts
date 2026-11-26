@@ -205,6 +205,7 @@ export const publicComponents = {
   NavigationMenuPopover: { kind: "component", owner: "NavigationMenuPopover", style: "local", features: ["overlay"] },
   NavigationMenuTrigger: { kind: "part", owner: "NavigationMenu", style: "local" },
   NumberField: { kind: "component", owner: "NumberField", style: "local", features: ["form"] },
+  OverflowText: { kind: "component", owner: "OverflowText", style: "local" },
   OverlayMotionSurface: { kind: "component", owner: "OverlayMotionSurface", style: "local", features: ["overlay"] },
   Pagination: { kind: "component", owner: "Pagination", style: "local", features: ["collection"] },
   PaginationFirst: { kind: "part", owner: "Pagination", style: "local" },

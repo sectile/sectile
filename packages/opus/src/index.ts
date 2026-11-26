@@ -198,6 +198,7 @@ export const NavigationMenu: typeof source.NavigationMenu = /* @__PURE__ */ bind
 export const NavigationMenuPopover: typeof source.NavigationMenuPopover = /* @__PURE__ */ bindPublicComponent("NavigationMenuPopover", source.NavigationMenuPopover, publicComponents.NavigationMenuPopover);
 export const NavigationMenuTrigger: typeof source.NavigationMenuTrigger = /* @__PURE__ */ bindPublicComponent("NavigationMenuTrigger", source.NavigationMenuTrigger, publicComponents.NavigationMenuTrigger);
 export const NumberField: typeof source.NumberField = /* @__PURE__ */ bindPublicComponent("NumberField", source.NumberField, publicComponents.NumberField);
+export const OverflowText: typeof source.OverflowText = /* @__PURE__ */ bindPublicComponent("OverflowText", source.OverflowText, publicComponents.OverflowText);
 export const OverlayMotionSurface: typeof source.OverlayMotionSurface = /* @__PURE__ */ bindPublicComponent("OverlayMotionSurface", source.OverlayMotionSurface, publicComponents.OverlayMotionSurface);
 export const Pagination: typeof source.Pagination = /* @__PURE__ */ bindPublicComponent("Pagination", source.Pagination, publicComponents.Pagination);
 export const PaginationFirst: typeof source.PaginationFirst = /* @__PURE__ */ bindPublicComponent("PaginationFirst", source.PaginationFirst, publicComponents.PaginationFirst);

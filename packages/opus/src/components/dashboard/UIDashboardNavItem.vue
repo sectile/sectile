@@ -4,11 +4,13 @@ import { DisclosureTrigger } from "@sectile/vue/disclosure";
 import { TooltipArrow, TooltipContent, TooltipPortal, TooltipTrigger } from "@sectile/vue/tooltip";
 import { computed, ref, useId, useTemplateRef, watch, type AriaAttributes, type Component, type VNodeChild } from "vue";
 import type { RouteLocationRaw } from "vue-router";
+import { interactionStyleAttributes } from "../../style/interaction-state";
 import UIButton from "../button/UIButton.vue";
 import { UITooltip } from "../catalog/tooltip";
 import { withAnimatedOverlayPart } from "../catalog/overlay-motion-part";
 import UIDisclosure from "../disclosure/UIDisclosure.vue";
 import UIDisclosureContent from "../disclosure/UIDisclosureContent.vue";
+import UIOverflowText from "../UIOverflowText.vue";
 import { useDashboardSidebar } from "./dashboard-sidebar-context";
 
 const TooltipSurface = withAnimatedOverlayPart(TooltipContent, { frame: true });
@@ -31,6 +33,7 @@ const isLink = computed(() => (to ?? href) != null);
 const isCurrent = computed(() => active || (!!current && current !== "false"));
 const tooltipOpen = ref(false);
 const tooltip = useTemplateRef<InstanceType<typeof UITooltip>>("tooltip");
+const entry = useTemplateRef<HTMLDivElement>("entry");
 let pointerActivation = false;
 const contentId = useId();
 const descriptionId = useId();
@@ -97,7 +100,8 @@ function updateTooltip(open: boolean) {
     :data-collapsed="collapsed || undefined"
     :data-active="isCurrent || undefined"
   >
-    <div class="ui-dashboard-nav-item__entry">
+    <div ref="entry" v-bind="interactionStyleAttributes({ selected: isCurrent })"
+      class="ui-dashboard-nav-item__entry" data-ui-button-context="navigation-row">
       <UITooltip ref="tooltip" :open="collapsed && tooltipOpen" :group="sidebar?.tooltipGroup" :suspended="!collapsed"
         side="right" @update:open="updateTooltip">
         <TooltipTrigger as-child>
@@ -120,8 +124,9 @@ function updateTooltip(open: boolean) {
               </slot>
             </span>
             <span class="ui-dashboard-nav-item__label" :data-described="Boolean(description) || undefined">
-              <span class="ui-dashboard-nav-item__name">{{ label }}</span>
-              <span v-if="description" :id="descriptionId" class="ui-dashboard-nav-item__description">{{ description }}</span>
+              <UIOverflowText class="ui-dashboard-nav-item__name" :text="label" :trigger="entry" :disabled="collapsed" />
+              <UIOverflowText v-if="description" :id="descriptionId" class="ui-dashboard-nav-item__description"
+                :text="description" :trigger="entry" :disabled="collapsed" />
             </span>
             <ChevronRight v-if="!isLink && $slots.children" class="ui-dashboard-nav-item__chevron" aria-hidden="true" />
           </UIButton>
@@ -151,7 +156,7 @@ function updateTooltip(open: boolean) {
     :model-value="!collapsed && expanded"
     @update:model-value="expanded = $event"
   >
-    <div class="ui-dashboard-nav-item__row">
+    <div class="ui-dashboard-nav-item__row" data-ui-button-context="navigation-row">
       <DisclosureTrigger as-child>
         <UIButton
           class="ui-dashboard-nav-item__toggle"
@@ -187,11 +192,31 @@ function updateTooltip(open: boolean) {
   display: flex;
   align-items: center;
   gap: var(--ui-space-2xs);
-  border-radius: var(--ui-control-radius);
 }
 
-.ui-dashboard-nav-item[data-active] > .ui-dashboard-nav-item__entry {
-  background: var(--ui-color-accent-soft);
+.ui-dashboard-nav-item__entry,
+.ui-dashboard-nav-item__row {
+  border-radius: var(--ui-control-radius);
+  background-color: transparent;
+  transition: background-color var(--ui-motion-fast) var(--ui-ease-out);
+}
+
+@media (hover: hover) {
+  :is(.ui-dashboard-nav-item__entry, .ui-dashboard-nav-item__row):hover:not(:--ui-feedback-suppressed) {
+    background-color: var(--ui-color-surface-hover);
+  }
+}
+
+.ui-dashboard-nav-item__entry:not(:--ui-feedback-suppressed):has(> :is(.ui-dashboard-nav-item__action, .ui-dashboard-nav-item__expander):active),
+.ui-dashboard-nav-item__row:has(> .ui-dashboard-nav-item__toggle:active) {
+  background-color: var(--ui-color-surface-active);
+}
+
+.ui-dashboard-nav-item[data-active] > .ui-dashboard-nav-item__entry,
+.ui-dashboard-nav-item__row:has(> [aria-current]:not([aria-current="false"])) {
+  --ui-dashboard-nav-chevron-color: var(--ui-color-accent);
+
+  background-color: var(--ui-color-accent-soft);
 }
 
 .ui-dashboard-nav-item__entry .ui-dashboard-nav-item__action {
@@ -243,10 +268,10 @@ function updateTooltip(open: boolean) {
 
 .ui-dashboard-nav-item__label[data-described] > * {
   grid-area: 1 / 1;
-  min-inline-size: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+}
+
+.ui-dashboard-nav-item__label:not([data-described]) > .ui-dashboard-nav-item__name {
+  white-space: normal;
 }
 
 .ui-dashboard-nav-item__label[data-described] .ui-dashboard-nav-item__name {
@@ -270,12 +295,13 @@ function updateTooltip(open: boolean) {
   transition: opacity var(--ui-motion-fast) var(--ui-ease-out), translate var(--ui-motion-fast) var(--ui-ease-out);
 }
 
-.ui-dashboard-nav-item__action:focus-visible {
+.ui-dashboard-nav-item__action:focus-visible,
+.ui-dashboard-nav-item[data-active] > .ui-dashboard-nav-item__entry {
   --ui-dashboard-nav-detail: 1;
 }
 
 @media (hover: hover) {
-  .ui-dashboard-nav-item__action:hover {
+  .ui-dashboard-nav-item:not([data-active]) > .ui-dashboard-nav-item__entry .ui-dashboard-nav-item__action:hover {
     --ui-dashboard-nav-detail: 1;
   }
 }
@@ -304,8 +330,7 @@ function updateTooltip(open: boolean) {
 @container ui-dashboard (inline-size > 42rem) {
   .ui-dashboard-nav-item__entry .ui-dashboard-nav-item__action {
     padding-inline-start: var(--ui-space-lg);
-    transition: background-color var(--ui-motion-fast) var(--ui-ease-out),
-      padding-inline-start var(--ui-motion-standard) var(--ui-ease-out);
+    transition: padding-inline-start var(--ui-motion-standard) var(--ui-ease-out);
   }
 
   .ui-dashboard-nav-item__label {
@@ -313,11 +338,8 @@ function updateTooltip(open: boolean) {
     transition: opacity var(--ui-motion-fast) var(--ui-ease-out), visibility 0s;
   }
 
-  .ui-dashboard-nav-item__name {
-    min-inline-size: 0;
-    overflow: hidden;
+  .ui-dashboard-nav-item__label:not([data-described]) > .ui-dashboard-nav-item__name {
     white-space: nowrap;
-    text-overflow: ellipsis;
   }
 
   .ui-dashboard-nav-item[data-collapsed] > .ui-dashboard-nav-item__entry .ui-dashboard-nav-item__action {
@@ -344,25 +366,10 @@ function updateTooltip(open: boolean) {
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   padding-inline-start: var(--ui-space-xs);
-  border-radius: var(--ui-control-radius);
-  background: var(--ui-dashboard-nav-row-fill, transparent);
-}
-
-.ui-dashboard-nav-item__row:hover {
-  --ui-dashboard-nav-row-fill: var(--ui-color-surface-hover);
-}
-
-.ui-dashboard-nav-item__row:has(> [aria-current]:not([aria-current="false"])) {
-  --ui-dashboard-nav-row-fill: var(--ui-color-accent-soft);
-  --ui-dashboard-nav-chevron-color: var(--ui-color-accent);
 }
 
 .ui-dashboard-nav-item__toggle {
   color: var(--ui-dashboard-nav-chevron-color, var(--ui-color-text));
-}
-
-.ui-dashboard-nav-item__row :slotted(:is(a, button)) {
-  padding-inline-start: var(--ui-space-xs);
 }
 
 :slotted(:is(a, button)) {
@@ -385,18 +392,26 @@ function updateTooltip(open: boolean) {
   cursor: pointer;
 }
 
-:slotted(:is(a, button):hover) {
-  background: var(--ui-color-surface-hover);
+@media (hover: hover) {
+  :slotted(:is(a, button):where(:hover:not(:--ui-feedback-suppressed))) {
+    background: var(--ui-color-surface-hover);
+  }
 }
 
-:slotted(:is(a, button)[aria-current]:not([aria-current="false"])) {
+:slotted(:is(a, button):where([aria-current]:not([aria-current="false"]))) {
   background: var(--ui-color-accent-soft);
   color: var(--ui-color-accent);
   font-weight: 650;
 }
 
-.ui-dashboard-nav-item__row :slotted(:is(a, button):is(:hover, [aria-current]:not([aria-current="false"]))) {
+.ui-dashboard-nav-item__row :slotted(:is(a, button)) {
+  padding-inline-start: var(--ui-space-xs);
   background: transparent;
+}
+
+:slotted(:is(a, button):is(:disabled, [aria-disabled="true"])) {
+  color: var(--ui-color-disabled);
+  cursor: var(--ui-input-state-cursor, not-allowed);
 }
 
 :slotted(:is(a, button):focus-visible) {

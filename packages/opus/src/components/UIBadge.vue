@@ -2,6 +2,7 @@
 import type { Component } from "vue";
 import { attributeVariants, defineRecipe } from "./define-recipe";
 import UIItemIcon from "./UIItemIcon.vue";
+import UIOverflowText from "./UIOverflowText.vue";
 
 withDefaults(defineProps<{
   tone?: "neutral" | "accent" | "success" | "warning" | "danger";
@@ -18,9 +19,9 @@ const badgeRecipe = defineRecipe({
 
 <template>
   <span v-bind="badgeRecipe({ tone }).root">
-    <UIItemIcon v-if="icon" :icon="icon" />
+    <UIItemIcon v-if="icon" class="ui-badge__icon" :icon="icon" />
     <span v-else-if="dot" class="ui-badge__dot" aria-hidden="true" />
-    <slot />
+    <UIOverflowText v-if="$slots.default" class="ui-badge__label" trigger="parent"><slot /></UIOverflowText>
   </span>
 </template>
 
@@ -29,6 +30,10 @@ const badgeRecipe = defineRecipe({
   --ui-badge-color: var(--ui-color-text-muted);
 
   display: inline-flex;
+  box-sizing: border-box;
+  block-size: calc(1lh + 2 * var(--ui-space-2xs));
+  min-inline-size: 0;
+  max-inline-size: 100%;
   align-items: center;
   gap: var(--ui-space-xs);
   padding: var(--ui-space-2xs) var(--ui-space-sm);
@@ -40,6 +45,25 @@ const badgeRecipe = defineRecipe({
   line-height: var(--ui-line-height-body);
   transition: background-color var(--ui-motion-fast) var(--ui-ease-out),
     color var(--ui-motion-fast) var(--ui-ease-out);
+}
+
+.ui-badge__icon {
+  --ui-icon-size: min(1rem, 1lh);
+
+  overflow: hidden;
+}
+
+.ui-badge__icon :deep(svg) {
+  max-inline-size: var(--ui-icon-size);
+  max-block-size: var(--ui-icon-size);
+}
+
+.ui-badge__label {
+  max-block-size: 1lh;
+}
+
+.ui-badge__label:has(.ui-overflow-text__track:empty) {
+  display: none;
 }
 
 .ui-badge__dot {

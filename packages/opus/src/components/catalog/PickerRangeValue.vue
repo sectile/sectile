@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { attributeVariants, defineRecipe } from "../define-recipe";
+import UIOverflowText from "../UIOverflowText.vue";
 const rangeValueRecipe = defineRecipe({
   slots: { root: { class: "ui-picker-range-value" } },
   variants: { layout: attributeVariants("root", ["data-layout"], ["inline", "stacked"]) },
@@ -19,15 +20,14 @@ defineProps<{
 
 <template>
   <span v-bind="rangeValueRecipe({ layout }).root" role="status">
-    <span v-if="!start && !end && placeholder !== undefined" class="ui-picker-range-value__placeholder" data-whole>
-      {{ placeholder }}
-    </span>
+    <UIOverflowText v-if="!start && !end && placeholder !== undefined" class="ui-picker-range-value__placeholder"
+      data-whole :text="placeholder" />
     <template v-else>
-      <time v-if="start" :datetime="start.datetime" :title="start.label">{{ start.label }}</time>
-      <span v-else class="ui-picker-range-value__placeholder">{{ startPlaceholder }}</span>
+      <UIOverflowText v-if="start"><time :datetime="start.datetime">{{ start.label }}</time></UIOverflowText>
+      <UIOverflowText v-else class="ui-picker-range-value__placeholder" :text="startPlaceholder" />
       <span class="ui-picker-range-value__separator" aria-hidden="true" />
-      <time v-if="end" :datetime="end.datetime" :title="end.label">{{ end.label }}</time>
-      <span v-else class="ui-picker-range-value__placeholder">{{ endPlaceholder }}</span>
+      <UIOverflowText v-if="end"><time :datetime="end.datetime">{{ end.label }}</time></UIOverflowText>
+      <UIOverflowText v-else class="ui-picker-range-value__placeholder" :text="endPlaceholder" />
     </template>
   </span>
 </template>
@@ -45,10 +45,8 @@ defineProps<{
   text-align: center;
 }
 
-.ui-picker-range-value > :is(time, .ui-picker-range-value__placeholder) {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.ui-picker-range-value > :not(.ui-picker-range-value__separator) {
+  justify-content: center;
 }
 
 .ui-picker-range-value__separator {

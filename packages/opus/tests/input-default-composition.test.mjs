@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
+import { renderedElements } from "./rendered-elements.mjs";
 import {
   CheckboxGroup as UICheckboxGroup, ColorPicker as UIColorPicker, Combobox as UICombobox, Editable as UIEditable, FieldClear as UIFieldClear, FileUpload as UIFileUpload, Listbox as UIListbox, NumberField as UINumberField,
   PinInput as UIPinInput, QuantityField as UIQuantityField, Rating as UIRating, SpinButton as UISpinButton, TagsInput as UITagsInput, ToggleGroup as UIToggleGroup, TreeSelect as UITreeSelect,
@@ -152,10 +153,13 @@ test("empty search fields have a default prompt and accept an explicit override"
 
 test("an empty file upload describes whether a file can be picked", async () => {
   const adapter = () => { throw new Error("An empty upload should not execute the adapter"); };
-  assert.match((await render(UIFileUpload, { adapter })).replace(/<!--.*?-->/g, ""), /<strong[^>]*>파일 선택<\/strong>/);
+  const pickers = elements => elements.filter(({ tag, attrs }) => tag === "button" && attrs.get("aria-label") === "파일 선택");
+  const initial = renderedElements(await render(UIFileUpload, { adapter }));
+  assert.ok(initial.some(({ text }) => text === "파일 선택"));
+  assert.ok(pickers(initial).some(({ attrs }) => !attrs.has("disabled")));
   for (const props of [{ file: null }, { readonly: true }]) {
-    const html = await render(UIFileUpload, { ...props, adapter });
-    assert.match(html.replace(/<!--.*?-->/g, ""), /<strong[^>]*>선택한 파일 없음<\/strong>/);
-    assert.doesNotMatch(html, /<button[^>]+aria-label="파일 선택"/);
+    const elements = renderedElements(await render(UIFileUpload, { ...props, adapter }));
+    assert.ok(elements.some(({ text }) => text === "선택한 파일 없음"));
+    assert.equal(pickers(elements).length, 0);
   }
 });

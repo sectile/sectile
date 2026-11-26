@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { PanelLeftClose, PanelLeftOpen } from "@lucide/vue";
 import { DisclosureRoot, DisclosureTrigger } from "@sectile/vue/disclosure";
-import { computed, ref, useId, useTemplateRef, watch } from "vue";
+import { computed, nextTick, ref, useId, useTemplateRef, watch } from "vue";
 import UIOpeningIcon from "../UIOpeningIcon.vue";
 import UIButton from "../button/UIButton.vue";
 import UIDisclosureContent from "../disclosure/UIDisclosureContent.vue";
@@ -16,7 +16,12 @@ const sidebarRecipe = defineRecipe({
   },
 });
 
-const { label, fade } = defineProps<{ label: string; fade?: boolean }>();
+const { label, fade, toggleTarget, toggleButtonStyle } = defineProps<{
+  label: string;
+  fade?: boolean;
+  toggleTarget?: HTMLElement | null;
+  toggleButtonStyle?: Pick<InstanceType<typeof UIButton>["$props"], "size" | "variant">;
+}>();
 
 const sidebar = useDashboardSidebar();
 const collapsed = computed(() => sidebar?.collapsed.value ?? false);
@@ -49,13 +54,15 @@ watch(root, (component, _, onCleanup) => {
   onCleanup(() => observer.disconnect());
 }, { flush: "post" });
 
-watch(collapsed, (compact) => {
-  if (!compact) return;
+watch([collapsed, () => toggleTarget], ([compact, target], [wasCompact, previousTarget]) => {
   const button = collapseToggle.value?.$el;
   if (!(button instanceof HTMLElement)) return;
   const active = button.ownerDocument.activeElement;
-  if (active !== button && button.closest(".ui-dashboard-sidebar")?.contains(active)) {
-    button.focus({ preventScroll: true });
+  const element = root.value?.$el;
+  const restoreToggleFocus = active === button && target !== previousTarget;
+  const focusFromSidebar = compact && !wasCompact && active !== button && element instanceof HTMLElement && element.contains(active);
+  if (restoreToggleFocus || focusFromSidebar) {
+    void nextTick(() => button.focus({ preventScroll: true }));
   }
 });
 
@@ -86,13 +93,19 @@ function onNavigationClick(event: MouseEvent) {
   <DisclosureRoot ref="root" :model-value="!narrow || open" as="aside" class="ui-dashboard-sidebar"
     :data-collapsed="collapsed || undefined" :data-layout-pending="narrow === undefined || undefined"
     @update:model-value="open = $event" @keydown.esc="closeNavigation">
-    <div class="ui-dashboard-sidebar__top">
-      <div v-if="$slots.header" class="ui-dashboard-sidebar__header" :inert="collapsed || undefined">
-        <slot name="header" />
+    <div class="ui-dashboard-sidebar__top" :class="{ 'ui-dashboard-sidebar__top--collapsible': collapsible }">
+      <div v-if="$slots.header || (collapsed && $slots['collapsed-header'])" class="ui-dashboard-sidebar__header"
+        :data-has-collapsed-header="Boolean($slots['collapsed-header']) || undefined"
+        :inert="collapsed && !$slots['collapsed-header'] || undefined">
+        <slot v-if="collapsed && $slots['collapsed-header']" name="collapsed-header" />
+        <slot v-else name="header" />
       </div>
-      <UIButton v-if="collapsible" ref="collapseToggle" class="ui-dashboard-sidebar__collapse"
-        variant="ghost" layout="neutral-icon" :icon="collapsed ? PanelLeftOpen : PanelLeftClose" :label="collapseLabel" :title="collapseLabel"
-        :aria-expanded="!collapsed" :aria-controls="navigationId" @click="sidebar?.setCollapsed(!collapsed)" />
+      <Teleport v-if="collapsible" :to="toggleTarget ?? 'body'" :disabled="!toggleTarget">
+        <UIButton ref="collapseToggle" class="ui-dashboard-sidebar__collapse"
+          :size="toggleButtonStyle?.size" :variant="toggleButtonStyle?.variant ?? 'ghost'" layout="neutral-icon"
+          :icon="collapsed ? PanelLeftOpen : PanelLeftClose" :label="collapseLabel" :title="collapseLabel"
+          :aria-expanded="!collapsed" :aria-controls="navigationId" @click="sidebar?.setCollapsed(!collapsed)" />
+      </Teleport>
       <DisclosureTrigger as-child>
         <UIButton ref="toggle" class="ui-dashboard-sidebar__toggle ui-opening-trigger" variant="outline" layout="sidebar-toggle">
           {{ label }}
@@ -186,14 +199,14 @@ function onNavigationClick(event: MouseEvent) {
     display: contents;
   }
 
-  .ui-dashboard-sidebar__top:has(.ui-dashboard-sidebar__collapse) {
+  .ui-dashboard-sidebar__top--collapsible {
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: var(--ui-space-sm) var(--ui-space-md) 0;
   }
 
-  .ui-dashboard-sidebar__top:has(.ui-dashboard-sidebar__collapse) .ui-dashboard-sidebar__header {
+  .ui-dashboard-sidebar__top--collapsible .ui-dashboard-sidebar__header {
     flex: 1;
     min-inline-size: 0;
     padding: 0;
@@ -206,7 +219,12 @@ function onNavigationClick(event: MouseEvent) {
     margin-inline-start: auto;
   }
 
-  .ui-dashboard-sidebar[data-collapsed] .ui-dashboard-sidebar__header {
+  .ui-dashboard-sidebar[data-collapsed] .ui-dashboard-sidebar__header[data-has-collapsed-header] {
+    display: grid;
+    justify-items: center;
+  }
+
+  .ui-dashboard-sidebar[data-collapsed] .ui-dashboard-sidebar__header:not([data-has-collapsed-header]) {
     opacity: 0;
     visibility: hidden;
     transition-delay: 0s, var(--ui-motion-fast);

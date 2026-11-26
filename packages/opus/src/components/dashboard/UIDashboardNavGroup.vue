@@ -2,7 +2,7 @@
 import { computed, useId } from "vue";
 import { useDashboardSidebar } from "./dashboard-sidebar-context";
 
-defineProps<{ label: string }>();
+defineProps<{ label?: string }>();
 
 const labelId = useId();
 const sidebar = useDashboardSidebar();
@@ -11,12 +11,12 @@ const collapsed = computed(() => sidebar?.collapsed.value ?? false);
 
 <template>
   <div>
-    <div class="ui-dashboard-nav-group__heading" :data-collapsed="collapsed || undefined">
+    <div v-if="label" class="ui-dashboard-nav-group__heading" :data-collapsed="collapsed || undefined">
       <div class="ui-dashboard-nav-group__clip">
         <h2 :id="labelId" class="ui-dashboard-nav-group__label">{{ label }}</h2>
       </div>
     </div>
-    <ul :aria-labelledby="labelId" class="ui-dashboard-nav-group__items" role="list">
+    <ul :aria-labelledby="label ? labelId : undefined" class="ui-dashboard-nav-group__items" role="list">
       <slot />
     </ul>
   </div>

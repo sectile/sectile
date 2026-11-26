@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { FileText } from "@lucide/vue";
-import { onMounted, ref, watchEffect } from "vue";
+import { computed, onMounted, ref, useTemplateRef, watchEffect } from "vue";
 import { controlRecipe } from "../control-recipes";
 import { defineRecipe } from "../define-recipe";
+import UIOverflowText from "../UIOverflowText.vue";
 
-const props = defineProps<{ file?: File | null; preview?: boolean; size?: "sm" | "md" | "lg" }>();
+const props = defineProps<{ file?: File | null; placeholder?: string; preview?: boolean; size?: "sm" | "md" | "lg" }>();
+const row = useTemplateRef<HTMLDivElement>("row");
+const name = computed(() => props.file?.name ?? props.placeholder ?? "파일 선택");
 const mounted = ref(false);
 const image = ref("");
 const number = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 1 });
@@ -37,6 +40,7 @@ function formatSize(bytes: number) {
 
 <template>
   <div
+    ref="row"
     v-bind="{
       ...fileRowRecipe({ picker: $slots.picker ? 'present' : undefined, value: file ? undefined : 'empty' }).root,
       ...controlRecipe({ size }).root,
@@ -47,7 +51,11 @@ function formatSize(bytes: number) {
       <slot v-else name="icon"><FileText /></slot>
     </span>
     <div class="ui-file-row__details">
-      <strong :title="file?.name"><slot name="name">{{ file?.name ?? '파일 선택' }}</slot></strong>
+      <strong :title="file?.name">
+        <UIOverflowText :text="$slots.name ? undefined : name" :preserve-extension="!!file" :trigger="row">
+          <template v-if="$slots.name" #default><slot name="name">{{ name }}</slot></template>
+        </UIOverflowText>
+      </strong>
       <small v-if="file">{{ formatSize(file.size) }}</small>
       <slot name="metadata" />
     </div>
@@ -71,8 +79,10 @@ function formatSize(bytes: number) {
   padding: var(--ui-frame-padding);
 }
 
-.ui-file-row:has(.ui-file-row__picker button:enabled:not([aria-disabled="true"]):hover) {
-  background: var(--ui-color-surface-hover);
+@media (hover: hover) {
+  .ui-file-row:has(.ui-file-row__picker button:enabled:not([aria-disabled="true"]):hover) {
+    background: var(--ui-color-surface-hover);
+  }
 }
 
 .ui-file-row:has(.ui-file-row__picker button:enabled:not([aria-disabled="true"]):active) {
@@ -124,9 +134,6 @@ function formatSize(bytes: number) {
   min-inline-size: 0;
   color: var(--ui-color-text);
   font-weight: inherit;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .ui-file-row__details small,

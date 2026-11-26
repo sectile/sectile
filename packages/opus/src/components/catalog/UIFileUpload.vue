@@ -47,6 +47,7 @@ defineSlots<{
 
 <template>
   <UIFileRow class="ui-file-upload" v-bind="stateAttrs" :file="file" :size="size" preview
+    :placeholder="readonly || (props.file !== undefined && !$slots.picker) ? '선택한 파일 없음' : '파일 선택'"
     role="group" aria-label="파일 업로드" :aria-disabled="disabled || undefined"
     :aria-description="readonly ? '읽기 전용' : undefined" :tabindex="readonly ? 0 : undefined">
     <UIFileInput v-if="props.file === undefined && !$slots.picker" ref="fileInput" v-model="files" :disabled="disabled" :readonly="readonly">
@@ -54,7 +55,7 @@ defineSlots<{
     </UIFileInput>
     <FileUploadAttempt v-if="file" ref="attempt" :file="file" :adapter="adapter" :auto-start="autoStart && editable" />
     <template v-if="!file" #icon><FileUp /></template>
-    <template #name>
+    <template v-if="$slots.name" #name>
       <slot name="name">{{ file?.name ?? (readonly || (props.file !== undefined && !$slots.picker) ? '선택한 파일 없음' : '파일 선택') }}</slot>
     </template>
     <template v-if="!readonly && ($slots.picker || props.file === undefined)" #picker>
