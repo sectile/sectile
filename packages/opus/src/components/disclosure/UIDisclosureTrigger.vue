@@ -8,12 +8,13 @@ defineProps<{
   size?: "sm" | "md" | "lg";
   variant?: "solid" | "soft" | "outline" | "ghost";
   icon?: Component;
+  loading?: boolean;
 }>();
 </script>
 
 <template>
   <DisclosureTrigger as-child v-slot="state">
-    <UIButton class="ui-disclosure-trigger ui-opening-trigger" :size="size" :variant="variant" :icon="icon">
+    <UIButton class="ui-disclosure-trigger ui-opening-trigger" :size="size" :variant="variant" :icon="icon" :loading="loading">
       <slot v-bind="state" />
       <template #trailing><UIOpeningIcon /></template>
     </UIButton>

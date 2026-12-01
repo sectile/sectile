@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, inject, onBeforeUnmount, useTemplateRef, watch } from "vue";
+import { useAsyncAction } from "@connextable/ui";
+import { computed, inject, onBeforeUnmount, shallowRef, useTemplateRef, watch } from "vue";
 import { playgroundPrimaryExampleKey } from "~/utils/playground-primary-example";
 import { guideThumbnailKey } from "~/utils/guide-thumbnail";
 import type { ExampleSource, ExampleSourceFile } from "~/utils/example-source-file";
 import type { VueExampleCode } from "~/utils/vue-example-code";
+import { preparePlaygroundCodeHighlight, type PlaygroundCodeHighlight } from "~/utils/playground-code-highlight";
 import PlaygroundCodeBlock from "./PlaygroundCodeBlock.vue";
 import PlaygroundSourceFiles from "./PlaygroundSourceFiles.vue";
 
@@ -35,12 +37,41 @@ const codePreferences = useState<Record<string, boolean>>("playground-code-prefe
 const route = useRoute();
 const codeKey = `${route.path}#${props.id}`;
 const initiallyOpen = isPrimaryExample.value;
-const codeOpen = computed({
-  get: () => codePreferences.value[codeKey] ?? initiallyOpen,
-  set: (open) => { codePreferences.value[codeKey] = open; },
+const codeOpen = computed(() => codePreferences.value[codeKey] ?? initiallyOpen);
+type Preparation = { highlight: PlaygroundCodeHighlight } | { load: Exclude<ExampleSource, string>; html: string };
+const prepared = shallowRef<Preparation>();
+const preparedHighlight = computed(() => prepared.value && "highlight" in prepared.value ? prepared.value.highlight : undefined);
+const resolvedSource = computed(() => prepared.value && "html" in prepared.value && prepared.value.load === props.source
+  ? prepared.value.html : props.source);
+const { state, run: prepare, cancel } = useAsyncAction(async (): Promise<Preparation> => {
+  const file = props.sources?.[0];
+  if (file) return { highlight: await preparePlaygroundCodeHighlight(file.code, file.language) };
+  if (props.code !== undefined) return { highlight: await preparePlaygroundCodeHighlight(props.code, "vue") };
+  const load = props.source;
+  const html = typeof load === "function" ? await load() : undefined;
+  if (typeof load !== "function" || !html) throw new Error("Example source is unavailable");
+  return { load, html };
 });
+
+const codeLabel = computed(() => codeOpen.value ? "코드 접기" : state.value.status === "failed" ? "코드 다시 불러오기" : "코드 보기");
+
+async function updateCodeOpen(open: boolean) {
+  if (!open || !props.sources?.length && props.code === undefined && typeof resolvedSource.value === "string") {
+    cancel();
+    codePreferences.value[codeKey] = open;
+    return;
+  }
+
+  const outcome = await prepare(undefined);
+  if (outcome.status !== "succeeded") return;
+  prepared.value = outcome.result;
+  codePreferences.value[codeKey] = true;
+}
+
+watch([() => props.code, () => props.source, () => props.sources?.[0]], () => cancel());
+// A route-requested code panel participates in the page render, including SSR.
 watch(() => route.query.code, id => {
-  if (id === props.id) codeOpen.value = true;
+  if (id === props.id) codePreferences.value[codeKey] = true;
 }, { immediate: true });
 </script>
 
@@ -50,10 +81,11 @@ watch(() => route.query.code, id => {
     <h3 :id="id" data-playground-heading tabindex="-1">{{ title }}</h3>
     <p v-if="description" class="playground-example__description">{{ description }}</p>
     <UIDisclosure
-      v-model="codeOpen"
+      :model-value="codeOpen"
       class="playground-example__frame"
       variant="outline"
       :content-id="`${id}-source`"
+      @update:model-value="updateCodeOpen"
     >
       <!-- Preview settings belong here. Controls that users operate in the example stay in its default slot. -->
       <div v-if="$slots.header" class="playground-example__header ui-field-layout" role="group" aria-label="미리보기 설정">
@@ -75,13 +107,14 @@ watch(() => route.query.code, id => {
           class="playground-example__toggle"
           size="sm"
           variant="ghost"
-          :aria-label="`${title} 코드 ${codeOpen ? '접기' : '보기'}`"
+          :loading="state.status === 'pending'"
+          :aria-label="`${title} ${codeLabel}`"
         >
-          {{ codeOpen ? "코드 접기" : "코드 보기" }}
+          {{ codeLabel }}
         </UIDisclosureTrigger>
         <UIDisclosureContent divided flush lazy-mount role="region" :aria-label="`${title} Vue 코드`">
-          <PlaygroundSourceFiles v-if="sources?.length" :files="sources" />
-          <PlaygroundCodeBlock v-else :code="code" :source="source" resizable />
+          <PlaygroundSourceFiles v-if="sources?.length" :files="sources" :prepared="preparedHighlight" />
+          <PlaygroundCodeBlock v-else :code="code" :source="resolvedSource" :prepared="preparedHighlight" resizable />
         </UIDisclosureContent>
       </div>
     </UIDisclosure>

@@ -3,9 +3,10 @@ import { OverflowText } from "@connextable/ui";
 import { FileCode, Folder } from "@lucide/vue";
 import { computed, ref } from "vue";
 import type { ExampleSourceFile } from "~/utils/example-source-file";
+import type { PlaygroundCodeHighlight } from "~/utils/playground-code-highlight";
 import PlaygroundCodeBlock from "./PlaygroundCodeBlock.vue";
 
-const { files } = defineProps<{ files: readonly ExampleSourceFile[] }>();
+const { files, prepared } = defineProps<{ files: readonly ExampleSourceFile[]; prepared?: PlaygroundCodeHighlight }>();
 const selectedPath = ref<string>();
 const filesByPath = computed(() => new Map(files.map(file => [file.path, file])));
 const selectedFile = computed(() => filesByPath.value.get(selectedPath.value ?? "") ?? files[0]);
@@ -56,6 +57,7 @@ function selectFile([path]: readonly string[]) {
       :filename="selectedFile.path"
       :code="selectedFile.code"
       :language="selectedFile.language"
+      :prepared="prepared"
       resizable
     />
   </div>

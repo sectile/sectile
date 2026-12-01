@@ -3,11 +3,12 @@ import { Check, Copy } from "@lucide/vue";
 import { computed, ref, useId, useTemplateRef, watch } from "vue";
 import type { ExampleSource } from "~/utils/example-source-file";
 import type { CodeLanguage } from "~/utils/highlight-example-code";
-import { preparePlaygroundCodeHighlight, rememberPlaygroundCodeHighlight } from "~/utils/playground-code-highlight";
+import { preparePlaygroundCodeHighlight, rememberPlaygroundCodeHighlight, type PlaygroundCodeHighlight } from "~/utils/playground-code-highlight";
 
 const props = withDefaults(defineProps<{
   code?: string;
   source?: ExampleSource;
+  prepared?: PlaygroundCodeHighlight;
   language?: CodeLanguage;
   label?: string;
   filename?: string;
@@ -89,7 +90,9 @@ function resizeWithKeyboard(event: KeyboardEvent) {
   event.preventDefault();
 }
 
-const { data: highlighted, status: highlightStatus, refresh } = await useAsyncData(
+const initialHighlight = props.prepared?.code === props.code && props.prepared?.language === props.language ? props.prepared : undefined;
+const needsInitialLoad = !initialHighlight && (props.code !== undefined || typeof props.source === "function");
+const highlightData = useAsyncData(
   `playground-code:${useId()}`,
   async () => {
     const { code, language, source } = props;
@@ -97,11 +100,14 @@ const { data: highlighted, status: highlightStatus, refresh } = await useAsyncDa
     return { html: typeof source === "function" ? await source() : source, highlight: undefined };
   },
   {
-    immediate: props.code !== undefined || typeof props.source === "function",
+    immediate: needsInitialLoad,
+    default: () => ({ html: undefined, highlight: initialHighlight }),
     deep: false,
     watch: [() => props.code, () => props.language, () => props.source],
   },
 );
+if (needsInitialLoad) await highlightData;
+const { data: highlighted, status: highlightStatus, refresh } = highlightData;
 
 // Initial SSR highlights also belong to the browser's source cache after hydration.
 if (import.meta.client && highlighted.value?.highlight) rememberPlaygroundCodeHighlight(highlighted.value.highlight);
