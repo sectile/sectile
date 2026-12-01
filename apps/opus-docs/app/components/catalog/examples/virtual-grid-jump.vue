@@ -15,8 +15,8 @@ async function showItem() {
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
-    <div>
-      <UIButton size="sm" variant="outline" @click="showItem">두 열에서 75번으로 이동</UIButton>
+    <div class="jump-to-item">
+      <UIButton class="jump-to-item__action" size="sm" variant="outline" @click="showItem">두 열에서 75번으로 이동</UIButton>
       <UIVirtualGrid
         ref="grid"
         :items="titles"
@@ -35,3 +35,15 @@ async function showItem() {
     </template>
   </PlaygroundExample>
 </template>
+
+<style scoped>
+.jump-to-item {
+  display: grid;
+  gap: var(--ui-space-sm);
+  inline-size: 100%;
+}
+
+.jump-to-item__action {
+  justify-self: end;
+}
+</style>

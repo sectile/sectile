@@ -15,7 +15,7 @@ const archived = ref(false);
         <UISheetContent size="sm">
           <UISheetTitle>11월 정산 보고서</UISheetTitle>
           <UISheetDescription>보고서를 복제하거나 보관합니다.</UISheetDescription>
-          <div class="ui-field-layout">
+          <div class="ui-field">
             <UISheetClose as-child>
               <UIButton :icon="Copy" align="start" variant="ghost" @click="copies++">
                 사본 만들기

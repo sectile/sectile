@@ -17,9 +17,9 @@ const scopeLabel = computed(() => scopes.find(option => option.value === scope.v
     <UISheetContent>
       <UISheetTitle>정산 보고서 공유</UISheetTitle>
       <UISheetDescription>보고서를 열 수 있는 사람을 선택합니다.</UISheetDescription>
-      <div class="ui-field-layout">
+      <div class="ui-field">
         <UIRadioGroup v-model="draft" :options="scopes" label="공유 범위" />
-        <div class="example-actions example-actions--column-gap-md">
+        <div class="sharing-actions">
           <UISheetClose as-child><UIButton variant="outline">취소</UIButton></UISheetClose>
           <UISheetClose as-child><UIButton @click="scope = draft">적용</UIButton></UISheetClose>
         </div>
@@ -28,4 +28,11 @@ const scopeLabel = computed(() => scopes.find(option => option.value === scope.v
   </UISheet>
 </template>
 
-<style scoped src="../example-actions.css" />
+<style scoped>
+.sharing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--ui-space-sm);
+}
+</style>

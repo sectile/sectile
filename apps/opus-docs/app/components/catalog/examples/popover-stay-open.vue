@@ -16,11 +16,9 @@ const closeOnOutside = ref(false);
         <UIPopoverContent>
           <UIPopoverArrow />
           <UIPopoverTitle>작업 메모</UIPopoverTitle>
-          <div class="ui-field-layout">
+          <div class="ui-field">
             <UIInput v-model="memo" multiline :rows="3" label="메모 내용" placeholder="예: 다음 회의에서 일정 확인" />
-            <div class="example-actions example-actions--column-gap-md">
-              <UIPopoverClose as-child><UIButton size="sm">완료</UIButton></UIPopoverClose>
-            </div>
+            <UIPopoverClose as-child><UIButton class="memo-confirm" size="sm">완료</UIButton></UIPopoverClose>
           </div>
         </UIPopoverContent>
       </UIPopoverPortal>
@@ -28,4 +26,8 @@ const closeOnOutside = ref(false);
   </PlaygroundExample>
 </template>
 
-<style scoped src="../example-actions.css" />
+<style scoped>
+.memo-confirm {
+  justify-self: end;
+}
+</style>

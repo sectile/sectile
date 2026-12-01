@@ -46,7 +46,7 @@ const rows = reports.map(report => ({ ...report, action: dialog.bind(() => repor
   </ul>
   <UIDialog :controller="dialog" title="11월 정산 보고서">
     <template #body="{ data }">
-      <div class="ui-field-layout">
+      <div class="ui-field">
         <strong>{{ data.name }}</strong>
         <UIDescriptionList :items="data.details" density="compact" />
       </div>
