@@ -159,7 +159,7 @@ const partRoles: Readonly<Record<string, string>> = {
   useTemporalDisplay: "Provider 설정을 사용해 달력 제목, 날짜와 날짜 범위의 표시 문자열을 만듭니다.",
   useVirtualizer: "가상화의 상태와 배치 작업을 Vue에서 연결합니다.",
   useScrollArea: "원하는 DOM 요소의 스크롤 위치, 크기, 가장자리까지의 거리를 읽고 위치를 이동합니다.",
-  ScrollFade: "기존 스크롤 영역에 페이드를 적용합니다. overflow를 지정하고 useScrollArea의 state를 전달합니다. edges로 페이드를 적용할 가장자리를 제한할 수 있습니다.",
+  ScrollFade: "스크롤 영역 안의 콘텐츠를 감싸고 viewport에 스크롤 요소, state에 useScrollArea의 상태를 전달합니다. edges로 페이드를 적용할 가장자리를 선택할 수 있습니다.",
   useInfiniteScroll: "지정한 가장자리에 접근할 때 추가 콘텐츠를 불러오고 요청 상태를 제공합니다.",
   useCommandPalette: "groups와 query를 전달하면 로컬 명령과 현재 검색어의 조회 결과를 그룹별로 제공합니다. active로 조회를 끌 수 있습니다.",
   useShortcuts: "Ctrl 또는 Meta를 뜻하는 Mod를 포함해 키 조합별 명령을 등록합니다. 문서 전체나 지정한 DOM 요소에서 수신하며 컴포넌트가 해제되면 등록을 정리합니다.",

@@ -41,9 +41,9 @@ defineSlots<{
 }>();
 
 const id = useId();
-const viewport = useTemplateRef("viewport");
-const content = useTemplateRef("content");
-const controller = useScrollArea(() => viewport.value?.element, { content });
+const viewport = useTemplateRef<HTMLDivElement>("viewport");
+const content = useTemplateRef<InstanceType<typeof UIScrollFade>>("content");
+const controller = useScrollArea(viewport, { content: () => content.value?.element });
 const { state, isScrolling, scrollTo, scrollBy, scrollToEdge, scrollToElement, refresh } = controller;
 const slotState = computed(() => ({
   viewportId: props.viewportId ?? id, state: state.value, isScrolling: isScrolling.value,
@@ -58,7 +58,7 @@ const fadeEdges = computed(() => {
   });
 });
 const fadePosition = computed(() => {
-  const insets = props.sticky ? viewport.value?.insets : undefined;
+  const insets = content.value?.insets;
   return Object.fromEntries(scrollEdges.map(edge => [`--ui-scroll-inset-${edge}`, `${insets?.[edge] ?? 0}px`]));
 });
 
@@ -72,15 +72,15 @@ defineExpose({ ...controller, controller });
         <slot name="header" v-bind="slotState" />
       </div>
       <div class="ui-scroll-area__scrollport" :style="$slots.fade ? fadePosition : undefined">
-        <UIScrollFade
+        <div
           :id="slotState.viewportId" ref="viewport" v-bind="styles.viewport"
           :role="label ? 'region' : undefined" :aria-label="label" :tabindex="tabindex"
-          :state="state" :edges="$slots.fade ? [] : fadeEdges" :sticky="fadeEdges.length ? sticky : undefined"
         >
-          <div ref="content" class="ui-scroll-area__content">
+          <UIScrollFade ref="content" class="ui-scroll-area__content" :viewport="viewport"
+            :state="state" :edges="$slots.fade ? [] : fadeEdges" :sticky="fadeEdges.length ? sticky : undefined">
             <slot v-bind="slotState" />
-          </div>
-        </UIScrollFade>
+          </UIScrollFade>
+        </div>
         <template v-if="$slots.fade">
           <div v-for="edge in fadeEdges" :key="edge" class="ui-scroll-area__edge" :data-edge="edge"
             :data-visible="!state.atEdge[edge] || undefined" aria-hidden="true">

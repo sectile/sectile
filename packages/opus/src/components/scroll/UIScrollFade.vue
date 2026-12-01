@@ -4,16 +4,25 @@ import { scrollEdges, type ScrollEdge, type ScrollState } from "./scroll-area-co
 
 const props = withDefaults(defineProps<{
   state: ScrollState;
+  viewport?: HTMLElement | null;
   edges?: readonly ScrollEdge[];
   sticky?: readonly (HTMLElement | null)[];
 }>(), { edges: () => scrollEdges });
 
 const element = useTemplateRef<HTMLDivElement>("element");
-const insets = shallowRef({ top: 0, right: 0, bottom: 0, left: 0 });
+const emptyInsets = { top: 0, right: 0, bottom: 0, left: 0 };
+const gutters = shallowRef(emptyInsets);
+const stickyInsets = shallowRef(emptyInsets);
+const insets = computed(() => ({
+  top: gutters.value.top + stickyInsets.value.top,
+  right: gutters.value.right + stickyInsets.value.right,
+  bottom: gutters.value.bottom + stickyInsets.value.bottom,
+  left: gutters.value.left + stickyInsets.value.left,
+}));
 defineExpose({ element, insets: readonly(insets) });
 
 watch(
-  [element, () => props.sticky, () => props.state.width, () => props.state.height],
+  [() => props.viewport ?? element.value, () => props.sticky, () => props.state.width, () => props.state.height],
   ([viewport, sticky], _, onCleanup) => {
     if (!viewport) return;
     const pinned = sticky?.filter((node): node is HTMLElement => node !== null && viewport.contains(node)) ?? [];
@@ -21,12 +30,12 @@ watch(
     const measure = () => {
       const left = viewport.clientLeft;
       const top = viewport.clientTop;
-      const gutters = {
+      gutters.value = {
         top, left,
         right: Math.max(0, viewport.offsetWidth - viewport.clientWidth - left),
         bottom: Math.max(0, viewport.offsetHeight - viewport.clientHeight - top),
       };
-      const next = { ...gutters };
+      const next = { ...emptyInsets };
 
       for (const node of pinned) {
         const style = getComputedStyle(node);
@@ -35,11 +44,11 @@ watch(
           const offset = Number.parseFloat(style.getPropertyValue(edge));
           if (!Number.isFinite(offset)) continue;
           const size = edge === "top" || edge === "bottom" ? node.offsetHeight : node.offsetWidth;
-          next[edge] = Math.max(next[edge], gutters[edge] + offset + size);
+          next[edge] = Math.max(next[edge], offset + size);
         }
       }
 
-      insets.value = next;
+      stickyInsets.value = next;
     };
 
     measure();
@@ -75,6 +84,21 @@ const maskStyle = computed(() => {
   }
 
   const fades = [axisMask("left", "right"), axisMask("top", "bottom")].filter(Boolean);
+
+  if (props.viewport) {
+    // Follow the visible window in content coordinates. The viewport owns the scrollbar.
+    const { top, right, bottom, left } = stickyInsets.value;
+    const { x, y, width, height } = props.state;
+    const opaque = [
+      top && `linear-gradient(black, black) ${x}px ${y}px / ${width}px ${top}px no-repeat add`,
+      right && `linear-gradient(black, black) ${x + width - right}px ${y}px / ${right}px ${height}px no-repeat add`,
+      bottom && `linear-gradient(black, black) ${x}px ${y + height - bottom}px / ${width}px ${bottom}px no-repeat add`,
+      left && `linear-gradient(black, black) ${x}px ${y}px / ${left}px ${height}px no-repeat add`,
+    ].filter(Boolean);
+    const bounds = `${x + left}px ${y + top}px / ${Math.max(0, width - left - right)}px ${Math.max(0, height - top - bottom)}px`;
+    const layers = [...opaque, ...fades.map(fade => `${fade} ${bounds} no-repeat intersect`)];
+    return { "--ui-scroll-fade-mask": layers.join(", ") };
+  }
 
   // Keep sticky elements and native scrollbar gutters opaque.
   const { top, right, bottom, left } = insets.value;

@@ -5,8 +5,9 @@ import { computed, ref, useTemplateRef } from "vue";
 const pageSize = 24;
 const history = Array.from({ length: 240 }, (_, index) => ({ id: index + 1, title: `검토 기록 ${index + 1}` }));
 const shown = ref(pageSize);
-const viewport = useTemplateRef("viewport");
-const scroll = useScrollArea(() => viewport.value?.element);
+const viewport = useTemplateRef<HTMLDivElement>("viewport");
+const content = useTemplateRef("content");
+const scroll = useScrollArea(viewport, { content });
 const { state } = scroll;
 const { loading, failure, canLoadMore, loadMore } = useInfiniteScroll(scroll, {
   hasMore: computed(() => shown.value < history.length),
@@ -21,12 +22,14 @@ const { loading, failure, canLoadMore, loadMore } = useInfiniteScroll(scroll, {
 </script>
 
 <template>
-  <UIScrollFade ref="viewport" :state="state" :edges="['bottom']" class="history-scroll"
-    role="region" tabindex="0" aria-label="검토 기록" :aria-busy="loading">
-    <ol>
-      <li v-for="entry in history.slice(0, shown)" :key="entry.id">{{ entry.title }}</li>
-    </ol>
-  </UIScrollFade>
+  <div ref="viewport" class="history-scroll ui-scrollbar" role="region"
+    tabindex="0" aria-label="검토 기록" :aria-busy="loading">
+    <UIScrollFade :viewport="viewport" :state="state" :edges="['bottom']">
+      <ol ref="content">
+        <li v-for="entry in history.slice(0, shown)" :key="entry.id">{{ entry.title }}</li>
+      </ol>
+    </UIScrollFade>
+  </div>
   <UIButton :loading="loading" :disabled="!canLoadMore" @click="loadMore()">
     {{ failure ? "다시 시도" : "기록 더 보기" }}
   </UIButton>

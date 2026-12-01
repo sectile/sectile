@@ -1462,7 +1462,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: "scroll-area-horizontal", section: "usage-options", title: "가로 스크롤과 가장자리 페이드", description: "가로 스크롤바를 숨기고 fade로 화면 밖에 더 볼 내용이 있는 방향을 표시합니다. 버튼과 키보드로도 스크롤할 수 있습니다." },
       { id: "scroll-area-sticky", section: "usage-options", title: "가변 높이의 고정 헤더와 푸터", description: "헤더와 푸터를 고정합니다. 높이가 바뀌면 페이드 위치도 실제 콘텐츠가 보이는 경계에 맞춰 바뀝니다." },
       { id: "scroll-area-both", section: "usage-options", title: "양방향 스크롤과 첫 행과 열 고정", description: "가로와 세로로 스크롤하는 영역에 첫 행과 열을 고정합니다. 페이드는 스크롤할 수 있는 콘텐츠의 경계에 표시합니다." },
-      { id: "scroll-area-center", section: "usage-options", title: "선택한 항목으로 스크롤", description: "외부 동작에서 현재 선택된 항목을 화면에 들어오도록 스크롤합니다.", parts: ["useScrollArea"] },
+      { id: "scroll-area-center", section: "usage-options", title: "목록의 특정 항목으로 이동하기", description: "스크롤 영역 밖에서 scrollToElement를 호출해 대상 항목을 화면 안으로 가져옵니다. align을 center로 지정하면 가능한 범위에서 항목을 중앙에 맞춥니다.", parts: ["useScrollArea"] },
       { id: "scroll-area-progress", section: "examples-2", title: "읽기 위치를 푸터에 표시하기", description: "스크롤 위치로 진행률을 계산해 고정 푸터에 표시합니다. 외부 버튼으로 스크롤 위치를 초기화할 수 있습니다." },
       { id: "scroll-area-infinite", sourceFile: "scroll-area-infinite", section: "examples-2", framed: true, title: "다음 페이지 로드와 재시도", description: "스크롤이 목록 끝에 다가가면 다음 페이지를 요청합니다. 실패했을 때는 마지막으로 불러온 목록을 표시하고 다시 시도할 수 있습니다.", parts: ["ScrollFade", "useScrollArea"] },
     ],

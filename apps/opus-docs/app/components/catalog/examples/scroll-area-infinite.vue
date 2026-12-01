@@ -25,9 +25,9 @@ const displayed = ref(pageSize);
 const auto = ref(true);
 const failNext = ref(false);
 const hasMore = computed(() => displayed.value < history.length);
-const viewport = useTemplateRef("viewport");
+const viewport = useTemplateRef<HTMLDivElement>("viewport");
 const content = useTemplateRef("content");
-const scroll = useScrollArea(() => viewport.value?.element, { content });
+const scroll = useScrollArea(viewport, { content });
 const { state } = scroll;
 const { loading, failure, canLoadMore, loadMore } = useInfiniteScroll(scroll, {
   auto, hasMore, distance: 24,
@@ -59,21 +59,23 @@ const { loading, failure, canLoadMore, loadMore } = useInfiniteScroll(scroll, {
     </template>
     <div class="activity-scroll">
       <div class="activity-scroll__frame">
-        <UIScrollFade ref="viewport" class="activity-scroll__viewport ui-scrollbar" role="region"
-          aria-label="최근 활동" tabindex="0" :aria-busy="loading" :state="state" :edges="['bottom']">
-          <ul ref="content">
-            <li v-for="entry in history.slice(0, displayed)" :key="entry.time">
-              <div>
-                <strong>{{ entry.title }}</strong>
-                <small>
-                  <span>{{ entry.project }}</span>
-                  <time :datetime="entry.time">{{ entry.date }}</time>
-                </small>
-              </div>
-              <p>{{ entry.person }} 님이 {{ entry.detail }}</p>
-            </li>
-          </ul>
-        </UIScrollFade>
+        <div ref="viewport" class="activity-scroll__viewport ui-scrollbar" role="region"
+          aria-label="최근 활동" tabindex="0" :aria-busy="loading">
+          <UIScrollFade :viewport="viewport" :state="state" :edges="['bottom']">
+            <ul ref="content">
+              <li v-for="entry in history.slice(0, displayed)" :key="entry.time">
+                <div>
+                  <strong>{{ entry.title }}</strong>
+                  <small>
+                    <span>{{ entry.project }}</span>
+                    <time :datetime="entry.time">{{ entry.date }}</time>
+                  </small>
+                </div>
+                <p>{{ entry.person }} 님이 {{ entry.detail }}</p>
+              </li>
+            </ul>
+          </UIScrollFade>
+        </div>
       </div>
       <div class="activity-scroll__actions">
         <UIButton size="sm" variant="outline" :loading="loading" :aria-disabled="!canLoadMore" @click="loadMore()">
