@@ -18,7 +18,7 @@
 
 입력이나 선택 버튼에 테두리가 있으면 지우기 버튼을 그 안에 배치한다. 목록과 트리는 항목과 별도로 같은 패널 안에 지우기 버튼을 둔다. 지운 뒤 키보드 포커스는 해당 컨트롤로 돌아간다.
 
-## 46개 입력 및 선택 컴포넌트 점검
+## 입력 및 선택 컴포넌트별 계약
 
 | 확인한 컴포넌트 | 점검 결과 |
 | --- | --- |
@@ -31,12 +31,12 @@
 | `UIListbox`, `UICascadeSelect`, `UICascadeList`, `UITransfer` | 선택값 또는 Transfer의 대상 목록이 제출된다. 읽기 전용 상태가 필수 선택 검증으로 제출을 막지 않도록 했다. 열려 있는 목록은 화면에 선택지를 표시한다. |
 | `UISlider`, `UIMultiThumbSlider`, `UIRating`, `UIColorPicker` | 슬라이더와 색상 선택기는 정의된 값으로 시작한다. 평가는 미평가 상태로 시작할 수 있으며 필수 조건을 지원한다. |
 | `UICalendar`, `UIRangeCalendar` | 단일 날짜 또는 시작과 종료 날짜를 제출한다. 읽기 전용일 때 연도와 월 탐색과 제출값을 유지한다. 달력에 추가한 시간은 `v-model:time` 또는 `v-model:start-time`과 `v-model:end-time`으로 관리한다. |
-| `UIDateField`, `UIDateRangeField`, `UIDateTimeField`, `UIDateTimeRangeField`, `UITimeField`, `UITimeRangeField` | 네이티브 텍스트 입력과 범위의 시작과 종료 입력을 사용한다. 안내와 확정 형식은 `UITemporalProvider` 설정에 맞춰 생성한다. |
-| `UIDatePicker`, `UIDateRangePicker`, `UIDateTimePicker`, `UIDateTimeRangePicker`, `UITimePicker`, `UIMonthPicker`, `UIMonthRangePicker`, `UIYearPicker`, `UIYearRangePicker` | 기본 피커가 이름이 연결된 입력을 렌더링한다. `name`을 기준으로 분리 입력에는 `.date`와 `.time`, 범위에는 `.start`와 `.end`가 붙는다. `UIDateTimePicker`의 `input-layout="combined"`는 `name`을 그대로 쓰고, `UIDateTimeRangePicker`의 `input-layout="split"`은 `name.start.date`, `name.start.time`, `name.end.date`, `name.end.time`으로 제출한다. `UITimePicker inline`도 `name`, `required`, 폼 초기화를 지원한다. |
+| `UIDateField`, `UIDateRangeField`, `UIDateTimeField`, `UIDateTimeRangeField`, `UITimeField`, `UITimeRangeField` | 텍스트로 값을 입력하며, 지원하는 필드에서는 `picker`로 선택기를 연다. `UIDateField`와 `UIDateRangeField`의 `granularity`로 일, 월, 연도 중 입력 단위를 지정한다. 안내와 확정 형식은 `UITemporalProvider` 설정을 따른다. |
+| 날짜와 시간의 제출 경로 | 분리 입력은 `name`에 `.date`와 `.time`을 붙이고, 범위는 `.start`와 `.end`를 붙인다. `UIDateTimeField`의 `input-layout="combined"`는 `name`을 그대로 쓴다. `UIDateTimeRangeField`의 `input-layout="split"`은 `name.start.date`, `name.start.time`, `name.end.date`, `name.end.time`을 제출한다. `UITimeField inline`에서도 `name`, `required`와 폼 초기화를 사용할 수 있다. |
 | `UIFileInput`, `UIFileUpload`, `UIFileUploadQueue` | 파일 제출에는 `UIFileInput`의 네이티브 파일 필드를 사용한다. 업로드와 대기열은 전송 상태와 실행을 제공한다. 파일 선택 안내에는 `picker-label`과 `hint`를 사용한다. |
 
 ## 확인 범위
 
-- 공개 루트 46개의 props, 폼 참여와 상태 전달을 소스 및 서버 렌더링에서 대조했다.
+- 공개 입력의 속성, 폼 참여와 상태 전달은 소스와 서버 렌더링 결과를 함께 확인한다.
 - 회귀 테스트는 다중 선택과 PIN의 필수 조건, 읽기 전용과 비활성 제출, 검색, 인라인, 셀 편집의 필드 메타데이터, 달력과 날짜 범위의 제출값을 확인한다.
 - 브라우저에서는 플레이그라운드의 **복합 입력 검증과 제출**에서 빈 값 검증, 오류 포커스, 선택 ID를 포함한 제출, 초기화까지 확인했다.

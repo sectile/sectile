@@ -35,6 +35,7 @@ Vite를 실행하면 `connextable-ui.d.ts`가 생성됩니다. 앱의 TypeScript
 Nuxt에서는 `nuxt.config.ts`의 `modules`에 `@connextable/ui/nuxt`를 추가합니다. 접두사는 `connextableUI.prefix`에서 바꿀 수 있습니다.
 
 - [컴포넌트 문서와 예제](https://ui.connextable.com/components/button)
-- [Vue + Vite 설정](https://ui.connextable.com/#vite)
-- [Nuxt 모듈 설정](https://ui.connextable.com/#nuxt)
-- [Vue에서 직접 등록](https://ui.connextable.com/#vue)
+- [Vue + Vite 설정](https://ui.connextable.com/integrations/vite)
+- [Nuxt 모듈 설정](https://ui.connextable.com/integrations/nuxt)
+- [Plain Vue 설정](https://ui.connextable.com/integrations/vue)
+- [자동 임포트로 함수 사용하기](https://ui.connextable.com/installation#auto-imports)
