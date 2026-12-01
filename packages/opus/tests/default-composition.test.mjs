@@ -254,11 +254,6 @@ test("calendar and picker roots provide interactive parts without a default slot
     assert.match(html, /role="grid"/);
     assert.match(html, /role="gridcell"/);
   }
-  const range = await render(UIDateTimeRangeField, { picker: true, defaultValue: period, defaultOpen: true });
-  assert.equal([...range.matchAll(/role="listbox"/g)].length, 4);
-  assert.match(range, /value="2026\. 08\. 22\."/);
-  assert.match(range, /09:30/);
-  assert.match(range, /17:30/);
   const emptyRange = await render(UIDateTimeRangeField, { picker: true, defaultOpen: true });
   assert.equal([...emptyRange.matchAll(/role="listbox"/g)].length, 4);
   const appointment = await render(UIDateTimeField, { picker: true, defaultValue: dateTime, defaultOpen: true });
@@ -302,7 +297,7 @@ test("alternate date-time input layouts keep the calendar, time options and name
   }));
   const inputs = [...range.matchAll(/<input\b[^>]*type="text"[^>]*>/g)].map(match => match[0]);
   assert.equal(inputs.length, 4);
-  assert.match(inputs[0], /name="booking\.start\.date"/);
+  assert.match(inputs[0], /name="booking\.start\.date"[^>]+value="2026\. 08\. 22\."/);
   assert.match(inputs[1], /name="booking\.start\.time"[^>]+value="09:30"/);
   assert.match(inputs[2], /name="booking\.end\.date"/);
   assert.match(inputs[3], /name="booking\.end\.time"[^>]+value="17:30"/);
