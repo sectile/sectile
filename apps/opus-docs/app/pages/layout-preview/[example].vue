@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ArrowLeft, Code2 } from "@lucide/vue";
 import { defineAsyncComponent } from "vue";
+import DocsAppWindow from "~/components/DocsAppWindow.vue";
 import LayoutExamplePreview from "~/components/examples/LayoutExamplePreview.vue";
 import { layoutExamples } from "~/data/layout-examples";
 
@@ -22,11 +23,11 @@ useSeoMeta({ title: `${example.title} | Connextable UI`, description: example.su
       <h1>{{ example.title }}</h1>
       <UIAnchor :to="{ path: guide, query: { code: example.id }, hash: `#${example.id}` }" :icon="Code2">예제 코드</UIAnchor>
     </header>
-    <div class="layout-preview-page__stage">
+    <DocsAppWindow :label="example.title">
       <LayoutExamplePreview class="layout-preview-page__example" :panels="example.panels">
         <Preview v-bind="example.previewProps" />
       </LayoutExamplePreview>
-    </div>
+    </DocsAppWindow>
   </main>
 </template>
 
@@ -51,16 +52,14 @@ useSeoMeta({ title: `${example.title} | Connextable UI`, description: example.su
 .layout-preview-page__header a:last-child { justify-self: end; }
 .layout-preview-page__header h1 { margin: 0; font-size: var(--ui-font-size-body); font-weight: 650; }
 
-.layout-preview-page__stage {
-  container-type: size;
-  min-block-size: 0;
-  overflow: auto;
-  background: var(--ui-color-surface-muted);
-}
-
 .layout-preview-page__example {
   --layout-preview-height: 100cqb;
-  --poster-max-width: min(44rem, 120cqb);
+  --poster-max-width: min(44rem, 100cqb);
+}
+
+.layout-preview-page__example > :deep(:is(.ui-workspace, .ui-dashboard, .dashboard-project-layout)) {
+  border-color: transparent;
+  border-radius: 0;
 }
 
 .layout-preview-page__example > :deep(.ui-workspace) { block-size: var(--layout-preview-height); }
