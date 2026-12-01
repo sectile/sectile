@@ -16,13 +16,17 @@ export default defineNuxtConfig({
   runtimeConfig: { public: { siteUrl: "" } },
   watch: [
     // Reload the docs module when its build code or config-time catalog data changes.
-    ...["catalog", "catalog-guides", "catalog-navigation", "docs-navigation", "catalog-reference", "catalog-example-sections"].map(file =>
+    ...["catalog", "catalog-guides", "catalog-navigation", "docs-navigation", "catalog-reference", "catalog-example-sections",
+      "api-member-notes", "api-component-notes", "api-member-families", "catalog-parts", "standalone-references",
+      "dashboard-parts", "disclosure-parts", "public-api"].map(file =>
       fileURLToPath(new URL(`./app/data/${file}.ts`, import.meta.url))),
     fileURLToPath(new URL("./app/utils/syntax-highlighting.ts", import.meta.url)),
     fileURLToPath(new URL("./build/example-source-plugin.ts", import.meta.url)),
     fileURLToPath(new URL("./build/docs-code-formatting.ts", import.meta.url)),
     fileURLToPath(new URL("./build/public-component-api.ts", import.meta.url)),
+    fileURLToPath(new URL("./build/public-api-types.ts", import.meta.url)),
     fileURLToPath(new URL("./build/public-api-module.ts", import.meta.url)),
+    fileURLToPath(new URL("./build/public-api-documentation.ts", import.meta.url)),
     fileURLToPath(new URL("./build/public-api-project.ts", import.meta.url)),
     fileURLToPath(new URL("../../packages/ui/tsconfig.build.json", import.meta.url)),
     fileURLToPath(new URL("./build/example-source-validation.ts", import.meta.url)),

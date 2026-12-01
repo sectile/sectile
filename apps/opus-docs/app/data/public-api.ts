@@ -1,4 +1,4 @@
-import type { DeclaredApiMember } from "./catalog-reference.ts";
+import type { DeclaredApiMember, ReferenceRow } from "./catalog-reference.ts";
 
 export const apiGroups = [
   { id: "component", title: "UI 컴포넌트" },
@@ -22,13 +22,35 @@ export interface PublicApiItem {
   factory?: string;
 }
 
-export interface PublicApiDetail {
-  members?: DeclaredApiMember[];
-  methods?: DeclaredApiMember[];
+export interface DocumentedApiMember extends DeclaredApiMember {
+  description: string;
+  guideNote?: { guide: string; name: string; example?: string; default?: string };
+}
+
+export interface PublicApiDetail<Member extends DeclaredApiMember = DeclaredApiMember> {
+  members?: Member[];
+  methods?: Member[];
   signatures?: string[];
   declaration?: string;
   type?: string;
   description?: string;
+  relatedTypes?: readonly string[];
+}
+
+export interface PublicApiTypeReference {
+  key: string;
+  name: string;
+  slug?: string;
+}
+
+export function resolveApiTypes(types: Readonly<Record<string, PublicApiTypeReference>>, keys: Iterable<string>, exclude: readonly string[] = []) {
+  const seen = new Set(exclude);
+  return [...keys].flatMap(key => {
+    const item = types[key];
+    if (!item || seen.has(key)) return [];
+    seen.add(key);
+    return [item];
+  });
 }
 
 export function publicApiDeclaration(detail?: PublicApiDetail) {
@@ -39,19 +61,19 @@ export function publicApiPath(slug: string) {
   return `/api/${slug}`;
 }
 
-export function referencedPublicTypes(items: readonly PublicApiItem[], sources: readonly (string | undefined)[], exclude: readonly string[] = []) {
-  const types = new Map(items.filter(item => item.kind === "type").map(item => [item.name, item]));
-  const seen = new Set(exclude);
-  const related = [];
-  for (const source of sources) {
-    for (const [name] of source?.matchAll(/\b[A-Za-z][A-Za-z\d_]*/g) ?? []) {
-      const type = types.get(name);
-      if (!type || seen.has(name)) continue;
-      seen.add(name);
-      related.push(type);
-    }
+export function resolveGuideMembers<Member extends DeclaredApiMember>(detail: PublicApiDetail<Member> | undefined, row: ReferenceRow) {
+  if (row.topic || !detail) return [];
+  const fields = (row.label ?? row.name).split(/\s+\/\s+/);
+  const declarations: Member[] = [];
+  for (const field of fields) {
+    const name = field === "v-model" ? "model-value" : field.replace(/^v-model:/, "");
+    const kebab = name.replace(/\B[A-Z]/g, letter => `-${letter.toLowerCase()}`);
+    const member = detail.members?.find(member => member.name === name || member.name === kebab)
+      ?? detail.methods?.find(method => method.name === name || name.startsWith(`${method.name}(`));
+    if (!member) return [];
+    declarations.push(member);
   }
-  return related;
+  return declarations;
 }
 
 export function isLongReferenceType(type: string) {

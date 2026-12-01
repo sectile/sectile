@@ -5,7 +5,7 @@ import { parse } from "vue/compiler-sfc";
 import { catalog } from "../app/data/catalog";
 import { arrangeCatalogExamples } from "../app/data/catalog-example-sections";
 import { catalogExampleSourcePath, catalogGuides } from "../app/data/catalog-guides";
-import { stateApiNotes } from "../app/data/catalog-reference";
+import { guideApiRows } from "../app/data/catalog-reference";
 
 const moduleID = "virtual:catalog-reference-examples";
 const resolvedID = `\0${moduleID}`;
@@ -149,7 +149,7 @@ export function catalogReferenceExamples() {
             .flatMap(phase => phase.examples)
             .map(example => ({ ...example, file: `examples/${example.id}.vue` })),
         ];
-        const notes = Object.keys({ ...stateApiNotes(entry.slug), ...guide.api });
+        const notes = guideApiRows(entry.slug, guide.api).map(row => row.name);
         const results = await Promise.all(sections.map(async example => {
           const file = fileURLToPath(new URL(catalogExampleSourcePath(example.file, example.sourceFile), base));
           this.addWatchFile(file);

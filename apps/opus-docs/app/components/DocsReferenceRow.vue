@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { Disclosure } from "@connextable/ui";
 import { computed, ref } from "vue";
-import { referencedPublicTypes } from "~/data/public-api";
-import { items } from "#build/docs-public-api.js";
+import type { DeclaredApiMember } from "~/data/catalog-reference";
+import { resolveApiTypes } from "~/data/public-api";
+import { types } from "#build/docs-public-api.js";
 
-const props = defineProps<{ name: string; type?: string }>();
-const expandable = computed(() => Boolean(props.type?.trim()));
-const relatedTypes = computed(() => referencedPublicTypes(items, [props.type]));
+const props = defineProps<{ name: string; declarations?: readonly DeclaredApiMember[] }>();
+const expandable = computed(() => Boolean(props.declarations?.length));
+const relatedTypes = computed(() => resolveApiTypes(types, props.declarations?.flatMap(member => member.relatedTypes ?? []) ?? []));
 const open = ref(false);
 
 function setOpen(value: boolean) {
@@ -35,9 +36,12 @@ function toggleFromRow(event: MouseEvent) {
     <dd><slot /></dd>
     <dd v-if="expandable" class="docs-reference-row__type">
       <UIDisclosureContent flush lazy-mount>
-        <PlaygroundCodeBlock class="docs-reference-row__code docs-reference-frame" language="typescript" :code="type" :label="`${name} 타입`" />
+        <div v-for="member in declarations" :key="member.name" class="docs-reference-row__code">
+          <code v-if="declarations && declarations.length > 1" class="docs-reference-row__member">{{ member.name }}</code>
+          <PlaygroundCodeBlock class="docs-reference-frame" language="typescript" :code="member.type" :label="`${member.name} 타입`" />
+        </div>
         <ul v-if="relatedTypes.length" class="docs-reference-types docs-reference-row__related" role="list" aria-label="관련 타입">
-          <DocsReferenceType v-for="related in relatedTypes" :key="related.slug" :item="related" />
+          <DocsReferenceType v-for="related in relatedTypes" :key="related.key" :item="related" />
         </ul>
       </UIDisclosureContent>
     </dd>
@@ -81,6 +85,11 @@ function toggleFromRow(event: MouseEvent) {
 
 .docs-reference-row__code {
   margin-block-start: var(--ui-space-sm);
+}
+
+.docs-reference-row__member {
+  display: block;
+  margin-block-end: var(--ui-space-2xs);
 }
 
 .docs-reference-row__related { margin-block-start: var(--ui-space-sm); }

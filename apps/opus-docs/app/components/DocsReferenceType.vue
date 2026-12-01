@@ -1,20 +1,20 @@
 <script setup lang="ts">
 import { useAsyncAction } from "@connextable/ui";
 import { computed, ref } from "vue";
-import { publicApiDeclaration, publicApiPath, referencedPublicTypes, type PublicApiItem } from "~/data/public-api";
+import { publicApiDeclaration, publicApiPath, resolveApiTypes, type PublicApiTypeReference } from "~/data/public-api";
 import { preparePlaygroundCodeHighlight } from "~/utils/playground-code-highlight";
-import { items, load } from "#build/docs-public-api.js";
+import { load, types } from "#build/docs-public-api.js";
 
-const props = defineProps<{ item: PublicApiItem; ancestors?: readonly string[] }>();
+const props = defineProps<{ item: PublicApiTypeReference; ancestors?: readonly string[] }>();
 const open = ref(false);
-const ancestors = computed(() => [...(props.ancestors ?? []), props.item.name]);
+const ancestors = computed(() => [...(props.ancestors ?? []), props.item.key]);
 const { state, run: prepare } = useAsyncAction(async () => {
-  const detail = await load[props.item.slug]?.();
+  const detail = await load[props.item.key]?.();
   const declaration = publicApiDeclaration(detail);
   if (!declaration) throw new Error(`Missing type declaration for ${props.item.name}`);
   return {
     description: detail?.description,
-    related: referencedPublicTypes(items, [declaration], ancestors.value),
+    related: resolveApiTypes(types, detail?.relatedTypes ?? [], ancestors.value),
     highlight: await preparePlaygroundCodeHighlight(declaration, "typescript"),
   };
 });
@@ -33,7 +33,7 @@ async function updateOpen(value: boolean) {
         :loading="state.status === 'pending'" :aria-label="`${item.name} 선언 ${open ? '접기' : '펼치기'}`">
         <code>{{ item.name }}</code>
       </UIDisclosureTrigger>
-      <UIAnchor :to="publicApiPath(item.slug)" :aria-label="`${item.name} 전체 선언 보기`" class="docs-reference-type__link">
+      <UIAnchor v-if="item.slug" :to="publicApiPath(item.slug)" :aria-label="`${item.name} 전체 선언 보기`" class="docs-reference-type__link">
         전체 선언
       </UIAnchor>
     </div>
@@ -46,7 +46,7 @@ async function updateOpen(value: boolean) {
         <PlaygroundCodeBlock class="docs-reference-frame" :prepared="preview.highlight" :label="`${item.name} 선언`" />
         <ul v-if="preview.related.length" class="docs-reference-types docs-reference-type__nested"
           role="list" :aria-label="`${item.name}에서 참조하는 타입`">
-          <DocsReferenceType v-for="related in preview.related" :key="related.slug" :item="related" :ancestors="ancestors" />
+          <DocsReferenceType v-for="related in preview.related" :key="related.key" :item="related" :ancestors="ancestors" />
         </ul>
       </div>
     </UIDisclosureContent>

@@ -1,13 +1,9 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { catalogBySlug } from "~/data/catalog";
-import { catalogGuides } from "~/data/catalog-guides";
-import { standaloneApi } from "~/data/standalone-references";
-import { stateApiNotes, type ApiNote } from "~/data/catalog-reference";
 import { guideExampleLabel } from "~/data/guide-example-labels";
-import { publicApiDeclaration, publicApiPath, publicApiSlug, referencedPublicTypes } from "~/data/public-api";
+import { publicApiDeclaration, publicApiPath, publicApiSlug, resolveApiTypes } from "~/data/public-api";
 import referenceExamples from "virtual:catalog-reference-examples";
-import { items, load } from "#build/docs-public-api.js";
+import { items, load, types } from "#build/docs-public-api.js";
 
 definePageMeta({
   key: route => route.path,
@@ -23,26 +19,13 @@ const guideTarget = guidePath ? { path: guidePath, hash: item.guidePart ? `#${it
 const importName = item.factory ?? item.name;
 const importCode = `import { ${item.kind === "type" ? "type " : ""}${importName} } from "@connextable/ui"`;
 const returnedComponents = items.filter(component => component.factory === item.name);
-const notes = new Map<string, ApiNote>();
-let overview: ApiNote | undefined;
-
-if (item.guide) {
-  const guide = item.guide;
-  const guideName = catalogBySlug.get(guide)?.title ?? guide.split("-").map(part => part[0]!.toUpperCase() + part.slice(1)).join("");
-  const guideNotes = { ...stateApiNotes(guide), ...catalogGuides[guide]?.api, ...standaloneApi[guide] };
-  for (const [key, value] of Object.entries(guideNotes)) {
-    const note = { example: referenceExamples[guide]?.[key], ...(typeof value === "string" ? { description: value } : value) };
-    if (key === item.name || key.startsWith(`${item.name}(`)) overview = note;
-    if (note.owner ? note.owner !== item.name : item.name !== guideName) continue;
-    for (const field of (note.label ?? key).split(/\s+\/\s+/)) {
-      const name = field === "v-model" ? "model-value" : field.replace(/^v-model:/, "");
-      notes.set(name, note);
-    }
-  }
-}
-
 const sections = computed(() => {
   const members = detail.value?.members ?? [];
+  function withLabel(member: typeof members[number], label: string) {
+    const note = member.guideNote;
+    const example = note?.example ?? (note && referenceExamples[note.guide]?.[note.name]);
+    return { member, label, example: note && example ? { guide: note.guide, id: example } : undefined };
+  }
   const models = new Set(members.filter(member => member.name.startsWith("@update:")).map(member => member.name.slice(8)));
   const groups = [
     { id: "models", title: "모델", matches: (name: string) => models.has(name) },
@@ -52,25 +35,19 @@ const sections = computed(() => {
   ];
   const memberGroups = groups.map(group => ({
     ...group,
-    rows: members.filter(member => group.matches(member.name)).map(member => ({
-      ...member,
-      label: group.id === "models" ? member.name === "model-value" ? "v-model" : `v-model:${member.name}` : member.name,
-      note: notes.get(member.name),
-    })),
+    rows: members.filter(member => group.matches(member.name)).map(member => withLabel(member,
+      group.id === "models" ? member.name === "model-value" ? "v-model" : `v-model:${member.name}` : member.name)),
   }));
   return [...memberGroups, {
-    id: "methods", title: "메서드", rows: (detail.value?.methods ?? []).map(member => ({
-      ...member, label: member.name, note: notes.get(member.name),
-    })),
+    id: "methods", title: "메서드", rows: (detail.value?.methods ?? []).map(member => withLabel(member, member.name)),
   }].filter(group => group.rows.length);
 });
 
-const typeAncestors = [item.name];
-const relatedTypes = computed(() => referencedPublicTypes(items, [
-  ...(detail.value?.signatures ?? []),
-  declaration.value,
-  ...(detail.value?.members ?? []).map(member => member.type),
-  ...(detail.value?.methods ?? []).map(member => member.type),
+const typeAncestors = [item.slug];
+const relatedTypes = computed(() => resolveApiTypes(types, [
+  ...(detail.value?.relatedTypes ?? []),
+  ...(detail.value?.members ?? []).flatMap(member => member.relatedTypes ?? []),
+  ...(detail.value?.methods ?? []).flatMap(member => member.relatedTypes ?? []),
 ], typeAncestors));
 </script>
 
@@ -83,7 +60,7 @@ const relatedTypes = computed(() => referencedPublicTypes(items, [
     </PlaygroundExampleSection>
     <PlaygroundExampleSection v-if="detail?.signatures?.length || declaration" id="signature"
       :title="item.kind === 'type' ? '타입 선언' : '시그니처'">
-      <p v-if="overview?.description || detail?.description">{{ overview?.description ?? detail?.description }}</p>
+      <p v-if="detail?.description">{{ detail.description }}</p>
       <PlaygroundCodeBlock v-for="(signature, index) in detail?.signatures" :key="signature"
         class="docs-api__code docs-reference-frame" :code="signature" language="typescript" :label="`${item.name} 시그니처 ${index + 1}`" />
       <PlaygroundCodeBlock v-if="declaration"
@@ -98,17 +75,17 @@ const relatedTypes = computed(() => referencedPublicTypes(items, [
     </PlaygroundExampleSection>
     <PlaygroundExampleSection v-for="section in sections" :id="section.id" :key="section.id" :title="section.title">
       <dl class="docs-api__members docs-reference-frame" :data-api-component="item.name">
-        <DocsReferenceRow v-for="row in section.rows" :id="`member-${row.name}`" :key="row.name" :data-api-name="row.name" tabindex="-1"
-          :type="row.type" :name="row.label">
+        <DocsReferenceRow v-for="{ member, label, example } in section.rows" :id="`member-${member.name}`" :key="member.name" :data-api-name="member.name" tabindex="-1"
+          :name="label" :declarations="[member]">
           <template #term>
-            <code>{{ row.label }}</code>
-            <span v-if="row.required">필수</span>
+            <code>{{ label }}</code>
+            <span v-if="member.required">필수</span>
           </template>
           <template #default>
-            <div v-if="row.note?.default !== undefined" class="docs-api__default">기본값 <code>{{ row.note.default }}</code></div>
-            <p v-if="row.note">{{ row.note.description }}</p>
-            <UIAnchor v-if="item.guide && guidePath && row.note?.example" :to="{ path: guidePath, hash: `#${row.note.example}` }">
-              {{ guideExampleLabel(item.guide, row.note.example) }}
+            <div v-if="member.guideNote?.default !== undefined" class="docs-api__default">기본값 <code>{{ member.guideNote.default }}</code></div>
+            <p v-if="member.description">{{ member.description }}</p>
+            <UIAnchor v-if="example" :to="{ path: `/components/${example.guide}`, hash: `#${example.id}` }">
+              {{ guideExampleLabel(example.guide, example.id) }}
             </UIAnchor>
           </template>
         </DocsReferenceRow>
@@ -116,7 +93,7 @@ const relatedTypes = computed(() => referencedPublicTypes(items, [
     </PlaygroundExampleSection>
     <PlaygroundExampleSection v-if="relatedTypes.length" id="types" title="관련 타입">
       <ul class="docs-reference-types" role="list">
-        <DocsReferenceType v-for="type in relatedTypes" :key="type.slug" :item="type" :ancestors="typeAncestors" />
+        <DocsReferenceType v-for="type in relatedTypes" :key="type.key" :item="type" :ancestors="typeAncestors" />
       </ul>
     </PlaygroundExampleSection>
   </div>

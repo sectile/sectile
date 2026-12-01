@@ -26,6 +26,17 @@ const standaloneTitles = new Map(await Promise.all(standalone.map(async slug => 
 const publicApi = readPublicApi();
 const componentPages = new Set([...catalog.map(entry => entry.title), ...standaloneTitles.values()]);
 const failures: string[] = [];
+for (const { item, detail } of [...publicApi.references.values(), ...publicApi.types.values()]) {
+  if (!detail) continue;
+  const members = [...detail.members ?? [], ...detail.methods ?? []];
+  const relatedTypes = [...detail.relatedTypes ?? [], ...members.flatMap(member => member.relatedTypes ?? [])];
+  for (const key of relatedTypes) {
+    const type = publicApi.types.get(key);
+    if (!type || !(type.detail?.declaration || (type.item.slug && publicApi.references.has(type.item.slug)))) {
+      failures.push(`${item.name} links to a missing type declaration`);
+    }
+  }
+}
 const navigationSlugs = new Set<string>(slugs);
 if (navigationSlugs.size !== slugs.length) failures.push("Duplicate sidebar component route");
 for (const slug of routes) if (!navigationSlugs.has(slug)) failures.push(`Sidebar omits ${slug}`);
@@ -204,7 +215,8 @@ async function checkApi(entry: { item: PublicApiItem; detail: PublicApiDetail })
     const response = await fetch(new URL(path, origin));
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const html = await response.text();
-    const rendered = new Set([...html.matchAll(/data-api-name="([^"]+)"/g)].map(([, member]) => member!));
+    const rendered = new Map([...html.matchAll(/data-api-name="([^"]+)"[^>]*>[\s\S]*?<\/dt><dd\b[^>]*>([\s\S]*?)<\/dd>/g)]
+      .map(([, name, body]) => [name!, body!]));
     if (!html.includes('id="import"')) failures.push(`${path} has no import section`);
     if (!detail.members && !html.includes('id="signature"')) failures.push(`${path} has no public signature`);
     const codeSections = [...html.matchAll(/<section\b[^>]*\baria-labelledby="(?:import|signature)"[^>]*>([\s\S]*?)<\/section>/g)];
@@ -218,7 +230,9 @@ async function checkApi(entry: { item: PublicApiItem; detail: PublicApiDetail })
       failures.push(`${path} omits the TypeScript function declaration from its signature`);
     }
     for (const { name } of [...detail.members ?? [], ...detail.methods ?? []]) {
-      if (!rendered.has(name)) failures.push(`${path} omits ${name}`);
+      const body = rendered.get(name);
+      if (body === undefined) failures.push(`${path} omits ${name}`);
+      else if (!/<p\b[^>]*>\s*[^<\s]+[\s\S]*?<\/p>/.test(body)) failures.push(`${path} has no description for ${name}`);
       else checkedDeclaredMembers++;
     }
     const headings = [...html.matchAll(/<h2\b(?=[^>]*\bdata-playground-heading\b)[^>]*\sid="([^"]+)"/g)].map(([, id]) => id!);

@@ -3,7 +3,7 @@ import { catalogBySlug } from "~/data/catalog";
 import { catalogExamplePreview } from "~/data/guide-previews";
 import { catalogExampleSourcePath, catalogGuides } from "~/data/catalog-guides";
 import { describeCatalogPart } from "~/data/catalog-parts";
-import { helperGroup, stateApiNotes, type ReferenceRow } from "~/data/catalog-reference";
+import { guideApiRows, helperGroup, type ReferenceRow } from "~/data/catalog-reference";
 import referenceExamples from "virtual:catalog-reference-examples";
 
 definePageMeta({
@@ -22,18 +22,7 @@ const sourcePath = `../../components/catalog/${catalogExampleSourcePath(`${entry
 const [{ default: Preview }, sourceModule] = await Promise.all([catalogExamplePreview(entry.slug)(), sources[sourcePath]!()]);
 const { default: source, readonlySource } = sourceModule;
 const links = referenceExamples[entry.slug] ?? {};
-const stateNotes = stateApiNotes(entry.slug);
-const notes = { ...guide?.api };
-for (const [name, note] of Object.entries(stateNotes)) notes[name] ??= note;
-const api: ReferenceRow[] = Object.entries(notes).map(([name, note]) => {
-  const stateNote = stateNotes[name];
-  return {
-    name,
-    example: links[name],
-    ...(typeof stateNote === "object" ? stateNote : {}),
-    ...(typeof note === "string" ? { description: note } : note),
-  };
-});
+const api: ReferenceRow[] = guideApiRows(entry.slug, guide?.api).map(row => ({ ...row, example: row.example ?? links[row.name] }));
 const parts: ReferenceRow[] = [];
 for (const name of entry.parts ?? []) {
   const description = describeCatalogPart(name);
@@ -78,7 +67,7 @@ for (const name of entry.parts ?? []) {
       :groups="guide.sections"
       :wide="entry.wide"
     />
-    <PlaygroundReference :component="entry.title" :api-name="entry.primaryApi" :parts="parts" :api="api" :declared-parts="entry.parts" />
+    <PlaygroundReference :component="entry.title" :api-name="entry.primaryApi" :parts="parts" :api="api" />
   </div>
 </template>
 

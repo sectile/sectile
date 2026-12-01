@@ -3,7 +3,7 @@ import { ArrowRight } from "@lucide/vue";
 import { computed } from "vue";
 import { referenceBlocks, type ReferenceRow } from "~/data/catalog-reference";
 import { guideExampleLabel } from "~/data/guide-example-labels";
-import { publicApiPath, publicApiSlug } from "~/data/public-api";
+import { publicApiPath, publicApiSlug, resolveGuideMembers } from "~/data/public-api";
 import { items as publicApiItems, load } from "#build/docs-public-api.js";
 
 const props = defineProps<{
@@ -11,31 +11,29 @@ const props = defineProps<{
   apiName?: string;
   parts: readonly ReferenceRow[];
   api: readonly ReferenceRow[];
-  declaredParts?: readonly string[];
 }>();
-const declaredNames = computed(() => [...new Set([props.component, ...(props.declaredParts ?? []), ...props.parts.map(part => part.name)])]);
 const route = useRoute();
 const slug = computed(() => route.path.split("/").filter(Boolean).at(-1) ?? "");
-const { data: publicApi } = useAsyncData(`public-api:${route.path}`, async () => {
-  const names = new Set([...declaredNames.value, ...props.api.flatMap(entry => entry.owner ? [entry.owner] : [])]);
-  const members = await Promise.all([...names].map(async name => {
-    const detail = await load[publicApiSlug(name)]?.();
-    return [name, detail?.members ?? []] as const;
-  }));
-  return Object.fromEntries(members);
+const { data: documentedApi } = await useAsyncData(`guide-api:${route.path}`, async () => {
+  const entries = props.api;
+  const names = new Set(entries.map(entry => entry.owner ?? props.component));
+  const details = new Map(await Promise.all([...names].map(async name =>
+    [name, await load[publicApiSlug(name)]?.()] as const)));
+  return entries.map(entry => {
+    const declarations = resolveGuideMembers(details.get(entry.owner ?? props.component), entry);
+    const [member] = declarations;
+    return {
+      ...entry,
+      description: declarations.length === 1 ? member?.description || entry.description : entry.description,
+      declarations,
+    };
+  });
 });
 const publicNames = new Set(publicApiItems.map(item => item.name));
 const primaryApi = computed(() => props.apiName ?? props.component);
-const documentedApi = computed(() => props.api.map(entry => {
-  if (entry.type) return entry;
-  const key = entry.owner ? entry.label ?? entry.name : entry.name;
-  const name = key === "v-model" ? "model-value" : key.replace(/^v-model:/, "");
-  const declaration = publicApi.value?.[entry.owner ?? props.component]?.find(member => member.name === name);
-  return declaration ? { ...entry, type: declaration.type } : entry;
-}));
 const sections = computed(() => [
   { id: "parts" as const, title: "구성 컴포넌트", entries: props.parts },
-  { id: "api" as const, title: "주요 API", entries: documentedApi.value },
+  { id: "api" as const, title: "주요 API", entries: documentedApi.value ?? props.api },
 ].filter(section => section.entries.length).map(section => ({
   ...section,
   blocks: referenceBlocks(section.entries, section.id, props.component),
@@ -68,7 +66,7 @@ const sections = computed(() => [
           </h3>
           <dl class="playground-reference__entries">
             <DocsReferenceRow v-for="entry in group.entries" :id="entry.anchor" :key="entry.name" :tabindex="entry.anchor ? -1 : undefined"
-              :name="entry.label ?? entry.name" :type="entry.type">
+              :name="entry.label ?? entry.name" :declarations="entry.declarations">
               <template #term>
                 <code>{{ entry.label ?? entry.name }}</code>
                 <span v-if="entry.default" class="playground-reference__meta">

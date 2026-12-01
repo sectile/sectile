@@ -8,6 +8,7 @@ import { catalogNavigation } from "../app/data/catalog-navigation.ts";
 import { layoutSlugs, renderlessSlugs } from "../app/data/docs-navigation.ts";
 import { isLongReferenceType, publicApiSlug, type ApiKind, type PublicApiDetail, type PublicApiItem } from "../app/data/public-api.ts";
 import { formatDocsCode } from "./docs-code-formatting.ts";
+import { createApiTypeReferences } from "./public-api-types.ts";
 
 const declarationDirectory = fileURLToPath(new URL("../../../packages/ui/dist/", import.meta.url));
 export const publicDeclarationOptions = {
@@ -116,8 +117,15 @@ export function extractPublicApi(program: ts.Program, declaration: string, regis
     if (symbol.flags & ts.SymbolFlags.Alias) aliases.set(checker.getAliasedSymbol(symbol).name, name);
   }
   const publicType = (type: string) => type.replace(/\b(?:UI|createUI)[A-Z]\w*/g, name => aliases.get(name) ?? name);
+  const typeReferences = createApiTypeReferences(program, exports, publicType);
   const references = new Map<string, { item: PublicApiItem; detail: PublicApiDetail }>();
   const typeFlags = ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.UseAliasDefinedOutsideCurrentScope;
+  const describe = (symbol: ts.Symbol) => ts.displayPartsToString(symbol.getDocumentationComment(checker)).trim() || undefined;
+
+  function memberType(type: ts.Type, flags = ts.TypeFormatFlags.NoTruncation) {
+    const relatedTypes = typeReferences.fromType(type);
+    return { type: publicType(checker.typeToString(type, undefined, flags)), relatedTypes: relatedTypes.length ? relatedTypes : undefined };
+  }
 
   function add(name: string, kind: ApiKind, detail: PublicApiDetail, factory?: string) {
     const slug = publicApiSlug(name);
@@ -125,7 +133,7 @@ export function extractPublicApi(program: ts.Program, declaration: string, regis
     references.set(slug, { item: { name, slug, kind, ...guideOwner(name), factory }, detail });
   }
 
-  function record(name: string, symbol: ts.Symbol, registeredKind: string, factory?: string) {
+  function record(name: string, symbol: ts.Symbol, registeredKind: string, factory?: string, description?: string) {
     const component = componentInterface(checker, checker.getTypeOfSymbol(symbol));
     if (!component) return false;
     const members: DeclaredApiMember[] = [];
@@ -133,15 +141,19 @@ export function extractPublicApi(program: ts.Program, declaration: string, regis
     for (const [propName, definitions] of props.members) {
       const event = /^on[A-Z]/.test(propName);
       const key = event ? `@${kebab(propName[2]!.toLowerCase() + propName.slice(3))}` : kebab(propName);
-      const types = new Set(definitions.map(definition => {
+      const variants = definitions.map(definition => {
         const type = checker.getTypeOfSymbol(definition);
-        return publicType(checker.typeToString(event ? checker.getNonNullableType(type) : type, undefined, ts.TypeFormatFlags.NoTruncation));
-      }));
+        return memberType(event ? checker.getNonNullableType(type) : type);
+      });
+      const types = new Set(variants.map(variant => variant.type));
+      const relatedTypes = [...new Set(variants.flatMap(variant => variant.relatedTypes ?? []))];
       const type = event && types.size > 1 ? [...types].map(signature => `(${signature})`).join(" | ") : [...types].join(" | ");
       members.push({
         name: key,
         type,
         required: definitions.length === props.variants.length && definitions.every(definition => !(definition.flags & ts.SymbolFlags.Optional)) || undefined,
+        description: definitions.map(describe).find(Boolean),
+        relatedTypes: relatedTypes.length ? relatedTypes : undefined,
       });
     }
     if (component.slots) {
@@ -149,42 +161,47 @@ export function extractPublicApi(program: ts.Program, declaration: string, regis
         if (isVueIntrinsic(slot) || slot.name.startsWith("$")) continue;
         members.push({
           name: `#${slot.name}`,
-          type: publicType(checker.typeToString(checker.getNonNullableType(checker.getTypeOfSymbol(slot)), undefined, ts.TypeFormatFlags.NoTruncation)),
+          ...memberType(checker.getNonNullableType(checker.getTypeOfSymbol(slot))),
+          description: describe(slot),
         });
       }
     }
     const methods = component.instance?.getProperties().flatMap(member => {
       if (member.name.startsWith("$") || member.name.startsWith("_") || props.members.has(member.name) || isVueIntrinsic(member)) return [];
       const type = checker.getTypeOfSymbol(member);
-      return type.getCallSignatures().length ? [{ name: member.name, type: publicType(checker.typeToString(type, undefined, typeFlags)) }] : [];
+      return type.getCallSignatures().length ? [{ name: member.name, ...memberType(type, typeFlags), description: describe(member) }] : [];
     });
-    add(name, componentKind(name, registeredKind, guideOwner(name)?.guide), { members, methods }, factory);
+    add(name, componentKind(name, registeredKind, guideOwner(name)?.guide), { members, methods, description }, factory);
     return true;
   }
 
   for (const [name, symbol] of exports) {
     const target = symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
-    const description = ts.displayPartsToString(target.getDocumentationComment(checker)) || undefined;
+    const description = describe(target);
     if (target.flags & ts.SymbolFlags.Value) {
       if (!registered.delete(name)) throw new Error(`Unregistered public declaration: ${name}`);
       const component = registry.components[name];
       if (component) {
-        if (!record(name, symbol, component.kind)) throw new Error(`Registered component has no Vue declaration: ${name}`);
+        if (!record(name, symbol, component.kind, undefined, description)) throw new Error(`Registered component has no Vue declaration: ${name}`);
         continue;
       }
       const type = checker.getTypeOfSymbol(symbol);
-      const signatures = type.getCallSignatures().map(signature => publicType(checker.signatureToString(signature, undefined, typeFlags)));
+      const calls = type.getCallSignatures();
+      const signatures = calls.map(signature => publicType(checker.signatureToString(signature, undefined, typeFlags)));
       add(name, composables.has(name) ? "composable" : "utility", {
         signatures: signatures.length ? signatures : undefined,
         type: signatures.length ? undefined : publicType(checker.typeToString(type, undefined, typeFlags)),
         description,
+        relatedTypes: [...new Set(calls.length ? calls.flatMap(typeReferences.fromSignature) : typeReferences.fromType(type))],
       });
     } else if (target.flags & ts.SymbolFlags.Type) {
       if (/^UI[A-Z]/.test(name)) throw new Error(`Prefixed public type: ${name}`);
       const node = target.declarations?.find(declaration => ts.isTypeAliasDeclaration(declaration) || ts.isInterfaceDeclaration(declaration));
       const declaration = node && (ts.isTypeAliasDeclaration(node) || ts.isInterfaceDeclaration(node))
         ? publicType(node.getText().replace(node.name.text, name)) : undefined;
-      add(name, "type", { declaration, type: publicType(checker.typeToString(checker.getDeclaredTypeOfSymbol(target), undefined, typeFlags)), description });
+      const type = checker.getDeclaredTypeOfSymbol(target);
+      const relatedTypes = (declaration ? typeReferences.fromNode(node) : typeReferences.fromType(type)).filter(key => key !== publicApiSlug(name));
+      add(name, "type", { declaration, type: publicType(checker.typeToString(type, undefined, typeFlags)), description, relatedTypes });
     }
   }
   if (registered.size) throw new Error(`Missing public declarations: ${[...registered].join(", ")}`);
@@ -201,7 +218,7 @@ export function extractPublicApi(program: ts.Program, declaration: string, regis
       }
     }
   }
-  return { references };
+  return { references, types: typeReferences.previews() };
 }
 
 export function createPublicApiFormatter() {
@@ -221,7 +238,7 @@ export function createPublicApiFormatter() {
     return formatted;
   }
 
-  async function formatMembers(members: DeclaredApiMember[]) {
+  async function formatMembers<Member extends DeclaredApiMember>(members: Member[]): Promise<Member[]> {
     return Promise.all(members.map(async member => ({ ...member, type: await formatMemberType(member.type) })));
   }
 
@@ -229,7 +246,7 @@ export function createPublicApiFormatter() {
     return (await formatDocsCode(`declare function ${name}${signature}`, referenceFormat)).trimEnd();
   }
 
-  return async function formatDetail(name: string, detail: PublicApiDetail): Promise<PublicApiDetail> {
+  return async function formatDetail<Member extends DeclaredApiMember>(name: string, detail: PublicApiDetail<Member>): Promise<PublicApiDetail<Member>> {
     return {
       ...detail,
       members: detail.members && await formatMembers(detail.members),

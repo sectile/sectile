@@ -1,24 +1,41 @@
 export interface ApiNote {
   description: string;
   label?: string;
-  type?: string;
   default?: string;
   example?: string;
   group?: string;
   owner?: string;
+  topic?: true;
 }
 
 export type ApiNotes = Readonly<Record<string, string | ApiNote>>;
+
+export function guideTopic(note: string | ApiNote): ApiNote {
+  return { ...(typeof note === "string" ? { description: note } : note), topic: true };
+}
 
 export interface DeclaredApiMember {
   name: string;
   type: string;
   required?: boolean;
+  description?: string;
+  relatedTypes?: readonly string[];
 }
 
 export interface ReferenceRow extends ApiNote {
   name: string;
   anchor?: string;
+  declarations?: readonly DeclaredApiMember[];
+}
+
+export function guideApiRows(slug: string, notes?: ApiNotes): ReferenceRow[] {
+  const states = stateApiNotes(slug);
+  const all = { ...notes };
+  for (const [name, note] of Object.entries(states)) all[name] ??= note;
+  return Object.entries(all).map(([name, note]) => {
+    const state = states[name];
+    return { name, ...(typeof state === "object" ? state : {}), ...(typeof note === "string" ? { description: note } : note) };
+  });
 }
 
 export interface ReferenceGroup {
@@ -72,16 +89,15 @@ const inputStatePages = new Set([
   "slider", "multi-thumb-slider", "file-input", "file-upload",
   "checkbox", "checkbox-group", "checkbox-tree", "radio-group", "switch", "toggle-group",
   "select", "combobox", "listbox", "tree-select", "cascade-select", "cascade-list", "transfer", "color-picker", "rating",
-  "calendar", "range-calendar", "date-field", "date-range-field", "date-picker", "date-range-picker",
-  "time-field", "time-range-field", "time-picker", "date-time-field", "date-time-range-field", "date-time-picker",
-  "date-time-range-picker", "month-picker", "month-range-picker", "year-picker", "year-range-picker",
+  "calendar", "range-calendar", "date-field", "date-range-field",
+  "time-field", "time-range-field", "date-time-field", "date-time-range-field",
 ]);
 
 export function stateApiNotes(slug: string): ApiNotes {
   if (!inputStatePages.has(slug)) return {};
   return {
-    readonly: { group: "입력 상태", type: "boolean", description: "값을 유지하고 사용자 조작으로 변경되는 것을 막습니다. 읽기와 탐색은 계속 지원합니다." },
-    disabled: { group: "입력 상태", type: "boolean", description: "입력과 선택을 비활성화합니다. 네이티브 입력은 Tab 순서에서 빠집니다." },
+    readonly: { group: "입력 상태", description: "값을 유지하고 사용자 조작으로 변경되는 것을 막습니다. 읽기와 탐색은 계속 지원합니다." },
+    disabled: { group: "입력 상태", description: "입력과 선택을 비활성화합니다. 네이티브 입력은 Tab 순서에서 빠집니다." },
   };
 }
 
