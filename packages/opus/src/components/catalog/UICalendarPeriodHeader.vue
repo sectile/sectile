@@ -1,18 +1,17 @@
 <script setup lang="ts">
-import { ChevronLeft, ChevronRight } from "@lucide/vue";
 import { provideFormBoundary } from "@sectile/vue/form-boundary";
 import {
   YearPickerRoot,
   YearPickerCell,
   YearPickerContent,
   YearPickerGrid,
-  YearPickerNextPage,
-  YearPickerPreviousPage,
   YearPickerTrigger,
 } from "@sectile/vue/temporal/year-picker";
 import type { DateValue } from "@sectile/temporal/date-field";
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
 import UIOpeningIcon from "../UIOpeningIcon.vue";
+import UICalendarNavigationButton from "./UICalendarNavigationButton.vue";
+import { calendarNavigationTarget } from "./calendar-navigation";
 import { calendarPeriodRecipe } from "./calendar-recipe";
 import { useTemporalDisplay } from "./temporal-display";
 
@@ -65,7 +64,7 @@ watch([yearOpen, () => choosingMonth], async ([showYears], _, onCleanup) => {
 
 <template>
   <div ref="period" v-bind="calendarPeriodRecipe({ navigation: yearFirst ? 'yearFirst' : undefined, yearList: yearOpen ? 'open' : undefined, view: week ? 'week' : undefined }).root">
-    <header class="ui-calendar-period-header">
+    <header class="ui-calendar-period-header ui-calendar-navigation">
       <slot name="previous" />
       <slot v-if="!choosingMonth">
         <strong class="ui-control-text" data-ui-control-size="sm">{{ display.yearMonth(view) }}</strong>
@@ -79,20 +78,22 @@ watch([yearOpen, () => choosingMonth], async ([showYears], _, onCleanup) => {
         :disabled="disabled"
         :position="false"
         :label="selectYearLabel"
-        v-slot="{ years }"
+        v-slot="state"
         @update:model-value="value => { if (value) emit('select-year', value.year) }"
       >
         <YearPickerTrigger class="ui-calendar-period-header__year ui-opening-trigger" :aria-label="`${display.year(view)}, ${selectYearLabel}`">
           {{ display.year(view) }} <UIOpeningIcon />
         </YearPickerTrigger>
         <YearPickerContent class="ui-calendar-period-header__years" :aria-label="selectYearLabel">
-          <header>
-            <YearPickerPreviousPage :aria-label="previousYearsLabel"><ChevronLeft aria-hidden="true" /></YearPickerPreviousPage>
-            <strong class="ui-control-text" data-ui-control-size="sm">{{ display.yearRange(years[0]?.[0], years.at(-1)?.at(-1)) }}</strong>
-            <YearPickerNextPage :aria-label="nextYearsLabel"><ChevronRight aria-hidden="true" /></YearPickerNextPage>
+          <header class="ui-calendar-navigation">
+            <UICalendarNavigationButton :direction="-1" :target="calendarNavigationTarget(state, 'year', -1, yearPolicies)"
+              :label="previousYearsLabel" scope="year-picker" unit="page" @navigate="highlightedYear = $event" />
+            <strong class="ui-control-text" data-ui-control-size="sm">{{ display.yearRange(state.years[0]?.[0], state.years.at(-1)?.at(-1)) }}</strong>
+            <UICalendarNavigationButton :direction="1" :target="calendarNavigationTarget(state, 'year', 1, yearPolicies)"
+              :label="nextYearsLabel" scope="year-picker" unit="page" @navigate="highlightedYear = $event" />
           </header>
           <YearPickerGrid>
-            <YearPickerCell v-for="year in years.flat()" :key="year.year" :value="year">
+            <YearPickerCell v-for="year in state.years.flat()" :key="year.year" :value="year">
               {{ display.year(year) }}
             </YearPickerCell>
           </YearPickerGrid>
@@ -140,12 +141,8 @@ watch([yearOpen, () => choosingMonth], async ([showYears], _, onCleanup) => {
 }
 
 .ui-calendar-period-header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   grid-auto-rows: minmax(var(--ui-calendar-cell-height), auto);
-  align-items: center;
-  gap: var(--ui-calendar-period-gap) var(--ui-space-xs);
-  text-align: center;
+  row-gap: var(--ui-calendar-period-gap);
 }
 
 .ui-calendar-period-header__year {

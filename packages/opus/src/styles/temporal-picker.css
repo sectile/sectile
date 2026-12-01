@@ -4,6 +4,48 @@ input.ui-temporal-input {
   font-variant-numeric: tabular-nums;
 }
 
+.ui-calendar-navigation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--ui-space-xs);
+  text-align: center;
+
+  > :where(strong, .ui-opening-trigger) { grid-area: 1 / 2; }
+  > [data-part^="previous-"] { grid-area: 1 / 1; }
+  > [data-part^="next-"] { grid-area: 1 / 3; }
+}
+
+.ui-temporal-period-input {
+  display: grid;
+  min-inline-size: 0;
+
+  > * { grid-area: 1 / 1; }
+
+  > input:has(+ .ui-temporal-period-input__value):not(:focus, :placeholder-shown, [aria-invalid="true"]) {
+    opacity: 0;
+  }
+}
+
+.ui-temporal-period-input__value {
+  display: none;
+  align-self: center;
+  min-inline-size: 0;
+  padding-inline: max(0px, calc(var(--ui-control-size-padding-inline) - var(--ui-inset-distance)));
+  overflow: hidden;
+  pointer-events: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  input:not(:focus, :placeholder-shown, [aria-invalid="true"]) + & { display: block; }
+  input:disabled + & { color: var(--ui-color-disabled); }
+}
+
+:is([data-scope="month-range-picker"], [data-scope="year-range-picker"]) .ui-temporal-period-input__value {
+  padding-inline: var(--ui-space-xs);
+  text-align: center;
+}
+
 :where(
   [data-part="anchor"]:is(
     [data-scope="date"], [data-scope="date-range"], [data-scope="date-time"], [data-scope="date-time-range"],
@@ -83,6 +125,7 @@ input.ui-temporal-input {
 
 :where([data-scope="date-range"], [data-scope="month-range-picker"], [data-scope="year-range-picker"], [data-scope="date-time-range"])[data-part="anchor"]:has(
   > input[data-part="start-input"]:not([hidden], [type="hidden"]) ~ input[data-part="end-input"]:not([hidden], [type="hidden"]),
+  > .ui-temporal-period-input ~ .ui-temporal-period-input,
   > input[data-part="start-date-time-input"]:not([hidden], [type="hidden"]) ~ input[data-part="end-date-time-input"]:not([hidden], [type="hidden"]),
   > :is(label, [role="group"]) > input[data-part="end-date-input"]
 ) {
@@ -398,6 +441,7 @@ input.ui-temporal-input {
 :where(
   [data-scope$="-range-field"][data-part="root"],
   [data-part="anchor"]:has(> .ui-temporal-input ~ .ui-temporal-input),
+  [data-part="anchor"]:has(> .ui-temporal-period-input ~ .ui-temporal-period-input),
   [data-scope="date-time-range"][data-part="anchor"]:has(> [role="group"] > .ui-temporal-input)
 ) .ui-temporal-input:focus-visible {
   --ui-field-segment-shadow: var(--ui-focus-ring);

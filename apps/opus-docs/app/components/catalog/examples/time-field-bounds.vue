@@ -7,6 +7,6 @@ const value = ref({ hour: 9, minute: 30, second: 0, millisecond: 0 })
 <template>
   <label>
     <span>시작 시각</span>
-    <UITimeField :min="{ hour: 9, minute: 0, second: 0, millisecond: 0 }" :max="{ hour: 17, minute: 0, second: 0, millisecond: 0 }" v-model="value" />
+    <UITimeField picker :min="{ hour: 9, minute: 0, second: 0, millisecond: 0 }" :max="{ hour: 17, minute: 0, second: 0, millisecond: 0 }" v-model="value" />
   </label>
 </template>

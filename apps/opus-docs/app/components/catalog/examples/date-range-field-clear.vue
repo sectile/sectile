@@ -9,10 +9,7 @@ const range = ref<{ start: { year: number; month: number; day: number }; end: { 
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
-    <UIDateRangeField v-model="range" start-label="시작" end-label="종료" clearable>
-      <UIDateRangeFieldStartInput name="start" />
-      <UIDateRangeFieldEndInput name="end" />
-    </UIDateRangeField>
+    <UIDateRangeField v-model="range" clearable />
     <template #footer>
       <output>{{ range ? "범위를 선택했습니다." : "범위 값이 비었습니다." }}</output>
     </template>

@@ -10,22 +10,22 @@ const display = useTemporalDisplay();
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
-    <UIDateRangePicker v-model="range" :default-highlighted-value="{ year: 2026, month: 8, day: 22 }" v-slot="{ dates, value }">
-      <UIDateRangePickerAnchor>
-        <UIDateRangePickerStartInput hidden />
-        <UIDateRangePickerEndInput hidden />
-        <UIDateRangePickerValue :value="value" />
-        <UIDateRangePickerTrigger label="일정의 날짜 범위 고르기" />
-      </UIDateRangePickerAnchor>
-      <UIDateRangePickerContent>
+    <UIDateRangeField picker v-model="range" :default-highlighted-value="{ year: 2026, month: 8, day: 22 }" v-slot="{ dates, value }">
+      <UIDateRangeFieldAnchor>
+        <UIDateRangeFieldStartInput hidden />
+        <UIDateRangeFieldEndInput hidden />
+        <UIDateRangeFieldValue :value="value" />
+        <UIDateRangeFieldTrigger label="일정의 날짜 범위 고르기" />
+      </UIDateRangeFieldAnchor>
+      <UIDateRangeFieldContent>
         <p>첫날과 마지막 날을 차례로 고르세요.</p>
-        <UIDateRangePickerGrid>
-          <UIDateRangePickerCell v-for="day in dates.flat()" :key="`${day.year}-${day.month}-${day.day}`" :value="day">
+        <UIDateRangeFieldGrid>
+          <UIDateRangeFieldCell v-for="day in dates.flat()" :key="`${day.year}-${day.month}-${day.day}`" :value="day">
             {{ display.day(day) }}
-          </UIDateRangePickerCell>
-        </UIDateRangePickerGrid>
-      </UIDateRangePickerContent>
-    </UIDateRangePicker>
+          </UIDateRangeFieldCell>
+        </UIDateRangeFieldGrid>
+      </UIDateRangeFieldContent>
+    </UIDateRangeField>
     <template #footer>
       <output>{{ range ? `확정 날짜 ${display.date(range.start)}–${display.date(range.end)}` : "확정한 범위 없음" }}</output>
     </template>

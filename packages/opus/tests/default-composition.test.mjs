@@ -4,12 +4,12 @@ import { createCommentVNode, createSSRApp, Fragment, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { renderedElements } from "./rendered-markup.mjs";
 import {
-  Button as UIButton, Calendar as UICalendar, DatePicker as UIDatePicker, DatePickerCell as UIDatePickerCell, DatePickerContent as UIDatePickerContent, DatePickerGrid as UIDatePickerGrid, DatePickerTrigger as UIDatePickerTrigger, DescriptionList as UIDescriptionList,
-  DateRangeField as UIDateRangeField, DateRangePicker as UIDateRangePicker,
-  DateTimePicker as UIDateTimePicker, DateTimeRangeField as UIDateTimeRangeField, DateTimeRangePicker as UIDateTimeRangePicker,
+  Button as UIButton, Calendar as UICalendar, DateField as UIDateField, DateFieldCell as UIDateFieldCell, DateFieldContent as UIDateFieldContent, DateFieldGrid as UIDateFieldGrid, DateFieldTrigger as UIDateFieldTrigger, DescriptionList as UIDescriptionList,
+  DateRangeField as UIDateRangeField,
+  DateTimeField as UIDateTimeField, DateTimeRangeField as UIDateTimeRangeField,
   Dialog, DialogContent, DialogDescription, DialogTitle,
-  Form as UIForm, FormField as UIFormField, Input as UIInput, Listbox as UIListbox, MonthPicker as UIMonthPicker, MonthRangePicker as UIMonthRangePicker, RangeCalendar as UIRangeCalendar, Rating as UIRating, Ruler as UIRuler,
-  Select as UISelect, Stepper as UIStepper, TemporalProvider as UITemporalProvider, TimePicker as UITimePicker, TimeRangeField as UITimeRangeField, ToggleButton as UIToggleButton, Toolbar as UIToolbar, ToolbarItem as UIToolbarItem, YearPicker as UIYearPicker, YearRangePicker as UIYearRangePicker,
+  Form as UIForm, FormField as UIFormField, Input as UIInput, Listbox as UIListbox, RangeCalendar as UIRangeCalendar, Rating as UIRating, Ruler as UIRuler,
+  Select as UISelect, Stepper as UIStepper, TemporalProvider as UITemporalProvider, TimeField as UITimeField, TimeRangeField as UITimeRangeField, ToggleButton as UIToggleButton, Toolbar as UIToolbar, ToolbarItem as UIToolbarItem,
 } from "@connextable/ui";
 
 const date = { year: 2026, month: 8, day: 22 };
@@ -166,10 +166,10 @@ test("standalone inputs and selection controls expose their label", async () => 
 test("composed calendar buttons supply localized names and respect custom controls", async () => {
   const html = await render(UITemporalProvider, { formatting: { locale: "en-US" } }, () => h(UICalendar, { defaultValue: date }));
   assert.match(html, /<button[^>]+aria-label="Previous month"[^>]*>[\s\S]*?<svg[^>]+aria-hidden="true"/);
-  const picker = await render(UIDatePicker, { defaultValue: date }, () => h(UIDatePickerTrigger, { label: "Delivery date" }));
+  const picker = await render(UIDateField, { defaultValue: date }, () => h(UIDateFieldTrigger, { label: "Delivery date" }));
   assert.match(picker, /aria-label="Delivery date"/);
   assert.match(picker, /aria-haspopup="dialog"/);
-  const custom = await render(UIDatePicker, { defaultValue: date }, () => h(UIDatePickerTrigger, { asChild: true }, () =>
+  const custom = await render(UIDateField, { defaultValue: date }, () => h(UIDateFieldTrigger, { asChild: true }, () =>
     h("button", { "aria-label": "Change delivery date" }, "Change"),
   ));
   assert.match(custom, /<button[^>]+aria-label="Change delivery date"[^>]*>Change/);
@@ -177,10 +177,10 @@ test("composed calendar buttons supply localized names and respect custom contro
 
 test("readonly pickers keep the committed value without opening their selection controls", async () => {
   for (const [picker, value, display] of [
-    [UIDatePicker, date, /2026/],
-    [UITimePicker, time, /09:30/],
+    [UIDateField, date, /2026/],
+    [UITimeField, time, /09:30/],
   ]) {
-    const html = await render(picker, { defaultValue: value, defaultOpen: true, readonly: true });
+    const html = await render(picker, { defaultValue: value, defaultOpen: true, picker: true, readonly: true });
     assert.match(html, display);
     assert.doesNotMatch(html, /aria-haspopup=|role="(?:dialog|listbox)"/);
   }
@@ -188,16 +188,16 @@ test("readonly pickers keep the committed value without opening their selection 
 
 test("calendar cells distinguish dates across month boundaries using localized names", async () => {
   const provider = { formatting: { locale: "en-US" } };
-  for (const [component, defaultValue] of [[UICalendar, date], [UIRangeCalendar, dates], [UIDatePicker, date]]) {
-    const html = await render(UITemporalProvider, provider, () => h(component, { defaultValue, defaultOpen: true }));
+  for (const [component, defaultValue] of [[UICalendar, date], [UIRangeCalendar, dates], [UIDateField, date]]) {
+    const html = await render(UITemporalProvider, provider, () => h(component, { defaultValue, defaultOpen: true, ...(component === UIDateField ? { picker: true } : {}) }));
     assert.match(html, /aria-label="Saturday, August 1, 2026"/);
     assert.match(html, /aria-label="Tuesday, September 1, 2026"/);
   }
   const custom = await render(UITemporalProvider, provider, () =>
-    h(UIDatePicker, { defaultOpen: true }, () =>
-      h(UIDatePickerContent, null, () => h(UIDatePickerGrid, null, () => [
-        h(UIDatePickerCell, { value: date }),
-        h(UIDatePickerCell, { value: endDate, "aria-label": "Delivery deadline" }),
+    h(UIDateField, { defaultOpen: true }, () =>
+      h(UIDateFieldContent, null, () => h(UIDateFieldGrid, null, () => [
+        h(UIDateFieldCell, { value: date }),
+        h(UIDateFieldCell, { value: endDate, "aria-label": "Delivery deadline" }),
       ])),
     ),
   );
@@ -243,58 +243,62 @@ test("adopted toolbar buttons keep their toggle semantics", async () => {
 
 test("calendar and picker roots provide interactive parts without a default slot", async () => {
   const calendars = [
-    [UICalendar, date], [UIRangeCalendar, dates], [UIDatePicker, date],
-    [UIDateRangePicker, dates], [UIDateTimePicker, dateTime], [UIDateTimeRangePicker, period],
-    [UIMonthPicker, date], [UIMonthRangePicker, dates], [UIYearPicker, date], [UIYearRangePicker, dates],
+    [UICalendar, date], [UIRangeCalendar, dates], [UIDateField, date],
+    [UIDateRangeField, dates], [UIDateTimeField, dateTime], [UIDateTimeRangeField, period],
+    [UIDateField, date, "month"], [UIDateRangeField, dates, "month"],
+    [UIDateField, date, "year"], [UIDateRangeField, dates, "year"],
   ];
-  for (const [component, defaultValue] of calendars) {
-    const html = await render(component, { defaultValue, defaultOpen: true, label: "예약" });
+  for (const [component, defaultValue, granularity] of calendars) {
+    const inline = component === UICalendar || component === UIRangeCalendar;
+    const html = await render(component, { defaultValue, defaultOpen: true, label: "예약", ...(!inline ? { picker: true, granularity } : {}) });
     assert.match(html, /role="grid"/);
     assert.match(html, /role="gridcell"/);
   }
-  const range = await render(UIDateTimeRangePicker, { defaultValue: period, defaultOpen: true });
+  const range = await render(UIDateTimeRangeField, { picker: true, defaultValue: period, defaultOpen: true });
   assert.equal([...range.matchAll(/role="listbox"/g)].length, 4);
+  assert.match(range, /value="2026\. 08\. 22\."/);
   assert.match(range, /09:30/);
   assert.match(range, /17:30/);
-  const emptyRange = await render(UIDateTimeRangePicker, { defaultOpen: true });
+  const emptyRange = await render(UIDateTimeRangeField, { picker: true, defaultOpen: true });
   assert.equal([...emptyRange.matchAll(/role="listbox"/g)].length, 4);
-  const appointment = await render(UIDateTimePicker, { defaultValue: dateTime, defaultOpen: true });
+  const appointment = await render(UIDateTimeField, { picker: true, defaultValue: dateTime, defaultOpen: true });
   assert.equal([...appointment.matchAll(/role="listbox"/g)].length, 2);
-  const dateOnlyPopup = await render(UIDateTimePicker, { defaultValue: dateTime, defaultOpen: true, timeChoices: false });
+  const dateOnlyPopup = await render(UIDateTimeField, { picker: true, defaultValue: dateTime, defaultOpen: true, timeChoices: false });
   assert.doesNotMatch(dateOnlyPopup, /role="listbox"/);
-  const clock = await render(UITimePicker, { defaultValue: time, defaultOpen: true });
+  const clock = await render(UITimeField, { picker: true, defaultValue: time, defaultOpen: true });
   assert.match(clock, /aria-haspopup="dialog"/);
   assert.match(clock, /role="listbox"/);
 });
 
-test("month and year pickers can expose native editable text without changing their summary defaults", async () => {
-  for (const [component, modelValue, values] of [
-    [UIMonthPicker, date, ["2026-08"]],
-    [UIMonthRangePicker, dates, ["2026-08", "2026-08"]],
-    [UIYearPicker, date, ["2026"]],
-    [UIYearRangePicker, dates, ["2026", "2026"]],
+test("month and year fields display localized values while keeping their editable inputs", async () => {
+  for (const [component, modelValue, granularity, values, display] of [
+    [UIDateField, date, "month", ["2026-08"], "2026년 8월"],
+    [UIDateRangeField, dates, "month", ["2026-08", "2026-08"], "2026년 8월"],
+    [UIDateField, date, "year", ["2026"], "2026년"],
+    [UIDateRangeField, dates, "year", ["2026", "2026"], "2026년"],
   ]) {
-    const editable = await render(component, { editable: true, modelValue });
+    const editable = await render(component, { granularity, modelValue });
     const inputs = [...editable.matchAll(/<input\b[^>]*type="text"[^>]*>/g)].map(match => match[0]);
     assert.equal(inputs.length, values.length);
     for (const [index, input] of inputs.entries()) {
       assert.doesNotMatch(input, /\s(?:hidden|readonly)(?=[\s=>])/);
       assert.ok(input.includes(`value="${values[index]}"`), input);
     }
-    assert.match(await render(component, { modelValue }), /<input[^>]+\shidden/);
+    assert.equal(renderedElements(editable).filter(element => element.tag === "span" && element.text === display && element.attrs.get("aria-hidden") === "true").length, values.length);
+    assert.doesNotMatch(editable, /aria-haspopup="dialog"/);
   }
 });
 
 test("alternate date-time input layouts keep the calendar, time options and named inputs", async () => {
-  const single = await render(UITemporalProvider, { formatting: { locale: "ko-KR-u-hc-h23" } }, () => h(UIDateTimePicker, {
-    modelValue: dateTime, inputLayout: "combined", open: true, name: "appointment",
+  const single = await render(UITemporalProvider, { formatting: { locale: "ko-KR-u-hc-h23" } }, () => h(UIDateTimeField, {
+    modelValue: dateTime, inputLayout: "combined", picker: true, open: true, name: "appointment",
   }));
   assert.match(single, /<input[^>]+name="appointment"[^>]+value="[^"]*09:30"/);
   assert.equal([...single.matchAll(/<input\b[^>]*type="text"/g)].length, 1);
   assert.equal([...single.matchAll(/role="listbox"/g)].length, 2);
 
-  const range = await render(UITemporalProvider, { formatting: { locale: "ko-KR-u-hc-h23" } }, () => h(UIDateTimeRangePicker, {
-    modelValue: period, inputLayout: "split", open: true, name: "booking",
+  const range = await render(UITemporalProvider, { formatting: { locale: "ko-KR-u-hc-h23" } }, () => h(UIDateTimeRangeField, {
+    modelValue: period, inputLayout: "split", picker: true, open: true, name: "booking",
   }));
   const inputs = [...range.matchAll(/<input\b[^>]*type="text"[^>]*>/g)].map(match => match[0]);
   assert.equal(inputs.length, 4);
@@ -334,11 +338,11 @@ test("the standalone inline time picker keeps a native submission value and vali
   const props = { defaultValue: time, clearable: true, clearLabel: "시간 지우기" };
   const html = await render(UIForm, null, () => h(UIFormField, {
     name: "arrival", label: "Arrival", labelMode: "labelledby", required: true,
-  }, () => h(UITimePicker, { ...props, inline: true })));
+  }, () => h(UITimeField, { ...props, inline: true })));
   assert.match(html, /<input[^>]+name="arrival"[^>]+value="09:30"/);
   assert.match(html, /<select[^>]+class="ui-form-constraint"[^>]+required/);
   assert.doesNotMatch(html, /aria-haspopup="dialog"|aria-label="시간 지우기"/);
-  const popup = await render(UITimePicker, props);
+  const popup = await render(UITimeField, { ...props, picker: true });
   assert.match(popup, /aria-label="시간 지우기"/);
 });
 
@@ -356,7 +360,8 @@ test("range fields render both editable endpoints with their labels", async () =
     [UIDateRangeField, dates], [UITimeRangeField, times], [UIDateTimeRangeField, period],
   ]) {
     const html = await render(component, { defaultValue, startLabel: "시작", endLabel: "종료" });
-    assert.match(html, /<input[^>]+aria-label="시작"/);
-    assert.match(html, /<input[^>]+aria-label="종료"/);
+    const part = component === UIDateTimeRangeField ? "div" : "input";
+    assert.match(html, new RegExp('<' + part + '[^>]+aria-label="시작"'));
+    assert.match(html, new RegExp('<' + part + '[^>]+aria-label="종료"'));
   }
 });

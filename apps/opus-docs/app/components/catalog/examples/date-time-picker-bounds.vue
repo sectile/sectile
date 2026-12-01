@@ -10,5 +10,5 @@ const max = { date: { ...date, day: 24 }, time: { ...time, hour: 17 } };
 </script>
 
 <template>
-  <UIDateTimePicker v-model="appointment" :min="min" :max="max" label="검토 예약 일시" precision="minute" />
+  <UIDateTimeField picker v-model="appointment" :min="min" :max="max" input-layout="split" label="검토 예약 일시" precision="minute" />
 </template>

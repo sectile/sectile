@@ -8,5 +8,5 @@ const range = ref<{ start: DateValue; end: DateValue } | null>(null);
 </script>
 
 <template>
-  <UIYearRangePicker v-model="range" :default-highlighted-value="min" :min="min" :max="max" label="기록 연도" editable />
+  <UIDateRangeField picker granularity="year" v-model="range" :default-highlighted-value="min" :min="min" :max="max" label="기록 연도" />
 </template>

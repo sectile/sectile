@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ChevronLeft, ChevronRight } from "@lucide/vue";
 import {
   useTemporalDisplay,
 } from "@connextable/ui";
@@ -18,49 +19,49 @@ const display = useTemporalDisplay();
 </script>
 
 <template>
-  <UIDateRangePicker v-model="range" :unavailable="unavailable" v-slot="{ value, dates, months, view, viewMode }">
-    <UIDateRangePickerAnchor>
-      <UIDateRangePickerStartInput hidden />
-      <UIDateRangePickerEndInput hidden />
-      <UIDateRangePickerValue :value="value" />
-      <UIDateRangePickerTrigger label="날짜 범위 선택 열기" />
-    </UIDateRangePickerAnchor>
-    <UIDateRangePickerContent>
-      <div>
+  <UIDateRangeField picker v-model="range" :unavailable="unavailable" v-slot="{ value, dates, months, view, viewMode }">
+    <UIDateRangeFieldAnchor>
+      <UIDateRangeFieldStartInput hidden />
+      <UIDateRangeFieldEndInput hidden />
+      <UIDateRangeFieldValue :value="value" />
+      <UIDateRangeFieldTrigger label="날짜 범위 선택 열기" />
+    </UIDateRangeFieldAnchor>
+    <UIDateRangeFieldContent>
+      <div class="ui-field">
         <div>
-          <UIDateRangePickerPreviousWeek v-if="viewMode === 'week'" />
-          <UIDateRangePickerPreviousMonth v-else-if="viewMode === 'month'" />
-          <UIDateRangePickerPreviousYear v-else />
+          <UIDateRangeFieldPreviousWeek v-if="viewMode === 'week'" aria-label="이전 주"><ChevronLeft aria-hidden="true" /></UIDateRangeFieldPreviousWeek>
+          <UIDateRangeFieldPreviousMonth v-else-if="viewMode === 'month'" aria-label="이전 달"><ChevronLeft aria-hidden="true" /></UIDateRangeFieldPreviousMonth>
+          <UIDateRangeFieldPreviousYear v-else aria-label="이전 연도"><ChevronLeft aria-hidden="true" /></UIDateRangeFieldPreviousYear>
           <strong>{{ viewMode === 'year' ? display.year(view) : display.yearMonth(view) }}</strong>
-          <UIDateRangePickerNextWeek v-if="viewMode === 'week'" />
-          <UIDateRangePickerNextMonth v-else-if="viewMode === 'month'" />
-          <UIDateRangePickerNextYear v-else />
+          <UIDateRangeFieldNextWeek v-if="viewMode === 'week'" aria-label="다음 주"><ChevronRight aria-hidden="true" /></UIDateRangeFieldNextWeek>
+          <UIDateRangeFieldNextMonth v-else-if="viewMode === 'month'" aria-label="다음 달"><ChevronRight aria-hidden="true" /></UIDateRangeFieldNextMonth>
+          <UIDateRangeFieldNextYear v-else aria-label="다음 연도"><ChevronRight aria-hidden="true" /></UIDateRangeFieldNextYear>
         </div>
         <div>
-          <UIDateRangePickerWeekViewTrigger>주</UIDateRangePickerWeekViewTrigger>
-          <UIDateRangePickerMonthViewTrigger>월</UIDateRangePickerMonthViewTrigger>
-          <UIDateRangePickerYearViewTrigger>연도</UIDateRangePickerYearViewTrigger>
+          <UIDateRangeFieldWeekViewTrigger>주</UIDateRangeFieldWeekViewTrigger>
+          <UIDateRangeFieldMonthViewTrigger>월</UIDateRangeFieldMonthViewTrigger>
+          <UIDateRangeFieldYearViewTrigger>연도</UIDateRangeFieldYearViewTrigger>
         </div>
       </div>
 
-      <UIDateRangePickerGrid v-if="viewMode !== 'year'" :data-view="viewMode">
-        <UIDateRangePickerCell
+      <UIDateRangeFieldGrid v-if="viewMode !== 'year'" :data-view="viewMode">
+        <UIDateRangeFieldCell
           v-for="day in dates.flat()"
           :key="[day.year, day.month, day.day].join('-')"
           :value="day"
         >
           {{ display.day(day) }}
-        </UIDateRangePickerCell>
-      </UIDateRangePickerGrid>
-      <UIDateRangePickerGrid v-else data-view="year">
-        <UIDateRangePickerMonthCell
+        </UIDateRangeFieldCell>
+      </UIDateRangeFieldGrid>
+      <UIDateRangeFieldGrid v-else data-view="year">
+        <UIDateRangeFieldMonthCell
           v-for="month in months.flat()"
           :key="[month.year, month.month].join('-')"
           :value="month"
         >
           {{ display.month(month) }}
-        </UIDateRangePickerMonthCell>
-      </UIDateRangePickerGrid>
-    </UIDateRangePickerContent>
-  </UIDateRangePicker>
+        </UIDateRangeFieldMonthCell>
+      </UIDateRangeFieldGrid>
+    </UIDateRangeFieldContent>
+  </UIDateRangeField>
 </template>

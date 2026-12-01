@@ -129,9 +129,9 @@ const roles: Readonly<Record<string, string>> = {
 };
 
 const partRoles: Readonly<Record<string, string>> = {
-  DateRangePickerStartInput: "선택한 범위의 시작일을 표시합니다.",
-  DateRangePickerEndInput: "선택한 범위의 종료일을 표시합니다.",
-  DateRangePickerValue: "선택한 날짜 범위를 표시합니다. format이나 TemporalProvider로 날짜 표기를 지정합니다.",
+  DateRangeFieldStartInput: "범위의 시작일을 직접 편집합니다.",
+  DateRangeFieldEndInput: "범위의 종료일을 직접 편집합니다.",
+  DateRangeFieldValue: "선택한 날짜 범위를 표시합니다. format이나 TemporalProvider로 날짜 표기를 지정합니다.",
   ReorderGroup: "목록과 그리드의 예상 배치를 Vue TransitionGroup으로 표시합니다.",
   ReorderGridItem: "드래그 중 그리드 셀과 인접 여백을 하나의 드롭 위치로 연결합니다.",
   ReorderFeedback: "포인터를 따라가는 항목과 이동할 수 없는 위치를 표시합니다.",
@@ -150,7 +150,7 @@ const partRoles: Readonly<Record<string, string>> = {
   ChartCenter: "도넛 중앙에 값과 라벨을 표시합니다.",
   ChartViewToolbar: "축 가까이에 이동, 확대와 축소, 초기화 버튼을 겹쳐 배치합니다.",
   HostPortal: "Provider가 지정한 DOM 대상으로 콘텐츠를 보냅니다.",
-  DatePickerValue: "열기 버튼을 직접 구성할 때 확정 날짜와 빈 값의 안내 문구를 표시합니다.",
+  DateFieldValue: "열기 버튼을 직접 구성할 때 확정 날짜와 빈 값의 안내 문구를 표시합니다.",
   FieldClear: "지우기를 지원하는 필드의 현재 값을 비우고 포커스를 복구합니다.",
   TabularFilterPopover: "표의 열 머리글에서 필터 편집 패널을 엽니다.",
   createTooltipGroup: "여러 도움말에서 열기 지연과 활성 도움말을 공유합니다.",

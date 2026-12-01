@@ -6,5 +6,5 @@ const time = ref({ hour: 9, minute: 30, second: 0, millisecond: 0 });
 </script>
 
 <template>
-  <UITimePicker v-model="time" label="시작 시간" precision="second" />
+  <UITimeField picker v-model="time" label="시작 시간" precision="second" />
 </template>

@@ -2,33 +2,33 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
-import { MonthRangePicker, YearRangePicker } from "@connextable/ui";
+import { DateRangeField } from "@connextable/ui";
 
 test("period ranges mark their actual endpoints in the initial calendar", async () => {
   const examples = [
     {
-      Root: MonthRangePicker,
+      granularity: "month",
       scope: "month-range-picker",
       value: { start: { year: 2026, month: 1, day: 1 }, end: { year: 2026, month: 11, day: 1 } },
       expected: [["1월", true], ["11월", true], ["10월", false]],
     },
     {
-      Root: YearRangePicker,
+      granularity: "year",
       scope: "year-range-picker",
       value: { start: { year: 2026, month: 1, day: 1 }, end: { year: 2026, month: 1, day: 1 } },
       expected: [["2026년", true], ["2027년", false]],
     },
     {
-      Root: YearRangePicker,
+      granularity: "year",
       scope: "year-range-picker",
       value: { start: { year: 2026, month: 1, day: 1 }, end: { year: 2045, month: 1, day: 1 } },
       expected: [["2026년", true], ["2031년", false]],
     },
   ];
 
-  for (const { Root, scope, value, expected } of examples) {
+  for (const { granularity, scope, value, expected } of examples) {
     const html = await renderToString(createSSRApp({
-      render: () => h(Root, { defaultValue: value, defaultOpen: true, position: false }),
+      render: () => h(DateRangeField, { granularity, picker: true, defaultValue: value, defaultOpen: true, position: false }),
     }));
 
     const cells = new Map([...html.matchAll(/(<button\b[^>]*role="gridcell"[^>]*>)\s*([^<]+)<\/button>/g)]
@@ -39,5 +39,24 @@ test("period ranges mark their actual endpoints in the initial calendar", async 
       assert.ok(cell, text);
       assert.equal(/\bdata-selected(?=[\s=>])/.test(cell), selected, text);
     }
+  }
+});
+
+test("range calendars expose navigation only toward periods with selectable dates", async () => {
+  const april = { year: 2026, month: 4, day: 1 };
+  const examples = [
+    { granularity: "month", min: april, max: { ...april, month: 9 }, previous: false, next: false },
+    { granularity: "year", min: { year: 2025, month: 1, day: 1 }, max: { year: 2030, month: 12, day: 31 }, previous: false, next: false },
+    { granularity: "year", min: { year: 2019, month: 1, day: 1 }, max: { year: 2030, month: 12, day: 31 }, previous: true, next: false },
+  ];
+  for (const { granularity, min, max, previous, next } of examples) {
+    const html = await renderToString(createSSRApp({
+      render: () => h(DateRangeField, {
+        granularity, min, max, defaultHighlightedValue: april, picker: true, defaultOpen: true, position: false,
+      }),
+    }));
+    const part = granularity === "month" ? "year" : "page";
+    assert.equal(html.includes(`data-part="previous-${part}"`), previous, granularity);
+    assert.equal(html.includes(`data-part="next-${part}"`), next, granularity);
   }
 });

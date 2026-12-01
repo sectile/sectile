@@ -6,10 +6,6 @@ export const timePolicyProps = {
   hourStep: "step.hour", minuteStep: "step.minute", secondStep: "step.second", millisecondStep: "step.millisecond",
 } as const;
 
-export const dateTimeFieldPolicyProps = {
-  ...timePolicyProps, unavailable: true, yearStep: "step.year", monthStep: "step.month", dayStep: "step.day",
-} as const;
-
 const dateTimePickerDateProps = {
   ...datePolicyProps, minDate: "date.min", maxDate: "date.max", dateUnavailable: "date.unavailable",
   weekStartsOn: "date.weekStartsOn", maxScan: "date.maxScan",

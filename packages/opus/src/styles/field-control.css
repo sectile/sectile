@@ -74,26 +74,26 @@
     cursor: not-allowed;
   }
 
-  &:is(:focus-visible, :has(> :focus-visible, > :is(label, [role="group"]) > .ui-temporal-input:focus-visible)),
+  &:is(:focus-visible, :has(> :focus-visible, > :is(label, [role="group"], .ui-temporal-period-input) > .ui-temporal-input:focus-visible)),
   &:is([data-ui-open="true"], [data-state="open"], [aria-expanded="true"], :has(> [data-part="trigger"][aria-expanded="true"])):where(:not(.ui-select-trigger, :disabled, [data-disabled], [aria-disabled="true"])) {
     --ui-field-border: var(--ui-color-focus);
   }
 
-  &:is(:focus-visible, :has(> :focus-visible, > :is(label, [role="group"]) > .ui-temporal-input:focus-visible)) {
+  &:is(:focus-visible, :has(> :focus-visible, > :is(label, [role="group"], .ui-temporal-period-input) > .ui-temporal-input:focus-visible)) {
     --ui-field-outline: var(--ui-focus-ring-width) solid transparent;
     --ui-field-shadow: var(--ui-focus-ring);
   }
 
-  &:is([data-invalid="true"], [aria-invalid="true"], :has(> [aria-invalid="true"], > :is(label, [role="group"]) > .ui-temporal-input[aria-invalid="true"])) {
+  &:is([data-invalid="true"], [aria-invalid="true"], :has(> [aria-invalid="true"], > :is(label, [role="group"], .ui-temporal-period-input) > .ui-temporal-input[aria-invalid="true"])) {
     --ui-field-border: var(--ui-color-danger);
 
-    &:is(:focus-visible, :has(> :focus-visible, > :is(label, [role="group"]) > .ui-temporal-input:focus-visible)) {
+    &:is(:focus-visible, :has(> :focus-visible, > :is(label, [role="group"], .ui-temporal-period-input) > .ui-temporal-input:focus-visible)) {
       --ui-field-shadow: var(--ui-focus-ring-danger);
     }
   }
 
   @media (forced-colors: active) {
-    &:is(:focus-visible, :has(> :focus-visible, > :is(label, [role="group"]) > .ui-temporal-input:focus-visible)) {
+    &:is(:focus-visible, :has(> :focus-visible, > :is(label, [role="group"], .ui-temporal-period-input) > .ui-temporal-input:focus-visible)) {
       --ui-field-outline: var(--ui-focus-ring-width) solid Highlight;
     }
   }

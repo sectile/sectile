@@ -10,7 +10,7 @@ const display = useTemporalDisplay();
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
     <div>
-      <UIYearRangePicker v-model="range" label="계획 기간" :reference-date="referenceDate" />
+      <UIDateRangeField picker granularity="year" v-model="range" label="계획 기간" :reference-date="referenceDate" />
     </div>
     <template #footer>
       <output>{{ range ? `확정한 연도 ${display.yearRange(range.start, range.end)}` : "확정한 연도 없음" }}</output>

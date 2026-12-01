@@ -8,5 +8,5 @@ const range = ref<{ start: DateValue; end: DateValue } | null>(null);
 </script>
 
 <template>
-  <UIMonthRangePicker v-model="range" :default-highlighted-value="min" :min="min" :max="max" label="보고 기간" editable />
+  <UIDateRangeField picker granularity="month" v-model="range" :default-highlighted-value="min" :min="min" :max="max" label="보고 기간" />
 </template>

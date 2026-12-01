@@ -8,5 +8,5 @@ const roadmap = ref({
 </script>
 
 <template>
-  <UIYearRangePicker v-model="roadmap" label="계획 기간" />
+  <UIDateRangeField picker granularity="year" v-model="roadmap" label="계획 기간" />
 </template>

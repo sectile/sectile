@@ -8,5 +8,5 @@ const max = { year: 2030, month: 12, day: 31 };
 </script>
 
 <template>
-  <UIYearPicker v-model="graduationYear" :min="min" :max="max" label="졸업 연도" editable />
+  <UIDateField picker granularity="year" v-model="graduationYear" :min="min" :max="max" label="졸업 연도" />
 </template>

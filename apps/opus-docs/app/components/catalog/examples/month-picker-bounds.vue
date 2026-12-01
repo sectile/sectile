@@ -8,5 +8,5 @@ const max = { year: 2026, month: 12, day: 31 };
 </script>
 
 <template>
-  <UIMonthPicker v-model="billingMonth" :min="min" :max="max" label="청구 월" editable />
+  <UIDateField picker granularity="month" v-model="billingMonth" :min="min" :max="max" label="청구 월" />
 </template>

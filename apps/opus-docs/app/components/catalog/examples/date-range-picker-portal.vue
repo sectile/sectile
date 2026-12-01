@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ChevronLeft, ChevronRight } from "@lucide/vue";
 import { useTemporalDisplay } from "@connextable/ui";
 import { ref } from "vue";
 
@@ -7,26 +8,26 @@ const display = useTemporalDisplay();
 </script>
 
 <template>
-  <UIDateRangePicker v-model="range"  v-slot="{ value, dates, view }">
-    <UIDateRangePickerAnchor>
-      <UIDateRangePickerStartInput hidden />
-      <UIDateRangePickerEndInput hidden />
-      <UIDateRangePickerValue :value="value" />
-      <UIDateRangePickerTrigger label="기간 선택 창 열기" />
-    </UIDateRangePickerAnchor>
-    <UIDateRangePickerPortal>
-      <UIDateRangePickerContent>
+  <UIDateRangeField picker v-model="range"  v-slot="{ value, dates, view }">
+    <UIDateRangeFieldAnchor>
+      <UIDateRangeFieldStartInput hidden />
+      <UIDateRangeFieldEndInput hidden />
+      <UIDateRangeFieldValue :value="value" />
+      <UIDateRangeFieldTrigger label="기간 선택 창 열기" />
+    </UIDateRangeFieldAnchor>
+    <UIDateRangeFieldPortal>
+      <UIDateRangeFieldContent>
         <header>
-          <UIDateRangePickerPreviousMonth />
+          <UIDateRangeFieldPreviousMonth aria-label="이전 달"><ChevronLeft aria-hidden="true" /></UIDateRangeFieldPreviousMonth>
           <strong>{{ display.yearMonth(view) }}</strong>
-          <UIDateRangePickerNextMonth />
+          <UIDateRangeFieldNextMonth aria-label="다음 달"><ChevronRight aria-hidden="true" /></UIDateRangeFieldNextMonth>
         </header>
-        <UIDateRangePickerGrid>
-          <UIDateRangePickerCell v-for="day in dates.flat()" :key="[day.year, day.month, day.day].join('-')" :value="day">
+        <UIDateRangeFieldGrid>
+          <UIDateRangeFieldCell v-for="day in dates.flat()" :key="[day.year, day.month, day.day].join('-')" :value="day">
             {{ display.day(day) }}
-          </UIDateRangePickerCell>
-        </UIDateRangePickerGrid>
-      </UIDateRangePickerContent>
-    </UIDateRangePickerPortal>
-  </UIDateRangePicker>
+          </UIDateRangeFieldCell>
+        </UIDateRangeFieldGrid>
+      </UIDateRangeFieldContent>
+    </UIDateRangeFieldPortal>
+  </UIDateRangeField>
 </template>

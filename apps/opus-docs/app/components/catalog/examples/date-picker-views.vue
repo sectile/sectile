@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ChevronLeft, ChevronRight } from "@lucide/vue";
 import {
   useTemporalDisplay,
 } from "@connextable/ui";
@@ -10,47 +11,47 @@ const display = useTemporalDisplay();
 </script>
 
 <template>
-  <UIDatePicker v-model="date" v-slot="{ dates, months, view, viewMode }">
-    <UIDatePickerAnchor>
-      <UIDatePickerInput />
-      <UIDatePickerTrigger label="날짜 선택 열기" />
-    </UIDatePickerAnchor>
-    <UIDatePickerContent>
-      <div>
+  <UIDateField picker v-model="date" v-slot="{ dates, months, view, viewMode }">
+    <UIDateFieldAnchor>
+      <UIDateFieldInput />
+      <UIDateFieldTrigger label="날짜 선택 열기" />
+    </UIDateFieldAnchor>
+    <UIDateFieldContent>
+      <div class="ui-field">
         <div>
-          <UIDatePickerPreviousWeek v-if="viewMode === 'week'" />
-          <UIDatePickerPreviousMonth v-else-if="viewMode === 'month'" />
-          <UIDatePickerPreviousYear v-else />
+          <UIDateFieldPreviousWeek v-if="viewMode === 'week'" aria-label="이전 주"><ChevronLeft aria-hidden="true" /></UIDateFieldPreviousWeek>
+          <UIDateFieldPreviousMonth v-else-if="viewMode === 'month'" aria-label="이전 달"><ChevronLeft aria-hidden="true" /></UIDateFieldPreviousMonth>
+          <UIDateFieldPreviousYear v-else aria-label="이전 연도"><ChevronLeft aria-hidden="true" /></UIDateFieldPreviousYear>
           <strong>{{ viewMode === 'year' ? display.year(view) : display.yearMonth(view) }}</strong>
-          <UIDatePickerNextWeek v-if="viewMode === 'week'" />
-          <UIDatePickerNextMonth v-else-if="viewMode === 'month'" />
-          <UIDatePickerNextYear v-else />
+          <UIDateFieldNextWeek v-if="viewMode === 'week'" aria-label="다음 주"><ChevronRight aria-hidden="true" /></UIDateFieldNextWeek>
+          <UIDateFieldNextMonth v-else-if="viewMode === 'month'" aria-label="다음 달"><ChevronRight aria-hidden="true" /></UIDateFieldNextMonth>
+          <UIDateFieldNextYear v-else aria-label="다음 연도"><ChevronRight aria-hidden="true" /></UIDateFieldNextYear>
         </div>
         <div>
-          <UIDatePickerWeekViewTrigger>주</UIDatePickerWeekViewTrigger>
-          <UIDatePickerMonthViewTrigger>월</UIDatePickerMonthViewTrigger>
-          <UIDatePickerYearViewTrigger>연도</UIDatePickerYearViewTrigger>
+          <UIDateFieldWeekViewTrigger>주</UIDateFieldWeekViewTrigger>
+          <UIDateFieldMonthViewTrigger>월</UIDateFieldMonthViewTrigger>
+          <UIDateFieldYearViewTrigger>연도</UIDateFieldYearViewTrigger>
         </div>
       </div>
 
-      <UIDatePickerGrid v-if="viewMode !== 'year'" :data-view="viewMode">
-        <UIDatePickerCell
+      <UIDateFieldGrid v-if="viewMode !== 'year'" :data-view="viewMode">
+        <UIDateFieldCell
           v-for="day in dates.flat()"
           :key="[day.year, day.month, day.day].join('-')"
           :value="day"
         >
           {{ display.day(day) }}
-        </UIDatePickerCell>
-      </UIDatePickerGrid>
-      <UIDatePickerGrid v-else data-view="year">
-        <UIDatePickerMonthCell
+        </UIDateFieldCell>
+      </UIDateFieldGrid>
+      <UIDateFieldGrid v-else data-view="year">
+        <UIDateFieldMonthCell
           v-for="month in months.flat()"
           :key="[month.year, month.month].join('-')"
           :value="month"
         >
           {{ display.month(month) }}
-        </UIDatePickerMonthCell>
-      </UIDatePickerGrid>
-    </UIDatePickerContent>
-  </UIDatePicker>
+        </UIDateFieldMonthCell>
+      </UIDateFieldGrid>
+    </UIDateFieldContent>
+  </UIDateField>
 </template>

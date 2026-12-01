@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ChevronLeft, ChevronRight } from "@lucide/vue";
 import { useTemporalDisplay } from "@connextable/ui";
 import { ref } from "vue";
 
@@ -7,24 +8,24 @@ const display = useTemporalDisplay();
 </script>
 
 <template>
-  <UIDatePicker v-model="date"  v-slot="{ dates, view }">
-    <UIDatePickerAnchor>
-      <UIDatePickerInput aria-label="날짜" />
-      <UIDatePickerTrigger label="날짜 선택 창 열기" />
-    </UIDatePickerAnchor>
-    <UIDatePickerPortal>
-      <UIDatePickerContent>
+  <UIDateField picker v-model="date"  v-slot="{ dates, view }">
+    <UIDateFieldAnchor>
+      <UIDateFieldInput aria-label="날짜" />
+      <UIDateFieldTrigger label="날짜 선택 창 열기" />
+    </UIDateFieldAnchor>
+    <UIDateFieldPortal>
+      <UIDateFieldContent>
         <header>
-          <UIDatePickerPreviousMonth />
+          <UIDateFieldPreviousMonth aria-label="이전 달"><ChevronLeft aria-hidden="true" /></UIDateFieldPreviousMonth>
           <strong>{{ display.yearMonth(view) }}</strong>
-          <UIDatePickerNextMonth />
+          <UIDateFieldNextMonth aria-label="다음 달"><ChevronRight aria-hidden="true" /></UIDateFieldNextMonth>
         </header>
-        <UIDatePickerGrid>
-          <UIDatePickerCell v-for="day in dates.flat()" :key="[day.year, day.month, day.day].join('-')" :value="day">
+        <UIDateFieldGrid>
+          <UIDateFieldCell v-for="day in dates.flat()" :key="[day.year, day.month, day.day].join('-')" :value="day">
             {{ display.day(day) }}
-          </UIDatePickerCell>
-        </UIDatePickerGrid>
-      </UIDatePickerContent>
-    </UIDatePickerPortal>
-  </UIDatePicker>
+          </UIDateFieldCell>
+        </UIDateFieldGrid>
+      </UIDateFieldContent>
+    </UIDateFieldPortal>
+  </UIDateField>
 </template>

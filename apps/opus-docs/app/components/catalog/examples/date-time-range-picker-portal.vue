@@ -15,5 +15,5 @@ const range = ref<DateTimeRange | null>({
 </script>
 
 <template>
-  <UIDateTimeRangePicker v-model="range" label="방문 일정" portal />
+  <UIDateTimeRangeField picker v-model="range" label="방문 일정" portal />
 </template>

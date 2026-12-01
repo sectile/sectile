@@ -14,5 +14,5 @@ const appointment = ref<DateTimeValue | null>({
 </script>
 
 <template>
-  <UIDateTimePicker v-model="appointment" :format="format" input-layout="combined" label="예약 일시" />
+  <UIDateTimeField picker v-model="appointment" :format="format" input-layout="combined" label="예약 일시" />
 </template>

@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { ChevronLeft, ChevronRight } from "@lucide/vue";
 import type { DateValue } from "@sectile/temporal/date-field";
 import { provideFormBoundary } from "@sectile/vue/form-boundary";
 import {
-  MonthPickerCell, MonthPickerGrid, MonthPickerInput, MonthPickerNextYear, MonthPickerPreviousYear, MonthPickerRoot,
+  MonthPickerCell, MonthPickerGrid, MonthPickerInput, MonthPickerRoot,
 } from "@sectile/vue/temporal/month-picker";
 import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
 import UIOpeningIcon from "../UIOpeningIcon.vue";
+import UICalendarNavigationButton from "./UICalendarNavigationButton.vue";
 import UICalendarPeriodHeader from "./UICalendarPeriodHeader.vue";
+import { calendarNavigationTarget } from "./calendar-navigation";
 import { useTemporalDisplay } from "./temporal-display";
 import { calendarStyles } from "./calendar-recipe";
 
@@ -72,28 +73,30 @@ function focusHighlightedCell(grid: ParentNode | null) {
       :disabled="disabled"
       :policies="monthPolicies"
       v-model:highlighted-value="monthHighlight"
-      v-slot="{ view, months }"
+      v-slot="state"
       @update:model-value="chooseMonth"
     >
       <MonthPickerInput hidden />
       <UICalendarPeriodHeader
-        :view="view"
+        :view="state.view"
         choosing-month
         year-first
         :disabled="disabled"
         :min="min"
         :max="max"
-        @select-year="year => chooseYear(year, view.month)"
+        @select-year="year => chooseYear(year, state.view.month)"
       >
         <template #previous>
-          <MonthPickerPreviousYear :aria-label="labels.previousYear"><ChevronLeft aria-hidden="true" /></MonthPickerPreviousYear>
+          <UICalendarNavigationButton :direction="-1" :target="calendarNavigationTarget(state, 'month', -1, monthPolicies)"
+            :label="labels.previousYear" scope="month-picker" unit="year" @navigate="monthHighlight = $event" />
         </template>
         <template #next>
-          <MonthPickerNextYear :aria-label="labels.nextYear"><ChevronRight aria-hidden="true" /></MonthPickerNextYear>
+          <UICalendarNavigationButton :direction="1" :target="calendarNavigationTarget(state, 'month', 1, monthPolicies)"
+            :label="labels.nextYear" scope="month-picker" unit="year" @navigate="monthHighlight = $event" />
         </template>
         <template #grid>
           <MonthPickerGrid v-bind="calendarStyles({ disabled, readonly: false }, { view: 'year' }).grid">
-            <MonthPickerCell v-for="month in months.flat()" :key="month.month" :value="month" :aria-label="display.yearMonth(month)">
+            <MonthPickerCell v-for="month in state.months.flat()" :key="month.month" :value="month" :aria-label="display.yearMonth(month)">
               {{ display.month(month) }}
             </MonthPickerCell>
           </MonthPickerGrid>

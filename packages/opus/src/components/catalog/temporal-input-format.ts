@@ -3,7 +3,7 @@ import { createDateTimeFieldFormat, type DateTimeFieldFormat, type DateTimeField
 import { createTimeFieldFormat, type TimeFieldFormat, type TimeFieldHourCycle, type TimeFieldPrecision } from "@sectile/temporal/time-field";
 import type { DateTimePickerRoot } from "@sectile/vue/temporal/date-time-picker";
 import type { DateTimeRangePickerRoot } from "@sectile/vue/temporal/date-time-range-picker";
-import { TemporalProvider, useTemporalFormatter, type TemporalEditingFormats, type TemporalFormatter } from "@sectile/vue/temporal/temporal-provider";
+import { TemporalProvider, useTemporalEditingFormatter, useTemporalFormatter, type TemporalEditingFormats, type TemporalFormatter } from "@sectile/vue/temporal/temporal-provider";
 import { computed, defineComponent, h, inject, type Component, type ComputedRef, type InjectionKey, type PropType } from "vue";
 import { defaultTemporalFormatting } from "./temporal-display";
 
@@ -104,6 +104,15 @@ export const TemporalInputFormatProvider = defineComponent({
 
 type DateTimeRoot = typeof DateTimePickerRoot | typeof DateTimeRangePickerRoot;
 
+const SplitDateFormatProvider = defineComponent({
+  setup(_, { slots }) {
+    const formatter = useTemporalEditingFormatter();
+    return () => h(TemporalProvider, {
+      editingFormats: { date: formatter.dateFieldFormat() },
+    }, slots);
+  },
+});
+
 function pickerInputPrecision(value: DateTimeValue | DateTimeRange | null | undefined, requested: TimeFieldPrecision): TimeFieldPrecision {
   if (!value || requested === "millisecond") return requested;
   const times = "start" in value ? [value.start.time, value.end.time] : [value.time];
@@ -122,9 +131,10 @@ export function withPickerInputPrecision<Root extends DateTimeRoot>(root: Root):
         return h(root as Component, { ...attrs, precision: pickerInputPrecision(value, props.precision) }, slots);
       }
 
-      return () => formatter.value ? renderPicker() : h(TemporalProvider, {
+      const renderWithDateFormat = () => h(SplitDateFormatProvider, null, { default: renderPicker });
+      return () => formatter.value ? renderWithDateFormat() : h(TemporalProvider, {
         formatting: defaultTemporalFormatting,
-      }, { default: renderPicker });
+      }, { default: renderWithDateFormat });
     },
   }) as unknown as Root;
 }

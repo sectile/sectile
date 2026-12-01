@@ -8,5 +8,5 @@ const reportingPeriod = ref({
 </script>
 
 <template>
-  <UIMonthRangePicker v-model="reportingPeriod" label="보고 기간" clearable />
+  <UIDateRangeField picker granularity="month" v-model="reportingPeriod" label="보고 기간" clearable />
 </template>

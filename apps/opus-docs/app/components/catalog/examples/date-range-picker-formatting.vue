@@ -19,7 +19,7 @@ const showWeekday = ref(false);
     </template>
     <div class="formatting-example">
       <UITemporalProvider :formats="showWeekday ? formats : undefined">
-        <UIDateRangePicker v-model="range" label="표기 예제의 날짜 범위" />
+        <UIDateRangeField picker v-model="range" input-layout="summary" label="표기 예제의 날짜 범위" />
       </UITemporalProvider>
     </div>
   </PlaygroundExample>

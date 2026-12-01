@@ -10,8 +10,19 @@ const appointment = ref<DateTimeValue | null>({
 </script>
 
 <template>
-  <div class="ui-field-layout">
-    <UIDateTimePicker v-model="appointment" v-model:open="open" input-layout="combined" label="업데이트 일시" />
-    <UIButton size="sm" variant="outline" @click="open = true">별도 버튼에서 달력 열기</UIButton>
+  <div class="appointment-controls">
+    <UIDateTimeField picker v-model="appointment" v-model:open="open" input-layout="combined" label="업데이트 일시" />
+    <UIButton variant="outline" @click="open = true">달력 열기</UIButton>
   </div>
 </template>
+
+<style scoped>
+.appointment-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ui-space-sm);
+  inline-size: 100%;
+}
+</style>

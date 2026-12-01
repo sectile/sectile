@@ -61,7 +61,8 @@ function normalize(text: string, kind: TemporalInputKind, precision: TimeFieldPr
   const formats = editingFormats(explicit);
   if (kind === "date" || kind === "date-time-date") {
     const format = formats.date ?? (kind === "date-time-date"
-      ? formatter.dateTimeFieldFormat(precision)?.date
+      ? formatter.dateTimeFieldFormat(precision, false)?.date
+        ?? formatter.dateFieldFormat(false) ?? formatter.dateTimeFieldFormat(precision)?.date
       : formatter.dateFieldFormat());
     if (parseDateFieldValue(text, format).ok) return text;
     if (input !== text && parseDateFieldValue(input, format).ok) return input;

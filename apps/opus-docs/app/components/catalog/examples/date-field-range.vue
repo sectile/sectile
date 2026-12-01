@@ -11,7 +11,7 @@ const display = useTemporalDisplay();
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
     <div>
-      <label>8월 접수일 <UIDateField v-model="date" :min="min" :max="max" /></label>
+      <label>8월 접수일 <UIDateField v-model="date" :min="min" :max="max" picker /></label>
     </div>
     <template #footer>
       <output>확정한 날짜 {{ date ? display.date(date) : "없음" }}</output>

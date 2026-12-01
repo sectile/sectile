@@ -10,10 +10,7 @@ const display = useTemporalDisplay();
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
-    <UIDateTimeRangeField precision="minute" v-model="range" start-label="시작 일시" end-label="종료 일시">
-      <UIDateTimeRangeFieldStartInput />
-      <UIDateTimeRangeFieldEndInput />
-    </UIDateTimeRangeField>
+    <UIDateTimeRangeField precision="minute" v-model="range" start-label="시작 일시" end-label="종료 일시" />
     <template #footer>
       <output>{{ range ? `확정 시간 ${display.dateTime(range.start)}–${display.dateTime(range.end)}` : "확정한 범위 없음" }}</output>
     </template>

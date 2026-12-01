@@ -8,8 +8,5 @@ const range = ref({
 </script>
 
 <template>
-  <UIDateTimeRangeField precision="minute" readonly v-model="range" start-label="시작 일시" end-label="종료 일시">
-    <UIDateTimeRangeFieldStartInput />
-    <UIDateTimeRangeFieldEndInput />
-  </UIDateTimeRangeField>
+  <UIDateTimeRangeField precision="minute" readonly v-model="range" start-label="시작 일시" end-label="종료 일시" />
 </template>
