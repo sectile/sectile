@@ -150,23 +150,23 @@ const compact = computed(() => !props.filename && !props.resizable && displayedC
 <template>
   <div class="playground-code-block" :class="{ 'playground-code-block--compact': compact }">
     <div class="playground-code-block__header">
-      <div class="playground-code-block__metadata">
+      <div v-if="!compact" class="playground-code-block__metadata">
         <img
           v-if="displayedLanguage.logo"
           class="playground-code-block__language-icon"
           :src="displayedLanguage.logo"
-          :alt="filename || compact ? displayedLanguage.name : ''"
-          :title="filename || compact ? displayedLanguage.name : undefined"
+          :alt="filename ? displayedLanguage.name : ''"
+          :title="filename ? displayedLanguage.name : undefined"
           width="16"
           height="16"
         />
-        <span v-else class="playground-code-block__language-icon" :role="filename || compact ? 'img' : undefined"
-          :aria-label="filename || compact ? displayedLanguage.name : undefined"
-          :title="filename || compact ? displayedLanguage.name : undefined">
+        <span v-else class="playground-code-block__language-icon" :role="filename ? 'img' : undefined"
+          :aria-label="filename ? displayedLanguage.name : undefined"
+          :title="filename ? displayedLanguage.name : undefined">
           <Terminal :size="16" aria-hidden="true" />
         </span>
         <code v-if="filename" class="playground-code-block__filename">{{ filename }}</code>
-        <span v-else-if="!compact">{{ displayedLanguage.name }}</span>
+        <span v-else>{{ displayedLanguage.name }}</span>
       </div>
       <div v-if="renderedHTML || requestedCode !== undefined" class="playground-code-block__actions">
         <UICopyToClipboard :value="copySource" v-slot="{ status, pending, copied, copy }">
@@ -264,23 +264,17 @@ const compact = computed(() => !props.filename && !props.resizable && displayedC
 .playground-code-block__copy-status:empty { position: absolute; }
 
 .playground-code-block--compact {
-  --playground-code-inline-start: var(--ui-space-xs);
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
 }
 
 .playground-code-block--compact > .playground-code-block__header { display: contents; }
 
-.playground-code-block--compact .playground-code-block__metadata {
-  grid-area: 1 / 1;
-  padding-inline-start: var(--ui-space-lg);
-}
-
-.playground-code-block--compact > .playground-code-block__content { grid-area: 1 / 2; }
+.playground-code-block--compact > .playground-code-block__content { grid-area: 1 / 1; }
 
 .playground-code-block--compact .playground-code-block__actions {
-  grid-area: 1 / 3;
+  grid-area: 1 / 2;
   padding-inline-end: var(--ui-space-xs);
 }
 
@@ -394,7 +388,7 @@ const compact = computed(() => !props.filename && !props.resizable && displayedC
 }
 
 .playground-code-block :deep(pre.shiki:not(:has(.playground-code-gutter)) > code) {
-  padding-inline-start: var(--playground-code-inline-start, var(--ui-space-lg));
+  padding-inline-start: var(--ui-space-lg);
 }
 
 .playground-code-block :deep(pre.shiki > code > .line) {
