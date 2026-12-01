@@ -7,6 +7,7 @@ import { babelParse, parse } from "vue/compiler-sfc";
 import * as lightboxMedia from "../app/data/lightbox-media.ts";
 import { catalogGuides } from "../app/data/catalog-guides.ts";
 import type { ExampleRestore } from "../app/composables/example-restoration.ts";
+import type { ExampleSourceFile } from "../app/utils/example-source-file.ts";
 import { preparePlaygroundCodeHighlight } from "../app/utils/playground-code-highlight.ts";
 import { highlightExampleCode, type CodeLanguage } from "../app/utils/syntax-highlighting.ts";
 import { exampleImports, validateExampleControls, validateExampleVue } from "./example-source-validation.ts";
@@ -300,7 +301,7 @@ export async function formatExample(source: string, restore?: ExampleRestore, fi
 
 async function readExampleFiles(entry: string, watch: (file: string) => void) {
   const root = dirname(entry);
-  const files = new Map<string, { path: string; code: string; language: "vue" | "typescript" }>();
+  const files = new Map<string, ExampleSourceFile>();
   async function visit(filename: string) {
     const path = relative(root, filename).replaceAll("\\", "/");
     if (path === ".." || path.startsWith("../")) throw new Error(`Example import escapes its file tree: ${path}`);
@@ -312,7 +313,7 @@ async function readExampleFiles(entry: string, watch: (file: string) => void) {
     const imports = exampleImports(filename, source);
     const code = language === "vue" ? await formatVueExample(source) : (await formatDocsCode(source, { parser: "typescript" })).trimEnd();
     if (language === "vue") validateExampleVue(filename, code);
-    files.set(path, { path, code, language });
+    files.set(path, { path, ...await preparePlaygroundCodeHighlight(code, language, true) });
     for (const specifier of imports) {
       if (!specifier.startsWith(".")) continue;
       const target = resolve(dirname(filename), specifier);

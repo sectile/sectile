@@ -44,8 +44,6 @@ const preparedHighlight = computed(() => prepared.value && "highlight" in prepar
 const resolvedSource = computed(() => prepared.value && "html" in prepared.value && prepared.value.load === props.source
   ? prepared.value.html : props.source);
 const { state, run: prepare, cancel } = useAsyncAction(async (): Promise<Preparation> => {
-  const file = props.sources?.[0];
-  if (file) return { highlight: await preparePlaygroundCodeHighlight(file.code, file.language, true) };
   if (props.code !== undefined) return { highlight: await preparePlaygroundCodeHighlight(props.code, "vue", true) };
   const load = props.source;
   const html = typeof load === "function" ? await load() : undefined;
@@ -56,7 +54,7 @@ const { state, run: prepare, cancel } = useAsyncAction(async (): Promise<Prepara
 const codeLabel = computed(() => codeOpen.value ? "코드 접기" : state.value.status === "failed" ? "코드 다시 불러오기" : "코드 보기");
 
 async function updateCodeOpen(open: boolean) {
-  if (!open || !props.sources?.length && props.code === undefined && typeof resolvedSource.value === "string") {
+  if (!open || props.sources?.length || props.code === undefined && typeof resolvedSource.value === "string") {
     cancel();
     codePreferences.value[codeKey] = open;
     return;
@@ -113,7 +111,7 @@ watch(() => route.query.code, id => {
           {{ codeLabel }}
         </UIDisclosureTrigger>
         <UIDisclosureContent divided flush lazy-mount role="region" :aria-label="`${title} Vue 코드`">
-          <PlaygroundSourceFiles v-if="sources?.length" :files="sources" :prepared="preparedHighlight" />
+          <PlaygroundSourceFiles v-if="sources?.length" :files="sources" />
           <PlaygroundCodeBlock v-else :code="code" :source="resolvedSource" :prepared="preparedHighlight" gutter resizable />
         </UIDisclosureContent>
       </div>

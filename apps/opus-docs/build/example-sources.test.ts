@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { parse } from "vue/compiler-sfc";
 import { catalog } from "../app/data/catalog.ts";
 import { catalogExampleSourcePath, catalogGuides } from "../app/data/catalog-guides.ts";
+import type { ExampleSourceFile } from "../app/utils/example-source-file.ts";
 import { highlightExampleCode } from "../app/utils/syntax-highlighting.ts";
 import { preparePlaygroundCodeHighlight, rememberPlaygroundCodeHighlight } from "../app/utils/playground-code-highlight.ts";
 import { vueExampleCode } from "../app/utils/vue-example-templates.ts";
@@ -61,11 +62,11 @@ function parent(this: Context, value: string) {
   assert.match(code, /__proto__: \(\) => value/);
 });
 
-test("multi-file examples include the imported components in their file tree", async () => {
+test("multi-file examples include highlighted code for every imported component", async () => {
   const app = new URL("../app/components/catalog/examples/async-action-bindings/App.vue", import.meta.url);
   const watched: string[] = [];
   const built = await highlightExamples().load.call({ addWatchFile(path) { watched.push(path); } }, `${fileURLToPath(app)}?example-files&raw`);
-  const files: { path: string; code: string }[] = JSON.parse(built!.slice("export default ".length, -1));
+  const files: ExampleSourceFile[] = JSON.parse(built!.slice("export default ".length, -1));
   assert.deepEqual(files.map(file => file.path), ["App.vue", "editor/DraftEditor.vue"]);
   assert.deepEqual(new Set(watched), new Set(files.map(file => fileURLToPath(new URL(file.path, app)))));
   const code = files[0]!.code;
@@ -73,6 +74,10 @@ test("multi-file examples include the imported components in their file tree", a
   assert.match(code, /invoke\(\) \{/);
   assert.match(code, /^<script setup lang="ts">/);
   for (const file of files) {
+    assert.equal(file.gutter, true, file.path);
+    assert.match(file.html, /--shiki-light:/, file.path);
+    assert.match(file.html, /--shiki-dark:/, file.path);
+    assert.match(file.html, /playground-code-gutter/, file.path);
     const { script, scriptSetup } = parse(file.code).descriptor;
     assert.doesNotMatch((scriptSetup ?? script)?.content ?? "", /;[\t ]*$/m, file.path);
   }

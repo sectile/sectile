@@ -70,6 +70,8 @@ watch([content, () => props.resizable], ([element, resizable], _, onCleanup) => 
   onCleanup(() => observer.disconnect());
 }, { flush: "post" });
 
+watch(() => props.filename, () => content.value?.scrollTo(0, 0), { flush: "post" });
+
 function setHeight(height: number) {
   resizedHeight.value = Math.max(minHeight, Math.min(maxHeight, Math.round(height)));
 }
@@ -123,7 +125,12 @@ const highlightData = useAsyncData(
     immediate: needsInitialLoad,
     default: () => ({ html: undefined, highlight: readyHighlight.value }),
     deep: false,
-    watch: [requestedCode, requestedLanguage, () => props.source, () => props.gutter],
+    watch: [
+      () => readyHighlight.value ? undefined : requestedCode.value,
+      () => readyHighlight.value ? undefined : requestedLanguage.value,
+      () => props.source,
+      () => props.gutter,
+    ],
   },
 );
 if (needsInitialLoad) await highlightData;
@@ -195,7 +202,7 @@ const compact = computed(() => !props.filename && !props.resizable && displayedC
       :style="resizable && resizedHeight !== undefined ? { blockSize: `${resizedHeight}px`, maxBlockSize: 'none' } : undefined"
       @click="toggleFold"
     >
-      <div v-if="renderedHTML" v-html="renderedHTML" />
+      <div v-if="renderedHTML" :key="filename" v-html="renderedHTML" />
       <div v-else-if="highlightStatus !== 'pending'" class="playground-code-block__error">
         <span role="status">코드를 불러오지 못했습니다.</span>
         <UIButton size="sm" variant="outline" @click="refresh()">다시 시도</UIButton>
