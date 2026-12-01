@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button, Switch, providePreferences } from "@connextable/ui"
+import { Button, Switch, defineComponentHandlers, providePreferences } from "@connextable/ui"
 
 const { namespace, label } = defineProps<{ namespace: string; label: string }>()
 const gridPreference = {
@@ -10,6 +10,7 @@ const gridPreference = {
 
 const preferences = providePreferences({ namespace })
 const { value: showGrid, reset } = preferences.usePreference(gridPreference)
+const resetHandlers = defineComponentHandlers("Button", { onClick: reset })
 </script>
 
 <template>
@@ -23,7 +24,7 @@ const { value: showGrid, reset } = preferences.usePreference(gridPreference)
     </div>
     <div class="grid-preference__controls">
       <Switch v-model="showGrid" size="sm" label="격자 표시" />
-      <Button size="sm" variant="ghost" :aria-label="`${label} 설정 초기화`" @click="reset">초기화</Button>
+      <Button size="sm" variant="ghost" :aria-label="`${label} 설정 초기화`" v-bind="resetHandlers">초기화</Button>
     </div>
   </section>
 </template>

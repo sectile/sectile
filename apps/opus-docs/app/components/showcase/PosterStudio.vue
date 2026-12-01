@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  defineComponentHandlers,
   StatusBar as UIStatusBar,
   StatusBarButton as UIStatusBarButton,
   StatusBarText as UIStatusBarText,
@@ -15,6 +16,13 @@ import WorkspaceCanvas from "../examples/compositions/WorkspaceCanvas.vue";
 import type { PosterContent, PosterElement } from "./poster-studio-data";
 import StudioArtwork from "./StudioArtwork.vue";
 import StudioProperties from "./StudioProperties.vue";
+
+const artworkHandlers = defineComponentHandlers(StudioArtwork, { onSelect: selectElement });
+const propertyHandlers = defineComponentHandlers(StudioProperties, {
+  onText: editText,
+  onPalette: editPalette,
+  onCommit: commitEdit,
+});
 
 type View = { x: number; y: number; zoom: number };
 const formats = {
@@ -104,7 +112,7 @@ function moveHistory(from: "undo" | "redo", to: "undo" | "redo") {
                 <template #trigger><UIButton :icon="SlidersHorizontal" variant="outline" size="sm">속성 편집</UIButton></template>
                 <template #body>
                   <StudioProperties :content="active.content" :selected="active.selectedElement"
-                    @text="editText" @palette="editPalette" @commit="commitEdit" />
+                    v-bind="propertyHandlers" />
                 </template>
               </UISheet>
             </div>
@@ -135,7 +143,7 @@ function moveHistory(from: "undo" | "redo", to: "undo" | "redo") {
             <WorkspaceCanvas v-if="item.value === active.id" ref="canvasView" :canvas="active" :zoom-limits="zoomLimits"
               :hide-rulers="!showRulers" v-model:view="active.view" :data-pan-tool="tool === 'pan' || undefined" @keydown.esc="selectElement(null)">
               <StudioArtwork :content="active.content" :selectable="tool === 'select'" :selected="active.selectedElement"
-                @select="selectElement" />
+                v-bind="artworkHandlers" />
             </WorkspaceCanvas>
           </template>
         </UITabs>
@@ -144,7 +152,7 @@ function moveHistory(from: "undo" | "redo", to: "undo" | "redo") {
       <template #inspector>
         <UIWorkspaceInspector title="시안 속성">
           <StudioProperties :content="active.content" :selected="active.selectedElement"
-            @text="editText" @palette="editPalette" @commit="commitEdit" />
+            v-bind="propertyHandlers" />
         </UIWorkspaceInspector>
       </template>
 

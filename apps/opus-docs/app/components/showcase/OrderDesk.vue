@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ArrowUpRight, Check, CirclePause, Clock3, List, Package, Search, Truck } from "@lucide/vue";
-import { createTableData, useAsyncAction, useOverlay, useToast } from "@connextable/ui";
+import { createTableData, defineComponentHandlers, useAsyncAction, useOverlay, useToast } from "@connextable/ui";
 import { computed, nextTick, reactive, ref, useId } from "vue";
 import { sampleOrders, type OrderStatus, type SampleOrder } from "./order-desk-data";
 
@@ -93,10 +93,18 @@ function itemDetails(order: SampleOrder) {
   ];
 }
 
-function updateStatus(order: SampleOrder, value: string | null) {
-  draftStatus[order.id] = statuses.find(status => status === value);
-  if (failedOrder.value === order.id) failedOrder.value = undefined;
-}
+const statusHandlers = new Map(sampleOrders.map(({ id }) => [id, defineComponentHandlers("Select", {
+  "onUpdate:modelValue"(value) {
+    draftStatus[id] = statuses.find(status => status === value);
+    if (failedOrder.value === id) failedOrder.value = undefined;
+  },
+})]));
+
+const drawerHandlers = defineComponentHandlers("Drawer", {
+  onAfterClose() {
+    return restoreFocus(searchId);
+  },
+});
 
 function hasStatusChange(order: SampleOrder) {
   const status = draftStatus[order.id];
@@ -127,10 +135,12 @@ async function restoreFocus(id: string) {
   if (document.activeElement === document.body) document.getElementById(id)?.focus();
 }
 
-function resetSearch() {
-  query.value = "";
-  filter.value = "all";
-}
+const resetSearchHandlers = defineComponentHandlers("Button", {
+  onClick() {
+    query.value = "";
+    filter.value = "all";
+  },
+});
 </script>
 
 <template>
@@ -197,13 +207,13 @@ function resetSearch() {
           </div>
           <div v-else class="order-empty">
             <strong>조건에 맞는 주문이 없습니다.</strong>
-            <UIButton size="sm" variant="outline" @click="resetSearch">검색과 필터 초기화</UIButton>
+            <UIButton size="sm" variant="outline" v-bind="resetSearchHandlers">검색과 필터 초기화</UIButton>
           </div>
         </section>
       </div>
     </UIDashboardPanel>
 
-    <UIDrawer :controller="detail" side="right" title="주문 상세" @after-close="restoreFocus(searchId)">
+    <UIDrawer :controller="detail" side="right" title="주문 상세" v-bind="drawerHandlers">
       <template #body="{ data: order }">
         <div class="order-detail">
           <div class="order-detail__top">
@@ -219,7 +229,7 @@ function resetSearch() {
             <UIDescriptionList density="compact" :items="[{ id: 'destination', label: '배송 지역', value: order.destination }]" />
             <p class="order-note">{{ order.note }}</p>
             <UISelect :id="statusId" :model-value="draftStatus[order.id] ?? order.status" :options="statusOptions" label="배송 상태 변경"
-              :disabled="saving" @update:model-value="value => updateStatus(order, value)" />
+              :disabled="saving" v-bind="statusHandlers.get(order.id) ?? {}" />
             <p v-if="failedOrder === order.id && !saving" class="order-save-error" role="alert">
               배송사에 상태를 전달하지 못했습니다. 선택한 상태로 다시 적용할 수 있습니다.
             </p>

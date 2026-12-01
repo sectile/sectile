@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui"
 import { ArrowLeft, Check, RotateCcw, Search } from "@lucide/vue"
 import { computed, nextTick, reactive, ref, useId, useTemplateRef } from "vue"
 
@@ -54,13 +55,15 @@ const visibleThreads = computed(() => {
 const active = computed(() => visibleThreads.value.find(thread => thread.id === selectedId.value) ?? visibleThreads.value[0])
 let openedFrom: HTMLElement | null = null
 
-async function openThread(id: string, event: MouseEvent) {
-  openedFrom = event.currentTarget as HTMLElement
-  selectedId.value = id
-  detailOpen.value = true
-  await nextTick()
-  if (!openedFrom?.getClientRects().length) detailHeading.value?.focus()
-}
+const threadHandlers = new Map(threads.value.map(({ id }) => [id, defineComponentHandlers("Button", {
+  async onClick(event) {
+    openedFrom = event.currentTarget instanceof HTMLElement ? event.currentTarget : null
+    selectedId.value = id
+    detailOpen.value = true
+    await nextTick()
+    if (!openedFrom?.getClientRects().length) detailHeading.value?.focus()
+  },
+})]))
 
 async function closeThread() {
   detailOpen.value = false
@@ -82,6 +85,8 @@ function toggleClosed(thread: Thread) {
   thread.closed = !thread.closed
   if (!visibleThreads.value.some(item => item.id === thread.id)) void closeThread()
 }
+
+const closeThreadHandlers = defineComponentHandlers("Button", { onClick: closeThread })
 </script>
 
 <template>
@@ -98,7 +103,7 @@ function toggleClosed(thread: Thread) {
         <ul v-if="visibleThreads.length" class="inbox-threads">
           <li v-for="thread in visibleThreads" :key="thread.id">
             <UIButton block layout="navigation" variant="ghost" class="inbox-thread" :aria-current="active?.id === thread.id ? 'true' : undefined"
-              @click="openThread(thread.id, $event)">
+              v-bind="threadHandlers.get(thread.id) ?? {}">
               <span class="inbox-thread__summary">
                 <span class="inbox-thread__meta">{{ thread.customer }} <span>{{ thread.id }}</span></span>
                 <strong>{{ thread.subject }}</strong>
@@ -113,7 +118,7 @@ function toggleClosed(thread: Thread) {
 
       <section v-if="active" class="inbox-detail" aria-label="문의 상세">
         <header class="inbox-detail__header">
-          <UIButton class="inbox-back" :icon="ArrowLeft" variant="ghost" size="sm" @click="closeThread">목록</UIButton>
+          <UIButton class="inbox-back" :icon="ArrowLeft" variant="ghost" size="sm" v-bind="closeThreadHandlers">목록</UIButton>
           <div class="inbox-detail__title">
             <h2 ref="detailHeading" tabindex="-1">{{ active.subject }}</h2>
             <span>{{ active.customer }} <span class="inbox-case-id">{{ active.id }}</span></span>

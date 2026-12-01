@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useScrollArea, useScrollSpy } from "@connextable/ui";
+import { defineComponentHandlers, useScrollArea, useScrollSpy } from "@connextable/ui";
 import { computed, ref, shallowRef, useTemplateRef, watch } from "vue";
 
 const props = defineProps<{ content: HTMLElement | null }>();
@@ -11,6 +11,11 @@ const { scrollToElement } = useScrollArea(scroller);
 const list = useTemplateRef<HTMLUListElement>("list");
 const narrow = ref(false);
 const expanded = ref(false);
+const outlineHandlers = defineComponentHandlers("Disclosure", {
+  "onUpdate:modelValue"(open) {
+    expanded.value = open;
+  },
+});
 const route = useRoute();
 const rail = shallowRef<{
   path: string;
@@ -145,7 +150,7 @@ watch(outline, (element, _, onCleanup) => {
   <div ref="outline" class="playground-outline" :data-compact="narrow || undefined">
     <nav v-if="headings.length" :key="route.path" aria-label="이 페이지">
       <h2 id="playground-outline-title" class="playground-outline__title">이 페이지</h2>
-      <UIDisclosure class="playground-outline__disclosure" :model-value="!narrow || expanded" @update:model-value="expanded = $event">
+      <UIDisclosure class="playground-outline__disclosure" :model-value="!narrow || expanded" v-bind="outlineHandlers">
         <UIDisclosureTrigger class="playground-outline__toggle" size="sm" variant="ghost">
           이 페이지
         </UIDisclosureTrigger>

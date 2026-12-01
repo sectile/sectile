@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { BookOpen, Braces, FileText, LayoutDashboard, MonitorPlay, Search } from "@lucide/vue";
-import { useCommandPalette, useShortcuts, type CommandPaletteGroup } from "@connextable/ui";
+import { defineComponentHandlers, useCommandPalette, useShortcuts, type CommandPaletteGroup } from "@connextable/ui";
 import { computed, ref, useTemplateRef, watch } from "vue";
 import { createDocsSearch, type DocsSearchEntry, type DocsSearchKind } from "~/data/docs-search";
 import { docsSection, docsSections, docsTopicPages } from "~/data/docs-navigation";
@@ -93,6 +93,8 @@ function moveResult(event: KeyboardEvent, direction: -1 | 1) {
   if (index === 0 && direction === -1) searchBox()?.focus();
   else links[index + direction]?.focus();
 }
+
+const openSelectedHandlers = defineComponentHandlers("Button", { onClick: openSelected });
 </script>
 
 <template>
@@ -134,7 +136,7 @@ function moveResult(event: KeyboardEvent, direction: -1 | 1) {
             <kbd data-symbol>↓</kbd>
             이동
           </span>
-          <UIButton class="docs-search__action" size="sm" variant="ghost" :disabled="!selected" @click="openSelected">
+          <UIButton class="docs-search__action" size="sm" variant="ghost" :disabled="!selected" v-bind="openSelectedHandlers">
             열기 <kbd data-symbol aria-hidden="true">↵</kbd>
           </UIButton>
           <UIButton class="docs-search__action" size="sm" variant="ghost" label="검색 닫기" @click="close">

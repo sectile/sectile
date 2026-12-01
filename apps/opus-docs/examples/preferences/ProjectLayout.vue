@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Folder } from "@lucide/vue"
-import { Button, Dashboard, DashboardNavbar, DashboardNavGroup, DashboardNavItem, DashboardPanel, DashboardSidebar, usePreference } from "@connextable/ui"
+import { Button, Dashboard, DashboardNavbar, DashboardNavGroup, DashboardNavItem, DashboardPanel, DashboardSidebar, defineComponentHandlers, usePreference } from "@connextable/ui"
 import { useId } from "vue"
 
 const sidebarPreference = {
@@ -10,6 +10,7 @@ const sidebarPreference = {
 }
 
 const { value: sidebarCollapsed, reset } = usePreference(sidebarPreference)
+const resetHandlers = defineComponentHandlers("Button", { onClick: reset })
 const projectsId = useId()
 </script>
 
@@ -29,7 +30,7 @@ const projectsId = useId()
           <DashboardNavbar>
             <strong>프로젝트</strong>
             <template #trailing>
-              <Button size="sm" variant="ghost" @click="reset">사이드바 초기화</Button>
+              <Button size="sm" variant="ghost" v-bind="resetHandlers">사이드바 초기화</Button>
             </template>
           </DashboardNavbar>
         </template>

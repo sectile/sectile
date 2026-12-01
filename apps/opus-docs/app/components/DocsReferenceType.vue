@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useAsyncAction } from "@connextable/ui";
+import { defineComponentHandlers, useAsyncAction } from "@connextable/ui";
 import { computed, ref } from "vue";
 import { publicApiDeclaration, publicApiPath, resolveApiTypes, type PublicApiTypeReference } from "~/data/public-api";
 import { preparePlaygroundCodeHighlight } from "~/utils/playground-code-highlight";
@@ -20,14 +20,16 @@ const { state, run: prepare } = useAsyncAction(async () => {
 });
 const preview = computed(() => state.value.status === "succeeded" ? state.value.result : undefined);
 
-async function updateOpen(value: boolean) {
-  if (value && !preview.value && (await prepare(undefined)).status !== "succeeded") return;
-  open.value = value;
-}
+const typeDisclosureHandlers = defineComponentHandlers("Disclosure", {
+  async "onUpdate:modelValue"(value: boolean) {
+    if (value && !preview.value && (await prepare(undefined)).status !== "succeeded") return;
+    open.value = value;
+  },
+});
 </script>
 
 <template>
-  <UIDisclosure as="li" class="docs-reference-type" :model-value="open" @update:model-value="updateOpen">
+  <UIDisclosure as="li" class="docs-reference-type" :model-value="open" v-bind="typeDisclosureHandlers">
     <div class="docs-reference-type__header">
       <UIDisclosureTrigger class="docs-reference-type__trigger" size="sm" variant="ghost"
         :loading="state.status === 'pending'" :aria-label="`${item.name} 선언 ${open ? '접기' : '펼치기'}`">

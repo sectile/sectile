@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { DateValue } from "@connextable/ui"
+import { defineComponentHandlers, type DateValue } from "@connextable/ui"
 import { Plus } from "@lucide/vue"
 import { computed, ref, useId, useTemplateRef, watch } from "vue"
 
@@ -57,18 +57,30 @@ watch(open, (visible) => {
   time.value = null
   error.value = ""
 })
-watch(room, () => { time.value = null; error.value = "" })
+watch(room, () => {
+  time.value = null
+  error.value = ""
+})
 
-function addBooking() {
-  if (!dateKey.value || !title.value.trim() || !room.value || !time.value) return
-  const option = timeOptions.value.find(option => option.value === time.value)
-  if (!option || option.disabled) {
-    error.value = "이미 예약된 시간입니다. 다른 시간을 선택하세요."
-    return
-  }
-  bookings.value.push({ id: nextId++, date: dateKey.value, room: room.value, time: time.value, title: title.value.trim() })
-  open.value = false
-}
+const timeHandlers = defineComponentHandlers("Select", {
+  "onUpdate:modelValue"(value) {
+    time.value = value
+    error.value = ""
+  },
+})
+
+const form = defineComponentHandlers("Form", {
+  onSubmit() {
+    if (!dateKey.value || !title.value.trim() || !room.value || !time.value) return
+    const option = timeOptions.value.find(option => option.value === time.value)
+    if (!option || option.disabled) {
+      error.value = "이미 예약된 시간입니다. 다른 시간을 선택하세요."
+      return
+    }
+    bookings.value.push({ id: nextId++, date: dateKey.value, room: room.value, time: time.value, title: title.value.trim() })
+    open.value = false
+  },
+})
 </script>
 
 <template>
@@ -78,7 +90,7 @@ function addBooking() {
       <UIDialog v-model:open="open" :title="`${dateLabel} 촬영실 예약`" description="예약은 90분 단위입니다." :initial-focus="titleInput?.$el">
         <template #trigger><UIButton size="sm" :icon="Plus" :disabled="!day">새 예약</UIButton></template>
         <template #body>
-          <UIForm :id="formId" class="booking-form" @submit="addBooking">
+          <UIForm :id="formId" class="booking-form" v-bind="form">
             <div class="booking-field">
               <label :for="titleId">촬영명</label>
               <UIInput :id="titleId" ref="titleInput" v-model="title" maxlength="45" />
@@ -89,7 +101,7 @@ function addBooking() {
             </div>
             <div class="booking-field">
               <label :for="timeId">시작 시간</label>
-              <UISelect :id="timeId" v-model="time" :options="timeOptions" placeholder="시간 선택" @update:model-value="error = ''" />
+              <UISelect :id="timeId" :model-value="time" :options="timeOptions" placeholder="시간 선택" v-bind="timeHandlers" />
             </div>
             <p v-if="error" role="alert" class="booking-error">{{ error }}</p>
           </UIForm>

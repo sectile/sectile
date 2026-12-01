@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui"
 import { Pause, Play, Printer } from "@lucide/vue"
 import { computed, ref, watch } from "vue"
 
@@ -32,18 +33,20 @@ watch(running, (working, _, onCleanup) => {
   onCleanup(() => clearInterval(timer))
 }, { flush: "sync" })
 
-function togglePrinting() {
-  if (running.value) {
-    running.value = false
-    return
-  }
-  if (!current.value) return
-  if (!activeId.value) {
-    activeId.value = current.value.id
-    queue.value = queue.value.slice(1)
-  }
-  running.value = true
-}
+const togglePrintingHandlers = defineComponentHandlers("Button", {
+  onClick() {
+    if (running.value) {
+      running.value = false
+      return
+    }
+    if (!current.value) return
+    if (!activeId.value) {
+      activeId.value = current.value.id
+      queue.value = queue.value.slice(1)
+    }
+    running.value = true
+  },
+})
 </script>
 
 <template>
@@ -73,7 +76,7 @@ function togglePrinting() {
             <UIProgress class="print-progress" label="출력 매수" :value="printed" :max="current.total" />
           </div>
           <div class="print-actions">
-            <UIButton size="sm" :icon="running ? Pause : Play" :variant="running ? 'outline' : 'solid'" @click="togglePrinting">
+            <UIButton size="sm" :icon="running ? Pause : Play" :variant="running ? 'outline' : 'solid'" v-bind="togglePrintingHandlers">
               {{ running ? '일시 정지' : activeId ? '인쇄 재개' : '인쇄 시작' }}
             </UIButton>
           </div>

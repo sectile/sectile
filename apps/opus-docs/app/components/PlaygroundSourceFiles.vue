@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { OverflowText } from "@connextable/ui";
+import { defineComponentHandlers, OverflowText } from "@connextable/ui";
 import { Folder } from "@lucide/vue";
 import { computed, ref, type Component } from "vue";
 import { codeLanguages } from "~/data/code-languages";
@@ -27,9 +27,11 @@ const tree = computed(() => {
   return { nodes: [...nodes.values()], folders: [...folders] };
 });
 
-function selectFile([path]: readonly string[]) {
-  if (path && filesByPath.value.has(path)) selectedPath.value = path;
-}
+const fileSelectionHandlers = defineComponentHandlers("TreeView", {
+  "onUpdate:modelValue"([path]: readonly string[]) {
+    if (path && filesByPath.value.has(path)) selectedPath.value = path;
+  },
+});
 </script>
 
 <template>
@@ -41,7 +43,7 @@ function selectFile([path]: readonly string[]) {
       :nodes="tree.nodes"
       :default-expanded-values="tree.folders"
       :model-value="[selectedFile.path]"
-      @update:model-value="selectFile"
+      v-bind="fileSelectionHandlers"
     >
       <template #item="{ id, label }">
         <OverflowText

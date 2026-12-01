@@ -39,6 +39,10 @@ function selectPart(name: string) {
   selected.value = name;
 }
 
+function previewPart(event: PointerEvent, name: string) {
+  if (event.pointerType !== "touch") selectPart(name);
+}
+
 function measure() {
   const canvas = diagram.value;
   const preferred = preferredTarget.value;
@@ -128,7 +132,7 @@ watch(diagram, (canvas, _previous, onCleanup) => {
             :variant="selected === name ? 'soft' : 'ghost'"
             :model-value="selected === name"
             :aria-describedby="`${descriptionId}-${index}`"
-            @pointerenter="(event: PointerEvent) => { if (event.pointerType !== 'touch') selectPart(name); }"
+            @pointerenter="previewPart($event, name)"
             @focus="selectPart(name)"
             @update:model-value="selectPart(name)"
           >{{ name }}</UIToggleButton>

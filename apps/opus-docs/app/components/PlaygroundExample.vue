@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useAsyncAction } from "@connextable/ui";
+import { defineComponentHandlers, useAsyncAction } from "@connextable/ui";
 import { computed, inject, onBeforeUnmount, shallowRef, useTemplateRef, watch } from "vue";
 import { playgroundPrimaryExampleKey } from "~/utils/playground-primary-example";
 import { guideThumbnailKey } from "~/utils/guide-thumbnail";
@@ -53,18 +53,20 @@ const { state, run: prepare, cancel } = useAsyncAction(async (): Promise<Prepara
 
 const codeLabel = computed(() => codeOpen.value ? "코드 접기" : state.value.status === "failed" ? "코드 다시 불러오기" : "코드 보기");
 
-async function updateCodeOpen(open: boolean) {
-  if (!open || props.sources?.length || props.code === undefined && typeof resolvedSource.value === "string") {
-    cancel();
-    codePreferences.value[codeKey] = open;
-    return;
-  }
+const sourceDisclosureHandlers = defineComponentHandlers("Disclosure", {
+  async "onUpdate:modelValue"(open: boolean) {
+    if (!open || props.sources?.length || props.code === undefined && typeof resolvedSource.value === "string") {
+      cancel();
+      codePreferences.value[codeKey] = open;
+      return;
+    }
 
-  const outcome = await prepare(undefined);
-  if (outcome.status !== "succeeded") return;
-  prepared.value = outcome.result;
-  codePreferences.value[codeKey] = true;
-}
+    const outcome = await prepare(undefined);
+    if (outcome.status !== "succeeded") return;
+    prepared.value = outcome.result;
+    codePreferences.value[codeKey] = true;
+  },
+});
 
 watch([() => props.code, () => props.source, () => props.sources?.[0]], () => cancel());
 // A route-requested code panel participates in the page render, including SSR.
@@ -83,7 +85,7 @@ watch(() => route.query.code, id => {
       class="playground-example__frame"
       variant="outline"
       :content-id="`${id}-source`"
-      @update:model-value="updateCodeOpen"
+      v-bind="sourceDisclosureHandlers"
     >
       <!-- Preview settings belong here. Controls that users operate in the example stay in its default slot. -->
       <div v-if="$slots.header" class="playground-example__header ui-field-layout" role="group" aria-label="미리보기 설정">

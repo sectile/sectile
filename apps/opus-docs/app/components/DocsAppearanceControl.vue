@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { SlidersHorizontal } from "@lucide/vue";
 import { defaultDocsAppearance, docsAppearanceOptions, docsHeaderButton, type DocsAppearance } from "~/data/docs-appearance";
 
 const appearance = defineModel<DocsAppearance>({ required: true });
-const groups = [
+const appearanceGroups = ([
   { title: "Dashboard", fields: [{ key: "dashboard", label: "프레임" }, { key: "sidebar", label: "사이드바 폭" }] },
   { title: "전역 스타일", fields: [
     { key: "theme", label: "테마" },
@@ -11,13 +12,19 @@ const groups = [
     { key: "corners", label: "모서리" },
     { key: "density", label: "밀도" },
   ] },
-] as const;
-
-function updateAppearance(key: keyof DocsAppearance, [value]: readonly string[]) {
-  if (docsAppearanceOptions[key].some(option => option.value === value)) {
-    appearance.value = { ...appearance.value, [key]: value };
-  }
-}
+] as const).map(group => ({
+  title: group.title,
+  fields: group.fields.map(field => ({
+    ...field,
+    handlers: defineComponentHandlers("ToggleGroup", {
+      "onUpdate:modelValue"([value]) {
+        if (docsAppearanceOptions[field.key].some(option => option.value === value)) {
+          appearance.value = { ...appearance.value, [field.key]: value };
+        }
+      },
+    }),
+  })),
+}));
 </script>
 
 <template>
@@ -31,13 +38,13 @@ function updateAppearance(key: keyof DocsAppearance, [value]: readonly string[])
           <UIPopoverTitle class="ui-control-text" data-ui-control-size="sm">문서 스타일</UIPopoverTitle>
           <UIButton size="sm" variant="ghost" @click="appearance = { ...defaultDocsAppearance }">초기화</UIButton>
         </header>
-        <fieldset v-for="group in groups" :key="group.title" class="docs-appearance-panel__group">
+        <fieldset v-for="group in appearanceGroups" :key="group.title" class="docs-appearance-panel__group">
           <legend>{{ group.title }}</legend>
           <div v-for="field in group.fields" :key="field.key" class="docs-appearance-panel__field">
             <span class="ui-control-text" data-ui-control-size="sm">{{ field.label }}</span>
             <UIToggleGroup :label="field.label" :options="docsAppearanceOptions[field.key]"
               :model-value="[appearance[field.key]]" :multiple="false" :deselectable="false"
-              @update:model-value="values => updateAppearance(field.key, values)" />
+              v-bind="field.handlers" />
           </div>
         </fieldset>
       </UIPopoverContent>
