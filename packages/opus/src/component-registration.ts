@@ -1,15 +1,15 @@
-import { createComponentOwner, defineComponentContract, defineComponentFeature } from "./component-contract";
+import { createComponentOwner, defineComponentContract } from "./component-contract"
 import { provideComponentOwner, provideScopedComponentOwner, useComponentOwner, useScopedComponentOwner } from "./components/component-owner";
-import { resolvePublicComponentPorts, type PublicComponentPort } from "./public-component-ports";
-import type { ComponentRegistration, PublicComponentName } from "./public-registry";
+import type { ComponentRegistration } from "./public-registry"
 
-const publicPort = defineComponentFeature((input: PublicComponentPort) => input);
-type Capability = NonNullable<ComponentRegistration["features"]>[number];
-
-const scopedFamilies: Partial<Record<string, string>> = {
-  AlertDialog: "alert-dialog", Dialog: "dialog", Drawer: "drawer", Sheet: "drawer",
-  Popover: "popover", Tooltip: "tooltip",
-};
+const overlayScopes = {
+  AlertDialog: "alert-dialog",
+  Dialog: "dialog",
+  Drawer: "drawer",
+  Sheet: "drawer",
+  Popover: "popover",
+  Tooltip: "tooltip",
+} as const
 
 const scopedPartImplementations = new WeakMap<object, object>();
 
@@ -17,31 +17,23 @@ export function scopedPartImplementation(part: object) {
   return scopedPartImplementations.get(part) ?? part;
 }
 
-export function bindPublicComponent<const Name extends PublicComponentName, Implementation>(
-  name: Name,
+export function scopeOverlayComponent<Implementation>(
   implementation: Implementation,
-  registration: ComponentRegistration,
+  { kind, owner }: Pick<ComponentRegistration, "kind"> & { readonly owner: keyof typeof overlayScopes },
 ): Implementation {
-  const { kind, owner, style, standalone } = registration;
-  const entries = resolvePublicComponentPorts(name, registration);
-  const features: Partial<Record<Capability, typeof publicPort>> = Object.fromEntries(entries.map(([key]) => [key, publicPort]));
-  const binding: Partial<Record<Capability, PublicComponentPort>> = Object.fromEntries(entries);
-  const surface = { name, owner, style, features };
-  const scope = scopedFamilies[owner];
+  // Drawer and Sheet use the same underlying context. The nearest one owns its parts.
+  const scope = overlayScopes[owner]
   if (kind === "part") {
-    if (standalone) return defineComponentContract({ ...surface, kind, standalone: true }).bind(binding).component(implementation);
-    const part = scope ? beforeSetup(implementation, () => { useScopedComponentOwner(scope, owner); }) : implementation;
-    if (scope) scopedPartImplementations.set(part as object, implementation as object);
-    return defineComponentContract({ ...surface, kind })
-      .bind({ ...binding, owner: createComponentOwner(owner) }).component(part);
+    const part = beforeSetup(implementation, () => { useScopedComponentOwner(scope, owner) })
+    scopedPartImplementations.set(part as object, implementation as object)
+    return part
   }
-  const root = scope ? beforeSetup(implementation, () => { provideScopedComponentOwner(scope, createComponentOwner(owner)); }) : implementation;
-  return defineComponentContract({ ...surface, kind }).bind(binding).component(root);
+  return beforeSetup(implementation, () => { provideScopedComponentOwner(scope, createComponentOwner(owner)) })
 }
 
 function beforeSetup<Part>(implementation: Part, establish: () => void): Part {
   if (!implementation || typeof implementation !== "object") {
-    throw new TypeError("A controller-bound factory part must be a Vue component with options.");
+    throw new TypeError("A scoped component must be a Vue component with options.")
   }
   type Setup = (this: unknown, props: unknown, context: unknown) => unknown;
   const options = implementation as { setup?: Setup; __vccOpts?: { setup?: Setup } };
