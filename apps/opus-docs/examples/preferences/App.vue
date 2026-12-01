@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { AppProvider, providePreferences } from "@connextable/ui"
+import { providePreferences, type PreferenceStorageOption } from "@connextable/ui"
 import ProjectLayout from "./ProjectLayout.vue"
 
-providePreferences({ namespace: "project-console", storage: "local" })
+const { storage = "local" } = defineProps<{ storage?: PreferenceStorageOption }>()
+providePreferences({ namespace: "project-console", storage })
 </script>
 
 <template>
-  <AppProvider>
-    <ProjectLayout />
-  </AppProvider>
+  <ProjectLayout />
 </template>

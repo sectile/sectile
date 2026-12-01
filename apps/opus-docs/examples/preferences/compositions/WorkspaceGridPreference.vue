@@ -1,20 +1,22 @@
 <script setup lang="ts">
-import { Button, Switch, providePreferences } from "@connextable/ui";
+import { Button, Switch, providePreferences } from "@connextable/ui"
 
-const { namespace, label } = defineProps<{ namespace: string; label: string }>();
-const preferences = providePreferences({ namespace });
-const { value: showGrid, reset } = preferences.usePreference({
+const { namespace, label } = defineProps<{ namespace: string; label: string }>()
+const gridPreference = {
   key: "show-grid",
   defaultValue: () => true,
   validate: (value: unknown): value is boolean => typeof value === "boolean",
-});
+}
+
+const preferences = providePreferences({ namespace })
+const { value: showGrid, reset } = preferences.usePreference(gridPreference)
 </script>
 
 <template>
   <section class="grid-preference" :aria-label="label">
     <header class="grid-preference__header">
       <strong>{{ label }}</strong>
-      <code>{{ namespace }}</code>
+      <code>{{ namespace }}:{{ gridPreference.key }}</code>
     </header>
     <div class="grid-preference__stage" aria-hidden="true">
       <div class="grid-preference__sheet" :data-grid-visible="showGrid || undefined" />

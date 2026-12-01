@@ -1,6 +1,6 @@
 .docs-guide {
   display: grid;
-  gap: var(--ui-space-3xl);
+  gap: clamp(3rem, 5vw, 4.5rem);
   padding-block-end: var(--ui-space-3xl);
 }
 
@@ -21,6 +21,10 @@
   overflow-wrap: anywhere;
 }
 
+.docs-guide > section > .playground-example {
+  margin-block: var(--ui-space-2xl) 0;
+}
+
 .docs-guide__code {
   min-inline-size: 0;
   border: 1px solid var(--ui-color-border);
@@ -31,33 +35,30 @@
   margin-block-start: var(--ui-space-sm);
 }
 
-.docs-guide-facts,
-.docs-guide-choices {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-  gap: var(--ui-space-sm);
+.docs-guide-facts {
   margin: var(--ui-space-md) 0 0;
 }
 
 .docs-guide-facts > div {
-  min-inline-size: 0;
-  padding: var(--ui-space-md);
-  border: var(--ui-frame-border-width) solid var(--ui-color-divider);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-color-surface);
+  display: grid;
+  grid-template-columns: minmax(10rem, 23%) minmax(0, 1fr);
+  gap: var(--ui-space-2xs) var(--ui-space-lg);
+  padding-block: var(--ui-space-md);
+  border-block-start: var(--ui-frame-border-width) solid var(--ui-color-divider);
 }
 
 .docs-guide-facts dt { font-weight: 700; }
 
 .docs-guide-facts dd {
-  margin: var(--ui-space-xs) 0 0;
+  margin: 0;
   color: var(--ui-color-text-muted);
   overflow-wrap: anywhere;
   word-break: keep-all;
 }
 
-.docs-guide-choices > div { min-inline-size: 0; }
-.docs-guide-choices h3 { margin-block-start: 0; }
+@media (max-width: 40rem) {
+  .docs-guide-facts > div { grid-template-columns: minmax(0, 1fr); }
+}
 
 .docs-guide-list {
   display: grid;
