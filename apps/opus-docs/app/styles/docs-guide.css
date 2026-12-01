@@ -45,6 +45,12 @@
   border-inline-start: var(--ui-frame-border-width) solid var(--ui-color-divider);
 }
 
+.docs-guide-links__link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-xs);
+}
+
 .docs-guide-links p {
   margin-block: var(--ui-space-2xs) 0;
   color: var(--ui-color-text-muted);

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ArrowDown, ArrowRight, Blocks, Layers, LayoutDashboard, MonitorPlay, Palette, SlidersHorizontal } from "@lucide/vue";
 import { docsTopics } from "~/data/docs-navigation";
+import { nuxtLogo, viteLogo, vueLogo } from "~/data/technology-logos";
 
 const layers = [
   {
@@ -27,10 +28,10 @@ const layers = [
 ];
 
 const setupGuides = [
-  { ...docsTopics.installation, anchors: ["install", "typescript"] },
-  { ...docsTopics.nuxt, anchors: ["nuxt", "nuxt-prefix"] },
-  { ...docsTopics.vite, anchors: ["vite", "vite-typescript", "vite-prefix"] },
-  { ...docsTopics.vue, anchors: ["vue", "vue-prefix", "vue-direct-import"] },
+  { ...docsTopics.installation, logo: undefined, anchors: ["install", "typescript"] },
+  { ...docsTopics.nuxt, logo: nuxtLogo, anchors: ["nuxt", "nuxt-prefix"] },
+  { ...docsTopics.vite, logo: viteLogo, anchors: ["vite", "vite-typescript", "vite-prefix"] },
+  { ...docsTopics.vue, logo: vueLogo, anchors: ["vue", "vue-prefix", "vue-direct-import"] },
 ];
 </script>
 
@@ -64,7 +65,10 @@ const setupGuides = [
       <ul class="docs-guide-links" role="list">
         <li v-for="topic in setupGuides" :key="topic.path">
           <span v-for="anchor in topic.anchors" :id="anchor" :key="anchor" class="docs-overview__anchor" aria-hidden="true" />
-          <UIAnchor :to="topic.path">{{ topic.title }}</UIAnchor>
+          <UIAnchor :to="topic.path" class="docs-guide-links__link">
+            <img v-if="topic.logo" :src="topic.logo" alt="" width="16" height="16" />
+            {{ topic.title }}
+          </UIAnchor>
           <p>{{ topic.description }}</p>
         </li>
       </ul>

@@ -1,8 +1,13 @@
 <script setup lang="ts">
 import installCommand from "../../examples/installation/install.sh?raw";
 import { docsTopics } from "~/data/docs-navigation";
+import { nuxtLogo, viteLogo, vueLogo } from "~/data/technology-logos";
 
-const integrations = [docsTopics.nuxt, docsTopics.vite, docsTopics.vue];
+const integrations = [
+  { ...docsTopics.nuxt, logo: nuxtLogo },
+  { ...docsTopics.vite, logo: viteLogo },
+  { ...docsTopics.vue, logo: vueLogo },
+];
 </script>
 
 <template>
@@ -22,7 +27,10 @@ const integrations = [docsTopics.nuxt, docsTopics.vite, docsTopics.vue];
       <h2 id="integration" data-playground-heading tabindex="-1">프로젝트에 연결</h2>
       <ul class="docs-guide-links" role="list">
         <li v-for="topic in integrations" :key="topic.path">
-          <UIAnchor :to="topic.path">{{ topic.title }}</UIAnchor>
+          <UIAnchor :to="topic.path" class="docs-guide-links__link">
+            <img :src="topic.logo" alt="" width="16" height="16" />
+            {{ topic.title }}
+          </UIAnchor>
           <p>{{ topic.description }}</p>
         </li>
       </ul>

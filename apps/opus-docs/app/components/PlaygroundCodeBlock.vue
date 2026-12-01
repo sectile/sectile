@@ -1,9 +1,18 @@
 <script setup lang="ts">
-import { Check, Copy } from "@lucide/vue";
+import { Check, Copy, Terminal } from "@lucide/vue";
 import { computed, ref, useId, useTemplateRef, watch } from "vue";
+import { jsonLogo, typescriptLogo, vueLogo } from "~/data/technology-logos";
 import type { ExampleSource } from "~/utils/example-source-file";
 import type { CodeLanguage } from "~/utils/syntax-highlighting";
 import { preparePlaygroundCodeHighlight, rememberPlaygroundCodeHighlight, type PlaygroundCodeHighlight } from "~/utils/playground-code-highlight";
+import { trimTrailingCodeLines } from "~/utils/code-line-normalization";
+
+const languageDetails: Record<CodeLanguage, { name: string; logo?: string }> = {
+  json: { name: "JSON", logo: jsonLogo },
+  shellscript: { name: "Shell" },
+  typescript: { name: "TypeScript", logo: typescriptLogo },
+  vue: { name: "Vue", logo: vueLogo },
+};
 
 const props = withDefaults(defineProps<{
   code?: string;
@@ -119,12 +128,52 @@ const renderedHTML = computed(() => {
   if (props.code !== undefined) return highlighted.value?.highlight?.html;
   return typeof props.source === "string" ? props.source : highlighted.value?.html;
 });
-const copySource = computed(() => props.code === undefined ? getSource : highlighted.value?.highlight?.code ?? props.code);
+const displayedCode = computed(() => props.code === undefined ? undefined : highlighted.value?.highlight?.code ?? props.code);
+const displayedLanguage = computed(() => languageDetails[
+  displayedCode.value === undefined ? props.language : highlighted.value?.highlight?.language ?? props.language
+]);
+const copySource = computed(() => displayedCode.value ?? getSource);
+const compact = computed(() => !props.filename && !props.resizable && displayedCode.value !== undefined
+  && !/[\r\n]/.test(trimTrailingCodeLines(displayedCode.value)));
 </script>
 
 <template>
-  <div class="playground-code-block">
-    <div v-if="filename" class="playground-code-block__filename"><code>{{ filename }}</code></div>
+  <div class="playground-code-block" :class="{ 'playground-code-block--compact': compact }">
+    <div class="playground-code-block__header">
+      <div class="playground-code-block__metadata">
+        <img
+          v-if="displayedLanguage.logo"
+          class="playground-code-block__language-icon"
+          :src="displayedLanguage.logo"
+          :alt="filename || compact ? displayedLanguage.name : ''"
+          :title="filename || compact ? displayedLanguage.name : undefined"
+          width="16"
+          height="16"
+        />
+        <span v-else class="playground-code-block__language-icon" :role="filename || compact ? 'img' : undefined"
+          :aria-label="filename || compact ? displayedLanguage.name : undefined"
+          :title="filename || compact ? displayedLanguage.name : undefined">
+          <Terminal :size="16" aria-hidden="true" />
+        </span>
+        <code v-if="filename" class="playground-code-block__filename">{{ filename }}</code>
+        <span v-else-if="!compact">{{ displayedLanguage.name }}</span>
+      </div>
+      <div v-if="renderedHTML || code !== undefined" class="playground-code-block__actions">
+        <UICopyToClipboard :value="copySource" v-slot="{ status, pending, copied, copy }">
+          <span class="playground-code-block__copy-status" role="status">{{ copied ? "복사됨" : status === "failed" ? "복사 실패" : "" }}</span>
+          <UIButton
+            class="playground-code-block__copy-button"
+            :label="filename ? `${filename} 코드 복사` : '코드 복사'"
+            :title="filename ? `${filename} 코드 복사` : '코드 복사'"
+            :icon="copied ? Check : Copy"
+            size="sm"
+            variant="ghost"
+            :loading="pending"
+            @click="copy()"
+          />
+        </UICopyToClipboard>
+      </div>
+    </div>
     <div
       :id="resizable ? contentId : undefined"
       ref="content"
@@ -147,61 +196,90 @@ const copySource = computed(() => props.code === undefined ? getSource : highlig
       :aria-valuemin="minHeight" :aria-valuemax="maxHeight" :aria-valuenow="resizedHeight ?? measuredHeight"
       @pointerdown="startResize" @pointermove="moveResize" @lostpointercapture="stopResize"
       @keydown="resizeWithKeyboard" />
-    <div v-if="renderedHTML || code !== undefined" class="playground-code-block__actions">
-      <UICopyToClipboard :value="copySource" v-slot="{ status, pending, copied, copy }">
-        <span role="status">{{ copied ? "복사됨" : status === "failed" ? "복사 실패" : "" }}</span>
-        <UIButton
-          :label="filename ? `${filename} 코드 복사` : '코드 복사'"
-          :title="filename ? `${filename} 코드 복사` : '코드 복사'"
-          :icon="copied ? Check : Copy"
-          size="sm"
-          variant="ghost"
-          :loading="pending"
-          @click="copy()"
-        />
-      </UICopyToClipboard>
-    </div>
   </div>
 </template>
 
 <style scoped>
 .playground-code-block {
-  position: relative;
+  min-inline-size: 0;
   min-block-size: calc(var(--ui-control-height-small) + 2 * var(--ui-space-xs));
   align-content: center;
   overflow: clip;
   background: var(--playground-code-surface);
 }
 
-.playground-code-block__filename {
+.playground-code-block__header {
   display: flex;
   align-items: center;
+  gap: var(--ui-space-sm);
   min-block-size: 2.75rem;
-  padding-inline: var(--ui-space-lg) 3.25rem;
+  padding-inline: var(--ui-space-lg) var(--ui-space-xs);
   border-block-end: 1px solid var(--ui-color-divider);
   background: var(--playground-code-header-surface);
-  color: var(--ui-color-text-muted);
-  font: var(--ui-font-size-metadata)/1.65 var(--ui-font-mono);
-  overflow-wrap: anywhere;
-}
-
-.playground-code-block__actions {
-  position: absolute;
-  inset-block-start: var(--ui-space-xs);
-  inset-inline-end: var(--ui-space-xs);
-  display: flex;
-  align-items: center;
-  gap: var(--ui-space-xs);
   color: var(--ui-color-text-muted);
   font-size: var(--ui-font-size-metadata);
 }
 
+.playground-code-block__metadata,
+.playground-code-block__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-xs);
+}
+
+.playground-code-block__metadata {
+  min-inline-size: 0;
+}
+
+.playground-code-block__filename {
+  min-inline-size: 0;
+  font-family: var(--ui-font-mono);
+  overflow-wrap: anywhere;
+}
+
+.playground-code-block__actions {
+  flex: none;
+  margin-inline-start: auto;
+}
+
+.playground-code-block__language-icon {
+  display: block;
+  flex: none;
+}
+
+.playground-code-block__copy-button {
+  flex: none;
+}
+
+.playground-code-block__copy-status:empty { position: absolute; }
+
+.playground-code-block--compact {
+  --playground-code-inline-start: var(--ui-space-xs);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.playground-code-block--compact > .playground-code-block__header { display: contents; }
+
+.playground-code-block--compact .playground-code-block__metadata {
+  grid-area: 1 / 1;
+  padding-inline-start: var(--ui-space-lg);
+}
+
+.playground-code-block--compact > .playground-code-block__content { grid-area: 1 / 2; }
+
+.playground-code-block--compact .playground-code-block__actions {
+  grid-area: 1 / 3;
+  padding-inline-end: var(--ui-space-xs);
+}
+
 @media (hover: hover) {
-  .playground-code-block__actions {
+  .playground-code-block__copy-button {
     transition: opacity var(--ui-motion-fast) var(--ui-ease-out);
   }
 
-  .playground-code-block:not(:hover) > .playground-code-block__actions:not(:has(:focus-visible)) {
+  .playground-code-block:not(:hover) .playground-code-block__copy-button:not(:focus-visible) {
     opacity: 0;
     pointer-events: none;
   }
@@ -256,7 +334,7 @@ const copySource = computed(() => props.code === undefined ? getSource : highlig
   flex-wrap: wrap;
   align-items: center;
   gap: var(--ui-space-sm);
-  padding: var(--ui-space-sm) 3.25rem var(--ui-space-sm) var(--ui-space-lg);
+  padding: var(--ui-space-sm) var(--ui-space-lg);
   color: var(--ui-color-text-muted);
   font-size: var(--ui-font-size-body-sm);
 }
@@ -265,7 +343,6 @@ const copySource = computed(() => props.code === undefined ? getSource : highlig
   box-sizing: border-box;
   margin: 0;
   padding: var(--ui-space-md) var(--ui-space-lg);
-  padding-inline-end: 3.25rem;
   color: var(--ui-color-text);
   font: var(--ui-font-size-metadata)/1.65 var(--ui-font-mono);
 }
@@ -287,7 +364,7 @@ const copySource = computed(() => props.code === undefined ? getSource : highlig
   grid-area: 1 / 1;
   display: block;
   padding-block: var(--ui-space-md);
-  padding-inline-end: 3.25rem;
+  padding-inline-end: var(--ui-space-lg);
   white-space: normal;
 }
 
@@ -307,7 +384,7 @@ const copySource = computed(() => props.code === undefined ? getSource : highlig
 }
 
 .playground-code-block :deep(pre.shiki:not(:has(.playground-code-gutter)) > code) {
-  padding-inline-start: var(--ui-space-lg);
+  padding-inline-start: var(--playground-code-inline-start, var(--ui-space-lg));
 }
 
 .playground-code-block :deep(pre.shiki > code > .line) {
