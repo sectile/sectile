@@ -11,7 +11,7 @@ import source from "./ButtonLinkExample.vue?example-code&raw";
   >
     <div class="example-actions">
       <UIButton to="/components/anchor" variant="outline">Anchor 문서 보기</UIButton>
-      <UIButton :to="{ path: '/components/dialog', hash: '#parts' }" variant="outline">Dialog 구성 컴포넌트 보기</UIButton>
+      <UIButton :to="{ path: '/components/dialog', hash: '#basic-example' }" variant="outline">Dialog 예제로 이동</UIButton>
       <UIButton href="https://nuxt.com/docs" external target="_blank" rel="noopener" variant="outline">Nuxt 문서 새 탭에서 열기</UIButton>
       <UIButton href="/lightbox/bunny.ko.vtt" download="bunny.ko.vtt" variant="outline">자막 파일 다운로드</UIButton>
     </div>

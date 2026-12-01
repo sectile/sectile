@@ -169,7 +169,6 @@ async function check(slug: string) {
     if (sidebarLinks.some(([, , hash]) => hash)) failures.push(`${path} guide sidebar lists in-page anchors`);
     if (ids.has("parts")) {
       expectAnchor("parts", "component parts section");
-      if (!html.includes('href="#parts"')) failures.push(`${path} has no shortcut to its component parts`);
     }
     for (const part of entry?.parts ?? []) {
       if (componentPages.has(part)) failures.push(`${path} lists independent component ${part} as a part`);

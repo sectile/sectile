@@ -8,7 +8,6 @@ import { Blocks, BookOpen, Braces, LayoutDashboard, Palette } from "@lucide/vue"
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
 import { catalogBySlug } from "~/data/catalog";
 import { relatedComponents } from "~/data/catalog-navigation";
-import { helperGroup } from "~/data/catalog-reference";
 import { defaultDocsAppearance, docsHeaderButton, docsTheme, type DocsAppearance } from "~/data/docs-appearance";
 import { docsSection, docsSections } from "~/data/docs-navigation";
 import { apiGroups } from "~/data/public-api";
@@ -47,7 +46,6 @@ const description = computed(() =>
 const standalone = computed(() => route.path.startsWith("/components/") && !catalogPage.value
   ? standaloneReference(route.path.split("/").filter(Boolean).at(-1) ?? "", route.meta.componentParts ?? [])
   : undefined);
-const hasParts = computed(() => Boolean(standalone.value?.parts.length || catalogPage.value?.parts?.some(name => !helperGroup(name))));
 const guides = useDocsGuides();
 const searchGuides = [...guides.entries.values(), ...docsSections.filter(({ id }) => id === "layouts" || id === "components" || id === "api")];
 const groups = computed(() => section.value.id === "layouts" ? guides.layouts : section.value.id === "components" ? guides.components : []);
@@ -184,7 +182,6 @@ onMounted(() => { mounted.value = true; });
         <header v-if="title" class="playground-document__header">
           <h1>{{ title }}</h1>
           <p v-if="description" class="playground-intro">{{ description }}</p>
-          <UIAnchor v-if="hasParts" class="playground-parts-link" href="#parts">구성 컴포넌트</UIAnchor>
           <nav v-if="related.length" class="playground-related" aria-label="관련 컴포넌트">
             <span>관련 컴포넌트</span>
             <UIAnchor v-for="entry in related" :key="entry.path" :to="entry.path">{{ entry.title }}</UIAnchor>
@@ -470,14 +467,6 @@ body {
   color: var(--ui-color-text-muted);
   word-break: keep-all;
   overflow-wrap: anywhere;
-}
-
-.playground-parts-link {
-  display: inline-block;
-  margin-block-start: var(--ui-space-md);
-  color: var(--ui-color-accent);
-  font-size: var(--ui-font-size-body-sm);
-  font-weight: 650;
 }
 
 .playground-related {
