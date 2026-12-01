@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { vueExampleCode } from "~/utils/vue-example-code";
+import { vueExampleCode } from "~/utils/vue-example-templates";
 
 const value = ref("40");
 const orientations = ["horizontal", "vertical"] as const;

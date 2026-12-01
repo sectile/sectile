@@ -3,7 +3,7 @@ import { hitTestChartProjection } from "@sectile/chart/query";
 import type { ChartRootProps, ChartRootSlotProps } from "@sectile/vue/chart";
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, useId, useTemplateRef, watch } from "vue";
 import { chartSeriesColor } from "./chart-colors";
-import { useOverlayLayoutMotion } from "../catalog/useOverlayLayoutMotion";
+import { useOverlayLayoutMotion } from "../catalog/overlay-layout-motion";
 import { createSharedChartTooltip, resolveChartTooltip, type ChartTooltipDatum, type ChartTooltipGroup, type ChartTooltipTarget } from "./chart-tooltip";
 
 const props = defineProps<{

@@ -17,7 +17,7 @@ import UIClearButton from "../clear/UIClearButton.vue";
 import type { ClearableProps } from "../clear/clearable";
 import { definedControlAttrs, inputStateAttrs } from "../control-attrs";
 import { controlRecipe } from "../control-recipes";
-import { attributeVariants, defineRecipe } from "../define-recipe";
+import { attributeVariants, defineRecipe } from "../recipe-variants";
 import UIFileRow from "./UIFileRow.vue";
 
 defineOptions({ inheritAttrs: false });

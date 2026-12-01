@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { vueExampleCode } from "~/utils/vue-example-code";
+import { vueExampleCode } from "~/utils/vue-example-templates";
 
 const items = ["1", "2", "3", "4", "5"];
 const rating = ref("4");

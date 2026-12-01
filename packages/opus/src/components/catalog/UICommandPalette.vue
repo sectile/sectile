@@ -5,7 +5,7 @@ import UIItemIcon from "../UIItemIcon.vue";
 import UIButton from "../button/UIButton.vue";
 import UISpinner from "../progress/UISpinner.vue";
 import UIInput from "../text-input/UIInput.vue";
-import { useCommandPalette, type CommandPaletteGroup, type CommandPaletteItem } from "./useCommandPalette";
+import { useCommandPalette, type CommandPaletteGroup, type CommandPaletteItem } from "./command-search";
 
 const props = withDefaults(defineProps<{
   groups: readonly CommandPaletteGroup<Item>[];

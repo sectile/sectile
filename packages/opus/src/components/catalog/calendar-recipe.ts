@@ -1,4 +1,4 @@
-import { attributeVariants, defineRecipe } from "../define-recipe";
+import { attributeVariants, defineRecipe } from "../recipe-variants";
 
 const calendarRecipe = defineRecipe({
   slots: {

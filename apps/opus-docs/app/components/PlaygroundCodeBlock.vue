@@ -2,7 +2,7 @@
 import { Check, Copy } from "@lucide/vue";
 import { computed, ref, useId, useTemplateRef, watch } from "vue";
 import type { ExampleSource } from "~/utils/example-source-file";
-import type { CodeLanguage } from "~/utils/highlight-example-code";
+import type { CodeLanguage } from "~/utils/syntax-highlighting";
 import { preparePlaygroundCodeHighlight, rememberPlaygroundCodeHighlight, type PlaygroundCodeHighlight } from "~/utils/playground-code-highlight";
 
 const props = withDefaults(defineProps<{

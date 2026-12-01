@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { chartSeriesColor } from "./chart-colors";
-import { attributeVariants, defineRecipe } from "../define-recipe";
+import { attributeVariants, defineRecipe } from "../recipe-variants";
 
 const legendRecipe = defineRecipe({
   slots: { root: { class: "ui-chart-legend" } },

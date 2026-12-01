@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Plus, RefreshCw, Search } from "@lucide/vue";
 import { computed, ref } from "vue";
-import { buttonExampleCode } from "~/utils/button-example-code";
+import { buttonExampleCode } from "~/utils/button-example-template";
 
 const icons = [
   { value: "RefreshCw", label: "새로고침", component: RefreshCw },

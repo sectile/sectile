@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, useId, useTemplateRef } from "vue";
-import { attributeVariants, defineRecipe } from "../define-recipe";
+import { attributeVariants, defineRecipe } from "../recipe-variants";
 import UIScrollFade from "./UIScrollFade.vue";
-import { scrollEdges, useScrollArea, type ScrollAreaController, type ScrollEdge, type ScrollState } from "./useScrollArea";
+import { scrollEdges, useScrollArea, type ScrollAreaController, type ScrollEdge, type ScrollState } from "./scroll-area-controller";
 
 type ScrollAreaSlot = Pick<ScrollAreaController, "scrollTo" | "scrollBy" | "scrollToEdge" | "scrollToElement" | "refresh"> & {
   viewportId: string;

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { vueExampleCode } from "~/utils/vue-example-code";
+import { vueExampleCode } from "~/utils/vue-example-templates";
 
 const count = ref("5");
 const layouts = ["stepper", "field"] as const;

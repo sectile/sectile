@@ -1,4 +1,4 @@
-import type { CodeLanguage } from "./highlight-example-code.ts";
+import type { CodeLanguage } from "./syntax-highlighting.ts";
 
 export interface PlaygroundCodeHighlight {
   code: string;
@@ -23,7 +23,7 @@ export function rememberPlaygroundCodeHighlight(highlight: PlaygroundCodeHighlig
 export function preparePlaygroundCodeHighlight(code: string, language: CodeLanguage) {
   const key = `${language}\0${code}`;
   const cached = highlights.get(key);
-  const result = cached ?? import("./highlight-example-code.ts").then(async ({ highlightExampleCode }) => ({
+  const result = cached ?? import("./syntax-highlighting.ts").then(async ({ highlightExampleCode }) => ({
     code,
     language,
     html: await highlightExampleCode(code, language),

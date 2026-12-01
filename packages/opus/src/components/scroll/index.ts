@@ -1,7 +1,7 @@
 export { default as UIScrollArea } from "./UIScrollArea.vue";
 export { default as UIScrollFade } from "./UIScrollFade.vue";
-export { useScrollArea, type ScrollAreaController, type ScrollAreaOptions, type ScrollState, type ScrollEdge, type ScrollToElementOptions } from "./useScrollArea";
-export { useInfiniteScroll, type InfiniteScrollOptions, type InfiniteScrollRequest } from "./useInfiniteScroll";
+export { useScrollArea, type ScrollAreaController, type ScrollAreaOptions, type ScrollState, type ScrollEdge, type ScrollToElementOptions } from "./scroll-area-controller";
+export { useInfiniteScroll, type InfiniteScrollOptions, type InfiniteScrollRequest } from "./infinite-scroll-loading";
 export { default as UIInfiniteScroll } from "./UIInfiniteScroll.vue";
 export { default as UIScrollSpy } from "./UIScrollSpy.vue";
-export { useScrollSpy, type ScrollSpyOptions, type ScrollSpySection, type ScrollToSectionOptions } from "./useScrollSpy";
+export { useScrollSpy, type ScrollSpyOptions, type ScrollSpySection, type ScrollToSectionOptions } from "./scroll-section-tracking";

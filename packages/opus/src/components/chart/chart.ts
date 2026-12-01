@@ -2,7 +2,7 @@ import { ChartBar, ChartCartesian, ChartLine, ChartRenderer, ChartRoot, ChartXAx
 import { defineComponent, h, onBeforeUnmount, onMounted, shallowRef, unref, watch, type Component, type PropType, type ShallowRef, type VNodeChild } from "vue";
 import { bindFactoryParts } from "../../component-registration";
 import { publicFactories } from "../../public-registry";
-import { defineRecipe } from "../define-recipe";
+import { defineRecipe } from "../recipe-variants";
 import { createUIChartRenderer, type ChartGrid, type ChartTickFormatter } from "./chart-renderer";
 import type { ChartCandlestickLayers } from "./chart-candlesticks";
 import UIChartLegend from "./UIChartLegend.vue";

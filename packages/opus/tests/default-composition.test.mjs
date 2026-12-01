@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createCommentVNode, createSSRApp, Fragment, h } from "vue";
 import { renderToString } from "vue/server-renderer";
-import { renderedElements } from "./rendered-elements.mjs";
+import { renderedElements } from "./rendered-markup.mjs";
 import {
   Button as UIButton, Calendar as UICalendar, DatePicker as UIDatePicker, DatePickerCell as UIDatePickerCell, DatePickerContent as UIDatePickerContent, DatePickerGrid as UIDatePickerGrid, DatePickerTrigger as UIDatePickerTrigger, DescriptionList as UIDescriptionList,
   DateRangeField as UIDateRangeField, DateRangePicker as UIDateRangePicker,

@@ -117,17 +117,17 @@ export { default as ConfirmProvider } from "./components/headless/UIConfirmProvi
 export { createUIConfirmAction as createConfirmAction, useConfirm, type ConfirmActionOptions, type ConfirmOptions } from "./components/headless/confirm";
 export { default as AsyncAction } from "./components/headless/UIAsyncAction.vue";
 export { startAsyncWork, type AsyncActionContext, type AsyncRun, type AsyncWork, type AsyncWorkOutcome, type StartAsyncWorkOptions } from "./components/headless/actions";
-export { useAsyncAction, type AsyncActionOutcome, type AsyncActionState } from "./components/headless/useAsyncAction";
+export { useAsyncAction, type AsyncActionOutcome, type AsyncActionState } from "./components/headless/async-action-controller";
 export { useActionBinding, type ActionBinding, type ActionSource } from "./components/headless/action-binding";
-export { useShortcuts, type Shortcuts, type ShortcutOptions, type ShortcutsOptions } from "./components/headless/useShortcuts";
+export { useShortcuts, type Shortcuts, type ShortcutOptions, type ShortcutsOptions } from "./components/headless/keyboard-shortcuts";
 export { createDOMActionSource } from "./components/headless/action-source";
 export type { DataSnapshot, DataSource, DataValue } from "./components/headless/data-source";
-export { useDataSource, type DataController, type DataSourceOptions } from "./components/headless/useDataSource";
-export { useOverlay, type OverlayController, type OverlayFeedbackState, type OverlayMessages, type OverlayOpenOutcome, type OverlayOptions } from "./components/catalog/useOverlay";
+export { useDataSource, type DataController, type DataSourceOptions } from "./components/headless/data-source-controller";
+export { useOverlay, type OverlayController, type OverlayFeedbackState, type OverlayMessages, type OverlayOpenOutcome, type OverlayOptions } from "./components/catalog/overlay-controller";
 export { default as OverlayMotionSurface } from "./components/catalog/UIOverlayMotionSurface.vue";
 export { default as OverflowText } from "./components/UIOverflowText.vue";
 export { styleTokens, type StyleToken, type StyleTokenKind, type StyleTokenName } from "./style/style-metadata";
-export { defineStyleRecipe, type StyleBinding, type StyleState } from "./style/defineStyleRecipe";
+export { defineStyleRecipe, type StyleBinding, type StyleState } from "./style/style-recipes";
 export { styleColorPairs, styleRoles, type ButtonLayout, type StyleRole, type StyleRoleSlot, type StyleRoleTarget } from "./style/style-roles";
 export { actionFeature, createComponentOwner, dataFeature, defineComponentContract, defineComponentFeature, styleFeature,
   type ComponentFeature, type ComponentKind, type ComponentOwner } from "./component-contract";
@@ -135,7 +135,7 @@ export { provideComponentOwner, useComponentOwner } from "./components/component
 export { defineTheme, type ThemeDefinition, type ThemeOverrides } from "./style/theme";
 export { default as ThemeProvider } from "./style/UIThemeProvider.vue";
 export { default as CommandPalette } from "./components/catalog/UICommandPalette.vue";
-export { useCommandPalette, type CommandPaletteGroup, type CommandPaletteItem, type CommandPaletteOptions, type CommandPaletteResult } from "./components/catalog/useCommandPalette";
+export { useCommandPalette, type CommandPaletteGroup, type CommandPaletteItem, type CommandPaletteOptions, type CommandPaletteResult } from "./components/catalog/command-search";
 export { default as Fullscreen } from "./components/headless/UIFullscreen.vue";
 export { default as MediaGesture } from "./components/headless/UIMediaGesture.vue";
 export { useFullscreen, type UseFullscreenOptions as FullscreenOptions,

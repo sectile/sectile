@@ -2,7 +2,7 @@
 import { SelectValue } from "@sectile/vue/select";
 import { computed } from "vue";
 import UIItemIcon from "../UIItemIcon.vue";
-import { defineRecipe } from "../define-recipe";
+import { defineRecipe } from "../recipe-variants";
 import { useSelectContext, type SelectOption } from "./select-context";
 
 defineSlots<{ default?(state: { value: string | null; option: SelectOption | undefined }): unknown }>();

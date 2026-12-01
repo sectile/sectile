@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { vueExampleCode } from "~/utils/vue-example-code";
+import { vueExampleCode } from "~/utils/vue-example-templates";
 
 const units = ["cm", "mm"].map(value => ({ value, label: value }));
 const length = ref<string | null>("12.5");

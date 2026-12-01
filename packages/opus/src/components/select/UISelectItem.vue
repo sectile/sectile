@@ -2,7 +2,7 @@
 import { Check } from "@lucide/vue";
 import { SelectItem, SelectItemIndicator, SelectItemText } from "@sectile/vue/select";
 import { useId, type Component } from "vue";
-import { defineStyleRecipe } from "../../style/defineStyleRecipe";
+import { defineStyleRecipe } from "../../style/style-recipes";
 import UIItemIcon from "../UIItemIcon.vue";
 import { roleAttributes } from "../../style/style-roles";
 import { useSelectContext } from "./select-context";

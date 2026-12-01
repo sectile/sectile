@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { DateValue } from "@sectile/temporal/date-field";
 import { computed } from "vue";
-import { useCalendarValue, type CalendarGranularity } from "./useCalendarValue";
+import { useCalendarValue, type CalendarGranularity } from "./calendar-value-format";
 
 const { value, granularity = "day", placeholder = "날짜 선택" } = defineProps<{
   value: DateValue | null;

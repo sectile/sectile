@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { type CheckboxValue } from "@connextable/ui";
 import { computed, ref } from "vue";
-import { vueExampleCode } from "~/utils/vue-example-code";
+import { vueExampleCode } from "~/utils/vue-example-templates";
 
 const checked = ref<CheckboxValue>(false);
 const disabled = ref(false);

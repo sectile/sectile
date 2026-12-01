@@ -3,7 +3,7 @@ import test from "node:test";
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { MultiThumbSlider, Slider } from "@connextable/ui";
-import { renderedElements } from "./rendered-elements.mjs";
+import { renderedElements } from "./rendered-markup.mjs";
 
 function render(component, props, content) {
   return renderToString(createSSRApp({ render: () => h(component, props, content) }));

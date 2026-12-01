@@ -6,7 +6,7 @@ import UIOpeningIcon from "../UIOpeningIcon.vue";
 import UIButton from "../button/UIButton.vue";
 import UIDisclosureContent from "../disclosure/UIDisclosureContent.vue";
 import UIScrollArea from "../scroll/UIScrollArea.vue";
-import { defineRecipe } from "../define-recipe";
+import { defineRecipe } from "../recipe-variants";
 import { useDashboardSidebar } from "./dashboard-sidebar-context";
 
 const sidebarRecipe = defineRecipe({

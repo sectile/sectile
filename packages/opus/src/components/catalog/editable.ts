@@ -14,7 +14,7 @@ import { defineComponent, h, useId, type PropType } from "vue";
 import { withControlModel } from "../clear/with-clearable";
 import { definedControlAttrs, type FormControlProps } from "../control-attrs";
 import { withPolicyProps, type WithPolicyProps } from "../policy-props";
-import { iconButtonPart } from "./icon-button-part";
+import { iconButtonPart } from "./icon-button-composition";
 
 type EditableInstance = InstanceType<typeof EditableRoot>;
 type EditableCompositionInstance = new () => Omit<EditableInstance, "$props" | "$slots"> & {

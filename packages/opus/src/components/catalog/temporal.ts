@@ -41,7 +41,7 @@ import { useCompositeValueForm } from "../form/composite-value";
 import { withPolicyProps, type ClearablePolicyComponent, type WithPolicyProps } from "../policy-props";
 import { timeColumnRecipe } from "./calendar-recipe";
 import UIScrollFade from "../scroll/UIScrollFade.vue";
-import { useScrollArea } from "../scroll/useScrollArea";
+import { useScrollArea } from "../scroll/scroll-area-controller";
 import { provideTemporalEditingFormat, withTemporalEditing, withTemporalEditingFormat, withTemporalInputAppearance } from "./temporal-input";
 import {
   withCalendarDefaults, type CalendarFormComponent, type CalendarTimeModels, type ComposedCalendarComponent, type EditableDatePickerOptions,

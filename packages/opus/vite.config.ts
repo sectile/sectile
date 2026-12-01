@@ -4,7 +4,7 @@ import ts from "typescript";
 import { defineConfig } from "vite";
 import { assertPublicExports, componentNames, composableNames, publicComponents, publicFactories, utilityNames } from "./src/public-registry.ts";
 import { resolvePublicComponentPorts } from "./src/public-component-ports.ts";
-import { styleTokenPlugin } from "./style-token-plugin.ts";
+import { styleTokenPlugin } from "./postcss-style-tokens.ts";
 
 function assertComponentBindings() {
   const file = new URL("./src/index.ts", import.meta.url);

@@ -1,4 +1,4 @@
-import { vueAttribute, vueExampleCode } from "./vue-example-code";
+import { vueAttribute, vueExampleCode } from "./vue-example-templates";
 
 type Attribute = string | boolean | Record<string, string> | undefined;
 

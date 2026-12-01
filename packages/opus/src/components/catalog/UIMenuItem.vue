@@ -5,7 +5,7 @@ import { useTemplateRef, type Component, type ComponentPublicInstance } from "vu
 import type { RouteLocationRaw } from "vue-router";
 import type { LinkPrefetchProps } from "../link-component";
 import { MenuItemLink } from "./menu-item-link";
-import { attributeVariants, defineRecipe } from "../define-recipe";
+import { attributeVariants, defineRecipe } from "../recipe-variants";
 import UISpinner from "../progress/UISpinner.vue";
 import { actionElement, useCollectionActionItem } from "./collection-actions";
 

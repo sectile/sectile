@@ -5,11 +5,11 @@ import { basename, dirname, relative, resolve } from "node:path";
 import ts from "typescript";
 import { babelParse, parse } from "vue/compiler-sfc";
 import * as lightboxMedia from "../app/data/lightbox-media.ts";
-import { highlightExampleCode } from "../app/utils/highlight-example-code.ts";
+import { highlightExampleCode } from "../app/utils/syntax-highlighting.ts";
 import { catalogGuides } from "../app/data/catalog-guides.ts";
-import type { ExampleRestore } from "../app/composables/useExampleRestore.ts";
-import { exampleImports, validateExampleControls, validateExampleVue } from "./example-imports.ts";
-import { formatDocsCode } from "./format-docs-code.ts";
+import type { ExampleRestore } from "../app/composables/example-restoration.ts";
+import { exampleImports, validateExampleControls, validateExampleVue } from "./example-source-validation.ts";
+import { formatDocsCode } from "./docs-code-formatting.ts";
 
 const exampleCodeQuery = "?example-code&raw";
 const exampleFilesQuery = "?example-files&raw";

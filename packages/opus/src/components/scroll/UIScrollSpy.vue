@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useScrollSpy, type ScrollSpySection, type ScrollToSectionOptions } from "./useScrollSpy";
+import { useScrollSpy, type ScrollSpySection, type ScrollToSectionOptions } from "./scroll-section-tracking";
 
 const props = defineProps<{
   sections: readonly ScrollSpySection[];

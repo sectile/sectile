@@ -5,11 +5,11 @@ import { fileURLToPath } from "node:url";
 import { parse } from "vue/compiler-sfc";
 import { catalog } from "../app/data/catalog.ts";
 import { catalogExampleSourcePath, catalogGuides } from "../app/data/catalog-guides.ts";
-import { highlightExampleCode } from "../app/utils/highlight-example-code.ts";
+import { highlightExampleCode } from "../app/utils/syntax-highlighting.ts";
 import { preparePlaygroundCodeHighlight, rememberPlaygroundCodeHighlight } from "../app/utils/playground-code-highlight.ts";
-import { vueExampleCode } from "../app/utils/vue-example-code.ts";
-import { formatExample, highlightExamples } from "./highlight-examples.ts";
-import { exampleImports, validateExampleControls, validateExampleVue } from "./example-imports.ts";
+import { vueExampleCode } from "../app/utils/vue-example-templates.ts";
+import { formatExample, highlightExamples } from "./example-source-plugin.ts";
+import { exampleImports, validateExampleControls, validateExampleVue } from "./example-source-validation.ts";
 
 test("copyable examples exclude stylesheets and classes owned by the preview", async () => {
   const code = await formatExample(`

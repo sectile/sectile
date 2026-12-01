@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { VNodeChild } from "vue";
-import { defineRecipe } from "./define-recipe";
+import { defineRecipe } from "./recipe-variants";
 
 defineProps<{
   label: string;

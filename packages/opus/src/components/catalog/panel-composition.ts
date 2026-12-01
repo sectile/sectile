@@ -15,7 +15,7 @@ import OverlayFeedbackRegion from "./OverlayFeedbackRegion.vue";
 import { OverlayLayerScope, withOverlayLayerPart } from "./overlay-layer-style";
 import { withAnimatedOverlayPart } from "./overlay-motion-part";
 import { provideOverlayTriggerScope, withOverlayTrigger } from "./overlay-trigger";
-import { overlayRuntime, type OverlayController, type OverlayFeedbackState } from "./useOverlay";
+import { overlayRuntime, type OverlayController, type OverlayFeedbackState } from "./overlay-controller";
 
 type PanelOptions = { title?: string; description?: string; triggerLabel?: string; triggerIcon?: Component; panelClass?: string };
 type ClosablePanel = { showClose?: boolean; closeLabel?: string };

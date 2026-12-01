@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, type Component } from "vue";
-import { useExampleRestore, type ExampleRestore } from "~/composables/useExampleRestore";
+import { useExampleRestore, type ExampleRestore } from "~/composables/example-restoration";
 import type { ExamplePresentation } from "~/utils/example-source-file";
 
 const props = defineProps<{

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, type VNodeChild } from "vue";
-import { attributeVariants, defineRecipe } from "../define-recipe";
+import { attributeVariants, defineRecipe } from "../recipe-variants";
 
 const panelRecipe = defineRecipe({
   slots: {

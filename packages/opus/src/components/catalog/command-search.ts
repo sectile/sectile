@@ -1,6 +1,6 @@
 import { computed, effectScope, getCurrentScope, onScopeDispose, shallowRef, toValue, watch, type Component, type ComputedRef, type EffectScope, type MaybeRefOrGetter } from "vue";
 import type { DataSnapshot, DataSource, DataValue } from "../headless/data-source";
-import { useDataSource, type DataController } from "../headless/useDataSource";
+import { useDataSource, type DataController } from "../headless/data-source-controller";
 
 export interface CommandPaletteItem {
   readonly id: string;

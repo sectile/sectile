@@ -3,7 +3,7 @@ import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 import githubLight from "shiki/themes/github-light.mjs";
 import githubDark from "shiki/themes/github-dark.mjs";
 import type { ShikiTransformer } from "shiki/types";
-import { trimTrailingCodeLines } from "./trim-trailing-code-lines.ts";
+import { trimTrailingCodeLines } from "./code-line-normalization.ts";
 
 const grammars = {
   json: () => import("shiki/langs/json.mjs"),

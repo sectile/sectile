@@ -1,4 +1,4 @@
-import { attributeVariants, defineRecipe } from "../define-recipe";
+import { attributeVariants, defineRecipe } from "../recipe-variants";
 import { roleAttributes } from "../../style/style-roles";
 
 export const overlayPanelRecipe = defineRecipe({

@@ -1,6 +1,6 @@
 <script setup lang="ts" generic="Item extends DescriptionItem = DescriptionItem">
 import type { VNodeChild } from "vue";
-import { attributeVariants, defineRecipe } from "./define-recipe";
+import { attributeVariants, defineRecipe } from "./recipe-variants";
 import type { DescriptionItem } from "./description-list-types";
 
 withDefaults(defineProps<{

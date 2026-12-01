@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { buttonExampleCode } from "~/utils/button-example-code";
+import { buttonExampleCode } from "~/utils/button-example-template";
 
 const block = ref(true);
 const label = "결제 단계로 이동";

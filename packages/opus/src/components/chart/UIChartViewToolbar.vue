@@ -3,7 +3,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Minus, Plus, RotateC
 import { DEFAULT_CHART_PLOT_INSETS } from "@sectile/chart/layout";
 import { ChartPanControl, ChartResetView, ChartViewControls, ChartZoomControl } from "@sectile/vue/chart";
 import { computed } from "vue";
-import { attributeVariants, defineRecipe } from "../define-recipe";
+import { attributeVariants, defineRecipe } from "../recipe-variants";
 
 const chartToolbarRecipe = defineRecipe({
   slots: { axes: { class: "ui-chart-view-toolbar__axes" } },

@@ -1,6 +1,6 @@
 <script setup lang="ts" generic="Input, Result">
 import type { AsyncWork } from "./actions";
-import { useAsyncAction, type AsyncActionOutcome, type AsyncActionState } from "./useAsyncAction";
+import { useAsyncAction, type AsyncActionOutcome, type AsyncActionState } from "./async-action-controller";
 
 const props = defineProps<{ work: AsyncWork<Input, Result> }>();
 const { state, run, cancel } = useAsyncAction((input: Input, context) => props.work(input, context));

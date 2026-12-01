@@ -5,7 +5,7 @@ import { controlFlag } from "../clear/clearable";
 import { definedControlAttrs } from "../control-attrs";
 import { withPolicyProps, type WithPolicyProps } from "../policy-props";
 import { controlRecipe } from "../control-recipes";
-import { attributeVariants, defineRecipe } from "../define-recipe";
+import { attributeVariants, defineRecipe } from "../recipe-variants";
 
 type Instance = InstanceType<typeof SpinButtonRoot>;
 type DefaultProps = {

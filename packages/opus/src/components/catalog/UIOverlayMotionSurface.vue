@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useTemplateRef } from "vue";
-import { useOverlayLayoutMotion } from "./useOverlayLayoutMotion";
+import { useOverlayLayoutMotion } from "./overlay-layout-motion";
 import OverlayMoveControls from "./OverlayMoveControls.vue";
 
 const props = withDefaults(defineProps<{

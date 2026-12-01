@@ -2,7 +2,7 @@
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Move } from "@lucide/vue";
 import { ref, useId, useTemplateRef } from "vue";
 import UIButton from "../button/UIButton.vue";
-import { useMovableOverlay, type OverlayMovePoint } from "./useMovableOverlay";
+import { useMovableOverlay, type OverlayMovePoint } from "./overlay-drag-position";
 
 const props = withDefaults(defineProps<{
   layout?: HTMLElement | null;

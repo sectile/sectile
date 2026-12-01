@@ -5,7 +5,7 @@
   "scripts": {
     "build": "nuxt build",
     "dev": "nuxt dev",
-    "test:examples": "node --test build/highlight-examples.test.ts",
+    "test:examples": "node --test build/example-sources.test.ts",
     "typecheck": "pnpm test:examples && nuxt typecheck"
   },
   "dependencies": {

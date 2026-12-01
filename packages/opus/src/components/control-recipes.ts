@@ -1,4 +1,4 @@
-import { attributeVariants, defineRecipe } from "./define-recipe";
+import { attributeVariants, defineRecipe } from "./recipe-variants";
 import { fieldLayoutClasses, roleAttributes } from "../style/style-roles";
 
 const sizes = ["sm", "md", "lg"] as const;

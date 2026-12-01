@@ -15,7 +15,7 @@ import { computed, useTemplateRef, type Component } from "vue";
 import UIButton from "../button/UIButton.vue";
 import UIItemIcon from "../UIItemIcon.vue";
 import { definedControlAttrs, useInputState } from "../control-attrs";
-import { defineRecipe } from "../define-recipe";
+import { defineRecipe } from "../recipe-variants";
 
 const transferRecipe = defineRecipe({
   slots: { root: {} },

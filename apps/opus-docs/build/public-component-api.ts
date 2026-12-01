@@ -7,7 +7,7 @@ import { catalog, catalogBySlug } from "../app/data/catalog.ts";
 import { catalogNavigation } from "../app/data/catalog-navigation.ts";
 import { layoutSlugs, renderlessSlugs } from "../app/data/docs-navigation.ts";
 import { isLongReferenceType, publicApiSlug, type ApiKind, type PublicApiDetail, type PublicApiItem } from "../app/data/public-api.ts";
-import { formatDocsCode } from "./format-docs-code.ts";
+import { formatDocsCode } from "./docs-code-formatting.ts";
 
 const declarationDirectory = fileURLToPath(new URL("../../../packages/ui/dist/", import.meta.url));
 export const publicDeclarationOptions = {

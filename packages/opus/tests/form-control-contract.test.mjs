@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
-import { renderedElements } from "./rendered-elements.mjs";
+import { renderedElements } from "./rendered-markup.mjs";
 import {
   Calendar as UICalendar, CheckboxGroup as UICheckboxGroup, CheckboxTree as UICheckboxTree, Editable as UIEditable, Form as UIForm, FormControl as UIFormControl, FormField as UIFormField, GridEditor as UIGridEditor,
   Input as UIInput, PinInput as UIPinInput, RangeCalendar as UIRangeCalendar, Select as UISelect, TagsInput as UITagsInput, ToggleButton as UIToggleButton, ToggleGroup as UIToggleGroup, TreeSelect as UITreeSelect,

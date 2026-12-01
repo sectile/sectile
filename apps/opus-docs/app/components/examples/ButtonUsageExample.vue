@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ArrowRight, Check, Plus, Search, UserRound } from "@lucide/vue";
 import { computed, ref } from "vue";
-import { buttonExampleCode } from "~/utils/button-example-code";
+import { buttonExampleCode } from "~/utils/button-example-template";
 
 const topics = {
   label: {

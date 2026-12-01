@@ -1,4 +1,4 @@
-import type { CodeLanguage } from "./highlight-example-code";
+import type { CodeLanguage } from "./syntax-highlighting";
 
 export type ExampleSource = string | (() => Promise<string | undefined>);
 

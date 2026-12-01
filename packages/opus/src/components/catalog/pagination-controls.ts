@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "@lucide/vue";
 import { PaginationFirst, PaginationLast, PaginationNext, PaginationPrevious } from "@sectile/vue/pagination";
-import { iconButtonPart } from "./icon-button-part";
+import { iconButtonPart } from "./icon-button-composition";
 
 export const UIPaginationFirst = iconButtonPart(PaginationFirst, ChevronsLeft, "첫 페이지");
 export const UIPaginationPrevious = iconButtonPart(PaginationPrevious, ChevronLeft, "이전 페이지");

@@ -2,7 +2,7 @@
 import { TreeSelectInput } from "@sectile/vue/tree-select";
 import UIFieldClear from "../clear/UIFieldClear.vue";
 import UIOpeningIcon from "../UIOpeningIcon.vue";
-import { defineRecipe } from "../define-recipe";
+import { defineRecipe } from "../recipe-variants";
 
 defineOptions({ inheritAttrs: false });
 defineProps<{ selected?: boolean; asChild?: boolean }>();

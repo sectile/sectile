@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { vueExampleCode } from "~/utils/vue-example-code";
+import { vueExampleCode } from "~/utils/vue-example-templates";
 
 const { multiline = false } = defineProps<{ multiline?: boolean }>();
 const sizes = ["sm", "md", "lg"] as const;

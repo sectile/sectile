@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, shallowRef, ref } from "vue";
-import { vueExampleCode } from "~/utils/vue-example-code";
+import { vueExampleCode } from "~/utils/vue-example-templates";
 
 const variants = ["compact", "dropzone"] as const;
 const options = variants.map(value => ({ value, label: value }));

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { attributeVariants, defineRecipe } from "../define-recipe";
+import { attributeVariants, defineRecipe } from "../recipe-variants";
 import { SelectContent, SelectViewport } from "@sectile/vue/select";
 import { useTemplateRef } from "vue";
-import { useOverlayLayoutMotion } from "../catalog/useOverlayLayoutMotion";
+import { useOverlayLayoutMotion } from "../catalog/overlay-layout-motion";
 import { useOverlayOwnerStyle } from "../catalog/overlay-layer-style";
 import { roleAttributes } from "../../style/style-roles";
 import UISelectItem from "./UISelectItem.vue";

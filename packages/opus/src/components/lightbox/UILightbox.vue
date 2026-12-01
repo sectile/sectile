@@ -8,9 +8,9 @@ import { computed, nextTick, ref, shallowRef, useTemplateRef, watch, type CSSPro
 import UIButton from "../button/UIButton.vue";
 import LightboxThumbnail from "./LightboxThumbnail.vue";
 import type { LightboxItem } from "./lightbox-types";
-import { useLightboxTransition } from "./useLightboxTransition";
-import { attributeVariants, defineRecipe } from "../define-recipe";
-import { useOverlayLayoutMotion } from "../catalog/useOverlayLayoutMotion";
+import { useLightboxTransition } from "./lightbox-item-transition";
+import { attributeVariants, defineRecipe } from "../recipe-variants";
+import { useOverlayLayoutMotion } from "../catalog/overlay-layout-motion";
 
 const lightboxRecipe = defineRecipe({
   slots: { overlay: { class: "ui-lightbox__overlay" }, panel: { class: "ui-lightbox__panel" } },

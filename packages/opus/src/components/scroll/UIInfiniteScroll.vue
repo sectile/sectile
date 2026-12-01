@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { useScrollArea, type ScrollEdge } from "./useScrollArea";
-import { useInfiniteScroll, type InfiniteScrollRequest } from "./useInfiniteScroll";
+import { useScrollArea, type ScrollEdge } from "./scroll-area-controller";
+import { useInfiniteScroll, type InfiniteScrollRequest } from "./infinite-scroll-loading";
 import type { DataSource } from "../headless/data-source";
 
 const props = withDefaults(defineProps<{

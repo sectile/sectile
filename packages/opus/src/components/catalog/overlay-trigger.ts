@@ -1,7 +1,7 @@
 import { computed, defineComponent, h, inject, mergeProps, provide, shallowRef, type Component, type ComponentPublicInstance, type InjectionKey, type Ref } from "vue";
 import { actionFeedback, type ActionSource } from "../headless/action-binding";
 import { actionElement, createDOMActionSource } from "../headless/action-source";
-import type { OverlayFeedback } from "./useOverlay";
+import type { OverlayFeedback } from "./overlay-controller";
 
 interface OverlayTriggerScope {
   readonly feedback: Readonly<Ref<OverlayFeedback | undefined>>;

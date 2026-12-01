@@ -1,7 +1,7 @@
 import { computed, nextTick, onScopeDispose, ref, toValue, watch, type MaybeRefOrGetter } from "vue";
 import type { DataSource } from "../headless/data-source";
-import { useDataSource } from "../headless/useDataSource";
-import type { ScrollAreaController, ScrollEdge } from "./useScrollArea";
+import { useDataSource } from "../headless/data-source-controller";
+import type { ScrollAreaController, ScrollEdge } from "./scroll-area-controller";
 
 export interface InfiniteScrollRequest {
   edge: ScrollEdge;

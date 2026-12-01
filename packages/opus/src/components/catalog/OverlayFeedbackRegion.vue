@@ -33,7 +33,7 @@ import { computed, nextTick, onMounted, ref, shallowRef, watch } from "vue";
 import { actionSourceElement } from "../headless/action-source";
 import UIButton from "../button/UIButton.vue";
 import UISpinner from "../progress/UISpinner.vue";
-import type { OverlayFeedback, OverlayFeedbackState, OverlayMessages } from "./useOverlay";
+import type { OverlayFeedback, OverlayFeedbackState, OverlayMessages } from "./overlay-controller";
 
 const props = defineProps<{ state?: OverlayFeedback; messages: OverlayMessages }>();
 defineSlots<{ default?(state: OverlayFeedbackState): unknown }>();

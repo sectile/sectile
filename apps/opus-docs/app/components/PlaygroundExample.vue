@@ -4,7 +4,7 @@ import { computed, inject, onBeforeUnmount, shallowRef, useTemplateRef, watch } 
 import { playgroundPrimaryExampleKey } from "~/utils/playground-primary-example";
 import { guideThumbnailKey } from "~/utils/guide-thumbnail";
 import type { ExampleSource, ExampleSourceFile } from "~/utils/example-source-file";
-import type { VueExampleCode } from "~/utils/vue-example-code";
+import type { VueExampleCode } from "~/utils/vue-example-templates";
 import { preparePlaygroundCodeHighlight, type PlaygroundCodeHighlight } from "~/utils/playground-code-highlight";
 import PlaygroundCodeBlock from "./PlaygroundCodeBlock.vue";
 import PlaygroundSourceFiles from "./PlaygroundSourceFiles.vue";

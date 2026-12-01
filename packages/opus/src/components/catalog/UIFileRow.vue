@@ -2,7 +2,7 @@
 import { FileText } from "@lucide/vue";
 import { computed, onMounted, ref, useTemplateRef, watchEffect } from "vue";
 import { controlRecipe } from "../control-recipes";
-import { defineRecipe } from "../define-recipe";
+import { defineRecipe } from "../recipe-variants";
 import UIOverflowText from "../UIOverflowText.vue";
 
 const props = defineProps<{ file?: File | null; placeholder?: string; preview?: boolean; size?: "sm" | "md" | "lg" }>();

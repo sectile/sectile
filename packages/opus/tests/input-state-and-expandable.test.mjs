@@ -3,7 +3,7 @@ import test from "node:test";
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { Calendar, CheckboxTree, Disclosure, DisclosureContent, DisclosureTrigger, Editable, FileInput, FileUploadQueue, Form, FormField, GridEditor, PinInput, Select, SequenceReorder, SequenceReorderItem, TreeReorder, TreeReorderItem } from "@connextable/ui";
-import { renderedElements } from "./rendered-elements.mjs";
+import { renderedElements } from "./rendered-markup.mjs";
 
 const render = (component, props, children) => renderToString(createSSRApp({ render: () => h(component, props, children) }));
 

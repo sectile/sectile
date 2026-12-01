@@ -1,9 +1,9 @@
 import { fileURLToPath } from "node:url";
-import { highlightExamples } from "./build/highlight-examples";
-import { interactionStyles } from "./build/interaction-styles";
-import { catalogReferenceExamples } from "./build/catalog-reference-examples";
+import { highlightExamples } from "./build/example-source-plugin";
+import { interactionStyles } from "./build/interaction-style-plugin";
+import { catalogReferenceExamples } from "./build/catalog-reference-plugin";
 import publicApiModule from "./build/public-api-module";
-import { styleTokenPlugin } from "../../packages/ui/style-token-plugin";
+import { styleTokenPlugin } from "../../packages/ui/postcss-style-tokens";
 
 const docsDev = process.env.CONNEXTABLE_DOCS_DEV === "1";
 const devUi = new URL("../../packages/ui/node_modules/.cache/connextable-docs/", import.meta.url);
@@ -18,16 +18,16 @@ export default defineNuxtConfig({
     // Reload the docs module when its build code or config-time catalog data changes.
     ...["catalog", "catalog-guides", "catalog-navigation", "docs-navigation", "catalog-reference", "catalog-example-sections"].map(file =>
       fileURLToPath(new URL(`./app/data/${file}.ts`, import.meta.url))),
-    fileURLToPath(new URL("./app/utils/highlight-example-code.ts", import.meta.url)),
-    fileURLToPath(new URL("./build/highlight-examples.ts", import.meta.url)),
-    fileURLToPath(new URL("./build/format-docs-code.ts", import.meta.url)),
+    fileURLToPath(new URL("./app/utils/syntax-highlighting.ts", import.meta.url)),
+    fileURLToPath(new URL("./build/example-source-plugin.ts", import.meta.url)),
+    fileURLToPath(new URL("./build/docs-code-formatting.ts", import.meta.url)),
     fileURLToPath(new URL("./build/public-component-api.ts", import.meta.url)),
     fileURLToPath(new URL("./build/public-api-module.ts", import.meta.url)),
     fileURLToPath(new URL("./build/public-api-project.ts", import.meta.url)),
     fileURLToPath(new URL("../../packages/ui/tsconfig.build.json", import.meta.url)),
-    fileURLToPath(new URL("./build/example-imports.ts", import.meta.url)),
-    fileURLToPath(new URL("./build/catalog-reference-examples.ts", import.meta.url)),
-    fileURLToPath(new URL("../../packages/ui/style-token-plugin.ts", import.meta.url)),
+    fileURLToPath(new URL("./build/example-source-validation.ts", import.meta.url)),
+    fileURLToPath(new URL("./build/catalog-reference-plugin.ts", import.meta.url)),
+    fileURLToPath(new URL("../../packages/ui/postcss-style-tokens.ts", import.meta.url)),
     fileURLToPath(new URL("../../packages/ui/src/style/interaction-state.ts", import.meta.url)),
     fileURLToPath(new URL("../../pnpm-lock.yaml", import.meta.url)),
   ],

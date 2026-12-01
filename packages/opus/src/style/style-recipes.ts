@@ -1,5 +1,5 @@
 import type { CSSProperties } from "vue";
-import { defineRecipe, type ExactVariantSlots } from "../components/define-recipe";
+import { defineRecipe, type ExactVariantSlots } from "../components/recipe-variants";
 import { interactionStyleAttributes } from "./interaction-state";
 import type { StyleToken } from "./style-metadata";
 import { fieldLayoutClasses, roleAttributes, type ButtonLayout, type StyleRole, type StyleRoleTarget } from "./style-roles";

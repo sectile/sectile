@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { type CheckboxValue } from "@connextable/ui";
 import { ref } from "vue";
-import { vueExampleCode } from "~/utils/vue-example-code";
+import { vueExampleCode } from "~/utils/vue-example-templates";
 
 const initial = "indeterminate";
 const label = "선택 상태";

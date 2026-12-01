@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { attributeVariants, defineRecipe } from "../define-recipe";
+import { attributeVariants, defineRecipe } from "../recipe-variants";
 import UIOverflowText from "../UIOverflowText.vue";
 const rangeValueRecipe = defineRecipe({
   slots: { root: { class: "ui-picker-range-value" } },

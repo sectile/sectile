@@ -3,7 +3,7 @@ import test from "node:test";
 import { createSSRApp, effectScope, h, watch } from "vue";
 import { Drawer, DrawerTrigger, Sheet, SheetTrigger, useOverlay } from "@connextable/ui";
 import { renderToString } from "vue/server-renderer";
-import { overlayRuntime } from "../dist/components/catalog/useOverlay.js";
+import { overlayRuntime } from "../dist/components/catalog/overlay-controller.js";
 
 test("a nested Sheet cannot adopt a Drawer trigger from an enclosing Drawer", async () => {
   function render(trigger) {

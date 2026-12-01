@@ -4,10 +4,10 @@ import { computed, nextTick, onBeforeUnmount, shallowRef, useId, useTemplateRef,
 import type { RouteLocationRaw } from "vue-router";
 import type { LinkPrefetchProps } from "../link-component";
 import { UIAnchor } from "./anchor";
-import { useOverlayLayoutMotion } from "./useOverlayLayoutMotion";
+import { useOverlayLayoutMotion } from "./overlay-layout-motion";
 import UIItemIcon from "../UIItemIcon.vue";
 import UIOpeningIcon from "../UIOpeningIcon.vue";
-import { defineRecipe } from "../define-recipe";
+import { defineRecipe } from "../recipe-variants";
 
 const navigationPopoverRecipe = defineRecipe({
   slots: { root: { class: "ui-navigation-popover" } },

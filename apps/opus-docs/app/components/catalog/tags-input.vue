@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { vueExampleCode } from "~/utils/vue-example-code";
+import { vueExampleCode } from "~/utils/vue-example-templates";
 
 const initialTags = ["Vue", "DOM", "접근성"];
 const tags = ref<readonly string[]>(initialTags);

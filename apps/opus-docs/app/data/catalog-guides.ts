@@ -1,5 +1,5 @@
 import type { ApiNotes } from "./catalog-reference";
-import type { ExampleRestore } from "../composables/useExampleRestore";
+import type { ExampleRestore } from "../composables/example-restoration";
 
 export function catalogExampleSourcePath(preview: string, sourceFile?: string) {
   return sourceFile ? `sources/${sourceFile}.vue` : preview;
