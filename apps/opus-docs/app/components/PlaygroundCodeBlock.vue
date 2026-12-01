@@ -1,18 +1,11 @@
 <script setup lang="ts">
-import { Check, Copy, Terminal } from "@lucide/vue";
+import { Check, Copy } from "@lucide/vue";
 import { computed, ref, useId, useTemplateRef, watch } from "vue";
-import { jsonLogo, typescriptLogo, vueLogo } from "~/data/technology-logos";
+import { codeLanguages } from "~/data/code-languages";
 import type { ExampleSource } from "~/utils/example-source-file";
 import type { CodeLanguage } from "~/utils/syntax-highlighting";
 import { preparePlaygroundCodeHighlight, rememberPlaygroundCodeHighlight, type PlaygroundCodeHighlight } from "~/utils/playground-code-highlight";
 import { trimTrailingCodeLines } from "~/utils/code-line-normalization";
-
-const languageDetails: Record<CodeLanguage, { name: string; logo?: string }> = {
-  json: { name: "JSON", logo: jsonLogo },
-  shellscript: { name: "Shell" },
-  typescript: { name: "TypeScript", logo: typescriptLogo },
-  vue: { name: "Vue", logo: vueLogo },
-};
 
 const props = defineProps<{
   code?: string;
@@ -146,7 +139,7 @@ const renderedHTML = computed(() => {
   return typeof props.source === "string" ? props.source : highlighted.value?.html;
 });
 const displayedCode = computed(() => requestedCode.value === undefined ? undefined : displayedHighlight.value?.code ?? requestedCode.value);
-const displayedLanguage = computed(() => languageDetails[
+const displayedLanguage = computed(() => codeLanguages[
   displayedCode.value === undefined ? requestedLanguage.value : displayedHighlight.value?.language ?? requestedLanguage.value
 ]);
 const copySource = computed(() => displayedCode.value ?? getSource);
@@ -158,19 +151,10 @@ const compact = computed(() => !props.filename && !props.resizable && displayedC
   <div class="playground-code-block" :class="{ 'playground-code-block--compact': compact }">
     <div class="playground-code-block__header">
       <div v-if="!compact" class="playground-code-block__metadata">
-        <img
-          v-if="displayedLanguage.logo"
-          class="playground-code-block__language-icon"
-          :src="displayedLanguage.logo"
-          :alt="filename ? displayedLanguage.name : ''"
-          :title="filename ? displayedLanguage.name : undefined"
-          width="16"
-          height="16"
-        />
-        <span v-else class="playground-code-block__language-icon" :role="filename ? 'img' : undefined"
+        <span class="playground-code-block__language-icon" :role="filename ? 'img' : undefined"
           :aria-label="filename ? displayedLanguage.name : undefined"
           :title="filename ? displayedLanguage.name : undefined">
-          <Terminal :size="16" aria-hidden="true" />
+          <component :is="displayedLanguage.icon" :size="16" aria-hidden="true" />
         </span>
         <code v-if="filename" class="playground-code-block__filename">{{ filename }}</code>
         <span v-else>{{ displayedLanguage.name }}</span>
@@ -260,7 +244,7 @@ const compact = computed(() => !props.filename && !props.resizable && displayedC
 }
 
 .playground-code-block__language-icon {
-  display: block;
+  display: inline-grid;
   flex: none;
 }
 

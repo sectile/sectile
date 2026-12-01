@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { OverflowText } from "@connextable/ui";
-import { FileCode, Folder } from "@lucide/vue";
-import { computed, ref } from "vue";
+import { Folder } from "@lucide/vue";
+import { computed, ref, type Component } from "vue";
+import { codeLanguages } from "~/data/code-languages";
 import type { ExampleSourceFile } from "~/utils/example-source-file";
 import PlaygroundCodeBlock from "./PlaygroundCodeBlock.vue";
 
@@ -10,16 +11,16 @@ const selectedPath = ref<string>();
 const filesByPath = computed(() => new Map(files.map(file => [file.path, file])));
 const selectedFile = computed(() => filesByPath.value.get(selectedPath.value ?? "") ?? files[0]);
 const tree = computed(() => {
-  const nodes = new Map<string, { id: string; parentID: string | null; label: string; icon: typeof FileCode }>();
+  const nodes = new Map<string, { id: string; parentID: string | null; label: string; icon: Component }>();
   const folders = new Set<string>();
-  for (const { path } of files) {
+  for (const { path, language } of files) {
     const segments = path.split("/");
     let parentID: string | null = null;
     for (const [index, label] of segments.entries()) {
       const id: string = parentID ? `${parentID}/${label}` : label;
       const isFolder = index < segments.length - 1;
       if (isFolder) folders.add(id);
-      if (!nodes.has(id)) nodes.set(id, { id, parentID, label, icon: isFolder ? Folder : FileCode });
+      if (!nodes.has(id)) nodes.set(id, { id, parentID, label, icon: isFolder ? Folder : codeLanguages[language].icon });
       parentID = id;
     }
   }
