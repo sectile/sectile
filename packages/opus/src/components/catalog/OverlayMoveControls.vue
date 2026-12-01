@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Move } from "@lucide/vue";
 import { ref, useId, useTemplateRef } from "vue";
+import { defineComponentHandlers } from "../../component-handlers";
 import UIButton from "../button/UIButton.vue";
 import { useMovableOverlay, type OverlayMovePoint } from "./overlay-drag-position";
 
@@ -21,9 +22,11 @@ const steps = [
   { x: 0, y: 16, icon: ArrowDown, label: "아래로 이동" },
 ];
 
-function toggle(event: MouseEvent) {
-  if (move.acceptClick(event)) expanded.value = !expanded.value;
-}
+const toggleHandlers = defineComponentHandlers(UIButton, {
+  onClick(event) {
+    if (move.acceptClick(event)) expanded.value = !expanded.value;
+  },
+});
 
 function closeControls(event: KeyboardEvent) {
   if (!expanded.value) return;
@@ -44,7 +47,7 @@ function leaveControls(event: FocusEvent) {
       <UIButton
         class="ui-overlay-move-handle" :label="label" :icon="Move" variant="ghost" size="sm"
         :aria-expanded="expanded" :aria-controls="expanded ? id : undefined"
-        @click="toggle" @pointerdown="move.down" @pointermove="move.pointerMove"
+        v-bind="toggleHandlers" @pointerdown="move.down" @pointermove="move.pointerMove"
         @pointerup="move.finish($event)" @pointercancel="move.finish($event, true)" @lostpointercapture="move.finish($event, true)"
       />
     </span>

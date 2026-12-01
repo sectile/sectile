@@ -7,6 +7,7 @@ import {
   type TagsInputRootSlotProps,
 } from "@sectile/vue/tags-input";
 import { computed, mergeProps, ref, type SetupContext } from "vue";
+import { defineComponentHandlers } from "../../component-handlers";
 import { useClearableValue } from "../clear/clearable";
 import { definedControlAttrs } from "../control-attrs";
 import { fieldRecipe } from "../control-recipes";
@@ -62,6 +63,9 @@ function updateValue(value: readonly string[]) {
   tags.set(value);
 }
 
+const inputHandlers = defineComponentHandlers(TagsInputRoot, { "onUpdate:modelValue": updateValue });
+const chipHandlers = defineComponentHandlers(UITagChips, { onReorder: updateValue });
+
 function paste(event: ClipboardEvent, scope: TagsInputRootSlotProps) {
   if (!props.splitPaste || scope.disabled || scope.readonly) return;
   const source = event.clipboardData?.getData("text/plain");
@@ -97,19 +101,18 @@ function paste(event: ClipboardEvent, scope: TagsInputRootSlotProps) {
 <template>
   <FormValue v-slot="bindings">
     <TagsInputRoot
-      v-bind="mergeProps({ ...rootProps, ...bindings, ...$attrs, policies, disabled: bindings.disabled, readonly: bindings.readonly }, fieldRecipe({ layout: 'tags', size, appearance: variant }).root)"
+      v-bind="mergeProps({ ...rootProps, ...bindings, ...$attrs, policies, disabled: bindings.disabled, readonly: bindings.readonly }, fieldRecipe({ layout: 'tags', size, appearance: variant }).root, inputHandlers)"
       v-slot="state"
       :as-child="false"
       :model-value="tags.value.value"
       :input-value="draft.value.value"
-      @update:model-value="updateValue"
       @update:input-value="draft.set"
     >
       <UITagChips
         :value="state.value"
         :readonly="state.readonly"
         :reorderable="reorderable && !state.readonly && !state.disabled && state.value.length > 1"
-        @reorder="updateValue"
+        v-bind="chipHandlers"
       >
         <template v-if="$slots['tag-icon']" #icon="{ tag }">
           <slot name="tag-icon" :tag="tag" />

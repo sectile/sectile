@@ -5,6 +5,7 @@ import {
 import { useMediaGesture } from "@sectile/vue/media-gesture";
 import { ChevronLeft, ChevronRight, X } from "@lucide/vue";
 import { computed, nextTick, ref, shallowRef, useTemplateRef, watch, type CSSProperties } from "vue";
+import { defineComponentHandlers } from "../../component-handlers";
 import UIButton from "../button/UIButton.vue";
 import LightboxThumbnail from "./LightboxThumbnail.vue";
 import type { LightboxItem } from "./lightbox-types";
@@ -292,11 +293,12 @@ function onPointerDown(event: PointerEvent) {
   admitsTouch = event.pointerType === "touch" && event.isPrimary;
   if (event.pointerType === "touch" && !event.isPrimary) clearSwipe();
 }
+const dialogHandlers = defineComponentHandlers(DialogRoot, { "onUpdate:open": onDialogOpenChange });
 </script>
 
 <template>
   <DialogRoot :open="displayedOpen" :label="label" :restore-focus-target="opener"
-    :close-on-interact-outside="closeOnInteractOutside" unmount-on-exit @update:open="onDialogOpenChange">
+    :close-on-interact-outside="closeOnInteractOutside" unmount-on-exit v-bind="dialogHandlers">
     <slot :items="items" :open-at="openAt">
       <div ref="gallery" class="ui-lightbox__gallery">
         <button v-for="(item, position) in items" :key="item.id" type="button" class="ui-lightbox__trigger"

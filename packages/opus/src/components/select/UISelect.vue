@@ -2,6 +2,7 @@
 import { provideFormControlReset } from "@sectile/vue/form-boundary";
 import { SelectPortal, SelectRoot, type SelectRootProps } from "@sectile/vue/select";
 import { computed, provide, ref, useId, watch, type AriaAttributes } from "vue";
+import { defineComponentHandlers } from "../../component-handlers";
 import { provideClearable, useClearableValue, type ClearableProps } from "../clear/clearable";
 import { definedControlAttrs, useInputState } from "../control-attrs";
 import { useSelectionOptions } from "../selection/selection-options";
@@ -82,6 +83,8 @@ function updateOpen(open: boolean) {
   emit("update:open", open);
 }
 
+const rootHandlers = defineComponentHandlers(SelectRoot, { "onUpdate:open": updateOpen });
+
 provideClearable({
   enabled: () => props.clearable,
   label: () => props.clearLabel,
@@ -128,7 +131,7 @@ provide(selectKey, {
 <template>
   <div class="ui-select">
     <SelectRoot
-      v-bind="{ ...positioning, ...definedControlAttrs({ disabled: options.length === 0 ? true : disabled, readonly, name, form, required: isRequired && editable }) }"
+      v-bind="{ ...positioning, ...definedControlAttrs({ disabled: options.length === 0 ? true : disabled, readonly, name, form, required: isRequired && editable }), ...rootHandlers }"
       :label="ariaLabel ?? label"
       :items="values"
       :disabled-items="disabledValues"
@@ -142,7 +145,6 @@ provide(selectKey, {
       :unmount-on-exit="unmountOnExit"
       :policies="policies"
       @update:model-value="selection.set"
-      @update:open="updateOpen"
       @highlight="emit('highlight', $event)"
     >
       <UISelectTrigger v-bind="$attrs" :variant="variant">

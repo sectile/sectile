@@ -5,6 +5,7 @@ import {
   MonthPickerCell, MonthPickerGrid, MonthPickerInput, MonthPickerRoot,
 } from "@sectile/vue/temporal/month-picker";
 import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
+import { defineComponentHandlers } from "../../component-handlers";
 import UIOpeningIcon from "../UIOpeningIcon.vue";
 import UICalendarNavigationButton from "./UICalendarNavigationButton.vue";
 import UICalendarPeriodHeader from "./UICalendarPeriodHeader.vue";
@@ -51,13 +52,15 @@ function chooseYear(year: number, month: number) {
   monthHighlight.value = { year, month, day: 1 };
 }
 
-async function chooseMonth(date: DateValue | null) {
-  if (!date) return;
-  emit("navigate", date);
-  periodOpen.value = false;
-  await nextTick();
-  focusHighlightedCell(period.value);
-}
+const monthHandlers = defineComponentHandlers(MonthPickerRoot, {
+  async "onUpdate:modelValue"(date) {
+    if (!date) return;
+    emit("navigate", date);
+    periodOpen.value = false;
+    await nextTick();
+    focusHighlightedCell(period.value);
+  },
+});
 
 function focusHighlightedCell(grid: ParentNode | null) {
   grid?.querySelector<HTMLElement>("[role='gridcell'][tabindex='0']")?.focus({ preventScroll: true });
@@ -74,7 +77,7 @@ function focusHighlightedCell(grid: ParentNode | null) {
       :policies="monthPolicies"
       v-model:highlighted-value="monthHighlight"
       v-slot="state"
-      @update:model-value="chooseMonth"
+      v-bind="monthHandlers"
     >
       <MonthPickerInput hidden />
       <UICalendarPeriodHeader

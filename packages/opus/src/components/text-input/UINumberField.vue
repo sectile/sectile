@@ -2,6 +2,7 @@
 import { NumberField, type NumberFieldExpose, type NumberFieldProps } from "@sectile/vue/number-field";
 import { provideFormControlReset } from "@sectile/vue/form-boundary";
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from "vue";
+import { defineComponentHandlers } from "../../component-handlers";
 import UIClearButton from "../clear/UIClearButton.vue";
 import type { ClearableProps } from "../clear/clearable";
 import { definedControlAttrs, useInputState } from "../control-attrs";
@@ -65,14 +66,16 @@ function updateValue(value: string | null) {
   emit("update:modelValue", value);
 }
 
-async function clear() {
-  if (!canClear.value) return;
-  const result = await control.value?.clear();
-  if (result?.status !== "accepted") return;
-  await nextTick();
-  text.value = control.value?.getText() ?? "";
-  focusInput();
-}
+const clearHandlers = defineComponentHandlers(UIClearButton, {
+  async onClick() {
+    if (!canClear.value) return;
+    const result = await control.value?.clear();
+    if (result?.status !== "accepted") return;
+    await nextTick();
+    text.value = control.value?.getText() ?? "";
+    focusInput();
+  },
+});
 </script>
 
 <template>
@@ -95,6 +98,6 @@ async function clear() {
       @change="syncText"
     />
     <span v-if="unit" :id="unitId" class="ui-numeric-unit">{{ unit }}</span>
-    <UIClearButton v-if="canClear" :label="clearLabel ?? '수량 지우기'" @click="clear" />
+    <UIClearButton v-if="canClear" :label="clearLabel ?? '수량 지우기'" v-bind="clearHandlers" />
   </span>
 </template>

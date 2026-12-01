@@ -1,16 +1,19 @@
 <script setup lang="ts">
 import { Pencil } from "@lucide/vue";
 import { nextTick } from "vue";
+import { defineComponentHandlers } from "../../component-handlers";
 import UIButton from "../button/UIButton.vue";
 
 const emit = defineEmits<{ click: [event: MouseEvent] }>();
 
-async function activate(event: MouseEvent) {
-  const cell = (event.currentTarget as HTMLButtonElement).closest("[data-part='cell']");
-  emit("click", event);
-  await nextTick();
-  cell?.querySelector<HTMLElement>("[data-part='editor']:not([hidden])")?.focus();
-}
+const activateHandlers = defineComponentHandlers(UIButton, {
+  async onClick(event) {
+    const cell = (event.currentTarget as HTMLButtonElement).closest("[data-part='cell']");
+    emit("click", event);
+    await nextTick();
+    cell?.querySelector<HTMLElement>("[data-part='editor']:not([hidden])")?.focus();
+  },
+});
 </script>
 
 <template>
@@ -19,7 +22,7 @@ async function activate(event: MouseEvent) {
     size="sm"
     layout="inline"
     class="ui-tabular-edit-trigger"
-    @click="activate"
+    v-bind="activateHandlers"
     @keydown.enter.stop
     @keydown.space.stop
   >

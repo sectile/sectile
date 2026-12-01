@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { GripVertical, X } from "@lucide/vue";
 import { computed, nextTick } from "vue";
+import { defineComponentHandlers } from "../../component-handlers";
 import {
   UIReorderFeedback,
   UIReorderGroup,
@@ -38,25 +39,27 @@ function isolateReorderArrows(event: KeyboardEvent) {
   }
 }
 
-async function reorder(order: readonly string[]) {
-  const next = order.map((id) => textById.value.get(id));
-  if (!next.every((tag) => tag !== undefined)) return;
+const reorderHandlers = defineComponentHandlers(UISequenceReorder, {
+  async "onUpdate:items"(order) {
+    const next = order.map(id => textById.value.get(id));
+    if (!next.every(tag => tag !== undefined)) return;
 
-  const activeElement = document.activeElement;
-  const handle = activeElement?.matches(".ui-tags-input__chip")
-    ? activeElement.querySelector(".ui-tags-input__handle")
-    : activeElement;
-  const sorter = handle?.closest(".ui-tags-input__sorter");
-  emit("reorder", next);
-  if (!(handle instanceof HTMLElement) || !sorter || !handle.matches(".ui-tags-input__handle")) return;
+    const activeElement = document.activeElement;
+    const handle = activeElement?.matches(".ui-tags-input__chip")
+      ? activeElement.querySelector(".ui-tags-input__handle")
+      : activeElement;
+    const sorter = handle?.closest(".ui-tags-input__sorter");
+    emit("reorder", next);
+    if (!(handle instanceof HTMLElement) || !sorter || !handle.matches(".ui-tags-input__handle")) return;
 
-  // Updating the tag indexes also refreshes Sectile's delete-button focus.
-  await nextTick();
-  const active = handle.ownerDocument.activeElement;
-  if (handle.isConnected && (active === handle.ownerDocument.body || sorter.contains(active))) {
-    handle.focus({ preventScroll: true });
-  }
-}
+    // Updating the tag indexes also refreshes Sectile's delete-button focus.
+    await nextTick();
+    const active = handle.ownerDocument.activeElement;
+    if (handle.isConnected && (active === handle.ownerDocument.body || sorter.contains(active))) {
+      handle.focus({ preventScroll: true });
+    }
+  },
+});
 </script>
 
 <template>
@@ -71,7 +74,7 @@ async function reorder(order: readonly string[]) {
     label="태그 순서"
     class="ui-tags-input__sorter"
     @keydown="isolateReorderArrows"
-    @update:items="reorder"
+    v-bind="reorderHandlers"
   >
     <UIReorderGroup
       layout="wrap"

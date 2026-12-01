@@ -4,6 +4,7 @@ import { DisclosureTrigger } from "@sectile/vue/disclosure";
 import { TooltipArrow, TooltipContent, TooltipPortal, TooltipTrigger } from "@sectile/vue/tooltip";
 import { computed, ref, useId, useTemplateRef, watch, type AriaAttributes, type Component, type VNodeChild } from "vue";
 import type { RouteLocationRaw } from "vue-router";
+import { defineComponentHandlers } from "../../component-handlers";
 import { interactionStyleAttributes } from "../../style/interaction-state";
 import UIButton from "../button/UIButton.vue";
 import { UITooltip } from "../catalog/tooltip";
@@ -60,10 +61,13 @@ function toggleChildren() {
   }
 }
 
-function onAction() {
-  closeTooltip();
-  if (!isLink.value && slots.children) toggleChildren();
-}
+const toggleHandlers = defineComponentHandlers(UIButton, { onClick: toggleChildren });
+const actionHandlers = defineComponentHandlers(UIButton, {
+  onClick() {
+    closeTooltip();
+    if (!isLink.value && slots.children) toggleChildren();
+  },
+});
 
 function closeTooltip() {
   tooltipOpen.value = false;
@@ -87,9 +91,11 @@ function onPointerLeave(event: PointerEvent) {
   }
 }
 
-function updateTooltip(open: boolean) {
-  tooltipOpen.value = collapsed.value && !pointerActivation && open;
-}
+const tooltipHandlers = defineComponentHandlers(UITooltip, {
+  "onUpdate:open"(open) {
+    tooltipOpen.value = collapsed.value && !pointerActivation && open;
+  },
+});
 </script>
 
 <template>
@@ -103,7 +109,7 @@ function updateTooltip(open: boolean) {
     <div ref="entry" v-bind="interactionStyleAttributes({ selected: isCurrent })"
       class="ui-dashboard-nav-item__entry" data-ui-button-context="navigation-row">
       <UITooltip ref="tooltip" :open="collapsed && tooltipOpen" :group="sidebar?.tooltipGroup" :suspended="!collapsed"
-        side="right" @update:open="updateTooltip">
+        side="right" v-bind="tooltipHandlers">
         <TooltipTrigger as-child>
           <UIButton class="ui-dashboard-nav-item__action" variant="ghost" layout="navigation"
             :href="href" :to="to" :label="label" :aria-current="current || undefined"
@@ -115,7 +121,7 @@ function updateTooltip(open: boolean) {
             @pointerdown="onPointerDown"
             @pointerleave="onPointerLeave"
             @blur="allowTooltip"
-            @click="onAction"
+            v-bind="actionHandlers"
           >
             <span class="ui-dashboard-nav-item__media" aria-hidden="true">
               <slot name="media">
@@ -142,7 +148,7 @@ function updateTooltip(open: boolean) {
       <UIButton v-if="isLink && $slots.children" class="ui-dashboard-nav-item__expander" variant="ghost" size="sm" layout="neutral-icon"
         :data-ui-button-active="isCurrent ? '' : undefined"
         :icon="ChevronRight" :label="disclosureLabel ?? `${label} 하위 메뉴`" :aria-expanded="!collapsed && expanded"
-        :aria-controls="contentId" @click="toggleChildren" />
+        :aria-controls="contentId" v-bind="toggleHandlers" />
     </div>
     <UIDisclosureContent v-if="$slots.children" class="ui-dashboard-nav-item__child-content">
       <ul class="ui-dashboard-nav-item__children" role="list"><slot name="children" /></ul>

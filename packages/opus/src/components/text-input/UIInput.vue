@@ -2,6 +2,7 @@
 import { TextField, type TextFieldProps } from "@sectile/vue/text";
 import { provideFormControlReset } from "@sectile/vue/form-boundary";
 import { computed, nextTick, ref, useTemplateRef, watch, type Component } from "vue";
+import { defineComponentHandlers } from "../../component-handlers";
 import UIClearButton from "../clear/UIClearButton.vue";
 import type { ClearableProps } from "../clear/clearable";
 import { definedControlAttrs, useInputState, type FormControlProps } from "../control-attrs";
@@ -43,14 +44,23 @@ function syncText(event: Event) {
   if (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) text.value = input.value;
 }
 
-async function clear() {
-  if (!canClear.value || !control.value?.clear()) return;
-  text.value = "";
-  await nextTick();
-  const input = control.value?.$el;
-  if (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) text.value = input.value;
-  focus({ preventScroll: true });
-}
+const clearHandlers = defineComponentHandlers(UIClearButton, {
+  async onClick() {
+    if (!canClear.value || !control.value?.clear()) return;
+    text.value = "";
+    await nextTick();
+    const input = control.value?.$el;
+    if (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) text.value = input.value;
+    focus({ preventScroll: true });
+  },
+});
+
+const textHandlers = defineComponentHandlers(TextField, {
+  "onUpdate:modelValue"(next) {
+    text.value = String(next);
+    emit("update:modelValue", next as Value);
+  },
+});
 
 function inputBindings(attrs: Record<string, unknown>) {
   const { class: _class, style: _style, ...inputAttrs } = attrs;
@@ -58,10 +68,7 @@ function inputBindings(attrs: Record<string, unknown>) {
     ...inputAttrs,
     ...(label !== undefined ? { "aria-label": label } : {}),
     ...definedControlAttrs({ ...fieldProps, disabled, readonly, required, rows: fieldProps.multiline ? rows : undefined }),
-    "onUpdate:modelValue": (next: string | number) => {
-      text.value = String(next);
-      emit("update:modelValue", next as Value);
-    },
+    ...textHandlers,
   };
 }
 
@@ -98,7 +105,7 @@ function focusFromFrame(event: MouseEvent) {
       <slot name="leading"><UIItemIcon :icon="icon" /></slot>
     </div>
     <TextField ref="control" v-bind="inputBindings($attrs)" class="ui-input__control" @input="syncText" @change="syncText" />
-    <UIClearButton v-if="canClear" :label="clearLabel" @click="clear" />
+    <UIClearButton v-if="canClear" :label="clearLabel" v-bind="clearHandlers" />
     <div v-if="$slots.trailing" class="ui-input__slot ui-input__slot--trailing"><slot name="trailing" /></div>
   </div>
   <TextField

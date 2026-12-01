@@ -1,4 +1,5 @@
 <script setup lang="ts" generic="ID extends string = string">
+import { defineComponentHandlers } from "../../component-handlers";
 import { Check } from "@lucide/vue";
 import { useFormFieldDefaults } from "@sectile/vue/form-boundary";
 import {
@@ -167,6 +168,8 @@ function onSearch(request: TreeSelectSearchRequest) {
   tree.value?.resolveSearch(request, matches);
 }
 
+const treeHandlers = defineComponentHandlers(TreeSelectRoot, { "onUpdate:open": updateOpen, onSearch });
+
 function Rows({ state }: { state: TreeSelectRootSlotProps<ID> }) {
   return renderTreeChoiceRows({
     item: TreeSelectItem,
@@ -192,7 +195,7 @@ defineExpose({
 <template>
   <TreeSelectRoot
     ref="tree"
-    v-bind="{ ...rootAttrs($attrs), ...rootProps, ...treeSelectRecipe({ placement: props.position ? 'anchored' : undefined }).root }"
+    v-bind="{ ...rootAttrs($attrs), ...rootProps, ...treeSelectRecipe({ placement: props.position ? 'anchored' : undefined }).root, ...treeHandlers }"
     v-slot="state"
     :model-value="selection.value.value"
     :selected-label="props.selectedLabel ?? selectedLabel"
@@ -203,11 +206,9 @@ defineExpose({
     @update:expanded-values="emit('update:expandedValues', $event)"
     @update:highlighted-value="emit('update:highlightedValue', $event)"
     @update:query="search.set"
-    @update:open="updateOpen"
     @click="openFromInput"
     @input="openFromSearch"
     @compositionend="openFromSearch"
-    @search="onSearch"
   >
     <slot v-if="$slots.default || props.asChild" v-bind="state" />
     <template v-else>

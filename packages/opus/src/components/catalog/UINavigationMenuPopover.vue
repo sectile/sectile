@@ -2,6 +2,7 @@
 import { PopoverRoot, PopoverContent, PopoverPortal } from "@sectile/vue/popover";
 import { computed, nextTick, onBeforeUnmount, shallowRef, useId, useTemplateRef, watch, type Component } from "vue";
 import type { RouteLocationRaw } from "vue-router";
+import { defineComponentHandlers } from "../../component-handlers";
 import type { LinkPrefetchProps } from "../link-component";
 import { UIAnchor } from "./anchor";
 import { useOverlayLayoutMotion } from "./overlay-layout-motion";
@@ -191,6 +192,12 @@ onBeforeUnmount(() => {
   cancelHover();
   pendingFocus?.disconnect();
 });
+const popoverHandlers = defineComponentHandlers(PopoverRoot, {
+  "onUpdate:open"(value) {
+    open.value = value;
+  },
+  onCloseRequest: dismiss,
+});
 </script>
 
 <template>
@@ -208,8 +215,7 @@ onBeforeUnmount(() => {
     tracking="animation-frame"
     :side-offset="6"
     close-on-interact-outside
-    @update:open="open = $event"
-    @close-request="dismiss"
+    v-bind="popoverHandlers"
   >
     <nav ref="rail" class="ui-navigation-rail" :aria-label="label" @pointerenter="cancelHover" @pointerleave="leave">
       <ul class="ui-navigation-rail__items ui-scrollbar" @scroll="scrollRail">

@@ -4,6 +4,7 @@ import { useHostDirection } from "@sectile/vue/host-provider";
 import type { ReorderRootSlotProps } from "@sectile/vue/reorder";
 import { TabsList, TabsTrigger } from "@sectile/vue/tabs";
 import { computed, defineComponent, h, nextTick, ref, useTemplateRef, watch, watchEffect, type Component, type PropType, type VNodeChild } from "vue";
+import { defineComponentHandlers } from "../../component-handlers";
 import { UIReorderFeedback, UIReorderGroup, UISequenceReorder, UISequenceReorderHandle, UISequenceReorderItem, type ReorderInteraction } from "../reorder";
 import { useReorderHandleActivation } from "../reorder/reorder-handle-activation";
 import ReorderEdgeScroll from "../reorder/ReorderEdgeScroll.vue";
@@ -129,9 +130,11 @@ function showNextTab(step: -1 | 1) {
   measureNavigation();
 }
 
-function updateOrder(order: readonly string[]) {
-  if (activation.canCommit()) props.onReorder?.(axis.value === 1 ? order : [...order].reverse());
-}
+const reorderHandlers = defineComponentHandlers(UISequenceReorder, {
+  "onUpdate:items"(order) {
+    if (activation.canCommit()) props.onReorder?.(axis.value === 1 ? order : [...order].reverse());
+  },
+});
 
 function visibleInteraction(interaction: ReorderInteraction<string>) {
   return interaction.input === "pointer" && !dragging.value ? idleInteraction : interaction;
@@ -190,7 +193,7 @@ watch([() => props.active, values, viewport], async ([active, ids, area], [previ
         @pointerdown.capture="activation.prepare" @pointermove.capture="activation.move" @pointerup.capture="activation.release"
         @pointercancel.capture="activation.cancel" @click.capture="activation.click" @keydown.capture="activation.keydown">
         <UISequenceReorder :as="Presentation" :items="reorderValues" :disabled="!canReorder" controlled handle-only
-          orientation="horizontal" class="ui-document-tabs__reorder" @update:items="updateOrder"
+          orientation="horizontal" class="ui-document-tabs__reorder" v-bind="reorderHandlers"
           v-slot="{ interaction, getPreviewState, refreshDropTarget }">
           <TabsList v-if="items.length" :label="label" as-child>
             <UIReorderGroup layout="horizontal" class="ui-document-tabs__list" preview-item-class="ui-document-tabs__item"
