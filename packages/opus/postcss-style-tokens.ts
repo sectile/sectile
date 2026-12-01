@@ -1,4 +1,4 @@
-import type { Plugin } from "postcss";
+import { parse, type Plugin } from "postcss"
 import { interactionStateSelectors } from "./src/style/interaction-state.ts";
 import { styleTokenCss } from "./src/style/style-metadata.ts";
 
@@ -15,7 +15,8 @@ export function styleTokenPlugin(): Plugin {
     },
     AtRule: {
       "connextable-style-tokens"(rule) {
-        rule.replaceWith(styleTokenCss());
+        const generated = parse(styleTokenCss(), { from: rule.source?.input.file })
+        rule.replaceWith(...generated.nodes)
       },
     },
   };
