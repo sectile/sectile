@@ -25,7 +25,8 @@ const publicNames = new Set(publicApiItems.map(item => item.name));
 const primaryApi = computed(() => props.apiName ?? props.component);
 const documentedApi = computed(() => props.api.map(entry => {
   if (entry.type) return entry;
-  const name = entry.name === "v-model" ? "model-value" : entry.name.replace(/^v-model:/, "");
+  const key = entry.owner ? entry.label ?? entry.name : entry.name;
+  const name = key === "v-model" ? "model-value" : key.replace(/^v-model:/, "");
   const declaration = publicApi.value?.[entry.owner ?? props.component]?.find(member => member.name === name);
   return declaration ? { ...entry, type: declaration.type } : entry;
 }));

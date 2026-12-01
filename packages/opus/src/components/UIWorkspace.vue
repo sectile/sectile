@@ -76,6 +76,10 @@ const workspaceRecipe = defineRecipe({
   font-size: var(--ui-font-size-metadata);
 }
 
+.ui-workspace__status:has(> .ui-status-bar:only-child) { padding: 0; }
+.ui-workspace__status > :deep(.ui-status-bar) { border-block-start: 0; }
+.ui-workspace__header:has(> .ui-workspace-header:only-child) { padding: 0; }
+
 .ui-workspace__body {
   display: grid;
   grid-row: 2;
@@ -94,6 +98,8 @@ const workspaceRecipe = defineRecipe({
   min-block-size: 0;
   overflow: auto;
 }
+
+.ui-workspace__inspector:has(> .ui-workspace-inspector:only-child) { padding: 0; }
 
 .ui-workspace__tools {
   display: flex;
@@ -162,6 +168,8 @@ const workspaceRecipe = defineRecipe({
   .ui-workspace__inspector { overscroll-behavior-block: auto; }
 
   .ui-workspace__tools {
+    --ui-workspace-tool-orientation: horizontal;
+
     flex-direction: row;
     flex-wrap: wrap;
     border-inline-end: 0;

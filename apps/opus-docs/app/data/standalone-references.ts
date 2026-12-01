@@ -93,7 +93,30 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     "#tools": note("작업에 쓰는 도구를 배치합니다. 좁은 화면에서는 가로로 배치합니다.", workspace),
     "#default": note("독립적으로 스크롤하는 작업 영역입니다. 캔버스의 데이터와 조작은 사용하는 화면에서 연결합니다.", workspaceProperty),
     "#inspector": note("선택한 객체의 속성이나 입력을 표시합니다. 좁은 화면에서는 작업 영역 아래에 배치합니다.", workspaceProperty),
-    "#status": note("선택 상태나 확대 비율과 관련된 표시와 조작을 배치합니다.", workspace),
+    "#status": note("StatusBar를 넣어 현재 값과 보기 조작을 하단에 배치합니다.", workspace),
+    "Header title": { ...note("현재 작업의 제목을 표시합니다.", workspaceProperty), owner: "WorkspaceHeader", label: "title" },
+    "Header #leading": { ...note("제목 옆에 현재 상태나 보조 정보를 배치합니다.", workspaceProperty), owner: "WorkspaceHeader", label: "#leading" },
+    "Header #trailing": { ...note("실행 취소나 내보내기처럼 문서 전체에 적용되는 명령을 배치합니다.", workspaceProperty), owner: "WorkspaceHeader", label: "#trailing" },
+    "ToolRail label": { ...note("도구 레일의 접근성 이름입니다.", workspaceProperty), owner: "WorkspaceToolRail", label: "label" },
+    "ToolRail items": { ...note("ToolbarItem의 value 목록을 순서대로 전달합니다. 레일의 배치 방향에 맞춰 방향키로 항목을 이동합니다.", workspaceProperty), owner: "WorkspaceToolRail", label: "items" },
+    "ToolRail actions": { ...note("ToolbarItem의 value를 키로 명령을 연결합니다.", workspaceProperty), owner: "WorkspaceToolRail", label: "actions" },
+    "Stage label": { ...note("별도로 포커스할 수 있는 스크롤 영역 이름을 지정합니다.", workspaceProperty), owner: "WorkspaceStage", label: "label" },
+    "Stage #toolbar": { ...note("본문을 스크롤하는 동안 상단에 조작부를 유지합니다.", workspaceProperty), owner: "WorkspaceStage", label: "#toolbar" },
+    "Stage #default": { ...note("캔버스나 탭으로 구성한 작업 화면을 배치합니다.", workspaceProperty), owner: "WorkspaceStage", label: "#default" },
+    "Inspector title": { ...note("속성 패널의 제목과 본문 스크롤 영역의 이름으로 사용합니다.", workspaceProperty), owner: "WorkspaceInspector", label: "title" },
+    "Inspector #header": { ...note("제목 아래에 선택한 대상 이름 같은 보조 정보를 표시합니다.", workspaceProperty), owner: "WorkspaceInspector", label: "#header" },
+    "Inspector #default": { ...note("패널의 속성 본문을 독립적으로 스크롤합니다.", workspaceProperty), owner: "WorkspaceInspector", label: "#default" },
+    "InspectorSection title": { ...note("관련 속성을 제목과 함께 묶습니다. 같은 속성 묶음을 좁은 화면의 Sheet에서도 사용할 수 있습니다.", workspaceProperty), owner: "WorkspaceInspectorSection", label: "title" },
+  },
+  "status-bar": {
+    "#leading": note("현재 문서 정보나 진행 상태 등 먼저 읽는 항목을 배치합니다.", example("StatusBarText", "값과 상태 표시")),
+    "#trailing": note("배율 조절처럼 보기와 관련된 조작이나 보조 항목을 배치합니다.", example("status-bar-zoom", "값과 조작 버튼 묶기")),
+    text: { ...note("화면에 보여주는 값입니다. label로 보조 기술에 값의 문맥을 전달할 수 있습니다.", example("StatusBarText", "값과 상태 표시")), owner: "StatusBarText" },
+    action: { ...note("명령을 연결하면 실행 가능 여부와 처리 상태가 버튼에 반영됩니다.", example("StatusBarButton", "명령 버튼과 팝오버 트리거")), owner: "StatusBarButton" },
+    "@click": { ...note("버튼을 누르면 MouseEvent를 받습니다.", example("StatusBarButton", "명령 버튼과 팝오버 트리거")), owner: "StatusBarButton" },
+    "v-model": { ...note("불리언 값으로 눌림 상태를 연결합니다.", example("StatusBarToggle", "토글 상태 연결")), owner: "StatusBarToggle" },
+    value: { ...note("현재 진행량입니다. null이면 미확정 상태로 표시합니다.", example("StatusBarProgress", "진행 상태 표시")), owner: "StatusBarProgress" },
+    max: { ...note("전체 항목 수처럼 완료 기준이 되는 값을 지정합니다.", example("StatusBarProgress", "진행 상태 표시")), owner: "StatusBarProgress" },
   },
   "description-list": {
     items: note("id, label, value로 항목과 값을 연결합니다. controlId는 입력의 id와 일치시킵니다.", descriptionList),
@@ -195,6 +218,15 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
 
 const partDescriptions: Readonly<Record<string, string>> = {
   ...dashboardParts, ...disclosureParts,
+  StatusBarText: "짧은 읽기 전용 값, 아이콘, 상태 색상을 표시합니다.",
+  StatusBarButton: "명령을 실행하거나 팝오버 같은 오버레이를 엽니다.",
+  StatusBarToggle: "불리언 상태를 표시하고 전환합니다.",
+  StatusBarProgress: "짧은 라벨과 함께 확정 또는 미확정 진행률을 표시합니다.",
+  WorkspaceHeader: "작업 제목, 상태, 문서에 적용되는 명령을 배치합니다.",
+  WorkspaceToolRail: "작업 도구를 화면 폭에 맞는 방향으로 배치합니다.",
+  WorkspaceStage: "고정된 상단 조작부와 스크롤할 수 있는 작업 영역을 제공합니다.",
+  WorkspaceInspector: "제목 아래에서 속성 본문을 독립적으로 스크롤합니다.",
+  WorkspaceInspectorSection: "관련 속성을 하나의 제목 아래 묶습니다.",
   FormField: "입력을 필드 이름, 라벨, 도움말, 검증 상태에 연결합니다.",
   FormFieldGroup: "관련 입력을 하나의 필드셋으로 묶고 모델 객체의 각 키를 개별 입력에 연결합니다.",
   FormSubmit: "폼을 제출합니다. 제출을 처리하는 동안 진행 표시를 제공하고 중복 제출을 막습니다.",
@@ -214,7 +246,7 @@ export function standaloneReference(slug: string, names: readonly string[]) {
     return {
       name,
       description,
-      example: slug === "dashboard" ? dashboard : example(name, name),
+      example: slug === "dashboard" ? dashboard : slug === "workspace" ? workspaceProperty : example(name, name),
     };
   });
   const stateNotes = stateApiNotes(slug);

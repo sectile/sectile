@@ -17,6 +17,7 @@ const standaloneExamples: Readonly<Partial<Record<string, PreviewLoader>>> = {
   progress: () => import("../components/examples/ProgressExample.vue"),
   "radio-group": () => import("../components/examples/RadioGroupExample.vue"),
   ruler: () => import("../components/examples/RulerExample.vue"),
+  "status-bar": () => import("../components/examples/StatusBarZoomExample.vue"),
 };
 
 const controls = new Set(["button", "toggle-button", "input", "checkbox", "switch", "spinner", "file-input", "pin-input"]);
@@ -43,6 +44,6 @@ export function guidePreview(slug: string): GuidePreview {
   const load = standaloneExamples[slug] ?? catalogExamples[`../components/catalog/${slug}.vue`];
   if (!load) throw new Error(`Missing index preview: ${slug}`);
   if (slug === "chart") return { load, framing: "chart" };
-  const wide = slug === "description-list" || catalogBySlug.get(slug)?.wide;
+  const wide = slug === "description-list" || slug === "status-bar" || catalogBySlug.get(slug)?.wide;
   return { load, framing: wide ? "wide" : undefined };
 }

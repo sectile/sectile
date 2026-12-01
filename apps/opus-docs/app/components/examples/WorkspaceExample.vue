@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { StatusBar as UIStatusBar, StatusBarButton as UIStatusBarButton, StatusBarText as UIStatusBarText } from "@connextable/ui";
 import { Grid2X2, Minus, PanelRight, Plus, Scan } from "@lucide/vue";
 import { computed, ref, useId, useTemplateRef, watch } from "vue";
 import WorkspaceCanvas from "./compositions/WorkspaceCanvas.vue";
@@ -142,13 +143,19 @@ function editDimension(field: Dimension, text: string) {
       <p v-if="errors[item.id]" :id="`${item.controlId}-error`" role="status" class="workspace-error">{{ errors[item.id] }}</p>
     </template>
 
-    <template #status>
-      <span v-if="activeDocument" class="workspace-dimensions" aria-label="캔버스 크기">{{ canvas.width }} × {{ canvas.height }} {{ canvas.unit }}</span>
-      <div v-if="activeDocument" class="workspace-zoom">
-        <UIButton :icon="Minus" label="축소" size="sm" variant="ghost" :disabled="zoom <= zoomLimits.min" @click="preview?.zoomBy(-10)" />
-        <span class="ui-control-text" data-ui-control-size="sm">{{ Math.round(zoom) }}%</span>
-        <UIButton :icon="Plus" label="확대" size="sm" variant="ghost" :disabled="zoom >= zoomLimits.max" @click="preview?.zoomBy(10)" />
-      </div>
+    <template v-if="activeDocument" #status>
+      <UIStatusBar>
+        <template #leading>
+          <UIStatusBarText label="캔버스 크기" :text="`${canvas.width} × ${canvas.height} ${canvas.unit}`" />
+        </template>
+        <template #trailing>
+          <div class="workspace-zoom" role="group" aria-label="캔버스 배율">
+            <UIStatusBarButton :icon="Minus" label="축소" :disabled="zoom <= zoomLimits.min" @click="preview?.zoomBy(-10)" />
+            <UIStatusBarText :text="`${Math.round(zoom)}%`" />
+            <UIStatusBarButton :icon="Plus" label="확대" :disabled="zoom >= zoomLimits.max" @click="preview?.zoomBy(10)" />
+          </div>
+        </template>
+      </UIStatusBar>
     </template>
   </WorkspaceLayout>
 </template>
@@ -177,7 +184,6 @@ function editDimension(field: Dimension, text: string) {
   margin-block-end: var(--ui-space-sm);
 }
 
-.workspace-dimensions { font-variant-numeric: tabular-nums; }
 .workspace-error { margin: var(--ui-space-xs) 0 0; color: var(--ui-color-danger); font-size: var(--ui-font-size-caption); }
 
 .workspace-zoom {

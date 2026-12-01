@@ -1,0 +1,43 @@
+<script setup lang="ts">
+import type { Component } from "vue";
+import UIItemIcon from "../UIItemIcon.vue";
+import UIOverflowText from "../UIOverflowText.vue";
+
+defineProps<{
+  text: string;
+  label?: string;
+  icon?: Component;
+  tone?: "neutral" | "success" | "warning" | "danger";
+}>();
+</script>
+
+<template>
+  <span class="ui-status-bar-text" :data-tone="tone">
+    <UIItemIcon v-if="icon" :icon="icon" />
+    <span v-if="label" class="ui-status-bar-text__label">{{ label }} </span>
+    <UIOverflowText :text="text" />
+  </span>
+</template>
+
+<style scoped>
+.ui-status-bar-text {
+  display: inline-flex;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  align-items: center;
+  gap: var(--ui-space-xs);
+}
+
+.ui-status-bar-text[data-tone="success"] { color: var(--ui-color-success); }
+.ui-status-bar-text[data-tone="warning"] { color: var(--ui-color-warning); }
+.ui-status-bar-text[data-tone="danger"] { color: var(--ui-color-danger); }
+
+.ui-status-bar-text__label {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+</style>

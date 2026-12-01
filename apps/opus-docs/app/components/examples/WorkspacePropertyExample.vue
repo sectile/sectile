@@ -1,44 +1,61 @@
 <script setup lang="ts">
+import {
+  StatusBar as UIStatusBar, StatusBarText as UIStatusBarText,
+  WorkspaceHeader as UIWorkspaceHeader, WorkspaceInspector as UIWorkspaceInspector,
+  WorkspaceInspectorSection as UIWorkspaceInspectorSection, WorkspaceStage as UIWorkspaceStage,
+  WorkspaceToolRail as UIWorkspaceToolRail,
+} from "@connextable/ui";
 import { Scan } from "@lucide/vue";
 import { ref, useId } from "vue";
 
 const maxTitleWidth = 320;
 const titleWidth = ref("248");
 const showGuides = ref(true);
+const tools = ["guides"];
 const widthId = useId();
 const properties = [{ id: "width", label: "가로", controlId: widthId }];
 </script>
 
 <template>
-  <UIWorkspace class="poster-workspace" label="워크숍 포스터 미리보기" tools-label="포스터 도구" inspector-label="제목 영역 속성">
+  <UIWorkspace class="poster-workspace" label="워크숍 포스터 미리보기" inspector-label="제목 영역 속성">
     <template #header>
-      <strong>워크숍 포스터</strong>
+      <UIWorkspaceHeader title="워크숍 포스터" />
     </template>
     <template #tools>
-      <UIToggleButton v-model="showGuides" :icon="Scan" label="안전 여백 표시" title="안전 여백 표시" size="sm" variant="ghost" />
+      <UIWorkspaceToolRail label="포스터 도구" :items="tools">
+        <UIToolbarItem value="guides" :pressed="showGuides" :icon="Scan" label="안전 여백 표시" title="안전 여백 표시"
+          @click="showGuides = !showGuides" />
+      </UIWorkspaceToolRail>
     </template>
-    <div class="poster-stage">
-      <article class="poster" :data-guides="showGuides || undefined" aria-label="가을 디자인 워크숍 포스터">
-        <div class="poster__content">
-          <p class="poster__date">10월 17일, 성수 스튜디오</p>
-          <p class="poster__title" :style="{ inlineSize: `${Number(titleWidth) / maxTitleWidth * 100}%` }">
-            가을 디자인 워크숍
-          </p>
-        </div>
-      </article>
-    </div>
+    <UIWorkspaceStage>
+      <div class="poster-stage">
+        <article class="poster" :data-guides="showGuides || undefined" aria-label="가을 디자인 워크숍 포스터">
+          <div class="poster__content">
+            <p class="poster__date">10월 17일, 성수 스튜디오</p>
+            <p class="poster__title" :style="{ inlineSize: `${Number(titleWidth) / maxTitleWidth * 100}%` }">
+              가을 디자인 워크숍
+            </p>
+          </div>
+        </article>
+      </div>
+    </UIWorkspaceStage>
     <template #inspector>
-      <h4 class="poster-inspector-title">제목 영역</h4>
-      <UIDescriptionList :items="properties" density="compact">
-        <template #value="{ item }">
-          <UINumberField :id="item.controlId" :model-value="titleWidth" min="120" :max="String(maxTitleWidth)" unit="px"
-            @update:model-value="titleWidth = $event ?? titleWidth" />
-        </template>
-      </UIDescriptionList>
+      <UIWorkspaceInspector title="제목 영역">
+        <UIWorkspaceInspectorSection title="크기">
+          <UIDescriptionList :items="properties" density="compact">
+            <template #value="{ item }">
+              <UINumberField :id="item.controlId" :model-value="titleWidth" min="120" :max="String(maxTitleWidth)" unit="px"
+                @update:model-value="titleWidth = $event ?? titleWidth" />
+            </template>
+          </UIDescriptionList>
+        </UIWorkspaceInspectorSection>
+      </UIWorkspaceInspector>
     </template>
     <template #status>
-      <span>360 × 220 px</span>
-      <span role="status">제목 너비 {{ titleWidth }} px</span>
+      <UIStatusBar>
+        <template #leading><UIStatusBarText label="캔버스 크기" text="360 × 220 px" /></template>
+        <template #trailing><UIStatusBarText role="status" :text="`제목 너비 ${titleWidth} px`" /></template>
+      </UIStatusBar>
     </template>
   </UIWorkspace>
 </template>
@@ -112,10 +129,5 @@ const properties = [{ id: "width", label: "가로", controlId: widthId }];
   line-height: 1.15;
   word-break: keep-all;
   overflow-wrap: anywhere;
-}
-
-.poster-inspector-title {
-  margin: 0 0 var(--ui-space-sm);
-  font-size: var(--ui-font-size-body);
 }
 </style>

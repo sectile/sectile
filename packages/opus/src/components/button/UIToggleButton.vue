@@ -9,7 +9,7 @@ import UIButton, { type UIButtonProps } from "./UIButton.vue";
 
 defineOptions({ inheritAttrs: false, __sectileFormLabelMode: "labelledby" });
 const props = withDefaults(defineProps<
-  Omit<ToggleButtonProps, "as" | "asChild"> & FormControlProps & { value?: string } & Pick<UIButtonProps, "size" | "variant" | "label" | "icon" | "trailingIcon">
+  Omit<ToggleButtonProps, "as" | "asChild"> & FormControlProps & { value?: string } & Pick<UIButtonProps, "size" | "variant" | "label" | "icon" | "trailingIcon" | "layout">
 >(), { modelValue: undefined, disabled: undefined, readonly: undefined, required: undefined, value: "on" });
 const emit = defineEmits<{ "update:modelValue": [pressed: boolean] }>();
 defineSlots<{
@@ -39,7 +39,7 @@ function FormValue(_: unknown, { slots }: SetupContext) {
       @update:model-value="pressed.set"
     >
       <UIButton v-bind="interactionStyleAttributes({ ...state, selected: state.pressed })"
-        :size="size" :variant="variant" :label="label" :icon="icon" :trailing-icon="trailingIcon">
+        :size="size" :variant="variant" :label="label" :icon="icon" :trailing-icon="trailingIcon" :layout="layout">
         <template v-if="$slots.leading" #leading><slot name="leading" v-bind="state" /></template>
         <slot v-bind="state" />
         <template v-if="$slots.trailing" #trailing><slot name="trailing" v-bind="state" /></template>
