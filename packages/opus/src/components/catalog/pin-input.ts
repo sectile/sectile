@@ -1,9 +1,8 @@
 import { PinInputInput, PinInputRoot, type PinInputRootProps, type PinInputRootSlotProps } from "@sectile/vue/pin-input";
 import { defineComponent, h, nextTick, watch, type VNode } from "vue";
-import { controlFlag } from "../clear/clearable";
 import { withControlModel } from "../clear/with-clearable";
 import { withPolicyProps, type WithPolicyProps } from "../policy-props";
-import { useInputState } from "../control-attrs";
+import { controlFlag, useInputState } from "../control-attrs";
 import { useCompositeValueForm } from "../form/composite-value";
 
 type PinInputInstance = InstanceType<typeof PinInputRoot>;

@@ -3,8 +3,7 @@ import { CheckboxGroupItem, CheckboxGroupRoot } from "@sectile/vue/checkbox-grou
 import { ListboxItem, ListboxItemIndicator, ListboxItemText, ListboxRoot } from "@sectile/vue/listbox";
 import { ToggleGroupItem, ToggleGroupRoot, type ToggleGroupRootSlotProps } from "@sectile/vue/toggle-group";
 import { defineComponent, h, type Component, type PropType, type VNode } from "vue";
-import { controlFlag } from "../clear/clearable";
-import { useInputState } from "../control-attrs";
+import { controlFlag, useInputState } from "../control-attrs";
 import { useCompositeValueForm } from "../form/composite-value";
 import { type SelectionOption } from "../selection/selection-options";
 import { renderSegmentLabel, UISelectionThumb } from "../selection/selection-thumb";

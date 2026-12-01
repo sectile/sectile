@@ -5,7 +5,7 @@ import {
 } from "@sectile/vue/multi-thumb-slider";
 import { useHostDirection } from "@sectile/vue/host-provider";
 import { defineComponent, h, type PropType } from "vue";
-import { controlFlag } from "../clear/clearable";
+import { controlFlag } from "../control-attrs"
 import { withPolicyProps, type WithPolicyProps } from "../policy-props";
 import UIMultiThumbSliderThumb from "./UIMultiThumbSliderThumb.vue";
 

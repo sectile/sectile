@@ -2,7 +2,7 @@ import { CarouselIndicator, CarouselIndicatorGroup, CarouselRoot, CarouselTrack,
 import { FeedItem, FeedRoot } from "@sectile/vue/feed";
 import { defineComponent, h, onMounted, onUpdated, shallowRef, type Component, type ComponentPublicInstance, type PropType, type VNodeChild } from "vue";
 import { withPolicyProps, type WithPolicyProps } from "../policy-props";
-import { controlFlag } from "../clear/clearable";
+import { controlFlag } from "../control-attrs"
 import { UICarouselNext, UICarouselPrevious } from "./carousel-controls";
 import UICarouselPause from "./UICarouselPause.vue";
 import UICarouselSlide from "./UICarouselSlide.vue";

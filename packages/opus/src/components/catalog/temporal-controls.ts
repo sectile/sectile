@@ -10,7 +10,7 @@ import {
   DateRangePickerNextYear,
 } from "@sectile/vue/temporal/date-range-picker";
 import { defineComponent, h, type Component } from "vue";
-import { controlFlag } from "../clear/clearable";
+import { controlFlag } from "../control-attrs"
 import { useTemporalDisplay } from "./temporal-display";
 
 type Labels = readonly [korean: string, english: string];

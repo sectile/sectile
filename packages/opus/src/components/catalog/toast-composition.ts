@@ -3,7 +3,7 @@ import { ToastClose, ToastDescription, ToastRoot, ToastTitle, type ToastRootSlot
 import { defineComponent, h, type Component, type PropType } from "vue";
 import UIButton from "../button/UIButton.vue";
 import UIItemIcon from "../UIItemIcon.vue";
-import { controlFlag } from "../clear/clearable";
+import { controlFlag } from "../control-attrs"
 import { withAnimatedOverlayPart } from "./overlay-motion-part";
 
 const ToastSurface = withAnimatedOverlayPart(ToastRoot, { frame: false, trackAnchor: false, compress: true });

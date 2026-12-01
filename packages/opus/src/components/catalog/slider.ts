@@ -1,7 +1,7 @@
 import { useHostDirection } from "@sectile/vue/host-provider";
 import { SliderRange, SliderRoot, SliderThumb, SliderTrack, type SliderRootProps } from "@sectile/vue/slider";
 import { defineComponent, h, type PropType } from "vue";
-import { controlFlag } from "../clear/clearable";
+import { controlFlag } from "../control-attrs"
 
 export const UISlider = defineComponent({
   name: "UISlider",

@@ -2,7 +2,7 @@
 import { RadioGroupItem, RadioGroupRoot, type RadioGroupItemSlotProps } from "@sectile/vue/radio-group";
 import { provideFormControlReset } from "@sectile/vue/form-boundary";
 import { useId } from "vue";
-import { useClearableValue } from "../clear/clearable";
+import { useControlValue } from "../control-model"
 import { definedControlAttrs, useInputState, type FormControlProps } from "../control-attrs";
 import { useSelectionOptions, type SelectionOption } from "./selection-options";
 import UIItemIcon from "../UIItemIcon.vue";
@@ -40,7 +40,7 @@ defineSlots<{
 const id = useId();
 const state = useInputState({ get disabled() { return disabled; }, get readonly() { return readonly; }, get required() { return required; } });
 const { values, disabledValues } = useSelectionOptions(() => options);
-const selection = useClearableValue(
+const selection = useControlValue(
   () => controlProps.modelValue,
   controlProps.defaultValue ?? "",
   value => emit("update:modelValue", value),

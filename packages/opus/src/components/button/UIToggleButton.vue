@@ -2,7 +2,7 @@
 import { ToggleButton, type ToggleButtonProps, type ToggleButtonSlotProps } from "@sectile/vue/toggle-button";
 import type { SetupContext } from "vue";
 import { interactionStyleAttributes } from "../../style/interaction-state";
-import { useClearableValue } from "../clear/clearable";
+import { useControlValue } from "../control-model"
 import type { FormControlProps } from "../control-attrs";
 import { useCompositeValueForm } from "../form/composite-value";
 import UIButton, { type UIButtonProps } from "./UIButton.vue";
@@ -17,7 +17,7 @@ defineSlots<{
   leading?(state: ToggleButtonSlotProps): unknown;
   trailing?(state: ToggleButtonSlotProps): unknown;
 }>();
-const pressed = useClearableValue(() => props.modelValue, props.defaultValue ?? false, value => emit("update:modelValue", value));
+const pressed = useControlValue(() => props.modelValue, props.defaultValue ?? false, value => emit("update:modelValue", value));
 const renderForm = useCompositeValueForm(props, {
   values: () => pressed.value.value ? [props.value] : [],
   focus: "button",

@@ -1,8 +1,7 @@
 import { ChevronDown, ChevronUp, Minus, Plus } from "@lucide/vue";
 import { SpinButtonDecrement, SpinButtonIncrement, SpinButtonInput, SpinButtonRoot } from "@sectile/vue/spin-button";
 import { defineComponent, h, type Component, type PropType } from "vue";
-import { controlFlag } from "../clear/clearable";
-import { definedControlAttrs } from "../control-attrs";
+import { controlFlag, definedControlAttrs } from "../control-attrs";
 import { withPolicyProps, type WithPolicyProps } from "../policy-props";
 import { controlRecipe } from "../control-recipes";
 import { attributeVariants, defineRecipe } from "../recipe-variants";

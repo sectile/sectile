@@ -13,6 +13,10 @@ export function definedControlAttrs<Attrs extends object>(attrs: Attrs): Partial
   return Object.fromEntries(Object.entries(attrs).filter(([, value]) => value !== undefined)) as Partial<Attrs>;
 }
 
+export function controlFlag(value: unknown): boolean | undefined {
+  return value === "" || value === true ? true : value === false ? false : undefined
+}
+
 export function useInputState(props: { readonly disabled?: boolean; readonly readonly?: boolean; readonly required?: boolean }) {
   const defaults = useFormFieldDefaults();
   const disabled = computed(() => props.disabled ?? defaults?.value.disabled ?? false);

@@ -3,7 +3,8 @@ import { provideFormControlReset } from "@sectile/vue/form-boundary";
 import { SelectPortal, SelectRoot, type SelectRootProps } from "@sectile/vue/select";
 import { computed, provide, ref, useId, watch, type AriaAttributes } from "vue";
 import { defineComponentHandlers } from "../../component-handlers";
-import { provideClearable, useClearableValue, type ClearableProps } from "../clear/clearable";
+import { provideClearable, type ClearableProps } from "../clear/clearable";
+import { useControlValue } from "../control-model"
 import { definedControlAttrs, useInputState } from "../control-attrs";
 import { useSelectionOptions } from "../selection/selection-options";
 import UISelectContent from "./UISelectContent.vue";
@@ -63,7 +64,7 @@ const { readonly: isReadonly, editable, required: isRequired } = useInputState({
 const initialOpen = Boolean(props.defaultOpen);
 const localOpen = ref(editable.value && initialOpen);
 const menuOpen = computed(() => editable.value && (props.open ?? localOpen.value));
-const selection = useClearableValue(
+const selection = useControlValue(
   () => props.modelValue,
   props.defaultValue ?? null,
   value => emit("update:modelValue", value),

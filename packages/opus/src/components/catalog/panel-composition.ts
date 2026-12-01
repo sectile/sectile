@@ -5,7 +5,7 @@ import { PopoverArrow, PopoverContent, PopoverDescription, PopoverPortal, Popove
 import { useHostActive } from "@sectile/vue/host-provider";
 import { computed, defineComponent, h, mergeProps, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, type Component, type PropType, type VNodeChild } from "vue";
 import UIButton from "../button/UIButton.vue";
-import { controlFlag } from "../clear/clearable";
+import { controlFlag } from "../control-attrs"
 import { actionSourceElement } from "../headless/action-source";
 import UIAlertDialogContent from "./UIAlertDialogContent.vue";
 import UIDialogContent from "./UIDialogContent.vue";

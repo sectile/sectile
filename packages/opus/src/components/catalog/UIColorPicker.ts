@@ -4,7 +4,7 @@ import {
   ColorPickerRoot, ColorPickerSwatch, ColorPickerTextInput, type ColorPickerRootSlotProps,
 } from "@sectile/vue/color-picker";
 import { defineComponent, h } from "vue";
-import { controlFlag } from "../clear/clearable";
+import { controlFlag } from "../control-attrs"
 
 export const UIColorPicker = defineComponent({
   name: "UIColorPicker",

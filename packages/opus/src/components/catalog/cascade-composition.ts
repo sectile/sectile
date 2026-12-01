@@ -8,8 +8,7 @@ import {
   CascadeSelectItemIndicator, CascadeSelectRoot, CascadeSelectValue,
 } from "@sectile/vue/cascade-select";
 import { defineComponent, h, type Component } from "vue";
-import { controlFlag } from "../clear/clearable";
-import { inputStateAttrs, useInputState } from "../control-attrs";
+import { controlFlag, inputStateAttrs, useInputState } from "../control-attrs";
 import UICascadeSelectTrigger from "./UICascadeSelectTrigger.vue";
 import UIItemIcon from "../UIItemIcon.vue";
 import { withAnimatedOverlayPart } from "./overlay-motion-part";

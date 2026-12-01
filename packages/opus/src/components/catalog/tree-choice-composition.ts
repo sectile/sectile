@@ -1,7 +1,7 @@
 import { CheckboxTreeDisclosure, CheckboxTreeItem, CheckboxTreeRoot } from "@sectile/vue/checkbox-tree";
 import { TreeViewDisclosure, TreeViewItem, TreeViewRoot } from "@sectile/vue/tree-view";
 import { computed, defineComponent, h, shallowRef, type Component, type VNodeChild } from "vue";
-import { controlFlag } from "../clear/clearable";
+import { controlFlag } from "../control-attrs"
 import type { FormControlProps } from "../control-attrs";
 import { withPolicyProps, type WithPolicyProps } from "../policy-props";
 import { useCompositeValueForm } from "../form/composite-value";

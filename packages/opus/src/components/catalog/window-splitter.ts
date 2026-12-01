@@ -1,7 +1,7 @@
 import type { SliderSlotProps } from "@sectile/vue/slider";
 import { WindowSplitterPane, WindowSplitterRoot } from "@sectile/vue/window-splitter";
 import { defineComponent, h, type VNodeChild } from "vue";
-import { controlFlag } from "../clear/clearable";
+import { controlFlag } from "../control-attrs"
 import UIWindowSplitterHandle from "./UIWindowSplitterHandle.vue";
 
 type SplitterInstance = InstanceType<typeof WindowSplitterRoot>;

@@ -14,7 +14,8 @@ import {
   type TreeSelectSlots,
 } from "@sectile/vue/tree-select";
 import { computed, getCurrentInstance, h, ref, useSlots, useTemplateRef } from "vue";
-import { provideClearable, useClearableValue, type ClearableProps } from "../clear/clearable";
+import { provideClearable, type ClearableProps } from "../clear/clearable";
+import { useControlValue } from "../control-model"
 import { definedControlAttrs, useInputState } from "../control-attrs";
 import { defineRecipe } from "../recipe-variants";
 import { renderTreeChoiceRows, type LabeledTreeNode } from "./tree-choice-rows";
@@ -85,12 +86,12 @@ function rootAttrs(attrs: Record<string, unknown>) {
   return root;
 }
 const localOpen = ref(props.defaultOpen ?? false);
-const selection = useClearableValue(
+const selection = useControlValue(
   () => props.modelValue,
   props.defaultValue ?? [],
   value => emit("update:modelValue", value),
 );
-const search = useClearableValue(
+const search = useControlValue(
   () => props.query,
   props.defaultQuery ?? "",
   value => emit("update:query", value),

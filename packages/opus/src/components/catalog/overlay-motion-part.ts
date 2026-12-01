@@ -1,5 +1,5 @@
 import { defineComponent, h, mergeProps, shallowRef, withDirectives, type Component, type ObjectDirective } from "vue";
-import { controlFlag } from "../clear/clearable";
+import { controlFlag } from "../control-attrs"
 import { useOverlayLayoutMotion } from "./overlay-layout-motion";
 import { roleAttributes } from "../../style/style-roles";
 import OverlayPanelSections from "./OverlayPanelSections.vue";

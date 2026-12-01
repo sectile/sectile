@@ -8,7 +8,7 @@ import {
 } from "@sectile/vue/tags-input";
 import { computed, mergeProps, ref, type SetupContext } from "vue";
 import { defineComponentHandlers } from "../../component-handlers";
-import { useClearableValue } from "../clear/clearable";
+import { useControlValue } from "../control-model"
 import { definedControlAttrs } from "../control-attrs";
 import { fieldRecipe } from "../control-recipes";
 import { useCompositeValueForm } from "../form/composite-value";
@@ -42,8 +42,8 @@ const rootProps = computed(() => {
   });
 });
 const notice = ref("");
-const tags = useClearableValue(() => props.modelValue, props.defaultValue ?? [], value => emit("update:modelValue", value));
-const draft = useClearableValue(() => props.inputValue, props.defaultInputValue ?? "", value => emit("update:inputValue", value));
+const tags = useControlValue(() => props.modelValue, props.defaultValue ?? [], value => emit("update:modelValue", value));
+const draft = useControlValue(() => props.inputValue, props.defaultInputValue ?? "", value => emit("update:inputValue", value));
 const renderForm = useCompositeValueForm(props, {
   values: () => tags.value.value,
   focus: '[data-scope="tags-input"][data-part="input"]',

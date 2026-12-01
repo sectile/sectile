@@ -29,10 +29,10 @@ import {
 import { YearPickerRoot, YearPickerAnchor, YearPickerInput } from "@sectile/vue/temporal/year-picker";
 import { YearRangePickerRoot, YearRangePickerAnchor, YearRangePickerStartInput, YearRangePickerEndInput, YearRangePickerContent, YearRangePickerGrid, YearRangePickerCell } from "@sectile/vue/temporal/year-range-picker";
 import { withClearableControl, withClearableModel, withControlModel } from "../clear/with-clearable";
-import { controlFlag, useFieldClear } from "../clear/clearable";
+import { useFieldClear } from "../clear/clearable";
 import UIFieldClear from "../clear/UIFieldClear.vue";
 import { withAnimatedOverlayPart } from "./overlay-motion-part";
-import { definedControlAttrs } from "../control-attrs";
+import { controlFlag, definedControlAttrs } from "../control-attrs";
 import { useCompositeValueForm } from "../form/composite-value";
 import { withPolicyProps, type ClearablePolicyComponent, type WithPolicyProps } from "../policy-props";
 import { timeColumnRecipe } from "./calendar-recipe";

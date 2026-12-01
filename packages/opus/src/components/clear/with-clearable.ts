@@ -3,7 +3,9 @@ import { defineComponent, h, mergeProps, shallowRef, type Component, type Slots,
 import UIFieldClear from "./UIFieldClear.vue";
 import { provideCompositeValueReset } from "../form/composite-value";
 import { clearRecipe } from "./clear-recipe";
-import { controlFlag, hasClearableValue, provideClearable, useClearableValue, useFieldClear, type ClearableProps } from "./clearable";
+import { hasClearableValue, provideClearable, useFieldClear, type ClearableProps } from "./clearable";
+import { controlFlag } from "../control-attrs"
+import { useControlValue } from "../control-model"
 
 export type ClearableComponent<Part> = Part extends abstract new (...args: never[]) => infer Instance
   ? Instance extends { $props: infer Props }
@@ -58,12 +60,12 @@ function wrapControlModel<Part extends Component>(
     setup(props, { attrs, slots, emit, expose }) {
       const handle = exposedKeys ? shallowRef<ControlHandle>() : undefined;
       const emptyValue = () => typeof empty === "function" ? empty(attrs) : empty;
-      const model = useClearableValue(
+      const model = useControlValue(
         () => readAttr<ModelValue>(attrs, "modelValue", "model-value"),
         readAttr<ModelValue>(attrs, "defaultValue", "default-value") ?? emptyValue(),
         value => emit("update:modelValue", value),
       );
-      const input = clearOptions?.clearInput ? useClearableValue(
+      const input = clearOptions?.clearInput ? useControlValue(
         () => readAttr<string>(attrs, "inputValue", "input-value"),
         readAttr<string>(attrs, "defaultInputValue", "default-input-value") ?? "",
         value => emit("update:inputValue", value),

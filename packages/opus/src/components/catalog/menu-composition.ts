@@ -3,7 +3,7 @@ import { ContextMenuSeparator, ContextMenuSubContent } from "@sectile/vue/contex
 import { MenubarContent, MenubarSeparator } from "@sectile/vue/menubar";
 import { defineComponent, h, mergeProps, type Component, type ComponentPublicInstance, type PropType, type VNode, type VNodeChild } from "vue";
 import type { RouteLocationRaw } from "vue-router";
-import { controlFlag } from "../clear/clearable";
+import { controlFlag } from "../control-attrs"
 import { policyBindings, type DirectPolicyProps } from "../policy-props";
 import UIMenuButtonTrigger from "./UIMenuButtonTrigger.vue";
 import UIMenuItem from "./UIMenuItem.vue";
