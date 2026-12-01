@@ -428,6 +428,15 @@ body {
   min-inline-size: 0;
 }
 
+.playground-document__content :where(p > code, p > a > code, li > code) {
+  padding: 0.08em 0.3em;
+  border-radius: var(--ui-radius-xs);
+  background: var(--ui-color-surface-muted);
+  font-family: var(--ui-font-mono);
+  font-size: 0.875em;
+  overflow-wrap: anywhere;
+}
+
 .docs-index__items {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
