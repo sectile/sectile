@@ -51,7 +51,6 @@ const rows = reports.map(report => ({ ...report, action: dialog.bind(() => repor
         <UIDescriptionList :items="data.details" density="compact" />
       </div>
     </template>
-    <template #actions="{ close }"><UIButton @click="close()">닫기</UIButton></template>
   </UIDialog>
 </template>
 

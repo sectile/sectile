@@ -2,6 +2,7 @@
 import { useTemplateRef } from "vue";
 import { useOverlayLayoutMotion } from "./useOverlayLayoutMotion";
 import OverlayMoveControls from "./OverlayMoveControls.vue";
+import OverlayPanelSections from "./OverlayPanelSections.vue";
 import type { OverlayMovePoint } from "./useMovableOverlay";
 
 const { animateSize = false, movable = false, moveLabel, savedPosition } = defineProps<{
@@ -25,14 +26,16 @@ const motion = useOverlayLayoutMotion(() => surface.value?.parentElement, () => 
   <div ref="surface" class="ui-dialog__surface" :class="{ 'ui-dialog__surface--movable': movable }">
     <OverlayMoveControls v-if="movable" class="ui-dialog__move" :layout="surface?.parentElement" :label="moveLabel"
       :saved-position="savedPosition" :take-offset="motion.takeOffset" />
-    <div class="ui-dialog__scroll ui-scrollbar">
-      <div class="ui-dialog__body"><slot /></div>
-    </div>
-    <div v-if="$slots['footer-leading'] || $slots.actions" class="ui-dialog__footer">
-      <div v-if="$slots['footer-leading']" class="ui-dialog__footer-leading"><slot name="footer-leading" /></div>
-      <div v-if="$slots.actions" class="ui-dialog__actions"><slot name="actions" /></div>
-    </div>
     <slot name="close" />
+    <OverlayPanelSections>
+      <slot />
+      <template v-if="$slots['footer-leading'] || $slots.actions" #footer>
+        <div class="ui-dialog__footer">
+          <div v-if="$slots['footer-leading']" class="ui-dialog__footer-leading"><slot name="footer-leading" /></div>
+          <div v-if="$slots.actions" class="ui-dialog__actions"><slot name="actions" /></div>
+        </div>
+      </template>
+    </OverlayPanelSections>
   </div>
 </template>
 
@@ -46,12 +49,6 @@ const motion = useOverlayLayoutMotion(() => surface.value?.parentElement, () => 
   overflow: hidden;
 }
 
-.ui-dialog__scroll {
-  min-block-size: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-}
-
 .ui-dialog__surface {
   position: relative;
   display: flex;
@@ -59,6 +56,7 @@ const motion = useOverlayLayoutMotion(() => surface.value?.parentElement, () => 
   min-block-size: 0;
   inline-size: 100%;
   max-block-size: inherit;
+  border-radius: inherit;
 }
 
 .ui-dialog-panel:is([data-scope="dialog"], [data-scope="alert-dialog"], [data-scope="drawer"][data-presentation="overlay"]):not([hidden]) {
@@ -75,21 +73,25 @@ const motion = useOverlayLayoutMotion(() => surface.value?.parentElement, () => 
   box-shadow: var(--ui-shadow-elevated);
 }
 
-.ui-dialog-panel > .ui-dialog__surface > .ui-dialog__scroll {
-  flex: 1 1 auto;
+.ui-dialog__surface > .ui-overlay-panel-sections {
+  overflow: clip;
+  border-radius: inherit;
 }
 
-.ui-dialog__body {
-  display: flow-root;
+.ui-dialog__surface :is(.ui-overlay-panel-sections__header, .ui-overlay-panel-sections__body) {
   padding: var(--ui-dialog-padding);
 }
 
-.ui-dialog__body > :first-child {
-  margin-block-start: 0;
+.ui-dialog__surface .ui-overlay-panel-sections__header {
+  padding-block-end: 0;
 }
 
-.ui-dialog__body > :last-child {
-  margin-block-end: 0;
+.ui-dialog__surface .ui-overlay-panel-sections__header:not(:empty) + .ui-overlay-panel-sections__scroll .ui-overlay-panel-sections__body {
+  padding-block-start: var(--ui-space-md);
+}
+
+.ui-dialog__surface .ui-overlay-panel-sections__body:empty {
+  padding-block-start: 0;
 }
 
 .ui-dialog-panel--with-close {
@@ -128,14 +130,14 @@ const motion = useOverlayLayoutMotion(() => surface.value?.parentElement, () => 
   box-shadow: var(--ui-shadow-elevated);
 }
 
-.ui-dialog-panel:is(.ui-dialog-panel--with-close, :has(> .ui-dialog__surface--movable)):not([data-presentation="inline"]) .ui-dialog__body > [data-part="title"]:first-child {
+.ui-dialog-panel:is(.ui-dialog-panel--with-close, :has(> .ui-dialog__surface--movable)):not([data-presentation="inline"]) .ui-overlay-panel-sections__header > [data-part="title"]:first-child {
   box-sizing: border-box;
   min-block-size: max(0px, calc(var(--ui-space-sm) + var(--ui-control-height-small) - var(--ui-dialog-padding)));
   padding-inline-end: max(0px, calc(var(--ui-dialog-title-end, var(--ui-dialog-close-edge)) + var(--ui-space-sm) - var(--ui-dialog-padding)));
   overflow-wrap: anywhere;
 }
 
-.ui-dialog-panel:is(.ui-dialog-panel--with-close, :has(> .ui-dialog__surface--movable)):not([data-presentation="inline"]) .ui-dialog__body:not(:has(> [data-part="title"]:first-child)) {
+.ui-dialog-panel:is(.ui-dialog-panel--with-close, :has(> .ui-dialog__surface--movable)):not([data-presentation="inline"]) .ui-overlay-panel-sections:not(:has(.ui-overlay-panel-sections__header > [data-part="title"]:first-child)) .ui-overlay-panel-sections__body {
   padding-block-start: calc(2 * var(--ui-space-sm) + var(--ui-control-height-small));
 }
 
@@ -160,8 +162,8 @@ const motion = useOverlayLayoutMotion(() => surface.value?.parentElement, () => 
   padding: var(--ui-space-md) var(--ui-dialog-padding) var(--ui-dialog-padding);
 }
 
-.ui-dialog__scroll:has(+ .ui-dialog__footer) > .ui-dialog__body {
-  padding-block-end: 0;
+.ui-dialog__surface .ui-overlay-panel-sections:has(> .ui-overlay-panel-sections__footer:not(:empty)) .ui-overlay-panel-sections__body {
+  padding-block-end: var(--ui-space-xs);
 }
 
 .ui-dialog__footer-leading {

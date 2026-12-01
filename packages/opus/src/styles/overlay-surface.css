@@ -2,7 +2,7 @@
   :where([data-scope="popover"], [data-scope="tooltip"], [data-scope$="-picker"],
     [data-scope="date"], [data-scope="date-range"], [data-scope="date-time"], [data-scope="date-time-range"]
   ):where([data-part="content"], [data-part="popup"]) {
-    z-index: calc(var(--ui-layer-floating) + 2);
+    z-index: calc(var(--ui-layer-floating) + var(--ui-overlay-layer-offset, 0) + 2);
     max-inline-size: calc(100vw - 2rem);
     max-block-size: min(25rem, 70dvh);
     padding: var(--ui-space-md);
@@ -51,6 +51,24 @@
   border-radius: var(--ui-overlay-frame-radius);
   overflow: auto;
   overscroll-behavior: contain;
+}
+
+[data-ui-overlay-positioner] > .ui-overlay-part-frame--panel {
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+}
+
+.ui-overlay-part-frame--panel .ui-overlay-panel-sections__header:not(:empty) + .ui-overlay-panel-sections__scroll:not(:has(.ui-overlay-panel-sections__body:empty)) {
+  margin-block-start: var(--ui-space-sm);
+}
+
+.ui-overlay-panel-sections__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--ui-space-sm);
+  margin-block-start: var(--ui-space-sm);
 }
 
 [data-ui-overlay-positioner]:not([data-state="closed"]) > .ui-overlay-part-frame {
@@ -180,7 +198,7 @@
   }
 }
 
-:where(.ui-sheet-panel, .ui-sheet-panel > .ui-overlay-part-frame) > [data-part="handle"][data-scope="drawer"] {
+:where(.ui-sheet-panel, .ui-sheet-panel .ui-overlay-panel-sections__header) > [data-part="handle"][data-scope="drawer"] {
   display: grid;
   place-items: center;
   inline-size: 3rem;

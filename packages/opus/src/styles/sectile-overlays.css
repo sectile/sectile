@@ -5,7 +5,7 @@
   }
   :where([data-scope="dialog"], [data-scope="alert-dialog"], [data-scope="drawer"]):where([data-part="overlay"]) {
     position: fixed;
-    z-index: var(--ui-layer-floating);
+    z-index: calc(var(--ui-layer-floating) + var(--ui-overlay-layer-offset, 0));
     inset: 0;
     background: color-mix(in srgb, var(--ui-color-text) 38%, transparent);
     transition: opacity var(--ui-motion-standard) var(--ui-ease-out);
@@ -13,7 +13,7 @@
 
   :where([data-scope="dialog"], [data-scope="alert-dialog"], [data-scope="drawer"]):where([data-part="content"]) {
     position: fixed;
-    z-index: calc(var(--ui-layer-floating) + 1);
+    z-index: calc(var(--ui-layer-floating) + var(--ui-overlay-layer-offset, 0) + 1);
     inset: 50% auto auto 50%;
     translate: -50% -50%;
     inline-size: min(27rem, calc(100vw - 2rem));

@@ -50,7 +50,6 @@ function addTask() {
               <p v-if="error" :id="`${formId}-error`" class="task-error" role="alert">{{ error }}</p>
             </UIForm>
             <template #actions>
-              <UIDialogClose as-child><UIButton variant="outline">취소</UIButton></UIDialogClose>
               <UIButton type="submit" :form="formId">추가</UIButton>
             </template>
           </UIDialogContent>

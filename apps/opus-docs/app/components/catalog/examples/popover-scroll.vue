@@ -23,9 +23,9 @@ const selectedCount = computed(() => regions.filter(region => checkedRegions[reg
             v-for="region in regions" :key="region" v-model="checkedRegions[region]" :label="region"
           />
         </div>
-        <UIPopoverClose as-child>
-          <UIButton size="sm">완료</UIButton>
-        </UIPopoverClose>
+        <template #actions>
+          <UIPopoverClose as-child><UIButton size="sm">완료</UIButton></UIPopoverClose>
+        </template>
       </UIPopoverContent>
     </UIPopoverPortal>
   </UIPopover>
@@ -33,22 +33,12 @@ const selectedCount = computed(() => regions.filter(region => checkedRegions[reg
 
 <style scoped>
 .region-panel:not([hidden]) {
-  display: grid;
-  gap: var(--ui-space-sm);
   inline-size: min(16rem, calc(100vw - 2rem));
-  grid-template-rows: auto minmax(0, 1fr) auto;
   max-block-size: min(17rem, var(--sectile-position-available-height, 70dvh));
 }
 
 .region-list {
   display: grid;
   gap: var(--ui-space-xs);
-  overflow: auto;
-  overscroll-behavior: contain;
-  scrollbar-gutter: stable;
-}
-
-.region-panel > button {
-  justify-self: end;
 }
 </style>

@@ -8,18 +8,19 @@ import type {
 } from "vue";
 import { withOverlayAnchor, withOverlayTrigger } from "./overlay-trigger";
 import { withAnimatedOverlayPart } from "./overlay-motion-part";
+import { withOverlayLayerPart } from "./overlay-layer-style";
 
-type PopupPart<Attrs extends HTMLAttributes = HTMLAttributes> = new () =>
+type PopupPart<Attrs extends HTMLAttributes = HTMLAttributes, Slots = object> = new () =>
   Omit<ComponentPublicInstance, "$props" | "$slots" | "$el"> & {
     $props: dialog.DialogPartProps & Attrs & PublicProps;
-    $slots: { default?(): VNodeChild };
+    $slots: { default?(): VNodeChild } & Slots;
     $el: Node | null;
   };
 
 // Sectile's popup factory erases these declarations to Component. Restore the
 // primitive props and native attributes at the boundary without wrapping the parts.
-function popupPart<Attrs extends HTMLAttributes = HTMLAttributes>(component: Component): PopupPart<Attrs> {
-  return component as unknown as PopupPart<Attrs>;
+function popupPart<Attrs extends HTMLAttributes = HTMLAttributes, Slots = object>(component: Component): PopupPart<Attrs, Slots> {
+  return component as unknown as PopupPart<Attrs, Slots>;
 }
 
 function popupButton(component: Component) {
@@ -35,19 +36,19 @@ export { UITooltip } from "./tooltip";
 export { UIToast } from "./toast-composition";
 export { UIAlertDialog, UIDialog, UIDrawer, UIPopover, UISheet } from "./panel-composition";
 export const UIAlertDialogTrigger = popupButton(withOverlayTrigger(alert.AlertDialogTrigger));
-export const UIAlertDialogOverlay = popupPart(alert.AlertDialogOverlay);
+export const UIAlertDialogOverlay = popupPart(withOverlayLayerPart(alert.AlertDialogOverlay));
 export const UIAlertDialogTitle = popupPart(alert.AlertDialogTitle);
 export const UIAlertDialogDescription = popupPart(alert.AlertDialogDescription);
 export const UIAlertDialogClose = popupButton(alert.AlertDialogClose);
 
 export const UIDialogTrigger = popupButton(withOverlayTrigger(dialog.DialogTrigger));
-export const UIDialogOverlay = popupPart(dialog.DialogOverlay);
+export const UIDialogOverlay = popupPart(withOverlayLayerPart(dialog.DialogOverlay));
 export const UIDialogTitle = popupPart(dialog.DialogTitle);
 export const UIDialogDescription = popupPart(dialog.DialogDescription);
 export const UIDialogClose = popupButton(dialog.DialogClose);
 
 export const UIDrawerTrigger = popupButton(withOverlayTrigger(drawer.DrawerTrigger));
-export const UIDrawerOverlay = popupPart(drawer.DrawerOverlay);
+export const UIDrawerOverlay = popupPart(withOverlayLayerPart(drawer.DrawerOverlay));
 export const UIDrawerHandle = popupPart(drawer.DrawerHandle);
 export const UIDrawerTitle = popupPart(drawer.DrawerTitle);
 export const UIDrawerDescription = popupPart(drawer.DrawerDescription);
@@ -63,7 +64,9 @@ export {
 
 export const UIPopoverTrigger = popupButton(withOverlayTrigger(popover.PopoverTrigger));
 export const UIPopoverAnchor = popupPart(withOverlayAnchor(popover.PopoverAnchor));
-export const UIPopoverContent = popupPart(withAnimatedOverlayPart(popover.PopoverContent, { frame: true }));
+export const UIPopoverContent = popupPart<HTMLAttributes, { actions?(): VNodeChild }>(
+  withAnimatedOverlayPart(popover.PopoverContent, { panel: true }),
+);
 export const UIPopoverTitle = popupPart(popover.PopoverTitle);
 export const UIPopoverDescription = popupPart(popover.PopoverDescription);
 export const UIPopoverClose = popupButton(popover.PopoverClose);

@@ -150,7 +150,7 @@ function moveResult(event: KeyboardEvent, direction: -1 | 1) {
   max-block-size: calc(100dvh - var(--docs-search-top) - var(--ui-space-lg));
 }
 
-.docs-search-panel .ui-dialog__body > [data-part="title"]:first-child {
+.docs-search-panel .ui-overlay-panel-sections__header {
   position: absolute;
   clip-path: inset(50%);
 }

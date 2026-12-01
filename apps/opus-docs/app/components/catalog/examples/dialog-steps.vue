@@ -80,7 +80,6 @@ function applyRole() {
               <UIButton @click="applyRole">권한 적용</UIButton>
             </template>
             <template v-else>
-              <UIDialogClose as-child><UIButton variant="outline">취소</UIButton></UIDialogClose>
               <UIButton :disabled="draft === assigned" @click="changeStep(true)">변경 내용 확인</UIButton>
             </template>
           </template>

@@ -44,14 +44,13 @@ async function save() {
       <UIDialogTrigger as-child><UIButton variant="outline">알림 문구 편집</UIButton></UIDialogTrigger>
       <UIDialogPortal>
         <UIDialogOverlay />
-        <UIDialogContent :show-close="false">
+        <UIDialogContent :close-disabled="saving">
           <UIDialogTitle>지급 예정 알림 편집</UIDialogTitle>
           <UIDialogDescription>정산팀에 매월 지급 전에 표시할 안내 문구입니다.</UIDialogDescription>
           <UIForm :id="formId" @submit="save">
             <UIInput v-model="draft" name="message" label="안내 문구" :readonly="saving" multiline :rows="3" maxlength="120" />
           </UIForm>
           <template #actions>
-            <UIDialogClose as-child><UIButton variant="outline" :disabled="saving">취소</UIButton></UIDialogClose>
             <UIButton type="submit" :form="formId" label="알림 문구 저장" :disabled="!saving && !canSave"
               :loading="saving">저장</UIButton>
           </template>

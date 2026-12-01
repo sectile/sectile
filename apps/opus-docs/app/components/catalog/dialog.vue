@@ -21,7 +21,6 @@ const details = [
           <template #value="{ item }"><strong v-if="item.id === 'amount'">{{ item.value }}</strong></template>
         </UIDescriptionList>
       </template>
-      <template #actions="{ close }"><UIButton @click="close()">확인</UIButton></template>
     </UIDialog>
   </div>
 </template>

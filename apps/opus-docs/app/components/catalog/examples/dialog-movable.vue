@@ -21,7 +21,6 @@ const summary = [
         <template #body>
           <UIInput v-model="note" label="작업 메모" multiline :rows="3" />
         </template>
-        <template #actions="{ close }"><UIButton @click="close()">닫기</UIButton></template>
       </UIDialog>
     </div>
     <div class="example-surface__row">

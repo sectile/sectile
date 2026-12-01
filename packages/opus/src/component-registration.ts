@@ -11,6 +11,12 @@ const scopedFamilies: Partial<Record<string, string>> = {
   Popover: "popover", Tooltip: "tooltip",
 };
 
+const scopedPartImplementations = new WeakMap<object, object>();
+
+export function scopedPartImplementation(part: object) {
+  return scopedPartImplementations.get(part) ?? part;
+}
+
 export function bindPublicComponent<const Name extends PublicComponentName, Implementation>(
   name: Name,
   implementation: Implementation,
@@ -25,6 +31,7 @@ export function bindPublicComponent<const Name extends PublicComponentName, Impl
   if (kind === "part") {
     if (standalone) return defineComponentContract({ ...surface, kind, standalone: true }).bind(binding).component(implementation);
     const part = scope ? beforeSetup(implementation, () => { useScopedComponentOwner(scope, owner); }) : implementation;
+    if (scope) scopedPartImplementations.set(part as object, implementation as object);
     return defineComponentContract({ ...surface, kind })
       .bind({ ...binding, owner: createComponentOwner(owner) }).component(part);
   }

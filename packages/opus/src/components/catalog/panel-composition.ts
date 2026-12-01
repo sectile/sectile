@@ -12,6 +12,7 @@ import UIDialogContent from "./UIDialogContent.vue";
 import UIDrawerContent from "./UIDrawerContent.vue";
 import UISheetContent from "./UISheetContent.vue";
 import OverlayFeedbackRegion from "./OverlayFeedbackRegion.vue";
+import { OverlayLayerScope, withOverlayLayerPart } from "./overlay-layer-style";
 import { withAnimatedOverlayPart } from "./overlay-motion-part";
 import { provideOverlayTriggerScope, withOverlayTrigger } from "./overlay-trigger";
 import { overlayRuntime, type OverlayController, type OverlayFeedbackState } from "./useOverlay";
@@ -54,6 +55,9 @@ type AsyncPanelComponent<Props> = new <Input = never, Data = undefined>(props: P
 
 type AttachedController = OverlayController<never, unknown>;
 
+// Sectile can offer the same pointerdown to the next layer after admitting a close.
+const outsideDismissals = new WeakSet<PointerEvent>();
+
 function focusReturnCandidate(element: unknown): HTMLElement | undefined {
   if (typeof HTMLElement === "undefined" || !(element instanceof HTMLElement)) return;
   if (element.isConnected && element.getClientRects().length && !element.closest("[hidden]")
@@ -80,6 +84,7 @@ function withPanelComposition<Props>(root: Component, parts: {
 }): AsyncPanelComponent<Props> {
   const Trigger = withOverlayTrigger(parts.trigger);
   const StyledTrigger = withOverlayTrigger(parts.trigger, true);
+  const Overlay = parts.overlay && withOverlayLayerPart(parts.overlay);
   return defineComponent({
     inheritAttrs: false,
     props: {
@@ -101,6 +106,7 @@ function withPanelComposition<Props>(root: Component, parts: {
       let admitted = false;
       let beforeOpen: HTMLElement | undefined;
       let rootKey = 0;
+      let outsidePointer: PointerEvent | undefined;
       const preparationAnchor = shallowRef<HTMLElement>();
       const positioning = () => parts.positioned && attrs.position !== false;
       function anchor() {
@@ -164,6 +170,18 @@ function withPanelComposition<Props>(root: Component, parts: {
         return value ? current.trigger.invoke(trigger.claimTrigger() ?? trigger.defaultTrigger()) : close();
       }
 
+      const observeOutside: DialogInteractOutsideHandler = event => {
+        const pointer = event.originalEvent;
+        if (outsideDismissals.has(pointer)) {
+          event.preventDefault();
+          return;
+        }
+        outsidePointer = pointer;
+        queueMicrotask(() => {
+          if (outsidePointer === pointer) outsidePointer = undefined;
+        });
+      };
+
       return () => {
         const current = runtime.value;
         const view = current?.view.value;
@@ -198,6 +216,12 @@ function withPanelComposition<Props>(root: Component, parts: {
           ref: handle,
           key: rootKey,
           "onUpdate:open": requestChange,
+          onInteractOutside: observeOutside,
+          onCloseRequest(reason: PopupCloseReason) {
+            if (reason === "interact-outside" && outsidePointer?.currentTarget) {
+              outsideDismissals.add(outsidePointer);
+            }
+          },
           onAfterClose() {
             admitted = false;
             current?.afterClose(port);
@@ -207,23 +231,26 @@ function withPanelComposition<Props>(root: Component, parts: {
             if (state.presentation?.phase === "active") admitted = true;
             const ready = !props.controller || view?.ready === true;
             const slotState = { ...state, close, ready, data: view?.data };
-            if (slots.default) return slots.default(slotState);
+            const render = () => {
+              if (slots.default) return slots.default(slotState);
 
-            const panel = () => h(parts.content, { ...panelProps, class: props.panelClass }, {
-              default: () => [
-                decorate && parts.decoration && h(parts.decoration),
-                props.title && h(parts.title, null, () => props.title),
-                props.description && h(parts.description, null, () => props.description),
-                ready && slots.body?.(slotState),
-              ],
-              ...(ready && slots.actions ? { actions: () => slots.actions?.(slotState) } : {}),
-              ...(ready && slots["footer-leading"] ? { "footer-leading": () => slots["footer-leading"]?.(slotState) } : {}),
-            });
-            return [
-              !inline && (slots.trigger || props.triggerLabel) && h(slots.trigger ? Trigger : StyledTrigger, { asChild: true }, () =>
-                slots.trigger?.(slotState) ?? h(UIButton, { variant: "outline", icon: props.triggerIcon }, () => props.triggerLabel)),
-              inline ? panel() : h(parts.portal, null, () => [parts.overlay && h(parts.overlay), panel()]),
-            ];
+              const panel = () => h(parts.content, { ...panelProps, class: props.panelClass }, {
+                default: () => [
+                  decorate && parts.decoration && h(parts.decoration),
+                  props.title && h(parts.title, null, () => props.title),
+                  props.description && h(parts.description, null, () => props.description),
+                  ready && slots.body?.(slotState),
+                ],
+                ...(ready && slots.actions ? { actions: () => slots.actions?.(slotState) } : {}),
+                ...(ready && slots["footer-leading"] ? { "footer-leading": () => slots["footer-leading"]?.(slotState) } : {}),
+              });
+              return [
+                !inline && (slots.trigger || props.triggerLabel) && h(slots.trigger ? Trigger : StyledTrigger, { asChild: true }, () =>
+                  slots.trigger?.(slotState) ?? h(UIButton, { variant: "outline", icon: props.triggerIcon }, () => props.triggerLabel)),
+                inline ? panel() : h(parts.portal, null, () => [Overlay && h(Overlay), panel()]),
+              ];
+            };
+            return Overlay ? h(OverlayLayerScope, { order: state.presentation?.order ?? undefined }, render) : render();
           },
         });
         return current ? [
@@ -252,6 +279,6 @@ export const UISheet = withPanelComposition<DrawerRootProps & { size?: "sm" | "m
   ...drawerParts, content: UISheetContent, decoration: DrawerHandle, sheet: true,
 });
 export const UIPopover: AsyncPanelComponent<PopoverRootProps> = withPanelComposition<PopoverRootProps>(PopoverRoot, {
-  trigger: PopoverTrigger, portal: PopoverPortal, content: withAnimatedOverlayPart(PopoverContent, { frame: true }), decoration: PopoverArrow,
+  trigger: PopoverTrigger, portal: PopoverPortal, content: withAnimatedOverlayPart(PopoverContent, { panel: true }), decoration: PopoverArrow,
   title: PopoverTitle, description: PopoverDescription, positioned: true,
 });

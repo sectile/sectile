@@ -7,6 +7,7 @@ import {
   Button as UIButton, Calendar as UICalendar, DatePicker as UIDatePicker, DatePickerCell as UIDatePickerCell, DatePickerContent as UIDatePickerContent, DatePickerGrid as UIDatePickerGrid, DatePickerTrigger as UIDatePickerTrigger, DescriptionList as UIDescriptionList,
   DateRangeField as UIDateRangeField, DateRangePicker as UIDateRangePicker,
   DateTimePicker as UIDateTimePicker, DateTimeRangeField as UIDateTimeRangeField, DateTimeRangePicker as UIDateTimeRangePicker,
+  Dialog, DialogContent, DialogDescription, DialogTitle,
   Form as UIForm, FormField as UIFormField, Input as UIInput, Listbox as UIListbox, MonthPicker as UIMonthPicker, MonthRangePicker as UIMonthRangePicker, RangeCalendar as UIRangeCalendar, Rating as UIRating, Ruler as UIRuler,
   Select as UISelect, Stepper as UIStepper, TemporalProvider as UITemporalProvider, TimePicker as UITimePicker, TimeRangeField as UITimeRangeField, ToggleButton as UIToggleButton, Toolbar as UIToolbar, ToolbarItem as UIToolbarItem, YearPicker as UIYearPicker, YearRangePicker as UIYearRangePicker,
 } from "@connextable/ui";
@@ -23,6 +24,39 @@ const period = { start: dateTime, end: { date: endDate, time: endTime } };
 function render(component, props, content) {
   return renderToString(createSSRApp({ render: () => h(component, props, content) }));
 }
+
+test("a composed dialog keeps its accessible heading and description outside the body scrollport", async () => {
+  const html = await render(Dialog, { defaultOpen: true }, {
+    default: () => h(DialogContent, null, {
+      default: () => h(Fragment, { key: "details" }, [
+        h(DialogTitle, null, () => "Review activity"),
+        h(DialogDescription, null, () => "Inspect the recent changes"),
+        h("p", "Activity details"),
+      ]),
+      actions: () => h(UIButton, null, () => "Export"),
+    }),
+  });
+  const elements = renderedElements(html);
+  const dialog = elements.find(({ attrs }) => attrs.get("role") === "dialog");
+  assert.ok(dialog);
+  const viewport = elements.find(({ attrs }) => attrs.has("data-scrollbar"));
+  assert.ok(viewport);
+
+  function insideViewport(element) {
+    for (let parent = element?.parent; parent; parent = parent.parent) if (parent === viewport) return true;
+    return false;
+  }
+
+  for (const [attribute, text] of [["aria-labelledby", "Review activity"], ["aria-describedby", "Inspect the recent changes"]]) {
+    const target = elements.find(({ attrs }) => attrs.get("id") === dialog.attrs.get(attribute));
+    assert.equal(target?.text, text);
+    assert.equal(insideViewport(target), false);
+  }
+  assert.equal(insideViewport(elements.find(({ tag, text }) => tag === "p" && text === "Activity details")), true);
+  const exportButton = elements.find(({ tag, text }) => tag === "button" && text === "Export");
+  assert.ok(exportButton);
+  assert.equal(insideViewport(exportButton), false);
+});
 
 const Icon = () => h("svg");
 

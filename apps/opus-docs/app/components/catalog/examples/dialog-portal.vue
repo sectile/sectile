@@ -20,7 +20,6 @@ const usePortal = ref(true);
               <UIDialogTitle>11월 지급 확인서</UIDialogTitle>
               <UIDialogDescription>온라인 스토어 정산 번호 ST-1107</UIDialogDescription>
               <p>12월 5일에 <strong>₩2,480,000</strong> 지급 예정</p>
-              <UIDialogClose as-child><UIButton variant="outline">미리보기 닫기</UIButton></UIDialogClose>
             </UIDialogContent>
           </UIDialogPortal>
         </UIDialog>

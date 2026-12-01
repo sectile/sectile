@@ -4,7 +4,7 @@ import { overlayPanelRecipe } from "./overlay-recipe";
 import { withAnimatedOverlayPart } from "./overlay-motion-part";
 import { withOverlayContentSlot } from "./overlay-content-slot";
 
-const SheetSurface = withOverlayContentSlot(withAnimatedOverlayPart(DrawerContent, { frame: true, trackAnchor: false }));
+const SheetSurface = withOverlayContentSlot(withAnimatedOverlayPart(DrawerContent, { trackAnchor: false, panel: true }));
 
 const { as, asChild, size = "md", block } = defineProps<DrawerPartProps & {
   as?: DrawerPartProps["as"];
@@ -12,6 +12,7 @@ const { as, asChild, size = "md", block } = defineProps<DrawerPartProps & {
   size?: "sm" | "md" | "lg";
   block?: boolean;
 }>();
+defineSlots<{ default?(): unknown; actions?(): unknown }>();
 </script>
 
 <template>
@@ -20,5 +21,6 @@ const { as, asChild, size = "md", block } = defineProps<DrawerPartProps & {
     v-bind="overlayPanelRecipe({ panel: 'sheet', size, block: block ? 'full' : undefined }).root"
   >
     <slot />
+    <template v-if="$slots.actions" #actions><slot name="actions" /></template>
   </SheetSurface>
 </template>

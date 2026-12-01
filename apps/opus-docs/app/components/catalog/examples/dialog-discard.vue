@@ -52,7 +52,6 @@ function save() {
             <UIBadge v-if="draft !== saved" tone="warning">미저장</UIBadge>
           </template>
           <template #actions>
-            <UIDialogClose as-child><UIButton variant="outline">닫기</UIButton></UIDialogClose>
             <UIButton :disabled="draft === saved" @click="save">저장</UIButton>
           </template>
           <UIAlertDialog v-model:open="confirmDiscard" :restore-focus-target="memo?.control?.$el" @after-close="afterConfirmation">

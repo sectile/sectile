@@ -7,9 +7,10 @@ import { withOverlayContentSlot } from "./overlay-content-slot";
 
 const Content = withOverlayContentSlot(DialogContent);
 
-const { as, asChild, showClose = true, closeLabel = "닫기", movable, moveLabel, rememberPosition } = defineProps<DialogPartProps & {
+const { as, asChild, showClose = true, closeLabel = "닫기", closeDisabled, movable, moveLabel, rememberPosition } = defineProps<DialogPartProps & {
   showClose?: boolean;
   closeLabel?: string;
+  closeDisabled?: boolean;
   movable?: boolean;
   moveLabel?: string;
   rememberPosition?: boolean;
@@ -33,7 +34,7 @@ defineSlots<{
       <template v-if="$slots['footer-leading']" #footer-leading><slot name="footer-leading" /></template>
       <template v-if="$slots.actions" #actions><slot name="actions" /></template>
       <template v-if="showClose" #close>
-        <OverlayPanelClose :part="DialogClose" :label="closeLabel" />
+        <OverlayPanelClose :part="DialogClose" :label="closeLabel" :disabled="closeDisabled" />
       </template>
     </DialogLayout>
   </Content>

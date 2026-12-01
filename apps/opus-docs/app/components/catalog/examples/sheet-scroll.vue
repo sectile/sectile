@@ -17,7 +17,7 @@ const pickup = ref("");
   <UISheet>
     <UISheetTrigger as-child><UIButton variant="outline">수령 지점{{ pickup ? ` (${pickup})` : " 선택" }}</UIButton></UISheetTrigger>
     <UISheetOverlay />
-    <UISheetContent size="lg">
+    <UISheetContent size="lg" class="pickup-sheet">
       <UISheetTitle>방문 수령 지점</UISheetTitle>
       <UISheetDescription>운영 시간을 확인한 뒤 방문할 지점을 선택합니다.</UISheetDescription>
       <div class="pickup-options" role="group" aria-label="수령 지점 목록">
@@ -33,12 +33,11 @@ const pickup = ref("");
 </template>
 
 <style scoped>
+.pickup-sheet { max-block-size: min(22rem, 80dvh); }
+
 .pickup-options {
   display: grid;
   gap: var(--ui-space-xs);
-  max-block-size: 12rem;
-  overflow: auto;
-  overscroll-behavior: contain;
 }
 
 .pickup-options small {

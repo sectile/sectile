@@ -3,6 +3,7 @@ import { attributeVariants, defineRecipe } from "../define-recipe";
 import { SelectContent, SelectViewport } from "@sectile/vue/select";
 import { useTemplateRef } from "vue";
 import { useOverlayLayoutMotion } from "../catalog/useOverlayLayoutMotion";
+import { useOverlayOwnerStyle } from "../catalog/overlay-layer-style";
 import { roleAttributes } from "../../style/style-roles";
 import UISelectItem from "./UISelectItem.vue";
 import { useSelectContext, type SelectOption } from "./select-context";
@@ -16,12 +17,13 @@ const selectContentRecipe = defineRecipe({
 defineSlots<{ "option-leading"?(state: { option: SelectOption }): unknown }>();
 
 const { options } = useSelectContext();
+const ownerStyle = useOverlayOwnerStyle();
 const surface = useTemplateRef<HTMLDivElement>("surface");
 useOverlayLayoutMotion(() => surface.value?.parentElement, () => surface.value, { trackAnchor: true });
 </script>
 
 <template>
-  <SelectContent v-bind="selectContentRecipe({ width }).root" data-ui-overlay-positioner>
+  <SelectContent v-bind="selectContentRecipe({ width }).root" :style="ownerStyle" data-ui-overlay-positioner>
     <div ref="surface" v-bind="roleAttributes('overlay-surface', 'root')" class="ui-overlay-part-frame">
       <SelectViewport v-bind="roleAttributes('selection-panel', 'viewport')">
         <UISelectItem v-for="option in options" :key="option.value" v-bind="option">

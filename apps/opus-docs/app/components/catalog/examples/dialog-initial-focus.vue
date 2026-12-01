@@ -36,7 +36,6 @@ function save() {
             <UIInput ref="name" v-model="draftName" name="displayName" label="정산 계정 표시 이름" />
           </UIForm>
           <template #actions>
-            <UIDialogClose as-child><UIButton variant="outline">취소</UIButton></UIDialogClose>
             <UIButton :form="formId" type="submit" :disabled="!draftName.trim() || draftName.trim() === savedName">저장</UIButton>
           </template>
         </UIDialogContent>

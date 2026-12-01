@@ -37,7 +37,7 @@
   [data-scope="navigation-menu"][data-part="sub-content"],
   [data-scope="menu"][data-part="sub-content"]
 ) {
-  z-index: calc(var(--ui-layer-floating) + 2);
+  z-index: calc(var(--ui-layer-floating) + var(--ui-overlay-layer-offset, 0) + 2);
   max-block-size: var(--ui-popup-max-height);
   overflow: auto;
   overscroll-behavior: contain;

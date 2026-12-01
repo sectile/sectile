@@ -41,14 +41,13 @@ const total = checks.reduce((count, group) => count + group.items.length, 0);
         <UIDialogContent class="settlement-check-dialog">
           <UIDialogTitle>11월 정산 마감 점검</UIDialogTitle>
           <UIDialogDescription>주문 집계부터 지급 확인까지 완료한 항목입니다.</UIDialogDescription>
-          <div class="settlement-check-groups" tabindex="0" aria-label="마감 점검 목록" role="region">
+          <div class="settlement-check-groups">
             <section v-for="group in checks" :key="group.title">
               <h3>{{ group.title }}</h3>
               <ul><li v-for="item in group.items" :key="item">{{ item }}</li></ul>
             </section>
           </div>
           <template #footer-leading>{{ total }}개 점검 완료</template>
-          <template #actions><UIDialogClose as-child><UIButton>확인</UIButton></UIDialogClose></template>
         </UIDialogContent>
       </UIDialogPortal>
     </UIDialog>
