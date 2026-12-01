@@ -5,7 +5,7 @@ import { catalogGuides } from "~/data/catalog-guides";
 import { standaloneApi } from "~/data/standalone-references";
 import { stateApiNotes, type ApiNote } from "~/data/catalog-reference";
 import { guideExampleLabel } from "~/data/guide-example-labels";
-import { publicApiPath, publicApiSlug } from "~/data/public-api";
+import { publicApiDeclaration, publicApiPath, publicApiSlug, referencedPublicTypes } from "~/data/public-api";
 import referenceExamples from "virtual:catalog-reference-examples";
 import { items, load } from "#build/docs-public-api.js";
 
@@ -17,6 +17,7 @@ definePageMeta({
 const route = useRoute();
 const item = items.find(item => item.slug === route.params.name)!;
 const { data: detail } = await useAsyncData(`docs-api:${item.slug}`, () => load[item.slug]!());
+const declaration = computed(() => publicApiDeclaration(detail.value));
 const guidePath = item.guide ? `/components/${item.guide}` : undefined;
 const guideTarget = guidePath ? { path: guidePath, hash: item.guidePart ? `#${item.guidePart}` : "" } : undefined;
 const importName = item.factory ?? item.name;
@@ -64,16 +65,13 @@ const sections = computed(() => {
   }].filter(group => group.rows.length);
 });
 
-const relatedTypes = computed(() => {
-  const matches = new Set([
-    ...(detail.value?.members ?? []).map(member => member.type),
-    ...(detail.value?.methods ?? []).map(member => member.type),
-    ...(detail.value?.signatures ?? []),
-    detail.value?.declaration,
-    detail.value?.type,
-  ].flatMap(text => text?.match(/\b[A-Za-z][A-Za-z\d_]*/g) ?? []));
-  return items.filter(type => type.kind === "type" && type.name !== item.name && matches.has(type.name));
-});
+const typeAncestors = [item.name];
+const relatedTypes = computed(() => referencedPublicTypes(items, [
+  ...(detail.value?.signatures ?? []),
+  declaration.value,
+  ...(detail.value?.members ?? []).map(member => member.type),
+  ...(detail.value?.methods ?? []).map(member => member.type),
+], typeAncestors));
 </script>
 
 <template>
@@ -83,13 +81,13 @@ const relatedTypes = computed(() => {
       <p v-if="item.factory">{{ item.name }}은 <UIAnchor :to="publicApiPath(publicApiSlug(importName))"><code>{{ importName }}</code></UIAnchor> 반환값에 포함됩니다.</p>
       <p v-if="guideTarget"><UIAnchor :to="guideTarget">사용법과 예제</UIAnchor></p>
     </PlaygroundExampleSection>
-    <PlaygroundExampleSection v-if="detail?.signatures?.length || detail?.declaration || detail?.type" id="signature"
+    <PlaygroundExampleSection v-if="detail?.signatures?.length || declaration" id="signature"
       :title="item.kind === 'type' ? '타입 선언' : '시그니처'">
-      <p v-if="overview?.description || detail.description">{{ overview?.description ?? detail.description }}</p>
-      <PlaygroundCodeBlock v-for="(signature, index) in detail.signatures" :key="signature"
+      <p v-if="overview?.description || detail?.description">{{ overview?.description ?? detail?.description }}</p>
+      <PlaygroundCodeBlock v-for="(signature, index) in detail?.signatures" :key="signature"
         class="docs-api__code docs-reference-frame" :code="signature" language="typescript" :label="`${item.name} 시그니처 ${index + 1}`" />
-      <PlaygroundCodeBlock v-if="detail.declaration || detail.type"
-        class="docs-api__code docs-reference-frame" :code="detail.declaration ?? detail.type" language="typescript" :label="`${item.name} 선언`" />
+      <PlaygroundCodeBlock v-if="declaration"
+        class="docs-api__code docs-reference-frame" :code="declaration" language="typescript" :label="`${item.name} 선언`" />
     </PlaygroundExampleSection>
     <PlaygroundExampleSection v-if="returnedComponents.length" id="returned-components" title="반환 컴포넌트">
       <ul class="docs-index__items" role="list">
@@ -117,10 +115,8 @@ const relatedTypes = computed(() => {
       </dl>
     </PlaygroundExampleSection>
     <PlaygroundExampleSection v-if="relatedTypes.length" id="types" title="관련 타입">
-      <ul class="docs-index__items" role="list">
-        <li v-for="type in relatedTypes" :key="type.name">
-          <UIAnchor :to="publicApiPath(type.slug)"><code>{{ type.name }}</code></UIAnchor>
-        </li>
+      <ul class="docs-reference-types" role="list">
+        <DocsReferenceType v-for="type in relatedTypes" :key="type.slug" :item="type" :ancestors="typeAncestors" />
       </ul>
     </PlaygroundExampleSection>
   </div>

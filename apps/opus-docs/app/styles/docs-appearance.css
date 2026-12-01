@@ -29,6 +29,12 @@ html[data-docs-theme="dark"] { color-scheme: dark; }
   border-radius: var(--ui-radius-md);
 }
 
+.docs-reference-types {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .shiki span { color: var(--shiki-light, inherit); }
 html[data-docs-theme="dark"] .shiki span { color: var(--shiki-dark, inherit); }
 html[data-docs-theme="dark"] .playground-brand__wordmark { filter: brightness(0) invert(1); }

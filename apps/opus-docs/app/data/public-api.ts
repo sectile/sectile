@@ -31,8 +31,27 @@ export interface PublicApiDetail {
   description?: string;
 }
 
+export function publicApiDeclaration(detail?: PublicApiDetail) {
+  return detail?.declaration ?? detail?.type;
+}
+
 export function publicApiPath(slug: string) {
   return `/api/${slug}`;
+}
+
+export function referencedPublicTypes(items: readonly PublicApiItem[], sources: readonly (string | undefined)[], exclude: readonly string[] = []) {
+  const types = new Map(items.filter(item => item.kind === "type").map(item => [item.name, item]));
+  const seen = new Set(exclude);
+  const related = [];
+  for (const source of sources) {
+    for (const [name] of source?.matchAll(/\b[A-Za-z][A-Za-z\d_]*/g) ?? []) {
+      const type = types.get(name);
+      if (!type || seen.has(name)) continue;
+      seen.add(name);
+      related.push(type);
+    }
+  }
+  return related;
 }
 
 export function isLongReferenceType(type: string) {

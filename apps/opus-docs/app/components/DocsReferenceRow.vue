@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { Disclosure } from "@connextable/ui";
 import { computed, ref } from "vue";
+import { referencedPublicTypes } from "~/data/public-api";
+import { items } from "#build/docs-public-api.js";
 
 const props = defineProps<{ name: string; type?: string }>();
 const expandable = computed(() => Boolean(props.type?.trim()));
+const relatedTypes = computed(() => referencedPublicTypes(items, [props.type]));
 const open = ref(false);
 
 function setOpen(value: boolean) {
@@ -33,7 +36,9 @@ function toggleFromRow(event: MouseEvent) {
     <dd v-if="expandable" class="docs-reference-row__type">
       <UIDisclosureContent flush lazy-mount>
         <PlaygroundCodeBlock class="docs-reference-row__code docs-reference-frame" language="typescript" :code="type" :label="`${name} 타입`" />
-        <DocsReferenceType :type="type" />
+        <ul v-if="relatedTypes.length" class="docs-reference-types docs-reference-row__related" role="list" aria-label="관련 타입">
+          <DocsReferenceType v-for="related in relatedTypes" :key="related.slug" :item="related" />
+        </ul>
       </UIDisclosureContent>
     </dd>
   </component>
@@ -77,4 +82,6 @@ function toggleFromRow(event: MouseEvent) {
 .docs-reference-row__code {
   margin-block-start: var(--ui-space-sm);
 }
+
+.docs-reference-row__related { margin-block-start: var(--ui-space-sm); }
 </style>
