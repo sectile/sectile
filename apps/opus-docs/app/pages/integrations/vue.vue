@@ -9,7 +9,7 @@ import directImportExample from "../../../examples/installation/direct/src/App.v
 <template>
   <div class="docs-guide">
     <section aria-labelledby="vue">
-      <h2 id="vue" data-playground-heading tabindex="-1">Vue 플러그인 등록</h2>
+      <h2 id="vue" data-playground-heading tabindex="-1">Vue 플러그인 등록하기</h2>
       <p>앱 진입점에서 Vue 플러그인과 스타일시트를 연결하면 <code>UIButton</code> 같은 이름으로 전역 등록됩니다.</p>
       <PlaygroundCodeBlock class="docs-guide__code" filename="src/main.ts" :prepared="vueSetup" />
       <PlaygroundCodeBlock class="docs-guide__code" filename="src/App.vue" :prepared="autoImportExample" />
@@ -24,7 +24,7 @@ import directImportExample from "../../../examples/installation/direct/src/App.v
 
     <section aria-labelledby="vue-direct-import">
       <h2 id="vue-direct-import" data-playground-heading tabindex="-1">컴포넌트와 타입 직접 가져오기</h2>
-      <p>필요한 컴포넌트와 타입은 <code>Button</code>, <code>CheckboxValue</code>처럼 공개 이름으로 가져옵니다. 앱 진입점에서 <code>@connextable/ui/styles.css</code>를 불러옵니다.</p>
+      <p>앱 진입점에 <code>@connextable/ui/styles.css</code>를 연결합니다. 컴포넌트를 직접 임포트하면 템플릿에서도 임포트한 이름을 씁니다.</p>
       <PlaygroundCodeBlock class="docs-guide__code" filename="src/App.vue" :prepared="directImportExample" />
     </section>
   </div>

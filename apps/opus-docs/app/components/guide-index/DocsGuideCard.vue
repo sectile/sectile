@@ -4,17 +4,18 @@ import type { Component } from "vue";
 import type { GuidePreview } from "~/data/guide-previews";
 import DocsGuideThumbnail from "./DocsGuideThumbnail.vue";
 
-defineProps<{ preview: GuidePreview; path: string; title: string; description?: string; linkLabel?: string; linkIcon?: Component; heading?: "h2" | "h3" }>();
+defineProps<{ preview?: GuidePreview; path: string; title: string; description?: string; linkLabel?: string; linkIcon?: Component; heading?: "h2" | "h3" }>();
 </script>
 
 <template>
   <article class="docs-guide-card">
-    <DocsGuideThumbnail :preview="preview" />
+    <DocsGuideThumbnail v-if="preview" :preview="preview" />
     <div class="docs-guide-card__copy">
       <component :is="heading ?? 'h3'" class="docs-guide-card__title">
         <UIAnchor class="docs-guide-card__link" :to="path" :aria-label="linkLabel" no-prefetch>
-          <slot name="title"><code>{{ title }}</code></slot>
-          <component :is="linkIcon ?? ArrowRight" aria-hidden="true" />
+          <span v-if="$slots.icon" class="docs-guide-card__icon" aria-hidden="true"><slot name="icon" /></span>
+          <span class="docs-guide-card__label"><slot name="title"><code>{{ title }}</code></slot></span>
+          <component :is="linkIcon ?? ArrowRight" class="docs-guide-card__arrow" aria-hidden="true" />
         </UIAnchor>
       </component>
       <p v-if="description">{{ description }}</p>
@@ -75,17 +76,38 @@ defineProps<{ preview: GuidePreview; path: string; title: string; description?: 
   outline-offset: var(--ui-focus-ring-offset);
 }
 
-.docs-guide-card__link svg {
+.docs-guide-card__label {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  word-break: keep-all;
+}
+
+.docs-guide-card__icon,
+.docs-guide-card__arrow {
   flex: none;
   inline-size: 1rem;
   block-size: 1rem;
+}
+
+.docs-guide-card__icon {
+  display: grid;
+  place-items: center;
+  color: var(--ui-color-accent);
+}
+
+.docs-guide-card__icon :deep(:is(img, svg)) {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.docs-guide-card__arrow {
   color: var(--ui-color-text-muted);
 }
 
 .docs-guide-card:hover .docs-guide-card__link,
-.docs-guide-card:hover .docs-guide-card__link svg,
+.docs-guide-card:hover .docs-guide-card__arrow,
 .docs-guide-card__link:focus-visible,
-.docs-guide-card__link:focus-visible svg {
+.docs-guide-card__link:focus-visible .docs-guide-card__arrow {
   color: var(--ui-color-accent);
 }
 </style>

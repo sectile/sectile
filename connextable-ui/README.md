@@ -2,13 +2,13 @@
 
 Vue 앱을 위한 UI 컴포넌트와 컴포저블입니다. Vue 3.5.42 이상에서 사용할 수 있습니다.
 
-## 설치
+## 설치하기
 
 ```sh
 npm install @connextable/ui
 ```
 
-## 사용
+## Vue 프로젝트에 연결하기
 
 Vue + Vite 프로젝트의 `vite.config.ts`에 플러그인을 추가합니다.
 

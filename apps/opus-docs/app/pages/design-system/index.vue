@@ -1,6 +1,13 @@
 <script setup lang="ts">
+import { PanelTop, SlidersHorizontal } from "@lucide/vue";
 import { onMounted, onUnmounted, shallowRef, useTemplateRef } from "vue";
 import { styleTokens } from "@connextable/ui";
+import { docsTopics } from "~/data/docs-navigation";
+
+const systemGuides = [
+  { ...docsTopics.baseStyles, title: "브라우저 기본 스타일 적용하기", icon: PanelTop },
+  { ...docsTopics.preferences, title: "UI 환경설정 저장하기", icon: SlidersHorizontal },
+];
 
 const colors = [
   { label: "강조", token: "--ui-color-accent" },
@@ -80,7 +87,7 @@ onUnmounted(() => {
 
     <PlaygroundOverviewGeometry :token-values="tokenValues" />
     <section aria-labelledby="design-scrollbar">
-      <h2 id="design-scrollbar" data-playground-heading tabindex="-1">스크롤바</h2>
+      <h2 id="design-scrollbar" data-playground-heading tabindex="-1">스크롤바 스타일 적용하기</h2>
       <p>스크롤 영역에 <code>ui-scrollbar</code>를 적용합니다. 숫자처럼 가운데 정렬이 필요한 영역에는 <code>data-ui-scrollbar="centered"</code>로 양쪽 여백을 맞춥니다.</p>
       <p><UIAnchor to="/components/scroll-area">스크롤 영역과 외부 이동 버튼 예제</UIAnchor></p>
       <div class="design-scrollbar-example ui-scrollbar" tabindex="0" role="region" aria-label="스크롤 예제">
@@ -92,6 +99,10 @@ onUnmounted(() => {
     <PlaygroundOverviewControls />
     <PlaygroundOverviewStates />
     <PlaygroundOverviewTokens :token-values="tokenValues" />
+    <section aria-labelledby="design-app-setup">
+      <h2 id="design-app-setup" data-playground-heading tabindex="-1">앱에 기본 설정 적용하기</h2>
+      <DocsGuideLinks :items="systemGuides" />
+    </section>
   </div>
 </template>
 
