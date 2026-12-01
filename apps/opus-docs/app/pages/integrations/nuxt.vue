@@ -13,7 +13,7 @@ import nuxtPreferenceExample from "../../../examples/preferences/NuxtPreferenceE
       <h2 id="nuxt" data-playground-heading tabindex="-1">Nuxt 모듈 등록하기</h2>
       <p>Nuxt 4.5 이상에서는 <code>nuxt.config.ts</code>의 <code>modules</code> 배열에 <code>@connextable/ui/nuxt</code>를 추가합니다.</p>
       <PlaygroundCodeBlock class="docs-guide__code" filename="nuxt.config.ts" :prepared="nuxtConfig" />
-      <p>모듈이 컴포넌트와 컴포저블을 등록하고 브라우저 기본 스타일이 포함된 <code>@connextable/ui/styles.css</code>를 자동으로 불러옵니다. 템플릿에서 <code>UIButton</code>을 바로 사용할 수 있습니다.</p>
+      <p>모듈이 컴포넌트, 컴포저블, <UIAnchor to="/installation#auto-imports">자동 임포트 대상 유틸리티</UIAnchor>를 등록하고 브라우저 기본 스타일이 포함된 <code>@connextable/ui/styles.css</code>를 불러옵니다. 템플릿에서 <code>UIButton</code>을 바로 사용할 수 있습니다.</p>
       <PlaygroundCodeBlock class="docs-guide__code" filename="app/app.vue" :prepared="autoImportExample" />
     </section>
 

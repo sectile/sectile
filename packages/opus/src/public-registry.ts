@@ -368,7 +368,7 @@ export const utilityNames = [
   "dataFeature",
   "defineComponentContract",
   "defineComponentFeature",
-  "defineFormSubmission",
+  "defineComponentHandlers",
   "defineStyleRecipe",
   "defineTheme",
   "provideComponentOwner",
@@ -388,6 +388,19 @@ export const publicFactories = {
   createDataGridComponents: { kind: "factory", owner: "DataGrid", parts: ["Provider","Root","Header","HeaderRow","ColumnHeader","SortTrigger","FilterControl","ColumnResizeHandle","Body","Row","RowSelectionControl","BulkSelectionControl","Cell","Editor"] },
   createDataTreeGridComponents: { kind: "factory", owner: "DataTreeGrid", parts: ["Provider","Root","Header","HeaderRow","ColumnHeader","SortTrigger","FilterControl","ColumnResizeHandle","Body","Row","RowDisclosure","RowSelectionControl","BulkSelectionControl","Cell","Editor"] },
 } as const;
+
+export const autoImportedUtilityNames = [
+  "createChartComponents",
+  "createDataGridComponents",
+  "createDataTableComponents",
+  "createDataTreeGridComponents",
+  "createTableData",
+  "createTabularSource",
+  "defineComponentHandlers",
+  "defineStyleRecipe",
+  "defineTheme",
+  "providePreferences",
+] as const satisfies readonly ((typeof utilityNames)[number] | keyof typeof publicFactories)[];
 
 export function assertPublicExports(observed: readonly string[]) {
   for (const [name, registration] of Object.entries(publicComponents)) {

@@ -74,7 +74,7 @@ try {
     assert.equal(disabled.component("UIButton"), undefined);
     assert.equal(typeof ui.useScrollSpy, "function");
     assert.equal(typeof vitePlugin, "function");
-    assert((await vitePlugin({ components: false, composables: false, dts: false }))
+    assert((await vitePlugin({ components: false, composables: false, utilities: false, dts: false }))
       .some(plugin => plugin?.name === "connextable-ui"));
     for (const specifier of ["nuxt/kit", "@nuxt/kit", "@nuxt/schema", "vite"]) {
       assert.throws(() => import.meta.resolve(specifier), { code: "ERR_MODULE_NOT_FOUND" });

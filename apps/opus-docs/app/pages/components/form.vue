@@ -34,6 +34,7 @@ import FormSummaryExample from "~/components/form/FormSummaryExample.vue";
 import summarySource from "~/components/form/FormSummaryExample.vue?example-code&raw";
 import CustomFormControlExample from "~/components/form/CustomFormControlExample.vue";
 import customControlSource from "~/components/form/CustomFormControlExample.vue?example-code&raw";
+import { docsTopics } from "~/data/docs-navigation";
 
 definePageMeta({
   title: "Form",
@@ -55,6 +56,7 @@ definePageMeta({
   <div>
     <PlaygroundExampleSection id="usage" title="기본 사용법">
       <FormSubmitExample />
+      <p><UIAnchor :to="docsTopics.componentEvents.path">다른 컴포넌트의 이벤트 연결하기</UIAnchor></p>
     </PlaygroundExampleSection>
     <PlaygroundExampleSection id="settings-and-behavior" title="설정과 동작">
       <PlaygroundExample
@@ -120,7 +122,7 @@ definePageMeta({
       <FormSchemaExample
         id="form-schema"
         title="스키마 검증"
-        description="Standard Schema를 schema에 전달합니다. 검증에 성공하면 변환한 값을 submit 이벤트의 values에서 받을 수 있습니다."
+        description="스키마가 입력한 문자열을 숫자로 변환합니다. onSubmit의 values.quantity는 변환된 숫자입니다."
         :source="schemaSource"
       />
       <DynamicFieldsExample
@@ -148,6 +150,9 @@ definePageMeta({
         description="FormControl의 get-value로 현재 입력값을 읽고 reset으로 초기값을 복원합니다. 읽기 전용과 비활성 상태는 부모 필드에서 제어할 수 있습니다."
         :source="customControlSource"
       />
+      <p id="custom-component-handlers">
+        <UIAnchor :to="{ path: docsTopics.componentEvents.path, hash: '#local-events' }">사용자 정의 컴포넌트의 이벤트 타입 가져오기</UIAnchor>
+      </p>
       <FormFieldSelectorExample id="FormFieldSelector" title="개별 필드 상태 구독하기" description="FormFieldSelector로 필드에 포커스를 둔 적이 있는지 구독해 표시합니다." :source="FormFieldSelectorExampleSource"
       />
       <FormSelectorExample id="FormSelector" title="폼 전체 상태 구독하기" description="FormSelector로 폼에 수정된 필드가 있는지 구독해 표시합니다." :source="FormSelectorExampleSource"

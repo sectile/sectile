@@ -1,14 +1,17 @@
 <script setup lang="ts">
-import { defineFormSubmission, FormField as UIFormField } from "@connextable/ui";
+import { defineComponentHandlers } from "@connextable/ui";
 import { object, string } from "valibot";
 import { ref } from "vue";
 import source from "./FormSubmitExample.vue?example-code&raw";
 
 const submitted = ref("");
-const submission = defineFormSubmission({
+const form = defineComponentHandlers("Form", {
   schema: object({ name: string() }),
   onSubmit({ values }) {
     submitted.value = values.name;
+  },
+  onReset() {
+    submitted.value = "";
   },
 });
 </script>
@@ -17,11 +20,11 @@ const submission = defineFormSubmission({
   <PlaygroundExample
     id="form-submit"
     title="타입이 지정된 값 제출하기"
-    description="필드의 name을 스키마 키와 맞춥니다. defineFormSubmission의 onSubmit은 검증을 통과한 값을 스키마의 출력 타입으로 받습니다."
+    description="필드의 name을 스키마 키와 맞춥니다. defineComponentHandlers에 스키마를 전달하면 onSubmit에서 검증된 값의 타입을 추론합니다."
     :source="source"
     copy-footer
   >
-    <UIForm v-bind="submission" @reset="submitted = ''">
+    <UIForm v-bind="form">
       <UIFormField name="name" label="이름" required>
         <UIInput />
       </UIFormField>

@@ -139,7 +139,9 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
   },
   form: {
     "@submit": note("FormSubmitEvent의 values에서 필드 이름으로 제출값을 읽습니다. 중첩 경로는 객체와 배열로 조립되며, schema가 있으면 검증하고 변환한 값이 전달됩니다.", "form-submit"),
-    defineFormSubmission: { group: "팩토리와 유틸리티", description: "스키마와 제출 핸들러를 묶고 스키마의 출력 타입을 onSubmit에 연결합니다. 반환값을 Form에 v-bind로 전달합니다.", example: "form-submit" },
+    "@reset": note("폼을 초기화할 때 호출합니다. 외부에서 관리하는 결과나 입력 상태를 함께 되돌릴 수 있습니다.", "FormReset"),
+    "@state-change": note("검증과 제출을 포함한 폼 상태가 바뀔 때 현재 상태를 전달합니다.", "form-server-error"),
+    defineComponentHandlers: { group: "팩토리와 유틸리티", description: "Vue 컴포넌트의 공개 리스너 타입을 사용합니다. Form 스키마를 함께 전달하면 제출값의 타입도 추론합니다.", example: "form-submit" },
     schema: note("필드 값을 검증하고 지원하는 스키마 변환을 제출 데이터에 적용합니다.", "form-schema"),
     "Field name": { ...note("제출 객체에서 사용할 필드 키입니다. 같은 필드 안에 라벨과 입력을 배치합니다.", form), owner: "FormField", label: "name" },
     "Field required": { ...note("라벨에 필수 표시를 추가합니다. PIN은 모든 자리, 다중 선택은 한 개 이상의 값이 필요합니다.", "composite-fields"), owner: "FormField", label: "required" },

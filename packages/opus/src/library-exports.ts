@@ -224,12 +224,13 @@ export {
   type FormControlRegistration,
   type FormSubmissionRegistration,
 } from "./components/form/form-control";
-export { defineFormSubmission, type FormSubmitEvent } from "@sectile/vue/form";
+export type { FormSubmitEvent } from "@sectile/vue/form";
 export { default as FormField } from "./components/form/UIFormField.vue";
 export { default as FormFieldGroup } from "./components/form/UIFormFieldGroup.vue";
 export { default as FormReset } from "./components/form/UIFormReset.vue";
 export { default as FormSubmit } from "./components/form/UIFormSubmit.vue";
 export { default as FormSummary } from "./components/form/UIFormSummary.vue";
+export { defineComponentHandlers, type ComponentHandlers } from "./component-handlers";
 export { default as Input } from "./components/text-input/UIInput.vue";
 export { default as Progress } from "./components/progress/UIProgress.vue";
 export { default as RadioGroup, type RadioGroupOption } from "./components/selection/UIRadioGroup.vue";

@@ -1,28 +1,17 @@
 import type * as library from "./library-exports";
+import type { ComponentInstance as Instance, ComponentProps as Props, NamedKeysOnly as Named } from "./component-types";
 import type { ComponentRegistration, PublicComponentName, publicComponents } from "./public-registry";
 
 type Library = typeof library;
 type Registry = typeof publicComponents;
 type Capability = NonNullable<ComponentRegistration["features"]>[number];
-// Vue's generated slot declaration adds a constructor alongside the original
-// component constructor. Read both so the slot overload cannot erase props.
-type Instance<C> = C extends {
-  new (...args: never[]): infer First;
-  new (...args: never[]): infer Second;
-} ? First | Second : C extends abstract new (...args: never[]) => infer I ? I : never;
-type FunctionProps<C> = C extends (props: infer P, ...args: never[]) => unknown ? P : never;
 type FunctionContext<C> = C extends (props: never, context: infer Context, ...args: never[]) => unknown
   ? NonNullable<Context> : never;
 type FunctionExpose<C> = C extends (props: never, context: never, expose: infer Expose, ...args: never[]) => unknown
   ? NonNullable<Expose> extends (value: infer Value) => unknown ? Value : never : never;
-type InstanceProps<I> = I extends { $props: infer P } ? P : never;
 type InstanceSlots<I> = I extends { $slots: infer S } ? S : never;
 type FunctionSlots<T> = T extends { slots: infer S } ? S : never;
-type Props<C> = InstanceProps<Instance<C>> | FunctionProps<C>;
 type Slots<C> = InstanceSlots<Instance<C>> | FunctionSlots<FunctionContext<C>>;
-type Named<T> = {
-  [K in keyof T as string extends K ? never : number extends K ? never : symbol extends K ? never : K]: T[K]
-};
 type ConcreteKeys<T> = T extends unknown
   ? { [K in keyof Named<T> & string]: 0 extends 1 & NonNullable<Named<T>[K]> ? never : K }[keyof Named<T> & string]
   : never;

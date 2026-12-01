@@ -4,7 +4,7 @@ const startSection = { id: "start", title: "시작하기", path: "/", descriptio
 
 export const docsSections = [
   startSection,
-  { id: "design", title: "시스템", path: "/design-system", description: "디자인 토큰, 브라우저 기본 스타일, UI 상태와 저장" },
+  { id: "design", title: "시스템", path: "/design-system", description: "디자인 토큰, 기본 스타일, UI 상태와 이벤트" },
   { id: "components", title: "컴포넌트", path: "/components", description: "사용법과 예제" },
   { id: "layouts", title: "레이아웃", path: "/layouts", description: "Dashboard와 Workspace" },
   { id: "showcase", title: "쇼케이스", path: "/showcase", description: "실제 업무 흐름을 체험하는 샘플 앱" },
@@ -14,12 +14,18 @@ export const docsSections = [
 export const docsTopics = {
   overview: { path: "/", title: "라이브러리 개요", description: "공통 스타일과 동작을 연결하고, 컴포넌트를 앱 화면으로 조립합니다." },
   installation: { path: "/installation", title: "설치하기", description: "호환 버전을 확인하고 Connextable UI를 설치합니다." },
-  nuxt: { path: "/integrations/nuxt", title: "Nuxt", description: "Nuxt 모듈로 컴포넌트, 컴포저블, 스타일을 등록합니다." },
+  nuxt: { path: "/integrations/nuxt", title: "Nuxt", description: "Nuxt 모듈로 자동 임포트와 스타일을 연결합니다." },
   vite: { path: "/integrations/vite", title: "Vue + Vite", description: "Vite 플러그인으로 자동 임포트와 템플릿 타입을 연결합니다." },
   vue: { path: "/integrations/vue", title: "Plain Vue", description: "Vue 앱에서 app.use()로 플러그인을 등록하거나 필요한 컴포넌트를 직접 가져옵니다." },
   design: { path: "/design-system", title: "디자인 토큰", description: "공통 토큰이 실제 화면과 컴포넌트에 어떻게 적용되는지 살펴봅니다." },
   baseStyles: { path: "/design-system/base-styles", title: "브라우저 기본 스타일", description: "앱에 기본으로 적용되는 CSS와 필요한 값을 덮어쓰는 방법을 확인합니다." },
   preferences: { path: "/design-system/preferences", title: "UI 상태와 환경설정", description: "화면 상태를 공유하고, 사용자가 남긴 설정을 범위별로 저장하고 복원합니다." },
+  componentEvents: {
+    path: "/design-system/component-events",
+    title: "컴포넌트 이벤트 연결하기",
+    description: "내장 컴포넌트와 사용자 정의 컴포넌트의 이벤트를 타입 안전하게 연결합니다.",
+    relatedApi: ["defineComponentHandlers", "ComponentHandlers"],
+  },
 } as const;
 
 type DocsSectionId = (typeof docsSections)[number]["id"];
@@ -31,7 +37,7 @@ export const docsTopicNavigation: Partial<Record<DocsSectionId, readonly { title
   ],
   design: [
     { title: "스타일", items: [docsTopics.design, docsTopics.baseStyles] },
-    { title: "상태 관리", items: [docsTopics.preferences] },
+    { title: "상태와 이벤트", items: [docsTopics.preferences, docsTopics.componentEvents] },
   ],
 };
 export const docsTopicPages = Object.values(docsTopics);

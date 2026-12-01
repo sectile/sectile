@@ -8,6 +8,8 @@ export interface ComponentOptions {
 
 export interface AutoImportOptions extends ComponentOptions {
   composables?: boolean;
+  /** Auto-import utilities and component factories. */
+  utilities?: boolean;
   css?: boolean;
 }
 
@@ -15,15 +17,25 @@ export const defaultComponentOptions = { prefix: "UI", components: true } as con
 export const defaultAutoImportOptions = {
   ...defaultComponentOptions,
   composables: true,
+  utilities: true,
   css: true,
 } as const;
 
 const autoImportsPath = "./auto-imports.js";
 
-export async function readAutoImports() {
+export async function resolveAutoImports({
+  components = defaultAutoImportOptions.components,
+  composables = defaultAutoImportOptions.composables,
+  utilities = defaultAutoImportOptions.utilities,
+}: AutoImportOptions) {
+  if (!components && !composables && !utilities) return { components: [], functions: [] };
+
   const manifest = new URL(autoImportsPath, import.meta.url);
   const { default: names } = await import(/* @vite-ignore */ manifest.href) as {
-    default: { components: string[]; composables: string[] };
+    default: { components: string[]; composables: string[]; utilities: string[] };
   };
-  return names;
+  return {
+    components: components ? names.components : [],
+    functions: [...(composables ? names.composables : []), ...(utilities ? names.utilities : [])],
+  };
 }

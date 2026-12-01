@@ -1,24 +1,18 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import type { PluginOption } from "vite";
-import { defaultAutoImportOptions, packageName, readAutoImports, stylesheet, type AutoImportOptions } from "./integration";
+import { defaultAutoImportOptions, packageName, resolveAutoImports, stylesheet, type AutoImportOptions } from "./integration";
 
 export interface ConnextableUIViteOptions extends AutoImportOptions {
   dts?: string | false;
 }
 
-export default async function connextableUI({
-  prefix = defaultAutoImportOptions.prefix,
-  components = defaultAutoImportOptions.components,
-  composables = defaultAutoImportOptions.composables,
-  css = defaultAutoImportOptions.css,
-  dts = "connextable-ui.d.ts",
-}: ConnextableUIViteOptions = {}): Promise<PluginOption[]> {
-  const names = components || composables ? await readAutoImports() : { components: [], composables: [] };
-  const componentNames = new Map((components ? names.components : []).map(
+export default async function connextableUI(options: ConnextableUIViteOptions = {}): Promise<PluginOption[]> {
+  const { prefix = defaultAutoImportOptions.prefix, css = defaultAutoImportOptions.css, dts = "connextable-ui.d.ts" } = options;
+  const names = await resolveAutoImports(options);
+  const componentNames = new Map(names.components.map(
     name => [`${prefix}${name}`, name] as const,
   ));
-  const composableNames = composables ? names.composables : [];
 
   return [
     {
@@ -33,9 +27,9 @@ export default async function connextableUI({
           }
           declarations.push("  }", "}", "");
         }
-        if (composableNames.length) {
+        if (names.functions.length) {
           declarations.push("declare global {");
-          for (const name of composableNames) {
+          for (const name of names.functions) {
             declarations.push(`  const ${name}: typeof import("${packageName}")["${name}"];`);
           }
           declarations.push("}", "");
@@ -59,7 +53,7 @@ export default async function connextableUI({
         }],
       } : undefined,
     },
-    components && (await import("unplugin-vue-components/vite")).default({
+    componentNames.size > 0 && (await import("unplugin-vue-components/vite")).default({
       dirs: [],
       directives: false,
       dts: false,
@@ -68,8 +62,8 @@ export default async function connextableUI({
         return name ? { name, from: packageName } : undefined;
       }],
     }),
-    composables && (await import("unimport/unplugin")).default.vite({
-      imports: composableNames.map(name => ({ name, from: packageName })),
+    names.functions.length > 0 && (await import("unimport/unplugin")).default.vite({
+      imports: names.functions.map(name => ({ name, from: packageName })),
       addons: { vueTemplate: true },
     }),
   ];

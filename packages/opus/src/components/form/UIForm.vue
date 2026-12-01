@@ -1,8 +1,9 @@
 <script setup lang="ts" generic="Input extends object = Record<string, unknown>, Output extends object = Input">
-import { FormRoot, type FormRootProps, type FormRootSlotProps } from "@sectile/vue/form";
+import { FormRoot, type FormRootProps, type FormRootSlotProps, type FormState } from "@sectile/vue/form";
 import { useTemplateRef } from "vue";
 
 const props = defineProps<FormRootProps<Input, Output>>();
+const emit = defineEmits<{ reset: []; stateChange: [state: FormState] }>();
 const root = useTemplateRef<InstanceType<typeof FormRoot>>("root");
 defineExpose({ root });
 defineSlots<{
@@ -11,7 +12,8 @@ defineSlots<{
 </script>
 
 <template>
-  <FormRoot ref="root" v-bind="props" v-slot="state" class="ui-form">
+  <FormRoot ref="root" v-bind="props" v-slot="state" class="ui-form"
+    @reset="emit('reset')" @state-change="emit('stateChange', $event)">
     <slot v-bind="state" />
   </FormRoot>
 </template>

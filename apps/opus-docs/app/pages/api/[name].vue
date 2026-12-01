@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { docsTopicPages } from "~/data/docs-navigation";
 import { guideExampleLabel } from "~/data/guide-example-labels";
 import { publicApiDeclaration, publicApiPath, publicApiSlug, resolveApiTypes } from "~/data/public-api";
 import referenceExamples from "virtual:catalog-reference-examples";
@@ -14,7 +15,8 @@ const route = useRoute();
 const item = items.find(item => item.slug === route.params.name)!;
 const { data: detail } = await useAsyncData(`docs-api:${item.slug}`, () => load[item.slug]!());
 const declaration = computed(() => publicApiDeclaration(detail.value));
-const guidePath = item.guide ? `/components/${item.guide}` : undefined;
+const guideTopic = docsTopicPages.find(topic => "relatedApi" in topic && topic.relatedApi.some(name => name === item.name));
+const guidePath = guideTopic?.path ?? (item.guide ? `/components/${item.guide}` : undefined);
 const guideTarget = guidePath ? { path: guidePath, hash: item.guidePart ? `#${item.guidePart}` : "" } : undefined;
 const importName = item.factory ?? item.name;
 const importCode = `import { ${item.kind === "type" ? "type " : ""}${importName} } from "@connextable/ui"`;

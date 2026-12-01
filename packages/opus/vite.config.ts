@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import vue from "@vitejs/plugin-vue";
 import ts from "typescript";
 import { defineConfig } from "vite";
-import { assertPublicExports, componentNames, composableNames, publicComponents, publicFactories, utilityNames } from "./src/public-registry.ts";
+import { assertPublicExports, autoImportedUtilityNames, componentNames, composableNames, publicComponents, publicFactories, utilityNames } from "./src/public-registry.ts";
 import { resolvePublicComponentPorts } from "./src/public-component-ports.ts";
 import { styleTokenPlugin } from "./postcss-style-tokens.ts";
 
@@ -47,7 +47,9 @@ export default defineConfig({
       this.emitFile({
         type: "asset",
         fileName: "auto-imports.js",
-        source: `export default ${JSON.stringify({ components: componentNames, composables: composableNames })};\n`,
+        source: `export default ${JSON.stringify({
+          components: componentNames, composables: composableNames, utilities: autoImportedUtilityNames,
+        })};\n`,
       });
       this.emitFile({
         type: "asset", fileName: "public-registry.json",

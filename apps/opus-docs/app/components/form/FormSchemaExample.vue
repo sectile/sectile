@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineFormSubmission } from "@connextable/ui";
+import { defineComponentHandlers } from "@connextable/ui";
 import { maxValue, object, pipe, regex, string, transform } from "valibot";
 import { ref } from "vue";
 
@@ -12,7 +12,7 @@ const schema = object({
   ),
 });
 const submitted = ref<number>();
-const submission = defineFormSubmission({
+const form = defineComponentHandlers("Form", {
   schema,
   onSubmit({ values }) {
     submitted.value = values.quantity;
@@ -22,7 +22,7 @@ const submission = defineFormSubmission({
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
-    <UIForm v-bind="submission">
+    <UIForm v-bind="form">
       <UIFormField label="수량" name="quantity">
         <UIInput inputmode="numeric" placeholder="1–99" />
       </UIFormField>

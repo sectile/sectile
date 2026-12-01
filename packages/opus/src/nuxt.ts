@@ -1,7 +1,7 @@
 import { addComponent, addImports, addPluginTemplate, defineNuxtModule } from "nuxt/kit";
 import type { NuxtModule } from "nuxt/schema";
 import { linkComponentKey } from "./components/link-component";
-import { defaultAutoImportOptions, packageName, readAutoImports, stylesheet, type AutoImportOptions } from "./integration";
+import { defaultAutoImportOptions, packageName, resolveAutoImports, stylesheet, type AutoImportOptions } from "./integration";
 
 export interface ConnextableUIOptions extends AutoImportOptions {
   nuxtLink?: boolean;
@@ -33,16 +33,12 @@ export default defineNuxtPlugin(nuxtApp => {
       });
     }
 
-    if (options.components || options.composables) {
-      const names = await readAutoImports();
-      if (options.components) {
-        for (const name of names.components) {
-          addComponent({ name: `${options.prefix}${name}`, filePath: packageName, export: name });
-        }
-      }
-      if (options.composables) {
-        addImports(names.composables.map(name => ({ name, from: packageName })));
-      }
+    const names = await resolveAutoImports(options);
+    for (const name of names.components) {
+      addComponent({ name: `${options.prefix}${name}`, filePath: packageName, export: name });
+    }
+    if (names.functions.length) {
+      addImports(names.functions.map(name => ({ name, from: packageName })));
     }
   },
 });

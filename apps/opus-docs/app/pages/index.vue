@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowDown, Blocks, Download, Layers, LayoutDashboard, MonitorPlay, Palette, SlidersHorizontal } from "@lucide/vue";
+import { ArrowDown, Blocks, Download, Layers, LayoutDashboard, MonitorPlay, Palette, SlidersHorizontal, Workflow } from "@lucide/vue";
 import { docsTopics } from "~/data/docs-navigation";
 import { integrationGuides } from "~/data/integration-guides";
 
@@ -16,6 +16,7 @@ const layers = [
     title: "화면 구성",
     items: [
       { title: "컴포넌트 골라 쓰기", path: "/components", icon: Blocks, description: "입력, 탐색, 대화상자처럼 화면을 이루는 동작을 조합합니다." },
+      { ...docsTopics.componentEvents, icon: Workflow, anchors: ["built-in-events", "local-events"] },
       { title: "레이아웃 구성하기", path: "/layouts", icon: LayoutDashboard, description: "Dashboard와 Workspace에 탐색, 작업 영역, 속성 패널을 배치합니다." },
     ],
   },
