@@ -58,6 +58,7 @@ function selectFile([path]: readonly string[]) {
       :code="selectedFile.code"
       :language="selectedFile.language"
       :prepared="prepared"
+      gutter
       resizable
     />
   </div>

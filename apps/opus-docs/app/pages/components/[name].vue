@@ -83,6 +83,7 @@ for (const name of entry.parts ?? []) {
                 :code="code"
                 :language="filename === 'App.vue' ? 'vue' : 'typescript'"
                 :label="`${filename} 소스`"
+                gutter
               />
             </template>
           </component>

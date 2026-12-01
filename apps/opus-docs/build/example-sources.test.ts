@@ -261,17 +261,22 @@ test("a one-line API type keeps its syntax colors without a gutter", async () =>
   assert.equal(html.match(/<code>(.*)<\/code>/)?.[1]?.replace(/<[^>]*>/g, ""), "string | undefined");
 });
 
-test("code highlights are reused for the same source and language across viewers", async () => {
-  const code = '["ready"]';
+test("code highlights are reused for the same source, language, and gutter setting", async () => {
+  const code = '[\n  "ready"\n]';
   const first = preparePlaygroundCodeHighlight(code, "json");
   assert.equal(preparePlaygroundCodeHighlight(code, "json"), first);
   const highlighted = await first;
   assert.equal(await preparePlaygroundCodeHighlight(code, "json"), highlighted);
+  assert.match(highlighted.html, /--shiki-light:/);
+  assert.doesNotMatch(highlighted.html, /playground-code-gutter|playground-code-fold/);
+  const numbered = await preparePlaygroundCodeHighlight(code, "json", true);
+  assert.match(numbered.html, /playground-code-gutter/);
+  assert.equal(await preparePlaygroundCodeHighlight(code, "json", true), numbered);
   assert.notEqual(await preparePlaygroundCodeHighlight(code, "typescript"), highlighted);
   assert.notEqual(await preparePlaygroundCodeHighlight('["changed"]', "json"), highlighted);
 
   const serverCode = "npm run docs";
-  const serverHighlight = { code: serverCode, language: "shellscript" as const, html: await highlightExampleCode(serverCode, "shellscript") };
+  const serverHighlight = { code: serverCode, language: "shellscript" as const, gutter: false, html: await highlightExampleCode(serverCode, "shellscript") };
   rememberPlaygroundCodeHighlight(serverHighlight);
   assert.equal(await preparePlaygroundCodeHighlight(serverCode, "shellscript"), serverHighlight);
 });
@@ -287,7 +292,7 @@ test("installation commands display one highlighted line without a gutter", asyn
 });
 
 test("numbered code removes only blank lines at the end", async () => {
-  const html = await highlightExampleCode('{\r\n  "files": [],\r\n\r\n  "include": ["src"]\r\n}\r\n  \r\n', "json");
+  const html = await highlightExampleCode('{\r\n  "files": [],\r\n\r\n  "include": ["src"]\r\n}\r\n  \r\n', "json", true);
   assert.deepEqual([...html.matchAll(/data-line-number="(\d+)"/g)].map(([, number]) => Number(number)), [1, 2, 3, 4, 5]);
   assert.match(html.replace(/<[^>]*>/g, ""), /"files": \[\],\r?\n\r?\n  "include": \["src"\]/);
 });
@@ -306,7 +311,7 @@ test("the code gutter keeps original line numbers and source text across Vue sec
     "  <button>Save</button>",
     "</template>",
   ].join("\n");
-  const html = await highlightExampleCode(source);
+  const html = await highlightExampleCode(source, "vue", true);
   assert.match(html, /--playground-code-line-width: 2ch/);
   assert.deepEqual([...html.matchAll(/data-line-number="(\d+)"/g)].map(([, number]) => Number(number)),
     source.split("\n").map((_, index) => index + 1));

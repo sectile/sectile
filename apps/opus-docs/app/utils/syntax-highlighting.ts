@@ -109,7 +109,7 @@ function playgroundLines(lines: readonly string[], language: CodeLanguage): Shik
   };
 }
 
-export async function highlightExampleCode(code: string, language: CodeLanguage = "vue") {
+export async function highlightExampleCode(code: string, language: CodeLanguage = "vue", gutter = false) {
   const engine = await (highlighter ??= createHighlighterCore({
     engine: createJavaScriptRegexEngine(),
     langs: [],
@@ -126,11 +126,11 @@ export async function highlightExampleCode(code: string, language: CodeLanguage 
   await load;
 
   const source = trimTrailingCodeLines(code);
-  const lines = splitLines(source).map(([text]) => text);
+  const lines = gutter && language !== "shellscript" ? splitLines(source).map(([text]) => text) : [];
   return engine.codeToHtml(source, {
     lang: language,
     themes: { light: "github-light", dark: "github-dark" },
     defaultColor: false,
-    transformers: language !== "shellscript" && lines.length > 1 ? [playgroundLines(lines, language)] : [],
+    transformers: lines.length > 1 ? [playgroundLines(lines, language)] : [],
   });
 }

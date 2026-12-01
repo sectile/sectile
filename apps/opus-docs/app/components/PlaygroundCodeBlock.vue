@@ -12,6 +12,7 @@ const props = withDefaults(defineProps<{
   language?: CodeLanguage;
   label?: string;
   filename?: string;
+  gutter?: boolean;
   resizable?: boolean;
 }>(), { language: "vue" });
 const content = useTemplateRef<HTMLDivElement>("content");
@@ -90,20 +91,21 @@ function resizeWithKeyboard(event: KeyboardEvent) {
   event.preventDefault();
 }
 
-const initialHighlight = props.prepared?.code === props.code && props.prepared?.language === props.language ? props.prepared : undefined;
+const initialHighlight = props.prepared?.code === props.code && props.prepared?.language === props.language
+  && props.prepared?.gutter === props.gutter ? props.prepared : undefined;
 const needsInitialLoad = !initialHighlight && (props.code !== undefined || typeof props.source === "function");
 const highlightData = useAsyncData(
   `playground-code:${useId()}`,
   async () => {
-    const { code, language, source } = props;
-    if (code !== undefined) return { html: undefined, highlight: await preparePlaygroundCodeHighlight(code, language) };
+    const { code, language, source, gutter } = props;
+    if (code !== undefined) return { html: undefined, highlight: await preparePlaygroundCodeHighlight(code, language, gutter) };
     return { html: typeof source === "function" ? await source() : source, highlight: undefined };
   },
   {
     immediate: needsInitialLoad,
     default: () => ({ html: undefined, highlight: initialHighlight }),
     deep: false,
-    watch: [() => props.code, () => props.language, () => props.source],
+    watch: [() => props.code, () => props.language, () => props.source, () => props.gutter],
   },
 );
 if (needsInitialLoad) await highlightData;

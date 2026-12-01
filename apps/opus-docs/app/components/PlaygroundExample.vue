@@ -45,8 +45,8 @@ const resolvedSource = computed(() => prepared.value && "html" in prepared.value
   ? prepared.value.html : props.source);
 const { state, run: prepare, cancel } = useAsyncAction(async (): Promise<Preparation> => {
   const file = props.sources?.[0];
-  if (file) return { highlight: await preparePlaygroundCodeHighlight(file.code, file.language) };
-  if (props.code !== undefined) return { highlight: await preparePlaygroundCodeHighlight(props.code, "vue") };
+  if (file) return { highlight: await preparePlaygroundCodeHighlight(file.code, file.language, true) };
+  if (props.code !== undefined) return { highlight: await preparePlaygroundCodeHighlight(props.code, "vue", true) };
   const load = props.source;
   const html = typeof load === "function" ? await load() : undefined;
   if (typeof load !== "function" || !html) throw new Error("Example source is unavailable");
@@ -114,7 +114,7 @@ watch(() => route.query.code, id => {
         </UIDisclosureTrigger>
         <UIDisclosureContent divided flush lazy-mount role="region" :aria-label="`${title} Vue 코드`">
           <PlaygroundSourceFiles v-if="sources?.length" :files="sources" :prepared="preparedHighlight" />
-          <PlaygroundCodeBlock v-else :code="code" :source="resolvedSource" :prepared="preparedHighlight" resizable />
+          <PlaygroundCodeBlock v-else :code="code" :source="resolvedSource" :prepared="preparedHighlight" gutter resizable />
         </UIDisclosureContent>
       </div>
     </UIDisclosure>

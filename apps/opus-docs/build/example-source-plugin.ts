@@ -356,7 +356,7 @@ export function highlightExamples() {
         const missing = exampleImports(filename, code, { sharedPreview: !explicitSource }).find(specifier => specifier.startsWith("."));
         if (missing) throw new Error(`${basename(filename)} imports ${missing}. Use ?example-files&raw for related files.`);
         validateExampleVue(filename, code);
-        return highlightExampleCode(code);
+        return highlightExampleCode(code, "vue", true);
       };
       const html = await highlight(variants?.editable ?? source);
       if (variants) {
