@@ -135,6 +135,7 @@ export { provideComponentOwner, useComponentOwner } from "./components/component
 export { providePreferences, usePreference, type Preference, type PreferenceDefinition,
   type PreferenceScope, type PreferenceScopeOptions, type PreferenceStorage, type PreferenceStorageOption } from "./preferences";
 export { defineTheme, type ThemeDefinition, type ThemeOverrides } from "./style/theme";
+export { svgToDataUrl } from "./utils/svg-images";
 export { default as ThemeProvider } from "./style/UIThemeProvider.vue";
 export { default as CommandPalette } from "./components/catalog/UICommandPalette.vue";
 export { useCommandPalette, type CommandPaletteGroup, type CommandPaletteItem, type CommandPaletteOptions, type CommandPaletteResult } from "./components/catalog/command-search";

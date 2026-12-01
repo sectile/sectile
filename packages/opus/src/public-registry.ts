@@ -390,6 +390,7 @@ export const utilityNames = [
   "styleFeature",
   "styleRoles",
   "styleTokens",
+  "svgToDataUrl",
   "trackGridLayoutStrategy",
 ] as const;
 
