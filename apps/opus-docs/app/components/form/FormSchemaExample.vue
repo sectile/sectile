@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineFormSubmission } from "@connextable/ui";
 import { maxValue, object, pipe, regex, string, transform } from "valibot";
 import { ref } from "vue";
 
@@ -10,15 +11,20 @@ const schema = object({
     maxValue(99, "99 이하의 값을 입력하세요."),
   ),
 });
-const quantity = ref("");
 const submitted = ref<number>();
+const submission = defineFormSubmission({
+  schema,
+  onSubmit({ values }) {
+    submitted.value = values.quantity;
+  },
+});
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
-    <UIForm :schema="schema" @submit="({ values }) => { submitted = values.quantity }">
+    <UIForm v-bind="submission">
       <UIFormField label="수량" name="quantity">
-        <UIInput v-model="quantity" inputmode="numeric" placeholder="1–99" />
+        <UIInput inputmode="numeric" placeholder="1–99" />
       </UIFormField>
       <div class="example-actions example-actions--column-gap-md">
         <UIButton type="submit" size="sm">제출</UIButton>

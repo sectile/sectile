@@ -368,6 +368,7 @@ export const utilityNames = [
   "dataFeature",
   "defineComponentContract",
   "defineComponentFeature",
+  "defineFormSubmission",
   "defineStyleRecipe",
   "defineTheme",
   "provideComponentOwner",

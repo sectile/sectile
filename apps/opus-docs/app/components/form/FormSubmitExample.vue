@@ -1,32 +1,29 @@
 <script setup lang="ts">
-import { FormField as UIFormField, type FormSubmitEvent } from "@connextable/ui";
+import { defineFormSubmission, FormField as UIFormField } from "@connextable/ui";
+import { object, string } from "valibot";
 import { ref } from "vue";
 import source from "./FormSubmitExample.vue?example-code&raw";
 
-const name = ref("");
 const submitted = ref("");
-
-function submit({ values }: FormSubmitEvent) {
-  submitted.value = typeof values.name === "string" ? values.name : "";
-}
-
-function reset() {
-  name.value = "";
-  submitted.value = "";
-}
+const submission = defineFormSubmission({
+  schema: object({ name: string() }),
+  onSubmit({ values }) {
+    submitted.value = values.name;
+  },
+});
 </script>
 
 <template>
   <PlaygroundExample
     id="form-submit"
-    title="기본 제출"
-    description="UIFormField에 지정한 name이 제출 객체의 키가 됩니다. 제출 핸들러에서 values.name으로 이름을 읽습니다."
+    title="타입이 지정된 값 제출하기"
+    description="필드의 name을 스키마 키와 맞춥니다. defineFormSubmission의 onSubmit은 검증을 통과한 값을 스키마의 출력 타입으로 받습니다."
     :source="source"
     copy-footer
   >
-    <UIForm @submit="submit" @reset="reset">
+    <UIForm v-bind="submission" @reset="submitted = ''">
       <UIFormField name="name" label="이름" required>
-        <UIInput v-model="name" />
+        <UIInput />
       </UIFormField>
       <div class="example-actions example-actions--column-gap-md">
         <UIFormReset size="sm">초기화</UIFormReset>
