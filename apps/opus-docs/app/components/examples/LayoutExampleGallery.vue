@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Maximize2 } from "@lucide/vue";
+import { layoutGuidePreview } from "~/data/guide-previews";
 import { layoutExamples } from "~/data/layout-examples";
 import DocsGuideCard from "../guide-index/DocsGuideCard.vue";
 
@@ -10,7 +11,7 @@ defineProps<{ layout: "dashboard" | "workspace" }>();
   <ul class="layout-example-gallery" role="list">
     <li v-for="example in layoutExamples.filter(item => item.layout === layout)" :key="example.id">
       <DocsGuideCard :path="`/layout-preview/${example.id}`" :title="example.title" :description="example.summary"
-        :link-label="`${example.title} 큰 화면으로 열기`" :link-icon="Maximize2" :preview="{ load: example.load, framing: 'layout' }">
+        :link-label="`${example.title} 큰 화면으로 열기`" :link-icon="Maximize2" :preview="layoutGuidePreview(example)">
         <template #title><span>{{ example.title }}</span></template>
       </DocsGuideCard>
     </li>

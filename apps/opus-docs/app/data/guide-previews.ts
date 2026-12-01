@@ -1,48 +1,50 @@
 import type { Component } from "vue";
 import { catalogBySlug } from "./catalog";
-import { layoutExamples } from "./layout-examples";
+import { layoutExamples, type LayoutExample } from "./layout-examples";
 
 type PreviewLoader = () => Promise<{ default: Component }>;
-export type GuidePreview = {
-  load: PreviewLoader;
-  framing?: "wide" | "layout" | "chart";
-  scene?: string;
-};
+export type GuidePreview = { load: PreviewLoader } & (
+  | { framing: "layout"; panels?: boolean; previewProps?: LayoutExample["previewProps"] }
+  | { framing?: "wide" | "showcase" | "chart" }
+);
 
-const catalogExamples = import.meta.glob<{ default: Component }>("../components/catalog/*.vue");
-const standaloneExamples: Readonly<Partial<Record<string, PreviewLoader>>> = {
+const catalogExamplePreviews = import.meta.glob<{ default: Component }>("../components/catalog/*.vue");
+const guideExampleOverrides: Readonly<Partial<Record<string, PreviewLoader>>> = {
+  button: () => import("../components/examples/ButtonExample.vue"),
+  "toggle-button": () => import("../components/examples/ButtonToggleExample.vue"),
+  input: () => import("../components/examples/InputExample.vue"),
+  checkbox: () => import("../components/examples/CheckboxExample.vue"),
+  switch: () => import("../components/examples/SwitchExample.vue"),
+  select: () => import("../components/select/SelectBasicExample.vue"),
+  spinner: () => import("../components/examples/SpinnerExample.vue"),
   "description-list": () => import("../components/examples/DescriptionListExample.vue"),
   disclosure: () => import("../components/examples/DisclosureExample.vue"),
-  form: () => import("../components/form/FormFieldExample.vue"),
+  form: () => import("../components/form/FormSubmitExample.vue"),
   progress: () => import("../components/examples/ProgressExample.vue"),
   "radio-group": () => import("../components/examples/RadioGroupExample.vue"),
   ruler: () => import("../components/examples/RulerExample.vue"),
-  "status-bar": () => import("../components/examples/StatusBarZoomExample.vue"),
+  "status-bar": () => import("../components/examples/StatusBarTextExample.vue"),
+  "command-palette": () => import("../components/guide-index/GuideCommandPalettePreview.vue"),
+  "time-field": () => import("../components/guide-index/GuideTimePickerPreview.vue"),
+  toast: () => import("../components/guide-index/GuideToastPreview.vue"),
 };
 
-const controls = new Set(["button", "toggle-button", "input", "checkbox", "switch", "spinner", "file-input", "pin-input"]);
-const overlays = new Set([
-  "dialog", "alert-dialog", "confirm-provider", "drawer", "sheet", "popover", "tooltip", "toast", "lightbox",
-  "command-palette", "menu", "menu-button", "context-menu", "menubar", "navigation-menu", "navigation-menu-popover",
-  "select", "combobox", "listbox", "cascade-select", "tree-select",
-  "date-picker", "date-range-picker", "date-time-picker", "date-time-range-picker", "time-picker", "color-picker",
-  "month-picker", "month-range-picker", "year-picker", "year-range-picker",
-]);
+export function layoutGuidePreview({ load, panels, previewProps }: LayoutExample): GuidePreview {
+  return { load, framing: "layout", panels, previewProps };
+}
+
+export function catalogExamplePreview(slug: string): PreviewLoader {
+  if (slug === "window-splitter") return () => import("../components/examples/WindowSplitterCodeExample.vue");
+  const load = catalogExamplePreviews[`../components/catalog/${slug}.vue`];
+  if (!load) throw new Error(`Missing catalog example: ${slug}`);
+  return load;
+}
 
 export function guidePreview(slug: string): GuidePreview {
   const layout = layoutExamples.find(example => example.layout === slug);
-  if (layout) return { load: layout.load, framing: "layout" };
-  if (controls.has(slug)) return { scene: slug, load: () => import("../components/guide-index/GuideControlPreview.vue") };
-  if (overlays.has(slug)) return {
-    scene: slug,
-    load: () => import("../components/guide-index/GuideOverlayPreview.vue"),
-  };
-  if (slug === "reorder" || slug === "tree-reorder") {
-    return { scene: slug, load: () => import("../components/guide-index/GuideReorderPreview.vue") };
-  }
+  if (layout) return layoutGuidePreview(layout);
 
-  const load = standaloneExamples[slug] ?? catalogExamples[`../components/catalog/${slug}.vue`];
-  if (!load) throw new Error(`Missing index preview: ${slug}`);
+  const load = guideExampleOverrides[slug] ?? catalogExamplePreview(slug);
   if (slug === "chart") return { load, framing: "chart" };
   const wide = slug === "description-list" || slug === "status-bar" || catalogBySlug.get(slug)?.wide;
   return { load, framing: wide ? "wide" : undefined };

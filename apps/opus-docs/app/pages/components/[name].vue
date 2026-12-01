@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { Component } from "vue";
 import { catalogBySlug } from "~/data/catalog";
+import { catalogExamplePreview } from "~/data/guide-previews";
 import { catalogExampleSourcePath, catalogGuides } from "~/data/catalog-guides";
 import { describeCatalogPart } from "~/data/catalog-parts";
 import { helperGroup, stateApiNotes, type ReferenceRow } from "~/data/catalog-reference";
@@ -11,10 +11,6 @@ definePageMeta({
   validate: (route) => catalogBySlug.has(String(route.params.name)),
 });
 
-const previews = import.meta.glob<Component>(
-  "../../components/catalog/*.vue",
-  { import: "default" },
-);
 const sources = import.meta.glob<{ default?: string; readonlySource?: string }>(
   ["../../components/catalog/*.vue", "../../components/catalog/sources/*.vue"],
   { query: "?example-code&raw" },
@@ -22,9 +18,8 @@ const sources = import.meta.glob<{ default?: string; readonlySource?: string }>(
 const route = useRoute();
 const entry = catalogBySlug.get(String(route.params.name))!;
 const guide = catalogGuides[entry.slug];
-const path = `../../components/catalog/${entry.slug}.vue`;
 const sourcePath = `../../components/catalog/${catalogExampleSourcePath(`${entry.slug}.vue`, guide?.sourceFile)}`;
-const [Preview, sourceModule] = await Promise.all([previews[path]!(), sources[sourcePath]!()]);
+const [{ default: Preview }, sourceModule] = await Promise.all([catalogExamplePreview(entry.slug)(), sources[sourcePath]!()]);
 const { default: source, readonlySource } = sourceModule;
 const links = referenceExamples[entry.slug] ?? {};
 const stateNotes = stateApiNotes(entry.slug);
@@ -75,20 +70,7 @@ for (const name of entry.parts ?? []) {
         :restore="guide?.restore"
         :preview="Preview"
         :readonly-source="readonlySource"
-      >
-        <template v-if="entry.slug === 'window-splitter'" #default>
-          <component :is="Preview">
-            <template #source="{ filename, code }">
-              <PlaygroundCodeBlock
-                :code="code"
-                :language="filename === 'App.vue' ? 'vue' : 'typescript'"
-                :label="`${filename} 소스`"
-                gutter
-              />
-            </template>
-          </component>
-        </template>
-      </PlaygroundCatalogExample>
+      />
     </PlaygroundExampleSection>
     <PlaygroundCatalogExamples
       v-if="guide?.examples?.length"

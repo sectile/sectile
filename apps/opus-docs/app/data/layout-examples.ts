@@ -1,6 +1,6 @@
 import type { Component } from "vue";
 
-type LayoutExample = {
+export type LayoutExample = {
   id: string;
   layout: "dashboard" | "workspace";
   title: string;

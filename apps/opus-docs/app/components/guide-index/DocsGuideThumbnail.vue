@@ -25,7 +25,7 @@ watch([frame, scene], ([viewport, content], _, onCleanup) => {
   if (!viewport || !content) return;
 
   const measure = () => {
-    const framedLayout = preview.framing === "layout";
+    const framedLayout = preview.framing === "layout" || preview.framing === "showcase";
     const width = framedLayout ? content.clientWidth : content.scrollWidth;
     const height = framedLayout ? content.clientHeight : content.scrollHeight;
     if (!width || !height) return;
@@ -46,8 +46,9 @@ watch([frame, scene], ([viewport, content], _, onCleanup) => {
     <div ref="frame" class="docs-guide-thumbnail__frame">
       <div v-if="inView && !failed" ref="scene" class="docs-guide-thumbnail__scene"
         :data-fit="fit !== undefined || undefined" :style="{ '--scene-scale': fit }">
-        <Preview v-if="preview.scene" :scene="preview.scene" />
-        <LayoutExamplePreview v-else-if="preview.framing === 'layout'" panels><Preview /></LayoutExamplePreview>
+        <LayoutExamplePreview v-if="preview.framing === 'layout'" :panels="preview.panels">
+          <Preview v-bind="preview.previewProps" />
+        </LayoutExamplePreview>
         <Preview v-else />
       </div>
       <small v-else-if="failed">미리 보기를 불러오지 못했습니다.</small>
@@ -67,13 +68,9 @@ watch([frame, scene], ([viewport, content], _, onCleanup) => {
   color: var(--ui-color-text);
 }
 
-.docs-guide-thumbnail[data-framing="layout"] {
+.docs-guide-thumbnail:is([data-framing="layout"], [data-framing="showcase"]) {
   aspect-ratio: 1.8 / 1;
   background: var(--playground-demo-surface);
-}
-
-.docs-guide-thumbnail :deep(:is(.ui-clear-button, .ui-clearable-footer)) {
-  display: none;
 }
 
 .docs-guide-thumbnail__frame {
@@ -110,7 +107,7 @@ watch([frame, scene], ([viewport, content], _, onCleanup) => {
   justify-items: stretch;
 }
 
-.docs-guide-thumbnail[data-framing="layout"] .docs-guide-thumbnail__scene {
+.docs-guide-thumbnail:is([data-framing="layout"], [data-framing="showcase"]) .docs-guide-thumbnail__scene {
   --layout-preview-height: 480px;
 
   inline-size: 848px;
@@ -120,6 +117,11 @@ watch([frame, scene], ([viewport, content], _, onCleanup) => {
   border-radius: var(--ui-radius-lg);
   background: var(--ui-color-surface);
   box-shadow: var(--ui-shadow-elevated);
+}
+
+.docs-guide-thumbnail[data-framing="showcase"] .docs-guide-thumbnail__scene {
+  container-type: size;
+  display: block;
 }
 
 .docs-guide-thumbnail__frame > small { color: var(--ui-color-text-muted); }

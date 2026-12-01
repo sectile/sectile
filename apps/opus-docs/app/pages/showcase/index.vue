@@ -9,7 +9,7 @@ definePageMeta({ title: "쇼케이스", description: "샘플 데이터로 구성
   <ul class="showcase-gallery" role="list" aria-label="샘플 앱">
     <li v-for="app in showcaseApps" :key="app.id">
       <DocsGuideCard :path="`/showcase/${app.id}`" :title="app.title" :description="app.description"
-        :preview="{ load: app.load, framing: 'layout' }" heading="h2">
+        :preview="{ load: app.load, framing: 'showcase' }" heading="h2">
         <template #title>{{ app.title }}</template>
       </DocsGuideCard>
     </li>
