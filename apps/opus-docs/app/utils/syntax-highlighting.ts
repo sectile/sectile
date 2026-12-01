@@ -6,6 +6,7 @@ import type { ShikiTransformer } from "shiki/types";
 import { trimTrailingCodeLines } from "./code-line-normalization.ts";
 
 const grammars = {
+  css: () => import("shiki/langs/css.mjs"),
   json: () => import("shiki/langs/json.mjs"),
   shellscript: () => import("shiki/langs/shellscript.mjs"),
   typescript: () => import("shiki/langs/typescript.mjs"),

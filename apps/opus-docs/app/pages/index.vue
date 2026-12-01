@@ -58,7 +58,7 @@ const setupGuides = [
       <h2 id="setup" data-playground-heading tabindex="-1">설치하고 연결하기</h2>
       <DocsGuideLinks :items="setupGuides" />
       <p id="base-styles" class="docs-overview__anchor">
-        브라우저 전역 스타일을 맞추려면 <UIAnchor :to="docsTopics.baseStyles.path">브라우저 기본 스타일</UIAnchor>을 적용합니다.
+        앱에 기본으로 적용되는 <UIAnchor :to="docsTopics.baseStyles.path">브라우저 기본 스타일</UIAnchor>을 확인할 수 있습니다.
       </p>
     </section>
 

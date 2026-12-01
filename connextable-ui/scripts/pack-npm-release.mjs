@@ -88,7 +88,8 @@ try {
       ...names.components, ...names.composables, ...registry.utilities, ...Object.keys(registry.factories),
     ].toSorted());
     assert.deepEqual(checkStyleFiles(process.argv.slice(1)), []);
-    assert((await readFile(new URL(import.meta.resolve("@connextable/ui/styles.css")))).length > 0);
+    const stylesheet = await readFile(new URL(import.meta.resolve("@connextable/ui/styles.css")), "utf8");
+    assert.match(stylesheet, /@layer\\s+ui\\.base\\s*\\{/, "styles.css must include the app-wide browser baseline");
     assert((await readFile(new URL(import.meta.resolve("@connextable/ui/base.css")))).length > 0);
   `, ...styleFixtures], { cwd: consumer, stdio: "inherit" });
 } finally {

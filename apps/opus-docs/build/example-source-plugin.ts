@@ -17,6 +17,7 @@ const exampleCodeQuery = "?example-code&raw";
 const exampleFilesQuery = "?example-files&raw";
 const exampleSourceQuery = "?example-source&raw";
 const sourceLanguages = new Map<string, CodeLanguage>([
+  [".css", "css"],
   [".json", "json"],
   [".sh", "shellscript"],
   [".ts", "typescript"],
@@ -342,6 +343,7 @@ export function highlightExamples() {
         this.addWatchFile(filename);
         const source = await readFile(filename, "utf8");
         const code = language === "vue" ? await formatVueExample(source)
+          : language === "css" ? source
           : language === "shellscript" ? source.trimEnd()
           : (await formatDocsCode(source, { filepath: filename })).trimEnd();
         if (language === "vue") validateExampleControls(filename, parse(code).descriptor.template);

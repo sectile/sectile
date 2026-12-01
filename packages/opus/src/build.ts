@@ -1,3 +1,4 @@
+import "./styles/base.css";
 import "./styles/native-controls.css";
 import "./styles/chart.css";
 import "./styles/tabular.css";

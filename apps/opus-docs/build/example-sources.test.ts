@@ -204,7 +204,7 @@ test("published example sources resolve from every catalog entry and explicit im
     const file = new URL(path, app);
     const source = await readFile(file, "utf8");
     if (path.endsWith(".vue")) validateExampleControls(path, parse(source).descriptor.template);
-    for (const [, specifier] of source.matchAll(/(?:\bfrom\s+|\bimport\s*\(\s*)["']([^"']+\.(?:vue|ts|json|sh)\?example-(?:code|files|source)&raw)["']/g)) {
+    for (const [, specifier] of source.matchAll(/(?:\bfrom\s+|\bimport\s*\(\s*)["']([^"']+\.(?:vue|ts|json|sh|css)\?example-(?:code|files|source)&raw)["']/g)) {
       const imported = /^(?:~|@)\//.test(specifier!) ? new URL(specifier!.slice(2), app) : new URL(specifier!, file);
       modules.set(fileURLToPath(imported) + imported.search, true);
     }
@@ -219,8 +219,12 @@ test("published example sources resolve from every catalog entry and explicit im
       assert.match(html, /--shiki-light:/, module);
       assert.match(html, /--shiki-dark:/, module);
       assert.doesNotMatch(html, /playground-code-gutter/, module);
-      const script = module.includes(".vue?") ? parse(code).descriptor.scriptSetup?.content ?? "" : code;
-      assert.doesNotMatch(script, /;[\t ]*$/m, module);
+      if (module.includes(".css?")) {
+        assert.equal(code, await readFile(module.slice(0, module.indexOf("?")), "utf8"), module);
+      } else {
+        const script = module.includes(".vue?") ? parse(code).descriptor.scriptSetup?.content ?? "" : code;
+        assert.doesNotMatch(script, /;[\t ]*$/m, module);
+      }
     }
   }
   context.diagnostic(`Checked ${modules.size} source modules, including alternate and multi-file examples.`);

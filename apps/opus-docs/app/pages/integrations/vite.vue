@@ -13,7 +13,7 @@ import viteTypeScriptConfig from "../../../examples/installation/tsconfig.app.js
       <h2 id="vite" data-playground-heading tabindex="-1">Vite 플러그인 등록하기</h2>
       <p>Vite 7.3.x 또는 8.x를 쓰는 Vue 앱의 <code>vite.config.ts</code>에 플러그인을 추가합니다.</p>
       <PlaygroundCodeBlock class="docs-guide__code" filename="vite.config.ts" :prepared="viteConfig" />
-      <p>플러그인은 <code>UIButton</code> 같은 템플릿 이름과 컴포저블을 자동 임포트하고, Vite가 처리하는 HTML에 스타일시트를 등록합니다.</p>
+      <p>플러그인은 <code>UIButton</code> 같은 템플릿 이름과 컴포저블을 자동 임포트하고 브라우저 기본 스타일이 포함된 <code>@connextable/ui/styles.css</code>를 불러옵니다.</p>
       <PlaygroundCodeBlock class="docs-guide__code" filename="src/App.vue" :prepared="autoImportExample" />
     </section>
 

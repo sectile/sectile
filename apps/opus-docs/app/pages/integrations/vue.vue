@@ -10,7 +10,7 @@ import directImportExample from "../../../examples/installation/direct/src/App.v
   <div class="docs-guide">
     <section aria-labelledby="vue">
       <h2 id="vue" data-playground-heading tabindex="-1">Vue 플러그인 등록하기</h2>
-      <p>앱 진입점에서 Vue 플러그인과 스타일시트를 연결하면 <code>UIButton</code> 같은 이름으로 전역 등록됩니다.</p>
+      <p>앱 진입점에서 Vue 플러그인을 등록하고 <code>@connextable/ui/styles.css</code>를 가져옵니다. 템플릿에서 <code>UIButton</code>을 바로 사용할 수 있고 브라우저 기본 스타일도 함께 적용됩니다.</p>
       <PlaygroundCodeBlock class="docs-guide__code" filename="src/main.ts" :prepared="vueSetup" />
       <PlaygroundCodeBlock class="docs-guide__code" filename="src/App.vue" :prepared="autoImportExample" />
     </section>

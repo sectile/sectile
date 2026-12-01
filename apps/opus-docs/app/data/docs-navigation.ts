@@ -18,7 +18,7 @@ export const docsTopics = {
   vite: { path: "/integrations/vite", title: "Vue + Vite", description: "Vite 플러그인으로 자동 임포트와 템플릿 타입을 연결합니다." },
   vue: { path: "/integrations/vue", title: "Plain Vue", description: "Vue 앱에서 app.use()로 플러그인을 등록하거나 필요한 컴포넌트를 직접 가져옵니다." },
   design: { path: "/design-system", title: "디자인 토큰", description: "공통 토큰이 실제 화면과 컴포넌트에 어떻게 적용되는지 살펴봅니다." },
-  baseStyles: { path: "/design-system/base-styles", title: "브라우저 기본 스타일", description: "앱에서 사용할 스타일시트를 고르고 프레임워크에 연결합니다." },
+  baseStyles: { path: "/design-system/base-styles", title: "브라우저 기본 스타일", description: "앱에 기본으로 적용되는 CSS와 필요한 값을 덮어쓰는 방법을 확인합니다." },
   preferences: { path: "/design-system/preferences", title: "UI 상태와 환경설정", description: "화면 상태를 공유하고, 사용자가 남긴 설정을 범위별로 저장하고 복원합니다." },
 } as const;
 

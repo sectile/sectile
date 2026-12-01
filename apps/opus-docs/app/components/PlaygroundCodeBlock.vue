@@ -281,7 +281,7 @@ const compact = computed(() => !props.filename && !props.resizable && displayedC
 }
 
 .playground-code-block__content {
-  max-block-size: 20rem;
+  max-block-size: var(--playground-code-max-block-size, 20rem);
   isolation: isolate;
   overflow: auto;
   scroll-padding-block: var(--ui-space-xs);

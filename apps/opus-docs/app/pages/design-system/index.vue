@@ -5,7 +5,7 @@ import { styleTokens } from "@connextable/ui";
 import { docsTopics } from "~/data/docs-navigation";
 
 const systemGuides = [
-  { ...docsTopics.baseStyles, title: "브라우저 기본 스타일 적용하기", icon: PanelTop },
+  { ...docsTopics.baseStyles, title: "브라우저 기본 스타일 확인하기", icon: PanelTop },
   { ...docsTopics.preferences, title: "UI 환경설정 저장하기", icon: SlidersHorizontal },
 ];
 
