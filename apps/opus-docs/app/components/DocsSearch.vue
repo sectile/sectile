@@ -3,7 +3,7 @@ import { BookOpen, Braces, FileText, LayoutDashboard, MonitorPlay, Search } from
 import { useCommandPalette, useShortcuts, type CommandPaletteGroup } from "@connextable/ui";
 import { computed, ref, useTemplateRef, watch } from "vue";
 import { createDocsSearch, type DocsSearchEntry, type DocsSearchKind } from "~/data/docs-search";
-import { docsSection, docsSections } from "~/data/docs-navigation";
+import { docsSection, docsSections, docsTopicPages } from "~/data/docs-navigation";
 import { docsHeaderButton } from "~/data/docs-appearance";
 import { apiGroups, publicApiPath } from "~/data/public-api";
 import { showcaseApps } from "~/data/showcase-apps";
@@ -28,7 +28,8 @@ const sectionKinds: Record<(typeof docsSections)[number]["id"], DocsSearchKind> 
 };
 const shortcuts = docsSections.map(section => ({ ...section, kind: sectionKinds[section.id] }));
 const candidates: DocsSearchEntry[] = [
-  ...shortcuts,
+  ...shortcuts.filter(entry => entry.kind !== "guide"),
+  ...docsTopicPages.map(topic => ({ ...topic, kind: "guide" as const })),
   ...Array.from(guides, guide => ({ ...guide, kind: sectionKinds[docsSection(guide.path).id] })),
   ...showcaseApps.map(({ id, title, description }) => ({ path: `/showcase/${id}`, title, description, kind: "showcase" as const })),
   ...items.map(item => ({ title: item.name, path: publicApiPath(item.slug), kind: "api" as const, detail: kinds.get(item.kind) })),

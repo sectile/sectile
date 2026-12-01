@@ -3,7 +3,7 @@ import { catalog } from "../apps/docs/app/data/catalog.ts";
 import { arrangeCatalogExamples } from "../apps/docs/app/data/catalog-example-sections.ts";
 import { catalogGuides } from "../apps/docs/app/data/catalog-guides.ts";
 import { catalogNavigation, relatedComponents } from "../apps/docs/app/data/catalog-navigation.ts";
-import { componentNavigation, docsSections, layoutNavigation } from "../apps/docs/app/data/docs-navigation.ts";
+import { componentNavigation, docsSection, docsSections, docsTopicNavigation, docsTopicPages, layoutNavigation } from "../apps/docs/app/data/docs-navigation.ts";
 import { apiGroups, publicApiPath, publicApiSlug, type PublicApiDetail, type PublicApiItem } from "../apps/docs/app/data/public-api.ts";
 import { readPublicApi } from "../apps/docs/build/public-component-api.ts";
 
@@ -222,19 +222,28 @@ async function checkApi(entry: { item: PublicApiItem; detail: PublicApiDetail })
 }
 
 async function checkIndexes() {
-  for (const section of docsSections) {
-    const response = await fetch(new URL(section.path, origin));
+  const paths = new Set([...docsSections, ...docsTopicPages].map(page => page.path));
+  for (const path of paths) {
+    const section = docsSection(path);
+    const response = await fetch(new URL(path, origin));
     if (!response.ok) {
-      failures.push(`${section.path} HTTP ${response.status}`);
+      failures.push(`${path} HTTP ${response.status}`);
       continue;
     }
     const html = await response.text();
     const nav = /<nav\b[^>]*aria-label="문서 탐색"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? "";
     let previous = -1;
-    for (const { path } of docsSections) {
-      const index = nav.indexOf(`href="${path}"`);
-      if (index <= previous) failures.push(`${section.path} missing or out-of-order global link ${path}`);
+    for (const { path: target } of docsSections) {
+      const index = nav.indexOf(`href="${target}"`);
+      if (index <= previous) failures.push(`${path} missing or out-of-order global link ${target}`);
       previous = Math.max(index, previous);
+    }
+    const topics = docsTopicNavigation[section.id]?.flatMap(group => group.items);
+    if (topics?.length) {
+      const topicNav = [...html.matchAll(/<nav\b[^>]*>([\s\S]*?)<\/nav>/g)]
+        .map(([, content]) => content!)
+        .find(content => topics.every(topic => content.includes(`href="${topic.path}"`)));
+      if (!topicNav) failures.push(`${path} missing its topic navigation`);
     }
     if (section.id === "components" || section.id === "layouts") {
       const expected = section.id === "components" ? componentOrder : layoutOrder;

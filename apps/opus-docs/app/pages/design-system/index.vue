@@ -2,11 +2,6 @@
 import { onMounted, onUnmounted, shallowRef, useTemplateRef } from "vue";
 import { styleTokens } from "@connextable/ui";
 
-definePageMeta({
-  title: "디자인 시스템",
-  description: "공통 토큰이 실제 화면과 컴포넌트에 어떻게 적용되는지 살펴봅니다.",
-});
-
 const colors = [
   { label: "강조", token: "--ui-color-accent" },
   { label: "본문", token: "--ui-color-text" },

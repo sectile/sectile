@@ -37,7 +37,7 @@ Nuxt에서는 `nuxt.config.ts`의 `modules`에 `@connextable/ui/nuxt`를 추가�
 - [컴포넌트 문서와 예제](https://ui.connextable.com/components/button)
 - [Vue + Vite 설정](https://ui.connextable.com/#vite)
 - [Nuxt 모듈 설정](https://ui.connextable.com/#nuxt)
-- [Vue에서 직접 등록](https://ui.connextable.com/#vue)
+- [Plain Vue 설정](https://ui.connextable.com/#vue)
 
 ## 문서 개발
 

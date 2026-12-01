@@ -1,15 +1,40 @@
 import { catalogNavigation } from "./catalog-navigation.ts";
 
-const startSection = { id: "start", title: "시작하기", path: "/", description: "설치와 사용, 프레임워크 연동" } as const;
+const startSection = { id: "start", title: "시작하기", path: "/", description: "라이브러리 개요, 설치와 프레임워크 연동" } as const;
 
 export const docsSections = [
   startSection,
-  { id: "design", title: "디자인 시스템", path: "/design-system", description: "색상, 타이포그래피, 토큰" },
+  { id: "design", title: "시스템", path: "/design-system", description: "디자인 토큰, 브라우저 기본 스타일, UI 상태와 저장" },
   { id: "components", title: "컴포넌트", path: "/components", description: "사용법과 예제" },
   { id: "layouts", title: "레이아웃", path: "/layouts", description: "Dashboard와 Workspace" },
   { id: "showcase", title: "쇼케이스", path: "/showcase", description: "실제 업무 흐름을 체험하는 샘플 앱" },
   { id: "api", title: "API 레퍼런스", path: "/api", description: "공개 타입과 시그니처" },
 ] as const;
+
+export const docsTopics = {
+  overview: { path: "/", title: "라이브러리 개요", description: "공통 스타일과 동작을 연결하고, 컴포넌트를 앱 화면으로 조립합니다." },
+  installation: { path: "/installation", title: "설치", description: "호환 버전을 확인하고 Connextable UI를 설치합니다." },
+  nuxt: { path: "/integrations/nuxt", title: "Nuxt", description: "Nuxt 모듈로 컴포넌트, 컴포저블, 스타일을 등록합니다." },
+  vite: { path: "/integrations/vite", title: "Vue + Vite", description: "Vite 플러그인으로 자동 임포트와 템플릿 타입을 연결합니다." },
+  vue: { path: "/integrations/vue", title: "Plain Vue", description: "Vue 앱에서 app.use()로 플러그인을 등록하거나 필요한 컴포넌트를 직접 가져옵니다." },
+  design: { path: "/design-system", title: "디자인 토큰", description: "공통 토큰이 실제 화면과 컴포넌트에 어떻게 적용되는지 살펴봅니다." },
+  baseStyles: { path: "/design-system/base-styles", title: "브라우저 기본 스타일", description: "선택형 스타일로 박스 모델과 폼 글꼴을 맞춥니다." },
+  preferences: { path: "/design-system/preferences", title: "UI 상태와 환경설정", description: "화면 상태를 공유하고, 사용자가 남긴 설정을 범위별로 저장하고 복원합니다." },
+} as const;
+
+type DocsSectionId = (typeof docsSections)[number]["id"];
+type DocsTopic = (typeof docsTopics)[keyof typeof docsTopics];
+export const docsTopicNavigation: Partial<Record<DocsSectionId, readonly { title: string; items: readonly DocsTopic[] }[]>> = {
+  start: [
+    { title: "개요와 설치", items: [docsTopics.overview, docsTopics.installation] },
+    { title: "프레임워크 연동", items: [docsTopics.nuxt, docsTopics.vite, docsTopics.vue] },
+  ],
+  design: [
+    { title: "스타일", items: [docsTopics.design, docsTopics.baseStyles] },
+    { title: "상태 관리", items: [docsTopics.preferences] },
+  ],
+};
+export const docsTopicPages = Object.values(docsTopics);
 
 export const layoutSlugs = ["dashboard", "workspace"] as const;
 export const renderlessSlugs = ["in-view", "copy-to-clipboard", "async-action", "fullscreen", "media-gesture", "infinite-scroll", "scroll-spy"] as const;

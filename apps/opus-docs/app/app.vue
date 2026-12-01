@@ -9,10 +9,11 @@ import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
 import { catalogBySlug } from "~/data/catalog";
 import { relatedComponents } from "~/data/catalog-navigation";
 import { defaultDocsAppearance, docsHeaderButton, docsTheme, type DocsAppearance } from "~/data/docs-appearance";
-import { docsSection, docsSections } from "~/data/docs-navigation";
+import { docsSection, docsSections, docsTopicNavigation, docsTopicPages } from "~/data/docs-navigation";
 import { apiGroups } from "~/data/public-api";
 import { standaloneReference } from "~/data/standalone-references";
 import "~/styles/docs-appearance.css";
+import "~/styles/docs-guide.css";
 import { sitePageUrl } from "#shared/utils/site-url";
 import { items as publicApiItems } from "#build/docs-public-api.js";
 
@@ -32,23 +33,30 @@ const measuredStickyHeight = ref<number>();
 const mounted = ref(false);
 const selectedPart = computed(() => mounted.value ? route.hash.slice(1) : "");
 const section = computed(() => docsSection(route.path));
+const topicPage = computed(() => docsTopicPages.find(topic => topic.path === route.path));
 const icons = { start: BookOpen, design: Palette, layouts: LayoutDashboard, showcase: MonitorPlay, components: Blocks, api: Braces };
+const navigationLabels = { start: "시작하기 문서", design: "시스템 문서", layouts: "레이아웃 목록", showcase: "쇼케이스 목록", components: "컴포넌트 목록", api: "API 목록" };
 const apiItem = computed(() => route.name === "api-name" ? publicApiItems.find(item => item.slug === route.params.name) : undefined);
 const catalogPage = computed(() =>
   route.name === "components-name" ? catalogBySlug.get(String(route.params.name)) : undefined,
 );
 const title = computed(() =>
-  apiItem.value?.name ?? catalogPage.value?.title ?? route.meta.title,
+  apiItem.value?.name ?? catalogPage.value?.title ?? topicPage.value?.title ?? route.meta.title,
 );
 const description = computed(() =>
-  catalogPage.value?.description ?? route.meta.description,
+  catalogPage.value?.description ?? topicPage.value?.description ?? route.meta.description,
 );
 const standalone = computed(() => route.path.startsWith("/components/") && !catalogPage.value
   ? standaloneReference(route.path.split("/").filter(Boolean).at(-1) ?? "", route.meta.componentParts ?? [])
   : undefined);
 const guides = useDocsGuides();
 const searchGuides = [...guides.entries.values()];
-const groups = computed(() => section.value.id === "layouts" ? guides.layouts : section.value.id === "components" ? guides.components : []);
+const groups = computed(() => {
+  const { id } = section.value;
+  if (id === "layouts") return guides.layouts;
+  if (id === "components") return guides.components;
+  return docsTopicNavigation[id] ?? [];
+});
 const category = computed(() => groups.value.find(group => group.items.some(item => item.path === route.path))?.title
   ?? apiGroups.find(group => group.id === apiItem.value?.kind)?.title);
 const related = computed(() => {
@@ -162,7 +170,7 @@ onMounted(() => { mounted.value = true; });
         </UIDashboardNavbar>
       </template>
       <template v-if="groups.length || section.id === 'api'" #sidebar>
-        <UIDashboardSidebar :key="section.id" :label="section.id === 'api' ? 'API 목록' : section.id === 'layouts' ? '레이아웃 목록' : '컴포넌트 목록'"
+        <UIDashboardSidebar :key="section.id" :label="navigationLabels[section.id]"
           class="docs-panel-navigation" fade>
           <UIDashboardNavGroup v-if="section.id === 'api'" label="API 분류">
             <UIDashboardNavItem v-for="group in apiGroups" :key="group.id" :label="group.title"
