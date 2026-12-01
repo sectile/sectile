@@ -12,7 +12,8 @@ assert(destination, "Usage: node scripts/pack-npm-release.mjs <artifact-director
 const directory = resolve(destination);
 const packageRoot = new URL("../packages/ui/", import.meta.url);
 const workspace = new URL("../", import.meta.url);
-const { name, version } = JSON.parse(readFileSync(new URL("package.json", packageRoot), "utf8"));
+const manifest = JSON.parse(readFileSync(new URL("package.json", packageRoot), "utf8"))
+const { name, version } = manifest
 const { GITHUB_REPOSITORY, GITHUB_SHA } = process.env;
 if (GITHUB_REPOSITORY || GITHUB_SHA) {
   assert(GITHUB_REPOSITORY && GITHUB_SHA, "Both GitHub source fields must be present.");
@@ -30,15 +31,12 @@ assert.equal(packed.name, name);
 assert.equal(packed.version, version);
 assert.equal(packed.publishConfig.access, "public");
 assert.equal(packed.publishConfig.registry, "https://registry.npmjs.org/");
+assert.deepEqual(packed.exports, manifest.exports)
 
-for (const target of [
-  packed.exports["."].import, packed.exports["."].types,
-  packed.exports["./nuxt"].import, packed.exports["./nuxt"].types,
-  packed.exports["./vite"].import, packed.exports["./vite"].types,
-  packed.exports["./vue"].import, packed.exports["./vue"].types,
-  packed.exports["./styles.css"], packed.exports["./base.css"], "./dist/auto-imports.js", "./dist/public-registry.json", "./README.md",
-  packed.exports["./style-check"].import, packed.exports["./style-check"].types,
-]) {
+const exportTargets = Object.values(packed.exports).flatMap(target =>
+  typeof target === "string" ? [target] : Object.values(target),
+)
+for (const target of [...exportTargets, "./dist/auto-imports.js", "./dist/public-registry.json", "./README.md"]) {
   assert(files.has(`package/${target.slice(2)}`), `Missing packed file: ${target}`);
 }
 for (const [dependency, range] of Object.entries({ ...packed.dependencies, ...packed.peerDependencies })) {
