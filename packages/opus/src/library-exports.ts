@@ -132,6 +132,8 @@ export { styleColorPairs, styleRoles, type ButtonLayout, type StyleRole, type St
 export { actionFeature, createComponentOwner, dataFeature, defineComponentContract, defineComponentFeature, styleFeature,
   type ComponentFeature, type ComponentKind, type ComponentOwner } from "./component-contract";
 export { provideComponentOwner, useComponentOwner } from "./components/component-owner";
+export { providePreferences, usePreference, type Preference, type PreferenceDefinition,
+  type PreferenceScope, type PreferenceScopeOptions, type PreferenceStorage, type PreferenceStorageOption } from "./preferences";
 export { defineTheme, type ThemeDefinition, type ThemeOverrides } from "./style/theme";
 export { default as ThemeProvider } from "./style/UIThemeProvider.vue";
 export { default as CommandPalette } from "./components/catalog/UICommandPalette.vue";
