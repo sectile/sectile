@@ -14,7 +14,7 @@ const languageDetails: Record<CodeLanguage, { name: string; logo?: string }> = {
   vue: { name: "Vue", logo: vueLogo },
 };
 
-const props = withDefaults(defineProps<{
+const props = defineProps<{
   code?: string;
   source?: ExampleSource;
   prepared?: PlaygroundCodeHighlight;
@@ -23,7 +23,7 @@ const props = withDefaults(defineProps<{
   filename?: string;
   gutter?: boolean;
   resizable?: boolean;
-}>(), { language: "vue" });
+}>();
 const content = useTemplateRef<HTMLDivElement>("content");
 const getSource = () => content.value?.querySelector("pre code")?.textContent;
 const contentId = useId();
@@ -100,21 +100,30 @@ function resizeWithKeyboard(event: KeyboardEvent) {
   event.preventDefault();
 }
 
-const initialHighlight = props.prepared?.code === props.code && props.prepared?.language === props.language
-  && props.prepared?.gutter === props.gutter ? props.prepared : undefined;
-const needsInitialLoad = !initialHighlight && (props.code !== undefined || typeof props.source === "function");
+const requestedCode = computed(() => props.code ?? props.prepared?.code);
+const requestedLanguage = computed(() => props.language ?? props.prepared?.language ?? "vue");
+const readyHighlight = computed(() => {
+  const highlight = props.prepared;
+  return highlight?.code === requestedCode.value && highlight?.language === requestedLanguage.value
+    && highlight?.gutter === props.gutter ? highlight : undefined;
+});
+const needsInitialLoad = !readyHighlight.value && (requestedCode.value !== undefined || typeof props.source === "function");
 const highlightData = useAsyncData(
   `playground-code:${useId()}`,
   async () => {
-    const { code, language, source, gutter } = props;
-    if (code !== undefined) return { html: undefined, highlight: await preparePlaygroundCodeHighlight(code, language, gutter) };
+    const { source, gutter } = props;
+    const code = requestedCode.value;
+    if (code !== undefined) {
+      const highlight = readyHighlight.value ?? await preparePlaygroundCodeHighlight(code, requestedLanguage.value, gutter);
+      return { html: undefined, highlight };
+    }
     return { html: typeof source === "function" ? await source() : source, highlight: undefined };
   },
   {
     immediate: needsInitialLoad,
-    default: () => ({ html: undefined, highlight: initialHighlight }),
+    default: () => ({ html: undefined, highlight: readyHighlight.value }),
     deep: false,
-    watch: [() => props.code, () => props.language, () => props.source, () => props.gutter],
+    watch: [requestedCode, requestedLanguage, () => props.source, () => props.gutter],
   },
 );
 if (needsInitialLoad) await highlightData;
@@ -124,13 +133,14 @@ const { data: highlighted, status: highlightStatus, refresh } = highlightData;
 if (import.meta.client && highlighted.value?.highlight) rememberPlaygroundCodeHighlight(highlighted.value.highlight);
 
 // Keep the displayed revision until an update commits and copy that same revision.
+const displayedHighlight = computed(() => readyHighlight.value ?? highlighted.value?.highlight);
 const renderedHTML = computed(() => {
-  if (props.code !== undefined) return highlighted.value?.highlight?.html;
+  if (requestedCode.value !== undefined) return displayedHighlight.value?.html;
   return typeof props.source === "string" ? props.source : highlighted.value?.html;
 });
-const displayedCode = computed(() => props.code === undefined ? undefined : highlighted.value?.highlight?.code ?? props.code);
+const displayedCode = computed(() => requestedCode.value === undefined ? undefined : displayedHighlight.value?.code ?? requestedCode.value);
 const displayedLanguage = computed(() => languageDetails[
-  displayedCode.value === undefined ? props.language : highlighted.value?.highlight?.language ?? props.language
+  displayedCode.value === undefined ? requestedLanguage.value : displayedHighlight.value?.language ?? requestedLanguage.value
 ]);
 const copySource = computed(() => displayedCode.value ?? getSource);
 const compact = computed(() => !props.filename && !props.resizable && displayedCode.value !== undefined
@@ -158,7 +168,7 @@ const compact = computed(() => !props.filename && !props.resizable && displayedC
         <code v-if="filename" class="playground-code-block__filename">{{ filename }}</code>
         <span v-else-if="!compact">{{ displayedLanguage.name }}</span>
       </div>
-      <div v-if="renderedHTML || code !== undefined" class="playground-code-block__actions">
+      <div v-if="renderedHTML || requestedCode !== undefined" class="playground-code-block__actions">
         <UICopyToClipboard :value="copySource" v-slot="{ status, pending, copied, copy }">
           <span class="playground-code-block__copy-status" role="status">{{ copied ? "복사됨" : status === "failed" ? "복사 실패" : "" }}</span>
           <UIButton

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import installCommand from "../../examples/installation/install.sh?raw";
+import installCommand from "../../examples/installation/install.sh?example-source&raw";
 import { docsTopics } from "~/data/docs-navigation";
 import { nuxtLogo, viteLogo, vueLogo } from "~/data/technology-logos";
 
@@ -15,7 +15,7 @@ const integrations = [
     <section aria-labelledby="install">
       <h2 id="install" data-playground-heading tabindex="-1">패키지 설치</h2>
       <p>Vue 3.5.42 이상에서 사용할 수 있습니다. 프로젝트에서 패키지를 설치합니다.</p>
-      <PlaygroundCodeBlock class="docs-guide__code" :code="installCommand" language="shellscript" />
+      <PlaygroundCodeBlock class="docs-guide__code" :prepared="installCommand" />
     </section>
 
     <section aria-labelledby="typescript">

@@ -1,19 +1,26 @@
 /// <reference types="node" />
 
 import { readFile } from "node:fs/promises";
-import { basename, dirname, relative, resolve } from "node:path";
+import { basename, dirname, extname, relative, resolve } from "node:path";
 import ts from "typescript";
 import { babelParse, parse } from "vue/compiler-sfc";
 import * as lightboxMedia from "../app/data/lightbox-media.ts";
-import { highlightExampleCode } from "../app/utils/syntax-highlighting.ts";
 import { catalogGuides } from "../app/data/catalog-guides.ts";
 import type { ExampleRestore } from "../app/composables/example-restoration.ts";
+import { preparePlaygroundCodeHighlight } from "../app/utils/playground-code-highlight.ts";
+import { highlightExampleCode, type CodeLanguage } from "../app/utils/syntax-highlighting.ts";
 import { exampleImports, validateExampleControls, validateExampleVue } from "./example-source-validation.ts";
 import { formatDocsCode } from "./docs-code-formatting.ts";
 
 const exampleCodeQuery = "?example-code&raw";
 const exampleFilesQuery = "?example-files&raw";
 const exampleSourceQuery = "?example-source&raw";
+const sourceLanguages = new Map<string, CodeLanguage>([
+  [".json", "json"],
+  [".sh", "shellscript"],
+  [".ts", "typescript"],
+  [".vue", "vue"],
+]);
 const previewClass = /^example-(?:actions|column-heading|label|surface)(?:$|__|--)/;
 
 type SourceEdit = { start: number; end: number; text: string };
@@ -329,12 +336,15 @@ export function highlightExamples() {
     async load(this: { addWatchFile(file: string): void }, id: string) {
       if (id.endsWith(exampleSourceQuery)) {
         const filename = id.slice(0, -exampleSourceQuery.length);
+        const language = sourceLanguages.get(extname(filename));
+        if (!language) throw new Error(`Unsupported example source: ${filename}`);
         this.addWatchFile(filename);
         const source = await readFile(filename, "utf8");
-        const code = filename.endsWith(".vue") ? await formatVueExample(source)
+        const code = language === "vue" ? await formatVueExample(source)
+          : language === "shellscript" ? source.trimEnd()
           : (await formatDocsCode(source, { filepath: filename })).trimEnd();
-        if (filename.endsWith(".vue")) validateExampleControls(filename, parse(code).descriptor.template);
-        return `export default ${JSON.stringify(code)};`;
+        if (language === "vue") validateExampleControls(filename, parse(code).descriptor.template);
+        return `export default ${JSON.stringify(await preparePlaygroundCodeHighlight(code, language))};`;
       }
       if (id.endsWith(`.vue${exampleFilesQuery}`)) {
         const files = await readExampleFiles(id.slice(0, -exampleFilesQuery.length), file => this.addWatchFile(file));

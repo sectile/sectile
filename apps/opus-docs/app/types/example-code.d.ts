@@ -8,6 +8,6 @@ declare module "*.vue?example-files&raw" {
   export default files;
 }
 declare module "*?example-source&raw" {
-  const code: string;
-  export default code;
+  const highlight: import("../utils/playground-code-highlight").PlaygroundCodeHighlight;
+  export default highlight;
 }
