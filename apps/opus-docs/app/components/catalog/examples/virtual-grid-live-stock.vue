@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { computed, ref } from "vue";
 import { Package } from "@lucide/vue";
 
@@ -10,23 +11,29 @@ const levels = ref(initial);
 const ordered = computed(() => [...levels.value].sort((a, b) => a.stock - b.stock));
 const incoming = ref(0);
 
-function receiveShipment() {
-  const first = ordered.value[0]!;
-  levels.value = levels.value.map(item => item.id === first.id ? { ...item, stock: item.stock + 18 } : item);
-  incoming.value = first.id;
+function itemAttributes(item: typeof initial[number]) {
+  return { "data-ui-virtual-current": item.id === incoming.value || undefined };
 }
+
+const receiveShipmentHandlers = defineComponentHandlers("Button", {
+  onClick() {
+    const first = ordered.value[0]!;
+    levels.value = levels.value.map(item => item.id === first.id ? { ...item, stock: item.stock + 18 } : item);
+    incoming.value = first.id;
+  },
+});
 </script>
 
 <template>
   <div class="example-surface">
     <div class="example-surface__bar">
       <strong>재고가 적은 품목부터</strong>
-      <UIButton size="sm" variant="outline" @click="receiveShipment">첫 품목에 18개 입고</UIButton>
+      <UIButton size="sm" variant="outline" v-bind="receiveShipmentHandlers">첫 품목에 18개 입고</UIButton>
     </div>
     <UIVirtualGrid :items="ordered" :get-i-d="item => item.id"
       :min-lane-size="139" :max-lanes="5" :lane-gap="8"
       :item-size="96" :row-gap="8"
-      :item-attributes="item => ({ 'data-ui-virtual-current': item.id === incoming || undefined })"
+      :item-attributes="itemAttributes"
       data-ui-virtual-layout-motion aria-label="재고 순으로 정렬한 품목">
       <template #item="{ value }">
         <span class="example-label">

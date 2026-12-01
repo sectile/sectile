@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { computed, ref, shallowRef } from "vue";
 
 const transactions = [
@@ -14,22 +15,27 @@ const details = computed(() => [
   { id: "account", label: "입금 계좌", value: selected.value.account },
 ]);
 
-function showDetails(transaction: typeof selected.value, event: MouseEvent) {
-  selected.value = transaction;
-  trigger.value = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
-  open.value = true;
-}
+const rows = transactions.map(transaction => ({
+  ...transaction,
+  handlers: defineComponentHandlers("Button", {
+    onClick(event) {
+      selected.value = transaction;
+      trigger.value = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+      open.value = true;
+    },
+  }),
+}));
 </script>
 
 <template>
   <ul class="example-surface--dialog example-surface--dialog-list" aria-label="11월 지급 내역" role="list">
-    <li v-for="transaction in transactions" :key="transaction.id" class="example-surface__row">
+    <li v-for="transaction in rows" :key="transaction.id" class="example-surface__row">
       <div class="example-surface__context">
         <strong>{{ transaction.title }}</strong>
         <small>지급액 {{ transaction.amount }}</small>
       </div>
       <UIButton variant="outline" size="sm" :label="`${transaction.title} 지급 내역 보기`" aria-haspopup="dialog"
-        @click="showDetails(transaction, $event)">내역 보기</UIButton>
+        v-bind="transaction.handlers">내역 보기</UIButton>
     </li>
   </ul>
   <UIDialog v-model:open="open" :restore-focus-target="trigger">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { ArrowDown, Bell, CircleCheck } from "@lucide/vue";
 import { computed, onBeforeUnmount, ref, useId } from "vue";
 
@@ -21,25 +22,27 @@ const requestGeneration = ref(0);
 const status = ref("");
 let timer: ReturnType<typeof setTimeout> | undefined;
 
-function loadNotifications(direction: "before" | "after", _anchor: string | null, fromRevision: number, generation: number) {
-  const settle = () => {
-    requestGeneration.value = generation;
-    revision.value = fromRevision + 1;
-  };
+const feedHandlers = defineComponentHandlers("Feed", {
+  onRequestWindow(direction, _anchor, fromRevision, generation) {
+    function settle() {
+      requestGeneration.value = generation;
+      revision.value = fromRevision + 1;
+    }
 
-  if (direction !== "after" || queued.value === 0) {
-    settle();
-    return;
-  }
+    if (direction !== "after" || queued.value === 0) {
+      settle();
+      return;
+    }
 
-  const count = queued.value;
-  status.value = "새 알림을 불러오는 중입니다.";
-  timer = setTimeout(() => {
-    visibleCount.value += count;
-    status.value = `새 알림 ${count}개를 추가했습니다.`;
-    settle();
-  }, 500);
-}
+    const count = queued.value;
+    status.value = "새 알림을 불러오는 중입니다.";
+    timer = setTimeout(() => {
+      visibleCount.value += count;
+      status.value = `새 알림 ${count}개를 추가했습니다.`;
+      settle();
+    }, 500);
+  },
+});
 
 function toggleRead(id: string) {
   if (read.value.has(id)) read.value.delete(id);
@@ -59,7 +62,7 @@ onBeforeUnmount(() => clearTimeout(timer));
       <UIFeed
         v-slot="{ pending }" :items="items" :revision="revision" :request-generation="requestGeneration"
         :set-size="notifications.length" :get-position="getPosition" label="정산 알림"
-        class="feed-demo__list" @request-window="loadNotifications"
+        class="feed-demo__list" v-bind="feedHandlers"
       >
         <UIFeedItem
           v-for="notice in visible" :key="notice.id" :value="notice.id"

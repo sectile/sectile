@@ -1,27 +1,31 @@
 <script setup lang="ts">
-import { type FormSubmitEvent } from "@connextable/ui";
+import { defineComponentHandlers } from "@connextable/ui";
 import { ref } from "vue";
 
 const items = ref([{ id: 1, value: "" }]);
 const submittedItems = ref<string[]>([]);
 let nextId = 2;
 
-function addItem() {
-  items.value.push({ id: nextId++, value: "" });
-}
+const addItemHandlers = defineComponentHandlers("Button", {
+  onClick() {
+    items.value.push({ id: nextId++, value: "" });
+  },
+});
 
 function removeItem(id: number) {
   items.value = items.value.filter((item) => item.id !== id);
 }
 
-function submit({ values }: FormSubmitEvent) {
-  submittedItems.value = Array.isArray(values.items) ? values.items.map(String) : [];
-}
+const form = defineComponentHandlers("Form", {
+  onSubmit({ values }) {
+    submittedItems.value = Array.isArray(values.items) ? values.items.map(String) : [];
+  },
+});
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
-    <UIForm @submit="submit">
+    <UIForm v-bind="form">
       <div v-for="(item, index) in items" :key="item.id" class="dynamic-fields__row">
         <UIFormField :label="`항목 ${index + 1}`" :name="['items', index]" required>
           <UIInput v-model="item.value" />
@@ -37,7 +41,7 @@ function submit({ values }: FormSubmitEvent) {
         </UIButton>
       </div>
       <div class="example-actions example-actions--column-gap-md">
-        <UIButton type="button" size="sm" variant="outline" @click="addItem">항목 추가</UIButton>
+        <UIButton type="button" size="sm" variant="outline" v-bind="addItemHandlers">항목 추가</UIButton>
         <UIButton type="submit" size="sm">제출</UIButton>
       </div>
     </UIForm>

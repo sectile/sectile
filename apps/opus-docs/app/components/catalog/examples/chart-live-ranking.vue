@@ -18,6 +18,13 @@ const traffic = computed(() => regions.map(region => ({
 const rank = computed(() => traffic.value.toSorted((a, b) => a.users - b.users));
 const leader = computed(() => rank.value.at(-1)!);
 const timeLabel = computed(() => `${8 + hour.value % 16}:00`);
+const dom = {
+  accessibilityLabel: "지역별 동시 접속자 순위",
+  getAccessibleDatumLabel(id: string | number) {
+    const row = traffic.value.find(region => region.id === id);
+    return row ? `${row.name} ${row.users}명` : String(id);
+  },
+};
 const countDomain = computed(() => ({
   kind: "numeric" as const,
   minimum: 0,
@@ -32,13 +39,7 @@ watchEffect(onCleanup => {
 </script>
 
 <template>
-  <UIChart animate-updates :dom="{
-    accessibilityLabel: '지역별 동시 접속자 순위',
-    getAccessibleDatumLabel: id => {
-      const row = traffic.find(region => region.id === id);
-      return row ? `${row.name} ${row.users}명` : String(id);
-    },
-  }">
+  <UIChart animate-updates :dom="dom">
     <UIChartCartesian>
       <UIChartXAxis id="users" scale="linear" field="users" :domain="countDomain" :ticks="6" label="동시 접속자 (명)" />
       <UIChartYAxis id="region" scale="categorical" field="name" :ticks="rank.length" :domain="{ kind: 'categorical', values: rank.map(row => row.name) }" />

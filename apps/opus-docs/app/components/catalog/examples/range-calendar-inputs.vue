@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
+import { object, optional, string } from "valibot";
 import { ref } from "vue";
 
 const stay = ref({
@@ -7,15 +9,18 @@ const stay = ref({
 });
 const submitted = ref("");
 
-function submit({ values }: { values: Record<string, unknown> }) {
-  const range = values.stay as { start: string; end: string } | undefined;
-  submitted.value = range ? `${range.start} – ${range.end}` : "";
-}
+const form = defineComponentHandlers("Form", {
+  schema: object({ stay: optional(object({ start: optional(string()), end: optional(string()) })) }),
+  onSubmit({ values }) {
+    const { start, end } = values.stay ?? {};
+    submitted.value = start && end ? `${start} – ${end}` : "";
+  },
+});
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
-    <UIForm @submit="submit">
+    <UIForm v-bind="form">
       <UIRangeCalendar v-model="stay" name="stay" label="숙박 기간" />
       <div class="example-actions example-actions--column-gap-md"><UIFormSubmit>제출</UIFormSubmit></div>
     </UIForm>

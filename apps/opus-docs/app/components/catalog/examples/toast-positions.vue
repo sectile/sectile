@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ToastProviderSlotProps } from "@connextable/ui";
 import { computed, ref } from "vue";
 
 const positions = [
@@ -12,6 +13,11 @@ const positions = [
 const selected = ref<string | null>("bottom-end");
 const position = computed(() => positions.find(option => option.value === selected.value)?.value ?? "bottom-end");
 let sequence = 0;
+
+function showReviewNotice(toast: ToastProviderSlotProps["toast"]) {
+  const number = ++sequence;
+  toast({ id: `position-${number}`, title: `보고서 검토 요청 ${number}` });
+}
 </script>
 
 <template>
@@ -22,7 +28,7 @@ let sequence = 0;
       </PlaygroundExampleControl>
     </template>
     <UIToastProvider :hotkey="false" :max-visible="3" close-label="알림 닫기" v-slot="{ toasts, toast }">
-      <UIButton @click="toast({ id: `position-${++sequence}`, title: `보고서 검토 요청 ${sequence}` })">검토 알림 표시</UIButton>
+      <UIButton @click="showReviewNotice(toast)">검토 알림 표시</UIButton>
       <UIToastPortal>
         <UIToastViewport :position="position" label="위치 비교 알림">
           <UIToast v-for="item in toasts" :key="item.id" :value="item.id">

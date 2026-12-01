@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useTemplateRef } from "vue";
-import { createDataTableComponents, useDataTable } from "@connextable/ui";
+import { createDataTableComponents, defineComponentHandlers, useDataTable } from "@connextable/ui";
 
 const total = 192;
 const batch = 24;
@@ -44,6 +44,12 @@ function loadMore() {
   if (size < total) table.dispatch({ type: "set-access", accessState: access(Math.min(size + batch, total), revision + 1) });
 }
 
+const loadMoreHandlers = defineComponentHandlers("Button", { onClick: loadMore });
+const sentinelHandlers = defineComponentHandlers("InView", {
+  onEnter() {
+    if (status.value !== "error") loadMore();
+  },
+});
 </script>
 
 <template>
@@ -63,14 +69,14 @@ function loadMore() {
           </Table.Body>
         </Table.Root>
         <UIInView v-if="scrollport && rows.length < total" :root="scrollport" root-margin="0px 0px 384px 0px"
-          aria-hidden="true" class="event-end" @enter="status !== 'error' && loadMore()" />
+          aria-hidden="true" class="event-end" v-bind="sentinelHandlers" />
       </div>
       <div class="example-surface__bar">
         <output aria-live="polite">
           {{ rows.length }} / {{ total }}건
           {{ status === 'loading' ? '(불러오는 중)' : status === 'error' ? '(요청 실패)' : rows.length === total ? '(끝)' : '' }}
         </output>
-        <UIButton v-if="rows.length < total" size="sm" variant="outline" :loading="status === 'loading'" @click="loadMore">
+        <UIButton v-if="rows.length < total" size="sm" variant="outline" :loading="status === 'loading'" v-bind="loadMoreHandlers">
           {{ status === 'error' ? "다시 시도" : "다음 기록 불러오기" }}
         </UIButton>
       </div>

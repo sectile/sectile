@@ -6,9 +6,13 @@ const users = [
   { kind: "leaf", id: "2", cells: { name: "서준", team: "개발" } },
 ] as const;
 
+function readNameFilter(filters: readonly { id: string; value?: unknown }[]) {
+  return String(filters.find(filter => filter.id === "name-search")?.value ?? "");
+}
+
 const table = useDataTable({
   source: (request) => {
-    const query = String(request.query.filters.find((filter) => filter.id === "name-search")?.value ?? "");
+    const query = readNameFilter(request.query.filters);
     const rows = users.filter((row) => row.cells.name.includes(query));
     return {
       ...request,
@@ -36,7 +40,7 @@ const DataTable = createDataTableComponents(table);
               <div class="example-column-heading__actions">
                 <UITabularFilterPopover
                   label="이름 필터"
-                  :value="String(query.filters.find(filter => filter.id === 'name-search')?.value ?? '')"
+                  :value="readNameFilter(query.filters)"
                   v-slot="{ value }"
                 >
                   <DataTable.FilterControl

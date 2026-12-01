@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { computed, ref } from "vue";
 
 const scopes = [
@@ -8,10 +9,15 @@ const scopes = [
 const scope = ref("members");
 const draft = ref(scope.value);
 const scopeLabel = computed(() => scopes.find(option => option.value === scope.value)?.label);
+const sheetHandlers = defineComponentHandlers("Sheet", {
+  "onUpdate:open"(open) {
+    if (open) draft.value = scope.value;
+  },
+});
 </script>
 
 <template>
-  <UISheet @update:open="open => { if (open) draft = scope }">
+  <UISheet v-bind="sheetHandlers">
     <UISheetTrigger as-child><UIButton variant="outline">공유 범위 ({{ scopeLabel }})</UIButton></UISheetTrigger>
     <UISheetOverlay />
     <UISheetContent>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useAsyncAction } from "@connextable/ui";
+import { defineComponentHandlers, useAsyncAction } from "@connextable/ui";
 import { ref } from "vue";
 
 const saveWork = useAsyncAction(async (_: void, { signal }) => {
@@ -7,18 +7,23 @@ const saveWork = useAsyncAction(async (_: void, { signal }) => {
   signal.throwIfAborted();
 });
 
-async function save() {
-  const outcome = await saveWork.run();
-  return outcome.status === "succeeded"
-    ? { ok: true } as const
-    : { ok: false, issues: [{ message: "저장하지 못했습니다. 다시 시도해 주세요." }] } as const;
-}
 const succeeded = ref(false);
+const form = defineComponentHandlers("Form", {
+  async onSubmit() {
+    const outcome = await saveWork.run();
+    return outcome.status === "succeeded"
+      ? { ok: true }
+      : { ok: false, issues: [{ message: "저장하지 못했습니다. 다시 시도해 주세요." }] };
+  },
+  onStateChange({ submission }) {
+    succeeded.value = submission.status === "succeeded";
+  },
+});
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
-    <UIForm @state-change="({ submission }: { submission: { status: string } }) => { succeeded = submission.status === 'succeeded' }" @submit="save">
+    <UIForm v-bind="form">
       <div class="example-actions example-actions--column-gap-md">
         <UIFormSubmit v-slot="{ submitting }" size="sm">
           {{ submitting ? "저장 중" : "저장" }}

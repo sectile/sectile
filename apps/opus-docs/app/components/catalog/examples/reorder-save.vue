@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { computed, nextTick, onScopeDispose, ref, useTemplateRef } from "vue";
 
 const items = ref<readonly string[]>(["표지", "요약", "참고 자료"]);
@@ -13,25 +14,27 @@ const messages = {
 const status = computed(() => messages[state.value]);
 let timer: ReturnType<typeof setTimeout> | undefined;
 
-function save(nextOrder: readonly string[]) {
-  if (state.value === "saving") return;
+const reorderHandlers = defineComponentHandlers("SequenceReorder", {
+  "onUpdate:items"(nextOrder) {
+    if (state.value === "saving") return;
 
-  const previous = items.value;
-  const reject = state.value === "ready";
-  const focused = example.value?.ownerDocument.activeElement;
-  items.value = nextOrder;
-  state.value = "saving";
+    const previous = items.value;
+    const reject = state.value === "ready";
+    const focused = example.value?.ownerDocument.activeElement;
+    items.value = nextOrder;
+    state.value = "saving";
 
-  timer = setTimeout(() => {
-    if (reject) items.value = previous;
-    state.value = reject ? "failed" : "saved";
-    void nextTick(() => {
-      if (focused instanceof HTMLElement && example.value?.contains(focused) && focused.ownerDocument.activeElement === focused.ownerDocument.body) {
-        focused.focus({ preventScroll: true });
-      }
-    });
-  }, 1000);
-}
+    timer = setTimeout(() => {
+      if (reject) items.value = previous;
+      state.value = reject ? "failed" : "saved";
+      void nextTick(() => {
+        if (focused instanceof HTMLElement && example.value?.contains(focused) && focused.ownerDocument.activeElement === focused.ownerDocument.body) {
+          focused.focus({ preventScroll: true });
+        }
+      });
+    }, 1000);
+  },
+});
 
 onScopeDispose(() => clearTimeout(timer));
 </script>
@@ -41,7 +44,7 @@ onScopeDispose(() => clearTimeout(timer));
     <div ref="example" class="reorder-save">
       <UISequenceReorder
         :items="items" controlled :disabled="state === 'saving'" label="문서 페이지 순서" keyboard-mode="preview"
-        @update:items="save" v-slot="{ interaction, getPreviewState }"
+        v-bind="reorderHandlers" v-slot="{ interaction, getPreviewState }"
       >
         <UIReorderGroup as="ul" framed :interaction="interaction" :get-preview-state="getPreviewState">
           <UISequenceReorderItem v-for="id in items" :key="id" :value="id" as="li">

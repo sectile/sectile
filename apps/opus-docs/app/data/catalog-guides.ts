@@ -292,7 +292,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     examples: [
       { id: "temporal-provider-format", section: "usage-options", title: "시간대별 기준 날짜", description: "같은 기준 시각을 서로 다른 시간대로 해석하면 달력의 기준 날짜가 달라질 수 있습니다.", parts: ["useTemporalDisplay", "useTemporalReferenceDate"] },
       { id: "temporal-provider-locale", framed: true, section: "usage-options", title: "입력의 로캘과 시간제 바꾸기", description: "로캘과 시간제를 바꾸면 날짜 순서와 시간 표기가 달라집니다. 기존 모델값은 새 표기 형식에서 계속 편집할 수 있습니다.", parts: ["DateField", "TimeField"] },
-      { id: "temporal-provider-input-formats", framed: true, section: "usage-options", title: "입력 순서와 구분자 지정하기", description: "사용자 지정 날짜와 시간 서식으로 필드의 순서와 구분자를 정합니다. 같은 일시를 입력하면 표시 서식이 달라도 동일한 값이 제출됩니다.", parts: ["DateField", "TimeField", "DateTimeField"] },
+      { id: "temporal-provider-input-formats", framed: true, section: "usage-options", title: "입력 순서와 구분자 지정하기", description: "사용자 지정 날짜와 시간 서식으로 필드의 순서와 구분자를 정합니다. 같은 일시를 폼에 제출해도 현재 입력 서식에 맞춘 문자열이 전달됩니다.", parts: ["DateField", "TimeField", "DateTimeField"] },
       { id: "temporal-provider-nested", section: "examples-2", title: "중첩된 범위의 기준 날짜", description: "안쪽 TemporalProvider에 별도 기준 날짜를 지정하면 그 하위 달력에서만 표시 월과 기준일이 바뀝니다.", parts: ["Calendar"] },
     ],
     title: "달력의 기준 날짜 지정하기",

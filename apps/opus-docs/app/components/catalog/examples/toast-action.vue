@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  defineComponentHandlers,
   Button as UIButton,
   type ToastProviderSlotProps,
 } from "@connextable/ui";
@@ -25,11 +26,13 @@ watch(archived, (isArchived) => {
   dismissArchiveNotice = undefined;
 });
 
-async function undoArchive() {
-  archived.value = false;
-  await nextTick();
-  archiveButton.value?.$el.focus();
-}
+const undoArchiveHandlers = defineComponentHandlers("Button", {
+  async onClick() {
+    archived.value = false;
+    await nextTick();
+    archiveButton.value?.$el.focus();
+  },
+});
 </script>
 
 <template>
@@ -50,7 +53,7 @@ async function undoArchive() {
         <div class="toast-action">
           <UIToastTitle />
           <UIToastDescription />
-          <UIButton class="toast-action__undo" size="sm" variant="outline" @click="undoArchive">실행 취소</UIButton>
+          <UIButton class="toast-action__undo" size="sm" variant="outline" v-bind="undoArchiveHandlers">실행 취소</UIButton>
         </div>
         <UIToastClose class="toast-action__close">닫기</UIToastClose>
       </UIToast>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ToastProviderSlotProps } from "@connextable/ui";
 import { computed, ref } from "vue";
 
 const directions = [
@@ -11,6 +12,14 @@ const selected = ref<string | null>("right");
 const direction = computed(() => directions.find(({ value }) => value === selected.value) ?? directions[1]);
 const longerSwipe = ref(false);
 let nextID = 0;
+
+function showSwipeNotice(toast: ToastProviderSlotProps["toast"]) {
+  toast({
+    id: `swipe-${++nextID}`,
+    title: "스와이프로 닫기",
+    description: "알림 본문을 선택한 방향으로 밀어 보세요.",
+  });
+}
 </script>
 
 <template>
@@ -25,7 +34,7 @@ let nextID = 0;
       :swipe-direction="direction.value" :swipe-threshold="longerSwipe ? 80 : 40" close-label="알림 닫기"
       v-slot="{ toasts, toast }"
     >
-      <UIButton @click="toast({ id: `swipe-${++nextID}`, title: '스와이프로 닫기', description: '알림 본문을 선택한 방향으로 밀어 보세요.' })">스와이프 알림 표시</UIButton>
+      <UIButton @click="showSwipeNotice(toast)">스와이프 알림 표시</UIButton>
       <UIToastViewport position="bottom-center" style="--ui-toast-block-offset: 5rem" label="스와이프 알림">
         <UIToast v-for="item in toasts" :key="item.id" :value="item.id">
           <div>

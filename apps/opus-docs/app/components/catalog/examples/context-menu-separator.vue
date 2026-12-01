@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { Bold, Italic, RotateCcw } from "@lucide/vue";
 import { ref } from "vue";
 
@@ -10,18 +11,20 @@ const commands = [
 const bold = ref(false);
 const italic = ref(false);
 
-function invoke(command: string) {
-  if (command === "bold") bold.value = !bold.value;
-  if (command === "italic") italic.value = !italic.value;
-  if (command === "reset") {
-    bold.value = false;
-    italic.value = false;
-  }
-}
+const menuHandlers = defineComponentHandlers("ContextMenu", {
+  onInvoke(command) {
+    if (command === "bold") bold.value = !bold.value;
+    if (command === "italic") italic.value = !italic.value;
+    if (command === "reset") {
+      bold.value = false;
+      italic.value = false;
+    }
+  },
+});
 </script>
 
 <template>
-  <UIContextMenu :items="commands" label="문장 서식" @invoke="invoke">
+  <UIContextMenu :items="commands" label="문장 서식" v-bind="menuHandlers">
     <UIContextMenuTrigger
       as="div"
       tabindex="0"

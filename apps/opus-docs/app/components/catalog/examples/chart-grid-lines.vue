@@ -22,6 +22,13 @@ const grid = computed(() => vertical.value
 const ticks = computed(() => dense.value ? 7 : 4);
 const loadDomain = { kind: "numeric", minimum: 0, maximum: 60 } as const;
 const latencyDomain = { kind: "numeric", minimum: 0, maximum: 180 } as const;
+const dom = {
+  accessibilityLabel: "동시 요청 수와 응답 시간의 눈금 비교",
+  getAccessibleDatumLabel(id: string | number) {
+    const reading = readings.find(row => row.id === id);
+    return reading ? `동시 요청 ${reading.load}건에 ${reading.latency} ms` : String(id);
+  },
+};
 </script>
 
 <template>
@@ -35,13 +42,7 @@ const latencyDomain = { kind: "numeric", minimum: 0, maximum: 180 } as const;
       v-slot="{ projection }"
       animate-updates
       :grid="grid"
-      :dom="{
-        accessibilityLabel: '동시 요청 수와 응답 시간의 눈금 비교',
-        getAccessibleDatumLabel: id => {
-          const reading = readings.find(row => row.id === id);
-          return reading ? `동시 요청 ${reading.load}건에 ${reading.latency} ms` : String(id);
-        },
-      }"
+      :dom="dom"
     >
       <UIChartCartesian>
         <UIChartXAxis id="load" scale="linear" field="load" :domain="loadDomain" :ticks="ticks" label="동시 요청 (건)" />

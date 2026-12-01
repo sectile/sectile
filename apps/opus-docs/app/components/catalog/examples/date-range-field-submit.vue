@@ -1,8 +1,6 @@
 <script setup lang="ts">
-import {
-  DateRangeField as UIDateRangeField,
-  type FormSubmitEvent,
-} from "@connextable/ui";
+import { defineComponentHandlers, DateRangeField as UIDateRangeField } from "@connextable/ui";
+import { object, optional, string } from "valibot";
 import { ref } from "vue";
 
 type Range = NonNullable<InstanceType<typeof UIDateRangeField>["$props"]["modelValue"]>;
@@ -10,15 +8,18 @@ const initialRange: Range = { start: { year: 2026, month: 8, day: 22 }, end: { y
 const range = ref<Range | null>(initialRange);
 const submitted = ref("");
 
-function submit({ values }: FormSubmitEvent<{ period?: { start?: string; end?: string } }>) {
-  const { start, end } = values.period ?? {};
-  submitted.value = start && end ? `${start} ~ ${end}` : "";
-}
+const form = defineComponentHandlers("Form", {
+  schema: object({ period: optional(object({ start: optional(string()), end: optional(string()) })) }),
+  onSubmit({ values }) {
+    const { start, end } = values.period ?? {};
+    submitted.value = start && end ? `${start} ~ ${end}` : "";
+  },
+});
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
-    <UIForm @submit="submit">
+    <UIForm v-bind="form">
       <UIDateRangeField v-model="range" name="period" label="서비스 적용 기간" />
       <div class="example-actions example-actions--column-gap-md"><UIFormSubmit>제출</UIFormSubmit></div>
     </UIForm>

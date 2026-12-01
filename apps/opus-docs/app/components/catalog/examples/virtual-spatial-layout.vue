@@ -13,6 +13,10 @@ const position = computed(() => {
     return { x: 8 + index % columns * 122, y: 8 + Math.floor(index / columns) * 59, width: 114, height: 51 };
   };
 });
+
+function itemAttributes(station: typeof stations[number]) {
+  return { "data-ui-virtual-current": station.id % 11 === 0 || undefined };
+}
 </script>
 
 <template>
@@ -21,7 +25,7 @@ const position = computed(() => {
       <UISwitch v-model="compact" variant="outline" size="sm" label="4열로 배치" />
     </template>
     <UIVirtualSpatial :items="stations" :get-i-d="station => station.id" :get-rect="position"
-      :item-attributes="station => ({ 'data-ui-virtual-current': station.id % 11 === 0 || undefined })"
+      :item-attributes="itemAttributes"
       size-ownership="declared" data-ui-virtual-layout-motion aria-label="점검 구역 배치도">
       <template #item="{ value }">{{ value.name }}</template>
     </UIVirtualSpatial>

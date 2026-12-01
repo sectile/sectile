@@ -17,18 +17,19 @@ const trend = incidents.map(row => {
 });
 const labels = new Map([...share, ...trend].map(row => [row.id, row]));
 const number = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 1 });
+const dom = {
+  accessibilityLabel: "원인별 장애 비중과 누적 비중",
+  getAccessibleDatumLabel(id: string | number) {
+    const row = labels.get(String(id));
+    if (!row) return String(id);
+    const series = String(id).startsWith("trend-") ? "누적 비중" : "개별 비중";
+    return `${row.reason} ${series} ${number.format(row.percent)}%`;
+  },
+};
 </script>
 
 <template>
-  <UIChart :dom="{
-    accessibilityLabel: '원인별 장애 비중과 누적 비중',
-    getAccessibleDatumLabel: id => {
-      const row = labels.get(String(id));
-      if (!row) return String(id);
-      const series = String(id).startsWith('trend-') ? '누적 비중' : '개별 비중';
-      return `${row.reason} ${series} ${number.format(row.percent)}%`;
-    },
-  }" :format-tick="(value, axis) => axis.id === 'percent' ? `${value}%` : undefined">
+  <UIChart :dom="dom" :format-tick="(value, axis) => axis.id === 'percent' ? `${value}%` : undefined">
     <template #default>
       <UIChartLegend :items="[{ label: '개별 비중' }, { label: '누적 비중' }]" />
       <UIChartCartesian>

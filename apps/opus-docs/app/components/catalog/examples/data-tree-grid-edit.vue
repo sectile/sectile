@@ -37,6 +37,10 @@ onScopeDispose(tree.subscribeCommands(command => {
   tree.reload();
 }));
 const DataTreeGrid = createDataTreeGridComponents(tree);
+
+function editOwner(rowID: string) {
+  tree.dispatch({ type: "begin-edit", cell: { rowID, columnID: "owner" } });
+}
 </script>
 
 <template>
@@ -61,7 +65,7 @@ const DataTreeGrid = createDataTreeGridComponents(tree);
               <DataTreeGrid.Editor v-if="row.kind === 'leaf'" column="owner" :value="row.cells.owner" aria-label="새 담당자" />
               <UITabularEditTrigger v-if="row.kind === 'leaf'"
                 :aria-label="`${row.cells.service} 담당자 편집, 현재 ${row.cells.owner}`"
-                @click="tree.dispatch({ type: 'begin-edit', cell: { rowID: row.id, columnID: 'owner' } })">
+                @click="editOwner(row.id)">
                 {{ row.cells.owner }}
               </UITabularEditTrigger>
               <template v-if="row.kind === 'group'">{{ row.cells.owner }}</template>

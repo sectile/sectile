@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { nextTick, ref, shallowRef, useTemplateRef } from "vue";
 import { ArrowDown, MessageSquare } from "@lucide/vue";
 
@@ -7,35 +8,41 @@ const messages = shallowRef(Array.from({ length: 120 }, (_, index) => index + 1)
 const list = useTemplateRef("list");
 const atLatest = ref(false);
 const unread = ref(0);
+const listHandlers = defineComponentHandlers("VirtualList", {
+  onPlanChange({ placements }) {
+    atLatest.value = placements.findLast(item => item.visible)?.id === messages.value.length;
+    if (atLatest.value) unread.value = 0;
+  },
+});
 
 function showLatest() {
   list.value?.scrollToID(messages.value.length, "end");
 }
 
-async function receive() {
-  const follow = atLatest.value;
-  messages.value = [...messages.value, messages.value.length + 1];
-  if (!follow) {
-    unread.value++;
-    return;
-  }
-  await nextTick();
-  showLatest();
-}
+const receiveHandlers = defineComponentHandlers("Button", {
+  async onClick() {
+    const follow = atLatest.value;
+    messages.value = [...messages.value, messages.value.length + 1];
+    if (!follow) {
+      unread.value++;
+      return;
+    }
+    await nextTick();
+    showLatest();
+  },
+});
+
+const showLatestHandlers = defineComponentHandlers("Button", { onClick: showLatest });
 </script>
 
 <template>
   <div class="example-surface">
     <div class="example-surface__bar">
       <strong>지원 대화</strong>
-      <UIButton size="sm" variant="outline" @click="receive">가상 메시지 받기</UIButton>
+      <UIButton size="sm" variant="outline" v-bind="receiveHandlers">가상 메시지 받기</UIButton>
     </div>
     <UIVirtualList ref="list" :items="messages" :get-i-d="id => id" :item-size="58"
-      aria-label="지원 대화 메시지"
-      @plan-change="plan => {
-        atLatest = plan.placements.findLast(item => item.visible)?.id === messages.length;
-        if (atLatest) unread = 0;
-      }">
+      aria-label="지원 대화 메시지" v-bind="listHandlers">
       <template #item="{ value }">
         <span class="example-label">
           <span class="example-label__icon" aria-hidden="true"><MessageSquare /></span>
@@ -48,7 +55,7 @@ async function receive() {
     </UIVirtualList>
     <div class="example-surface__bar">
       <output aria-live="polite">{{ unread ? `새 메시지 ${unread}개` : atLatest ? '최신 메시지를 보고 있음' : '이전 메시지를 보고 있음' }}</output>
-      <UIButton :icon="ArrowDown" size="sm" variant="ghost" @click="showLatest">최신 메시지
+      <UIButton :icon="ArrowDown" size="sm" variant="ghost" v-bind="showLatestHandlers">최신 메시지
       </UIButton>
     </div>
   </div>

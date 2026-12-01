@@ -32,20 +32,27 @@ const orders = new Map(layers.flatMap(layer => layer.data.map(row => [
 ] as const)));
 const monthBySlot = new Map([...orders.values()].map(order => [order.slot, order.month]));
 const format = new Intl.NumberFormat("ko-KR");
+const dom = {
+  accessibilityLabel: "월별 채널별 주문 건수",
+  getAccessibleDatumLabel(id: string | number) {
+    const order = orders.get(String(id));
+    return order ? `${order.month} ${order.channel} ${format.format(order.count)}건` : String(id);
+  },
+};
+
+function formatMonthTick(value: string | number, axis: { id: string | number }) {
+  if (axis.id !== "month") return;
+  const label = String(value);
+  return monthLabels.has(label) ? label : "";
+}
 </script>
 
 <template>
   <UIChart
     tooltip="shared"
     :tooltip-group="value => monthBySlot.get(String(value)) ?? value"
-    :dom="{
-      accessibilityLabel: '월별 채널별 주문 건수',
-      getAccessibleDatumLabel: id => {
-        const order = orders.get(String(id));
-        return order ? `${order.month} ${order.channel} ${format.format(order.count)}건` : String(id);
-      },
-    }"
-    :format-tick="(value, axis) => axis.id === 'month' ? (monthLabels.has(String(value)) ? String(value) : '') : undefined"
+    :dom="dom"
+    :format-tick="formatMonthTick"
   >
     <UIChartLegend :items="channels" />
     <UIChartCartesian>

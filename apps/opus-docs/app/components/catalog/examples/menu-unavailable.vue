@@ -1,8 +1,14 @@
 <script setup lang="ts">
 
+import { defineComponentHandlers } from '@connextable/ui'
 import { ref } from 'vue'
 
 const lastAction = ref('')
+const menuHandlers = defineComponentHandlers('Menu', {
+  onInvoke(id) {
+    lastAction.value = id
+  },
+})
 const labels: Record<string, string> = {
   'new-project': '새 프로젝트',
   'open-project': '프로젝트 열기',
@@ -18,7 +24,7 @@ const items = [
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
-    <UIMenu :disabled-items="['save-project']" :items="items" @invoke="lastAction = $event">
+    <UIMenu :disabled-items="['save-project']" :items="items" v-bind="menuHandlers">
       <UIMenuItem value="new-project">새 프로젝트 <kbd>⌘N</kbd></UIMenuItem>
       <UIMenuItem value="open-project">프로젝트 열기 <kbd>⌘O</kbd></UIMenuItem>
       <UIMenuSeparator />

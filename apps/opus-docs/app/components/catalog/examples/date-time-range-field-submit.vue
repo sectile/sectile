@@ -1,8 +1,6 @@
 <script setup lang="ts">
-import {
-  DateTimeRangeField as UIDateTimeRangeField,
-  type FormSubmitEvent,
-} from "@connextable/ui";
+import { defineComponentHandlers, DateTimeRangeField as UIDateTimeRangeField } from "@connextable/ui";
+import { object, optional, string } from "valibot";
 import { ref } from "vue";
 
 type Range = NonNullable<InstanceType<typeof UIDateTimeRangeField>["$props"]["modelValue"]>;
@@ -13,19 +11,21 @@ const initialRange: Range = {
 const range = ref<Range | null>(initialRange);
 const submitted = ref("");
 
-type SubmittedEndpoint = { date?: string; time?: string };
-
-function submit({ values }: FormSubmitEvent<{ period?: { start?: SubmittedEndpoint; end?: SubmittedEndpoint } }>) {
-  const { start, end } = values.period ?? {};
-  submitted.value = start?.date && start.time && end?.date && end.time
-    ? `${start.date} ${start.time} ~ ${end.date} ${end.time}`
-    : "";
-}
+const endpoint = optional(object({ date: optional(string()), time: optional(string()) }));
+const form = defineComponentHandlers("Form", {
+  schema: object({ period: optional(object({ start: endpoint, end: endpoint })) }),
+  onSubmit({ values }) {
+    const { start, end } = values.period ?? {};
+    submitted.value = start?.date && start.time && end?.date && end.time
+      ? `${start.date} ${start.time} ~ ${end.date} ${end.time}`
+      : "";
+  },
+});
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
-    <UIForm @submit="submit">
+    <UIForm v-bind="form">
       <UIDateTimeRangeField v-model="range" name="period" label="예약 기간" precision="minute" />
       <div class="example-actions example-actions--column-gap-md"><UIFormSubmit>제출</UIFormSubmit></div>
     </UIForm>

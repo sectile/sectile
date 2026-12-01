@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ToastProviderSlotProps } from "@connextable/ui";
 import { FileSpreadsheet } from "@lucide/vue";
 
 const report = {
@@ -7,11 +8,20 @@ const report = {
   size: "24 KB",
 };
 let nextID = 0;
+
+function showExportSummary(toast: ToastProviderSlotProps["toast"]) {
+  toast({
+    id: `export-summary-${++nextID}`,
+    title: "주문 내보내기 완료",
+    description: "선택한 주문을 CSV로 정리했습니다.",
+    durationMs: 8000,
+  });
+}
 </script>
 
 <template>
   <UIToastProvider :hotkey="false" :max-visible="1" close-label="내보내기 알림 닫기" v-slot="{ toasts, toast }">
-    <UIButton @click="toast({ id: `export-summary-${++nextID}`, title: '주문 내보내기 완료', description: '선택한 주문을 CSV로 정리했습니다.', durationMs: 8000 })">
+    <UIButton @click="showExportSummary(toast)">
       내보내기 결과 미리 보기
     </UIButton>
     <UIToastViewport label="내보내기 결과 알림">

@@ -1,8 +1,14 @@
 <script setup lang="ts">
 
+import { defineComponentHandlers } from '@connextable/ui'
 import { ref } from 'vue'
 
 const lastAction = ref('')
+const menuHandlers = defineComponentHandlers('MenuButton', {
+  onInvoke(id) {
+    lastAction.value = id
+  },
+})
 const labels: Record<string, string> = {
   'new-file': '새 파일',
   'new-folder': '새 폴더',
@@ -18,7 +24,7 @@ const items = [
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
-    <UIMenuButton :disabled-items="['import']" :items="items" @invoke="lastAction = $event">
+    <UIMenuButton :disabled-items="['import']" :items="items" v-bind="menuHandlers">
       <UIMenuButtonTrigger>만들기</UIMenuButtonTrigger>
       <UIMenuButtonContent>
         <UIMenuItem value="new-file">새 파일 <kbd>⌘ N</kbd></UIMenuItem>

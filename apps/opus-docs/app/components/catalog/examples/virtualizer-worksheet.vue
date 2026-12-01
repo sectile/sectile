@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  defineComponentHandlers,
   createDenseTrackGridLayout,
   createUniformExtentIndex,
   trackGridLayoutStrategy,
@@ -22,17 +23,19 @@ const state = createDenseTrackGridLayout({
   ids: cells,
 });
 
-function goToTarget() {
-  current.value = target;
-  worksheet.value?.scrollTo(target, "center");
-}
+const goToTargetHandlers = defineComponentHandlers("Button", {
+  onClick() {
+    current.value = target;
+    worksheet.value?.scrollTo(target, "center");
+  },
+});
 </script>
 
 <template>
   <div class="example-surface">
     <div class="example-surface__bar">
       <output>{{ current ? `${current} 선택됨` : `${rows}행 × ${columns}열` }}</output>
-      <UIButton size="sm" variant="outline" @click="goToTarget">
+      <UIButton size="sm" variant="outline" v-bind="goToTargetHandlers">
         {{ target }}로 이동
       </UIButton>
     </div>

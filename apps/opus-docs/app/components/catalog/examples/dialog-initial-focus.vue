@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { ref, useId, useTemplateRef } from "vue";
 
 const name = useTemplateRef<{ $el: HTMLElement }>("name");
@@ -7,16 +8,20 @@ const formId = useId();
 const savedName = ref("온라인 스토어");
 const draftName = ref(savedName.value);
 
-function resetDraft(open: boolean) {
-  if (open) draftName.value = savedName.value;
-}
-
-function save() {
-  const title = draftName.value.trim();
-  if (!title || title === savedName.value) return;
-  savedName.value = title;
-  open.value = false;
-}
+const dialogHandlers = defineComponentHandlers("Dialog", {
+  "onUpdate:open"(visible) {
+    open.value = visible;
+    if (visible) draftName.value = savedName.value;
+  },
+});
+const form = defineComponentHandlers("Form", {
+  onSubmit() {
+    const title = draftName.value.trim();
+    if (!title || title === savedName.value) return;
+    savedName.value = title;
+    open.value = false;
+  },
+});
 </script>
 
 <template>
@@ -25,14 +30,14 @@ function save() {
       <strong>정산 계정 표시 이름</strong>
       <output>{{ savedName }}</output>
     </div>
-    <UIDialog v-model:open="open" :initial-focus="name?.$el" @update:open="resetDraft">
+    <UIDialog :open="open" :initial-focus="name?.$el" v-bind="dialogHandlers">
       <UIDialogTrigger>표시 이름 변경</UIDialogTrigger>
       <UIDialogPortal>
         <UIDialogOverlay />
         <UIDialogContent>
           <UIDialogTitle>정산 계정 이름 변경</UIDialogTitle>
           <UIDialogDescription>팀원이 정산 계정 목록에서 보는 이름입니다.</UIDialogDescription>
-          <UIForm :id="formId" @submit="save">
+          <UIForm :id="formId" v-bind="form">
             <UIInput ref="name" v-model="draftName" name="displayName" label="정산 계정 표시 이름" />
           </UIForm>
           <template #actions>

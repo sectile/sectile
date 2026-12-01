@@ -3,6 +3,7 @@ import { ref } from "vue";
 import {
   createDenseTrackGridLayout,
   createUniformExtentIndex,
+  defineComponentHandlers,
   trackGridLayoutStrategy,
 } from "@connextable/ui";
 
@@ -16,6 +17,14 @@ const state = createDenseTrackGridLayout({
 });
 const overscan = ref(false);
 const counts = ref({ visible: 0, mounted: 0 });
+const virtualizerHandlers = defineComponentHandlers("Virtualizer", {
+  onPlanChange({ placements }) {
+    counts.value = {
+      visible: placements.filter(item => item.visible).length,
+      mounted: placements.length,
+    };
+  },
+});
 </script>
 
 <template>
@@ -24,8 +33,7 @@ const counts = ref({ visible: 0, mounted: 0 });
       <UISwitch v-model="overscan" variant="outline" size="sm" label="준비 범위 확장" />
     </template>
     <UIVirtualizer :default-state="state" :strategy="trackGridLayoutStrategy"
-      :overscan="overscan ? 160 : 0" aria-label="버퍼 범위를 비교하는 좌석 배치" v-slot="{ placements }"
-      @plan-change="plan => counts = { visible: plan.placements.filter(item => item.visible).length, mounted: plan.placements.length }">
+      :overscan="overscan ? 160 : 0" aria-label="버퍼 범위를 비교하는 좌석 배치" v-bind="virtualizerHandlers" v-slot="{ placements }">
       <UIVirtualizerSurface>
         <UIVirtualizerItem v-for="item in placements" :key="item.id" :placement="item" size="both">
           R{{ Math.floor(Number(item.id) / columns) + 1 }} C{{ Number(item.id) % columns + 1 }}

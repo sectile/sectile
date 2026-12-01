@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { ref } from "vue";
 
 const commands = [
@@ -12,11 +13,16 @@ const commands = [
   { id: "shortcuts", parentID: "help", label: "키보드 단축키" },
 ];
 const lastAction = ref("");
+const menuHandlers = defineComponentHandlers("Menubar", {
+  onInvoke(id) {
+    lastAction.value = id;
+  },
+});
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
-    <UIMenubar :items="commands" label="앱 명령" @invoke="lastAction = $event" />
+    <UIMenubar :items="commands" label="앱 명령" v-bind="menuHandlers" />
     <template #footer>
       <output>{{ commands.find(item => item.id === lastAction)?.label ?? "실행한 명령 없음" }}</output>
     </template>

@@ -1,9 +1,15 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { computed, ref } from "vue";
 
 const olderCount = ref(0);
 const rows = computed(() => Array.from({ length: 120 + olderCount.value }, (_, index) => 101 - olderCount.value + index));
 const firstVisible = ref<string | number>();
+const listHandlers = defineComponentHandlers("VirtualList", {
+  onPlanChange({ placements }) {
+    firstVisible.value = placements.find(item => item.visible)?.id;
+  },
+});
 </script>
 
 <template>
@@ -14,7 +20,7 @@ const firstVisible = ref<string | number>();
         :get-i-d="id => id"
         :item-size="40"
         aria-label="시간순 변경 기록"
-        @plan-change="plan => firstVisible = plan.placements.find(item => item.visible)?.id"
+        v-bind="listHandlers"
       >
         <template #item="{ value }">변경 기록 {{ value }}</template>
       </UIVirtualList>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-
+import { defineComponentHandlers } from "@connextable/ui";
 import { shallowRef } from "vue";
 
 const nodes = shallowRef<readonly { id: string; parentID: string | null }[]>([
@@ -10,11 +10,18 @@ const nodes = shallowRef<readonly { id: string; parentID: string | null }[]>([
   { id: "모바일", parentID: "chosen" },
 ]);
 const proposal = shallowRef<typeof nodes.value>();
+const transferHandlers = defineComponentHandlers("Transfer", {
+  "onUpdate:nodes"(next) {
+    proposal.value = next;
+  },
+});
 
-function approve() {
-  if (proposal.value) nodes.value = proposal.value;
-  proposal.value = undefined;
-}
+const approveHandlers = defineComponentHandlers("Button", {
+  onClick() {
+    if (proposal.value) nodes.value = proposal.value;
+    proposal.value = undefined;
+  },
+});
 </script>
 
 <template>
@@ -26,10 +33,10 @@ function approve() {
       target-id="chosen"
       source-label="사용 가능한 채널"
       target-label="선택한 채널"
-      @update:nodes="proposal = $event"
+      v-bind="transferHandlers"
     />
     <div class="example-actions example-actions--footer">
-      <UIButton size="sm" :disabled="!proposal" @click="approve">이동 승인</UIButton>
+      <UIButton size="sm" :disabled="!proposal" v-bind="approveHandlers">이동 승인</UIButton>
     </div>
   </div>
 </template>

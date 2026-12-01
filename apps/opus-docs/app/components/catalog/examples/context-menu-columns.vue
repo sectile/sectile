@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { ArrowDownWideNarrow, ArrowUpNarrowWide, EyeOff } from "@lucide/vue";
 import { computed, ref } from "vue";
 
@@ -35,6 +36,19 @@ function invoke(command: string, key: Column) {
     sort.value = { key, direction: command === "asc" ? "ascending" : "descending" };
   }
 }
+
+function toggleSort(key: Column) {
+  const ascending = sort.value?.key === key && sort.value.direction === "ascending";
+  invoke(ascending ? "desc" : "asc", key);
+}
+
+function columnMenuHandlers(key: Column) {
+  return defineComponentHandlers("ContextMenu", {
+    onInvoke(command) {
+      invoke(command, key);
+    },
+  });
+}
 </script>
 
 <template>
@@ -44,12 +58,12 @@ function invoke(command: string, key: Column) {
         <tr>
           <th scope="col">제품</th>
           <th v-for="column in visible" :key="column.key" scope="col" :aria-sort="sort?.key === column.key ? sort.direction : undefined">
-            <UIContextMenu :items="commands" :label="`${column.label} 열 작업`" @invoke="invoke($event, column.key)">
+            <UIContextMenu :items="commands" :label="`${column.label} 열 작업`" v-bind="columnMenuHandlers(column.key)">
               <UIContextMenuTrigger
                 as="button"
                 type="button"
                 class="inventory-example__header"
-                @click="invoke(sort?.key === column.key && sort.direction === 'ascending' ? 'desc' : 'asc', column.key)"
+                @click="toggleSort(column.key)"
               >{{ column.label }}</UIContextMenuTrigger>
               <UIContextMenuContent>
                 <UIMenuItem value="asc" :icon="ArrowUpNarrowWide">오름차순 정렬</UIMenuItem>

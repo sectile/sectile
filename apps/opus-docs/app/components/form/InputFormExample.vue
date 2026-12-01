@@ -1,13 +1,19 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { ref } from "vue";
 
 const name = ref("");
 const submittedName = ref("");
+const form = defineComponentHandlers("Form", {
+  onSubmit({ values }) {
+    submittedName.value = String(values.name ?? "");
+  },
+});
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
-    <UIForm @submit="({ values }) => { submittedName = String(values.name ?? '') }">
+    <UIForm v-bind="form">
       <UIFormField label="이름" name="name">
         <UIInput v-model="name" placeholder="이름을 입력하세요" />
       </UIFormField>

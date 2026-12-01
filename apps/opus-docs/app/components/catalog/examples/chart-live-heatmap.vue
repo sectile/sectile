@@ -15,6 +15,13 @@ const readings = computed(() => regions.flatMap((region, index) => columns.value
   return { id: `${region}-${time}`, region, label, retries: Math.round(3 + wave + burst) };
 })));
 const retryCounts = computed(() => readings.value.map(row => row.retries));
+const dom = {
+  accessibilityLabel: "지역별 재시도 히트맵",
+  getAccessibleDatumLabel(id: string | number) {
+    const row = readings.value.find(reading => reading.id === id);
+    return row ? `${row.label} ${row.region} 재시도 ${row.retries}건` : String(id);
+  },
+};
 
 watchEffect(onCleanup => {
   if (!running.value) return;
@@ -24,13 +31,7 @@ watchEffect(onCleanup => {
 </script>
 
 <template>
-  <UIChart animate-updates :dom="{
-    accessibilityLabel: '지역별 재시도 히트맵',
-    getAccessibleDatumLabel: id => {
-      const row = readings.find(reading => reading.id === id);
-      return row ? `${row.label} ${row.region} 재시도 ${row.retries}건` : String(id);
-    },
-  }">
+  <UIChart animate-updates :dom="dom">
     <UIChartScaleLegend label="재시도 (건)" :minimum="Math.min(...retryCounts)" :maximum="Math.max(...retryCounts)" />
     <UIChartCartesian>
       <UIChartXAxis id="time" scale="categorical" field="label" :ticks="windowSize" />

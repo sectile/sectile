@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { ref } from "vue";
 
 const items = [
@@ -7,11 +8,16 @@ const items = [
   { id: "text", parentID: "export" },
 ];
 const selected = ref("");
+const menuHandlers = defineComponentHandlers("MenuButton", {
+  onInvoke(id) {
+    selected.value = id;
+  },
+});
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
-    <UIMenuButton :items="items" label="내보내기 명령" @invoke="selected = $event">
+    <UIMenuButton :items="items" label="내보내기 명령" v-bind="menuHandlers">
       <UIMenuButtonTrigger>명령 열기</UIMenuButtonTrigger>
       <UIMenuButtonContent>
         <UIMenuItem value="export">내보내기</UIMenuItem>

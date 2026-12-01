@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { onScopeDispose, ref } from "vue";
 import source from "./ButtonAsyncExample.vue?example-code&raw";
 
@@ -17,20 +18,22 @@ function saveDraft(attempt: number) {
   });
 }
 
-async function save() {
-  if (pending.value) return;
-  pending.value = true;
-  message.value = "저장 중…";
+const saveHandlers = defineComponentHandlers("Button", {
+  async onClick() {
+    if (pending.value) return;
+    pending.value = true;
+    message.value = "저장 중…";
 
-  try {
-    await saveDraft(++attempt);
-    message.value = "저장했습니다.";
-  } catch {
-    message.value = "저장에 실패했습니다. 다시 시도하세요.";
-  } finally {
-    pending.value = false;
-  }
-}
+    try {
+      await saveDraft(++attempt);
+      message.value = "저장했습니다.";
+    } catch {
+      message.value = "저장에 실패했습니다. 다시 시도하세요.";
+    } finally {
+      pending.value = false;
+    }
+  },
+});
 </script>
 
 <template>
@@ -40,7 +43,7 @@ async function save() {
     description="비동기 요청이 진행되는 동안 loading을 켭니다. 실패를 표시하고 같은 동작을 다시 실행할 수 있게 구성합니다."
     :source="source"
   >
-    <UIButton :loading="pending" @click="save">초안 저장</UIButton>
+    <UIButton :loading="pending" v-bind="saveHandlers">초안 저장</UIButton>
     <template #footer>
       <output>{{ message }}</output>
     </template>

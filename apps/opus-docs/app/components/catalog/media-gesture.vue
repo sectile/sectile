@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type MediaGestureInput } from "@connextable/ui";
+import { defineComponentHandlers, type MediaGestureInput } from "@connextable/ui";
 import { Minus, Plus, RotateCcw } from "@lucide/vue";
 import { ref, useTemplateRef } from "vue";
 import { purpleFlowers } from "~/data/lightbox-media";
@@ -65,6 +65,15 @@ function move(input: MediaGestureInput) {
   const afterY = ((afterA.y + afterB.y) / 2 - bounds.top) / bounds.height - 0.5;
   setView(next, afterX - (beforeX - x) * ratio, afterY - (beforeY - y) * ratio);
 }
+
+const gestureHandlers = defineComponentHandlers("MediaGesture", {
+  onMove: move,
+  onEnd() {
+    dragging.value = false;
+  },
+});
+
+const resetHandlers = defineComponentHandlers("Button", { onClick: reset });
 </script>
 
 <template>
@@ -78,12 +87,12 @@ function move(input: MediaGestureInput) {
           <span class="gesture-preview__zoom">{{ Math.round(view.scale * 100) }}%</span>
           <UIButton size="sm" variant="ghost" :icon="Plus" label="확대"
             :disabled="view.scale >= maxScale" @click="zoomBy(0.25)" />
-          <UIButton size="sm" variant="ghost" :icon="RotateCcw" :disabled="view.scale === 1" @click="reset">
+          <UIButton size="sm" variant="ghost" :icon="RotateCcw" :disabled="view.scale === 1" v-bind="resetHandlers">
             화면에 맞추기
           </UIButton>
         </div>
       </header>
-      <UIMediaGesture as-child :start="() => true" @move="move" @end="dragging = false" v-slot="{ error }">
+      <UIMediaGesture as-child :start="() => true" v-bind="gestureHandlers" v-slot="{ error }">
         <div
           ref="viewport"
           class="gesture-preview__viewport"

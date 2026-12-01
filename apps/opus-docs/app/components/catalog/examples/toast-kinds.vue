@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ToastProviderSlotProps } from "@connextable/ui";
 import { CircleAlert, CircleCheck, Info, TriangleAlert } from "@lucide/vue";
 
 const notices = {
@@ -8,13 +9,18 @@ const notices = {
   error: { label: "오류", icon: CircleAlert, title: "첨부 파일을 저장하지 못했습니다", description: "파일 크기가 25 MB를 초과합니다." },
 };
 let nextID = 0;
+
+function showNotice(toast: ToastProviderSlotProps["toast"], kind: keyof typeof notices) {
+  const { title, description } = notices[kind];
+  toast({ id: `kind-${++nextID}`, kind, title, description });
+}
 </script>
 
 <template>
   <UIToastProvider :hotkey="false" :max-visible="2" :default-duration-ms="6500" close-label="알림 닫기" v-slot="{ toasts, toast }">
     <div class="toast-kinds" role="group" aria-label="알림 유형">
       <UIButton :icon="notice.icon" v-for="(notice, kind) in notices" :key="kind" size="sm" variant="outline"
-        @click="toast({ id: `kind-${++nextID}`, kind, title: notice.title, description: notice.description })"
+        @click="showNotice(toast, kind)"
       >
         {{ notice.label }}
       </UIButton>

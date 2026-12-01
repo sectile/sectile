@@ -1,8 +1,14 @@
 <script setup lang="ts">
 
+import { defineComponentHandlers } from '@connextable/ui'
 import { ref } from 'vue'
 
 const lastAction = ref('')
+const menuHandlers = defineComponentHandlers('Menubar', {
+  onInvoke(id) {
+    lastAction.value = id
+  },
+})
 const items = [
   { id: 'file', parentID: null },
   { id: 'new-project', parentID: 'file' },
@@ -35,7 +41,7 @@ const textValue = (id: string) => labels[id] ?? id
       :text-value="textValue"
       default-highlighted-value="file"
       label="앱 명령"
-      @invoke="lastAction = $event"
+      v-bind="menuHandlers"
     >
       <UIMenuItemLink value="file" as="button">파일</UIMenuItemLink>
       <UIMenuSubContent for="file">

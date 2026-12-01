@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { ref, useTemplateRef } from "vue";
 
 const open = ref(false);
@@ -8,30 +9,37 @@ const draft = ref(saved.value);
 const memo = useTemplateRef<{ control: { $el: HTMLElement } | null }>("memo");
 let discarding = false;
 
-function changeOpen(value: boolean) {
-  if (!value && draft.value !== saved.value) {
-    confirmDiscard.value = true;
-    return;
-  }
-  if (value) draft.value = saved.value;
-  open.value = value;
-}
+const dialogHandlers = defineComponentHandlers("Dialog", {
+  "onUpdate:open"(visible) {
+    if (!visible && draft.value !== saved.value) {
+      confirmDiscard.value = true;
+      return;
+    }
+    if (visible) draft.value = saved.value;
+    open.value = visible;
+  },
+});
+const confirmationHandlers = defineComponentHandlers("AlertDialog", {
+  onAfterClose() {
+    if (!discarding) return;
+    discarding = false;
+    open.value = false;
+  },
+});
 
-function discard() {
-  discarding = true;
-  confirmDiscard.value = false;
-}
+const discardHandlers = defineComponentHandlers("Button", {
+  onClick() {
+    discarding = true;
+    confirmDiscard.value = false;
+  },
+});
 
-function afterConfirmation() {
-  if (!discarding) return;
-  discarding = false;
-  open.value = false;
-}
-
-function save() {
-  saved.value = draft.value;
-  open.value = false;
-}
+const saveHandlers = defineComponentHandlers("Button", {
+  onClick() {
+    saved.value = draft.value;
+    open.value = false;
+  },
+});
 </script>
 
 <template>
@@ -40,7 +48,7 @@ function save() {
       <strong>11월 정산 인수인계 메모</strong>
       <output>{{ saved || '저장된 메모 없음' }}</output>
     </div>
-    <UIDialog :open="open" @update:open="changeOpen">
+    <UIDialog :open="open" v-bind="dialogHandlers">
       <UIDialogTrigger as-child><UIButton variant="outline">메모 편집</UIButton></UIDialogTrigger>
       <UIDialogPortal>
         <UIDialogOverlay />
@@ -52,9 +60,9 @@ function save() {
             <UIBadge v-if="draft !== saved" tone="warning">미저장</UIBadge>
           </template>
           <template #actions>
-            <UIButton :disabled="draft === saved" @click="save">저장</UIButton>
+            <UIButton :disabled="draft === saved" v-bind="saveHandlers">저장</UIButton>
           </template>
-          <UIAlertDialog v-model:open="confirmDiscard" :restore-focus-target="memo?.control?.$el" @after-close="afterConfirmation">
+          <UIAlertDialog v-model:open="confirmDiscard" :restore-focus-target="memo?.control?.$el" v-bind="confirmationHandlers">
             <UIAlertDialogPortal>
               <UIAlertDialogOverlay />
               <UIAlertDialogContent>
@@ -62,7 +70,7 @@ function save() {
                 <UIAlertDialogDescription>이번에 수정한 내용이 사라지고 마지막으로 저장한 메모가 남습니다.</UIAlertDialogDescription>
                 <template #actions>
                   <UIAlertDialogClose as-child><UIButton variant="outline">계속 편집</UIButton></UIAlertDialogClose>
-                  <UIButton @click="discard">변경사항 버리기</UIButton>
+                  <UIButton v-bind="discardHandlers">변경사항 버리기</UIButton>
                 </template>
               </UIAlertDialogContent>
             </UIAlertDialogPortal>

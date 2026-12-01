@@ -19,6 +19,13 @@ const countDomain = computed(() => ({
   maximum: Math.ceil((Math.max(...requests.value.map(row => row.count)) + 10) / 50) * 50,
 }));
 const latest = computed(() => requests.value.at(-1)!);
+const dom = {
+  accessibilityLabel: "시간대별 주문 집계",
+  getAccessibleDatumLabel(id: string | number) {
+    const row = requests.value.find(request => request.id === id);
+    return row ? `${row.hour} 주문 ${row.count}건` : String(id);
+  },
+};
 
 watchEffect(onCleanup => {
   if (!running.value) return;
@@ -28,13 +35,7 @@ watchEffect(onCleanup => {
 </script>
 
 <template>
-  <UIChart animate-updates :dom="{
-    accessibilityLabel: '시간대별 주문 집계',
-    getAccessibleDatumLabel: id => {
-      const row = requests.find(request => request.id === id);
-      return row ? `${row.hour} 주문 ${row.count}건` : String(id);
-    },
-  }">
+  <UIChart animate-updates :dom="dom">
     <UIChartLegend :items="[{ label: '시간대별 주문' }]" />
     <UIChartCartesian>
       <UIChartXAxis id="hour" scale="categorical" field="hour" :ticks="windowSize" />

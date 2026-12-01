@@ -1,21 +1,24 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { ref } from "vue";
 
 const open = ref(false);
 const pending = ref(false);
 const saved = ref(false);
 
-async function confirm() {
-  if (pending.value) return;
-  pending.value = true;
-  try {
-    await new Promise<void>(resolve => setTimeout(resolve, 700));
-    saved.value = true;
-    open.value = false;
-  } finally {
-    pending.value = false;
-  }
-}
+const confirmHandlers = defineComponentHandlers("Button", {
+  async onClick() {
+    if (pending.value) return;
+    pending.value = true;
+    try {
+      await new Promise<void>(resolve => setTimeout(resolve, 700));
+      saved.value = true;
+      open.value = false;
+    } finally {
+      pending.value = false;
+    }
+  },
+});
 </script>
 
 <template>
@@ -30,7 +33,7 @@ async function confirm() {
           <template #footer-leading><span role="status">{{ pending ? '저장 중' : '' }}</span></template>
           <template #actions>
             <UIAlertDialogClose as-child><UIButton size="sm" variant="outline" :disabled="pending">취소</UIButton></UIAlertDialogClose>
-            <UIButton size="sm" :loading="pending" :disabled="pending" @click="confirm">완료 처리</UIButton>
+            <UIButton size="sm" :loading="pending" :disabled="pending" v-bind="confirmHandlers">완료 처리</UIButton>
           </template>
         </UIAlertDialogContent>
       </UIAlertDialog>

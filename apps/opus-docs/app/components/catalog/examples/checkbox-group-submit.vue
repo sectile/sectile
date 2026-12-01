@@ -1,19 +1,21 @@
 <script setup lang="ts">
-import { type FormSubmitEvent } from "@connextable/ui";
+import { defineComponentHandlers } from "@connextable/ui";
 import { ref } from "vue";
 
 const channels = ["메일", "문자", "앱"];
 const result = ref<string[]>([]);
 
-function submit({ values }: FormSubmitEvent) {
-  const { channels } = values;
-  result.value = Array.isArray(channels) ? channels.map(String) : [channels].filter(value => typeof value === "string");
-}
+const form = defineComponentHandlers("Form", {
+  onSubmit({ values }) {
+    const { channels } = values;
+    result.value = Array.isArray(channels) ? channels.map(String) : typeof channels === "string" ? [channels] : [];
+  },
+});
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
-    <UIForm @submit="submit">
+    <UIForm v-bind="form">
       <UIFormField label="알림 채널" name="channels">
         <UICheckboxGroup :items="channels" />
       </UIFormField>

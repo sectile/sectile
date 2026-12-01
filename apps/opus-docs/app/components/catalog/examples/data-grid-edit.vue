@@ -25,6 +25,10 @@ const unsubscribe = grid.subscribeCommands((command) => {
 onScopeDispose(unsubscribe);
 
 const DataGrid = createDataGridComponents(grid);
+
+function editStatus(rowID: string) {
+  grid.dispatch({ type: "begin-edit", cell: { rowID, columnID: "status" } });
+}
 </script>
 
 <template>
@@ -43,7 +47,7 @@ const DataGrid = createDataGridComponents(grid);
             <DataGrid.Editor column="status" :value="row.cells.status" aria-label="새 상태" />
             <UITabularEditTrigger
               :aria-label="`${row.cells.task} 상태 편집, 현재 ${row.cells.status}`"
-              @click="grid.dispatch({ type: 'begin-edit', cell: { rowID: row.id, columnID: 'status' } })">
+              @click="editStatus(row.id)">
               {{ row.cells.status }}
             </UITabularEditTrigger>
           </DataGrid.Cell>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { StatusBar as UIStatusBar, StatusBarButton as UIStatusBarButton, StatusBarText as UIStatusBarText } from "@connextable/ui";
+import { defineComponentHandlers, StatusBar as UIStatusBar, StatusBarButton as UIStatusBarButton, StatusBarText as UIStatusBarText } from "@connextable/ui";
 import { Grid2X2, Minus, PanelRight, Plus, Scan } from "@lucide/vue";
 import { computed, ref, useId, useTemplateRef, watch } from "vue";
 import WorkspaceCanvas from "./compositions/WorkspaceCanvas.vue";
@@ -46,7 +46,15 @@ const dimensions = [
 ] as const;
 type Dimension = typeof dimensions[number]["id"];
 const pairedDimension: Record<Dimension, Dimension> = { width: "x", x: "width", height: "y", y: "height" };
-const fields = dimensions.map(item => ({ ...item, controlId: `${layoutId}-${item.id}` }));
+const fields = dimensions.map(item => ({
+  ...item,
+  controlId: `${layoutId}-${item.id}`,
+  handlers: defineComponentHandlers("Input", {
+    "onUpdate:modelValue"(value) {
+      editDimension(item.id, String(value));
+    },
+  }),
+}));
 const drafts = ref<Record<Dimension, string>>({ width: "", height: "", x: "", y: "" });
 const errors = computed(() => Object.fromEntries(dimensions.map(({ id }) => [id, readDimension(id).error])));
 
@@ -55,25 +63,28 @@ watch(selected, (object) => {
   drafts.value = { width: String(object.width), height: String(object.height), x: String(object.x), y: String(object.y) };
 }, { immediate: true });
 
-function addDocument() {
-  const number = nextDocument++;
-  const document = createDocument(`draft-${number}`, `인쇄 시안 ${number + 1}`, "print");
-  documents.value = [...documents.value, document];
-  activeId.value = document.value;
-}
+const addDocumentHandlers = defineComponentHandlers("Button", {
+  onClick() {
+    const number = nextDocument++;
+    const document = createDocument(`draft-${number}`, `인쇄 시안 ${number + 1}`, "print");
+    documents.value = [...documents.value, document];
+    activeId.value = document.value;
+  },
+});
 
-function closeDocument(value: string) {
-  const index = documents.value.findIndex(document => document.value === value);
-  if (index === -1) return;
-  documents.value = documents.value.filter(document => document.value !== value);
-  if (activeId.value === value) activeId.value = (documents.value[index] ?? documents.value[index - 1])?.value ?? "";
-}
-
-function reorderDocuments(values: readonly string[]) {
-  const documentsById = new Map(documents.value.map(document => [document.value, document]));
-  const ordered = values.map(value => documentsById.get(value));
-  if (ordered.length === documents.value.length && ordered.every(document => document !== undefined)) documents.value = ordered;
-}
+const documentHandlers = defineComponentHandlers("Tabs", {
+  onClose(value) {
+    const index = documents.value.findIndex(document => document.value === value);
+    if (index === -1) return;
+    documents.value = documents.value.filter(document => document.value !== value);
+    if (activeId.value === value) activeId.value = (documents.value[index] ?? documents.value[index - 1])?.value ?? "";
+  },
+  onReorder(values) {
+    const documentsById = new Map(documents.value.map(document => [document.value, document]));
+    const ordered = values.map(value => documentsById.get(value));
+    if (ordered.length === documents.value.length && ordered.every(document => document !== undefined)) documents.value = ordered;
+  },
+});
 
 function readDimension(field: Dimension) {
   const text = drafts.value[field].trim();
@@ -115,9 +126,9 @@ function editDimension(field: Dimension, text: string) {
     </template>
 
     <UITabs v-model="activeId" class="workspace-tabs" variant="document" activation-mode="manual" :items="tabItems"
-      label="열린 작업" @close="closeDocument" @reorder="reorderDocuments">
+      label="열린 작업" v-bind="documentHandlers">
       <template #actions>
-        <UIButton :icon="Plus" label="새 작업 탭" size="sm" variant="ghost" @click="addDocument" />
+        <UIButton :icon="Plus" label="새 작업 탭" size="sm" variant="ghost" v-bind="addDocumentHandlers" />
       </template>
       <template #panel="{ item }">
         <WorkspaceCanvas v-if="activeDocument?.value === item.value" ref="preview" v-model:view="activeDocument.view"
@@ -137,7 +148,7 @@ function editDimension(field: Dimension, text: string) {
       <UIInput :id="item.controlId" :model-value="drafts[item.id]" inputmode="decimal" size="sm"
         :aria-invalid="errors[item.id] ? 'true' : undefined"
         :aria-describedby="errors[item.id] ? `${item.controlId}-error` : undefined"
-        @update:model-value="value => editDimension(item.id, value)">
+        v-bind="item.handlers">
         <template #trailing>{{ canvas.unit }}</template>
       </UIInput>
       <p v-if="errors[item.id]" :id="`${item.controlId}-error`" role="status" class="workspace-error">{{ errors[item.id] }}</p>

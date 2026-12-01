@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { computed, nextTick, ref, useTemplateRef } from "vue";
 
 const roles = [
@@ -20,11 +21,14 @@ const title = useTemplateRef<{ $el: HTMLElement }>("title");
 const currentRole = computed(() => roles.find(role => role.value === assigned.value)!);
 const nextRole = computed(() => roles.find(role => role.value === draft.value)!);
 
-function resetStep(visible: boolean) {
-  if (!visible) return;
-  draft.value = assigned.value;
-  reviewing.value = false;
-}
+const dialogHandlers = defineComponentHandlers("Dialog", {
+  "onUpdate:open"(visible) {
+    open.value = visible;
+    if (!visible) return;
+    draft.value = assigned.value;
+    reviewing.value = false;
+  },
+});
 
 async function changeStep(review: boolean) {
   reviewing.value = review;
@@ -32,10 +36,12 @@ async function changeStep(review: boolean) {
   title.value?.$el.focus({ preventScroll: true });
 }
 
-function applyRole() {
-  assigned.value = draft.value;
-  open.value = false;
-}
+const applyRoleHandlers = defineComponentHandlers("Button", {
+  onClick() {
+    assigned.value = draft.value;
+    open.value = false;
+  },
+});
 </script>
 
 <template>
@@ -44,7 +50,7 @@ function applyRole() {
       <strong>정지우 님의 보고서 권한</strong>
       <output>현재 권한 {{ currentRole.label }}</output>
     </div>
-    <UIDialog v-model:open="open" @update:open="resetStep">
+    <UIDialog :open="open" v-bind="dialogHandlers">
       <UIDialogTrigger as-child><UIButton variant="outline">권한 변경</UIButton></UIDialogTrigger>
       <UIDialogPortal>
         <UIDialogOverlay />
@@ -77,7 +83,7 @@ function applyRole() {
           <template #actions>
             <template v-if="reviewing">
               <UIButton variant="outline" @click="changeStep(false)">이전</UIButton>
-              <UIButton @click="applyRole">권한 적용</UIButton>
+              <UIButton v-bind="applyRoleHandlers">권한 적용</UIButton>
             </template>
             <template v-else>
               <UIButton :disabled="draft === assigned" @click="changeStep(true)">변경 내용 확인</UIButton>

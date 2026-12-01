@@ -14,6 +14,12 @@ const channels = [
 ];
 const channelOptions = channels.map(({ id, label }) => ({ value: id, label }));
 const legend = channels.map(({ label, value }) => ({ label, value: `${value}%` }));
+const dom = {
+  accessibilityLabel: "방문 경로별 비중",
+  getAccessibleDatumLabel(id: string | number) {
+    return channels.find(channel => channel.id === id)?.label ?? String(id);
+  },
+};
 const entry = { id: "entry", kind: "donut", data: channels, valueField: "value", labelField: "label", innerRadius: 0.64, outerRadius: 0.88 } as const;
 const { controller, dispatch, snapshot } = useChart<string>({
   defaultSelection: { type: "points", ids: ["search"] },
@@ -56,10 +62,7 @@ const ChannelShare = defineComponent({
         :options="channelOptions"
         label="방문 경로"
       />
-      <Chart.Root :dom="{
-        accessibilityLabel: '방문 경로별 비중',
-        getAccessibleDatumLabel: id => channels.find(channel => channel.id === id)?.label ?? String(id),
-      }">
+      <Chart.Root :dom="dom">
         <UIChartRadial>
           <UIChartDonut
             :id="entry.id"

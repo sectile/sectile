@@ -18,6 +18,10 @@ const grid = useDataGrid({
 const Grid = createDataGridComponents(grid);
 const number = new Intl.NumberFormat("ko-KR");
 
+function editBudget(rowID: string) {
+  grid.dispatch({ type: "begin-edit", cell: { rowID, columnID: "budget" } });
+}
+
 onScopeDispose(grid.subscribeCommands(command => {
   if (command.type !== "commit-edit" || typeof command.value !== "number") return;
   const budget = command.value;
@@ -50,7 +54,7 @@ function parseBudget(input: string) {
             <Grid.Editor column="budget" inputmode="numeric" :value="row.cells.budget" :parse-value="parseBudget" :aria-label="`${row.cells.subject} 예산`" />
             <UITabularEditTrigger
               :aria-label="`${row.cells.subject} 예산 편집, 현재 ${number.format(row.cells.budget)}천 원`"
-              @click="grid.dispatch({ type: 'begin-edit', cell: { rowID: row.id, columnID: 'budget' } })">
+              @click="editBudget(row.id)">
               {{ number.format(row.cells.budget) }}
             </UITabularEditTrigger>
           </Grid.Cell>

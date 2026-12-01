@@ -9,6 +9,7 @@ import type { ExampleSourceFile } from "../app/utils/example-source-file.ts";
 import { highlightExampleCode } from "../app/utils/syntax-highlighting.ts";
 import { preparePlaygroundCodeHighlight, rememberPlaygroundCodeHighlight } from "../app/utils/playground-code-highlight.ts";
 import { vueExampleCode } from "../app/utils/vue-example-templates.ts";
+import { exampleUses } from "./catalog-reference-plugin.ts";
 import { formatExample, highlightExamples } from "./example-source-plugin.ts";
 import { exampleImports, validateExampleControls, validateExampleVue } from "./example-source-validation.ts";
 
@@ -165,6 +166,26 @@ test("a catalog preview with a separate source never copies the preview", async 
     assert.equal(await load(preview), "export default undefined;");
     assert.match((await load("sources/" + preview.replace(/^examples\//, "")))!, /^export default "/);
   }
+});
+
+test("catalog API events are found in bound handler objects and handler factories", () => {
+  const { used } = exampleUses(`
+<script setup lang="ts">
+import { defineComponentHandlers as handlers } from "@connextable/ui"
+const root = handlers("ContextMenu", { "onUpdate:open"() {} })
+function menu(item: string) {
+  return handlers("ContextMenu", { onInvoke(command) { run(item, command) } })
+}
+const unused = handlers("ContextMenu", { onBeforeClose() {} })
+</script>
+<template>
+  <UIContextMenu v-bind="root" />
+  <UIContextMenu v-bind="menu('row')" />
+</template>
+`, "ContextMenu", []);
+  assert.ok(used.has("@invoke"));
+  assert.ok(used.has("@update:open"));
+  assert.ok(!used.has("@before-close"));
 });
 
 test("published example sources resolve from every catalog entry and explicit import", async context => {

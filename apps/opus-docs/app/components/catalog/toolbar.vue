@@ -1,5 +1,5 @@
 <script setup lang="ts">
-
+import { defineComponentHandlers } from "@connextable/ui";
 import { ref } from "vue";
 
 const formatting = [
@@ -15,17 +15,18 @@ const items = [...formatting, ...alignment].map(({ id }) => id);
 const formats = ref({ bold: false, italic: false, underline: false });
 const align = ref<"left" | "center">("left");
 
-function apply(value: string) {
-  if (value === "left" || value === "center") align.value = value;
-  if (value === "bold" || value === "italic" || value === "underline") formats.value[value] = !formats.value[value];
-}
-
 const activeItem = ref<string | null>("bold");
+const toolbarHandlers = defineComponentHandlers("Toolbar", {
+  onInvoke(value) {
+    if (value === "left" || value === "center") align.value = value;
+    if (value === "bold" || value === "italic" || value === "underline") formats.value[value] = !formats.value[value];
+  },
+});
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
-    <UIToolbar v-model="activeItem" :items="items" label="문단 서식" @invoke="apply">
+    <UIToolbar v-model="activeItem" :items="items" label="문단 서식" v-bind="toolbarHandlers">
       <UIToolbarItem v-for="tool in formatting" :key="tool.id" :value="tool.id" :pressed="formats[tool.id]">
         {{ tool.label }}
       </UIToolbarItem>

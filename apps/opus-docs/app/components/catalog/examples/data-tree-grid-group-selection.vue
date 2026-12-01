@@ -2,8 +2,8 @@
 import {
   createDataTreeGridComponents,
   createTabularSource,
+  defineComponentHandlers,
   useDataTreeGrid,
-  type DataTreeGridCommand,
   type TabularGroupSelectionAggregate,
   type TabularRowSelection,
 } from "@connextable/ui";
@@ -67,25 +67,27 @@ const aggregates = computed(() => {
   ]));
 });
 
-async function requestGroupSelection(command: DataTreeGridCommand) {
-  if (command.type !== "request-bulk-selection" || command.target.kind !== "group-leaves" || !command.target.intent) return;
-  const { scope, requestID, rowSelection, selected: selectGroup } = command.target.intent;
-  await new Promise<void>(resolve => setTimeout(resolve, 200));
-  if (tree.getSnapshot().tabular.state.groupSelection.pending?.requestID !== requestID) return;
+const treeHandlers = defineComponentHandlers(DataTreeGrid.Root, {
+  async onCommand(command) {
+    if (command.type !== "request-bulk-selection" || command.target.kind !== "group-leaves" || !command.target.intent) return;
+    const { scope, requestID, rowSelection, selected: selectGroup } = command.target.intent;
+    await new Promise<void>(resolve => setTimeout(resolve, 200));
+    if (tree.getSnapshot().tabular.state.groupSelection.pending?.requestID !== requestID) return;
 
-  const ids = membership[scope.groupID];
-  if (scope.membershipRevision !== membershipRevision || !ids) {
-    tree.dispatch({ type: "fail-group-leaf-selection", requestID, scope });
-    return;
-  }
-  const changedRowIDs = ids.filter(id => selected(id, rowSelection) !== selectGroup);
-  tree.dispatch({ type: "resolve-group-leaf-selection", requestID, scope, changedRowIDs });
-}
+    const ids = membership[scope.groupID];
+    if (scope.membershipRevision !== membershipRevision || !ids) {
+      tree.dispatch({ type: "fail-group-leaf-selection", requestID, scope });
+      return;
+    }
+    const changedRowIDs = ids.filter(id => selected(id, rowSelection) !== selectGroup);
+    tree.dispatch({ type: "resolve-group-leaf-selection", requestID, scope, changedRowIDs });
+  },
+});
 </script>
 
 <template>
   <DataTreeGrid.Provider>
-    <DataTreeGrid.Root aria-label="서비스 담당 팀" @command="requestGroupSelection">
+    <DataTreeGrid.Root aria-label="서비스 담당 팀" v-bind="treeHandlers">
       <DataTreeGrid.Header>
         <DataTreeGrid.HeaderRow>
           <DataTreeGrid.ColumnHeader column="selected">

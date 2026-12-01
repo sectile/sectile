@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { Copy, Globe, Pin, PinOff, X } from "@lucide/vue";
 import { computed, ref } from "vue";
 
@@ -18,17 +19,21 @@ const orderedTabs = computed(() => tabs.value.filter(tab => !removedIDs.value.in
   .toSorted((a, b) => Number(b.pinned) - Number(a.pinned)));
 let nextID = 4;
 
-function invoke(command: string, tab: typeof initialTabs[number]) {
-  if (command === "pin") tab.pinned = !tab.pinned;
-  if (command === "duplicate") tabs.value.push({ ...tab, id: nextID++, label: `${tab.label} 사본`, pinned: false });
-  if (command === "close") removedIDs.value = [...removedIDs.value, tab.id];
+function tabMenuHandlers(tab: typeof initialTabs[number]) {
+  return defineComponentHandlers("ContextMenu", {
+    onInvoke(command) {
+      if (command === "pin") tab.pinned = !tab.pinned;
+      if (command === "duplicate") tabs.value.push({ ...tab, id: nextID++, label: `${tab.label} 사본`, pinned: false });
+      if (command === "close") removedIDs.value = [...removedIDs.value, tab.id];
+    },
+  });
 }
 </script>
 
 <template>
   <ul class="example-tabs" aria-label="예제 문서 탭">
     <li v-for="tab in orderedTabs" :key="tab.id">
-      <UIContextMenu :items="commands" :label="`${tab.label} 탭 작업`" @invoke="invoke($event, tab)">
+      <UIContextMenu :items="commands" :label="`${tab.label} 탭 작업`" v-bind="tabMenuHandlers(tab)">
         <UIContextMenuTrigger as="div" tabindex="0" class="example-tab" :data-pinned="tab.pinned || undefined">
           <component :is="tab.pinned ? Pin : Globe" aria-hidden="true" />
           {{ tab.label }}<span v-if="tab.pinned" class="example-tab__badge">고정됨</span>

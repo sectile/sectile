@@ -14,10 +14,16 @@ const ranks = ["4위", "3위", "2위", "1위"];
 const labels = new Map(services.flatMap(service => service.data.map(point => [
   point.id, `${point.week} ${service.label} ${point.rank}`,
 ] as const)));
+const dom = {
+  accessibilityLabel: "기능별 주간 사용량 순위",
+  getAccessibleDatumLabel(id: string | number) {
+    return labels.get(String(id)) ?? String(id);
+  },
+};
 </script>
 
 <template>
-  <UIChart :dom="{ accessibilityLabel: '기능별 주간 사용량 순위', getAccessibleDatumLabel: id => labels.get(String(id)) ?? String(id) }">
+  <UIChart :dom="dom">
     <UIChartLegend :items="services" />
     <UIChartCartesian>
       <UIChartXAxis id="week" scale="categorical" field="week" :ticks="releases.length" />

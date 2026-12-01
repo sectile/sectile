@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { CircleCheck, ClipboardList, FolderInput, PencilLine } from "@lucide/vue";
 import { ref } from "vue";
 
@@ -14,13 +15,18 @@ const columns = [
   { id: "done", label: "완료", icon: CircleCheck },
 ];
 const selected = ref("todo");
+const menuHandlers = defineComponentHandlers("ContextMenu", {
+  onInvoke(id) {
+    selected.value = id;
+  },
+});
 </script>
 
 <template>
   <div class="context-board">
     <section v-for="column in columns" :key="column.id" :aria-label="column.label">
       <strong>{{ column.label }}</strong>
-      <UIContextMenu v-if="selected === column.id" :items="items" :disabled-items="[selected]" label="카드 작업" @invoke="selected = $event">
+      <UIContextMenu v-if="selected === column.id" :items="items" :disabled-items="[selected]" label="카드 작업" v-bind="menuHandlers">
         <UIContextMenuTrigger as="div" tabindex="0" class="context-board__card">온보딩 검토</UIContextMenuTrigger>
         <UIContextMenuContent>
           <UIMenuItem value="move" :icon="FolderInput">다른 열로 이동</UIMenuItem>

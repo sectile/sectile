@@ -12,6 +12,13 @@ const teams = [
   { id: "support", name: "운영", count: 27 },
 ];
 const teamOptions = teams.map(({ id, name }) => ({ value: id, label: name }));
+const teamDomain = { kind: "categorical", values: teams.map(team => team.name).reverse() } as const;
+const dom = {
+  accessibilityLabel: "팀별 처리 건수",
+  getAccessibleDatumLabel(id: string | number) {
+    return teams.find(team => team.id === id)?.name ?? String(id);
+  },
+};
 type Selection = NonNullable<InstanceType<typeof UIChart>["$props"]["modelValue"]>;
 const selection = ref<Selection>({ type: "points", ids: [] });
 const selectedTeams = computed({
@@ -38,10 +45,7 @@ const SelectionSummary = defineComponent({
 </script>
 
 <template>
-  <UIChart
-    v-model="selection"
-    :dom="{ accessibilityLabel: '팀별 처리 건수', getAccessibleDatumLabel: id => teams.find(team => team.id === id)?.name ?? String(id) }"
-  >
+  <UIChart v-model="selection" :dom="dom">
     <UIToggleGroup
       multiple
       :options="teamOptions"
@@ -50,7 +54,7 @@ const SelectionSummary = defineComponent({
     />
     <UIChartCartesian>
       <UIChartXAxis id="count" field="count" scale="linear" :domain="{ kind: 'numeric', minimum: 0, maximum: 80 }" :ticks="5" label="처리 (건)" />
-      <UIChartYAxis id="team" field="name" scale="categorical" :ticks="teams.length" :domain="{ kind: 'categorical', values: teams.map(team => team.name).reverse() }" />
+      <UIChartYAxis id="team" field="name" scale="categorical" :ticks="teams.length" :domain="teamDomain" />
       <UIChartBar id="handled" :data="teams" x-axis="count" y-axis="team" orientation="horizontal" label="처리 건수" />
     </UIChartCartesian>
     <UIChartPlot><UIChartRenderer /></UIChartPlot>

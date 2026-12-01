@@ -1,15 +1,22 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { object, string } from "valibot";
 import { ref } from "vue";
 
 const schema = object({ author: object({ firstName: string(), lastName: string() }) });
 const author = ref({ firstName: "", lastName: "" });
 const submitted = ref("");
+const form = defineComponentHandlers("Form", {
+  schema,
+  onSubmit({ values }) {
+    submitted.value = `${values.author.firstName} ${values.author.lastName}`;
+  },
+});
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
-    <UIForm :schema="schema" @submit="({ values }) => { submitted = `${values.author.firstName} ${values.author.lastName}` }">
+    <UIForm v-bind="form">
       <UIFormFieldGroup v-model="author" name="author" label="작성자" required v-slot="{ field }">
         <label>이름 <UIInput v-bind="field('firstName')" autocomplete="given-name" /></label>
         <label>성 <UIInput v-bind="field('lastName')" autocomplete="family-name" /></label>

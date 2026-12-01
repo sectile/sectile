@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { ref, useId, useTemplateRef } from "vue";
 
 const tasks = ref(["보류 주문 확인"]);
@@ -8,22 +9,32 @@ const error = ref("");
 const formId = useId();
 const name = useTemplateRef<{ focus(): void }>("name");
 
-function resetForm(visible: boolean) {
-  if (!visible) return;
-  draft.value = "";
-  error.value = "";
-}
-
-function addTask() {
-  const title = draft.value.trim();
-  if (!title || tasks.value.includes(title)) {
-    error.value = title ? "같은 이름의 작업이 이미 있습니다." : "작업 이름을 입력하세요.";
-    name.value?.focus();
-    return;
-  }
-  tasks.value = [...tasks.value, title];
-  open.value = false;
-}
+const dialogHandlers = defineComponentHandlers("Dialog", {
+  "onUpdate:open"(visible) {
+    open.value = visible;
+    if (!visible) return;
+    draft.value = "";
+    error.value = "";
+  },
+});
+const titleHandlers = defineComponentHandlers("Input", {
+  "onUpdate:modelValue"(value) {
+    draft.value = String(value);
+    error.value = "";
+  },
+});
+const form = defineComponentHandlers("Form", {
+  onSubmit() {
+    const title = draft.value.trim();
+    if (!title || tasks.value.includes(title)) {
+      error.value = title ? "같은 이름의 작업이 이미 있습니다." : "작업 이름을 입력하세요.";
+      name.value?.focus();
+      return;
+    }
+    tasks.value = [...tasks.value, title];
+    open.value = false;
+  },
+});
 </script>
 
 <template>
@@ -33,19 +44,19 @@ function addTask() {
         <strong>11월 정산 검토 작업</strong>
         <output>{{ tasks.length }}개 작업</output>
       </div>
-      <UIDialog v-model:open="open" @update:open="resetForm">
+      <UIDialog :open="open" v-bind="dialogHandlers">
         <UIDialogTrigger as-child><UIButton variant="outline">작업 추가</UIButton></UIDialogTrigger>
         <UIDialogPortal>
           <UIDialogOverlay />
           <UIDialogContent>
             <UIDialogTitle>검토 작업 추가</UIDialogTitle>
             <UIDialogDescription>11월 정산을 마감하기 전에 확인할 일을 추가합니다.</UIDialogDescription>
-            <UIForm :id="formId" class="ui-field-layout" @submit="addTask">
+            <UIForm :id="formId" class="ui-field-layout" v-bind="form">
               <label>
                 작업 이름
-                <UIInput ref="name" v-model="draft" name="title" placeholder="예: 부분 환불 금액 대조"
+                <UIInput ref="name" :model-value="draft" name="title" placeholder="예: 부분 환불 금액 대조"
                   :aria-invalid="error ? 'true' : undefined" :aria-describedby="error ? `${formId}-error` : undefined"
-                  @update:model-value="error = ''" />
+                  v-bind="titleHandlers" />
               </label>
               <p v-if="error" :id="`${formId}-error`" class="task-error" role="alert">{{ error }}</p>
             </UIForm>

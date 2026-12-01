@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import {
   Chart as UIChart,
+  defineComponentHandlers,
+  type ComponentHandlers,
 } from "@connextable/ui";
 import { onMounted, ref, shallowRef, unref, useTemplateRef, watch } from "vue";
 
 type Sample = { id: number; time: number; count: number };
 type TimeWindow = { minimum: number; maximum: number };
-type OnViewChange = NonNullable<InstanceType<typeof UIChart>["$props"]["onUpdate:view"]>;
-type ViewState = Parameters<OnViewChange>[0];
+type ViewState = Parameters<NonNullable<ComponentHandlers<"Chart">["onUpdate:view"]>>[0];
 
 const minute = 60_000;
 const minutesPerDay = 24 * 60;
@@ -34,6 +35,11 @@ const time = new Intl.DateTimeFormat("ko-KR", {
 const tickTime = new Intl.DateTimeFormat("ko-KR", {
   month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC",
 });
+
+function formatTimeTick(value: string | number, axis: { id: string | number }) {
+  if (axis.id === "time" && typeof value === "number") return tickTime.format(value);
+}
+
 const chart = useTemplateRef<InstanceType<typeof UIChart>>("chart");
 const visibleWindow = shallowRef<TimeWindow>(initial);
 const sampleCount = ref(0);
@@ -85,12 +91,14 @@ function windowLabel(view: ViewState) {
   return time.formatRange(minimum, maximum);
 }
 
-const onViewChange: OnViewChange = (view) => {
-  const { minimum, maximum } = timeWindow(view);
-  if (minimum !== visibleWindow.value.minimum || maximum !== visibleWindow.value.maximum) {
-    visibleWindow.value = { minimum, maximum };
-  }
-};
+const chartHandlers = defineComponentHandlers("Chart", {
+  "onUpdate:view"(view) {
+    const { minimum, maximum } = timeWindow(view);
+    if (minimum !== visibleWindow.value.minimum || maximum !== visibleWindow.value.maximum) {
+      visibleWindow.value = { minimum, maximum };
+    }
+  },
+});
 
 onMounted(() => loadWindow(visibleWindow.value));
 watch(visibleWindow, loadWindow, { flush: "post" });
@@ -110,8 +118,8 @@ const dom = {
     ref="chart"
     animate-updates
     :dom="dom"
-    :format-tick="(value, axis) => axis.id === 'time' && typeof value === 'number' ? tickTime.format(value) : undefined"
-    @update:view="onViewChange"
+    :format-tick="formatTimeTick"
+    v-bind="chartHandlers"
   >
     <UIChartLegend :items="[{ label: '분당 요청 수' }]" />
     <UIChartCartesian>

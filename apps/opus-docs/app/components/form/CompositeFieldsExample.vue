@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { ref } from "vue";
 
 const teams = [{ id: "design", parentID: null, label: "디자인" }];
@@ -6,11 +7,19 @@ const channels = [{ value: "email", label: "이메일" }, { value: "chat", label
 const periods = [{ value: "am", label: "오전" }, { value: "pm", label: "오후" }];
 const date = { year: 2026, month: 8, day: 22 };
 const submitted = ref("");
+const form = defineComponentHandlers("Form", {
+  onSubmit({ values }) {
+    submitted.value = JSON.stringify(values);
+  },
+  onReset() {
+    submitted.value = "";
+  },
+});
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
-    <UIForm @submit="({ values }) => { submitted = JSON.stringify(values) }" @reset="submitted = ''">
+    <UIForm v-bind="form">
       <UIFormField name="pin" label="확인 코드" description="네 자리를 모두 입력하세요." required>
         <UIPinInput :length="4" label="확인 코드" />
       </UIFormField>

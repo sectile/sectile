@@ -4,6 +4,12 @@ import { ref } from "vue";
 
 const favorites = ref<string[]>([]);
 const items = ref<readonly string[]>(["기획", "디자인", "개발"]);
+
+function toggleFavorite(item: string) {
+  favorites.value = favorites.value.includes(item)
+    ? favorites.value.filter(id => id !== item)
+    : [...favorites.value, item];
+}
 </script>
 
 <template>
@@ -13,7 +19,7 @@ const items = ref<readonly string[]>(["기획", "디자인", "개발"]);
         <span>{{ item }}</span>
         <UIToggleButton class="favorite" size="sm" variant="ghost"
           :label="`${item} 즐겨찾기`" :model-value="favorites.includes(item)"
-          @update:model-value="favorites = favorites.includes(item) ? favorites.filter((id) => id !== item) : [...favorites, item]">
+          @update:model-value="toggleFavorite(item)">
           <template #leading><Star :fill="favorites.includes(item) ? 'currentColor' : 'none'" /></template>
         </UIToggleButton>
       </UISequenceReorderItem>

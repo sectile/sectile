@@ -1,22 +1,30 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { nextTick, ref } from "vue";
 
 const grid = ref<{ scrollToID(id: number, alignment: "start"): unknown } | null>(null);
 const narrow = ref(false);
 const titles = Array.from({ length: 100 }, (_, index) => index + 1);
 const firstVisible = ref<string | number>();
+const gridHandlers = defineComponentHandlers("VirtualGrid", {
+  onPlanChange({ placements }) {
+    firstVisible.value = placements.find(item => item.visible)?.id;
+  },
+});
 
-async function showItem() {
-  narrow.value = true;
-  await nextTick();
-  grid.value?.scrollToID(75, "start");
-}
+const showItemHandlers = defineComponentHandlers("Button", {
+  async onClick() {
+    narrow.value = true;
+    await nextTick();
+    grid.value?.scrollToID(75, "start");
+  },
+});
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
     <div class="jump-to-item">
-      <UIButton class="jump-to-item__action" size="sm" variant="outline" @click="showItem">두 열에서 75번으로 이동</UIButton>
+      <UIButton class="jump-to-item__action" size="sm" variant="outline" v-bind="showItemHandlers">두 열에서 75번으로 이동</UIButton>
       <UIVirtualGrid
         ref="grid"
         :items="titles"
@@ -25,7 +33,7 @@ async function showItem() {
         :item-size="44"
         :row-gap="8"
         aria-label="샘플 목록"
-        @plan-change="plan => firstVisible = plan.placements.find(item => item.visible)?.id"
+        v-bind="gridHandlers"
       >
         <template #item="{ value }">샘플 {{ value }}</template>
       </UIVirtualGrid>

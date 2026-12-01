@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { ref } from "vue";
 
 const options = [
@@ -9,11 +10,19 @@ const options = [
 const submitted = ref("");
 const initialDensity = "standard";
 const density = ref<string | null>(initialDensity);
+const form = defineComponentHandlers("Form", {
+  onSubmit({ values }) {
+    submitted.value = String(values.density || "미선택");
+  },
+  onReset() {
+    density.value = initialDensity;
+  },
+});
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
-    <UIForm @submit="({ values }) => { submitted = String(values.density || '미선택') }" @reset="density = initialDensity">
+    <UIForm v-bind="form">
       <UIFormField label="화면 밀도" name="density">
         <UISelect v-model="density" :options="options" clearable />
       </UIFormField>

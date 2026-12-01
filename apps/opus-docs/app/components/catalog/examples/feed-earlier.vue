@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { History } from "@lucide/vue";
 import { computed, ref, useId, useTemplateRef } from "vue";
-import { useDataSource } from "@connextable/ui";
+import { defineComponentHandlers, useDataSource } from "@connextable/ui";
 
 const prefix = useId();
 const scrollport = useTemplateRef<HTMLElement>("scrollport");
@@ -40,23 +40,25 @@ const reader = useDataSource({
   },
 }, { key: query => JSON.stringify([query.direction, query.anchor, query.revision, query.generation]) });
 
-async function loadHistory(direction: "before" | "after", anchor: string | null, fromRevision: number, generation: number) {
-  if (revision.value !== fromRevision) return;
-  activeGeneration = generation;
-  failed.value = false;
-  status.value = "이전 상담 기록을 불러오는 중입니다.";
-  const outcome = await reader.request({ direction, anchor, revision: fromRevision, generation });
-  if (activeGeneration !== generation || revision.value !== fromRevision || outcome.status === "canceled") return;
-  if (outcome.status === "failed") {
-    failed.value = true;
-    status.value = "이전 기록을 불러오지 못했습니다. 다시 시도할 수 있습니다.";
-  } else {
-    start.value = outcome.result;
-    status.value = start.value ? "이전 상담 기록 2건을 추가했습니다." : "전체 상담 기록을 불러왔습니다.";
-  }
-  requestGeneration.value = generation;
-  revision.value = fromRevision + 1;
-}
+const feedHandlers = defineComponentHandlers("Feed", {
+  async onRequestWindow(direction, anchor, fromRevision, generation) {
+    if (revision.value !== fromRevision) return;
+    activeGeneration = generation;
+    failed.value = false;
+    status.value = "이전 상담 기록을 불러오는 중입니다.";
+    const outcome = await reader.request({ direction, anchor, revision: fromRevision, generation });
+    if (activeGeneration !== generation || revision.value !== fromRevision || outcome.status === "canceled") return;
+    if (outcome.status === "failed") {
+      failed.value = true;
+      status.value = "이전 기록을 불러오지 못했습니다. 다시 시도할 수 있습니다.";
+    } else {
+      start.value = outcome.result;
+      status.value = start.value ? "이전 상담 기록 2건을 추가했습니다." : "전체 상담 기록을 불러왔습니다.";
+    }
+    requestGeneration.value = generation;
+    revision.value = fromRevision + 1;
+  },
+});
 </script>
 
 <template>
@@ -69,7 +71,7 @@ async function loadHistory(direction: "before" | "after", anchor: string | null,
       <UIFeed
         v-slot="{ pending }" :items="items" :revision="revision" :request-generation="requestGeneration"
         :get-position="getPosition" :scrollport="scrollport ?? undefined" label="배송지 정정 상담 기록"
-        class="feed-demo__list" @request-window="loadHistory"
+        class="feed-demo__list" v-bind="feedHandlers"
       >
         <UIFeedLoadEarlier v-if="start > 0" as-child>
           <UIButton :icon="History" variant="outline" size="sm">

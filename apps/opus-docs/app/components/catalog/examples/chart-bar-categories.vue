@@ -16,16 +16,17 @@ const orders = computed(() => [
   ...(includeSeptember.value ? [september] : []),
 ]);
 const domain = { kind: "numeric", minimum: 0, maximum: 300 } as const;
+const dom = {
+  accessibilityLabel: "선택한 월의 주문 건수",
+  getAccessibleDatumLabel(id: string | number) {
+    const row = orders.value.find(order => order.id === id);
+    return row ? `${row.month} ${row.count}건` : String(id);
+  },
+};
 </script>
 
 <template>
-  <UIChart animate-updates :dom="{
-    accessibilityLabel: '선택한 월의 주문 건수',
-    getAccessibleDatumLabel: id => {
-      const row = orders.find(order => order.id === id);
-      return row ? `${row.month} ${row.count}건` : String(id);
-    },
-  }">
+  <UIChart animate-updates :dom="dom">
     <UIChartCartesian>
       <UIChartXAxis id="month" scale="categorical" field="month" :ticks="orders.length" />
       <UIChartYAxis id="orders" scale="linear" field="count" :domain="domain" :ticks="4" label="주문 수" unit="건" />

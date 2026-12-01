@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { computed, ref, watchEffect } from "vue";
 
 const step = ref(0);
@@ -18,26 +19,30 @@ const states = computed(() => {
   ];
 });
 const percent = computed(() => Math.round((states.value[0]?.count ?? 0) / total * 100));
+const dom = {
+  accessibilityLabel: "배치 작업의 진행 상태별 비중",
+  getAccessibleDatumLabel(id: string | number) {
+    const state = states.value.find(row => row.id === id);
+    return state ? `${state.label} ${state.count}건` : String(id);
+  },
+};
+
 watchEffect(onCleanup => {
   if (!running.value) return;
   const timer = setInterval(() => { step.value++; }, 750);
   onCleanup(() => clearInterval(timer));
 });
 
-function reset() {
-  running.value = false;
-  step.value = 0;
-}
+const resetHandlers = defineComponentHandlers("Button", {
+  onClick() {
+    running.value = false;
+    step.value = 0;
+  },
+});
 </script>
 
 <template>
-  <UIChart animate-updates :dom="{
-    accessibilityLabel: '배치 작업의 진행 상태별 비중',
-    getAccessibleDatumLabel: id => {
-      const state = states.find(row => row.id === id);
-      return state ? `${state.label} ${state.count}건` : String(id);
-    },
-  }">
+  <UIChart animate-updates :dom="dom">
     <template #default>
       <UIChartLegend :items="states.map(row => ({ label: row.label, value: `${row.count}건` }))" />
       <UIChartRadial>
@@ -49,7 +54,7 @@ function reset() {
       </UIChartPlot>
       <div class="example-actions example-actions--footer">
         <output aria-live="off">배치 #{{ Math.floor(step / cycleLength) + 1 }} (총 {{ total }}건)</output>
-        <UIButton size="sm" variant="outline" :disabled="step === 0 && !running" @click="reset">초기화</UIButton>
+        <UIButton size="sm" variant="outline" :disabled="step === 0 && !running" v-bind="resetHandlers">초기화</UIButton>
         <UIButton size="sm" variant="outline" :disabled="running" @click="step++">한 단계 진행</UIButton>
         <UIButton size="sm" variant="outline" @click="running = !running">{{ running ? "일시정지" : "재생" }}</UIButton>
       </div>

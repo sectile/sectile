@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { ChevronRight } from "@lucide/vue";
 import { reactive, ref } from "vue";
 
@@ -17,10 +18,12 @@ function read(id: string) {
   return labels.get(id) ?? "";
 }
 
-function editOwner() {
-  highlighted.value = "site-owner";
-  editMode.value = "editing";
-}
+const editOwnerHandlers = defineComponentHandlers("TabularEditTrigger", {
+  onClick() {
+    highlighted.value = "site-owner";
+    editMode.value = "editing";
+  },
+});
 </script>
 
 <template>
@@ -43,7 +46,7 @@ function editOwner() {
           <UITreeGridRow value="site" :row-index="2" :level="2">
             <UITreeGridCell value="site-name" :column-index="1">{{ read("site-name") }}</UITreeGridCell>
             <UITreeGridCell value="site-owner" :column-index="2">
-              <UITabularEditTrigger :aria-label="`웹사이트 담당자 편집, 현재 ${read('site-owner')}`" @click="editOwner">
+              <UITabularEditTrigger :aria-label="`웹사이트 담당자 편집, 현재 ${read('site-owner')}`" v-bind="editOwnerHandlers">
                 {{ read("site-owner") }}
               </UITabularEditTrigger>
               <UITreeGridEditor for="site-owner" label="웹사이트 담당자" />

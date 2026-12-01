@@ -8,6 +8,10 @@ const items = Array.from({ length: 400 }, (_, index) => ({
 const chosen = ref<number[]>([]);
 const total = computed(() => chosen.value.reduce((sum, id) => sum + items[id - 1]!.weight, 0));
 
+function itemAttributes(item: typeof items[number]) {
+  return { "data-ui-virtual-current": chosen.value.includes(item.id) || undefined };
+}
+
 function toggle(id: number) {
   chosen.value = chosen.value.includes(id) ? chosen.value.filter(value => value !== id) : [...chosen.value, id];
 }
@@ -19,7 +23,7 @@ function toggle(id: number) {
     <UIVirtualGrid :items="items" :get-i-d="item => item.id"
       :min-lane-size="145" :max-lanes="5" :lane-gap="8"
       :item-size="67" :row-gap="8"
-      :item-attributes="item => ({ 'data-ui-virtual-current': chosen.includes(item.id) || undefined })"
+      :item-attributes="itemAttributes"
       aria-label="무게를 비교할 자재">
       <template #item="{ value }">
         <UIToggleButton variant="ghost" size="sm" :model-value="chosen.includes(value.id)" @update:model-value="toggle(value.id)">

@@ -1,14 +1,20 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { ref } from "vue";
 
 const items = [{ id: "duplicate", parentID: null }, { id: "archive", parentID: null }];
 const selected = ref("");
+const menuHandlers = defineComponentHandlers("MenuButton", {
+  onInvoke(id) {
+    selected.value = id;
+  },
+});
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
     <div>
-      <UIMenuButton :items="items" @invoke="selected = $event">
+      <UIMenuButton :items="items" v-bind="menuHandlers">
         <UIMenuButtonTrigger>템플릿 동작</UIMenuButtonTrigger>
         <UIMenuButtonContent>
           <UIMenuItem value="duplicate">복제</UIMenuItem>

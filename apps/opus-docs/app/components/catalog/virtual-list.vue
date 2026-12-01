@@ -1,10 +1,22 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { ref } from "vue";
 
 const rows = Array.from({ length: 50_000 }, (_, index) => index + 1);
 const visible = ref({ first: 1, last: 1, rendered: 0 });
 const number = new Intl.NumberFormat("ko-KR");
 const changes = ["문서 게시", "담당자 변경", "검토 완료", "일정 등록"];
+const listHandlers = defineComponentHandlers("VirtualList", {
+  onPlanChange({ placements }) {
+    const onScreen = placements.filter(item => item.visible);
+    if (!onScreen.length) return;
+    visible.value = {
+      first: Number(onScreen[0]?.id),
+      last: Number(onScreen.at(-1)?.id),
+      rendered: placements.length,
+    };
+  },
+});
 </script>
 
 <template>
@@ -18,10 +30,7 @@ const changes = ["문서 게시", "담당자 변경", "검토 완료", "일정 �
       role="region"
       tabindex="0"
       aria-label="변경 기록 5만 건"
-      @plan-change="plan => {
-        const onScreen = plan.placements.filter(item => item.visible)
-        if (onScreen.length) visible = { first: Number(onScreen[0]?.id), last: Number(onScreen.at(-1)?.id), rendered: plan.placements.length }
-      }"
+      v-bind="listHandlers"
     >
       <template #item="{ value }">
         <span class="activity-row">

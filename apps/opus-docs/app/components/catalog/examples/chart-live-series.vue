@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { computed, onUnmounted, ref, shallowRef } from "vue";
 
 const windowSize = 40;
@@ -46,11 +47,13 @@ function tick() {
   reviseLatest = !reviseLatest;
 }
 
-function toggleRunning() {
-  running.value = !running.value;
-  if (running.value) timer = setInterval(tick, seconds / 2);
-  else clearInterval(timer);
-}
+const toggleRunningHandlers = defineComponentHandlers("Button", {
+  onClick() {
+    running.value = !running.value;
+    if (running.value) timer = setInterval(tick, seconds / 2);
+    else clearInterval(timer);
+  },
+});
 
 onUnmounted(() => clearInterval(timer));
 </script>
@@ -66,7 +69,7 @@ onUnmounted(() => clearInterval(timer));
     <UIChartPlot><UIChartRenderer /></UIChartPlot>
     <div class="example-actions example-actions--footer">
       <output aria-live="off">{{ updateLabel }}, 관측 #{{ latest.id + 1 }} ({{ latest.count }}건)</output>
-      <UIButton variant="outline" size="sm" @click="toggleRunning">
+      <UIButton variant="outline" size="sm" v-bind="toggleRunningHandlers">
         {{ running ? "일시정지" : "재생" }}
       </UIButton>
     </div>

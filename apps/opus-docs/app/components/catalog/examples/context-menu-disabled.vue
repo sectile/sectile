@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { ref } from "vue";
 
 const commands = [
@@ -6,12 +7,17 @@ const commands = [
   { id: "delete", parentID: null },
 ];
 const copied = ref(false);
+const menuHandlers = defineComponentHandlers("ContextMenu", {
+  onInvoke(id) {
+    copied.value = id === "copy";
+  },
+});
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
     <div>
-      <UIContextMenu :items="commands" :disabled-items="['delete']" @invoke="id => { copied = id === 'copy' }">
+      <UIContextMenu :items="commands" :disabled-items="['delete']" v-bind="menuHandlers">
         <UIContextMenuTrigger as="div" tabindex="0">삭제가 잠긴 문서</UIContextMenuTrigger>
         <UIContextMenuContent>
           <UIMenuItem value="copy">복제</UIMenuItem>

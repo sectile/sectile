@@ -1,5 +1,15 @@
+<script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
+
+const form = defineComponentHandlers("Form", {
+  onSubmit() {
+    return { ok: false, failure: { message: "잠시 후 다시 시도해 주세요." } };
+  },
+});
+</script>
+
 <template>
-  <UIForm @submit="() => ({ ok: false, failure: { message: '잠시 후 다시 시도해 주세요.' } })">
+  <UIForm v-bind="form">
     <UIFormSummary />
     <div class="example-actions example-actions--column-gap-md">
       <UIFormSubmit size="sm">제출</UIFormSubmit>

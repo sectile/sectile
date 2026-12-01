@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, watch } from "vue";
 import { Archive } from "@lucide/vue";
-import { createDataTableComponents, useDataTable } from "@connextable/ui";
+import { defineComponentHandlers, createDataTableComponents, useDataTable } from "@connextable/ui";
 
 const initialRows = ["오류 추적", "검색 리뉴얼", "분석 이벤트", "접근성 점검"].map((name, index) => ({
   id: String(index + 1), kind: "leaf" as const, cells: { select: null, name },
@@ -26,17 +26,19 @@ const selected = computed(() => {
     : selection.rowIDs.includes(row.id));
 });
 
-function archive() {
-  removedIDs.value = [...removedIDs.value, ...selected.value.map(row => row.id)];
-  table.dispatch({ type: "set-row-selection", selection: { kind: "explicit-rows", rowIDs: [] } });
-}
+const archiveHandlers = defineComponentHandlers("Button", {
+  onClick() {
+    removedIDs.value = [...removedIDs.value, ...selected.value.map(row => row.id)];
+    table.dispatch({ type: "set-row-selection", selection: { kind: "explicit-rows", rowIDs: [] } });
+  },
+});
 </script>
 
 <template>
   <div class="example-surface">
     <div class="example-surface__bar">
       <output aria-live="polite">{{ selected.length }}개 선택, {{ removedIDs.length }}개 보관</output>
-      <UIButton :icon="Archive" size="sm" :disabled="!selected.length" @click="archive">선택 항목 보관
+      <UIButton :icon="Archive" size="sm" :disabled="!selected.length" v-bind="archiveHandlers">선택 항목 보관
       </UIButton>
     </div>
     <Table.Provider>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ScrollAreaController } from "@connextable/ui";
+import { defineComponentHandlers, type ScrollAreaController } from "@connextable/ui";
 import { ref, useTemplateRef } from "vue";
 
 const inspections = [
@@ -26,19 +26,21 @@ function setRow(id: string, element: unknown) {
   else rows.delete(id);
 }
 
-function jumpToMonth(id: string) {
-  const row = rows.get(id);
-  if (!row) return;
-  selected.value = id;
-  scrollArea.value?.scrollToElement(row, { axis: "vertical", align: "center", behavior: "smooth" });
-}
+const monthHandlers = defineComponentHandlers("MenuButton", {
+  onInvoke(id) {
+    const row = rows.get(id);
+    if (!row) return;
+    selected.value = id;
+    scrollArea.value?.scrollToElement(row, { axis: "vertical", align: "center", behavior: "smooth" });
+  },
+});
 </script>
 
 <template>
   <div class="inspection-history">
     <div class="inspection-history__toolbar">
       <strong>시설 점검 기록</strong>
-      <UIMenuButton :items="months" label="점검 월 선택" trigger-label="월로 이동" align="end" @invoke="jumpToMonth" />
+      <UIMenuButton :items="months" label="점검 월 선택" trigger-label="월로 이동" align="end" v-bind="monthHandlers" />
     </div>
     <UIScrollArea ref="scrollArea" label="월별 시설 점검 기록">
       <ol class="inspection-history__list" role="list">

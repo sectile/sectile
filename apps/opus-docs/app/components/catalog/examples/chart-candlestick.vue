@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { computed, onUnmounted, ref, shallowRef } from "vue";
 
 const day = 86_400_000;
@@ -74,11 +75,13 @@ function tick() {
   }];
 }
 
-function toggleRunning() {
-  running.value = !running.value;
-  if (running.value) timer = setInterval(tick, tickInterval);
-  else clearInterval(timer);
-}
+const toggleRunningHandlers = defineComponentHandlers("Button", {
+  onClick() {
+    running.value = !running.value;
+    if (running.value) timer = setInterval(tick, tickInterval);
+    else clearInterval(timer);
+  },
+});
 
 function accessiblePriceLabel(id: string | number) {
   return priceLabels.value.get(String(id)) ?? String(id);
@@ -122,7 +125,7 @@ onUnmounted(() => clearInterval(timer));
           <UIChartZoomControl direction="out" label="축소">축소</UIChartZoomControl>
           <UIChartResetView label="전체 범위">전체 범위</UIChartResetView>
         </UIChartViewControls>
-        <UIButton size="sm" variant="outline" @click="toggleRunning">{{ running ? "일시정지" : "재생" }}</UIButton>
+        <UIButton size="sm" variant="outline" v-bind="toggleRunningHandlers">{{ running ? "일시정지" : "재생" }}</UIButton>
       </div>
     </template>
     <template #tooltip="{ title, x }">

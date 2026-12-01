@@ -1,22 +1,27 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { ref } from "vue";
 
 const firstAttempt = ref(true);
-
-function save() {
-  if (firstAttempt.value) {
-    firstAttempt.value = false;
-    throw new Error("저장 서비스가 응답하지 않았습니다.");
-  }
-}
-
 const text = ref("릴리스 안내");
 const succeeded = ref(false);
+const handlers = defineComponentHandlers("Form", {
+  async onSubmit() {
+    if (firstAttempt.value) {
+      firstAttempt.value = false;
+      return { ok: false, failure: { message: "저장 서비스가 응답하지 않았습니다." } };
+    }
+    return { ok: true };
+  },
+  onStateChange({ submission }) {
+    succeeded.value = submission.status === "succeeded";
+  },
+});
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
-    <UIForm @state-change="({ submission }: { submission: { status: string } }) => { succeeded = submission.status === 'succeeded' }" :map-submit-error="(error) => ({ message: error instanceof Error ? error.message : '저장 오류' })" @submit="save">
+    <UIForm v-bind="handlers">
       <UIFormField label="문서 제목" name="title">
         <UIInput v-model="text" />
       </UIFormField>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { onScopeDispose, ref, shallowRef, useTemplateRef } from "vue";
 
 const batchSize = 40;
@@ -20,6 +21,13 @@ function loadAfter(lastVisible: number) {
 }
 
 onScopeDispose(() => clearTimeout(timer));
+
+const listHandlers = defineComponentHandlers("VirtualList", {
+  onPlanChange({ placements }) {
+    const last = placements.findLast(item => item.visible);
+    if (last) loadAfter(Number(last.id));
+  },
+});
 </script>
 
 <template>
@@ -31,10 +39,7 @@ onScopeDispose(() => clearTimeout(timer));
       :item-size="40"
       :aria-busy="loading"
       aria-label="배치로 불러오는 처리 기록"
-      @plan-change="plan => {
-        const last = plan.placements.findLast(item => item.visible)
-        if (last) loadAfter(Number(last.id))
-      }"
+      v-bind="listHandlers"
     >
       <template #item="{ value }">처리 기록 #{{ value }}</template>
     </UIVirtualList>

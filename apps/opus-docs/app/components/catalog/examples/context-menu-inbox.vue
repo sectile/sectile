@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { Archive, Mail, MailOpen, Star } from "@lucide/vue";
 import { ref } from "vue";
 
@@ -11,16 +12,18 @@ const read = ref(false);
 const starred = ref(false);
 const archived = defineModel<boolean>("archived", { default: false });
 
-function invoke(command: string) {
-  if (command === "read") read.value = !read.value;
-  if (command === "star") starred.value = !starred.value;
-  if (command === "archive") archived.value = true;
-}
+const menuHandlers = defineComponentHandlers("ContextMenu", {
+  onInvoke(command) {
+    if (command === "read") read.value = !read.value;
+    if (command === "star") starred.value = !starred.value;
+    if (command === "archive") archived.value = true;
+  },
+});
 </script>
 
 <template>
   <div class="inbox-example">
-    <UIContextMenu v-if="!archived" :items="commands" label="받은 메일 작업" @invoke="invoke">
+    <UIContextMenu v-if="!archived" :items="commands" label="받은 메일 작업" v-bind="menuHandlers">
       <UIContextMenuTrigger as="div" tabindex="0" class="inbox-example__message">
         <component :is="read ? MailOpen : Mail" aria-hidden="true" />
         <span>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { Archive, ArchiveRestore, ArrowDownUp, Grid2X2, LayoutGrid, List, Plus, Search, SearchX, Star } from "@lucide/vue";
 import { computed, nextTick, ref, useId } from "vue";
 import DashboardProjectLayout from "./compositions/DashboardProjectLayout.vue";
@@ -45,15 +46,17 @@ function toggleProject(number: number) {
   selectedProject.value = selectedProject.value === number ? undefined : number;
 }
 
-async function addProject() {
-  const number = projects.value.length + 1;
-  projects.value.unshift({ number, favorite: false, archived: false });
-  view.value = "all";
-  query.value = "";
-  selectedProject.value = number;
-  await nextTick();
-  document.getElementById(projectId(number))?.focus();
-}
+const addProjectHandlers = defineComponentHandlers("Button", {
+  async onClick() {
+    const number = projects.value.length + 1;
+    projects.value.unshift({ number, favorite: false, archived: false });
+    view.value = "all";
+    query.value = "";
+    selectedProject.value = number;
+    await nextTick();
+    document.getElementById(projectId(number))?.focus();
+  },
+});
 </script>
 
 <template>
@@ -67,7 +70,7 @@ async function addProject() {
     <template #title>
       <strong class="project-heading">{{ viewTitle }}</strong>
     </template>
-    <template #actions><UIButton :icon="Plus" label="프로젝트 추가" size="sm" @click="addProject" /></template>
+    <template #actions><UIButton :icon="Plus" label="프로젝트 추가" size="sm" v-bind="addProjectHandlers" /></template>
     <template #filters><UIInput v-model="query" :icon="Search" label="프로젝트 검색" placeholder="프로젝트 검색" size="sm" clearable /></template>
     <template #view>
       <UIToggleButton v-model="reverseOrder" :icon="ArrowDownUp" label="정렬 순서 뒤집기" size="sm" variant="ghost" />

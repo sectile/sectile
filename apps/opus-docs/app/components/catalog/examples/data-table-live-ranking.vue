@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createDataTableComponents, useDataTable } from "@connextable/ui";
+import { defineComponentHandlers, createDataTableComponents, useDataTable } from "@connextable/ui";
 import { ref, watchEffect } from "vue";
 
 let rows = ["문서 검색", "파일 다운로드", "알림 조회", "계정 설정", "팀 초대"].map((service, index) => ({
@@ -31,6 +31,8 @@ watchEffect(onCleanup => {
   const timer = setInterval(update, 1400);
   onCleanup(() => clearInterval(timer));
 });
+
+const updateHandlers = defineComponentHandlers("Button", { onClick: update });
 </script>
 
 <template>
@@ -57,7 +59,7 @@ watchEffect(onCleanup => {
         </Table.Body>
       </Table.Root>
     </Table.Provider>
-    <div class="example-surface__bar"><UIButton size="sm" variant="ghost" @click="update">한 번 갱신</UIButton></div>
+    <div class="example-surface__bar"><UIButton size="sm" variant="ghost" v-bind="updateHandlers">한 번 갱신</UIButton></div>
   </div>
 </template>
 

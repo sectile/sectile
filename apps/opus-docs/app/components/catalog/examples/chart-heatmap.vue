@@ -13,13 +13,14 @@ const rows = shifts.flatMap(({ label, counts }) => days.map((day, index) => ({
   count: counts[index]!,
 })));
 const counts = rows.map(({ count }) => count);
+const shiftDomain = { kind: "categorical", values: shifts.map(({ label }) => label).reverse() } as const;
 </script>
 
 <template>
   <UIChart :dom="{ accessibilityLabel: '요일과 시간대별 요청 수' }">
     <UIChartCartesian>
       <UIChartXAxis id="x" scale="categorical" field="day" />
-      <UIChartYAxis id="y" scale="categorical" field="shift" :ticks="shifts.length" :domain="{ kind: 'categorical', values: shifts.map(({ label }) => label).reverse() }" />
+      <UIChartYAxis id="y" scale="categorical" field="shift" :ticks="shifts.length" :domain="shiftDomain" />
       <UIChartHeatmap id="requests" :data="rows" x-axis="x" y-axis="y" value-field="count" label="요청 수" />
     </UIChartCartesian>
     <UIChartScaleLegend label="요청 수" :minimum="Math.min(...counts)" :maximum="Math.max(...counts)" />

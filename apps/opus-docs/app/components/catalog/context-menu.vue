@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { computed, nextTick, ref, useId } from "vue";
 
 const initialFiles = [
@@ -19,32 +20,38 @@ const draft = ref("");
 const status = ref("");
 let nextID = 3;
 
-function invoke(command: string, file: typeof initialFiles[number]) {
-  if (command === "rename") {
-    editing.value = file.id;
-    draft.value = file.name;
-    void nextTick(() => document.getElementById(nameInputID)?.focus());
-  } else if (command === "duplicate") {
-    const extension = file.name.lastIndexOf(".");
-    const name = extension > 0
-      ? `${file.name.slice(0, extension)} 사본${file.name.slice(extension)}`
-      : `${file.name} 사본`;
-    files.value.push({ ...file, id: nextID++, name });
-    status.value = `${name}을 추가했습니다.`;
-  } else if (command === "delete") {
-    removedIDs.value = [...removedIDs.value, file.id];
-    if (editing.value === file.id) editing.value = undefined;
-    status.value = `${file.name}을 제거했습니다.`;
-  }
+function fileMenuHandlers(file: typeof initialFiles[number]) {
+  return defineComponentHandlers("ContextMenu", {
+    onInvoke(command) {
+      if (command === "rename") {
+        editing.value = file.id;
+        draft.value = file.name;
+        void nextTick(() => document.getElementById(nameInputID)?.focus());
+      } else if (command === "duplicate") {
+        const extension = file.name.lastIndexOf(".");
+        const name = extension > 0
+          ? `${file.name.slice(0, extension)} 사본${file.name.slice(extension)}`
+          : `${file.name} 사본`;
+        files.value.push({ ...file, id: nextID++, name });
+        status.value = `${name}을 추가했습니다.`;
+      } else if (command === "delete") {
+        removedIDs.value = [...removedIDs.value, file.id];
+        if (editing.value === file.id) editing.value = undefined;
+        status.value = `${file.name}을 제거했습니다.`;
+      }
+    },
+  });
 }
 
-function rename() {
-  const name = draft.value.trim();
-  if (!name) return;
-  files.value = files.value.map(file => file.id === editing.value ? { ...file, name } : file);
-  editing.value = undefined;
-  status.value = `${name}으로 변경했습니다.`;
-}
+const form = defineComponentHandlers("Form", {
+  onSubmit() {
+    const name = draft.value.trim();
+    if (!name) return;
+    files.value = files.value.map(file => file.id === editing.value ? { ...file, name } : file);
+    editing.value = undefined;
+    status.value = `${name}으로 변경했습니다.`;
+  },
+});
 </script>
 
 <template>
@@ -52,7 +59,7 @@ function rename() {
     <div class="file-example">
       <ul class="file-example__list" aria-label="예제 파일">
         <li v-for="file in visibleFiles" :key="file.id">
-          <UIContextMenu :items="commands" :label="`${file.name} 작업`" @invoke="invoke($event, file)">
+          <UIContextMenu :items="commands" :label="`${file.name} 작업`" v-bind="fileMenuHandlers(file)">
             <template #trigger>
               <div tabindex="0" aria-keyshortcuts="Shift+F10" class="file-example__row">
                 <span>{{ file.name }}</span>
@@ -62,7 +69,7 @@ function rename() {
           </UIContextMenu>
         </li>
       </ul>
-      <UIForm v-if="editing !== undefined" class="file-example__actions" @submit="rename" @keydown.esc="editing = undefined">
+      <UIForm v-if="editing !== undefined" class="file-example__actions" v-bind="form" @keydown.esc="editing = undefined">
         <UIInput :id="nameInputID" v-model="draft" name="filename" label="새 파일 이름" />
         <UIFormSubmit size="sm" :disabled="!draft.trim()">저장</UIFormSubmit>
         <UIButton type="button" size="sm" variant="ghost" @click="editing = undefined">취소</UIButton>

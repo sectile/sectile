@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ClipboardList, FileText, Search, Truck, Wallet } from "@lucide/vue";
-import type { CommandPaletteGroup, CommandPaletteItem, DataSource } from "@connextable/ui";
+import { CommandPalette as UICommandPalette, defineComponentHandlers, type CommandPaletteGroup, type CommandPaletteItem, type DataSource } from "@connextable/ui";
 import { ref, shallowRef } from "vue";
 
 type Destination = CommandPaletteItem & { readonly detail: string };
@@ -32,15 +32,18 @@ const groups: readonly CommandPaletteGroup<Destination>[] = [
   { id: "reports", label: "보고서", source },
 ];
 
-function updateOpen(visible: boolean) {
-  if (visible) term.value = "";
-  open.value = visible;
-}
-
-function select(item: Destination) {
-  destination.value = item;
-  open.value = false;
-}
+const dialogHandlers = defineComponentHandlers("Dialog", {
+  "onUpdate:open"(visible) {
+    if (visible) term.value = "";
+    open.value = visible;
+  },
+});
+const paletteHandlers = defineComponentHandlers(UICommandPalette<Destination>, {
+  onSelect(item) {
+    destination.value = item;
+    open.value = false;
+  },
+});
 </script>
 
 <template>
@@ -55,13 +58,13 @@ function select(item: Destination) {
           <p>{{ destination.detail }}</p>
         </div>
       </div>
-      <UIDialog :open="open" title="작업과 문서 검색" @update:open="updateOpen">
+      <UIDialog :open="open" title="작업과 문서 검색" v-bind="dialogHandlers">
         <template #trigger>
           <UIButton variant="outline" :icon="Search">작업 검색</UIButton>
         </template>
         <template #body>
           <UICommandPalette v-model="term" :groups="groups" :active="open" label="작업과 문서 검색"
-            placeholder="화면 또는 보고서 이름" @select="select" />
+            placeholder="화면 또는 보고서 이름" v-bind="paletteHandlers" />
         </template>
         <template #footer-leading>
           <div class="operations-preview__keys">

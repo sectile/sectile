@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { createDataTableComponents, createTabularSource, useDataTable } from "@connextable/ui";
+import { defineComponentHandlers, createDataTableComponents, createTabularSource, useDataTable } from "@connextable/ui";
 
 const failNext = ref(false);
 const rows = [
@@ -26,10 +26,12 @@ const table = useDataTable({
 const Table = createDataTableComponents(table);
 const failed = computed(() => table.status.value === "error");
 
-function requestAgain() {
-  failNext.value = !failed.value;
-  table.reload();
-}
+const requestAgainHandlers = defineComponentHandlers("Button", {
+  onClick() {
+    failNext.value = !failed.value;
+    table.reload();
+  },
+});
 </script>
 
 <template>
@@ -50,7 +52,7 @@ function requestAgain() {
     </Table.Provider>
     <div class="example-actions example-actions--footer">
       <UIButton size="sm" :variant="failed ? 'solid' : 'outline'"
-        :loading="table.status.value === 'loading'" @click="requestAgain">
+        :loading="table.status.value === 'loading'" v-bind="requestAgainHandlers">
         {{ failed ? '다시 시도' : '오류 재현' }}
       </UIButton>
     </div>

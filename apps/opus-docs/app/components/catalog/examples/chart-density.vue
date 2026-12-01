@@ -10,12 +10,24 @@ const calls = centers.flatMap(([centerX, centerY, count, spread], cluster) => Ar
     score: Math.round(centerY + Math.sin(angle) * radius),
   };
 }));
-const panels = [
+const rows = new Map(calls.map(call => [call.id, call]));
+const panels = ([
   { id: "raw", label: "개별 관측", maximum: calls.length },
   { id: "density", label: "밀도 집계", maximum: 110 },
-] as const;
+] as const).map(({ id, label, maximum }) => ({
+  id,
+  label,
+  dom: {
+    accessibilityLabel: `상담 시간과 점수 (${label})`,
+    accessibilityLimit: 48,
+    renderPolicy: { type: "fixed" as const, maximumRepresentatives: maximum },
+    getAccessibleDatumLabel(id: string | number) {
+      const row = rows.get(String(id));
+      return row ? `${row.time}분에 ${row.score}점` : String(id);
+    },
+  },
+}));
 const domain = { kind: "numeric", minimum: 0, maximum: 100 } as const;
-const rows = new Map(calls.map(call => [call.id, call]));
 </script>
 
 <template>
@@ -23,15 +35,7 @@ const rows = new Map(calls.map(call => [call.id, call]));
     <UIChart
       v-for="panel in panels"
       :key="panel.id"
-      :dom="{
-        accessibilityLabel: `상담 시간과 점수 (${panel.label})`,
-        accessibilityLimit: 48,
-        renderPolicy: { type: 'fixed', maximumRepresentatives: panel.maximum },
-        getAccessibleDatumLabel: id => {
-          const row = rows.get(String(id));
-          return row ? `${row.time}분에 ${row.score}점` : String(id);
-        },
-      }"
+      :dom="panel.dom"
     >
       <template #default="{ projection }">
         <h4>{{ panel.label }}</h4>

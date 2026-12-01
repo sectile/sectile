@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  defineComponentHandlers,
   StatusBar as UIStatusBar, StatusBarText as UIStatusBarText,
   WorkspaceHeader as UIWorkspaceHeader, WorkspaceInspector as UIWorkspaceInspector,
   WorkspaceInspectorSection as UIWorkspaceInspectorSection, WorkspaceStage as UIWorkspaceStage,
@@ -14,6 +15,11 @@ const showGuides = ref(true);
 const tools = ["guides"];
 const widthId = useId();
 const properties = [{ id: "width", label: "가로", controlId: widthId }];
+const widthHandlers = defineComponentHandlers("NumberField", {
+  "onUpdate:modelValue"(value) {
+    if (value !== null) titleWidth.value = value;
+  },
+});
 </script>
 
 <template>
@@ -45,7 +51,7 @@ const properties = [{ id: "width", label: "가로", controlId: widthId }];
           <UIDescriptionList :items="properties" density="compact">
             <template #value="{ item }">
               <UINumberField :id="item.controlId" :model-value="titleWidth" min="120" :max="String(maxTitleWidth)" unit="px"
-                @update:model-value="titleWidth = $event ?? titleWidth" />
+                v-bind="widthHandlers" />
             </template>
           </UIDescriptionList>
         </UIWorkspaceInspectorSection>

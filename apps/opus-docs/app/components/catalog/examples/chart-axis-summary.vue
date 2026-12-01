@@ -20,6 +20,12 @@ const number = new Intl.NumberFormat("ko-KR");
 const labels = new Map(series.flatMap(layer => layer.data.map(row => [
   row.id, `${row.hour} ${layer.label} ${number.format(row.count)}건`,
 ] as const)));
+const dom = {
+  accessibilityLabel: "서비스별 요청 수의 선형 및 로그 축 비교",
+  getAccessibleDatumLabel(id: string | number) {
+    return labels.get(String(id)) ?? String(id);
+  },
+};
 
 const AxisSummary = defineComponent({
   setup() {
@@ -39,10 +45,7 @@ const AxisSummary = defineComponent({
     <template #header>
       <UISwitch v-model="logarithmic" variant="outline" size="sm" label="로그 축" />
     </template>
-    <UIChart animate-updates tooltip="shared" :dom="{
-      accessibilityLabel: '서비스별 요청 수의 선형 및 로그 축 비교',
-      getAccessibleDatumLabel: id => labels.get(String(id)) ?? String(id),
-    }">
+    <UIChart animate-updates tooltip="shared" :dom="dom">
       <UIChartLegend :items="series" />
       <UIChartCartesian>
         <UIChartXAxis id="hour" scale="categorical" field="hour" :ticks="hours.length" />

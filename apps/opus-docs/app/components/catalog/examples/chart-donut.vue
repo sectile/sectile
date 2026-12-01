@@ -4,13 +4,16 @@ const rows = [
   { id: "active", value: 21, label: "진행 중" },
   { id: "pending", value: 11, label: "대기" },
 ] as const;
+const dom = {
+  accessibilityLabel: "상태별 작업 비중",
+  getAccessibleDatumLabel(id: string | number) {
+    return rows.find(row => row.id === id)?.label ?? String(id);
+  },
+};
 </script>
 
 <template>
-  <UIChart :dom="{
-    accessibilityLabel: '상태별 작업 비중',
-    getAccessibleDatumLabel: id => rows.find(row => row.id === id)?.label ?? String(id),
-  }">
+  <UIChart :dom="dom">
     <UIChartRadial>
       <UIChartDonut id="tasks" :data="rows" value-field="value" label-field="label" :inner-radius="0.57" :outer-radius="0.88" />
     </UIChartRadial>
