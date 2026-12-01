@@ -26,7 +26,7 @@ const sidebarToggleTarget = useTemplateRef<HTMLDivElement>("sidebarToggleTarget"
 const navbar = useTemplateRef<InstanceType<typeof UIDashboardNavbar>>("navbar");
 const appearance = ref<DocsAppearance>({ ...defaultDocsAppearance });
 const theme = computed(() => docsTheme(appearance.value));
-const sidebarCollapsed = ref(true);
+const { sidebarCollapsed } = useDocsPreferences(baseURL);
 const sidebarHeight = ref<number>();
 const measuredStickyHeight = ref<number>();
 const mounted = ref(false);
