@@ -112,12 +112,20 @@ test("output elements stay with the standalone code that updates them", async ()
 });
 
 test("a shared snippet cannot silently drop an action from the preview header", async () => {
-  await assert.rejects(formatExample(`<template>
+  for (const binding of ['@click="failNext = true"', 'v-bind="failRequest"']) {
+    await assert.rejects(formatExample(`<script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui"
+import { ref } from "vue"
+const failNext = ref(false)
+const failRequest = defineComponentHandlers("Button", { onClick() { failNext.value = true } })
+</script>
+<template>
   <PlaygroundExample title="Preview">
-    <template #header><UIButton @click="failNext = true">Fail next request</UIButton></template>
+    <template #header><UIButton ${binding}>Fail next request</UIButton></template>
     <UIButton @click="load">Load</UIButton>
   </PlaygroundExample>
-</template>`), /preview header needs an explicit copyable source/);
+</template>`), /preview header needs an explicit copyable source/)
+  }
 });
 
 test("standalone templates cannot resolve components or bindings from the docs app", () => {

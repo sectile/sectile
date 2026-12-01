@@ -10,6 +10,7 @@ import type { ExampleRestore } from "../app/composables/example-restoration.ts";
 import type { ExampleSourceFile } from "../app/utils/example-source-file.ts";
 import { preparePlaygroundCodeHighlight } from "../app/utils/playground-code-highlight.ts";
 import { highlightExampleCode, type CodeLanguage } from "../app/utils/syntax-highlighting.ts";
+import { readExampleEventBindings } from "./example-event-bindings.ts"
 import { exampleImports, validateExampleControls, validateExampleVue } from "./example-source-validation.ts";
 import { formatDocsCode } from "./docs-code-formatting.ts";
 
@@ -223,6 +224,7 @@ export async function formatExample(source: string, restore?: ExampleRestore, fi
   }
   const edits: SourceEdit[] = [];
   if (example) {
+    const boundEventKeys = readExampleEventBindings([descriptor.script?.content, descriptor.scriptSetup?.content].filter(Boolean).join("\n"))
     const copyFooter = example.props.some(prop => prop.type === 6 && prop.name === "copy-footer");
     const preview = example.children.map((node) => {
       if ("tag" in node && node.tag === "template") {
@@ -235,8 +237,10 @@ export async function formatExample(source: string, restore?: ExampleRestore, fi
             for (const control of controls) {
               if (!("tag" in control)) continue;
               controls.push(...control.children);
-              const event = control.props.find(prop => prop.type === 7 && (prop.name === "on" ||
-                (prop.name === "bind" && prop.arg?.type === 4 && /^on[A-Z-]/.test(prop.arg.content))));
+              const event = control.props.find(prop => prop.type === 7 && (prop.name === "on" || prop.name === "bind" && (
+                prop.arg?.type === 4 && /^on[A-Z-]/.test(prop.arg.content) ||
+                !prop.arg && prop.exp?.type === 4 && boundEventKeys(prop.exp.content).length > 0
+              )))
               if (event) throw new Error(`${filename}: ${event.loc.source} in the preview header needs an explicit copyable source. Put example actions in the example body.`);
             }
           }

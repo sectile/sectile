@@ -6,6 +6,7 @@ import { catalog } from "../app/data/catalog.ts";
 import { arrangeCatalogExamples } from "../app/data/catalog-example-sections.ts";
 import { catalogExampleSourcePath, catalogGuides } from "../app/data/catalog-guides.ts";
 import { guideApiRows } from "../app/data/catalog-reference.ts";
+import { readExampleEventBindings } from "./example-event-bindings.ts"
 
 const moduleID = "virtual:catalog-reference-examples";
 const resolvedID = `\0${moduleID}`;
@@ -17,47 +18,10 @@ function kebab(name: string) {
   return name.replace(/[A-Z]/g, value => `-${value.toLowerCase()}`).replace(/^-/, "");
 }
 
-function componentBindings(script: string) {
-  const bindings = new Map<string, string[]>();
-  if (!script.includes("defineComponentHandlers")) return bindings;
-
-  const { statements } = ts.createSourceFile("example.ts", script, ts.ScriptTarget.Latest);
-  const builders = new Set(["defineComponentHandlers"]);
-  for (const statement of statements) {
-    if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier) ||
-        statement.moduleSpecifier.text !== "@connextable/ui") continue;
-    const imports = statement.importClause?.namedBindings;
-    if (!imports || !ts.isNamedImports(imports)) continue;
-    for (const { propertyName, name } of imports.elements) {
-      if ((propertyName ?? name).text === "defineComponentHandlers") builders.add(name.text);
-    }
-  }
-  function collect(name: ts.BindingName, expression?: ts.Expression) {
-    if (!ts.isIdentifier(name) || !expression || !ts.isCallExpression(expression) ||
-        !ts.isIdentifier(expression.expression) || !builders.has(expression.expression.text)) return;
-    const options = expression.arguments[1];
-    if (!options || !ts.isObjectLiteralExpression(options)) return;
-    const keys = options.properties.flatMap(({ name: key }) =>
-      key && (ts.isIdentifier(key) || ts.isStringLiteral(key)) ? [key.text] : []);
-    bindings.set(name.text, [...(bindings.get(name.text) ?? []), ...keys]);
-  }
-
-  for (const statement of statements) {
-    if (ts.isVariableStatement(statement)) {
-      for (const { name, initializer } of statement.declarationList.declarations) collect(name, initializer);
-    } else if (ts.isFunctionDeclaration(statement) && statement.name) {
-      for (const child of statement.body?.statements ?? []) {
-        if (ts.isReturnStatement(child)) collect(statement.name, child.expression);
-      }
-    }
-  }
-  return bindings;
-}
-
 export function exampleUses(source: string, title: string, parts: readonly string[]) {
   const { descriptor } = parse(source);
   const script = [descriptor.script?.content, descriptor.scriptSetup?.content].filter(Boolean).join("\n");
-  const bindings = componentBindings(script);
+  const boundEventKeys = readExampleEventBindings(script)
   const used = new Set<string>();
   const rootProps = new Set<string>();
   const aliases = new Set([title, ...parts]);
@@ -88,14 +52,7 @@ export function exampleUses(source: string, title: string, parts: readonly strin
         if (component === title) rootProps.add(arg);
       }
       if (prop.name === "bind" && !prop.arg && prop.exp?.type === 4) {
-        const binding = /^([A-Za-z_$][\w$]*)(?:\s*\(|$)/.exec(prop.exp.content.trim())?.[1];
-        for (const key of binding ? bindings.get(binding) ?? [] : []) {
-          if (/^on[A-Z]/.test(key)) used.add(`@${kebab(key.slice(2))}`);
-          else {
-            used.add(key);
-            if (component === title) rootProps.add(key);
-          }
-        }
+        for (const key of boundEventKeys(prop.exp.content)) used.add(`@${kebab(key.slice(2))}`)
       }
       if (prop.name === "model") used.add(arg ? `v-model:${arg}` : "v-model");
       if (prop.name === "slot") used.add(`#${arg ?? "default"}`);
