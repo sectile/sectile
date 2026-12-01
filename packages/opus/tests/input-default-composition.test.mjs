@@ -12,11 +12,15 @@ function render(component, props, slots) {
   return renderToString(createSSRApp({ render: () => h(component, props, slots) }));
 }
 
-test("PIN length controls how many inputs render", async () => {
+test("PIN inputs render the configured length, masking and placeholders", async () => {
   const standard = await render(UIPinInput, { label: "인증 코드" });
-  assert.equal([...standard.matchAll(/<input[^>]*type="text"/g)].length, 6);
-  const masked = await render(UIPinInput, { length: 4, defaultValue: "2846", mask: true });
-  assert.equal([...masked.matchAll(/<input[^>]*type="password"/g)].length, 4);
+  const standardInputs = renderedElements(standard).filter(({ tag, attrs }) => tag === "input" && attrs.get("type") === "text");
+  assert.equal(standardInputs.length, 6);
+  assert.ok(standardInputs.every(({ attrs }) => attrs.get("placeholder") === "◦"));
+  const masked = await render(UIPinInput, { length: 4, defaultValue: "2846", mask: true, placeholder: "○" });
+  const maskedInputs = renderedElements(masked).filter(({ tag, attrs }) => tag === "input" && attrs.get("type") === "password");
+  assert.equal(maskedInputs.length, 4);
+  assert.ok(maskedInputs.every(({ attrs }) => attrs.get("placeholder") === "○"));
   const custom = await render(UIPinInput, { length: 1, label: "보안 키" });
   assert.match(custom, /aria-label="보안 키 1자리 중 1번째"/);
 });
@@ -88,10 +92,7 @@ test("decorating tags preserves their text and individual delete actions", async
   assert.doesNotMatch(readonly, /aria-label="승인 삭제"|aria-label="검토 삭제"/);
 });
 
-test("editable and numeric roots supply the common input and actions", async () => {
-  const editable = await render(UIEditable, { defaultValue: "배포 이름" });
-  assert.match(editable, /<button[^>]*>배포 이름<\/button>/);
-  assert.match(editable, /<input/);
+test("spin buttons supply the numeric input and step actions", async () => {
   const spinButton = await render(UISpinButton, { min: 1, max: 9, defaultValue: 4, layout: "field", unit: "개" });
   assert.match(spinButton, /role="spinbutton"/);
   assert.match(spinButton, /aria-label="늘리기"/);
@@ -101,6 +102,8 @@ test("editable and numeric roots supply the common input and actions", async () 
 test("editable supplies optional confirmation controls", async () => {
   const props = { defaultValue: "배포 이름" };
   const basic = await render(UIEditable, props);
+  assert.match(basic, /<button[^>]*>배포 이름<\/button>/);
+  assert.match(basic, /<input/);
   assert.doesNotMatch(basic, /aria-label="편집 저장"|aria-label="편집 취소"/);
 
   const custom = await render(UIEditable, {
@@ -116,11 +119,6 @@ test("editable supplies optional confirmation controls", async () => {
 });
 
 test("composed editors pass placeholders to their inputs without using them as values", async () => {
-  const pin = await render(UIPinInput, { length: 4, label: "인증 코드" });
-  assert.equal([...pin.matchAll(/<input[^>]+placeholder="◦"/g)].length, 4);
-  const masked = await render(UIPinInput, { length: 4, mask: true, placeholder: "○" });
-  assert.equal([...masked.matchAll(/<input[^>]+placeholder="○"/g)].length, 4);
-
   const editable = await render(UIEditable, { placeholder: "회의 제목" });
   assert.match(editable, /<button[^>]+data-placeholder[^>]*>회의 제목<\/button>/);
   assert.match(editable, /<input[^>]+placeholder="회의 제목"/);

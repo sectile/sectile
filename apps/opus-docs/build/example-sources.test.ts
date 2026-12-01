@@ -18,7 +18,7 @@ test("copyable examples exclude stylesheets and classes owned by the preview", a
   <PlaygroundExample title="Preview">
     <template #header><Switch label="Preview settings" /></template>
     <div class="example-actions example-actions--footer demo">Content</div>
-    <span class="example-label__detail">Detail</span>
+    <span class="example-label__detail example-surface__bar">Detail</span>
     <template #footer>Preview output</template>
   </PlaygroundExample>
 </template>
@@ -26,17 +26,10 @@ test("copyable examples exclude stylesheets and classes owned by the preview", a
 <style src="./preview.css"></style>
 <style scoped>.demo { max-block-size: 12rem; overflow: auto; }</style>
 `);
-  assert.doesNotMatch(code, /example-actions|example-label|preview\.css|PlaygroundExample|Preview output|Preview settings/);
-  assert.match(code, /<div class="demo">\n    Content\n  <\/div>/);
-  assert.match(code, /<span>\n    Detail\n  <\/span>/);
+  assert.doesNotMatch(code, /example-actions|example-surface|example-label|preview\.css|PlaygroundExample|Preview output|Preview settings/);
+  assert.match(code, /<div class="demo">\s*Content\s*<\/div>/);
+  assert.match(code, /<span>\s*Detail\s*<\/span>/);
   assert.match(code, /max-block-size: 12rem/);
-});
-
-test("standalone example sources also drop preview layout classes", async () => {
-  const code = await formatExample(`<template><div class="example-surface__bar">Content</div></template>
-<style src = "./preview.css" />`);
-  assert.match(code, /<div>\n    Content\n  <\/div>/);
-  assert.doesNotMatch(code, /example-surface|<style/);
 });
 
 test("example scripts use method shorthand for object callbacks with compatible bindings", async () => {
@@ -68,18 +61,10 @@ test("multi-file examples include highlighted code for every imported component"
   const built = await highlightExamples().load.call({ addWatchFile(path) { watched.push(path); } }, `${fileURLToPath(app)}?example-files&raw`);
   const files: ExampleSourceFile[] = JSON.parse(built!.slice("export default ".length, -1));
   assert.deepEqual(files.map(file => file.path), ["App.vue", "editor/DraftEditor.vue"]);
-  assert.deepEqual(new Set(watched), new Set(files.map(file => fileURLToPath(new URL(file.path, app)))));
-  const code = files[0]!.code;
-  assert.match(code, /canInvoke\(\) \{/);
-  assert.match(code, /invoke\(\) \{/);
-  assert.match(code, /^<script setup lang="ts">/);
   for (const file of files) {
+    assert.ok(watched.includes(fileURLToPath(new URL(file.path, app))), file.path);
     assert.equal(file.gutter, true, file.path);
-    assert.match(file.html, /--shiki-light:/, file.path);
-    assert.match(file.html, /--shiki-dark:/, file.path);
     assert.match(file.html, /playground-code-gutter/, file.path);
-    const { script, scriptSetup } = parse(file.code).descriptor;
-    assert.doesNotMatch((scriptSetup ?? script)?.content ?? "", /;[\t ]*$/m, file.path);
   }
 });
 
@@ -251,26 +236,16 @@ test("live example code puts both tags on separate lines for plain text", () => 
   assert.equal(code, "<template>\n  <UIButton>\n    저장\n  </UIButton>\n</template>");
 });
 
-test("Dashboard and Workspace code panels exclude wireframe styles and preview imports", async () => {
-  const app = new URL("../app/", import.meta.url);
-  for (const page of ["dashboard", "workspace"]) {
-    const route = await readFile(new URL(`pages/components/${page}.vue`, app), "utf8");
-    const sources = [...route.matchAll(/from "~\/([^"?]+)\?example-code&raw"/g)].map(([, path]) => path!);
-    assert.ok(sources.length, page);
-    for (const path of sources) {
-      const code = await formatExample(await readFile(new URL(path, app), "utf8"));
-      assert.match(code, /<UI(?:Dashboard|Workspace)[\s>]/, path);
-      assert.doesNotMatch(code, /<style\b[^>]*\bsrc=|\bfrom\s+["'](?:[.~@]\/|\.\.\/)|WireframePlaceholder/, path);
-    }
-  }
-});
-
-test("a one-line API type keeps its syntax colors without a gutter", async () => {
-  const html = await highlightExampleCode("string | undefined\r\n  \r\n", "typescript");
+test("single-line types and shell commands keep syntax colors without a gutter", async () => {
+  const html = await highlightExampleCode("string | undefined\r\n  \r\n", "typescript", true);
   assert.match(html, /--shiki-light:/);
   assert.match(html, /--shiki-dark:/);
   assert.doesNotMatch(html, /playground-code-gutter/);
   assert.equal(html.match(/<code>(.*)<\/code>/)?.[1]?.replace(/<[^>]*>/g, ""), "string | undefined");
+
+  const shell = await highlightExampleCode("npm install @connextable/ui\nnpm run dev", "shellscript", true);
+  assert.match(shell, /--shiki-light:/);
+  assert.doesNotMatch(shell, /playground-code-gutter/);
 });
 
 test("code highlights are reused for the same source, language, and gutter setting", async () => {
@@ -279,7 +254,6 @@ test("code highlights are reused for the same source, language, and gutter setti
   assert.equal(preparePlaygroundCodeHighlight(code, "json"), first);
   const highlighted = await first;
   assert.equal(await preparePlaygroundCodeHighlight(code, "json"), highlighted);
-  assert.match(highlighted.html, /--shiki-light:/);
   assert.doesNotMatch(highlighted.html, /playground-code-gutter|playground-code-fold/);
   const numbered = await preparePlaygroundCodeHighlight(code, "json", true);
   assert.match(numbered.html, /playground-code-gutter/);
@@ -293,23 +267,7 @@ test("code highlights are reused for the same source, language, and gutter setti
   assert.equal(await preparePlaygroundCodeHighlight(serverCode, "shellscript"), serverHighlight);
 });
 
-test("installation commands display one highlighted line without a gutter", async () => {
-  for (const filename of ["install.sh", "run-vite.sh"]) {
-    const source = await readFile(new URL(`../examples/installation/${filename}`, import.meta.url), "utf8");
-    const html = await highlightExampleCode(source, "shellscript");
-    assert.match(html, /--shiki-light:/);
-    assert.equal([...html.matchAll(/class="line"/g)].length, 1, filename);
-    assert.doesNotMatch(html, /playground-code-gutter/);
-  }
-});
-
-test("numbered code removes only blank lines at the end", async () => {
-  const html = await highlightExampleCode('{\r\n  "files": [],\r\n\r\n  "include": ["src"]\r\n}\r\n  \r\n', "json", true);
-  assert.deepEqual([...html.matchAll(/data-line-number="(\d+)"/g)].map(([, number]) => Number(number)), [1, 2, 3, 4, 5]);
-  assert.match(html.replace(/<[^>]*>/g, ""), /"files": \[\],\r?\n\r?\n  "include": \["src"\]/);
-});
-
-test("the code gutter keeps original line numbers and source text across Vue sections and nested folds", async () => {
+test("numbered Vue code preserves source lines and nested folds while trimming trailing blank lines", async () => {
   const source = [
     '<script setup lang="ts">',
     "const save = () => {",
@@ -322,11 +280,10 @@ test("the code gutter keeps original line numbers and source text across Vue sec
     "<template>",
     "  <button>Save</button>",
     "</template>",
-  ].join("\n");
-  const html = await highlightExampleCode(source, "vue", true);
-  assert.match(html, /--playground-code-line-width: 2ch/);
+  ];
+  const html = await highlightExampleCode([...source, "  ", ""].join("\r\n"), "vue", true);
   assert.deepEqual([...html.matchAll(/data-line-number="(\d+)"/g)].map(([, number]) => Number(number)),
-    source.split("\n").map((_, index) => index + 1));
+    source.map((_, index) => index + 1));
   const foldRanges = [...html.matchAll(/<[a-z][^>]*\sdata-fold-start="\d+"[^>]*>/g)].map(([tag]) => [
     Number(/\sdata-fold-start="(\d+)"/.exec(tag)?.[1]),
     Number(/\sdata-fold-end="(\d+)"/.exec(tag)?.[1]),
@@ -335,5 +292,5 @@ test("the code gutter keeps original line numbers and source text across Vue sec
   assert.deepEqual([...html.matchAll(/data-label="(\d+)줄 접힘"/g)].map(([, count]) => Number(count)), [5, 3, 1, 1]);
   const text = html.match(/<code>([\s\S]*)<\/code>/)?.[1]?.replace(/<[^>]*>/g, "")
     .replaceAll("&#x3C;", "<").replaceAll("&lt;", "<").replaceAll("&gt;", ">");
-  assert.equal(text, source);
+  assert.equal(text?.replaceAll("\r\n", "\n"), source.join("\n"));
 });

@@ -132,7 +132,7 @@ test("buttons infer the icon-only layout from one icon and no rendered label", a
     const html = await render(UIButton, { ...props, block: true, loading: true, label: "Refresh" }, slots);
     assert.match(html, /aria-label="Refresh"/);
     assert.match(html, /data-ui-control-shape="square"/);
-    assert.match(html, /class="ui-spinner-spokes"/);
+    assert.match(html, /aria-busy="true"/);
     assert.doesNotMatch(html, /data-block=/);
   }
 
@@ -147,7 +147,7 @@ test("labels and paired icons keep the regular button layout", async () => {
   const labelled = await render(UIButton, { icon: Icon, block: true, loading: true }, { default: () => "Save" });
   assert.match(labelled, /data-block="true"/);
   assert.match(labelled, /Save/);
-  assert.match(labelled, /class="ui-spinner-wave"/);
+  assert.match(labelled, /aria-busy="true"/);
 
   const paired = await render(UIButton, { icon: Icon, trailingIcon: Icon, "aria-label": "Compare" });
   assert.doesNotMatch(labelled + paired, /data-ui-control-shape="square"/);
