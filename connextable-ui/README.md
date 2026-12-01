@@ -13,12 +13,12 @@ npm install @connextable/ui
 Vue + Vite 프로젝트의 `vite.config.ts`에 플러그인을 추가합니다.
 
 ```ts
-import connextableUI from "@connextable/ui/vite";
+import ConnextableUI from "@connextable/ui/vite";
 import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "vite";
 
 export default defineConfig({
-  plugins: [vue(), connextableUI()],
+  plugins: [vue(), ConnextableUI()],
 });
 ```
 

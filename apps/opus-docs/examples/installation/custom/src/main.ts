@@ -1,5 +1,5 @@
 import { createApp } from "vue";
-import connextableUI from "@connextable/ui/vue";
+import ConnextableUI from "@connextable/ui/vue";
 import "@connextable/ui/styles.css";
 import App from "./App.vue";
 
@@ -10,4 +10,4 @@ declare module "@connextable/ui/vue" {
   interface VueComponentRegistration extends Registration {}
 }
 
-createApp(App).use(connextableUI, options).mount("#app");
+createApp(App).use(ConnextableUI, options).mount("#app");
