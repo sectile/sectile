@@ -46,14 +46,14 @@ function sectionLink() {
         <UIDashboardNavbar>
           <span class="ui-control-text" data-ui-control-size="sm"><slot name="title">문서</slot></span>
           <template #trailing>
-            <UICopyToClipboard :value="sectionLink" v-slot="{ copy, copied, pending, status }">
+            <UICopyToClipboard :value="sectionLink" v-slot="{ action, copied, status }">
               <span role="status">
                 <span v-if="copied || status === 'failed'" class="ui-control-text" data-ui-control-size="sm">
                   {{ copied ? "링크 복사됨" : "링크 복사 실패" }}
                 </span>
               </span>
               <UIButton :icon="copied ? Check : Link2" label="현재 섹션 링크 복사" title="현재 섹션 링크 복사"
-                size="sm" variant="ghost" :loading="pending" @click="copy()" />
+                size="sm" variant="ghost" :action="action" />
             </UICopyToClipboard>
           </template>
         </UIDashboardNavbar>

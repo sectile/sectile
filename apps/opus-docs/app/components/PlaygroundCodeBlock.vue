@@ -160,7 +160,7 @@ const compact = computed(() => !props.filename && !props.resizable && displayedC
         <span v-else>{{ displayedLanguage.name }}</span>
       </div>
       <div v-if="renderedHTML || requestedCode !== undefined" class="playground-code-block__actions">
-        <UICopyToClipboard :value="copySource" v-slot="{ status, pending, copied, copy }">
+        <UICopyToClipboard :value="copySource" v-slot="{ action, status, copied }">
           <span class="playground-code-block__copy-status" role="status">{{ copied ? "복사됨" : status === "failed" ? "복사 실패" : "" }}</span>
           <UIButton
             class="playground-code-block__copy-button"
@@ -169,8 +169,7 @@ const compact = computed(() => !props.filename && !props.resizable && displayedC
             :icon="copied ? Check : Copy"
             size="sm"
             variant="ghost"
-            :loading="pending"
-            @click="copy()"
+            :action="action"
           />
         </UICopyToClipboard>
       </div>
