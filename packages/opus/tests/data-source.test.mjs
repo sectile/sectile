@@ -126,3 +126,40 @@ test("updating group definitions requests only newly attached remote sources", a
     scope.stop();
   }
 });
+
+test("command retry belongs to the active search and its failed result", async () => {
+  const scope = effectScope();
+  try {
+    const active = shallowRef(true);
+    const query = shallowRef("first");
+    const reads = [];
+    let online = false;
+    const groups = [{ id: "reports", label: "Reports", source: {
+      read(term) {
+        reads.push(term);
+        if (!online) throw new Error("Offline");
+        return [{ id: term, label: term }];
+      },
+    } }];
+    const results = scope.run(() => useCommandPalette({ groups, query, active }));
+    await setImmediate();
+    const retryFirst = results.value[0].retry;
+    assert.equal(typeof retryFirst, "function");
+
+    active.value = false;
+    assert.equal(results.value[0].retry, undefined);
+    assert.equal(await retryFirst(), undefined);
+    assert.deepEqual(reads, ["first"]);
+
+    query.value = "second";
+    active.value = true;
+    await setImmediate();
+    assert.equal(await retryFirst(), undefined);
+    online = true;
+    assert.equal((await results.value[0].retry()).status, "succeeded");
+    assert.deepEqual(reads, ["first", "second", "second"]);
+    assert.equal(results.value[0].items[0]?.id, "second");
+  } finally {
+    scope.stop();
+  }
+});

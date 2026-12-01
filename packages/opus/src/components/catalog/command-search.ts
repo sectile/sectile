@@ -101,10 +101,14 @@ export function useCommandPalette<Item extends CommandPaletteItem>(options: Comm
           ? items.filter(item => `${item.label} ${item.description ?? ""}`.toLocaleLowerCase().includes(pattern)) : items,
       };
     }
-    const controller = readers.value.get(group.id)?.controller;
-    const snapshot = controller?.snapshot.value;
+    const reader = readers.value.get(group.id);
+    const snapshot = reader?.controller.snapshot.value;
     const current = snapshot?.query === query.value;
-    const retry = current && snapshot.status === "failed" && controller ? () => controller.retry() : undefined;
+    const retry = active.value && current && snapshot.status === "failed" && reader ? () => {
+      if (!active.value || query.value !== snapshot.query || readers.value.get(group.id) !== reader
+        || reader.controller.snapshot.value !== snapshot) return Promise.resolve(undefined);
+      return reader.controller.retry();
+    } : undefined;
     return {
       id: group.id, label: group.label, status: current ? snapshot.status : "idle" as const, retry,
       items: snapshot?.data?.query === query.value ? snapshot.data.result : [],
