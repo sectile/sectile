@@ -1,14 +1,17 @@
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import ts from "typescript";
 import { parse } from "vue/compiler-sfc";
 import { catalog } from "../app/data/catalog";
 import { arrangeCatalogExamples } from "../app/data/catalog-example-sections";
 import { catalogExampleSourcePath, catalogGuides } from "../app/data/catalog-guides";
-import { stateApiNotes, type ReferenceExample } from "../app/data/catalog-reference";
+import { stateApiNotes } from "../app/data/catalog-reference";
 
 const moduleID = "virtual:catalog-reference-examples";
 const resolvedID = `\0${moduleID}`;
 const base = new URL("../app/components/catalog/", import.meta.url);
+const app = new URL("../app/", import.meta.url);
+const standalonePages = new URL("pages/components/", app);
 
 function kebab(name: string) {
   return name.replace(/[A-Z]/g, value => `-${value.toLowerCase()}`).replace(/^-/, "");
@@ -60,18 +63,88 @@ function exampleUses(source: string, title: string, parts: readonly string[]) {
   return { used, scriptProps, rootProps };
 }
 
+function exampleHeadings(source: string) {
+  const { descriptor } = parse(source);
+  const titles = new Map<string, string>();
+  const imports = new Set<string>();
+  const pending = [...(descriptor.template?.ast?.children ?? [])];
+  for (const node of pending) {
+    if (!("tag" in node)) continue;
+    pending.push(...node.children);
+    const id = node.props.find(prop => prop.type === 6 && prop.name === "id");
+    const title = node.props.find(prop => prop.type === 6 && prop.name === "title");
+    if (id?.type !== 6 || !id.value) continue;
+    if (title?.type === 6 && title.value) {
+      titles.set(id.value.content, title.value.content);
+    } else if (/^h[1-6]$/.test(node.tag)) {
+      const text = node.children.map(child => child.type === 2 ? child.content : "").join("").trim();
+      if (text) titles.set(id.value.content, text);
+    }
+  }
+
+  for (const script of [descriptor.script, descriptor.scriptSetup]) {
+    if (!script) continue;
+    const file = ts.createSourceFile("example.ts", script.content, ts.ScriptTarget.Latest);
+    function visit(node: ts.Node) {
+      if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)
+        && node.moduleSpecifier.text.endsWith(".vue") && !node.importClause?.isTypeOnly) {
+        imports.add(node.moduleSpecifier.text);
+      }
+      if (ts.isObjectLiteralExpression(node)) {
+        const props = new Map<string, string>();
+        for (const prop of node.properties) {
+          if (ts.isPropertyAssignment(prop) && (ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name))
+            && ts.isStringLiteral(prop.initializer)) props.set(prop.name.text, prop.initializer.text);
+        }
+        const id = props.get("id");
+        const title = props.get("title");
+        if (id && title) titles.set(id, title);
+      }
+      ts.forEachChild(node, visit);
+    }
+    visit(file);
+  }
+  return { titles, imports };
+}
+
+async function readStandaloneExampleTitles(watch: (file: string) => void) {
+  const sources = new Map<string, Promise<ReturnType<typeof exampleHeadings>>>();
+  function read(url: URL) {
+    let source = sources.get(url.href);
+    if (!source) {
+      watch(fileURLToPath(url));
+      source = readFile(url, "utf8").then(exampleHeadings);
+      sources.set(url.href, source);
+    }
+    return source;
+  }
+
+  const files = (await readdir(standalonePages)).filter(name => name.endsWith(".vue") && !name.startsWith("["));
+  const pages = await Promise.all(files.map(async file => {
+    const page = new URL(file, standalonePages);
+    const { titles, imports } = await read(page);
+    const examples = await Promise.all([...imports].map(specifier => {
+      if (/^[~@]\//.test(specifier)) return read(new URL(specifier.slice(2), app));
+      if (specifier.startsWith(".")) return read(new URL(specifier, page));
+      return undefined;
+    }));
+    return [file.slice(0, -4), Object.fromEntries([...examples.flatMap(example => example ? [...example.titles] : []), ...titles])] as const;
+  }));
+  return Object.fromEntries(pages);
+}
+
 export function catalogReferenceExamples() {
   return {
     name: "playground:catalog-reference-examples",
     resolveId(id: string) { return id === moduleID ? resolvedID : undefined; },
     async load(this: { addWatchFile(path: string): void }, id: string) {
       if (id !== resolvedID) return;
-      const output: Record<string, Record<string, ReferenceExample>> = {};
+      const output: Record<string, Record<string, string>> = {};
       await Promise.all(catalog.map(async entry => {
         const guide = catalogGuides[entry.slug];
         if (!guide) throw new Error(`Missing component guide for ${entry.slug}`);
         const sections = [
-          { id: "basic-example", title: guide.title, file: `${entry.slug}.vue`, sourceFile: guide.sourceFile, parts: undefined },
+          { id: "basic-example", file: `${entry.slug}.vue`, sourceFile: guide.sourceFile, parts: undefined },
           ...arrangeCatalogExamples(guide.examples ?? [], guide.sections)
             .flatMap(phase => phase.examples)
             .map(example => ({ ...example, file: `examples/${example.id}.vue` })),
@@ -84,7 +157,7 @@ export function catalogReferenceExamples() {
           return { example, ...exampleUses(content, entry.title, entry.parts ?? []) };
         }));
 
-        const links: Record<string, ReferenceExample> = {};
+        const links: Record<string, string> = {};
         for (const name of new Set([...(entry.parts ?? []), ...notes])) {
           const tokens = name.split(/\s+\/\s+|,\s*/);
           const matchesTemplate = ({ used, rootProps }: ReturnType<typeof exampleUses>) => tokens.some(token =>
@@ -94,11 +167,12 @@ export function catalogReferenceExamples() {
           const match = results.find(({ example }) => example.parts?.includes(name))
             ?? results.find(result => result.example.id !== "basic-example" && matchesTemplate(result))
             ?? results.find(result => matchesTemplate(result) || matchesScript(result.scriptProps));
-          if (match) links[name] = { id: match.example.id, title: match.example.title };
+          if (match) links[name] = match.example.id;
         }
         output[entry.slug] = links;
       }));
-      return `export default ${JSON.stringify(output)};`;
+      const titles = await readStandaloneExampleTitles(file => this.addWatchFile(file));
+      return `export const standaloneExampleTitles = ${JSON.stringify(titles)};\nexport default ${JSON.stringify(output)};`;
     },
   };
 }

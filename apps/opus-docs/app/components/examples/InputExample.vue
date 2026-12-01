@@ -3,6 +3,11 @@ import { computed, ref } from "vue";
 import { vueExampleCode } from "~/utils/vue-example-templates";
 
 const { multiline = false } = defineProps<{ multiline?: boolean }>();
+const examples = {
+  line: { id: "input-example", title: "텍스트 입력" },
+  multiline: { id: "input-multiline", title: "여러 줄 입력" },
+};
+const example = computed(() => multiline ? examples.multiline : examples.line);
 const sizes = ["sm", "md", "lg"] as const;
 const variants = ["outline", "soft"] as const;
 const sizeOptions = sizes.map(value => ({ value, label: value }));
@@ -40,8 +45,8 @@ const code = computed(() => vueExampleCode("UIInput", {
 
 <template>
   <PlaygroundExample
-    :id="multiline ? 'input-multiline' : 'input-example'"
-    :title="multiline ? '여러 줄 입력' : '텍스트 입력'"
+    :id="example.id"
+    :title="example.title"
     :description="multiline
       ? 'multiline을 켜면 여러 줄을 입력할 수 있습니다. rows로 처음 표시할 줄 수를 지정합니다.'
       : 'v-model로 한 줄 입력의 현재 값을 읽고 바꿉니다. clearable을 켜면 입력값을 지우는 버튼을 표시합니다.'"

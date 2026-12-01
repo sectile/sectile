@@ -12,6 +12,7 @@ import LayoutExampleGallery from "~/components/examples/LayoutExampleGallery.vue
 import LayoutExamplePreview from "~/components/examples/LayoutExamplePreview.vue";
 import WireframePlaceholder from "~/components/examples/WireframePlaceholder.vue";
 import { dashboardParts } from "~/data/dashboard-parts";
+import { layoutExampleById } from "~/data/layout-examples";
 
 definePageMeta({
   title: "Dashboard",
@@ -23,6 +24,9 @@ definePageMeta({
 const route = useRoute();
 const router = useRouter();
 const selectedPart = ref("UIDashboardPanel");
+const asideExample = layoutExampleById.get("dashboard-aside")!;
+const projectsExample = layoutExampleById.get("dashboard-example")!;
+const navigationExample = layoutExampleById.get("dashboard-navigation")!;
 
 function selectLinkedPart(hash: string) {
   const name = hash.slice(1);
@@ -43,18 +47,15 @@ onScopeDispose(removeRouteHook);
       <LayoutExampleGallery layout="dashboard" />
     </PlaygroundExampleSection>
     <PlaygroundExampleSection id="examples" title="예제 코드">
-      <PlaygroundExample id="dashboard-aside" title="목록과 상세 패널"
-        description="선택한 항목의 상세를 aside 슬롯에 표시합니다." :source="asideSource" />
-      <PlaygroundExample id="dashboard-example" title="목록 선택과 상세 패널 연결"
-        description="목록 보기를 전환하거나 항목을 선택할 수 있습니다. 선택한 값으로 상세 패널의 내용을 갱신합니다."
-        :sources="projectSources" />
-      <PlaygroundExample id="dashboard-navigation" title="바깥 탐색과 패널 사이드바"
-        description="전체 화면의 탐색과 패널 내부의 탐색을 두 위치에 배치합니다. 바깥 사이드바를 접으면 각 항목의 대표 표시를 남길 수 있습니다."
+      <PlaygroundExample :id="asideExample.id" :title="asideExample.title" :source="asideSource" />
+      <PlaygroundExample :id="projectsExample.id" :title="projectsExample.title" :sources="projectSources" />
+      <PlaygroundExample :id="navigationExample.id" :title="navigationExample.title"
+        description="바깥 사이드바를 접으면 각 항목의 대표 표시를 남길 수 있습니다."
         :source="navigationSource" />
     </PlaygroundExampleSection>
     <PlaygroundExampleSection id="composition-and-extension" title="조합과 확장">
-      <PlaygroundExample id="dashboard-layout" title="사이드바와 본문"
-        description="사이드바 링크를 본문의 섹션에 연결합니다. 헤더에 현재 섹션 링크를 복사하는 동작을 배치할 수 있습니다." :source="layoutSource" wide>
+      <PlaygroundExample id="dashboard-layout" title="사이드바 링크를 본문에 연결하기"
+        description="헤더의 버튼으로 현재 선택된 섹션의 링크를 복사합니다." :source="layoutSource" wide>
         <LayoutExamplePreview compact>
           <DashboardExample class="dashboard-wireframe--navigation">
             <template #brand><WireframePlaceholder class="layout-preview-title" /></template>
@@ -69,7 +70,7 @@ onScopeDispose(removeRouteHook);
           </DashboardExample>
         </LayoutExamplePreview>
       </PlaygroundExample>
-      <PlaygroundExample id="dashboard-panel-slots" title="패널의 헤더와 툴바"
+      <PlaygroundExample id="dashboard-panel-slots" title="헤더와 툴바에 조작 배치하기"
         description="header에 패널 제목과 상단 동작을, toolbar에 본문에 적용할 조작을 배치합니다."
         :source="panelSource" wide>
         <LayoutExamplePreview compact>

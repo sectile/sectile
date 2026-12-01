@@ -21,7 +21,7 @@ definePageMeta({
 <template>
   <div>
     <PlaygroundExampleSection id="usage" title="기본 사용법">
-      <PlaygroundExample id="StatusBarText" title="값과 상태 표시"
+      <PlaygroundExample id="StatusBarText" title="값과 상태 표시하기"
         description="leading과 trailing에 항목을 나누어 배치합니다. StatusBarText에 접근성 라벨, 아이콘, 상태 색상을 지정할 수 있습니다."
         :source="textSource"><StatusBarTextExample /></PlaygroundExample>
     </PlaygroundExampleSection>
@@ -29,10 +29,10 @@ definePageMeta({
       <PlaygroundExample id="StatusBarButton" title="명령 버튼과 팝오버 트리거"
         description="StatusBarButton으로 명령을 실행하거나 기존 팝오버의 트리거를 구성합니다."
         :source="buttonSource"><StatusBarButtonExample /></PlaygroundExample>
-      <PlaygroundExample id="StatusBarToggle" title="토글 상태 연결"
+      <PlaygroundExample id="StatusBarToggle" title="토글 상태 연결하기"
         description="v-model로 켜짐과 꺼짐을 연결합니다. 현재 상태는 키보드와 보조 기술에서도 확인할 수 있습니다."
         :source="toggleSource"><StatusBarToggleExample /></PlaygroundExample>
-      <PlaygroundExample id="StatusBarProgress" title="진행 상태 표시"
+      <PlaygroundExample id="StatusBarProgress" title="진행 상태 표시하기"
         description="value가 null이면 미확정 상태를 표시합니다. 현재 값과 max가 정해지면 완료 비율을 표시합니다."
         :source="progressSource"><StatusBarProgressExample /></PlaygroundExample>
     </PlaygroundExampleSection>

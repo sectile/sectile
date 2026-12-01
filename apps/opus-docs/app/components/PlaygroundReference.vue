@@ -2,6 +2,7 @@
 import { ArrowRight } from "@lucide/vue";
 import { computed } from "vue";
 import { referenceBlocks, type ReferenceRow } from "~/data/catalog-reference";
+import { guideExampleLabel } from "~/data/guide-example-labels";
 import { publicApiPath, publicApiSlug } from "~/data/public-api";
 import { items as publicApiItems, load } from "#build/docs-public-api.js";
 
@@ -13,7 +14,9 @@ const props = defineProps<{
   declaredParts?: readonly string[];
 }>();
 const declaredNames = computed(() => [...new Set([props.component, ...(props.declaredParts ?? []), ...props.parts.map(part => part.name)])]);
-const { data: publicApi } = useAsyncData(`public-api:${useRoute().path}`, async () => {
+const route = useRoute();
+const slug = computed(() => route.path.split("/").filter(Boolean).at(-1) ?? "");
+const { data: publicApi } = useAsyncData(`public-api:${route.path}`, async () => {
   const names = new Set([...declaredNames.value, ...props.api.flatMap(entry => entry.owner ? [entry.owner] : [])]);
   const members = await Promise.all([...names].map(async name => {
     const detail = await load[publicApiSlug(name)]?.();
@@ -77,8 +80,8 @@ const sections = computed(() => [
                 class="playground-reference__api-link" :to="publicApiPath(publicApiSlug(entry.anchor ?? entry.name))">
                 <span>API 레퍼런스</span><ArrowRight aria-hidden="true" />
               </UIAnchor>
-              <UIAnchor v-if="entry.example" class="playground-reference__example" :to="{ path: $route.path, hash: `#${entry.example.id}` }">
-                <span>{{ entry.example.title }} 예제</span><ArrowRight aria-hidden="true" />
+              <UIAnchor v-if="entry.example" class="playground-reference__example" :to="{ path: route.path, hash: `#${entry.example}` }">
+                <span>{{ guideExampleLabel(slug, entry.example) }}</span><ArrowRight aria-hidden="true" />
               </UIAnchor>
             </DocsReferenceRow>
           </dl>

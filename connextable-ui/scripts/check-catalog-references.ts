@@ -176,12 +176,20 @@ async function check(slug: string) {
       checkedParts++;
     }
 
-    for (const [tag] of html.matchAll(/<a\s[^>]*\bplayground-reference__example\b[^>]*>/g)) {
+    const headingTitles = new Map([...html.matchAll(/<h[23]\b[^>]*\sid="([^"]+)"[^>]*>([^<]*)<\/h[23]>/g)]
+      .map(([, id, title]) => [id, title]));
+    for (const [, tag = "", content = ""] of html.matchAll(/(<a\s[^>]*\bplayground-reference__example\b[^>]*>)([\s\S]*?)<\/a>/g)) {
       const href = /\shref="([^"]+)"/.exec(tag)?.[1];
       if (!href) throw new Error("example link has no href");
       const target = new URL(href, new URL(path, origin));
       if (target.pathname !== path || !target.hash) throw new Error(`invalid example link ${href}`);
-      expectAnchor(decodeURIComponent(target.hash.slice(1)), "example link");
+      const id = decodeURIComponent(target.hash.slice(1));
+      expectAnchor(id, "example link");
+      const title = headingTitles.get(id);
+      const label = /<span\b[^>]*>([^<]*)<\/span>/.exec(content)?.[1]?.trim();
+      if (!title || label !== `${title.trim()} 예제`) {
+        failures.push(`${path} example link #${id} has the label "${label}" for the heading "${title}"`);
+      }
       checkedExamples++;
     }
   } catch (error) {

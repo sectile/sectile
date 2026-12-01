@@ -67,7 +67,7 @@ definePageMeta({
       />
     </PlaygroundExampleSection>
     <PlaygroundExampleSection id="composition-and-extension" title="조합과 확장">
-      <PlaygroundExample id="switch-thumb" title="손잡이에 상태 표시"
+      <PlaygroundExample id="switch-thumb" title="손잡이에 상태 표시하기"
         description="thumb 슬롯에서 checked를 읽어 스위치가 켜져 있을 때 손잡이 가운데에 체크 아이콘을 표시합니다." :source="thumbSource">
         <SwitchThumbExample />
       </PlaygroundExample>

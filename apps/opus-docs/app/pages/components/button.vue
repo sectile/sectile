@@ -39,8 +39,12 @@ definePageMeta({
       </p>
       <ButtonLinkExample />
       <section class="button-page__prefetch" aria-labelledby="button-prefetch">
-        <h3 id="button-prefetch" data-playground-heading tabindex="-1">내부 링크 프리패치</h3>
-        <p>설정을 생략하면 Nuxt의 기본값을 따릅니다. <code>prefetch-on</code>으로 가시성이나 상호작용을 기준으로 미리 가져올 시점을 정하고, <code>no-prefetch</code>로 개별 링크의 프리패치를 끕니다.</p>
+        <h3 id="button-prefetch" data-playground-heading tabindex="-1">내부 링크 프리패치 제어하기</h3>
+        <ul class="docs-guide-list">
+          <li><code>prefetch-on</code>으로 화면에 들어올 때나 상호작용할 때 중 미리 가져올 시점을 정합니다.</li>
+          <li><code>no-prefetch</code>로 해당 링크의 프리패치를 끕니다.</li>
+        </ul>
+        <p>옵션을 생략하면 앱의 Nuxt 설정을 따릅니다.</p>
         <PlaygroundCodeBlock :code="prefetchCode" label="Button의 내부 링크 프리패치" />
       </section>
     </PlaygroundExampleSection>

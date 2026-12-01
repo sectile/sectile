@@ -1,14 +1,9 @@
-export interface ReferenceExample {
-  id: string;
-  title: string;
-}
-
 export interface ApiNote {
   description: string;
   label?: string;
   type?: string;
   default?: string;
-  example?: ReferenceExample;
+  example?: string;
   group?: string;
   owner?: string;
 }

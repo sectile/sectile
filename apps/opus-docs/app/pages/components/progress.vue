@@ -27,13 +27,13 @@ definePageMeta({
       >
         <ProgressIndeterminateExample />
       </PlaygroundExample>
-      <PlaygroundExample id="progress-max" title="전체 항목 수 지정"
+      <PlaygroundExample id="progress-max" title="전체 항목 수 지정하기"
         description="전체 항목 수를 max로 넘기면 완료 수에 맞춰 채움이 바뀝니다." :source="ProgressCountExampleSource">
         <ProgressCountExample />
       </PlaygroundExample>
     </PlaygroundExampleSection>
     <PlaygroundExampleSection id="composition-and-extension" title="조합과 확장">
-      <PlaygroundExample id="progress-value" title="값 텍스트 표시"
+      <PlaygroundExample id="progress-value" title="진행값을 텍스트로 표시하기"
         description="value 슬롯으로 진행 바 위에 단위와 문맥을 함께 표시합니다." :source="ProgressValueExampleSource">
         <ProgressValueExample />
       </PlaygroundExample>

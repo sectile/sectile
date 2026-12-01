@@ -26,7 +26,7 @@ definePageMeta({
       <InputExample multiline />
       <PlaygroundExample
         id="input-leading"
-        title="입력 앞뒤에 고정 텍스트 표시"
+        title="입력 앞뒤에 고정 텍스트 붙이기"
         description="leading과 trailing 슬롯으로 고정 접두사와 접미사를 배치합니다. v-model에는 입력한 값만 들어갑니다."
         :source="inputLeadingSource"
       >

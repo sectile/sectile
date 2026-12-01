@@ -3,12 +3,12 @@ import { ArrowLeft, Code2 } from "@lucide/vue";
 import { defineAsyncComponent } from "vue";
 import DocsAppWindow from "~/components/DocsAppWindow.vue";
 import LayoutExamplePreview from "~/components/examples/LayoutExamplePreview.vue";
-import { layoutExamples } from "~/data/layout-examples";
+import { layoutExampleById } from "~/data/layout-examples";
 
 definePageMeta({ layoutPreview: true, key: route => route.path });
 
 const route = useRoute();
-const example = layoutExamples.find(item => item.id === route.params.example);
+const example = layoutExampleById.get(String(route.params.example));
 if (!example) throw createError({ statusCode: 404, statusMessage: "Layout example not found" });
 
 const Preview = defineAsyncComponent(example.load);

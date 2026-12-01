@@ -15,10 +15,10 @@ definePageMeta({
   componentParts: Object.keys(disclosureParts),
 });
 
-const parts = {
-  DisclosureTrigger: { title: "트리거 모양과 아이콘 지정", component: DisclosureTriggerExample, source: triggerSource },
-  DisclosureContent: { title: "본문의 첫 렌더링과 구분선", component: DisclosureContentExample, source: contentSource },
-} satisfies Record<keyof typeof disclosureParts, { title: string; component: unknown; source: string }>;
+const parts = [
+  { id: "DisclosureTrigger", title: "트리거 모양과 아이콘 지정하기", component: DisclosureTriggerExample, source: triggerSource },
+  { id: "DisclosureContent", title: "처음 열 때 본문 렌더링하기", component: DisclosureContentExample, source: contentSource },
+] as const;
 </script>
 
 <template>
@@ -37,11 +37,11 @@ const parts = {
     </PlaygroundExampleSection>
     <PlaygroundExampleSection id="composition-and-extension" title="조합과 확장">
       <PlaygroundExample
-        v-for="(part, name) in parts"
-        :id="name"
-        :key="name"
+        v-for="part in parts"
+        :id="part.id"
+        :key="part.id"
         :title="part.title"
-        :description="disclosureParts[name]"
+        :description="disclosureParts[part.id]"
         :source="part.source"
       >
         <component :is="part.component" />

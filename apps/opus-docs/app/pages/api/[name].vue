@@ -4,6 +4,7 @@ import { catalogBySlug } from "~/data/catalog";
 import { catalogGuides } from "~/data/catalog-guides";
 import { standaloneApi } from "~/data/standalone-references";
 import { stateApiNotes, type ApiNote } from "~/data/catalog-reference";
+import { guideExampleLabel } from "~/data/guide-example-labels";
 import { publicApiPath, publicApiSlug } from "~/data/public-api";
 import referenceExamples from "virtual:catalog-reference-examples";
 import { items, load } from "#build/docs-public-api.js";
@@ -108,8 +109,8 @@ const relatedTypes = computed(() => {
           <template #default>
             <div v-if="row.note?.default !== undefined" class="docs-api__default">기본값 <code>{{ row.note.default }}</code></div>
             <p v-if="row.note">{{ row.note.description }}</p>
-            <UIAnchor v-if="guidePath && row.note?.example" :to="{ path: guidePath, hash: `#${row.note.example.id}` }">
-              {{ row.note.example.title }} 예제
+            <UIAnchor v-if="item.guide && guidePath && row.note?.example" :to="{ path: guidePath, hash: `#${row.note.example}` }">
+              {{ guideExampleLabel(item.guide, row.note.example) }}
             </UIAnchor>
           </template>
         </DocsReferenceRow>

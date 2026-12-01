@@ -115,7 +115,7 @@ const appearanceExamples = [
       />
       <PlaygroundExample
         id="select-item-marker"
-        title="옵션 앞 상태 표시"
+        title="옵션 앞에 상태 표시하기"
         description="#option-leading 슬롯에 옵션별 상태 점을 넣습니다."
         :source="markerSource"
       >
