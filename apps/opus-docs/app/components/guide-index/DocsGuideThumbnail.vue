@@ -25,8 +25,9 @@ watch([frame, scene], ([viewport, content], _, onCleanup) => {
   if (!viewport || !content) return;
 
   const measure = () => {
-    const width = content.scrollWidth;
-    const height = content.scrollHeight;
+    const framedLayout = preview.framing === "layout";
+    const width = framedLayout ? content.clientWidth : content.scrollWidth;
+    const height = framedLayout ? content.clientHeight : content.scrollHeight;
     if (!width || !height) return;
     fit.value = Math.min(0.9, viewport.clientWidth / width, viewport.clientHeight / height);
   };

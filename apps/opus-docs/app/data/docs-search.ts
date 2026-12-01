@@ -1,4 +1,4 @@
-export type DocsSearchKind = "guide" | "component" | "layout" | "api";
+export type DocsSearchKind = "guide" | "component" | "layout" | "showcase" | "api";
 
 export interface DocsSearchEntry {
   path: string;

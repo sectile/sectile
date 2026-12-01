@@ -4,19 +4,19 @@ import type { Component } from "vue";
 import type { GuidePreview } from "~/data/guide-previews";
 import DocsGuideThumbnail from "./DocsGuideThumbnail.vue";
 
-defineProps<{ preview: GuidePreview; path: string; title: string; description?: string; linkLabel?: string; linkIcon?: Component }>();
+defineProps<{ preview: GuidePreview; path: string; title: string; description?: string; linkLabel?: string; linkIcon?: Component; heading?: "h2" | "h3" }>();
 </script>
 
 <template>
   <article class="docs-guide-card">
     <DocsGuideThumbnail :preview="preview" />
     <div class="docs-guide-card__copy">
-      <h3>
+      <component :is="heading ?? 'h3'" class="docs-guide-card__title">
         <UIAnchor class="docs-guide-card__link" :to="path" :aria-label="linkLabel" no-prefetch>
           <slot name="title"><code>{{ title }}</code></slot>
           <component :is="linkIcon ?? ArrowRight" aria-hidden="true" />
         </UIAnchor>
-      </h3>
+      </component>
       <p v-if="description">{{ description }}</p>
     </div>
   </article>
@@ -36,7 +36,7 @@ defineProps<{ preview: GuidePreview; path: string; title: string; description?: 
 
 .docs-guide-card__copy { padding: var(--ui-space-md) var(--ui-space-lg) var(--ui-space-lg); }
 
-.docs-guide-card__copy h3 {
+.docs-guide-card__title {
   margin: 0;
   font-size: var(--ui-font-size-body);
   line-height: 1.4;

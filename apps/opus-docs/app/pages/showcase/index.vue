@@ -1,0 +1,30 @@
+<script setup lang="ts">
+import DocsGuideCard from "~/components/guide-index/DocsGuideCard.vue";
+import { showcaseApps } from "~/data/showcase-apps";
+
+definePageMeta({ title: "쇼케이스", description: "샘플 데이터로 구성한 앱에서 화면 배치와 실제 업무 흐름을 체험합니다." });
+</script>
+
+<template>
+  <ul class="showcase-gallery" role="list" aria-label="샘플 앱">
+    <li v-for="app in showcaseApps" :key="app.id">
+      <DocsGuideCard :path="`/showcase/${app.id}`" :title="app.title" :description="app.description"
+        :preview="{ load: app.load, framing: 'layout' }" heading="h2">
+        <template #title>{{ app.title }}</template>
+      </DocsGuideCard>
+    </li>
+  </ul>
+</template>
+
+<style scoped>
+.showcase-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: var(--ui-space-lg);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.showcase-gallery > li { min-inline-size: 0; }
+</style>

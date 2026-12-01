@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { BookOpen, Braces, FileText, LayoutDashboard, Search } from "@lucide/vue";
+import { BookOpen, Braces, FileText, LayoutDashboard, MonitorPlay, Search } from "@lucide/vue";
 import { useCommandPalette, useShortcuts, type CommandPaletteGroup } from "@connextable/ui";
 import { computed, ref, useTemplateRef, watch } from "vue";
-import { guidePages } from "#shared/guide-pages";
 import { createDocsSearch, type DocsSearchEntry, type DocsSearchKind } from "~/data/docs-search";
-import { layoutSlugs } from "~/data/docs-navigation";
+import { docsSection, docsSections } from "~/data/docs-navigation";
 import { docsHeaderButton } from "~/data/docs-appearance";
 import { apiGroups, publicApiPath } from "~/data/public-api";
+import { showcaseApps } from "~/data/showcase-apps";
 import { items } from "#build/docs-public-api.js";
 
 const { guides } = defineProps<{ guides: Iterable<{ path: string; title: string; description?: string }> }>();
@@ -15,18 +15,24 @@ const categories = {
   guide: { title: "가이드", icon: BookOpen },
   component: { title: "컴포넌트 사용법", icon: FileText },
   layout: { title: "레이아웃 사용법", icon: LayoutDashboard },
+  showcase: { title: "쇼케이스", icon: MonitorPlay },
   api: { title: "API 참조", icon: Braces },
 };
-const guideKind = (path: string): DocsSearchKind => {
-  if (layoutSlugs.some(slug => path === `/components/${slug}`)) return "layout";
-  return path.startsWith("/components/") ? "component" : "guide";
+const sectionKinds: Record<(typeof docsSections)[number]["id"], DocsSearchKind> = {
+  start: "guide",
+  design: "guide",
+  components: "component",
+  layouts: "layout",
+  showcase: "showcase",
+  api: "api",
 };
+const shortcuts = docsSections.map(section => ({ ...section, kind: sectionKinds[section.id] }));
 const candidates: DocsSearchEntry[] = [
-  ...guidePages.map(guide => ({ ...guide, kind: "guide" as const })),
-  ...Array.from(guides, guide => ({ ...guide, kind: guideKind(guide.path) })),
+  ...shortcuts,
+  ...Array.from(guides, guide => ({ ...guide, kind: sectionKinds[docsSection(guide.path).id] })),
+  ...showcaseApps.map(({ id, title, description }) => ({ path: `/showcase/${id}`, title, description, kind: "showcase" as const })),
   ...items.map(item => ({ title: item.name, path: publicApiPath(item.slug), kind: "api" as const, detail: kinds.get(item.kind) })),
 ];
-const shortcuts = candidates.filter(item => ["/", "/design-system", "/layouts", "/components", "/api"].includes(item.path));
 const search = createDocsSearch(candidates);
 
 const open = ref(false);

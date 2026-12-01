@@ -4,7 +4,7 @@ import {
   DashboardSidebar as UIDashboardSidebar,
   OverflowText,
 } from "@connextable/ui";
-import { Blocks, BookOpen, Braces, LayoutDashboard, Palette } from "@lucide/vue";
+import { Blocks, BookOpen, Braces, LayoutDashboard, MonitorPlay, Palette } from "@lucide/vue";
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
 import { catalogBySlug } from "~/data/catalog";
 import { relatedComponents } from "~/data/catalog-navigation";
@@ -32,7 +32,7 @@ const measuredStickyHeight = ref<number>();
 const mounted = ref(false);
 const selectedPart = computed(() => mounted.value ? route.hash.slice(1) : "");
 const section = computed(() => docsSection(route.path));
-const icons = { start: BookOpen, design: Palette, layouts: LayoutDashboard, components: Blocks, api: Braces };
+const icons = { start: BookOpen, design: Palette, layouts: LayoutDashboard, showcase: MonitorPlay, components: Blocks, api: Braces };
 const apiItem = computed(() => route.name === "api-name" ? publicApiItems.find(item => item.slug === route.params.name) : undefined);
 const catalogPage = computed(() =>
   route.name === "components-name" ? catalogBySlug.get(String(route.params.name)) : undefined,
@@ -47,7 +47,7 @@ const standalone = computed(() => route.path.startsWith("/components/") && !cata
   ? standaloneReference(route.path.split("/").filter(Boolean).at(-1) ?? "", route.meta.componentParts ?? [])
   : undefined);
 const guides = useDocsGuides();
-const searchGuides = [...guides.entries.values(), ...docsSections.filter(({ id }) => id === "layouts" || id === "components" || id === "api")];
+const searchGuides = [...guides.entries.values()];
 const groups = computed(() => section.value.id === "layouts" ? guides.layouts : section.value.id === "components" ? guides.components : []);
 const category = computed(() => groups.value.find(group => group.items.some(item => item.path === route.path))?.title
   ?? apiGroups.find(group => group.id === apiItem.value?.kind)?.title);

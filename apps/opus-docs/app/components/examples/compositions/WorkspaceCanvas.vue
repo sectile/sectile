@@ -6,6 +6,7 @@ const props = defineProps<{
   canvas: { width: number; height: number; unit: string; unitLabel: string; pixelsPerUnit: number; step: number };
   zoomLimits: { min: number; max: number };
   grid?: boolean;
+  hideRulers?: boolean;
 }>();
 
 type Point = { x: number; y: number };
@@ -174,7 +175,7 @@ defineExpose({ fit, zoomBy });
 </script>
 
 <template>
-  <div class="sheet-stage" dir="ltr" :style="{
+  <div class="sheet-stage" dir="ltr" :data-hide-rulers="hideRulers || undefined" :style="{
     '--sheet-width': `${canvas.width * scale}px`,
     '--sheet-height': `${canvas.height * scale}px`,
     '--sheet-grid': `${canvas.step * scale}px`,
@@ -182,12 +183,12 @@ defineExpose({ fit, zoomBy });
     '--sheet-pan-x': `${visibleView.x}px`,
     '--sheet-pan-y': `${visibleView.y}px`,
   }">
-    <div class="sheet-ruler-corner" aria-hidden="true">{{ canvas.unit }}</div>
-    <div class="sheet-ruler-rail sheet-ruler-rail--top">
+    <div v-if="!hideRulers" class="sheet-ruler-corner" aria-hidden="true">{{ canvas.unit }}</div>
+    <div v-if="!hideRulers" class="sheet-ruler-rail sheet-ruler-rail--top">
       <UIRuler class="sheet-ruler-x" :style="horizontalRuler.style" :start="horizontalRuler.start" :end="horizontalRuler.end"
         :step="canvas.step" :major-every="majorEvery" :format-label="horizontalRuler.formatLabel" :label="`가로 눈금, ${canvas.unitLabel}`" />
     </div>
-    <div class="sheet-ruler-rail sheet-ruler-rail--left">
+    <div v-if="!hideRulers" class="sheet-ruler-rail sheet-ruler-rail--left">
       <UIRuler class="sheet-ruler-y" :style="verticalRuler.style" :start="verticalRuler.start" :end="verticalRuler.end"
         :step="canvas.step" :major-every="majorEvery" :format-label="verticalRuler.formatLabel"
         orientation="vertical" :label="`세로 눈금, ${canvas.unitLabel}`" />
@@ -209,6 +210,8 @@ defineExpose({ fit, zoomBy });
   grid-template: var(--ui-ruler-size) minmax(0, 1fr) / var(--ui-ruler-size) minmax(0, 1fr);
   block-size: 100%;
 }
+
+.sheet-stage[data-hide-rulers] { grid-template: 0 minmax(0, 1fr) / 0 minmax(0, 1fr); }
 
 .sheet-ruler-corner,
 .sheet-ruler-rail {

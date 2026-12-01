@@ -90,8 +90,9 @@ definePageMeta({
       <h2 id="reference" data-playground-heading tabindex="-1">예제와 레퍼런스</h2>
       <p><UIAnchor to="/components/app-provider">AppProvider</UIAnchor>를 앱 루트에 두면 포털, 테마, 날짜 설정과 함께 기본 알림과 확인창을 사용할 수 있습니다.</p>
       <p><UIAnchor to="/design-system">디자인 시스템</UIAnchor>에서 색상, 타이포그래피와 공통 스타일 토큰을 확인할 수 있습니다.</p>
-      <p><UIAnchor to="/layouts">레이아웃</UIAnchor>에서 서비스 화면과 편집 화면의 구조를 살펴봅니다.</p>
       <p><UIAnchor to="/components">컴포넌트</UIAnchor>에서 기본 사용법과 조합 예제를 실행할 수 있습니다.</p>
+      <p><UIAnchor to="/layouts">레이아웃</UIAnchor>에서 서비스 화면과 편집 화면의 구조를 살펴봅니다.</p>
+      <p><UIAnchor to="/showcase">쇼케이스</UIAnchor>에서 컴포넌트와 레이아웃을 조합한 샘플 앱을 사용해 봅니다.</p>
       <p><UIAnchor to="/api">API 레퍼런스</UIAnchor>에서 공개 컴포넌트, 함수와 타입을 이름으로 찾을 수 있습니다.</p>
     </section>
   </div>
