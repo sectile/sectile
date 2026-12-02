@@ -6,6 +6,7 @@
 
 - fix(overlay): reduce anchor handoff overhead and verify package output (395239481)
 - feat(vue): report committed popup anchor changes (210550bec)
+- Popup anchor notifications require `@sectile/dom` `^0.24.3`.
 - build: refresh supported workspace dependencies (7970b8b6e)
 - test(browser): verify navigation submenu focus across inputs (09ca59e51)
 

@@ -500,7 +500,7 @@
   },
   "dependencies": {
     "@sectile/core": "workspace:^0.17.0",
-    "@sectile/dom": "workspace:^0.24.0"
+    "@sectile/dom": "workspace:^0.24.3"
   },
   "peerDependencies": {
     "@sectile/chart": "workspace:^0.16.1",
