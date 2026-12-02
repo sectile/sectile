@@ -4,8 +4,12 @@
   max-inline-size: 100%;
   display: grid;
   padding: var(--ui-space-xs);
-  border: 1px solid var(--ui-color-divider);
+  border: var(--ui-frame-border-width) solid var(--ui-color-divider);
   border-radius: var(--ui-control-radius);
+}
+
+:where([data-scope="tree-view"][data-part="root"]) {
+  border-radius: calc(var(--ui-radius-sm) + var(--ui-space-xs) + var(--ui-frame-border-width));
 }
 
 :where([data-scope="tree-view"], [data-scope="checkbox-tree"])[data-part="item"] {
@@ -17,6 +21,10 @@
   padding: var(--ui-frame-padding);
   border-radius: var(--ui-radius-sm);
   overflow-wrap: normal;
+}
+
+:where([data-scope="tree-view"])[data-part="item"] {
+  padding-inline-end: max(var(--ui-frame-padding), calc((var(--ui-control-height-small) - var(--ui-icon-size, 1rem)) / 2));
 }
 
 :where([data-scope="tree-view"], [data-scope="checkbox-tree"], [data-scope="tree-select"])[data-part="item"] {
