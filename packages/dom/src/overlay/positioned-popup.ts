@@ -89,7 +89,13 @@ export class PositionedPopup<State extends { readonly open: boolean }, Event> im
   public getActive(): boolean { return this.#popup.getActive(); }
   public getLayerOrder(): number | null { return this.#popup.getLayerOrder(); }
   public subscribeLayerPresentation(listener: DOMLayerPresentationListener): DOMLayerPresentationSubscription { return this.#popup.subscribeLayerPresentation(listener); }
-  public completeLayerExit(generation: number): Result<void> { return this.#popup.completeLayerExit(generation); }
+  public completeLayerExit(generation: number): Result<void> {
+    assertPopupWritable(this.#root);
+    try { return this.#popup.completeLayerExit(generation); }
+    finally {
+      if (this.#root.hidden && !this.#popup.getSnapshot().state.open) this.#position.disconnect();
+    }
+  }
   public syncLayerParent(parent: HTMLElement | null): Result<void, DOMLayerReparentErrorCode> { return this.#popup.syncLayerParent(parent); }
   public syncLayerHost(host: LayerHostConnection | undefined): Result<void, LayerHostTransferErrorCode> { return this.#popup.syncLayerHost(host); }
   public syncDismissal(options: PopupDismissalOptions): Result<void> { return this.#popup.syncDismissal(options); }

@@ -329,6 +329,8 @@ test('retargeting preserves the previous placement and retires superseded work',
     const popup = create({ ...options, root: fixture.root, trigger: fixture.reference, defaultOpen: true,
       retainExit: true, manageVisibility: false, autoFocus: false,
       onAnchorPositioned: anchor => placements.push([anchor, fixture.root.style.left]) });
+    let presentation;
+    popup.subscribeLayerPresentation(value => { presentation = value; });
     try {
       fixture.frames.flush();
       const initial = fixture.root.style.cssText;
@@ -359,6 +361,11 @@ test('retargeting preserves the previous placement and retires superseded work',
       await Promise.resolve();
       assert.deepEqual(placements, [[third, '200px']]);
       assert.equal(readPositionSourceRegistryDiagnostics().callbacks, before.callbacks);
+      assert.equal(presentation.phase, 'exiting');
+      fixture.root.hidden = true;
+      assert.equal(popup.completeLayerExit(presentation.generation).ok, true);
+      assert.equal(fixture.root.style.left, '3px');
+      assert.equal(fixture.root.style.top, '');
     } finally {
       popup.destroy();
       assert.equal(fixture.root.style.left, '3px');
