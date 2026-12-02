@@ -56,7 +56,6 @@ definePageMeta({
   <div>
     <PlaygroundExampleSection id="usage" title="기본 사용법">
       <FormSubmitExample />
-      <p><UIAnchor :to="docsTopics.componentEvents.path">다른 컴포넌트의 이벤트 연결하기</UIAnchor></p>
     </PlaygroundExampleSection>
     <PlaygroundExampleSection id="settings-and-behavior" title="설정과 동작">
       <PlaygroundExample
