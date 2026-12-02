@@ -42,10 +42,10 @@ export default defineNuxtModule({
     if (!snapshot) throw new Error("Could not initialize the UI type project for the API documentation.");
 
     const entries = () => [...snapshot!.references.values()].sort((a, b) => a.item.name.localeCompare(b.item.name, "en"));
-    const declarations = (): { key: string; name: string; group: string; detail: PublicApiDetail<DocumentedApiMember> }[] => [
-      ...entries().map(({ item, detail }) => ({ key: item.slug, name: item.name, group: groupOf(item.slug), detail })),
+    const declarations = (): { key: string; group: string; detail: PublicApiDetail<DocumentedApiMember> }[] => [
+      ...entries().map(({ item, detail }) => ({ key: item.slug, group: groupOf(item.slug), detail })),
       ...[...snapshot!.types.values()].flatMap(({ item, detail }) => detail
-        ? [{ key: item.key, name: item.name, group: groupOf(publicApiSlug(item.name)), detail }]
+        ? [{ key: item.key, group: groupOf(publicApiSlug(item.name)), detail }]
         : []),
     ];
     addTemplate({ filename: `${prefix}.js`, getContents() {
@@ -68,8 +68,8 @@ export const load: Readonly<Partial<Record<string, () => Promise<PublicApiDetail
     const formatDetail = createPublicApiFormatter();
     for (const group of groups) {
       addTemplate({ filename: `${prefix}-${group}.mjs`, async getContents() {
-        const details = await Promise.all(declarations().filter(entry => entry.group === group).map(async ({ key, name, detail }) =>
-          [key, await formatDetail(name, detail)] as const));
+        const details = await Promise.all(declarations().filter(entry => entry.group === group).map(async ({ key, detail }) =>
+          [key, await formatDetail(detail)] as const));
         return `export default ${JSON.stringify(Object.fromEntries(details))}`;
       } });
     }

@@ -49,7 +49,7 @@ type ExtraKeys<Actual, Expected> = Actual extends unknown ? Exclude<keyof Actual
 // Apply exactness after contextual typing has inferred the callbacks.
 type CheckKeys<Actual, Expected> = ExtraKeys<Actual, Expected> extends never ? [] : [never];
 
-/** Define listeners using the component's public event names and callback types. */
+/** 첫 인수로 "Form"을 넘기고 핸들러 객체에 schema를 포함하면 onSubmit의 values 타입을 스키마의 출력 타입에서 추론합니다. */
 export function defineComponentHandlers<
   const Schema extends FormSchema<object, object>,
   Bindings extends object,
@@ -58,6 +58,10 @@ export function defineComponentHandlers<
   bindings: { schema: Schema } & FormBindings<NoInfer<Schema>> & Bindings,
   ...extra: CheckKeys<Bindings, FormBindings<NoInfer<Schema>>>
 ): Bindings;
+/**
+ * 라이브러리의 공개 이름, Vue에 타입을 등록한 전역 이름, 또는 가져온 Vue 컴포넌트를 전달합니다.
+ * 핸들러의 키와 인수 타입을 검사하고 두 번째 인수로 전달한 객체를 반환합니다.
+ */
 export function defineComponentHandlers<
   const Source extends ComponentSource,
   Handlers extends object,

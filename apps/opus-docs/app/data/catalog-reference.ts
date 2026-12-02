@@ -17,6 +17,7 @@ export function guideTopic(note: string | ApiNote): ApiNote {
 export interface DeclaredApiMember {
   name: string;
   type: string;
+  typeSummary?: string
   required?: boolean;
   description?: string;
   relatedTypes?: readonly string[];

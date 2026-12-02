@@ -27,12 +27,18 @@ export interface DocumentedApiMember extends DeclaredApiMember {
   guideNote?: { guide: string; name: string; example?: string; default?: string };
 }
 
+export interface PublicApiSignature {
+  code: string
+  notes?: readonly string[]
+}
+
 export interface PublicApiDetail<Member extends DeclaredApiMember = DeclaredApiMember> {
   members?: Member[];
   methods?: Member[];
-  signatures?: string[];
+  signature?: PublicApiSignature
   declaration?: string;
   type?: string;
+  typeSummary?: string
   description?: string;
   relatedTypes?: readonly string[];
 }

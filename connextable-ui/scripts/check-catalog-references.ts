@@ -217,18 +217,24 @@ async function checkApi(entry: { item: PublicApiItem; detail: PublicApiDetail })
     const html = await response.text();
     const rendered = new Map([...html.matchAll(/data-api-name="([^"]+)"[^>]*>[\s\S]*?<\/dt><dd\b[^>]*>([\s\S]*?)<\/dd>/g)]
       .map(([, name, body]) => [name!, body!]));
-    if (!html.includes('id="import"')) failures.push(`${path} has no import section`);
-    if (!detail.members && !html.includes('id="signature"')) failures.push(`${path} has no public signature`);
-    const codeSections = [...html.matchAll(/<section\b[^>]*\baria-labelledby="(?:import|signature)"[^>]*>([\s\S]*?)<\/section>/g)];
-    const codeBlocks = codeSections.flatMap(([, section]) => section!.match(/<pre\b[^>]*>[\s\S]*?<\/pre>/g) ?? []);
-    const expectedCodeBlocks = 1 + (detail.signatures?.length ?? 0) + Number(Boolean(detail.declaration || detail.type));
-    if (codeBlocks.length !== expectedCodeBlocks || codeBlocks.some(block => !block.includes("--shiki-light:"))) {
-      failures.push(`${path} has unhighlighted or missing API code`);
+    const codeSections = new Map([...html.matchAll(/<section\b[^>]*\baria-labelledby="(import|signature)"[^>]*>([\s\S]*?)<\/section>/g)]
+      .map(([, id, section]) => [id!, section!]))
+    const imports = codeSections.get("import")?.match(/<pre\b[^>]*>[\s\S]*?<\/pre>/g) ?? []
+    if (imports.length !== 1 || !imports[0]?.includes("--shiki-light:")) failures.push(`${path} has no highlighted import`)
+    const signature = codeSections.get("signature") ?? ""
+    if (!detail.members && !signature) failures.push(`${path} has no public signature`)
+    const declarationClosed = signature.includes('aria-expanded="false"') && signature.includes("전체 타입 선언")
+    if (detail.signature) {
+      const blocks = signature.match(/<pre\b[^>]*>[\s\S]*?<\/pre>/g) ?? []
+      const code = blocks[0]?.replace(/<[^>]*>/g, "").trim()
+      if (blocks.length !== 1 || !blocks[0]?.includes("--shiki-light:") || !code?.startsWith(`declare function ${item.name}`)) {
+        failures.push(`${path} has no highlighted calling signature`)
+      }
+      if (declarationClosed) failures.push(`${path} adds a duplicate declaration control to its signature`)
+    } else if ((detail.declaration || detail.type) && !declarationClosed && !/<pre\b[\s\S]*?--shiki-light:/.test(signature)) {
+      failures.push(`${path} has no highlighted type or declaration control`)
     }
-    const signatures = codeBlocks.slice(1, 1 + (detail.signatures?.length ?? 0));
-    if (signatures.some(block => !block.replace(/<[^>]*>/g, "").startsWith(`declare function ${entry.item.name}`))) {
-      failures.push(`${path} omits the TypeScript function declaration from its signature`);
-    }
+    if (/\b__VLS_/.test(signature)) failures.push(`${path} displays generated Vue declarations in the signature overview`)
     for (const { name } of [...detail.members ?? [], ...detail.methods ?? []]) {
       const body = rendered.get(name);
       if (body === undefined) failures.push(`${path} omits ${name}`);

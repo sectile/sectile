@@ -8,6 +8,7 @@ import { catalogNavigation } from "../app/data/catalog-navigation.ts";
 import { layoutSlugs, renderlessSlugs } from "../app/data/docs-navigation.ts";
 import { isLongReferenceType, publicApiSlug, type ApiKind, type PublicApiDetail, type PublicApiItem } from "../app/data/public-api.ts";
 import { formatDocsCode } from "./docs-code-formatting.ts";
+import { readCallSignature, summarizeReferenceType } from "./public-api-signatures.ts"
 import { createApiTypeReferences } from "./public-api-types.ts";
 
 const declarationDirectory = fileURLToPath(new URL("../../../packages/ui/dist/", import.meta.url));
@@ -187,12 +188,25 @@ export function extractPublicApi(program: ts.Program, declaration: string, regis
       }
       const type = checker.getTypeOfSymbol(symbol);
       const calls = type.getCallSignatures();
-      const signatures = calls.map(signature => publicType(checker.signatureToString(signature, undefined, typeFlags)));
+      const result = calls.length === 1 && !calls[0]?.typeParameters?.length ? typeReferences.returnAlias(target) : undefined
+      const signatures = calls.map(signature => readCallSignature(name, signature, target, checker, publicType, typeFlags, result?.name))
+      const hasGeneralCall = signatures.some(signature => !signature.literalArgument)
+      // Keep a literal-specific overload with an explanation alongside the main signature.
+      const visible = signatures.filter(signature => !(hasGeneralCall && signature.literalArgument && signature.description))
+      const overview = visible.find(signature => signature.description)?.description ?? description
+      const notes = [...new Set(signatures.flatMap(signature =>
+        signature.description && signature.description !== overview ? [signature.description] : []))]
+      const code = visible.map(signature => signature.preview).join("\n\n")
+      const relatedTypes = signatures.length
+        ? signatures.flatMap(({ typeNodes }, index) => typeNodes
+          ? typeNodes.flatMap(typeReferences.fromNode)
+          : typeReferences.fromSignature(calls[index]!))
+        : typeReferences.fromType(type)
       add(name, composables.has(name) ? "composable" : "utility", {
-        signatures: signatures.length ? signatures : undefined,
+        signature: code ? { code, notes: notes.length ? notes : undefined } : undefined,
         type: signatures.length ? undefined : publicType(checker.typeToString(type, undefined, typeFlags)),
-        description,
-        relatedTypes: [...new Set(calls.length ? calls.flatMap(typeReferences.fromSignature) : typeReferences.fromType(type))],
+        description: overview,
+        relatedTypes: [...new Set(result ? [result.key, ...relatedTypes] : relatedTypes)],
       });
     } else if (target.flags & ts.SymbolFlags.Type) {
       if (/^UI[A-Z]/.test(name)) throw new Error(`Prefixed public type: ${name}`);
@@ -239,21 +253,29 @@ export function createPublicApiFormatter() {
   }
 
   async function formatMembers<Member extends DeclaredApiMember>(members: Member[]): Promise<Member[]> {
-    return Promise.all(members.map(async member => ({ ...member, type: await formatMemberType(member.type) })));
+    return Promise.all(members.map(async member => {
+      const type = await formatMemberType(member.type)
+      return { ...member, type, typeSummary: summarizeReferenceType(type, true) }
+    }))
   }
 
-  async function formatSignature(name: string, signature: string) {
-    return (await formatDocsCode(`declare function ${name}${signature}`, referenceFormat)).trimEnd();
+  async function formatDeclaration(declaration: string) {
+    return (await formatDocsCode(declaration, referenceFormat)).trimEnd()
   }
 
-  return async function formatDetail<Member extends DeclaredApiMember>(name: string, detail: PublicApiDetail<Member>): Promise<PublicApiDetail<Member>> {
+  return async function formatDetail<Member extends DeclaredApiMember>(detail: PublicApiDetail<Member>): Promise<PublicApiDetail<Member>> {
+    const declaration = detail.declaration && await formatDeclaration(detail.declaration)
+    const type = detail.type && await formatMemberType(detail.type)
+    const typeCode = declaration ?? type
+    const call = detail.signature
     return {
       ...detail,
       members: detail.members && await formatMembers(detail.members),
       methods: detail.methods && await formatMembers(detail.methods),
-      declaration: detail.declaration && (await formatDocsCode(detail.declaration, referenceFormat)).trimEnd(),
-      type: detail.type && await formatMemberType(detail.type),
-      signatures: detail.signatures && await Promise.all(detail.signatures.map(signature => formatSignature(name, signature))),
+      declaration,
+      type,
+      typeSummary: typeCode ? summarizeReferenceType(typeCode, !declaration) : undefined,
+      signature: call && { ...call, code: await formatDeclaration(call.code) },
     };
   };
 }

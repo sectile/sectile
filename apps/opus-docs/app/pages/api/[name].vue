@@ -15,6 +15,7 @@ const route = useRoute();
 const item = items.find(item => item.slug === route.params.name)!;
 const { data: detail } = await useAsyncData(`docs-api:${item.slug}`, () => load[item.slug]!());
 const declaration = computed(() => publicApiDeclaration(detail.value));
+const signature = computed(() => detail.value?.signature)
 const guideTopic = docsTopicPages.find(topic => "relatedApi" in topic && topic.relatedApi.some(name => name === item.name));
 const guidePath = guideTopic?.path ?? (item.guide ? `/components/${item.guide}` : undefined);
 const guideTarget = guidePath ? { path: guidePath, hash: item.guidePart ? `#${item.guidePart}` : "" } : undefined;
@@ -60,13 +61,16 @@ const relatedTypes = computed(() => resolveApiTypes(types, [
       <p v-if="item.factory">{{ item.name }}은 <UIAnchor :to="publicApiPath(publicApiSlug(importName))"><code>{{ importName }}</code></UIAnchor> 반환값에 포함됩니다.</p>
       <p v-if="guideTarget"><UIAnchor :to="guideTarget">사용법과 예제</UIAnchor></p>
     </PlaygroundExampleSection>
-    <PlaygroundExampleSection v-if="detail?.signatures?.length || declaration" id="signature"
-      :title="item.kind === 'type' ? '타입 선언' : '시그니처'">
+    <PlaygroundExampleSection v-if="signature || declaration" id="signature"
+      :title="signature ? '시그니처' : '타입 선언'">
       <p v-if="detail?.description">{{ detail.description }}</p>
-      <PlaygroundCodeBlock v-for="(signature, index) in detail?.signatures" :key="signature"
-        class="docs-api__code docs-reference-frame" :code="signature" language="typescript" :label="`${item.name} 시그니처 ${index + 1}`" />
-      <PlaygroundCodeBlock v-if="declaration"
-        class="docs-api__code docs-reference-frame" :code="declaration" language="typescript" :label="`${item.name} 선언`" />
+      <template v-if="signature">
+        <PlaygroundCodeBlock class="docs-api__code docs-reference-frame" :code="signature.code"
+          language="typescript" :label="`${item.name} 시그니처`" />
+        <p v-for="note in signature.notes" :key="note">{{ note }}</p>
+      </template>
+      <DocsDeclaration v-else-if="declaration" class="docs-api__code"
+        :code="declaration" :summary="detail?.typeSummary" :label="item.name" />
     </PlaygroundExampleSection>
     <PlaygroundExampleSection v-if="returnedComponents.length" id="returned-components" title="반환 컴포넌트">
       <ul class="docs-index__items" role="list">
@@ -110,7 +114,6 @@ const relatedTypes = computed(() => resolveApiTypes(types, [
   min-inline-size: 0;
 }
 
-.docs-api__code + .docs-api__code { margin-block-start: var(--ui-space-sm); }
 .docs-api__members > div { padding: var(--ui-space-md); }
 .docs-api__members > div + div { border-block-start: 1px solid var(--ui-color-divider); }
 .docs-api__members :deep(.docs-reference-row > :is(dt, dd)) { overflow-wrap: anywhere; }

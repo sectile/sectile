@@ -10,6 +10,20 @@ export function createApiTypeReferences(
   const checker = program.getTypeChecker();
   const resolve = (symbol: ts.Symbol) => symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
   const publicSymbols = new Map([...exports].map(([name, symbol]) => [resolve(symbol), name]));
+  const returnAliases = new Map<ts.Symbol, ts.Symbol>()
+  for (const symbol of publicSymbols.keys()) {
+    const alias = symbol.declarations?.find(ts.isTypeAliasDeclaration)
+    if (!alias || alias.typeParameters?.length || !ts.isTypeReferenceNode(alias.type)) continue
+    const { typeName, typeArguments } = alias.type
+    if (!ts.isIdentifier(typeName) || typeName.text !== "ReturnType" || typeArguments?.length !== 1) continue
+    const source = typeArguments[0]!
+    if (!ts.isTypeQueryNode(source) || source.typeArguments?.length) continue
+    const callable = checker.getSymbolAtLocation(source.exprName)
+    const utility = checker.getSymbolAtLocation(typeName)
+    if (callable && utility?.declarations?.some(node => program.isSourceFileDefaultLibrary(node.getSourceFile()))) {
+      returnAliases.set(resolve(callable), symbol)
+    }
+  }
   const declarations = new Map<string, { item: PublicApiTypeReference; node: Declaration; symbol: ts.Symbol }>();
   const typeReferences = new Map<ts.Type, readonly string[]>();
 
@@ -60,6 +74,11 @@ export function createApiTypeReferences(
     return fromNode(checker.signatureToSignatureDeclaration(signature, ts.SyntaxKind.FunctionType, undefined, flags));
   }
 
+  function returnAlias(callable: ts.Symbol) {
+    const symbol = returnAliases.get(callable)
+    if (symbol) return { name: publicSymbols.get(symbol)!, key: record(symbol)! }
+  }
+
   function previews() {
     const types = new Map<string, { item: PublicApiTypeReference; detail?: Omit<PublicApiDetail, "members" | "methods"> }>();
     for (const [key, { item, node, symbol }] of declarations) {
@@ -73,5 +92,5 @@ export function createApiTypeReferences(
     return types;
   }
 
-  return { fromNode, fromType, fromSignature, previews };
+  return { fromNode, fromType, fromSignature, returnAlias, previews };
 }
