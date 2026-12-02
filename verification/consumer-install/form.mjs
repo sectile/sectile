@@ -148,13 +148,16 @@ async function fixture(name, dependencies) {
   const directory = join(temporary, name);
   await mkdir(directory, { recursive: true });
   await writeFile(join(directory, 'package.json'), `${JSON.stringify({ private: true, type: 'module' }, null, 2)}\n`);
+  const frameworkOverrides = dependencies.includes(vueDependency.entryTarball) ? vueDependency.overrides : {};
   await writeFile(join(directory, 'pnpm-workspace.yaml'), [
     'packages:',
     "  - '.'",
     'overrides:',
+    // Do not offer a tarball for a peer that this fixture leaves absent.
     ...Object.entries(tarballs)
+      .filter(([, path]) => dependencies.includes(path))
       .map(([packageName, path]) => `  '@sectile/${packageName}': 'file:${path}'`),
-    ...Object.entries(vueDependency.overrides)
+    ...Object.entries(frameworkOverrides)
       .map(([packageName, path]) => `  '${packageName}': 'file:${path}'`),
     '',
   ].join('\n'));
