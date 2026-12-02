@@ -63,6 +63,10 @@ import type { PositionRect } from '@sectile/dom/position';
 const contextPoint: PositionRect = { x: 10, y: 20, width: 0, height: 0 };
 const rectPopover: PopoverOptions = { root: document.createElement('div'), anchorRect: contextPoint };
 const rectTooltip: TooltipOptions = { root: document.createElement('div'), anchorRect: contextPoint };
+const anchorListener = {
+  onAnchorPositioned(anchor) { const target: HTMLElement = anchor; void target; },
+} satisfies Pick<PopoverOptions & TooltipOptions, 'onAnchorPositioned'>;
+void anchorListener;
 const unchangedElementAnchor: HTMLElement | undefined = rectPopover.anchor;
 declare const rectPopup: PopoverConnection;
 rectPopup.prepareMove(); rectPopup.completeMove(); rectPopup.completeMove(false);

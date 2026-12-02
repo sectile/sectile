@@ -1,10 +1,10 @@
-import type { PositionOptions, PositionRect } from '../position.js';
+import type { PopupAnchorPositionedHandler, PositionOptions, PositionRect } from '../position.js';
 export { snapshotPositionRect } from './position/connection.js';
 import type { PopupBehaviorErrorCode, PopupBehaviorOptions, PopupDismissalOptions } from './popup/connection.js';
 import { assertPopupWritable, type DOMPopupConnection, type DOMLayerReparentErrorCode, type DOMLayerPresentationListener, type DOMLayerPresentationSubscription, type LayerHostConnection, type LayerHostTransferErrorCode } from './popup/connection.js';
 import type { Result } from '@sectile/core';
 import type { RevisionSnapshot } from '@sectile/core/revision';
-import { assertPositionOptions, snapshotPositionRect, createPosition, manualPositionConnection, type PositionConnection } from './position/connection.js';
+import { assertPositionOptions, snapshotPositionRect, createPosition, manualPositionConnection, type DOMPositionOptions, type PositionConnection } from './position/connection.js';
 
 /** Replacement positioning options. Omitted fields use the construction defaults. */
 export interface PopupPositionOptions extends PositionOptions {
@@ -22,9 +22,10 @@ interface PositionedPopupOptions extends PositionOptions {
   readonly trigger?: HTMLElement;
   readonly arrow?: HTMLElement;
   readonly position?: boolean;
+  readonly onAnchorPositioned?: PopupAnchorPositionedHandler;
 }
 
-export class PositionedPopup<State, Event> implements DOMPopupConnection<State, Event> {
+export class PositionedPopup<State extends { readonly open: boolean }, Event> implements DOMPopupConnection<State, Event> {
   readonly #popup: DOMPopupConnection<State, Event>;
   #position: PositionConnection;
   readonly #root: HTMLElement;
@@ -32,6 +33,8 @@ export class PositionedPopup<State, Event> implements DOMPopupConnection<State, 
   #anchorRect: PositionRect | undefined;
   readonly #trigger: HTMLElement | undefined;
   readonly #arrow: HTMLElement | undefined;
+  readonly #onAnchorPositioned: PopupAnchorPositionedHandler | undefined;
+  #pendingAnchor: HTMLElement | undefined;
   #suspended = false;
   #connected = true;
 
@@ -43,11 +46,13 @@ export class PositionedPopup<State, Event> implements DOMPopupConnection<State, 
     this.#reference = options.anchor ?? options.trigger;
     this.#anchorRect = snapshotPositionRect(options.anchorRect);
     this.#arrow = options.arrow;
-    this.#position = this.#createPosition(options, this.#reference, this.#anchorRect);
+    this.#onAnchorPositioned = options.onAnchorPositioned;
+    this.#position = options.position === false ? manualPositionConnection
+      : createPosition(this.#positionOptions(options, this.#reference, this.#anchorRect));
   }
 
-  #createPosition(options: PopupPositionOptions, reference: HTMLElement | undefined, anchorRect: PositionRect | undefined): PositionConnection {
-    return options.position === false ? manualPositionConnection : createPosition({
+  #positionOptions(options: PopupPositionOptions, reference: HTMLElement | undefined, anchorRect: PositionRect | undefined): DOMPositionOptions {
+    return {
       root: this.#root,
       reference,
       anchorRect,
@@ -69,7 +74,16 @@ export class PositionedPopup<State, Event> implements DOMPopupConnection<State, 
       hideWhenDetached: options.hideWhenDetached,
       strategy: options.strategy,
       tracking: options.tracking,
-    });
+    };
+  }
+
+  #notifyAnchorPositioned(reference: HTMLElement): void {
+    if (this.#pendingAnchor !== reference) return;
+    this.#pendingAnchor = undefined;
+    if (this.#canUpdatePosition() && this.#popup.getSnapshot().state.open && !this.#root.hidden
+      && this.#root.isConnected && reference.isConnected && reference.getClientRects().length > 0) {
+      this.#onAnchorPositioned?.(reference);
+    }
   }
   public getSnapshot(): RevisionSnapshot<State> { return this.#popup.getSnapshot(); }
   public getActive(): boolean { return this.#popup.getActive(); }
@@ -88,14 +102,30 @@ export class PositionedPopup<State, Event> implements DOMPopupConnection<State, 
   public completeMove(restoreFocus = true): void { this.#popup.completeMove(restoreFocus); if (restoreFocus) this.updatePosition(); }
   public suspend(): void { this.#popup.suspend(); }
   public resume(): void { this.#popup.resume(); }
-  public suspendResources(): void { this.#suspended = true; this.#position.disconnect(); }
+  public suspendResources(): void {
+    this.#suspended = true;
+    this.#pendingAnchor = undefined;
+    this.#position.disconnect();
+  }
   public resumeResources(): void { if (this.#connected) { this.#suspended = false; this.updatePosition(); } }
   public disconnect(): void {
     assertPopupWritable(this.#root);
     this.#connected = false;
+    this.#pendingAnchor = undefined;
     try { this.#popup.disconnect(); } finally { this.#position.disconnect(); }
   }
-  public updatePosition(): void { if (this.#connected && !this.#suspended && this.#popup.getActive()) this.#position.update(); }
+  #canUpdatePosition(): boolean { return this.#connected && !this.#suspended && this.#popup.getActive(); }
+  public updatePosition(): void {
+    if (!this.#canUpdatePosition()) return;
+    if (this.#popup.getSnapshot().state.open) {
+      this.#position.update();
+      return;
+    }
+    this.#pendingAnchor = undefined;
+    // A retained exit keeps its last placement while retirement cancels pending work.
+    if (this.#root.hidden) this.#position.disconnect();
+    else this.#position.pause();
+  }
   public syncPosition(options: PopupPositionOptions): void {
     assertPopupWritable(this.#root);
     assertPositionOptions(options);
@@ -106,11 +136,22 @@ export class PositionedPopup<State, Event> implements DOMPopupConnection<State, 
     }
     const reference = anchor === null ? this.#trigger : anchor ?? this.#reference;
     const anchorRect = options.anchorRect === undefined ? this.#anchorRect : snapshotPositionRect(options.anchorRect);
-    const next = this.#createPosition(options, reference, anchorRect);
-    this.#position.disconnect();
+    const canUpdate = this.#canUpdatePosition();
+    const open = this.#popup.getSnapshot().state.open;
+    if (this.#onAnchorPositioned === undefined || !canUpdate || !open || options.position === false) this.#pendingAnchor = undefined;
+    else if (reference !== this.#reference) this.#pendingAnchor = reference;
     this.#reference = reference;
     this.#anchorRect = anchorRect;
-    this.#position = next;
-    this.updatePosition();
+    if (options.position === false) {
+      this.#position.disconnect();
+      this.#position = manualPositionConnection;
+      return;
+    }
+    const next = this.#positionOptions(options, reference, anchorRect);
+    const notify = reference !== undefined && this.#pendingAnchor === reference
+      ? () => this.#notifyAnchorPositioned(reference) : undefined;
+    if (this.#position === manualPositionConnection) this.#position = createPosition(next, notify);
+    else this.#position.reconfigure(next, notify);
+    if (canUpdate) this.#position.update();
   }
 }

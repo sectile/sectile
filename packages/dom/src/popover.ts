@@ -3,7 +3,7 @@ import { applyPopoverEvent, tryCreatePopoverState, type PopoverCommand, type Pop
 import { unwrap } from '@sectile/core/result';
 import type { Result } from '@sectile/core';
 import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime';
-import type { PositionAlign, PositionOptions, PositionRect, PositionSide } from './position.js';
+import type { PopupAnchorPositionedHandler, PositionAlign, PositionOptions, PositionRect, PositionSide } from './position.js';
 import { PositionedPopup, snapshotPositionRect } from './overlay/positioned-popup.js';
 export type { PopupPositionOptions } from './overlay/positioned-popup.js';
 import { createDOMPopup, readPopupOpen, type DOMPopupConnection } from './overlay/popup/connection.js';
@@ -42,6 +42,7 @@ export interface PopoverOptions extends PositionOptions {
   readonly interactOutsideExclusions?: readonly HTMLElement[];
   readonly onInteractOutside?: InteractOutsideHandler;
   readonly onOpenChange?: PopupOpenChangeHandler;
+  readonly onAnchorPositioned?: PopupAnchorPositionedHandler;
   readonly onInitialFocus?: () => void;
   readonly onFocusRestore?: () => void;
   readonly onUpdate?: () => void;

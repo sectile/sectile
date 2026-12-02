@@ -9,6 +9,9 @@ export type PositionTracking = 'events' | 'animation-frame';
 /** A viewport CSS-pixel snapshot. Zero dimensions represent a point. */
 export type PositionRect = Rect;
 
+/** Runs once when an open popup commits a new element anchor. */
+export type PopupAnchorPositionedHandler = (anchor: HTMLElement) => void;
+
 export interface PositionOptions {
   readonly side?: PositionSide;
   readonly align?: PositionAlign;

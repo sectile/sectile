@@ -31,23 +31,47 @@ export interface DOMPositionOptions {
 
 export interface PositionConnection {
   update(): void;
+  reconfigure(options: DOMPositionOptions, onFirstPositioned?: () => void): void;
   syncAnchorRect(rect: PositionRect | undefined): void;
+  pause(): void;
   disconnect(): void;
 }
 
 export const manualPositionConnection: PositionConnection = Object.freeze({
   update(): void {},
+  reconfigure(): void {},
   syncAnchorRect(): void {},
+  pause(): void {},
   disconnect(): void {},
 });
 
-export function createPosition(options: DOMPositionOptions): PositionConnection {
+export function createPosition(initial: DOMPositionOptions, notify?: () => void): PositionConnection {
+  let options = initial;
   let engine: PositionEngineConnection | undefined;
+  let retainedProjection: (() => void) | undefined;
+  let onFirstPositioned = notify;
   let anchorRect = options.anchorRect;
 
+  const clearRetainedProjection = (): void => {
+    const clear = retainedProjection;
+    retainedProjection = undefined;
+    clear?.();
+  };
   const disconnect = (): void => {
-    engine?.disconnect();
+    const current = engine;
     engine = undefined;
+    onFirstPositioned = undefined;
+    try { current?.disconnect(); }
+    finally { clearRetainedProjection(); }
+  };
+  const pause = (): void => {
+    const current = engine;
+    engine = undefined;
+    onFirstPositioned = undefined;
+    if (current === undefined) return;
+    // A replacement that has not projected yet does not supersede the retained owner.
+    if (retainedProjection === undefined) retainedProjection = current.retire();
+    else current.disconnect();
   };
   const update = (): void => {
     const reference = options.reference;
@@ -75,20 +99,33 @@ export function createPosition(options: DOMPositionOptions): PositionConnection 
         strategy: options.strategy,
         tracking: options.tracking,
         onPositioned: options.onPositioned,
+        onFirstPositioned,
       };
-      engine = createPositionEngine(engineOptions);
+      onFirstPositioned = undefined;
+      engine = createPositionEngine(engineOptions, retainedProjection === undefined ? undefined : clearRetainedProjection);
       engine.connect();
       return;
     }
     engine.update();
   };
 
-  return Object.freeze({ update, disconnect, syncAnchorRect(rect: PositionRect | undefined): void {
-    const next = snapshotPositionRect(rect);
-    disconnect();
-    anchorRect = next;
-    update();
-  } });
+  return Object.freeze({
+    update,
+    pause,
+    disconnect,
+    reconfigure(next: DOMPositionOptions, notify?: () => void): void {
+      pause();
+      options = next;
+      anchorRect = next.anchorRect;
+      onFirstPositioned = notify;
+    },
+    syncAnchorRect(rect: PositionRect | undefined): void {
+      const next = snapshotPositionRect(rect);
+      disconnect();
+      anchorRect = next;
+      update();
+    },
+  });
 }
 
 function canPosition(root: HTMLElement, reference: HTMLElement): boolean {

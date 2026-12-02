@@ -5,7 +5,7 @@ export type { InteractOutsideEvent, InteractOutsideHandler } from './interact-ou
 import { unwrap } from '@sectile/core/result';
 import type { Result } from '@sectile/core';
 import { applyTooltipEvent, tryCreateTooltipState, type TooltipCommand, type TooltipEvent, type TooltipState } from '@sectile/core/tooltip';
-import type { PositionAlign, PositionOptions, PositionRect, PositionSide } from './position.js';
+import type { PopupAnchorPositionedHandler, PositionAlign, PositionOptions, PositionRect, PositionSide } from './position.js';
 import { PositionedPopup, snapshotPositionRect } from './overlay/positioned-popup.js';
 export type { PopupPositionOptions } from './overlay/positioned-popup.js';
 import { createDOMPopup, readPopupOpen, type DOMPopupConnection, type PopupBehaviorOptions, type PopupBehaviorErrorCode } from './overlay/popup/connection.js';
@@ -34,6 +34,7 @@ export interface TooltipOptions extends PositionOptions, TooltipTimingOptions {
   readonly interactOutsideExclusions?: readonly HTMLElement[];
   readonly onInteractOutside?: InteractOutsideHandler;
   readonly onOpenChange?: import('./overlay/popup/connection.js').PopupOpenChangeHandler;
+  readonly onAnchorPositioned?: PopupAnchorPositionedHandler;
   readonly onUpdate?: () => void;
   readonly manageVisibility?: boolean;
   readonly retainExit?: boolean;

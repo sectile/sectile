@@ -311,6 +311,66 @@ test('positioned popup configuration keeps active and retained admission while r
   }
 });
 
+test('retargeting preserves the previous placement and retires superseded work', async () => {
+  for (const create of [createPopover, createTooltip]) {
+    const fixture = createPositionFixture();
+    const before = readPositionSourceRegistryDiagnostics();
+    const document = fixture.window.document;
+    const second = document.createElement('button'), third = document.createElement('button');
+    document.body.append(second, third);
+    for (const [anchor, x] of [[second, 100], [third, 200]]) {
+      setRect(anchor, { x, y: 100, width: 20, height: 20 });
+      anchor.getClientRects = () => [anchor.getBoundingClientRect()];
+    }
+    fixture.root.style.left = '3px';
+    const placements = [];
+    const options = { strategy: 'fixed', side: 'bottom', align: 'start', avoidCollisions: false,
+      sideOffset: 0, collisionBoundary: fixture.boundary, tracking: 'animation-frame' };
+    const popup = create({ ...options, root: fixture.root, trigger: fixture.reference, defaultOpen: true,
+      retainExit: true, manageVisibility: false, autoFocus: false,
+      onAnchorPositioned: anchor => placements.push([anchor, fixture.root.style.left]) });
+    try {
+      fixture.frames.flush();
+      const initial = fixture.root.style.cssText;
+      const subscriptions = readPositionSourceRegistryDiagnostics().callbacks;
+      for (const anchor of [second, third]) {
+        popup.syncPosition({ ...options, anchor });
+        assert.equal(fixture.root.style.cssText, initial);
+        assert.equal(fixture.frames.pending, 1);
+        assert.equal(readPositionSourceRegistryDiagnostics().callbacks, subscriptions);
+        assert.equal(fixture.resizeObservers.filter(observer => !observer.disconnected).length, 1);
+      }
+      fixture.frames.flush();
+      await Promise.resolve();
+      assert.deepEqual(placements, [[third, '200px']]);
+      popup.syncPosition({ ...options, sideOffset: 4 });
+      assert.equal(fixture.root.style.top, '120px');
+      fixture.frames.flush();
+      await Promise.resolve();
+      assert.equal(fixture.root.style.top, '124px');
+      assert.deepEqual(placements, [[third, '200px']]);
+
+      popup.syncPosition({ ...options, anchor: second });
+      popup.handleEvent('close');
+      assert.equal(fixture.frames.pending, 0);
+      assert.equal(fixture.root.style.left, '200px');
+      assert.equal(fixture.root.style.top, '124px');
+      fixture.frames.flush();
+      await Promise.resolve();
+      assert.deepEqual(placements, [[third, '200px']]);
+      assert.equal(readPositionSourceRegistryDiagnostics().callbacks, before.callbacks);
+    } finally {
+      popup.destroy();
+      assert.equal(fixture.root.style.left, '3px');
+      assert.equal(fixture.root.style.top, '');
+      assert.equal(fixture.frames.pending, 0);
+      assert.ok(fixture.resizeObservers.every(observer => observer.disconnected));
+      assert.equal(readPositionSourceRegistryDiagnostics().physicalListeners, before.physicalListeners);
+      fixture.close();
+    }
+  }
+});
+
 test('triggerless positioned popups clear and restore only their geometry reference', () => {
   for (const create of [createPopover, createTooltip]) {
     const fixture = createPositionFixture(), before = readPositionSourceRegistryDiagnostics();
@@ -461,6 +521,8 @@ test('CSS route admits its exact geometry expressions and owns no measured layou
   window.CSS.supports = () => true;
   window.CSS.supports = (property) => property !== 'translate';
   assert.equal(selectPositionRoute({ root, reference, avoidCollisions: false }), 'javascript');
+  window.CSS.supports = (property, value) => property !== 'position-visibility' || value === 'anchors-visible';
+  assert.equal(selectPositionRoute({ root, reference, avoidCollisions: false, hideWhenDetached: true }), 'javascript');
   window.CSS.supports = () => true;
   reference.style.setProperty('anchor-name', '--application-anchor'); root.style.position = 'relative';
   root.dataset.positionRoute = 'application';

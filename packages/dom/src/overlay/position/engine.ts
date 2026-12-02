@@ -48,6 +48,7 @@ export interface PositionEngineOptions {
   readonly onLayout?: (layout: AnchoredLayout) => void;
   /** Completion notification without requesting measured layout observables. */
   readonly onPositioned?: (() => void) | undefined;
+  readonly onFirstPositioned?: (() => void) | undefined;
 }
 
 export interface PositionEngineDiagnostics {
@@ -78,6 +79,8 @@ export interface PositionEngineConnection {
   readonly route: PositionRoute;
   connect(): void;
   update(): void;
+  /** Stop all tracking and return the cleanup for the last projected styles. */
+  retire(): () => void;
   disconnect(): void;
   diagnostics(): PositionEngineDiagnostics;
 }
@@ -143,6 +146,7 @@ interface Measurement {
 const scrollSources = new WeakMap<EventTarget, SourceEntry>();
 const resizeSources = new WeakMap<EventTarget, SourceEntry>();
 const registry = { physicalListeners: 0, callbacks: 0, dispatches: 0, affectedDispatches: 0 };
+const cssAnchorVisibility = 'anchor-valid anchor-visible';
 let anchorSequence = 0;
 
 export function detectPositionEngineCapabilities(view: Window): PositionEngineCapabilities {
@@ -152,7 +156,7 @@ export function detectPositionEngineCapabilities(view: Window): PositionEngineCa
     anchorName: supports('anchor-name', '--sectile-probe'),
     positionAnchor: supports('position-anchor', '--sectile-probe'),
     positionArea: supports('position-area', 'bottom'),
-    positionVisibility: supports('position-visibility', 'anchors-visible'),
+    positionVisibility: supports('position-visibility', cssAnchorVisibility),
     anchorGeometry: supports('width', 'anchor-size(width)')
       && supports('height', 'anchor-size(height)')
       && supports('max-width', 'max(0px, calc(100% - 8px))')
@@ -216,7 +220,7 @@ export function readPositionSourceRegistryDiagnostics(): PositionSourceRegistryD
   return Object.freeze({ ...registry });
 }
 
-export function createPositionEngine(options: PositionEngineOptions): PositionEngineConnection {
+export function createPositionEngine(options: PositionEngineOptions, releasePreviousProjection?: () => void): PositionEngineConnection {
   assertOptions(options);
   const request = resolvePositionOptions(options);
   options = request;
@@ -255,6 +259,28 @@ export function createPositionEngine(options: PositionEngineOptions): PositionEn
   let connected = false;
   let generation = 0;
   let anchorName: string | undefined;
+  let firstPositioned = options.onFirstPositioned;
+
+  const notifyFirstPositioned = (): void => {
+    const notify = firstPositioned;
+    if (notify === undefined) return;
+    firstPositioned = undefined;
+    const expectedGeneration = generation;
+    queueMicrotask(() => {
+      if (connected && generation === expectedGeneration) notify();
+    });
+  };
+
+  const releasePrevious = (): void => {
+    const release = releasePreviousProjection;
+    releasePreviousProjection = undefined;
+    release?.();
+  };
+
+  const setJavaScriptPositioning = (): void => {
+    writeStyle(ownedStyles, options.root, 'position', options.strategy ?? 'absolute', diagnostics);
+    if (options.arrow !== undefined) writeStyle(ownedStyles, options.arrow, 'position', 'absolute', diagnostics);
+  };
 
   const cancelFrame = (): void => {
     if (frame === undefined) return;
@@ -295,6 +321,10 @@ export function createPositionEngine(options: PositionEngineOptions): PositionEn
   };
 
   const updateJavaScript = (): void => {
+    if (releasePreviousProjection !== undefined) {
+      releasePrevious();
+      setJavaScriptPositioning();
+    }
     const measurement = measure(options, clippingAncestors, referenceClippingAncestors, fixedBlock, hasScaleBasis, diagnostics);
     if (measurement === null) {
       writeStyle(ownedStyles, options.root, 'visibility', 'hidden', diagnostics);
@@ -316,6 +346,7 @@ export function createPositionEngine(options: PositionEngineOptions): PositionEn
     diagnostics.candidateCount += layout.candidateCount;
     projectJavaScript(options, layout, measurement, ownedStyles, ownedData, diagnostics);
     diagnostics.completedUpdates += 1;
+    notifyFirstPositioned();
     options.onLayout?.(layout);
     options.onPositioned?.();
   };
@@ -366,9 +397,11 @@ export function createPositionEngine(options: PositionEngineOptions): PositionEn
     connected = true;
     generation += 1;
     if (route === 'css-anchor') {
+      releasePrevious();
       anchorName = `--sectile-anchor-${++anchorSequence}`;
       projectCSS(options, anchorName, ownedStyles, ownedData, diagnostics);
       diagnostics.completedUpdates += 1;
+      notifyFirstPositioned();
       options.onPositioned?.();
       return;
     }
@@ -413,13 +446,16 @@ export function createPositionEngine(options: PositionEngineOptions): PositionEn
       observeReferencePaint();
       diagnostics.layoutObservers += 1;
     }
-    writeStyle(ownedStyles, options.root, 'position', options.strategy ?? 'absolute', diagnostics);
-    if (options.arrow !== undefined) writeStyle(ownedStyles, options.arrow, 'position', 'absolute', diagnostics);
-    if (options.root.style.left === '' && options.root.style.top === '') writeStyle(ownedStyles, options.root, 'visibility', 'hidden', diagnostics);
+    if (releasePreviousProjection === undefined) {
+      setJavaScriptPositioning();
+      if (options.root.style.left === '' && options.root.style.top === '') {
+        writeStyle(ownedStyles, options.root, 'visibility', 'hidden', diagnostics);
+      }
+    }
     schedule();
   };
 
-  const disconnect = (): void => {
+  const stopTracking = (): void => {
     if (!connected) return;
     connected = false;
     generation += 1;
@@ -441,9 +477,12 @@ export function createPositionEngine(options: PositionEngineOptions): PositionEn
     referenceClippingAncestors = Object.freeze([]);
     fixedBlock = null;
     hasScaleBasis = false;
+    anchorName = undefined;
+  };
+
+  const clearProjection = (): void => {
     restoreOwned(ownedStyles, false);
     restoreOwned(ownedData, true);
-    anchorName = undefined;
   };
 
   return Object.freeze({
@@ -460,7 +499,14 @@ export function createPositionEngine(options: PositionEngineOptions): PositionEn
         schedule();
       }
     },
-    disconnect,
+    retire: (): (() => void) => {
+      stopTracking();
+      return clearProjection;
+    },
+    disconnect: (): void => {
+      stopTracking();
+      clearProjection();
+    },
     diagnostics: (): PositionEngineDiagnostics => Object.freeze({ route, ...diagnostics }),
   });
 }
@@ -755,7 +801,7 @@ function projectCSS(
   const crossTranslate = align === 'start' ? '0%' : align === 'center' ? '-50%' : '-100%';
   writeStyle(styles, options.root, 'translate', vertical ? `${crossTranslate} 0%` : `0% ${crossTranslate}`, diagnostics);
   writeStyle(styles, options.root, 'position-try-fallbacks', '', diagnostics);
-  writeStyle(styles, options.root, 'position-visibility', (options.hideWhenDetached ?? false) ? 'anchors-visible' : '', diagnostics);
+  writeStyle(styles, options.root, 'position-visibility', (options.hideWhenDetached ?? false) ? cssAnchorVisibility : '', diagnostics);
   writeStyle(styles, options.root, sideMargin(side), `${options.sideOffset ?? 8}px`, diagnostics);
   writeStyle(styles, options.root, '--sectile-position-anchor-width', 'anchor-size(width)', diagnostics);
   writeStyle(styles, options.root, '--sectile-position-anchor-height', 'anchor-size(height)', diagnostics);
