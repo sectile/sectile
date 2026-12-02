@@ -856,6 +856,44 @@ test('DOM navigation menu preserves native navigation roles and toggles panels',
   assert.equal(panel.hidden, true);
 });
 
+test('pointer clicks retain the branch cursor at every depth across DOM menu profiles', () => {
+  const profiles = [
+    ['Menu', createMenu, false],
+    ['Menubar', createMenubar, false],
+    ['NavigationMenu', createNavigationMenu, false],
+    ['MenuButton', createMenuButton, true],
+    ['ContextMenu', createContextMenu, true],
+  ];
+  const items = [{ id: 'file', parentID: null }, { id: 'export', parentID: 'file' }, { id: 'pdf', parentID: 'export' }];
+  for (const [name, create, popup] of profiles) {
+    const root = new FakeElement();
+    const file = new FakeElement();
+    const exportItem = new FakeElement();
+    const pdf = new FakeElement();
+    const menu = create({ root, items, ...(popup ? { trigger: new FakeElement(), defaultOpen: true, position: false } : {}) });
+    const click = (target, detail = 1) => root.emit('click', { detail, composedPath: () => [target, root] });
+    try {
+      menu.setItemAttributes(file, 'file');
+      menu.setItemAttributes(exportItem, 'export');
+      menu.setItemAttributes(pdf, 'pdf');
+
+      click(file);
+      assert.deepEqual(menu.state.openPath, ['file'], name);
+      assert.equal(menu.state.cursor.current, 'file', name);
+
+      click(exportItem);
+      assert.deepEqual(menu.state.openPath, ['file', 'export'], name);
+      assert.equal(menu.state.cursor.current, 'export', name);
+
+      click(exportItem);
+      assert.deepEqual(menu.state.openPath, ['file'], name);
+      click(exportItem, 0);
+      assert.deepEqual(menu.state.openPath, ['file', 'export'], name);
+      assert.equal(menu.state.cursor.current, 'pdf', name);
+    } finally { menu.destroy(); }
+  }
+});
+
 test('standalone menu roots preserve consumer-authored hidden state', () => {
   const root = new FakeElement();
   root.setAttribute('hidden', 'until-found');

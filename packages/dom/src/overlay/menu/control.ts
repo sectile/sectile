@@ -215,11 +215,9 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
         && (options.disabled === true || this.#policies.disabled?.(id) === true)) { event.preventDefault(); return; }
       const wasOpen = this.getSnapshot().state.openPath.includes(id);
       this.handleEvent({ type: 'focus', id });
-      if (this.#policies.disabled?.(id) !== true && (this.#tree.isLeaf(id) || !wasOpen)) {
-        this.handleEvent(this.#tree.isLeaf(id) ? 'invoke'
-          : this.#options.kind === 'menu-button' && this.#options.triggerMode !== 'context-menu' && event.detail > 0
-            ? { type: 'open-submenu', focus: false } : 'open-submenu');
-      }
+      if (this.#policies.disabled?.(id) === true) return;
+      if (this.#tree.isLeaf(id)) this.handleEvent('invoke');
+      else if (!wasOpen) this.handleEvent(event.detail > 0 ? { type: 'open-submenu', focus: false } : 'open-submenu');
     };
     this.#triggerClick = (event) => {
       if (!this.getActive() || event.defaultPrevented) return;
