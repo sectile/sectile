@@ -20,6 +20,7 @@ const label = computed(() => {
 const root = useTemplateRef<HTMLElement>("root");
 const viewport = useTemplateRef<HTMLElement>("viewport");
 const track = useTemplateRef<HTMLElement>("track");
+const revealing = ref(false)
 const offset = ref(0);
 const motionStyle = computed(() => offset.value ? {
   "--ui-overflow-text-offset": `${offset.value}px`,
@@ -36,6 +37,7 @@ watch([root, viewport, track, () => props.trigger, () => props.disabled], ([elem
   const { signal } = listeners;
   const reducedMotion = view.matchMedia("(prefers-reduced-motion: reduce)");
   const hasVisibleFocus = () => target.matches(":focus-visible") || Boolean(target.querySelector(":focus-visible"));
+  const hasInteractiveContent = () => Boolean(line.querySelector("[href], button, input, select, textarea, [tabindex], [contenteditable]"))
   let hovered = false;
   let focused = hasVisibleFocus();
   let active = false;
@@ -48,11 +50,13 @@ watch([root, viewport, track, () => props.trigger, () => props.disabled], ([elem
   const schedule = () => {
     view.clearTimeout(timer);
     offset.value = 0;
+    revealing.value = active && !hasInteractiveContent()
     if (!active) return;
     timer = view.setTimeout(() => {
       const available = clip.clientWidth;
       const hidden = line.scrollWidth - available;
-      if (!available || hidden <= 0 || line.querySelector("[href], button, input, select, textarea, [tabindex], [contenteditable]")) return;
+      revealing.value = !hasInteractiveContent()
+      if (!available || hidden <= 0 || !revealing.value) return;
       const rtl = view.getComputedStyle(clip).direction === "rtl";
       offset.value = rtl ? hidden : -hidden;
     }, 300);
@@ -117,13 +121,14 @@ watch([root, viewport, track, () => props.trigger, () => props.disabled], ([elem
     view.clearTimeout(timer);
     view.cancelAnimationFrame(focusFrame);
     stopWatchingContent();
+    revealing.value = false
     offset.value = 0;
   });
 }, { flush: "post" });
 </script>
 
 <template>
-  <span ref="root" class="ui-overflow-text" :data-revealed="offset !== 0 || undefined">
+  <span ref="root" class="ui-overflow-text" :data-revealing="revealing || undefined" :data-revealed="offset !== 0 || undefined">
     <span ref="viewport" class="ui-overflow-text__viewport">
       <span ref="track" class="ui-overflow-text__track" :style="motionStyle"><slot>{{ label.text }}</slot></span>
     </span><span v-if="label.suffix" class="ui-overflow-text__suffix">{{ label.suffix }}</span>
@@ -155,6 +160,10 @@ watch([root, viewport, track, () => props.trigger, () => props.disabled], ([elem
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .ui-overflow-text[data-revealing] .ui-overflow-text__track {
+    text-overflow: clip;
+  }
+
   .ui-overflow-text[data-revealed] .ui-overflow-text__track {
     inline-size: max-content;
     animation: ui-overflow-text-reveal var(--ui-overflow-text-duration) linear both;
