@@ -1,5 +1,14 @@
 # @sectile/vue
 
+## 0.26.0
+
+### Changes
+
+- fix(overlay): reduce anchor handoff overhead and verify package output (395239481)
+- feat(vue): report committed popup anchor changes (210550bec)
+- build: refresh supported workspace dependencies (7970b8b6e)
+- test(browser): verify navigation submenu focus across inputs (09ca59e51)
+
 ## 0.25.0
 
 ### Changes

@@ -1,5 +1,15 @@
 # @sectile/dom
 
+## 0.24.3
+
+### Changes
+
+- fix(dom): release popup placement after retained exit (1ce8b9061)
+- fix(overlay): reduce anchor handoff overhead and verify package output (395239481)
+- fix(dom): retain popup placement through anchor changes (efa0a110c)
+- build: refresh supported workspace dependencies (7970b8b6e)
+- fix(dom): preserve focus when a pointer opens a submenu (05e4e4198)
+
 ## 0.24.2
 
 ### Changes

@@ -1,5 +1,11 @@
 # @sectile/terminal
 
+## 0.15.5
+
+### Changes
+
+- build: refresh supported workspace dependencies (7970b8b6e)
+
 ## 0.15.4
 
 ### Changes

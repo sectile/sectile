@@ -1,14 +1,44 @@
 {
   "schemaVersion": 1,
-  "releaseTag": "release-2026-11-26.1",
+  "releaseTag": "release-2026-12-02.1",
   "packages": [
+    {
+      "name": "@sectile/virtual",
+      "directory": "virtual",
+      "previousVersion": "0.16.3",
+      "version": "0.16.4",
+      "bump": "patch",
+      "tag": "@sectile/virtual@0.16.4",
+      "direct": true,
+      "dependencies": []
+    },
+    {
+      "name": "@sectile/terminal",
+      "directory": "terminal",
+      "previousVersion": "0.15.4",
+      "version": "0.15.5",
+      "bump": "patch",
+      "tag": "@sectile/terminal@0.15.5",
+      "direct": true,
+      "dependencies": []
+    },
     {
       "name": "@sectile/dom",
       "directory": "dom",
-      "previousVersion": "0.24.1",
-      "version": "0.24.2",
+      "previousVersion": "0.24.2",
+      "version": "0.24.3",
       "bump": "patch",
-      "tag": "@sectile/dom@0.24.2",
+      "tag": "@sectile/dom@0.24.3",
+      "direct": true,
+      "dependencies": []
+    },
+    {
+      "name": "@sectile/vue",
+      "directory": "vue",
+      "previousVersion": "0.25.0",
+      "version": "0.26.0",
+      "bump": "minor",
+      "tag": "@sectile/vue@0.26.0",
       "direct": true,
       "dependencies": []
     }

@@ -1,5 +1,11 @@
 # @sectile/virtual
 
+## 0.16.4
+
+### Changes
+
+- build: refresh supported workspace dependencies (7970b8b6e)
+
 ## 0.16.3
 
 ### Changes
