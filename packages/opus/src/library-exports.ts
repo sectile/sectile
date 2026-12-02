@@ -124,6 +124,7 @@ export { createDOMActionSource } from "./components/headless/action-source";
 export type { DataSnapshot, DataSource, DataValue } from "./components/headless/data-source";
 export { useDataSource, type DataController, type DataSourceOptions } from "./components/headless/data-source-controller";
 export { useOverlay, type OverlayController, type OverlayFeedbackState, type OverlayMessages, type OverlayOpenOutcome, type OverlayOptions } from "./components/catalog/overlay-controller";
+export { useSharedOverlay, type SharedOverlayController, type SharedOverlayTarget } from "./components/catalog/anchored-overlay"
 export { default as OverlayMotionSurface } from "./components/catalog/UIOverlayMotionSurface.vue";
 export { default as OverflowText } from "./components/UIOverflowText.vue";
 export { styleTokens, type StyleToken, type StyleTokenKind, type StyleTokenName } from "./style/style-metadata";

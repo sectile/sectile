@@ -342,6 +342,7 @@ export const composableNames = [
   "usePreference",
   "useScrollArea",
   "useScrollSpy",
+  "useSharedOverlay",
   "useShortcuts",
   "useTemporalDisplay",
   "useTemporalFormatter",

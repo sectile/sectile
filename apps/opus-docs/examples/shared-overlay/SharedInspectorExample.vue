@@ -1,0 +1,163 @@
+<script setup lang="ts">
+import { Button, OverlayMotionSurface, defineComponentHandlers, useSharedOverlay } from "@connextable/ui"
+import { Frame, Type, X } from "@lucide/vue"
+import { computed, useId, useTemplateRef } from "vue"
+
+const targets = [
+  {
+    label: "캔버스", side: "start", width: "14rem", icon: Frame,
+    properties: [
+      { label: "크기", value: "1080 × 1350 px" },
+      { label: "배경", value: "아이보리" },
+    ],
+  },
+  {
+    label: "제목 레이어", side: "end", width: "19rem", icon: Type,
+    properties: [
+      { label: "글꼴", value: "Pretendard Bold" },
+      { label: "글자 크기", value: "72 px" },
+      { label: "자간", value: "-1.5 px" },
+      { label: "정렬", value: "가운데" },
+    ],
+  },
+] as const
+
+const { active, anchor, open, activate, close, focusPanel } = useSharedOverlay<(typeof targets)[number]>()
+const panel = useTemplateRef<InstanceType<typeof OverlayMotionSurface>>("panel")
+const panelID = useId()
+const titleID = useId()
+
+const style = computed(() => {
+  const target = active.value?.value
+  if (!target) return
+  const inset = target.side === "start" ? "insetInlineStart" : "insetInlineEnd"
+  return { [inset]: 0, inlineSize: `min(100%, ${target.width})` }
+})
+
+const triggers = targets.map(target => ({
+  target,
+  handlers: defineComponentHandlers(Button, {
+    onClick(event) {
+      const element = event.currentTarget
+      if (!(element instanceof HTMLElement) || !activate(target, element)) return
+      if (event.detail === 0) focusPanel(() => panel.value?.element)
+    },
+  }),
+}))
+
+function closePanel() {
+  close()
+  anchor.value?.focus({ preventScroll: true })
+}
+
+function dismiss(event: KeyboardEvent) {
+  if (!open.value) return
+  event.stopPropagation()
+  closePanel()
+}
+
+const closeHandlers = defineComponentHandlers(Button, { onClick: closePanel })
+</script>
+
+<template>
+  <div class="inspector" @keydown.esc="dismiss">
+    <div class="inspector__tools">
+      <Button v-for="{ target, handlers } in triggers" :key="target.label" v-bind="handlers" :icon="target.icon" size="sm"
+        :variant="open && active?.value === target ? 'soft' : 'outline'" :aria-expanded="open && active?.value === target"
+        :aria-controls="panelID">
+        {{ target.label }}
+      </Button>
+    </div>
+    <div class="inspector__stage">
+      <div class="inspector__artboard" aria-hidden="true"><strong>봄 디자인 강연</strong></div>
+      <OverlayMotionSurface v-show="open" :id="panelID" ref="panel" :open="open" track-anchor tabindex="-1"
+        role="region" :aria-labelledby="titleID" class="inspector__positioner" :style="style">
+        <div v-if="active" class="inspector__panel">
+          <div class="inspector__heading">
+            <strong :id="titleID">{{ active.value.label }}</strong>
+            <Button v-bind="closeHandlers" :icon="X" label="속성 패널 닫기" variant="ghost" size="sm" />
+          </div>
+          <dl class="inspector__properties">
+            <div v-for="property in active.value.properties" :key="property.label">
+              <dt>{{ property.label }}</dt>
+              <dd>{{ property.value }}</dd>
+            </div>
+          </dl>
+        </div>
+      </OverlayMotionSurface>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.inspector {
+  display: grid;
+  gap: var(--ui-space-sm);
+  inline-size: min(100%, 36rem);
+}
+
+.inspector__tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--ui-space-xs);
+}
+
+.inspector__stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-block-size: 13rem;
+  padding: var(--ui-space-md);
+  border: 1px solid var(--ui-color-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-color-surface-muted);
+}
+
+.inspector__artboard {
+  display: grid;
+  place-items: center;
+  inline-size: min(100%, 11rem);
+  aspect-ratio: 4 / 5;
+  padding: var(--ui-space-md);
+  color: var(--ui-color-accent);
+  background: var(--ui-color-accent-soft);
+  text-align: center;
+}
+
+.inspector__positioner {
+  position: absolute;
+  inset-block-start: 0;
+}
+
+.inspector__panel {
+  box-sizing: border-box;
+  block-size: 100%;
+  min-block-size: 0;
+  padding: var(--ui-space-sm) var(--ui-space-md);
+  overflow: auto;
+  border: 1px solid var(--ui-color-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-color-surface);
+  box-shadow: var(--ui-shadow-elevated);
+}
+
+.inspector__heading,
+.inspector__properties > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-sm);
+}
+
+.inspector__properties {
+  display: grid;
+  gap: var(--ui-space-2xs);
+  margin: var(--ui-space-xs) 0;
+  font-size: var(--ui-font-size-body-sm);
+  overflow-wrap: anywhere;
+
+  dt { color: var(--ui-color-text-muted); }
+  dd { margin: 0; text-align: end; }
+}
+</style>

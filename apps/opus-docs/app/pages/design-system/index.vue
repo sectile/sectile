@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PanelTop, SlidersHorizontal, Workflow } from "@lucide/vue";
+import { PanelsTopLeft, PanelTop, SlidersHorizontal, Workflow } from "@lucide/vue"
 import { onMounted, onUnmounted, shallowRef, useTemplateRef } from "vue";
 import { styleTokens } from "@connextable/ui";
 import { docsTopics } from "~/data/docs-navigation";
@@ -8,6 +8,7 @@ const systemGuides = [
   { ...docsTopics.baseStyles, title: "브라우저 기본 스타일 확인하기", icon: PanelTop },
   { ...docsTopics.preferences, title: "UI 환경설정 저장하기", icon: SlidersHorizontal },
   { ...docsTopics.componentEvents, icon: Workflow },
+  { ...docsTopics.sharedOverlay, icon: PanelsTopLeft },
 ];
 
 const colors = [

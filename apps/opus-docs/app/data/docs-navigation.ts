@@ -26,6 +26,12 @@ export const docsTopics = {
     description: "내장 컴포넌트와 사용자 정의 컴포넌트의 이벤트를 타입 안전하게 연결합니다.",
     relatedApi: ["defineComponentHandlers", "ComponentHandlers"],
   },
+  sharedOverlay: {
+    path: "/design-system/shared-overlay",
+    title: "오버레이 패널 공유하기",
+    description: "커스텀 오버레이에서 같은 패널의 내용, 위치, 크기를 전환합니다.",
+    relatedApi: ["useSharedOverlay", "SharedOverlayController", "SharedOverlayTarget", "OverlayMotionSurface"],
+  },
 } as const;
 
 type DocsSectionId = (typeof docsSections)[number]["id"];
@@ -37,7 +43,7 @@ export const docsTopicNavigation: Partial<Record<DocsSectionId, readonly { title
   ],
   design: [
     { title: "스타일", items: [docsTopics.design, docsTopics.baseStyles] },
-    { title: "상태와 이벤트", items: [docsTopics.preferences, docsTopics.componentEvents] },
+    { title: "상태와 동작", items: [docsTopics.preferences, docsTopics.componentEvents, docsTopics.sharedOverlay] },
   ],
 };
 export const docsTopicPages = Object.values(docsTopics);
