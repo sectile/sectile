@@ -1,14 +1,17 @@
 import { ContextMenuContent, ContextMenuRoot, ContextMenuTrigger, MenuButtonContent, MenuButtonRoot, MenuRoot, MenuSeparator, MenuSubContent, MenubarRoot, type MenuRootProps, type MenuRootSlotProps } from "@sectile/vue/menu";
-import { ContextMenuSeparator, ContextMenuSubContent } from "@sectile/vue/context-menu";
-import { MenubarContent, MenubarSeparator } from "@sectile/vue/menubar";
-import { defineComponent, h, mergeProps, type Component, type ComponentPublicInstance, type PropType, type VNode, type VNodeChild } from "vue";
+import { defineComponent, h, mergeProps, type Component, type ComponentPublicInstance, type PropType, type VNodeChild } from "vue"
 import type { RouteLocationRaw } from "vue-router";
 import { controlFlag } from "../control-attrs"
 import { policyBindings, type DirectPolicyProps } from "../policy-props";
 import UIMenuButtonTrigger from "./UIMenuButtonTrigger.vue";
 import UIMenuItem from "./UIMenuItem.vue";
+import UIMenuPanels from "./UIMenuPanels.vue"
 import { actionElement, provideCollectionActions, type CollectionActions } from "./collection-actions";
 import { withAnimatedOverlayPart } from "./overlay-motion-part";
+
+export const UIMenuButtonContent = withAnimatedOverlayPart(MenuButtonContent)
+export const UIContextMenuContent = withAnimatedOverlayPart(ContextMenuContent)
+export const UIMenuSubContent = withAnimatedOverlayPart(MenuSubContent)
 
 type Command = MenuRootProps["items"][number] & {
   readonly label?: string;
@@ -31,8 +34,6 @@ type ComposedMenu<Root extends MenuRootComponent> = new () => Omit<InstanceType<
 };
 
 function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
-  separator: Component;
-  submenu: Component;
   trigger?: Component;
   content?: Component;
   menubar?: boolean;
@@ -63,16 +64,28 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
         }
         const display = (id: string) => labels.get(id) ?? id;
 
-        function renderRows(parent: string | null): VNode[] {
+        function isBranch(id: string, parent: string | null) {
+          return children.has(id) && !!children.get(parent)?.some(item => item.id === id)
+        }
+
+        function renderRows(parent: string | null) {
           return (children.get(parent) ?? []).flatMap(item => {
             const nodes = [h(UIMenuItem, {
               key: `item:${item.id}`, value: item.id, icon: item.icon, tone: item.tone, to: item.to, href: item.href,
               as: parts.menubar && !item.to && !item.href ? "button" : undefined,
             }, () => [display(item.id), item.shortcut && h("kbd", item.shortcut)])];
-            if (item.separatorBefore) nodes.unshift(h(parts.separator, { key: `separator:${item.id}` }));
-            if (children.has(item.id)) nodes.push(h(parts.submenu, { key: `submenu:${item.id}`, for: item.id }, () => renderRows(item.id)));
-            return nodes;
-          });
+            if (item.separatorBefore) nodes.unshift(h(MenuSeparator, { key: `separator:${item.id}` }))
+            return nodes
+          })
+        }
+
+        function renderMenu(state: MenuRootSlotProps) {
+          return [
+            ...renderRows(null),
+            h(UIMenuPanels, { content: UIMenuSubContent, openPath: state.openPath, isBranch }, {
+              default: ({ branch }: { branch: string }) => renderRows(branch),
+            }),
+          ]
         }
 
         const textValue = attrs.textValue ?? attrs["text-value"] ?? display;
@@ -87,19 +100,19 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
               ...(parts.trigger === UIMenuButtonTrigger && !slots.trigger ? { loading: actions.pending.value } : {}),
               ...(props.triggerIcon ? { icon: props.triggerIcon } : {}),
             }, () => slots.trigger?.(state) ?? props.triggerLabel ?? String(attrs.label ?? "메뉴")),
-            h(parts.content, null, () => renderRows(null)),
-          ] : renderRows(null),
+            h(parts.content, null, () => renderMenu(state)),
+          ] : renderMenu(state),
         });
       };
     },
   }) as unknown as ComposedMenu<Root>;
 }
 
-export const UIMenu = withCommands(MenuRoot, { separator: MenuSeparator, submenu: withAnimatedOverlayPart(MenuSubContent) });
+export const UIMenu = withCommands(MenuRoot, {})
 export const UIMenuButton: ComposedMenu<typeof MenuButtonRoot> = withCommands(MenuButtonRoot, {
-  separator: MenuSeparator, submenu: withAnimatedOverlayPart(MenuSubContent), trigger: UIMenuButtonTrigger, content: withAnimatedOverlayPart(MenuButtonContent),
-});
+  trigger: UIMenuButtonTrigger, content: UIMenuButtonContent,
+})
 export const UIContextMenu: ComposedMenu<typeof ContextMenuRoot> = withCommands(ContextMenuRoot, {
-  separator: ContextMenuSeparator, submenu: withAnimatedOverlayPart(ContextMenuSubContent), trigger: ContextMenuTrigger, content: withAnimatedOverlayPart(ContextMenuContent),
-});
-export const UIMenubar = withCommands(MenubarRoot, { separator: MenubarSeparator, submenu: withAnimatedOverlayPart(MenubarContent), menubar: true });
+  trigger: ContextMenuTrigger, content: UIContextMenuContent,
+})
+export const UIMenubar = withCommands(MenubarRoot, { menubar: true })
