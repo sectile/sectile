@@ -29,6 +29,11 @@ to all results. These direct named imports show the affected size classes.
 | DOM DateTimeRangePicker Brotli, esbuild | 31,971 → 32,188 | 32,087 → 33,814 |
 | DOM DateTimeRangePicker Brotli, Vite | 32,123 → 32,277 | 32,203 → 33,907 |
 
+Releasing the projection when a retained exit completes creates one further
+overage in the esbuild named Vue TimePicker fixture. Its gzip size grows from
+31,613 in the previous main build to 31,942 bytes. The ceiling rises from 31,929
+to 33,556 bytes under the same formula.
+
 ## November 2026 layer dismissal
 
 The document layer manager captures the dismissal and modal focus guard

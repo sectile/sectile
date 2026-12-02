@@ -22589,7 +22589,7 @@
       "exportName": "TimePickerAnchor",
       "platform": "browser",
       "raw": 101450,
-      "gzip": 30393,
+      "gzip": 31942,
       "brotli": 28429,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
