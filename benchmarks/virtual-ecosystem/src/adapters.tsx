@@ -13,7 +13,7 @@ import {
   ITEM_COUNT, items, OVERSCAN_PX, OVERSCAN_ROWS, ROW_HEIGHT, VIEWPORT_HEIGHT, VIEWPORT_WIDTH, contentFor,
   type BenchmarkItem,
 } from './constants.js';
-import { sectileVirtualVersion } from './package-versions.js';
+import { benchmarkVersions, reactStack, sectileVirtualVersion, vueStack } from './package-versions.js';
 
 const ReactVirtualizedListComponent = ReactVirtualizedList as unknown as React.ComponentType<Record<string, unknown>>;
 const VListComponent = VList as unknown as React.ComponentType<Record<string, unknown>>;
@@ -150,7 +150,7 @@ function reactAdapter(name: string, version: string, element: React.ReactElement
   return Object.freeze({
     name,
     version,
-    stack: 'React 19.2.8',
+    stack: reactStack,
     mount(host: HTMLElement) {
       const mounted = mountReact(host, element);
       return Object.freeze({
@@ -164,7 +164,7 @@ function reactAdapter(name: string, version: string, element: React.ReactElement
 const sectileAdapter: BenchmarkAdapter = Object.freeze({
   name: 'Sectile Virtual',
   version: sectileVirtualVersion,
-  stack: 'Vue 3.5.22',
+  stack: vueStack,
   mount(host: HTMLElement) {
     const component = defineComponent({
       setup() {
@@ -196,8 +196,8 @@ const sectileAdapter: BenchmarkAdapter = Object.freeze({
 
 const vueVirtualScrollerAdapter: BenchmarkAdapter = Object.freeze({
   name: 'Vue Virtual Scroller',
-  version: '3.0.5',
-  stack: 'Vue 3.5.22',
+  version: benchmarkVersions['vue-virtual-scroller'],
+  stack: vueStack,
   mount(host: HTMLElement) {
     const component = defineComponent({
       setup() {
@@ -227,11 +227,11 @@ const vueVirtualScrollerAdapter: BenchmarkAdapter = Object.freeze({
 
 export const fixedAdapters: readonly BenchmarkAdapter[] = Object.freeze([
   sectileAdapter,
-  reactAdapter('TanStack Virtual', '3.14.10', createElement(TanStackList)),
-  reactAdapter('react-window', '2.3.0', createElement(ReactWindowApp)),
-  reactAdapter('React Virtuoso', '4.18.12', createElement(ReactVirtuosoApp)),
-  reactAdapter('react-virtualized', '9.22.6', createElement(ReactVirtualizedApp)),
-  reactAdapter('Virtua', '0.50.5', createElement(VirtuaApp)),
+  reactAdapter('TanStack Virtual', benchmarkVersions['@tanstack/react-virtual'], createElement(TanStackList)),
+  reactAdapter('react-window', benchmarkVersions['react-window'], createElement(ReactWindowApp)),
+  reactAdapter('React Virtuoso', benchmarkVersions['react-virtuoso'], createElement(ReactVirtuosoApp)),
+  reactAdapter('react-virtualized', benchmarkVersions['react-virtualized'], createElement(ReactVirtualizedApp)),
+  reactAdapter('Virtua', benchmarkVersions.virtua, createElement(VirtuaApp)),
   vueVirtualScrollerAdapter,
 ]);
 

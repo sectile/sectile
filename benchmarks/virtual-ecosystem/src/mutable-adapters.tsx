@@ -17,7 +17,7 @@ import {
   type BenchmarkItem, type RowProfile,
 } from './constants.js';
 import type { MutationLocation, MutationOperation, MutationScenario } from './mutations.js';
-import { sectileVirtualVersion } from './package-versions.js';
+import { benchmarkVersions, reactStack, sectileVirtualVersion, vueStack } from './package-versions.js';
 import { shouldCommitMeasuredHeight } from './react-virtualized-measurement.js';
 
 export interface MutableMountedAdapter {
@@ -344,7 +344,7 @@ function reactMutableAdapter(
   return Object.freeze({
     name,
     version,
-    stack: 'React 19.2.8',
+    stack: reactStack,
     sizeMode,
     heightHandling,
     mount: (host: HTMLElement, initialItems: readonly BenchmarkItem[], rowProfile: RowProfile) => mountMutableReact(host, initialItems, rowProfile, component),
@@ -353,7 +353,7 @@ function reactMutableAdapter(
 
 function createSectileMutableAdapter(sizeMode: DynamicSizeMode): MutableBenchmarkAdapter {
   return Object.freeze({
-  name: 'Sectile Virtual', version: sectileVirtualVersion, stack: 'Vue 3.5.22', sizeMode,
+  name: 'Sectile Virtual', version: sectileVirtualVersion, stack: vueStack, sizeMode,
   heightHandling: sizeMode === 'estimated' ? estimatedHeightHandling : automaticHeightHandling,
   mount(host: HTMLElement, initialItems: readonly BenchmarkItem[], rowProfile: RowProfile) {
     const data = shallowRef(initialItems);
@@ -402,7 +402,7 @@ const sectileMutableAdapter = createSectileMutableAdapter('estimated');
 const sectileAutomaticAdapter = createSectileMutableAdapter('automatic');
 
 const vueVirtualScrollerMutableAdapter: MutableBenchmarkAdapter = Object.freeze({
-  name: 'Vue Virtual Scroller', version: '3.0.5', stack: 'Vue 3.5.22',
+  name: 'Vue Virtual Scroller', version: benchmarkVersions['vue-virtual-scroller'], stack: vueStack,
   sizeMode: 'estimated', heightHandling: estimatedHeightHandling,
   mount(host: HTMLElement, initialItems: readonly BenchmarkItem[], rowProfile: RowProfile) {
     const data = shallowRef(initialItems);
@@ -451,14 +451,14 @@ const vueVirtualScrollerMutableAdapter: MutableBenchmarkAdapter = Object.freeze(
 
 export const mutableAdapters: readonly MutableBenchmarkAdapter[] = Object.freeze([
   sectileMutableAdapter,
-  reactMutableAdapter('TanStack Virtual', '3.14.10', TanStackMutable),
-  reactMutableAdapter('react-window', '2.3.0', ReactWindowMutable),
-  reactMutableAdapter('React Virtuoso', '4.18.12', ReactVirtuosoMutable),
-  reactMutableAdapter('react-virtualized', '9.22.6', ReactVirtualizedMutable, Object.freeze({
+  reactMutableAdapter('TanStack Virtual', benchmarkVersions['@tanstack/react-virtual'], TanStackMutable),
+  reactMutableAdapter('react-window', benchmarkVersions['react-window'], ReactWindowMutable),
+  reactMutableAdapter('React Virtuoso', benchmarkVersions['react-virtuoso'], ReactVirtuosoMutable),
+  reactMutableAdapter('react-virtualized', benchmarkVersions['react-virtualized'], ReactVirtualizedMutable, Object.freeze({
     ...estimatedHeightHandling,
     resizeNotification: 'cache-invalidation',
   })),
-  reactMutableAdapter('Virtua', '0.50.5', VirtuaMutable),
+  reactMutableAdapter('Virtua', benchmarkVersions.virtua, VirtuaMutable),
   vueVirtualScrollerMutableAdapter,
 ]);
 
@@ -466,14 +466,14 @@ export const automaticMutableAdapters: readonly MutableBenchmarkAdapter[] = Obje
   sectileAutomaticAdapter,
   reactMutableAdapter(
     'React Virtuoso',
-    '4.18.12',
+    benchmarkVersions['react-virtuoso'],
     ReactVirtuosoAutomatic,
     automaticHeightHandling,
     'automatic',
   ),
   reactMutableAdapter(
     'Virtua',
-    '0.50.5',
+    benchmarkVersions.virtua,
     VirtuaAutomatic,
     automaticHeightHandling,
     'automatic',

@@ -534,12 +534,12 @@
     "@sectile/tabular": "workspace:*",
     "@sectile/virtual": "workspace:*",
     "@vue/server-renderer": "3.5.46",
-    "happy-dom": "^20.11.6",
+    "happy-dom": "^20.14.6",
     "typescript": "7.0.2",
-    "typescript-sfc": "npm:typescript-native-bridge@6.0.3-bridge.15.tsgo.7.0.2",
-    "vite": "5.4.21",
+    "typescript-sfc": "npm:typescript-native-bridge@6.0.3-bridge.19.tsgo.7.0.2",
+    "vite": "7.3.8",
     "vue": "3.5.46",
-    "vue-tsc": "^3.0.6",
+    "vue-tsc": "3.3.13",
     "@sectile/temporal": "workspace:*"
   }
 }

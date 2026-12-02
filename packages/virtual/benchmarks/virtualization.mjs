@@ -429,7 +429,7 @@ const result = {
   benchmark: 'sectile-virtualization-vs-pretext',
   units: 'microseconds-per-operation',
   environment: { node: process.version, platform: `${process.platform}-${process.arch}` },
-  pretext: { version: '0.0.8', layoutUs: pretextLayoutUs, batch32Us: pretextBatch32Us },
+  pretext: { version: '0.0.9', layoutUs: pretextLayoutUs, batch32Us: pretextBatch32Us },
   extentIndex: measurements,
   sequencePatch,
   linearLayout: {

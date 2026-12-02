@@ -41,7 +41,7 @@ import {
   type LayoutMutationScenario,
 } from './layout-fixtures.js';
 import type { LayoutValidationMode } from './layout-validation.js';
-import { sectileVirtualVersion } from './package-versions.js';
+import { benchmarkVersions, reactStack, sectileVirtualVersion, vueStack } from './package-versions.js';
 
 export type LayoutSizeMode = 'fixed' | 'estimated' | 'automatic' | 'positioned';
 
@@ -144,7 +144,7 @@ function createSectileCollectionAdapter(
     family,
     name: 'Sectile Virtual',
     version: sectileVirtualVersion,
-    stack: 'Vue 3.5.22',
+    stack: vueStack,
     mode,
     fixtureProfile: mode === 'fixed' ? 'uniform' : 'variable',
     validationMode: mode === 'fixed' || mode === 'positioned' ? 'exact' : 'estimated',
@@ -231,7 +231,7 @@ function createReactVirtuosoGridAdapter(): LayoutBenchmarkAdapter {
       ),
     });
   }
-  return reactAdapter('flow-grid', 'React Virtuoso', '4.18.12', 'automatic', 'estimated', App);
+  return reactAdapter('flow-grid', 'React Virtuoso', benchmarkVersions['react-virtuoso'], 'automatic', 'estimated', App);
 }
 
 function createTanStackMasonryAdapter(): LayoutBenchmarkAdapter {
@@ -271,7 +271,7 @@ function createTanStackMasonryAdapter(): LayoutBenchmarkAdapter {
       }, layoutItemText(item));
     })));
   }
-  return reactAdapter('masonry', 'TanStack Virtual', '3.14.10', 'estimated', 'estimated', App);
+  return reactAdapter('masonry', 'TanStack Virtual', benchmarkVersions['@tanstack/react-virtual'], 'estimated', 'estimated', App);
 }
 
 function createReactWindowTrackGridAdapter(): LayoutBenchmarkAdapter {
@@ -296,7 +296,7 @@ function createReactWindowTrackGridAdapter(): LayoutBenchmarkAdapter {
       style: { width: VIEWPORT_WIDTH, height: VIEWPORT_HEIGHT },
     });
   }
-  return reactAdapter('track-grid', 'react-window', '2.3.0', 'fixed', 'exact-geometry', App);
+  return reactAdapter('track-grid', 'react-window', benchmarkVersions['react-window'], 'fixed', 'exact-geometry', App);
 }
 
 function createVirtuaTrackGridAdapter(): LayoutBenchmarkAdapter {
@@ -319,7 +319,7 @@ function createVirtuaTrackGridAdapter(): LayoutBenchmarkAdapter {
       },
     });
   }
-  return reactAdapter('track-grid', 'Virtua', '0.50.5', 'estimated', 'estimated', App, structuralMutations);
+  return reactAdapter('track-grid', 'Virtua', benchmarkVersions.virtua, 'estimated', 'estimated', App, structuralMutations);
 }
 
 function createSectileTrackGridAdapter(mode: Extract<LayoutSizeMode, 'fixed' | 'estimated'>): LayoutBenchmarkAdapter {
@@ -327,7 +327,7 @@ function createSectileTrackGridAdapter(mode: Extract<LayoutSizeMode, 'fixed' | '
     family: 'track-grid',
     name: 'Sectile Virtual',
     version: sectileVirtualVersion,
-    stack: 'Vue 3.5.22',
+    stack: vueStack,
     mode,
     fixtureProfile: 'variable',
     validationMode: mode === 'fixed' ? 'exact' : 'estimated',
@@ -339,11 +339,9 @@ function createSectileTrackGridAdapter(mode: Extract<LayoutSizeMode, 'fixed' | '
           const state = shallowRef(createTrackState(fixture.value, mode));
           const root = shallowRef<HTMLElement | null>(null);
           const virtualizer = useVueVirtualizer({
-            // The harness pins Vue 3.5.22 while the workspace package builds against its current Vue peer.
-            // Runtime refs are compatible; the nominal RefSymbol types are intentionally bridged at this adapter boundary.
-            state: state as never,
+            state,
             strategy: trackGridLayoutStrategy,
-            scrollport: root as never,
+            scrollport: root,
             overscan: 288,
             initialViewport: { x: 0, y: 0, width: VIEWPORT_WIDTH, height: VIEWPORT_HEIGHT },
           });
@@ -419,7 +417,7 @@ function reactAdapter(
   mutationOperations: readonly LayoutMutationScenario['operation'][] = allMutations,
 ): LayoutBenchmarkAdapter {
   return Object.freeze({
-    family, name, version, stack: 'React 19.2.8', mode,
+    family, name, version, stack: reactStack, mode,
     fixtureProfile: 'variable', validationMode,
     mutationOperations,
     mount(host: HTMLElement, initial: LayoutBenchmarkFixture) {
