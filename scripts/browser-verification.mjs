@@ -474,6 +474,37 @@ async function runPlaywright(url) {
     assert.equal(positioning.scroll.delta, 80);
     assert.ok(Math.abs(positioning.scroll.anchorX - positioning.scroll.popupX) <= 0.5, JSON.stringify(positioning.scroll));
     report.results.push({ id: 'positioning', ...positioning });
+    for (const kind of ['popover', 'tooltip']) for (const tracking of ['animation-frame', 'events']) {
+      const result = await page.evaluate(([kind, tracking]) => window.sectileProbe.anchorRetargeting(kind, tracking), [kind, tracking]);
+      const route = tracking === 'animation-frame' ? 'javascript' : 'css-anchor';
+      assert.equal(result.initial.route, route);
+      assert.equal(result.initial.x, 120);
+      assert.equal(result.pending.x, route === 'javascript' ? 120 : 350);
+      assert.equal(result.pending.visible, true);
+      assert.equal(result.placed.x, 350);
+      assert.equal(result.placed.hit, true);
+      assert.equal(result.placed.retained, true);
+      if (kind === 'popover') assert.equal(result.placed.focused, true);
+      if (route === 'javascript') {
+        assert.equal(result.superseding.x, 350);
+        assert.equal(result.latest.x, 560);
+        assert.equal(result.closed, true);
+        assert.deepEqual(result.positioned, [{ target: 1, x: 350 }, { target: 2, x: 560 }]);
+      } else {
+        assert.equal(result.detached.hit, false);
+        assert.equal(result.reattached.x, 350);
+        assert.equal(result.reattached.hit, true);
+        assert.equal(result.switching.route, 'css-anchor');
+        assert.equal(result.switching.x, 350);
+        assert.equal(result.fallback.route, 'javascript');
+        assert.equal(result.fallback.x, 350);
+        assert.equal(result.fallback.anchorName, '');
+        assert.equal(result.native.route, 'css-anchor');
+        assert.equal(result.native.x, 350);
+        assert.deepEqual(result.positioned, [{ target: 1, x: 350 }]);
+      }
+      report.results.push({ id: 'popup-anchor-retargeting', kind, route, result: 'passed' });
+    }
     for (const kind of ['popover', 'menu']) {
       await page.evaluate(kind => window.sectileProbe.composedTrigger(kind), kind);
       const button = page.locator('[data-composed-native]'), original = await button.elementHandle();

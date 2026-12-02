@@ -1,5 +1,5 @@
 // Browser-driven keyboard/IME witnesses. The runner supplies native input.
-import { Fragment, Teleport, createApp, h, nextTick, ref } from 'vue';
+import { Fragment, Teleport, createApp, h, nextTick, ref, shallowRef } from 'vue';
 import { DialogRoot, DialogTrigger, DialogContent, DialogClose, DialogPortal } from '@sectile/vue/dialog';
 import { DrawerRoot, DrawerTrigger, DrawerContent, DrawerPortal } from '@sectile/vue/drawer';
 import { TextField } from '@sectile/vue/text';
@@ -305,6 +305,88 @@ window.sectileProbe = {
       finally { portaled.disconnect(); scroller.remove(); panel.remove(); }
       return { rows, size, scroll };
     } finally { document.documentElement.dir = previousDirection; }
+  },
+  async anchorRetargeting(kind, initialTracking) {
+    reset();
+    const [Root, Content] = kind === 'popover' ? [PopoverRoot, PopoverContent] : [TooltipRoot, TooltipContent];
+    const targets = [120, 350, 560].map((x, index) => {
+      const button = document.createElement('button');
+      button.style.cssText = `position:fixed;left:${x}px;top:110px;width:80px;height:32px;`;
+      button.textContent = String(index + 1);
+      return button;
+    });
+    document.body.append(...targets);
+    const anchor = shallowRef(targets[0]), tracking = ref(initialTracking), open = ref(true), wide = ref(false);
+    const positioned = [];
+    const content = () => host.querySelector('#retarget-panel');
+    const frame = () => new Promise(requestAnimationFrame);
+    const place = async () => { await frame(); await frame(); await frame(); };
+    app = createApp({ render: () => h(Root, {
+      open: open.value, anchor: anchor.value, tracking: tracking.value, autoFocus: false,
+      avoidCollisions: false, hideWhenDetached: true, strategy: 'fixed', side: 'bottom', align: 'start',
+      onAnchorPositioned: target => positioned.push({ target: targets.indexOf(target), x: content().getBoundingClientRect().x }),
+    }, { default: () => h(Content, { id: 'retarget-panel', style: { width: wide.value ? '240px' : '150px', height: '40px' } },
+      { default: () => kind === 'popover' ? h('input', { id: 'retarget-input' }) : 'Supporting text' }) }) });
+    try {
+      app.mount(host);
+      await settle();
+      await place();
+      const panel = content();
+      const snapshot = () => {
+        const bounds = panel.getBoundingClientRect();
+        return {
+          x: bounds.x, route: panel.dataset.positionRoute ?? null, visible: getComputedStyle(panel).visibility === 'visible',
+          hit: panel.contains(document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)),
+          focused: document.activeElement?.id === 'retarget-input', retained: content() === panel,
+        };
+      };
+      if (kind === 'popover') panel.querySelector('input').focus();
+      const initial = snapshot();
+      await frame();
+      anchor.value = targets[1];
+      wide.value = true;
+      await settle();
+      const pending = snapshot();
+      await place();
+      const placed = snapshot();
+
+      if (initialTracking === 'animation-frame') {
+        await frame();
+        anchor.value = targets[0];
+        await settle();
+        anchor.value = targets[2];
+        await settle();
+        const superseding = snapshot();
+        await place();
+        const latest = snapshot();
+        await frame();
+        anchor.value = targets[0];
+        await settle();
+        open.value = false;
+        await settle();
+        await place();
+        return { initial, pending, placed, superseding, latest, closed: panel.hidden, positioned };
+      }
+
+      targets[1].remove();
+      await place();
+      const detached = snapshot();
+      host.before(targets[1]);
+      await place();
+      const reattached = snapshot();
+      tracking.value = 'animation-frame';
+      await settle();
+      const switching = snapshot();
+      await place();
+      const fallback = { ...snapshot(), anchorName: targets[1].style.getPropertyValue('anchor-name') };
+      tracking.value = 'events';
+      await settle();
+      const native = snapshot();
+      return { initial, pending, placed, detached, reattached, switching, fallback, native, positioned };
+    } finally {
+      reset();
+      for (const target of targets) target.remove();
+    }
   },
   events, writes, valueWrites, nativeMutations,
   inputFamilies: ['native','native-textarea','text','combo','text-uncontrolled','textarea','text-representation','combo-uncontrolled','number','quantity',

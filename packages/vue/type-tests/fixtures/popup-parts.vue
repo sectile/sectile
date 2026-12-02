@@ -4,17 +4,19 @@ import { AlertDialogTrigger } from '@sectile/vue/alert-dialog';
 import { DialogContent } from '@sectile/vue/dialog';
 import { DrawerHandle } from '@sectile/vue/drawer';
 import { PopoverAnchor, PopoverContent, PopoverPortal, PopoverRoot } from '@sectile/vue/popover';
-import { TooltipContent } from '@sectile/vue/tooltip';
+import { TooltipContent, TooltipRoot } from '@sectile/vue/tooltip';
 
 const popup = useTemplateRef<InstanceType<typeof PopoverRoot>>('popup');
 const close = () => popup.value?.requestClose();
+const onAnchorPositioned = (_anchor: HTMLElement): void => {};
 </script>
 
 <template>
-  <PopoverRoot ref="popup" strategy="fixed" @after-close="close" v-slot="{ open }">
+  <PopoverRoot ref="popup" strategy="fixed" @after-close="close" @anchor-positioned="onAnchorPositioned" v-slot="{ open }">
     <PopoverAnchor as-child><button>{{ open }}</button></PopoverAnchor>
     <PopoverPortal to="#overlay"><PopoverContent id="panel">Panel</PopoverContent></PopoverPortal>
   </PopoverRoot>
+  <TooltipRoot :anchor="null" @anchor-positioned="onAnchorPositioned" />
   <!-- @vue-expect-error asChild is Boolean. -->
   <AlertDialogTrigger :as-child="123" />
   <!-- @vue-expect-error asChild is Boolean. -->

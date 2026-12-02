@@ -24,6 +24,7 @@ import {
 import type { TooltipGroup } from '@sectile/dom/tooltip';
 import { positionProps, positionSources, readPositionOptions } from '../internal/position-options.js';
 import type {
+  PopupAnchorPositionedHandler,
   PositionOptions,
   PositionStrategy,
 } from '@sectile/dom/position';
@@ -90,6 +91,7 @@ export interface PopupFactoryOptions extends PositionOptions {
   readonly closeOnInteractOutside?: boolean;
   readonly interactOutsideExclusions?: readonly HTMLElement[];
   readonly onInteractOutside?: InteractOutsideHandler;
+  readonly onAnchorPositioned?: PopupAnchorPositionedHandler;
   readonly swipeToDismiss?: boolean;
   readonly swipeThreshold?: number;
   readonly swipeVelocityThreshold?: number;
@@ -152,15 +154,16 @@ export interface PopupPartProps { readonly as?: PrimitiveAs; readonly asChild?: 
 export type PopupPortalProps = HostPortalProps;
 
 type PopupRootEmits = { 'update:open': [open: boolean]; closeRequest: [reason: PopupCloseReason]; afterClose: []; interactOutside: [event: InteractOutsideEvent] };
+export type PositionedPopupRootEmits = PopupRootEmits & { anchorPositioned: [anchor: HTMLElement] };
 type PopupRootSlots = SlotsType<{ default: (props: PopupRootSlotProps) => VNodeChild }>;
-export type PopupRootComponent<Props extends Record<string, any> = PopupRootProps> =
-  DefineSetupFnComponent<Props, PopupRootEmits, PopupRootSlots> & {
-    new(): InstanceType<DefineSetupFnComponent<Props, PopupRootEmits, PopupRootSlots>>
-      & PopupRootExpose & { readonly $props: Props & PublicProps & EmitsToProps<PopupRootEmits> };
+export type PopupRootComponent<Props extends Record<string, any> = PopupRootProps, Events extends PopupRootEmits = PopupRootEmits> =
+  DefineSetupFnComponent<Props, Events, PopupRootSlots> & {
+    new(): InstanceType<DefineSetupFnComponent<Props, Events, PopupRootSlots>>
+      & PopupRootExpose & { readonly $props: Props & PublicProps & EmitsToProps<Events> };
   };
 type PopupPartComponent = DefineSetupFnComponent<PopupPartProps, {}, SlotsType<{ default?: () => VNodeChild }>>;
-interface PopupComponents {
-  readonly Root: PopupRootComponent;
+interface PopupComponents<Events extends PopupRootEmits = PopupRootEmits> {
+  readonly Root: PopupRootComponent<PopupRootProps, Events>;
   readonly Trigger: PopupPartComponent;
   readonly Anchor: PopupPartComponent;
   readonly Portal: typeof HostPortal;
@@ -200,7 +203,9 @@ interface PopupContext {
   refresh(): void;
 }
 
-export function createPopupComponents(config: PopupComponentConfig): PopupComponents {
+export function createPopupComponents(config: PopupComponentConfig & { readonly positioned: true }): PopupComponents<PositionedPopupRootEmits>;
+export function createPopupComponents(config: PopupComponentConfig): PopupComponents;
+export function createPopupComponents(config: PopupComponentConfig): PopupComponents | PopupComponents<PositionedPopupRootEmits> {
   const contextKey = Symbol(`Sectile${config.scope}Root`);
   const useRoot = (part: string): PopupContext => {
     const context = inject<PopupContext>(contextKey);
@@ -252,6 +257,7 @@ export function createPopupComponents(config: PopupComponentConfig): PopupCompon
       closeRequest: (_reason: PopupCloseReason): boolean => true,
       afterClose: (): boolean => true,
       interactOutside: (_event: InteractOutsideEvent): boolean => true,
+      anchorPositioned: (_anchor: HTMLElement): boolean => true,
     },
     slots: Object as SlotsType<{ default: (props: PopupRootSlotProps) => VNodeChild }>,
     setup(props, { emit, slots, expose }) {
@@ -413,7 +419,10 @@ export function createPopupComponents(config: PopupComponentConfig): PopupCompon
           closeOnInteractOutside: props.closeOnInteractOutside,
           ...(props.interactOutsideExclusions === undefined ? {} : { interactOutsideExclusions: props.interactOutsideExclusions }),
           side: props.side,
-          ...(config.positioned === true ? readPositionOptions(props) : {}),
+          ...(config.positioned === true ? {
+            ...readPositionOptions(props),
+            onAnchorPositioned: (anchor: HTMLElement) => { emit('anchorPositioned', anchor); },
+          } : {}),
           swipeToDismiss: props.swipeToDismiss,
           swipeThreshold: props.swipeThreshold,
           swipeVelocityThreshold: props.swipeVelocityThreshold,

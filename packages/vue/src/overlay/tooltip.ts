@@ -1,9 +1,10 @@
-import { createTooltip, getTooltipTriggerAttributes, type TooltipConnection, type TooltipOptions, type PopupCloseReason, type InteractOutsideEvent } from '@sectile/dom/tooltip';
+import { createTooltip, getTooltipTriggerAttributes, type TooltipConnection, type TooltipOptions } from '@sectile/dom/tooltip';
 import type { DefineSetupFnComponent, EmitsToProps, PublicProps, SlotsType, VNodeChild } from 'vue';
 export { createTooltipGroup, type TooltipGroup } from '@sectile/dom/tooltip';
 import type { TooltipTimingOptions } from '@sectile/dom/tooltip';
 import {
   createPopupComponents,
+  type PositionedPopupRootEmits,
   type PopupFactoryOptions,
   type PopupPartProps,
   type PopupPortalProps,
@@ -30,7 +31,7 @@ const parts = createPopupComponents({
   },
 });
 
-export type TooltipRootEmits = { 'update:open': [open: boolean]; afterClose: []; closeRequest: [reason: PopupCloseReason]; interactOutside: [event: InteractOutsideEvent] };
+export type TooltipRootEmits = PositionedPopupRootEmits;
 type TooltipEmits = TooltipRootEmits;
 type Props = TooltipRootProps & PublicProps & EmitsToProps<TooltipEmits>;
 type Instance = InstanceType<DefineSetupFnComponent<TooltipRootProps, TooltipEmits, SlotsType<{ default: (state: TooltipRootSlotProps) => VNodeChild }>>>;
@@ -41,6 +42,7 @@ export const TooltipPortal = parts.Portal;
 export const TooltipContent = parts.Content;
 export const TooltipArrow = parts.Arrow;
 export interface TooltipRootProps extends TooltipTimingOptions {
+  readonly anchor?: PopupRootProps['anchor'];
   readonly open?: PopupRootProps['open']; readonly defaultOpen?: PopupRootProps['defaultOpen'];
   readonly disabled?: PopupRootProps['disabled']; readonly closeOnEscape?: PopupRootProps['closeOnEscape'];
   readonly position?: PopupRootProps['position']; readonly side?: PopupRootProps['side'];

@@ -27,7 +27,12 @@ const actualInlineProps: typeof drawerInstance.$props = inlineDrawer;
 const actualOpenInlineProps: typeof drawerInstance.$props = { presentation: 'inline', open: true, unmountOnExit: false };
 void [actualInlineProps, actualOpenInlineProps];
 import type { PopoverRootSlotProps, PopoverRootExpose } from '@sectile/vue/popover';
-import type { PopoverRootProps } from '@sectile/vue/popover';
+import { PopoverRoot, type PopoverRootProps } from '@sectile/vue/popover';
+declare const popoverRootInstance: InstanceType<typeof PopoverRoot>;
+const positionAnchor = document.createElement('button');
+popoverRootInstance.$emit('anchorPositioned', positionAnchor);
+// @ts-expect-error The position event carries the committed element identity.
+popoverRootInstance.$emit('anchorPositioned', '#anchor');
 import type { SelectRootProps } from '@sectile/vue/select';
 import type { ComboboxRootProps } from '@sectile/vue/combobox';
 import type { CascadeSelectRootProps } from '@sectile/vue/cascade-select';
@@ -70,6 +75,7 @@ declare const tooltipRootInstance: InstanceType<typeof TooltipRoot>;
 const tooltipRootExpose: TooltipRootExpose = tooltipRootInstance;
 tooltipRootExpose.requestClose();
 tooltipRootInstance.$emit('afterClose'); tooltipRootInstance.$emit('closeRequest', 'escape');
+tooltipRootInstance.$emit('anchorPositioned', positionAnchor);
 // @ts-expect-error Tooltip does not offer modal behavior.
 const modalTooltip: typeof tooltipRootInstance.$props = { modal: true };
 void modalTooltip;
