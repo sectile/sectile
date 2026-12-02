@@ -63,6 +63,7 @@ export function componentGroup(name: string) {
   if (/^(?:Tabular\w+|Reorder(?:Group|Feedback)|Menu(?:Item|ItemLink|Separator|SubContent))$/.test(name)) return "공용 부품";
   if (/\.(?:Provider|Root|Header|HeaderRow|ColumnHeader|Body|Row|Cell)$/.test(name)) return "구조와 배치";
   if (/(?:Portal|Overlay|Backdrop|Anchor|Arrow|SubContent|Viewport)$/.test(name)
+    || /^(?:SharedPopover|SharedTooltip)$/.test(name)
     || /^(?:AlertDialog|Dialog|Drawer|Sheet|Tooltip|Popover|Select|Combobox|TreeSelect|CascadeSelect|Menu(?:Button)?|ContextMenu|.*Picker)Content$/.test(name)) return "팝업과 위치";
   if (/(?:SelectionControl|Editor|Input|Select|Slider|Thumb|Cell|Picker|TimeChoices|EditTrigger)$/.test(name) && !/(HeaderCell|ColumnHeader)$/.test(name)
     || /^(?:CheckboxGroup|CheckboxTree|RadioGroup|Select|Combobox|Listbox|TreeSelect|CascadeList|CascadeSelect|ToggleGroup)Item$/.test(name)) return "값 입력과 선택";

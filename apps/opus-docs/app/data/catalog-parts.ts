@@ -154,6 +154,8 @@ const partRoles: Readonly<Record<string, string>> = {
   FieldClear: "지우기를 지원하는 필드의 현재 값을 비우고 포커스를 복구합니다.",
   TabularFilterPopover: "표의 열 머리글에서 필터 편집 패널을 엽니다.",
   createTooltipGroup: "여러 도움말에서 열기 지연과 활성 도움말을 공유합니다.",
+  SharedPopover: "하나의 팝오버에서 활성 트리거에 맞춰 콘텐츠와 위치를 전환합니다.",
+  SharedTooltip: "여러 트리거에서 하나의 도움말 표면을 공유합니다.",
   useTemporalReferenceDate: "하위 컴포넌트에서 Provider의 기준 날짜를 읽습니다.",
   useTemporalFormatter: "하위 컴포넌트에서 Provider의 날짜와 시간 포매터를 읽습니다.",
   useTemporalDisplay: "Provider 설정을 사용해 달력 제목, 날짜와 날짜 범위의 표시 문자열을 만듭니다.",

@@ -317,6 +317,8 @@ export {
   UITooltipContent as TooltipContent,
   UITooltipArrow as TooltipArrow,
 } from "./components/catalog/overlay";
+export { default as SharedPopover } from "./components/catalog/UISharedPopover.vue"
+export { default as SharedTooltip } from "./components/catalog/UISharedTooltip.vue"
 export {
   UICascadeList as CascadeList,
   UICombobox as Combobox,

@@ -227,6 +227,8 @@ export const publicComponents = {
   SequenceReorder: { kind: "component", owner: "SequenceReorder", style: "local", features: ["collection"] },
   SequenceReorderHandle: { kind: "part", owner: "SequenceReorder", style: "local" },
   SequenceReorderItem: { kind: "part", owner: "SequenceReorder", style: "local" },
+  SharedPopover: { kind: "part", owner: "Popover", style: "local", standalone: true, features: ["overlay"] },
+  SharedTooltip: { kind: "part", owner: "Tooltip", style: "local", standalone: true, features: ["overlay"] },
   Sheet: { kind: "component", owner: "Sheet", style: "local", features: ["action", "overlay"] },
   SheetClose: { kind: "part", owner: "Sheet", style: "local", features: ["overlay"] },
   SheetContent: { kind: "part", owner: "Sheet", style: "overlay-surface", features: ["overlay"] },

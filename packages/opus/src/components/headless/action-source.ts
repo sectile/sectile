@@ -1,5 +1,4 @@
 import type { ActionSource } from "./action-binding";
-import type { ComponentPublicInstance } from "vue";
 
 interface DOMActionTargets {
   focusTarget?: () => HTMLElement | null | undefined;
@@ -19,7 +18,7 @@ export function actionSourceElement(source: ActionSource | undefined, kind: keyo
   return element?.isConnected ? element : undefined;
 }
 
-export function actionElement(instance: Element | ComponentPublicInstance | null | undefined): HTMLElement | undefined {
+export function actionElement(instance: Node | { readonly $el: unknown } | null | undefined): HTMLElement | undefined {
   const element: unknown = instance && "$el" in instance ? instance.$el : instance;
   return element && typeof HTMLElement !== "undefined" && element instanceof HTMLElement ? element : undefined;
 }

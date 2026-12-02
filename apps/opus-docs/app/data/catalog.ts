@@ -159,6 +159,7 @@ export const catalog: readonly CatalogEntry[] = [
       "PopoverDescription",
       "PopoverClose",
       "PopoverArrow",
+      "SharedPopover",
     ],
   },
   {
@@ -184,6 +185,7 @@ export const catalog: readonly CatalogEntry[] = [
       "TooltipContent",
       "TooltipArrow",
       "createTooltipGroup",
+      "SharedTooltip",
     ],
   },
   {

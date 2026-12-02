@@ -517,6 +517,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: "popover-scroll", section: "examples-2", title: "팝오버 안에서 긴 목록 스크롤", description: "가용 높이를 넘는 목록을 팝오버 본문에서 스크롤합니다. 제목과 actions 슬롯의 완료 버튼은 제자리에 유지됩니다." },
       { id: "popover-portal", section: "examples-2", framed: true, title: "포털에 팝오버 배치하기", description: "팝오버를 포털 대상에 렌더링하면 트리거를 감싸는 요소의 잘림 영역 밖에 표시할 수 있습니다.", parts: ["PopoverPortal"] },
       { id: "popover-anchor", section: "examples-3", title: "기준 요소를 따로 지정하기", description: "트리거와 별도로 위치 계산에 사용할 앵커를 지정합니다. 팝오버는 이 앵커를 기준으로 배치됩니다.", parts: ["PopoverAnchor"] },
+      { id: "popover-shared", section: "examples-3", title: "여러 트리거에서 팝오버 공유하기", description: "SharedPopover의 trigger에 각 버튼의 값을 연결합니다. 열린 상태에서 다른 버튼을 누르면 같은 패널이 새 위치로 이동하고 콘텐츠 크기에 맞춰 바뀝니다.", parts: ["SharedPopover"] },
       { id: "popover-prepare", section: "examples-3", framed: true, title: "데이터 준비 후 팝오버 열기", description: "데이터를 불러오는 동안 열기 버튼에 대기 상태를 표시하고, 준비가 끝나면 결과와 함께 팝오버를 엽니다." },
     ],
   },
@@ -578,6 +579,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     examples: [
       { id: "tooltip-position", section: "usage-options", title: "옆으로 배치", description: "트리거의 오른쪽에 화살표가 있는 도움말을 표시합니다." },
       { id: "tooltip-delay", framed: true, section: "usage-options", title: "도구 사이 이동 시 지연 건너뛰기", description: "그룹의 첫 트리거에는 표시 지연을 적용합니다. 건너뛰기 시간 안에 같은 그룹의 다음 트리거로 이동하면 도움말을 바로 표시할 수 있습니다." },
+      { id: "tooltip-shared", section: "examples-2", title: "여러 트리거에서 도움말 공유하기", description: "SharedTooltip 안에서 인접한 버튼에 포인터를 옮기거나 Tab으로 이동하면 같은 도움말이 새 버튼으로 이동하고 문구 길이에 맞춰 크기가 바뀝니다.", parts: ["SharedTooltip"] },
       { id: "tooltip-portal", section: "examples-2", title: "포털에 도움말 출력", description: "도움말의 위치는 트리거를 기준으로 잡고 콘텐츠는 포털로 보냅니다.", parts: ["TooltipPortal"] },
     ],
   },

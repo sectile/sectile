@@ -1,0 +1,43 @@
+<script setup lang="ts">
+import { useTemplateRef } from "vue"
+import { defineComponentHandlers } from "../../component-handlers"
+import { actionElement } from "../headless/action-source"
+import { UIPopover, UIPopoverContent, UIPopoverPortal } from "./overlay"
+import { useSharedOverlayTriggers, type SharedOverlayPosition, type SharedOverlaySlots } from "./shared-overlay-triggers"
+
+withDefaults(defineProps<SharedOverlayPosition & { label: string }>(), { side: "bottom", sideOffset: 8 })
+defineSlots<SharedOverlaySlots>()
+
+const panel = useTemplateRef<InstanceType<typeof UIPopoverContent>>("panel")
+const { active, anchor, open, close, trigger, isTriggerEvent } = useSharedOverlayTriggers(() => actionElement(panel.value))
+
+const handlers = defineComponentHandlers(UIPopover, {
+  "onUpdate:open"(value) {
+    if (!value) close()
+  },
+  onInteractOutside(event) {
+    if (isTriggerEvent(event.originalEvent)) event.preventDefault()
+  },
+})
+</script>
+
+<template>
+  <UIPopover
+    :open="open"
+    :anchor="anchor"
+    :label="label"
+    :side="side"
+    :align="align"
+    :side-offset="sideOffset"
+    :auto-focus="false"
+    :restore-focus-target="anchor"
+    v-bind="handlers"
+  >
+    <slot :trigger="trigger" />
+    <UIPopoverPortal>
+      <UIPopoverContent ref="panel" tabindex="-1">
+        <slot v-if="active" name="content" :value="active.value" :close="close" />
+      </UIPopoverContent>
+    </UIPopoverPortal>
+  </UIPopover>
+</template>
