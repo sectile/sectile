@@ -44,6 +44,9 @@ export async function verifySafari(url, report) {
       return { value, path: '/element/' + encodeURIComponent(id) };
     };
     const keys = (input, text) => post(input.path + '/value', { text });
+    const click = input => post('/actions', { actions: [{ type: 'pointer', id: 'mouse', parameters: { pointerType: 'mouse' }, actions: [
+      { type: 'pointerMove', x: 0, y: 0, origin: input.value }, { type: 'pointerDown', button: 0 }, { type: 'pointerUp', button: 0 },
+    ] }] });
 
     await post('/url', { url: url + '/interactions' });
     await waitFor(() => evaluate('return window.sectileProbe !== undefined;'), 'Safari fixture readiness');
@@ -57,9 +60,7 @@ export async function verifySafari(url, report) {
       });
       for (const type of ['pointerdown', 'mousedown', 'pointerup', 'click', 'focusin', 'focusout'])
         document.addEventListener(type, record, true);`);
-    await post('/actions', { actions: [{ type: 'pointer', id: 'mouse', parameters: { pointerType: 'mouse' }, actions: [
-      { type: 'pointerMove', x: 0, y: 0, origin: opener.value }, { type: 'pointerDown', button: 0 }, { type: 'pointerUp', button: 0 },
-    ] }] });
+    await click(opener);
     await waitFor(() => evaluate('return window.sectileProbe.composed.open;'), 'Safari menu opening');
     report.observed = await evaluate(`return {
       focused: document.activeElement.matches('[data-composed-native]'),
@@ -69,6 +70,39 @@ export async function verifySafari(url, report) {
     await keys(opener, '\uE004');
     await waitFor(() => evaluate('return !window.sectileProbe.composed.open;'), 'Safari menu Tab dismissal');
     report.results.push({ id: 'safari-menu-pointer-and-tab', result: 'passed' });
+
+    await mount('navigationMenu');
+    const navigationItem = id => element('[data-navigation-probe=' + id + ']');
+    const navigationState = () => evaluate('return window.sectileProbe.navigationMenuState();');
+    const expectNavigation = async (focused, expanded) => {
+      assert.deepEqual(await navigationState(), { focused, expanded, highlighted: [focused] });
+    };
+    const waitForItem = id => waitFor(() => evaluate(
+      'const item = document.querySelector("[data-navigation-probe=" + arguments[0] + "]");' +
+      'return item?.getClientRects().length > 0 && getComputedStyle(item).visibility === "visible";', id,
+    ), 'Safari navigation item visibility ' + id);
+    const waitForFocus = id => waitFor(async () => (await navigationState()).focused === id, 'Safari navigation focus ' + id);
+
+    const docs = await navigationItem('docs');
+    await click(docs);
+    await waitForItem('guide');
+    await expectNavigation('docs', ['docs']);
+    await keys(docs, '\uE015');
+    await waitForFocus('guide');
+    await expectNavigation('guide', ['docs']);
+    const more = await navigationItem('more');
+    await click(more);
+    await waitForItem('api');
+    await expectNavigation('more', ['docs', 'more']);
+    await keys(more, '\uE014');
+    await waitForFocus('api');
+    await keys(await navigationItem('api'), '\uE00C');
+    await waitForFocus('more');
+    await expectNavigation('more', ['docs']);
+    await keys(more, '\uE00C');
+    await waitForFocus('docs');
+    await expectNavigation('docs', []);
+    report.results.push({ id: 'safari-navigation-submenu-focus', result: 'passed' });
 
     await mount('field', 'date');
     const date = await element('#date');

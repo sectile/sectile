@@ -128,6 +128,69 @@ async function runPlaywright(url) {
     report.results.push({ id, undoRedo: 'passed' });
   }
   if (!nativeIME) {
+    await page.evaluate(() => window.sectileProbe.navigationMenu());
+    const item = (target, id) => target.locator('[data-navigation-probe="' + id + '"]');
+    const expectNavigation = async (target, focused, expanded) => {
+      assert.deepEqual(await target.evaluate(() => window.sectileProbe.navigationMenuState()), {
+        focused, expanded, highlighted: [focused],
+      });
+    };
+    const navigate = async (key, focused) => {
+      await page.keyboard.press(key);
+      await page.waitForFunction(id => document.activeElement?.getAttribute('data-navigation-probe') === id, focused);
+    };
+    await item(page, 'docs').click();
+    await item(page, 'guide').waitFor({ state: 'visible' });
+    await expectNavigation(page, 'docs', ['docs']);
+    await navigate('Enter', 'guide');
+    await expectNavigation(page, 'guide', ['docs']);
+
+    await item(page, 'more').click();
+    await item(page, 'api').waitFor({ state: 'visible' });
+    await expectNavigation(page, 'more', ['docs', 'more']);
+    await navigate('ArrowRight', 'api');
+    await expectNavigation(page, 'api', ['docs', 'more']);
+    await navigate('Escape', 'more');
+    await item(page, 'api').waitFor({ state: 'hidden' });
+    await expectNavigation(page, 'more', ['docs']);
+    await navigate('Escape', 'docs');
+    await item(page, 'guide').waitFor({ state: 'hidden' });
+    await expectNavigation(page, 'docs', []);
+
+    await item(page, 'docs').click();
+    await item(page, 'docs').click();
+    await item(page, 'guide').waitFor({ state: 'hidden' });
+    await expectNavigation(page, 'docs', []);
+    await item(page, 'unavailable').click({ force: true });
+    assert.equal(await item(page, 'unavailable').getAttribute('aria-expanded'), 'false');
+    assert.equal(await item(page, 'blocked').isVisible(), false);
+
+    await item(page, 'docs').focus();
+    await navigate('ArrowDown', 'guide');
+    await expectNavigation(page, 'guide', ['docs']);
+    await item(page, 'guide').click();
+    await page.waitForURL(/#navigation-guide$/u);
+    await item(page, 'guide').waitFor({ state: 'hidden' });
+    report.results.push({ id: 'navigation-submenu-mouse-and-keyboard', result: 'passed' });
+
+    if (engine === 'chromium') {
+      const touchContext = await browser.newContext({ hasTouch: true });
+      try {
+        const touch = await touchContext.newPage();
+        observePage(touch);
+        await touch.goto(new URL('/interactions', url).href);
+        await touch.waitForFunction(() => window.sectileProbe !== undefined);
+        await touch.evaluate(() => window.sectileProbe.navigationMenu());
+        await item(touch, 'docs').tap();
+        await item(touch, 'guide').waitFor({ state: 'visible' });
+        await expectNavigation(touch, 'docs', ['docs']);
+        await item(touch, 'more').tap();
+        await item(touch, 'api').waitFor({ state: 'visible' });
+        await expectNavigation(touch, 'more', ['docs', 'more']);
+        report.results.push({ id: 'navigation-submenu-touch', result: 'passed' });
+      } finally { await touchContext.close(); }
+    }
+
     await page.evaluate(() => window.sectileProbe.treeSelectLabel());
     const treeInput = page.getByRole('combobox', { name: 'Tree' });
     const treeValue = page.locator('#tree-value');

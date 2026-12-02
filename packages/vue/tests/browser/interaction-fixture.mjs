@@ -10,6 +10,7 @@ import { createPopover } from '@sectile/dom/popover';
 import { PopoverRoot, PopoverTrigger, PopoverContent } from '@sectile/vue/popover';
 import { TooltipRoot, TooltipTrigger, TooltipContent } from '@sectile/vue/tooltip';
 import { MenuButtonRoot, MenuButtonTrigger, MenuButtonContent } from '@sectile/vue/menu-button';
+import { NavigationMenuRoot, NavigationMenuTrigger, NavigationMenuContent, NavigationMenuLink } from '@sectile/vue/navigation-menu';
 import { createCarousel } from '@sectile/dom/carousel';
 import { connectMediaGesture } from '@sectile/dom/media-gesture';
 import { SequenceReorderRoot, SequenceReorderItem } from '@sectile/vue/reorder';
@@ -214,6 +215,44 @@ window.sectileProbe = {
     ] }) });
     app.config.errorHandler = error => errors.push(String(error));
     app.mount(host); await settle();
+  },
+  async navigationMenu() {
+    reset();
+    const items = [
+      { id: 'docs', parentID: null }, { id: 'guide', parentID: 'docs' },
+      { id: 'more', parentID: 'docs' }, { id: 'api', parentID: 'more' },
+      { id: 'unavailable', parentID: null }, { id: 'blocked', parentID: 'unavailable' },
+    ];
+    const trigger = (value, label) => h(NavigationMenuTrigger, {
+      value, as: 'button', type: 'button', 'data-navigation-probe': value,
+    }, () => label);
+    const link = (value, label) => h(NavigationMenuLink, {
+      value, as: 'a', href: '#navigation-' + value, 'data-navigation-probe': value,
+    }, () => label);
+    app = createApp({
+      render: () => h(NavigationMenuRoot, {
+        as: 'nav', label: 'Documentation', items, disabledItems: ['unavailable'],
+        style: { display: 'flex', gap: '1rem' },
+      }, () => [
+        trigger('docs', 'Docs'),
+        h(NavigationMenuContent, { for: 'docs' }, () => [
+          link('guide', 'Guide'), trigger('more', 'More'),
+          h(NavigationMenuContent, { for: 'more' }, () => link('api', 'API')),
+        ]),
+        trigger('unavailable', 'Unavailable'),
+        h(NavigationMenuContent, { for: 'unavailable' }, () => link('blocked', 'Blocked')),
+      ]),
+    });
+    app.mount(host);
+    await settle();
+  },
+  navigationMenuState() {
+    const values = selector => Array.from(host.querySelectorAll(selector), element => element.dataset.navigationProbe);
+    return {
+      focused: document.activeElement?.getAttribute('data-navigation-probe') ?? null,
+      expanded: values('[data-navigation-probe][aria-expanded="true"]'),
+      highlighted: values('[data-navigation-probe][data-highlighted]'),
+    };
   },
   async positioning() {
     reset();
