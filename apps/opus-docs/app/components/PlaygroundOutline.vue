@@ -264,10 +264,6 @@ watch(outline, (element, _, onCleanup) => {
   color: var(--ui-color-accent);
 }
 
-.playground-outline a[aria-current] {
-  font-weight: 650;
-}
-
 .playground-outline a:focus-visible {
   outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
   outline-offset: var(--ui-focus-ring-offset);
