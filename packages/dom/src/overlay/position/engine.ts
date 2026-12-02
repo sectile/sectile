@@ -48,7 +48,6 @@ export interface PositionEngineOptions {
   readonly onLayout?: (layout: AnchoredLayout) => void;
   /** Completion notification without requesting measured layout observables. */
   readonly onPositioned?: (() => void) | undefined;
-  readonly onFirstPositioned?: (() => void) | undefined;
 }
 
 export interface PositionEngineDiagnostics {
@@ -220,7 +219,11 @@ export function readPositionSourceRegistryDiagnostics(): PositionSourceRegistryD
   return Object.freeze({ ...registry });
 }
 
-export function createPositionEngine(options: PositionEngineOptions, releasePreviousProjection?: () => void): PositionEngineConnection {
+export function createPositionEngine(
+  options: PositionEngineOptions,
+  releasePreviousProjection?: () => void,
+  firstPositioned?: () => void,
+): PositionEngineConnection {
   assertOptions(options);
   const request = resolvePositionOptions(options);
   options = request;
@@ -259,11 +262,7 @@ export function createPositionEngine(options: PositionEngineOptions, releasePrev
   let connected = false;
   let generation = 0;
   let anchorName: string | undefined;
-  let firstPositioned = options.onFirstPositioned;
-
-  const notifyFirstPositioned = (): void => {
-    const notify = firstPositioned;
-    if (notify === undefined) return;
+  const notifyFirstPositioned = (notify: () => void): void => {
     firstPositioned = undefined;
     const expectedGeneration = generation;
     queueMicrotask(() => {
@@ -346,7 +345,7 @@ export function createPositionEngine(options: PositionEngineOptions, releasePrev
     diagnostics.candidateCount += layout.candidateCount;
     projectJavaScript(options, layout, measurement, ownedStyles, ownedData, diagnostics);
     diagnostics.completedUpdates += 1;
-    notifyFirstPositioned();
+    if (firstPositioned !== undefined) notifyFirstPositioned(firstPositioned);
     options.onLayout?.(layout);
     options.onPositioned?.();
   };
@@ -401,7 +400,7 @@ export function createPositionEngine(options: PositionEngineOptions, releasePrev
       anchorName = `--sectile-anchor-${++anchorSequence}`;
       projectCSS(options, anchorName, ownedStyles, ownedData, diagnostics);
       diagnostics.completedUpdates += 1;
-      notifyFirstPositioned();
+      if (firstPositioned !== undefined) notifyFirstPositioned(firstPositioned);
       options.onPositioned?.();
       return;
     }

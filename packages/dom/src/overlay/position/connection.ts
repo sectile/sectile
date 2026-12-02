@@ -4,7 +4,6 @@ import {
   createPositionEngine,
   snapshotPositionRect,
   type PositionEngineConnection,
-  type PositionEngineOptions,
 } from './engine.js';
 
 export interface DOMPositionOptions {
@@ -80,29 +79,12 @@ export function createPosition(initial: DOMPositionOptions, notify?: () => void)
       return;
     }
     if (engine === undefined) {
-      const engineOptions: PositionEngineOptions = {
-        root: options.root,
-        reference,
-        anchorRect,
-        measureAnchorRect: options.measureAnchorRect,
-        arrow: options.arrow,
-        side: options.side,
-        align: options.align,
-        sideOffset: options.sideOffset,
-        collisionPadding: options.collisionPadding,
-        collisionBoundary: options.collisionBoundary,
-        avoidCollisions: options.avoidCollisions,
-        flip: options.flip,
-        shift: options.shift,
-        arrowPadding: options.arrowPadding,
-        hideWhenDetached: options.hideWhenDetached,
-        strategy: options.strategy,
-        tracking: options.tracking,
-        onPositioned: options.onPositioned,
+      engine = createPositionEngine(
+        { ...options, reference, anchorRect },
+        retainedProjection === undefined ? undefined : clearRetainedProjection,
         onFirstPositioned,
-      };
+      );
       onFirstPositioned = undefined;
-      engine = createPositionEngine(engineOptions, retainedProjection === undefined ? undefined : clearRetainedProjection);
       engine.connect();
       return;
     }

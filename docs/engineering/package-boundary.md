@@ -1,5 +1,34 @@
 # Package boundary
 
+## December 2026 popup anchor changes
+
+An open Popover or Tooltip keeps one committed placement while the replacement
+connection measures its new anchor. The previous connection releases its
+listeners and observers immediately. Synchronous positioning on each prop
+change would measure each intermediate anchor. Retaining the projection keeps
+the existing frame coalescing and lets Vue report only the applied anchor.
+
+The bundle comparison uses the package artifacts from `50a30a663` and the new
+build under the same esbuild and Vite checks. Sharing the connection's input
+capture reduced the added JavaScript in the named DOM date-range fixture from
+573 to 148 raw bytes under esbuild. The remaining increase comes from retaining
+the prior projection, releasing it at commit, and forwarding the one-shot
+anchor notification. Both bundlers retain the same external dependencies.
+
+Only metrics that exceed their existing ceilings take the measured replacement
+values. This updates eight raw, thirteen gzip, and sixteen Brotli measurements
+across 26 results. The five-percent-plus-16-byte formula continues to apply
+to all results. These direct named imports show the affected size classes.
+
+| Fixture or metric | Previous build → new build in bytes | Previous → new ceiling in bytes |
+| --- | ---: | ---: |
+| DOM Popover raw, esbuild | 76,797 → 77,584 | 77,050 → 81,480 |
+| DOM Popover raw, Vite | 77,529 → 78,324 | 77,753 → 82,257 |
+| Vue Popover gzip, esbuild | 31,384 → 31,710 | 31,579 → 33,312 |
+| Vue Popover gzip, Vite | 31,335 → 31,649 | 31,492 → 33,248 |
+| DOM DateTimeRangePicker Brotli, esbuild | 31,971 → 32,188 | 32,087 → 33,814 |
+| DOM DateTimeRangePicker Brotli, Vite | 32,123 → 32,277 | 32,203 → 33,907 |
+
 ## November 2026 layer dismissal
 
 The document layer manager captures the dismissal and modal focus guard

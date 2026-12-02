@@ -9955,7 +9955,7 @@
       "source": "@sectile/dom/popover",
       "exportName": "createPopover",
       "platform": "browser",
-      "raw": 73365,
+      "raw": 77584,
       "gzip": 23060,
       "brotli": 20485,
       "modules": [
@@ -9996,7 +9996,7 @@
       "source": "@sectile/dom/popover",
       "exportName": "createPopover",
       "platform": "browser",
-      "raw": 74035,
+      "raw": 78324,
       "gzip": 23152,
       "brotli": 20589,
       "modules": [
@@ -10038,7 +10038,7 @@
       "source": "@sectile/dom",
       "exportName": "createPopover",
       "platform": "browser",
-      "raw": 73366,
+      "raw": 77584,
       "gzip": 23009,
       "brotli": 20499,
       "modules": [
@@ -10079,7 +10079,7 @@
       "source": "@sectile/dom",
       "exportName": "createPopover",
       "platform": "browser",
-      "raw": 74031,
+      "raw": 78320,
       "gzip": 23097,
       "brotli": 20593,
       "modules": [
@@ -11213,7 +11213,7 @@
       "platform": "browser",
       "raw": 109472,
       "gzip": 31073,
-      "brotli": 27306,
+      "brotli": 28731,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
         "@sectile/core/dist/interaction.js",
@@ -11269,7 +11269,7 @@
       "exportName": "createDateRangePicker",
       "platform": "browser",
       "raw": 110389,
-      "gzip": 31158,
+      "gzip": 32740,
       "brotli": 27410,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
@@ -11738,8 +11738,8 @@
       "exportName": "createDateTimeRangePicker",
       "platform": "browser",
       "raw": 129142,
-      "gzip": 34958,
-      "brotli": 30543,
+      "gzip": 36726,
+      "brotli": 32188,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
         "@sectile/core/dist/interaction.js",
@@ -11800,8 +11800,8 @@
       "exportName": "createDateTimeRangePicker",
       "platform": "browser",
       "raw": 130254,
-      "gzip": 35076,
-      "brotli": 30654,
+      "gzip": 36856,
+      "brotli": 32277,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
         "@sectile/core/dist/interaction.js",
@@ -12175,7 +12175,7 @@
       "platform": "browser",
       "raw": 114316,
       "gzip": 32142,
-      "brotli": 28219,
+      "brotli": 29666,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
         "@sectile/core/dist/interaction.js",
@@ -12264,7 +12264,7 @@
       "platform": "browser",
       "raw": 109472,
       "gzip": 31073,
-      "brotli": 27290,
+      "brotli": 28726,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
         "@sectile/core/dist/interaction.js",
@@ -12320,7 +12320,7 @@
       "exportName": "createRangeCalendar",
       "platform": "browser",
       "raw": 110389,
-      "gzip": 31158,
+      "gzip": 32740,
       "brotli": 27410,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
@@ -12756,7 +12756,7 @@
       "platform": "browser",
       "raw": 113303,
       "gzip": 32018,
-      "brotli": 28103,
+      "brotli": 29563,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
         "@sectile/core/dist/interaction.js",
@@ -13061,7 +13061,7 @@
       "source": "@sectile/dom/tooltip",
       "exportName": "createTooltip",
       "platform": "browser",
-      "raw": 76355,
+      "raw": 80576,
       "gzip": 24046,
       "brotli": 21343,
       "modules": [
@@ -13102,7 +13102,7 @@
       "source": "@sectile/dom/tooltip",
       "exportName": "createTooltip",
       "platform": "browser",
-      "raw": 77080,
+      "raw": 81373,
       "gzip": 24154,
       "brotli": 21480,
       "modules": [
@@ -13144,7 +13144,7 @@
       "source": "@sectile/dom",
       "exportName": "createTooltip",
       "platform": "browser",
-      "raw": 76354,
+      "raw": 80574,
       "gzip": 24001,
       "brotli": 21346,
       "modules": [
@@ -13185,7 +13185,7 @@
       "source": "@sectile/dom",
       "exportName": "createTooltip",
       "platform": "browser",
-      "raw": 77080,
+      "raw": 81373,
       "gzip": 24104,
       "brotli": 21468,
       "modules": [
@@ -19870,8 +19870,8 @@
       "exportName": "PopoverRoot",
       "platform": "browser",
       "raw": 101180,
-      "gzip": 30060,
-      "brotli": 26895,
+      "gzip": 31710,
+      "brotli": 28342,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
         "@sectile/core/dist/interaction.js",
@@ -19923,8 +19923,8 @@
       "exportName": "PopoverRoot",
       "platform": "browser",
       "raw": 101607,
-      "gzip": 29977,
-      "brotli": 26795,
+      "gzip": 31649,
+      "brotli": 28253,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
         "@sectile/core/dist/interaction.js",
@@ -19977,8 +19977,8 @@
       "exportName": "PopoverRoot",
       "platform": "browser",
       "raw": 101181,
-      "gzip": 30289,
-      "brotli": 26870,
+      "gzip": 31944,
+      "brotli": 28293,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
         "@sectile/core/dist/interaction.js",
@@ -20030,8 +20030,8 @@
       "exportName": "PopoverRoot",
       "platform": "browser",
       "raw": 101613,
-      "gzip": 30184,
-      "brotli": 26854,
+      "gzip": 31857,
+      "brotli": 28287,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
         "@sectile/core/dist/interaction.js",
@@ -22590,7 +22590,7 @@
       "platform": "browser",
       "raw": 101450,
       "gzip": 30393,
-      "brotli": 26962,
+      "brotli": 28429,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
         "@sectile/core/dist/interaction.js",
@@ -22643,8 +22643,8 @@
       "exportName": "TimePickerAnchor",
       "platform": "browser",
       "raw": 101613,
-      "gzip": 30193,
-      "brotli": 26840,
+      "gzip": 31802,
+      "brotli": 28265,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
         "@sectile/core/dist/interaction.js",
@@ -23297,8 +23297,8 @@
       "exportName": "TooltipRoot",
       "platform": "browser",
       "raw": 104296,
-      "gzip": 31031,
-      "brotli": 27765,
+      "gzip": 32685,
+      "brotli": 29250,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
         "@sectile/core/dist/interaction.js",
@@ -23350,8 +23350,8 @@
       "exportName": "TooltipRoot",
       "platform": "browser",
       "raw": 104806,
-      "gzip": 30978,
-      "brotli": 27726,
+      "gzip": 32628,
+      "brotli": 29166,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
         "@sectile/core/dist/interaction.js",
@@ -23404,8 +23404,8 @@
       "exportName": "TooltipRoot",
       "platform": "browser",
       "raw": 104297,
-      "gzip": 31367,
-      "brotli": 27763,
+      "gzip": 32977,
+      "brotli": 29184,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
         "@sectile/core/dist/interaction.js",
@@ -23457,8 +23457,8 @@
       "exportName": "TooltipRoot",
       "platform": "browser",
       "raw": 104806,
-      "gzip": 31271,
-      "brotli": 27768,
+      "gzip": 32911,
+      "brotli": 29174,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
         "@sectile/core/dist/interaction.js",

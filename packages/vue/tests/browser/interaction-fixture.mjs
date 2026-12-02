@@ -315,17 +315,17 @@ window.sectileProbe = {
       button.textContent = String(index + 1);
       return button;
     });
-    document.body.append(...targets);
+    host.before(...targets);
     const anchor = shallowRef(targets[0]), tracking = ref(initialTracking), open = ref(true), wide = ref(false);
     const positioned = [];
-    const content = () => host.querySelector('#retarget-panel');
+    const content = () => host.querySelector('[data-retarget-panel]');
     const frame = () => new Promise(requestAnimationFrame);
     const place = async () => { await frame(); await frame(); await frame(); };
     app = createApp({ render: () => h(Root, {
       open: open.value, anchor: anchor.value, tracking: tracking.value, autoFocus: false,
       avoidCollisions: false, hideWhenDetached: true, strategy: 'fixed', side: 'bottom', align: 'start',
       onAnchorPositioned: target => positioned.push({ target: targets.indexOf(target), x: content().getBoundingClientRect().x }),
-    }, { default: () => h(Content, { id: 'retarget-panel', style: { width: wide.value ? '240px' : '150px', height: '40px' } },
+    }, { default: () => h(Content, { 'data-retarget-panel': '', style: { width: wide.value ? '240px' : '150px', height: '40px' } },
       { default: () => kind === 'popover' ? h('input', { id: 'retarget-input' }) : 'Supporting text' }) }) });
     try {
       app.mount(host);
