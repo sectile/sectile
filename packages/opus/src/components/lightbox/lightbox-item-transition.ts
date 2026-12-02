@@ -26,11 +26,11 @@ function nameSnapshots(elements: LightboxSnapshots) {
   return () => restore.forEach(restoreName => restoreName());
 }
 
-export function useLightboxTransition() {
+export function useLightboxTransition(enabled: () => boolean) {
   let active: TransitionRun | undefined;
 
   function canStart(owner: Document, scope?: TransitionScope) {
-    return typeof (scope ?? owner).startViewTransition === "function" && !owner.fullscreenElement
+    return enabled() && typeof (scope ?? owner).startViewTransition === "function" && !owner.fullscreenElement
       && !owner.defaultView?.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
 

@@ -84,7 +84,7 @@ const directPorts = {
   InfiniteScroll: { data: ["prop:source", "prop:edge", "slot:default"] },
   InView: { host: ["prop:root", "prop:onEnter", "prop:onLeave"] },
   Input: { form: [...model, "expose:focus"] },
-  Lightbox: { collection: ["prop:items", "prop:index", "prop:onUpdate:index"], overlay: ["prop:open", "prop:motion", "prop:onUpdate:open"] },
+  Lightbox: { collection: ["prop:items", "prop:index", "prop:onUpdate:index"], overlay: ["prop:open", "prop:viewTransition", "prop:onUpdate:open"] },
   Listbox: { collection: ["prop:items", "prop:selectionMode", "prop:onHighlight"], form: model },
   MediaGesture: { host: ["prop:start", "prop:onMove", "prop:onEnd", "slot:default"] },
   Menu: { action: commands },

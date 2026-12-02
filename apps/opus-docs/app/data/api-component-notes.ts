@@ -160,7 +160,6 @@ const guideNotes: Readonly<Record<string, Notes>> = {
   input: { type: "텍스트, 검색, 비밀번호 등 네이티브 입력의 유형을 지정합니다." },
   lightbox: {
     "@update:index": "표시 중인 이미지가 바뀌면 새 인덱스를 전달합니다.",
-    "#caption": "현재 이미지에 연결된 설명이나 출처를 렌더링합니다.",
   },
   listbox: { "rendered-items": "현재 렌더링된 옵션의 식별자 목록을 연결합니다." },
   "meter-group": {

@@ -1,17 +1,18 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import { pinkFlower, purpleFlowers } from "~/data/lightbox-media";
+import { ref } from "vue"
+import { pinkFlower, purpleFlowers } from "~/data/lightbox-media"
 
-const motion = ref(true);
+const viewTransition = ref(false)
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
-      <UISwitch v-model="motion" variant="outline" size="sm" label="확대와 이동 효과" />
+      <UISwitch v-model="viewTransition" variant="outline" size="sm" label="View Transition" />
     </template>
     <div class="lightbox-motion-example">
-      <UILightbox :items="[pinkFlower, purpleFlowers]" label="전환 효과 비교" :motion="motion" loop />
+      <UILightbox :items="[pinkFlower, purpleFlowers]" label="사진 보기"
+        :view-transition="viewTransition" />
     </div>
   </PlaygroundExample>
 </template>

@@ -3,6 +3,8 @@ interface LightboxItemBase {
   label: string;
   description?: string;
   thumbnail?: string;
+  /** Optional download URL for the original file or a server-provided attachment. */
+  downloadSrc?: string
 }
 
 export interface LightboxImage extends LightboxItemBase {

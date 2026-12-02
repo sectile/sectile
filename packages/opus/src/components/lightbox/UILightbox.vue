@@ -3,10 +3,11 @@ import {
   DialogClose, DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle,
 } from "@sectile/vue/dialog";
 import { useMediaGesture } from "@sectile/vue/media-gesture";
-import { ChevronLeft, ChevronRight, X } from "@lucide/vue";
+import { ChevronLeft, ChevronRight, Download, X } from "@lucide/vue"
 import { computed, nextTick, ref, shallowRef, useTemplateRef, watch, type CSSProperties } from "vue";
 import { defineComponentHandlers } from "../../component-handlers";
 import UIButton from "../button/UIButton.vue";
+import UIScrollArea from "../scroll/UIScrollArea.vue"
 import LightboxThumbnail from "./LightboxThumbnail.vue";
 import type { LightboxItem } from "./lightbox-types";
 import { useLightboxTransition } from "./lightbox-item-transition";
@@ -15,12 +16,12 @@ import { useOverlayLayoutMotion } from "../catalog/overlay-layout-motion";
 
 const lightboxRecipe = defineRecipe({
   slots: { overlay: { class: "ui-lightbox__overlay" }, panel: { class: "ui-lightbox__panel" } },
-  variants: { motion: attributeVariants(["overlay", "panel"], ["data-motion"], ["off"]) },
+  variants: { layout: attributeVariants("panel", ["data-layout"], ["fullscreen"]) },
 });
 
 const {
-  items, label = "미디어 보기", labels, loop = true, thumbnails = true, motion = true,
-  closeOnInteractOutside = true,
+  items, label = "미디어 보기", labels, loop = true, thumbnails = true,
+  viewTransition = false, downloadable = false, fullscreen = false, closeOnInteractOutside = true,
 } = defineProps<{
   items: readonly LightboxItem[];
   label?: string;
@@ -30,10 +31,16 @@ const {
     close: string;
     thumbnails: string;
     error: string;
+    download: string
   }>;
   loop?: boolean;
   thumbnails?: boolean;
-  motion?: boolean;
+  /** Use View Transitions for media zooming and navigation. */
+  viewTransition?: boolean
+  /** Show a download action for the current media when a download URL is available. */
+  downloadable?: boolean
+  /** Fill the browser viewport with the viewer. */
+  fullscreen?: boolean
   closeOnInteractOutside?: boolean;
 }>();
 const open = defineModel<boolean>("open", { default: false });
@@ -47,23 +54,44 @@ defineSlots<{
 const gallery = useTemplateRef<HTMLElement>("gallery");
 const overlay = useTemplateRef<HTMLElement>("overlay");
 const panel = useTemplateRef<HTMLElement>("panel");
+const closeButton = useTemplateRef<InstanceType<typeof UIButton>>("closeButton")
 const visual = useTemplateRef<HTMLElement>("visual");
 const photo = useTemplateRef<HTMLImageElement>("photo");
 const video = useTemplateRef<HTMLVideoElement>("video");
-const strip = useTemplateRef<HTMLElement>("strip");
+const thumbnailScroll = useTemplateRef<InstanceType<typeof UIScrollArea>>("thumbnailScroll")
 const opener = shallowRef<HTMLElement>();
 const mediaFailed = ref(false);
-const photoRatio = ref(0);
+const mediaAspectRatio = ref(0)
 const photoProjection = shallowRef<CSSProperties>();
-const transition = useLightboxTransition();
+const viewTransitionsEnabled = () => viewTransition
+const transition = useLightboxTransition(viewTransitionsEnabled)
 const selectedIndex = computed(() =>
   Math.max(0, Math.min(items.length - 1, Number.isFinite(index.value) ? Math.trunc(index.value) : 0)),
 );
 const current = computed(() => items[selectedIndex.value]);
 const displayedOpen = computed(() => open.value && Boolean(current.value));
+const styles = computed(() => lightboxRecipe({ layout: fullscreen ? "fullscreen" : undefined }))
+const downloadHref = computed(() => {
+  const item = current.value
+  const owner = panel.value?.ownerDocument
+  if (!downloadable || !item || !owner) return
+
+  const attachment = item.downloadSrc?.trim()
+  const source = attachment || (item.kind === "image" ? item.src : item.sources[0]?.src)
+  if (!source?.trim()) return
+  try {
+    const url = new URL(source, owner.baseURI)
+    if (url.protocol === "blob:" || url.protocol === "data:") return url.href
+    // Cross-origin downloads require an attachment response from the supplied URL.
+    if ((url.protocol === "https:" || url.protocol === "http:") && (attachment || url.origin === owner.location.origin)) {
+      return url.href
+    }
+  } catch {
+    return
+  }
+})
 const layoutMotion = useOverlayLayoutMotion(() => panel.value, () => visual.value, {
   open: () => displayedOpen.value,
-  enabled: () => motion,
   continuous: () => transition.isRunning() || visual.value?.hasAttribute("data-dragging") === true,
 });
 const mediaKey = computed(() => {
@@ -77,7 +105,7 @@ const canGoForward = computed(() => items.length > 1 && (loop || selectedIndex.v
 watch([mediaKey, displayedOpen], ([key, isOpen], [previousKey, wasOpen]) => {
   clearSwipe();
   video.value?.pause();
-  if (key !== previousKey || !isOpen) photoRatio.value = 0;
+  if (key !== previousKey) mediaAspectRatio.value = 0
   if (!isOpen && (wasOpen || !key)) {
     photoProjection.value = undefined;
     if (!transition.isClosing()) transition.stop(false);
@@ -85,10 +113,27 @@ watch([mediaKey, displayedOpen], ([key, isOpen], [previousKey, wasOpen]) => {
   if (key !== previousKey || isOpen) mediaFailed.value = false;
 }, { flush: "sync" });
 
-watch([selectedIndex, displayedOpen], () => {
-  if (!displayedOpen.value) return;
-  strip.value?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
-}, { flush: "post" });
+watch(viewTransitionsEnabled, enabled => {
+  if (enabled) return
+  transition.stop()
+  photoProjection.value = undefined
+}, { flush: "sync" })
+
+watch([() => thumbnailScroll.value, selectedIndex, displayedOpen, () => thumbnailScroll.value?.state.height], ([scroll, , isOpen]) => {
+  const viewport = scroll?.element
+  if (!scroll || !isOpen || !viewport?.clientHeight) return
+  const selected = viewport.querySelector<HTMLButtonElement>('[aria-current="true"]')
+  if (!selected) return
+
+  const { y, height } = scroll.refresh()
+  const inset = Number.parseFloat(getComputedStyle(selected).scrollMarginBlockStart) || 0
+  const start = selected.offsetTop - inset
+  const end = selected.offsetTop + selected.offsetHeight + inset
+  if (start < y) scroll.scrollTo({ top: start, behavior: "instant" })
+  else if (end > y + height) scroll.scrollTo({ top: end - height, behavior: "instant" })
+
+  if (viewport.contains(viewport.ownerDocument.activeElement)) selected.focus({ preventScroll: true })
+}, { flush: "post" })
 
 function photoThumbnail(element: Element | null | undefined, item: LightboxItem) {
   if (item.kind !== "image") return;
@@ -96,9 +141,10 @@ function photoThumbnail(element: Element | null | undefined, item: LightboxItem)
   if (image?.getAttribute("src") === item.src && image.complete && image.naturalWidth) return image;
 }
 
-function fitPhoto() {
-  const image = photo.value;
-  if (image?.naturalHeight) photoRatio.value = image.naturalWidth / image.naturalHeight;
+function updateMediaAspectRatio() {
+  const width = video.value?.videoWidth ?? photo.value?.naturalWidth
+  const height = video.value?.videoHeight ?? photo.value?.naturalHeight
+  if (width && height) mediaAspectRatio.value = width / height
 }
 
 function openAt(position: number, event?: Event) {
@@ -111,7 +157,7 @@ function openAt(position: number, event?: Event) {
 
   opener.value = event?.currentTarget instanceof HTMLElement ? event.currentTarget : undefined;
   const origin = photoThumbnail(opener.value, items[position]);
-  const bounds = origin && motion && transition.canStart(origin.ownerDocument, origin)
+  const bounds = origin && transition.canStart(origin.ownerDocument, origin)
     ? origin.getBoundingClientRect()
     : undefined;
   const pending: CSSProperties | undefined = bounds?.width && bounds.height ? { visibility: "hidden" } : undefined;
@@ -146,7 +192,7 @@ async function zoomFromThumbnail(bounds: DOMRect, pending: CSSProperties) {
   transition.start("open", () => { photoProjection.value = undefined; }, { media: image }, async () => {
     await image.decode().catch(() => undefined);
     if (image !== photo.value || !image.naturalWidth) return {};
-    fitPhoto();
+    updateMediaAspectRatio()
     await nextTick();
     return { media: image };
   }, scope);
@@ -161,7 +207,7 @@ function goTo(position: number, direction?: "next" | "previous") {
     photoProjection.value = undefined;
     index.value = position;
   };
-  if (motion && visual.value) {
+  if (visual.value) {
     transition.start(direction ?? (position > from ? "next" : "previous"), select,
       { media: visual.value }, () => ({ media: visual.value }), visual.value);
   } else {
@@ -189,12 +235,12 @@ function onDialogOpenChange(value: boolean) {
   photoProjection.value = undefined;
   clearSwipe();
   const hide = () => { open.value = false; };
-  if (!motion || !current.value) {
+  const item = current.value
+  if (!item || !panel.value || !transition.canStart(panel.value.ownerDocument)) {
     hide();
     return;
   }
 
-  const item = current.value;
   const thumbnail = photoThumbnail(gallery.value?.children[selectedIndex.value], item)
     ?? photoThumbnail(opener.value, item);
   const bounds = thumbnail?.getBoundingClientRect();
@@ -209,11 +255,16 @@ function onDialogOpenChange(value: boolean) {
 }
 
 function onKeydown(event: KeyboardEvent) {
+  const path = event.composedPath()
   if (items.length < 2 || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey
-    || event.composedPath().some(node => node instanceof Element
+    || path.some(node => node instanceof Element
       && node.matches('video, input, textarea, select, [contenteditable], [role="slider"]'))) return;
 
-  if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+  const thumbnailViewport = thumbnailScroll.value?.element
+  if (thumbnailViewport && path.includes(thumbnailViewport) && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
+    event.preventDefault()
+    move(event.key === "ArrowDown" ? 1 : -1)
+  } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
     event.preventDefault();
     const rtl = event.currentTarget instanceof Element && getComputedStyle(event.currentTarget).direction === "rtl";
     move((event.key === "ArrowRight") !== rtl ? 1 : -1);
@@ -297,7 +348,7 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { "onUpdate:open": on
 </script>
 
 <template>
-  <DialogRoot :open="displayedOpen" :label="label" :restore-focus-target="opener"
+  <DialogRoot :open="displayedOpen" :label="label" :initial-focus="closeButton?.$el" :restore-focus-target="opener"
     :close-on-interact-outside="closeOnInteractOutside" unmount-on-exit v-bind="dialogHandlers">
     <slot :items="items" :open-at="openAt">
       <div ref="gallery" class="ui-lightbox__gallery">
@@ -310,10 +361,10 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { "onUpdate:open": on
     </slot>
     <DialogPortal>
       <DialogOverlay as-child>
-        <div ref="overlay" v-bind="lightboxRecipe({ motion: motion ? undefined : 'off' }).overlay" />
+        <div ref="overlay" v-bind="styles.overlay" />
       </DialogOverlay>
       <DialogContent as-child>
-        <div v-if="current" ref="panel" v-bind="lightboxRecipe({ motion: motion ? undefined : 'off' }).panel" @keydown="onKeydown">
+        <div v-if="current" ref="panel" v-bind="styles.panel" @keydown="onKeydown">
           <header class="ui-lightbox__header">
             <div class="ui-lightbox__heading ui-control-text" data-ui-control-size="sm">
               <DialogTitle>{{ label }}</DialogTitle>
@@ -323,46 +374,59 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { "onUpdate:open": on
             </div>
             <div class="ui-lightbox__controls">
               <slot name="actions" :item="current" :index="selectedIndex" :total="items.length" />
+              <UIButton v-if="downloadHref" class="ui-lightbox__action" :href="downloadHref" download
+                :icon="Download" :label="labels?.download ?? '현재 미디어 다운로드'" variant="ghost" size="sm" />
               <DialogClose as-child>
-                <UIButton class="ui-lightbox__close" variant="ghost" size="sm"
-                  :label="labels?.close ?? '닫기'">
-                  <template #leading><X /></template>
-                </UIButton>
+                <UIButton ref="closeButton" class="ui-lightbox__action" :icon="X" :label="labels?.close ?? '닫기'"
+                  variant="ghost" size="sm" />
               </DialogClose>
             </div>
           </header>
           <figure class="ui-lightbox__figure">
-            <div class="ui-lightbox__stage">
-              <div ref="visual" class="ui-lightbox__visual" :data-swipe="current.kind === 'image' && items.length > 1 || undefined"
-                :style="photoRatio ? { '--ui-lightbox-photo-ratio': photoRatio } : undefined"
-                @pointerdown.capture="onPointerDown">
-                <p v-if="mediaFailed || (current.kind === 'video' && !current.sources.length)"
-                  class="ui-lightbox__error" role="status">
-                  {{ labels?.error ?? "미디어를 불러오지 못했습니다." }}
-                </p>
-                <img v-else-if="current.kind === 'image'" :key="mediaKey" ref="photo" :src="current.src"
-                  :alt="current.alt" :style="photoProjection" :data-projected="photoProjection ? '' : undefined"
-                  draggable="false" @load="fitPhoto" @error="mediaFailed = true" />
-                <video v-else :key="mediaKey" ref="video" :aria-label="current.label" :poster="current.poster"
-                  :muted="current.muted" :loop="current.loop" :crossorigin="current.crossorigin"
-                  controls playsinline preload="metadata" @error="mediaFailed = true">
-                  <source v-for="(source, position) in current.sources" :key="source.src" :src="source.src" :type="source.type"
-                    @error="position === current.sources.length - 1 && (mediaFailed = true)" />
-                  <track v-for="track in current.tracks" :key="track.src" :src="track.src" :srclang="track.srclang"
-                    :label="track.label" :kind="track.kind ?? 'captions'" :default="track.default" />
-                </video>
-              </div>
-              <div v-if="items.length > 1" class="ui-lightbox__navigation">
-                <UIButton class="ui-lightbox__arrow" variant="ghost"
-                  :label="labels?.previous ?? '이전 미디어'" :aria-disabled="!canGoBack"
-                  :tabindex="canGoBack ? 0 : -1" @click="move(-1)">
-                  <template #leading><ChevronLeft class="ui-lightbox__direction" /></template>
-                </UIButton>
-                <UIButton class="ui-lightbox__arrow" variant="ghost"
-                  :label="labels?.next ?? '다음 미디어'" :aria-disabled="!canGoForward"
-                  :tabindex="canGoForward ? 0 : -1" @click="move(1)">
-                  <template #leading><ChevronRight class="ui-lightbox__direction" /></template>
-                </UIButton>
+            <div class="ui-lightbox__figure-content">
+              <UIScrollArea v-if="thumbnails && items.length > 1" ref="thumbnailScroll" class="ui-lightbox__strip"
+                scrollbar="hidden" :tabindex="-1" fade>
+                <div class="ui-lightbox__choices" role="group" :aria-label="labels?.thumbnails ?? '미디어 썸네일'">
+                  <button v-for="(item, position) in items" :key="item.id" class="ui-lightbox__choice" type="button"
+                    :aria-label="item.label" :aria-current="position === selectedIndex ? 'true' : undefined"
+                    :tabindex="position === selectedIndex ? 0 : -1" @click="goTo(position)">
+                    <LightboxThumbnail :item="item" class="ui-lightbox__choice-preview" />
+                  </button>
+                </div>
+              </UIScrollArea>
+              <div class="ui-lightbox__stage">
+                <div ref="visual" class="ui-lightbox__visual" :data-swipe="current.kind === 'image' && items.length > 1 || undefined"
+                  :style="mediaAspectRatio ? { '--ui-lightbox-media-ratio': mediaAspectRatio } : undefined"
+                  @pointerdown.capture="onPointerDown">
+                  <p v-if="mediaFailed || (current.kind === 'video' && !current.sources.length)"
+                    class="ui-lightbox__error" role="status">
+                    {{ labels?.error ?? "미디어를 불러오지 못했습니다." }}
+                  </p>
+                  <img v-else-if="current.kind === 'image'" :key="mediaKey" ref="photo" :src="current.src"
+                    :alt="current.alt" :style="photoProjection" :data-projected="photoProjection ? '' : undefined"
+                    draggable="false" @load="updateMediaAspectRatio" @error="mediaFailed = true" />
+                  <video v-else :key="mediaKey" ref="video" :aria-label="current.label" :poster="current.poster"
+                    :muted="current.muted" :loop="current.loop" :crossorigin="current.crossorigin"
+                    controls playsinline preload="metadata" @loadedmetadata="updateMediaAspectRatio"
+                    @resize="updateMediaAspectRatio" @error="mediaFailed = true">
+                    <source v-for="(source, position) in current.sources" :key="source.src" :src="source.src" :type="source.type"
+                      @error="position === current.sources.length - 1 && (mediaFailed = true)" />
+                    <track v-for="track in current.tracks" :key="track.src" :src="track.src" :srclang="track.srclang"
+                      :label="track.label" :kind="track.kind ?? 'captions'" :default="track.default" />
+                  </video>
+                </div>
+                <div v-if="items.length > 1" class="ui-lightbox__navigation">
+                  <UIButton class="ui-lightbox__arrow" variant="ghost"
+                    :label="labels?.previous ?? '이전 미디어'" :aria-disabled="!canGoBack"
+                    :tabindex="canGoBack ? 0 : -1" @click="move(-1)">
+                    <template #leading><ChevronLeft class="ui-lightbox__direction" /></template>
+                  </UIButton>
+                  <UIButton class="ui-lightbox__arrow" variant="ghost"
+                    :label="labels?.next ?? '다음 미디어'" :aria-disabled="!canGoForward"
+                    :tabindex="canGoForward ? 0 : -1" @click="move(1)">
+                    <template #leading><ChevronRight class="ui-lightbox__direction" /></template>
+                  </UIButton>
+                </div>
               </div>
             </div>
             <figcaption class="ui-lightbox__caption" aria-live="polite" aria-atomic="true">
@@ -373,13 +437,6 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { "onUpdate:open": on
               <span v-if="items.length > 1" class="ui-lightbox__sr-only">{{ selectedIndex + 1 }} / {{ items.length }}</span>
             </figcaption>
           </figure>
-          <div v-if="thumbnails && items.length > 1" ref="strip" class="ui-lightbox__strip ui-scrollbar"
-            role="group" :aria-label="labels?.thumbnails ?? '미디어 썸네일'">
-            <button v-for="(item, position) in items" :key="item.id" class="ui-lightbox__choice" type="button"
-              :aria-label="item.label" :aria-current="position === selectedIndex ? 'true' : undefined" @click="goTo(position)">
-              <LightboxThumbnail :item="item" />
-            </button>
-          </div>
         </div>
       </DialogContent>
     </DialogPortal>
@@ -398,13 +455,16 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { "onUpdate:open": on
   display: grid;
   min-inline-size: 0;
   padding: 0;
-  border: 1px solid var(--ui-color-border);
   border-radius: var(--ui-control-radius);
-  background: var(--ui-color-surface);
   color: var(--ui-color-text);
   font: inherit;
   text-align: start;
   cursor: pointer;
+}
+
+.ui-lightbox__trigger {
+  border: 1px solid var(--ui-color-border);
+  background: var(--ui-color-surface);
 }
 
 .ui-lightbox__cover {
@@ -420,7 +480,7 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { "onUpdate:open": on
 }
 
 @media (hover: hover) {
-  :is(.ui-lightbox__trigger, .ui-lightbox__choice):hover:not(:--ui-feedback-suppressed) {
+  .ui-lightbox__trigger:hover:not(:--ui-feedback-suppressed) {
     border-color: var(--ui-color-border-hover);
     background: var(--ui-color-surface-hover);
   }
@@ -439,19 +499,29 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { "onUpdate:open": on
   --ui-lightbox-inset: clamp(1rem, 2vw, 2rem);
 
   box-sizing: border-box;
+  inset: var(--ui-lightbox-inset);
+  translate: none;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
   gap: var(--ui-space-md);
-  inline-size: calc(100% - 2 * var(--ui-lightbox-inset));
+  inline-size: auto;
   block-size: calc(100dvh - 2 * var(--ui-lightbox-inset));
-  max-block-size: calc(100dvh - 2 * var(--ui-lightbox-inset));
+  max-block-size: none;
   padding: clamp(0.625rem, 2vw, var(--ui-space-xl));
   border: 1px solid var(--ui-color-divider);
   border-radius: var(--ui-panel-radius);
   background: var(--ui-color-surface);
   color: var(--ui-color-text);
   box-shadow: var(--ui-shadow-elevated);
-  transition: opacity var(--ui-motion-fast) var(--ui-ease-out);
+}
+
+.ui-lightbox__panel[data-layout="fullscreen"] {
+  --ui-lightbox-inset: 0px;
+
+  transform: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .ui-lightbox__header,
@@ -486,6 +556,9 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { "onUpdate:open": on
 }
 
 .ui-lightbox__controls {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--ui-space-2xs);
   margin-inline-start: auto;
 }
 
@@ -501,10 +574,15 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { "onUpdate:open": on
   margin: 0;
 }
 
+.ui-lightbox__figure-content {
+  display: flex;
+  gap: var(--ui-space-md);
+  min-block-size: 0;
+}
+
 .ui-lightbox__stage,
 .ui-lightbox__visual {
   overflow: hidden;
-  border-radius: var(--ui-radius-lg);
 }
 
 .ui-lightbox__stage:has(> .ui-lightbox__visual[data-ui-lightbox-transition="open"]),
@@ -515,6 +593,7 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { "onUpdate:open": on
 .ui-lightbox__stage {
   position: relative;
   container-type: size;
+  flex: 1 1 0;
   min-inline-size: 0;
   background: var(--ui-lightbox-stage-background, transparent);
 }
@@ -530,14 +609,18 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { "onUpdate:open": on
   touch-action: pan-y pinch-zoom;
 }
 
+.ui-lightbox__visual :is(img, video) {
+  max-inline-size: 100%;
+  max-block-size: 100%;
+  border-radius: var(--ui-radius-sm);
+  object-fit: contain;
+}
+
 .ui-lightbox__visual img {
   position: absolute;
   inset: 0;
-  max-inline-size: 100%;
-  max-block-size: 100%;
-  inline-size: min(100%, calc(100cqb * var(--ui-lightbox-photo-ratio)));
+  inline-size: min(100%, calc(100cqb * var(--ui-lightbox-media-ratio)));
   margin: auto;
-  object-fit: contain;
 }
 
 .ui-lightbox__visual img[data-projected] {
@@ -559,9 +642,8 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { "onUpdate:open": on
 
 .ui-lightbox__visual video {
   display: block;
-  inline-size: 100%;
-  block-size: 100%;
-  object-fit: contain;
+  inline-size: min(100%, calc(100cqb * var(--ui-lightbox-media-ratio, 16 / 9)));
+  aspect-ratio: var(--ui-lightbox-media-ratio, 16 / 9);
 }
 
 .ui-lightbox__navigation {
@@ -611,22 +693,36 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { "onUpdate:open": on
 }
 
 .ui-lightbox__strip {
+  --ui-scroll-area-max-height: none;
+  --ui-scroll-area-border: 0;
+  --ui-scroll-area-radius: 0;
+  --ui-scroll-area-background: transparent;
+  --ui-scroll-area-overscroll: contain;
+  --ui-scroll-fade-size: var(--ui-space-md);
+
+  flex: none;
+  align-self: center;
+  max-block-size: 100%;
+}
+
+.ui-lightbox__choices {
+  position: relative;
   display: flex;
+  flex-direction: column;
   gap: var(--ui-space-sm);
-  overflow: auto hidden;
-  overscroll-behavior-inline: contain;
   padding: var(--ui-space-xs);
 }
 
 .ui-lightbox__choice {
-  flex: 0 0 4.5rem;
-  block-size: 3.375rem;
-  padding: var(--ui-space-2xs);
+  flex: 0 0 3.375rem;
+  inline-size: 4.5rem;
+  scroll-margin-block: var(--ui-scroll-fade-size);
+  border: 0;
+  background: transparent;
 }
 
-.ui-lightbox__choice[aria-current="true"] {
-  border-color: var(--ui-color-accent);
-  box-shadow: 0 0 0 1px var(--ui-color-accent);
+.ui-lightbox__choice:not([aria-current="true"]) > .ui-lightbox__choice-preview {
+  opacity: 0.55;
 }
 
 .ui-lightbox__sr-only {
@@ -640,29 +736,26 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { "onUpdate:open": on
 
 @media (max-height: 27rem) {
   .ui-lightbox__panel {
-    grid-template-rows: auto minmax(13rem, 1fr) auto;
+    grid-template-rows: auto minmax(13rem, 1fr);
     overflow: auto;
     overscroll-behavior: contain;
   }
 }
 
 @media (max-width: 47.999rem), (max-height: 32rem) and (pointer: coarse) {
-  .ui-lightbox__panel {
+  .ui-lightbox__panel[data-part="content"] {
+    --ui-lightbox-inset: 0px;
     --ui-lightbox-edge-left: max(var(--ui-space-md), env(safe-area-inset-left));
     --ui-lightbox-edge-right: max(var(--ui-space-md), env(safe-area-inset-right));
 
-    inset: 0;
-    translate: none;
     grid-template-rows: auto minmax(0, 1fr);
     gap: 0;
-    inline-size: 100%;
-    block-size: 100dvh;
-    max-block-size: none;
     padding: 0;
     border: 0;
     border-radius: 0;
     overflow: hidden;
     box-shadow: none;
+    transform: none;
   }
 
   .ui-lightbox__header {
@@ -670,7 +763,7 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { "onUpdate:open": on
       var(--ui-space-xs) var(--ui-lightbox-edge-left);
   }
 
-  .ui-lightbox__close {
+  .ui-lightbox__action {
     min-inline-size: 2.75rem;
     min-block-size: 2.75rem;
   }
@@ -679,13 +772,8 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { "onUpdate:open": on
     gap: 0;
   }
 
-  .ui-lightbox__stage,
-  .ui-lightbox__visual {
-    border-radius: 0;
-  }
-
   .ui-lightbox__visual video {
-    inline-size: calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right));
+    max-inline-size: calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right));
   }
 
   .ui-lightbox__caption {
@@ -706,24 +794,9 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { "onUpdate:open": on
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ui-lightbox__overlay,
-  .ui-lightbox__panel {
-    transition: none;
-  }
-
   .ui-lightbox__visual[data-swipe] img {
     translate: none;
     transition: none;
   }
-}
-
-.ui-lightbox__overlay[data-motion="off"],
-.ui-lightbox__panel[data-motion="off"] {
-  transition: none;
-}
-
-.ui-lightbox__panel[data-motion="off"] .ui-lightbox__visual[data-swipe] img {
-  translate: none;
-  transition: none;
 }
 </style>
