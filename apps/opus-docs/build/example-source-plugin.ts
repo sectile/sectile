@@ -2,13 +2,14 @@
 
 import { readFile } from "node:fs/promises";
 import { basename, dirname, extname, relative, resolve } from "node:path";
+import { gzipSync } from "node:zlib"
 import ts from "typescript";
 import { babelParse, parse } from "vue/compiler-sfc";
 import * as lightboxMedia from "../app/data/lightbox-media.ts";
 import { catalogGuides } from "../app/data/catalog-guides.ts";
 import type { ExampleRestore } from "../app/composables/example-restoration.ts";
 import type { ExampleSourceFile } from "../app/utils/example-source-file.ts";
-import { preparePlaygroundCodeHighlight } from "../app/utils/playground-code-highlight.ts";
+import { preparePlaygroundCodeHighlight, type PlaygroundCodeHighlight } from "../app/utils/playground-code-highlight.ts";
 import { highlightExampleCode, type CodeLanguage } from "../app/utils/syntax-highlighting.ts";
 import { readExampleEventBindings } from "./example-event-bindings.ts"
 import { exampleImports, validateExampleControls, validateExampleVue } from "./example-source-validation.ts";
@@ -335,11 +336,27 @@ function ownsSource(source: string) {
     prop.type === 7 && prop.name === "bind" && prop.arg?.type === 4 && ["code", "sources"].includes(prop.arg.content));
 }
 
+function emitExampleModule(source: string | PlaygroundCodeHighlight | ExampleSourceFile[], compress: boolean, readonlySource?: string) {
+  if (!compress) {
+    const alternate = readonlySource === undefined ? "" : ` export const readonlySource = ${JSON.stringify(readonlySource)};`
+    return `export default ${JSON.stringify(source)};${alternate}`
+  }
+
+  // The server must have prepared code ready on import. Store its repeated markup compactly in the Worker.
+  const payload = gzipSync(JSON.stringify({ source, readonlySource })).toString("base64")
+  return `import { Buffer } from "node:buffer"
+import { gunzipSync } from "node:zlib"
+const { source, readonlySource } = JSON.parse(gunzipSync(Buffer.from(${JSON.stringify(payload)}, "base64")).toString("utf8"))
+export default source
+${readonlySource === undefined ? "" : "export { readonlySource }"}`
+}
+
 export function highlightExamples() {
   return {
     name: "playground:highlight-examples",
     enforce: "pre" as const,
-    async load(this: { addWatchFile(file: string): void }, id: string) {
+    async load(this: { addWatchFile(file: string): void; environment?: { mode: string; config: { consumer: "client" | "server" } } }, id: string) {
+      const compress = this.environment?.mode === "build" && this.environment.config.consumer === "server"
       if (id.endsWith(exampleSourceQuery)) {
         const filename = id.slice(0, -exampleSourceQuery.length);
         const language = sourceLanguages.get(extname(filename));
@@ -351,11 +368,11 @@ export function highlightExamples() {
           : language === "shellscript" ? source.trimEnd()
           : (await formatDocsCode(source, { filepath: filename })).trimEnd();
         if (language === "vue") validateExampleControls(filename, parse(code).descriptor.template);
-        return `export default ${JSON.stringify(await preparePlaygroundCodeHighlight(code, language))};`;
+        return emitExampleModule(await preparePlaygroundCodeHighlight(code, language), compress)
       }
       if (id.endsWith(`.vue${exampleFilesQuery}`)) {
         const files = await readExampleFiles(id.slice(0, -exampleFilesQuery.length), file => this.addWatchFile(file));
-        return `export default ${JSON.stringify(files)};`;
+        return emitExampleModule(files, compress)
       }
       if (!id.endsWith(`.vue${exampleCodeQuery}`)) return;
 
@@ -376,12 +393,7 @@ export function highlightExamples() {
         return highlightExampleCode(code, "vue", true);
       };
       const html = await highlight(variants?.editable ?? source);
-      if (variants) {
-        const readonlyHtml = await highlight(variants.readonly);
-        return `export default ${JSON.stringify(html)}; export const readonlySource = ${JSON.stringify(readonlyHtml)};`;
-      }
-
-      return `export default ${JSON.stringify(html)};`;
+      return emitExampleModule(html, compress, variants ? await highlight(variants.readonly) : undefined)
     },
   };
 }

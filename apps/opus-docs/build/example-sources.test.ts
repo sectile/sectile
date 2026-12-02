@@ -69,6 +69,29 @@ test("multi-file examples include highlighted code for every imported component"
   }
 });
 
+test("compressed server modules preserve prepared example exports", async () => {
+  const { load } = highlightExamples()
+  const context = { addWatchFile() {} }
+  const server = { ...context, environment: { mode: "build", config: { consumer: "server" as const } } }
+  const cases = [
+    "../app/components/catalog/date-field.vue?example-code&raw",
+    "../app/components/catalog/examples/async-action-bindings/App.vue?example-files&raw",
+    "../examples/installation/src/App.vue?example-source&raw",
+  ]
+
+  for (const path of cases) {
+    const url = new URL(path, import.meta.url)
+    const id = fileURLToPath(url) + url.search
+    const plain = await load.call(context, id)
+    const compressed = await load.call(server, id)
+    assert.ok(plain && compressed, path)
+    assert.ok(Buffer.byteLength(compressed) < Buffer.byteLength(plain), path)
+    const expected = await import(`data:text/javascript,${encodeURIComponent(plain)}`)
+    const actual = await import(`data:text/javascript,${encodeURIComponent(compressed)}`)
+    assert.deepEqual({ ...actual }, { ...expected }, path)
+  }
+})
+
 test("example formatting removes statement terminators while retaining syntax and literal content", async () => {
   const code = await formatExample(`<script setup lang="ts">
 const label = "a;b";
