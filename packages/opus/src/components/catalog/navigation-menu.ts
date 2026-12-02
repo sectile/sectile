@@ -1,8 +1,128 @@
-import { NavigationMenuRoot } from "@sectile/vue/navigation-menu";
-import { withPolicyProps, type WithPolicyProps } from "../policy-props";
+import { ChevronDown, ChevronRight } from "@lucide/vue"
+import {
+  NavigationMenuItem,
+  NavigationMenuList,
+  NavigationMenuRoot,
+  type NavigationMenuRootProps,
+  type NavigationMenuRootSlotProps,
+} from "@sectile/vue/navigation-menu"
+import { computed, defineComponent, h, type PropType, type VNode } from "vue"
+import { withPolicyProps, type WithPolicyProps } from "../policy-props"
+import { UIMenuSubContent } from "./menu"
+import { MenuItemLink } from "./menu-item-link"
+import type { NavigationMenuEntry } from "./navigation-menu-entry"
+import UIMenuPanels from "./UIMenuPanels.vue"
 
-const navigationMenuPolicyProps = { isItemDisabled: "disabled" } as const;
-export const UINavigationMenu: WithPolicyProps<typeof NavigationMenuRoot, typeof navigationMenuPolicyProps> =
-  withPolicyProps(NavigationMenuRoot, navigationMenuPolicyProps);
-export { NavigationMenuTrigger as UINavigationMenuTrigger } from "@sectile/vue/navigation-menu";
-export { default as UINavigationMenuPopover, type NavigationMenuEntry } from "./UINavigationMenuPopover.vue";
+const navigationMenuPolicies = { isItemDisabled: "disabled" } as const
+type MenuRoot = WithPolicyProps<typeof NavigationMenuRoot, typeof navigationMenuPolicies>
+const Menu: MenuRoot = withPolicyProps(NavigationMenuRoot, navigationMenuPolicies)
+type Root = InstanceType<MenuRoot>
+type MenuNodes = NavigationMenuRootProps["items"]
+type NavigationMenuItems = readonly NavigationMenuEntry[] | MenuNodes
+type NavigationMenuComponent = new () => Omit<Root, "$props"> & {
+  $props: Omit<Root["$props"], "items"> & { items: NavigationMenuItems; current?: string }
+}
+
+export const UINavigationMenu: NavigationMenuComponent = defineComponent({
+  name: "UINavigationMenu",
+  inheritAttrs: false,
+  props: {
+    items: { type: Array as PropType<NavigationMenuItems>, required: true },
+    current: String,
+    disabledItems: Array as PropType<readonly string[]>,
+    textValue: Function as PropType<NavigationMenuRootProps["textValue"]>,
+  },
+  setup(props, { attrs, slots }) {
+    const menu = computed(() => {
+      const entries: NavigationMenuEntry[] = []
+      const nodes: MenuNodes[number][] = []
+      const labels = new Map<string, string>()
+      const children = new Map<string, readonly NavigationMenuEntry[]>()
+      const parents = new Map<string, string | null>()
+      const disabledItems = new Set(props.disabledItems)
+
+      function collect(entry: NavigationMenuEntry, parentID: string | null) {
+        nodes.push({ id: entry.id, parentID })
+        labels.set(entry.id, entry.label)
+        parents.set(entry.id, parentID)
+        if (entry.disabled) disabledItems.add(entry.id)
+        if (entry.children?.length) children.set(entry.id, entry.children)
+        for (const child of entry.children ?? []) collect(child, entry.id)
+      }
+
+      for (const entry of props.items) {
+        if ("parentID" in entry) {
+          nodes.push(entry)
+        } else {
+          entries.push(entry)
+          collect(entry, null)
+        }
+      }
+      return { entries, nodes, labels, children, parents, disabledItems: [...disabledItems] }
+    })
+    const currentBranches = computed(() => {
+      const path = new Set<string>()
+      let parent = props.current === undefined ? undefined : menu.value.parents.get(props.current)
+      while (parent != null && !path.has(parent)) {
+        path.add(parent)
+        parent = menu.value.parents.get(parent)
+      }
+      return path
+    })
+    const textValue = (id: string) => menu.value.labels.get(id) ?? id
+    const isBranch = (id: string, parent: string | null) =>
+      menu.value.parents.get(id) === parent && menu.value.children.has(id)
+
+    function renderEntry(entry: NavigationMenuEntry, topLevel = false): VNode {
+      const children = entry.children
+      const branch = Boolean(children?.length)
+      const link = !branch && (entry.to != null || entry.href != null)
+      const disabled = menu.value.disabledItems.includes(entry.id)
+      return h(MenuItemLink, {
+        key: `item:${entry.id}`,
+        value: entry.id,
+        icon: entry.icon,
+        disabled,
+        href: link ? entry.href : undefined,
+        to: link ? entry.to : undefined,
+        external: entry.external,
+        prefetch: entry.prefetch,
+        prefetchOn: entry.prefetchOn,
+        noPrefetch: entry.noPrefetch,
+        as: link ? undefined : "button",
+        type: link ? undefined : "button",
+        "aria-current": link && props.current === entry.id ? "page" : undefined,
+        "data-ui-selected": !disabled && currentBranches.value.has(entry.id) ? "true" : undefined,
+      }, () => [
+        !topLevel && entry.description ? h("span", [entry.label, h("small", entry.description)]) : entry.label,
+        branch ? h(topLevel ? ChevronDown : ChevronRight, {
+          "data-ui-navigation-chevron": topLevel ? "down" : "right",
+          "aria-hidden": "true",
+        }) : undefined,
+      ])
+    }
+
+    return () => {
+      const bindings = {
+        ...attrs,
+        items: menu.value.nodes,
+        disabledItems: menu.value.disabledItems,
+        textValue: props.textValue,
+      }
+      if (slots.default) return h(Menu, bindings, slots)
+      return h(Menu, { as: "nav", ...bindings, textValue: props.textValue ?? textValue }, {
+        default: (state: NavigationMenuRootSlotProps) => [
+          h(NavigationMenuList, null, () => menu.value.entries.map(entry =>
+            h(NavigationMenuItem, { key: entry.id }, () => renderEntry(entry, true)))),
+          h(UIMenuPanels, { content: UIMenuSubContent, openPath: state.openPath, isBranch }, {
+            default: ({ branch }: { branch: string }) => menu.value.children.get(branch)?.map(entry => renderEntry(entry)),
+          }),
+        ],
+      })
+    }
+  },
+}) as unknown as NavigationMenuComponent
+
+export { NavigationMenuTrigger as UINavigationMenuTrigger } from "@sectile/vue/navigation-menu"
+export { default as UINavigationMenuPopover } from "./UINavigationMenuPopover.vue"
+export type { NavigationMenuEntry } from "./navigation-menu-entry"

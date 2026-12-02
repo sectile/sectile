@@ -237,12 +237,21 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     },
   },
   "navigation-menu": {
-    title: "탐색 링크와 하위 패널 직접 구성하기",
-    description: "루트에 항목의 계층을 넘기고 링크, 트리거, 하위 패널을 슬롯에 직접 배치합니다.",
+    title: "링크와 하위 메뉴 구성하기",
+    description: "items에 이름과 목적지를 지정합니다. children이 있는 항목을 열면 하위 메뉴가 펼쳐집니다.",
+    sections: [
+      { section: "behavior" },
+      { section: "hierarchy", phase: "examples" },
+    ],
+    examples: [
+      { id: "navigation-menu-current-page", section: "behavior", title: "현재 위치와 비활성 링크 표시하기", description: "current로 현재 페이지 링크와 상위 분류를 강조합니다. disabled가 지정된 링크는 실행할 수 없습니다." },
+      { id: "navigation-menu-site-header", section: "hierarchy", title: "여러 단계의 사이트 메뉴 구성하기", description: "children을 중첩해 하위 분류를 열 수 있습니다. 링크의 아이콘과 설명으로 이동할 곳을 구분합니다." },
+    ],
     api: {
-      items: "각 항목에 id와 parentID를 지정합니다. 링크 및 트리거의 value와 패널의 for를 해당 id에 연결합니다.",
+      items: "각 항목에 고유 id와 label을 지정합니다. href 또는 to로 링크를 연결하고 children으로 하위 메뉴를 구성합니다. icon과 description으로 항목의 의미를 보완합니다.",
+      current: { description: "현재 페이지 링크의 id입니다. 링크에 aria-current가 적용되고 상위 분류가 함께 강조됩니다.", example: "navigation-menu-current-page" },
       label: "탐색 영역의 접근성 이름입니다.",
-      "#default": "링크와 하위 항목을 여는 트리거, 패널을 직접 구성합니다.",
+      "#default": "메뉴를 직접 구성할 때 열린 경로, 강조 항목, 비활성 상태를 받습니다.",
     },
   },
   "navigation-menu-popover": {

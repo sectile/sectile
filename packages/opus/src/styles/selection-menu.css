@@ -1,4 +1,4 @@
-:where(.ui-select-content, .ui-navigation-popover__surface,
+:where(.ui-select-content, .ui-navigation-popover,
   [data-scope="menu-button"][data-part="content"],
   [data-scope="context-menu"][data-part="content"],
   [data-scope="combobox"][data-part="content"],
@@ -14,7 +14,7 @@
   --ui-popup-radius: var(--ui-radius-lg);
   --ui-frame-radius: var(--ui-popup-radius);
   --ui-popup-padding: var(--ui-frame-padding);
-  --ui-popup-row-radius: var(--ui-inset-radius);
+  --ui-popup-row-radius: max(0px, calc(var(--ui-popup-radius) - var(--ui-popup-padding) - var(--ui-frame-border-width)));
 
   box-sizing: border-box;
   inline-size: var(--ui-popup-width, max-content);
@@ -46,7 +46,7 @@
 
 :where([data-scope="menu-button"][data-part="content"],
   [data-scope="context-menu"][data-part="content"],
-  [data-scope="menu"][data-part="sub-content"]
+  :is([data-scope="menu"], [data-scope="navigation-menu"])[data-part="sub-content"]
 ):has([data-part="sub-content"][data-state="open"]) {
   /* An open positioned submenu extends beyond the scrollable list. */
   overflow: visible;
@@ -87,8 +87,7 @@
 
 :where(.ui-select-item,
   [data-scope="menu"][data-part="item"],
-  [data-part="sub-content"] [data-scope="menubar"][data-part="item"],
-  [data-scope="navigation-menu"][data-part="sub-content"] > [data-part="item"],
+  [data-part="sub-content"] :is([data-scope="menubar"], [data-scope="navigation-menu"])[data-part="item"],
   [data-scope="combobox"][data-part="item"],
   [data-scope="tree-select"][role="treeitem"],
   [data-scope="cascade-select"][role="option"],
@@ -120,7 +119,8 @@
   }
 
   &:not(:--ui-feedback-suppressed) {
-    &[data-highlighted] {
+    /* Navigation links use native hover and focus-visible feedback. */
+    &[data-highlighted]:where(:not([data-scope="navigation-menu"])) {
       background: var(--ui-color-surface-hover);
     }
 
@@ -179,7 +179,7 @@
   [data-scope="listbox"][data-part="item"],
   [data-scope="combobox"][data-part="item"],
   [data-scope="tree-select"][data-part="item"],
-  [data-scope="navigation-menu"][data-part="sub-content"] > [data-part="item"],
+  [data-scope="navigation-menu"][data-part="sub-content"] [data-scope="navigation-menu"][data-part="item"],
   :is([data-scope="cascade-list"], [data-scope="cascade-select"])[data-part="item"]
 ) {
   --ui-option-row-height: 2.75rem;

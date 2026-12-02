@@ -1,11 +1,18 @@
+<script lang="ts">
+import { PopoverContent } from "@sectile/vue/popover"
+import { withAnimatedOverlayPart } from "./overlay-motion-part"
+
+const NavigationPopoverContent = withAnimatedOverlayPart(PopoverContent)
+</script>
+
 <script setup lang="ts">
-import { PopoverRoot, PopoverContent, PopoverPortal } from "@sectile/vue/popover";
-import { computed, nextTick, onBeforeUnmount, shallowRef, useId, useTemplateRef, watch, type Component } from "vue";
-import type { RouteLocationRaw } from "vue-router";
+import { PopoverRoot, PopoverPortal } from "@sectile/vue/popover"
+import { computed, nextTick, onBeforeUnmount, useId, useTemplateRef, watch } from "vue";
 import { defineComponentHandlers } from "../../component-handlers";
-import type { LinkPrefetchProps } from "../link-component";
+import type { NavigationMenuEntry } from "./navigation-menu-entry";
+import { actionElement } from "../headless/action-source"
 import { UIAnchor } from "./anchor";
-import { useOverlayLayoutMotion } from "./overlay-layout-motion";
+import { useSharedOverlay } from "./anchored-overlay"
 import UIItemIcon from "../UIItemIcon.vue";
 import UIOpeningIcon from "../UIOpeningIcon.vue";
 import { defineRecipe } from "../recipe-variants";
@@ -14,18 +21,6 @@ const navigationPopoverRecipe = defineRecipe({
   slots: { root: { class: "ui-navigation-popover" } },
   variants: { width: { wide: { root: { "data-wide": "true" } } } },
 });
-
-export interface NavigationMenuEntry extends LinkPrefetchProps {
-  id: string;
-  label: string;
-  href?: string;
-  to?: RouteLocationRaw;
-  external?: boolean;
-  description?: string;
-  icon?: Component;
-  disabled?: boolean;
-  children?: readonly NavigationMenuEntry[];
-}
 
 interface LinkGroup {
   id: string;
@@ -44,16 +39,15 @@ defineSlots<{
 }>();
 
 const rail = useTemplateRef<HTMLElement>("rail");
-const panel = useTemplateRef<HTMLElement>("panel");
-const positionAnchor = useTemplateRef<HTMLElement>("positionAnchor");
+const panel = useTemplateRef<InstanceType<typeof NavigationPopoverContent>>("panel")
+const panelElement = () => actionElement(panel.value)
 const panelID = useId();
-const activeID = shallowRef<string>();
-const anchor = shallowRef<HTMLElement | null>(null);
+const overlay = useSharedOverlay<string>({ open })
+const { active: target, anchor } = overlay;
 let hoverTimer: ReturnType<typeof setTimeout> | undefined;
-let pendingFocus: MutationObserver | undefined;
 
 const branches = computed(() => props.items.filter(entry => entry.children?.length && !entry.disabled));
-const active = computed(() => branches.value.find(entry => entry.id === activeID.value) ?? branches.value[0]);
+const active = computed(() => branches.value.find(entry => entry.id === target.value?.value) ?? branches.value[0]);
 const displayed = computed(() => open.value && !!active.value);
 const anchorTarget = computed(() => anchor.value ?? rail.value);
 
@@ -75,12 +69,6 @@ const widePanel = computed(() =>
   groups.value.some(group => group.links.length > 1 && group.links.some(link => link.description)),
 );
 
-const motion = useOverlayLayoutMotion(() => panel.value?.parentElement, () => panel.value, {
-  open: () => displayed.value,
-  trackAnchor: true,
-});
-watch([anchor, groups], motion.retarget, { flush: "post" });
-
 function cancelHover() {
   clearTimeout(hoverTimer);
 }
@@ -96,35 +84,16 @@ function scrollRail(event: Event) {
 }
 
 function activate(entry: NavigationMenuEntry, target: HTMLElement, keyboard = false) {
-  if (!target.isConnected) return;
-  pendingFocus?.disconnect();
-  activeID.value = entry.id;
-  anchor.value = target;
-  open.value = true;
+  if (!overlay.activate(entry.id, target)) return;
   if (keyboard) {
-    void nextTick(() => {
-      const links = panel.value;
-      const surface = links?.parentElement;
-      if (!links || !surface || !displayed.value || active.value?.id !== entry.id) return;
-
-      // The positioner keeps the surface invisible until it has placed the panel.
-      const focusWhenVisible = () => {
-        if (surface.hidden || surface.inert || getComputedStyle(surface).visibility === "hidden") return;
-        observer.disconnect();
-        (links.querySelector<HTMLElement>("a[href]") ?? surface).focus({ preventScroll: true });
-      };
-      const observer = new MutationObserver(focusWhenVisible);
-      pendingFocus = observer;
-      observer.observe(surface, { attributeFilter: ["style", "hidden", "inert"] });
-      focusWhenVisible();
-    });
+    overlay.focusPanel(panelElement, panel => panel.querySelector<HTMLElement>("a[href]"))
   }
 }
 
 function hover(entry: NavigationMenuEntry, event: PointerEvent) {
   if (event.pointerType !== "mouse") return;
   cancelHover();
-  if (panel.value?.matches(":focus-within")) return;
+  if (panelElement()?.matches(":focus-within")) return
   if (!entry.children?.length || entry.disabled) {
     open.value = false;
     return;
@@ -140,7 +109,7 @@ function leave(event: PointerEvent) {
   if (event.pointerType !== "mouse") return;
   cancelHover();
   hoverTimer = setTimeout(() => {
-    if (!panel.value?.matches(":focus-within")) open.value = false;
+    if (!panelElement()?.matches(":focus-within")) open.value = false
   }, 180);
 }
 
@@ -171,27 +140,18 @@ function dismiss(reason: string) {
 }
 
 function leaveFocus(event: FocusEvent) {
-  if (event.relatedTarget instanceof Node && !panel.value?.contains(event.relatedTarget)) {
+  if (event.relatedTarget instanceof Node && !panelElement()?.contains(event.relatedTarget)) {
     open.value = false;
   }
 }
 
 watch(
-  () => branches.value.some(entry => entry.id === activeID.value),
+  () => branches.value.some(entry => entry.id === target.value?.value),
   (available) => {
-    if (available) return;
-    anchor.value = null;
-    activeID.value = undefined;
-    open.value = false;
+    if (!available) overlay.reset();
   },
 );
-watch(displayed, visible => {
-  if (!visible) pendingFocus?.disconnect();
-});
-onBeforeUnmount(() => {
-  cancelHover();
-  pendingFocus?.disconnect();
-});
+onBeforeUnmount(cancelHover);
 const popoverHandlers = defineComponentHandlers(PopoverRoot, {
   "onUpdate:open"(value) {
     open.value = value;
@@ -202,8 +162,8 @@ const popoverHandlers = defineComponentHandlers(PopoverRoot, {
 
 <template>
   <PopoverRoot
-    :open="displayed && !!positionAnchor"
-    :anchor="positionAnchor"
+    :open="displayed && !!anchorTarget"
+    :anchor="anchorTarget"
     :label="active?.label ?? label"
     :described-by="null"
     :auto-focus="false"
@@ -254,44 +214,40 @@ const popoverHandlers = defineComponentHandlers(PopoverRoot, {
         </li>
       </ul>
     </nav>
-    <!-- Move the same positioning element between triggers so an open panel keeps its connection. -->
-    <Teleport v-if="anchorTarget" :to="anchorTarget">
-      <span ref="positionAnchor" class="ui-navigation-popover__anchor" aria-hidden="true" />
-    </Teleport>
     <PopoverPortal>
-      <PopoverContent
+      <NavigationPopoverContent
+        ref="panel"
         v-bind="navigationPopoverRecipe({ width: widePanel ? 'wide' : undefined }).root"
         tabindex="-1"
         @pointerenter="cancelHover"
         @pointerleave="leave"
+        @focusout="leaveFocus"
       >
-        <div :id="panelID" ref="panel" class="ui-navigation-popover__surface" @focusout="leaveFocus">
-          <div :key="active?.id" class="ui-navigation-popover__groups">
-            <div v-for="group in groups" :key="group.id">
-              <b v-if="group.label" class="ui-navigation-popover__group-label">{{ group.label }}</b>
-              <ul class="ui-navigation-popover__links">
-                <li v-for="entry in group.links" :key="entry.id">
-                  <UIAnchor
-                    class="ui-navigation-popover__row"
-                    :href="entry.href"
-                    :to="entry.to"
-                    :external="entry.external"
-                    :prefetch="entry.prefetch"
-                    :prefetch-on="entry.prefetchOn"
-                    :no-prefetch="entry.noPrefetch"
-                    :disabled="entry.disabled"
-                    :current="current === entry.id ? 'page' : undefined"
-                    @click="open = false"
-                  >
-                    <UIItemIcon v-if="entry.icon" :icon="entry.icon" />
-                    <span>{{ entry.label }}<small v-if="entry.description">{{ entry.description }}</small></span>
-                  </UIAnchor>
-                </li>
-              </ul>
-            </div>
+        <div :id="panelID" class="ui-navigation-popover__groups">
+          <div v-for="group in groups" :key="group.id">
+            <b v-if="group.label" class="ui-navigation-popover__group-label">{{ group.label }}</b>
+            <ul class="ui-navigation-popover__links">
+              <li v-for="entry in group.links" :key="entry.id">
+                <UIAnchor
+                  class="ui-navigation-popover__row"
+                  :href="entry.href"
+                  :to="entry.to"
+                  :external="entry.external"
+                  :prefetch="entry.prefetch"
+                  :prefetch-on="entry.prefetchOn"
+                  :no-prefetch="entry.noPrefetch"
+                  :disabled="entry.disabled"
+                  :current="current === entry.id ? 'page' : undefined"
+                  @click="open = false"
+                >
+                  <UIItemIcon v-if="entry.icon" :icon="entry.icon" />
+                  <span>{{ entry.label }}<small v-if="entry.description">{{ entry.description }}</small></span>
+                </UIAnchor>
+              </li>
+            </ul>
           </div>
         </div>
-      </PopoverContent>
+      </NavigationPopoverContent>
     </PopoverPortal>
   </PopoverRoot>
 </template>

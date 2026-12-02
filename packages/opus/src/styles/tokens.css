@@ -55,7 +55,7 @@
   [data-scope="time-picker"][data-part="root"],
   [data-scope$="-range-field"][data-part="root"]:has(> input.ui-temporal-input[data-part="start-input"] ~ input.ui-temporal-input[data-part="end-input"]),
   [data-scope="toggle-group"][data-part="root"], [data-scope="tabs"][data-part="list"],
-  .ui-select-content, .ui-navigation-popover__surface,
+  .ui-select-content, .ui-navigation-popover,
   :is([data-scope="menu-button"], [data-scope="context-menu"], [data-scope="combobox"], [data-scope="tree-select"], [data-scope="cascade-select"])[data-part="content"],
   :is([data-scope="navigation-menu"], [data-scope="menu"])[data-part="sub-content"],
   :is([data-scope="listbox"], [data-scope="menu"])[data-part="root"],
