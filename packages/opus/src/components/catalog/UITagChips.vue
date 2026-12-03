@@ -113,7 +113,8 @@ const reorderHandlers = defineComponentHandlers(UISequenceReorder, {
       </template>
     </UIReorderFeedback>
   </UISequenceReorder>
-  <TransitionGroup v-else-if="tags.length" tag="div" name="ui-tag" class="ui-tags-input__chips">
+  <TransitionGroup v-else tag="div" name="ui-tag" class="ui-tags-input__chips"
+    @before-leave="element => element.setAttribute('inert', '')">
     <UITagChip
       v-for="tag in tags"
       :key="tag.id"

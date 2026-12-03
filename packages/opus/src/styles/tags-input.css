@@ -22,6 +22,10 @@
   max-inline-size: 100%;
 }
 
+.ui-tags-input__chips:empty {
+  display: none;
+}
+
 .ui-tags-input__sorter {
   min-inline-size: 0;
   max-inline-size: 100%;
