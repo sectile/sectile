@@ -2,13 +2,15 @@
 import { ChevronRight, FileUp, RotateCcw, X } from "@lucide/vue";
 import { FileInputInput } from "@sectile/vue/form/file-input";
 import type { FileUploadAdapter, UseFileUploadReturn } from "@sectile/vue/form/file-upload";
-import { computed, shallowRef, useTemplateRef, type ShallowUnwrapRef } from "vue";
+import { computed, shallowRef, useTemplateRef, watch, type ShallowUnwrapRef } from "vue";
+import { createComponentEvents, type ComponentEventSource } from "../../component-events";
 import UIButton from "../button/UIButton.vue";
 import { useInputState } from "../control-attrs";
 import UIProgress from "../progress/UIProgress.vue";
 import UIFileInput from "./UIFileInput.vue";
 import UIFileRow from "./UIFileRow.vue";
 import FileUploadAttempt from "./FileUploadAttempt.vue";
+import { createUploadStatusObserver, type FileUploadFileTransitionContext, type FileUploadStatusTransitionContext } from "./file-upload-events";
 
 const props = withDefaults(defineProps<{
   file?: File | null;
@@ -19,18 +21,37 @@ const props = withDefaults(defineProps<{
   readonly?: boolean;
 }>(), { disabled: undefined, readonly: undefined });
 
+type Events = {
+  "change:file": [context: FileUploadFileTransitionContext];
+  "change:status": [context: FileUploadStatusTransitionContext<Receipt>];
+};
+defineEmits<Events>();
+const events = createComponentEvents<Events>();
+defineExpose<ComponentEventSource<Events>>(events.source);
+
 const { disabled, readonly, editable, attrs: stateAttrs } = useInputState(props);
 
 const files = shallowRef<readonly File[]>([]);
 const fileInput = useTemplateRef<InstanceType<typeof UIFileInput>>("fileInput");
 const file = computed(() => props.file === undefined ? files.value[0] ?? null : props.file);
+const attemptKey = computed(() => file.value ? Symbol() : undefined);
 
-type Attempt = Pick<UseFileUploadReturn<File, Receipt>, "snapshot" | "error" | "ready" | "start" | "cancel">;
+type Attempt = Pick<UseFileUploadReturn<File, Receipt>, "snapshot" | "error" | "ready" | "start" | "cancel"> & { file: File };
 const attempt = useTemplateRef<ShallowUnwrapRef<Attempt>>("attempt");
 const state = computed(() => {
   const current = attempt.value?.snapshot?.state;
   return current?.file === file.value ? current : undefined;
 });
+watch(file, (current, previous) => {
+  events.emit("change:file", { previous, current, reason: props.file === undefined ? "picker" : "prop" });
+}, { flush: "sync" });
+
+const observeStatus = createUploadStatusObserver<Receipt>();
+watch([file, state, () => attempt.value?.file === file.value ? attempt.value?.error : undefined], ([selected, current, error]) => {
+  for (const transition of observeStatus(current, selected && error ? { file: selected, cause: error } : undefined)) {
+    events.emit("change:status", transition);
+  }
+}, { immediate: true, flush: "sync" });
 const progress = computed(() => state.value?.total
   ? 100 * state.value.loaded / state.value.total
   : null);
@@ -53,7 +74,7 @@ defineSlots<{
     <UIFileInput v-if="props.file === undefined && !$slots.picker" ref="fileInput" v-model="files" :disabled="disabled" :readonly="readonly">
       <FileInputInput hidden tabindex="-1" />
     </UIFileInput>
-    <FileUploadAttempt v-if="file" ref="attempt" :file="file" :adapter="adapter" :auto-start="autoStart && editable" />
+    <FileUploadAttempt v-if="file" :key="attemptKey" ref="attempt" :file="file" :adapter="adapter" :auto-start="autoStart && editable" />
     <template v-if="!file" #icon><FileUp /></template>
     <template v-if="$slots.name" #name>
       <slot name="name">{{ file?.name ?? (readonly || (props.file !== undefined && !$slots.picker) ? '선택한 파일 없음' : '파일 선택') }}</slot>

@@ -8,7 +8,7 @@ const dialogHandlers = defineComponentHandlers("Dialog", {
   "onUpdate:open"(visible) {
     open.value = visible
   },
-  onAfterClose() {
+  "onComplete:close"() {
     closedCount.value++
   },
 })

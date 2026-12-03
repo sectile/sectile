@@ -4,7 +4,7 @@ import { ref } from "vue";
 
 const submitted = ref<string | null>(null);
 const form = defineComponentHandlers("Form", {
-  onSubmit({ values }) {
+  "onSubmit:form"({ value: values }) {
     submitted.value = String(values.notifications ?? "없음");
   },
 });

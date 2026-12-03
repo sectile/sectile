@@ -49,7 +49,7 @@ type ExtraKeys<Actual, Expected> = Actual extends unknown ? Exclude<keyof Actual
 // Apply exactness after contextual typing has inferred the callbacks.
 type CheckKeys<Actual, Expected> = ExtraKeys<Actual, Expected> extends never ? [] : [never];
 
-/** 첫 인수로 "Form"을 넘기고 핸들러 객체에 schema를 포함하면 onSubmit의 values 타입을 스키마의 출력 타입에서 추론합니다. */
+/** "Form"의 핸들러 객체에 schema를 포함하면 onSubmit:form 컨텍스트의 value를 스키마의 출력 타입으로 추론합니다. */
 export function defineComponentHandlers<
   const Schema extends FormSchema<object, object>,
   Bindings extends object,

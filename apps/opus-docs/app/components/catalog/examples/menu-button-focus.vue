@@ -5,7 +5,7 @@ import { ref } from "vue";
 const items = [{ id: "duplicate", parentID: null }, { id: "archive", parentID: null }];
 const selected = ref("");
 const menuHandlers = defineComponentHandlers("MenuButton", {
-  onInvoke(id) {
+  "onInvoke:action"({ value: id }) {
     selected.value = id;
   },
 });

@@ -7,7 +7,7 @@ const visible = ref({ first: 1, last: 1, rendered: 0 });
 const number = new Intl.NumberFormat("ko-KR");
 const changes = ["문서 게시", "담당자 변경", "검토 완료", "일정 등록"];
 const listHandlers = defineComponentHandlers("VirtualList", {
-  onPlanChange({ placements }) {
+  "onChange:plan"({ current: { placements } }) {
     const onScreen = placements.filter(item => item.visible);
     if (!onScreen.length) return;
     visible.value = {

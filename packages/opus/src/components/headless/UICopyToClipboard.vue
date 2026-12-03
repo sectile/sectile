@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { onScopeDispose, ref, shallowRef, toValue, watch } from "vue";
+import { createComponentEvents, type ComponentEventSource } from "../../component-events";
 import { useActionBinding, type ActionBinding } from "./action-binding";
+import type { CopyToClipboardStatusTransitionContext } from "./host-events";
 
 const props = withDefaults(defineProps<{
   value: string | (() => string | null | undefined);
@@ -9,7 +11,12 @@ const props = withDefaults(defineProps<{
   writeText?: (text: string) => void | Promise<void>;
 }>(), { copiedDuration: 1500 });
 
-type Status = "idle" | "pending" | "copied" | "failed";
+type Events = { "change:status": [context: CopyToClipboardStatusTransitionContext] };
+defineEmits<Events>();
+const events = createComponentEvents<Events>();
+defineExpose<ComponentEventSource<Events>>(events.source);
+
+type Status = CopyToClipboardStatusTransitionContext["current"];
 const status = ref<Status>("idle");
 const error = shallowRef<unknown>();
 let revision = 0;
@@ -19,19 +26,28 @@ defineSlots<{
   default(state: { copy(): Promise<boolean>; status: Status; pending: boolean; copied: boolean; error: unknown; action: ActionBinding }): unknown;
 }>();
 
-function reset() {
+function setStatus(current: Status, reason: CopyToClipboardStatusTransitionContext["reason"], cause?: unknown) {
+  const previous = status.value;
+  error.value = cause;
+  status.value = current;
+  if (current !== previous) {
+    events.emit("change:status", { previous, current, reason, ...(current === "failed" && { detail: { error: cause } }) });
+  }
+}
+
+function reset(reason: "expired" | "value-change") {
   revision++;
   clearTimeout(timer);
-  status.value = "idle";
-  error.value = undefined;
+  setStatus("idle", reason);
 }
 
 async function copy() {
   if (status.value === "pending") return false;
-  reset();
-  const attempt = revision;
-  status.value = "pending";
+  clearTimeout(timer);
+  const attempt = ++revision;
+  setStatus("pending", "copy");
   try {
+    if (attempt !== revision) return false;
     const text = toValue(props.value);
     if (text == null) throw new Error("No text is available to copy.");
     if (props.writeText) {
@@ -42,20 +58,17 @@ async function copy() {
       await clipboard.writeText(text);
     }
     if (attempt !== revision) return false;
-    status.value = "copied";
-    timer = setTimeout(reset, props.copiedDuration);
+    timer = setTimeout(() => reset("expired"), props.copiedDuration);
+    setStatus("copied", "copied");
     return true;
   } catch (cause) {
-    if (attempt === revision) {
-      error.value = cause;
-      status.value = "failed";
-    }
+    if (attempt === revision) setStatus("failed", "failed", cause);
     return false;
   }
 }
 
-watch(() => props.value, reset, { flush: "sync" });
-onScopeDispose(reset);
+watch(() => props.value, () => reset("value-change"), { flush: "sync" });
+onScopeDispose(() => { revision++; clearTimeout(timer); });
 const action = useActionBinding({
   pending: () => status.value === "pending",
   canInvoke: () => status.value !== "pending",

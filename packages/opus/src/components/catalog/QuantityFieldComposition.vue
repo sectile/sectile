@@ -9,6 +9,7 @@ import {
   type StandardQuantityUnitSystem,
 } from "@sectile/vue/quantity-field";
 import { computed, defineComponent, h, shallowRef, type Component } from "vue";
+import { omitComponentListeners } from "../../component-events";
 import UIFieldClear from "../clear/UIFieldClear.vue";
 import { useFieldClear } from "../clear/clearable";
 import { definedControlAttrs } from "../control-attrs";
@@ -39,7 +40,8 @@ const props = withDefaults(defineProps<Omit<QuantityFieldRootProps, "policies"> 
 const emit = defineEmits<{
   "update:modelValue": [value: QuantityFieldRootSlotProps["value"]];
   "update:displayUnit": [unit: string];
-  commit: [details: Pick<QuantityFieldRootSlotProps, "value" | "displayUnit"> & { expression: string }];
+  "commit:value": [context: { readonly value: QuantityFieldRootSlotProps["value"];
+    readonly detail: { readonly displayUnit: string; readonly expression: string } }];
 }>();
 const slots = defineSlots<{
   default?(state: QuantityFieldRootSlotProps): unknown;
@@ -104,7 +106,7 @@ function unitSymbol(unit: string) {
 
 <template>
   <QuantityFieldRoot
-    v-bind="{ ...$attrs, ...definedControlAttrs({
+    v-bind="{ ...omitComponentListeners($attrs, 'onCommit'), ...definedControlAttrs({
       disabled, readonly,
       ...(!usesDefaultContent ? { id, name, form, required, placeholder } : {}),
     }) }"
@@ -119,7 +121,7 @@ function unitSymbol(unit: string) {
     :default-display-unit="defaultDisplayUnit"
     @update:model-value="emit('update:modelValue', $event)"
     @update:display-unit="updateUnit"
-    @commit="emit('commit', $event)"
+    @commit="({ value, displayUnit, expression }) => emit('commit:value', { value, detail: { displayUnit, expression } })"
   >
     <slot v-bind="state">
       <div v-if="!asChild" class="ui-quantity-control">

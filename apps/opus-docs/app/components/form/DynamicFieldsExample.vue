@@ -17,7 +17,7 @@ function removeItem(id: number) {
 }
 
 const form = defineComponentHandlers("Form", {
-  onSubmit({ values }) {
+  "onSubmit:form"({ value: values }) {
     submittedItems.value = Array.isArray(values.items) ? values.items.map(String) : [];
   },
 });

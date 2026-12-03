@@ -1,4 +1,5 @@
 import { onMounted, onScopeDispose, readonly, ref, toValue, watch, type MaybeRefOrGetter } from "vue";
+import type { StateTransitionContext } from "../../component-events";
 
 export interface ScrollSpySection {
   id: string;
@@ -9,7 +10,10 @@ export interface ScrollSpyOptions {
   root?: MaybeRefOrGetter<HTMLElement | null | undefined>;
   content?: MaybeRefOrGetter<Element | null | undefined>;
   trackHash?: MaybeRefOrGetter<boolean>;
+  onActiveIdChange?: (context: ScrollSpyActiveIdTransitionContext) => void;
 }
+
+export interface ScrollSpyActiveIdTransitionContext extends StateTransitionContext<string | null, "tracking" | "target"> {}
 
 export interface ScrollToSectionOptions {
   behavior?: ScrollBehavior;
@@ -23,6 +27,13 @@ export function useScrollSpy(sections: MaybeRefOrGetter<readonly ScrollSpySectio
   let frame = 0;
   let requestedId: string | undefined;
   let layout: ReturnType<typeof measure> | undefined;
+
+  function setActiveId(current: string | null, reason: ScrollSpyActiveIdTransitionContext["reason"]) {
+    const previous = activeId.value;
+    if (current === previous) return;
+    activeId.value = current;
+    options.onActiveIdChange?.({ previous, current, reason });
+  }
 
   function metrics() {
     const root = toValue(options.root);
@@ -59,8 +70,8 @@ export function useScrollSpy(sections: MaybeRefOrGetter<readonly ScrollSpySectio
     const scrollTop = Math.max(0, Math.min(scroller.scrollTop, max));
     const last = entries.at(-1);
     if (!last) {
-      activeId.value = null;
       sectionProgress.value = 0;
+      setActiveId(null, "tracking");
       return;
     }
 
@@ -79,16 +90,16 @@ export function useScrollSpy(sections: MaybeRefOrGetter<readonly ScrollSpySectio
       if (!target || Math.abs(scrollTop - destination(target.element, position)) >= 2) {
         requestedId = undefined;
       } else if (target !== current) {
-        activeId.value = target.id;
         sectionProgress.value = 0.5;
+        setActiveId(target.id, "target");
         return;
       }
     }
 
     const end = entries[index + 1]?.offset ?? max + readingOffset + overflow + 4;
     const span = end - current.offset;
-    activeId.value = current.id;
     sectionProgress.value = span > 0 ? Math.max(0, Math.min((line - current.offset) / span, 1)) : 0;
+    setActiveId(current.id, requestedId === current.id ? "target" : "tracking");
   }
 
   function scheduleUpdate() {

@@ -39,7 +39,7 @@ const dialogHandlers = defineComponentHandlers("Dialog", {
   },
 });
 const paletteHandlers = defineComponentHandlers(UICommandPalette<Destination>, {
-  onSelect(item) {
+  "onSelect:command"({ value: item }) {
     destination.value = item;
     open.value = false;
   },

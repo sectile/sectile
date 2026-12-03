@@ -9,10 +9,10 @@ const name = ref(initialName);
 const submitted = ref<string | null>(null);
 
 const form = defineComponentHandlers("Form", {
-  onSubmit() {
+  "onSubmit:form"() {
     submitted.value = name.value;
   },
-  onReset() {
+  "onReset:form"() {
     name.value = initialName;
     submitted.value = null;
   },

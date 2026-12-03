@@ -24,7 +24,7 @@ const titleHandlers = defineComponentHandlers("Input", {
   },
 });
 const form = defineComponentHandlers("Form", {
-  onSubmit() {
+  "onSubmit:form"() {
     const title = draft.value.trim();
     if (!title || tasks.value.includes(title)) {
       error.value = title ? "같은 이름의 작업이 이미 있습니다." : "작업 이름을 입력하세요.";

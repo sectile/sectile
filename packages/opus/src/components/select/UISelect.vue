@@ -6,7 +6,7 @@ import { defineComponentHandlers } from "../../component-handlers";
 import { provideClearable, type ClearableProps } from "../clear/clearable";
 import { useControlValue } from "../control-model"
 import { definedControlAttrs, useInputState } from "../control-attrs";
-import { useSelectionOptions } from "../selection/selection-options";
+import { createHighlightTransition, useSelectionOptions, type HighlightEvents } from "../selection/selection-options";
 import UISelectContent from "./UISelectContent.vue";
 import UISelectTrigger from "./UISelectTrigger.vue";
 import { selectKey, type SelectOption } from "./select-context";
@@ -47,8 +47,12 @@ const props = withDefaults(defineProps<Pick<SelectRootProps,
 const emit = defineEmits<{
   "update:modelValue": [value: string | null];
   "update:open": [open: boolean];
-  highlight: [value: string | null];
-}>();
+} & HighlightEvents>();
+const highlightTransition = createHighlightTransition();
+function highlight(value: string | null) {
+  const context = highlightTransition.change(value);
+  if (context) emit("change:highlightedValue", context);
+}
 defineSlots<{
   value?(state: { value: string | null; option: SelectOption | undefined }): unknown;
   "option-leading"?(state: { option: SelectOption }): unknown;
@@ -146,9 +150,12 @@ provide(selectKey, {
       :unmount-on-exit="unmountOnExit"
       :policies="policies"
       @update:model-value="selection.set"
-      @highlight="emit('highlight', $event)"
+      @highlight="highlight"
+      v-slot="{ highlightedValue }"
     >
-      <UISelectTrigger v-bind="$attrs" :variant="variant">
+      <UISelectTrigger v-bind="$attrs" :variant="variant"
+        @vue:before-mount="highlightTransition.remember(highlightedValue)"
+        @vue:before-update="highlightTransition.remember(highlightedValue)">
         <template v-if="$slots.value" #value="state">
           <slot name="value" v-bind="state" />
         </template>

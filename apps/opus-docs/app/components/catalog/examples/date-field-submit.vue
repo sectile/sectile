@@ -6,7 +6,7 @@ const submitted = ref("");
 
 const selectedDate = ref({ year: 2026, month: 8, day: 22 });
 const form = defineComponentHandlers("Form", {
-  onSubmit({ values }) {
+  "onSubmit:form"({ value: values }) {
     submitted.value = String(values.date ?? "");
   },
 });

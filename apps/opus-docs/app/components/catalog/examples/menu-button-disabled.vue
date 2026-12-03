@@ -5,7 +5,7 @@ import { ref } from 'vue'
 
 const lastAction = ref('')
 const menuHandlers = defineComponentHandlers('MenuButton', {
-  onInvoke(id) {
+  "onInvoke:action"({ value: id }) {
     lastAction.value = id
   },
 })

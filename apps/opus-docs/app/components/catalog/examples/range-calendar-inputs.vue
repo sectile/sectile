@@ -11,7 +11,7 @@ const submitted = ref("");
 
 const form = defineComponentHandlers("Form", {
   schema: object({ stay: optional(object({ start: optional(string()), end: optional(string()) })) }),
-  onSubmit({ values }) {
+  "onSubmit:form"({ value: values }) {
     const { start, end } = values.stay ?? {};
     submitted.value = start && end ? `${start} – ${end}` : "";
   },

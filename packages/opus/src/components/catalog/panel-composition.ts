@@ -4,6 +4,7 @@ import { DrawerDescription, DrawerHandle, DrawerOverlay, DrawerPortal, DrawerRoo
 import { PopoverArrow, PopoverContent, PopoverDescription, PopoverPortal, PopoverRoot, PopoverTitle, PopoverTrigger, type PopoverRootProps } from "@sectile/vue/popover";
 import { useHostActive } from "@sectile/vue/host-provider";
 import { computed, defineComponent, h, mergeProps, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, type Component, type PropType, type VNodeChild } from "vue";
+import type { ComponentEventListeners } from "../../component-events";
 import UIButton from "../button/UIButton.vue";
 import { controlFlag } from "../control-attrs"
 import { actionSourceElement } from "../headless/action-source";
@@ -13,6 +14,7 @@ import UIDrawerContent from "./UIDrawerContent.vue";
 import UISheetContent from "./UISheetContent.vue";
 import OverlayFeedbackRegion from "./OverlayFeedbackRegion.vue";
 import { OverlayLayerScope, withOverlayLayerPart } from "./overlay-layer-style";
+import { forwardOverlayEvents, type LegacyOverlayListeners, type OverlayEvents } from "./overlay-events";
 import { withAnimatedOverlayPart } from "./overlay-motion-part";
 import { provideOverlayTriggerScope, withOverlayTrigger } from "./overlay-trigger";
 import { overlayRuntime, type OverlayController, type OverlayFeedbackState } from "./overlay-controller";
@@ -20,12 +22,7 @@ import { overlayRuntime, type OverlayController, type OverlayFeedbackState } fro
 type PanelOptions = { title?: string; description?: string; triggerLabel?: string; triggerIcon?: Component; panelClass?: string };
 type ClosablePanel = { showClose?: boolean; closeLabel?: string };
 type MovablePanel = { movable?: boolean; moveLabel?: string; rememberPosition?: boolean };
-type PanelEvents = {
-    "onUpdate:open"?: (open: boolean) => void;
-    onCloseRequest?: (reason: PopupCloseReason) => void;
-    onAfterClose?: () => void;
-    onInteractOutside?: DialogInteractOutsideHandler;
-};
+type PanelEvents = ComponentEventListeners<OverlayEvents & { "update:open": [open: boolean] }>;
 type PanelReady<Data> = { ready: true; data: Data } | { ready: false; data: undefined };
 type PanelScope = DialogRootSlotProps & { close(): Promise<void> };
 type PanelSlot<Data> = (state: PanelScope & { ready: true; data: Data }) => VNodeChild;
@@ -44,8 +41,8 @@ type PanelInstance<Props, Data> = {
 type AsyncMode<Props> = Omit<Props, "open" | "defaultOpen" | "presentation"> &
   ("presentation" extends keyof Props ? { presentation?: "overlay" } : object);
 type PanelProps<Props, Input, Data> =
-  | (Props & PanelOptions & PanelEvents & { controller?: never })
-  | (AsyncMode<Props> & PanelOptions & PanelEvents & {
+  | (Omit<Props, LegacyOverlayListeners> & PanelOptions & PanelEvents & { controller?: never })
+  | (AsyncMode<Omit<Props, LegacyOverlayListeners>> & PanelOptions & PanelEvents & {
     controller: OverlayController<Input, Data>;
     open?: never;
     defaultOpen?: never;
@@ -97,6 +94,7 @@ function withPanelComposition<Props>(root: Component, parts: {
     },
     emits: { "update:open": (_value: boolean) => true },
     setup(props, { attrs, slots, expose, emit }) {
+      const forward = forwardOverlayEvents();
       const handle = shallowRef<{ requestClose(): void }>();
       const controller = shallowRef<AttachedController>();
       const mounted = ref(false);
@@ -226,7 +224,7 @@ function withPanelComposition<Props>(root: Component, parts: {
             admitted = false;
             current?.afterClose(port);
           },
-        }, bindings), {
+        }, forward(bindings)), {
           default: (state: DialogRootSlotProps) => {
             if (state.presentation?.phase === "active") admitted = true;
             const ready = !props.controller || view?.ready === true;

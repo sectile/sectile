@@ -1,11 +1,12 @@
 <script setup lang="ts" generic="ID extends string, Receipt">
 import type { FileUploadItem, FileUploadItemSnapshot } from "@sectile/vue/form/file-upload";
-import { computed, type Ref } from "vue";
+import { computed, onBeforeUnmount, watch, type Ref } from "vue";
 import UIButton from "../button/UIButton.vue";
 import { inputStateAttrs } from "../control-attrs";
 import UIProgress from "../progress/UIProgress.vue";
 import UIFileRow from "./UIFileRow.vue";
 import { useActionBinding } from "../headless/action-binding";
+import { createUploadStatusObserver, type FileUploadQueueItemStatusTransitionContext } from "./file-upload-events";
 
 const props = defineProps<{
   item: FileUploadItem<ID, File>;
@@ -13,12 +14,28 @@ const props = defineProps<{
   disabled: boolean;
   readonly: boolean;
   canStart: boolean;
+  onStatusChange: (context: FileUploadQueueItemStatusTransitionContext<ID, Receipt>) => void;
 }>();
 const emit = defineEmits<{ start: []; cancel: [] }>();
 
 const snapshot = props.observe(() => props.item.id);
 const editable = computed(() => !props.disabled && !props.readonly);
 const state = computed(() => snapshot.value?.state);
+const observeStatus = createUploadStatusObserver<Receipt>();
+function reportStatus(current: typeof state.value) {
+  const transitions = observeStatus(current);
+  if (!transitions.length) return;
+  const id = props.item.id;
+  // The native queue rejects commands during its own change notifications.
+  queueMicrotask(() => {
+    for (const transition of transitions) {
+      props.onStatusChange(Object.assign({}, transition, { detail: { ...transition.detail, id } }));
+    }
+  });
+}
+watch(state, reportStatus, { immediate: true, flush: "sync" });
+onBeforeUnmount(() => reportStatus(undefined));
+
 const status = computed(() => state.value?.status ?? "queued");
 const progress = computed(() => state.value?.total ? 100 * state.value.loaded / state.value.total : null);
 const labels = { queued: "대기", uploading: "전송 중", succeeded: "완료", failed: "실패", canceled: "취소됨" };

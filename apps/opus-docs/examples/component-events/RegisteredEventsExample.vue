@@ -5,7 +5,7 @@ import { ref } from "vue"
 const expanded = ref(false)
 const selected = ref("")
 const projectHandlers = defineComponentHandlers("ProjectChoice", {
-  onSelect(project) {
+  "onSelect:project"({ value: project }) {
     selected.value = project
     expanded.value = false
   },

@@ -9,13 +9,13 @@ const saveWork = useAsyncAction(async (_: void, { signal }) => {
 
 const succeeded = ref(false);
 const form = defineComponentHandlers("Form", {
-  async onSubmit() {
+  async "onSubmit:form"() {
     const outcome = await saveWork.run();
     return outcome.status === "succeeded"
       ? { ok: true }
       : { ok: false, issues: [{ message: "저장하지 못했습니다. 다시 시도해 주세요." }] };
   },
-  onStateChange({ submission }) {
+  "onChange:state"({ current: { submission } }) {
     succeeded.value = submission.status === "succeeded";
   },
 });

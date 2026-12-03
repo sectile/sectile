@@ -1,6 +1,8 @@
 import { CarouselIndicator, CarouselIndicatorGroup, CarouselRoot, CarouselTrack, CarouselViewport, type CarouselRootSlotProps } from "@sectile/vue/carousel";
-import { FeedItem, FeedRoot } from "@sectile/vue/feed";
+import { FeedItem, FeedRoot, type FeedRootSlotProps } from "@sectile/vue/feed";
 import { defineComponent, h, onMounted, onUpdated, shallowRef, type Component, type ComponentPublicInstance, type PropType, type VNodeChild } from "vue";
+import { forwardComponentEvents, valueEvent, type ReplaceEventListeners, type ValueEventContext } from "../../component-events";
+import { createHighlightTransition, type HighlightEvents } from "../selection/selection-options";
 import { withPolicyProps, type WithPolicyProps } from "../policy-props";
 import { controlFlag } from "../control-attrs"
 import { UICarouselNext, UICarouselPrevious } from "./carousel-controls";
@@ -23,11 +25,14 @@ function feedScrollport(root: HTMLElement) {
   const viewport = ownerDocument.scrollingElement;
   return viewport instanceof HTMLElement ? viewport : undefined;
 }
-type Collection<Root extends Component, Key extends PropertyKey, Entry, Options, NamedSlots> = new () =>
+type Collection<
+  Root extends Component, Key extends PropertyKey, Entry, Options, NamedSlots,
+  Events extends { [K in keyof Events]: unknown[] }, OldEvents extends PropertyKey,
+> = new () =>
   Root extends abstract new (...args: never[]) => infer Instance
     ? Instance extends { $props: infer Props; $slots: infer Slots }
-      ? Omit<Instance, "$props" | "$slots"> & {
-        $props: Omit<Props, Key> & Record<Key, readonly (string | Entry)[]> & Options;
+      ? Omit<Instance, "$props" | "$slots" | "$emit"> & {
+        $props: ReplaceEventListeners<Props, Key | OldEvents, Events> & Record<Key, readonly (string | Entry)[]> & Options;
         $slots: Slots & NamedSlots;
       }
       : never
@@ -38,16 +43,18 @@ const CarouselComposition = defineComponent({
   inheritAttrs: false,
   props: { slides: { type: Array as PropType<readonly (string | Slide)[]>, required: true }, indicators: Boolean },
   setup(props, { attrs, slots }) {
+    const forward = forwardComponentEvents({ onAnnounce: ["onAnnounce:slide", valueEvent<string>] });
     return () => {
       const slides = props.slides.map(slide => typeof slide === "string" ? { id: slide, title: slide } : slide);
       const ids = slides.map(slide => slide.id);
-      if (slots.default || controlFlag(attrs.asChild ?? attrs["as-child"])) return h(CarouselRoot as Component, { ...attrs, slides: ids }, slots);
+      const bindings = forward(attrs);
+      if (slots.default || controlFlag(attrs.asChild ?? attrs["as-child"])) return h(CarouselRoot as Component, { ...bindings, slides: ids }, slots);
 
       return h(CarouselRoot as Component, {
         indicatorGroupLabel: "슬라이드 선택",
         getSlideLabel: (id: string, index: number) => slides[index]?.title ?? id,
         getIndicatorLabel: (id: string, index: number) => `${slides[index]?.title ?? id} 슬라이드`,
-        ...attrs,
+        ...bindings,
         slides: ids,
       }, { default: (state: CarouselRootSlotProps) => [
         h(CarouselViewport, null, () => h(CarouselTrack, null, () => slides.map(slide =>
@@ -66,9 +73,15 @@ const CarouselComposition = defineComponent({
 }) as unknown as Collection<typeof CarouselRoot, "slides", Slide, { indicators?: boolean }, {
   slide?: (state: { slide: Slide }) => VNodeChild;
   controls?: (state: CarouselRootSlotProps) => VNodeChild;
-}>;
+}, { "announce:slide": [context: ValueEventContext<string>] }, "onAnnounce">;
 const carouselPolicyProps = { wrap: ["wrap", true] } as const;
 export const UICarousel: WithPolicyProps<typeof CarouselComposition, typeof carouselPolicyProps> = withPolicyProps(CarouselComposition, carouselPolicyProps);
+
+type FeedRequest = Parameters<NonNullable<InstanceType<typeof FeedRoot>["$props"]["onRequestWindow"]>>;
+type FeedEvents = HighlightEvents & { "request:window": [context: {
+  readonly value: FeedRequest[0];
+  readonly detail: { readonly anchor: FeedRequest[1]; readonly revision: number; readonly requestGeneration: number };
+}] };
 
 export const UIFeed = defineComponent({
   name: "UIFeed",
@@ -80,6 +93,13 @@ export const UIFeed = defineComponent({
     scrollport: Object as PropType<HTMLElement>,
   },
   setup(props, { attrs, slots }) {
+    const highlight = createHighlightTransition();
+    const forward = forwardComponentEvents({
+      onHighlight: highlight.route,
+      onRequestWindow: ["onRequest:window", (...[value, anchor, revision, requestGeneration]: FeedRequest) => ({
+        value, detail: { anchor, revision, requestGeneration },
+      })],
+    });
     const root = shallowRef<ComponentPublicInstance>();
     const inferredScrollport = shallowRef<HTMLElement>();
     const scrollport = () => props.scrollport ?? inferredScrollport.value;
@@ -95,13 +115,14 @@ export const UIFeed = defineComponent({
       const items = props.items.map(item => typeof item === "string" ? { id: item, title: item } : item);
       const ids = items.map(item => item.id);
       const bindings = {
-        ...attrs, ref: root,
+        ...forward(attrs), ref: root,
         items: ids, revision: props.revision, requestGeneration: props.requestGeneration, scrollport: scrollport(),
       };
-      if (slots.default || controlFlag(attrs.asChild ?? attrs["as-child"])) return h(FeedRoot as Component, bindings, slots);
+      if (slots.default) return h(FeedRoot as Component, bindings, { ...slots, default: highlight.trackSlot(slots.default) });
+      if (controlFlag(attrs.asChild ?? attrs["as-child"])) return h(FeedRoot as Component, bindings, slots);
 
       return h(FeedRoot as Component, { setSize: ids.length, ...bindings }, {
-        default: () => items.map(item => h(FeedItem, {
+        default: highlight.trackSlot((_state: FeedRootSlotProps) => items.map(item => h(FeedItem, {
           key: item.id,
           value: item.id,
           "aria-label": item.title,
@@ -115,8 +136,10 @@ export const UIFeed = defineComponent({
           ]),
           item.description && h("p", item.description),
           item.actor && h("small", item.actor),
-        ]))),
+        ])))),
       });
     };
   },
-}) as unknown as Collection<typeof FeedRoot, "items", Activity, {}, { item?: (state: { item: Activity }) => VNodeChild }>;
+}) as unknown as Collection<typeof FeedRoot, "items", Activity, {}, {
+  item?: (state: { item: Activity }) => VNodeChild;
+}, FeedEvents, "onHighlight" | "onRequestWindow">;

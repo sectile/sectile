@@ -1,4 +1,4 @@
-import { defineComponentHandlers, Form, type ComponentHandlers, type FormSubmitEvent } from "@connextable/ui";
+import { defineComponentHandlers, Form, type ComponentHandlers, type FormSubmitContext } from "@connextable/ui";
 import { defineComponent } from "vue";
 
 const ProjectChoice = defineComponent({
@@ -80,39 +80,43 @@ const schema: {
 
 const form = defineComponentHandlers("Form", {
   schema,
-  async onSubmit({ values }) {
+  async "onSubmit:form"({ value: values, detail: { event } }) {
     values.quantity.toFixed();
+    event.values.quantity.toFixed();
     // @ts-expect-error The schema converts quantity to a number.
     values.quantity.toUpperCase();
     return values.quantity > 0 ? { ok: true } : { ok: false, issues: [{ message: "Positive quantity required" }] };
   },
-  onReset() {},
-  onStateChange(state) {
-    const count: number = state.submission.count;
+  "onReset:form"() {},
+  "onChange:state"({ current }) {
+    const count: number = current.submission.count;
     return count;
   },
 });
 const schemaWithSameType: typeof schema = form.schema;
 
 defineComponentHandlers("Form", {
-  onSubmit({ values }) {
+  "onSubmit:form"({ value: values }) {
     const quantity = values.quantity;
     // @ts-expect-error A named field is unknown when no schema supplies an output type.
     quantity.toFixed();
   },
 });
-defineComponentHandlers("AppForm", { onSubmit: ({ values }) => String(values.quantity) === "42" ? { ok: true } : undefined });
+defineComponentHandlers("AppForm", { "onSubmit:form": ({ value }) => String(value.quantity) === "42" ? { ok: true } : undefined });
 defineComponentHandlers(Form<{ quantity: number }>, {
-  onSubmit({ values }) {
+  "onSubmit:form"({ value: values }) {
     values.quantity.toFixed();
   },
 });
 
 // @ts-expect-error The submit result must match Form's sync or async result contract.
-defineComponentHandlers("Form", { schema, async onSubmit() { return "saved"; } });
+defineComponentHandlers("Form", { schema, async "onSubmit:form"() { return "saved"; } });
 // @ts-expect-error The result contract also applies to Form without a schema.
-defineComponentHandlers("Form", { onSubmit() { return "saved"; } });
+defineComponentHandlers("Form", { "onSubmit:form"() { return "saved"; } });
 // @ts-expect-error The callback cannot cause the schema output to widen.
-defineComponentHandlers("Form", { schema, onSubmit(_event: FormSubmitEvent<{ quantity: string }>) {} });
+defineComponentHandlers("Form", { schema, "onSubmit:form"(_context: FormSubmitContext<{ quantity: string }>) {} });
+
+// @ts-expect-error The former submit listener name is no longer available.
+defineComponentHandlers("Form", { onSubmit() {} });
 
 export { result, registeredResult, schemaWithSameType };

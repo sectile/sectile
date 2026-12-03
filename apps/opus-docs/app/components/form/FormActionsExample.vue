@@ -6,10 +6,10 @@ const name = ref("");
 const submitted = ref(false);
 
 const form = defineComponentHandlers("Form", {
-  onSubmit() {
+  "onSubmit:form"() {
     submitted.value = true;
   },
-  onReset() {
+  "onReset:form"() {
     submitted.value = false;
   },
 });

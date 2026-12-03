@@ -8,7 +8,9 @@ import {
   CascadeSelectItemIndicator, CascadeSelectRoot, CascadeSelectValue,
 } from "@sectile/vue/cascade-select";
 import { defineComponent, h, type Component } from "vue";
+import { forwardComponentEvents, type ReplaceEventListeners } from "../../component-events";
 import { controlFlag, inputStateAttrs, useInputState } from "../control-attrs";
+import { createHighlightTransition, type HighlightEvents } from "../selection/selection-options";
 import UICascadeSelectTrigger from "./UICascadeSelectTrigger.vue";
 import UIItemIcon from "../UIItemIcon.vue";
 import { withAnimatedOverlayPart } from "./overlay-motion-part";
@@ -19,7 +21,9 @@ type CascadeNode = CascadeListRootProps["nodes"][number] & { readonly icon?: Com
 type CascadeOptions = { columnLabels?: readonly string[]; nodes: readonly CascadeNode[] };
 type ComposedCascade<Root, Options> = Root extends abstract new (...args: never[]) => infer Instance
   ? Instance extends { $props: infer Props }
-    ? new () => Omit<Instance, "$props" | "$slots"> & { $props: Omit<Props, "asChild"> & Options }
+    ? new () => Omit<Instance, "$props" | "$slots" | "$emit"> & {
+      $props: ReplaceEventListeners<Props, "asChild" | "onHighlight", HighlightEvents> & Options;
+    }
     : Root
   : Root;
 
@@ -59,16 +63,18 @@ export const CascadeListComposition = defineComponent({
   __sectileFormLabelMode: "labelledby",
   setup(_, { attrs }) {
     const { required, editable } = useCascadeRequired(attrs);
+    const highlight = createHighlightTransition();
+    const forward = forwardComponentEvents({ onHighlight: highlight.route });
     return () => {
       const { columnLabels, "column-labels": columnLabelsKebab, ...rootAttrs } = attrs;
-      const bindings = { ...rootAttrs, asChild: false, required: required.value && editable.value };
+      const bindings = { ...forward(rootAttrs), asChild: false, required: required.value && editable.value };
       const labels = (columnLabels ?? columnLabelsKebab) as CascadeOptions["columnLabels"];
       const labelFor = (attrs.textValue ?? attrs["text-value"] ?? idText) as typeof idText;
       return h(CascadeListRoot as Component, bindings, {
-        default: (state: CascadeListRootSlotProps) => [
+        default: highlight.trackSlot((state: CascadeListRootSlotProps) => [
           h(CascadeListValue, null, () => state.valuePath.map(labelFor).join(" / ") || String(attrs.label ?? "")),
           ...renderCascadeColumns(state, labelFor, labels, attrs.nodes as CascadeOptions["nodes"], listParts),
-        ],
+        ]),
       });
     };
   },
@@ -80,13 +86,15 @@ export const CascadeSelectComposition = defineComponent({
   __sectileFormLabelMode: "labelledby",
   setup(_, { attrs }) {
     const { required, editable } = useCascadeRequired(attrs);
+    const highlight = createHighlightTransition();
+    const forward = forwardComponentEvents({ onHighlight: highlight.route });
     return () => {
       const { columnLabels, "column-labels": columnLabelsKebab, placeholder, ...rootAttrs } = attrs;
-      const bindings = { ...rootAttrs, asChild: false, required: required.value && editable.value };
+      const bindings = { ...forward(rootAttrs), asChild: false, required: required.value && editable.value };
       const labels = (columnLabels ?? columnLabelsKebab) as CascadeOptions["columnLabels"];
       const labelFor = (attrs.textValue ?? attrs["text-value"] ?? idText) as typeof idText;
       return h(CascadeSelectRoot as Component, bindings, {
-        default: (state: CascadeListRootSlotProps) => [
+        default: highlight.trackSlot((state: CascadeListRootSlotProps) => [
           h(UICascadeSelectTrigger, {
             "aria-label": attrs.label as string | undefined,
             "aria-description": state.readonly && !state.disabled ? "읽기 전용" : undefined,
@@ -94,7 +102,7 @@ export const CascadeSelectComposition = defineComponent({
           },
             () => h(CascadeSelectValue, { placeholder: (placeholder ?? "항목 선택") as string })),
           h(CascadePopup, null, () => renderCascadeColumns(state, labelFor, labels, attrs.nodes as CascadeOptions["nodes"], selectParts)),
-        ],
+        ]),
       });
     };
   },

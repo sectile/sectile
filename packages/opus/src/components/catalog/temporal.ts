@@ -1,4 +1,6 @@
 import { computed, defineComponent, h, inject, mergeProps, provide, shallowRef, watch, type Component, type PropType } from "vue";
+import type { ReplaceEventListeners } from "../../component-events";
+import { forwardOverlayEvents, type LegacyOverlayListeners, type OverlayEvents } from "./overlay-events";
 import { Clock } from "@lucide/vue";
 import { withCalendarDayLabel } from "./calendar-day";
 import { TemporalProvider, useTemporalEditingFormatter, useTemporalFormatter, type TemporalFormatterOptions } from "@sectile/vue/temporal/temporal-provider";
@@ -238,14 +240,16 @@ const InlineTimeField = defineComponent({
 });
 
 type TimePickerInstance = InstanceType<typeof TimePickerRoot>;
-type TimePickerWithInline = new () => Omit<TimePickerInstance, "$props" | "$slots"> & {
-  $props: Omit<TimePickerInstance["$props"], "asChild"> & CalendarPickerOptions & { id?: string; inline?: boolean };
+type TimePickerWithInline = new () => Omit<TimePickerInstance, "$props" | "$slots" | "$emit"> & {
+  $props: ReplaceEventListeners<TimePickerInstance["$props"], "asChild" | LegacyOverlayListeners, OverlayEvents>
+    & CalendarPickerOptions & { id?: string; inline?: boolean };
 };
 
 const TimePickerComposition = defineComponent({
   inheritAttrs: false,
   props: { id: String, inline: Boolean, picker: Boolean, portal: Boolean, format: Object as PropType<TimeFieldFormat> },
   setup(props, { attrs, expose }) {
+    const forward = forwardOverlayEvents();
     provideTemporalEditingFormat(() => props.format);
     const clear = useFieldClear();
     const picker = shallowRef<TimePickerInstance>();
@@ -263,7 +267,7 @@ const TimePickerComposition = defineComponent({
 
     function renderPicker(bindings: Record<string, unknown>) {
       return h(TimePickerRoot, {
-        ...bindings,
+        ...forward(bindings),
         asChild: false,
         id: props.inline ? props.id : undefined,
         format: props.format,

@@ -20,7 +20,7 @@ const dialogHandlers = defineComponentHandlers("Dialog", {
   },
 });
 const confirmationHandlers = defineComponentHandlers("AlertDialog", {
-  onAfterClose() {
+  "onComplete:close"() {
     if (!discarding) return;
     discarding = false;
     open.value = false;

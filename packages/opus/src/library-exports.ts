@@ -84,11 +84,13 @@ export {
   type ScrollEdge,
   type ScrollToElementOptions,
   useInfiniteScroll,
+  type InfiniteScrollLoadStatusTransitionContext,
   type InfiniteScrollOptions,
   type InfiniteScrollRequest,
   UIInfiniteScroll as InfiniteScroll,
   UIScrollSpy as ScrollSpy,
   useScrollSpy,
+  type ScrollSpyActiveIdTransitionContext,
   type ScrollSpyOptions,
   type ScrollSpySection,
   type ScrollToSectionOptions,
@@ -117,7 +119,8 @@ export { default as ConfirmProvider } from "./components/headless/UIConfirmProvi
 export { createUIConfirmAction as createConfirmAction, useConfirm, type ConfirmActionOptions, type ConfirmOptions } from "./components/headless/confirm";
 export { default as AsyncAction } from "./components/headless/UIAsyncAction.vue";
 export { startAsyncWork, type AsyncActionContext, type AsyncRun, type AsyncWork, type AsyncWorkOutcome, type StartAsyncWorkOptions } from "./components/headless/actions";
-export { useAsyncAction, type AsyncActionOutcome, type AsyncActionState } from "./components/headless/async-action-controller";
+export { useAsyncAction, type AsyncActionOutcome, type AsyncActionState,
+  type AsyncActionStatusTransitionContext } from "./components/headless/async-action-controller";
 export { useActionBinding, type ActionBinding, type ActionSource } from "./components/headless/action-binding";
 export { useShortcuts, type Shortcuts, type ShortcutOptions, type ShortcutsOptions } from "./components/headless/keyboard-shortcuts";
 export { createDOMActionSource } from "./components/headless/action-source";
@@ -226,12 +229,21 @@ export {
   type FormSubmissionRegistration,
 } from "./components/form/form-control";
 export type { FormSubmitEvent } from "@sectile/vue/form";
+export type { FormSubmitContext } from "./components/form/form-events";
 export { default as FormField } from "./components/form/UIFormField.vue";
 export { default as FormFieldGroup } from "./components/form/UIFormFieldGroup.vue";
 export { default as FormReset } from "./components/form/UIFormReset.vue";
 export { default as FormSubmit } from "./components/form/UIFormSubmit.vue";
 export { default as FormSummary } from "./components/form/UIFormSummary.vue";
 export { defineComponentHandlers, type ComponentHandlers } from "./component-handlers";
+export { useComponentEvent, type ComponentEventSource, type ErrorEventContext,
+  type StateTransitionContext, type ValueEventContext } from "./component-events";
+export type { FileInputDragTransitionContext } from "./components/catalog/file-input-events";
+export type { FileUploadFileTransitionContext, FileUploadQueueItemStatusTransitionContext,
+  FileUploadStatusTransitionContext } from "./components/catalog/file-upload-events";
+export type { ImageLoadStatusTransitionContext } from "./components/catalog/image-events";
+export type { TimerRunningTransitionContext } from "./components/catalog/status-composition";
+export type { CopyToClipboardStatusTransitionContext, FullscreenActiveTransitionContext } from "./components/headless/host-events";
 export { default as Input } from "./components/text-input/UIInput.vue";
 export { default as Progress } from "./components/progress/UIProgress.vue";
 export { default as RadioGroup, type RadioGroupOption } from "./components/selection/UIRadioGroup.vue";
@@ -244,7 +256,7 @@ export {
   UISequenceReorder as SequenceReorder,
   UITreeReorder as TreeReorder,
   type ReorderInteraction,
-  type ReorderInteractionChange,
+  type ReorderInteractionTransitionContext,
   UIReorderFeedback as ReorderFeedback,
   UIReorderGroup as ReorderGroup,
 } from "./components/reorder";

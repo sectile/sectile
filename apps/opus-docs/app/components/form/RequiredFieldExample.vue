@@ -9,7 +9,7 @@ const options = [
 const language = ref<string | null>(null);
 const submitted = ref(false);
 const form = defineComponentHandlers("Form", {
-  onSubmit() {
+  "onSubmit:form"() {
     submitted.value = true;
   },
 });

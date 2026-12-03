@@ -9,7 +9,7 @@ const list = useTemplateRef("list");
 const atLatest = ref(false);
 const unread = ref(0);
 const listHandlers = defineComponentHandlers("VirtualList", {
-  onPlanChange({ placements }) {
+  "onChange:plan"({ current: { placements } }) {
     atLatest.value = placements.findLast(item => item.visible)?.id === messages.value.length;
     if (atLatest.value) unread.value = 0;
   },

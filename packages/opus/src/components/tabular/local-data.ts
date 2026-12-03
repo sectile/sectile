@@ -1,11 +1,13 @@
 import { createClientTabularSource } from "@sectile/tabular/source";
 import type { TabularAccessState, TabularCellRecord, TabularRequest, TabularWireValue } from "@sectile/tabular";
-import { useDataGrid } from "@sectile/vue/data-grid";
-import { useDataTable } from "@sectile/vue/data-table";
+import { useDataGrid, type DataGridCommand, type DataGridError } from "@sectile/vue/data-grid";
+import { useDataTable, type DataTableCommand, type DataTableError } from "@sectile/vue/data-table";
 import { computed, defineComponent, h, ref, watch, type Component, type PropType, type VNodeChild } from "vue";
+import type { ComponentEventListeners, ErrorEventContext, ValueEventContext } from "../../component-events";
 import UIPagination from "../catalog/UIPagination.vue";
 import { createUIDataGridComponents, createUIDataTableComponents } from "./selection-checkbox";
 import { createInitialTabularView, createUITabularSource } from "./source";
+import type { TabularEvents } from "./tabular-events";
 
 export interface TableColumn<ID extends string = string> {
   id: ID;
@@ -54,6 +56,22 @@ export interface LocalDataProps<Cells extends WireCells<Cells>, ID extends Colum
   pageSize?: number;
 }
 
+export interface LocalDataGridProps<Cells extends WireCells<Cells>, ID extends ColumnID<Cells>> extends LocalDataProps<Cells, ID> {
+  "onDispatch:command"?: (context: ValueEventContext<DataGridCommand>) => void;
+  "onReport:error"?: (context: ErrorEventContext<DataGridError>) => void;
+}
+
+export interface LocalDataTableProps<Cells extends WireCells<Cells>, ID extends ColumnID<Cells>> extends LocalDataProps<Cells, ID> {
+  "onDispatch:command"?: (context: ValueEventContext<DataTableCommand>) => void;
+  "onReport:error"?: (context: ErrorEventContext<DataTableError>) => void;
+}
+
+type LocalDataMode = "table" | "grid";
+export type LocalDataGridEvents = TabularEvents<DataGridCommand, DataGridError>;
+export type LocalDataTableEvents = TabularEvents<DataTableCommand, DataTableError>;
+type LocalDataListeners<Mode extends LocalDataMode> = Mode extends "table"
+  ? ComponentEventListeners<LocalDataTableEvents> : ComponentEventListeners<LocalDataGridEvents>;
+
 function formatValue(value: TabularWireValue) {
   if (value === null) return "";
   return typeof value === "object" ? JSON.stringify(value) : String(value);
@@ -67,11 +85,12 @@ function stableIDs(ids: string[], previous?: string[]) {
   return previous?.length === ids.length && ids.every((id, index) => id === previous[index]) ? previous : ids;
 }
 
-export function useLocalDataView<Cells extends WireCells<Cells>, ID extends ColumnID<Cells>>(
-  mode: "table" | "grid",
+export function useLocalDataView<Cells extends WireCells<Cells>, ID extends ColumnID<Cells>, Mode extends LocalDataMode>(
+  mode: Mode,
   props: LocalDataProps<Cells, ID>,
   attrs: Record<string, unknown>,
   slots: { cell?: (scope: TableCell<Cells, ID>) => VNodeChild },
+  listeners: LocalDataListeners<NoInfer<Mode>>,
 ) {
   const currentPage = ref(1);
   const pageSize = computed(() => {
@@ -156,7 +175,12 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
   });
 
   return () => h(parts.Provider as Component, null, () => [
-    h(parts.Root as Component, { ...attrs, "aria-label": props.label }, () => [
+    h(parts.Root as Component, {
+      ...attrs, ...listeners, "aria-label": props.label,
+      // One-time listeners are called by the public component's emit.
+      "onDispatch:commandOnce": undefined,
+      "onReport:errorOnce": undefined,
+    }, () => [
       h(parts.Header as Component, null, () => h(parts.HeaderRow as Component, null, () => props.data.columns.map(column =>
         h(parts.ColumnHeader as Component, { key: column.id, column: column.id, "data-ui-tabular-align": column.align }, () => column.label)))),
       h(parts.Body as Component, null, {

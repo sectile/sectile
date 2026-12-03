@@ -17,7 +17,7 @@ const autoReady = computed(() => props.autoStart && ready.value
   && snapshot.value?.state?.status === "queued" && snapshot.value.state.file === props.file);
 watch(autoReady, (available) => { if (available) start(); }, { immediate: true, flush: "post" });
 
-defineExpose({ snapshot, error, ready, start, cancel });
+defineExpose({ get file() { return props.file; }, snapshot, error, ready, start, cancel });
 </script>
 
 <template><!-- The upload lifecycle is mounted only while a file is attached. --></template>

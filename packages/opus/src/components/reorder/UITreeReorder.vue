@@ -4,7 +4,8 @@ import {
   type TreeReorderRootProps, type TreeReorderRootSlotProps, type TreeReorderTarget,
 } from "@sectile/vue/reorder";
 import { computed, useTemplateRef } from "vue";
-import { useReorderSelection, type ReorderInteractionChange } from "./reorder-selection";
+import { omitComponentListeners } from "../../component-events";
+import { observeReorderInteraction, useReorderSelection, type ReorderInteractionTransitionContext } from "./reorder-selection";
 
 defineOptions({ inheritAttrs: false });
 type MovePredicate = NonNullable<TreeReorderRootProps<ID>["policies"]>["canMove"];
@@ -17,8 +18,9 @@ const policies = computed(() => ({ canMove: props.canMove, capacity: props.capac
 const selected = defineModel<readonly ID[]>("selected", { default: () => [] });
 const emit = defineEmits<{
   "update:nodes": [nodes: readonly TreeReorderNode<NoInfer<ID>>[]];
-  "interaction-change": [change: ReorderInteractionChange<NoInfer<ID>>];
+  "change:interaction": [context: ReorderInteractionTransitionContext<NoInfer<ID>>];
 }>();
+const reportInteraction = observeReorderInteraction<ID>(context => emit("change:interaction", context));
 defineSlots<{
   default?(state: TreeReorderRootSlotProps<ID>): unknown;
 }>();
@@ -42,7 +44,7 @@ defineExpose({
 <template>
   <TreeReorderRoot
     ref="root"
-    v-bind="{ ...$attrs, policies }"
+    v-bind="{ ...omitComponentListeners($attrs, 'onInteractionChange'), policies }"
     :nodes="nodes"
     :controlled="controlled"
     :getSourceIDs="getSourceIDs ?? selectedSources"
@@ -58,7 +60,7 @@ defineExpose({
     :role-description="roleDescription"
     :keyboard-mode="keyboardMode ?? (multiple ? 'preview' : undefined)"
     @update:nodes="emit('update:nodes', $event)"
-    @interaction-change="emit('interaction-change', $event)"
+    @interaction-change="reportInteraction"
     v-slot="state"
   >
     <slot v-bind="state" />

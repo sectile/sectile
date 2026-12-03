@@ -205,18 +205,18 @@ test("catalog API events are found in bound handler objects and handler factorie
 import { defineComponentHandlers as handlers } from "@connextable/ui"
 const root = handlers("ContextMenu", { "onUpdate:open"() {} })
 function menu(item: string) {
-  return handlers("ContextMenu", { onInvoke(command) { run(item, command) } })
+  return handlers("ContextMenu", { "onInvoke:action"({ value: command }) { run(item, command) } })
 }
-const unused = handlers("ContextMenu", { onBeforeClose() {} })
+const unused = handlers("ContextMenu", { "onRequest:close"() {} })
 </script>
 <template>
   <UIContextMenu v-bind="root" />
   <UIContextMenu v-bind="menu('row')" />
 </template>
 `, "ContextMenu", []);
-  assert.ok(used.has("@invoke"));
+  assert.ok(used.has("@invoke:action"));
   assert.ok(used.has("@update:open"));
-  assert.ok(!used.has("@before-close"));
+  assert.ok(!used.has("@request:close"));
 });
 
 test("published example sources resolve from every catalog entry and explicit import", async context => {

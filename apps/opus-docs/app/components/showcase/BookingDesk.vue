@@ -70,7 +70,7 @@ const timeHandlers = defineComponentHandlers("Select", {
 })
 
 const form = defineComponentHandlers("Form", {
-  onSubmit() {
+  "onSubmit:form"() {
     if (!dateKey.value || !title.value.trim() || !room.value || !time.value) return
     const option = timeOptions.value.find(option => option.value === time.value)
     if (!option || option.disabled) {

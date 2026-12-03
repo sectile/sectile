@@ -10,7 +10,7 @@ const submitted = ref("");
 
 const form = defineComponentHandlers("Form", {
   schema: object({ period: optional(object({ start: optional(string()), end: optional(string()) })) }),
-  onSubmit({ values }) {
+  "onSubmit:form"({ value: values }) {
     const { start, end } = values.period ?? {};
     submitted.value = start && end ? `${start} ~ ${end}` : "";
   },

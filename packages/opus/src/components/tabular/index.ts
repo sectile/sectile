@@ -1,9 +1,24 @@
 import { GridRoot } from "@sectile/vue/grid";
 import { TreeGridRoot } from "@sectile/vue/tree-grid";
+import { valueEvent, withForwardedComponentEvents, type ComponentWithEventListeners, type ValueEventContext } from "../../component-events";
 import { gridBoundary, withPolicyProps, type WithPolicyProps } from "../policy-props";
 
 const navigationPolicyProps = { eligible: true, boundary: gridBoundary, maxScan: true } as const;
-export const UIGrid: WithPolicyProps<typeof GridRoot, typeof navigationPolicyProps> = withPolicyProps(GridRoot, navigationPolicyProps);
+type GridEvents = {
+  "start:edit": [context: ValueEventContext<string>];
+  "commit:edit": [context: ValueEventContext<string>];
+  "cancel:edit": [context: ValueEventContext<string>];
+};
+type GridListeners = "onEditStart" | "onEditCommit" | "onEditCancel";
+type GridComponent = ComponentWithEventListeners<typeof GridRoot, GridListeners, GridEvents>;
+const Grid: GridComponent = withForwardedComponentEvents<typeof GridRoot, GridListeners, GridEvents>(
+  GridRoot, () => ({
+    onEditStart: ["onStart:edit", valueEvent<string>],
+    onEditCommit: ["onCommit:edit", valueEvent<string>],
+    onEditCancel: ["onCancel:edit", valueEvent<string>],
+  }),
+);
+export const UIGrid: WithPolicyProps<GridComponent, typeof navigationPolicyProps> = withPolicyProps(Grid, navigationPolicyProps);
 export const UITreeGrid: WithPolicyProps<typeof TreeGridRoot, typeof navigationPolicyProps> = withPolicyProps(TreeGridRoot, navigationPolicyProps);
 
 export {

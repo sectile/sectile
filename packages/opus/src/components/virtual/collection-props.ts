@@ -4,6 +4,8 @@ import { VirtualGrid, type VirtualGridPublicProps } from "@sectile/vue/virtual/g
 import { VirtualMasonry, type VirtualMasonryPublicProps } from "@sectile/vue/virtual/masonry";
 import type { VirtualLanePolicy, VirtualSizePolicy } from "@sectile/virtual/collection";
 import { computed, defineComponent, h, shallowRef, type Component, type PropType } from "vue";
+import { forwardComponentEvents } from "../../component-events";
+import { virtualEventRoutes, type VirtualEventProps } from "./virtual-events";
 
 type Estimate<Value> = Extract<VirtualSizePolicy<Value>, { kind: "estimated" }>["estimate"];
 type SizeProps<Value> =
@@ -13,9 +15,9 @@ type LaneProps =
   | { lanes?: number; minLaneSize?: never; maxLanes?: never; laneGap?: number }
   | { lanes?: never; minLaneSize: number; maxLanes: number; laneGap?: number };
 
-type ListProps<Value, ID extends StableID> = Omit<VirtualListPublicProps<Value, ID>, "sizePolicy"> & SizeProps<Value>;
-type GridProps<Value, ID extends StableID> = Omit<VirtualGridPublicProps<Value, ID>, "sizePolicy" | "lanePolicy"> & SizeProps<Value> & LaneProps;
-type MasonryProps<Value, ID extends StableID> = Omit<VirtualMasonryPublicProps<Value, ID>, "sizePolicy" | "lanePolicy" | "placementPolicy"> & SizeProps<Value> & LaneProps & {
+type ListProps<Value, ID extends StableID> = Omit<VirtualEventProps<VirtualListPublicProps<Value, ID>>, "sizePolicy"> & SizeProps<Value>;
+type GridProps<Value, ID extends StableID> = Omit<VirtualEventProps<VirtualGridPublicProps<Value, ID>>, "sizePolicy" | "lanePolicy"> & SizeProps<Value> & LaneProps;
+type MasonryProps<Value, ID extends StableID> = Omit<VirtualEventProps<VirtualMasonryPublicProps<Value, ID>>, "sizePolicy" | "lanePolicy" | "placementPolicy"> & SizeProps<Value> & LaneProps & {
   placement?: "shortest" | "round-robin";
 };
 
@@ -39,6 +41,7 @@ function withCollectionProps(root: Component, hasLanes: boolean, masonry = false
       placement: String as PropType<MasonryProps<unknown, StableID>["placement"]>,
     },
     setup(props, { attrs, slots, expose }) {
+      const forward = forwardComponentEvents(virtualEventRoutes());
       const instance = shallowRef<Record<string, unknown>>();
       const exposed = {};
       for (const key of ["scrollport", "surface", "state", "plan", "phase", "scrollToID", "refresh", "flush"]) {
@@ -61,7 +64,7 @@ function withCollectionProps(root: Component, hasLanes: boolean, masonry = false
         const { sizePolicy: _size, "size-policy": _sizeKebab, lanePolicy: _lane, "lane-policy": _laneKebab,
           placementPolicy: _placement, "placement-policy": _placementKebab, ...bindings } = attrs;
         return h(root, {
-          ...bindings, sizePolicy: sizePolicy.value,
+          ...forward(bindings), sizePolicy: sizePolicy.value,
           ...(hasLanes ? { lanePolicy: lanePolicy.value } : {}),
           ...(masonry ? { placementPolicy: props.placement } : {}),
           ref: instance,

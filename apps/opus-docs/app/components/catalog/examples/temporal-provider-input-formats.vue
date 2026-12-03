@@ -14,7 +14,7 @@ const appointment = ref<DateTimeValue | null>({ date: date.value, time: time.val
 const submitted = ref("");
 
 const form = defineComponentHandlers("Form", {
-  onSubmit({ values }) {
+  "onSubmit:form"({ value: values }) {
     submitted.value = JSON.stringify(values);
   },
 });

@@ -1,5 +1,7 @@
 import { ChartBar, ChartCartesian, ChartLine, ChartRenderer, ChartRoot, ChartXAxis, ChartYAxis, createChartComponents, type ChartAxisProps, type ChartRootProps, type ChartRootPublicProps, type ChartRootSlotProps } from "@sectile/vue/chart";
 import { defineComponent, h, onBeforeUnmount, onMounted, shallowRef, unref, watch, type Component, type PropType, type ShallowRef, type VNodeChild } from "vue";
+import { errorEvent, forwardComponentEvents, valueEvent,
+  type ErrorEventContext, type ReplaceEventListeners, type ValueEventContext } from "../../component-events";
 import { bindFactoryParts } from "../../component-registration";
 import { publicFactories } from "../../public-registry";
 import { defineRecipe } from "../recipe-variants";
@@ -51,9 +53,15 @@ function renderSeries(series: ChartSeries) {
   ];
 }
 
+type ChartCommand<ID extends string | number> = Parameters<NonNullable<ChartRootPublicProps<ID>["onCommand"]>>[0];
+type ChartProps<ID extends string | number> = ReplaceEventListeners<ChartRootPublicProps<ID>, "onCommand" | "onError", {
+  "dispatch:command": [context: ValueEventContext<ChartCommand<ID>>];
+  "report:error": [context: ErrorEventContext<unknown>];
+}> & ChartAppearanceProps;
+
 interface UIChartComponent {
-  new <ID extends string | number = string | number>(props: ChartRootPublicProps<ID> & ChartAppearanceProps): {
-    $props: ChartRootPublicProps<ID> & ChartAppearanceProps;
+  new <ID extends string | number = string | number>(props: ChartProps<ID>): {
+    $props: ChartProps<ID>;
     $slots: {
       default?: (scope: ChartRootSlotProps<ID>) => VNodeChild;
       tooltip?: (datum: ChartTooltipDatum<ID>) => VNodeChild;
@@ -83,6 +91,10 @@ function themedRoot(
       tooltipGroup: Function as PropType<ChartTooltipGroup>,
     },
     setup(props, { attrs, slots, expose }) {
+      const forward = forwardComponentEvents({
+        onCommand: ["onDispatch:command", valueEvent],
+        onError: ["onReport:error", errorEvent],
+      });
       const root = shallowRef<(ChartInstance & { $el: HTMLElement }) | null>(null);
       const theme = useThemeScope();
       const useTheme = props.dom?.renderer === undefined && props.dom?.renderStyle === undefined;
@@ -128,7 +140,7 @@ function themedRoot(
           ],
         } : slots;
         return h(rootComponent as unknown as Component, {
-          ...attrs,
+          ...forward(attrs),
           ref: root,
           dom: renderer ? {
             ...props.dom,

@@ -15,7 +15,7 @@ const dialogHandlers = defineComponentHandlers("Dialog", {
   },
 });
 const form = defineComponentHandlers("Form", {
-  onSubmit() {
+  "onSubmit:form"() {
     const title = draftName.value.trim();
     if (!title || title === savedName.value) return;
     savedName.value = title;

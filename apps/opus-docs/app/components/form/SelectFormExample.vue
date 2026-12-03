@@ -11,10 +11,10 @@ const submitted = ref("");
 const initialDensity = "standard";
 const density = ref<string | null>(initialDensity);
 const form = defineComponentHandlers("Form", {
-  onSubmit({ values }) {
+  "onSubmit:form"({ value: values }) {
     submitted.value = String(values.density || "미선택");
   },
-  onReset() {
+  "onReset:form"() {
     density.value = initialDensity;
   },
 });

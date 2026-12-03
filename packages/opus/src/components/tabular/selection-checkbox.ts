@@ -1,11 +1,24 @@
-import { createDataGridComponents } from "@sectile/vue/data-grid";
-import { createDataTableComponents } from "@sectile/vue/data-table";
-import { createDataTreeGridComponents } from "@sectile/vue/data-tree-grid";
+import { createDataGridComponents, type DataGridCommand, type DataGridError } from "@sectile/vue/data-grid";
+import { createDataTableComponents, type DataTableCommand, type DataTableError } from "@sectile/vue/data-table";
+import { createDataTreeGridComponents, type DataTreeGridCommand, type DataTreeGridError } from "@sectile/vue/data-tree-grid";
 import { defineComponent, h, mergeProps, type Component } from "vue";
+import { withForwardedComponentEvents, type ComponentWithEventListeners } from "../../component-events";
 import { bindFactoryParts } from "../../component-registration";
 import { publicFactories } from "../../public-registry";
 import UICheckboxBox from "../selection/UICheckboxBox.vue";
 import UITabularColumnAction from "./UITabularColumnAction.vue";
+import { tabularEventRoutes, type TabularEvents } from "./tabular-events";
+
+type TabularParts<Parts extends { Root: Component }, Command, Error> = Omit<Parts, "Root"> & {
+  readonly Root: ComponentWithEventListeners<Parts["Root"], "onCommand" | "onError", TabularEvents<Command, Error>>;
+};
+
+function withTabularEvents<Command, Error>() {
+  return <Root extends Component>(root: Root) =>
+    withForwardedComponentEvents<Root, "onCommand" | "onError", TabularEvents<Command, Error>>(
+      root, tabularEventRoutes, ["controller", "refresh"],
+    );
+}
 
 function styleSelectionControl<Part extends Component>(Control: Part, tag: "input" | "button"): Part {
   return defineComponent({
@@ -46,32 +59,41 @@ function styleSortTrigger<Part extends Component>(Trigger: Part): Part {
   }) as Part;
 }
 
-export const createUIDataTableComponents: typeof createDataTableComponents = (controller) => {
+export function createUIDataTableComponents<Leaf extends object, Group extends object>(
+  controller: Parameters<typeof createDataTableComponents<Leaf, Group>>[0],
+): TabularParts<ReturnType<typeof createDataTableComponents<Leaf, Group>>, DataTableCommand, DataTableError> {
   const parts = createDataTableComponents(controller);
   return bindFactoryParts("createDataTableComponents", publicFactories.createDataTableComponents, controller, {
     ...parts,
+    Root: withTabularEvents<DataTableCommand, DataTableError>()(parts.Root),
     SortTrigger: styleSortTrigger(parts.SortTrigger),
     SelectionControl: styleSelectionControl(parts.SelectionControl, "input"),
     BulkSelectionControl: styleSelectionControl(parts.BulkSelectionControl, "button"),
   });
-};
+}
 
-export const createUIDataGridComponents: typeof createDataGridComponents = (controller) => {
+export function createUIDataGridComponents<Leaf extends object, Group extends object>(
+  controller: Parameters<typeof createDataGridComponents<Leaf, Group>>[0],
+): TabularParts<ReturnType<typeof createDataGridComponents<Leaf, Group>>, DataGridCommand, DataGridError> {
   const parts = createDataGridComponents(controller);
   return bindFactoryParts("createDataGridComponents", publicFactories.createDataGridComponents, controller, {
     ...parts,
+    Root: withTabularEvents<DataGridCommand, DataGridError>()(parts.Root),
     SortTrigger: styleSortTrigger(parts.SortTrigger),
     RowSelectionControl: styleSelectionControl(parts.RowSelectionControl, "input"),
     BulkSelectionControl: styleSelectionControl(parts.BulkSelectionControl, "button"),
   });
-};
+}
 
-export const createUIDataTreeGridComponents: typeof createDataTreeGridComponents = (controller) => {
+export function createUIDataTreeGridComponents<Leaf extends object, Group extends object>(
+  controller: Parameters<typeof createDataTreeGridComponents<Leaf, Group>>[0],
+): TabularParts<ReturnType<typeof createDataTreeGridComponents<Leaf, Group>>, DataTreeGridCommand, DataTreeGridError> {
   const parts = createDataTreeGridComponents(controller);
   return bindFactoryParts("createDataTreeGridComponents", publicFactories.createDataTreeGridComponents, controller, {
     ...parts,
+    Root: withTabularEvents<DataTreeGridCommand, DataTreeGridError>()(parts.Root),
     SortTrigger: styleSortTrigger(parts.SortTrigger),
     RowSelectionControl: styleSelectionControl(parts.RowSelectionControl, "input"),
     BulkSelectionControl: styleSelectionControl(parts.BulkSelectionControl, "button"),
   });
-};
+}

@@ -23,10 +23,10 @@ function resetReference() {
 }
 
 const form = defineComponentHandlers("Form", {
-  onSubmit({ values }) {
+  "onSubmit:form"({ value: values }) {
     message.value = typeof values.reference === "string" ? `참조 번호 ${values.reference} 제출 완료` : "제출된 참조 번호 없음";
   },
-  onReset() {
+  "onReset:form"() {
     message.value = "";
   },
 });

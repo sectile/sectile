@@ -7,10 +7,10 @@ import source from "./FormSubmitExample.vue?example-code&raw";
 const submitted = ref("");
 const form = defineComponentHandlers("Form", {
   schema: object({ name: string() }),
-  onSubmit({ values }) {
+  "onSubmit:form"({ value: values }) {
     submitted.value = values.name;
   },
-  onReset() {
+  "onReset:form"() {
     submitted.value = "";
   },
 });
@@ -20,7 +20,7 @@ const form = defineComponentHandlers("Form", {
   <PlaygroundExample
     id="form-submit"
     title="타입이 지정된 값 제출하기"
-    description="필드의 name을 스키마 키와 맞춥니다. defineComponentHandlers에 스키마를 전달하면 onSubmit에서 검증된 값의 타입을 추론합니다."
+    description="필드의 name을 스키마 키와 맞춥니다. defineComponentHandlers는 스키마 출력에서 onSubmit:form의 value 타입을 추론합니다."
     :source="source"
     copy-footer
   >

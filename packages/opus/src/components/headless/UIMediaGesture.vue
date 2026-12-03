@@ -12,7 +12,10 @@ const props = defineProps<{
   admitPointer?: (input: MediaPointerAdmission) => boolean;
   dragThreshold?: number;
 }>();
-const emit = defineEmits<{ move: [input: MediaGestureInput]; end: [reason: MediaGestureEnd] }>();
+const emit = defineEmits<{
+  "move:gesture": [context: { readonly value: MediaGestureInput }];
+  "end:gesture": [context: { readonly reason: MediaGestureEnd }];
+}>();
 defineSlots<{
   default(state: Pick<UseMediaGestureReturn, "cancel" | "measure"> & { error: MediaGestureErrorCode | undefined }): unknown;
 }>();
@@ -27,8 +30,8 @@ const { cancel, measure, error } = useMediaGesture({
   dragThreshold: props.dragThreshold ?? 4,
   admitPointer: input => props.admitPointer?.(input) ?? !input.protectedOrigin,
   onStart: input => props.start(input),
-  onMove: input => emit("move", input),
-  onEnd: reason => emit("end", reason),
+  onMove: value => emit("move:gesture", { value }),
+  onEnd: reason => emit("end:gesture", { reason }),
 });
 </script>
 

@@ -18,7 +18,7 @@ const state = createDenseTrackGridLayout({
 const overscan = ref(false);
 const counts = ref({ visible: 0, mounted: 0 });
 const virtualizerHandlers = defineComponentHandlers("Virtualizer", {
-  onPlanChange({ placements }) {
+  "onChange:plan"({ current: { placements } }) {
     counts.value = {
       visible: placements.filter(item => item.visible).length,
       mounted: placements.length,

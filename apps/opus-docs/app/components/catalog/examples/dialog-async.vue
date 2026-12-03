@@ -23,12 +23,12 @@ const dialogHandlers = defineComponentHandlers("Dialog", {
     if (visible) draft.value = saved.value;
     open.value = visible;
   },
-  onAfterClose() {
+  "onComplete:close"() {
     closing.value = false;
   },
 });
 const form = defineComponentHandlers("Form", {
-  async onSubmit() {
+  async "onSubmit:form"() {
     if (saving.value || !canSave.value) return;
     const outcome = await run(draft.value.trim());
     if (outcome.status !== "succeeded") return;

@@ -7,6 +7,7 @@ import {
   type NavigationMenuRootSlotProps,
 } from "@sectile/vue/navigation-menu"
 import { computed, defineComponent, h, type PropType, type VNode } from "vue"
+import { forwardComponentEvents, valueEvent, type ReplaceEventListeners, type ValueEventContext } from "../../component-events"
 import { withPolicyProps, type WithPolicyProps } from "../policy-props"
 import { UIMenuSubContent } from "./menu"
 import { MenuItemLink } from "./menu-item-link"
@@ -19,8 +20,10 @@ const Menu: MenuRoot = withPolicyProps(NavigationMenuRoot, navigationMenuPolicie
 type Root = InstanceType<MenuRoot>
 type MenuNodes = NavigationMenuRootProps["items"]
 type NavigationMenuItems = readonly NavigationMenuEntry[] | MenuNodes
-type NavigationMenuComponent = new () => Omit<Root, "$props"> & {
-  $props: Omit<Root["$props"], "items"> & { items: NavigationMenuItems; current?: string }
+type NavigationMenuComponent = new () => Omit<Root, "$props" | "$emit"> & {
+  $props: ReplaceEventListeners<Root["$props"], "items" | "onInvoke", {
+    "invoke:action": [context: ValueEventContext<string>];
+  }> & { items: NavigationMenuItems; current?: string }
 }
 
 export const UINavigationMenu: NavigationMenuComponent = defineComponent({
@@ -33,6 +36,7 @@ export const UINavigationMenu: NavigationMenuComponent = defineComponent({
     textValue: Function as PropType<NavigationMenuRootProps["textValue"]>,
   },
   setup(props, { attrs, slots }) {
+    const forward = forwardComponentEvents({ onInvoke: ["onInvoke:action", valueEvent<string>] })
     const menu = computed(() => {
       const entries: NavigationMenuEntry[] = []
       const nodes: MenuNodes[number][] = []
@@ -104,7 +108,7 @@ export const UINavigationMenu: NavigationMenuComponent = defineComponent({
 
     return () => {
       const bindings = {
-        ...attrs,
+        ...forward(attrs),
         items: menu.value.nodes,
         disabledItems: menu.value.disabledItems,
         textValue: props.textValue,

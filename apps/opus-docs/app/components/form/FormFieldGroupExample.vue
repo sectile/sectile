@@ -8,7 +8,7 @@ const author = ref({ firstName: "", lastName: "" });
 const submitted = ref("");
 const form = defineComponentHandlers("Form", {
   schema,
-  onSubmit({ values }) {
+  "onSubmit:form"({ value: values }) {
     submitted.value = `${values.author.firstName} ${values.author.lastName}`;
   },
 });

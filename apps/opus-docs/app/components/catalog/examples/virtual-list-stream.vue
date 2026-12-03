@@ -23,7 +23,7 @@ function loadAfter(lastVisible: number) {
 onScopeDispose(() => clearTimeout(timer));
 
 const listHandlers = defineComponentHandlers("VirtualList", {
-  onPlanChange({ placements }) {
+  "onChange:plan"({ current: { placements } }) {
     const last = placements.findLast(item => item.visible);
     if (last) loadAfter(Number(last.id));
   },

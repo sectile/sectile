@@ -9,7 +9,7 @@ const handlers = defineComponentHandlers(ProjectChoice, {
   "onUpdate:expanded"(open) {
     expanded.value = open;
   },
-  onSelect(project) {
+  "onSelect:project"({ value: project }) {
     selected.value = project;
     expanded.value = false;
   },

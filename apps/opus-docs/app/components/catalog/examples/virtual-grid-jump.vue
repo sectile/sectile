@@ -7,7 +7,7 @@ const narrow = ref(false);
 const titles = Array.from({ length: 100 }, (_, index) => index + 1);
 const firstVisible = ref<string | number>();
 const gridHandlers = defineComponentHandlers("VirtualGrid", {
-  onPlanChange({ placements }) {
+  "onChange:plan"({ current: { placements } }) {
     firstVisible.value = placements.find(item => item.visible)?.id;
   },
 });

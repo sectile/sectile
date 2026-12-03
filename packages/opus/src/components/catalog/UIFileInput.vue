@@ -7,17 +7,19 @@ import {
   FileInputRoot,
   FileInputTrigger,
   type FileInputErrorCode,
-  type FileInputRootExpose,
+  type FileInputChangeSource,
   type FileInputRootProps,
   type FileInputSlotProps,
 } from "@sectile/vue/form/file-input";
 import { computed, ref, useId, useTemplateRef } from "vue";
+import { createComponentEvents, omitComponentListeners } from "../../component-events";
 import UIButton from "../button/UIButton.vue";
 import UIClearButton from "../clear/UIClearButton.vue";
 import type { ClearableProps } from "../clear/clearable";
 import { definedControlAttrs, inputStateAttrs } from "../control-attrs";
 import { controlRecipe } from "../control-recipes";
 import { attributeVariants, defineRecipe } from "../recipe-variants";
+import type { FileInputDragTransitionContext, FileInputEvents, FileInputExpose } from "./file-input-events";
 import UIFileRow from "./UIFileRow.vue";
 
 defineOptions({ inheritAttrs: false });
@@ -37,6 +39,9 @@ const props = withDefaults(defineProps<Omit<FileInputRootProps, "policy"> & Clea
   maxMetadataCodeUnits?: number;
 }>(), { disabled: undefined, readonly: undefined, required: undefined, multiple: undefined, variant: "compact", size: "md", clearable: true });
 
+defineEmits<FileInputEvents>();
+const events = createComponentEvents<FileInputEvents>();
+
 const slots = defineSlots<{
   default?(state: FileInputSlotProps): unknown;
   picker?(state: FileInputSlotProps & { dragging: boolean }): unknown;
@@ -44,6 +49,21 @@ const slots = defineSlots<{
 }>();
 
 const picker = useTemplateRef<InstanceType<typeof FileInputRoot>>("picker");
+let selectionSource: "programmatic" | "paste" = "programmatic";
+
+function selectFiles(files: ArrayLike<File>, source: typeof selectionSource = "programmatic") {
+  const previous = selectionSource;
+  selectionSource = source;
+  try {
+    return picker.value?.selectFiles(files) ?? false;
+  } finally {
+    selectionSource = previous;
+  }
+}
+
+function reportSelection(files: readonly File[], source: FileInputChangeSource) {
+  events.emit("accept:selection", { value: files, detail: { source: source === "programmatic" ? selectionSource : source } });
+}
 const policy = computed(() => definedControlAttrs({
   accept: props.accept, multiple: props.multiple, maxFiles: props.maxFiles,
   maxFileSize: props.maxFileSize, maxTotalSize: props.maxTotalSize,
@@ -97,7 +117,7 @@ function fileRows(files: readonly File[]) {
 function remove(index: number, state: FileInputSlotProps) {
   if (state.disabled || state.readonly) return;
   const next = state.files.filter((_, position) => position !== index);
-  const changed = next.length ? picker.value?.selectFiles(next) : picker.value?.clear();
+  const changed = next.length ? selectFiles(next) : picker.value?.clear();
   if (changed) focusTrigger();
 }
 
@@ -128,47 +148,54 @@ function isDragging(state: FileInputSlotProps) {
   return dragDepth.value > 0 && canDrop(state);
 }
 
-function setDragDepth(depth: number) {
+function setDragDepth(depth: number, reason: FileInputDragTransitionContext["reason"]) {
+  const previous = dragDepth.value > 0 ? "dragging" : "idle";
+  const current = depth > 0 ? "dragging" : "idle";
   dragDepth.value = depth;
+  if (current !== previous) events.emit("change:dragState", { previous, current, reason });
 }
 
 function trackDrag(event: DragEvent, state: FileInputSlotProps) {
   if (!canDrop(state) || !event.dataTransfer?.types.includes("Files")) return;
   const depth = event.type === "dragenter" ? dragDepth.value + 1 : Math.max(1, dragDepth.value);
-  setDragDepth(depth);
+  setDragDepth(depth, "enter");
 }
 
 function leaveDrag(event: DragEvent) {
   if (!dragDepth.value) return;
   if (event.currentTarget instanceof HTMLElement && event.relatedTarget instanceof Node) {
     const inside = event.currentTarget.contains(event.relatedTarget);
-    setDragDepth(inside ? Math.max(1, dragDepth.value - 1) : 0);
+    setDragDepth(inside ? Math.max(1, dragDepth.value - 1) : 0, "leave");
     return;
   }
-  setDragDepth(dragDepth.value - 1);
+  setDragDepth(dragDepth.value - 1, "leave");
 }
 
 function paste(event: ClipboardEvent, state: FileInputSlotProps) {
   const files = event.clipboardData?.files;
   if (!canDrop(state) || !files?.length) return;
   event.preventDefault();
-  picker.value?.selectFiles(files);
+  selectFiles(files, "paste");
 }
 
-defineExpose({
+defineExpose<FileInputExpose>({
+  ...events.source,
   get element() { return picker.value?.element ?? null; },
   get input() { return picker.value?.input ?? null; },
   get files() { return picker.value?.files ?? []; },
   open: () => picker.value?.open() ?? false,
   focus: () => picker.value?.focus() ?? false,
   clear: () => picker.value?.clear() ?? false,
-  selectFiles: files => picker.value?.selectFiles(files) ?? false,
+  selectFiles: files => selectFiles(files),
   refresh: () => picker.value?.refresh() ?? false,
-} satisfies FileInputRootExpose);
+});
 </script>
 
 <template>
-  <FileInputRoot ref="picker" v-bind="{ ...rootProps, ...$attrs, policy }" v-slot="state">
+  <FileInputRoot ref="picker" v-bind="{ ...rootProps, ...omitComponentListeners($attrs, 'onChange', 'onReject'), policy }" v-slot="state"
+    @update:model-value="events.emit('update:modelValue', $event)"
+    @change="reportSelection"
+    @reject="events.emit('reject:selection', { error: $event })">
     <slot v-if="$slots.default" v-bind="state" />
     <FileInputDropzone
       v-else
@@ -182,10 +209,10 @@ defineExpose({
       @dragenter="trackDrag($event, state)"
       @dragover="trackDrag($event, state)"
       @dragleave="leaveDrag"
-      @dragend="setDragDepth(0)"
-      @drop="setDragDepth(0)"
-      @vue:updated="!canDrop(state) && setDragDepth(0)"
-      @vue:unmounted="setDragDepth(0)"
+      @dragend="setDragDepth(0, 'cancel')"
+      @drop="setDragDepth(0, 'drop')"
+      @vue:updated="!canDrop(state) && setDragDepth(0, 'unavailable')"
+      @vue:unmounted="setDragDepth(0, 'unavailable')"
       @paste="paste($event, state)"
     >
       <FileInputInput class="ui-file-input__native" tabindex="-1" :aria-label="label" />

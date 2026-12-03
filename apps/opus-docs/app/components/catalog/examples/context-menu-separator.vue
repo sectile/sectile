@@ -12,7 +12,7 @@ const bold = ref(false);
 const italic = ref(false);
 
 const menuHandlers = defineComponentHandlers("ContextMenu", {
-  onInvoke(command) {
+  "onInvoke:action"({ value: command }) {
     if (command === "bold") bold.value = !bold.value;
     if (command === "italic") italic.value = !italic.value;
     if (command === "reset") {

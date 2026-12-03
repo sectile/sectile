@@ -12,7 +12,7 @@ const selectSampleHandlers = defineComponentHandlers("Button", {
 });
 
 const form = defineComponentHandlers("Form", {
-  onSubmit({ values }) {
+  "onSubmit:form"({ value: values }) {
     const file = values.attachment;
     submitted.value = file instanceof File && file.name ? `제출한 파일 ${file.name}` : "첨부 없음";
   },

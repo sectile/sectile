@@ -14,7 +14,7 @@ const submitted = ref("");
 const endpoint = optional(object({ date: optional(string()), time: optional(string()) }));
 const form = defineComponentHandlers("Form", {
   schema: object({ period: optional(object({ start: endpoint, end: endpoint })) }),
-  onSubmit({ values }) {
+  "onSubmit:form"({ value: values }) {
     const { start, end } = values.period ?? {};
     submitted.value = start?.date && start.time && end?.date && end.time
       ? `${start.date} ${start.time} ~ ${end.date} ${end.time}`

@@ -1,11 +1,13 @@
 import { Check } from "@lucide/vue";
 import {
   ComboboxContent, ComboboxEditor, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxResults, ComboboxRoot,
-  type ComboboxItemSlotProps, type ComboboxResultsSlotProps, type ComboboxRootProps,
+  type ComboboxItemSlotProps, type ComboboxResultsSlotProps, type ComboboxRootProps, type ComboboxRootSlotProps,
 } from "@sectile/vue/combobox";
 import { computed, defineComponent, h, type Component, type PropType, type SlotsType, type VNodeChild } from "vue";
+import { forwardComponentEvents, valueEvent, type ReplaceEventListeners, type ValueEventContext } from "../../component-events";
 import { withClearableControl } from "../clear/with-clearable";
 import { definedControlAttrs } from "../control-attrs";
+import { createHighlightTransition, type HighlightEvents } from "../selection/selection-options";
 import UIItemIcon from "../UIItemIcon.vue";
 import { withAnimatedOverlayPart } from "./overlay-motion-part";
 
@@ -17,8 +19,10 @@ type Instance = InstanceType<typeof ComboboxRoot>;
 type ComboboxItemOption = ComboboxRootProps["items"][number] & { readonly icon?: Component };
 type DefaultProps = { id?: string; name?: string; form?: string; required?: boolean; placeholder?: string; emptyLabel?: string };
 type ComboboxSlots = { editor?(): VNodeChild };
-type ComboboxWithDefaults = new () => Omit<Instance, "$props" | "$slots"> & {
-  $props: Omit<Instance["$props"], "items" | "asChild"> & DefaultProps & { items: readonly ComboboxItemOption[] };
+type Events = HighlightEvents & { "accept:selection": [context: ValueEventContext<string>] };
+type ComboboxWithDefaults = new () => Omit<Instance, "$props" | "$slots" | "$emit"> & {
+  $props: ReplaceEventListeners<Instance["$props"], "items" | "asChild" | "onHighlight" | "onAccept", Events>
+    & DefaultProps & { items: readonly ComboboxItemOption[] };
   $slots: ComboboxSlots;
 };
 
@@ -32,13 +36,18 @@ export const ComboboxComposition = defineComponent({
   slots: Object as SlotsType<ComboboxSlots>,
   setup(props, { attrs, slots }) {
     const itemsByID = computed(() => new Map(props.items.map(item => [item.id, item])));
+    const highlight = createHighlightTransition();
+    const forward = forwardComponentEvents({
+      onHighlight: highlight.route,
+      onAccept: ["onAccept:selection", valueEvent<string>],
+    });
     return () => {
       const root: Component = ComboboxRoot;
       const input = definedControlAttrs({
         id: props.id, name: props.name, form: props.form, required: props.required, placeholder: props.placeholder,
       });
-      return h(root, { ...attrs, asChild: false, items: props.items }, {
-        default: () => [
+      return h(root, { ...forward(attrs), asChild: false, items: props.items }, {
+        default: highlight.trackSlot((_state: ComboboxRootSlotProps) => [
           slots.editor ? h(CustomEditor, null, slots.editor)
             : h(SearchInput, { ...input, placeholder: props.placeholder ?? "검색 또는 선택" }),
           h(Suggestions, null, () => [
@@ -56,7 +65,7 @@ export const ComboboxComposition = defineComponent({
             }),
             h(ComboboxEmpty, null, () => props.emptyLabel),
           ]),
-        ],
+        ]),
       });
     };
   },

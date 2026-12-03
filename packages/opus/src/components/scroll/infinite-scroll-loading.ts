@@ -1,4 +1,5 @@
-import { computed, nextTick, onScopeDispose, ref, toValue, watch, type MaybeRefOrGetter } from "vue";
+import { computed, nextTick, onScopeDispose, ref, shallowRef, toValue, watch, type MaybeRefOrGetter } from "vue";
+import type { StateTransitionContext } from "../../component-events";
 import type { DataSource } from "../headless/data-source";
 import { useDataSource } from "../headless/data-source-controller";
 import type { ScrollAreaController, ScrollEdge } from "./scroll-area-controller";
@@ -14,6 +15,21 @@ export interface InfiniteScrollOptions {
   hasMore?: MaybeRefOrGetter<boolean>;
   enabled?: MaybeRefOrGetter<boolean>;
   auto?: MaybeRefOrGetter<boolean>;
+  onLoadStatusChange?: (context: InfiniteScrollLoadStatusTransitionContext) => void;
+}
+
+type LoadStatus = "idle" | "loading" | "failed";
+type LoadState = { status: "idle" | "loading" } | { status: "failed"; cause: unknown };
+interface LoadRequest {
+  readonly edge: ScrollEdge;
+  readonly generation: number;
+  readonly trigger: "automatic" | "manual";
+}
+
+export interface InfiniteScrollLoadStatusTransitionContext extends StateTransitionContext<
+  LoadStatus, "start" | "completed" | "failed" | "canceled" | "reset"
+> {
+  readonly detail: LoadRequest & { readonly cause?: unknown };
 }
 
 export function useInfiniteScroll(scroll: ScrollAreaController, options: InfiniteScrollOptions) {
@@ -26,9 +42,9 @@ export function useInfiniteScroll(scroll: ScrollAreaController, options: Infinit
     const { selected } = source.value;
     return { read: selected.read.bind(selected) };
   }));
-  const syncing = ref(false);
-  const loading = computed(() => syncing.value || reader.snapshot.value.status === "pending");
-  const failure = computed(() => reader.snapshot.value.status === "failed" ? { cause: reader.snapshot.value.error } : null);
+  const state = shallowRef<LoadState>({ status: "idle" });
+  const loading = computed(() => state.value.status === "loading");
+  const failure = computed(() => state.value.status === "failed" ? { cause: state.value.cause } : null);
   const edge = computed(() => toValue(options.edge) ?? "bottom");
   const distance = computed(() => Math.max(0, toValue(options.distance) ?? 48));
   const enabled = computed(() => toValue(options.enabled) ?? true);
@@ -40,35 +56,65 @@ export function useInfiniteScroll(scroll: ScrollAreaController, options: Infinit
   const nearEdge = computed(() => visible.value && scroll.state.value.distance[edge.value] <= distance.value);
   const canLoadMore = computed(() => enabled.value && hasMore.value && !!scroll.element.value && !loading.value);
   let attemptedExtent: number | undefined;
+  let request: LoadRequest | undefined;
+  let generation = 0;
   let disposed = false;
 
-  async function loadMore() {
-    if (disposed || !canLoadMore.value) return false;
-    const generation = revision.value;
-    attemptedExtent = extent.value;
-    syncing.value = true;
-    try {
-      const outcome = await reader.request({ edge: edge.value });
-      await nextTick();
-      if (outcome.status !== "succeeded" || generation !== revision.value) return false;
-      scroll.refresh();
-      return true;
-    } finally {
-      if (generation === revision.value) syncing.value = false;
+  function transition(next: LoadState, reason: InfiniteScrollLoadStatusTransitionContext["reason"], operation: LoadRequest) {
+    const previous = state.value.status;
+    state.value = next;
+    if (previous !== next.status && state.value === next) {
+      options.onLoadStatusChange?.({
+        previous, current: next.status, reason,
+        detail: { ...operation, ...(next.status === "failed" && { cause: next.cause }) },
+      });
     }
+  }
+
+  async function load(trigger: LoadRequest["trigger"]) {
+    if (disposed || !canLoadMore.value) return false;
+    const operation = { edge: edge.value, generation: ++generation, trigger };
+    request = operation;
+    attemptedExtent = extent.value;
+    transition({ status: "loading" }, "start", operation);
+    if (request !== operation) return false;
+
+    const outcome = await reader.request({ edge: operation.edge });
+    await nextTick();
+    if (request !== operation) return false;
+    if (outcome.status === "succeeded") {
+      try {
+        scroll.refresh();
+      } catch (cause) {
+        if (request === operation) transition({ status: "failed", cause }, "failed", operation);
+        throw cause;
+      }
+      if (request !== operation) return false;
+      transition({ status: "idle" }, "completed", operation);
+      return true;
+    }
+    if (outcome.status === "failed") transition({ status: "failed", cause: outcome.error }, "failed", operation);
+    else transition({ status: "idle" }, "canceled", operation);
+    return false;
+  }
+
+  function loadMore() {
+    return load("manual");
   }
 
   function check() {
     if (!nearEdge.value) attemptedExtent = undefined;
     if (auto.value && canLoadMore.value && nearEdge.value && !failure.value && attemptedExtent !== extent.value) {
-      void loadMore();
+      void load("automatic");
     }
   }
 
   function reset() {
+    const previous = request;
+    request = undefined;
     revision.value++;
-    syncing.value = false;
     attemptedExtent = undefined;
+    if (previous) transition({ status: "idle" }, "reset", previous);
     void nextTick(check);
   }
 
@@ -76,6 +122,7 @@ export function useInfiniteScroll(scroll: ScrollAreaController, options: Infinit
   watch([canLoadMore, auto, nearEdge, extent], check, { immediate: true, flush: "post" });
   onScopeDispose(() => {
     disposed = true;
+    request = undefined;
     reader.cancel();
   });
 

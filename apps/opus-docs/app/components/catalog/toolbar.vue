@@ -17,7 +17,7 @@ const align = ref<"left" | "center">("left");
 
 const activeItem = ref<string | null>("bold");
 const toolbarHandlers = defineComponentHandlers("Toolbar", {
-  onInvoke(value) {
+  "onInvoke:action"({ value: value }) {
     if (value === "left" || value === "center") align.value = value;
     if (value === "bold" || value === "italic" || value === "underline") formats.value[value] = !formats.value[value];
   },

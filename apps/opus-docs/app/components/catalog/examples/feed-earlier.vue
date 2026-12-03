@@ -41,7 +41,7 @@ const reader = useDataSource({
 }, { key: query => JSON.stringify([query.direction, query.anchor, query.revision, query.generation]) });
 
 const feedHandlers = defineComponentHandlers("Feed", {
-  async onRequestWindow(direction, anchor, fromRevision, generation) {
+  async "onRequest:window"({ value: direction, detail: { anchor, revision: fromRevision, requestGeneration: generation } }) {
     if (revision.value !== fromRevision) return;
     activeGeneration = generation;
     failed.value = false;

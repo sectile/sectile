@@ -6,7 +6,7 @@ const olderCount = ref(0);
 const rows = computed(() => Array.from({ length: 120 + olderCount.value }, (_, index) => 101 - olderCount.value + index));
 const firstVisible = ref<string | number>();
 const listHandlers = defineComponentHandlers("VirtualList", {
-  onPlanChange({ placements }) {
+  "onChange:plan"({ current: { placements } }) {
     firstVisible.value = placements.find(item => item.visible)?.id;
   },
 });

@@ -35,7 +35,7 @@ const simulateIncomingCommentHandlers = defineComponentHandlers("Button", {
 });
 
 const feedHandlers = defineComponentHandlers("Feed", {
-  onRequestWindow(_direction, _anchor, fromRevision, generation) {
+  "onRequest:window"({ detail: { revision: fromRevision, requestGeneration: generation } }) {
     requestGeneration.value = generation;
     revision.value = fromRevision + 1;
   },

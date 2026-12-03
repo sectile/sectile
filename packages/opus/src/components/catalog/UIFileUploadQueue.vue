@@ -1,10 +1,12 @@
 <script setup lang="ts" generic="ID extends string = string, Receipt = unknown">
 import { useFileUploadGroup, type FileUploadAdapter, type FileUploadItem } from "@sectile/vue/form/file-upload";
 import { computed, toRef } from "vue";
+import { createComponentEvents, type ComponentEventSource } from "../../component-events";
 import UIButton from "../button/UIButton.vue";
 import { useInputState } from "../control-attrs";
 import FileUploadQueueRow from "./FileUploadQueueRow.vue";
 import { useActionBinding } from "../headless/action-binding";
+import type { FileUploadQueueItemStatusTransitionContext } from "./file-upload-events";
 
 const props = withDefaults(defineProps<{
   items: readonly FileUploadItem<ID, File>[];
@@ -14,6 +16,10 @@ const props = withDefaults(defineProps<{
   disabled?: boolean;
   readonly?: boolean;
 }>(), { label: "파일 전송 대기열", disabled: undefined, readonly: undefined });
+
+type Events = { "change:itemStatus": [context: FileUploadQueueItemStatusTransitionContext<ID, Receipt>] };
+defineEmits<Events>();
+const events = createComponentEvents<Events>();
 
 const { disabled, readonly, editable, attrs: stateAttrs } = useInputState(props);
 const queue = useFileUploadGroup({ items: toRef(props, "items"), adapter: toRef(props, "adapter"), concurrency: () => props.concurrency ?? 3 });
@@ -46,7 +52,17 @@ const cancelAction = useActionBinding({
   invoke: () => { cancel(); },
 });
 
-defineExpose({ start, cancel, reset, snapshot, getItem: queue.getItem });
+function itemStatusChange(context: FileUploadQueueItemStatusTransitionContext<ID, Receipt>) {
+  events.emit("change:itemStatus", context);
+}
+
+defineExpose<ComponentEventSource<Events> & {
+  start: typeof start;
+  cancel: typeof cancel;
+  reset: typeof reset;
+  snapshot: typeof snapshot;
+  getItem: typeof queue.getItem;
+}>({ ...events.source, start, cancel, reset, snapshot, getItem: queue.getItem });
 </script>
 
 <template>
@@ -55,6 +71,7 @@ defineExpose({ start, cancel, reset, snapshot, getItem: queue.getItem });
     <ul class="ui-file-upload-queue__items">
       <FileUploadQueueRow v-for="item in items" :key="item.id" :item="item" :observe="useItem"
         :disabled="disabled" :readonly="readonly" :can-start="canStart"
+        :on-status-change="itemStatusChange"
         @start="start([item.id])" @cancel="cancel([item.id])" />
     </ul>
     <div class="ui-file-upload-queue__footer">

@@ -9,7 +9,7 @@ const items = [
 ];
 const selected = ref("");
 const menuHandlers = defineComponentHandlers("Menu", {
-  onInvoke(id) {
+  "onInvoke:action"({ value: id }) {
     selected.value = id;
   },
 });

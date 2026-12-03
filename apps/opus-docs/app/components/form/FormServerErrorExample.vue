@@ -6,14 +6,14 @@ const firstAttempt = ref(true);
 const text = ref("릴리스 안내");
 const succeeded = ref(false);
 const handlers = defineComponentHandlers("Form", {
-  async onSubmit() {
+  async "onSubmit:form"() {
     if (firstAttempt.value) {
       firstAttempt.value = false;
       return { ok: false, failure: { message: "저장 서비스가 응답하지 않았습니다." } };
     }
     return { ok: true };
   },
-  onStateChange({ submission }) {
+  "onChange:state"({ current: { submission } }) {
     succeeded.value = submission.status === "succeeded";
   },
 });

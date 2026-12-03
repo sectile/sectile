@@ -1,4 +1,5 @@
 <script setup lang="ts" generic="ID extends string = string">
+import { omitComponentListeners } from "../../component-events";
 import { defineComponentHandlers } from "../../component-handlers";
 import { Check } from "@lucide/vue";
 import { useFormFieldDefaults } from "@sectile/vue/form-boundary";
@@ -41,7 +42,9 @@ const props = withDefaults(defineProps<Omit<TreeSelectRootProps<ID>, "nodes" | "
   required: undefined,
   closeOnSelect: undefined,
 });
-const emit = defineEmits<TreeSelectEmits<ID>>();
+const emit = defineEmits<Omit<TreeSelectEmits<ID>, "search"> & {
+  "request:search": [context: { readonly value: TreeSelectSearchRequest }];
+}>();
 defineSlots<TreeSelectSlots<ID> & {
   item?(state: { id: ID; label: string }): unknown;
   empty?(state: { query: string }): unknown;
@@ -161,8 +164,9 @@ function openFromSearch(event: Event) {
 const tree = useTemplateRef<TreeSelectExpose<ID>>("tree");
 
 function onSearch(request: TreeSelectSearchRequest) {
-  emit("search", request);
-  if (slots.default || props.asChild || props.matches !== undefined || props.results !== undefined || instance?.vnode.props?.onSearch) return;
+  emit("request:search", { value: request });
+  if (slots.default || props.asChild || props.matches !== undefined || props.results !== undefined
+    || instance?.vnode.props?.["onRequest:search"] || instance?.vnode.props?.["onRequest:searchOnce"]) return;
 
   const query = request.query.trim().toLocaleLowerCase();
   const matches = props.nodes.filter(({ id }) => labelFor(id).toLocaleLowerCase().includes(query)).map(({ id }) => id);
@@ -196,7 +200,7 @@ defineExpose({
 <template>
   <TreeSelectRoot
     ref="tree"
-    v-bind="{ ...rootAttrs($attrs), ...rootProps, ...treeSelectRecipe({ placement: props.position ? 'anchored' : undefined }).root, ...treeHandlers }"
+    v-bind="{ ...omitComponentListeners(rootAttrs($attrs), 'onSearch'), ...rootProps, ...treeSelectRecipe({ placement: props.position ? 'anchored' : undefined }).root, ...treeHandlers }"
     v-slot="state"
     :model-value="selection.value.value"
     :selected-label="props.selectedLabel ?? selectedLabel"

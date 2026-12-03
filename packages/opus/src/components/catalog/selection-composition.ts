@@ -3,17 +3,21 @@ import { CheckboxGroupItem, CheckboxGroupRoot } from "@sectile/vue/checkbox-grou
 import { ListboxItem, ListboxItemIndicator, ListboxItemText, ListboxRoot } from "@sectile/vue/listbox";
 import { ToggleGroupItem, ToggleGroupRoot, type ToggleGroupRootSlotProps } from "@sectile/vue/toggle-group";
 import { defineComponent, h, type Component, type PropType, type VNode } from "vue";
+import { forwardComponentEvents, valueEvent, type ReplaceEventListeners, type ValueEventContext } from "../../component-events";
 import { controlFlag, useInputState } from "../control-attrs";
 import { useCompositeValueForm } from "../form/composite-value";
-import { type SelectionOption } from "../selection/selection-options";
+import { createHighlightTransition, type HighlightEvents, type SelectionOption } from "../selection/selection-options";
 import { renderSegmentLabel, UISelectionThumb } from "../selection/selection-thumb";
 import UICheckboxGroupIndicator from "../selection/UICheckboxGroupIndicator.vue";
 import UIItemIcon from "../UIItemIcon.vue";
 
 type Option = Pick<SelectionOption, "value" | "label" | "icon" | "disabled">;
 type SelectionRoot = typeof CheckboxGroupRoot | typeof ListboxRoot | typeof ToggleGroupRoot;
-type WithOptions<Root extends SelectionRoot> = new () => Omit<InstanceType<Root>, "$props" | "$slots"> & {
-  $props: Omit<InstanceType<Root>["$props"], "items" | "asChild"> & {
+type SelectionEvents<Root extends SelectionRoot> = Root extends typeof ListboxRoot
+  ? HighlightEvents & { "activate:item": [context: ValueEventContext<string>] }
+  : Root extends typeof ToggleGroupRoot ? HighlightEvents : {};
+type WithOptions<Root extends SelectionRoot> = new () => Omit<InstanceType<Root>, "$props" | "$slots" | "$emit"> & {
+  $props: ReplaceEventListeners<InstanceType<Root>["$props"], "items" | "asChild" | "onHighlight" | "onActivate", SelectionEvents<Root>> & {
     items?: readonly string[];
     options?: readonly Option[];
     label?: string;
@@ -35,6 +39,11 @@ function withOptions<Root extends SelectionRoot>(
     },
     setup(props, { attrs }) {
       const group = root === CheckboxGroupRoot || root === ToggleGroupRoot;
+      const highlight = root !== CheckboxGroupRoot ? createHighlightTransition() : undefined;
+      const forward = forwardComponentEvents({
+        ...(highlight && { onHighlight: highlight.route }),
+        ...(root === ListboxRoot && { onActivate: ["onActivate:item", valueEvent<string>] as const }),
+      });
       const formProps = {
         get name() { return attrs.name as string | undefined; },
         get form() { return attrs.form as string | undefined; },
@@ -51,7 +60,7 @@ function withOptions<Root extends SelectionRoot>(
         const suppliedItems = attrs.items as readonly string[] | undefined;
         const options = props.options ?? suppliedItems?.map(value => ({ value, label: value })) ?? [];
         const items = props.options?.map(option => option.value) ?? suppliedItems ?? [];
-        const bindings: Record<string, unknown> = { ...attrs, items, asChild: false };
+        const bindings: Record<string, unknown> = { ...forward(attrs), items, asChild: false };
         if (props.label !== undefined) bindings[group ? "label" : "aria-label"] = props.label;
         const labels = new Map(options.map(option => [option.value, option]));
         const rendered = (attrs.renderedItems ?? attrs["rendered-items"]) as readonly string[] | undefined;
@@ -61,10 +70,13 @@ function withOptions<Root extends SelectionRoot>(
         });
         const hasThumb = root === ToggleGroupRoot && !controlFlag(attrs.multiple);
         const content = {
-          default: (slot: ToggleGroupRootSlotProps) => [
-            visibleOptions.map(option => renderItem(option, props.indicatorIcon)),
-            hasThumb && h(UISelectionThumb, { items: visibleOptions, value: slot.value[0] }),
-          ],
+          default: (slot: ToggleGroupRootSlotProps) => {
+            highlight?.remember(slot.highlightedValue);
+            return [
+              visibleOptions.map(option => renderItem(option, props.indicatorIcon)),
+              hasThumb && h(UISelectionThumb, { items: visibleOptions, value: slot.value[0] }),
+            ];
+          },
         };
 
         if (props.options && root !== CheckboxGroupRoot) {

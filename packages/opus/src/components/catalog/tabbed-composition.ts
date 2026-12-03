@@ -1,6 +1,8 @@
 import { StepperContent, StepperList, StepperNext, StepperPrevious, StepperRoot, StepperStep, type StepperActionSlotProps } from "@sectile/vue/stepper";
 import { TabsContent, TabsList, TabsRoot, TabsTrigger, type TabsRootSlotProps } from "@sectile/vue/tabs";
 import { defineComponent, h, type Component, type PropType, type SlotsType, type VNodeChild } from "vue";
+import { forwardComponentEvents, valueEvent, type ReplaceEventListeners, type ValueEventContext } from "../../component-events";
+import { createHighlightTransition, type HighlightEvents } from "../selection/selection-options";
 import { interactionStyleAttributes } from "../../style/interaction-state";
 import UIButton from "../button/UIButton.vue";
 import UIItemIcon from "../UIItemIcon.vue";
@@ -14,11 +16,15 @@ type NextLabelSlot = { "next-label"?(state: Pick<StepperActionSlotProps, "target
 type DocumentSlots = { actions?(state: Pick<TabsRootSlotProps, "disabled" | "readonly">): VNodeChild; empty?(): VNodeChild };
 type DocumentProps = {
   variant?: "segmented" | "document";
-  onClose?: (value: string) => void;
-  onReorder?: (values: readonly string[]) => void;
 };
-type ComposedTabs<Root extends TabbedRoot> = new () => Omit<InstanceType<Root>, "$props" | "$slots"> & {
-  $props: Omit<InstanceType<Root>["$props"], "items" | "asChild"> & {
+type TabbedEvents<Root extends TabbedRoot> = HighlightEvents & {
+  "activate:item": [context: ValueEventContext<string>];
+} & (Root extends typeof StepperRoot ? {} : {
+  "request:close": [context: ValueEventContext<string>];
+  "request:reorder": [context: ValueEventContext<readonly string[]>];
+});
+type ComposedTabs<Root extends TabbedRoot> = new () => Omit<InstanceType<Root>, "$props" | "$slots" | "$emit"> & {
+  $props: ReplaceEventListeners<InstanceType<Root>["$props"], "items" | "asChild" | "onHighlight" | "onActivate", TabbedEvents<Root>> & {
     items: readonly (string | TabbedItem)[];
     label?: string;
   } & (Root extends typeof StepperRoot ? object : DocumentProps);
@@ -37,8 +43,15 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
     props: { items: { type: Array as PropType<readonly (string | TabbedItem)[]>, required: true } },
     slots: Object as SlotsType<PanelSlots & NextLabelSlot & DocumentSlots>,
     setup(props, { attrs, slots }) {
+      const highlight = createHighlightTransition();
+      const forward = forwardComponentEvents({
+        onHighlight: highlight.route,
+        onActivate: ["onActivate:item", valueEvent<string>],
+        onClose: ["onRequest:close", valueEvent<string>],
+        onReorder: ["onRequest:reorder", valueEvent<readonly string[]>],
+      });
       return () => {
-        const { label, variant, onClose, onReorder, ...bindings } = attrs;
+        const { label, variant, onClose, onReorder, ...bindings } = forward(attrs);
         const documentTabs = parts.thumb && variant === "document";
         const items = props.items.map(item => typeof item === "string" ? { value: item, label: item } : item);
         const values = items.map(item => item.value);
@@ -54,11 +67,12 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
           items: values,
           disabledItems,
         }, {
-          default: (state: TabsRootSlotProps) => [
+          default: highlight.trackSlot((state: TabsRootSlotProps) => [
             documentTabs ? h(DocumentTabList, {
               items, active: state.value, label: label as string | undefined, disabledItems,
               disabled: state.disabled, readonly: state.readonly,
-              onClose: onClose as DocumentProps["onClose"], onReorder: onReorder as DocumentProps["onReorder"],
+              onClose: onClose as ((value: string) => void) | undefined,
+              onReorder: onReorder as ((values: readonly string[]) => void) | undefined,
             }, { actions: slots.actions }) : h(parts.list, { label }, () => [
               ...items.map(item => h(parts.trigger, {
                 key: item.value, value: item.value, "data-ui-segment": parts.thumb ? item.value : undefined,
@@ -78,7 +92,7 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
                   () => slots["next-label"]?.({ targetValue }) ?? "다음"),
               }),
             ])),
-          ],
+          ]),
         });
       };
     },

@@ -5,12 +5,17 @@ import {
   MeterGroupList, MeterGroupRoot, MeterGroupSegment, MeterGroupTrack, MeterGroupValueText, type MeterGroupRootProps, type MeterGroupRootSlotProps,
 } from "@sectile/vue/meter-group";
 import { TimerActionTrigger, TimerArea, TimerControl, TimerItem, TimerRoot, TimerSeparator, type TimerRootProps, type TimerSlotProps } from "@sectile/vue/timer";
-import { defineComponent, h, type Component, type PublicProps, type VNodeChild } from "vue";
+import { defineComponent, h, mergeProps, onMounted, shallowRef, type Component, type PublicProps, type VNodeChild } from "vue";
+import {
+  createComponentEvents, omitComponentListeners, type ComponentEventListeners, type ComponentEventSource,
+  type StateTransitionContext, type ValueEventContext,
+} from "../../component-events";
 
 type StatusSlots<State, Name extends string> = Partial<Record<Name, (state: State) => VNodeChild>>;
-type TimerProps = TimerRootProps & Pick<InstanceType<typeof TimerRoot>["$props"], "onComplete" | "onTick">;
+type TimerSlots = StatusSlots<TimerSlotProps, "display" | "controls" | "footer">;
+type TimerProps = TimerRootProps & ComponentEventListeners<TimerEvents>;
 
-type StatusComponent<Props, Slots> = new () => {
+type StatusComponent<Props, Slots, Exposed = object> = new () => Exposed & {
   $props: Omit<Props, "asChild"> & PublicProps;
   $slots: Slots;
 };
@@ -51,7 +56,7 @@ export const UIMeterGroup = withStatusContent<MeterGroupRootProps, MeterGroupRoo
   slots.footer?.(state),
 ]);
 
-export const UITimer = withStatusContent<TimerProps, TimerSlotProps, StatusSlots<TimerSlotProps, "display" | "controls" | "footer">>(TimerRoot, (state, attrs, slots) => {
+function renderTimer(state: TimerSlotProps, attrs: Record<string, unknown>, slots: TimerSlots) {
   const startMs = Number(attrs.startMs ?? attrs["start-ms"] ?? 0);
   const atStart = state.valueMs === startMs;
   const [action, label, icon] = state.running ? ["pause", "일시 정지", Pause] as const
@@ -73,4 +78,84 @@ export const UITimer = withStatusContent<TimerProps, TimerSlotProps, StatusSlots
     ]),
     slots.footer?.(state),
   ];
-});
+}
+
+const timerActions = ["start", "pause", "resume", "reset", "restart", "toggle"] as const;
+type TimerAction = typeof timerActions[number];
+
+export interface TimerRunningTransitionContext extends StateTransitionContext<boolean, TimerAction | "auto-start" | "complete"> {
+  readonly detail: { readonly valueMs: number; readonly completed: boolean };
+}
+
+interface TimerEvents {
+  "change:running": [context: TimerRunningTransitionContext];
+  "tick:time": [context: ValueEventContext<number>];
+  "complete:timer": [context: ValueEventContext<number>];
+}
+
+export const UITimer = defineComponent({
+  inheritAttrs: false,
+  emits: ["change:running", "tick:time", "complete:timer"],
+  setup(_, { attrs, expose, slots }) {
+    const events = createComponentEvents<TimerEvents>();
+    expose(events.source);
+    const timer = shallowRef<InstanceType<typeof TimerRoot> | null>(null);
+    let running = false;
+    let startMs: number | undefined;
+    let valueMs = 0;
+
+    function observe(reason: TimerRunningTransitionContext["reason"]) {
+      // TimerRoot's DOM owner commits this state before notifying its callers.
+      const phase = timer.value?.$el?.getAttribute?.("data-state");
+      if (phase !== "running" && phase !== "idle" && phase !== "complete") return;
+      if (reason === "reset" || reason === "restart") valueMs = startMs ?? valueMs;
+      const current = phase === "running";
+      if (current === running) return;
+      const previous = running;
+      running = current;
+      events.emit("change:running", { previous, current, reason, detail: { valueMs, completed: phase === "complete" } });
+    }
+
+    function observeTrigger(event: MouseEvent) {
+      const trigger = event.target instanceof Element ? event.target.closest("[data-timer-action]") : null;
+      if (!trigger || trigger.closest('[data-scope="timer"][data-part="root"]') !== timer.value?.$el) return;
+      const action = timerActions.find(candidate => candidate === trigger.getAttribute("data-timer-action"));
+      if (!action) return;
+      // Register at the button after the native action, including when its click stops bubbling.
+      const finish = () => observe(action);
+      trigger.addEventListener("click", finish, { once: true });
+      queueMicrotask(() => { trigger.removeEventListener("click", finish); });
+    }
+
+    function run(state: TimerSlotProps, action: Exclude<TimerAction, "toggle">) {
+      state[action]();
+      observe(action);
+    }
+
+    onMounted(() => observe("auto-start"));
+    return () => h(TimerRoot, mergeProps(omitComponentListeners(attrs, "onTick", "onComplete"), {
+      ref: timer,
+      asChild: false,
+      onClickCapture: observeTrigger,
+      onTick(next: number) {
+        valueMs = next;
+        if (timer.value?.$el?.getAttribute?.("data-state") === "complete") observe("complete");
+        events.emit("tick:time", { value: next });
+      },
+      onComplete(next: number) { events.emit("complete:timer", { value: next }); },
+    }), {
+      default(state: TimerSlotProps) {
+        startMs ??= state.valueMs;
+        valueMs = state.valueMs;
+        return renderTimer({
+          ...state,
+          start: () => run(state, "start"),
+          pause: () => run(state, "pause"),
+          resume: () => run(state, "resume"),
+          reset: () => run(state, "reset"),
+          restart: () => run(state, "restart"),
+        }, attrs, slots);
+      },
+    });
+  },
+}) as unknown as StatusComponent<TimerProps, TimerSlots, ComponentEventSource<TimerEvents>>;

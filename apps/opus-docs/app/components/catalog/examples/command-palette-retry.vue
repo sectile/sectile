@@ -32,7 +32,7 @@ const dialogHandlers = defineComponentHandlers("Dialog", {
   },
 });
 const paletteHandlers = defineComponentHandlers("CommandPalette", {
-  onSelect(item) {
+  "onSelect:command"({ value: item }) {
     report.value = item.label;
     open.value = false;
   },
