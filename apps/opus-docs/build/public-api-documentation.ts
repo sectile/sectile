@@ -88,6 +88,7 @@ export function documentPublicApi(references: ReadonlyMap<string, Reference>) {
       ...detail,
       description: apiDescriptions[item.name] ?? overviews.get(key) ?? detail.description,
       members: detail.members?.map(documentMember),
+      transitions: detail.transitions?.map(member => ({ ...member, description: member.description ?? "" })),
       methods: detail.methods?.map(documentMember),
     };
     return [key, { item, detail: entry }] as const;

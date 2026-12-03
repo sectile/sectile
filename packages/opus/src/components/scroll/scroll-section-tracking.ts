@@ -1,5 +1,5 @@
 import { onMounted, onScopeDispose, readonly, ref, toValue, watch, type MaybeRefOrGetter } from "vue";
-import type { StateTransitionContext } from "../../component-events";
+import type { StateTransitionContext } from "../../component-transitions";
 
 export interface ScrollSpySection {
   id: string;

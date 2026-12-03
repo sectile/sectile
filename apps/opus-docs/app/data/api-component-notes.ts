@@ -39,8 +39,8 @@ const guideNotes: Readonly<Record<string, Notes>> = {
     replace: "내부 이동 시 브라우저 방문 기록의 현재 항목을 교체합니다.",
     "#content": "링크 상태를 받아 실제 링크 콘텐츠를 구성합니다.",
   },
-  "async-action": { "@change:status": "작업의 이전 상태, 현재 상태와 전이 사유를 전달합니다. 성공 결과, 실패 오류, 취소 사유는 해당 전이에 포함됩니다." },
-  "copy-to-clipboard": { "@change:status": "복사 시작, 성공, 실패와 피드백 초기화에 따른 상태 전이를 전달합니다." },
+  "async-action": { transition: "실행 상태 `status`가 바뀌면 성공 결과, 실패 오류 또는 취소 사유를 해당 전이에서 받습니다." },
+  "copy-to-clipboard": { transition: "복사 시작, 성공, 실패와 피드백 초기화에 따른 `status` 전이를 전달합니다." },
   carousel: {
     paused: "자동 재생을 일시 정지할지 외부 상태와 연결합니다.",
     "default-paused": "자동 재생의 초기 일시 정지 상태를 지정합니다.",
@@ -113,7 +113,7 @@ const guideNotes: Readonly<Record<string, Notes>> = {
     "#item": "각 피드 항목의 데이터와 상태를 받아 내용을 렌더링합니다.",
   },
   "file-input": {
-    "@change:drag-state": "관리형 선택 영역의 파일 드래그가 시작되거나 끝나면 이전 상태, 현재 상태와 사유를 전달합니다. useComponentEvent로도 구독할 수 있습니다.",
+    transition: "선택 영역의 파일 드래그가 시작되거나 끝나면 `dragState` 전이를 받습니다.",
     "@accept:selection": "선택이 적용되면 파일 목록과 변경 출처를 전달합니다.",
     "@reject:selection": "정책에 의해 파일 선택이 거절되면 오류를 전달합니다.",
     "max-accept-code-units": "파일 형식 제한 문자열에서 처리할 UTF-16 코드 단위의 상한을 지정합니다.",
@@ -128,7 +128,7 @@ const guideNotes: Readonly<Record<string, Notes>> = {
     "#cancel": "업로드를 중단하는 동작과 상태를 받아 취소 버튼을 구성합니다.",
   },
   "file-upload-queue": {
-    "@change:item-status": "대기열 항목의 상태가 바뀌면 항목 ID, 시도 식별자, 이전 상태, 현재 상태와 결과를 전달합니다.",
+    transition: "`itemStatus`에서 대기열 항목의 ID, 시도 식별자, 이전 상태, 현재 상태와 결과를 받습니다.",
     start: "지정한 항목의 전송을 시작합니다.",
     cancel: "지정한 항목의 전송을 중단합니다.",
     reset: "지정한 항목의 전송 상태를 초기화합니다.",
@@ -146,7 +146,7 @@ const guideNotes: Readonly<Record<string, Notes>> = {
     select: "폼이나 필드 상태에서 구독할 부분을 고르는 함수를 지정합니다.",
     equals: "이전 구독값과 새 구독값이 같은지 비교하는 함수를 지정합니다.",
   },
-  fullscreen: { "@change:active": "브라우저에서 대상 요소의 실제 전체 화면 활성 상태가 바뀌면 전달합니다." },
+  fullscreen: { transition: "브라우저에서 대상 요소의 실제 전체 화면 활성 여부 `active`가 바뀌면 전이를 받습니다." },
   grid: {
     ...gridEdit,
     "@cancel:edit": "편집을 취소한 셀의 식별자를 value로 전달합니다.",
@@ -163,13 +163,13 @@ const guideNotes: Readonly<Record<string, Notes>> = {
     sizes: "브라우저가 srcset 후보를 고를 때 사용할 이미지 표시 너비를 지정합니다.",
     "cross-origin": "다른 출처의 이미지 요청에서 사용할 자격 증명 방식을 지정합니다.",
     referrer: "이미지를 요청할 때 전달할 리퍼러 정보의 범위를 지정합니다.",
-    "@change:status": "현재 이미지의 로드 상태가 바뀌면 상태 전이와 확인 가능한 소스 및 오류를 전달합니다.",
+    transition: "이미지의 로드 상태 `status`가 바뀌면 전이와 확인 가능한 소스 및 오류를 받습니다.",
   },
   "infinite-scroll": {
     content: "크기 변화를 관찰할 스크롤 콘텐츠 요소를 지정합니다.",
-    "@change:status": "다음 내용을 불러오는 상태가 바뀌면 방향, 요청 세대, 자동 또는 수동 실행 여부와 전이 사유를 전달합니다.",
+    transition: "불러오기 상태 `status`가 바뀌면 방향, 요청 세대, 자동 실행 여부와 전이 사유를 받습니다.",
   },
-  "scroll-spy": { "@change:active-id": "활성 섹션이 바뀌면 이전과 현재의 섹션 ID 및 전이 사유를 전달합니다." },
+  "scroll-spy": { transition: "활성 섹션이 바뀌면 이전과 현재의 섹션 ID를 `activeId` 전이로 받습니다." },
   input: { type: "텍스트, 검색, 비밀번호 등 네이티브 입력의 유형을 지정합니다." },
   lightbox: {
     "@update:index": "표시 중인 이미지가 바뀌면 새 인덱스를 전달합니다.",
@@ -257,7 +257,7 @@ const guideNotes: Readonly<Record<string, Notes>> = {
     "target-ms": "타이머가 도달해야 할 목표 시간 값을 밀리초로 지정합니다.",
     "interval-ms": "타이머 값을 갱신하는 간격을 밀리초로 지정합니다.",
     "@tick:time": "타이머가 갱신될 때 새로운 시간 상태를 전달합니다.",
-    "@change:running": "실행 상태가 바뀌면 이전과 현재의 실행 여부, 당시 시간값, 완료 여부와 전이 사유를 전달합니다.",
+    transition: "실행 여부 `running`이 바뀌면 당시 시간값, 완료 여부와 전이 사유를 받습니다.",
     action: "이 트리거로 실행할 타이머 동작을 지정합니다.",
   },
   toast: {

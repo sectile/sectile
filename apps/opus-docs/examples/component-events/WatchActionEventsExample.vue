@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AsyncAction, Button, RadioGroup, useComponentEvent } from "@connextable/ui"
+import { AsyncAction, Button, RadioGroup, useComponentTransition } from "@connextable/ui"
 import { computed, ref, shallowRef, watch } from "vue"
 
 const props = defineProps<{ failPreparation?: boolean }>()
@@ -14,10 +14,7 @@ const options = [
 ]
 
 const selected = ref("summary")
-const { latest, bindings } = useComponentEvent("AsyncAction", "change:status", {
-  props: { work: prepareReport },
-})
-const unobserved = { work: prepareReport }
+const { latest, transition } = useComponentTransition("AsyncAction", "status")
 const beforeSelection = shallowRef(latest.value)
 const report = computed(() => {
   const event = latest.value
@@ -54,13 +51,13 @@ async function prepareReport(title: string, { signal }: { signal: AbortSignal })
   <div class="ui-field action-events">
     <RadioGroup :model-value="selected" :options="options" label="구독할 작업" orientation="horizontal" @update:model-value="selectTarget" />
     <div class="ui-field">
-      <AsyncAction v-slot="{ state, run, cancel }" v-bind="selected === 'summary' ? bindings : unobserved">
+      <AsyncAction :work="prepareReport" :transition="selected === 'summary' ? transition : undefined" v-slot="{ state, run, cancel }">
         <div class="action-events__buttons">
           <Button size="sm" variant="outline" :loading="state.status === 'pending'" @click="run('요약 보고서')">요약 준비</Button>
           <Button size="sm" variant="ghost" :disabled="state.status !== 'pending'" @click="cancel()">요약 취소</Button>
         </div>
       </AsyncAction>
-      <AsyncAction v-slot="{ state, run, cancel }" v-bind="selected === 'detail' ? bindings : unobserved">
+      <AsyncAction :work="prepareReport" :transition="selected === 'detail' ? transition : undefined" v-slot="{ state, run, cancel }">
         <div class="action-events__buttons">
           <Button size="sm" variant="outline" :loading="state.status === 'pending'" @click="run('상세 보고서')">상세 준비</Button>
           <Button size="sm" variant="ghost" :disabled="state.status !== 'pending'" @click="cancel()">상세 취소</Button>

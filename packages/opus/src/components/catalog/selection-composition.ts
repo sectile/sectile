@@ -3,11 +3,12 @@ import { CheckboxGroupItem, CheckboxGroupRoot } from "@sectile/vue/checkbox-grou
 import { ListboxItem, ListboxItemIndicator, ListboxItemText, ListboxRoot } from "@sectile/vue/listbox";
 import { ToggleGroupItem, ToggleGroupRoot, type ToggleGroupRootSlotProps } from "@sectile/vue/toggle-group";
 import { defineComponent, h, type Component, type PropType, type VNode } from "vue";
-import { forwardComponentEvents, valueEvent, type ReplaceEventListeners, type ValueEventContext } from "../../component-events";
+import { forwardComponentEvents, omitComponentListeners, valueEvent, type ReplaceEventListeners, type ValueEventContext } from "../../component-events";
+import type { TransitionHandler } from "../../component-transitions";
 import { controlFlag, useInputState } from "../control-attrs";
 import { controlRecipe, controlSizeProp, type ControlSize } from "../control-recipes";
 import { useCompositeValueForm } from "../form/composite-value";
-import { createHighlightTransition, type HighlightEvents, type SelectionOption } from "../selection/selection-options";
+import { createHighlightTransition, type HighlightTransitions, type SelectionOption } from "../selection/selection-options";
 import { renderSegmentLabel, UISelectionThumb } from "../selection/selection-thumb";
 import UICheckboxGroupIndicator from "../selection/UICheckboxGroupIndicator.vue";
 import UIItemIcon from "../UIItemIcon.vue";
@@ -15,15 +16,16 @@ import UIItemIcon from "../UIItemIcon.vue";
 type Option = Pick<SelectionOption, "value" | "label" | "icon" | "disabled">;
 type SelectionRoot = typeof CheckboxGroupRoot | typeof ListboxRoot | typeof ToggleGroupRoot;
 type SelectionEvents<Root extends SelectionRoot> = Root extends typeof ListboxRoot
-  ? HighlightEvents & { "activate:item": [context: ValueEventContext<string>] }
-  : Root extends typeof ToggleGroupRoot ? HighlightEvents : {};
+  ? { "activate:item": [context: ValueEventContext<string>] }
+  : {};
 type WithOptions<Root extends SelectionRoot> = new () => Omit<InstanceType<Root>, "$props" | "$slots" | "$emit"> & {
   $props: ReplaceEventListeners<InstanceType<Root>["$props"], "items" | "asChild" | "onHighlight" | "onActivate", SelectionEvents<Root>> & {
     items?: readonly string[];
     options?: readonly Option[];
     label?: string;
     size?: ControlSize;
-  } & (Root extends typeof ListboxRoot ? { indicatorIcon?: Component } : object);
+  } & (Root extends typeof ListboxRoot ? { indicatorIcon?: Component } : object)
+    & (Root extends typeof CheckboxGroupRoot ? object : { transition?: TransitionHandler<HighlightTransitions> });
 };
 
 function withOptions<Root extends SelectionRoot>(
@@ -39,12 +41,12 @@ function withOptions<Root extends SelectionRoot>(
       label: String,
       size: controlSizeProp,
       indicatorIcon: [Object, Function] as PropType<Component>,
+      transition: Function as PropType<TransitionHandler<HighlightTransitions>>,
     },
     setup(props, { attrs }) {
       const group = root === CheckboxGroupRoot || root === ToggleGroupRoot;
-      const highlight = root !== CheckboxGroupRoot ? createHighlightTransition() : undefined;
+      const highlight = root !== CheckboxGroupRoot ? createHighlightTransition(() => props.transition) : undefined;
       const forward = forwardComponentEvents({
-        ...(highlight && { onHighlight: highlight.route }),
         ...(root === ListboxRoot && { onActivate: ["onActivate:item", valueEvent<string>] as const }),
       });
       const formProps = {
@@ -64,7 +66,8 @@ function withOptions<Root extends SelectionRoot>(
         const options = props.options ?? suppliedItems?.map(value => ({ value, label: value })) ?? [];
         const items = props.options?.map(option => option.value) ?? suppliedItems ?? [];
         const bindings: Record<string, unknown> = {
-          ...forward(attrs),
+          ...forward(highlight ? omitComponentListeners(attrs, "onHighlight") : attrs),
+          ...(highlight && { onHighlight: highlight.change }),
           ...(props.size && controlRecipe({ size: props.size }).root),
           items,
           asChild: false,

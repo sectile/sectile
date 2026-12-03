@@ -1,5 +1,5 @@
 import { computed, nextTick, onScopeDispose, ref, shallowRef, toValue, watch, type MaybeRefOrGetter } from "vue";
-import type { StateTransitionContext } from "../../component-events";
+import type { StateTransitionContext } from "../../component-transitions";
 import type { DataSource } from "../headless/data-source";
 import { useDataSource } from "../headless/data-source-controller";
 import type { ScrollAreaController, ScrollEdge } from "./scroll-area-controller";

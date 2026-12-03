@@ -1,15 +1,18 @@
 <script setup lang="ts">
 import { useImage, type ImageSource, type ImageSnapshot, type ImageStatus } from "@sectile/vue/image";
 import { computed, useTemplateRef, watch } from "vue";
-import { createComponentEvents } from "../../component-events";
+import { createTransitionReporter, type TransitionHandler } from "../../component-transitions";
 import type { ImageLoadStatusTransitionContext } from "./image-events";
 
 defineOptions({ inheritAttrs: false });
-const { alt, referrer, ...sourceProps } = defineProps<Omit<ImageSource, "referrerPolicy"> & { alt: string; referrer?: string }>();
+type Transitions = { status: ImageLoadStatusTransitionContext };
+const { alt, referrer, transition, ...sourceProps } = defineProps<Omit<ImageSource, "referrerPolicy"> & {
+  alt: string;
+  referrer?: string;
+  transition?: TransitionHandler<Transitions>;
+}>();
 const source = computed<ImageSource>(() => ({ ...sourceProps, referrerPolicy: referrer }));
-type Events = { "change:status": [context: ImageLoadStatusTransitionContext] };
-defineEmits<Events>();
-const events = createComponentEvents<Events>();
+const report = createTransitionReporter<Transitions>(() => transition);
 defineSlots<{ fallback?(state: { snapshot: ImageSnapshot | undefined }): unknown }>();
 
 const image = useTemplateRef<HTMLImageElement>("image");
@@ -21,8 +24,8 @@ watch([snapshot, error], ([state, failure]) => {
   if (!current || current === status) return;
   const previous = status;
   status = current;
-  events.emit("change:status", {
-    previous, current, reason: reasons[current],
+  report({
+    name: "status", previous, current, reason: reasons[current],
     detail: { src: state?.currentSrc || source.value.src, ...(failure && { error: failure }) },
   });
 }, { flush: "sync" });

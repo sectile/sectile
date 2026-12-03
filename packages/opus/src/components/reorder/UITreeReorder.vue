@@ -5,22 +5,25 @@ import {
 } from "@sectile/vue/reorder";
 import { computed, useTemplateRef } from "vue";
 import { omitComponentListeners } from "../../component-events";
+import { createTransitionReporter, type TransitionHandler } from "../../component-transitions";
 import { observeReorderInteraction, useReorderSelection, type ReorderInteractionTransitionContext } from "./reorder-selection";
 
 defineOptions({ inheritAttrs: false });
 type MovePredicate = NonNullable<TreeReorderRootProps<ID>["policies"]>["canMove"];
+type Transitions = { interaction: ReorderInteractionTransitionContext<NoInfer<ID>> };
 const props = defineProps<Omit<TreeReorderRootProps<ID>, "policies"> & {
   multiple?: boolean;
   canMove?: MovePredicate;
   capacity?: (parent: NoInfer<ID> | null) => number | undefined;
+  transition?: TransitionHandler<Transitions>;
 }>();
 const policies = computed(() => ({ canMove: props.canMove, capacity: props.capacity }));
 const selected = defineModel<readonly ID[]>("selected", { default: () => [] });
 const emit = defineEmits<{
   "update:nodes": [nodes: readonly TreeReorderNode<NoInfer<ID>>[]];
-  "change:interaction": [context: ReorderInteractionTransitionContext<NoInfer<ID>>];
 }>();
-const reportInteraction = observeReorderInteraction<ID>(context => emit("change:interaction", context));
+const report = createTransitionReporter<Transitions>(() => props.transition);
+const reportInteraction = observeReorderInteraction<ID>(context => report({ name: "interaction", ...context }));
 defineSlots<{
   default?(state: TreeReorderRootSlotProps<ID>): unknown;
 }>();

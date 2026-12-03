@@ -1,4 +1,4 @@
-import type { StateTransitionContext } from "../../component-events";
+import type { StateTransitionContext } from "../../component-transitions";
 
 export interface CopyToClipboardStatusTransitionContext extends StateTransitionContext<
   "idle" | "pending" | "copied" | "failed", "copy" | "copied" | "failed" | "expired" | "value-change"

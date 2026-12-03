@@ -1,6 +1,6 @@
 import { computed, provide, type InjectionKey, type Ref } from "vue";
 import type { ReorderInteractionChange, ReorderInteractionSnapshot } from "@sectile/vue/reorder";
-import type { StateTransitionContext } from "../../component-events";
+import type { StateTransitionContext } from "../../component-transitions";
 
 export type { ReorderInteractionSnapshot as ReorderInteraction } from "@sectile/vue/reorder";
 

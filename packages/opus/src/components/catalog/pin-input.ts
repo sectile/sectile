@@ -1,6 +1,6 @@
 import { PinInputInput, PinInputRoot, type PinInputRootProps, type PinInputRootSlotProps } from "@sectile/vue/pin-input";
-import { defineComponent, h, nextTick, watch, type VNode } from "vue";
-import type { StateTransitionContext } from "../../component-events";
+import { defineComponent, h, nextTick, watch, type PropType, type VNode } from "vue";
+import { createTransitionReporter, type StateTransitionContext, type TransitionHandler } from "../../component-transitions";
 import { withControlModel } from "../clear/with-clearable";
 import { withPolicyProps, type WithPolicyProps } from "../policy-props";
 import { controlFlag, useInputState } from "../control-attrs";
@@ -8,11 +8,12 @@ import { controlRecipe, controlSizeProp, type ControlSize } from "../control-rec
 import { useCompositeValueForm } from "../form/composite-value";
 
 type PinInputInstance = InstanceType<typeof PinInputRoot>;
+type Transitions = { completion: StateTransitionContext<boolean, "value"> };
 type PinInputComponent = new () => Omit<PinInputInstance, "$props" | "$emit"> & {
   $props: Omit<PinInputInstance["$props"], "onComplete"> & {
     placeholder?: string;
     size?: ControlSize;
-    "onChange:completion"?: (context: StateTransitionContext<boolean, "value">) => void;
+    transition?: TransitionHandler<Transitions>;
   };
   $emit: InstanceType<typeof PinInputComposition>["$emit"];
 };
@@ -33,16 +34,17 @@ const PinInputComposition = defineComponent({
     required: { type: Boolean, default: undefined },
     readonly: { type: Boolean, default: undefined },
     disabled: { type: Boolean, default: undefined },
+    transition: Function as PropType<TransitionHandler<Transitions>>,
   },
   emits: {
     "update:modelValue": (_value: string) => true,
-    "change:completion": (_context: StateTransitionContext<boolean, "value">) => true,
   },
   setup(props, { attrs, slots, emit }) {
+    const report = createTransitionReporter<Transitions>(() => props.transition);
     const { readonly, disabled, editable, attrs: stateAttrs } = useInputState(props);
     const value = () => props.modelValue ?? "";
     const complete = () => Array.from(value()).length === props.length;
-    watch(complete, (current, previous) => emit("change:completion", { previous, current, reason: "value" }));
+    watch(complete, (current, previous) => report({ name: "completion", previous, current, reason: "value" }));
     const renderForm = useCompositeValueForm(props, {
       values: () => [value()],
       complete,

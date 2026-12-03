@@ -19,15 +19,12 @@ const form = defineComponentHandlers("Form", {
   "submit:form"({ value: values }) {
     submitted.value = values.channels.join(", ");
   },
-  "change:state"({ current: { submission } }) {
-    succeeded.value = submission.status === "succeeded";
-  },
 });
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
-    <UIForm v-bind="form">
+    <UIForm v-bind="form" :transition="({ current }) => succeeded = current.submission.status === 'succeeded'">
       <UIFormField name="channels" label="알림 채널">
         <UICheckboxGroup :items="channels" />
       </UIFormField>

@@ -1,5 +1,5 @@
 import { computed, getCurrentScope, onScopeDispose, shallowRef } from "vue";
-import type { StateTransitionContext } from "../../component-events";
+import type { StateTransitionContext } from "../../component-transitions";
 import { startAsyncWork, type AsyncWork, type AsyncWorkOutcome } from "./actions";
 
 export type AsyncActionState<Result> =

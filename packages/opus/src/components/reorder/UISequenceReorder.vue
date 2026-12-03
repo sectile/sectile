@@ -2,16 +2,18 @@
 import { SequenceReorderRoot, type ReorderRootSlotProps, type SequenceReorderRootProps } from "@sectile/vue/reorder";
 import { nextTick, useTemplateRef, watch } from "vue";
 import { omitComponentListeners } from "../../component-events";
+import { createTransitionReporter, type TransitionHandler } from "../../component-transitions";
 import { observeReorderInteraction, useReorderSelection, type ReorderInteractionTransitionContext } from "./reorder-selection";
 
 defineOptions({ inheritAttrs: false });
-const props = defineProps<SequenceReorderRootProps<ID> & { multiple?: boolean }>();
+type Transitions = { interaction: ReorderInteractionTransitionContext<NoInfer<ID>> };
+const props = defineProps<SequenceReorderRootProps<ID> & { multiple?: boolean; transition?: TransitionHandler<Transitions> }>();
 const selected = defineModel<readonly ID[]>("selected", { default: () => [] });
 const emit = defineEmits<{
   "update:items": [items: readonly NoInfer<ID>[]];
-  "change:interaction": [context: ReorderInteractionTransitionContext<NoInfer<ID>>];
 }>();
-const reportInteraction = observeReorderInteraction<ID>(context => emit("change:interaction", context));
+const report = createTransitionReporter<Transitions>(() => props.transition);
+const reportInteraction = observeReorderInteraction<ID>(context => report({ name: "interaction", ...context }));
 defineSlots<{
   default?(state: ReorderRootSlotProps<ID>): unknown;
 }>();

@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   AsyncAction, FileUpload, Tabs, Virtualizer, createDenseTrackGridLayout, createUniformExtentIndex,
-  defineComponentHandlers, trackGridLayoutStrategy, useComponentEvent, useComponentTransition,
+  defineComponentHandlers, trackGridLayoutStrategy, useComponentTransition,
 } from "@connextable/ui";
-import { createRenderer, createSSRApp, h, isReadonly, isRef, mergeProps, nextTick, shallowRef, watch } from "vue";
+import { createRenderer, createSSRApp, h, isReadonly, isRef, nextTick, shallowRef, watch } from "vue";
 import { renderToString } from "vue/server-renderer";
 
 function createNode() {
@@ -36,33 +36,31 @@ function createTestRenderer() {
   });
 }
 
-test("event bindings follow the bound instance and preserve reentrant event order", async (t) => {
+test("transition callbacks follow the bound instance and preserve reentrant delivery order", async (t) => {
   const renderer = createTestRenderer();
   const target = shallowRef("first");
   const observed = [];
-  const declarative = [];
+  const delivery = [];
   const started = [];
-  const selectedValues = [];
   let firstAction;
   let secondAction;
   const work = input => { started.push(input); return input; };
-  const { latest, bindings } = useComponentEvent("AsyncAction", "change:status", {
-    props: { work },
-    onEvent: context => observed.push(context),
-  });
-  const succeeded = useComponentEvent("AsyncAction", "change:status", {
-    select: context => context.current === "succeeded",
-  });
-  const stop = watch(succeeded.latest, value => selectedValues.push(value), { flush: "sync" });
-  const renderBindings = name => target.value === name ? mergeProps(bindings, succeeded.bindings) : { work };
+  const { latest, transition } = useComponentTransition("AsyncAction", "status");
+  const stop = watch(latest, change => {
+    if (change.current === "pending" && change === observed[0]) firstAction.cancel("aborted by listener");
+  }, { flush: "sync" });
+  const receive = change => {
+    delivery.push(`before ${change.current}`);
+    observed.push(change);
+    transition(change);
+    delivery.push(`after ${change.current}`);
+  };
+  const props = name => ({ work, transition: target.value === name ? receive : undefined });
   const app = renderer.createApp({
     render() {
       return [
-        h(AsyncAction, mergeProps({ "onChange:status": context => {
-          declarative.push(context);
-          if (context.current === "pending") firstAction.cancel("aborted by listener");
-        } }, renderBindings("first")), { default: action => { firstAction = action; return null; } }),
-        h(AsyncAction, renderBindings("second"), { default: action => { secondAction = action; return null; } }),
+        h(AsyncAction, props("first"), { default: action => { firstAction = action; return null; } }),
+        h(AsyncAction, props("second"), { default: action => { secondAction = action; return null; } }),
       ];
     },
   });
@@ -72,16 +70,14 @@ test("event bindings follow the bound instance and preserve reentrant event orde
 
   assert.ok(isRef(latest) && isReadonly(latest));
   assert.equal(latest.value, undefined);
-  assert.equal(succeeded.latest.value, undefined);
   assert.deepEqual(await firstAction.run("first"), { status: "canceled", reason: "aborted by listener" });
   assert.deepEqual(await secondAction.run("second"), { status: "succeeded", result: "second" });
   assert.deepEqual(observed, [
-    { previous: "idle", current: "pending", reason: "start" },
-    { previous: "pending", current: "idle", reason: "canceled", detail: { cause: "aborted by listener" } },
+    { name: "status", previous: "idle", current: "pending", reason: "start" },
+    { name: "status", previous: "pending", current: "idle", reason: "canceled", detail: { cause: "aborted by listener" } },
   ]);
-  assert.deepEqual(observed, declarative);
+  assert.deepEqual(delivery, ["before pending", "after pending", "before idle", "after idle"]);
   assert.equal(latest.value, observed.at(-1));
-  assert.deepEqual(selectedValues, [false]);
   assert.deepEqual(started, ["second"]);
 
   target.value = "second";
@@ -91,18 +87,16 @@ test("event bindings follow the bound instance and preserve reentrant event orde
   assert.equal(latest.value, previous);
   await secondAction.run("third");
   assert.deepEqual(observed.slice(2), [
-    { previous: "succeeded", current: "pending", reason: "start" },
-    { previous: "pending", current: "succeeded", reason: "succeeded", detail: { result: "third" } },
+    { name: "status", previous: "succeeded", current: "pending", reason: "start" },
+    { name: "status", previous: "pending", current: "succeeded", reason: "succeeded", detail: { result: "third" } },
   ]);
   assert.equal(latest.value, observed.at(-1));
-  assert.deepEqual(selectedValues, [false, true]);
 
   target.value = undefined;
   await nextTick();
   await secondAction.run("after removing bindings");
   assert.equal(observed.length, 4);
   assert.equal(latest.value.detail.result, "third");
-  assert.deepEqual(selectedValues, [false, true]);
 });
 
 test("handler bindings convert event names and preserve the form schema", () => {
@@ -188,7 +182,7 @@ test("tab highlight transitions start from the focused choice after initializati
     render: () => h(Tabs, {
       items: items.value,
       defaultValue: "first",
-      "onChange:highlightedValue": context => transitions.push(context),
+      transition: context => transitions.push(context),
     }),
   });
   t.after(() => app.unmount());
@@ -208,7 +202,7 @@ test("tab highlight transitions start from the focused choice after initializati
   focusSecondTab();
 
   assert.deepEqual(transitions, [
-    { previous: "first", current: "second", reason: "highlight" },
-    { previous: "first", current: "third", reason: "highlight" },
+    { name: "highlightedValue", previous: "first", current: "second", reason: "highlight" },
+    { name: "highlightedValue", previous: "first", current: "third", reason: "highlight" },
   ]);
 });

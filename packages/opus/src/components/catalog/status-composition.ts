@@ -5,15 +5,16 @@ import {
   MeterGroupList, MeterGroupRoot, MeterGroupSegment, MeterGroupTrack, MeterGroupValueText, type MeterGroupRootProps, type MeterGroupRootSlotProps,
 } from "@sectile/vue/meter-group";
 import { TimerActionTrigger, TimerArea, TimerControl, TimerItem, TimerRoot, TimerSeparator, type TimerRootProps, type TimerSlotProps } from "@sectile/vue/timer";
-import { defineComponent, h, mergeProps, onMounted, shallowRef, type Component, type PublicProps, type VNodeChild } from "vue";
+import { defineComponent, h, mergeProps, onMounted, shallowRef, type Component, type PropType, type PublicProps, type VNodeChild } from "vue";
 import {
   createComponentEvents, omitComponentListeners, type ComponentEventListeners,
-  type StateTransitionContext, type ValueEventContext,
+  type ValueEventContext,
 } from "../../component-events";
+import { createTransitionReporter, type StateTransitionContext, type TransitionHandler } from "../../component-transitions";
 
 type StatusSlots<State, Name extends string> = Partial<Record<Name, (state: State) => VNodeChild>>;
 type TimerSlots = StatusSlots<TimerSlotProps, "display" | "controls" | "footer">;
-type TimerProps = TimerRootProps & ComponentEventListeners<TimerEvents>;
+type TimerProps = TimerRootProps & ComponentEventListeners<TimerEvents> & { transition?: TransitionHandler<TimerTransitions> };
 
 type StatusComponent<Props, Slots> = new () => {
   $props: Omit<Props, "asChild"> & PublicProps;
@@ -87,17 +88,19 @@ export interface TimerRunningTransitionContext extends StateTransitionContext<bo
   readonly detail: { readonly valueMs: number; readonly completed: boolean };
 }
 
+type TimerTransitions = { running: TimerRunningTransitionContext };
 interface TimerEvents {
-  "change:running": [context: TimerRunningTransitionContext];
   "tick:time": [context: ValueEventContext<number>];
   "complete:timer": [context: ValueEventContext<number>];
 }
 
 export const UITimer = defineComponent({
   inheritAttrs: false,
-  emits: ["change:running", "tick:time", "complete:timer"],
-  setup(_, { attrs, slots }) {
+  props: { transition: Function as PropType<TransitionHandler<TimerTransitions>> },
+  emits: ["tick:time", "complete:timer"],
+  setup(props, { attrs, slots }) {
     const events = createComponentEvents<TimerEvents>();
+    const report = createTransitionReporter<TimerTransitions>(() => props.transition);
     const timer = shallowRef<InstanceType<typeof TimerRoot> | null>(null);
     let running = false;
     let startMs: number | undefined;
@@ -112,7 +115,7 @@ export const UITimer = defineComponent({
       if (current === running) return;
       const previous = running;
       running = current;
-      events.emit("change:running", { previous, current, reason, detail: { valueMs, completed: phase === "complete" } });
+      report({ name: "running", previous, current, reason, detail: { valueMs, completed: phase === "complete" } });
     }
 
     function observeTrigger(event: MouseEvent) {

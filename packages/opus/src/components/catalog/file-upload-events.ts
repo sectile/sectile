@@ -1,5 +1,5 @@
 import type { FileUploadAttempt, FileUploadState } from "@sectile/form/uploads";
-import type { StateTransitionContext } from "../../component-events";
+import type { StateTransitionContext } from "../../component-transitions";
 
 export interface FileUploadFileTransitionContext extends StateTransitionContext<File | null, "picker" | "prop"> {}
 

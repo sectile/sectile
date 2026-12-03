@@ -117,6 +117,35 @@ export function extractPublicApi(program: ts.Program, declaration: string, regis
     return { type: publicType(checker.typeToString(type, undefined, flags)), relatedTypes: relatedTypes.length ? relatedTypes : undefined };
   }
 
+  function declaredTransitions(definitions: readonly ts.Symbol[]) {
+    const transitions = new Map<string, ts.Type[]>();
+    for (const definition of definitions) {
+      const handler = checker.getNonNullableType(checker.getTypeOfSymbol(definition));
+      for (const signature of handler.getCallSignatures()) {
+        const [parameter] = signature.getParameters();
+        if (!parameter) continue;
+        const value = checker.getTypeOfSymbol(parameter);
+        for (const change of value.isUnion() ? value.types : [value]) {
+          const name = change.getProperty("name");
+          if (!name || !change.getProperty("previous") || !change.getProperty("current") || !change.getProperty("reason")) continue;
+          const key = checker.getTypeOfSymbol(name);
+          if (!key.isStringLiteral()) continue;
+          const variants = transitions.get(key.value);
+          if (variants) variants.push(change);
+          else transitions.set(key.value, [change]);
+        }
+      }
+    }
+    return [...transitions].map(([name, types]): DeclaredApiMember => {
+      const variants = types.map(type => memberType(type, typeFlags));
+      return {
+        name,
+        type: [...new Set(variants.map(variant => variant.type))].join(" | "),
+        relatedTypes: [...new Set(variants.flatMap(variant => variant.relatedTypes ?? []))],
+      };
+    });
+  }
+
   function add(name: string, kind: ApiKind, detail: PublicApiDetail, factory?: string) {
     const slug = publicApiSlug(name);
     if (references.has(slug)) throw new Error(`Duplicate public API slug: ${slug}`);
@@ -161,7 +190,10 @@ export function extractPublicApi(program: ts.Program, declaration: string, regis
       const type = checker.getTypeOfSymbol(member);
       return type.getCallSignatures().length ? [{ name: member.name, ...memberType(type, typeFlags), description: describe(member) }] : [];
     });
-    add(name, componentKind(name, registeredKind, guideOwner(name)?.guide), { members, methods, description }, factory);
+    const transitions = declaredTransitions(props.members.get("transition") ?? []);
+    add(name, componentKind(name, registeredKind, guideOwner(name)?.guide), {
+      members, methods, transitions: transitions.length ? transitions : undefined, description,
+    }, factory);
     return true;
   }
 
@@ -260,6 +292,7 @@ export function createPublicApiFormatter() {
     return {
       ...detail,
       members: detail.members && await formatMembers(detail.members),
+      transitions: detail.transitions && await formatMembers(detail.transitions),
       methods: detail.methods && await formatMembers(detail.methods),
       declaration,
       type,

@@ -1,16 +1,15 @@
 import { VirtualSpatial, type VirtualSpatialPublicProps } from "@sectile/vue/virtual/spatial";
 import { VirtualizerRoot } from "@sectile/vue/virtual/core";
 import type { StableID } from "@sectile/core";
-import { withForwardedComponentEvents } from "../../component-events";
-import { virtualEventRoutes, withVirtualTransitions, type VirtualEventProps, type VirtualTransitionProps } from "./virtual-events";
+import { withVirtualTransitions, type VirtualTransitionProps } from "./virtual-events";
 import type { ExtentIndex } from "@sectile/virtual/extent-index";
 import { createDenseTrackGridLayout as createSectileDenseTrackGridLayout, type TrackGridLayoutInput } from "@sectile/virtual/track-grid-layout";
 
 export { UIVirtualList, UIVirtualGrid, UIVirtualMasonry } from "./collection-props";
-type SpatialProps<Value, ID extends StableID> = VirtualEventProps<VirtualSpatialPublicProps<Value, ID>>;
+type SpatialProps<Value, ID extends StableID> = VirtualTransitionProps<VirtualSpatialPublicProps<Value, ID>>;
 type Spatial = new <Value = unknown, ID extends StableID = StableID>(props: SpatialProps<Value, ID>) =>
-  Omit<InstanceType<typeof VirtualSpatial<Value, ID>>, "$props"> & { $props: SpatialProps<Value, ID> };
-export const UIVirtualSpatial = withForwardedComponentEvents(VirtualSpatial, virtualEventRoutes, [
+  Omit<InstanceType<typeof VirtualSpatial<Value, ID>>, "$props" | "$emit"> & { $props: SpatialProps<Value, ID> };
+export const UIVirtualSpatial = withVirtualTransitions(VirtualSpatial, [
   "scrollport", "surface", "state", "plan", "phase", "scrollToID", "refresh", "flush",
 ]) as unknown as Spatial;
 

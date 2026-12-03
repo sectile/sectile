@@ -39,7 +39,7 @@ const failures: string[] = [];
 if (outputFiles.includes("_worker.js")) failures.push("Static documentation contains a Pages Worker");
 for (const { item, detail } of [...publicApi.references.values(), ...publicApi.types.values()]) {
   if (!detail) continue;
-  const members = [...detail.members ?? [], ...detail.methods ?? []];
+  const members = [...detail.members ?? [], ...detail.transitions ?? [], ...detail.methods ?? []];
   const relatedTypes = [...detail.relatedTypes ?? [], ...members.flatMap(member => member.relatedTypes ?? [])];
   for (const key of relatedTypes) {
     const type = publicApi.types.get(key);
@@ -315,8 +315,12 @@ async function checkApi(entry: { item: PublicApiItem; detail: PublicApiDetail })
       }
       else checkedDeclaredMembers++;
     }
+    const renderedTransitions = [...html.matchAll(/data-transition-name="([^"]+)"/g)].map(([, name]) => name);
+    if (renderedTransitions.join(" ") !== (detail.transitions ?? []).map(member => member.name).join(" ")) {
+      failures.push(`${path} has a different set of transitions than its declaration`);
+    }
     const headings = [...html.matchAll(/<h2\b(?=[^>]*\bdata-playground-heading\b)[^>]*\sid="([^"]+)"/g)].map(([, id]) => id!);
-    const order = ["import", "signature", "returned-components", "models", "props", "slots", "events", "methods", "types"];
+    const order = ["import", "signature", "returned-components", "models", "props", "slots", "events", "transitions", "methods", "types"];
     if (headings.join(" ") !== order.filter(id => headings.includes(id)).join(" ")) failures.push(`${path} has out-of-order API sections`);
   } catch (error) {
     failures.push(`${path} ${String(error)}`);

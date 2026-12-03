@@ -1,29 +1,14 @@
 <script setup lang="ts">
 import {
   createDataGridComponents, createDataTableComponents, createTableData, defineComponentHandlers, useComponentEvent,
-  type AsyncActionStatusTransitionContext, type CopyToClipboardStatusTransitionContext, type FileInputDragTransitionContext,
-  type FileUploadQueueItemStatusTransitionContext,
-  type FullscreenActiveTransitionContext, type ImageLoadStatusTransitionContext, type InfiniteScrollLoadStatusTransitionContext,
-  type ScrollSpyActiveIdTransitionContext, type StateTransitionContext, type TimerRunningTransitionContext,
 } from "@connextable/ui";
 
 function expectType<T>(_value: T) {}
 
-type Receipt = { uploaded: number };
-const file = new File(["contents"], "sample.txt");
-const items = [{ id: "sample", file }] as const;
-const adapter = () => ({ result: Promise.resolve({ uploaded: 1 }) });
 const tableData = createTableData({ rows: [{ id: "a", cells: { count: 1 } }], columns: [{ id: "count", label: "Count" }] });
-const work = async (input: number) => String(input);
-const source = { read() {} };
 
-const { latest, bindings: dragBindings } = useComponentEvent("FileInput", "change:dragState", {
-  onEvent(context) {
-    expectType<FileInputDragTransitionContext>(context);
-    expectType<StateTransitionContext<"idle" | "dragging">>(context);
-  },
-});
-expectType<FileInputDragTransitionContext | undefined>(latest.value);
+const drag = useComponentTransition("FileInput", "dragState");
+expectType<"idle" | "dragging" | undefined>(drag.latest.value?.current);
 const selection = useComponentEvent("FileInput", "accept:selection");
 expectType<readonly File[] | undefined>(selection.latest.value?.value);
 const selectedFileCount = useComponentEvent("FileInput", "accept:selection", {
@@ -34,32 +19,6 @@ const selectedFileCount = useComponentEvent("FileInput", "accept:selection", {
 });
 expectType<number | undefined>(selectedFileCount.latest.value);
 
-const queue = useComponentEvent("FileUploadQueue", "change:itemStatus", {
-  props: { items, adapter },
-  onEvent(context) {
-    expectType<FileUploadQueueItemStatusTransitionContext<"sample", Receipt>>(context);
-    expectType<"sample">(context.detail.id);
-    if (context.current === "succeeded") expectType<Receipt>(context.detail.receipt);
-  },
-});
-const actionResult = useComponentEvent("AsyncAction", "change:status", {
-  props: { work },
-  select: context => context.current === "succeeded" ? context.detail.result : undefined,
-  onEvent: context => expectType<AsyncActionStatusTransitionContext<string>>(context),
-});
-expectType<string | undefined>(actionResult.latest.value);
-const copy = useComponentEvent("CopyToClipboard", "change:status");
-expectType<CopyToClipboardStatusTransitionContext | undefined>(copy.latest.value);
-const fullscreen = useComponentEvent("Fullscreen", "change:active");
-expectType<FullscreenActiveTransitionContext | undefined>(fullscreen.latest.value);
-const image = useComponentEvent("Image", "change:status");
-expectType<ImageLoadStatusTransitionContext | undefined>(image.latest.value);
-const infinite = useComponentEvent("InfiniteScroll", "change:status");
-expectType<InfiniteScrollLoadStatusTransitionContext | undefined>(infinite.latest.value);
-const spy = useComponentEvent("ScrollSpy", "change:activeId");
-expectType<ScrollSpyActiveIdTransitionContext | undefined>(spy.latest.value);
-const timer = useComponentEvent("Timer", "change:running");
-expectType<TimerRunningTransitionContext | undefined>(timer.latest.value);
 const button = useComponentEvent("Button", "click");
 expectType<MouseEvent | undefined>(button.latest.value);
 
@@ -81,32 +40,18 @@ const inputHandlers = defineComponentHandlers("FileInput", {
   "accept:selection": ({ value, detail }) => { expectType<readonly File[]>(value); expectType<string>(detail.source); },
   "reject:selection": ({ error }) => expectType<string>(error.code),
 });
-// @ts-expect-error The legacy event key is outside the FileInput event map.
-useComponentEvent("FileInput", "dragging-change");
+// @ts-expect-error State transitions use the transition prop.
+useComponentEvent("FileInput", "dragState");
 // @ts-expect-error Bindings use event names.
-useComponentEvent("FileInput", "onChange:dragState");
-// @ts-expect-error The callback receives a drag transition context.
-useComponentEvent("FileInput", "change:dragState", { onEvent: (_context: TimerRunningTransitionContext) => {} });
-// @ts-expect-error The selector receives the same drag transition context as the callback.
-useComponentEvent("FileInput", "change:dragState", { select: (context: TimerRunningTransitionContext) => context.current });
+useComponentEvent("FileInput", "onUpdate:modelValue");
 // @ts-expect-error The last event is read-only.
-latest.value = undefined;
-// @ts-expect-error File changes belong to FileUpload.
-useComponentEvent("FileInput", "change:file");
+selection.latest.value = undefined;
 // @ts-expect-error Unknown component names have no public event contract.
 useComponentEvent("MissingComponent", "click");
 </script>
 
 <template>
-  <UIFileInput v-bind="{ ...inputHandlers, ...dragBindings }" />
-  <UIFileUploadQueue v-bind="queue.bindings" />
-  <UIAsyncAction v-bind="actionResult.bindings"><template #default="{}" /></UIAsyncAction>
-  <UICopyToClipboard v-bind="copy.bindings" value="hello"><template #default="{}" /></UICopyToClipboard>
-  <UIFullscreen v-bind="fullscreen.bindings"><template #default="{}" /></UIFullscreen>
-  <UIImage v-bind="image.bindings" alt="Image" />
-  <UIInfiniteScroll v-bind="infinite.bindings" :source="source"><template #default="{}" /></UIInfiniteScroll>
-  <UIScrollSpy v-bind="spy.bindings" :sections="[]"><template #default="{}" /></UIScrollSpy>
-  <UITimer v-bind="timer.bindings" @change:running="expectType<TimerRunningTransitionContext>($event)" />
+  <UIFileInput v-bind="inputHandlers" :transition="drag.transition" />
   <UIDataTable label="Table" :data="tableData" v-bind="{ ...table.bindings, ...tableError.bindings }" @dispatch:command="expectType<TableCommand>($event)" />
   <UIDataGrid label="Grid" :data="tableData" v-bind="{ ...grid.bindings, ...gridError.bindings }" />
   <UIButton v-bind="button.bindings" label="Button" />

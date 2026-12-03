@@ -87,7 +87,6 @@ const sharedNotes: Readonly<Record<string, string>> = {
   "@update:open": "열림 상태가 바뀌면 새 상태를 전달합니다.",
   "@update:highlighted-value": "강조된 항목의 값이 바뀌면 새 값을 전달합니다.",
   "@update:input-value": "입력 중인 문자열이 바뀌면 새 값을 전달합니다.",
-  "@change:highlighted-value": "탐색 중 강조된 항목이 바뀌면 해당 항목을 전달합니다.",
   "@activate:item": "항목을 활성화할 때 해당 조작에 대한 정보를 전달합니다.",
   "@invoke:action": "항목을 실행하면 해당 항목의 값을 전달합니다.",
   "@report:error": "컴포넌트에서 처리 중 발생한 오류를 전달합니다.",

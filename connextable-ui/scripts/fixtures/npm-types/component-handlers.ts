@@ -1,4 +1,4 @@
-import { defineComponentHandlers, Form, useComponentEvent, type ComponentHandlers, type FormSubmitContext } from "@connextable/ui";
+import { defineComponentHandlers, Form, useComponentEvent, useComponentTransition, type ComponentHandlers, type FormSubmitContext } from "@connextable/ui";
 import { defineComponent } from "vue";
 
 const ProjectChoice = defineComponent({
@@ -94,11 +94,9 @@ const form = defineComponentHandlers("Form", {
     return values.quantity > 0 ? { ok: true } : { ok: false, issues: [{ message: "Positive quantity required" }] };
   },
   "reset:form"() {},
-  "change:state"({ current }) {
-    const count: number = current.submission.count;
-    return count;
-  },
 });
+const formState = useComponentTransition("Form", "state");
+const submitCount: number | undefined = formState.latest.value?.current.submission.count;
 const schemaWithSameType: typeof schema = form.schema;
 const observed = useComponentEvent("ProjectChoice", "select");
 const latest: string | undefined = observed.latest.value;

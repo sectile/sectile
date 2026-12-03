@@ -15,15 +15,12 @@ const form = defineComponentHandlers("Form", {
       ? { ok: true }
       : { ok: false, issues: [{ message: "저장하지 못했습니다. 다시 시도해 주세요." }] };
   },
-  "change:state"({ current: { submission } }) {
-    succeeded.value = submission.status === "succeeded";
-  },
 });
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
-    <UIForm v-bind="form">
+    <UIForm v-bind="form" :transition="({ current }) => succeeded = current.submission.status === 'succeeded'">
       <div class="example-actions example-actions--column-gap-md">
         <UIFormSubmit v-slot="{ submitting }" size="sm">
           {{ submitting ? "저장 중" : "저장" }}

@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { createComponentEvents } from "../../component-events";
+import { createTransitionReporter, type TransitionHandler } from "../../component-transitions";
 import { useScrollSpy, type ScrollSpyActiveIdTransitionContext, type ScrollSpySection, type ScrollToSectionOptions } from "./scroll-section-tracking";
 
+type Transitions = { activeId: ScrollSpyActiveIdTransitionContext };
 const props = defineProps<{
   sections: readonly ScrollSpySection[];
   root?: HTMLElement | null;
   content?: Element | null;
   trackHash?: boolean;
+  transition?: TransitionHandler<Transitions>;
 }>();
-type Events = { "change:activeId": [context: ScrollSpyActiveIdTransitionContext] };
-defineEmits<Events>();
-const events = createComponentEvents<Events>();
+const report = createTransitionReporter<Transitions>(() => props.transition);
 defineSlots<{
   default(state: { activeId: string | null; refresh(): void; markTarget(id: string): void;
     scrollToSection(id: string, options?: ScrollToSectionOptions): boolean }): unknown;
@@ -20,7 +20,7 @@ const { activeId, refresh, markTarget, scrollToSection } = useScrollSpy(() => pr
   root: () => props.root,
   content: () => props.content,
   trackHash: () => props.trackHash,
-  onActiveIdChange: context => events.emit("change:activeId", context),
+  onActiveIdChange: context => report({ name: "activeId", ...context }),
 });
 </script>
 

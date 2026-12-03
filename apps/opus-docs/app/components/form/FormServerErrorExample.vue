@@ -13,15 +13,12 @@ const handlers = defineComponentHandlers("Form", {
     }
     return { ok: true };
   },
-  "change:state"({ current: { submission } }) {
-    succeeded.value = submission.status === "succeeded";
-  },
 });
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
-    <UIForm v-bind="handlers">
+    <UIForm v-bind="handlers" :transition="({ current }) => succeeded = current.submission.status === 'succeeded'">
       <UIFormField label="문서 제목" name="title">
         <UIInput v-model="text" />
       </UIFormField>

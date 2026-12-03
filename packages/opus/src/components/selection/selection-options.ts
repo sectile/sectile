@@ -1,11 +1,12 @@
 import { computed, type Component } from "vue";
-import type { StateTransitionContext } from "../../component-events";
+import { createTransitionReporter, type StateTransitionContext, type TransitionHandler } from "../../component-transitions";
 
-export type HighlightEvents = {
-  "change:highlightedValue": [context: StateTransitionContext<string | null, "highlight">];
+export type HighlightTransitions = {
+  highlightedValue: StateTransitionContext<string | null, "highlight">;
 };
 
-export function createHighlightTransition() {
+export function createHighlightTransition(getHandler: () => TransitionHandler<HighlightTransitions> | undefined) {
+  const report = createTransitionReporter<HighlightTransitions>(getHandler);
   let previous: string | null = null;
   function remember(value: string | null) {
     previous = value;
@@ -13,9 +14,9 @@ export function createHighlightTransition() {
 
   function change(current: string | null) {
     if (current === previous) return;
-    const context = { previous, current, reason: "highlight" } as const;
+    const prior = previous;
     remember(current);
-    return context;
+    report({ name: "highlightedValue", previous: prior, current, reason: "highlight" });
   }
 
   function trackSlot<State extends { readonly highlightedValue: string | null }, Result>(render: (state: State) => Result) {
@@ -26,7 +27,7 @@ export function createHighlightTransition() {
     };
   }
 
-  return { route: ["onChange:highlightedValue", change] as const, change, remember, trackSlot };
+  return { change, remember, trackSlot };
 }
 
 export interface SelectionOption {

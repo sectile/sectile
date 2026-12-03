@@ -106,8 +106,7 @@ const virtual: Readonly<Record<string, string>> = {
   "item-as": "가상 항목마다 렌더링할 HTML 태그를 지정합니다.",
   "item-attributes": "항목과 인덱스를 받아 해당 항목 요소에 적용할 속성을 반환합니다.",
   "part-attributes": "가상화 표면과 헤더, 푸터 요소에 적용할 속성을 지정합니다.",
-  "@change:plan": "렌더링할 항목과 배치 좌표가 갱신될 때 새 계획을 전달합니다.",
-  "@change:state": "가상화 레이아웃의 상태가 변경되면 새 상태를 전달합니다.",
+  transition: "`plan`은 렌더링할 항목과 배치 좌표를, `state`는 가상화 레이아웃의 상태를 전달합니다.",
   refresh: "현재 뷰포트와 항목을 기준으로 가상화 계산을 예약합니다.",
   flush: "대기 중인 가상화 계산을 즉시 처리하고 배치 결과를 반환합니다.",
   scrollToID: "식별자로 가상 항목을 찾아 지정한 뷰포트 정렬 위치로 스크롤합니다.",
@@ -145,7 +144,7 @@ const reorder: Readonly<Record<string, string>> = {
   "role-description": "순서를 변경할 수 있는 영역을 보조 기술에 설명할 텍스트를 지정합니다.",
   "@update:items": "새 순서대로 정렬된 항목을 전달합니다.",
   "@update:nodes": "이동을 반영한 트리 노드 목록을 전달합니다.",
-  "@change:interaction": "이동 조작의 상태나 미리보기 대상이 바뀌면 변경값을 전달합니다.",
+  transition: "이동 조작의 상태나 미리보기 대상이 바뀌면 `interaction` 전이를 받습니다.",
   "@update:selected": "선택한 항목의 식별자 목록이 바뀌면 새 목록을 전달합니다.",
   move: "트리 항목을 지정한 부모와 형제 위치로 이동하고 적용 여부를 반환합니다.",
 };

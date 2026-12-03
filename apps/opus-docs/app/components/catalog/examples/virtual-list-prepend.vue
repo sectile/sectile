@@ -1,15 +1,16 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
-import { computed, ref } from "vue";
+import { useComponentTransition } from "@connextable/ui";
+import { computed, ref, watch } from "vue";
 
 const olderCount = ref(0);
 const rows = computed(() => Array.from({ length: 120 + olderCount.value }, (_, index) => 101 - olderCount.value + index));
 const firstVisible = ref<string | number>();
-const listHandlers = defineComponentHandlers("VirtualList", {
-  "change:plan"({ current: { placements } }) {
-    firstVisible.value = placements.find(item => item.visible)?.id;
-  },
-});
+const { latest, transition } = useComponentTransition("VirtualList", "plan");
+watch(latest, change => {
+  if (!change) return;
+  const { placements } = change.current;
+  firstVisible.value = placements.find(item => item.visible)?.id;
+}, { flush: "sync" });
 </script>
 
 <template>
@@ -20,7 +21,7 @@ const listHandlers = defineComponentHandlers("VirtualList", {
         :get-i-d="id => id"
         :item-size="40"
         aria-label="시간순 변경 기록"
-        v-bind="listHandlers"
+        :transition
       >
         <template #item="{ value }">변경 기록 {{ value }}</template>
       </UIVirtualList>

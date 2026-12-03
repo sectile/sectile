@@ -1,16 +1,17 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
-import { nextTick, ref } from "vue";
+import { defineComponentHandlers, useComponentTransition } from "@connextable/ui";
+import { nextTick, ref, watch } from "vue";
 
 const grid = ref<{ scrollToID(id: number, alignment: "start"): unknown } | null>(null);
 const narrow = ref(false);
 const titles = Array.from({ length: 100 }, (_, index) => index + 1);
 const firstVisible = ref<string | number>();
-const gridHandlers = defineComponentHandlers("VirtualGrid", {
-  "change:plan"({ current: { placements } }) {
-    firstVisible.value = placements.find(item => item.visible)?.id;
-  },
-});
+const { latest, transition } = useComponentTransition("VirtualGrid", "plan");
+watch(latest, change => {
+  if (!change) return;
+  const { placements } = change.current;
+  firstVisible.value = placements.find(item => item.visible)?.id;
+}, { flush: "sync" });
 
 const showItemHandlers = defineComponentHandlers("Button", {
   async click() {
@@ -33,7 +34,7 @@ const showItemHandlers = defineComponentHandlers("Button", {
         :item-size="44"
         :row-gap="8"
         aria-label="샘플 목록"
-        v-bind="gridHandlers"
+        :transition
       >
         <template #item="{ value }">샘플 {{ value }}</template>
       </UIVirtualGrid>

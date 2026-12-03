@@ -1,8 +1,9 @@
 import { CarouselIndicator, CarouselIndicatorGroup, CarouselRoot, CarouselTrack, CarouselViewport, type CarouselRootSlotProps } from "@sectile/vue/carousel";
 import { FeedItem, FeedRoot, type FeedRootSlotProps } from "@sectile/vue/feed";
 import { defineComponent, h, onMounted, onUpdated, shallowRef, type Component, type ComponentPublicInstance, type PropType, type VNodeChild } from "vue";
-import { forwardComponentEvents, valueEvent, type ReplaceEventListeners, type ValueEventContext } from "../../component-events";
-import { createHighlightTransition, type HighlightEvents } from "../selection/selection-options";
+import { forwardComponentEvents, omitComponentListeners, valueEvent, type ReplaceEventListeners, type ValueEventContext } from "../../component-events";
+import type { TransitionHandler } from "../../component-transitions";
+import { createHighlightTransition, type HighlightTransitions } from "../selection/selection-options";
 import { withPolicyProps, type WithPolicyProps } from "../policy-props";
 import { controlFlag } from "../control-attrs"
 import { UICarouselNext, UICarouselPrevious } from "./carousel-controls";
@@ -78,7 +79,7 @@ const carouselPolicyProps = { wrap: ["wrap", true] } as const;
 export const UICarousel: WithPolicyProps<typeof CarouselComposition, typeof carouselPolicyProps> = withPolicyProps(CarouselComposition, carouselPolicyProps);
 
 type FeedRequest = Parameters<NonNullable<InstanceType<typeof FeedRoot>["$props"]["onRequestWindow"]>>;
-type FeedEvents = HighlightEvents & { "request:window": [context: {
+type FeedEvents = { "request:window": [context: {
   readonly value: FeedRequest[0];
   readonly detail: { readonly anchor: FeedRequest[1]; readonly revision: number; readonly requestGeneration: number };
 }] };
@@ -91,11 +92,11 @@ export const UIFeed = defineComponent({
     revision: Number,
     requestGeneration: Number,
     scrollport: Object as PropType<HTMLElement>,
+    transition: Function as PropType<TransitionHandler<HighlightTransitions>>,
   },
   setup(props, { attrs, slots }) {
-    const highlight = createHighlightTransition();
+    const highlight = createHighlightTransition(() => props.transition);
     const forward = forwardComponentEvents({
-      onHighlight: highlight.route,
       onRequestWindow: ["onRequest:window", (...[value, anchor, revision, requestGeneration]: FeedRequest) => ({
         value, detail: { anchor, revision, requestGeneration },
       })],
@@ -115,7 +116,8 @@ export const UIFeed = defineComponent({
       const items = props.items.map(item => typeof item === "string" ? { id: item, title: item } : item);
       const ids = items.map(item => item.id);
       const bindings = {
-        ...forward(attrs), ref: root,
+        ...forward(omitComponentListeners(attrs, "onHighlight")), ref: root,
+        onHighlight: highlight.change,
         items: ids, revision: props.revision, requestGeneration: props.requestGeneration, scrollport: scrollport(),
       };
       if (slots.default) return h(FeedRoot as Component, bindings, { ...slots, default: highlight.trackSlot(slots.default) });
@@ -140,6 +142,6 @@ export const UIFeed = defineComponent({
       });
     };
   },
-}) as unknown as Collection<typeof FeedRoot, "items", Activity, {}, {
+}) as unknown as Collection<typeof FeedRoot, "items", Activity, { transition?: TransitionHandler<HighlightTransitions> }, {
   item?: (state: { item: Activity }) => VNodeChild;
 }, FeedEvents, "onHighlight" | "onRequestWindow">;

@@ -921,7 +921,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       "picker-label": { description: "파일을 고르는 버튼에 표시할 이름입니다. 기본 문구는 파일 선택입니다." },
       hint: { description: "파일 선택 영역에 파일 형식이나 용량 제한을 안내할 때 사용합니다." },
       clearable: "선택을 비우는 버튼을 표시합니다. 기본값은 `true`입니다.",
-      "@change:drag-state": { description: "파일 드래그가 시작되거나 끝나면 이전 상태, 현재 상태와 사유를 받습니다.", example: "file-input-events" },
+      transition: { description: "파일 드래그가 시작되거나 끝나면 `dragState`의 이전 상태, 현재 상태와 사유를 받습니다.", example: "file-input-events" },
       "@accept:selection": { description: "정책을 통과한 파일 목록과 입력 출처를 받습니다.", example: "file-input-events" },
       "@reject:selection": { description: "선택이 정책에 의해 거절되면 오류를 받습니다.", example: "file-input-events" },
       "#file-name": "선택, 지우기, 미리보기는 그대로 제공하며 파일 이름을 표시할 내용을 file로부터 구성합니다.",
@@ -1126,7 +1126,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
   "pin-input": {
     framed: true,
     title: "여러 칸에 코드 입력",
-    description: "length로 자리 수를 정합니다. 직접 입력하거나 붙여넣은 코드가 완성되면 change:completion으로 확인할 수 있습니다.",
+    description: "length로 자리 수를 정합니다. 직접 입력하거나 붙여넣은 코드가 완성되면 completion 전이로 확인할 수 있습니다.",
     api: {
       length: "입력할 코드 자리 수를 지정합니다.",
       "v-model": "입력한 코드를 문자열로 연결합니다.",
@@ -1134,7 +1134,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       mask: "입력한 문자를 가립니다.",
       readonly: { description: "입력한 코드를 표시하고 칸의 포커스를 유지합니다. 타이핑, 붙여넣기, <kbd>Backspace</kbd> 입력은 값을 바꾸지 않습니다.", example: "basic-example" },
       disabled: { description: "모든 칸의 입력과 키보드 포커스를 비활성화합니다. 연결된 값은 유지합니다.", example: "basic-example" },
-      "@change:completion": { description: "모든 자리를 채우면 `current`가 `true`가 되고, 비어 있는 자리가 생기면 `false`가 됩니다. 입력한 코드는 `v-model`에서 읽습니다.", example: "basic-example" },
+      transition: { description: "`completion`의 `current`는 모든 자리를 채우면 `true`, 빈 자리가 생기면 `false`입니다. 입력한 코드는 `v-model`에서 읽습니다.", example: "basic-example" },
     },
   },
   "quantity-field": {
@@ -1815,7 +1815,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       "defer-initial-layout": { default: "false", description: "항목 ID와 첫 레이아웃을 마운트 후 계산합니다. initial-viewport를 주면 그 영역으로 먼저 배치합니다.", example: "virtual-list-range-source" },
       scrollport: { description: "뷰포트와 스크롤 위치를 읽을 외부 요소입니다. 외부 요소에 data-ui-virtual-scrollport를 붙여 목록과 주변 콘텐츠가 같은 영역에서 스크롤되게 합니다.", example: "virtual-list-scrollport" },
       overscan: "뷰포트 바깥에서 미리 준비할 범위입니다.",
-      "@change:plan": "배치가 갱신될 때 호출됩니다. placements에서 표시 범위와 마운트된 항목을 읽습니다.",
+      transition: "`plan`이 갱신되면 `current.placements`에서 표시 범위와 마운트된 항목을 읽습니다.",
       "#item / #empty": "현재 항목의 value와 위치를 받거나 검색 결과가 없을 때의 콘텐츠를 표시합니다.",
     },
   },

@@ -2,13 +2,17 @@
 import { useFullscreen, type FullscreenErrorCode, type FullscreenSnapshot, type UseFullscreenReturn } from "@sectile/vue/fullscreen";
 import { Primitive, type PrimitiveAs } from "@sectile/vue/primitive";
 import { computed, shallowRef, watch } from "vue";
-import { createComponentEvents } from "../../component-events";
+import { createTransitionReporter, type TransitionHandler } from "../../component-transitions";
 import type { FullscreenActiveTransitionContext } from "./host-events";
 
-const props = defineProps<{ as?: PrimitiveAs; asChild?: boolean; disabled?: boolean }>();
-type Events = { "change:active": [context: FullscreenActiveTransitionContext] };
-defineEmits<Events>();
-const events = createComponentEvents<Events>();
+type Transitions = { active: FullscreenActiveTransitionContext };
+const props = defineProps<{
+  as?: PrimitiveAs;
+  asChild?: boolean;
+  disabled?: boolean;
+  transition?: TransitionHandler<Transitions>;
+}>();
+const report = createTransitionReporter<Transitions>(() => props.transition);
 type FullscreenControls = Pick<UseFullscreenReturn, "enter" | "exit">;
 defineSlots<{
   default(state: FullscreenControls & { snapshot: FullscreenSnapshot | undefined; error: FullscreenErrorCode | undefined }): unknown;
@@ -24,7 +28,7 @@ watch(snapshot, (state) => {
   if (!state?.connected || state.active === active) return;
   const previous = active;
   active = state.active;
-  events.emit("change:active", { previous, current: active, reason: "browser" });
+  report({ name: "active", previous, current: active, reason: "browser" });
 }, { flush: "sync" });
 </script>
 

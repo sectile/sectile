@@ -4,7 +4,7 @@ import FileInputEventsExample from "~/components/catalog/examples/file-input-eve
 import fileInputSource from "~/components/catalog/sources/file-input-events.vue?example-code&raw"
 import { actionEventPaths, dialogEventPaths, formEventPaths, projectEventPaths } from "~/data/component-event-flows"
 import { publicApiPath } from "~/data/public-api"
-import { componentEvents } from "#build/docs-public-api.js"
+import { componentEvents, componentTransitions } from "#build/docs-public-api.js"
 import DialogEventsExample from "../../../examples/component-events/DialogEventsExample.vue"
 import dialogSource from "../../../examples/component-events/DialogEventsExample.vue?example-code&raw"
 import FormEventsExample from "../../../examples/component-events/FormEventsExample.vue"
@@ -37,7 +37,7 @@ const failPreparation = ref(false)
       />
       <dl class="docs-guide-facts">
         <div><dt><UIAnchor to="/api/use-component-event"><code>useComponentEvent(component, name)</code></UIAnchor></dt><dd><code>bindings</code>를 대상에 <code>v-bind</code>하고, 최신 이벤트는 읽기 전용 ref인 <code>latest</code>에서 읽습니다.</dd></div>
-        <div><dt><code>change:dragState</code></dt><dd>JS 구독에는 선언한 이름을 넘기고 템플릿에서는 <code>@change:drag-state</code>를 사용합니다. 상태가 바뀌면 이전 값, 현재 값, 변경 사유를 받습니다. <UIAnchor to="/api/state-transition-context">전이 타입</UIAnchor></dd></div>
+        <div><dt><UIAnchor to="/api/use-component-transition"><code>useComponentTransition("FileInput", "dragState")</code></UIAnchor></dt><dd>반환된 콜백을 <code>:transition</code>으로 연결합니다. 상태가 바뀌면 <code>latest</code>에서 이전 값, 현재 값, 사유를 읽습니다.</dd></div>
         <div><dt><code>accept:selection</code>, <code>reject:selection</code></dt><dd>파일 정책을 통과하면 <code>value</code>에 파일 배열을, <code>detail.source</code>에 입력 출처를 받습니다. 붙여넣기의 출처는 <code>paste</code>입니다. 거절되면 <code>error</code>가 전달됩니다. <code>update:modelValue</code>는 Vue 모델에 새 파일 배열을 전달합니다.</dd></div>
       </dl>
     </section>
@@ -57,7 +57,7 @@ const failPreparation = ref(false)
           <output aria-label="구독한 작업의 결과">{{ actionExample?.report ?? "준비된 보고서 없음" }}</output>
         </template>
       </ComponentEventFlow>
-      <p>선택한 작업에 <code>bindings</code>를 연결합니다. 작업을 바꾸면 다음 이벤트가 올 때까지 결과 표시를 비웁니다. <code>select</code> 옵션으로 이벤트에서 읽을 값을 정할 수 있습니다.</p>
+      <p>선택한 작업에만 <code>transition</code>을 연결합니다. 작업을 바꾸면 다음 전이가 올 때까지 결과 표시를 비웁니다.</p>
     </section>
 
     <section aria-labelledby="built-in-events">
@@ -106,15 +106,24 @@ const failPreparation = ref(false)
 
     <section aria-labelledby="event-reference">
       <h2 id="event-reference" data-playground-heading tabindex="-1">컴포넌트별 이벤트와 인자 타입</h2>
-      <p>커스텀 이벤트의 이름은 <code>동작:대상</code>이고 인자는 컨텍스트 객체 한 개입니다. 이벤트 도구에는 <code>change:dragState</code>를 전달하고, Vue 템플릿에서는 <code>@change:drag-state</code>로 직접 연결할 수 있습니다.</p>
       <dl class="docs-guide-facts">
-        <div><dt><code>change:*</code></dt><dd>이전 값, 현재 값, 전이 사유를 <code>previous</code>, <code>current</code>, <code>reason</code>으로 전달합니다. <UIAnchor to="/api/state-transition-context">StateTransitionContext</UIAnchor></dd></div>
         <div><dt><code>accept:*</code>, <code>reject:*</code>, <code>report:*</code></dt><dd>수락 결과는 <code>value</code>, 거절과 오류는 <code>error</code>에 들어갑니다. 입력 출처나 재시도 횟수처럼 이벤트에 딸린 정보는 <code>detail</code>에서 읽습니다. <UIAnchor to="/api/value-event-context">ValueEventContext</UIAnchor>, <UIAnchor to="/api/error-event-context">ErrorEventContext</UIAnchor></dd></div>
         <div><dt><code>update:*</code>, <code>click</code></dt><dd>Vue 모델 갱신은 새 값을, 브라우저 클릭은 <code>MouseEvent</code>를 바로 전달합니다.</dd></div>
       </dl>
       <dl class="docs-guide-facts">
         <div v-for="{ name, slug, names } in componentEvents" :key="slug">
           <dt><UIAnchor :to="`${publicApiPath(slug)}#events`">{{ name }}</UIAnchor></dt>
+          <dd><code>{{ names.join(", ") }}</code></dd>
+        </div>
+      </dl>
+    </section>
+
+    <section aria-labelledby="transition-reference">
+      <h2 id="transition-reference" data-playground-heading tabindex="-1">컴포넌트별 상태 전이</h2>
+      <p>하나의 <code>transition</code> 콜백에 상태별 전이가 전달됩니다. <code>name</code>으로 상태와 데이터 타입을 구분하고, <code>previous</code>, <code>current</code>, <code>reason</code>에서 바뀐 내용을 읽습니다.</p>
+      <dl class="docs-guide-facts">
+        <div v-for="{ name, slug, names } in componentTransitions" :key="slug">
+          <dt><UIAnchor :to="`${publicApiPath(slug)}#transitions`">{{ name }}</UIAnchor></dt>
           <dd><code>{{ names.join(", ") }}</code></dd>
         </div>
       </dl>

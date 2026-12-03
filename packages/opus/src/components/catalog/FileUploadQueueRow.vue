@@ -16,7 +16,7 @@ const props = defineProps<{
   readonly: boolean;
   canStart: boolean;
   size?: ControlSize;
-  onStatusChange: (context: FileUploadQueueItemStatusTransitionContext<ID, Receipt>) => void;
+  onStatusChange: (...changes: FileUploadQueueItemStatusTransitionContext<ID, Receipt>[]) => void;
 }>();
 const emit = defineEmits<{ start: []; cancel: [] }>();
 
@@ -30,9 +30,7 @@ function reportStatus(current: typeof state.value) {
   const id = props.item.id;
   // The native queue rejects commands during its own change notifications.
   queueMicrotask(() => {
-    for (const transition of transitions) {
-      props.onStatusChange(Object.assign({}, transition, { detail: { ...transition.detail, id } }));
-    }
+    props.onStatusChange(...transitions.map(transition => Object.assign({}, transition, { detail: { ...transition.detail, id } })));
   });
 }
 watch(state, reportStatus, { immediate: true, flush: "sync" });

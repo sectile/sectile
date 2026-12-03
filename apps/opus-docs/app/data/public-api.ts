@@ -34,6 +34,7 @@ export interface PublicApiSignature {
 
 export interface PublicApiDetail<Member extends DeclaredApiMember = DeclaredApiMember> {
   members?: Member[];
+  transitions?: Member[];
   methods?: Member[];
   signature?: PublicApiSignature
   declaration?: string;

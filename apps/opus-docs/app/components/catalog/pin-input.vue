@@ -30,7 +30,11 @@ const source = computed(() => vueExampleCode("UIPinInput", {
     'const code = ref("")',
     'const emit = defineEmits<{ completion: [complete: boolean, code: string] }>()',
   ],
-  attributes: { "v-model": "code", "@change:completion": "emit('completion', $event.current, code)", ...attributes.value },
+  attributes: {
+    "v-model": "code",
+    transition: { expression: "({ current }) => emit('completion', current, code)" },
+    ...attributes.value,
+  },
 }));
 </script>
 
@@ -44,7 +48,7 @@ const source = computed(() => vueExampleCode("UIPinInput", {
       <UISwitch variant="outline" v-model="readonly" size="sm" label="readonly" />
       <UISwitch variant="outline" v-model="disabled" size="sm" label="disabled" />
     </template>
-    <UIPinInput v-model="code" v-bind="attributes" @change:completion="completed = $event.current" />
+    <UIPinInput v-bind="attributes" v-model="code" :transition="({ current }) => completed = current" />
     <template #footer><output>{{ completed ? "입력 완료" : `${code.length} / ${length}자리 입력` }}</output></template>
   </PlaygroundExample>
 </template>

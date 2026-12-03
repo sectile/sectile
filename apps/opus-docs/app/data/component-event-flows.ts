@@ -2,11 +2,11 @@ export const actionEventPaths = [
   {
     label: "보고서 준비",
     rows: [
-      [{ id: "start", name: "change:status", detail: "실행을 시작해 pending으로 전환" }],
+      [{ id: "start", name: "status", detail: "실행을 시작해 pending으로 전환" }],
       [
-        { id: "succeeded", name: "change:status", detail: "성공하면 detail.result에 파일명 전달" },
-        { id: "failed", name: "change:status", detail: "실패하면 detail.error 전달" },
-        { id: "canceled", name: "change:status", detail: "취소하면 idle로 돌아감" },
+        { id: "succeeded", name: "status", detail: "성공하면 detail.result에 파일명 전달" },
+        { id: "failed", name: "status", detail: "실패하면 detail.error 전달" },
+        { id: "canceled", name: "status", detail: "취소하면 idle로 돌아감" },
       ],
     ],
   },
@@ -46,10 +46,10 @@ export const formEventPaths = [
   {
     label: "스키마로 입력값 검증",
     rows: [
-      [{ id: "state", name: "change:state", detail: "검증과 제출의 이전 상태 및 현재 상태 전달" }],
+      [{ id: "state", name: "state", detail: "검증과 제출의 이전 상태 및 현재 상태 전달" }],
       [
         { id: "submit", name: "submit:form", detail: "value.quantity에 숫자 전달" },
-        { id: "invalid", name: "change:state", detail: "validation.status → invalid" },
+        { id: "invalid", name: "state", detail: "validation.status → invalid" },
       ],
     ],
   },

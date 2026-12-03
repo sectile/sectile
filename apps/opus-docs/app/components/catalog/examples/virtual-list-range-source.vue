@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
-import { onScopeDispose, shallowRef, useTemplateRef } from "vue";
+import { useComponentTransition } from "@connextable/ui";
+import { onScopeDispose, shallowRef, useTemplateRef, watch } from "vue";
 
 const total = 10_000;
 const pageSize = 50;
@@ -26,12 +26,13 @@ function loadRange(visibleIDs: readonly number[]) {
 
 onScopeDispose(() => pending.forEach(timer => clearTimeout(timer)));
 
-const listHandlers = defineComponentHandlers("VirtualList", {
-  "change:plan"({ current: { placements } }) {
-    const visibleIDs = placements.filter(item => item.visible).map(item => Number(item.id));
-    loadRange(visibleIDs);
-  },
-});
+const { latest, transition } = useComponentTransition("VirtualList", "plan");
+watch(latest, change => {
+  if (!change) return;
+  const { placements } = change.current;
+  const visibleIDs = placements.filter(item => item.visible).map(item => Number(item.id));
+  loadRange(visibleIDs);
+}, { flush: "sync" });
 </script>
 
 <template>
@@ -41,7 +42,7 @@ const listHandlers = defineComponentHandlers("VirtualList", {
       <UIButton size="sm" variant="outline" @click="list?.scrollToID(9001, 'start')">9,001번으로 이동</UIButton>
     </div>
     <UIVirtualList ref="list" :items="ids" :get-i-d="id => id" :item-size="46" defer-initial-layout
-      aria-label="범위별로 받아 오는 서비스 기록" v-bind="listHandlers">
+      aria-label="범위별로 받아 오는 서비스 기록" :transition>
       <template #item="{ value }">
         <strong v-if="cache.has(value)" class="example-label__name">{{ `#${value} ${cache.get(value)}` }}</strong>
         <template v-else><UISpinner /> <span>#{{ value }} 불러오는 중</span></template>

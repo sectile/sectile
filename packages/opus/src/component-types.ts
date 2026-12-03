@@ -7,9 +7,9 @@ type RegisteredComponentName = keyof {
   [Name in keyof GlobalComponents as string extends Name ? never : Name & string]: unknown;
 };
 
-export type ComponentSource = PublicComponentName | RegisteredComponentName
-  | (abstract new (...args: never[]) => { $props: unknown })
+export type ComponentDefinition = (abstract new (...args: never[]) => { $props: unknown })
   | ((props: never, ...args: never[]) => VNodeChild);
+export type ComponentSource = PublicComponentName | RegisteredComponentName | ComponentDefinition;
 
 export type ResolveComponent<Source> = Source extends PublicComponentName ? (typeof library)[Source]
   : Source extends keyof GlobalComponents ? GlobalComponents[Source] : Source;

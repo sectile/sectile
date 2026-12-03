@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="ID extends string = string, Receipt = unknown">
 import { useFileUploadGroup, type FileUploadAdapter, type FileUploadItem } from "@sectile/vue/form/file-upload";
 import { computed, toRef } from "vue";
-import { createComponentEvents } from "../../component-events";
+import { createTransitionReporter, type TransitionHandler } from "../../component-transitions";
 import UIButton from "../button/UIButton.vue";
 import { useInputState } from "../control-attrs";
 import type { ControlSize } from "../control-recipes";
@@ -9,6 +9,7 @@ import FileUploadQueueRow from "./FileUploadQueueRow.vue";
 import { useActionBinding } from "../headless/action-binding";
 import type { FileUploadQueueItemStatusTransitionContext } from "./file-upload-events";
 
+type Transitions = { itemStatus: FileUploadQueueItemStatusTransitionContext<ID, Receipt> };
 const props = withDefaults(defineProps<{
   items: readonly FileUploadItem<ID, File>[];
   adapter: FileUploadAdapter<File, Receipt>;
@@ -17,11 +18,10 @@ const props = withDefaults(defineProps<{
   label?: string;
   disabled?: boolean;
   readonly?: boolean;
+  transition?: TransitionHandler<Transitions>;
 }>(), { label: "파일 전송 대기열", disabled: undefined, readonly: undefined });
 
-type Events = { "change:itemStatus": [context: FileUploadQueueItemStatusTransitionContext<ID, Receipt>] };
-defineEmits<Events>();
-const events = createComponentEvents<Events>();
+const report = createTransitionReporter<Transitions>(() => props.transition);
 
 const { disabled, readonly, editable, attrs: stateAttrs } = useInputState(props);
 const queue = useFileUploadGroup({ items: toRef(props, "items"), adapter: toRef(props, "adapter"), concurrency: () => props.concurrency ?? 3 });
@@ -54,8 +54,8 @@ const cancelAction = useActionBinding({
   invoke: () => { cancel(); },
 });
 
-function itemStatusChange(context: FileUploadQueueItemStatusTransitionContext<ID, Receipt>) {
-  events.emit("change:itemStatus", context);
+function itemStatusChange(...changes: FileUploadQueueItemStatusTransitionContext<ID, Receipt>[]) {
+  report(...changes.map(context => ({ name: "itemStatus" as const, ...context })));
 }
 
 defineExpose<{

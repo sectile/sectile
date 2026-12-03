@@ -7,11 +7,12 @@ import {
   CascadeSelectColumn, CascadeSelectContent, CascadeSelectItem, CascadeSelectItemChevron,
   CascadeSelectItemIndicator, CascadeSelectRoot, CascadeSelectValue,
 } from "@sectile/vue/cascade-select";
-import { defineComponent, h, type Component } from "vue";
-import { forwardComponentEvents, type ReplaceEventListeners } from "../../component-events";
+import { defineComponent, h, type Component, type PropType } from "vue";
+import { omitComponentListeners } from "../../component-events";
+import type { TransitionHandler } from "../../component-transitions";
 import { controlFlag, inputStateAttrs, useInputState } from "../control-attrs";
 import { controlRecipe, controlSizeProp, type ControlSize } from "../control-recipes";
-import { createHighlightTransition, type HighlightEvents } from "../selection/selection-options";
+import { createHighlightTransition, type HighlightTransitions } from "../selection/selection-options";
 import UICascadeSelectTrigger from "./UICascadeSelectTrigger.vue";
 import UIItemIcon from "../UIItemIcon.vue";
 import { withAnimatedOverlayPart } from "./overlay-motion-part";
@@ -23,7 +24,7 @@ type CascadeOptions = { columnLabels?: readonly string[]; nodes: readonly Cascad
 type ComposedCascade<Root, Options> = Root extends abstract new (...args: never[]) => infer Instance
   ? Instance extends { $props: infer Props }
     ? new () => Omit<Instance, "$props" | "$slots" | "$emit"> & {
-      $props: ReplaceEventListeners<Props, "asChild" | "onHighlight", HighlightEvents> & Options;
+      $props: Omit<Props, "asChild" | "onHighlight"> & Options & { transition?: TransitionHandler<HighlightTransitions> };
     }
     : Root
   : Root;
@@ -62,15 +63,15 @@ export const CascadeListComposition = defineComponent({
   name: "UICascadeList",
   inheritAttrs: false,
   __sectileFormLabelMode: "labelledby",
-  props: { size: controlSizeProp },
+  props: { size: controlSizeProp, transition: Function as PropType<TransitionHandler<HighlightTransitions>> },
   setup(props, { attrs }) {
     const { required, editable } = useCascadeRequired(attrs);
-    const highlight = createHighlightTransition();
-    const forward = forwardComponentEvents({ onHighlight: highlight.route });
+    const highlight = createHighlightTransition(() => props.transition);
     return () => {
       const { columnLabels, "column-labels": columnLabelsKebab, ...rootAttrs } = attrs;
       const bindings = {
-        ...forward(rootAttrs),
+        ...omitComponentListeners(rootAttrs, "onHighlight"),
+        onHighlight: highlight.change,
         ...(props.size && controlRecipe({ size: props.size }).root),
         asChild: false,
         required: required.value && editable.value,
@@ -91,14 +92,18 @@ export const CascadeSelectComposition = defineComponent({
   name: "UICascadeSelect",
   inheritAttrs: false,
   __sectileFormLabelMode: "labelledby",
-  props: { size: controlSizeProp },
+  props: { size: controlSizeProp, transition: Function as PropType<TransitionHandler<HighlightTransitions>> },
   setup(props, { attrs }) {
     const { required, editable } = useCascadeRequired(attrs);
-    const highlight = createHighlightTransition();
-    const forward = forwardComponentEvents({ onHighlight: highlight.route });
+    const highlight = createHighlightTransition(() => props.transition);
     return () => {
       const { columnLabels, "column-labels": columnLabelsKebab, placeholder, ...rootAttrs } = attrs;
-      const bindings = { ...forward(rootAttrs), asChild: false, required: required.value && editable.value };
+      const bindings = {
+        ...omitComponentListeners(rootAttrs, "onHighlight"),
+        onHighlight: highlight.change,
+        asChild: false,
+        required: required.value && editable.value,
+      };
       const labels = (columnLabels ?? columnLabelsKebab) as CascadeOptions["columnLabels"];
       const labelFor = (attrs.textValue ?? attrs["text-value"] ?? idText) as typeof idText;
       return h(CascadeSelectRoot as Component, bindings, {

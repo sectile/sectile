@@ -1,8 +1,9 @@
 import { StepperContent, StepperList, StepperNext, StepperPrevious, StepperRoot, StepperStep, type StepperActionSlotProps } from "@sectile/vue/stepper";
 import { TabsContent, TabsList, TabsRoot, TabsTrigger, type TabsRootSlotProps } from "@sectile/vue/tabs";
 import { defineComponent, h, type Component, type PropType, type SlotsType, type VNodeChild } from "vue";
-import { forwardComponentEvents, valueEvent, type ReplaceEventListeners, type ValueEventContext } from "../../component-events";
-import { createHighlightTransition, type HighlightEvents } from "../selection/selection-options";
+import { forwardComponentEvents, omitComponentListeners, valueEvent, type ReplaceEventListeners, type ValueEventContext } from "../../component-events";
+import type { TransitionHandler } from "../../component-transitions";
+import { createHighlightTransition, type HighlightTransitions } from "../selection/selection-options";
 import { interactionStyleAttributes } from "../../style/interaction-state";
 import UIButton from "../button/UIButton.vue";
 import { controlRecipe, controlSizeProp, type ControlSize } from "../control-recipes";
@@ -18,7 +19,7 @@ type DocumentSlots = { actions?(state: Pick<TabsRootSlotProps, "disabled" | "rea
 type DocumentProps = {
   variant?: "segmented" | "document";
 };
-type TabbedEvents<Root extends TabbedRoot> = HighlightEvents & {
+type TabbedEvents<Root extends TabbedRoot> = {
   "activate:item": [context: ValueEventContext<string>];
 } & (Root extends typeof StepperRoot ? {} : {
   "request:close": [context: ValueEventContext<string>];
@@ -29,6 +30,7 @@ type ComposedTabs<Root extends TabbedRoot> = new () => Omit<InstanceType<Root>, 
     items: readonly (string | TabbedItem)[];
     label?: string;
     size?: ControlSize;
+    transition?: TransitionHandler<HighlightTransitions>;
   } & (Root extends typeof StepperRoot ? object : DocumentProps);
   $slots: PanelSlots & (Root extends typeof StepperRoot ? NextLabelSlot : DocumentSlots);
 };
@@ -42,18 +44,21 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
 }): ComposedTabs<Root> {
   return defineComponent({
     inheritAttrs: false,
-    props: { items: { type: Array as PropType<readonly (string | TabbedItem)[]>, required: true }, size: controlSizeProp },
+    props: {
+      items: { type: Array as PropType<readonly (string | TabbedItem)[]>, required: true },
+      size: controlSizeProp,
+      transition: Function as PropType<TransitionHandler<HighlightTransitions>>,
+    },
     slots: Object as SlotsType<PanelSlots & NextLabelSlot & DocumentSlots>,
     setup(props, { attrs, slots }) {
-      const highlight = createHighlightTransition();
+      const highlight = createHighlightTransition(() => props.transition);
       const forward = forwardComponentEvents({
-        onHighlight: highlight.route,
         onActivate: ["onActivate:item", valueEvent<string>],
         onClose: ["onRequest:close", valueEvent<string>],
         onReorder: ["onRequest:reorder", valueEvent<readonly string[]>],
       });
       return () => {
-        const { label, variant, onClose, onReorder, ...bindings } = forward(attrs);
+        const { label, variant, onClose, onReorder, ...bindings } = forward(omitComponentListeners(attrs, "onHighlight"));
         const documentTabs = parts.thumb && variant === "document";
         const items = props.items.map(item => typeof item === "string" ? { value: item, label: item } : item);
         const values = items.map(item => item.value);
@@ -64,6 +69,7 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
         if (documentTabs) delete bindings["activation-mode"];
         return h(root as Component, {
           ...bindings,
+          onHighlight: highlight.change,
           ...(documentTabs ? { class: [bindings.class, "ui-document-tabs"], orientation: "horizontal", activationMode } : {}),
           asChild: false,
           items: values,

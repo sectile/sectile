@@ -1,5 +1,5 @@
 import type { ImageErrorCode, ImageStatus } from "@sectile/vue/image";
-import type { StateTransitionContext } from "../../component-events";
+import type { StateTransitionContext } from "../../component-transitions";
 
 export interface ImageLoadStatusTransitionContext extends StateTransitionContext<
   ImageStatus, "source-cleared" | "loading" | "loaded" | "failed"

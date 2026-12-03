@@ -72,18 +72,22 @@ export default defineNuxtModule({
           .filter(name => name.startsWith("@") && name.includes(":") && !name.startsWith("@update:"));
         return names?.length ? [{ name: item.name, slug: item.slug, names }] : [];
       });
+      const componentTransitions = references.flatMap(({ item, detail }) => detail.transitions?.length
+        ? [{ name: item.name, slug: item.slug, names: detail.transitions.map(transition => transition.name) }]
+        : []);
       const types = Object.fromEntries([...snapshot.types].map(([key, { item }]) => [key, item]));
       const loaders = groups.map(group => `const ${group} = () => import("#build/${prefix}-${group}.mjs")`);
       const load = declarations().map(({ key, group }) => {
         const id = JSON.stringify(key);
         return `${id}: () => ${group}().then(module => module.default[${id}])`;
       });
-      return `${loaders.join("\n")}\nexport const items = ${JSON.stringify(items)}\nexport const componentEvents = ${JSON.stringify(componentEvents)}\nexport const types = ${JSON.stringify(types)}\nexport const load = {${load.join(",")}}`;
+      return `${loaders.join("\n")}\nexport const items = ${JSON.stringify(items)}\nexport const componentEvents = ${JSON.stringify(componentEvents)}\nexport const componentTransitions = ${JSON.stringify(componentTransitions)}\nexport const types = ${JSON.stringify(types)}\nexport const load = {${load.join(",")}}`;
     } });
     addTypeTemplate({ filename: `${prefix}.d.ts`, getContents: () => `
 import type { DocumentedApiMember, PublicApiDetail, PublicApiItem, PublicApiTypeReference } from "~/data/public-api";
 export const items: readonly PublicApiItem[];
 export const componentEvents: readonly { readonly name: string; readonly slug: string; readonly names: readonly string[] }[];
+export const componentTransitions: typeof componentEvents;
 export const types: Readonly<Record<string, PublicApiTypeReference>>;
 export const load: Readonly<Partial<Record<string, () => Promise<PublicApiDetail<DocumentedApiMember>>>>>;
 ` });

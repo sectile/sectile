@@ -1,19 +1,19 @@
 <script setup lang="ts">
 import { onScopeDispose, ref, shallowRef, toValue, watch } from "vue";
-import { createComponentEvents } from "../../component-events";
+import { createTransitionReporter, type TransitionHandler } from "../../component-transitions";
 import { useActionBinding, type ActionBinding } from "./action-binding";
 import type { CopyToClipboardStatusTransitionContext } from "./host-events";
 
+type Transitions = { status: CopyToClipboardStatusTransitionContext };
 const props = withDefaults(defineProps<{
   value: string | (() => string | null | undefined);
   copiedDuration?: number;
   /** Use a host-supplied writer in place of the browser clipboard. */
   writeText?: (text: string) => void | Promise<void>;
+  transition?: TransitionHandler<Transitions>;
 }>(), { copiedDuration: 1500 });
 
-type Events = { "change:status": [context: CopyToClipboardStatusTransitionContext] };
-defineEmits<Events>();
-const events = createComponentEvents<Events>();
+const report = createTransitionReporter<Transitions>(() => props.transition);
 
 type Status = CopyToClipboardStatusTransitionContext["current"];
 const status = ref<Status>("idle");
@@ -30,7 +30,7 @@ function setStatus(current: Status, reason: CopyToClipboardStatusTransitionConte
   error.value = cause;
   status.value = current;
   if (current !== previous) {
-    events.emit("change:status", { previous, current, reason, ...(current === "failed" && { detail: { error: cause } }) });
+    report({ name: "status", previous, current, reason, ...(current === "failed" && { detail: { error: cause } }) });
   }
 }
 

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { Button, FileInput, Switch, defineComponentHandlers, useComponentEvent } from "@connextable/ui"
+import { Button, FileInput, Switch, defineComponentHandlers, useComponentTransition } from "@connextable/ui"
 import { computed, ref, shallowRef, useId, useTemplateRef, watch } from "vue"
 
-type EventName = "change:dragState" | "update:modelValue" | "accept:selection" | "reject:selection"
+type EventName = "dragState" | "update:modelValue" | "accept:selection" | "reject:selection"
 type SampleDragEvent = "dragenter" | "dragleave" | "dragend" | "drop"
 type TraceEntry = { sequence: number; name: EventName; detail: string }
 type MotionPart = EventName | "enter" | "return" | "drag-event" | "drop" | "request" | "model-to-change"
@@ -15,12 +15,13 @@ const disabled = ref(false)
 const trace = ref<TraceEntry[]>([])
 const sampleDrag = shallowRef<DataTransfer>()
 const sampleUnavailable = ref(false)
-const { latest, bindings: dragBindings } = useComponentEvent("FileInput", "change:dragState", {
-  onEvent({ previous, current, reason }) {
-    if (current === "idle") sampleDrag.value = undefined
-    record("change:dragState", `${previous} → ${current} (${reason})`)
-  },
-})
+const { latest, transition } = useComponentTransition("FileInput", "dragState")
+watch(latest, change => {
+  if (!change) return
+  const { previous, current, reason } = change
+  if (current === "idle") sampleDrag.value = undefined
+  record("dragState", `${previous} → ${current} (${reason})`)
+}, { flush: "sync" })
 const dragging = computed(() => latest.value?.current === "dragging")
 const canUseSamples = computed(() => Boolean(input.value) && !disabled.value && !dragging.value)
 const exitReasons = ["leave", "drop", "cancel", "unavailable"] as const
@@ -38,14 +39,13 @@ const selectionBindings = defineComponentHandlers("FileInput", {
   "accept:selection": ({ value, detail }) => record("accept:selection", `${describeFiles(value)} / ${detail.source}`),
   "reject:selection": ({ error }) => record("reject:selection", error.code),
 })
-const bindings = { ...dragBindings, ...selectionBindings }
 
 function eventNode(name: EventName) {
   const entries = trace.value.filter(entry => entry.name === name)
   return { name, count: entries.length, latest: entries.at(-1) }
 }
 
-const dragNode = computed(() => eventNode("change:dragState"))
+const dragNode = computed(() => eventNode("dragState"))
 const lastDragReason = computed(() => dragNode.value.latest ? latest.value?.reason : undefined)
 const selectionPaths = computed(() => [
   { label: "허용", outcome: "accept:selection", nodes: [eventNode("update:modelValue"), eventNode("accept:selection")] },
@@ -71,11 +71,11 @@ watch(() => trace.value.length, (_, previous) => {
     steps[name] = { "--file-input-event-step": step }
   }
 
-  const reason = recent.some(entry => entry.name === "change:dragState") ? latest.value?.reason : undefined
+  const reason = recent.some(entry => entry.name === "dragState") ? latest.value?.reason : undefined
   if (reason) {
     travel(reason === "enter" ? "enter" : "return", 1.5)
     travel("drag-event", 0.5)
-    arrive("change:dragState")
+    arrive("dragState")
   }
 
   const outcome = recent.findLast(entry => entry.name === "accept:selection" || entry.name === "reject:selection")?.name
@@ -144,7 +144,7 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, "dragenter">) {
       <Switch v-model="disabled" variant="outline" size="sm" label="입력 비활성화" :disabled="!input" />
     </template>
 
-    <FileInput ref="input" v-bind="bindings" class="file-input-events__input" :disabled="disabled" label="검토 파일" variant="card" accept="text/plain" :max-file-size="64" />
+    <FileInput v-bind="selectionBindings" ref="input" :transition class="file-input-events__input" :disabled label="검토 파일" variant="card" accept="text/plain" :max-file-size="64" />
 
     <template #footer>
       <section class="file-input-events__diagram" :aria-labelledby="diagramId">
@@ -184,7 +184,7 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, "dragenter">) {
               <div class="file-input-events__node-label"><code>{{ dragNode.name }}</code><span>{{ dragNode.count }}회</span></div>
               <p>{{ dragNode.latest?.detail ?? '발생 대기' }}</p>
             </div>
-            <span v-if="motion['change:dragState']" :key="motionKey" class="file-input-events__arrival" :style="motion['change:dragState']" aria-hidden="true"></span>
+            <span v-if="motion.dragState" :key="motionKey" class="file-input-events__arrival" :style="motion.dragState" aria-hidden="true"></span>
           </div>
           <div class="file-input-events__edge file-input-events__drop-edge" :data-active="Boolean(motion.drop) || undefined">
             <code class="file-input-events__edge-label">drop</code>

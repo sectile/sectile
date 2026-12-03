@@ -1,6 +1,4 @@
 import { defineComponent, getCurrentInstance, h, onScopeDispose, shallowRef, toHandlerKey, type Component } from "vue";
-import type { StateTransitionContext } from "./component-transitions";
-export type { StateTransitionContext } from "./component-transitions";
 
 export interface ValueEventContext<Value> {
   readonly value: Value;
@@ -13,7 +11,6 @@ export interface ErrorEventContext<Error> {
 type EventMap<Events> = { [Name in keyof Events]: unknown[] };
 type LibraryEventMap<Events> = {
   [Name in keyof Events]: Name extends `update:${string}` ? [value: unknown]
-    : Name extends `change:${string}` ? [context: StateTransitionContext<unknown>]
     : Name extends `accept:${string}` ? [context: ValueEventContext<unknown>]
     : Name extends `reject:${string}` | `report:${string}` ? [context: ErrorEventContext<unknown>]
     : Name extends `${string}:${string}` ? [context: object]
@@ -44,16 +41,6 @@ export function errorEvent<Error>(error: Error): ErrorEventContext<Error> {
   return { error };
 }
 
-export function observeEventChange<Value, Reason extends string>(initial: Value, reason: Reason) {
-  let previous = initial;
-  return (current: Value): StateTransitionContext<Value, Reason> | undefined => {
-    if (Object.is(previous, current)) return;
-    const context = { previous, current, reason };
-    previous = current;
-    return context;
-  };
-}
-
 type EventRoute = readonly [listener: string, toContext: (...args: never[]) => object | undefined];
 
 function removeListener(bindings: Record<string, unknown>, key: string) {
@@ -77,7 +64,7 @@ export function forwardComponentEvents(routes: Record<string, EventRoute>) {
       const once = attrs[`${listener}Once`];
       removeListener(bindings, listener);
       removeListener(bindings, original);
-      if (handler || once || listener.startsWith("onChange:")) {
+      if (handler || once) {
         bindings[original] = (...args: never[]) => {
           const context = toContext(...args);
           if (context === undefined) return;
