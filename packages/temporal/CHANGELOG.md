@@ -1,5 +1,11 @@
 # @sectile/temporal
 
+## 0.17.0
+
+### Changes
+
+- feat(temporal): browse calendar periods by available date (1c588ace3)
+
 ## 0.16.2
 
 ### Changes

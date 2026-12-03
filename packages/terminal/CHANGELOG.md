@@ -1,5 +1,11 @@
 # @sectile/terminal
 
+## 0.15.6
+
+### Changes
+
+- Update compatibility for @sectile/temporal.
+
 ## 0.15.5
 
 ### Changes

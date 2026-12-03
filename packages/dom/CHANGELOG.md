@@ -1,5 +1,11 @@
 # @sectile/dom
 
+## 0.26.0
+
+### Changes
+
+- feat(scroll-spy): navigate observed headings in DOM and Vue (87e9e53b8)
+
 ## 0.25.0
 
 ### Changes

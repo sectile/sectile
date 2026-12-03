@@ -1,5 +1,11 @@
 # @sectile/chart
 
+## 0.17.0
+
+### Changes
+
+- feat(chart): project candlesticks with stable source identities (659c04f5d)
+
 ## 0.16.3
 
 ### Changes

@@ -1,5 +1,12 @@
 # @sectile/vue
 
+## 0.28.0
+
+### Changes
+
+- feat(scroll-spy): navigate observed headings in DOM and Vue (87e9e53b8)
+- feat(temporal): browse calendar periods by available date (1c588ace3)
+
 ## 0.27.0
 
 ### Changes

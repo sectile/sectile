@@ -265,7 +265,7 @@ importers:
         specifier: workspace:^0.17.0
         version: link:../core
       '@sectile/temporal':
-        specifier: workspace:^0.16.0
+        specifier: workspace:^0.17.0
         version: link:../temporal
     devDependencies:
       '@sectile/tooling':
@@ -300,7 +300,7 @@ importers:
         specifier: workspace:^0.17.0
         version: link:../core
       '@sectile/dom':
-        specifier: workspace:^0.25.0
+        specifier: workspace:^0.26.0
         version: link:../dom
     devDependencies:
       '@sectile/chart':
