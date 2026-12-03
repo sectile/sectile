@@ -330,10 +330,14 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     examples: [
       { id: "host-provider-direction", section: "usage-options", title: "오른쪽에서 왼쪽으로 탐색", description: "Provider의 `direction`으로 하위 컴포넌트의 읽기 방향과 방향키 탐색을 지정합니다." },
       { id: "host-provider-nested", section: "examples-2", title: "가까운 포털 대상", description: "안쪽 Provider의 포털 콘텐츠는 안쪽 수신 영역에 렌더링됩니다." },
+      { id: "host-provider-modal-portal", section: "examples-2", title: "기존 HTML 모달 안에 팝업 배치하기", description: "마운트된 `<dialog>`를 포털 대상으로 전달합니다. <kbd>Esc</kbd>를 누르면 팝오버와 모달이 차례로 닫힙니다." },
     ],
     title: "포털이 렌더링될 위치 지정하기",
     description: "portal-target에 지정한 위치에 하위 HostPortal을 렌더링합니다.",
-    api: { "portal-target": "포털을 연결할 요소 또는 CSS 선택자입니다.", direction: "하위 컴포넌트에 전달할 글의 방향입니다." },
+    api: {
+      "portal-target": { description: "포털을 연결할 DOM 요소 또는 CSS 선택자입니다. 포털을 렌더링하기 전에 대상 요소를 마운트합니다.", example: "host-provider-modal-portal" },
+      direction: "하위 컴포넌트에 전달할 글의 방향입니다.",
+    },
   },
   primitive: {
     sections: [

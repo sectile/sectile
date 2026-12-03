@@ -9,6 +9,7 @@ import runTauriCommand from "../../../examples/webview/run-tauri.sh?example-sour
       <h2 id="run-example" data-playground-heading tabindex="-1">브라우저에서 실행하기</h2>
       <p><UIAnchor to="/installation#install">패키지 설치</UIAnchor>와 <UIAnchor to="/integrations/vite">Vite 설정</UIAnchor>을 마친 앱에서 실행합니다.</p>
       <PlaygroundCodeBlock class="docs-guide__code" :prepared="runViteCommand" />
+      <p>기존 HTML 모달에서 팝업을 열 때는 모달 안에 포털을 연결합니다. <UIAnchor to="/components/host-provider#host-provider-modal-portal">모달 안에 팝업 배치하기</UIAnchor></p>
     </section>
 
     <section aria-labelledby="tauri">
