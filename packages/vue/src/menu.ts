@@ -4,7 +4,7 @@ import {
 } from 'vue';
 import { tryCreateMenu, type MenuConnection, type MenuItemDefinition, type MenuPolicies } from '@sectile/dom/menu';
 import { tryCreateMenuButton } from '@sectile/dom/menu-button';
-import { tryCreateContextMenu, type ContextMenuConnection } from '@sectile/dom/context-menu';
+import { tryCreateContextMenu, type ContextMenuConnection, type ContextMenuOpenOptions } from '@sectile/dom/context-menu';
 import { tryCreateMenubar } from '@sectile/dom/menubar';
 import { tryCreateNavigationMenu } from '@sectile/dom/navigation-menu';
 import { unwrap } from '@sectile/core/result';
@@ -14,7 +14,6 @@ import type { DOMLayerPresentationSnapshot } from '@sectile/dom/dialog';
 import type {
   PositionOptions,
   PositionStrategy,
-  PositionRect,
 } from '@sectile/dom/position';
 import { Primitive, type PrimitiveAs } from './primitive.js';
 import { positionProps, positionSources, readPositionOptions } from './internal/position-options.js';
@@ -49,7 +48,13 @@ export interface MenuButtonRootProps extends MenuRootProps, Omit<PositionOptions
   readonly defaultOpen?: boolean;
   readonly position?: boolean;
 }
-export interface ContextMenuRootProps extends Omit<MenuButtonRootProps, 'as' | 'asChild'> {}
+export interface ContextMenuRootProps extends Omit<MenuButtonRootProps, 'as' | 'asChild'> {
+  /** Supply with accepted open state. Null discards a pending invocation. */
+  readonly opening?: ContextMenuOpenOptions | null;
+}
+export interface ContextMenuRootExpose {
+  openAt(opening: ContextMenuOpenOptions): boolean;
+}
 export interface MenuRootSlotProps { readonly open: boolean; readonly highlightedValue: string | null; readonly openPath: readonly string[]; readonly disabled: boolean; readonly model: MenuModel<string>; readonly presentation: DOMLayerPresentationSnapshot | undefined }
 export interface MenuItemProps { readonly value: string; readonly disabled?: boolean; readonly as?: PrimitiveAs; readonly asChild?: boolean }
 export interface MenuItemSlotProps { readonly value: string; readonly highlighted: boolean; readonly open: boolean; readonly disabled: boolean; readonly branch: boolean }
@@ -95,6 +100,7 @@ interface ResolvedRootProps extends PositionOptions {
   readonly open?: boolean;
   readonly defaultOpen?: boolean;
   readonly position?: boolean;
+  readonly opening?: ContextMenuOpenOptions | null;
 }
 const key = Symbol('SectileMenuRoot');
 const partProps = { as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' }, asChild: { type: Boolean, default: false } };
@@ -117,6 +123,7 @@ const menuButtonProps = {
 const { as: _contextAs, asChild: _contextAsChild, ...contextOwnerProps } = menuButtonProps;
 const contextMenuProps = {
   ...contextOwnerProps,
+  opening: { type: Object as PropType<ContextMenuOpenOptions | null>, default: undefined },
   align: { type: String as PropType<'start' | 'center' | 'end'>, default: undefined },
   sideOffset: { type: Number, default: 0 },
   strategy: { type: String as PropType<PositionStrategy>, default: 'fixed' },
@@ -134,7 +141,7 @@ function createRoot<RootProps extends typeof commonProps | typeof menuButtonProp
     props: rootProps,
     emits: { 'update:open': (_value: boolean): boolean => true, invoke: (_value: string): boolean => true },
     slots: Object as SlotsType<{ default: (props: MenuRootSlotProps) => VNodeChild }>,
-    setup(props, { attrs, emit, slots }) {
+    setup(props, { attrs, emit, expose, slots }) {
       const runtimeProps = props as unknown as ResolvedRootProps;
       const direction = useHostDirection();
       const layerHost = useHostLayer();
@@ -146,7 +153,13 @@ function createRoot<RootProps extends typeof commonProps | typeof menuButtonProp
       const model = computed(() => createMenuModel(runtimeProps.items));
       const root = shallowRef<HTMLElement>(); const trigger = shallowRef<HTMLElement>(); const connection = shallowRef<MenuConnection<string> | ContextMenuConnection<string>>();
       providePortalMove(() => connection.value);
-      let currentAnchorRect: PositionRect | undefined;
+      let currentOpening = kind === 'context-menu' && runtimeProps.open === true ? runtimeProps.opening ?? undefined : undefined;
+      if (kind === 'context-menu') expose({
+        openAt(opening: ContextMenuOpenOptions): boolean {
+          const owner = connection.value;
+          return owner !== undefined && 'openAt' in owner && owner.openAt(opening);
+        },
+      } satisfies ContextMenuRootExpose);
       const controlled = useControlledStateInvariant(
         kind === 'context-menu' ? 'ContextMenuRoot' : 'MenuButtonRoot',
         'open',
@@ -251,7 +264,7 @@ function createRoot<RootProps extends typeof commonProps | typeof menuButtonProp
           if (popup) {
             const popupOptions = { ...basis, trigger: trigger.value as HTMLElement, ...(controlled ? { open: runtimeProps.open as boolean } : { defaultOpen: currentOpen }) };
             return kind === 'context-menu'
-              ? tryCreateContextMenu({ ...popupOptions, ...(currentAnchorRect === undefined ? {} : { anchorRect: currentAnchorRect }) })
+              ? tryCreateContextMenu({ ...popupOptions, ...(currentOpening === undefined ? {} : { opening: currentOpening }) })
               : tryCreateMenuButton(popupOptions);
           }
           return kind === 'menubar' ? tryCreateMenubar(basis) : kind === 'navigation-menu' ? tryCreateNavigationMenu(basis) : tryCreateMenu(basis);
@@ -264,7 +277,7 @@ function createRoot<RootProps extends typeof commonProps | typeof menuButtonProp
       };
       const disconnect = (): void => {
         const owner = connection.value;
-        if (kind === 'context-menu' && owner !== undefined && 'getAnchorRect' in owner) currentAnchorRect = owner.getAnchorRect();
+        if (owner !== undefined && 'getOpening' in owner) currentOpening = owner.getOpening();
         lifecycle.release();
         try { connection.value?.disconnect(); } finally { connection.value = undefined; }
       };
@@ -313,14 +326,23 @@ function createRoot<RootProps extends typeof commonProps | typeof menuButtonProp
         },
       });
       onMounted(() => { mounted = true; lifecycle.reconnect(); });
-      onBeforeUnmount(() => { mounted = false; disconnect(); });
+      onBeforeUnmount(() => {
+        mounted = false;
+        try { disconnect(); } finally { currentOpening = undefined; }
+      });
       const syncOpen = (value: boolean | undefined): void => {
         if (!controlled || value === undefined) return;
         currentOpen = value;
         state.open = value;
         lifecycle.prepareModelUpdate();
-        if (connection.value === undefined) return;
-        const result = connection.value.syncControlledValue(value);
+        const owner = connection.value;
+        const opening = kind === 'context-menu' ? runtimeProps.opening : undefined;
+        if (owner === undefined) {
+          if (!value || opening === null) currentOpening = undefined;
+          else if (opening !== undefined) currentOpening = opening;
+          return;
+        }
+        const result = 'getOpening' in owner ? owner.syncControlledValue(value, opening) : owner.syncControlledValue(value);
         if (!result.ok) throw new TypeError(result.error.message);
         refresh();
       };
@@ -334,6 +356,9 @@ function createRoot<RootProps extends typeof commonProps | typeof menuButtonProp
       });
       if (popup) watch(layerHost, lifecycle.reconnect, { flush: 'post' });
       watch(() => runtimeProps.open, syncOpen);
+      if (kind === 'context-menu') watch(() => runtimeProps.opening, value => {
+        if (value === null && runtimeProps.open === false) syncOpen(false);
+      });
       return (): VNodeChild => {
         if (providerOnly) return h(Fragment as Component, null, slots['default']?.(state) ?? []);
         return h(Primitive, mergeProps(attrs, {
@@ -352,7 +377,10 @@ export const MenuRoot = /* @__PURE__ */ createRoot('menu', commonProps);
 export const MenubarRoot = /* @__PURE__ */ createRoot('menubar', commonProps);
 export const NavigationMenuRoot = /* @__PURE__ */ createRoot('navigation-menu', commonProps);
 export const MenuButtonRoot = /* @__PURE__ */ createRoot('menu-button', menuButtonProps, true);
-export const ContextMenuRoot = /* @__PURE__ */ createRoot('context-menu', contextMenuProps, true);
+const ContextMenuRootImplementation = /* @__PURE__ */ createRoot('context-menu', contextMenuProps, true);
+export const ContextMenuRoot = ContextMenuRootImplementation as typeof ContextMenuRootImplementation & {
+  new(): InstanceType<typeof ContextMenuRootImplementation> & ContextMenuRootExpose;
+};
 export type MenuOpenChangeHandler = NonNullable<InstanceType<typeof MenuRoot>['$props']['onUpdate:open']>;
 export type MenuInvokeHandler = NonNullable<InstanceType<typeof MenuRoot>['$props']['onInvoke']>;
 export type MenubarOpenChangeHandler = NonNullable<InstanceType<typeof MenubarRoot>['$props']['onUpdate:open']>;

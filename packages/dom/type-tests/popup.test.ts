@@ -9,7 +9,7 @@ void [inlineComboboxOptions, invalidComboboxMode];
 import type { MenuModel } from '@sectile/core/menu';
 import type { MenuOptions, MenuConstructionErrorCode, MenuConnection } from '@sectile/dom/menu';
 import type { MenuButtonOptions } from '@sectile/dom/menu-button';
-import { tryCreateContextMenu, type ContextMenuOptions, type ContextMenuConstructionErrorCode } from '@sectile/dom/context-menu';
+import { tryCreateContextMenu, type ContextMenuOptions, type ContextMenuOpenOptions, type ContextMenuConstructionErrorCode } from '@sectile/dom/context-menu';
 import type { MenubarOptions } from '@sectile/dom/menubar';
 import type { NavigationMenuOptions } from '@sectile/dom/navigation-menu';
 declare const preparedMenu: MenuModel<'file' | 'open'>;
@@ -26,6 +26,12 @@ if (contextMenu.ok) {
   // @ts-expect-error Context menu preserves its declared identity domain.
   contextMenu.value.handleEvent({ type: 'focus', id: 'foreign' });
   contextMenu.value.syncControlledValue(true); contextMenu.value.suspend(); contextMenu.value.resume();
+  const opening: ContextMenuOpenOptions = { anchorRect: { x: 10, y: 20, width: 0, height: 0 }, restoreFocusTarget: document.createElement('button') };
+  const requested: boolean = contextMenu.value.openAt(opening);
+  contextMenu.value.syncControlledValue(true, opening);
+  contextMenu.value.syncControlledValue(false, null);
+  const retained: ContextMenuOpenOptions | undefined = contextMenu.value.getOpening();
+  void [requested, retained];
 }
 const restoredContext: ContextMenuOptions<'file' | 'open'> = { ...contextDefinition, anchorRect: { x: 10, y: 20, width: 0, height: 0 } }; void restoredContext;
 // @ts-expect-error A context menu requires a concrete native invocation target.

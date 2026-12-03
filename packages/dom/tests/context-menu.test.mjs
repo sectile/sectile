@@ -4,6 +4,56 @@ import { Window } from 'happy-dom';
 import { createMenuModel } from '@sectile/core/menu';
 import { createContextMenu, tryCreateContextMenu } from '../.verification-dist/context-menu.js';
 
+test('openAt snapshots one rectangle and restores the invoking target on Escape', t => {
+  const f = fixture(t), menu = f.connect();
+  const caller = f.window.document.createElement('button');
+  f.window.document.body.append(caller);
+  caller.focus();
+  const rect = { x: 140, y: 160, width: 25, height: 40 };
+  assert.throws(() => menu.openAt({ anchorRect: { ...rect, height: -1 }, restoreFocusTarget: caller }), /anchorRect/);
+  assert.equal(menu.getSnapshot().state.open, false);
+  assert.equal(menu.openAt({ anchorRect: rect, restoreFocusTarget: caller }), true);
+  rect.x = 400;
+  f.flush();
+  assert.equal(f.root.style.left, '140px'); assert.equal(f.root.style.top, '200px');
+  assert.equal(f.window.document.activeElement, f.first);
+  assert.equal(menu.openAt({ anchorRect: rect }), false);
+  assert.equal(f.key(f.first, 'Escape').defaultPrevented, true);
+  assert.equal(f.window.document.activeElement, caller);
+  assert.equal(menu.getAnchorRect(), undefined);
+  assert.equal(menu.getOpening(), undefined);
+  menu.handleEvent('open-popup'); f.flush();
+  assert.equal(f.root.style.left, '50px'); assert.equal(f.root.style.top, '70px');
+  menu.destroy(); f.assertClean();
+});
+
+test('controlled openings discard rejected geometry and adopt the accepted rectangle and focus target', t => {
+  const f = fixture(t), changes = [], menu = f.connect({ open: false, onOpenChange: open => changes.push(open) });
+  const caller = f.window.document.createElement('button');
+  f.window.document.body.append(caller);
+  assert.equal(menu.openAt({}), false);
+  f.context(120, 140);
+  assert.deepEqual(changes, [true]);
+  assert.equal(menu.syncControlledValue(false).ok, true);
+  assert.equal(menu.getOpening(), undefined);
+  assert.equal(menu.syncControlledValue(true).ok, true); f.flush();
+  assert.equal(f.root.style.left, '50px'); assert.equal(f.root.style.top, '70px');
+  assert.equal(menu.syncControlledValue(false).ok, true);
+  assert.equal(menu.syncControlledValue(true, { anchorRect: { x: 75, y: 80, width: 10, height: 10 }, restoreFocusTarget: caller }).ok, true); f.flush();
+  assert.equal(f.root.style.left, '75px'); assert.equal(f.root.style.top, '90px');
+  assert.equal(f.window.document.activeElement, f.first);
+  assert.equal(menu.syncControlledValue(true, { anchorRect: { x: 400, y: 400, width: 0, height: 0 } }).ok, true); f.flush();
+  assert.equal(f.root.style.left, '75px');
+  caller.remove();
+  assert.equal(f.key(f.first, 'Escape').defaultPrevented, true);
+  assert.equal(f.window.document.activeElement, f.first);
+  assert.deepEqual(changes, [true, false]);
+  assert.equal(menu.syncControlledValue(false).ok, true);
+  assert.equal(f.window.document.activeElement, f.trigger);
+  assert.equal(menu.getOpening(), undefined);
+  menu.destroy(); f.assertClean();
+});
+
 test('context pointer geometry opens the canonical first item and Escape returns focus', t => {
   const f = fixture(t), menu = f.connect();
   f.trigger.focus();

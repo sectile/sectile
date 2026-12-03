@@ -13,6 +13,7 @@ import { horizontalArrow, type ReadingDirection } from '../../interaction/keyboa
 import { createDOMLayerBinding, type DOMLayerBinding, type DOMLayerBindingOptions, type DOMLayerReparentErrorCode, type DOMLayerPresentationListener, type DOMLayerPresentationSubscription } from '../layer/binding.js';
 import type { PositionOptions, PositionRect } from '../../position.js';
 import { createPosition, manualPositionConnection, snapshotPositionRect, type PositionConnection } from '../position/connection.js';
+import { isFocusReturnTarget, restoreOutsideFocus } from '../focus.js';
 import { createHiddenBinding, type HiddenBinding } from '../../interaction/visibility.js';
 import { DOMCompositeFocusEntry } from '../../composite/focus-entry.js';
 import { captureSurfaceMoveFocus, restoreSurfaceMoveFocus, type SurfaceMoveFocus } from '../surface-move.js';
@@ -46,7 +47,7 @@ type MenuDefinition<ID extends StableID> =
 export type MenuConstructionErrorCode = CoreErrorCode | 'dom.menu-definition-ambiguous';
 export type MenuControlOptions<ID extends StableID> = MenuControlBaseOptions<ID> & MenuDefinition<ID>;
 export type MenuHostOptions<ID extends StableID, Omitted extends keyof MenuControlBaseOptions<ID> = 'kind'> = Omit<MenuControlBaseOptions<ID>, Omitted> & MenuDefinition<ID>;
-type MenuControlPositionOptions = PositionOptions & { readonly position?: boolean; readonly triggerMode?: 'context-menu'; readonly anchorRect?: PositionRect | undefined };
+type MenuControlPositionOptions = PositionOptions & { readonly position?: boolean; readonly triggerMode?: 'context-menu'; readonly anchorRect?: PositionRect | undefined; readonly opening?: ContextMenuOpenOptions };
 type ResolvedMenuControlOptions<ID extends StableID> = MenuControlOptions<ID> & MenuControlPositionOptions & {
   readonly manageVisibility?: boolean;
 };
@@ -72,10 +73,35 @@ export interface MenuControl<ID extends StableID> {
   disconnect(): void;
 }
 
+export interface ContextMenuOpenOptions {
+  /** Viewport CSS pixels. A zero-size rectangle is a point. */
+  readonly anchorRect?: PositionRect;
+  readonly restoreFocusTarget?: HTMLElement;
+}
+
 export interface ContextMenuControl<ID extends StableID> extends MenuControl<ID> {
   /** Borrowed immutable viewport snapshot; undefined means live element geometry. */
   getAnchorRect(): PositionRect | undefined;
+  /** Borrow the active or pending invocation for reconnection. */
+  getOpening(): ContextMenuOpenOptions | undefined;
+  /** Open an uncontrolled, closed ContextMenu. */
+  openAt(opening: ContextMenuOpenOptions): boolean;
+  /** An explicit opening replaces any pending native invocation; null uses the trigger. */
+  syncControlledValue(open: boolean, opening?: ContextMenuOpenOptions | null): Result<RevisionSnapshot<MenuState<ID>>>;
 }
+
+function snapshotContextOpening(opening: ContextMenuOpenOptions): ContextMenuOpenOptions {
+  if (opening == null || typeof opening !== 'object') throw new TypeError('ContextMenu opening requires an options object.');
+  const anchorRect = snapshotPositionRect(opening.anchorRect);
+  const { restoreFocusTarget } = opening;
+  if (!isFocusReturnTarget(restoreFocusTarget)) throw new TypeError('ContextMenu focus return requires an element reference.');
+  return Object.freeze({
+    ...(anchorRect === undefined ? {} : { anchorRect }),
+    ...(restoreFocusTarget == null ? {} : { restoreFocusTarget }),
+  });
+}
+
+type SyncOpen<ID extends StableID> = (open: boolean, focusOpening: boolean) => Result<RevisionSnapshot<MenuState<ID>>>;
 
 export function createMenuControl<ID extends StableID>(options: MenuControlOptions<ID> & MenuControlPositionOptions & { readonly triggerMode: 'context-menu' }): Result<ContextMenuControl<ID>, MenuConstructionErrorCode>;
 export function createMenuControl<ID extends StableID>(options: MenuControlOptions<ID> & MenuControlPositionOptions): Result<MenuControl<ID>, MenuConstructionErrorCode>;
@@ -109,7 +135,16 @@ export function createMenuControl<ID extends StableID>(options: MenuControlOptio
     onChange: (open) => options.onOpenChange?.(open),
     interaction: options,
   });
-  return runtime.ok ? { ok: true, value: new DOMMenuControl(options as ResolvedMenuControlOptions<ID>, model.value.tree, runtime.value, policies) } : runtime;
+  if (!runtime.ok) return runtime;
+  const syncOpen: SyncOpen<ID> = (open, focusOpening) => {
+    if (focusOpening) {
+      const proposal = applyMenuEvent(model.value.tree, runtime.value.getSnapshot().state, 'open-popup', policies);
+      if (!proposal.ok) return proposal;
+      pendingOpenState = proposal.value.state;
+    }
+    return runtime.value.syncControlledValue(open);
+  };
+  return okResult(new DOMMenuControl(options as ResolvedMenuControlOptions<ID>, model.value.tree, runtime.value, policies, syncOpen));
 }
 
 class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
@@ -119,21 +154,24 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
   #nextSubmenuID = 0;
   #pendingFocus: ID | undefined;
   #moveFocus: SurfaceMoveFocus | undefined;
-  #restoreTriggerRequested = false;
+  #restoreRequested: { readonly target: HTMLElement | undefined } | undefined;
   #allowTriggerRestore = true;
   #projectedState: MenuState<ID> | undefined;
   readonly #keydown: (event: KeyboardEvent) => void; readonly #click: (event: MouseEvent) => void; readonly #triggerClick: (event: MouseEvent) => void; readonly #instanceID: string; readonly #layer: DOMLayerBinding | undefined; readonly #popupPosition: PositionConnection | undefined; readonly #submenuPositions = new Map<ID, PositionConnection>();
   readonly #triggerKeydown: (event: KeyboardEvent) => void;
   readonly #triggerContextMenu: ((event: MouseEvent) => void) | undefined;
-  #contextRect: PositionRect | undefined;
+  #initialAnchorRect: PositionRect | undefined;
+  #contextOpening: ContextMenuOpenOptions | undefined;
+  readonly #syncOpen: SyncOpen<ID>;
   #pointerOpenFocus: Element | null | undefined;
   #typeaheadBuffer = ''; #lastTypeaheadAt = Number.NEGATIVE_INFINITY;
   #active = true;
   #disconnected = false;
   #pausedRootVisibility: HiddenBinding | undefined;
-  public constructor(options: ResolvedMenuControlOptions<ID>, tree: Tree<ID>, runtime: ControlledComponentController<MenuState<ID>, MenuEvent<ID>, MenuCommand<ID>, boolean>, policies: MenuPolicies<ID>) {
-    this.#options = options; this.#tree = tree; this.#runtime = runtime; this.#policies = policies;
-    this.#contextRect = options.anchorRect;
+  public constructor(options: ResolvedMenuControlOptions<ID>, tree: Tree<ID>, runtime: ControlledComponentController<MenuState<ID>, MenuEvent<ID>, MenuCommand<ID>, boolean>, policies: MenuPolicies<ID>, syncOpen: SyncOpen<ID>) {
+    this.#options = options; this.#tree = tree; this.#runtime = runtime; this.#policies = policies; this.#syncOpen = syncOpen;
+    this.#initialAnchorRect = options.anchorRect;
+    this.#contextOpening = options.opening === undefined ? undefined : snapshotContextOpening(options.opening);
     const order = tree.preorder();
     this.#focusEntry = new DOMCompositeFocusEntry({
       mode: 'item', root: options.root, current: runtime.getSnapshot().state.cursor.current,
@@ -155,7 +193,7 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
         : createPosition({
           root: options.root,
           reference: options.trigger,
-          anchorRect: this.#contextRect,
+          anchorRect: runtime.getSnapshot().state.open ? this.getAnchorRect() : this.#initialAnchorRect,
           onPositioned: () => this.#focusPending(),
           ...(options.side === undefined ? {} : { side: options.side }),
           ...(options.align === undefined ? {} : { align: options.align }),
@@ -237,7 +275,7 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
       // Keyboard-generated contextmenu events have no pointer coordinates.
       const rect = event.button === 0 && event.clientX === 0 && event.clientY === 0
         ? undefined : { x: event.clientX, y: event.clientY, width: 0, height: 0 };
-      this.#openContext(rect);
+      this.#openContext(rect === undefined ? {} : { anchorRect: rect });
     } : undefined;
     this.#triggerKeydown = (event) => {
       if (!this.getActive() || options.disabled === true || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -245,7 +283,7 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
       if (options.triggerMode === 'context-menu') {
         if (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10')) return;
         event.preventDefault();
-        if (!event.repeat) this.#openContext(undefined);
+        if (!event.repeat) this.#openContext({});
         return;
       }
       if (event.key === 'Tab' && this.getSnapshot().state.open) {
@@ -281,12 +319,29 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
     }
   }
   public getSnapshot(): RevisionSnapshot<MenuState<ID>> { return this.#runtime.getSnapshot(); }
-  public getAnchorRect(): PositionRect | undefined { return this.#contextRect; }
-  public syncControlledValue(open: boolean): Result<RevisionSnapshot<MenuState<ID>>> {
-    if (open) this.#restoreTriggerRequested = false;
-    const result = this.#runtime.syncControlledValue(open);
+  public getAnchorRect(): PositionRect | undefined {
+    return this.#contextOpening === undefined ? this.#initialAnchorRect : this.#contextOpening.anchorRect;
+  }
+  public getOpening(): ContextMenuOpenOptions | undefined { return this.#contextOpening; }
+  public openAt(opening: ContextMenuOpenOptions): boolean {
+    if (this.#options.triggerMode !== 'context-menu' || this.#options.open !== undefined
+      || this.#options.disabled === true || !this.getActive() || this.getSnapshot().state.open) return false;
+    return this.#openContext(opening);
+  }
+  public syncControlledValue(open: boolean, opening?: ContextMenuOpenOptions | null): Result<RevisionSnapshot<MenuState<ID>>> {
+    const wasOpen = this.getSnapshot().state.open;
+    const replaceOpening = this.#options.triggerMode === 'context-menu' && (!open || (!wasOpen && opening !== undefined));
+    const nextOpening = !replaceOpening ? this.#contextOpening : open && opening != null ? snapshotContextOpening(opening) : undefined;
+    const focusOpening = open && !wasOpen && nextOpening !== undefined;
+    if (open) this.#restoreRequested = undefined;
+    const result = this.#syncOpen(open, focusOpening);
     if (result.ok) {
+      if (replaceOpening) {
+        this.#contextOpening = nextOpening;
+        this.#initialAnchorRect = undefined;
+      }
       if (!open) { this.#pendingFocus = undefined; this.#pointerOpenFocus = undefined; }
+      if (focusOpening) this.#pendingFocus = result.value.state.cursor.current ?? undefined;
       this.#projectTransition(); this.#options.onUpdate?.();
       this.#focusPointerOpener();
     }
@@ -368,7 +423,8 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
   }
   public handleEvent(event: MenuEvent<ID>): boolean {
     if (typeof event === 'string' || event.type !== 'open-popup' || event.focus !== false) this.#pointerOpenFocus = undefined;
-    this.#restoreTriggerRequested = false;
+    this.#restoreRequested = undefined;
+    const restoreTarget = this.#contextOpening?.restoreFocusTarget;
     const before = this.getSnapshot().state, result = this.#runtime.handle(event);
     if (!result.ok) return false;
     this.#projectTransition();
@@ -379,7 +435,7 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
       if (effect.type === 'restore-focus') {
         this.#pendingFocus = undefined;
         if (this.#options.kind === 'menu-button') {
-          this.#restoreTriggerRequested = this.#allowTriggerRestore;
+          if (this.#allowTriggerRestore) this.#restoreRequested = { target: restoreTarget };
           this.#restoreTrigger();
           continue;
         }
@@ -416,7 +472,9 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
     this.#submenuPositions.clear();
     this.#unbindNative();
     this.#pendingFocus = undefined;
-    this.#restoreTriggerRequested = false;
+    this.#restoreRequested = undefined;
+    this.#contextOpening = undefined;
+    this.#initialAnchorRect = undefined;
     this.#moveFocus = undefined;
     this.#projectedState = undefined;
     this.#focusEntry.disconnect();
@@ -438,19 +496,21 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
     if (this.#triggerContextMenu !== undefined) this.#options.trigger?.removeEventListener('contextmenu', this.#triggerContextMenu);
     this.#options.trigger?.removeEventListener('keydown', this.#triggerKeydown);
   }
-  #openContext(rect: PositionRect | undefined): void {
+  #openContext(opening: ContextMenuOpenOptions): boolean {
     const wasOpen = this.getSnapshot().state.open;
-    this.#contextRect = snapshotPositionRect(rect);
-    this.#popupPosition?.syncAnchorRect(this.#contextRect);
-    this.handleEvent('open-popup');
+    this.#contextOpening = snapshotContextOpening(opening);
+    this.#initialAnchorRect = undefined;
+    if (wasOpen) this.#popupPosition?.syncAnchorRect(this.#contextOpening.anchorRect);
+    if (!this.handleEvent('open-popup')) { this.#contextOpening = undefined; return false; }
     if (wasOpen && this.getActive()) {
       const current = this.getSnapshot().state;
       // Reinvocation requests focus, not a different cursor or submenu path.
       if (current.open) { this.#pendingFocus = current.cursor.current ?? undefined; this.#focusPending(); }
     }
+    return true;
   }
   #suspendResources(): void {
-    this.#active = false; this.#pendingFocus = undefined; this.#restoreTriggerRequested = false; this.#moveFocus = undefined;
+    this.#active = false; this.#pendingFocus = undefined; this.#restoreRequested = undefined; this.#moveFocus = undefined;
     this.#pointerOpenFocus = undefined;
     this.#typeaheadBuffer = ''; this.#lastTypeaheadAt = Number.NEGATIVE_INFINITY;
     this.#unbindNative();
@@ -547,6 +607,8 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
       if (!state.open) this.#moveFocus = undefined;
       this.#rootVisibility?.setHidden(!this.getActive() || !state.open);
       if (this.#options.triggerMode !== 'context-menu') this.#options.trigger?.setAttribute('aria-expanded', String(state.open));
+      else if (state.open) this.#popupPosition?.syncAnchorRect(this.getAnchorRect());
+      else { this.#contextOpening = undefined; this.#initialAnchorRect = undefined; }
       this.#restoreTrigger();
       this.#layer?.sync();
       if (this.getActive()) this.#popupPosition?.update();
@@ -569,12 +631,13 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
     finally { this.#allowTriggerRestore = previous; }
   }
   #restoreTrigger(): void {
-    if (!this.#restoreTriggerRequested || !this.getActive() || this.getSnapshot().state.open) return;
-    this.#restoreTriggerRequested = false;
-    const trigger = this.#options.trigger, document = this.#options.root.ownerDocument;
+    const request = this.#restoreRequested;
+    if (request === undefined || !this.getActive() || this.getSnapshot().state.open) return;
+    this.#restoreRequested = undefined;
+    const { trigger, root } = this.#options, document = root.ownerDocument;
     const active = document?.activeElement;
-    if (active && active !== document.body && active !== trigger && !this.#options.root.contains(active)) return;
-    trigger?.focus();
+    if (active && active !== document.body && active !== trigger && !root.contains(active)) return;
+    restoreOutsideFocus(root, request.target, trigger);
   }
   #refresh(): void {
     if (this.#disconnected) return;

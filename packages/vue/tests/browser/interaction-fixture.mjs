@@ -5,6 +5,7 @@ import { DrawerRoot, DrawerTrigger, DrawerContent, DrawerPortal } from '@sectile
 import { TextField } from '@sectile/vue/text';
 import { ComboboxRoot, ComboboxInput } from '@sectile/vue/combobox';
 import { SelectRoot, SelectTrigger, SelectContent, SelectItem } from '@sectile/vue/select';
+import { ContextMenuRoot, ContextMenuTrigger, ContextMenuContent, ContextMenuItem } from '@sectile/vue/context-menu';
 import { NumberField } from '@sectile/vue/number-field';
 import { SpinButtonRoot, SpinButtonInput } from '@sectile/vue/spin-button';
 import { createPopover } from '@sectile/dom/popover';
@@ -108,6 +109,40 @@ window.sectileProbe = {
         ];
       },
     });
+    app.mount(host);
+    await settle();
+  },
+  async contextInvocation(controlled) {
+    reset();
+    const items = [{ id: 'rename', parentID: null }];
+    const open = shallowRef(false), opening = shallowRef(), flip = shallowRef(true);
+    const requests = [];
+    this.contextRequests = requests;
+    let caller, owner;
+    const openAtSelection = () => {
+      const request = { anchorRect: { x: 240, y: 160, width: 30, height: 25 }, restoreFocusTarget: caller };
+      if (controlled) { opening.value = request; open.value = true; }
+      else owner.openAt(request);
+    };
+    app = createApp({ render: () => [
+      h('button', { id: 'context-open-at', ref: element => { caller = element; }, onClick: openAtSelection }, 'Selection commands'),
+      h('button', { id: 'context-reconfigure', onClick: () => { flip.value = !flip.value; } }, 'Reconfigure'),
+      h('button', { id: 'context-accept', onClick: () => { opening.value = undefined; open.value = true; } }, 'Accept opening'),
+      h('button', { id: 'context-reject', onClick: () => { opening.value = null; } }, 'Reject opening'),
+      h(ContextMenuRoot, {
+        ref: value => { owner = value; }, items, flip: flip.value,
+        ...(controlled ? {
+          open: open.value, opening: opening.value,
+          'onUpdate:open': value => {
+            requests.push(value);
+            if (!value) { open.value = false; opening.value = undefined; }
+          },
+        } : {}),
+      }, () => [
+        h(ContextMenuTrigger, { 'data-context-trigger': '', style: { display: 'block', marginTop: '28px', padding: '18px' } }, () => 'Canvas surface'),
+        h(ContextMenuContent, { 'data-context-content': '' }, () => h(ContextMenuItem, { value: 'rename' }, () => 'Rename')),
+      ]),
+    ] });
     app.mount(host);
     await settle();
   },

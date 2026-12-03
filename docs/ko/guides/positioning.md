@@ -26,6 +26,16 @@ Popover, Tooltip, Select, Combobox, Cascade Select, Menu Button, 날짜 선택�
 
 `@anchor-positioned`에서 같은 Content 요소의 새 위치와 크기를 읽을 수 있습니다. 열린 상태에서 전환이 완료될 때마다 새 기준 요소를 한 번 전달합니다. 전환이 끝나기 전에 기준 요소를 다시 바꾸거나 팝업을 닫으면 대기 중이던 알림은 취소됩니다.
 
+## 원하는 위치에 컨텍스트 메뉴 열기
+
+`ContextMenuRoot`가 열림 상태를 직접 관리한다면 Root의 템플릿 ref에서 `openAt({ anchorRect, restoreFocusTarget })`를 호출하세요. DOM 연결 객체에서도 같은 메서드를 사용할 수 있습니다. 닫힌 메뉴가 열리면 `true`를 반환합니다.
+
+`anchorRect`에는 `getBoundingClientRect()`의 결과처럼 뷰포트 기준 CSS 픽셀로 표현한 사각형을 전달하세요. 너비와 높이가 모두 0이면 한 점을 기준으로 배치합니다. `anchorRect`를 생략하면 트리거를 기준으로 배치합니다.
+
+Vue에서 열림 상태를 제어한다면 `:open`을 `true`로 바꾸는 업데이트에서 `:opening`도 함께 전달하세요. DOM 연결 객체에서는 `syncControlledValue(true, opening)`을 호출하세요. `opening`을 생략하면 우클릭이나 키보드 입력으로 대기 중인 열기 요청을 수락합니다. `null`을 전달하면 대기 중인 요청을 버리고 트리거를 기준으로 메뉴를 엽니다.
+
+Escape를 누르거나 항목을 실행해 메뉴가 닫히면 `restoreFocusTarget`으로 포커스를 돌려줍니다. 해당 요소에 포커스를 둘 수 없으면 트리거로 돌려줍니다. 메뉴가 닫히면 그때 사용한 위치와 복귀 대상은 지워집니다.
+
 ## 기준 요소 아래에 드롭다운 유지하기
 
 `flip`을 `false`, `shift`를 `true`로 설정하면 요청한 방향을 유지하면서 다른 축으로 팝업을 옮길 수 있습니다. `side="bottom"`에서는 세로 간격을 유지하고, 가로 공간이 부족할 때 경계 안쪽으로 이동합니다.

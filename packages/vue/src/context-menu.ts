@@ -6,6 +6,7 @@ export {
   MenuSubContent as ContextMenuSubContent,
   MenuSeparator as ContextMenuSeparator,
   type ContextMenuRootProps,
+  type ContextMenuRootExpose,
   type ContextMenuOpenChangeHandler,
   type ContextMenuInvokeHandler,
   type MenuRootSlotProps as ContextMenuRootSlotProps,
@@ -14,3 +15,4 @@ export {
   type MenuPartProps as ContextMenuPartProps,
   type MenuSubContentProps as ContextMenuSubContentProps,
 } from './menu.js';
+export type { ContextMenuOpenOptions } from '@sectile/dom/context-menu';

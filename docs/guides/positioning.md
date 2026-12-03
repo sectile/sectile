@@ -28,6 +28,16 @@ Bind `anchor` on `PopoverRoot` or `TooltipRoot` to the current element. When you
 
 Use `@anchor-positioned` to read the updated bounds of the same Content element. The event delivers the new anchor element once per completed switch while open. Rapid changes can supersede a pending switch, and closing discards any pending notification.
 
+## Open a context menu at a rectangle
+
+On an uncontrolled `ContextMenuRoot`, call `openAt({ anchorRect, restoreFocusTarget })` through the root's template ref. The DOM connection exposes the same method. It opens a closed menu and returns `true` when the menu opens.
+
+Pass a rectangle in viewport CSS pixels, such as the result of `getBoundingClientRect()`. A rectangle with zero width and height anchors the menu at a point. Omit `anchorRect` to position the menu at its trigger.
+
+For a controlled Vue menu, pass the descriptor as `:opening` in the same update that sets `:open` to `true`. For a controlled DOM connection, call `syncControlledValue(true, opening)`. Omitting `opening` accepts a pending right-click or keyboard request. Pass `null` to discard that request and use the trigger when opening.
+
+After Escape or item activation closes this opening, focus returns to `restoreFocusTarget` if available, then falls back to the trigger. Closing the menu clears the opening descriptor held by the menu.
+
 ## Keep a dropdown below its anchor
 
 Set `flip` to `false` and `shift` to `true` to keep the requested side while moving the popup along the other axis when space is tight. For `side="bottom"`, the popup keeps its vertical gap and can move horizontally within the boundary.

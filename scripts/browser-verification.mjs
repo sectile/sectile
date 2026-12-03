@@ -361,6 +361,42 @@ async function runPlaywright(url) {
     await editorDialog.waitFor({ state: 'hidden' });
     assert.deepEqual(await page.evaluate(() => window.sectileProbe.escapeResult.commits), []);
     report.results.push({ id: 'escape-draft-and-selection-ownership', result: 'passed' });
+
+    const contextMenu = page.locator('[data-context-content]');
+    const contextTrigger = page.locator('[data-context-trigger]');
+    const rename = page.getByRole('menuitem', { name: 'Rename' });
+    const contextCaller = page.locator('#context-open-at');
+    const near = async (x, y) => {
+      await page.waitForFunction(([left, top]) => {
+        const rect = document.querySelector('[data-context-content]').getBoundingClientRect();
+        return Math.abs(rect.x - left) < 1 && Math.abs(rect.y - top) < 1;
+      }, [x, y]);
+    };
+    for (const controlled of [false, true]) {
+      await page.evaluate(value => window.sectileProbe.contextInvocation(value), controlled);
+      await contextCaller.click();
+      await contextMenu.waitFor({ state: 'visible' });
+      await near(240, 185);
+      await page.waitForFunction(() => document.activeElement.textContent === 'Rename');
+      await rename.press('Escape');
+      await contextMenu.waitFor({ state: 'hidden' });
+      assert.equal(await contextCaller.evaluate(element => element.ownerDocument.activeElement === element), true);
+    }
+    const canvas = await contextTrigger.boundingBox();
+    assert.ok(canvas);
+    await contextTrigger.click({ button: 'right', position: { x: 23, y: 19 } });
+    assert.equal(await contextMenu.isVisible(), false);
+    await page.locator('#context-reconfigure').click();
+    await page.locator('#context-accept').click();
+    await near(canvas.x + 23, canvas.y + 19);
+    await page.waitForFunction(() => document.activeElement.textContent === 'Rename');
+    await rename.press('Escape');
+    await contextMenu.waitFor({ state: 'hidden' });
+    await contextTrigger.click({ button: 'right', position: { x: 23, y: 19 } });
+    await page.locator('#context-reject').click();
+    await page.locator('#context-accept').click();
+    await near(canvas.x, canvas.y + canvas.height);
+    report.results.push({ id: 'context-menu-opening-and-focus-return', result: 'passed' });
   }
   if (nativeIME) {
     execFileSync('swiftc', ['scripts/browser/macos-input-source.swift', '-o', swift], { timeout: 60000, stdio: 'inherit' });

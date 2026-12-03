@@ -3,8 +3,8 @@ import { failResult, unwrap } from '@sectile/core/result';
 import type { Result, StableID } from '@sectile/core';
 import type { PositionOptions, PositionRect } from './position.js';
 import { snapshotPositionRect } from './overlay/position/connection.js';
-import { createMenuControl, type ContextMenuControl, type MenuHostOptions, type MenuConstructionErrorCode } from './overlay/menu/control.js';
-export type { MenuConstructionErrorCode } from './overlay/menu/control.js';
+import { createMenuControl, type ContextMenuControl, type ContextMenuOpenOptions, type MenuHostOptions, type MenuConstructionErrorCode } from './overlay/menu/control.js';
+export type { ContextMenuOpenOptions, MenuConstructionErrorCode } from './overlay/menu/control.js';
 
 /** A context-triggered Menu; the trigger owns keyboard access and focus return. */
 export type ContextMenuOptions<ID extends StableID = StableID> = MenuHostOptions<ID> & PositionOptions & {
@@ -12,6 +12,8 @@ export type ContextMenuOptions<ID extends StableID = StableID> = MenuHostOptions
   readonly position?: boolean;
   /** Initial viewport snapshot, also usable when restoring a native connection. */
   readonly anchorRect?: PositionRect;
+  /** Active or pending invocation restored across a connection replacement. */
+  readonly opening?: ContextMenuOpenOptions;
 };
 export type ContextMenuConnection<ID extends StableID = StableID> = ContextMenuControl<ID>;
 export type ContextMenuConstructionErrorCode = MenuConstructionErrorCode | 'dom.context-menu-trigger';
