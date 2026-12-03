@@ -13,32 +13,50 @@ export interface ShortcutOptions {
 
 export type Shortcuts = Readonly<Record<string, ShortcutOptions | ShortcutOptions["handler"] | false | null | undefined>>;
 
+type ShortcutTarget = HTMLElement | Document | Window;
+type PrimaryModifier = "ctrl" | "meta";
+
 export interface ShortcutsOptions {
   /** Listen on the document by default. A target ref limits shortcuts to its element and descendants. */
-  target?: MaybeRefOrGetter<HTMLElement | Document | Window | null | undefined>;
+  target?: MaybeRefOrGetter<ShortcutTarget | null | undefined>;
+  /** Override Primary, which defaults to Meta on Apple platforms and Ctrl elsewhere. */
+  primaryModifier?: MaybeRefOrGetter<PrimaryModifier | undefined>;
 }
 
 const handledKeydowns = new WeakSet<Event>();
-const modifierNames = new Set(["alt", "ctrl", "meta", "mod", "shift"]);
+const modifierNames = new Set(["alt", "ctrl", "meta", "mod", "primary", "shift"]);
 
 function parseShortcut(shortcut: string) {
   const parts = shortcut.toLowerCase().split("+").map(part => part.trim());
-  const key = parts.pop();
+  const key = parts.pop() ?? "";
+  const physical = key.startsWith("code:");
+  const value = physical ? key.slice("code:".length) : key;
   const modifiers = new Set(parts.map(part => part === "control" ? "ctrl" : part));
   const mod = modifiers.has("mod");
-  if (!key || /\s/.test(key) || modifiers.size !== parts.length || parts.some(part => !modifierNames.has(part) && part !== "control")
-    || mod && (modifiers.has("ctrl") || modifiers.has("meta"))) {
+  const primary = modifiers.has("primary");
+  const ctrl = modifiers.has("ctrl");
+  const meta = modifiers.has("meta");
+  if (!value || /\s/.test(value) || physical && !/^[a-z][a-z0-9]*$/.test(value)
+    || modifiers.size !== parts.length || [...modifiers].some(part => !modifierNames.has(part))
+    || mod && primary || (mod || primary) && (ctrl || meta)) {
     throw new TypeError(`Invalid keyboard shortcut: ${shortcut}`);
   }
 
   return {
-    key: key === "space" ? " " : key === "plus" ? "+" : key,
+    key: key === "space" ? " " : key === "plus" ? "+" : value,
+    physical,
     alt: modifiers.has("alt"),
-    ctrl: modifiers.has("ctrl"),
-    meta: modifiers.has("meta"),
+    ctrl,
+    meta,
     shift: modifiers.has("shift"),
     mod,
+    primary,
   };
+}
+
+function defaultPrimaryModifier(target: ShortcutTarget): PrimaryModifier {
+  const view = "navigator" in target ? target : ("defaultView" in target ? target : target.ownerDocument).defaultView;
+  return /^(Mac|iPad|iPhone|iPod)/.test(view?.navigator.platform ?? "") ? "meta" : "ctrl";
 }
 
 function isEditable(event: KeyboardEvent) {
@@ -50,11 +68,12 @@ function isEditable(event: KeyboardEvent) {
 }
 
 /**
- * Register case-insensitive key combinations such as `Mod+K` (Ctrl or Meta).
+ * Register case-insensitive shortcuts. `Mod+K` accepts Ctrl or Meta, and
+ * `Primary+Code:KeyZ` uses the platform modifier and the physical key position.
  * An inner element handles a matching shortcut before the document listener.
  * The active Vue scope releases the listener. The return value stops it early.
  */
-export function useShortcuts(shortcuts: MaybeRefOrGetter<Shortcuts>, { target }: ShortcutsOptions = {}): () => void {
+export function useShortcuts(shortcuts: MaybeRefOrGetter<Shortcuts>, { target, primaryModifier }: ShortcutsOptions = {}): () => void {
   if (typeof document === "undefined") return () => {};
 
   const bindings = computed(() => Object.entries(toValue(shortcuts)).flatMap(([shortcut, options]) => {
@@ -63,17 +82,19 @@ export function useShortcuts(shortcuts: MaybeRefOrGetter<Shortcuts>, { target }:
     return [{ ...parseShortcut(shortcut), binding }];
   }));
 
-  const onKeydown: EventListener = input => {
+  function onKeydown(input: Event, element: ShortcutTarget) {
     if (!("getModifierState" in input) || input.defaultPrevented || handledKeydowns.has(input)) return;
     const event = input as KeyboardEvent;
-    if (event.isComposing || event.key === "Process" || event.getModifierState("AltGraph")) return;
+    if (event.isComposing || event.keyCode === 229 || event.key === "Process" || event.getModifierState("AltGraph")) return;
 
     const key = event.key.toLowerCase();
+    const code = event.code?.toLowerCase();
     for (const shortcut of bindings.value) {
-      if (shortcut.key !== key || shortcut.alt !== event.altKey || shortcut.shift !== event.shiftKey) continue;
+      if (shortcut.key !== (shortcut.physical ? code : key) || shortcut.alt !== event.altKey || shortcut.shift !== event.shiftKey) continue;
+      const primary = shortcut.primary ? toValue(primaryModifier) ?? defaultPrimaryModifier(element) : undefined;
       const modifiersMatch = shortcut.mod
         ? event.ctrlKey !== event.metaKey
-        : shortcut.ctrl === event.ctrlKey && shortcut.meta === event.metaKey;
+        : (shortcut.ctrl || primary === "ctrl") === event.ctrlKey && (shortcut.meta || primary === "meta") === event.metaKey;
       if (!modifiersMatch) continue;
 
       const { binding } = shortcut;
@@ -84,12 +105,13 @@ export function useShortcuts(shortcuts: MaybeRefOrGetter<Shortcuts>, { target }:
       if (!event.repeat || binding.repeat) binding.handler(event);
       return;
     }
-  };
+  }
 
   return watchEffect(onCleanup => {
     const element = target === undefined ? document : toValue(target);
     if (!element) return;
-    element.addEventListener("keydown", onKeydown);
-    onCleanup(() => element.removeEventListener("keydown", onKeydown));
+    const listener = (event: Event) => onKeydown(event, element);
+    element.addEventListener("keydown", listener);
+    onCleanup(() => element.removeEventListener("keydown", listener));
   }, { flush: "post" });
 }

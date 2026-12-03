@@ -8,7 +8,7 @@ const { draft, save } = defineProps<{
 }>();
 
 const editor = useTemplateRef<HTMLDivElement>("editor");
-useShortcuts({ "Mod+S": { allowInEditable: true, handler: () => save.invoke() } }, { target: editor });
+useShortcuts({ "Mod+Code:KeyS": { allowInEditable: true, handler: () => save.invoke() } }, { target: editor });
 </script>
 
 <template>
@@ -17,7 +17,7 @@ useShortcuts({ "Mod+S": { allowInEditable: true, handler: () => save.invoke() } 
       <span>공지 제목</span>
       <Input v-model="draft.title" aria-keyshortcuts="Control+S Meta+S" />
     </label>
-    <span class="draft-editor__hint">편집 중 <kbd>Ctrl</kbd> 또는 <kbd>⌘</kbd>와 <kbd>S</kbd>를 함께 눌러 저장</span>
+    <span class="draft-editor__hint">편집 중 <kbd>Ctrl+S</kbd> 또는 <kbd>⌘+S</kbd>로 저장</span>
   </div>
 </template>
 
