@@ -1,17 +1,18 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
+import { defineFormHandlers } from "@connextable/ui";
 import { ref } from "vue";
 
 const name = ref("");
 const submitted = ref(false);
 
-const form = defineComponentHandlers("Form", {
-  reset() {
-    submitted.value = false;
-  },
-}, {
+const { bindings: form } = defineFormHandlers({
   submit() {
     submitted.value = true;
+  },
+  events: {
+    reset() {
+      submitted.value = false;
+    },
   },
 });
 </script>

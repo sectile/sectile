@@ -1,4 +1,4 @@
-import { defineComponentHandlers, Form, useComponentEvent, useComponentTransition, type ComponentHandlers } from "@connextable/ui";
+import { defineComponentHandlers, defineFormHandlers, Form, useComponentEvent, useComponentTransition, type ComponentHandlers } from "@connextable/ui";
 import { defineComponent } from "vue";
 
 const ProjectChoice = defineComponent({
@@ -69,7 +69,7 @@ const choiceValue: string | number | undefined = choiceEvents.latest.value;
 choiceEvents.bindings.onSelect("spring");
 choiceEvents.bindings.onSelect(1);
 
-const schema: {
+const quantitySchema: {
   readonly "~standard": {
     readonly version: 1;
     readonly vendor: string;
@@ -84,14 +84,8 @@ const schema: {
   },
 };
 
-const formListeners = defineComponentHandlers("Form", {
-  submit(event) {
-    const native: SubmitEvent = event;
-    return native.submitter;
-  },
-  reset() {},
-}, {
-  schema,
+const { schema, bindings: formListeners } = defineFormHandlers({
+  schema: quantitySchema,
   async submit({ value: values, detail: { event } }) {
     values.quantity.toFixed();
     event.values.quantity.toFixed();
@@ -99,7 +93,15 @@ const formListeners = defineComponentHandlers("Form", {
     values.quantity.toUpperCase();
     return values.quantity > 0 ? { ok: true } : { ok: false, issues: [{ message: "Positive quantity required" }] };
   },
+  events: {
+    submit(event) {
+      const native: SubmitEvent = event;
+      return native.submitter;
+    },
+    reset() {},
+  },
 });
+const validationSchema: typeof quantitySchema = schema;
 const form: Parameters<typeof Form<{ quantity: string }, { quantity: number }>>[0] = {
   ...formListeners,
   schema,
@@ -112,13 +114,14 @@ observed.bindings.onSelect("spring");
 // @ts-expect-error The latest value is read-only.
 observed.latest.value = "summer";
 
-const untypedForm: Parameters<typeof Form<Record<string, unknown>>>[0] = {
+const untypedForm = defineFormHandlers({
   submit({ value: values }) {
     const quantity = values.quantity;
     // @ts-expect-error A named field is unknown when no schema supplies an output type.
     quantity.toFixed();
   },
-};
+});
+const implicitSchema: undefined = untypedForm.schema;
 defineComponentHandlers("AppForm", { submit: event => event.submitter });
 const native = useComponentEvent("Form", "submit");
 const lastSubmission: SubmitEvent | undefined = native.latest.value;
@@ -129,7 +132,12 @@ const invalidSubmit: NonNullable<typeof form.submit> = async () => "saved";
 useComponentEvent("Form", "submit", { props: { schema } });
 // @ts-expect-error The listener helper receives only Vue event names.
 defineComponentHandlers("Form", { schema, submit() {} });
-// @ts-expect-error The schema configures inference. Bind the schema directly on the component.
+// @ts-expect-error Managed submission is configured by defineFormHandlers.
+defineComponentHandlers("Form", {}, { schema, submit() {} });
+// @ts-expect-error The schema is returned separately for the Form prop.
 formListeners.schema;
+const unknownFormEvents = { reset() {}, saved() {} };
+// @ts-expect-error Form only accepts its declared Vue event names.
+defineFormHandlers({ events: unknownFormEvents, submit() {} });
 
 export { result, registeredResult };

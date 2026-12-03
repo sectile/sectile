@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
+import { defineComponentHandlers, defineFormHandlers } from "@connextable/ui";
 import { ref, useId, useTemplateRef } from "vue";
 
 const name = useTemplateRef<{ $el: HTMLElement }>("name");
@@ -15,7 +15,7 @@ const dialogHandlers = defineComponentHandlers("Dialog", {
   },
 });
 
-const form = defineComponentHandlers("Form", {}, {
+const { bindings: form } = defineFormHandlers({
   submit() {
     const title = draftName.value.trim();
     if (!title || title === savedName.value) return;

@@ -1,20 +1,19 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
+import { defineFormHandlers } from "@connextable/ui";
 import { maxValue, object, pipe, regex, string, transform } from "valibot";
 import { ref } from "vue";
 
-const schema = object({
-  quantity: pipe(
-    string(),
-    regex(/^[1-9]\d*$/, "1 이상의 정수를 입력하세요."),
-    transform(Number),
-    maxValue(99, "99 이하의 값을 입력하세요."),
-  ),
-});
 const submitted = ref<number>();
 
-const form = defineComponentHandlers("Form", {}, {
-  schema,
+const { schema, bindings: form } = defineFormHandlers({
+  schema: object({
+    quantity: pipe(
+      string(),
+      regex(/^[1-9]\d*$/, "1 이상의 정수를 입력하세요."),
+      transform(Number),
+      maxValue(99, "99 이하의 값을 입력하세요."),
+    ),
+  }),
   submit({ value: values }) {
     submitted.value = values.quantity;
   },

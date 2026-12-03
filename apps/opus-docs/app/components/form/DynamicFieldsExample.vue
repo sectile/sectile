@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
+import { defineComponentHandlers, defineFormHandlers } from "@connextable/ui";
 import { ref } from "vue";
 
 const items = ref([{ id: 1, value: "" }]);
@@ -16,7 +16,7 @@ function removeItem(id: number) {
   items.value = items.value.filter((item) => item.id !== id);
 }
 
-const form = defineComponentHandlers("Form", {}, {
+const { bindings: form } = defineFormHandlers({
   submit({ value: values }) {
     submittedItems.value = Array.isArray(values.items) ? values.items.map(String) : [];
   },

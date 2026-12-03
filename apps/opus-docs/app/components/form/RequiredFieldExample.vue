@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
+import { defineFormHandlers } from "@connextable/ui";
 import { ref } from "vue";
 
 const options = [
@@ -9,7 +9,7 @@ const options = [
 const language = ref<string | null>(null);
 const submitted = ref(false);
 
-const form = defineComponentHandlers("Form", {}, {
+const { bindings: form } = defineFormHandlers({
   submit() {
     submitted.value = true;
   },

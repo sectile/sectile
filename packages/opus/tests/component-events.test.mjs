@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   AsyncAction, FileUpload, Tabs, Virtualizer, createDenseTrackGridLayout, createUniformExtentIndex,
-  defineComponentHandlers, trackGridLayoutStrategy, useComponentEvent, useComponentTransition,
+  defineComponentHandlers, defineFormHandlers, trackGridLayoutStrategy, useComponentEvent, useComponentTransition,
 } from "@connextable/ui";
 import { createRenderer, createSSRApp, defineComponent, h, isReadonly, isRef, mergeProps, nextTick, shallowRef, watch } from "vue";
 import { renderToString } from "vue/server-renderer";
@@ -102,15 +102,21 @@ test("transition callbacks follow the bound instance and preserve reentrant deli
 test("handler bindings convert event names to Vue listener keys", () => {
   const observe = () => {};
   assert.deepEqual(defineComponentHandlers("Form", { submit: observe }), { onSubmit: observe });
-  const submit = () => ({ ok: true });
-  assert.deepEqual(defineComponentHandlers("Form", { submit: observe }, { schema: {}, submit }), {
-    onSubmit: observe,
-    submit,
-  });
   const update = () => {};
   assert.deepEqual(defineComponentHandlers("FileInput", { "update:modelValue": update }), {
     "onUpdate:modelValue": update,
   });
+});
+
+test("Form handler bindings return the runtime schema and separate submission callbacks", () => {
+  const schema = { "~standard": { version: 1, vendor: "test", validate: value => ({ value }) } };
+  const submit = () => ({ ok: true });
+  const observe = () => {};
+  const reset = () => {};
+  const form = defineFormHandlers({ schema, submit, events: { submit: observe, reset } });
+  assert.equal(form.schema, schema);
+  assert.deepEqual(form.bindings, { onSubmit: observe, onReset: reset, submit });
+  assert.deepEqual(defineFormHandlers({ submit }), { schema: undefined, bindings: { submit } });
 });
 
 test("Vue model bindings, observation and direct listeners compose on one event", (t) => {

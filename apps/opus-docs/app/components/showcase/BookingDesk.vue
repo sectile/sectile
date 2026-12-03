@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers, type DateValue } from "@connextable/ui"
+import { defineComponentHandlers, defineFormHandlers, type DateValue } from "@connextable/ui"
 import { Plus } from "@lucide/vue"
 import { computed, ref, useId, useTemplateRef, watch } from "vue"
 
@@ -69,7 +69,7 @@ const timeHandlers = defineComponentHandlers("Select", {
   },
 })
 
-const form = defineComponentHandlers("Form", {}, {
+const { bindings: form } = defineFormHandlers({
   submit() {
     if (!dateKey.value || !title.value.trim() || !room.value || !time.value) return
     const option = timeOptions.value.find(option => option.value === time.value)

@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
+import { defineFormHandlers } from "@connextable/ui";
 import { ref } from "vue";
 
 const firstAttempt = ref(true);
 const text = ref("릴리스 안내");
 const succeeded = ref(false);
 
-const handlers = defineComponentHandlers("Form", {}, {
+const { bindings: handlers } = defineFormHandlers({
   async submit() {
     if (firstAttempt.value) {
       firstAttempt.value = false;

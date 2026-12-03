@@ -26,9 +26,17 @@ function literalKeys(expression: ts.Expression | undefined, renderTime: boolean)
   return keys;
 }
 
+function formBindingKeys(options: ts.Expression | undefined) {
+  if (!options || !ts.isObjectLiteralExpression(options) || !literalKeys(options, false)) return;
+  const events = options.properties.find(prop => prop.name && (ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name)) && prop.name.text === "events");
+  if (!events) return ["submit"];
+  const keys = ts.isPropertyAssignment(events) ? literalKeys(events.initializer, false) : undefined;
+  if (keys) return [...keys.map(toHandlerKey), "submit"];
+}
+
 function setupBags(descriptor: SFCDescriptor) {
   const script = ts.createSourceFile("setup.ts", descriptor.scriptSetup?.content ?? "", ts.ScriptTarget.Latest);
-  const factories = new Set<string>();
+  const factories = new Map<string, string>();
   const references = new Map<string, number>();
   function count(node: ts.Node) {
     if (ts.isIdentifier(node)) references.set(node.text, (references.get(node.text) ?? 0) + 1);
@@ -41,7 +49,8 @@ function setupBags(descriptor: SFCDescriptor) {
     const bindings = statement.importClause?.namedBindings;
     if (!bindings || !ts.isNamedImports(bindings)) continue;
     for (const { propertyName, name } of bindings.elements) {
-      if ((propertyName ?? name).text === "defineComponentHandlers") factories.add(name.text);
+      const factory = (propertyName ?? name).text;
+      if (factory === "defineComponentHandlers" || factory === "defineFormHandlers") factories.set(name.text, factory);
     }
   }
 
@@ -49,15 +58,22 @@ function setupBags(descriptor: SFCDescriptor) {
   for (const statement of script.statements) {
     if (!ts.isVariableStatement(statement) || !(statement.declarationList.flags & ts.NodeFlags.Const)) continue;
     for (const { name, initializer } of statement.declarationList.declarations) {
-      if (!ts.isIdentifier(name) || !initializer || references.get(name.text) !== 1) continue;
-      const expression = initializer;
-      let keys = literalKeys(expression, false);
-      if (ts.isCallExpression(expression) && ts.isIdentifier(expression.expression) && factories.has(expression.expression.text)) {
-        const [, handlers, submission] = expression.arguments;
-        keys = literalKeys(handlers, false)?.map(toHandlerKey);
-        if (keys && submission) keys.push("submit");
+      if (!initializer) continue;
+      let keys = literalKeys(initializer, false);
+      if (ts.isCallExpression(initializer) && ts.isIdentifier(initializer.expression)) {
+        const factory = factories.get(initializer.expression.text);
+        if (factory === "defineComponentHandlers") keys = literalKeys(initializer.arguments[1], false)?.map(toHandlerKey);
+        if (factory === "defineFormHandlers" && ts.isObjectBindingPattern(name)) {
+          const formKeys = formBindingKeys(initializer.arguments[0]);
+          for (const element of name.elements) {
+            const property = element.propertyName ?? element.name;
+            if (formKeys && !element.dotDotDotToken && !element.initializer && ts.isIdentifier(element.name)
+              && (ts.isIdentifier(property) || ts.isStringLiteral(property)) && property.text === "bindings"
+              && references.get(element.name.text) === 1) bags.set(element.name.text, formKeys);
+          }
+        }
       }
-      if (keys) bags.set(name.text, keys);
+      if (keys && ts.isIdentifier(name) && references.get(name.text) === 1) bags.set(name.text, keys);
     }
   }
   return bags;

@@ -1,20 +1,20 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
+import { defineFormHandlers } from "@connextable/ui";
 import { object, string } from "valibot";
 import { ref } from "vue";
 import source from "./FormSubmitExample.vue?example-code&raw";
 
 const submitted = ref("");
-const schema = object({ name: string() });
 
-const form = defineComponentHandlers("Form", {
-  reset() {
-    submitted.value = "";
-  },
-}, {
-  schema,
+const { schema, bindings: form } = defineFormHandlers({
+  schema: object({ name: string() }),
   submit({ value }) {
     submitted.value = value.name;
+  },
+  events: {
+    reset() {
+      submitted.value = "";
+    },
   },
 });
 </script>
@@ -23,7 +23,7 @@ const form = defineComponentHandlers("Form", {
   <PlaygroundExample
     id="form-submit"
     title="타입이 지정된 값 제출하기"
-    description="필드의 name을 스키마 키와 맞춥니다. defineComponentHandlers의 제출 핸들러는 스키마 출력에서 value 타입을 추론합니다."
+    description="필드의 name을 스키마 키와 맞춥니다. defineFormHandlers가 반환한 schema를 Form에 연결하면, 검증과 변환을 마친 값을 submit의 value에서 받습니다."
     :source="source"
     copy-footer
   >

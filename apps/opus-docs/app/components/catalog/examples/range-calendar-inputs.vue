@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
+import { defineFormHandlers } from "@connextable/ui";
 import { object, optional, string } from "valibot";
 import { ref } from "vue";
 
@@ -9,10 +9,9 @@ const stay = ref({
 });
 const submitted = ref("");
 
-const schema = object({ stay: optional(object({ start: optional(string()), end: optional(string()) })) });
 
-const form = defineComponentHandlers("Form", {}, {
-  schema,
+const { schema, bindings: form } = defineFormHandlers({
+  schema: object({ stay: optional(object({ start: optional(string()), end: optional(string()) })) }),
   submit({ value: values }) {
     const { start, end } = values.stay ?? {};
     submitted.value = start && end ? `${start} – ${end}` : "";

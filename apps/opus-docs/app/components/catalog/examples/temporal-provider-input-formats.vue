@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers, type DateTimeValue, type TemporalInputFormats } from "@connextable/ui";
+import { defineFormHandlers, type DateTimeValue, type TemporalInputFormats } from "@connextable/ui";
 import { ref } from "vue";
 
 const inputFormats: TemporalInputFormats = {
@@ -13,7 +13,7 @@ const time = ref({ hour: 17, minute: 30, second: 0, millisecond: 0 });
 const appointment = ref<DateTimeValue | null>({ date: date.value, time: time.value });
 const submitted = ref("");
 
-const form = defineComponentHandlers("Form", {}, {
+const { bindings: form } = defineFormHandlers({
   submit({ value: values }) {
     submitted.value = JSON.stringify(values);
   },

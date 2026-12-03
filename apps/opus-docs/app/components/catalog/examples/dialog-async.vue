@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers, useAsyncAction } from "@connextable/ui";
+import { defineComponentHandlers, defineFormHandlers, useAsyncAction } from "@connextable/ui";
 import { computed, ref, useId } from "vue";
 
 const open = ref(false);
@@ -28,7 +28,7 @@ const dialogHandlers = defineComponentHandlers("Dialog", {
   },
 });
 
-const form = defineComponentHandlers("Form", {}, {
+const { bindings: form } = defineFormHandlers({
   async submit() {
     if (saving.value || !canSave.value) return;
     const outcome = await run(draft.value.trim());

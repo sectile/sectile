@@ -1,8 +1,5 @@
-import type { FormSchema, FormSchemaOutput } from "@sectile/vue/form";
 import { shallowReadonly, shallowRef, toHandlerKey, type ShallowRef, type VNodeProps } from "vue";
 import type { ComponentProps, ComponentSource, NamedKeysOnly, ResolveComponent } from "./component-types";
-import type { FormSubmissionHandler } from "./components/form/form-events";
-import type { Form } from "./library-exports";
 
 type Handler = (...args: never[]) => unknown;
 type ListenerKey<Name extends string> = `on${Capitalize<Name>}`;
@@ -30,26 +27,13 @@ type Listeners<Source> = ListenerProps<NamedKeysOnly<ComponentProps<ResolveCompo
 export type ComponentHandlers<Source extends ComponentSource> =
   keyof Listeners<Source> extends never ? EmptyHandlers : Listeners<Source>;
 
-type ListenerBindings<Handlers> = {
+export type ListenerBindings<Handlers> = {
   [Name in keyof Handlers as Name extends string ? ListenerKey<Name> : never]: Handlers[Name];
 };
 
 type ExtraKeys<Actual, Expected> = Actual extends unknown ? Exclude<keyof Actual, keyof Expected> : never;
 // Apply exactness after contextual typing has inferred the callbacks.
-type CheckKeys<Actual, Expected> = ExtraKeys<Actual, Expected> extends never ? [] : [never];
-
-type FormValues<Schema> = Schema extends FormSchema<object, object> ? FormSchemaOutput<Schema> : Record<string, unknown>;
-
-/** 세 번째 인자의 submit은 Form의 검증된 값을 처리합니다. schema는 제출값 타입을 추론하는 데 사용합니다. */
-export function defineComponentHandlers<
-  Handlers extends object,
-  const Schema extends FormSchema<object, object> | undefined = undefined,
->(
-  component: "Form" | typeof Form,
-  handlers: ComponentHandlers<"Form"> & Handlers,
-  options: { schema?: Schema; submit: FormSubmissionHandler<FormValues<NoInfer<Schema>>> },
-  ...extra: CheckKeys<Handlers, ComponentHandlers<"Form">>
-): ListenerBindings<Handlers> & { submit: FormSubmissionHandler<FormValues<Schema>> };
+export type CheckKeys<Actual, Expected> = ExtraKeys<Actual, Expected> extends never ? [] : [never];
 
 /**
  * 라이브러리의 공개 이름, Vue에 타입을 등록한 전역 이름, 또는 가져온 Vue 컴포넌트를 전달합니다.
@@ -63,9 +47,8 @@ export function defineComponentHandlers<
   handlers: ComponentHandlers<Source> & Handlers,
   ...extra: CheckKeys<Handlers, ComponentHandlers<Source>>
 ): ListenerBindings<Handlers>;
-export function defineComponentHandlers(_component: ComponentSource, handlers: object, options?: { submit: Handler }): object {
-  const listeners = Object.fromEntries(Object.entries(handlers).map(([name, handler]) => [toHandlerKey(name), handler]));
-  return options ? { ...listeners, submit: options.submit } : listeners;
+export function defineComponentHandlers(_component: ComponentSource, handlers: object): object {
+  return Object.fromEntries(Object.entries(handlers).map(([name, handler]) => [toHandlerKey(name), handler]));
 }
 
 type ObservableName<Source> = {

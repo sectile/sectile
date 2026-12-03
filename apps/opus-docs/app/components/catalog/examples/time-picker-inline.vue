@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { defineComponentHandlers, type TimeValue } from "@connextable/ui";
+import { defineFormHandlers, type TimeValue } from "@connextable/ui";
 import { ref } from "vue";
 
 const time = ref<TimeValue | null>(null);
 const submitted = ref("");
 
-const form = defineComponentHandlers("Form", {}, {
+const { bindings: form } = defineFormHandlers({
   submit({ value: values }) {
     submitted.value = String(values.arrival ?? "");
   },

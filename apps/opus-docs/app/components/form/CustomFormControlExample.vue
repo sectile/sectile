@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers, defineStyleRecipe } from "@connextable/ui";
+import { defineFormHandlers, defineStyleRecipe } from "@connextable/ui";
 import { ref } from "vue";
 
 const initial = "OPS-2026";
@@ -22,13 +22,14 @@ function resetReference() {
   reference.value = initial;
 }
 
-const form = defineComponentHandlers("Form", {
-  reset() {
-    message.value = "";
-  },
-}, {
+const { bindings: form } = defineFormHandlers({
   submit({ value: values }) {
     message.value = typeof values.reference === "string" ? `참조 번호 ${values.reference} 제출 완료` : "제출된 참조 번호 없음";
+  },
+  events: {
+    reset() {
+      message.value = "";
+    },
   },
 });
 </script>

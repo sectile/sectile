@@ -1,22 +1,21 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
+import { defineFormHandlers } from "@connextable/ui";
 import { array, minLength, object, optional, pipe, string, transform, union } from "valibot";
 import { ref } from "vue";
 
 const channels = ["메일", "문자", "앱"];
 const submitted = ref("");
 
-const schema = object({
-  channels: pipe(
-    optional(union([string(), array(string())]), []),
-    transform(value => typeof value === "string" ? [value] : value),
-    minLength(1, "알림 채널을 하나 이상 선택하세요."),
-  ),
-});
 const succeeded = ref(false);
 
-const form = defineComponentHandlers("Form", {}, {
-  schema,
+const { schema, bindings: form } = defineFormHandlers({
+  schema: object({
+    channels: pipe(
+      optional(union([string(), array(string())]), []),
+      transform(value => typeof value === "string" ? [value] : value),
+      minLength(1, "알림 채널을 하나 이상 선택하세요."),
+    ),
+  }),
   submit({ value: values }) {
     submitted.value = values.channels.join(", ");
   },

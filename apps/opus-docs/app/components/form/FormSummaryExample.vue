@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
+import { defineFormHandlers } from "@connextable/ui";
 
-const form = defineComponentHandlers("Form", {}, {
+const { bindings: form } = defineFormHandlers({
   submit() {
     return { ok: false, failure: { message: "잠시 후 다시 시도해 주세요." } };
   },

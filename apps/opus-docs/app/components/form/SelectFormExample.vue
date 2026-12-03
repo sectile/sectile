@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
+import { defineFormHandlers } from "@connextable/ui";
 import { ref } from "vue";
 
 const options = [
@@ -11,13 +11,14 @@ const submitted = ref("");
 const initialDensity = "standard";
 const density = ref<string | null>(initialDensity);
 
-const form = defineComponentHandlers("Form", {
-  reset() {
-    density.value = initialDensity;
-  },
-}, {
+const { bindings: form } = defineFormHandlers({
   submit({ value: values }) {
     submitted.value = String(values.density || "미선택");
+  },
+  events: {
+    reset() {
+      density.value = initialDensity;
+    },
   },
 });
 </script>

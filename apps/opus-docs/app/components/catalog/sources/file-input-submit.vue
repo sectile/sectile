@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
+import { defineFormHandlers } from "@connextable/ui";
 const emit = defineEmits<{ submit: [attachment: File | null] }>();
 
-const form = defineComponentHandlers("Form", {}, {
+const { bindings: form } = defineFormHandlers({
   submit({ value }) {
     const attachment = value.attachment;
     emit("submit", attachment instanceof File && attachment.name ? attachment : null);

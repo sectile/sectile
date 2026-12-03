@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers, useAsyncAction } from "@connextable/ui";
+import { defineFormHandlers, useAsyncAction } from "@connextable/ui";
 import { ref } from "vue";
 
 const saveWork = useAsyncAction(async (_: void, { signal }) => {
@@ -9,7 +9,7 @@ const saveWork = useAsyncAction(async (_: void, { signal }) => {
 
 const succeeded = ref(false);
 
-const form = defineComponentHandlers("Form", {}, {
+const { bindings: form } = defineFormHandlers({
   async submit() {
     const outcome = await saveWork.run();
     return outcome.status === "succeeded"

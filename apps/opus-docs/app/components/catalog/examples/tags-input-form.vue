@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
+import { defineFormHandlers } from "@connextable/ui";
 import { ref } from "vue";
 
 const submitted = ref("");
@@ -7,14 +7,15 @@ const submitted = ref("");
 const initialTags = ["프로젝트", "회의"];
 const tags = ref<readonly string[]>(initialTags);
 
-const form = defineComponentHandlers("Form", {
-  reset() {
-    tags.value = initialTags;
-  },
-}, {
+const { bindings: form } = defineFormHandlers({
   submit({ value: values }) {
     const { topics } = values;
     submitted.value = Array.isArray(topics) ? topics.join(", ") : String(topics ?? "");
+  },
+  events: {
+    reset() {
+      tags.value = initialTags;
+    },
   },
 });
 </script>

@@ -1,17 +1,9 @@
 <script setup lang="ts">
-import { defineComponentHandlers, useComponentTransition } from "@connextable/ui"
+import { defineFormHandlers, useComponentTransition } from "@connextable/ui"
 import { maxValue, object, pipe, regex, string, transform } from "valibot"
 import { watch } from "vue"
 
 const emit = defineEmits<{ trace: [step: "native" | "state" | "submit" | "invalid" | "reset", detail: string, summary?: string] }>()
-const schema = object({
-  quantity: pipe(
-    string(),
-    regex(/^[1-9]\d*$/, "1 이상의 정수를 입력하세요."),
-    transform(Number),
-    maxValue(99, "99 이하의 값을 입력하세요."),
-  ),
-})
 const { latest, transition } = useComponentTransition("Form", "state")
 watch(latest, change => {
   if (!change) return
@@ -22,17 +14,25 @@ watch(latest, change => {
   const summary = `${from} → ${to}`
   emit("trace", step, current.dirty ? `${summary} / 입력 변경됨` : summary, summary)
 }, { flush: "sync" })
-const formHandlers = defineComponentHandlers("Form", {
-  submit(event) {
-    emit("trace", "native", `${event.type} / ${event.submitter?.textContent?.trim() ?? "제출"}`)
-  },
-  reset() {
-    emit("trace", "reset", "입력값과 검증 상태를 초기화함")
-  },
-}, {
-  schema,
+const { schema, bindings: formHandlers } = defineFormHandlers({
+  schema: object({
+    quantity: pipe(
+      string(),
+      regex(/^[1-9]\d*$/, "1 이상의 정수를 입력하세요."),
+      transform(Number),
+      maxValue(99, "99 이하의 값을 입력하세요."),
+    ),
+  }),
   submit({ value }) {
     emit("trace", "submit", `value.quantity: ${value.quantity} (${typeof value.quantity})`)
+  },
+  events: {
+    submit(event) {
+      emit("trace", "native", `${event.type} / ${event.submitter?.textContent?.trim() ?? "제출"}`)
+    },
+    reset() {
+      emit("trace", "reset", "입력값과 검증 상태를 초기화함")
+    },
   },
 })
 </script>

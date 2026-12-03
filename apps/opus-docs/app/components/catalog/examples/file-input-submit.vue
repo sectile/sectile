@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
+import { defineComponentHandlers, defineFormHandlers } from "@connextable/ui";
 import { ref, useTemplateRef } from "vue";
 
 const input = useTemplateRef("file");
@@ -11,7 +11,7 @@ const selectSampleHandlers = defineComponentHandlers("Button", {
   },
 });
 
-const form = defineComponentHandlers("Form", {}, {
+const { bindings: form } = defineFormHandlers({
   submit({ value: values }) {
     const file = values.attachment;
     submitted.value = file instanceof File && file.name ? `제출한 파일 ${file.name}` : "첨부 없음";

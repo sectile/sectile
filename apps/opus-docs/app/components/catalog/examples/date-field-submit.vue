@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
+import { defineFormHandlers } from "@connextable/ui";
 import { ref } from "vue";
 
 const submitted = ref("");
 
 const selectedDate = ref({ year: 2026, month: 8, day: 22 });
 
-const form = defineComponentHandlers("Form", {}, {
+const { bindings: form } = defineFormHandlers({
   submit({ value: values }) {
     submitted.value = String(values.date ?? "");
   },

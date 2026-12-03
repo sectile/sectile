@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createFileUploadAdapter, defineComponentHandlers, type ControlSize } from "@connextable/ui";
+import { createFileUploadAdapter, defineFormHandlers, type ControlSize } from "@connextable/ui";
 import { computed, ref, useId, useTemplateRef, watch } from "vue";
 
 const groups = [
@@ -65,14 +65,15 @@ const queueLabelId = useId();
 
 const submitted = ref("");
 watch(group, () => { submitted.value = ""; });
-const textForm = defineComponentHandlers("Form", {
-  reset() {
-    contact.value = { email: "", channel: "email" };
-    submitted.value = "";
-  },
-}, {
+const { bindings: textForm } = defineFormHandlers({
   submit({ value }) {
     submitted.value = `제출한 표시 이름 ${value.displayName}`;
+  },
+  events: {
+    reset() {
+      contact.value = { email: "", channel: "email" };
+      submitted.value = "";
+    },
   },
 });
 </script>

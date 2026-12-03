@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {
-  createDataGridComponents, createDataTableComponents, createTableData, defineComponentHandlers, useComponentEvent,
+  createDataGridComponents, createDataTableComponents, createTableData, defineComponentHandlers, defineFormHandlers, useComponentEvent,
 } from "@connextable/ui";
 import { object, pipe, string, transform } from "valibot";
 
@@ -41,16 +41,14 @@ const inputHandlers = defineComponentHandlers("FileInput", {
   "select": ({ value, detail }) => { expectType<readonly File[]>(value); expectType<string>(detail.source); },
   "reject": ({ error }) => expectType<string>(error.code),
 });
-const schema = object({ quantity: pipe(string(), transform(Number)) });
-const formHandlers = defineComponentHandlers("Form", {
-  submit: event => expectType<SubmitEvent>(event),
-}, {
-  schema,
+const { schema, bindings: formHandlers } = defineFormHandlers({
+  schema: object({ quantity: pipe(string(), transform(Number)) }),
   submit({ value }) {
     expectType<number>(value.quantity);
     // @ts-expect-error The handler receives the validated output, after transformation.
     expectType<string>(value.quantity);
   },
+  events: { submit: event => expectType<SubmitEvent>(event) },
 });
 // @ts-expect-error State transitions use the transition prop.
 useComponentEvent("FileInput", "dragState");

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers, DateTimeRangeField as UIDateTimeRangeField } from "@connextable/ui";
+import { defineFormHandlers, DateTimeRangeField as UIDateTimeRangeField } from "@connextable/ui";
 import { object, optional, string } from "valibot";
 import { ref } from "vue";
 
@@ -12,10 +12,9 @@ const range = ref<Range | null>(initialRange);
 const submitted = ref("");
 
 const endpoint = optional(object({ date: optional(string()), time: optional(string()) }));
-const schema = object({ period: optional(object({ start: endpoint, end: endpoint })) });
 
-const form = defineComponentHandlers("Form", {}, {
-  schema,
+const { schema, bindings: form } = defineFormHandlers({
+  schema: object({ period: optional(object({ start: endpoint, end: endpoint })) }),
   submit({ value: values }) {
     const { start, end } = values.period ?? {};
     submitted.value = start?.date && start.time && end?.date && end.time

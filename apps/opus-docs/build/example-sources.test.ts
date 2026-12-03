@@ -309,13 +309,15 @@ test("live example code puts both tags on separate lines for plain text", () => 
 
 test("example Vue bindings shorten matching names and move disjoint, stable spreads first", async () => {
   const source = `<script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui"
+import { defineComponentHandlers, defineFormHandlers } from "@connextable/ui"
 const listeners = defineComponentHandlers("Form", { submit: observe })
-const managed = defineComponentHandlers("Form", {}, { submit: manage })
+const { bindings: managed } = defineFormHandlers({ submit: manage })
+const { schema, bindings: typedForm } = defineFormHandlers({ schema: quantitySchema, submit: manage, events: { reset() {} } })
 </script>
 <template>
   <UIForm :row-id="rowId" :transition="transition" v-bind="listeners" :submit="save" />
   <UIForm :submit="save" v-bind="managed" />
+  <UIForm :schema="schema" v-bind="typedForm" />
   <Widget :value="model.value" :[payload]="payload" :id.prop="id" />
   <Widget title="Read" v-bind="{ size: 'sm' }" />
   <Widget :size="size" v-bind="{ size: 'sm' }" />
@@ -328,6 +330,7 @@ const managed = defineComponentHandlers("Form", {}, { submit: manage })
   const code = await formatExample(source);
   assert.match(code, /<UIForm v-bind="listeners" :row-id :transition :submit="save"/);
   assert.match(code, /<UIForm :submit="save" v-bind="managed"/);
+  assert.match(code, /<UIForm v-bind="typedForm" :schema/);
   assert.match(code, /:value="model.value" :\[payload\]="payload" :id.prop="id"/);
   assert.match(code, /<Widget v-bind="\{ size: 'sm' \}" title="Read"/);
   assert.match(code, /<Widget :size v-bind="\{ size: 'sm' \}"/);
@@ -344,11 +347,11 @@ const managed = defineComponentHandlers("Form", {}, { submit: manage })
   }
 });
 
-test("the copyable Form example binds managed submission and reset with the handler helper", async () => {
+test("the copyable Form example binds the schema and handlers from the dedicated helper", async () => {
   const source = await readFile(new URL("../app/components/form/FormSubmitExample.vue", import.meta.url), "utf8");
   const code = await formatExample(source);
   const { used, rootProps } = exampleUses(code, "Form", []);
-  assert.match(code, /defineComponentHandlers\(\s*"Form",/);
+  assert.match(code, /const\s*\{\s*schema\s*,\s*bindings:\s*form\s*\}\s*=\s*defineFormHandlers\(/);
   assert.match(code, /<UIForm\s+v-bind="form"\s+:schema/);
   assert.doesNotMatch(code, /(?:@reset|:submit)=/);
   assert.ok(used.has("@reset"));

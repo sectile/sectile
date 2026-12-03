@@ -1,14 +1,13 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
+import { defineFormHandlers } from "@connextable/ui";
 import { object, string } from "valibot";
 import { ref } from "vue";
 
-const schema = object({ author: object({ firstName: string(), lastName: string() }) });
 const author = ref({ firstName: "", lastName: "" });
 const submitted = ref("");
 
-const form = defineComponentHandlers("Form", {}, {
-  schema,
+const { schema, bindings: form } = defineFormHandlers({
+  schema: object({ author: object({ firstName: string(), lastName: string() }) }),
   submit({ value: values }) {
     submitted.value = `${values.author.firstName} ${values.author.lastName}`;
   },

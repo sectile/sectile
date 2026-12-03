@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
+import { defineComponentHandlers, defineFormHandlers } from "@connextable/ui";
 import { computed, nextTick, ref, useId } from "vue";
 
 const initialFiles = [
@@ -43,7 +43,7 @@ function fileMenuHandlers(file: typeof initialFiles[number]) {
   });
 }
 
-const form = defineComponentHandlers("Form", {}, {
+const { bindings: form } = defineFormHandlers({
   submit() {
     const name = draft.value.trim();
     if (!name) return;

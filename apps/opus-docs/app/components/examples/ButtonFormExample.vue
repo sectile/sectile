@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
+import { defineFormHandlers } from "@connextable/ui";
 import { ref, useId } from "vue";
 import source from "./ButtonFormExample.vue?example-code&raw";
 
@@ -8,14 +8,15 @@ const initialName = "민지";
 const name = ref(initialName);
 const submitted = ref<string | null>(null);
 
-const form = defineComponentHandlers("Form", {
-  reset() {
-    name.value = initialName;
-    submitted.value = null;
-  },
-}, {
+const { bindings: form } = defineFormHandlers({
   submit() {
     submitted.value = name.value;
+  },
+  events: {
+    reset() {
+      name.value = initialName;
+      submitted.value = null;
+    },
   },
 });
 </script>

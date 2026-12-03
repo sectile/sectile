@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
+import { defineFormHandlers } from "@connextable/ui";
 import { ref, useId, useTemplateRef, watch } from "vue";
 
 const tasks = ref(["보류 주문 확인"]);
@@ -18,7 +18,7 @@ function validate(value: Record<string, unknown>) {
   return {};
 }
 
-const form = defineComponentHandlers("Form", {}, {
+const { bindings: form } = defineFormHandlers({
   submit({ value }) {
     tasks.value = [...tasks.value, String(value.title).trim()];
     open.value = false;

@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
+import { defineFormHandlers } from "@connextable/ui";
 import { object, picklist, string } from "valibot";
 import { ref } from "vue";
 
-const schema = object({ contact: object({ address: string(), channel: picklist(["email", "chat"]) }) });
 const contact = ref({ address: "", channel: "email" as string | null });
 const channels = [
   { value: "email", label: "이메일" },
@@ -11,8 +10,8 @@ const channels = [
 ];
 const submitted = ref("");
 
-const form = defineComponentHandlers("Form", {}, {
-  schema,
+const { schema, bindings: form } = defineFormHandlers({
+  schema: object({ contact: object({ address: string(), channel: picklist(["email", "chat"]) }) }),
   submit({ value: values }) {
     submitted.value = `${values.contact.address} (${values.contact.channel})`;
   },
