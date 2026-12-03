@@ -50,6 +50,20 @@ export default defineNuxtConfig({
       alias: [{ find: /^@connextable\/ui$/, replacement: fileURLToPath(new URL("../../packages/ui/src/build.ts", import.meta.url)) }],
     } : undefined,
     plugins: [
+      {
+        name: "docs-css-sourcemap",
+        config(config) {
+          const css = config.css;
+          if (css?.devSourcemap === undefined) return;
+
+          // Nuxt still supplies the old option to both Vite environments.
+          const dev = config.dev ??= {};
+          if (typeof dev.sourcemap !== "boolean") {
+            dev.sourcemap = { ...dev.sourcemap, css: dev.sourcemap?.css ?? css.devSourcemap };
+          }
+          delete css.devSourcemap;
+        },
+      },
       highlightExamples(),
       interactionStyles(docsDev ? fileURLToPath(new URL("styles.css", devUi)) : undefined),
       catalogReferenceExamples(),
