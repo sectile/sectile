@@ -28,6 +28,31 @@
   font: 500 var(--ui-font-size-body)/1.35 var(--ui-font-sans);
 }
 
+.ui-form[data-layout="horizontal"] {
+  container: ui-form / inline-size;
+}
+
+@container ui-form (inline-size >= 36rem) {
+  .ui-form-field:has(> .ui-form-field__label:not(legend)) {
+    grid-template-columns: var(--ui-form-label-width, 14rem) minmax(0, 1fr);
+    align-items: start;
+    column-gap: var(--ui-space-md);
+
+    > .ui-form-field__label {
+      grid-column: 1;
+      grid-row: 1;
+      align-self: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    > :not(.ui-form-field__label) {
+      grid-column: 2;
+    }
+  }
+}
+
 :where([data-scope$="-range-field"][data-part="root"]:has(> label + label)) {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

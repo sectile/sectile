@@ -5,7 +5,7 @@ import { provideFormControlReset } from "@sectile/vue/form-boundary";
 import { useTemporalEditingFormatter } from "@sectile/vue/temporal/temporal-provider";
 import { computed, defineComponent, h, inject, mergeProps, provide, shallowRef, type Component, type ComputedRef, type InjectionKey, type PropType } from "vue";
 import { useFieldClear } from "../clear/clearable";
-import { fieldRecipe } from "../control-recipes";
+import { controlRecipe, controlSizeProp, fieldRecipe, type WithControlSize } from "../control-recipes";
 
 type TemporalInputKind = "date" | "date-time-date" | "time" | "date-time-time" | "date-time";
 type Formatter = ReturnType<typeof useTemporalEditingFormatter>;
@@ -94,17 +94,17 @@ function normalize(text: string, kind: TemporalInputKind, precision: TimeFieldPr
   return date && fitsPrecision && time ? formatDateTimeFieldValue({ date: date.date, time }, dateTimeFormat) : undefined;
 }
 
-export function withTemporalEditingFormat<T extends Component>(part: T): T {
+export function withTemporalEditingFormat<T extends Component>(part: T): WithControlSize<T> {
   const metadata = part as T & { __sectileFormLabelMode?: "for" | "labelledby" };
   return defineComponent({
     inheritAttrs: false,
     __sectileFormLabelMode: metadata.__sectileFormLabelMode,
-    props: { format: Object as PropType<EditingFormat> },
+    props: { format: Object as PropType<EditingFormat>, size: controlSizeProp },
     setup(props, { attrs, slots }) {
       provideTemporalEditingFormat(() => props.format);
-      return () => h(part, { ...attrs, format: props.format }, slots);
+      return () => h(part, { ...attrs, ...(props.size && controlRecipe({ size: props.size }).root), format: props.format }, slots);
     },
-  }) as unknown as T;
+  }) as unknown as WithControlSize<T>;
 }
 
 export function withTemporalEditing<T extends Component>(

@@ -4,11 +4,12 @@ import { createCommentVNode, createSSRApp, Fragment, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { renderedElements } from "./rendered-markup.mjs";
 import {
-  Button as UIButton, Calendar as UICalendar, DateField as UIDateField, DateFieldCell as UIDateFieldCell, DateFieldContent as UIDateFieldContent, DateFieldGrid as UIDateFieldGrid, DateFieldTrigger as UIDateFieldTrigger, DescriptionList as UIDescriptionList,
+  Button as UIButton, Calendar as UICalendar, Combobox as UICombobox, DateField as UIDateField, DateFieldCell as UIDateFieldCell, DateFieldContent as UIDateFieldContent, DateFieldGrid as UIDateFieldGrid, DateFieldTrigger as UIDateFieldTrigger, DescriptionList as UIDescriptionList,
   DateRangeField as UIDateRangeField,
   DateTimeField as UIDateTimeField, DateTimeRangeField as UIDateTimeRangeField,
   Dialog, DialogContent, DialogDescription, DialogTitle,
-  Form as UIForm, FormField as UIFormField, Input as UIInput, Listbox as UIListbox, RangeCalendar as UIRangeCalendar, Rating as UIRating, Ruler as UIRuler,
+  Form as UIForm, FormField as UIFormField, Input as UIInput, Listbox as UIListbox, RangeCalendar as UIRangeCalendar, Rating as UIRating,
+  Ruler as UIRuler,
   Select as UISelect, Stepper as UIStepper, TemporalProvider as UITemporalProvider, TimeField as UITimeField, TimeRangeField as UITimeRangeField, ToggleButton as UIToggleButton, Toolbar as UIToolbar, ToolbarItem as UIToolbarItem,
 } from "@connextable/ui";
 
@@ -161,6 +162,22 @@ test("standalone inputs and selection controls expose their label", async () => 
   assert.match(listbox, /aria-label="Environment"/);
   const rating = await render(UIRating, { label: "Satisfaction", items: ["1", "2", "3"] });
   assert.match(rating, /aria-label="Satisfaction"/);
+});
+
+test("composed fields size the visible input and its clear-button frame together", async () => {
+  const combobox = renderedElements(await render(UICombobox, { id: "environment", items: [], clearable: true, size: "sm" }));
+  const search = combobox.find(({ tag, attrs }) => tag === "input" && attrs.get("id") === "environment");
+  assert.equal(search?.attrs.get("data-ui-control-size"), "sm");
+  assert.equal(search.parent?.attrs.get("data-ui-control-size"), "sm");
+
+  const nativeDate = renderedElements(await render(UIDateField, { id: "delivery", native: true, clearable: true, size: "lg" }));
+  const dateInput = nativeDate.find(({ tag, attrs }) => tag === "input" && attrs.get("id") === "delivery");
+  assert.equal(dateInput?.attrs.get("data-ui-control-size"), "lg");
+  assert.equal(dateInput.parent?.attrs.get("data-ui-control-size"), "lg");
+
+  const dateRange = renderedElements(await render(UIDateRangeField, { defaultValue: dates, picker: true, clearable: true, size: "sm" }));
+  const anchor = dateRange.find(({ attrs }) => attrs.get("data-part") === "anchor");
+  assert.equal(anchor?.attrs.get("data-ui-control-size"), "sm");
 });
 
 test("composed calendar buttons supply localized names and respect custom controls", async () => {

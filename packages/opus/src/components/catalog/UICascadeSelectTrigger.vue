@@ -2,13 +2,13 @@
 import { CascadeSelectTrigger } from "@sectile/vue/cascade-select";
 import type { MenuPartProps } from "@sectile/vue/menu";
 import { mergeProps } from "vue";
-import { fieldRecipe } from "../control-recipes";
+import { fieldRecipe, type ControlSize } from "../control-recipes";
 import UIControlClearFrame from "../clear/UIControlClearFrame.vue";
 import UIPopupTriggerContent from "./UIPopupTriggerContent.vue";
 
 defineOptions({ inheritAttrs: false });
 const { as, asChild, size = "md", variant = "outline" } = defineProps<MenuPartProps & {
-  size?: "sm" | "md" | "lg";
+  size?: ControlSize;
   variant?: "outline" | "soft";
 }>();
 </script>

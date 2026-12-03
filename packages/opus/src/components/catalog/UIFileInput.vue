@@ -17,7 +17,7 @@ import UIButton from "../button/UIButton.vue";
 import UIClearButton from "../clear/UIClearButton.vue";
 import type { ClearableProps } from "../clear/clearable";
 import { definedControlAttrs, inputStateAttrs } from "../control-attrs";
-import { controlRecipe } from "../control-recipes";
+import { controlRecipe, type ControlSize } from "../control-recipes";
 import { attributeVariants, defineRecipe } from "../recipe-variants";
 import type { FileInputDragTransitionContext, FileInputEvents, FileInputExpose } from "./file-input-events";
 import UIFileRow from "./UIFileRow.vue";
@@ -29,7 +29,7 @@ const props = withDefaults(defineProps<Omit<FileInputRootProps, "policy"> & Clea
   pickerLabel?: string;
   variant?: "compact" | "card";
   preview?: boolean;
-  size?: "sm" | "md" | "lg";
+  size?: ControlSize;
   accept?: string;
   multiple?: boolean;
   maxFiles?: number;

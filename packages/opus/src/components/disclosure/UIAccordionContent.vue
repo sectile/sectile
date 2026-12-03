@@ -33,6 +33,10 @@ const motion = useAppearanceMotion(() => !forcePresent);
   border-radius: var(--ui-expandable-radius);
 }
 
+:where([data-scope="accordion"][data-part="item"]) {
+  background-color: var(--ui-color-surface);
+}
+
 [data-scope="accordion"][data-part="header"] {
   margin: 0;
   font-size: inherit;

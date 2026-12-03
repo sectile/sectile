@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { TreeSelectInput } from "@sectile/vue/tree-select";
+import { computed } from "vue";
 import UIFieldClear from "../clear/UIFieldClear.vue";
 import UIOpeningIcon from "../UIOpeningIcon.vue";
+import { controlRecipe, type ControlSize } from "../control-recipes";
 import { defineRecipe } from "../recipe-variants";
 
 defineOptions({ inheritAttrs: false });
-defineProps<{ selected?: boolean; asChild?: boolean }>();
+const props = defineProps<{ selected?: boolean; asChild?: boolean; size?: ControlSize }>();
+const sizeAttrs = computed(() => controlRecipe({ size: props.size }).root);
 
 const treeSelectFieldRecipe = defineRecipe({
   slots: { root: { class: "ui-tree-select-field" } },
@@ -14,8 +17,8 @@ const treeSelectFieldRecipe = defineRecipe({
 </script>
 
 <template>
-  <div v-bind="treeSelectFieldRecipe({ selection: selected ? 'hasValue' : undefined }).root">
-    <TreeSelectInput v-bind="$attrs" :as-child="asChild"><slot /></TreeSelectInput>
+  <div v-bind="{ ...treeSelectFieldRecipe({ selection: selected ? 'hasValue' : undefined }).root, ...sizeAttrs }">
+    <TreeSelectInput v-bind="{ ...$attrs, ...sizeAttrs }" :as-child="asChild"><slot /></TreeSelectInput>
     <UIFieldClear v-if="!asChild" />
     <UIOpeningIcon class="ui-tree-select-field__indicator" />
   </div>

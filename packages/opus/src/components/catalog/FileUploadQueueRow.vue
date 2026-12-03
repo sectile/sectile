@@ -6,6 +6,7 @@ import { inputStateAttrs } from "../control-attrs";
 import UIProgress from "../progress/UIProgress.vue";
 import UIFileRow from "./UIFileRow.vue";
 import { useActionBinding } from "../headless/action-binding";
+import type { ControlSize } from "../control-recipes";
 import { createUploadStatusObserver, type FileUploadQueueItemStatusTransitionContext } from "./file-upload-events";
 
 const props = defineProps<{
@@ -14,6 +15,7 @@ const props = defineProps<{
   disabled: boolean;
   readonly: boolean;
   canStart: boolean;
+  size?: ControlSize;
   onStatusChange: (context: FileUploadQueueItemStatusTransitionContext<ID, Receipt>) => void;
 }>();
 const emit = defineEmits<{ start: []; cancel: [] }>();
@@ -53,7 +55,7 @@ const cancel = useActionBinding({
 
 <template>
   <li>
-    <UIFileRow :file="state?.file ?? item.file" v-bind="inputStateAttrs(disabled, readonly)">
+    <UIFileRow :file="state?.file ?? item.file" :size="size" v-bind="inputStateAttrs(disabled, readonly)">
       <template #metadata><small :data-status="status">{{ labels[status] }}</small></template>
       <template v-if="editable && status === 'uploading'" #actions>
         <UIButton size="sm" variant="ghost" :label="`${props.item.file.name} 전송 취소`" :action="cancel">취소</UIButton>

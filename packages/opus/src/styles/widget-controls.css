@@ -13,6 +13,14 @@
   align-items: center;
   max-inline-size: 100%;
   vertical-align: baseline;
+
+  &[data-ui-control-size] {
+    padding: 0;
+
+    > [data-part="preview"] {
+      min-block-size: var(--ui-control-size-height);
+    }
+  }
 }
 
 :where([data-scope="editable"]:is([data-part="preview"], [data-part="input"])) {
@@ -139,15 +147,16 @@
   align-items: center;
   max-inline-size: 100%;
   gap: var(--ui-space-2xs);
+  padding: 0;
 }
 
 :where([data-scope="rating"][data-part="item"]) {
   display: grid;
-  flex: 0 1 var(--ui-control-height-small);
+  flex: 0 1 var(--ui-control-size-height, var(--ui-control-height-small));
   place-items: center;
   align-self: center;
   min-inline-size: 0;
-  min-block-size: var(--ui-control-height-small);
+  min-block-size: var(--ui-control-size-height, var(--ui-control-height-small));
   padding: var(--ui-space-xs);
   border: 0;
   border-radius: var(--ui-radius-sm);
@@ -202,6 +211,7 @@
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
   counter-reset: ui-step;
+  padding: 0;
 }
 
 :where([data-scope="stepper"][data-part="list"][aria-orientation="vertical"]) {
@@ -215,6 +225,7 @@
   justify-items: center;
   gap: var(--ui-space-xs);
   min-inline-size: 0;
+  min-block-size: var(--ui-control-size-height, var(--ui-control-height-small));
   padding: var(--ui-space-xs) var(--ui-space-2xs);
   border: 0;
   border-radius: var(--ui-radius-sm);
@@ -275,6 +286,7 @@
   padding: var(--ui-space-md);
   border: 1px solid var(--ui-color-divider);
   border-radius: var(--ui-control-radius);
+  background-color: var(--ui-color-surface);
 }
 
 :where([data-scope="stepper"][data-part="content"]) > :where(p) {
@@ -293,6 +305,7 @@
   inline-size: 19rem;
   min-inline-size: 0;
   max-inline-size: 100%;
+  padding: 0;
 }
 
 :where([data-scope="color-picker"])[data-part="area"] {
@@ -327,6 +340,7 @@
 
 :where([data-scope="color-picker"][data-part="native-input"]) {
   inline-size: 100%;
+  min-block-size: var(--ui-control-size-height, var(--ui-control-height));
   padding: var(--ui-space-xs);
   cursor: pointer;
 }
@@ -376,7 +390,7 @@
 }
 
 .ui-color-channel input[type="number"] {
-  min-block-size: calc(var(--ui-control-height) - 2 * var(--ui-frame-border-width));
+  min-block-size: calc(var(--ui-control-size-height, var(--ui-control-height)) - 2 * var(--ui-frame-border-width));
   padding-inline-start: var(--ui-space-xs);
   appearance: textfield;
 
@@ -405,6 +419,7 @@
 .ui-color-sample > [data-part="swatch"] {
   box-sizing: border-box;
   block-size: var(--ui-inset-size);
+  min-block-size: 0;
   border-radius: var(--ui-inset-radius);
 }
 

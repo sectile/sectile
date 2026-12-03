@@ -6,13 +6,14 @@ import { defineComponentHandlers } from "../../component-handlers";
 import UIClearButton from "../clear/UIClearButton.vue";
 import type { ClearableProps } from "../clear/clearable";
 import { definedControlAttrs, useInputState } from "../control-attrs";
+import { controlRecipe, type ControlSize } from "../control-recipes";
 
 defineOptions({ inheritAttrs: false, __sectileFormLabelMode: "for" });
 
 type Evaluate = NonNullable<NonNullable<NumberFieldProps["policies"]>["evaluator"]>["evaluate"];
-const { unit, clearable, clearLabel, disabled = undefined, readonly = undefined, required = undefined, min, max, evaluate, ...fieldProps } =
+const { unit, size, clearable, clearLabel, disabled = undefined, readonly = undefined, required = undefined, min, max, evaluate, ...fieldProps } =
   defineProps<Omit<NumberFieldProps, "policies"> & ClearableProps & {
-    unit?: string; placeholder?: string; min?: string; max?: string; evaluate?: Evaluate;
+    unit?: string; size?: ControlSize; placeholder?: string; min?: string; max?: string; evaluate?: Evaluate;
   }>();
 const policies = computed(() => definedControlAttrs({ min, max, evaluator: evaluate ? { evaluate } : undefined }));
 const emit = defineEmits<{ "update:modelValue": [value: string | null] }>();
@@ -81,7 +82,7 @@ const clearHandlers = defineComponentHandlers(UIClearButton, {
 <template>
   <span
     class="ui-number-control"
-    v-bind="state.attrs.value"
+    v-bind="{ ...state.attrs.value, ...(size && controlRecipe({ size }).root) }"
     :class="$attrs.class"
     :style="$attrs.style"
     :data-pointer-focus="pointerFocus || undefined"

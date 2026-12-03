@@ -3,7 +3,7 @@ import { SpinButtonDecrement, SpinButtonIncrement, SpinButtonInput, SpinButtonRo
 import { defineComponent, h, type Component, type PropType } from "vue";
 import { controlFlag, definedControlAttrs } from "../control-attrs";
 import { withPolicyProps, type WithPolicyProps } from "../policy-props";
-import { controlRecipe } from "../control-recipes";
+import { controlRecipe, controlSizeProp, type ControlSize } from "../control-recipes";
 import { attributeVariants, defineRecipe } from "../recipe-variants";
 
 type Instance = InstanceType<typeof SpinButtonRoot>;
@@ -14,7 +14,7 @@ type DefaultProps = {
   required?: boolean;
   placeholder?: string;
   unit?: string;
-  size?: "sm" | "md" | "lg";
+  size?: ControlSize;
   layout?: "stepper" | "field";
 };
 const spinRecipe = defineRecipe({
@@ -31,7 +31,7 @@ const SpinButtonComposition = defineComponent({
     required: { type: Boolean, default: undefined },
     placeholder: String,
     unit: String,
-    size: String as PropType<DefaultProps["size"]>,
+    size: controlSizeProp,
     layout: String as PropType<DefaultProps["layout"]>,
   },
   setup(props, { attrs, slots }) {

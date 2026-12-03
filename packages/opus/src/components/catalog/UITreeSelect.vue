@@ -18,6 +18,7 @@ import { computed, getCurrentInstance, h, ref, useSlots, useTemplateRef } from "
 import { provideClearable, type ClearableProps } from "../clear/clearable";
 import { useControlValue } from "../control-model"
 import { definedControlAttrs, useInputState } from "../control-attrs";
+import type { ControlSize } from "../control-recipes";
 import { defineRecipe } from "../recipe-variants";
 import { renderTreeChoiceRows, type LabeledTreeNode } from "./tree-choice-rows";
 import { UITreeSelectGroup } from "./tree-groups";
@@ -31,6 +32,7 @@ defineOptions({ inheritAttrs: false });
 const props = withDefaults(defineProps<Omit<TreeSelectRootProps<ID>, "nodes" | "policies"> & ClearableProps & {
   nodes: readonly (TreeSelectRootProps<ID>["nodes"][number] & LabeledTreeNode<ID>)[];
   placeholder?: string;
+  size?: ControlSize;
   eligible?: (id: NoInfer<ID>) => boolean;
   selectable?: (id: NoInfer<ID>, leaf: boolean) => boolean;
   closeOnSelect?: boolean;
@@ -62,7 +64,7 @@ const treeSelectRecipe = defineRecipe({
 });
 
 const rootProps = computed(() => {
-  const { clearable: _clearable, clearLabel: _clearLabel, placeholder: _placeholder, eligible, selectable, closeOnSelect, ...nativeProps } = props;
+  const { clearable: _clearable, clearLabel: _clearLabel, placeholder: _placeholder, size: _size, eligible, selectable, closeOnSelect, ...nativeProps } = props;
   return definedControlAttrs({
     ...nativeProps,
     policies: definedControlAttrs({ eligible, selectable, closeOnSelect }),
@@ -219,6 +221,7 @@ defineExpose({
     <template v-else>
       <UITreeSelectField
         v-bind="inputAttrs($attrs)"
+        :size="props.size"
         :placeholder="props.placeholder ?? '검색 또는 선택'"
         :selected="state.value.length > 0"
       />

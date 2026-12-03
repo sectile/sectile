@@ -3,6 +3,7 @@ import { TreeViewDisclosure, TreeViewItem, TreeViewRoot } from "@sectile/vue/tre
 import { computed, defineComponent, h, shallowRef, type Component, type VNodeChild } from "vue";
 import { controlFlag } from "../control-attrs"
 import type { FormControlProps } from "../control-attrs";
+import { controlRecipe, controlSizeProp, type ControlSize } from "../control-recipes";
 import { withPolicyProps, type WithPolicyProps } from "../policy-props";
 import { useCompositeValueForm } from "../form/composite-value";
 import UICheckboxBox from "../selection/UICheckboxBox.vue";
@@ -12,7 +13,7 @@ import { UICheckboxTreeGroup, UITreeViewGroup } from "./tree-groups";
 type LabeledTreeRoot<Root> = Root extends abstract new (...args: never[]) => infer Instance
   ? Instance extends { $props: infer Props }
     ? new () => Omit<Instance, "$props" | "$slots"> & {
-      $props: Omit<Props, "asChild"> & { nodes: readonly LabeledTreeNode[] } &
+      $props: Omit<Props, "asChild"> & { nodes: readonly LabeledTreeNode[]; size?: ControlSize } &
         (Root extends typeof CheckboxTreeRoot ? FormControlProps : object);
       $slots: { item?(state: { id: string; label: string }): VNodeChild };
     }
@@ -28,7 +29,8 @@ function createTreeChoice<Root extends typeof CheckboxTreeRoot | typeof TreeView
     name,
     inheritAttrs: false,
     __sectileFormLabelMode: root === CheckboxTreeRoot ? "labelledby" : undefined,
-    setup(_, { attrs, slots, expose }) {
+    props: { size: controlSizeProp },
+    setup(props, { attrs, slots, expose }) {
       const handle = shallowRef<{ element?: HTMLElement | null; focus?(options?: FocusOptions): void }>();
       const nodes = () => attrs.nodes as readonly LabeledTreeNode[];
       const children = computed(() => treeChildren(nodes()));
@@ -55,10 +57,11 @@ function createTreeChoice<Root extends typeof CheckboxTreeRoot | typeof TreeView
           icon: id => byID.value.get(id)?.icon,
           children: parent => children.value.get(parent) ?? [],
         }) };
-        if (!renderForm) return h(root as Component, { ...attrs, asChild: false, ref: handle }, content);
+        const sizeAttrs = props.size && controlRecipe({ size: props.size }).root;
+        if (!renderForm) return h(root as Component, { ...attrs, ...sizeAttrs, asChild: false, ref: handle }, content);
         const { name: _name, form: _form, required: _required, ...visual } = attrs;
         return renderForm(metadata => h(root as Component, {
-          ...metadata, ...visual, asChild: false, disabled: metadata.disabled, readonly: metadata.readonly, ref: handle,
+          ...metadata, ...visual, ...sizeAttrs, asChild: false, disabled: metadata.disabled, readonly: metadata.readonly, ref: handle,
         }, content));
       };
     },

@@ -138,6 +138,7 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     "#default": note("DisclosureTrigger와 DisclosureContent를 연결합니다.", disclosure),
   },
   form: {
+    layout: note("`horizontal`은 한 줄 라벨과 입력을 두 열에 배치합니다. 폼 너비가 좁아지면 라벨이 입력 위로 이동합니다. `--ui-form-label-width`로 라벨 열 너비를 조절할 수 있습니다.", "form-layout", "vertical"),
     "@submit:form": note("컨텍스트의 value에서 필드 이름으로 제출값을 읽습니다. schema가 있으면 검증하고 변환한 값을 받습니다. detail.event는 제출 제어와 네이티브 이벤트를 제공합니다.", "form-submit"),
     "@reset:form": note("폼을 초기화할 때 호출합니다. 외부에서 관리하는 결과나 입력 상태를 함께 되돌릴 수 있습니다.", "FormReset"),
     "@change:state": note("검증과 제출을 포함한 폼 상태가 바뀔 때 이전 상태, 현재 상태와 사유를 전달합니다.", "form-server-error"),

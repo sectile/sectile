@@ -2,6 +2,7 @@ import { Star } from "@lucide/vue";
 import { RatingItem, RatingRoot } from "@sectile/vue/rating";
 import { defineComponent, h, type Component, type PropType } from "vue";
 import { controlFlag, useInputState } from "../control-attrs";
+import { controlRecipe, controlSizeProp, type ControlSize } from "../control-recipes";
 
 type RatingInstance = InstanceType<typeof RatingRoot>;
 
@@ -10,6 +11,7 @@ export const UIRating = defineComponent({
   __sectileFormLabelMode: "labelledby",
   props: {
     label: String,
+    size: controlSizeProp,
     icon: [Object, Function] as PropType<Component>,
   },
   setup(props, { attrs }) {
@@ -23,6 +25,7 @@ export const UIRating = defineComponent({
       const items = rootAttrs.items as readonly string[];
       return h(RatingRoot, {
         ...rootAttrs,
+        ...(props.size && controlRecipe({ size: props.size }).root),
         asChild: false,
         items,
         required: required.value && editable.value,
@@ -35,5 +38,5 @@ export const UIRating = defineComponent({
     };
   },
 }) as unknown as new () => Omit<RatingInstance, "$props" | "$slots"> & {
-  $props: Omit<RatingInstance["$props"], "asChild" | "clearable"> & { label?: string; icon?: Component };
+  $props: Omit<RatingInstance["$props"], "asChild" | "clearable"> & { label?: string; icon?: Component; size?: ControlSize };
 };

@@ -133,6 +133,7 @@ export { default as OverflowText } from "./components/UIOverflowText.vue";
 export { styleTokens, type StyleToken, type StyleTokenKind, type StyleTokenName } from "./style/style-metadata";
 export { defineStyleRecipe, type StyleBinding, type StyleState } from "./style/style-recipes";
 export { styleColorPairs, styleRoles, type ButtonLayout, type StyleRole, type StyleRoleSlot, type StyleRoleTarget } from "./style/style-roles";
+export type { ControlSize } from "./components/control-recipes";
 export { actionFeature, createComponentOwner, dataFeature, defineComponentContract, defineComponentFeature, styleFeature,
   type ComponentFeature, type ComponentKind, type ComponentOwner } from "./component-contract";
 export { provideComponentOwner, useComponentOwner } from "./components/component-owner";

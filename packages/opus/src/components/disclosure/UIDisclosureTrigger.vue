@@ -2,10 +2,11 @@
 import { DisclosureTrigger } from "@sectile/vue/disclosure";
 import type { Component } from "vue";
 import UIButton from "../button/UIButton.vue";
+import type { ControlSize } from "../control-recipes";
 import UIOpeningIcon from "../UIOpeningIcon.vue";
 
 defineProps<{
-  size?: "sm" | "md" | "lg";
+  size?: ControlSize;
   variant?: "solid" | "soft" | "outline" | "ghost";
   icon?: Component;
   loading?: boolean;

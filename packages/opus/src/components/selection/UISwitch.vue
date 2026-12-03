@@ -3,7 +3,7 @@ import { SwitchRoot, SwitchThumb, type SwitchSlotProps } from "@sectile/vue/swit
 import { mergeProps, useId, type Component } from "vue";
 import { definedControlAttrs, useInputState, type FormControlProps } from "../control-attrs";
 import UIItemIcon from "../UIItemIcon.vue";
-import { choiceRecipe } from "../control-recipes";
+import { choiceRecipe, type ControlSize } from "../control-recipes";
 
 defineOptions({ inheritAttrs: false, __sectileFormLabelMode: "labelledby" });
 
@@ -23,7 +23,7 @@ const {
   icon?: Component;
   description?: string;
   variant?: "plain" | "outline" | "card";
-  size?: "sm" | "md" | "lg";
+  size?: ControlSize;
   modelValue?: boolean;
   defaultValue?: boolean;
   disabled?: boolean;
@@ -70,8 +70,6 @@ const state = useInputState({ get disabled() { return disabled; }, get readonly(
 
 <style scoped>
 .ui-switch[data-ui-control-size] {
-  min-inline-size: var(--ui-control-size-height);
-  min-block-size: var(--ui-control-size-height);
   border-radius: var(--ui-control-size-radius);
   font-size: var(--ui-control-size-font);
 }

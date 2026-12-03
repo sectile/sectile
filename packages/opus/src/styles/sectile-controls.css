@@ -20,6 +20,11 @@
     font: 600 var(--ui-font-size-body-sm)/1.35 var(--ui-font-sans);
     cursor: pointer;
     transition: background-color var(--ui-motion-fast) var(--ui-ease-out);
+
+    &:where([data-ui-control-size]) {
+      min-block-size: var(--ui-control-size-height);
+      min-inline-size: var(--ui-control-size-height);
+    }
   }
 
   :where([data-scope][data-part]):not(:--ui-feedback-suppressed) {
@@ -87,7 +92,7 @@
   }
 
   :where([data-scope="pin-input"][data-part="input"]) {
-    inline-size: var(--ui-control-height);
+    inline-size: var(--ui-control-size-height, var(--ui-control-height));
     padding-inline: 0;
     text-align: center;
     font-variant-numeric: tabular-nums;

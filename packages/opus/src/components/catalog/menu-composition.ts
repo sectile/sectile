@@ -3,6 +3,7 @@ import { defineComponent, h, mergeProps, type Component, type ComponentPublicIns
 import type { RouteLocationRaw } from "vue-router";
 import { forwardComponentEvents, valueEvent, type ReplaceEventListeners, type ValueEventContext } from "../../component-events";
 import { controlFlag } from "../control-attrs"
+import { controlRecipe, controlSizeProp, type ControlSize } from "../control-recipes";
 import { policyBindings, type DirectPolicyProps } from "../policy-props";
 import UIMenuButtonTrigger from "./UIMenuButtonTrigger.vue";
 import UIMenuItem from "./UIMenuItem.vue";
@@ -32,7 +33,8 @@ type ComposedMenu<Root extends MenuRootComponent> = new () => Omit<InstanceType<
     items: readonly Command[];
     triggerLabel?: string;
     actions?: CollectionActions;
-  } & (Root extends typeof MenuButtonRoot ? { triggerIcon?: Component } : object);
+  } & (Root extends typeof MenuButtonRoot ? { triggerIcon?: Component; size?: ControlSize }
+    : Root extends typeof MenubarRoot ? { size?: ControlSize } : object);
   $slots: InstanceType<Root>["$slots"] & { trigger?: (state: MenuRootSlotProps) => VNodeChild };
 };
 
@@ -47,6 +49,7 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
       items: { type: Array as PropType<readonly Command[]>, required: true },
       triggerLabel: String,
       triggerIcon: [Object, Function] as PropType<Component>,
+      size: controlSizeProp,
       actions: Object as PropType<CollectionActions>,
     },
     setup(props, { attrs: rawAttrs, slots }) {
@@ -76,6 +79,7 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
           return (children.get(parent) ?? []).flatMap(item => {
             const nodes = [h(UIMenuItem, {
               key: `item:${item.id}`, value: item.id, icon: item.icon, tone: item.tone, to: item.to, href: item.href,
+              ...(parts.menubar && parent === null && props.size && controlRecipe({ size: props.size }).root),
               as: parts.menubar && !item.to && !item.href ? "button" : undefined,
             }, () => [display(item.id), item.shortcut && h("kbd", item.shortcut)])];
             if (item.separatorBefore) nodes.unshift(h(MenuSeparator, { key: `separator:${item.id}` }))
@@ -102,6 +106,7 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
                 actionElement(instance), parts.trigger === UIMenuButtonTrigger && !slots.trigger,
               ),
               ...(parts.trigger === UIMenuButtonTrigger && !slots.trigger ? { loading: actions.pending.value } : {}),
+              ...(parts.trigger === UIMenuButtonTrigger ? { size: props.size } : {}),
               ...(props.triggerIcon ? { icon: props.triggerIcon } : {}),
             }, () => slots.trigger?.(state) ?? props.triggerLabel ?? String(attrs.label ?? "메뉴")),
             h(parts.content, null, () => renderMenu(state)),

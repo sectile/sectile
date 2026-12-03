@@ -13,6 +13,7 @@ import { omitComponentListeners } from "../../component-events";
 import UIFieldClear from "../clear/UIFieldClear.vue";
 import { useFieldClear } from "../clear/clearable";
 import { definedControlAttrs } from "../control-attrs";
+import { controlRecipe, type ControlSize } from "../control-recipes";
 import UISelect from "../select/UISelect.vue";
 
 defineOptions({ inheritAttrs: false });
@@ -34,6 +35,7 @@ const props = withDefaults(defineProps<Omit<QuantityFieldRootProps, "policies"> 
   form?: string;
   required?: boolean;
   placeholder?: string;
+  size?: ControlSize;
   displayUnits?: readonly string[];
 }>(), { disabled: undefined, readonly: undefined, required: undefined });
 
@@ -124,12 +126,13 @@ function unitSymbol(unit: string) {
     @commit="({ value, displayUnit, expression }) => emit('commit:value', { value, detail: { displayUnit, expression } })"
   >
     <slot v-bind="state">
-      <div v-if="!asChild" class="ui-quantity-control">
+      <div v-if="!asChild" class="ui-quantity-control" v-bind="size && controlRecipe({ size }).root">
         <QuantityFieldInput v-bind="definedControlAttrs({ id, name, form, required, placeholder: placeholder ?? '수량 입력' })" />
         <DisplayUnitSelect
           v-if="displayUnits?.length && unitOptions.length > 1"
           :options="unitOptions"
           :model-value="state.displayUnit"
+          :size="size"
           :aria-label="label ? `${label} 표시 단위` : '표시 단위'"
           :readonly="state.readonly"
           :disabled="state.disabled"

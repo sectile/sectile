@@ -5,6 +5,7 @@ import { ToggleGroupItem, ToggleGroupRoot, type ToggleGroupRootSlotProps } from 
 import { defineComponent, h, type Component, type PropType, type VNode } from "vue";
 import { forwardComponentEvents, valueEvent, type ReplaceEventListeners, type ValueEventContext } from "../../component-events";
 import { controlFlag, useInputState } from "../control-attrs";
+import { controlRecipe, controlSizeProp, type ControlSize } from "../control-recipes";
 import { useCompositeValueForm } from "../form/composite-value";
 import { createHighlightTransition, type HighlightEvents, type SelectionOption } from "../selection/selection-options";
 import { renderSegmentLabel, UISelectionThumb } from "../selection/selection-thumb";
@@ -21,6 +22,7 @@ type WithOptions<Root extends SelectionRoot> = new () => Omit<InstanceType<Root>
     items?: readonly string[];
     options?: readonly Option[];
     label?: string;
+    size?: ControlSize;
   } & (Root extends typeof ListboxRoot ? { indicatorIcon?: Component } : object);
 };
 
@@ -35,6 +37,7 @@ function withOptions<Root extends SelectionRoot>(
     props: {
       options: Array as PropType<readonly Option[]>,
       label: String,
+      size: controlSizeProp,
       indicatorIcon: [Object, Function] as PropType<Component>,
     },
     setup(props, { attrs }) {
@@ -60,7 +63,12 @@ function withOptions<Root extends SelectionRoot>(
         const suppliedItems = attrs.items as readonly string[] | undefined;
         const options = props.options ?? suppliedItems?.map(value => ({ value, label: value })) ?? [];
         const items = props.options?.map(option => option.value) ?? suppliedItems ?? [];
-        const bindings: Record<string, unknown> = { ...forward(attrs), items, asChild: false };
+        const bindings: Record<string, unknown> = {
+          ...forward(attrs),
+          ...(props.size && controlRecipe({ size: props.size }).root),
+          items,
+          asChild: false,
+        };
         if (props.label !== undefined) bindings[group ? "label" : "aria-label"] = props.label;
         const labels = new Map(options.map(option => [option.value, option]));
         const rendered = (attrs.renderedItems ?? attrs["rendered-items"]) as readonly string[] | undefined;

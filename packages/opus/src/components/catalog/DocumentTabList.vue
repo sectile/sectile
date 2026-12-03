@@ -5,6 +5,7 @@ import type { ReorderRootSlotProps } from "@sectile/vue/reorder";
 import { TabsList, TabsTrigger } from "@sectile/vue/tabs";
 import { computed, defineComponent, h, nextTick, ref, useTemplateRef, watch, watchEffect, type Component, type PropType, type VNodeChild } from "vue";
 import { defineComponentHandlers } from "../../component-handlers";
+import { controlRecipe, type ControlSize } from "../control-recipes";
 import { UIReorderFeedback, UIReorderGroup, UISequenceReorder, UISequenceReorderHandle, UISequenceReorderItem, type ReorderInteraction } from "../reorder";
 import { useReorderHandleActivation } from "../reorder/reorder-handle-activation";
 import ReorderEdgeScroll from "../reorder/ReorderEdgeScroll.vue";
@@ -16,6 +17,7 @@ const props = defineProps<{
   items: readonly Tab[];
   active: string;
   label?: string;
+  size?: ControlSize;
   disabledItems: readonly string[];
   disabled: boolean;
   readonly: boolean;
@@ -185,7 +187,7 @@ watch([() => props.active, values, viewport], async ([active, ids, area], [previ
 </script>
 
 <template>
-  <div ref="header" class="ui-document-tabs__bar" :dir="direction">
+  <div ref="header" class="ui-document-tabs__bar" :dir="direction" v-bind="size && controlRecipe({ size }).root">
     <div ref="navigation" class="ui-document-tabs__navigation">
       <button v-if="overflowing" type="button" class="ui-document-tabs__control ui-document-tabs__navigator"
         aria-label="이전 탭 보기" :aria-disabled="!canGoBack" @click="showNextTab(-1)"><ChevronLeft aria-hidden="true" /></button>

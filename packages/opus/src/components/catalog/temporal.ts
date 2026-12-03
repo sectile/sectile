@@ -35,6 +35,7 @@ import { useFieldClear } from "../clear/clearable";
 import UIFieldClear from "../clear/UIFieldClear.vue";
 import { withAnimatedOverlayPart } from "./overlay-motion-part";
 import { controlFlag, definedControlAttrs } from "../control-attrs";
+import { controlRecipe, controlSizeProp, type WithControlSize } from "../control-recipes";
 import { useCompositeValueForm } from "../form/composite-value";
 import { withPolicyProps, type ClearablePolicyComponent, type WithPolicyProps } from "../policy-props";
 import { timeColumnRecipe } from "./calendar-recipe";
@@ -135,7 +136,7 @@ function rangeFieldParts(start: Component, end: Component) {
   })];
 }
 
-export const UITimeRangeField: ClearablePolicyComponent<typeof TimeRangeFieldRoot, typeof timePolicyProps> = withClearableModel(withPolicyProps(withTemporalEditingFormat(TimeRangeFieldRoot), timePolicyProps), null, {
+export const UITimeRangeField: ClearablePolicyComponent<WithControlSize<typeof TimeRangeFieldRoot>, typeof timePolicyProps> = withClearableModel(withPolicyProps(withTemporalEditingFormat(TimeRangeFieldRoot), timePolicyProps), null, {
   ...rangeOptions,
   defaultParts: rangeFieldParts(UITimeRangeFieldStartInput, UITimeRangeFieldEndInput),
 });
@@ -250,7 +251,7 @@ type TimePickerWithInline = new () => Omit<TimePickerInstance, "$props" | "$slot
 
 const TimePickerComposition = defineComponent({
   inheritAttrs: false,
-  props: { id: String, inline: Boolean, picker: Boolean, portal: Boolean, format: Object as PropType<TimeFieldFormat> },
+  props: { id: String, inline: Boolean, picker: Boolean, portal: Boolean, size: controlSizeProp, format: Object as PropType<TimeFieldFormat> },
   setup(props, { attrs, expose }) {
     const forward = forwardOverlayEvents();
     provideTemporalEditingFormat(() => props.format);
@@ -271,6 +272,7 @@ const TimePickerComposition = defineComponent({
     function renderPicker(bindings: Record<string, unknown>) {
       return h(TimePickerRoot, {
         ...forward(bindings),
+        ...(!props.inline && props.size && controlRecipe({ size: props.size }).root),
         asChild: false,
         id: props.inline ? props.id : undefined,
         format: props.format,
@@ -345,12 +347,12 @@ function withDateGranularity<Day extends Component>(
   return defineComponent({
     inheritAttrs: false,
     __sectileFormLabelMode: "labelledby",
-    props: { granularity: String as PropType<DateFieldGranularity>, native: Boolean },
+    props: { granularity: String as PropType<DateFieldGranularity>, native: Boolean, size: controlSizeProp },
     setup(props, { attrs, slots }) {
       const fields = { day, month, year };
       return () => props.native && native
-        ? h(native, { ...attrs, native: true, granularity: props.granularity }, slots)
-        : h(fields[props.granularity ?? "day"], attrs, slots);
+        ? h(native, { ...attrs, ...(props.size && controlRecipe({ size: props.size }).root), native: true, granularity: props.granularity }, slots)
+        : h(fields[props.granularity ?? "day"], { ...attrs, size: props.size }, slots);
     },
   }) as unknown as Day;
 }

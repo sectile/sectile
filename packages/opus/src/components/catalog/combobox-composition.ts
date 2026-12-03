@@ -7,6 +7,7 @@ import { computed, defineComponent, h, type Component, type PropType, type Slots
 import { forwardComponentEvents, valueEvent, type ReplaceEventListeners, type ValueEventContext } from "../../component-events";
 import { withClearableControl } from "../clear/with-clearable";
 import { definedControlAttrs } from "../control-attrs";
+import { controlRecipe, controlSizeProp, type ControlSize } from "../control-recipes";
 import { createHighlightTransition, type HighlightEvents } from "../selection/selection-options";
 import UIItemIcon from "../UIItemIcon.vue";
 import { withAnimatedOverlayPart } from "./overlay-motion-part";
@@ -17,8 +18,8 @@ const Suggestions = withAnimatedOverlayPart(ComboboxContent);
 
 type Instance = InstanceType<typeof ComboboxRoot>;
 type ComboboxItemOption = ComboboxRootProps["items"][number] & { readonly icon?: Component };
-type DefaultProps = { id?: string; name?: string; form?: string; required?: boolean; placeholder?: string; emptyLabel?: string };
-type ComboboxSlots = { editor?(): VNodeChild };
+type DefaultProps = { id?: string; name?: string; form?: string; required?: boolean; placeholder?: string; emptyLabel?: string; size?: ControlSize };
+type ComboboxSlots = { editor?(state: { size: ControlSize }): VNodeChild };
 type Events = HighlightEvents & { "accept:selection": [context: ValueEventContext<string>] };
 type ComboboxWithDefaults = new () => Omit<Instance, "$props" | "$slots" | "$emit"> & {
   $props: ReplaceEventListeners<Instance["$props"], "items" | "asChild" | "onHighlight" | "onAccept", Events>
@@ -32,6 +33,7 @@ export const ComboboxComposition = defineComponent({
     items: { type: Array as PropType<readonly ComboboxItemOption[]>, required: true },
     id: String, name: String, form: String, required: { type: Boolean, default: undefined },
     placeholder: String, emptyLabel: { type: String, default: "검색 결과가 없습니다." },
+    size: { type: controlSizeProp, default: "md" },
   },
   slots: Object as SlotsType<ComboboxSlots>,
   setup(props, { attrs, slots }) {
@@ -46,10 +48,11 @@ export const ComboboxComposition = defineComponent({
       const input = definedControlAttrs({
         id: props.id, name: props.name, form: props.form, required: props.required, placeholder: props.placeholder,
       });
+      const sizeAttrs = controlRecipe({ size: props.size }).root;
       return h(root, { ...forward(attrs), asChild: false, items: props.items }, {
         default: highlight.trackSlot((_state: ComboboxRootSlotProps) => [
-          slots.editor ? h(CustomEditor, null, slots.editor)
-            : h(SearchInput, { ...input, placeholder: props.placeholder ?? "검색 또는 선택" }),
+          slots.editor ? h(CustomEditor, sizeAttrs, () => slots.editor?.({ size: props.size }))
+            : h(SearchInput, { ...input, ...sizeAttrs, placeholder: props.placeholder ?? "검색 또는 선택" }),
           h(Suggestions, null, () => [
             h(ComboboxResults, null, {
               default: ({ items }: ComboboxResultsSlotProps) => items.map(({ id, label }) => {

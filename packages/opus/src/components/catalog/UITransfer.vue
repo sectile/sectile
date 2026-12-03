@@ -16,6 +16,7 @@ import { omitComponentListeners } from "../../component-events";
 import UIButton from "../button/UIButton.vue";
 import UIItemIcon from "../UIItemIcon.vue";
 import { definedControlAttrs, useInputState } from "../control-attrs";
+import { controlRecipe, type ControlSize } from "../control-recipes";
 import { defineRecipe } from "../recipe-variants";
 
 const transferRecipe = defineRecipe({
@@ -31,6 +32,7 @@ const props = withDefaults(defineProps<Omit<TransferRootProps<ID>, "policies"> &
   iconFor?: (id: NoInfer<ID>) => Component | undefined;
   eligible?: (id: NoInfer<ID>) => boolean;
   canMove?: MovePredicate;
+  size?: ControlSize;
   sourceCapacity?: number;
   targetCapacity?: number;
   maxScan?: number;
@@ -53,10 +55,10 @@ defineSlots<{
 const root = useTemplateRef<TransferExpose<ID>>("root");
 const { required, editable } = useInputState(props);
 const rootProps = computed(() => {
-  const { sourceLabel, targetLabel, iconFor, nodes, sourceId, targetId, eligible, canMove, sourceCapacity, targetCapacity, maxScan, ...optionalProps } = props;
+  const { sourceLabel, targetLabel, iconFor, nodes, sourceId, targetId, eligible, canMove, size, sourceCapacity, targetCapacity, maxScan, ...optionalProps } = props;
   const capacity = definedControlAttrs({ source: sourceCapacity, target: targetCapacity });
   const policies = definedControlAttrs({ eligible, canMove, capacity, maxScan });
-  return { ...definedControlAttrs(optionalProps), nodes, sourceId, targetId, policies, required: required.value && editable.value };
+  return { ...definedControlAttrs(optionalProps), ...(size && controlRecipe({ size }).root), nodes, sourceId, targetId, policies, required: required.value && editable.value };
 });
 const disabledItems = computed(() => new Set(props.disabledItems));
 const sides = ["source", "target"] as const;
@@ -105,7 +107,7 @@ defineExpose({
             :disabled="!(action.from === 'source' ? state.sourceValue : state.targetValue).length"
             as-child
           >
-            <UIButton variant="outline" size="sm" :label="action.label" :title="action.label">
+            <UIButton variant="outline" :size="size ?? 'sm'" :label="action.label" :title="action.label">
               <template #leading><component :is="action.icon" /></template>
             </UIButton>
           </TransferMove>
@@ -114,7 +116,7 @@ defineExpose({
               v-for="action in bulkActions"
               :key="action.from"
               variant="outline"
-              size="sm"
+              :size="size ?? 'sm'"
               :label="action.label"
               :title="action.label"
               :disabled="state.disabled || state.readonly ||
@@ -190,8 +192,8 @@ defineExpose({
 
 .ui-transfer__list {
   flex: 1;
-  min-block-size: calc(5 * var(--ui-control-height-small));
-  max-block-size: calc(7 * var(--ui-control-height-small));
+  min-block-size: calc(5 * var(--ui-control-size-height, var(--ui-control-height-small)));
+  max-block-size: calc(7 * var(--ui-control-size-height, var(--ui-control-height-small)));
   overflow: auto;
   border-radius: max(0px, calc(var(--ui-transfer-pane-radius) - var(--ui-transfer-pane-padding) - 1px));
 }
@@ -203,7 +205,7 @@ defineExpose({
 
 .ui-transfer__item {
   box-sizing: border-box;
-  min-block-size: var(--ui-control-height-small);
+  min-block-size: var(--ui-control-size-height, var(--ui-control-height-small));
   padding: var(--ui-space-sm);
   border-radius: inherit;
   font-size: var(--ui-font-size-body-sm);
@@ -218,7 +220,7 @@ defineExpose({
 .ui-transfer__item-label {
   display: flex;
   align-items: center;
-  gap: var(--ui-space-xs);
+  gap: var(--ui-space-sm);
 }
 
 .ui-transfer__item[aria-selected="true"] {

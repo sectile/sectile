@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { MenuButtonTrigger, type MenuPartProps, type MenuRootSlotProps } from "@sectile/vue/menu";
 import { mergeProps, type Component } from "vue";
-import { fieldRecipe } from "../control-recipes";
+import { fieldRecipe, type ControlSize } from "../control-recipes";
 import UIItemIcon from "../UIItemIcon.vue";
 import UIPopupTriggerContent from "./UIPopupTriggerContent.vue";
 import UISpinner from "../progress/UISpinner.vue";
 
 defineOptions({ inheritAttrs: false });
 const { as, asChild, size = "md", variant = "outline" } = defineProps<MenuPartProps & {
-  size?: "sm" | "md" | "lg";
+  size?: ControlSize;
   variant?: "outline" | "soft";
   icon?: Component;
   loading?: boolean;

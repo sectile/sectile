@@ -15,20 +15,20 @@
 :where([data-scope="tree-view"], [data-scope="checkbox-tree"])[data-part="item"] {
   display: flex;
   align-items: center;
-  gap: var(--ui-space-xs);
+  gap: var(--ui-space-sm);
   min-inline-size: 0;
-  min-block-size: var(--ui-control-height-small);
+  min-block-size: var(--ui-control-size-height, var(--ui-control-height-small));
   padding: var(--ui-frame-padding);
   border-radius: var(--ui-radius-sm);
   overflow-wrap: normal;
 }
 
 :where([data-scope="tree-view"])[data-part="item"] {
-  padding-inline-end: max(var(--ui-frame-padding), calc((var(--ui-control-height-small) - var(--ui-icon-size, 1rem)) / 2));
+  padding-inline-end: max(var(--ui-frame-padding), calc((var(--ui-control-size-height, var(--ui-control-height-small)) - var(--ui-icon-size, 1rem)) / 2));
 }
 
 :where([data-scope="tree-view"], [data-scope="checkbox-tree"], [data-scope="tree-select"])[data-part="item"] {
-  --ui-tree-leading-size: calc(var(--ui-control-height-small) - 2 * var(--ui-frame-padding));
+  --ui-tree-leading-size: calc(var(--ui-control-size-height, var(--ui-control-height-small)) - 2 * var(--ui-frame-padding));
 }
 
 :where([data-scope="tree-select"])[data-part="item"] {
@@ -152,6 +152,7 @@
 .ui-tree-select-field {
   position: relative;
   min-inline-size: 0;
+  padding: 0;
 
   > input {
     inline-size: 100%;
@@ -227,7 +228,7 @@
   box-sizing: border-box;
   align-items: center;
   justify-content: flex-start;
-  gap: var(--ui-space-xs);
+  gap: var(--ui-space-sm);
   min-inline-size: 0;
   min-block-size: var(--ui-option-row-height);
   padding: var(--ui-frame-padding) var(--ui-space-sm);

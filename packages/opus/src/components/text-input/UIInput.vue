@@ -6,7 +6,7 @@ import { defineComponentHandlers } from "../../component-handlers";
 import UIClearButton from "../clear/UIClearButton.vue";
 import type { ClearableProps } from "../clear/clearable";
 import { definedControlAttrs, useInputState, type FormControlProps } from "../control-attrs";
-import { fieldRecipe } from "../control-recipes";
+import { fieldRecipe, type ControlSize } from "../control-recipes";
 import UIItemIcon from "../UIItemIcon.vue";
 
 defineOptions({ inheritAttrs: false });
@@ -21,7 +21,7 @@ const { size = "md", variant = "outline", disabled = undefined, readonly = undef
     label?: string;
     icon?: Component;
     modelValue?: Value;
-    size?: "sm" | "md" | "lg";
+    size?: ControlSize;
     variant?: "outline" | "soft";
     rows?: number;
   }

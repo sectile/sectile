@@ -6,6 +6,7 @@ import { defineComponentHandlers } from "../../component-handlers";
 import { provideClearable, type ClearableProps } from "../clear/clearable";
 import { useControlValue } from "../control-model"
 import { definedControlAttrs, useInputState } from "../control-attrs";
+import type { ControlSize } from "../control-recipes";
 import { createHighlightTransition, useSelectionOptions, type HighlightEvents } from "../selection/selection-options";
 import UISelectContent from "./UISelectContent.vue";
 import UISelectTrigger from "./UISelectTrigger.vue";
@@ -30,7 +31,7 @@ const props = withDefaults(defineProps<Pick<SelectRootProps,
   ariaInvalid?: AriaAttributes["aria-invalid"];
   ariaErrormessage?: string;
   options: readonly SelectOption[];
-  size?: "sm" | "md" | "lg";
+  size?: ControlSize;
   variant?: "outline" | "soft";
   contentWidth?: "fit" | "trigger";
   portal?: boolean | string | HTMLElement;

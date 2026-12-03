@@ -4,6 +4,7 @@ import { useTemplateRef, type Component, type ComponentPublicInstance } from "vu
 import { interactionStyleAttributes } from "../../style/interaction-state";
 import UIItemIcon from "../UIItemIcon.vue";
 import UISpinner from "../progress/UISpinner.vue";
+import { controlRecipe, type ControlSize } from "../control-recipes";
 import { actionElement, useCollectionActionItem } from "./collection-actions";
 
 defineOptions({ inheritAttrs: false });
@@ -12,6 +13,7 @@ const props = withDefaults(defineProps<ToolbarItemProps & {
   label?: string;
   icon?: Component;
   pressed?: boolean;
+  size?: ControlSize;
 }>(), { pressed: undefined });
 
 defineSlots<{ default?(state: ToolbarItemSlotProps): unknown }>();
@@ -24,6 +26,7 @@ const action = useCollectionActionItem(() => props.value, () => actionElement(el
     ref="element"
     v-bind="{
       ...$attrs,
+      ...(!props.asChild && props.size && controlRecipe({ size: props.size }).root),
       ...(props.label !== undefined ? { 'aria-label': props.label } : {}),
       ...(props.pressed !== undefined ? { 'aria-pressed': props.pressed } : {}),
       ...(action?.pending.value ? { 'aria-busy': true } : {}),

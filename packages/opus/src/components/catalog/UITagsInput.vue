@@ -10,13 +10,13 @@ import { computed, mergeProps, ref, type SetupContext } from "vue";
 import { defineComponentHandlers } from "../../component-handlers";
 import { useControlValue } from "../control-model"
 import { definedControlAttrs } from "../control-attrs";
-import { fieldRecipe } from "../control-recipes";
+import { fieldRecipe, type ControlSize } from "../control-recipes";
 import { useCompositeValueForm } from "../form/composite-value";
 import UITagChips from "./UITagChips.vue";
 
 defineOptions({ inheritAttrs: false, __sectileFormLabelMode: "labelledby" });
 const props = withDefaults(defineProps<Omit<TagsInputRootProps, "asChild" | "policies"> & {
-  size?: "sm" | "md" | "lg";
+  size?: ControlSize;
   variant?: "outline" | "soft";
   placeholder?: string;
   splitPaste?: boolean;

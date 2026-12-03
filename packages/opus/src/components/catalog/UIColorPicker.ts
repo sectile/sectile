@@ -5,13 +5,15 @@ import {
 } from "@sectile/vue/color-picker";
 import { defineComponent, h } from "vue";
 import { controlFlag } from "../control-attrs"
+import { controlRecipe, controlSizeProp, type WithControlSize } from "../control-recipes";
 
 export const UIColorPicker = defineComponent({
   name: "UIColorPicker",
   inheritAttrs: false,
   __sectileFormLabelMode: "labelledby",
-  setup(_, { attrs, slots }) {
-    return () => h(ColorPickerRoot, attrs, slots.default || controlFlag(attrs.asChild ?? attrs["as-child"])
+  props: { size: controlSizeProp },
+  setup(props, { attrs, slots }) {
+    return () => h(ColorPickerRoot, { ...attrs, ...(props.size && controlRecipe({ size: props.size }).root) }, slots.default || controlFlag(attrs.asChild ?? attrs["as-child"])
       ? slots
       : {
         default: ({ value, format }: ColorPickerRootSlotProps) => {
@@ -28,4 +30,4 @@ export const UIColorPicker = defineComponent({
         },
       });
   },
-}) as unknown as typeof ColorPickerRoot;
+}) as unknown as WithControlSize<typeof ColorPickerRoot>;

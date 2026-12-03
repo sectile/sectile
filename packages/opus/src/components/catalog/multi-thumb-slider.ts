@@ -6,8 +6,11 @@ import {
 import { useHostDirection } from "@sectile/vue/host-provider";
 import { defineComponent, h, type PropType } from "vue";
 import { controlFlag } from "../control-attrs"
+import { controlRecipe, controlSizeProp, type WithControlSize } from "../control-recipes";
 import { withPolicyProps, type WithPolicyProps } from "../policy-props";
 import UIMultiThumbSliderThumb from "./UIMultiThumbSliderThumb.vue";
+
+type SizedMultiThumbSlider = WithControlSize<typeof MultiThumbSliderRoot>;
 
 const MultiThumbSliderComposition = defineComponent({
   name: "UIMultiThumbSlider",
@@ -16,6 +19,7 @@ const MultiThumbSliderComposition = defineComponent({
   props: {
     thumbs: { type: Array as PropType<MultiThumbSliderRootProps["thumbs"]>, required: true },
     direction: String as PropType<MultiThumbSliderRootProps["direction"]>,
+    size: controlSizeProp,
     policies: Object as PropType<MultiThumbSliderRootProps["policies"]>,
     getThumbLabel: Function as PropType<MultiThumbSliderRootProps["getThumbLabel"]>,
     formatValue: Function as PropType<MultiThumbSliderRootProps["formatValue"]>,
@@ -29,6 +33,7 @@ const MultiThumbSliderComposition = defineComponent({
       const direction = props.direction ?? (attrs.dir === "rtl" || attrs.dir === "ltr" ? attrs.dir : hostDirection.value);
       return h(MultiThumbSliderRoot, {
         ...attrs,
+        ...(props.size && controlRecipe({ size: props.size }).root),
         direction,
         dir: direction,
         thumbs: props.thumbs,
@@ -46,7 +51,7 @@ const MultiThumbSliderComposition = defineComponent({
       });
     };
   },
-}) as typeof MultiThumbSliderRoot;
+}) as unknown as SizedMultiThumbSlider;
 const multiThumbSliderPolicyProps = { minGap: true, allowCross: ["allowCross", true] } as const;
-export const UIMultiThumbSlider: WithPolicyProps<typeof MultiThumbSliderRoot, typeof multiThumbSliderPolicyProps> =
+export const UIMultiThumbSlider: WithPolicyProps<SizedMultiThumbSlider, typeof multiThumbSliderPolicyProps> =
   withPolicyProps(MultiThumbSliderComposition, multiThumbSliderPolicyProps);

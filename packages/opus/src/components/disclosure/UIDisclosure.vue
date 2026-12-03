@@ -35,6 +35,10 @@ defineSlots<{ default?(state: DisclosureSlotProps): unknown }>();
   border-radius: var(--ui-expandable-radius);
 }
 
+:where(.ui-disclosure[data-variant="outline"]) {
+  background-color: var(--ui-color-surface);
+}
+
 .ui-disclosure[data-variant="outline"]:has(> :deep(.ui-disclosure-trigger)) {
   inline-size: 26rem;
   max-inline-size: 100%;

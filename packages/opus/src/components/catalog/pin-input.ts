@@ -4,12 +4,15 @@ import type { StateTransitionContext } from "../../component-events";
 import { withControlModel } from "../clear/with-clearable";
 import { withPolicyProps, type WithPolicyProps } from "../policy-props";
 import { controlFlag, useInputState } from "../control-attrs";
+import { controlRecipe, controlSizeProp, type ControlSize } from "../control-recipes";
 import { useCompositeValueForm } from "../form/composite-value";
 
 type PinInputInstance = InstanceType<typeof PinInputRoot>;
 type PinInputComponent = new () => Omit<PinInputInstance, "$props" | "$emit"> & {
   $props: Omit<PinInputInstance["$props"], "onComplete"> & {
-    placeholder?: string; "onChange:completion"?: (context: StateTransitionContext<boolean, "value">) => void;
+    placeholder?: string;
+    size?: ControlSize;
+    "onChange:completion"?: (context: StateTransitionContext<boolean, "value">) => void;
   };
   $emit: InstanceType<typeof PinInputComposition>["$emit"];
 };
@@ -22,6 +25,7 @@ const PinInputComposition = defineComponent({
   __sectileFormLabelMode: "labelledby",
   props: {
     placeholder: { type: String, default: "◦" },
+    size: controlSizeProp,
     length: { type: Number, default: 6 },
     modelValue: String,
     name: String,
@@ -91,6 +95,7 @@ const PinInputComposition = defineComponent({
       const { onComplete: _onComplete, onCompleteOnce: _onCompleteOnce, ...rootAttrs } = attrs;
       const bindings = {
         ...rootAttrs,
+        ...(props.size && controlRecipe({ size: props.size }).root),
         ...stateAttrs.value,
         modelValue: props.modelValue,
         length: props.length,

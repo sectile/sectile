@@ -6,7 +6,7 @@ import { useControlValue } from "../control-model"
 import { definedControlAttrs, useInputState, type FormControlProps } from "../control-attrs";
 import { useSelectionOptions, type SelectionOption } from "./selection-options";
 import UIItemIcon from "../UIItemIcon.vue";
-import { choiceRecipe } from "../control-recipes";
+import { choiceRecipe, type ControlSize } from "../control-recipes";
 
 export interface RadioGroupOption extends SelectionOption {}
 
@@ -15,6 +15,7 @@ defineOptions({ inheritAttrs: false, __sectileFormLabelMode: "labelledby" });
 const {
   label,
   options,
+  size,
   variant = "plain",
   orientation = "vertical",
   disabled = undefined,
@@ -24,6 +25,7 @@ const {
 } = defineProps<FormControlProps & {
   label?: string;
   options: readonly RadioGroupOption[];
+  size?: ControlSize;
   variant?: "plain" | "card";
   orientation?: "horizontal" | "vertical";
   modelValue?: string;
@@ -70,7 +72,7 @@ provideFormControlReset(selection.reset);
       <RadioGroupItem
         v-for="(option, index) in options"
         :key="option.value"
-        v-bind="choiceRecipe({ appearance: variant }).root"
+        v-bind="choiceRecipe({ appearance: variant, size }).root"
         :value="option.value"
         :aria-labelledby="`${id}-${index}-label`"
         :aria-describedby="option.description ? `${id}-${index}-description` : undefined"

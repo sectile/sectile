@@ -4,6 +4,7 @@ import { computed, toRef } from "vue";
 import { createComponentEvents, type ComponentEventSource } from "../../component-events";
 import UIButton from "../button/UIButton.vue";
 import { useInputState } from "../control-attrs";
+import type { ControlSize } from "../control-recipes";
 import FileUploadQueueRow from "./FileUploadQueueRow.vue";
 import { useActionBinding } from "../headless/action-binding";
 import type { FileUploadQueueItemStatusTransitionContext } from "./file-upload-events";
@@ -12,6 +13,7 @@ const props = withDefaults(defineProps<{
   items: readonly FileUploadItem<ID, File>[];
   adapter: FileUploadAdapter<File, Receipt>;
   concurrency?: number;
+  size?: ControlSize;
   label?: string;
   disabled?: boolean;
   readonly?: boolean;
@@ -70,6 +72,7 @@ defineExpose<ComponentEventSource<Events> & {
     :aria-disabled="disabled || undefined" :aria-description="readonly ? '읽기 전용' : undefined" :tabindex="readonly ? 0 : undefined">
     <ul class="ui-file-upload-queue__items">
       <FileUploadQueueRow v-for="item in items" :key="item.id" :item="item" :observe="useItem"
+        :size="size"
         :disabled="disabled" :readonly="readonly" :can-start="canStart"
         :on-status-change="itemStatusChange"
         @start="start([item.id])" @cancel="cancel([item.id])" />
@@ -78,9 +81,9 @@ defineExpose<ComponentEventSource<Events> & {
       <output aria-live="polite">{{ completed }} / {{ items.length }} 완료</output>
       <span v-if="error" role="alert">전송 대기열을 준비하지 못했습니다.</span>
       <template v-if="!readonly || disabled">
-        <UIButton v-if="busy" size="sm" variant="outline" :disabled="disabled || !ready" :action="cancelAction">전송 취소</UIButton>
-        <UIButton v-else-if="allComplete" size="sm" variant="outline" :disabled="!canStart" @click="reset()">초기화</UIButton>
-        <UIButton v-else size="sm" :disabled="!canStart || !items.length" :action="startAction">전송 시작</UIButton>
+        <UIButton v-if="busy" :size="size ?? 'sm'" variant="outline" :disabled="disabled || !ready" :action="cancelAction">전송 취소</UIButton>
+        <UIButton v-else-if="allComplete" :size="size ?? 'sm'" variant="outline" :disabled="!canStart" @click="reset()">초기화</UIButton>
+        <UIButton v-else :size="size ?? 'sm'" :disabled="!canStart || !items.length" :action="startAction">전송 시작</UIButton>
       </template>
     </div>
   </div>

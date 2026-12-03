@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { FileText } from "@lucide/vue";
 import { computed, onMounted, ref, useTemplateRef, watchEffect } from "vue";
-import { controlRecipe } from "../control-recipes";
+import { controlRecipe, type ControlSize } from "../control-recipes";
 import { defineRecipe } from "../recipe-variants";
 import UIOverflowText from "../UIOverflowText.vue";
 
-const props = defineProps<{ file?: File | null; placeholder?: string; preview?: boolean; size?: "sm" | "md" | "lg" }>();
+const props = defineProps<{ file?: File | null; placeholder?: string; preview?: boolean; size?: ControlSize }>();
 const row = useTemplateRef<HTMLDivElement>("row");
 const name = computed(() => props.file?.name ?? props.placeholder ?? "파일 선택");
 const mounted = ref(false);

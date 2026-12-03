@@ -2,11 +2,11 @@
   display: flex;
   box-sizing: border-box;
   align-items: center;
-  gap: var(--ui-space-md);
+  gap: var(--ui-space-sm);
   inline-size: fit-content;
   max-inline-size: 100%;
-  min-inline-size: var(--ui-control-height);
-  min-block-size: var(--ui-control-height);
+  min-inline-size: var(--ui-control-size-height, var(--ui-control-height));
+  min-block-size: var(--ui-control-size-height, var(--ui-control-height));
   border: 1px solid transparent;
   border-radius: var(--ui-control-radius);
   background: transparent;
@@ -71,6 +71,7 @@
   padding: var(--ui-space-xs);
   border: 1px solid var(--ui-color-border);
   border-radius: var(--ui-radius-md);
+  background-color: var(--ui-color-surface);
 
   > legend {
     margin-inline-start: var(--ui-space-xs);
@@ -87,7 +88,7 @@
   justify-content: start;
   gap: var(--ui-space-sm);
   min-inline-size: 0;
-  min-block-size: var(--ui-control-height-small);
+  min-block-size: var(--ui-control-size-height, var(--ui-control-height-small));
   padding: var(--ui-space-xs) var(--ui-space-sm);
   border: 0;
   border-radius: var(--ui-radius-sm);

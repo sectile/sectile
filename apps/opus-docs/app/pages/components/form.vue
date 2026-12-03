@@ -16,6 +16,8 @@ import DynamicFieldsExample from "~/components/form/DynamicFieldsExample.vue";
 import dynamicFieldsSource from "~/components/form/DynamicFieldsExample.vue?example-code&raw";
 import FormFieldExample from "~/components/form/FormFieldExample.vue";
 import fieldSource from "~/components/form/FormFieldExample.vue?example-code&raw";
+import FormLayoutExample from "~/components/form/FormLayoutExample.vue";
+import formLayoutSource from "~/components/form/FormLayoutUsage.vue?example-code&raw";
 import FormFieldGroupExample from "~/components/form/FormFieldGroupExample.vue";
 import fieldGroupSource from "~/components/form/FormFieldGroupExample.vue?example-code&raw";
 import FormFieldGroupModelsExample from "~/components/form/FormFieldGroupModelsExample.vue";
@@ -66,6 +68,12 @@ definePageMeta({
       >
         <FormFieldExample />
       </PlaygroundExample>
+      <FormLayoutExample
+        id="form-layout"
+        title="가로 폼 레이아웃"
+        description="`layout=&quot;horizontal&quot;`은 라벨과 입력을 공통 열에 배치합니다. 폼 너비를 줄이면 라벨이 입력 위로 이동합니다."
+        :source="formLayoutSource"
+      />
       <RequiredFieldExample
         id="required-field"
         title="필수 필드"

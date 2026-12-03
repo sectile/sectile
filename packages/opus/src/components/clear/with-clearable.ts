@@ -156,7 +156,10 @@ export function withClearableControl<Part extends Component>(part: Part, placeme
         if (!clear?.enabled.value || isAsChild(attrs)) return h(part, attrs, slots);
         return placement === "anchor"
           ? h(part, attrs, appendClear(slots))
-          : h("span", clearRecipe({ placement: "input" }).frame, [h(part, attrs, slots), h(UIFieldClear)]);
+          : h("span", {
+            ...clearRecipe({ placement: "input" }).frame,
+            "data-ui-control-size": attrs["data-ui-control-size"],
+          }, [h(part, attrs, slots), h(UIFieldClear)]);
       };
     },
   }) as unknown as Part;

@@ -4,7 +4,7 @@ import { mergeProps, useId, type Component } from "vue";
 import { definedControlAttrs, useInputState, type FormControlProps } from "../control-attrs";
 import UICheckboxBox from "./UICheckboxBox.vue";
 import UIItemIcon from "../UIItemIcon.vue";
-import { choiceRecipe } from "../control-recipes";
+import { choiceRecipe, type ControlSize } from "../control-recipes";
 
 export type CheckboxValue = SectileCheckboxValue;
 
@@ -14,6 +14,7 @@ const {
   label,
   icon,
   description,
+  size,
   modelValue = undefined,
   disabled = undefined,
   readonly = undefined,
@@ -23,6 +24,7 @@ const {
   label?: string;
   icon?: Component;
   description?: string;
+  size?: ControlSize;
   modelValue?: CheckboxValue;
   defaultValue?: CheckboxValue;
   disabled?: boolean;
@@ -49,7 +51,7 @@ const state = useInputState({ get disabled() { return disabled; }, get readonly(
       required: state.required.value && state.editable.value,
       'aria-labelledby': $attrs['aria-labelledby'] ?? (label || $slots.label ? `${id}-label` : undefined),
       'aria-describedby': [$attrs['aria-describedby'], description && `${id}-description`].filter(Boolean).join(' ') || undefined,
-    }), choiceRecipe({ control: 'checkbox' }).root)"
+    }), choiceRecipe({ control: 'checkbox', size }).root)"
     v-slot="state"
     :model-value="modelValue"
     @update:model-value="emit('update:modelValue', $event)"

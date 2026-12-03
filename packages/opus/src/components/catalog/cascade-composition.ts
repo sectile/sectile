@@ -10,6 +10,7 @@ import {
 import { defineComponent, h, type Component } from "vue";
 import { forwardComponentEvents, type ReplaceEventListeners } from "../../component-events";
 import { controlFlag, inputStateAttrs, useInputState } from "../control-attrs";
+import { controlRecipe, controlSizeProp, type ControlSize } from "../control-recipes";
 import { createHighlightTransition, type HighlightEvents } from "../selection/selection-options";
 import UICascadeSelectTrigger from "./UICascadeSelectTrigger.vue";
 import UIItemIcon from "../UIItemIcon.vue";
@@ -18,7 +19,7 @@ import { withAnimatedOverlayPart } from "./overlay-motion-part";
 const CascadePopup = withAnimatedOverlayPart(CascadeSelectContent);
 
 type CascadeNode = CascadeListRootProps["nodes"][number] & { readonly icon?: Component };
-type CascadeOptions = { columnLabels?: readonly string[]; nodes: readonly CascadeNode[] };
+type CascadeOptions = { columnLabels?: readonly string[]; nodes: readonly CascadeNode[]; size?: ControlSize };
 type ComposedCascade<Root, Options> = Root extends abstract new (...args: never[]) => infer Instance
   ? Instance extends { $props: infer Props }
     ? new () => Omit<Instance, "$props" | "$slots" | "$emit"> & {
@@ -61,13 +62,19 @@ export const CascadeListComposition = defineComponent({
   name: "UICascadeList",
   inheritAttrs: false,
   __sectileFormLabelMode: "labelledby",
-  setup(_, { attrs }) {
+  props: { size: controlSizeProp },
+  setup(props, { attrs }) {
     const { required, editable } = useCascadeRequired(attrs);
     const highlight = createHighlightTransition();
     const forward = forwardComponentEvents({ onHighlight: highlight.route });
     return () => {
       const { columnLabels, "column-labels": columnLabelsKebab, ...rootAttrs } = attrs;
-      const bindings = { ...forward(rootAttrs), asChild: false, required: required.value && editable.value };
+      const bindings = {
+        ...forward(rootAttrs),
+        ...(props.size && controlRecipe({ size: props.size }).root),
+        asChild: false,
+        required: required.value && editable.value,
+      };
       const labels = (columnLabels ?? columnLabelsKebab) as CascadeOptions["columnLabels"];
       const labelFor = (attrs.textValue ?? attrs["text-value"] ?? idText) as typeof idText;
       return h(CascadeListRoot as Component, bindings, {
@@ -84,7 +91,8 @@ export const CascadeSelectComposition = defineComponent({
   name: "UICascadeSelect",
   inheritAttrs: false,
   __sectileFormLabelMode: "labelledby",
-  setup(_, { attrs }) {
+  props: { size: controlSizeProp },
+  setup(props, { attrs }) {
     const { required, editable } = useCascadeRequired(attrs);
     const highlight = createHighlightTransition();
     const forward = forwardComponentEvents({ onHighlight: highlight.route });
@@ -96,6 +104,7 @@ export const CascadeSelectComposition = defineComponent({
       return h(CascadeSelectRoot as Component, bindings, {
         default: highlight.trackSlot((state: CascadeListRootSlotProps) => [
           h(UICascadeSelectTrigger, {
+            size: props.size,
             "aria-label": attrs.label as string | undefined,
             "aria-description": state.readonly && !state.disabled ? "읽기 전용" : undefined,
             ...inputStateAttrs(state.disabled, state.readonly),

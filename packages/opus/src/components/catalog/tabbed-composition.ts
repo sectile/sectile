@@ -5,6 +5,7 @@ import { forwardComponentEvents, valueEvent, type ReplaceEventListeners, type Va
 import { createHighlightTransition, type HighlightEvents } from "../selection/selection-options";
 import { interactionStyleAttributes } from "../../style/interaction-state";
 import UIButton from "../button/UIButton.vue";
+import { controlRecipe, controlSizeProp, type ControlSize } from "../control-recipes";
 import UIItemIcon from "../UIItemIcon.vue";
 import { renderSegmentLabel, UISelectionThumb } from "../selection/selection-thumb";
 import DocumentTabList from "./DocumentTabList.vue";
@@ -27,6 +28,7 @@ type ComposedTabs<Root extends TabbedRoot> = new () => Omit<InstanceType<Root>, 
   $props: ReplaceEventListeners<InstanceType<Root>["$props"], "items" | "asChild" | "onHighlight" | "onActivate", TabbedEvents<Root>> & {
     items: readonly (string | TabbedItem)[];
     label?: string;
+    size?: ControlSize;
   } & (Root extends typeof StepperRoot ? object : DocumentProps);
   $slots: PanelSlots & (Root extends typeof StepperRoot ? NextLabelSlot : DocumentSlots);
 };
@@ -40,7 +42,7 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
 }): ComposedTabs<Root> {
   return defineComponent({
     inheritAttrs: false,
-    props: { items: { type: Array as PropType<readonly (string | TabbedItem)[]>, required: true } },
+    props: { items: { type: Array as PropType<readonly (string | TabbedItem)[]>, required: true }, size: controlSizeProp },
     slots: Object as SlotsType<PanelSlots & NextLabelSlot & DocumentSlots>,
     setup(props, { attrs, slots }) {
       const highlight = createHighlightTransition();
@@ -69,11 +71,11 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
         }, {
           default: highlight.trackSlot((state: TabsRootSlotProps) => [
             documentTabs ? h(DocumentTabList, {
-              items, active: state.value, label: label as string | undefined, disabledItems,
+              items, active: state.value, label: label as string | undefined, disabledItems, size: props.size,
               disabled: state.disabled, readonly: state.readonly,
               onClose: onClose as ((value: string) => void) | undefined,
               onReorder: onReorder as ((values: readonly string[]) => void) | undefined,
-            }, { actions: slots.actions }) : h(parts.list, { label }, () => [
+            }, { actions: slots.actions }) : h(parts.list, { label, ...(props.size && controlRecipe({ size: props.size }).root) }, () => [
               ...items.map(item => h(parts.trigger, {
                 key: item.value, value: item.value, "data-ui-segment": parts.thumb ? item.value : undefined,
                 ...interactionStyleAttributes({ selected: state.value === item.value, readonly: state.readonly, disabled: state.disabled }),
@@ -86,9 +88,9 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
               key: item.value, value: item.value, class: documentTabs ? "ui-document-tabs__panel" : undefined,
             }, () => [
               slots.panel ? slots.panel({ item }) : item.description && h("p", item.description),
-              parts.actions && h(StepperPrevious, { asChild: true }, () => h(UIButton, { size: "sm", variant: "ghost" }, () => "이전")),
+              parts.actions && h(StepperPrevious, { asChild: true }, () => h(UIButton, { size: props.size ?? "sm", variant: "ghost" }, () => "이전")),
               parts.actions && h(StepperNext, { asChild: true }, {
-                default: ({ targetValue }: StepperActionSlotProps) => h(UIButton, { size: "sm" },
+                default: ({ targetValue }: StepperActionSlotProps) => h(UIButton, { size: props.size ?? "sm" },
                   () => slots["next-label"]?.({ targetValue }) ?? "다음"),
               }),
             ])),

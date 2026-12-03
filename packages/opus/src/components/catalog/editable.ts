@@ -13,6 +13,7 @@ import {
 import { defineComponent, h, useId, type PropType } from "vue";
 import { withControlModel } from "../clear/with-clearable";
 import { definedControlAttrs, type FormControlProps } from "../control-attrs";
+import { controlRecipe, controlSizeProp, type ControlSize } from "../control-recipes";
 import { withPolicyProps, type WithPolicyProps } from "../policy-props";
 import { iconButtonPart } from "./icon-button-composition";
 
@@ -20,6 +21,7 @@ type EditableInstance = InstanceType<typeof EditableRoot>;
 type EditableCompositionInstance = new () => Omit<EditableInstance, "$props" | "$slots"> & {
   $props: Omit<EditableInstance["$props"], "asChild"> & FormControlProps & {
     placeholder?: string;
+    size?: ControlSize;
     id?: string;
     autocomplete?: string;
     showActions?: boolean;
@@ -34,6 +36,7 @@ const EditableComposition = defineComponent({
   inheritAttrs: false,
   props: {
     placeholder: String,
+    size: controlSizeProp,
     id: String,
     name: String,
     form: String,
@@ -54,7 +57,7 @@ const EditableComposition = defineComponent({
     }
 
     return () => {
-      const { showActions, policies, invalidMessage, ...inputProps } = props;
+      const { showActions, policies, invalidMessage, size, ...inputProps } = props;
       return h(EditableRoot, {
         as: "span",
         ...attrs,
@@ -65,7 +68,7 @@ const EditableComposition = defineComponent({
           const invalid = Boolean(invalidMessage && state.editing && !state.disabled && !state.readonly &&
             !applyEditableEvent(state, "commit", policies).ok);
           return [
-            h(EditableArea, { as: "span" }, () => [
+            h(EditableArea, { as: "span", ...(size && controlRecipe({ size }).root) }, () => [
               h(EditablePreview, {
                 as: "button",
                 type: "button",

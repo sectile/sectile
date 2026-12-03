@@ -1,4 +1,5 @@
 import { inject, type AriaAttributes, type InjectionKey, type Ref } from "vue";
+import type { ControlSize } from "../control-recipes";
 import type { SelectionOption } from "../selection/selection-options";
 
 export interface SelectOption extends SelectionOption {}
@@ -15,7 +16,7 @@ export interface SelectContext {
     invalid?: AriaAttributes["aria-invalid"];
     errorMessage?: string;
   }>>;
-  size: Readonly<Ref<"sm" | "md" | "lg">>;
+  size: Readonly<Ref<ControlSize>>;
   placeholder: Readonly<Ref<string>>;
   readonly: Readonly<Ref<boolean>>;
 }

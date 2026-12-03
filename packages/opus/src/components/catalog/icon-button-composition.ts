@@ -1,23 +1,26 @@
 import { defineComponent, h, type Component } from "vue";
 import UIButton, { type UIButtonProps } from "../button/UIButton.vue";
+import { controlRecipe, controlSizeProp, type WithControlSize } from "../control-recipes";
 
 export function iconButtonPart<Part extends Component>(
   Part: Part,
   Icon: Component,
   label: string,
   variant: UIButtonProps["variant"] = "outline",
-): Part {
+): WithControlSize<Part> {
   return defineComponent({
     inheritAttrs: false,
-    setup(_, { attrs, slots }) {
+    props: { size: controlSizeProp },
+    setup(props, { attrs, slots }) {
       return () => {
-        if (attrs.as || attrs.asChild || attrs["as-child"] === "" || attrs["as-child"] || slots.default) {
-          return h(Part, attrs, slots);
+        const asChild = attrs.asChild || attrs["as-child"] === "" || attrs["as-child"];
+        if (attrs.as || asChild || slots.default) {
+          return h(Part, { ...attrs, ...(!asChild && props.size && controlRecipe({ size: props.size }).root) }, slots);
         }
         return h(Part, { "aria-label": label, ...attrs, asChild: true }, {
-          default: () => h(UIButton, { variant, size: "sm", icon: Icon }),
+          default: () => h(UIButton, { variant, size: props.size ?? "sm", icon: Icon }),
         });
       };
     },
-  }) as Part;
+  }) as unknown as WithControlSize<Part>;
 }

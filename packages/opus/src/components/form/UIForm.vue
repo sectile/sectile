@@ -5,7 +5,8 @@ import { forwardComponentEvents, observeEventChange, omitComponentListeners, typ
 import type { FormSubmissionListener } from "./form-events";
 
 defineOptions({ inheritAttrs: false });
-const props = defineProps<Omit<FormRootProps<Input, Output>, "onSubmit"> & {
+const { layout = "vertical", ...formProps } = defineProps<Omit<FormRootProps<Input, Output>, "onSubmit"> & {
+  layout?: "vertical" | "horizontal";
   "onSubmit:form"?: FormSubmissionListener<Output>;
 }>();
 const emit = defineEmits<{
@@ -28,7 +29,7 @@ defineSlots<{
 </script>
 
 <template>
-  <FormRoot ref="root" v-bind="forward({ ...omitComponentListeners($attrs, 'onReset', 'onStateChange'), ...props }) as FormRootProps<Input, Output>" v-slot="state" class="ui-form"
+  <FormRoot ref="root" v-bind="forward({ ...omitComponentListeners($attrs, 'onReset', 'onStateChange'), ...formProps }) as FormRootProps<Input, Output>" v-slot="state" class="ui-form" :data-layout="layout"
     @reset="emit('reset:form', {})" @state-change="reportState">
     <slot v-bind="state" />
   </FormRoot>

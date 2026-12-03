@@ -2,7 +2,7 @@
 import { Comment, Fragment, Text, Transition, computed, defineComponent, h, inject, isVNode, mergeProps, renderSlot, type Component, type PropType, type SlotsType, type VNode } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 import UISpinner from "../progress/UISpinner.vue";
-import { buttonRecipe } from "../control-recipes";
+import { buttonRecipe, type ControlSize } from "../control-recipes";
 import { linkProps, useLinkComponent, type LinkPrefetchProps } from "../link-component";
 import { actionFeedback, type ActionBinding } from "../headless/action-binding";
 import { createDOMActionSource } from "../headless/action-source";
@@ -20,7 +20,7 @@ export interface UIButtonProps extends LinkPrefetchProps {
   icon?: Component;
   trailingIcon?: Component;
   variant?: "solid" | "soft" | "outline" | "ghost";
-  size?: "sm" | "md" | "lg";
+  size?: ControlSize;
   layout?: ButtonLayout;
   href?: string;
   to?: RouteLocationRaw;

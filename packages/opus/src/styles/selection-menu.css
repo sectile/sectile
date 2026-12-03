@@ -114,6 +114,10 @@
   cursor: var(--ui-input-state-cursor, pointer);
   transition: background-color var(--ui-motion-fast) var(--ui-ease-out);
 
+  &:where(.ui-select-item, [data-scope="combobox"], [data-scope="cascade-select"], [data-scope="listbox"]) {
+    column-gap: var(--ui-space-sm);
+  }
+
   &[hidden] {
     display: none;
   }
@@ -209,8 +213,12 @@
   }
 }
 
+:where([data-scope="listbox"], [data-scope="cascade-list"])[data-part="root"][data-ui-control-size] :where([data-part="item"]) {
+  --ui-option-row-height: var(--ui-control-size-height);
+}
+
 :where([data-scope="tree-select"][data-part="item"]) {
-  gap: var(--ui-space-xs);
+  gap: var(--ui-space-sm);
   padding: var(--ui-frame-padding);
 }
 
@@ -283,6 +291,7 @@
   display: flex;
   align-items: stretch;
   min-inline-size: 0;
+  padding: 0;
   border-block-end: 1px solid var(--ui-color-divider);
   background: var(--ui-color-surface-muted);
 }
@@ -319,7 +328,7 @@
   display: flex;
   flex: none;
   align-items: center;
-  min-block-size: var(--ui-control-height-small);
+  min-block-size: var(--ui-control-size-height, var(--ui-control-height-small));
   max-inline-size: 14rem;
   padding: 0 var(--ui-space-2xs);
   border: 0;
@@ -478,6 +487,10 @@
     flex-direction: column;
     align-items: stretch;
   }
+
+  &[data-ui-control-size] {
+    --ui-segment-height: var(--ui-inset-size);
+  }
 }
 
 :where([data-scope="menubar"][data-part="root"] > [data-part="item"]) {
@@ -514,7 +527,7 @@
   justify-content: center;
   gap: var(--ui-space-xs);
   min-inline-size: 0;
-  min-block-size: var(--ui-control-height-small);
+  min-block-size: var(--ui-segment-height, var(--ui-control-height-small));
   padding: var(--ui-space-xs) var(--ui-control-padding-inline);
   border: 0;
   border-radius: calc(var(--ui-segmented-radius) - var(--ui-segmented-padding));
@@ -524,6 +537,10 @@
   overflow-wrap: anywhere;
   cursor: var(--ui-input-state-cursor, pointer);
   transition: none;
+
+  &:where([data-scope="toggle-group"]) {
+    column-gap: var(--ui-space-sm);
+  }
 
   &:is([aria-selected="true"], [aria-pressed="true"]) {
     background: var(--ui-color-accent);
@@ -638,7 +655,7 @@
 :where([data-scope="menubar"][data-part="root"] > [data-part="item"]) {
   display: inline-flex;
   align-items: center;
-  min-block-size: var(--ui-control-height-small);
+  min-block-size: var(--ui-control-size-height, var(--ui-control-height-small));
   padding: var(--ui-space-xs) var(--ui-control-padding-inline);
   border: 0;
   background: transparent;

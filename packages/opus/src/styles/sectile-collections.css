@@ -23,6 +23,7 @@
     padding: var(--ui-space-xs);
     border: 1px solid var(--ui-color-divider);
     border-radius: var(--ui-control-radius);
+    background-color: var(--ui-color-surface);
   }
 
   :where([data-scope="transfer"]):where([data-part="root"], [data-part="content"]) {
@@ -55,7 +56,7 @@
     padding: var(--ui-space-xs);
     border: 1px solid var(--ui-color-border);
     border-radius: var(--ui-radius-md);
-    background: var(--ui-color-surface-muted);
+    background-color: var(--ui-color-surface);
   }
 
   :where([data-scope="toolbar"][data-part="root"][data-orientation="vertical"]) {
@@ -76,8 +77,8 @@
   }
 
   @media (hover: hover) {
-    :where([data-scope="toolbar"][data-part="item"]):hover:not(:--ui-feedback-suppressed) {
-      background: var(--ui-color-surface);
+    :where([data-scope="toolbar"][data-part="item"]):hover:not(:active, :--ui-feedback-suppressed) {
+      background-image: linear-gradient(var(--ui-color-hover-shade), var(--ui-color-hover-shade));
     }
   }
 

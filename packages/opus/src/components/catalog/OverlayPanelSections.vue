@@ -7,9 +7,13 @@ import { Comment, Fragment, Text, createVNode, defineComponent, h, isVNode, shal
 import { scopedPartImplementation } from "../../component-registration";
 import UIScrollArea from "../scroll/UIScrollArea.vue";
 
+export const OverlayPanelToolbar = defineComponent({
+  setup(_, { slots }) { return () => slots.default?.(); },
+});
+
 const headings = new Set<unknown>([
   AlertDialogTitle, AlertDialogDescription, DialogTitle, DialogDescription, DrawerTitle, DrawerDescription,
-  PopoverTitle, PopoverDescription,
+  PopoverTitle, PopoverDescription, OverlayPanelToolbar,
 ]);
 
 export default defineComponent({

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import UIFieldClear from "./UIFieldClear.vue";
 import { useFieldClear } from "./clearable";
-import { controlRecipe } from "../control-recipes";
+import { controlRecipe, type ControlSize } from "../control-recipes";
 import { clearRecipe } from "./clear-recipe";
 
-withDefaults(defineProps<{ active?: boolean; indicator?: boolean; size?: "sm" | "md" | "lg" }>(), { active: true });
+withDefaults(defineProps<{ active?: boolean; indicator?: boolean; size?: ControlSize }>(), { active: true });
 const enabled = useFieldClear()?.enabled;
 </script>
 

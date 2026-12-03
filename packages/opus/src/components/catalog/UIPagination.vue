@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { PaginationItem, PaginationRoot, type PaginationControlLabelResolver, type PaginationRootProps, type PaginationRootSlotProps } from "@sectile/vue/pagination";
+import { computed } from "vue";
 import { interactionStyleAttributes } from "../../style/interaction-state";
 import UIButton from "../button/UIButton.vue";
+import type { ControlSize } from "../control-recipes";
 import { defineRecipe } from "../recipe-variants";
 import { UIPaginationFirst, UIPaginationLast, UIPaginationNext, UIPaginationPrevious } from "./pagination-controls";
 
@@ -10,7 +12,8 @@ const paginationRecipe = defineRecipe({
   variants: { composition: { default: { root: { class: "ui-pagination--default" } } } },
 });
 
-const props = withDefaults(defineProps<PaginationRootProps>(), {
+const props = withDefaults(defineProps<PaginationRootProps & { size?: ControlSize }>(), {
+  size: "sm",
   siblingCount: 1,
   showControls: true,
   showEdges: true,
@@ -23,30 +26,34 @@ const props = withDefaults(defineProps<PaginationRootProps>(), {
     "last-page": "마지막 페이지",
   })[control],
 });
+const rootProps = computed(() => {
+  const { size: _size, ...pagination } = props;
+  return pagination;
+});
 
 defineEmits<{ "update:modelValue": [page: number]; "update:itemsPerPage": [size: number] }>();
 defineSlots<{ default?(state: PaginationRootSlotProps): unknown }>();
 </script>
 
 <template>
-  <PaginationRoot v-bind="{ ...props, ...paginationRecipe({ composition: $slots.default ? undefined : 'default' }).root }"
+  <PaginationRoot v-bind="{ ...rootProps, ...paginationRecipe({ composition: $slots.default ? undefined : 'default' }).root }"
     @update:model-value="$emit('update:modelValue', $event)"
     @update:items-per-page="$emit('update:itemsPerPage', $event)"
     v-slot="state">
     <slot v-bind="state">
       <div v-if="state.pageCount" class="ui-pagination__strip">
-        <UIPaginationFirst v-if="showControls" class="ui-pagination__edge" />
-        <UIPaginationPrevious v-if="showControls" />
+        <UIPaginationFirst v-if="showControls" :size="size" class="ui-pagination__edge" />
+        <UIPaginationPrevious v-if="showControls" :size="size" />
         <template v-for="(item, index) in state.items" :key="item.type === 'page' ? item.page : `${item.type}-${index}`">
           <PaginationItem v-if="item.type === 'page'" as-child :item="item" v-slot="{ selected }">
-            <UIButton v-bind="interactionStyleAttributes({ selected })" size="sm"
+            <UIButton v-bind="interactionStyleAttributes({ selected })" :size="size"
               :variant="selected ? 'soft' : 'ghost'" :label="getPageLabel(item.page)"
               class="ui-pagination__page">{{ item.page }}</UIButton>
           </PaginationItem>
           <span v-else-if="item.type === 'ellipsis'" class="ui-pagination__ellipsis" aria-hidden="true">…</span>
         </template>
-        <UIPaginationNext v-if="showControls" />
-        <UIPaginationLast v-if="showControls" class="ui-pagination__edge" />
+        <UIPaginationNext v-if="showControls" :size="size" />
+        <UIPaginationLast v-if="showControls" :size="size" class="ui-pagination__edge" />
       </div>
     </slot>
   </PaginationRoot>
@@ -79,7 +86,7 @@ defineSlots<{ default?(state: PaginationRootSlotProps): unknown }>();
 }
 
 .ui-pagination__page {
-  min-inline-size: var(--ui-control-height-small);
+  min-inline-size: var(--ui-control-size-height);
   font-variant-numeric: tabular-nums;
 }
 

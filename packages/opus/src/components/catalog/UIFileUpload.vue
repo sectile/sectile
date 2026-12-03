@@ -6,6 +6,7 @@ import { computed, shallowRef, useTemplateRef, watch, type ShallowUnwrapRef } fr
 import { createComponentEvents, type ComponentEventSource } from "../../component-events";
 import UIButton from "../button/UIButton.vue";
 import { useInputState } from "../control-attrs";
+import type { ControlSize } from "../control-recipes";
 import UIProgress from "../progress/UIProgress.vue";
 import UIFileInput from "./UIFileInput.vue";
 import UIFileRow from "./UIFileRow.vue";
@@ -16,7 +17,7 @@ const props = withDefaults(defineProps<{
   file?: File | null;
   adapter: FileUploadAdapter<File, Receipt>;
   autoStart?: boolean;
-  size?: "sm" | "md" | "lg";
+  size?: ControlSize;
   disabled?: boolean;
   readonly?: boolean;
 }>(), { disabled: undefined, readonly: undefined });
