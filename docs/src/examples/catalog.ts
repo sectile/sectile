@@ -2449,6 +2449,16 @@ export const examples: readonly ExampleDefinition[] = [
     related: [],
   },
   {
+    id: 'vue-components-popover-shared-anchor', host: 'vue', area: 'components',
+    subject: 'Popover', slug: 'popover/shared-anchor', title: 'One popover for several triggers',
+    description: 'Open the same panel from either button. Keyboard activation focuses the panel after placement, and Escape returns focus to the current trigger.',
+    focus: 'Focus when changing the anchor of a shared popover',
+    kind: 'behavior', fixture: 'surface', tags: ['position', 'focus', 'keyboard'], sourceOwner: 'vue',
+    previewPath: './vue/components/popover/shared-anchor/Preview.vue',
+    code: [{ label: 'Vue', language: 'vue', path: './vue/components/popover/shared-anchor/Preview.vue' }],
+    related: ['vue-components-popover-positioned-dismissal'],
+  },
+  {
     id: 'vue-components-disclosure-exit-transition',
     host: 'vue',
     area: 'components',
