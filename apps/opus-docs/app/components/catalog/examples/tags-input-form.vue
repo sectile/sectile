@@ -1,21 +1,27 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { ref } from "vue";
 
 const submitted = ref("");
 
 const initialTags = ["프로젝트", "회의"];
 const tags = ref<readonly string[]>(initialTags);
-function handleReset() {
-  tags.value = initialTags;
-}
+
+const form = defineComponentHandlers("Form", {
+  reset() {
+    tags.value = initialTags;
+  },
+}, {
+  submit({ value: values }) {
+    const { topics } = values;
+    submitted.value = Array.isArray(topics) ? topics.join(", ") : String(topics ?? "");
+  },
+});
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
-    <UIForm :submit='({ value: values }) => {
-          const { topics } = values;
-          submitted = Array.isArray(topics) ? topics.join(", ") : String(topics ?? "");
-      }' @reset="handleReset">
+    <UIForm v-bind="form">
       <UIFormField label="문서 주제" name="topics" label-mode="labelledby" v-slot="{ labelId, describedBy }">
         <UITagsInput v-model="tags" :aria-labelledby="labelId" :aria-describedby="describedBy" />
       </UIFormField>

@@ -2,6 +2,7 @@
 import {
   createDataGridComponents, createDataTableComponents, createTableData, defineComponentHandlers, useComponentEvent,
 } from "@connextable/ui";
+import { object, pipe, string, transform } from "valibot";
 
 function expectType<T>(_value: T) {}
 
@@ -40,6 +41,17 @@ const inputHandlers = defineComponentHandlers("FileInput", {
   "select": ({ value, detail }) => { expectType<readonly File[]>(value); expectType<string>(detail.source); },
   "reject": ({ error }) => expectType<string>(error.code),
 });
+const schema = object({ quantity: pipe(string(), transform(Number)) });
+const formHandlers = defineComponentHandlers("Form", {
+  submit: event => expectType<SubmitEvent>(event),
+}, {
+  schema,
+  submit({ value }) {
+    expectType<number>(value.quantity);
+    // @ts-expect-error The handler receives the validated output, after transformation.
+    expectType<string>(value.quantity);
+  },
+});
 // @ts-expect-error State transitions use the transition prop.
 useComponentEvent("FileInput", "dragState");
 // @ts-expect-error Bindings use event names.
@@ -51,6 +63,7 @@ useComponentEvent("MissingComponent", "click");
 </script>
 
 <template>
+  <UIForm v-bind="formHandlers" :schema />
   <UIFileInput v-bind="inputHandlers" :transition="drag.transition" />
   <UIDataTable label="Table" :data="tableData" v-bind="{ ...table.bindings, ...tableError.bindings }" @command="expectType<TableCommand>($event)" />
   <UIDataGrid label="Grid" :data="tableData" v-bind="{ ...grid.bindings, ...gridError.bindings }" />

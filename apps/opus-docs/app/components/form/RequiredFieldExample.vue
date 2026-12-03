@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { ref } from "vue";
 
 const options = [
@@ -7,14 +8,17 @@ const options = [
 ];
 const language = ref<string | null>(null);
 const submitted = ref(false);
-function handleSubmit() {
-  submitted.value = true;
-}
+
+const form = defineComponentHandlers("Form", {}, {
+  submit() {
+    submitted.value = true;
+  },
+});
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
-    <UIForm :submit="handleSubmit">
+    <UIForm v-bind="form">
       <UIFormField label="언어" name="language" required>
         <UISelect v-model="language" :options="options" placeholder="언어를 선택하세요" />
       </UIFormField>

@@ -72,7 +72,7 @@ const directPorts = {
   FileList: { collection: ["prop:items", "prop:layout", "slot:actions", "slot:metadata", "slot:empty"] },
   FileUpload: { action: ["prop:adapter", "slot:upload", "slot:cancel", "slot:status"] },
   FileUploadQueue: { action: ["prop:adapter", "expose:start", "expose:cancel", "expose:snapshot"] },
-  Form: { form: ["prop:schema", "prop:validate", "prop:onSubmit:form", "slot:default"] },
+  Form: { form: ["prop:schema", "prop:validate", "prop:submit", "slot:default"] },
   FormControl: { form: ["prop:getValue", "prop:prepareSubmission", "prop:reset"] },
   FormField: { form: ["prop:name", "prop:required", "slot:message"] },
   FormFieldGroup: { form: ["prop:modelValue", "prop:onUpdate:modelValue", "slot:message"] },

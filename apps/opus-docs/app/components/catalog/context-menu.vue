@@ -43,13 +43,15 @@ function fileMenuHandlers(file: typeof initialFiles[number]) {
   });
 }
 
-function handleSubmit() {
-  const name = draft.value.trim();
-  if (!name) return;
-  files.value = files.value.map(file => file.id === editing.value ? { ...file, name } : file);
-  editing.value = undefined;
-  status.value = `${name}으로 변경했습니다.`;
-}
+const form = defineComponentHandlers("Form", {}, {
+  submit() {
+    const name = draft.value.trim();
+    if (!name) return;
+    files.value = files.value.map(file => file.id === editing.value ? { ...file, name } : file);
+    editing.value = undefined;
+    status.value = `${name}으로 변경했습니다.`;
+  },
+});
 </script>
 
 <template>
@@ -67,7 +69,7 @@ function handleSubmit() {
           </UIContextMenu>
         </li>
       </ul>
-      <UIForm v-if="editing !== undefined" class="file-example__actions" :submit="handleSubmit" @keydown.esc="editing = undefined">
+      <UIForm v-bind="form" v-if="editing !== undefined" class="file-example__actions" @keydown.esc="editing = undefined">
         <UIInput :id="nameInputID" v-model="draft" name="filename" label="새 파일 이름" />
         <UIFormSubmit size="sm" :disabled="!draft.trim()">저장</UIFormSubmit>
         <UIButton type="button" size="sm" variant="ghost" @click="editing = undefined">취소</UIButton>

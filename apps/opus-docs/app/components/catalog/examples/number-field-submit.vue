@@ -1,14 +1,20 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { ref } from "vue";
 
 const result = ref("");
 const value = ref<string | null>(null);
 
+const form = defineComponentHandlers("Form", {}, {
+  submit({ value: values }) {
+    result.value = String(values.quantity ?? "");
+  },
+});
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
-    <UIForm :submit='({ value: values }) => { result = String(values.quantity ?? "") }'>
+    <UIForm v-bind="form">
       <UIFormField label="수량" name="quantity" required>
         <UINumberField v-model="value" unit="개" />
       </UIFormField>

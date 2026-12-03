@@ -1,13 +1,19 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { ref } from "vue";
 
 const submitted = ref<string | null>(null);
 
+const form = defineComponentHandlers("Form", {}, {
+  submit({ value: values }) {
+    submitted.value = String(values.notifications ?? "없음");
+  },
+});
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
-    <UIForm :submit='({ value: values }) => { submitted = String(values.notifications ?? "없음") }'>
+    <UIForm v-bind="form">
       <UIFormField name="notifications">
         <UICheckbox label="이메일 알림" />
       </UIFormField>

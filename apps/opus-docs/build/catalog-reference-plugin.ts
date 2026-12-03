@@ -6,7 +6,7 @@ import { catalog } from "../app/data/catalog.ts";
 import { arrangeCatalogExamples } from "../app/data/catalog-example-sections.ts";
 import { catalogExampleSourcePath, catalogGuides } from "../app/data/catalog-guides.ts";
 import { guideApiRows } from "../app/data/catalog-reference.ts";
-import { readExampleEventBindings } from "./example-event-bindings.ts"
+import { readExampleComponentBindings } from "./example-event-bindings.ts";
 
 const moduleID = "virtual:catalog-reference-examples";
 const resolvedID = `\0${moduleID}`;
@@ -21,7 +21,7 @@ function kebab(name: string) {
 export function exampleUses(source: string, title: string, parts: readonly string[]) {
   const { descriptor } = parse(source);
   const script = [descriptor.script?.content, descriptor.scriptSetup?.content].filter(Boolean).join("\n");
-  const boundEventKeys = readExampleEventBindings(script)
+  const boundKeys = readExampleComponentBindings(script);
   const used = new Set<string>();
   const rootProps = new Set<string>();
   const aliases = new Set([title, ...parts]);
@@ -52,7 +52,13 @@ export function exampleUses(source: string, title: string, parts: readonly strin
         if (component === title) rootProps.add(arg);
       }
       if (prop.name === "bind" && !prop.arg && prop.exp?.type === 4) {
-        for (const key of boundEventKeys(prop.exp.content)) used.add(`@${kebab(key)}`)
+        for (const key of boundKeys(prop.exp.content)) {
+          if (key.kind === "event") used.add(`@${kebab(key.name)}`);
+          else {
+            used.add(key.name);
+            if (component === title) rootProps.add(key.name);
+          }
+        }
       }
       if (prop.name === "model") used.add(arg ? `v-model:${arg}` : "v-model");
       if (prop.name === "slot") used.add(`#${arg ?? "default"}`);

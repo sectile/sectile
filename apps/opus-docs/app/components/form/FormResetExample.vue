@@ -1,15 +1,19 @@
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
 import { ref } from "vue";
 
 const initialTitle = "회의 기록";
 const title = ref(initialTitle);
-function handleReset() {
-  title.value = initialTitle;
-}
+
+const form = defineComponentHandlers("Form", {
+  reset() {
+    title.value = initialTitle;
+  },
+});
 </script>
 
 <template>
-  <UIForm @reset="handleReset">
+  <UIForm v-bind="form">
     <UIFormField name="title" label="문서 제목">
       <UIInput v-model="title" />
     </UIFormField>

@@ -311,9 +311,11 @@ test("example Vue bindings shorten matching names and move disjoint, stable spre
   const source = `<script setup lang="ts">
 import { defineComponentHandlers } from "@connextable/ui"
 const listeners = defineComponentHandlers("Form", { submit: observe })
+const managed = defineComponentHandlers("Form", {}, { submit: manage })
 </script>
 <template>
   <UIForm :row-id="rowId" :transition="transition" v-bind="listeners" :submit="save" />
+  <UIForm :submit="save" v-bind="managed" />
   <Widget :value="model.value" :[payload]="payload" :id.prop="id" />
   <Widget title="Read" v-bind="{ size: 'sm' }" />
   <Widget :size="size" v-bind="{ size: 'sm' }" />
@@ -325,6 +327,7 @@ const listeners = defineComponentHandlers("Form", { submit: observe })
 </template>`;
   const code = await formatExample(source);
   assert.match(code, /<UIForm v-bind="listeners" :row-id :transition :submit="save"/);
+  assert.match(code, /<UIForm :submit="save" v-bind="managed"/);
   assert.match(code, /:value="model.value" :\[payload\]="payload" :id.prop="id"/);
   assert.match(code, /<Widget v-bind="\{ size: 'sm' \}" title="Read"/);
   assert.match(code, /<Widget :size v-bind="\{ size: 'sm' \}"/);
@@ -339,6 +342,17 @@ const listeners = defineComponentHandlers("Form", { submit: observe })
     assert.deepEqual(compiled.errors, []);
     assert.match(compiled.code, /"row-id": _ctx.rowId,\s+transition: _ctx.transition/);
   }
+});
+
+test("the copyable Form example binds managed submission and reset with the handler helper", async () => {
+  const source = await readFile(new URL("../app/components/form/FormSubmitExample.vue", import.meta.url), "utf8");
+  const code = await formatExample(source);
+  const { used, rootProps } = exampleUses(code, "Form", []);
+  assert.match(code, /defineComponentHandlers\(\s*"Form",/);
+  assert.match(code, /<UIForm\s+v-bind="form"\s+:schema/);
+  assert.doesNotMatch(code, /(?:@reset|:submit)=/);
+  assert.ok(used.has("@reset"));
+  assert.ok(rootProps.has("submit"));
 });
 
 test("live Vue examples use the same name matching rule", () => {

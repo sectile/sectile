@@ -90,9 +90,7 @@ const formListeners = defineComponentHandlers("Form", {
     return native.submitter;
   },
   reset() {},
-});
-const form: Parameters<typeof Form<{ quantity: string }, { quantity: number }>>[0] = {
-  ...formListeners,
+}, {
   schema,
   async submit({ value: values, detail: { event } }) {
     values.quantity.toFixed();
@@ -101,6 +99,10 @@ const form: Parameters<typeof Form<{ quantity: string }, { quantity: number }>>[
     values.quantity.toUpperCase();
     return values.quantity > 0 ? { ok: true } : { ok: false, issues: [{ message: "Positive quantity required" }] };
   },
+});
+const form: Parameters<typeof Form<{ quantity: string }, { quantity: number }>>[0] = {
+  ...formListeners,
+  schema,
 };
 const formState = useComponentTransition("Form", "state");
 const submitCount: number | undefined = formState.latest.value?.current.submission.count;
@@ -127,5 +129,7 @@ const invalidSubmit: NonNullable<typeof form.submit> = async () => "saved";
 useComponentEvent("Form", "submit", { props: { schema } });
 // @ts-expect-error The listener helper receives only Vue event names.
 defineComponentHandlers("Form", { schema, submit() {} });
+// @ts-expect-error The schema configures inference. Bind the schema directly on the component.
+formListeners.schema;
 
 export { result, registeredResult };

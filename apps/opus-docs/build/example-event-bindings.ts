@@ -1,17 +1,20 @@
 import ts from "typescript"
 
-export function readExampleEventBindings(script: string) {
+type ComponentBinding = { kind: "event" | "prop"; name: string }
+
+export function readExampleComponentBindings(script: string) {
   const names = new Map<string, ts.Expression[]>()
   const factories = new Map<string, ts.Expression[]>()
   const builders = new Map([
     ["defineComponentHandlers", "defineComponentHandlers"],
     ["useComponentEvent", "useComponentEvent"],
   ])
-  function keysFor(expression: string): readonly string[] {
+  function keysFor(expression: string): readonly ComponentBinding[] {
     if (!names.size && !factories.size) return []
     const { statements } = ts.createSourceFile("binding.ts", `(${expression})`, ts.ScriptTarget.Latest)
     const first = statements[0]
-    return first && ts.isExpressionStatement(first) ? [...new Set(events(first.expression))] : []
+    if (!first || !ts.isExpressionStatement(first)) return []
+    return [...new Map(bindings(first.expression).map(key => [`${key.kind}:${key.name}`, key])).values()]
   }
   if (!script.includes("defineComponentHandlers") && !script.includes("useComponentEvent")) return keysFor
 
@@ -46,24 +49,27 @@ export function readExampleEventBindings(script: string) {
     })
   }
 
-  function events(expression: ts.Expression, fromSubscription = false, seen = new Set<ts.Expression>()): string[] {
+  function bindings(expression: ts.Expression, fromSubscription = false, seen = new Set<ts.Expression>()): ComponentBinding[] {
     if (seen.has(expression)) return []
     seen.add(expression)
     const node = unwrapped(expression)
-    const visit = (value: ts.Expression) => events(value, fromSubscription, seen)
+    const visit = (value: ts.Expression) => bindings(value, fromSubscription, seen)
     if (ts.isIdentifier(node)) return names.get(node.text)?.flatMap(visit) ?? []
     if (ts.isConditionalExpression(node)) return [node.whenTrue, node.whenFalse].flatMap(visit)
     if (ts.isObjectLiteralExpression(node)) {
       return node.properties.flatMap(prop => ts.isSpreadAssignment(prop) ? visit(prop.expression) : [])
     }
-    if (ts.isPropertyAccessExpression(node) && node.name.text === "bindings") return events(node.expression, true, seen)
+    if (ts.isPropertyAccessExpression(node) && node.name.text === "bindings") return bindings(node.expression, true, seen)
     if (!ts.isCallExpression(node) || !ts.isIdentifier(node.expression)) return []
     const builder = builders.get(node.expression.text)
-    const [, options] = node.arguments
+    const [, options, submission] = node.arguments
     if (builder === "defineComponentHandlers" && options && !fromSubscription) {
-      return handlerNames(options, new Set())
+      const keys = handlerNames(options, new Set()).map(name => ({ kind: "event" as const, name }))
+      return submission ? [...keys, { kind: "prop", name: "submit" }] : keys
     }
-    if (builder === "useComponentEvent" && fromSubscription && options && ts.isStringLiteral(options)) return [options.text]
+    if (builder === "useComponentEvent" && fromSubscription && options && ts.isStringLiteral(options)) {
+      return [{ kind: "event", name: options.text }]
+    }
     return factories.get(node.expression.text)?.flatMap(visit) ?? []
   }
 

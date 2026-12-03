@@ -69,16 +69,18 @@ const timeHandlers = defineComponentHandlers("Select", {
   },
 })
 
-function handleSubmit() {
-  if (!dateKey.value || !title.value.trim() || !room.value || !time.value) return
-  const option = timeOptions.value.find(option => option.value === time.value)
-  if (!option || option.disabled) {
-    error.value = "이미 예약된 시간입니다. 다른 시간을 선택하세요."
-    return
-  }
-  bookings.value.push({ id: nextId++, date: dateKey.value, room: room.value, time: time.value, title: title.value.trim() })
-  open.value = false
-}
+const form = defineComponentHandlers("Form", {}, {
+  submit() {
+    if (!dateKey.value || !title.value.trim() || !room.value || !time.value) return
+    const option = timeOptions.value.find(option => option.value === time.value)
+    if (!option || option.disabled) {
+      error.value = "이미 예약된 시간입니다. 다른 시간을 선택하세요."
+      return
+    }
+    bookings.value.push({ id: nextId++, date: dateKey.value, room: room.value, time: time.value, title: title.value.trim() })
+    open.value = false
+  },
+})
 </script>
 
 <template>
@@ -88,7 +90,7 @@ function handleSubmit() {
       <UIDialog v-model:open="open" :title="`${dateLabel} 촬영실 예약`" description="예약은 90분 단위입니다." :initial-focus="titleInput?.$el">
         <template #trigger><UIButton size="sm" :icon="Plus" :disabled="!day">새 예약</UIButton></template>
         <template #body>
-          <UIForm :id="formId" class="booking-form" :submit="handleSubmit">
+          <UIForm v-bind="form" :id="formId" class="booking-form">
             <div class="booking-field">
               <label :for="titleId">촬영명</label>
               <UIInput :id="titleId" ref="titleInput" v-model="title" maxlength="45" />

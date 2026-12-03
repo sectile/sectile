@@ -102,6 +102,11 @@ test("transition callbacks follow the bound instance and preserve reentrant deli
 test("handler bindings convert event names to Vue listener keys", () => {
   const observe = () => {};
   assert.deepEqual(defineComponentHandlers("Form", { submit: observe }), { onSubmit: observe });
+  const submit = () => ({ ok: true });
+  assert.deepEqual(defineComponentHandlers("Form", { submit: observe }, { schema: {}, submit }), {
+    onSubmit: observe,
+    submit,
+  });
   const update = () => {};
   assert.deepEqual(defineComponentHandlers("FileInput", { "update:modelValue": update }), {
     "onUpdate:modelValue": update,

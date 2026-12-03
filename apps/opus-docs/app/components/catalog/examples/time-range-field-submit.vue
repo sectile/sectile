@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { TimeRangeField as UITimeRangeField } from "@connextable/ui";
+import { defineComponentHandlers, TimeRangeField as UITimeRangeField } from "@connextable/ui";
 import { object, optional, string } from "valibot";
 import { computed, ref } from "vue";
 
@@ -16,14 +16,19 @@ const fieldValues = computed({
 const submitted = ref("");
 
 const schema = object({ period: optional(object({ start: optional(string()), end: optional(string()) })) });
+
+const form = defineComponentHandlers("Form", {}, {
+  schema,
+  submit({ value: values }) {
+    const { start, end } = values.period ?? {};
+    submitted.value = start && end ? `${start} ~ ${end}` : "";
+  },
+});
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
-    <UIForm :schema :submit='({ value: values }) => {
-          const { start, end } = values.period ?? {};
-          submitted = start && end ? `${start} ~ ${end}` : "";
-      }'>
+    <UIForm v-bind="form" :schema>
       <UIFormFieldGroup v-model="fieldValues" label="알림 운영 시간" name="period" v-slot="{ field }">
         <UITimeRangeField v-model="range" precision="minute" start-label="시작" end-label="종료">
           <UITimeRangeFieldStartInput :name="field('start').name" />

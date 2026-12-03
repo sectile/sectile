@@ -29,12 +29,16 @@ const formHandlers = defineComponentHandlers("Form", {
   reset() {
     emit("trace", "reset", "입력값과 검증 상태를 초기화함")
   },
+}, {
+  schema,
+  submit({ value }) {
+    emit("trace", "submit", `value.quantity: ${value.quantity} (${typeof value.quantity})`)
+  },
 })
 </script>
 
 <template>
-  <UIForm v-bind="formHandlers" :schema :transition
-    :submit="({ value }) => emit('trace', 'submit', `value.quantity: ${value.quantity} (${typeof value.quantity})`)">
+  <UIForm v-bind="formHandlers" :schema :transition>
     <UIFormField label="수량" name="quantity">
       <UIInput inputmode="numeric" placeholder="1–99" />
     </UIFormField>

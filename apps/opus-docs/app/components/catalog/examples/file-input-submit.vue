@@ -11,9 +11,12 @@ const selectSampleHandlers = defineComponentHandlers("Button", {
   },
 });
 
-function reportAttachment(file: unknown) {
-  submitted.value = file instanceof File && file.name ? `제출한 파일 ${file.name}` : "첨부 없음";
-}
+const form = defineComponentHandlers("Form", {}, {
+  submit({ value: values }) {
+    const file = values.attachment;
+    submitted.value = file instanceof File && file.name ? `제출한 파일 ${file.name}` : "첨부 없음";
+  },
+});
 </script>
 
 <template>
@@ -21,7 +24,7 @@ function reportAttachment(file: unknown) {
     <template #header>
       <UIButton size="sm" variant="outline" v-bind="selectSampleHandlers">샘플 파일 선택</UIButton>
     </template>
-    <UIForm :submit="({ value }) => reportAttachment(value.attachment)">
+    <UIForm v-bind="form">
       <UIFormField label="검토 문서" name="attachment">
         <UIFileInput ref="file" />
       </UIFormField>

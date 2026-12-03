@@ -101,7 +101,7 @@ const failPreparation = ref(false)
         :source="formSource" :paths="formEventPaths" v-slot="{ record }">
         <FormEventsExample @trace="record" />
       </ComponentEventFlow>
-      <p><code>@submit</code>은 브라우저가 발생시킨 <code>SubmitEvent</code>를 전달합니다. <code>:submit</code>은 검증을 통과한 <code>value</code>를 받아 처리 결과를 반환합니다. <UIAnchor to="/components/form#form-submit">Form 제출 예제</UIAnchor></p>
+      <p><code>defineComponentHandlers</code>의 두 번째 인자에 등록한 <code>submit</code>은 브라우저의 <code>SubmitEvent</code>를 받습니다. 세 번째 인자에 등록한 <code>submit</code>은 스키마가 검증한 <code>value</code>를 받아 처리 결과를 반환합니다. 반환 객체는 <code>v-bind</code>로, 스키마는 <code>:schema</code>로 연결합니다. <UIAnchor to="/components/form#form-submit">Form 제출 예제</UIAnchor></p>
     </section>
 
     <section aria-labelledby="event-reference">

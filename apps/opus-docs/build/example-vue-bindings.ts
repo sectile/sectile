@@ -53,8 +53,9 @@ function setupBags(descriptor: SFCDescriptor) {
       const expression = initializer;
       let keys = literalKeys(expression, false);
       if (ts.isCallExpression(expression) && ts.isIdentifier(expression.expression) && factories.has(expression.expression.text)) {
-        const [, handlers] = expression.arguments;
+        const [, handlers, submission] = expression.arguments;
         keys = literalKeys(handlers, false)?.map(toHandlerKey);
+        if (keys && submission) keys.push("submit");
       }
       if (keys) bags.set(name.text, keys);
     }
