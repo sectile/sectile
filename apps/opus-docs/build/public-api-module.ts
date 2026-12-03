@@ -27,7 +27,8 @@ function groupOf(slug: string) {
 }
 
 export default defineNuxtModule({
-  async setup(_, nuxt) {
+  meta: { name: "connextable-docs-public-api" },
+  setup(_, nuxt) {
     let snapshot: ReturnType<typeof documentSnapshot> = { references: new Map(), types: new Map() };
     if (nuxt.options.dev) {
       let initialized = false;
@@ -45,11 +46,15 @@ export default defineNuxtModule({
         });
       });
       nuxt.hook("close", () => refresh.close());
-      await refresh.ready;
-      initialized = true;
+      nuxt.hooks.hookOnce("app:templates", async () => {
+        await refresh.ready;
+        initialized = true;
+      });
     } else {
-      const { readPublicApiProject } = await import("./public-api-project.ts");
-      snapshot = documentSnapshot(readPublicApiProject(), false);
+      nuxt.hooks.hookOnce("app:templates", async () => {
+        const { readPublicApiProject } = await import("./public-api-project.ts");
+        snapshot = documentSnapshot(readPublicApiProject(), false);
+      });
     }
 
     const entries = () => [...snapshot.references.values()].sort((a, b) => a.item.name.localeCompare(b.item.name, "en"));
