@@ -104,13 +104,16 @@ function localScale(element: HTMLElement, documentView: View, box: DOMRect) {
   return { x: box.width / element.offsetWidth, y: box.height / element.offsetHeight };
 }
 
-function ancestorOffset(element: HTMLElement, window: View) {
+function ancestorOffset(element: HTMLElement, window: View, containingBlock: Element | null) {
   let x = 0;
   let y = 0;
+  let belowContainingBlock = true;
   for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+    if (parent === containingBlock) belowContainingBlock = false;
     if (!parent.hasAttribute("data-ui-layout-moving")) continue;
     const css = window.getComputedStyle(parent);
     if (css.scale && !["none", "1", "1 1"].includes(css.scale)) return;
+    if (!belowContainingBlock) continue;
     const scale = localScale(parent, window, parent.getBoundingClientRect());
     if (!scale) return;
     const [horizontal, vertical] = css.translate.split(" ").map(Number.parseFloat);
@@ -144,6 +147,7 @@ export function useOverlayLayoutMotion(
     const queue = queueFor(document, window);
     let layout: DOMRect | undefined;
     let painted: DOMRect | undefined;
+    let containingBlock: Element | null = null;
     let animation: Animation | undefined;
     let hold: Animation | undefined;
     let immediate = false;
@@ -165,6 +169,7 @@ export function useOverlayLayoutMotion(
     function resetGeometry() {
       seenOpen = wasEntering = false;
       painted = layout = undefined;
+      containingBlock = null;
       updateTracking();
     }
 
@@ -178,17 +183,23 @@ export function useOverlayLayoutMotion(
       if (outer!.inert) return () => { clear(); resetGeometry(); };
       const base = window!.getComputedStyle(outer!);
       if (base.visibility === "hidden") return;
-      const offset = ancestorOffset(outer!, window!);
+      const offsetParent = base.position === "absolute" || base.position === "fixed" ? outer!.offsetParent : null;
+      const nextBlock = offsetParent === document.body || offsetParent === document.documentElement ? null : offsetParent;
+      // Compare local overlays within their containing block so they move with it.
+      const origin = nextBlock?.getBoundingClientRect();
+      const offset = ancestorOffset(outer!, window!, nextBlock);
+      const x = (origin?.x ?? 0) + (offset?.x ?? 0);
+      const y = (origin?.y ?? 0) + (offset?.y ?? 0);
       const isEntering = entering(outer!, hold, animation);
       // Refresh the baseline after the CSS entrance scale has settled.
       // Otherwise the next resize can start from the smaller opening frame.
       const direct = immediate || motion.matches || options.enabled?.() === false || options.continuous?.()
         || outer!.dataset.swipe === "move" || outer!.hasAttribute("data-ui-overlay-dragging")
-        || !offset || isEntering || wasEntering;
+        || nextBlock !== containingBlock || !offset || isEntering || wasEntering;
       wasEntering = Boolean(isEntering);
       immediate = false;
-      const basis = (rect: DOMRect) => offset && (offset.x || offset.y)
-        ? new window!.DOMRect(rect.x - offset.x, rect.y - offset.y, rect.width, rect.height) : rect;
+      const basis = (rect: DOMRect) => x || y
+        ? new window!.DOMRect(rect.x - x, rect.y - y, rect.width, rect.height) : rect;
       const visual = animation ? basis(inner!.getBoundingClientRect()) : undefined;
       const from = painted ?? layout;
       const resumeSurface = suspend(animation);
@@ -217,6 +228,7 @@ export function useOverlayLayoutMotion(
         ? localScale(inner!, window!, to) : undefined;
       const wasOpen = seenOpen;
       layout = to;
+      containingBlock = nextBlock;
       seenOpen = true;
 
       return () => {
