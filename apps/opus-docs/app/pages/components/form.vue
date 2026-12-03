@@ -58,6 +58,7 @@ definePageMeta({
   <div>
     <PlaygroundExampleSection id="usage" title="기본 사용법">
       <FormSubmitExample />
+      <p><UIAnchor :to="{ path: docsTopics.componentEvents.path, hash: '#schema-form-events' }">네이티브 제출 이벤트와 검증한 제출값을 함께 받는 예제</UIAnchor></p>
     </PlaygroundExampleSection>
     <PlaygroundExampleSection id="settings-and-behavior" title="설정과 동작">
       <PlaygroundExample

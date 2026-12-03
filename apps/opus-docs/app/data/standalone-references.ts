@@ -161,7 +161,7 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
   },
   form: {
     layout: note("`horizontal`은 한 줄 라벨과 입력을 두 열에 배치합니다. 폼 너비가 좁아지면 라벨이 입력 위로 이동합니다. `--ui-form-label-width`로 라벨 열 너비를 조절할 수 있습니다.", "form-layout", "vertical"),
-    "@submit": note("폼에서 실제로 발생한 DOM `SubmitEvent`를 전달합니다.", "form-submit"),
+    "@submit": { description: "폼에서 발생한 DOM `SubmitEvent`를 전달합니다. `defineFormHandlers`의 `events.submit`으로 연결할 수 있습니다." },
     submit: note("검증이 통과하면 `value`에 검증한 값이 전달됩니다. 처리 결과를 반환하거나 `detail.event`로 제출을 제어할 수 있습니다.", "form-submit"),
     "@reset": note("폼을 초기화할 때 호출합니다. 외부에서 관리하는 결과나 입력 상태를 함께 되돌릴 수 있습니다.", "FormReset"),
     transition: note("검증과 제출을 포함한 폼 상태가 바뀌면 `state` 전이를 받습니다.", "form-server-error"),

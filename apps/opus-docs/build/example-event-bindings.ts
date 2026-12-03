@@ -39,10 +39,10 @@ export function readExampleComponentBindings(script: string) {
   function objectFields(expression: ts.Expression, seen = new Set<ts.Expression>()): ts.ObjectLiteralElementLike[] {
     const node = unwrapped(expression)
     if (seen.has(node)) return []
-    seen.add(node)
-    if (ts.isIdentifier(node)) return names.get(node.text)?.flatMap(value => objectFields(value, seen)) ?? []
+    const ancestors = new Set(seen).add(node)
+    if (ts.isIdentifier(node)) return names.get(node.text)?.flatMap(value => objectFields(value, ancestors)) ?? []
     if (!ts.isObjectLiteralExpression(node)) return []
-    return node.properties.flatMap(prop => ts.isSpreadAssignment(prop) ? objectFields(prop.expression, seen) : [prop])
+    return node.properties.flatMap(prop => ts.isSpreadAssignment(prop) ? objectFields(prop.expression, ancestors) : [prop])
   }
 
   function fieldName(prop: ts.ObjectLiteralElementLike) {
@@ -57,12 +57,10 @@ export function readExampleComponentBindings(script: string) {
   }
 
   function formEvents(expression: ts.Expression): string[] {
-    return objectFields(expression).flatMap(prop => {
-      if (fieldName(prop) !== "events") return []
-      if (ts.isPropertyAssignment(prop)) return handlerNames(prop.initializer)
-      if (ts.isShorthandPropertyAssignment(prop)) return handlerNames(prop.name)
-      return []
-    })
+    const events = objectFields(expression).findLast(prop => fieldName(prop) === "events")
+    if (events && ts.isPropertyAssignment(events)) return handlerNames(events.initializer)
+    if (events && ts.isShorthandPropertyAssignment(events)) return handlerNames(events.name)
+    return []
   }
 
   function bindings(expression: ts.Expression, fromBindingProperty = false, seen = new Set<ts.Expression>()): ComponentBinding[] {

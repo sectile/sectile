@@ -238,6 +238,34 @@ const unused = handlers("ContextMenu", { "closeRequest"() {} })
   assert.ok(!used.has("@close-request"));
 });
 
+test("catalog Form references use the final events option", () => {
+  const script = `
+<script setup lang="ts">
+import { defineFormHandlers } from "@connextable/ui"
+const defaults = { events: { submit() {} } }
+const { bindings: form } = defineFormHandlers({
+  ...defaults,
+  submit() {},
+  events: { reset() {} },
+})
+const { bindings: restored } = defineFormHandlers({
+  ...defaults,
+  ...{ events: { reset() {} } },
+  ...defaults,
+  submit() {},
+})
+</script>
+`;
+  const { used, rootProps } = exampleUses(`${script}<template><UIForm v-bind="form" /></template>`, "Form", []);
+  assert.ok(rootProps.has("submit"));
+  assert.ok(used.has("@reset"));
+  assert.ok(!used.has("@submit"));
+
+  const restoredUsage = exampleUses(`${script}<template><UIForm v-bind="restored" /></template>`, "Form", []);
+  assert.ok(restoredUsage.used.has("@submit"));
+  assert.ok(!restoredUsage.used.has("@reset"));
+});
+
 test("published example sources resolve from every catalog entry and explicit import", async context => {
   const app = new URL("../app/", import.meta.url);
   const directory = new URL("components/catalog/", app);
