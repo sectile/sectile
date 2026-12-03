@@ -54,7 +54,7 @@ const directPorts = {
   CommandPalette: { data: ["prop:groups", "prop:onSelect", "slot:item"] },
   ConfirmProvider: { action: ["slot:dialog"] },
   ContextMenu: { action: commands, overlay: popup },
-  CopyToClipboard: { action: ["prop:value", "slot:default"] },
+  CopyToClipboard: { action: ["prop:value", "prop:writeText", "slot:default"] },
   Dashboard: { host: ["prop:sidebarCollapsed", "slot:sidebar"] },
   DashboardNavItem: { action: ["prop:href", "prop:to", "prop:onUpdate:expanded"] },
   DataGrid: { data: ["prop:data", "prop:pageSize", "slot:cell"] },

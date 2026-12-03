@@ -5,6 +5,8 @@ import { useActionBinding, type ActionBinding } from "./action-binding";
 const props = withDefaults(defineProps<{
   value: string | (() => string | null | undefined);
   copiedDuration?: number;
+  /** Use a host-supplied writer in place of the browser clipboard. */
+  writeText?: (text: string) => void | Promise<void>;
 }>(), { copiedDuration: 1500 });
 
 type Status = "idle" | "pending" | "copied" | "failed";
@@ -32,9 +34,13 @@ async function copy() {
   try {
     const text = toValue(props.value);
     if (text == null) throw new Error("No text is available to copy.");
-    const clipboard = globalThis.navigator?.clipboard;
-    if (!clipboard?.writeText) throw new Error("Clipboard writing is unavailable.");
-    await clipboard.writeText(text);
+    if (props.writeText) {
+      await props.writeText(text);
+    } else {
+      const clipboard = globalThis.navigator?.clipboard;
+      if (!clipboard?.writeText) throw new Error("Clipboard writing is unavailable.");
+      await clipboard.writeText(text);
+    }
     if (attempt !== revision) return false;
     status.value = "copied";
     timer = setTimeout(reset, props.copiedDuration);

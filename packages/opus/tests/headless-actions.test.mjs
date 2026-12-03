@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CopyToClipboard, createConfirmAction, startAsyncWork, useActionBinding, useAsyncAction } from "@connextable/ui";
-import { createSSRApp, effectScope, h, ref, watch } from "vue";
+import { createRenderer, createSSRApp, effectScope, h, nextTick, ref, watch } from "vue";
 import { renderToString } from "vue/server-renderer";
 
 test("async work starts independently and observes cancellation before a late rejection", async () => {
@@ -100,6 +100,64 @@ test("the copy slot reads the current text and reports when no value is availabl
     if (original) Object.defineProperty(navigator, "clipboard", original);
     else delete navigator.clipboard;
   }
+});
+
+test("a host clipboard writer owns the copy result and keeps its failure visible", async t => {
+  const original = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+  const browserWrite = t.mock.fn();
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: browserWrite } });
+  t.after(() => {
+    if (original) Object.defineProperty(navigator, "clipboard", original);
+    else delete navigator.clipboard;
+  });
+
+  const failure = new Error("Clipboard unavailable");
+  const writes = [];
+  let value = "first";
+  let feedback;
+  let rejectWrite;
+  const container = {};
+  const children = [];
+  const renderer = createRenderer({
+    createText: () => ({}),
+    createComment: () => ({}),
+    insert(node, _parent, anchor) {
+      const index = children.indexOf(anchor);
+      children.splice(index === -1 ? children.length : index, 0, node);
+    },
+    remove(node) { children.splice(children.indexOf(node), 1); },
+    parentNode: () => container,
+    nextSibling: node => children[children.indexOf(node) + 1] ?? null,
+  });
+  const app = renderer.createApp({
+    render: () => h(CopyToClipboard, {
+      value: () => value,
+      writeText(text) {
+        writes.push(text);
+        if (text === "first") return new Promise((_, reject) => { rejectWrite = reject; });
+      },
+    }, { default: (state) => { feedback = state; return null; } }),
+  });
+  app.mount(container);
+  t.after(() => app.unmount());
+
+  const first = feedback.copy();
+  await nextTick();
+  assert.equal(feedback.status, "pending");
+  assert.equal(await feedback.copy(), false);
+  rejectWrite(failure);
+  assert.equal(await first, false);
+  await nextTick();
+  assert.equal(feedback.status, "failed");
+  assert.equal(feedback.error, failure);
+
+  value = "second";
+  assert.equal(await feedback.copy(), true);
+  await nextTick();
+  assert.equal(feedback.status, "copied");
+  assert.equal(feedback.error, undefined);
+  assert.deepEqual(writes, ["first", "second"]);
+  assert.equal(browserWrite.mock.callCount(), 0);
 });
 
 test("action bindings expose owner state and pass each source on the same stack", async () => {
