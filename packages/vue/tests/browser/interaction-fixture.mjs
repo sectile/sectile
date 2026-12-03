@@ -139,7 +139,10 @@ window.sectileProbe = {
           },
         } : {}),
       }, () => [
-        h(ContextMenuTrigger, { 'data-context-trigger': '', style: { display: 'block', marginTop: '28px', padding: '18px' } }, () => 'Canvas surface'),
+        h(ContextMenuTrigger, {
+          'data-context-trigger': '', style: { display: 'block', marginTop: '28px', padding: '18px' },
+          onContextmenu: event => { this.contextPointer = [event.clientX, event.clientY]; },
+        }, () => 'Canvas surface'),
         h(ContextMenuContent, { 'data-context-content': '' }, () => h(ContextMenuItem, { value: 'rename' }, () => 'Rename')),
       ]),
     ] });

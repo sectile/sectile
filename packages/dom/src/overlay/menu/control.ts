@@ -48,7 +48,7 @@ export type MenuConstructionErrorCode = CoreErrorCode | 'dom.menu-definition-amb
 export type MenuControlOptions<ID extends StableID> = MenuControlBaseOptions<ID> & MenuDefinition<ID>;
 export type MenuHostOptions<ID extends StableID, Omitted extends keyof MenuControlBaseOptions<ID> = 'kind'> = Omit<MenuControlBaseOptions<ID>, Omitted> & MenuDefinition<ID>;
 type MenuControlPositionOptions = PositionOptions & { readonly position?: boolean; readonly triggerMode?: 'context-menu'; readonly anchorRect?: PositionRect | undefined; readonly opening?: ContextMenuOpenOptions };
-type ResolvedMenuControlOptions<ID extends StableID> = MenuControlOptions<ID> & MenuControlPositionOptions & {
+type ResolvedMenuControlOptions<ID extends StableID> = MenuControlOptions<ID> & Omit<MenuControlPositionOptions, 'anchorRect' | 'opening'> & {
   readonly manageVisibility?: boolean;
 };
 export interface MenuControl<ID extends StableID> {
@@ -105,7 +105,7 @@ type SyncOpen<ID extends StableID> = (open: boolean, focusOpening: boolean) => R
 
 export function createMenuControl<ID extends StableID>(options: MenuControlOptions<ID> & MenuControlPositionOptions & { readonly triggerMode: 'context-menu' }): Result<ContextMenuControl<ID>, MenuConstructionErrorCode>;
 export function createMenuControl<ID extends StableID>(options: MenuControlOptions<ID> & MenuControlPositionOptions): Result<MenuControl<ID>, MenuConstructionErrorCode>;
-export function createMenuControl<ID extends StableID>(options: MenuControlOptions<ID> & MenuControlPositionOptions): Result<MenuControl<ID>, MenuConstructionErrorCode> {
+export function createMenuControl<ID extends StableID>({ anchorRect, opening, ...options }: MenuControlOptions<ID> & MenuControlPositionOptions): Result<MenuControl<ID>, MenuConstructionErrorCode> {
   if (options.model !== undefined && options.items !== undefined) return failResult('construction', 'dom.menu-definition-ambiguous', 'Specify menu items or a Core menu model, not both.');
   const model = options.model === undefined ? tryCreateMenuModel(options.items!) : okResult(options.model); if (!model.ok) return model;
   const disabledResult = tryCreateDisabledIdentitySet(
@@ -144,7 +144,7 @@ export function createMenuControl<ID extends StableID>(options: MenuControlOptio
     }
     return runtime.value.syncControlledValue(open);
   };
-  return okResult(new DOMMenuControl(options as ResolvedMenuControlOptions<ID>, model.value.tree, runtime.value, policies, syncOpen));
+  return okResult(new DOMMenuControl(options as ResolvedMenuControlOptions<ID>, model.value.tree, runtime.value, policies, syncOpen, anchorRect, opening));
 }
 
 class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
@@ -168,10 +168,10 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
   #active = true;
   #disconnected = false;
   #pausedRootVisibility: HiddenBinding | undefined;
-  public constructor(options: ResolvedMenuControlOptions<ID>, tree: Tree<ID>, runtime: ControlledComponentController<MenuState<ID>, MenuEvent<ID>, MenuCommand<ID>, boolean>, policies: MenuPolicies<ID>, syncOpen: SyncOpen<ID>) {
+  public constructor(options: ResolvedMenuControlOptions<ID>, tree: Tree<ID>, runtime: ControlledComponentController<MenuState<ID>, MenuEvent<ID>, MenuCommand<ID>, boolean>, policies: MenuPolicies<ID>, syncOpen: SyncOpen<ID>, anchorRect: PositionRect | undefined, opening: ContextMenuOpenOptions | undefined) {
     this.#options = options; this.#tree = tree; this.#runtime = runtime; this.#policies = policies; this.#syncOpen = syncOpen;
-    this.#initialAnchorRect = options.anchorRect;
-    this.#contextOpening = options.opening === undefined ? undefined : snapshotContextOpening(options.opening);
+    this.#initialAnchorRect = anchorRect;
+    this.#contextOpening = opening === undefined ? undefined : snapshotContextOpening(opening);
     const order = tree.preorder();
     this.#focusEntry = new DOMCompositeFocusEntry({
       mode: 'item', root: options.root, current: runtime.getSnapshot().state.cursor.current,

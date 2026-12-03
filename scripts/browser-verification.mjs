@@ -386,9 +386,11 @@ async function runPlaywright(url) {
     assert.ok(canvas);
     await contextTrigger.click({ button: 'right', position: { x: 23, y: 19 } });
     assert.equal(await contextMenu.isVisible(), false);
+    const point = await page.evaluate(() => window.sectileProbe.contextPointer);
+    assert.ok(point);
     await page.locator('#context-reconfigure').click();
     await page.locator('#context-accept').click();
-    await near(canvas.x + 23, canvas.y + 19);
+    await near(...point);
     await page.waitForFunction(() => document.activeElement.textContent === 'Rename');
     await rename.press('Escape');
     await contextMenu.waitFor({ state: 'hidden' });

@@ -273,6 +273,7 @@ function createRoot<RootProps extends typeof commonProps | typeof menuButtonProp
         connection.value = unwrap(!candidate.ok && (candidate.error.code === 'invalid-menu-open-path'
           || candidate.error.code === 'disconnected-menu-open-path' || candidate.error.code === 'closed-menu-has-active-state'
           || candidate.error.code === 'menu-cursor-hidden') ? create(false) : candidate);
+        currentOpening = undefined;
         refreshParts(); refresh();
       };
       const disconnect = (): void => {

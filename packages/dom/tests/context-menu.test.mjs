@@ -27,6 +27,25 @@ test('openAt snapshots one rectangle and restores the invoking target on Escape'
   menu.destroy(); f.assertClean();
 });
 
+test('item activation returns context menu focus unless the action moves it', t => {
+  const f = fixture(t), document = f.window.document;
+  const caller = document.createElement('button'), next = document.createElement('button');
+  document.body.append(caller, next);
+  let moveFocus = false;
+  const menu = f.connect({ onInvoke: () => { if (moveFocus) next.focus(); } });
+  for (const target of [caller, next]) {
+    caller.focus();
+    assert.equal(menu.openAt({ restoreFocusTarget: caller }), true); f.flush();
+    assert.equal(document.activeElement, f.first);
+    assert.equal(f.key(f.first, 'Enter').defaultPrevented, true);
+    assert.equal(menu.getSnapshot().state.open, false);
+    assert.equal(document.activeElement, target);
+    assert.equal(menu.getOpening(), undefined);
+    moveFocus = true;
+  }
+  menu.destroy(); f.assertClean();
+});
+
 test('controlled openings discard rejected geometry and adopt the accepted rectangle and focus target', t => {
   const f = fixture(t), changes = [], menu = f.connect({ open: false, onOpenChange: open => changes.push(open) });
   const caller = f.window.document.createElement('button');
