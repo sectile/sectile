@@ -9397,7 +9397,7 @@
       "source": "@sectile/dom/listbox",
       "exportName": "connectListbox",
       "platform": "browser",
-      "raw": 7113,
+      "raw": 7528,
       "gzip": 2710,
       "brotli": 2398,
       "modules": [
@@ -9420,7 +9420,7 @@
       "source": "@sectile/dom/listbox",
       "exportName": "connectListbox",
       "platform": "browser",
-      "raw": 6519,
+      "raw": 6942,
       "gzip": 2539,
       "brotli": 2261,
       "modules": [
@@ -9444,7 +9444,7 @@
       "source": "@sectile/dom",
       "exportName": "connectListbox",
       "platform": "browser",
-      "raw": 7113,
+      "raw": 7528,
       "gzip": 2710,
       "brotli": 2399,
       "modules": [
@@ -9467,7 +9467,7 @@
       "source": "@sectile/dom",
       "exportName": "connectListbox",
       "platform": "browser",
-      "raw": 6519,
+      "raw": 6942,
       "gzip": 2540,
       "brotli": 2259,
       "modules": [
@@ -11212,7 +11212,7 @@
       "exportName": "createDateRangePicker",
       "platform": "browser",
       "raw": 109472,
-      "gzip": 31073,
+      "gzip": 32779,
       "brotli": 28731,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
@@ -11270,7 +11270,7 @@
       "platform": "browser",
       "raw": 110389,
       "gzip": 32740,
-      "brotli": 27410,
+      "brotli": 28914,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
         "@sectile/core/dist/interaction.js",
@@ -11464,7 +11464,7 @@
       "platform": "browser",
       "raw": 139483,
       "gzip": 36212,
-      "brotli": 31489,
+      "brotli": 33180,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
         "@sectile/core/dist/interaction.js",
@@ -11528,8 +11528,8 @@
       "exportName": "createDateTimePicker",
       "platform": "browser",
       "raw": 140700,
-      "gzip": 36299,
-      "brotli": 31625,
+      "gzip": 38153,
+      "brotli": 33290,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
         "@sectile/core/dist/interaction.js",
@@ -11965,8 +11965,8 @@
       "exportName": "createMonthPicker",
       "platform": "browser",
       "raw": 108443,
-      "gzip": 30857,
-      "brotli": 27198,
+      "gzip": 32496,
+      "brotli": 28718,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
         "@sectile/core/dist/interaction.js",
@@ -12025,8 +12025,8 @@
       "exportName": "createMonthPicker",
       "platform": "browser",
       "raw": 109335,
-      "gzip": 30951,
-      "brotli": 27294,
+      "gzip": 32606,
+      "brotli": 28761,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
         "@sectile/core/dist/interaction.js",
@@ -12112,8 +12112,8 @@
       "exportName": "createMonthRangePicker",
       "platform": "browser",
       "raw": 113358,
-      "gzip": 32034,
-      "brotli": 28152,
+      "gzip": 33775,
+      "brotli": 29696,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
         "@sectile/core/dist/interaction.js",
@@ -12174,7 +12174,7 @@
       "exportName": "createMonthRangePicker",
       "platform": "browser",
       "raw": 114316,
-      "gzip": 32142,
+      "gzip": 33886,
       "brotli": 29666,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
@@ -12263,7 +12263,7 @@
       "exportName": "createRangeCalendar",
       "platform": "browser",
       "raw": 109472,
-      "gzip": 31073,
+      "gzip": 32790,
       "brotli": 28726,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
@@ -12321,7 +12321,7 @@
       "platform": "browser",
       "raw": 110389,
       "gzip": 32740,
-      "brotli": 27410,
+      "brotli": 28914,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
         "@sectile/core/dist/interaction.js",
@@ -12608,8 +12608,8 @@
       "exportName": "createYearPicker",
       "platform": "browser",
       "raw": 108394,
-      "gzip": 30844,
-      "brotli": 27176,
+      "gzip": 32477,
+      "brotli": 28682,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
         "@sectile/core/dist/interaction.js",
@@ -12668,8 +12668,8 @@
       "exportName": "createYearPicker",
       "platform": "browser",
       "raw": 109286,
-      "gzip": 30937,
-      "brotli": 27292,
+      "gzip": 32594,
+      "brotli": 28758,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
         "@sectile/core/dist/interaction.js",
@@ -12755,7 +12755,7 @@
       "exportName": "createYearRangePicker",
       "platform": "browser",
       "raw": 113303,
-      "gzip": 32018,
+      "gzip": 33755,
       "brotli": 29563,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
@@ -12817,8 +12817,8 @@
       "exportName": "createYearRangePicker",
       "platform": "browser",
       "raw": 114261,
-      "gzip": 32130,
-      "brotli": 28218,
+      "gzip": 33868,
+      "brotli": 29804,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
         "@sectile/core/dist/interaction.js",
@@ -19922,7 +19922,7 @@
       "source": "@sectile/vue/popover",
       "exportName": "PopoverRoot",
       "platform": "browser",
-      "raw": 101607,
+      "raw": 106743,
       "gzip": 31649,
       "brotli": 28253,
       "modules": [
@@ -20029,7 +20029,7 @@
       "source": "@sectile/vue",
       "exportName": "PopoverRoot",
       "platform": "browser",
-      "raw": 101613,
+      "raw": 106749,
       "gzip": 31857,
       "brotli": 28287,
       "modules": [
@@ -20893,7 +20893,7 @@
       "platform": "browser",
       "raw": 129308,
       "gzip": 38223,
-      "brotli": 33491,
+      "brotli": 35234,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
         "@sectile/core/dist/interaction.js",
@@ -20963,7 +20963,7 @@
       "platform": "browser",
       "raw": 129483,
       "gzip": 38025,
-      "brotli": 33340,
+      "brotli": 35079,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
         "@sectile/core/dist/interaction.js",
@@ -21123,8 +21123,8 @@
       "exportName": "DateRangePickerRoot",
       "platform": "browser",
       "raw": 134267,
-      "gzip": 39396,
-      "brotli": 34480,
+      "gzip": 41385,
+      "brotli": 36321,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
         "@sectile/core/dist/interaction.js",
@@ -21194,8 +21194,8 @@
       "exportName": "DateRangePickerRoot",
       "platform": "browser",
       "raw": 134496,
-      "gzip": 39178,
-      "brotli": 34367,
+      "gzip": 41200,
+      "brotli": 36188,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
         "@sectile/core/dist/interaction.js",
@@ -21865,7 +21865,7 @@
       "platform": "browser",
       "raw": 132960,
       "gzip": 39160,
-      "brotli": 34263,
+      "brotli": 36000,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
         "@sectile/core/dist/interaction.js",
@@ -21939,7 +21939,7 @@
       "platform": "browser",
       "raw": 133169,
       "gzip": 38932,
-      "brotli": 34137,
+      "brotli": 35875,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
         "@sectile/core/dist/interaction.js",
@@ -22040,7 +22040,7 @@
       "platform": "browser",
       "raw": 137958,
       "gzip": 40358,
-      "brotli": 35235,
+      "brotli": 37067,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
         "@sectile/core/dist/interaction.js",
@@ -22115,8 +22115,8 @@
       "exportName": "MonthRangePickerRoot",
       "platform": "browser",
       "raw": 138227,
-      "gzip": 40116,
-      "brotli": 35123,
+      "gzip": 42161,
+      "brotli": 36971,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
         "@sectile/core/dist/interaction.js",
@@ -22218,8 +22218,8 @@
       "exportName": "RangeCalendarRoot",
       "platform": "browser",
       "raw": 133917,
-      "gzip": 39250,
-      "brotli": 34410,
+      "gzip": 41249,
+      "brotli": 36251,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
         "@sectile/core/dist/interaction.js",
@@ -22289,8 +22289,8 @@
       "exportName": "RangeCalendarRoot",
       "platform": "browser",
       "raw": 134138,
-      "gzip": 39025,
-      "brotli": 34264,
+      "gzip": 41063,
+      "brotli": 36135,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
         "@sectile/core/dist/interaction.js",
@@ -22642,7 +22642,7 @@
       "source": "@sectile/vue/temporal/time-picker",
       "exportName": "TimePickerAnchor",
       "platform": "browser",
-      "raw": 101613,
+      "raw": 106749,
       "gzip": 31802,
       "brotli": 28265,
       "modules": [
@@ -22862,7 +22862,7 @@
       "platform": "browser",
       "raw": 133117,
       "gzip": 38915,
-      "brotli": 34088,
+      "brotli": 35900,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
         "@sectile/core/dist/interaction.js",
@@ -22963,7 +22963,7 @@
       "platform": "browser",
       "raw": 137900,
       "gzip": 40338,
-      "brotli": 35248,
+      "brotli": 37052,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
         "@sectile/core/dist/interaction.js",
@@ -23038,8 +23038,8 @@
       "exportName": "YearRangePickerRoot",
       "platform": "browser",
       "raw": 138169,
-      "gzip": 40095,
-      "brotli": 35097,
+      "gzip": 42141,
+      "brotli": 36923,
       "modules": [
         "@sectile/core/dist/adapter-runtime.js",
         "@sectile/core/dist/interaction.js",

@@ -123,5 +123,6 @@ class FakeElement {
   emit(type, event = {}) { for (const listener of this.listeners.get(type) ?? []) listener(event); }
   setAttribute(name, value) { this.attributes.set(name, value); }
   removeAttribute(name) { this.attributes.delete(name); }
+  contains(target) { return target === this; }
   focus() {}
 }

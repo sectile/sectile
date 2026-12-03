@@ -31825,7 +31825,7 @@
         "resources": {
           "allocations": "O(n)",
           "cacheEntries": "0",
-          "listeners": "0",
+          "listeners": "0 in prepare; two document keydown listeners installed on the first active commit and removed on the final close",
           "observers": "0",
           "timers": "0",
           "subscriptions": "0"
@@ -31841,7 +31841,8 @@
           "VAL-017:linear-work"
         ],
         "deterministicWork": [
-          "At32/256 existing active entries, prepare performs n+1 Core sequence Map writes and zero publications; commit performs3(n+1)+2 projection/registration writes without repeating the Core transition."
+          "At 32 and 256 existing active entries, prepare performs n+1 Core sequence Map writes and zero publications; commit performs 3(n+1)+2 projection and registration writes without repeating the Core transition.",
+          "Prepared candidates install no listeners. The first active commit installs the shared capture and bubble listeners, and later commits preserve the pair until final close."
         ],
         "resourceRationale": "One source-bound single-use closure borrows the canonical state and candidate. No independently owned ordered registry, index, history or asynchronous reservation queue is installed.",
         "proof": "Preparation composes at most one prior-exit release, one open and one retention through Core. Commit compares exact source identity, consumes the candidate and uses the existing committed projection. Popup initial/reconcile/sync validation rejects before semantic acceptance and drains the candidate synchronously.",

@@ -847,13 +847,15 @@ test('dom:layer-admission:prepared-work creates one canonical candidate and comm
     finally { Map.prototype.set = set; }
     assert.equal(prepared.ok, true); assert.equal(writes, size + 1, 'only the Core sequence admission index is built');
     assert.equal(manager.getOrder('candidate'), null); assert.equal(deliveries, size);
+    assert.equal(document.listeners.get('keydown')?.size, 2);
     writes = 0; Map.prototype.set = function (...args) { writes++; return Reflect.apply(set, this, args); };
     try { assert.equal(prepared.value().ok, true); }
     finally { Map.prototype.set = set; }
     assert.equal(writes, 3 * (size + 1) + 2, 'three committed projection indexes and two registration entries; no repeated transition');
     assert.equal(manager.getOrder('candidate'), size); assert.equal(deliveries, size, 'unaffected subscribers remain silent');
+    assert.equal(document.listeners.get('keydown')?.size, 2);
     manager.close('candidate'); for (let index = size - 1; index >= 0; index--) manager.close(`base-${index}`);
-    assert.equal(document.listeners.size, 0);
+    assert.equal(document.listeners.get('keydown')?.size ?? 0, 0);
   }
 });
 
@@ -891,14 +893,16 @@ test('prepared layer admission is read-only and rejects stale or consumed candid
   const a = manager.prepare(registration('a')), b = manager.prepare(registration('b'));
   assert.equal(a.ok, true); assert.equal(b.ok, true);
   assert.equal(manager.getOrder('a'), null); assert.equal(manager.getOrder('b'), null);
+  assert.equal(document.listeners.size, 0);
   assert.equal(a.value().ok, true); assert.equal(manager.getOrder('a'), 0);
+  assert.equal(document.listeners.get('keydown')?.size, 2);
   assert.equal(b.value().error.code, 'stale-revision'); assert.equal(manager.getOrder('b'), null);
   assert.equal(a.value().error.code, 'stale-revision');
   const invalid = registration('invalid'); invalid.layer.parentID = 'invalid';
   assert.equal(manager.prepare(invalid).error.code, 'layer-self-parent'); assert.equal(manager.getOrder('a'), 0);
   const noChange = manager.prepare(registration('a')); manager.close('a');
   assert.equal(noChange.value().error.code, 'stale-revision'); assert.equal(manager.getOrder('a'), null);
-  assert.equal(document.listeners.size, 0);
+  assert.equal(document.listeners.get('keydown')?.size ?? 0, 0);
 });
 
 test('initial popup admission commits before a custom-element attribute callback opens another layer', () => {
