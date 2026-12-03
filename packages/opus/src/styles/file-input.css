@@ -15,6 +15,31 @@
   max-inline-size: 100%;
 }
 
+.ui-file-input[data-dragging]:not(:has(> .ui-file-input__picker)) {
+  border-radius: var(--ui-radius-md);
+  outline: var(--ui-focus-ring-width) dashed var(--ui-color-accent);
+  outline-offset: 0;
+}
+
+.ui-file-input__drop-feedback {
+  position: absolute;
+  z-index: 1;
+  grid-area: 1 / 1 / 2 / 2;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ui-space-xs);
+  padding-inline: var(--ui-space-xs);
+  border-radius: inherit;
+  background: var(--ui-color-selected-active);
+  color: var(--ui-color-text);
+  font: 600 var(--ui-font-size-body-sm)/var(--ui-line-height-body) var(--ui-font-sans);
+  overflow-wrap: anywhere;
+  text-align: center;
+  pointer-events: none;
+}
+
 .ui-file-input .ui-file-row__picker:has(> .ui-file-input__replace) {
   display: contents;
 }
@@ -35,8 +60,8 @@
   min-inline-size: 0;
 }
 
-.ui-file-input__picker[data-layout="dropzone"],
-:where([data-scope="file-input"][data-part="dropzone"]:not(.ui-file-input__picker)) {
+.ui-file-input__picker[data-layout="card"],
+:where([data-scope="file-input"][data-part="dropzone"]:not(.ui-file-input, .ui-file-input__picker)) {
   box-sizing: border-box;
   position: relative;
   display: grid;
@@ -50,37 +75,61 @@
   text-align: center;
 }
 
+.ui-file-input__picker[data-layout="card"] {
+  border: 2px dashed var(--ui-field-border);
+  background: var(--ui-field-surface);
+}
+
 .ui-file-input__picker:enabled:not([aria-disabled="true"], [data-ui-readonly]) {
   cursor: pointer;
 }
 
 @media (hover: hover) {
-  .ui-file-input__picker:enabled:not([aria-disabled="true"], [data-ui-readonly], [data-dragging]):hover {
-    background: var(--ui-color-surface-hover);
+  .ui-file-input__picker:enabled:hover:where(:not([aria-disabled="true"], [data-ui-readonly], [data-dragging], [aria-invalid="true"])) {
+    background-color: var(--ui-color-surface-hover);
   }
 }
 
-.ui-file-input__picker:enabled:not([aria-disabled="true"], [data-ui-readonly], [data-dragging]):active {
-  background: var(--ui-color-surface-active);
+.ui-file-input__picker:enabled:active:where(:not([aria-disabled="true"], [data-ui-readonly], [data-dragging], [aria-invalid="true"])) {
+  background-color: var(--ui-color-surface-active);
 }
 
 .ui-file-input__picker[data-dragging] {
   border-color: var(--ui-color-accent);
-  background: var(--ui-color-accent-soft);
+  background-color: var(--ui-color-selected-active);
+}
+
+.ui-file-input__picker:is([data-has-files], [aria-invalid="true"], :disabled):where(:not([data-dragging])) {
+  border-style: solid;
 }
 
 .ui-file-input__picker > * {
   pointer-events: none;
 }
 
-.ui-file-input__picker[aria-invalid="true"] {
+.ui-file-input__picker[aria-invalid="true"]:where(:not([data-dragging], :disabled)) {
   border-color: var(--ui-color-danger);
+  background-color: color-mix(in srgb, var(--ui-color-danger) 8%, var(--ui-color-surface));
 }
 
 .ui-file-input__mark {
   inline-size: var(--ui-control-size-icon);
   block-size: var(--ui-control-size-icon);
   color: var(--ui-color-text-muted);
+}
+
+.ui-file-input__picker[data-dragging] .ui-file-input__mark,
+.ui-file-input__drop-feedback > svg {
+  color: var(--ui-color-accent);
+}
+
+.ui-file-input__picker[data-has-files]:where(:not([data-dragging], [aria-invalid="true"], :disabled)) .ui-file-input__mark,
+.ui-file-input__status > svg {
+  color: var(--ui-color-success);
+}
+
+.ui-file-input__picker:disabled :is(.ui-file-input__mark, .ui-file-input__hint) {
+  color: inherit;
 }
 
 .ui-file-input__controls {
@@ -90,7 +139,7 @@
   gap: var(--ui-space-sm);
 }
 
-.ui-file-input__options[data-layout="dropzone"] {
+.ui-file-input__options[data-layout="card"] {
   justify-items: end;
 }
 
@@ -104,11 +153,13 @@
 }
 
 .ui-file-input__status {
+  display: flex;
   flex: 1 1 auto;
+  align-items: center;
+  gap: var(--ui-space-xs);
 }
 
-.ui-file-input__hint,
-.ui-file-input__error {
+.ui-file-input__hint {
   padding-inline: var(--ui-space-xs);
 }
 
@@ -128,8 +179,22 @@
 }
 
 .ui-file-input__error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ui-space-xs);
   margin-block-start: var(--ui-space-sm);
+  padding: var(--ui-space-xs) var(--ui-space-sm);
+  border-radius: var(--ui-radius-md);
+  background: color-mix(in srgb, var(--ui-color-danger) 8%, var(--ui-color-surface));
   color: var(--ui-color-danger);
+}
+
+.ui-file-input__drop-feedback > svg,
+.ui-file-input__status > svg,
+.ui-file-input__error > svg {
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
 }
 
 .ui-file-input__files {

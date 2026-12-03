@@ -2,7 +2,7 @@
 import { computed, shallowRef, ref } from "vue";
 import { vueExampleCode } from "~/utils/vue-example-templates";
 
-const variants = ["compact", "dropzone"] as const;
+const variants = ["compact", "card"] as const;
 const options = variants.map(value => ({ value, label: value }));
 const variant = ref<string | null>("compact");
 const sampleFile = new File(["예제 검토 내용"], "검토 메모.txt", { type: "text/plain" });

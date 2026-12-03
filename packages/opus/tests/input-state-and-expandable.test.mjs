@@ -93,6 +93,15 @@ test("read-only file controls keep names and focus while disabled actions cannot
   assert.doesNotMatch(disabled, /tabindex="0"/);
 });
 
+test("single-file clear buttons use the supplied accessible name in both layouts", async () => {
+  const file = new File(["memo"], "memo.txt");
+  for (const variant of ["compact", "card"]) {
+    const html = await render(FileInput, { variant, defaultValue: [file], clearLabel: "첨부 지우기" });
+    const clearButton = renderedElements(html).find(({ tag, attrs }) => tag === "button" && attrs.get("aria-label") === "첨부 지우기");
+    assert.ok(clearButton, `The ${variant} layout uses clearLabel on its clear button`);
+  }
+});
+
 test("read-only calendars expose a readable grid and keep the month navigation usable", async () => {
   const readonly = await render(Calendar, { readonly: true });
   assert.match(readonly, /aria-readonly="true"[^>]*role="grid"/);

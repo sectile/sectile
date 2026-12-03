@@ -10,7 +10,7 @@ function sample(bytes: number) {
 
 <template>
   <div class="ui-field">
-    <UIFileInput ref="attachment" label="용량 제한이 있는 문서" variant="dropzone" :max-file-size="1024" hint="파일당 최대 1 KB" />
+    <UIFileInput ref="attachment" label="용량 제한이 있는 문서" variant="card" :max-file-size="1024" hint="파일당 최대 1 KB" />
     <div class="example-actions example-actions--column-gap-md">
       <UIButton size="sm" variant="outline" @click="sample(600)">600 B 선택</UIButton>
       <UIButton size="sm" variant="outline" @click="sample(2048)">2 KB 선택</UIButton>

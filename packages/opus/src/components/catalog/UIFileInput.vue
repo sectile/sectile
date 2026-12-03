@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronRight, Paperclip } from "@lucide/vue";
+import { ArrowDownToLine, ChevronRight, CircleAlert, CircleCheck, Paperclip } from "@lucide/vue";
 import {
   FileInputClear,
   FileInputDropzone,
@@ -25,7 +25,7 @@ const props = withDefaults(defineProps<Omit<FileInputRootProps, "policy"> & Clea
   label?: string;
   hint?: string;
   pickerLabel?: string;
-  variant?: "compact" | "dropzone";
+  variant?: "compact" | "card";
   preview?: boolean;
   size?: "sm" | "md" | "lg";
   accept?: string;
@@ -37,8 +37,9 @@ const props = withDefaults(defineProps<Omit<FileInputRootProps, "policy"> & Clea
   maxMetadataCodeUnits?: number;
 }>(), { disabled: undefined, readonly: undefined, required: undefined, multiple: undefined, variant: "compact", size: "md", clearable: true });
 
-defineSlots<{
+const slots = defineSlots<{
   default?(state: FileInputSlotProps): unknown;
+  picker?(state: FileInputSlotProps & { dragging: boolean }): unknown;
   "file-name"?(state: { file: File }): unknown;
 }>();
 
@@ -54,23 +55,21 @@ const rootProps = computed(() => {
   return definedControlAttrs(nativeProps);
 });
 const id = useId();
-const dragging = ref(false);
-const inlineFile = computed(() => props.variant === "compact" && !props.multiple);
+const dragDepth = ref(0);
 const fileInputRecipe = defineRecipe({
   slots: {
     root: { class: "ui-file-input" },
-    picker: { class: "ui-field-control ui-file-input__picker", "data-layout": "dropzone" },
+    picker: { class: "ui-field-control ui-file-input__picker", "data-layout": "card" },
     options: { class: "ui-file-input__options" },
     action: {},
   },
   variants: {
-    layout: attributeVariants("options", ["data-layout"], ["compact", "dropzone"]),
-    files: { inline: { root: { "data-inline-file": "true" } } },
+    layout: attributeVariants("options", ["data-layout"], ["compact", "card"]),
     action: { replace: { action: { class: "ui-file-input__replace" } } },
   },
   defaults: { layout: "compact" },
 });
-const styles = computed(() => fileInputRecipe({ layout: props.variant, files: inlineFile.value ? "inline" : undefined }));
+const styles = computed(() => fileInputRecipe({ layout: props.variant }));
 const fileKeys = new WeakMap<File, number>();
 let nextFileKey = 0;
 
@@ -83,6 +82,9 @@ const errors: Partial<Record<FileInputErrorCode, string>> = {
 };
 
 function fileRows(files: readonly File[]) {
+  // A replacement updates the single selection in place.
+  if (!props.multiple && files.length === 1) return [{ file: files[0]!, key: "single" }];
+
   const occurrences = new Map<File, number>();
   return files.map((file) => {
     if (!fileKeys.has(file)) fileKeys.set(file, nextFileKey++);
@@ -110,20 +112,45 @@ function hideLeavingSection(element: Element) {
   element.setAttribute("inert", "");
 }
 
-function enter(event: DragEvent, state: FileInputSlotProps) {
-  if (!state.disabled && !state.readonly && event.dataTransfer?.types.includes("Files")) dragging.value = true;
+function hasInlineFile() {
+  return props.variant === "compact" && !props.multiple && !slots.picker;
 }
 
-function leave(event: DragEvent) {
-  if (event.currentTarget instanceof HTMLElement &&
-      event.relatedTarget instanceof Node &&
-      event.currentTarget.contains(event.relatedTarget)) return;
-  dragging.value = false;
+function hasSeparateSummary(state: FileInputSlotProps) {
+  return props.variant === "compact" || state.readonly || !!slots.picker;
+}
+
+function canDrop(state: FileInputSlotProps) {
+  return state.ready && !state.disabled && !state.readonly && !state.faulted;
+}
+
+function isDragging(state: FileInputSlotProps) {
+  return dragDepth.value > 0 && canDrop(state);
+}
+
+function setDragDepth(depth: number) {
+  dragDepth.value = depth;
+}
+
+function trackDrag(event: DragEvent, state: FileInputSlotProps) {
+  if (!canDrop(state) || !event.dataTransfer?.types.includes("Files")) return;
+  const depth = event.type === "dragenter" ? dragDepth.value + 1 : Math.max(1, dragDepth.value);
+  setDragDepth(depth);
+}
+
+function leaveDrag(event: DragEvent) {
+  if (!dragDepth.value) return;
+  if (event.currentTarget instanceof HTMLElement && event.relatedTarget instanceof Node) {
+    const inside = event.currentTarget.contains(event.relatedTarget);
+    setDragDepth(inside ? Math.max(1, dragDepth.value - 1) : 0);
+    return;
+  }
+  setDragDepth(dragDepth.value - 1);
 }
 
 function paste(event: ClipboardEvent, state: FileInputSlotProps) {
   const files = event.clipboardData?.files;
-  if (state.disabled || state.readonly || !files?.length) return;
+  if (!canDrop(state) || !files?.length) return;
   event.preventDefault();
   picker.value?.selectFiles(files);
 }
@@ -135,7 +162,7 @@ defineExpose({
   open: () => picker.value?.open() ?? false,
   focus: () => picker.value?.focus() ?? false,
   clear: () => picker.value?.clear() ?? false,
-  selectFiles: (files) => picker.value?.selectFiles(files) ?? false,
+  selectFiles: files => picker.value?.selectFiles(files) ?? false,
   refresh: () => picker.value?.refresh() ?? false,
 } satisfies FileInputRootExpose);
 </script>
@@ -143,14 +170,26 @@ defineExpose({
 <template>
   <FileInputRoot ref="picker" v-bind="{ ...rootProps, ...$attrs, policy }" v-slot="state">
     <slot v-if="$slots.default" v-bind="state" />
-    <div v-else v-bind="{ ...styles.root, ...inputStateAttrs(state.disabled, state.readonly) }"
+    <FileInputDropzone
+      v-else
+      v-bind="{ ...styles.root, ...inputStateAttrs(state.disabled, state.readonly) }"
       :role="state.readonly && !state.disabled ? 'group' : undefined"
       :aria-label="state.readonly ? label ?? '선택한 파일' : undefined"
       :aria-description="state.readonly ? '읽기 전용' : undefined"
       :tabindex="state.readonly && !state.disabled ? 0 : undefined"
-      @paste="paste($event, state)">
+      :data-inline-file="hasInlineFile() || undefined"
+      :data-dragging="isDragging(state) || undefined"
+      @dragenter="trackDrag($event, state)"
+      @dragover="trackDrag($event, state)"
+      @dragleave="leaveDrag"
+      @dragend="setDragDepth(0)"
+      @drop="setDragDepth(0)"
+      @vue:updated="!canDrop(state) && setDragDepth(0)"
+      @vue:unmounted="setDragDepth(0)"
+      @paste="paste($event, state)"
+    >
       <FileInputInput class="ui-file-input__native" tabindex="-1" :aria-label="label" />
-      <template v-if="inlineFile">
+      <template v-if="hasInlineFile()">
         <UIFileRow
           :file="state.files[0]"
           :placeholder="state.readonly ? '선택한 파일 없음' : pickerLabel ?? '파일 선택'"
@@ -183,34 +222,46 @@ defineExpose({
         <small v-if="hint" :id="`${id}-hint`" class="ui-file-input__hint">{{ hint }}</small>
       </template>
       <template v-else>
-        <FileInputDropzone v-if="variant === 'dropzone' && (!state.readonly || state.disabled)" as-child>
-          <FileInputTrigger
-            ref="trigger"
-            v-bind="{ ...styles.picker, ...controlRecipe({ size }).root }"
-            :data-dragging="dragging && !state.disabled && !state.readonly || undefined"
-            :data-ui-readonly="state.readonly || undefined"
-            :aria-label="pickerLabel ?? (state.files.length ? '다시 선택' : '파일 선택')"
-            :aria-describedby="[`${id}-instructions`, hint && `${id}-hint`, state.error && `${id}-error`].filter(Boolean).join(' ')"
-            :aria-invalid="state.error ? 'true' : undefined"
-            @dragenter="enter($event, state)"
-            @dragleave="leave"
-            @dragend="dragging = false"
-            @drop="dragging = false"
-          >
-            <Paperclip class="ui-file-input__mark" aria-hidden="true" />
-            <strong>{{ dragging ? '파일을 놓으세요' : pickerLabel ?? (state.files.length ? '다시 선택' : '파일 선택') }}</strong>
-            <span :id="`${id}-instructions`" class="ui-file-input__hint">파일을 끌어 놓거나 붙여넣을 수 있어요.</span>
-            <small v-if="hint" :id="`${id}-hint`" class="ui-file-input__hint">{{ hint }}</small>
-          </FileInputTrigger>
-        </FileInputDropzone>
+        <FileInputTrigger
+          v-if="$slots.picker && (!state.readonly || state.disabled)"
+          ref="trigger"
+          as-child
+          v-bind="definedControlAttrs({
+            'aria-label': pickerLabel,
+            'aria-describedby': [hint && `${id}-hint`, state.error && `${id}-error`].filter(Boolean).join(' ') || undefined,
+            'aria-invalid': state.error ? 'true' : undefined,
+          })"
+        >
+          <slot name="picker" v-bind="{ ...state, dragging: isDragging(state) }" />
+        </FileInputTrigger>
+        <FileInputTrigger
+          v-else-if="variant === 'card' && (!state.readonly || state.disabled)"
+          ref="trigger"
+          v-bind="{ ...styles.picker, ...controlRecipe({ size }).root }"
+          :data-dragging="isDragging(state) || undefined"
+          :data-has-files="state.files.length > 0 || undefined"
+          :data-ui-readonly="state.readonly || undefined"
+          :aria-label="pickerLabel ?? (state.files.length ? '다시 선택' : '파일 선택')"
+          :aria-describedby="[`${id}-instructions`, hint && `${id}-hint`, state.error && `${id}-error`].filter(Boolean).join(' ')"
+          :aria-invalid="state.error ? 'true' : undefined"
+        >
+          <ArrowDownToLine v-if="isDragging(state)" class="ui-file-input__mark" aria-hidden="true" />
+          <CircleCheck v-else-if="state.files.length && !state.error" class="ui-file-input__mark" aria-hidden="true" />
+          <Paperclip v-else class="ui-file-input__mark" aria-hidden="true" />
+          <strong>{{ isDragging(state) ? '파일을 놓으세요' : pickerLabel ?? (state.files.length ? '다시 선택' : '파일 선택') }}</strong>
+          <span :id="`${id}-instructions`" class="ui-file-input__hint">
+            {{ state.disabled ? '파일 선택 비활성화' : state.files.length ? `${state.files.length}개 선택됨` : '파일을 끌어 놓거나 붙여넣을 수 있어요.' }}
+          </span>
+          <small v-if="hint" :id="`${id}-hint`" class="ui-file-input__hint">{{ hint }}</small>
+        </FileInputTrigger>
         <div
-          v-if="variant === 'compact' || state.readonly || clearable && state.files.length > 1 && !state.disabled"
+          v-if="hasSeparateSummary(state) || clearable && state.files.length > 1 && !state.disabled"
           v-bind="styles.options"
         >
           <div class="ui-file-input__controls">
-            <template v-if="variant === 'compact' || state.readonly">
+            <template v-if="hasSeparateSummary(state)">
               <FileInputTrigger
-                v-if="!state.readonly || state.disabled"
+                v-if="!$slots.picker && (!state.readonly || state.disabled)"
                 ref="trigger"
                 as-child
                 :aria-describedby="[hint && `${id}-hint`, state.error && `${id}-error`].filter(Boolean).join(' ') || undefined"
@@ -222,6 +273,7 @@ defineExpose({
                 </UIButton>
               </FileInputTrigger>
               <span class="ui-file-input__status" role="status">
+                <CircleCheck v-if="state.files.length && !state.error" aria-hidden="true" />
                 {{ state.files.length ? `${state.files.length}개 선택됨` : '선택한 파일 없음' }}
               </span>
             </template>
@@ -229,30 +281,35 @@ defineExpose({
               <UIClearButton :label="clearLabel ?? '파일 모두 지우기'" @click="focusTrigger" />
             </FileInputClear>
           </div>
-          <small v-if="(variant === 'compact' || state.readonly) && hint" :id="`${id}-hint`" class="ui-file-input__hint">{{ hint }}</small>
+          <small v-if="hasSeparateSummary(state) && hint" :id="`${id}-hint`" class="ui-file-input__hint">{{ hint }}</small>
         </div>
       </template>
+      <span v-if="variant === 'compact' && !$slots.picker && isDragging(state)" class="ui-file-input__drop-feedback" aria-hidden="true">
+        <ArrowDownToLine />
+        파일을 놓으세요
+      </span>
       <div class="ui-file-input__section" :data-open="!!state.error || undefined">
         <Transition name="ui-file-section" @before-leave="hideLeavingSection">
           <p v-if="state.error" :id="`${id}-error`" class="ui-file-input__error" role="alert">
-            {{ errors[state.error.code] ?? '파일을 선택하지 못했습니다.' }}
+            <CircleAlert aria-hidden="true" />
+            <span>{{ errors[state.error.code] ?? '파일을 선택하지 못했습니다.' }}</span>
           </p>
         </Transition>
       </div>
-      <div v-if="!inlineFile" class="ui-file-input__section" :data-open="state.files.length > 0 || undefined">
+      <div v-if="!hasInlineFile()" class="ui-file-input__section" :data-open="state.files.length > 0 || undefined">
         <Transition name="ui-file-section" @before-leave="hideLeavingSection">
           <TransitionGroup v-if="state.files.length" tag="ul" name="ui-file" class="ui-file-input__files" aria-label="선택한 파일">
             <li v-for="({ file, key }, index) in fileRows(state.files)" :key="key">
               <UIFileRow :file="file" :size="size" :preview="preview" v-bind="inputStateAttrs(state.disabled, state.readonly)">
                 <template v-if="$slots['file-name']" #name><slot name="file-name" :file="file" /></template>
                 <template v-if="clearable && !state.disabled && !state.readonly" #actions>
-                  <UIClearButton :label="`${file.name} 제거`" @click="remove(index, state)" />
+                  <UIClearButton :label="(state.files.length === 1 ? clearLabel : undefined) ?? `${file.name} 제거`" @click="remove(index, state)" />
                 </template>
               </UIFileRow>
             </li>
           </TransitionGroup>
         </Transition>
       </div>
-    </div>
+    </FileInputDropzone>
   </FileInputRoot>
 </template>

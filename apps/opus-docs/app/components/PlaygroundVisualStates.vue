@@ -73,6 +73,7 @@ const focusable = "button, input:not([type=hidden]), select, textarea, a[href], 
 const virtualScrollport = '[data-ui-virtual-scrollport], [data-scope="virtualizer"][data-part="root"]';
 const pickerAnchor = ':is([data-part="anchor"]:is([data-scope^="date"], [data-scope$="-picker"]), [data-scope="time-picker"][data-part="root"])';
 const calendarContent = ':is([data-scope="calendar"], [data-scope="range-calendar"])[data-part="content"]';
+const inlineFileInput = ".ui-file-input[data-inline-file]";
 const collectionItem = ':is([role="option"], [role="treeitem"], [role="gridcell"]):not([aria-selected="true"], [aria-disabled="true"], [hidden])';
 const groupedControl = [
   ".ui-number-control", ".ui-quantity-control", ".ui-input--with-slots",
@@ -84,7 +85,7 @@ const groupedControl = [
 const measurement = ':is([data-scope="meter"], [data-scope="meter-group"])[data-part="root"]';
 const fillCard = ':is([data-scope="chart"], [data-scope="grid"], [data-scope="tree-grid"], [data-scope="tree-reorder"], [data-scope^="data-"], [data-scope="virtualizer"], [data-scope="window-splitter"])[data-part="root"]';
 const roomyControl = [
-  fillCard, calendarContent, ".ui-file-row[data-pickable]", ".ui-navigation-rail", ".ui-switch:has(.ui-choice__description)",
+  fillCard, calendarContent, inlineFileInput, ".ui-file-row[data-pickable]", ".ui-navigation-rail", ".ui-switch:has(.ui-choice__description)",
   '[data-scope="toggle-group"][data-part="root"]',
   '[data-scope="multi-thumb-slider"][data-part="root"]',
   ':is([data-scope="checkbox-tree"], [data-scope="cascade-list"], [data-scope="stepper"])[data-part="root"]',
@@ -115,7 +116,7 @@ function findSpecimen(source: HTMLElement) {
     || targets.find(element => element.matches('[data-scope="window-splitter"][data-part="handle"]'))
     || targets.find(element => element.tabIndex >= 0) || targets[0];
   if (target) {
-    const frame = target.closest(groupedControl) ?? target.closest("svg");
+    const frame = target.closest(inlineFileInput) ?? target.closest(groupedControl) ?? target.closest("svg");
     const root = frame && source.contains(frame) ? frame : target;
     if (target.matches('[data-scope="chart"][data-part="root"], [data-scope="feed"][data-part="item"]')) {
       return { root, target, states: ["default", "focus"] } as const;

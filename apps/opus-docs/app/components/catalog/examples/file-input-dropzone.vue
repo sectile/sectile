@@ -1,3 +1,3 @@
 <template>
-  <UIFileInput label="드롭으로 첨부" variant="dropzone" />
+  <UIFileInput label="드롭으로 첨부" variant="card" />
 </template>
