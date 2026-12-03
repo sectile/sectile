@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref } from "vue";
 import { createDataTableComponents, createTabularSource, useActionBinding, useDataTable } from "@connextable/ui";
 
 const users = [
@@ -6,7 +7,11 @@ const users = [
   { kind: "leaf", id: "2", cells: { name: "서준", team: "개발" } },
 ] as const;
 
+const requestedByButton = ref(false);
 const table = useDataTable({
+  onSourceStatusChange(status) {
+    if (status !== "loading") requestedByButton.value = false;
+  },
   source: createTabularSource({
     columns: [{ id: "name" }, { id: "team" }],
     source: {
@@ -20,16 +25,19 @@ const table = useDataTable({
 });
 const DataTable = createDataTableComponents(table);
 const reload = useActionBinding({
-  pending: () => table.status.value === "loading",
+  pending: () => requestedByButton.value && table.status.value === "loading",
   canInvoke: () => table.status.value !== "loading",
-  invoke: () => table.reload(),
+  invoke() {
+    table.reload();
+    requestedByButton.value = true;
+  },
 });
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
     <DataTable.Provider>
-      <DataTable.Root>
+      <DataTable.Root :aria-busy="table.status.value === 'loading'">
         <DataTable.Caption>사용자</DataTable.Caption>
         <DataTable.Header>
           <DataTable.HeaderRow>
@@ -47,7 +55,7 @@ const reload = useActionBinding({
       <UIButton size="sm" variant="outline" :action="reload">다시 불러오기</UIButton>
     </div>
     <template #footer>
-      <output aria-live="polite">{{ table.status.value === 'loading' ? '표를 불러오는 중' : '사용자 2명' }}</output>
+      <output aria-live="polite">{{ table.status.value === 'success' ? '사용자 2명' : '표를 불러오는 중' }}</output>
     </template>
   </PlaygroundExample>
 </template>

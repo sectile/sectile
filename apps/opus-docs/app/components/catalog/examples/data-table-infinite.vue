@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { useTemplateRef } from "vue";
-import { createDataTableComponents, defineComponentHandlers, useDataTable } from "@connextable/ui";
+import { ref, useTemplateRef } from "vue";
+import { createDataTableComponents, defineComponentHandlers, useActionBinding, useDataTable } from "@connextable/ui";
 
 const total = 192;
 const batch = 24;
@@ -10,8 +10,12 @@ const access = (size: number, revision: number) => ({
   window: { start: 0, size, total, revision, requestGeneration: 0, pending: null },
 });
 
+const requestedByButton = ref(false);
 const table = useDataTable({
   defaultAccessState: access(batch, 0),
+  onSourceStatusChange(status) {
+    if (status !== "loading") requestedByButton.value = false;
+  },
   source: async (request, { signal }) => {
     const count = request.access.kind === "window" ? request.access.count : batch;
     if (count > batch) await new Promise<void>(resolve => setTimeout(resolve, 350));
@@ -35,16 +39,23 @@ const status = table.status;
 
 function loadMore() {
   const current = table.snapshot.value.state.accessState;
-  if (status.value === "loading" || current.kind !== "window") return;
+  if (status.value === "loading" || current.kind !== "window") return false;
   if (status.value === "error") {
     table.reload();
-    return;
+    return true;
   }
   const { size, revision } = current.window;
-  if (size < total) table.dispatch({ type: "set-access", accessState: access(Math.min(size + batch, total), revision + 1) });
+  if (size >= total) return false;
+  return table.dispatch({ type: "set-access", accessState: access(Math.min(size + batch, total), revision + 1) }).ok;
 }
 
-const loadMoreHandlers = defineComponentHandlers("Button", { onClick: loadMore });
+const loadNextPage = useActionBinding({
+  pending: () => requestedByButton.value && status.value === "loading",
+  canInvoke: () => status.value !== "loading",
+  invoke() {
+    requestedByButton.value = loadMore();
+  },
+});
 const sentinelHandlers = defineComponentHandlers("InView", {
   onEnter() {
     if (status.value !== "error") loadMore();
@@ -76,7 +87,7 @@ const sentinelHandlers = defineComponentHandlers("InView", {
           {{ rows.length }} / {{ total }}건
           {{ status === 'loading' ? '(불러오는 중)' : status === 'error' ? '(요청 실패)' : rows.length === total ? '(끝)' : '' }}
         </output>
-        <UIButton v-if="rows.length < total" size="sm" variant="outline" :loading="status === 'loading'" v-bind="loadMoreHandlers">
+        <UIButton v-if="rows.length < total" size="sm" variant="outline" :action="loadNextPage">
           {{ status === 'error' ? "다시 시도" : "다음 기록 불러오기" }}
         </UIButton>
       </div>

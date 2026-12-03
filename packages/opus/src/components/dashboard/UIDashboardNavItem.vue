@@ -267,29 +267,12 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
 }
 
 .ui-dashboard-nav-item__label[data-described] {
-  align-items: center;
-  min-block-size: calc(2 * var(--ui-font-size-body) + var(--ui-space-2xs));
+  row-gap: var(--ui-space-2xs);
   line-height: 1.2;
-}
-
-.ui-dashboard-nav-item__label[data-described] > * {
-  grid-area: 1 / 1;
 }
 
 .ui-dashboard-nav-item__label:not([data-described]) > .ui-dashboard-nav-item__name {
   white-space: normal;
-}
-
-.ui-dashboard-nav-item__label[data-described] .ui-dashboard-nav-item__name {
-  font-size: calc(var(--ui-font-size-body) * 1.1);
-  transform-origin: left center;
-  transform: translateY(calc(-0.875 * var(--ui-space-sm) * var(--ui-dashboard-nav-detail, 0)))
-    scale(calc(1 - 0.12 * var(--ui-dashboard-nav-detail, 0)));
-  transition: transform var(--ui-motion-fast) var(--ui-ease-out);
-}
-
-.ui-dashboard-nav-item__label[data-described] .ui-dashboard-nav-item__name:dir(rtl) {
-  transform-origin: right center;
 }
 
 .ui-dashboard-nav-item__description {
@@ -297,8 +280,7 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
   font-size: var(--ui-font-size-metadata);
   font-weight: 400;
   opacity: var(--ui-dashboard-nav-detail, 0);
-  translate: 0 calc(var(--ui-space-sm) * (0.5 + 0.5 * var(--ui-dashboard-nav-detail, 0)));
-  transition: opacity var(--ui-motion-fast) var(--ui-ease-out), translate var(--ui-motion-fast) var(--ui-ease-out);
+  transition: opacity var(--ui-motion-fast) var(--ui-ease-out);
 }
 
 .ui-dashboard-nav-item__action:focus-visible,

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { defineComponentHandlers, createDataTableComponents, createTabularSource, useDataTable } from "@connextable/ui";
+import { createDataTableComponents, createTabularSource, useActionBinding, useDataTable } from "@connextable/ui";
 
 const failNext = ref(false);
 const rows = [
@@ -8,7 +8,11 @@ const rows = [
   { kind: "leaf", id: "search", cells: { service: "검색", status: "점검 완료" } },
 ] as const;
 
+const requestedByButton = ref(false);
 const table = useDataTable({
+  onSourceStatusChange(status) {
+    if (status !== "loading") requestedByButton.value = false;
+  },
   source: createTabularSource({
     columns: [{ id: "service" }, { id: "status" }],
     source: {
@@ -26,10 +30,13 @@ const table = useDataTable({
 const Table = createDataTableComponents(table);
 const failed = computed(() => table.status.value === "error");
 
-const requestAgainHandlers = defineComponentHandlers("Button", {
-  onClick() {
+const requestAgain = useActionBinding({
+  pending: () => requestedByButton.value && table.status.value === "loading",
+  canInvoke: () => table.status.value !== "loading",
+  invoke() {
     failNext.value = !failed.value;
     table.reload();
+    requestedByButton.value = true;
   },
 });
 </script>
@@ -51,15 +58,14 @@ const requestAgainHandlers = defineComponentHandlers("Button", {
       </Table.Root>
     </Table.Provider>
     <div class="example-actions example-actions--footer">
-      <UIButton size="sm" :variant="failed ? 'solid' : 'outline'"
-        :loading="table.status.value === 'loading'" v-bind="requestAgainHandlers">
+      <UIButton size="sm" :variant="failed ? 'solid' : 'outline'" :action="requestAgain">
         {{ failed ? '다시 시도' : '오류 재현' }}
       </UIButton>
     </div>
     <template #footer>
       <output aria-live="polite">
         {{ failed ? '불러오지 못했습니다. 마지막 응답을 표시합니다.'
-          : table.status.value === 'loading' ? '가상 응답을 기다리는 중' : '서비스 2개의 최신 응답' }}
+          : table.status.value === 'success' ? '서비스 2개의 최신 응답' : '표를 불러오는 중' }}
       </output>
     </template>
   </PlaygroundExample>
