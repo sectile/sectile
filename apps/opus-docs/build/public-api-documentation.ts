@@ -28,7 +28,7 @@ const apiDescriptions: Readonly<Partial<Record<string, string>>> = {
   useMediaGesture: "드래그와 핀치에서 포인터의 이전 위치와 현재 위치를 받습니다. 콘텐츠의 위치와 배율은 호출부에서 계산합니다.",
   usePreference: "가장 가까운 환경설정 범위에서 값을 읽고 변경합니다.",
   useSharedOverlay: "여러 트리거에서 한 패널을 공유합니다. 닫히는 동안 마지막 값과 기준 요소를 유지합니다.",
-  useShortcuts: "`Mod+K`는 <kbd>Ctrl+K</kbd> 또는 <kbd>⌘+K</kbd>에 반응합니다. `Primary+Code:KeyZ`는 플랫폼 기본 보조키와 물리 키 위치를 사용합니다. 안쪽 대상이 우선하며 Vue 스코프가 끝나거나 반환 함수를 호출하면 등록을 해제합니다.",
+  useShortcuts: "`Mod+K`는 <kbd>Ctrl+K</kbd> 또는 <kbd>⌘+K</kbd>에 반응합니다. `Primary+Code:KeyZ`는 플랫폼 기본 보조키와 물리 키 위치를 사용합니다. 안쪽 `target`이 우선합니다. 모달 뒤의 단축키 묶음은 `enabled: () => !dialog.value?.open`으로 일시 중지할 수 있습니다. Vue 스코프가 끝나거나 반환 함수를 호출하면 등록을 해제합니다.",
 };
 
 export function documentPublicApi(references: ReadonlyMap<string, Reference>) {

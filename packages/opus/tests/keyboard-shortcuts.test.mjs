@@ -68,3 +68,23 @@ test("a host can override Primary while composition and repeat rules still apply
   stop();
   assert.equal(keydown(target, "z", { code: "KeyZ", metaKey: true }).defaultPrevented, false);
 });
+
+test("a host can pause a group of shortcuts while its modal is open", async t => {
+  const dialog = { open: false };
+  const calls = [];
+  const { target } = listen(t, "Win32", {
+    k: () => calls.push("search"),
+    l: () => calls.push("library"),
+  }, { enabled: () => !dialog.open });
+  await nextTick();
+
+  assert.equal(keydown(target, "k").defaultPrevented, true);
+
+  dialog.open = true;
+  assert.equal(keydown(target, "k").defaultPrevented, false);
+  assert.equal(keydown(target, "l").defaultPrevented, false);
+
+  dialog.open = false;
+  assert.equal(keydown(target, "l").defaultPrevented, true);
+  assert.deepEqual(calls, ["search", "library"]);
+});

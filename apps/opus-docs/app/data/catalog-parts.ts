@@ -164,7 +164,7 @@ const partRoles: Readonly<Record<string, string>> = {
   ScrollFade: "스크롤 요소를 viewport에, useScrollArea 상태를 state에 전달합니다. edges로 페이드를 적용할 위치를 지정합니다.",
   useInfiniteScroll: "지정한 가장자리에 접근할 때 추가 콘텐츠를 불러오고 요청 상태를 제공합니다.",
   useCommandPalette: "groups와 query를 전달하면 로컬 명령과 현재 검색어의 조회 결과를 그룹별로 제공합니다. active로 조회를 끌 수 있습니다.",
-  useShortcuts: "`Mod`는 <kbd>Ctrl</kbd> 또는 <kbd>Meta</kbd>를 허용합니다. `Primary`는 플랫폼 기본 보조키를, `Code:KeyZ`는 물리 키 위치를 지정합니다.",
+  useShortcuts: "`Mod`는 <kbd>Ctrl</kbd> 또는 <kbd>Meta</kbd>를 허용합니다. `Primary`는 플랫폼 기본 보조키를, `Code:KeyZ`는 물리 키 위치를 지정합니다. `target`으로 단축키 범위를 정하고, 등록 옵션의 `enabled`로 단축키 묶음을 일시 중지합니다.",
   useDataSource: "조회 입력의 수명과 현재 결과, 실패, 재시도를 관리합니다.",
   GridEditor: "편집 모드에서 입력에 포커스하고, 입력 중인 값을 v-model로 연결합니다.",
   createUniformExtentIndex: "크기 규칙이 같은 행이나 열의 위치를 계산합니다.",

@@ -21,6 +21,8 @@ export interface ShortcutsOptions {
   target?: MaybeRefOrGetter<ShortcutTarget | null | undefined>;
   /** Override Primary, which defaults to Meta on Apple platforms and Ctrl elsewhere. */
   primaryModifier?: MaybeRefOrGetter<PrimaryModifier | undefined>;
+  /** When false, pause all shortcuts in this registration without canceling the key event. */
+  enabled?: MaybeRefOrGetter<boolean>;
 }
 
 const handledKeydowns = new WeakSet<Event>();
@@ -73,7 +75,7 @@ function isEditable(event: KeyboardEvent) {
  * An inner element handles a matching shortcut before the document listener.
  * The active Vue scope releases the listener. The return value stops it early.
  */
-export function useShortcuts(shortcuts: MaybeRefOrGetter<Shortcuts>, { target, primaryModifier }: ShortcutsOptions = {}): () => void {
+export function useShortcuts(shortcuts: MaybeRefOrGetter<Shortcuts>, { target, primaryModifier, enabled }: ShortcutsOptions = {}): () => void {
   if (typeof document === "undefined") return () => {};
 
   const bindings = computed(() => Object.entries(toValue(shortcuts)).flatMap(([shortcut, options]) => {
@@ -86,6 +88,7 @@ export function useShortcuts(shortcuts: MaybeRefOrGetter<Shortcuts>, { target, p
     if (!("getModifierState" in input) || input.defaultPrevented || handledKeydowns.has(input)) return;
     const event = input as KeyboardEvent;
     if (event.isComposing || event.keyCode === 229 || event.key === "Process" || event.getModifierState("AltGraph")) return;
+    if (toValue(enabled) === false) return;
 
     const key = event.key.toLowerCase();
     const code = event.code?.toLowerCase();
