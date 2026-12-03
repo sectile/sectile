@@ -36,6 +36,7 @@ try {
     type: "module",
     devDependencies: {
       "@connextable/ui": `file:${tarball}`,
+      "@types/node": "26.6.11",
       "@vitejs/plugin-vue": "6.0.11",
       typescript: versions.get(compiler),
       vite: "8.3.8",

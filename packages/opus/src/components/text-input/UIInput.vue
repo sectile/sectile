@@ -8,6 +8,7 @@ import type { ClearableProps } from "../clear/clearable";
 import { definedControlAttrs, useInputState, type FormControlProps } from "../control-attrs";
 import { fieldRecipe, type ControlSize } from "../control-recipes";
 import UIItemIcon from "../UIItemIcon.vue";
+import type { InputExpose } from "./input-expose";
 
 defineOptions({ inheritAttrs: false });
 defineSlots<{
@@ -29,7 +30,7 @@ const { size = "md", variant = "outline", disabled = undefined, readonly = undef
 
 const emit = defineEmits<{ "update:modelValue": [value: Value] }>();
 const control = useTemplateRef<InstanceType<typeof TextField>>("control");
-defineExpose({ control, focus });
+defineExpose<InputExpose>({ control, focus });
 const state = useInputState({ get disabled() { return disabled; }, get readonly() { return readonly; } });
 const initialText = String(fieldProps.defaultValue ?? "");
 const text = ref(String(fieldProps.modelValue ?? initialText));
