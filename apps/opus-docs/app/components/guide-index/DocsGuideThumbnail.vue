@@ -1,66 +1,27 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, provide, ref, useTemplateRef, watch } from "vue";
+import { useTemplateRef } from "vue";
 import type { GuidePreview } from "~/data/guide-previews";
-import { guideThumbnailKey } from "~/utils/guide-thumbnail";
-import LayoutExamplePreview from "../examples/LayoutExamplePreview.vue";
 
 const { preview } = defineProps<{ preview: GuidePreview }>();
-const framedLayout = computed(() => preview.framing === "layout" || preview.framing === "showcase");
-const failed = ref(false);
-const Preview = defineAsyncComponent({
-  loader: () => preview.load().then(module => module.default).catch(() => {
-    failed.value = true;
-    return { render: () => null };
-  }),
-  suspensible: false,
-});
-
-provide(guideThumbnailKey, true);
-
-const fit = ref<number>();
-const frame = useTemplateRef<HTMLDivElement>("frame");
-const scene = useTemplateRef<HTMLDivElement>("scene");
-
-watch([frame, scene], ([viewport, content], _, onCleanup) => {
-  fit.value = undefined;
-  if (!viewport || !content) return;
-
-  const measure = () => {
-    const width = framedLayout.value ? content.clientWidth : content.scrollWidth;
-    const height = framedLayout.value ? content.clientHeight : content.scrollHeight;
-    if (!width || !height) return;
-    fit.value = Math.min(0.9, viewport.clientWidth / width, viewport.clientHeight / height);
-  };
-
-  const observer = new ResizeObserver(measure);
-  observer.observe(viewport);
-  observer.observe(content);
-  measure();
-  onCleanup(() => observer.disconnect());
-}, { flush: "post" });
+const Content = defineLazyHydrationComponent("never", () => import("./DocsGuideThumbnailContent.vue"));
+useGuideThumbnailFit(useTemplateRef<HTMLDivElement>("thumbnail"));
 </script>
 
 <template>
-  <UIInView v-slot="{ inView }" class="docs-guide-thumbnail" :data-framing="preview.framing"
-    :root-margin="framedLayout ? '180px 0px' : '360px 0px'"
-    aria-hidden="true" inert>
-    <div ref="frame" class="docs-guide-thumbnail__frame">
-      <div v-if="(preview.eager || inView) && !failed" ref="scene" class="docs-guide-thumbnail__scene"
-        :data-eager="preview.eager || undefined" :data-fit="fit !== undefined || undefined" :style="{ '--scene-scale': fit }">
-        <LayoutExamplePreview v-if="preview.framing === 'layout'" :panels="preview.panels">
-          <Preview v-bind="preview.previewProps" />
-        </LayoutExamplePreview>
-        <Preview v-else />
+  <div ref="thumbnail" class="docs-guide-thumbnail" :data-framing="preview.framing" aria-hidden="true" inert>
+    <div class="docs-guide-thumbnail__frame">
+      <div class="docs-guide-thumbnail__scene">
+        <Content :preview />
       </div>
-      <small v-else-if="failed">미리 보기를 불러오지 못했습니다.</small>
     </div>
-  </UIInView>
+  </div>
 </template>
 
 <style scoped>
 .docs-guide-thumbnail {
   position: relative;
   isolation: isolate;
+  content-visibility: auto;
   min-block-size: 11rem;
   aspect-ratio: 1.7 / 1;
   overflow: clip;
@@ -77,6 +38,7 @@ watch([frame, scene], ([viewport, content], _, onCleanup) => {
 .docs-guide-thumbnail__frame {
   position: absolute;
   inset: var(--ui-space-md);
+  container-type: size;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -94,13 +56,14 @@ watch([frame, scene], ([viewport, content], _, onCleanup) => {
   gap: var(--ui-space-sm);
   inline-size: calc(100% / 0.9);
   min-inline-size: 0;
-  transform: translate(-50%, -50%) scale(var(--scene-scale, 0.9));
+  transform: translate(-50%, -50%) scale(var(--scene-scale, var(--initial-scene-scale, 0.9)));
 }
 
-.docs-guide-thumbnail__scene:not([data-eager], [data-fit]) { visibility: hidden; }
 .docs-guide-thumbnail__scene > :deep(*) { max-inline-size: 100%; }
 
 .docs-guide-thumbnail[data-framing="wide"] .docs-guide-thumbnail__scene { justify-items: stretch; }
+
+.docs-guide-thumbnail[data-framing="calendar"] .docs-guide-thumbnail__scene { --initial-scene-scale: 0.6; }
 
 .docs-guide-thumbnail[data-framing="chart"] .docs-guide-thumbnail__scene {
   --ui-chart-plot-height: 7.5rem;
@@ -110,6 +73,7 @@ watch([frame, scene], ([viewport, content], _, onCleanup) => {
 
 .docs-guide-thumbnail:is([data-framing="layout"], [data-framing="showcase"]) .docs-guide-thumbnail__scene {
   --layout-preview-height: 480px;
+  --initial-scene-scale: 0.36;
 
   inline-size: 848px;
   block-size: var(--layout-preview-height);
@@ -120,10 +84,19 @@ watch([frame, scene], ([viewport, content], _, onCleanup) => {
   box-shadow: var(--ui-shadow-elevated);
 }
 
+@supports (scale: calc(1px / 1px)) {
+  .docs-guide-thumbnail[data-framing="calendar"] .docs-guide-thumbnail__scene {
+    --initial-scene-scale: min(0.9, calc(100cqh / 320px));
+  }
+
+  .docs-guide-thumbnail:is([data-framing="layout"], [data-framing="showcase"]) .docs-guide-thumbnail__scene {
+    --initial-scene-scale: min(0.9, calc(100cqw / 848px), calc(100cqh / 480px));
+  }
+}
+
 .docs-guide-thumbnail[data-framing="showcase"] .docs-guide-thumbnail__scene {
   container-type: size;
   display: block;
 }
 
-.docs-guide-thumbnail__frame > small { color: var(--ui-color-text-muted); }
 </style>

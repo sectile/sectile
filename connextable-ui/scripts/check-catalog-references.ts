@@ -68,6 +68,7 @@ for (const id of exampleIDs) if (!exampleFiles.has(id)) failures.push(`Missing e
 let checkedExamples = 0;
 let checkedParts = 0;
 let checkedInitialExamples = 0;
+let checkedGuidePreviews = 0;
 let checkedDetailedExamples = 0;
 let checkedDeclaredMembers = 0;
 const componentOrder = componentNavigation.flatMap(group => [...group.slugs]);
@@ -83,6 +84,25 @@ function exportedFile(path: string) {
 
 function readPage(path: string) {
   return readFile(exportedFile(path === "/" ? "/index.html" : `${path}.html`), "utf8");
+}
+
+function checkGuidePreviews(path: string, html: string, destinations: readonly string[]) {
+  const cards = [...html.matchAll(/<article\b[^>]*\bclass="docs-guide-card"[^>]*>/g)];
+  const previews = new Map<string, string>();
+  for (const [index, card] of cards.entries()) {
+    const markup = html.slice(card.index, cards[index + 1]?.index);
+    const link = /<a\b(?=[^>]*\bdocs-guide-card__link\b)[^>]*\shref="([^"]+)"/.exec(markup);
+    if (link?.[1]) previews.set(link[1], markup.slice(0, link.index));
+  }
+  for (const destination of destinations) {
+    const preview = previews.get(destination) ?? "";
+    const scene = /class="docs-guide-thumbnail__scene"[^>]*>(?:\s|<!--[\s\S]*?-->)*(?:<[a-zA-Z]|[^<\s])/.test(preview);
+    if (!scene || preview.includes("미리 보기를 불러오지 못했습니다.")) {
+      failures.push(`${path} ${destination} preview is missing from the initial HTML`);
+    } else {
+      checkedGuidePreviews++;
+    }
+  }
 }
 
 async function checkExportedFile(file: URL, context: string) {
@@ -162,6 +182,8 @@ async function check(slug: string) {
     const html = await readPage(path);
     checkDocumentShell(path, html);
     if (slug === "number-field") await checkInitialStyles(path, html);
+    const layouts = layoutExamples.filter(example => example.layout === slug);
+    if (layouts.length) checkGuidePreviews(path, html, layouts.map(example => `/layout-preview/${example.id}`));
     const ids = new Map<string, number>();
     for (const [, id] of html.matchAll(/\sid="([^"]+)"/g)) ids.set(id!, (ids.get(id!) ?? 0) + 1);
 
@@ -360,15 +382,9 @@ async function checkIndexes() {
       if (cards.join(" ") !== expected.map(slug => `${componentPath}${slug}`).join(" ")) {
         failures.push(`${section.path} rendered cards differ from the guide index`);
       }
-      if (section.id === "components") {
-        const cardMarkup = [...html.matchAll(/<article\b(?=[^>]*\bdocs-guide-card\b)[^>]*>[\s\S]*?<\/article>/g)]
-          .map(([card]) => card);
-        for (const slug of ["button", "toggle-button"]) {
-          const card = cardMarkup.find(markup => markup.includes(`href="${componentPath}${slug}"`));
-          if (!card || !/<button\b/.test(card)) failures.push(`${path} ${slug} preview is missing from the initial HTML`);
-        }
-      }
+      checkGuidePreviews(path, html, expected.map(slug => `${componentPath}${slug}`));
     }
+    if (section.id === "showcase") checkGuidePreviews(path, html, showcaseApps.map(app => `/showcase/${app.id}`));
     if (section.id === "api") {
       const headings = [...html.matchAll(/<h2\b(?=[^>]*\bdata-playground-heading\b)[^>]*\sid="([^"]+)"/g)].map(([, id]) => id);
       if (headings.join(" ") !== apiGroups.map(group => group.id).join(" ")) failures.push("API index has out-of-order groups");
@@ -385,7 +401,7 @@ for (let index = 0; index < slugs.length; index += 8) await Promise.all(slugs.sl
 const apiEntries = [...publicApi.references.values()];
 for (let index = 0; index < apiEntries.length; index += 8) await Promise.all(apiEntries.slice(index, index + 8).map(checkApi));
 
-console.log(`${slugs.length} guides, ${apiEntries.length} public API pages, ${checkedInitialExamples} initially open Vue examples, ${checkedDetailedExamples} detailed examples, ${checkedParts} reference anchors, ${checkedExamples} example links, ${checkedDeclaredMembers} declaration members`);
+console.log(`${slugs.length} guides, ${checkedGuidePreviews} initial guide previews, ${apiEntries.length} public API pages, ${checkedInitialExamples} initially open Vue examples, ${checkedDetailedExamples} detailed examples, ${checkedParts} reference anchors, ${checkedExamples} example links, ${checkedDeclaredMembers} declaration members`);
 if (failures.length) {
   console.error(failures.sort().join("\n"));
   process.exitCode = 1;

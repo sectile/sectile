@@ -3,9 +3,9 @@ import { catalogBySlug } from "./catalog";
 import { layoutExamples, type LayoutExample } from "./layout-examples";
 
 type PreviewLoader = () => Promise<{ default: Component }>;
-export type GuidePreview = { load: PreviewLoader; eager?: boolean } & (
+export type GuidePreview = { load: PreviewLoader } & (
   | { framing: "layout"; panels?: boolean; previewProps?: LayoutExample["previewProps"] }
-  | { framing?: "wide" | "showcase" | "chart" }
+  | { framing?: "wide" | "showcase" | "chart" | "calendar" }
 );
 
 const catalogExamplePreviews = import.meta.glob<{ default: Component }>("../components/catalog/*.vue");
@@ -46,8 +46,7 @@ export function guidePreview(slug: string): GuidePreview {
 
   const load = guideExampleOverrides[slug] ?? catalogExamplePreview(slug);
   if (slug === "chart") return { load, framing: "chart" };
+  if (slug === "calendar" || slug === "range-calendar") return { load, framing: "calendar" };
   const wide = slug === "description-list" || slug === "status-bar" || catalogBySlug.get(slug)?.wide;
-  // The first row fits at the default scale before the browser can measure it.
-  const eager = slug === "button" || slug === "toggle-button";
-  return { load, framing: wide ? "wide" : undefined, eager };
+  return { load, framing: wide ? "wide" : undefined };
 }
