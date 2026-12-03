@@ -1,6 +1,3 @@
-import { fileURLToPath } from "node:url";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import ts from "typescript";
 import type { DeclaredApiMember } from "../app/data/catalog-reference";
 import { catalog, catalogBySlug } from "../app/data/catalog.ts";
@@ -11,7 +8,6 @@ import { formatDocsCode } from "./docs-code-formatting.ts";
 import { readCallSignature, summarizeReferenceType } from "./public-api-signatures.ts"
 import { createApiTypeReferences } from "./public-api-types.ts";
 
-const declarationDirectory = fileURLToPath(new URL("../../../packages/ui/dist/", import.meta.url));
 export const publicDeclarationOptions = {
   module: ts.ModuleKind.ESNext,
   moduleResolution: ts.ModuleResolutionKind.Bundler,
@@ -93,13 +89,6 @@ function componentKind(name: string, registeredKind: string, guide?: string): Ap
   if (layoutSlugs.some(slug => slug === guide)) return "layout";
   if (registeredKind === "renderless" || renderlessSlugs.some(slug => slug === guide)) return "renderless";
   return "component";
-}
-
-export function readPublicApi(directory = declarationDirectory) {
-  const declaration = join(directory, "index.d.ts");
-  const registry = JSON.parse(readFileSync(join(directory, "public-registry.json"), "utf8")) as PackageRegistry;
-  const program = ts.createProgram([declaration], publicDeclarationOptions);
-  return extractPublicApi(program, declaration, registry);
 }
 
 export function extractPublicApi(program: ts.Program, declaration: string, registry: PackageRegistry) {

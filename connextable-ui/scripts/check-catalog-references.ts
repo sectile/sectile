@@ -1,15 +1,26 @@
-import { readdir, readFile } from "node:fs/promises";
+import { readdir, readFile, stat } from "node:fs/promises";
 import { catalog } from "../apps/docs/app/data/catalog.ts";
 import { arrangeCatalogExamples } from "../apps/docs/app/data/catalog-example-sections.ts";
 import { catalogGuides } from "../apps/docs/app/data/catalog-guides.ts";
 import { catalogNavigation, relatedComponents } from "../apps/docs/app/data/catalog-navigation.ts";
-import { componentNavigation, docsSection, docsSections, docsTopicNavigation, docsTopicPages, layoutNavigation } from "../apps/docs/app/data/docs-navigation.ts";
-import { apiGroups, publicApiPath, publicApiSlug, type PublicApiDetail, type PublicApiItem } from "../apps/docs/app/data/public-api.ts";
-import { readPublicApi } from "../apps/docs/build/public-component-api.ts";
+import { componentNavigation, docsPagePaths, docsSection, docsSections, docsTopicNavigation, docsTopicPages, layoutNavigation } from "../apps/docs/app/data/docs-navigation.ts";
+import { layoutExamples } from "../apps/docs/app/data/layout-examples.ts";
+import { bunnyExcerpt, flowering } from "../apps/docs/app/data/lightbox-media.ts";
+import { apiGroups, publicApiManifestFile, publicApiPath, publicApiSlug, type PublicApiDetail, type PublicApiItem, type PublicApiManifest } from "../apps/docs/app/data/public-api.ts";
+import { showcaseApps } from "../apps/docs/app/data/showcase-apps.ts";
 
-const docsURL = process.argv[2] ?? process.env.DOCS_URL;
-if (!docsURL) throw new Error("Pass the docs URL as the first argument or set DOCS_URL");
-const origin = new URL(docsURL);
+const buildDirectory = new URL("../apps/docs/.output/", import.meta.url);
+const publicDirectory = new URL("public/", buildDirectory);
+const origin = new URL("https://docs.invalid");
+const outputFiles = await readdir(publicDirectory).catch(() => {
+  throw new Error("Static documentation is missing. Run devtools run build:workspace first.");
+});
+const manifestSource = await readFile(new URL(publicApiManifestFile, buildDirectory), "utf8").catch(() => {
+  throw new Error("The static documentation API manifest is missing. Run devtools run build:workspace first.");
+});
+const manifest: PublicApiManifest = JSON.parse(manifestSource);
+const publicApi = { references: new Map(manifest.references), types: new Map(manifest.types) };
+if (!publicApi.references.size) throw new Error("The static documentation API manifest has no references.");
 const componentPath = "/components/";
 const mainSectionOrder = ["usage", "settings-and-behavior", "practical-examples", "examples", "composition-and-extension", "parts", "api"];
 const routeFiles = await readdir(new URL("../apps/docs/app/pages/components/", import.meta.url));
@@ -23,9 +34,9 @@ const standaloneTitles = new Map(await Promise.all(standalone.map(async slug => 
   if (!title) throw new Error(`Missing component title for ${slug}`);
   return [slug, title] as const;
 })));
-const publicApi = readPublicApi();
 const componentPages = new Set([...catalog.map(entry => entry.title), ...standaloneTitles.values()]);
 const failures: string[] = [];
+if (outputFiles.includes("_worker.js")) failures.push("Static documentation contains a Pages Worker");
 for (const { item, detail } of [...publicApi.references.values(), ...publicApi.types.values()]) {
   if (!detail) continue;
   const members = [...detail.members ?? [], ...detail.methods ?? []];
@@ -66,6 +77,56 @@ function hasDescriptionText(html: string) {
   return html.replace(/<!--[\s\S]*?-->|<[^>]+>/g, "").trim().length > 0;
 }
 
+function exportedFile(path: string) {
+  return new URL(`.${path}`, publicDirectory);
+}
+
+function readPage(path: string) {
+  return readFile(exportedFile(path === "/" ? "/index.html" : `${path}.html`), "utf8");
+}
+
+async function checkExportedFile(file: URL, context: string) {
+  try {
+    const info = await stat(file);
+    if (info.isFile() && info.size > 0) return;
+  } catch {
+    // Report the missing file alongside the rest of the export errors.
+  }
+  failures.push(`${context} has no exported file at ${file.pathname}`);
+}
+
+async function checkStaticAssets() {
+  const previewPaths = [
+    ...layoutExamples.map(example => `/layout-preview/${example.id}.html`),
+    ...showcaseApps.map(app => `/showcase/${app.id}.html`),
+  ];
+  for (const path of ["/404.html", "/robots.txt", "/sitemap.xml", ...previewPaths]) {
+    await checkExportedFile(exportedFile(path), path);
+  }
+
+  const sitemap = await readFile(exportedFile("/sitemap.xml"), "utf8").catch(() => "");
+  const indexed = new Set([...sitemap.matchAll(/<loc>(https?:\/\/[^<]+)<\/loc>/g)]
+    .map(([, url]) => new URL(url!).pathname));
+  for (const path of [...docsPagePaths, ...[...publicApi.references.keys()].map(publicApiPath)]) {
+    if (!indexed.has(path)) failures.push(`Sitemap omits ${path}`);
+  }
+
+  for (const item of [flowering, bunnyExcerpt]) {
+    for (const { src } of [...item.sources, ...item.tracks ?? []]) {
+      const file = exportedFile(src);
+      await checkExportedFile(file, item.id);
+      if (!src.endsWith(".m3u8")) continue;
+      const playlist = await readFile(file, "utf8").catch(() => "");
+      const segments = playlist.split(/\r?\n/).filter(line => line && !line.startsWith("#"));
+      const init = /#EXT-X-MAP:URI="([^"]+)"/.exec(playlist)?.[1];
+      if (!init || !segments.length || !playlist.includes("#EXT-X-ENDLIST")) failures.push(`${src} has no complete HLS playlist`);
+      for (const resource of init ? [init, ...segments] : segments) {
+        await checkExportedFile(new URL(resource, file), src);
+      }
+    }
+  }
+}
+
 function checkDocumentShell(path: string, html: string) {
   if (!/<button\b[^>]*\saria-controls="docs-section-sidebar"/.test(html) || !html.includes('id="docs-section-sidebar"')) {
     failures.push(`${path} has no initial sidebar toggle with a navigation target`);
@@ -92,22 +153,13 @@ async function checkInitialStyles(path: string, html: string) {
     })
     .filter(url => url.origin === pageURL.origin);
   if (!stylesheets.length && !/<style\b/.test(head)) failures.push(`${path} has no initial styles`);
-  await Promise.all(stylesheets.map(async url => {
-    const response = await fetch(url, { headers: { accept: "text/css,*/*;q=0.1" } });
-    await response.body?.cancel();
-    const contentType = response.headers.get("content-type");
-    if (!response.ok || !contentType?.startsWith("text/css")) {
-      failures.push(`${path} stylesheet ${url.pathname} returned HTTP ${response.status} (${contentType ?? "no content type"})`);
-    }
-  }));
+  await Promise.all(stylesheets.map(url => checkExportedFile(exportedFile(url.pathname), `${path} stylesheet`)));
 }
 
 async function check(slug: string) {
   const path = `${componentPath}${slug}`;
   try {
-    const response = await fetch(new URL(path, origin));
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const html = await response.text();
+    const html = await readPage(path);
     checkDocumentShell(path, html);
     if (slug === "number-field") await checkInitialStyles(path, html);
     const ids = new Map<string, number>();
@@ -233,9 +285,7 @@ async function checkApi(entry: { item: PublicApiItem; detail: PublicApiDetail })
   const { item, detail } = entry;
   const path = publicApiPath(item.slug);
   try {
-    const response = await fetch(new URL(path, origin));
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const html = await response.text();
+    const html = await readPage(path);
     checkDocumentShell(path, html);
     const rendered = new Map([...html.matchAll(/data-api-name="([^"]+)"[^>]*>[\s\S]*?<\/dt><dd\b[^>]*>([\s\S]*?)<\/dd>/g)]
       .map(([, name, body]) => [name!, body!]));
@@ -277,12 +327,13 @@ async function checkIndexes() {
   const paths = new Set([...docsSections, ...docsTopicPages].map(page => page.path));
   for (const path of paths) {
     const section = docsSection(path);
-    const response = await fetch(new URL(path, origin));
-    if (!response.ok) {
-      failures.push(`${path} HTTP ${response.status}`);
+    const html = await readPage(path).catch(error => {
+      failures.push(`${path} ${String(error)}`);
+      return undefined;
+    });
+    if (html === undefined) {
       continue;
     }
-    const html = await response.text();
     checkDocumentShell(path, html);
     const nav = /<nav\b[^>]*aria-label="문서 탐색"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? "";
     let previous = -1;
@@ -305,6 +356,14 @@ async function checkIndexes() {
       if (cards.join(" ") !== expected.map(slug => `${componentPath}${slug}`).join(" ")) {
         failures.push(`${section.path} rendered cards differ from the guide index`);
       }
+      if (section.id === "components") {
+        const cardMarkup = [...html.matchAll(/<article\b(?=[^>]*\bdocs-guide-card\b)[^>]*>[\s\S]*?<\/article>/g)]
+          .map(([card]) => card);
+        for (const slug of ["button", "toggle-button"]) {
+          const card = cardMarkup.find(markup => markup.includes(`href="${componentPath}${slug}"`));
+          if (!card || !/<button\b/.test(card)) failures.push(`${path} ${slug} preview is missing from the initial HTML`);
+        }
+      }
     }
     if (section.id === "api") {
       const headings = [...html.matchAll(/<h2\b(?=[^>]*\bdata-playground-heading\b)[^>]*\sid="([^"]+)"/g)].map(([, id]) => id);
@@ -316,6 +375,7 @@ async function checkIndexes() {
   }
 }
 
+await checkStaticAssets();
 await checkIndexes();
 for (let index = 0; index < slugs.length; index += 8) await Promise.all(slugs.slice(index, index + 8).map(check));
 const apiEntries = [...publicApi.references.values()];

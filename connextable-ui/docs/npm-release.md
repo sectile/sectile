@@ -22,6 +22,8 @@ devtools run check:npm-types /tmp/connextable-ui-release 5.9
 
 Connextable UI 공식 문서는 `apps/docs`의 Nuxt 앱입니다. 저장소 루트에서 `devtools run dev:docs`로 실행합니다.
 
+초기 스타일과 가이드, 공개 API 링크를 확인하려면 `devtools run build:workspace`로 현재 워크트리의 정적 문서를 생성한 뒤 `devtools run check:docs-references`를 실행합니다.
+
 GitHub Actions의 `Deploy documentation`은 `main`에 푸시하거나 수동 실행하면 문서를 빌드해 Cloudflare Pages의 `connextable-ui`에 배포합니다. `main`에서 실행한 빌드의 산출물을 같은 실행의 배포 작업에서 사용합니다.
 
 ### 최초 배포 설정
@@ -31,4 +33,4 @@ GitHub Actions의 `Deploy documentation`은 `main`에 푸시하거나 수동 실
 3. GitHub Actions에서 `main`의 `Deploy documentation`을 실행합니다. Pages 프로젝트가 없으면 처음 실행에서 생성합니다.
 4. 첫 배포가 끝나면 Cloudflare Pages의 `connextable-ui` 프로젝트에서 **Custom domains**에 `ui.connextable.com`을 연결합니다. [Cloudflare Pages 커스텀 도메인](https://developers.cloudflare.com/pages/configuration/custom-domains/)
 
-Pages에서 사용하는 공개 주소는 `apps/docs/wrangler.toml`의 `NUXT_PUBLIC_SITE_URL`입니다. 도메인 연결 후에는 `main`에 푸시할 때마다 같은 프로젝트에 배포됩니다. HTTPS로 시작하기, 디자인 시스템, 컴포넌트 문서와 `/sitemap.xml`을 열어 확인합니다.
+정적 문서의 공개 주소는 `apps/docs/nuxt.config.ts`의 `runtimeConfig.public.siteUrl`에서 정합니다. 빌드할 때 `NUXT_PUBLIC_SITE_URL`로 이 값을 바꿀 수 있습니다. `main`에 푸시하면 `apps/docs/.output/public`을 검사한 뒤 같은 Pages 프로젝트에 올립니다. 배포 후 시작하기, 디자인 시스템, 컴포넌트 문서와 `/sitemap.xml`을 열어 확인합니다.

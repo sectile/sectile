@@ -48,6 +48,11 @@ export const docsTopicNavigation: Partial<Record<DocsSectionId, readonly { title
   ],
 };
 export const docsTopicPages = Object.values(docsTopics);
+export const docsPagePaths = [...new Set([
+  ...docsSections.map(page => page.path),
+  ...docsTopicPages.map(page => page.path),
+  ...catalogNavigation.flatMap(group => group.slugs.map(slug => `/components/${slug}`)),
+])];
 
 export const layoutSlugs = ["dashboard", "workspace"] as const;
 export const renderlessSlugs = ["in-view", "copy-to-clipboard", "async-action", "fullscreen", "media-gesture", "infinite-scroll", "scroll-spy"] as const;

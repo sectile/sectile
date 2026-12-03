@@ -28,13 +28,11 @@ jobs:
           package-manager-cache: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - run: pnpm install --frozen-lockfile
-      - name: Build and package documentation for Pages
-        env:
-          NITRO_PRESET: cloudflare_pages
+      - name: Build and verify static documentation for Pages
         run: |
           pnpm build
-          test -s apps/docs/dist/_worker.js/index.js
-          tar -czf "$RUNNER_TEMP/connextable-docs.tar.gz" -C apps/docs dist
+          node scripts/check-catalog-references.ts
+          tar -czf "$RUNNER_TEMP/connextable-docs.tar.gz" -C apps/docs/.output public
       - id: bundle
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -61,7 +59,9 @@ jobs:
           artifact-ids: ${{ needs.build.outputs.artifact-id }}
           merge-multiple: true
           path: ${{ runner.temp }}
-      - run: tar -xzf "$RUNNER_TEMP/connextable-docs.tar.gz" -C apps/docs
+      - run: |
+          mkdir -p apps/docs/.output
+          tar -xzf "$RUNNER_TEMP/connextable-docs.tar.gz" -C apps/docs/.output
       - name: Deploy the verified Pages artifact
         working-directory: apps/docs
         env:
@@ -79,4 +79,4 @@ jobs:
             echo 'Unable to verify the connextable-ui Pages project and its main production branch.' >&2
             exit 1
           fi
-          npx --yes wrangler@4.166.0 pages deploy dist --branch main
+          npx --yes wrangler@4.166.0 pages deploy .output/public --branch main

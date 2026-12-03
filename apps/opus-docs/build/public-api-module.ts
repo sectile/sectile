@@ -1,14 +1,18 @@
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { addServerTemplate, addTemplate, addTypeTemplate, defineNuxtModule, updateTemplates } from "nuxt/kit";
-import { publicApiPath, publicApiSlug, type DocumentedApiMember, type PublicApiDetail } from "../app/data/public-api.ts";
+import { publicApiManifestFile, publicApiPath, publicApiSlug, type DocumentedApiMember, type PublicApiDetail, type PublicApiManifest } from "../app/data/public-api.ts";
 import { documentPublicApi } from "./public-api-documentation.ts";
 import { createPublicApiFormatter } from "./public-component-api.ts";
-import { createPublicApiProject } from "./public-api-project.ts";
+import type { PublicApiSnapshot } from "./public-api-project.ts";
+import { createPublicApiRefresh } from "./public-api-watch.ts";
 
 const prefix = "docs-public-api";
 const groups = [..."abcdefghijklmnopqrstuvwxyz", "other"];
-type Snapshot = ReturnType<ReturnType<typeof createPublicApiProject>["read"]>;
+const uiSource = fileURLToPath(new URL("../../../packages/ui/src/", import.meta.url)).replaceAll("\\", "/");
 
-function documentSnapshot(snapshot: Snapshot, dev: boolean) {
+function documentSnapshot(snapshot: PublicApiSnapshot, dev: boolean) {
   const { references, issues } = documentPublicApi(snapshot.references);
   if (issues.length) {
     const message = `[docs] Public API documentation is incomplete:\n${issues.join("\n")}`;
@@ -23,28 +27,35 @@ function groupOf(slug: string) {
 }
 
 export default defineNuxtModule({
-  setup(_, nuxt) {
-    const project = createPublicApiProject();
-    let snapshot: ReturnType<typeof documentSnapshot> | undefined;
+  async setup(_, nuxt) {
+    let snapshot: ReturnType<typeof documentSnapshot> = { references: new Map(), types: new Map() };
     if (nuxt.options.dev) {
-      const watch = project.watch(next => {
-        const initialized = Boolean(snapshot);
+      let initialized = false;
+      const refresh = createPublicApiRefresh(async next => {
         snapshot = documentSnapshot(next, true);
         if (initialized) {
-          void nuxt.runWithContext(() => updateTemplates({ filter: template => template.filename?.startsWith(prefix) ?? false }))
-            .catch(error => console.warn("[docs] Could not update the public API templates.", error));
+          await nuxt.runWithContext(() => updateTemplates({ filter: template => template.filename?.startsWith(prefix) ?? false }));
         }
       });
-      nuxt.hook("close", () => watch.close());
+      nuxt.hook("vite:serverCreated", (server, { isClient }) => {
+        if (!isClient) return;
+        server.watcher.add(uiSource);
+        server.watcher.on("all", (_event, path) => {
+          if (path.replaceAll("\\", "/").startsWith(uiSource)) refresh.schedule();
+        });
+      });
+      nuxt.hook("close", () => refresh.close());
+      await refresh.ready;
+      initialized = true;
     } else {
-      snapshot = documentSnapshot(project.read(), false);
+      const { readPublicApiProject } = await import("./public-api-project.ts");
+      snapshot = documentSnapshot(readPublicApiProject(), false);
     }
-    if (!snapshot) throw new Error("Could not initialize the UI type project for the API documentation.");
 
-    const entries = () => [...snapshot!.references.values()].sort((a, b) => a.item.name.localeCompare(b.item.name, "en"));
+    const entries = () => [...snapshot.references.values()].sort((a, b) => a.item.name.localeCompare(b.item.name, "en"));
     const declarations = (): { key: string; group: string; detail: PublicApiDetail<DocumentedApiMember> }[] => [
       ...entries().map(({ item, detail }) => ({ key: item.slug, group: groupOf(item.slug), detail })),
-      ...[...snapshot!.types.values()].flatMap(({ item, detail }) => detail
+      ...[...snapshot.types.values()].flatMap(({ item, detail }) => detail
         ? [{ key: item.key, group: groupOf(publicApiSlug(item.name)), detail }]
         : []),
     ];
@@ -56,7 +67,7 @@ export default defineNuxtModule({
           .filter(name => name.startsWith("@") && name.includes(":") && !name.startsWith("@update:"));
         return names?.length ? [{ name: item.name, slug: item.slug, names }] : [];
       });
-      const types = Object.fromEntries([...snapshot!.types].map(([key, { item }]) => [key, item]));
+      const types = Object.fromEntries([...snapshot.types].map(([key, { item }]) => [key, item]));
       const loaders = groups.map(group => `const ${group} = () => import("#build/${prefix}-${group}.mjs")`);
       const load = declarations().map(({ key, group }) => {
         const id = JSON.stringify(key);
@@ -81,13 +92,27 @@ export const load: Readonly<Partial<Record<string, () => Promise<PublicApiDetail
       } });
     }
 
-    const paths = () => JSON.stringify([...snapshot!.references.keys()].map(publicApiPath));
+    const paths = () => [...snapshot.references.keys()].map(publicApiPath);
+    nuxt.hook("prerender:routes", ({ routes }) => {
+      for (const path of paths()) routes.add(path);
+    });
+    nuxt.hook("nitro:init", nitro => {
+      if (!nitro.options.static) return;
+      nitro.hooks.hook("prerender:done", async ({ failedRoutes }) => {
+        if (failedRoutes.length) return;
+        const manifest: PublicApiManifest = {
+          references: [...snapshot.references],
+          types: [...snapshot.types],
+        };
+        await writeFile(join(nitro.options.output.dir, publicApiManifestFile), JSON.stringify(manifest));
+      });
+    });
     if (nuxt.options.dev) {
-      const template = addTemplate({ filename: `${prefix}-paths.json`, write: true, getContents: paths });
+      const template = addTemplate({ filename: `${prefix}-paths.json`, write: true, getContents: () => JSON.stringify(paths()) });
       addServerTemplate({ filename: "virtual:public-api-paths", getContents: () => `import { readFileSync } from "node:fs";
 export default () => JSON.parse(readFileSync(${JSON.stringify(template.dst)}, "utf8"));` });
     } else {
-      addServerTemplate({ filename: "virtual:public-api-paths", getContents: () => `export default () => ${paths()}` });
+      addServerTemplate({ filename: "virtual:public-api-paths", getContents: () => `export default () => ${JSON.stringify(paths())}` });
     }
   },
 });

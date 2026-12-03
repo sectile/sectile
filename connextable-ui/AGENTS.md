@@ -4,5 +4,6 @@ Use `devtools run <name>` from the repository root for project commands. Find co
 
 - Install dependencies with `devtools run install:workspace`.
 - Build and type-check with `devtools run build:workspace` and `devtools run typecheck:workspace`.
-- Check the docs service with `devtools project status dev:docs`. Start it with `devtools process start dev:docs` when needed, then use `devtools run check:docs-references` against the bound service.
+- Validate the exported documentation with `devtools run check:docs-references` after `devtools run build:workspace`. Each worktree reads its own static build in `apps/docs/.output/public`.
+- Start `devtools process start dev:docs` for interactive editing. Check its status with `devtools project status dev:docs`.
 - For a one-off check without a declared command, use `devtools run -- <program> <args>`.

@@ -49,6 +49,13 @@ export interface PublicApiTypeReference {
   slug?: string;
 }
 
+export const publicApiManifestFile = "docs-api-manifest.json";
+
+export interface PublicApiManifest {
+  references: [string, { item: PublicApiItem; detail: PublicApiDetail }][];
+  types: [string, { item: PublicApiTypeReference; detail?: PublicApiDetail }][];
+}
+
 export function resolveApiTypes(types: Readonly<Record<string, PublicApiTypeReference>>, keys: Iterable<string>, exclude: readonly string[] = []) {
   const seen = new Set(exclude);
   return [...keys].flatMap(key => {

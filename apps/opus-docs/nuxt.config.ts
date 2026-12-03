@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+import { docsPagePaths } from "./app/data/docs-navigation";
 import { highlightExamples } from "./build/example-source-plugin";
 import { interactionStyles } from "./build/interaction-style-plugin";
 import { catalogReferenceExamples } from "./build/catalog-reference-plugin";
@@ -13,7 +14,20 @@ export default defineNuxtConfig({
   // Keep the files a running Nuxt server reads away from workspace builds and typechecks.
   buildDir: docsDev ? "node_modules/.cache/connextable-docs/nuxt" : undefined,
   modules: [docsDev ? [fileURLToPath(new URL("nuxt.js", devUi)), { css: false }] : "@connextable/ui/nuxt", publicApiModule],
-  runtimeConfig: { public: { siteUrl: "" } },
+  runtimeConfig: { public: { siteUrl: "https://ui.connextable.com" } },
+  nitro: {
+    prerender: {
+      autoSubfolderIndex: false,
+      crawlLinks: false,
+      concurrency: 4,
+      failOnError: true,
+      routes: [
+        ...docsPagePaths,
+        "/robots.txt",
+        "/sitemap.xml",
+      ],
+    },
+  },
   watch: [
     // Reload the docs module when its build code or config-time catalog data changes.
     fileURLToPath(new URL("./build/", import.meta.url)),

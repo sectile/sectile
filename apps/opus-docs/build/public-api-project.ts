@@ -83,34 +83,19 @@ function readProject(program: ts.Program) {
   return extractPublicApi(ts.createProgram([entry], publicDeclarationOptions, host), entry, readRegistry(program));
 }
 
-export function createPublicApiProject() {
+export function readPublicApiProject() {
   const { vueOptions } = createParsedCommandLine(ts, ts.sys, configFile);
   const createProgram = proxyCreateProgram(ts, ts.createProgram, (_ts, { options }) => ({
     languagePlugins: [createVueLanguagePlugin(ts, options, vueOptions, id => id)],
   }));
-
-  return {
-    read() {
-      const config = ts.getParsedCommandLineOfConfigFile(configFile, {}, {
-        ...ts.sys,
-        onUnRecoverableConfigFileDiagnostic: diagnostic => {
-          throw new Error(ts.flattenDiagnosticMessageText(diagnostic.messageText, ts.sys.newLine));
-        },
-      });
-      if (!config) throw new Error("Could not load the UI type project.");
-      return readProject(createProgram({ rootNames: config.fileNames, options: config.options, host: ts.createCompilerHost(config.options) }));
+  const config = ts.getParsedCommandLineOfConfigFile(configFile, {}, {
+    ...ts.sys,
+    onUnRecoverableConfigFileDiagnostic: diagnostic => {
+      throw new Error(ts.flattenDiagnosticMessageText(diagnostic.messageText, ts.sys.newLine));
     },
-    watch(publish: (snapshot: ReturnType<typeof readProject>) => void) {
-      const host = ts.createWatchCompilerHost<ts.SemanticDiagnosticsBuilderProgram>(configFile, {}, ts.sys, (rootNames, options, host, previous, diagnostics, references) => {
-        if (!rootNames || !options || !host) return ts.createSemanticDiagnosticsBuilderProgram(rootNames, options, host, previous, diagnostics, references);
-        const program = createProgram({ rootNames, options, host, oldProgram: previous?.getProgram(), configFileParsingDiagnostics: diagnostics, projectReferences: references });
-        return ts.createSemanticDiagnosticsBuilderProgram(program, host, previous, diagnostics);
-      }, diagnostic => console.warn(ts.flattenDiagnosticMessageText(diagnostic.messageText, ts.sys.newLine)), () => {});
-      host.afterProgramCreate = builder => {
-        try { publish(readProject(builder.getProgram())); }
-        catch (error) { console.warn("[docs] Could not read the UI public API.", error); }
-      };
-      return ts.createWatchProgram(host);
-    },
-  };
+  });
+  if (!config) throw new Error("Could not load the UI type project.");
+  return readProject(createProgram({ rootNames: config.fileNames, options: config.options, host: ts.createCompilerHost(config.options) }));
 }
+
+export type PublicApiSnapshot = ReturnType<typeof readPublicApiProject>;

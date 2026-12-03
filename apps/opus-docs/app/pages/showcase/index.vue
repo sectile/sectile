@@ -3,6 +3,7 @@ import DocsGuideCard from "~/components/guide-index/DocsGuideCard.vue";
 import { showcaseApps } from "~/data/showcase-apps";
 
 definePageMeta({ title: "쇼케이스", description: "샘플 데이터로 구성한 앱에서 화면 배치와 실제 업무 흐름을 체험합니다." });
+prerenderRoutes(showcaseApps.map(app => `/showcase/${app.id}`));
 </script>
 
 <template>

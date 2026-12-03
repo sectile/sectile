@@ -24,7 +24,11 @@ export const flowering: LightboxVideo = {
   label: "꽃봉오리가 열리는 순간",
   description: "꽃이 피는 과정을 약 5초로 압축한 영상입니다.",
   poster: "/lightbox/flower-poster.jpg",
-  sources: [{ src: "/lightbox-media/flower", type: "video/mp4" }],
+  sources: [
+    { src: "/lightbox/flower.m3u8", type: "application/vnd.apple.mpegurl" },
+    { src: "/lightbox/flower.mp4", type: "video/mp4" },
+  ],
+  downloadSrc: "/lightbox/flower.mp4",
 };
 
 export const purpleFlowers: LightboxImage = {
@@ -44,7 +48,11 @@ export const bunnyExcerpt: LightboxVideo = {
   label: "빅 벅 버니 예고편",
   description: "예고편 일부. © 2008 Blender Foundation (www.bigbuckbunny.org), CC BY 3.0.",
   poster: "/lightbox/bunny-poster.jpg",
-  sources: [{ src: "/lightbox-media/bunny-excerpt", type: "video/mp4" }],
+  sources: [
+    { src: "/lightbox/bunny-excerpt.m3u8", type: "application/vnd.apple.mpegurl" },
+    { src: "/lightbox/bunny-excerpt.mp4", type: "video/mp4" },
+  ],
+  downloadSrc: "/lightbox/bunny-excerpt.mp4",
   tracks: [{ src: "/lightbox/bunny.ko.vtt", srclang: "ko", label: "한국어" }],
   muted: true,
   loop: true,

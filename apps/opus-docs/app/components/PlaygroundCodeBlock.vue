@@ -103,8 +103,10 @@ const readyHighlight = computed(() => {
     && highlight?.gutter === props.gutter ? highlight : undefined;
 });
 const needsInitialLoad = !readyHighlight.value && (requestedCode.value !== undefined || typeof props.source === "function");
+// Component IDs repeat across pages during prerendering.
+const highlightKey = `playground-code:${useRoute().path}:${useId()}`;
 const highlightData = useAsyncData(
-  `playground-code:${useId()}`,
+  highlightKey,
   async () => {
     const { source, gutter } = props;
     const code = requestedCode.value;
