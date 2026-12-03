@@ -11,17 +11,17 @@
   "dependencies": {
     "@connextable/ui": "workspace:*",
     "@lucide/vue": "catalog:",
-    "nuxt": "4.6.4",
-    "thesvg": "4.0.20",
+    "nuxt": "4.7.1",
+    "thesvg": "4.0.22",
     "valibot": "1.5.0",
     "vue": "catalog:"
   },
   "devDependencies": {
-    "@types/node": "26.6.6",
+    "@types/node": "26.6.11",
     "@volar/typescript": "2.4.30",
     "@vue/language-core": "3.3.14",
     "lightningcss": "1.33.0",
-    "prettier": "3.9.9",
+    "prettier": "3.10.1",
     "shiki": "4.6.0",
     "typescript": "catalog:",
     "vue-tsc": "catalog:"

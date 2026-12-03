@@ -283,6 +283,7 @@ const guideNotes: Readonly<Record<string, Notes>> = {
     "can-move": "현재 항목을 반대편 목록으로 이동할 수 있는지 판단하는 콜백입니다.",
     "source-capacity": "출발 목록에 수용할 수 있는 항목 수의 상한을 지정합니다.",
     "target-capacity": "도착 목록에 수용할 수 있는 항목 수의 상한을 지정합니다.",
+    "@position:anchor": "열려 있는 도움말에 새 배치 기준이 적용되면 해당 HTMLElement를 한 번 전달합니다.",
     "@move": "이동한 항목과 출발 및 도착 목록 정보를 전달합니다.",
     "@update:nodes": "이동을 반영한 항목 구조를 전달합니다.",
     "@update:source-value": "출발 목록의 선택값이 바뀌면 새 값을 전달합니다.",
