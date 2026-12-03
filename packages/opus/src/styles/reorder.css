@@ -40,7 +40,7 @@
     padding: var(--ui-reorder-group-padding);
     border: var(--ui-reorder-border-width) solid var(--ui-color-divider);
     border-radius: var(--ui-reorder-group-radius);
-    background: var(--ui-color-surface-muted);
+    background-color: color-mix(in srgb, var(--ui-color-surface) 60%, var(--ui-color-surface-muted));
   }
 
   :where([data-scope$="-reorder"][data-part="item"], .ui-reorder-projected-item, .ui-reorder-lift) {

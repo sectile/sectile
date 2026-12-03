@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="ID extends string">
 import { SequenceReorderRoot, type ReorderRootSlotProps, type SequenceReorderRootProps } from "@sectile/vue/reorder";
+import { nextTick, useTemplateRef, watch } from "vue";
 import { omitComponentListeners } from "../../component-events";
 import { observeReorderInteraction, useReorderSelection, type ReorderInteractionTransitionContext } from "./reorder-selection";
 
@@ -21,10 +22,26 @@ const selectedSources = useReorderSelection({
   contains: id => props.items.includes(id),
   selected,
 });
+
+const root = useTemplateRef<InstanceType<typeof SequenceReorderRoot>>("root");
+watch(() => props.items, async () => {
+  const element = root.value?.$el;
+  if (!(element instanceof HTMLElement)) return;
+  const document = element.ownerDocument;
+  const focused = document.activeElement;
+  if (!(focused instanceof HTMLElement) || !element.contains(focused)) return;
+
+  // Moving a keyed item can detach its focused element during the DOM patch.
+  await nextTick();
+  if (document.activeElement === document.body && element.isConnected && element.contains(focused)) {
+    focused.focus({ preventScroll: true });
+  }
+});
 </script>
 
 <template>
   <SequenceReorderRoot
+    ref="root"
     v-bind="omitComponentListeners($attrs, 'onInteractionChange')"
     :items="items"
     :controlled="controlled"
