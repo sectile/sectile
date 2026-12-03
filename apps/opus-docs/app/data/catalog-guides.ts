@@ -1227,7 +1227,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: "context-menu-inbox", section: "scenarios", restore: { model: "archived" }, title: "항목 상태에 따라 명령 적용", description: "컨텍스트 메뉴의 명령을 대상 항목의 상태 변경에 연결합니다." },
       { id: "context-menu-submenu", section: "scenarios", title: "컨텍스트 메뉴에 하위 명령 배치", description: "관련 명령을 하위 메뉴로 묶습니다. 상위 명령을 열면 하위 명령을 탐색할 수 있습니다.", parts: ["MenuSubContent"] },
       { id: "context-menu-separator", section: "scenarios", title: "컨텍스트 메뉴 명령 구분", description: "MenuSeparator로 다른 종류의 동작 사이를 나눕니다.", parts: ["MenuSeparator"] },
-      { id: "context-menu-keyboard", section: "behavior", framed: true, title: "키보드로 메뉴 열기", description: "영역에 포커스를 두고 <kbd>Shift+F10</kbd>으로 메뉴를 엽니다." },
+      { id: "context-menu-keyboard", section: "behavior", framed: true, title: "키보드로 메뉴 열기", description: "영역에 포커스를 두고 <kbd>Shift+F10</kbd>을 누릅니다. <kbd>Esc</kbd>로 닫으면 포커스가 트리거로 돌아갑니다." },
       { id: "context-menu-disabled", section: "behavior", framed: true, title: "선택할 수 없는 명령", description: "비활성으로 지정한 명령은 방향키 탐색에서 건너뛰며 실행할 수 없습니다." },
     ],
     title: "대상에서 명령 메뉴 열기",
@@ -1235,6 +1235,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     api: {
       "items[].icon": guideTopic({ description: itemIconDescription, example: "context-menu-icons" }),
       items: "우클릭 메뉴에 표시할 명령을 지정합니다. 항목에 icon을 넣으면 명령 이름 앞에 표시합니다.",
+      label: "메뉴의 접근성 이름입니다. `#trigger` 슬롯으로 기존 요소를 트리거에 연결할 때 지정합니다.",
       "@invoke:action": "사용자가 실행한 명령의 id를 받습니다.",
       "MenuItem.icon": partApiNote("MenuItem", "icon", "명령 이름 앞에 표시할 Vue 아이콘 컴포넌트입니다."),
       "MenuItem #leading": partApiNote("MenuItem", "#leading", "상태에 따라 바뀌는 아이콘이나 사용자 정의 아이콘을 넣습니다."),
