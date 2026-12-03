@@ -47,6 +47,10 @@ export class PickerPopup {
   #generation = 0;
   readonly #options: PopupOptions;
   readonly #owner: PopupOwner;
+  readonly #keydown = (event: KeyboardEvent): void => {
+    if (event.defaultPrevented || event.isComposing || (event.key === 'Escape' && this.#surface?.layer?.hasEscapeInput(event))) return;
+    this.#owner.keydown(event);
+  };
 
   constructor(options: PopupOptions, owner: PopupOwner) {
     this.#options = options;
@@ -176,7 +180,7 @@ export class PickerPopup {
     if (surface.bound) return;
     const { trigger, grid } = surface.elements;
     trigger.addEventListener('click', this.#owner.trigger);
-    grid.addEventListener('keydown', this.#owner.keydown);
+    grid.addEventListener('keydown', this.#keydown);
     grid.addEventListener('click', this.#owner.click);
     surface.bound = true;
   }
@@ -185,7 +189,7 @@ export class PickerPopup {
     if (!surface.bound) return;
     const { trigger, grid } = surface.elements;
     trigger.removeEventListener('click', this.#owner.trigger);
-    grid.removeEventListener('keydown', this.#owner.keydown);
+    grid.removeEventListener('keydown', this.#keydown);
     grid.removeEventListener('click', this.#owner.click);
     surface.bound = false;
   }

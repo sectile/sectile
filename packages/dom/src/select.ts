@@ -86,6 +86,7 @@ class DOMSelectConnection<ID extends StableID> implements SelectConnection<ID> {
     if (options.label !== undefined) { options.trigger.setAttribute('aria-label', options.label); options.popup.setAttribute('aria-label', options.label); }
     this.#triggerClick = () => { this.handleEvent('toggle'); };
     this.#keydown = (event) => {
+      if (event.defaultPrevented || event.isComposing || (event.key === 'Escape' && this.#layer.hasEscapeInput(event))) return;
       const isClosedTriggerActivation = event.target === options.trigger && !this.#runtime.getSnapshot().state.open && (event.key === 'Enter' || event.key === ' ');
       const semantic = isClosedTriggerActivation ? 'open' : toSelectEvent<ID>(event);
       if (semantic !== null) { event.preventDefault(); this.handleEvent(semantic); return; }

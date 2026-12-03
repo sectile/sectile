@@ -476,7 +476,7 @@ class DOMComboboxConnection<ID extends StableID> implements ComboboxConnection<I
   public handleKeyboardEvent(event: KeyboardEvent): boolean {
     if (event.defaultPrevented || !this.getActive()) return false;
     // Inline lists have no independent dismissal surface; their enclosing host owns Escape.
-    if (this.#inline && event.key === 'Escape') return false;
+    if (event.key === 'Escape' && (this.#inline || this.#layer?.hasEscapeInput(event))) return false;
     const input: KeyboardInput = {
       key: event.key,
       altKey: event.altKey,

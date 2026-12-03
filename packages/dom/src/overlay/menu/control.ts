@@ -177,6 +177,7 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
       const target = this.#findItemTarget(event), before = this.getSnapshot().state.cursor.current;
       if (target !== undefined && target !== before && !this.handleEvent({ type: 'focus', id: target })) return;
       if (!this.getActive()) return;
+      if (event.key === 'Escape' && (event.isComposing || this.#layer?.hasEscapeInput(event))) return;
       if (kind === 'menubar' || kind === 'navigation-menu') {
         const current = this.getSnapshot().state.cursor.current;
         if (current !== null && this.#tree.parentOf(current) !== null) kind = 'menu';

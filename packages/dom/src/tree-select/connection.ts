@@ -214,7 +214,7 @@ class DOMTreeSelectConnection<ID extends StableID> implements TreeSelectConnecti
     }
     // Native caret movement and form submission stay native in an editable input.
     if (event.target === scope.input && [' ', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return false;
-    if ((event.key === 'Escape' && !state.open) || (event.key === 'Enter' && (!state.open || state.pending || state.view.cursor.current === null))) return false;
+    if ((event.key === 'Escape' && (!state.open || scope.layer.hasEscapeInput(event))) || (event.key === 'Enter' && (!state.open || state.pending || state.view.cursor.current === null))) return false;
     const semantic = toTreeSelectEvent<ID>(event); return semantic === null ? false : this.handleEvent(semantic);
   }
   public setInputAttributes(label?: string): void {

@@ -161,7 +161,8 @@ export function createDOMPopup<State, Event, Command extends object>(options: DO
       dismissOnEscape: options.closeOnEscape !== false,
       dismissOnInteractOutside: options.closeOnInteractOutside === true,
     },
-    requestDismiss: (reason: 'escape' | 'interact-outside') => popup?.handleEvent(options.close, popup.inputMethod, reason) ?? false,
+    requestDismiss: (reason: 'escape' | 'interact-outside') =>
+      popup?.handleEvent(options.close, reason === 'escape' ? 'keyboard' : 'pointer', reason) ?? false,
     retainExit: options.retainExit === true,
     layerHost: options.layerHost,
     reservation: options.reservation,
@@ -282,20 +283,15 @@ class DOMPopup<State, Event, Command extends object> implements DOMPopupConnecti
     this.#closeOnInteractOutside = options.closeOnInteractOutside === true;
     this.#click = (event): void => { this.handleEvent(options.toggle, event.detail === 0 ? 'keyboard' : 'pointer'); };
     this.#keydown = (event): void => {
-      if (event.isComposing) return;
-      if (event.key === 'Escape') {
-        if (this.#dismiss('escape', 'keyboard')) event.preventDefault();
+      if (event.key === 'Escape' && !event.defaultPrevented && !event.isComposing && !this.#layers.hasEscapeInput(event)) {
+        this.#layers.dismiss(this.#layerID, 'escape', event);
       }
     };
     this.#documentKeydown = (event): void => {
-      if (!this.#isOpen()) return;
-      if (event.key === 'Tab' && this.#behavior.trapFocus) {
+      if (event.key === 'Tab' && this.#behavior.trapFocus && this.#isOpen()) {
         this.#tabDirection = event.shiftKey ? 'backward' : 'forward';
         this.#ensureFocusGuards();
-        return;
       }
-      if (event.isComposing || event.key !== 'Escape') return;
-      this.#dismiss('escape', 'keyboard', event);
     };
     this.#focusGuard = (): void => {
       if (!this.#isOpen() || !this.#behavior.trapFocus) return;
@@ -315,7 +311,7 @@ class DOMPopup<State, Event, Command extends object> implements DOMPopupConnecti
         options.onInteractOutside(outsideEvent);
         if (outsideEvent.defaultPrevented) return;
       }
-      if (this.#closeOnInteractOutside) this.#dismiss('interact-outside', 'pointer', event);
+      if (this.#closeOnInteractOutside) this.#layers.dismiss(this.#layerID, 'interact-outside', event);
     };
   }
 
@@ -529,12 +525,6 @@ class DOMPopup<State, Event, Command extends object> implements DOMPopupConnecti
   }
   public get inputMethod(): PopupInputMethod { return this.#inputMethod; }
   public get closeReason(): PopupCloseReason { return this.#closeReason; }
-  #dismiss(reason: 'escape' | 'interact-outside', inputMethod: PopupInputMethod, input?: globalThis.Event): boolean {
-    const previous = this.#inputMethod;
-    this.#inputMethod = inputMethod;
-    try { return this.#layers.dismiss(this.#layerID, reason, input); }
-    finally { this.#inputMethod = previous; }
-  }
   public handleEvent(event: Event, inputMethod: PopupInputMethod = 'programmatic', reason: PopupCloseReason = 'programmatic'): boolean {
     if (inputMethod !== 'keyboard' && inputMethod !== 'pointer' && inputMethod !== 'programmatic') return false;
     if (reason !== 'escape' && reason !== 'interact-outside' && reason !== 'close-button' && reason !== 'programmatic' && reason !== 'ancestor-closed' && reason !== 'swipe') return false;

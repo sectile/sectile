@@ -4,6 +4,7 @@ import { Window } from 'happy-dom';
 import { createDialog } from '../.verification-dist/dialog.js';
 import { createAlertDialog } from '../.verification-dist/alert-dialog.js';
 import { createDrawer } from '../.verification-dist/drawer.js';
+import { createNumberField } from '../.verification-dist/number-field.js';
 import { createPopover } from '../.verification-dist/popover.js';
 import { createSelect } from '../.verification-dist/select.js';
 import { acquireModalEffects } from '../.verification-dist/overlay/modal/effects.js';
@@ -704,4 +705,51 @@ test('a committed Escape remains consumed when the close callback throws', () =>
       assert.deepEqual(errors, [failure]);
     } finally { upper.destroy(); lower.destroy(); window.close(); }
   }
+});
+
+test('Escape cancels a focused draft before dismissing its dialog', () => {
+  const window = new Window(), document = window.document;
+  const trigger = document.createElement('button'), root = document.createElement('section');
+  const fieldElement = document.createElement('input'), other = document.createElement('button');
+  root.append(fieldElement, other); document.body.append(trigger, root);
+  const changes = [];
+  const dialog = createDialog({ root, trigger, defaultOpen: true });
+  const field = createNumberField({ input: fieldElement, defaultValue: '12', onValueChange: change => changes.push(change.value) });
+  const escape = target => target.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  try {
+    fieldElement.focus();
+    fieldElement.value = '13'; fieldElement.setSelectionRange(2, 2);
+    fieldElement.dispatchEvent(new window.InputEvent('input', { bubbles: true, inputType: 'insertReplacementText' }));
+    assert.equal(field.getText(), '13'); assert.equal(field.getValue(), '12');
+    assert.equal(escape(fieldElement), false);
+    assert.equal(dialog.getSnapshot().state.open, true);
+    assert.equal(document.activeElement, fieldElement);
+    assert.equal(field.getText(), '12'); assert.deepEqual(changes, []);
+    other.focus();
+    assert.equal(escape(other), false);
+    assert.equal(dialog.getSnapshot().state.open, false);
+    assert.deepEqual(changes, []);
+  } finally { field.destroy(); dialog.destroy(); window.close(); }
+});
+
+test('a target that replaces the top layer cannot retarget the same Escape', () => {
+  const window = new Window(), document = window.document;
+  const lowerRoot = document.createElement('section'), upperRoot = document.createElement('section');
+  const target = document.createElement('button');
+  document.body.append(lowerRoot, upperRoot, target);
+  const lower = createPopover({ root: lowerRoot, defaultOpen: true, position: false });
+  const upper = createPopover({ root: upperRoot, defaultOpen: true, position: false });
+  const escape = () => target.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  try {
+    target.addEventListener('keydown', () => {
+      upper.handleEvent('close');
+      upper.handleEvent('open');
+    }, { once: true });
+    assert.equal(escape(), true);
+    assert.equal(upper.getSnapshot().state.open, true);
+    assert.equal(lower.getSnapshot().state.open, true);
+    assert.equal(escape(), false);
+    assert.equal(upper.getSnapshot().state.open, false);
+    assert.equal(lower.getSnapshot().state.open, true);
+  } finally { upper.destroy(); lower.destroy(); window.close(); }
 });

@@ -102,6 +102,7 @@ export interface DOMLayerManager {
   suspend(id: string): Result<void, DOMLayerSuspensionErrorCode>;
   dismiss(id: string, reason: LayerDismissReason, input?: Event): boolean;
   isTop(id: string): boolean;
+  hasEscapeInput(event: KeyboardEvent): boolean;
   setOutsidePointerObserver(observer: OutsidePointerObserver, enabled: boolean): void;
   ownsOutsidePointer(id: string, event: Event): boolean;
   guardsOutsidePointerFocus(id: string, event: PointerEvent): boolean;
@@ -144,6 +145,7 @@ class ManagedDOMLayers implements DOMLayerManager {
   readonly #dismissRequests = new Map<string, (reason: LayerDismissReason) => boolean>();
   readonly #outsidePointerObservers = new Set<OutsidePointerObserver>();
   readonly #outsidePointerInputs = new WeakMap<Event, OutsidePointerInput>();
+  readonly #escapeInputs = new WeakMap<KeyboardEvent, number>();
   readonly #closing = new Set<string>();
   #orders = new Map<string, number>();
   #generations = new Map<string, number>();
@@ -170,6 +172,23 @@ class ManagedDOMLayers implements DOMLayerManager {
       return;
     }
     this.#outsidePointerInputs.set(event, { top: generation, focusGuard: this.#outsideFocusGuard(event) });
+  };
+
+  readonly #captureEscape = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape' || event.isComposing) return;
+    const top = getTopLayer(this.#state.stack);
+    const generation = top === null ? undefined : this.#generations.get(top.id);
+    if (generation !== undefined) this.#escapeInputs.set(event, generation);
+  };
+
+  readonly #bubbleEscape = (event: KeyboardEvent): void => {
+    const generation = this.#escapeInputs.get(event);
+    if (generation === undefined) return;
+    this.#escapeInputs.delete(event);
+    // Focused controls can own Escape. A changed layer stack cannot retarget it.
+    if (event.defaultPrevented) return;
+    const top = getTopLayer(this.#state.stack);
+    if (top !== null && this.#generations.get(top.id) === generation) this.dismiss(top.id, 'escape', event);
   };
 
   public connectHost(policy: LayerHostPolicy): Result<LayerHostConnection, LayerHostErrorCode> {
@@ -478,6 +497,10 @@ class ManagedDOMLayers implements DOMLayerManager {
     return getTopLayer(this.#state.stack)?.id === id;
   }
 
+  public hasEscapeInput(event: KeyboardEvent): boolean {
+    return this.#escapeInputs.has(event);
+  }
+
   public setOutsidePointerObserver(observer: OutsidePointerObserver, enabled: boolean): void {
     if (enabled) {
       if (this.#outsidePointerObservers.has(observer)) return;
@@ -569,9 +592,17 @@ class ManagedDOMLayers implements DOMLayerManager {
     this.#state = state;
     this.#interactiveLayers = undefined;
     this.#projectionRevision = revision;
+    const hadActiveLayers = this.#orders.size !== 0;
     this.#orders = orders;
     this.#generations = generations;
     this.#presentations = presentations;
+    if (!hadActiveLayers && orders.size !== 0) {
+      this.#document?.addEventListener?.('keydown', this.#captureEscape, true);
+      this.#document?.addEventListener?.('keydown', this.#bubbleEscape);
+    } else if (hadActiveLayers && orders.size === 0) {
+      this.#document?.removeEventListener?.('keydown', this.#captureEscape, true);
+      this.#document?.removeEventListener?.('keydown', this.#bubbleEscape);
+    }
     let failed = false;
     let firstError: unknown;
     this.#notifying = true;
