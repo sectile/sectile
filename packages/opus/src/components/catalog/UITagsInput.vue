@@ -111,7 +111,7 @@ function paste(event: ClipboardEvent, scope: TagsInputRootSlotProps) {
       <UITagChips
         :value="state.value"
         :readonly="state.readonly"
-        :reorderable="reorderable && !state.readonly && !state.disabled && state.value.length > 1"
+        :reorderable="!!reorderable && !state.readonly && !state.disabled && state.value.length > 1"
         v-bind="chipHandlers"
       >
         <template v-if="$slots['tag-icon']" #icon="{ tag }">

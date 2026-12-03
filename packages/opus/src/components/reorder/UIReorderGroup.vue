@@ -26,7 +26,9 @@ const props = withDefaults(defineProps<{
   framed?: boolean;
   minRows?: number;
   interaction?: ReorderInteraction<ID>;
-  getPreviewState?: ReorderRootSlotProps<NoInfer<ID>>["getPreviewState"] | TreeReorderRootSlotProps<NoInfer<ID>>["getPreviewState"];
+  getPreviewState?: () => ReturnType<
+    ReorderRootSlotProps<NoInfer<ID>>["getPreviewState"] | TreeReorderRootSlotProps<NoInfer<ID>>["getPreviewState"]
+  >;
 }>(), { as: "div", layout: "list", minRows: 2 });
 const styles = computed(() => reorderGroupRecipe({ layout: props.layout, frame: props.framed ? "outlined" : undefined }));
 
