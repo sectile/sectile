@@ -16,11 +16,11 @@ const selection = ref("file");
       </template>
       <ul class="dashboard-aside__items" role="list" aria-label="항목 목록">
         <li v-for="item in items" :key="item.id">
-          <UIButton :icon="item.icon" :label="item.label" size="lg" layout="inline" block
+          <UIToggleButton :icon="item.icon" :label="item.label" size="lg" layout="inline" block
             :variant="selection === item.id ? 'soft' : 'outline'"
-            :aria-pressed="selection === item.id" @click="selection = item.id">
+            :model-value="selection === item.id" @update:model-value="selection = item.id">
             <slot name="item" :item="item">{{ item.label }}</slot>
-          </UIButton>
+          </UIToggleButton>
         </li>
       </ul>
     </UIDashboardPanel>

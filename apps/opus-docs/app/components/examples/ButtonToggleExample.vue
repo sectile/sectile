@@ -7,7 +7,7 @@ const readonly = ref(false);
 const disabled = ref(false);
 const attributes = computed(() => ({ variant: "outline" as const, readonly: readonly.value || undefined, disabled: disabled.value || undefined }));
 const source = computed(() => vueExampleCode("UIToggleButton", {
-  script: ['import { ref } from "vue"', "", `const pinned = ref(${pinned.value})`],
+  script: ['import { ref } from "vue"', "", "const pinned = ref(false)"],
   attributes: { "v-model": "pinned", ...attributes.value },
   children: ["상단에 고정"],
 }));

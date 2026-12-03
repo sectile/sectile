@@ -31,26 +31,28 @@ function setSize(size: number, page: number, previousSize: number) {
 
 <template>
   <Table.Provider v-slot="{ accessState, rows }">
-    <div class="example-surface" v-if="accessState.kind === 'page'">
-      <div class="example-surface__bar">
-        <strong>페이지당 행</strong>
-        <div>
-          <UIToggleButton v-for="size in sizes" :key="size" size="sm" variant="ghost"
-            :model-value="size === accessState.itemsPerPage" @update:model-value="setSize(size, accessState.page, accessState.itemsPerPage)">
-            {{ size }}행
-          </UIToggleButton>
+    <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+      <template v-if="accessState.kind === 'page'">
+        <div class="example-surface__bar">
+          <strong>페이지당 행</strong>
+          <div>
+            <UIToggleButton v-for="size in sizes" :key="size" size="sm" variant="ghost"
+              :model-value="size === accessState.itemsPerPage" @update:model-value="setSize(size, accessState.page, accessState.itemsPerPage)">
+              {{ size }}행
+            </UIToggleButton>
+          </div>
         </div>
-      </div>
-      <Table.Root aria-label="정산 내역">
-        <Table.Header>
-          <Table.HeaderRow><Table.ColumnHeader column="title">내역</Table.ColumnHeader></Table.HeaderRow>
-        </Table.Header>
-        <Table.Body v-slot="{ row }"><Table.Cell column="title">{{ row.cells.title }}</Table.Cell></Table.Body>
-      </Table.Root>
-      <div class="example-surface__bar">
+        <Table.Root aria-label="정산 내역">
+          <Table.Header>
+            <Table.HeaderRow><Table.ColumnHeader column="title">내역</Table.ColumnHeader></Table.HeaderRow>
+          </Table.Header>
+          <Table.Body v-slot="{ row }"><Table.Cell column="title">{{ row.cells.title }}</Table.Cell></Table.Body>
+        </Table.Root>
+      </template>
+      <template #footer v-if="accessState.kind === 'page'">
         <output aria-live="polite">전체 {{ total }}건 중 {{ rows[0]?.id }}–{{ rows.at(-1)?.id }}번 표시</output>
-      </div>
-    </div>
+      </template>
+    </PlaygroundExample>
   </Table.Provider>
 </template>
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { shallowReactive } from "vue";
 
 const centers = [[25, 65, 384, 8], [58, 45, 256, 16], [78, 72, 128, 13]] as const;
 const calls = centers.flatMap(([centerX, centerY, count, spread], cluster) => Array.from({ length: count }, (_, index) => {
@@ -11,6 +12,7 @@ const calls = centers.flatMap(([centerX, centerY, count, spread], cluster) => Ar
   };
 }));
 const rows = new Map(calls.map(call => [call.id, call]));
+const drawn = shallowReactive<Partial<Record<"raw" | "density", number>>>({});
 const panels = ([
   { id: "raw", label: "개별 관측", maximum: calls.length },
   { id: "density", label: "밀도 집계", maximum: 110 },
@@ -21,6 +23,9 @@ const panels = ([
     accessibilityLabel: `상담 시간과 점수 (${label})`,
     accessibilityLimit: 48,
     renderPolicy: { type: "fixed" as const, maximumRepresentatives: maximum },
+    onProjectionChange(projection: { diagnostics: { emittedPrimitives: number } }) {
+      drawn[id] = projection.diagnostics.emittedPrimitives;
+    },
     getAccessibleDatumLabel(id: string | number) {
       const row = rows.get(String(id));
       return row ? `${row.time}분에 ${row.score}점` : String(id);
@@ -31,13 +36,9 @@ const domain = { kind: "numeric", minimum: 0, maximum: 100 } as const;
 </script>
 
 <template>
-  <div class="density-comparison">
-    <UIChart
-      v-for="panel in panels"
-      :key="panel.id"
-      :dom="panel.dom"
-    >
-      <template #default="{ projection }">
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" wide>
+    <div class="density-comparison">
+      <UIChart v-for="panel in panels" :key="panel.id" :dom="panel.dom">
         <h4>{{ panel.label }}</h4>
         <UIChartCartesian>
           <UIChartXAxis id="time" scale="linear" field="time" :domain="domain" :ticks="6" label="상담 시간 (분)" />
@@ -45,24 +46,24 @@ const domain = { kind: "numeric", minimum: 0, maximum: 100 } as const;
           <UIChartScatter id="calls" :data="calls" x-axis="time" y-axis="score" :projection="panel.id" label="상담 점수" />
         </UIChartCartesian>
         <UIChartPlot><UIChartRenderer /></UIChartPlot>
-        <div class="example-actions example-actions--footer">
-          <output v-if="projection">
-            {{ calls.length }}개 표본, {{ panel.id === "raw" ? "관측점" : "집계 원" }} {{ projection.diagnostics.emittedPrimitives }}개
-          </output>
-        </div>
-      </template>
-      <template #tooltip="{ title, description, aggregate }">
-        <template v-if="aggregate">
-          <strong>이 구역의 관측값</strong>
-          <span>{{ aggregate.count }}개</span>
+        <template #tooltip="{ title, description, aggregate }">
+          <template v-if="aggregate">
+            <strong>이 구역의 관측값</strong>
+            <span>{{ aggregate.count }}개</span>
+          </template>
+          <template v-else>
+            <strong>상담 {{ title }}분</strong>
+            <span>{{ description }}점</span>
+          </template>
         </template>
-        <template v-else>
-          <strong>상담 {{ title }}분</strong>
-          <span>{{ description }}점</span>
-        </template>
-      </template>
-    </UIChart>
-  </div>
+      </UIChart>
+    </div>
+    <template #footer>
+      <output v-if="drawn.raw !== undefined && drawn.density !== undefined" aria-live="off">
+        {{ calls.length }}개 표본을 개별 관측점 {{ drawn.raw }}개와 밀도 집계 원 {{ drawn.density }}개로 각각 표시합니다.
+      </output>
+    </template>
+  </PlaygroundExample>
 </template>
 
 <style scoped>
@@ -77,5 +78,3 @@ const domain = { kind: "numeric", minimum: 0, maximum: 100 } as const;
   font-size: var(--ui-font-size-body-sm);
 }
 </style>
-
-<style scoped src="../example-actions.css" />

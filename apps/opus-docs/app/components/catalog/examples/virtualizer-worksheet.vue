@@ -32,9 +32,8 @@ const goToTargetHandlers = defineComponentHandlers("Button", {
 </script>
 
 <template>
-  <div class="example-surface">
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
     <div class="example-surface__bar">
-      <output>{{ current ? `${current} 선택됨` : `${rows}행 × ${columns}열` }}</output>
       <UIButton size="sm" variant="outline" v-bind="goToTargetHandlers">
         {{ target }}로 이동
       </UIButton>
@@ -48,7 +47,8 @@ const goToTargetHandlers = defineComponentHandlers("Button", {
         </UIVirtualizerItem>
       </UIVirtualizerSurface>
     </UIVirtualizer>
-  </div>
+    <template #footer><output>{{ current ? `${current} 선택됨` : `${rows}행 × ${columns}열` }}</output></template>
+  </PlaygroundExample>
 </template>
 
 <style scoped src="../example-surface.css" />

@@ -35,9 +35,9 @@ const listHandlers = defineComponentHandlers("VirtualList", {
 </script>
 
 <template>
-  <div class="example-surface">
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
     <div class="example-surface__bar">
-      <output>가상 소스 10,000건</output>
+      <strong>가상 소스 10,000건</strong>
       <UIButton size="sm" variant="outline" @click="list?.scrollToID(9001, 'start')">9,001번으로 이동</UIButton>
     </div>
     <UIVirtualList ref="list" :items="ids" :get-i-d="id => id" :item-size="46" defer-initial-layout
@@ -47,8 +47,8 @@ const listHandlers = defineComponentHandlers("VirtualList", {
         <template v-else><UISpinner /> <span>#{{ value }} 불러오는 중</span></template>
       </template>
     </UIVirtualList>
-    <div class="example-surface__bar"><output>{{ cache.size }}건을 받아 두었습니다.</output></div>
-  </div>
+    <template #footer><output>{{ cache.size }}건을 받아 두었습니다.</output></template>
+  </PlaygroundExample>
 </template>
 
 <style scoped src="../example-label.css" />

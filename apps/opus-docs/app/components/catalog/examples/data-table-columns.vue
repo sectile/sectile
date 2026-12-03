@@ -34,9 +34,8 @@ function toggleColumn(id: string) {
 </script>
 
 <template>
-  <div class="example-surface">
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
     <div class="example-surface__bar">
-      <output>{{ visible.length }}개 열 표시</output>
       <UIToggleButton v-for="column in columns.slice(1)" :key="column.id" variant="outline" size="sm"
         :model-value="!columnState.hidden.includes(column.id)" @update:model-value="toggleColumn(column.id)">
         {{ column.label }}
@@ -54,7 +53,8 @@ function toggleColumn(id: string) {
         </Table.Body>
       </Table.Root>
     </Table.Provider>
-  </div>
+    <template #footer><output>{{ visible.length }}개 열 표시</output></template>
+  </PlaygroundExample>
 </template>
 
 <style scoped src="../example-surface.css" />

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { defineComponentHandlers, useAsyncAction } from "@connextable/ui";
-import { computed, inject, onBeforeUnmount, shallowRef, useTemplateRef, watch } from "vue";
+import { computed, inject, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from "vue";
 import { playgroundPrimaryExampleKey } from "~/utils/playground-primary-example";
 import { guideThumbnailKey } from "~/utils/guide-thumbnail";
 import type { ExampleSource, ExampleSourceFile } from "~/utils/example-source-file";
@@ -18,7 +18,8 @@ const props = withDefaults(defineProps<{
   code?: VueExampleCode;
   wide?: boolean;
   inline?: boolean;
-  // Include footer content that is outside an output element in the copyable example.
+  previewInlineSize?: string;
+  // Include the footer when it demonstrates part of the copyable example.
   copyFooter?: boolean;
 }>(), { id: "", title: "" });
 
@@ -69,10 +70,10 @@ const sourceDisclosureHandlers = defineComponentHandlers("Disclosure", {
 });
 
 watch([() => props.code, () => props.source, () => props.sources?.[0]], () => cancel());
-// A route-requested code panel participates in the page render, including SSR.
-watch(() => route.query.code, id => {
+// Query parameters can differ from the URL used to prerender this document.
+onMounted(() => watch(() => route.query.code, id => {
   if (id === props.id) codePreferences.value[codeKey] = true;
-}, { immediate: true });
+}, { immediate: true }));
 </script>
 
 <template>
@@ -96,6 +97,7 @@ watch(() => route.query.code, id => {
         ref="preview"
         class="playground-example__preview ui-field-layout"
         :class="{ 'playground-example__preview--wide': wide, 'playground-example__preview--inline': inline }"
+        :style="previewInlineSize ? { '--playground-preview-inline-size': previewInlineSize } : undefined"
       >
         <slot />
       </div>
@@ -196,6 +198,16 @@ watch(() => route.query.code, id => {
   padding: var(--ui-space-sm) var(--ui-space-md);
 }
 
+.playground-example__header {
+  border-start-start-radius: calc(var(--ui-expandable-radius) - var(--ui-frame-border-width));
+  border-start-end-radius: calc(var(--ui-expandable-radius) - var(--ui-frame-border-width));
+  background: var(--playground-demo-surface);
+}
+
+.playground-example__header:has(+ :is(.playground-example__preview, .playground-example__footer:not(:empty))) {
+  border-block-end: var(--ui-frame-border-width) solid var(--ui-color-divider);
+}
+
 .playground-example__footer {
   color: var(--ui-color-text-muted);
   font-size: var(--ui-font-size-body-sm);
@@ -203,7 +215,7 @@ watch(() => route.query.code, id => {
   overflow-wrap: anywhere;
 }
 
-.playground-example__footer:empty {
+:is(.playground-example__header, .playground-example__footer):empty {
   display: none;
 }
 

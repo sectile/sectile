@@ -1,8 +1,6 @@
 <script setup lang="ts">
-import {
-  Chart as UIChart,
-} from "@connextable/ui";
-import { nextTick, useTemplateRef } from "vue";
+import { Chart as UIChart } from "@connextable/ui";
+import { nextTick, shallowReactive } from "vue";
 
 const samples = Array.from({ length: 4_800 }, (_, id) => {
   const time = id / 4;
@@ -21,11 +19,19 @@ const number = new Intl.NumberFormat("ko-KR");
 const voltage = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 3 });
 const timeDomain = { kind: "numeric", minimum: 0, maximum: 1200 } as const;
 const amplitudeDomain = { kind: "numeric", minimum: -1.5, maximum: 1.5 } as const;
-const comparison = useTemplateRef<HTMLDivElement>("comparison");
-type Projection = NonNullable<Parameters<NonNullable<InstanceType<typeof UIChart>["$slots"]["default"]>>[0]["projection"]>;
+type ChartInstance = InstanceType<typeof UIChart>;
+type Projection = NonNullable<Parameters<NonNullable<ChartInstance["$slots"]["default"]>>[0]["projection"]>;
 type Viewport = Projection["viewport"];
 type Plot = NonNullable<Projection["layout"]>["plot"];
 const copied = new WeakMap<HTMLCanvasElement, string>();
+const charts = new Map<number, ChartInstance>();
+const details = new Map<number, HTMLCanvasElement>();
+const bitmapSizes = shallowReactive<Partial<Record<number, string>>>({});
+
+function remember<T>(elements: Map<number, T>, scale: number, value: T | null) {
+  if (value) elements.set(scale, value);
+  else elements.delete(scale);
+}
 
 function bitmapSize(viewport: Viewport) {
   const ratio = viewport.devicePixelRatio ?? 1;
@@ -51,11 +57,11 @@ function detailStyle(plot: Plot) {
 }
 
 function copyDetail(scale: number, { layout, viewport }: Projection) {
+  bitmapSizes[scale] = bitmapSize(viewport);
   if (!layout) return;
   void nextTick(() => {
-    const panel = comparison.value?.querySelector(`[data-render-scale="${scale}"]`);
-    const source = panel?.querySelector<HTMLCanvasElement>('canvas[data-part="renderer"]');
-    const detail = panel?.querySelector<HTMLCanvasElement>(".canvas-comparison__detail");
+    const source = charts.get(scale)?.getCanvas();
+    const detail = details.get(scale);
     const context = detail?.getContext("2d");
     if (!source || !detail || !context) return;
 
@@ -78,14 +84,11 @@ function copyDetail(scale: number, { layout, viewport }: Projection) {
 </script>
 
 <template>
-  <div class="canvas-comparison">
-    <p class="canvas-comparison__hint">
-      {{ number.format(samples.length) }}개 표본을 같은 크기로 그린 뒤, 점선 안의 실제 픽셀을 확대합니다.
-      여러 차트를 자주 다시 그릴 때 렌더 배율을 낮추면 그릴 픽셀을 줄일 수 있습니다.
-    </p>
-    <div ref="comparison" class="canvas-comparison__panels">
-      <div v-for="view in views" :key="view.scale" :data-render-scale="view.scale">
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" wide>
+    <div class="canvas-comparison">
+      <div v-for="view in views" :key="view.scale">
         <UIChart
+          :ref="element => remember(charts, view.scale, element as ChartInstance | null)"
           v-slot="{ projection }"
           :dom="{
             accessibilityLabel: `진동 센서 파형 (${view.label})`,
@@ -108,13 +111,11 @@ function copyDetail(scale: number, { layout, viewport }: Projection) {
             <UIChartRenderer />
             <span v-if="projection?.layout" class="canvas-comparison__area" :style="detailStyle(projection.layout.plot)" aria-hidden="true" />
           </UIChartPlot>
-          <div class="example-actions example-actions--footer">
-            <output v-if="projection" aria-live="off">{{ bitmapSize(projection.viewport) }}</output>
-          </div>
         </UIChart>
         <figure class="canvas-comparison__closeup">
           <figcaption>점선 영역 확대</figcaption>
           <canvas
+            :ref="element => remember(details, view.scale, element as HTMLCanvasElement | null)"
             class="canvas-comparison__detail"
             width="384"
             height="192"
@@ -124,23 +125,16 @@ function copyDetail(scale: number, { layout, viewport }: Projection) {
         </figure>
       </div>
     </div>
-  </div>
+    <template #footer>
+      <template v-for="view in views" :key="view.scale">
+        <output v-if="bitmapSizes[view.scale]" aria-live="off">{{ view.label }} {{ bitmapSizes[view.scale] }}</output>
+      </template>
+    </template>
+  </PlaygroundExample>
 </template>
 
 <style scoped>
 .canvas-comparison {
-  display: grid;
-  gap: var(--ui-space-md);
-}
-
-.canvas-comparison__hint {
-  margin: 0;
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
-  word-break: keep-all;
-}
-
-.canvas-comparison__panels {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
   gap: calc(2 * var(--ui-space-md));
@@ -171,5 +165,3 @@ function copyDetail(scale: number, { layout, viewport }: Projection) {
   image-rendering: pixelated;
 }
 </style>
-
-<style scoped src="../example-actions.css" />

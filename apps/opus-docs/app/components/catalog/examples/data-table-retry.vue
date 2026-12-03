@@ -30,19 +30,30 @@ const table = useDataTable({
 const Table = createDataTableComponents(table);
 const failed = computed(() => table.status.value === "error");
 
+function reload() {
+  requestedByButton.value = true;
+  table.reload();
+}
+
 const requestAgain = useActionBinding({
   pending: () => requestedByButton.value && table.status.value === "loading",
   canInvoke: () => table.status.value !== "loading",
-  invoke() {
-    failNext.value = !failed.value;
-    table.reload();
-    requestedByButton.value = true;
-  },
+  invoke: reload,
 });
+
+function simulateFailure() {
+  failNext.value = true;
+  reload();
+}
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <template #header>
+      <UIButton size="sm" variant="outline" :disabled="table.status.value === 'loading'" @click="simulateFailure">
+        오류 재현
+      </UIButton>
+    </template>
     <Table.Provider>
       <Table.Root aria-label="서비스 상태" :aria-busy="table.status.value === 'loading'">
         <Table.Header>
@@ -59,7 +70,7 @@ const requestAgain = useActionBinding({
     </Table.Provider>
     <div class="example-actions example-actions--footer">
       <UIButton size="sm" :variant="failed ? 'solid' : 'outline'" :action="requestAgain">
-        {{ failed ? '다시 시도' : '오류 재현' }}
+        {{ failed ? '다시 시도' : '다시 불러오기' }}
       </UIButton>
     </div>
     <template #footer>

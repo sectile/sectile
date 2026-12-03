@@ -26,7 +26,7 @@ const gridHandlers = defineComponentHandlers("Grid", {
 </script>
 
 <template>
-  <div class="example-surface">
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
     <div class="example-surface__bar"><strong>작업 제목과 상태</strong></div>
     <UIGrid :rows="rows" default-highlighted-value="title-1" label="작업 제목과 상태" v-bind="gridHandlers">
       <UIGridRow v-for="(row, index) in rows" :key="row[0]">
@@ -40,8 +40,8 @@ const gridHandlers = defineComponentHandlers("Grid", {
         </UIGridCell>
       </UIGridRow>
     </UIGrid>
-    <div class="example-surface__bar"><output role="status">{{ feedback }}</output></div>
-  </div>
+    <template #footer><output>{{ feedback }}</output></template>
+  </PlaygroundExample>
 </template>
 
 <style scoped src="../example-surface.css" />

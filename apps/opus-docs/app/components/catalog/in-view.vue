@@ -30,6 +30,7 @@ const photos = [
   overflow: auto;
   border: 1px solid var(--ui-color-border);
   border-radius: var(--ui-radius-md);
+  background-color: var(--ui-color-surface);
 }
 
 .photo-story:focus-visible {
@@ -43,7 +44,6 @@ const photos = [
   place-items: center;
   min-block-size: 9.5rem;
   padding: var(--ui-space-md);
-  background: var(--ui-color-surface);
   text-align: center;
   font-size: 1.125rem;
 }

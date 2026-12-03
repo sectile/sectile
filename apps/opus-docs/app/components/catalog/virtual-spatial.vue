@@ -11,23 +11,25 @@ const nodes = Array.from({ length: 1000 }, (_, index) => ({
 </script>
 
 <template>
-  <div class="example-surface">
-    <div class="example-surface__bar"><strong>물류센터 배치도</strong><output>선반 {{ nodes.length.toLocaleString("ko-KR") }}개</output></div>
-    <UIVirtualSpatial
-      :items="nodes"
-      :get-i-d="(node: typeof nodes[number]) => node.id"
-      :get-rect="node => node"
-      size-ownership="declared"
-      role="region"
-      tabindex="0"
-      aria-label="좌표로 배치된 지점"
-    >
-      <template #item="{ value: node }">
-        <strong class="example-label__name">{{ node.id }}</strong>
-        <UIBadge dot :tone="node.checked ? 'success' : 'warning'">{{ node.checked ? '점검 완료' : '점검 대기' }}</UIBadge>
-      </template>
-    </UIVirtualSpatial>
-  </div>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <div class="example-surface">
+      <UIVirtualSpatial
+        :items="nodes"
+        :get-i-d="(node: typeof nodes[number]) => node.id"
+        :get-rect="node => node"
+        size-ownership="declared"
+        role="region"
+        tabindex="0"
+        aria-label="좌표로 배치된 지점"
+      >
+        <template #item="{ value: node }">
+          <strong class="example-label__name">{{ node.id }}</strong>
+          <UIBadge dot :tone="node.checked ? 'success' : 'warning'">{{ node.checked ? '점검 완료' : '점검 대기' }}</UIBadge>
+        </template>
+      </UIVirtualSpatial>
+    </div>
+    <template #footer><output>선반 {{ nodes.length.toLocaleString("ko-KR") }}개</output></template>
+  </PlaygroundExample>
 </template>
 
 <style scoped src="./example-label.css" />

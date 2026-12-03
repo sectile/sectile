@@ -65,7 +65,7 @@ const sentinelHandlers = defineComponentHandlers("InView", {
 
 <template>
   <Table.Provider v-slot="{ rows }">
-    <div class="example-surface">
+    <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
       <div ref="scrollport" class="event-scroll" data-ui-tabular-scroll role="region" tabindex="0" aria-label="처리 기록 스크롤">
         <Table.Root aria-label="처리 기록" :aria-busy="status === 'loading'">
           <Table.Header>
@@ -82,16 +82,16 @@ const sentinelHandlers = defineComponentHandlers("InView", {
         <UIInView v-if="scrollport && rows.length < total" :root="scrollport" root-margin="0px 0px 384px 0px"
           aria-hidden="true" class="event-end" v-bind="sentinelHandlers" />
       </div>
-      <div class="example-surface__bar">
+      <UIButton v-if="rows.length < total" size="sm" variant="outline" :action="loadNextPage">
+        {{ status === 'error' ? "다시 시도" : "다음 기록 불러오기" }}
+      </UIButton>
+      <template #footer>
         <output aria-live="polite">
           {{ rows.length }} / {{ total }}건
           {{ status === 'loading' ? '(불러오는 중)' : status === 'error' ? '(요청 실패)' : rows.length === total ? '(끝)' : '' }}
         </output>
-        <UIButton v-if="rows.length < total" size="sm" variant="outline" :action="loadNextPage">
-          {{ status === 'error' ? "다시 시도" : "다음 기록 불러오기" }}
-        </UIButton>
-      </div>
-    </div>
+      </template>
+    </PlaygroundExample>
   </Table.Provider>
 </template>
 

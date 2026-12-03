@@ -36,9 +36,8 @@ const updateHandlers = defineComponentHandlers("Button", { onClick: update });
 </script>
 
 <template>
-  <div class="example-surface">
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
     <div class="example-surface__bar">
-      <output>가상 집계 {{ updateCount }}회 갱신</output>
       <UIButton size="sm" variant="outline" @click="running = !running">{{ running ? "일시정지" : "재생" }}</UIButton>
     </div>
     <Table.Provider>
@@ -60,7 +59,8 @@ const updateHandlers = defineComponentHandlers("Button", { onClick: update });
       </Table.Root>
     </Table.Provider>
     <div class="example-surface__bar"><UIButton size="sm" variant="ghost" v-bind="updateHandlers">한 번 갱신</UIButton></div>
-  </div>
+    <template #footer><output>가상 집계 {{ updateCount }}회 갱신</output></template>
+  </PlaygroundExample>
 </template>
 
 <style scoped src="../example-surface.css" />

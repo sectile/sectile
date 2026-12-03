@@ -11,17 +11,10 @@ const matchTrigger = ref(false);
 </script>
 
 <template>
-  <div class="select-content-example">
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <template #header>
+      <UISwitch v-model="matchTrigger" variant="outline" size="sm" label="트리거와 같은 폭" />
+    </template>
     <UISelect v-model="city" label="기준 도시" :options="options" :content-width="matchTrigger ? 'trigger' : 'fit'" />
-    <UISwitch variant="outline" v-model="matchTrigger" label="트리거와 같은 폭" />
-  </div>
+  </PlaygroundExample>
 </template>
-
-<style scoped>
-.select-content-example {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: var(--ui-space-sm) var(--ui-space-lg);
-}
-</style>

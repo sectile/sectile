@@ -20,29 +20,30 @@ const listHandlers = defineComponentHandlers("VirtualList", {
 </script>
 
 <template>
-  <div class="example-surface">
-    <div class="example-surface__bar"><strong>변경 기록</strong><output>{{ number.format(rows.length) }}건</output></div>
-    <UIVirtualList
-      :items="rows"
-      :get-i-d="id => id"
-      :item-size="48"
-      :overscan="84"
-      role="region"
-      tabindex="0"
-      aria-label="변경 기록 5만 건"
-      v-bind="listHandlers"
-    >
-      <template #item="{ value }">
-        <span class="activity-row">
-          <strong class="example-label__name">{{ changes[(value - 1) % changes.length]! }}</strong>
-          <span class="activity-row__number">#{{ number.format(value) }}</span>
-        </span>
-      </template>
-    </UIVirtualList>
-    <div class="example-surface__bar">
-      <output>{{ number.format(visible.first) }}–{{ number.format(visible.last) }}번 표시, DOM {{ visible.rendered }}행 렌더링</output>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <div class="example-surface">
+      <UIVirtualList
+        :items="rows"
+        :get-i-d="id => id"
+        :item-size="48"
+        :overscan="84"
+        role="region"
+        tabindex="0"
+        aria-label="변경 기록 5만 건"
+        v-bind="listHandlers"
+      >
+        <template #item="{ value }">
+          <span class="activity-row">
+            <strong class="example-label__name">{{ changes[(value - 1) % changes.length]! }}</strong>
+            <span class="activity-row__number">#{{ number.format(value) }}</span>
+          </span>
+        </template>
+      </UIVirtualList>
     </div>
-  </div>
+    <template #footer>
+      <output>전체 {{ number.format(rows.length) }}건 중 {{ number.format(visible.first) }}–{{ number.format(visible.last) }}번 표시, DOM {{ visible.rendered }}행 렌더링</output>
+    </template>
+  </PlaygroundExample>
 </template>
 
 <style scoped>

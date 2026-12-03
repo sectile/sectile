@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { Button, FileInput, Switch, useComponentEvent } from "@connextable/ui"
-import { ArrowDownToLine, Paperclip } from "@lucide/vue"
 import { computed, ref, shallowRef, useId, useTemplateRef, watch } from "vue"
 
 type EventName = "change:dragState" | "update:modelValue" | "accept:selection" | "reject:selection"
@@ -11,7 +10,6 @@ type MotionPart = EventName | "enter" | "return" | "drag-event" | "drop" | "requ
 type MotionStyle = { "--file-input-event-step": number; "--file-input-event-length"?: number }
 
 const input = useTemplateRef<InstanceType<typeof FileInput>>("input")
-const sampleTarget = useTemplateRef<HTMLElement>("sampleTarget")
 const diagramId = useId()
 const disabled = ref(false)
 const trace = ref<TraceEntry[]>([])
@@ -101,7 +99,7 @@ function selectLargeSample() {
 }
 
 function dispatchSampleDrag(type: SampleDragEvent, dataTransfer: DataTransfer) {
-  sampleTarget.value?.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer }))
+  input.value?.input?.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer }))
 }
 
 function startSampleDrag() {
@@ -123,41 +121,31 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, "dragenter">) {
 </script>
 
 <template>
-  <div class="file-input-events">
-    <div class="file-input-events__layout">
-      <div class="ui-field file-input-events__controls">
-        <FileInput ref="input" :disabled="disabled" label="검토 파일" variant="card" accept="text/plain" :max-file-size="64">
-          <template #picker="{ files, dragging: overPicker }">
-            <Button class="file-input-events__picker" variant="outline" block :data-dragging="overPicker || undefined"
-              :label="files.length ? '다시 선택' : '파일 선택'">
-              <span ref="sampleTarget" class="file-input-events__picker-content">
-                <ArrowDownToLine v-if="overPicker" :size="20" aria-hidden="true" />
-                <Paperclip v-else :size="20" aria-hidden="true" />
-                <strong>{{ overPicker ? '파일을 놓으세요' : files.length ? '다시 선택' : '파일 선택' }}</strong>
-                <small>{{ disabled ? '파일 선택 비활성화' : '파일을 끌어 놓거나 붙여넣을 수 있어요.' }}</small>
-              </span>
-            </Button>
-          </template>
-        </FileInput>
-        <div class="file-input-events__actions">
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <template #header>
+      <PlaygroundExampleControl v-slot="{ labelId }" label="샘플 파일">
+        <div class="file-input-events__actions" role="group" :aria-labelledby="labelId">
           <Button size="sm" variant="outline" :disabled="!canUseSamples" @click="input?.selectFiles([sampleFile()])">샘플 파일 선택</Button>
           <Button size="sm" variant="outline" :disabled="!canUseSamples" @click="selectLargeSample">용량 초과 파일 선택</Button>
         </div>
-        <fieldset class="file-input-events__drag-controls">
-          <legend>샘플 드래그</legend>
-          <div class="file-input-events__actions">
-            <Button size="sm" variant="outline" :disabled="!canUseSamples" @click="startSampleDrag">끌어오기</Button>
-            <Button size="sm" variant="outline" :disabled="!sampleDrag" @click="finishSampleDrag('drop')">놓기</Button>
-            <Button size="sm" variant="outline" :disabled="!sampleDrag" @click="finishSampleDrag('dragleave')">벗어나기</Button>
-            <Button size="sm" variant="outline" :disabled="!sampleDrag" @click="finishSampleDrag('dragend')">취소</Button>
-          </div>
-          <p v-if="sampleUnavailable" role="status">샘플 드래그를 시작하지 못했습니다. 컴퓨터의 파일을 끌어 놓아 보세요.</p>
-        </fieldset>
-        <Switch v-model="disabled" size="sm" label="입력 비활성화" :disabled="!input" />
-      </div>
+      </PlaygroundExampleControl>
+      <PlaygroundExampleControl v-slot="{ labelId }" label="샘플 드래그">
+        <div class="file-input-events__actions" role="group" :aria-labelledby="labelId">
+          <Button size="sm" variant="outline" :disabled="!canUseSamples" @click="startSampleDrag">끌어오기</Button>
+          <Button size="sm" variant="outline" :disabled="!sampleDrag" @click="finishSampleDrag('drop')">놓기</Button>
+          <Button size="sm" variant="outline" :disabled="!sampleDrag" @click="finishSampleDrag('dragleave')">벗어나기</Button>
+          <Button size="sm" variant="outline" :disabled="!sampleDrag" @click="finishSampleDrag('dragend')">취소</Button>
+        </div>
+      </PlaygroundExampleControl>
+      <Switch v-model="disabled" variant="outline" size="sm" label="입력 비활성화" :disabled="!input" />
+    </template>
 
+    <FileInput ref="input" class="file-input-events__input" :disabled="disabled" label="검토 파일" variant="card" accept="text/plain" :max-file-size="64" />
+
+    <template #footer>
       <section class="file-input-events__diagram" :aria-labelledby="diagramId">
         <strong :id="diagramId">이벤트 전이도</strong>
+        <p v-if="sampleUnavailable" role="status">샘플 드래그를 시작하지 못했습니다. 컴퓨터의 파일을 끌어 놓아 보세요.</p>
 
         <div class="file-input-events__graph">
           <div class="file-input-events__drag-flow" role="group" aria-label="드래그 상태와 전이">
@@ -188,8 +176,10 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, "dragenter">) {
             <span v-if="motion['drag-event']" :key="motionKey" class="file-input-events__travel" :style="motion['drag-event']"></span>
           </div>
           <div class="file-input-events__node" :data-active="dragNode.count > 0 || undefined">
-            <div class="file-input-events__node-label"><code>{{ dragNode.name }}</code><span>{{ dragNode.count }}회</span></div>
-            <p>{{ dragNode.latest?.detail ?? '발생 대기' }}</p>
+            <div class="file-input-events__node-text" tabindex="0" :title="dragNode.latest?.detail">
+              <div class="file-input-events__node-label"><code>{{ dragNode.name }}</code><span>{{ dragNode.count }}회</span></div>
+              <p>{{ dragNode.latest?.detail ?? '발생 대기' }}</p>
+            </div>
             <span v-if="motion['change:dragState']" :key="motionKey" class="file-input-events__arrival" :style="motion['change:dragState']" aria-hidden="true"></span>
           </div>
           <div class="file-input-events__edge file-input-events__drop-edge" :data-active="Boolean(motion.drop) || undefined">
@@ -222,8 +212,10 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, "dragenter">) {
                     <span v-if="motion['model-to-change']" :key="motionKey" class="file-input-events__travel" :style="motion['model-to-change']"></span>
                   </div>
                   <div class="file-input-events__node" :data-active="lastSelection === path.outcome || undefined">
-                    <div class="file-input-events__node-label"><code>{{ node.name }}</code><span>{{ node.count }}회</span></div>
-                    <p>{{ node.latest?.detail ?? '발생 대기' }}</p>
+                    <div class="file-input-events__node-text" tabindex="0" :title="node.latest?.detail">
+                      <div class="file-input-events__node-label"><code>{{ node.name }}</code><span>{{ node.count }}회</span></div>
+                      <p>{{ node.latest?.detail ?? '발생 대기' }}</p>
+                    </div>
                     <span v-if="motion[node.name]" :key="motionKey" class="file-input-events__arrival" :style="motion[node.name]" aria-hidden="true"></span>
                   </div>
                 </li>
@@ -239,7 +231,7 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, "dragenter">) {
           </div>
           <div role="log" aria-label="이벤트 기록, 최신순">
             <p v-if="!trace.length" class="file-input-events__empty">아직 발생한 이벤트 없음</p>
-            <ol v-else reversed class="file-input-events__entries">
+            <ol v-else reversed class="file-input-events__entries" aria-label="최근 이벤트" tabindex="0">
               <li v-for="entry in newestFirst" :key="entry.sequence" :value="entry.sequence">
                 <code>{{ entry.name }}</code>
                 <span>{{ entry.detail }}</span>
@@ -248,50 +240,12 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, "dragenter">) {
           </div>
         </div>
       </section>
-    </div>
-  </div>
+    </template>
+  </PlaygroundExample>
 </template>
 
 <style scoped>
-.file-input-events {
-  container: file-input-events / inline-size;
-  inline-size: min(100%, 68rem);
-}
-
-.file-input-events__layout {
-  display: grid;
-  gap: var(--ui-space-lg);
-  align-items: start;
-}
-
-@container file-input-events (width >= 42rem) {
-  .file-input-events__layout { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
-}
-
-.file-input-events__controls { min-inline-size: 0; }
-
-.file-input-events__picker {
-  min-block-size: 8rem;
-  border-style: dashed;
-  background: var(--ui-color-surface-muted);
-  white-space: normal;
-}
-
-.file-input-events__picker[data-dragging] {
-  border-color: var(--ui-color-accent);
-  background: var(--ui-color-accent-soft);
-}
-
-.file-input-events__picker-content {
-  display: grid;
-  justify-items: center;
-  gap: var(--ui-space-xs);
-  padding-block: var(--ui-space-sm);
-  text-align: center;
-}
-
-.file-input-events__picker-content :is(svg, small) { color: var(--ui-color-text-muted); }
-.file-input-events__picker[data-dragging] svg { color: var(--ui-color-accent); }
+.file-input-events__input { inline-size: min(100%, 32rem); }
 
 .file-input-events__actions {
   display: flex;
@@ -299,31 +253,21 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, "dragenter">) {
   gap: var(--ui-space-xs);
 }
 
-.file-input-events__drag-controls {
-  min-inline-size: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.file-input-events__drag-controls legend {
-  padding: 0 0 var(--ui-space-xs);
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
-}
-
 .file-input-events__diagram {
   --file-input-event-edge: var(--ui-color-border-strong);
   --file-input-event-accent: var(--ui-color-accent);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--ui-space-xs);
   min-inline-size: 0;
+  inline-size: min(100%, 46rem);
+  box-sizing: border-box;
+  margin-inline: auto;
   padding: var(--ui-space-md);
   border: 1px solid var(--ui-color-border);
   border-radius: var(--ui-radius-md);
   background: var(--ui-color-surface-muted);
   font-size: var(--ui-font-size-body-sm);
-  overflow-wrap: anywhere;
 }
 
 .file-input-events__graph {
@@ -366,6 +310,7 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, "dragenter">) {
   min-block-size: 4rem;
   padding-inline: var(--ui-space-2xs);
   text-align: center;
+  white-space: nowrap;
 }
 
 .file-input-events__state[aria-current],
@@ -374,6 +319,20 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, "dragenter">) {
 .file-input-events__state[aria-current] { background: var(--ui-color-accent-soft); }
 
 .file-input-events__node { position: relative; }
+
+.file-input-events__node-text {
+  overflow-x: auto;
+  scrollbar-width: none;
+  white-space: nowrap;
+}
+
+.file-input-events__node:has(.file-input-events__node-text:focus-visible),
+.file-input-events__entries:focus-visible {
+  outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
+  outline-offset: var(--ui-focus-ring-offset);
+}
+
+.file-input-events__node-text:focus-visible { outline: none; }
 
 .file-input-events__edge {
   position: relative;
@@ -493,14 +452,16 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, "dragenter">) {
 .file-input-events__node-label,
 .file-input-events__history-header {
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--ui-space-2xs) var(--ui-space-xs);
 }
 
+.file-input-events__node-label { min-inline-size: max-content; }
+
+.file-input-events__history-header { flex-wrap: wrap; }
+
 .file-input-events__node-label code { font-weight: 680; }
-.file-input-events__node-label span { white-space: nowrap; }
 
 .file-input-events__node p,
 .file-input-events__empty {
@@ -594,12 +555,19 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, "dragenter">) {
 
 .file-input-events__entries {
   display: grid;
+  grid-template-columns: minmax(100%, max-content);
   gap: var(--ui-space-2xs);
   max-block-size: 11rem;
   margin: 0;
-  padding-inline-start: var(--ui-space-lg);
-  overflow-y: auto;
+  padding-inline-start: 0;
+  overflow: auto;
+  list-style-position: inside;
+  white-space: nowrap;
 }
 
-.file-input-events__entries li > span { display: block; color: var(--ui-color-text-muted); }
+.file-input-events__entries li > span {
+  display: block;
+  padding-inline-start: 3ch;
+  color: var(--ui-color-text-muted);
+}
 </style>

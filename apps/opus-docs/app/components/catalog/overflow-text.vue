@@ -19,7 +19,7 @@ const selectedFile = computed(() => nodes.find(node => node.id === selection.val
 </script>
 
 <template>
-  <div class="report-files">
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
     <UITreeView
       v-model="selection"
       class="report-files__list"
@@ -31,24 +31,13 @@ const selectedFile = computed(() => nodes.find(node => node.id === selection.val
         <OverflowText :text="label" preserve-extension trigger="parent" />
       </template>
     </UITreeView>
-    <output v-if="selectedFile" class="report-files__selected">{{ selectedFile }}</output>
-  </div>
+    <template v-if="selectedFile" #footer><output>{{ selectedFile }}</output></template>
+  </PlaygroundExample>
 </template>
 
 <style scoped>
-.report-files {
-  display: grid;
-  gap: var(--ui-space-sm);
-  inline-size: 20rem;
-  max-inline-size: 100%;
-}
-
 .report-files__list {
   inline-size: min(100%, 14rem);
 }
 
-.report-files__selected {
-  font-size: var(--ui-font-size-body-sm);
-  overflow-wrap: anywhere;
-}
 </style>

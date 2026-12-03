@@ -35,9 +35,8 @@ const archiveHandlers = defineComponentHandlers("Button", {
 </script>
 
 <template>
-  <div class="example-surface">
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
     <div class="example-surface__bar">
-      <output aria-live="polite">{{ selected.length }}개 선택, {{ removedIDs.length }}개 보관</output>
       <UIButton :icon="Archive" size="sm" :disabled="!selected.length" v-bind="archiveHandlers">선택 항목 보관
       </UIButton>
     </div>
@@ -63,7 +62,8 @@ const archiveHandlers = defineComponentHandlers("Button", {
         </Table.Body>
       </Table.Root>
     </Table.Provider>
-  </div>
+    <template #footer><output aria-live="polite">{{ selected.length }}개 선택, {{ removedIDs.length }}개 보관</output></template>
+  </PlaygroundExample>
 </template>
 
 <style scoped src="../example-surface.css" />

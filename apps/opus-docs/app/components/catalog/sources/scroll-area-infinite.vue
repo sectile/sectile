@@ -33,7 +33,6 @@ const { loading, failure, canLoadMore, loadMore } = useInfiniteScroll(scroll, {
   <UIButton :loading="loading" :disabled="!canLoadMore" @click="loadMore()">
     {{ failure ? "다시 시도" : "기록 더 보기" }}
   </UIButton>
-  <output>{{ shown }} / {{ history.length }}건</output>
 </template>
 
 <style scoped>

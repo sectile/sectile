@@ -33,7 +33,6 @@ definePageMeta({
 });
 
 const appearanceExamples = [
-  { id: "select-content-width", title: "목록 너비", description: "content-width로 목록 너비를 옵션 내용 또는 열기 버튼에 맞춥니다.", component: SelectContentExample, source: contentSource },
   { id: "select-option-description", title: "옵션 보조 설명", description: "각 옵션의 description으로 이름 아래에 표시할 보조 설명을 지정합니다.", component: SelectItemExample, source: itemSource },
   { id: "select-value", title: "선택값 직접 표시", description: "#value 슬롯에 선택값과 빈 상태의 문구를 넣습니다.", component: SelectValueExample, source: valueSource },
 ];
@@ -97,6 +96,11 @@ const appearanceExamples = [
         id="select-trigger-variant" title="선택 버튼 스타일"
         description="variant로 열기 버튼의 테두리나 배경 스타일을 바꿉니다. 현재 선택값은 유지됩니다."
         :source="triggerSource"
+      />
+      <SelectContentExample
+        id="select-content-width" title="목록 너비"
+        description="content-width로 목록 너비를 옵션 내용 또는 열기 버튼에 맞춥니다."
+        :source="contentSource"
       />
       <PlaygroundExample
         v-for="entry in appearanceExamples"

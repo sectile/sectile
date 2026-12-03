@@ -40,11 +40,7 @@ const form = defineComponentHandlers("Form", {
 </script>
 
 <template>
-  <div class="example-surface--dialog example-surface__row">
-    <div class="example-surface__context">
-      <strong>정산팀 지급 예정 알림</strong>
-      <output>{{ saved }}</output>
-    </div>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
     <UIDialog :open="open" :close-on-escape="!saving" :close-on-interact-outside="!saving" v-bind="dialogHandlers">
       <UIDialogTrigger as-child><UIButton variant="outline">알림 문구 편집</UIButton></UIDialogTrigger>
       <UIDialogPortal>
@@ -62,7 +58,6 @@ const form = defineComponentHandlers("Form", {
         </UIDialogContent>
       </UIDialogPortal>
     </UIDialog>
-  </div>
+    <template #footer><output>정산팀 지급 예정 알림 {{ saved }}</output></template>
+  </PlaygroundExample>
 </template>
-
-<style scoped src="../dialog-example.css" />

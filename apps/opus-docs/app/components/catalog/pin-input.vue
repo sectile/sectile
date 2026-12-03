@@ -27,10 +27,10 @@ const source = computed(() => vueExampleCode("UIPinInput", {
   script: [
     'import { ref } from "vue"',
     "",
-    `const code = ref(${JSON.stringify(initialCode)})`,
-    "const completed = ref(false)",
+    'const code = ref("")',
+    'const emit = defineEmits<{ completion: [complete: boolean, code: string] }>()',
   ],
-  attributes: { "v-model": "code", "@change:completion": "completed = $event.current", ...attributes.value },
+  attributes: { "v-model": "code", "@change:completion": "emit('completion', $event.current, code)", ...attributes.value },
 }));
 </script>
 

@@ -204,6 +204,92 @@ function readonlyExampleSources(source: string) {
   return { editable: render(false), readonly: render(true) };
 }
 
+function isPreviewInitializer(node: ts.Expression, calls: ReadonlySet<string>): boolean {
+  if (ts.isAsExpression(node) || ts.isSatisfiesExpression(node) || ts.isParenthesizedExpression(node)) {
+    return isPreviewInitializer(node.expression, calls);
+  }
+  if (ts.isLiteralExpression(node) || ts.isArrowFunction(node) || ts.isFunctionExpression(node) ||
+      node.kind === ts.SyntaxKind.TrueKeyword || node.kind === ts.SyntaxKind.FalseKeyword || node.kind === ts.SyntaxKind.NullKeyword) return true;
+  if (ts.isArrayLiteralExpression(node)) {
+    return node.elements.every(element => isPreviewInitializer(element, calls));
+  }
+  if (ts.isObjectLiteralExpression(node)) {
+    return node.properties.every(property => ts.isPropertyAssignment(property) && !ts.isComputedPropertyName(property.name) &&
+      isPreviewInitializer(property.initializer, calls));
+  }
+  return ts.isCallExpression(node) && ts.isIdentifier(node.expression) && calls.has(node.expression.text) &&
+    node.arguments.every(argument => isPreviewInitializer(argument, calls));
+}
+
+function removePreviewSetup(source: string, previewSlots: readonly string[]) {
+  const { descriptor } = parse(source);
+  const setup = descriptor.scriptSetup;
+  if (!setup || !previewSlots.length) return source;
+
+  const words = (text: string) => text.match(/[$A-Za-z_][$\w]*/g) ?? [];
+  const candidates = new Set(previewSlots.flatMap(words));
+  const retainedText = [
+    descriptor.template?.content, descriptor.script?.content, ...descriptor.styles.map(style => style.content),
+  ].join("\n");
+  const retained = new Set(words(retainedText));
+  const retainedTags = new Set([...retainedText.matchAll(/<([\w-]+)/g)].map(([, tag]) => tag!.replaceAll("-", "").toLowerCase()));
+  let script = setup.content;
+
+  for (;;) {
+    const file = ts.createSourceFile("example.ts", script, ts.ScriptTarget.Latest, true);
+    const references = new Map<string, number>();
+    function count(node: ts.Node) {
+      if (ts.isIdentifier(node)) references.set(node.text, (references.get(node.text) ?? 0) + 1);
+      ts.forEachChild(node, count);
+    }
+    count(file);
+    const unusedPreviewBinding = (name: string) =>
+      candidates.has(name) && references.get(name) === 1 && !retained.has(name) && !retainedTags.has(name.toLowerCase());
+    const edits: SourceEdit[] = [];
+    const presentationCalls = new Set<string>();
+
+    for (const statement of file.statements) {
+      if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) continue;
+      const bindings = statement.importClause?.namedBindings;
+      if (!bindings || !ts.isNamedImports(bindings)) continue;
+      const names = statement.moduleSpecifier.text === "vue" ? ["computed", "ref", "shallowRef"]
+        : statement.moduleSpecifier.text === "@connextable/ui" ? ["useTemporalDisplay"] : [];
+      for (const binding of bindings.elements) {
+        if (names.includes((binding.propertyName ?? binding.name).text)) presentationCalls.add(binding.name.text);
+      }
+    }
+
+    for (const statement of file.statements) {
+      if (!ts.isVariableStatement(statement) || statement.declarationList.declarations.length !== 1) continue;
+      const declaration = statement.declarationList.declarations[0];
+      if (!declaration) continue;
+      const { name, initializer } = declaration;
+      if (!ts.isIdentifier(name) || !unusedPreviewBinding(name.text) || !initializer || !isPreviewInitializer(initializer, presentationCalls)) continue;
+      edits.push({ start: statement.getStart(file), end: statement.getEnd(), text: "" });
+      for (const name of words(initializer.getText(file))) candidates.add(name);
+    }
+
+    if (!edits.length) {
+      for (const statement of file.statements) {
+        if (!ts.isImportDeclaration(statement) || !statement.importClause || !ts.isStringLiteral(statement.moduleSpecifier)) continue;
+        if (statement.moduleSpecifier.text !== "vue" && statement.moduleSpecifier.text !== "@connextable/ui") continue;
+        const bindings = statement.importClause.namedBindings;
+        if (!bindings || !ts.isNamedImports(bindings)) continue;
+        const used = bindings.elements.filter(binding => !unusedPreviewBinding(binding.name.text));
+        if (used.length === bindings.elements.length) continue;
+        if (used.length) {
+          edits.push({ start: bindings.getStart(file), end: bindings.getEnd(), text: `{ ${used.map(binding => binding.getText(file)).join(", ")} }` });
+        } else if (!statement.importClause.name) {
+          edits.push({ start: statement.getStart(file), end: statement.getEnd(), text: "" });
+        }
+      }
+      script = applyEdits(script, edits);
+      return applyEdits(source, [{ start: setup.loc.start.offset, end: setup.loc.end.offset, text: script }]);
+    }
+    script = applyEdits(script, edits);
+  }
+}
+
 export async function formatExample(source: string, restore?: ExampleRestore, filename = "Example.vue") {
   if (restore) source = standaloneRestoreModel(source, restore.model);
   const { descriptor } = parse(source);
@@ -224,6 +310,7 @@ export async function formatExample(source: string, restore?: ExampleRestore, fi
     nodes.push(...node.children);
   }
   const edits: SourceEdit[] = [];
+  const previewSlots: string[] = [];
   if (example) {
     const boundEventKeys = readExampleEventBindings([descriptor.script?.content, descriptor.scriptSetup?.content].filter(Boolean).join("\n"))
     const copyFooter = example.props.some(prop => prop.type === 6 && prop.name === "copy-footer");
@@ -245,10 +332,11 @@ export async function formatExample(source: string, restore?: ExampleRestore, fi
               if (event) throw new Error(`${filename}: ${event.loc.source} in the preview header needs an explicit copyable source. Put example actions in the example body.`);
             }
           }
-          if (name === "footer" && (copyFooter || /<output(?:\s|>)/.test(children))) {
+          if (name === "footer" && copyFooter) {
             const condition = node.props.find(prop => prop.name === "if");
             return `<footer${condition ? ` ${condition.loc.source}` : ""}>\n${children}\n</footer>`;
           }
+          if (name === "header" || name === "footer") previewSlots.push(node.loc.source);
           return name === "default" || name === undefined ? children : "";
         }
       }
@@ -301,7 +389,7 @@ export async function formatExample(source: string, restore?: ExampleRestore, fi
     }
   }
 
-  source = removePreviewClasses(applyEdits(source, edits));
+  source = removePreviewClasses(removePreviewSetup(applyEdits(source, edits), previewSlots));
   return formatVueExample(source);
 }
 

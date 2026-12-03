@@ -1,5 +1,4 @@
 <script setup lang="ts">
-
 import { ref } from "vue";
 
 const compact = ref(false);
@@ -10,11 +9,15 @@ const items = Array.from({ length: 1000 }, (_, index) => ({
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <PlaygroundExample
+    v-bind="$attrs as { id: string; title: string }"
+    :preview-inline-size="`calc(${compact ? '14rem' : '29rem'} + 2 * var(--ui-space-md))`"
+    wide
+  >
     <template #header>
       <UISwitch v-model="compact" variant="outline" size="sm" label="좁은 너비" />
     </template>
-    <UIVirtualGrid :style="{ maxInlineSize: compact ? '14rem' : '29rem' }"
+    <UIVirtualGrid
       data-ui-virtual-layout-motion
       :items="items"
       :get-i-d="(item: typeof items[number]) => item.id"

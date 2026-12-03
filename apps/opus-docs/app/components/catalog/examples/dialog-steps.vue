@@ -45,11 +45,7 @@ const applyRoleHandlers = defineComponentHandlers("Button", {
 </script>
 
 <template>
-  <div class="example-surface--dialog example-surface__row">
-    <div class="example-surface__context">
-      <strong>정지우 님의 보고서 권한</strong>
-      <output>현재 권한 {{ currentRole.label }}</output>
-    </div>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
     <UIDialog :open="open" v-bind="dialogHandlers">
       <UIDialogTrigger as-child><UIButton variant="outline">권한 변경</UIButton></UIDialogTrigger>
       <UIDialogPortal>
@@ -92,10 +88,10 @@ const applyRoleHandlers = defineComponentHandlers("Button", {
         </UIDialogContent>
       </UIDialogPortal>
     </UIDialog>
-  </div>
+    <template #footer><output>정지우 님의 현재 보고서 권한 {{ currentRole.label }}</output></template>
+  </PlaygroundExample>
 </template>
 
-<style scoped src="../dialog-example.css" />
 <style scoped>
 .permission-dialog { inline-size: min(24rem, calc(100dvw - 2rem)); }
 .permission-dialog--review { inline-size: min(46rem, calc(100dvw - 2rem)); }

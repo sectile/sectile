@@ -91,53 +91,57 @@ onUnmounted(() => clearInterval(timer));
 </script>
 
 <template>
-  <UIChart animate-updates :candlesticks="layers" :dom="{
-    accessibilityLabel: '가상 종목 일봉',
-    getAccessibleDatumLabel: accessiblePriceLabel,
-  }">
-    <template #default>
-      <UIChartLegend :items="legend" />
-      <UIChartCartesian>
-        <UIChartXAxis id="date" field="date" scale="temporal" :ticks="6" :domain="timeDomain">
-          <UIChartAxisView :minimum-span="4 * day" update="follow-end" />
-        </UIChartXAxis>
-        <UIChartYAxis id="price" scale="linear" :domain="priceDomain" :ticks="6" label="가격" />
-        <UIChartScatter
-          v-for="field in fields"
-          :id="layers[field]"
-          :key="field"
-          :label="labels[field]"
-          :data="prices"
-          :get-id="price => `${field}-${price.date}`"
-          :get-y="price => price[field]"
-          x-axis="date"
-          y-axis="price"
-        />
-        <UIChartExternalViewControls />
-      </UIChartCartesian>
-      <UIChartPlot><UIChartRenderer /></UIChartPlot>
-      <div class="example-actions example-actions--footer">
-        <output aria-live="off">
-          <strong>{{ format.format(latest.date) }}</strong> 시가 {{ latest.open }}, 고가 {{ latest.high }}, 저가 {{ latest.low }}, 종가 {{ latest.close }}
-        </output>
-        <UIChartViewControls axis="date">
-          <UIChartZoomControl direction="in" label="확대">확대</UIChartZoomControl>
-          <UIChartZoomControl direction="out" label="축소">축소</UIChartZoomControl>
-          <UIChartResetView label="전체 범위">전체 범위</UIChartResetView>
-        </UIChartViewControls>
-        <UIButton size="sm" variant="outline" v-bind="toggleRunningHandlers">{{ running ? "일시정지" : "재생" }}</UIButton>
-      </div>
-    </template>
-    <template #tooltip="{ title, x }">
-      <strong>{{ title }}</strong>
-      <template v-if="typeof x === 'number' && pricesByDate.has(x)">
-        <div v-for="field in fields" :key="field" class="ui-chart-tooltip__value">
-          <span>{{ labels[field] }}</span>
-          <strong>{{ pricesByDate.get(x)?.[field] }}</strong>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <UIChart animate-updates :candlesticks="layers" :dom="{
+      accessibilityLabel: '가상 종목 일봉',
+      getAccessibleDatumLabel: accessiblePriceLabel,
+    }">
+      <template #default>
+        <UIChartLegend :items="legend" />
+        <UIChartCartesian>
+          <UIChartXAxis id="date" field="date" scale="temporal" :ticks="6" :domain="timeDomain">
+            <UIChartAxisView :minimum-span="4 * day" update="follow-end" />
+          </UIChartXAxis>
+          <UIChartYAxis id="price" scale="linear" :domain="priceDomain" :ticks="6" label="가격" />
+          <UIChartScatter
+            v-for="field in fields"
+            :id="layers[field]"
+            :key="field"
+            :label="labels[field]"
+            :data="prices"
+            :get-id="price => `${field}-${price.date}`"
+            :get-y="price => price[field]"
+            x-axis="date"
+            y-axis="price"
+          />
+          <UIChartExternalViewControls />
+        </UIChartCartesian>
+        <UIChartPlot><UIChartRenderer /></UIChartPlot>
+        <div class="example-actions example-actions--footer">
+          <UIChartViewControls axis="date">
+            <UIChartZoomControl direction="in" label="확대">확대</UIChartZoomControl>
+            <UIChartZoomControl direction="out" label="축소">축소</UIChartZoomControl>
+            <UIChartResetView label="전체 범위">전체 범위</UIChartResetView>
+          </UIChartViewControls>
+          <UIButton size="sm" variant="outline" v-bind="toggleRunningHandlers">{{ running ? "일시정지" : "재생" }}</UIButton>
         </div>
       </template>
+      <template #tooltip="{ title, x }">
+        <strong>{{ title }}</strong>
+        <template v-if="typeof x === 'number' && pricesByDate.has(x)">
+          <div v-for="field in fields" :key="field" class="ui-chart-tooltip__value">
+            <span>{{ labels[field] }}</span>
+            <strong>{{ pricesByDate.get(x)?.[field] }}</strong>
+          </div>
+        </template>
+      </template>
+    </UIChart>
+    <template #footer>
+      <output aria-live="off">
+        <strong>{{ format.format(latest.date) }}</strong> 시가 {{ latest.open }}, 고가 {{ latest.high }}, 저가 {{ latest.low }}, 종가 {{ latest.close }}
+      </output>
     </template>
-  </UIChart>
+  </PlaygroundExample>
 </template>
 
 <style scoped src="../example-actions.css" />

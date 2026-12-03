@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { ChevronDown } from "@lucide/vue";
 import { ref } from "vue";
 
 const expanded = ref<number>();
@@ -21,11 +20,12 @@ const notes = Array.from({ length: 60 }, (_, index) => ({
       aria-label="검토 메모"
     >
       <template #item="{ value: note }">
-        <UIButton :trailing-icon="ChevronDown" variant="ghost" size="sm" :aria-expanded="expanded === note.id"
-          @click="expanded = expanded === note.id ? undefined : note.id">
-          {{ note.title }} #{{ note.id }}
-        </UIButton>
-        <p v-if="expanded === note.id">기록을 펼치면 본문 높이를 다시 측정하고, 같은 열의 아래 카드가 밀려납니다.</p>
+        <UIDisclosure :model-value="expanded === note.id" @update:model-value="expanded = $event ? note.id : undefined">
+          <UIDisclosureTrigger variant="ghost" size="sm">{{ note.title }} #{{ note.id }}</UIDisclosureTrigger>
+          <UIDisclosureContent flush>
+            <p>기록을 펼치면 본문 높이를 다시 측정하고, 같은 열의 아래 카드가 밀려납니다.</p>
+          </UIDisclosureContent>
+        </UIDisclosure>
       </template>
     </UIVirtualMasonry>
     <template #footer>

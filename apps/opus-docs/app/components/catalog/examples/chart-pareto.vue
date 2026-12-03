@@ -29,28 +29,28 @@ const dom = {
 </script>
 
 <template>
-  <UIChart :dom="dom" :format-tick="(value, axis) => axis.id === 'percent' ? `${value}%` : undefined">
-    <template #default>
-      <UIChartLegend :items="[{ label: '개별 비중' }, { label: '누적 비중' }]" />
-      <UIChartCartesian>
-        <UIChartXAxis id="reason" scale="categorical" field="reason" :ticks="incidents.length" />
-        <UIChartYAxis id="percent" scale="linear" field="percent" :ticks="6" :domain="{ kind: 'numeric', minimum: 0, maximum: 100 }" />
-        <UIChartBar id="share" :data="share" label="개별 비중" x-axis="reason" y-axis="percent" />
-        <UIChartLine id="cumulative" :data="trend" label="누적 비중" x-axis="reason" y-axis="percent" />
-      </UIChartCartesian>
-      <UIChartPlot><UIChartRenderer /></UIChartPlot>
-      <div class="example-actions example-actions--footer">
-        <output>전체 {{ total }}건 중 상위 3개 원인이 {{ number.format(trend[2]!.percent) }}%를 차지합니다.</output>
-      </div>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <UIChart :dom="dom" :format-tick="(value, axis) => axis.id === 'percent' ? `${value}%` : undefined">
+      <template #default>
+        <UIChartLegend :items="[{ label: '개별 비중' }, { label: '누적 비중' }]" />
+        <UIChartCartesian>
+          <UIChartXAxis id="reason" scale="categorical" field="reason" :ticks="incidents.length" />
+          <UIChartYAxis id="percent" scale="linear" field="percent" :ticks="6" :domain="{ kind: 'numeric', minimum: 0, maximum: 100 }" />
+          <UIChartBar id="share" :data="share" label="개별 비중" x-axis="reason" y-axis="percent" />
+          <UIChartLine id="cumulative" :data="trend" label="누적 비중" x-axis="reason" y-axis="percent" />
+        </UIChartCartesian>
+        <UIChartPlot><UIChartRenderer /></UIChartPlot>
+      </template>
+      <template #tooltip="{ id, title, series, value }">
+        <strong>{{ title }} {{ labels.get(String(id))?.count }}건</strong>
+        <div class="ui-chart-tooltip__value">
+          <span>{{ series }}</span>
+          <strong>{{ typeof value === "number" ? number.format(value) : value }}%</strong>
+        </div>
+      </template>
+    </UIChart>
+    <template #footer>
+      <output>전체 {{ total }}건 중 상위 3개 원인이 {{ number.format(trend[2]!.percent) }}%를 차지합니다.</output>
     </template>
-    <template #tooltip="{ id, title, series, value }">
-      <strong>{{ title }} {{ labels.get(String(id))?.count }}건</strong>
-      <div class="ui-chart-tooltip__value">
-        <span>{{ series }}</span>
-        <strong>{{ typeof value === "number" ? number.format(value) : value }}%</strong>
-      </div>
-    </template>
-  </UIChart>
+  </PlaygroundExample>
 </template>
-
-<style scoped src="../example-actions.css" />

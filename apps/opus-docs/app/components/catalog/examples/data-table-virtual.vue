@@ -72,7 +72,7 @@ const end = computed(() => start.value + rows.value.length);
 </script>
 
 <template>
-  <div class="example-surface">
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
     <div class="example-surface__bar">
       <strong>배송 기록</strong>
       <UIButton size="sm" variant="outline" @click="scrollTo(14_999, 'center')">15,000번째 기록으로 이동</UIButton>
@@ -100,10 +100,10 @@ const end = computed(() => start.value + rows.value.length);
         </Table.Provider>
       </div>
     </div>
-    <div class="example-surface__bar">
+    <template #footer>
       <output>총 {{ number.format(total) }}건 중 {{ rows.length }}행 렌더링</output>
-    </div>
-  </div>
+    </template>
+  </PlaygroundExample>
 </template>
 
 <style scoped>

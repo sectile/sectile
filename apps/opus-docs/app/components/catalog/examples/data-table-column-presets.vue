@@ -30,15 +30,19 @@ const data = computed(() => createTableData({
 </script>
 
 <template>
-  <div class="example-surface">
-    <div class="example-surface__bar">
-      <strong>오늘 출고할 주문</strong>
-      <UISelect v-model="view" :options="views" label="주문 목록 보기" size="sm" />
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <template #header>
+      <PlaygroundExampleControl v-slot="{ labelId }" label="열 프리셋">
+        <UISelect v-model="view" :options="views" :aria-labelledby="labelId" size="sm" />
+      </PlaygroundExampleControl>
+    </template>
+    <div class="example-surface">
+      <div class="example-surface__bar"><strong>오늘 출고할 주문</strong></div>
+      <div data-ui-tabular-scroll tabindex="0" role="region" aria-label="출고 목록 스크롤 영역">
+        <UIDataTable :data="data" class="outbound-orders" label="출고 목록" />
+      </div>
     </div>
-    <div data-ui-tabular-scroll tabindex="0" role="region" aria-label="출고 목록 스크롤 영역">
-      <UIDataTable :data="data" class="outbound-orders" label="출고 목록" />
-    </div>
-  </div>
+  </PlaygroundExample>
 </template>
 
 <style scoped>

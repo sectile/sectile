@@ -5,8 +5,5 @@ const length = ref<string | null>("12");
 </script>
 
 <template>
-  <label class="ui-field">
-    확정된 수량
-    <UINumberField v-model="length" readonly />
-  </label>
+  <UINumberField v-model="length" aria-label="확정된 수량" readonly />
 </template>

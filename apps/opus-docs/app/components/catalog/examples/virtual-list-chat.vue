@@ -36,7 +36,7 @@ const showLatestHandlers = defineComponentHandlers("Button", { onClick: showLate
 </script>
 
 <template>
-  <div class="example-surface">
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
     <div class="example-surface__bar">
       <strong>지원 대화</strong>
       <UIButton size="sm" variant="outline" v-bind="receiveHandlers">가상 메시지 받기</UIButton>
@@ -53,12 +53,11 @@ const showLatestHandlers = defineComponentHandlers("Button", { onClick: showLate
         </span>
       </template>
     </UIVirtualList>
-    <div class="example-surface__bar">
+    <UIButton :icon="ArrowDown" size="sm" variant="ghost" v-bind="showLatestHandlers">최신 메시지</UIButton>
+    <template #footer>
       <output aria-live="polite">{{ unread ? `새 메시지 ${unread}개` : atLatest ? '최신 메시지를 보고 있음' : '이전 메시지를 보고 있음' }}</output>
-      <UIButton :icon="ArrowDown" size="sm" variant="ghost" v-bind="showLatestHandlers">최신 메시지
-      </UIButton>
-    </div>
-  </div>
+    </template>
+  </PlaygroundExample>
 </template>
 
 <style scoped src="../example-label.css" />

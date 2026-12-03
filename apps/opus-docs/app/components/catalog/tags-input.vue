@@ -16,7 +16,7 @@ const code = computed(() => vueExampleCode("UITagsInput", {
   script: [
     'import { ref } from "vue"',
     "",
-    `const tags = ref<readonly string[]>([${initialTags.map(tag => JSON.stringify(tag)).join(", ")}])`,
+    'const tags = ref<readonly string[]>([])',
   ],
   attributes: { "v-model": "tags", ...attributes.value },
 }));

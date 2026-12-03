@@ -9,31 +9,33 @@ const items = Array.from({ length: 1000 }, (_, index) => ({
 </script>
 
 <template>
-  <div class="example-surface">
-    <div class="example-surface__bar"><strong>품목별 재고</strong><output>품목 {{ items.length.toLocaleString("ko-KR") }}개</output></div>
-    <UIVirtualGrid
-      :items="items"
-      :get-i-d="(item: typeof items[number]) => item.id"
-      :min-lane-size="146" :max-lanes="4" :lane-gap="8"
-      :item-size="93"
-      :row-gap="8"
-      role="region"
-      tabindex="0"
-      aria-label="품목별 재고"
-    >
-      <template #item="{ value }">
-        <span class="example-label">
-          <span class="example-label__text">
-            <strong>{{ value.title }}</strong>
-            <span class="example-label__detail">{{ value.code }}</span>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <div class="example-surface">
+      <UIVirtualGrid
+        :items="items"
+        :get-i-d="(item: typeof items[number]) => item.id"
+        :min-lane-size="146" :max-lanes="4" :lane-gap="8"
+        :item-size="93"
+        :row-gap="8"
+        role="region"
+        tabindex="0"
+        aria-label="품목별 재고"
+      >
+        <template #item="{ value }">
+          <span class="example-label">
+            <span class="example-label__text">
+              <strong>{{ value.title }}</strong>
+              <span class="example-label__detail">{{ value.code }}</span>
+            </span>
           </span>
-        </span>
-        <div class="tile-stock">
-          <UIBadge :tone="value.quantity < 20 ? 'warning' : 'success'">재고 {{ value.quantity }}개</UIBadge>
-        </div>
-      </template>
-    </UIVirtualGrid>
-  </div>
+          <div class="tile-stock">
+            <UIBadge :tone="value.quantity < 20 ? 'warning' : 'success'">재고 {{ value.quantity }}개</UIBadge>
+          </div>
+        </template>
+      </UIVirtualGrid>
+    </div>
+    <template #footer><output>품목 {{ items.length.toLocaleString("ko-KR") }}개</output></template>
+  </PlaygroundExample>
 </template>
 
 <style scoped>

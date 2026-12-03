@@ -19,8 +19,7 @@ const code = computed(() => vueExampleCode("UIFileInput", {
   script: [
     'import { shallowRef } from "vue"',
     "",
-    'const sampleFile = new File(["예제 검토 내용"], "검토 메모.txt", { type: "text/plain" })',
-    'const files = shallowRef<readonly File[]>([sampleFile])',
+    'const files = shallowRef<readonly File[]>([])',
   ],
   attributes: { "v-model": "files", ...attributes.value },
 }));

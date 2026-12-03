@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, useId } from "vue";
+import { computed, ref } from "vue";
 
-const inputId = useId();
 const query = ref("");
 const open = ref(false);
 const environments = [
@@ -21,19 +20,16 @@ const editorValue = computed({
 </script>
 
 <template>
-  <div class="ui-field">
-    <label :for="inputId">실행 환경</label>
-    <UICombobox
-      v-model:input-value="query"
-      v-model:open="open"
-      :items="environments"
-      :matches="matches"
-      label="실행 환경"
-      empty-label="일치하는 환경이 없습니다"
-    >
-      <template #editor>
-        <UIInput :id="inputId" v-model="editorValue" placeholder="이름으로 검색" />
-      </template>
-    </UICombobox>
-  </div>
+  <UICombobox
+    v-model:input-value="query"
+    v-model:open="open"
+    :items="environments"
+    :matches="matches"
+    label="실행 환경"
+    empty-label="일치하는 환경이 없습니다"
+  >
+    <template #editor="{ size }">
+      <UIInput v-model="editorValue" :size="size" placeholder="이름으로 검색" />
+    </template>
+  </UICombobox>
 </template>

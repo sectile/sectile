@@ -10,31 +10,33 @@ const cards = Array.from({ length: 1000 }, (_, index) => ({ id: index + 1, ...no
 </script>
 
 <template>
-  <div class="example-surface">
-    <div class="example-surface__bar"><strong>조사 메모</strong><output>{{ cards.length.toLocaleString("ko-KR") }}개</output></div>
-    <UIVirtualMasonry
-      :items="cards"
-      :get-i-d="(card: typeof cards[number]) => card.id"
-      :initial-viewport="{ x: 0, y: 0, width: 360, height: 272 }"
-      :min-lane-size="174" :max-lanes="4" :lane-gap="8"
-      :item-gap="8"
-      role="region"
-      tabindex="0"
-      aria-label="가상 메이슨리"
-    >
-      <template #item="{ value: card }">
-        <article>
-          <span class="example-label">
-            <span class="example-label__text">
-              <strong>{{ card.title }}</strong>
-              <span class="example-label__detail">{{ `메모 ${card.id}` }}</span>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <div class="example-surface">
+      <UIVirtualMasonry
+        :items="cards"
+        :get-i-d="(card: typeof cards[number]) => card.id"
+        :initial-viewport="{ x: 0, y: 0, width: 360, height: 272 }"
+        :min-lane-size="174" :max-lanes="4" :lane-gap="8"
+        :item-gap="8"
+        role="region"
+        tabindex="0"
+        aria-label="가상 메이슨리"
+      >
+        <template #item="{ value: card }">
+          <article>
+            <span class="example-label">
+              <span class="example-label__text">
+                <strong>{{ card.title }}</strong>
+                <span class="example-label__detail">{{ `메모 ${card.id}` }}</span>
+              </span>
             </span>
-          </span>
-          <p class="note-text">{{ card.text }}</p>
-        </article>
-      </template>
-    </UIVirtualMasonry>
-  </div>
+            <p class="note-text">{{ card.text }}</p>
+          </article>
+        </template>
+      </UIVirtualMasonry>
+    </div>
+    <template #footer><output>메모 {{ cards.length.toLocaleString("ko-KR") }}개</output></template>
+  </PlaygroundExample>
 </template>
 
 <style scoped>

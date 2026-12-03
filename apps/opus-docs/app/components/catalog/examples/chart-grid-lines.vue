@@ -29,35 +29,29 @@ const dom = {
     return reading ? `동시 요청 ${reading.load}건에 ${reading.latency} ms` : String(id);
   },
 };
+defineOptions({ inheritAttrs: false });
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
-    <template #header>
-      <UISwitch v-model="vertical" variant="outline" size="sm" label="세로 보조선" />
-      <UISwitch v-model="horizontal" variant="outline" size="sm" label="가로 보조선" />
-      <UISwitch v-model="dense" variant="outline" size="sm" label="촘촘한 눈금" />
-    </template>
-    <UIChart
-      v-slot="{ projection }"
-      animate-updates
-      :grid="grid"
-      :dom="dom"
-    >
+  <UIChart v-slot="{ projection }" animate-updates :grid="grid" :dom="dom">
+    <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+      <template #header>
+        <UISwitch v-model="vertical" variant="outline" size="sm" label="세로 보조선" />
+        <UISwitch v-model="horizontal" variant="outline" size="sm" label="가로 보조선" />
+        <UISwitch v-model="dense" variant="outline" size="sm" label="촘촘한 눈금" />
+      </template>
       <UIChartCartesian>
         <UIChartXAxis id="load" scale="linear" field="load" :domain="loadDomain" :ticks="ticks" label="동시 요청 (건)" />
         <UIChartYAxis id="latency" scale="linear" field="latency" :domain="latencyDomain" :ticks="ticks" label="응답 시간 (ms)" />
         <UIChartScatter id="readings" :data="readings" x-axis="load" y-axis="latency" label="응답 시간 (ms)" />
       </UIChartCartesian>
       <UIChartPlot><UIChartRenderer /></UIChartPlot>
-      <div class="example-actions example-actions--footer">
+      <template #footer>
         <output v-if="projection?.layout">
           세로 {{ vertical ? "켜짐" : "꺼짐" }}, 가로 {{ horizontal ? "켜짐" : "꺼짐" }},
           축마다 눈금 {{ projection.layout.axes[0]?.ticks.length }}개
         </output>
-      </div>
-    </UIChart>
-  </PlaygroundExample>
+      </template>
+    </PlaygroundExample>
+  </UIChart>
 </template>
-
-<style scoped src="../example-actions.css" />

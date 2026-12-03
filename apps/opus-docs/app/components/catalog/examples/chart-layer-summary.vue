@@ -29,22 +29,22 @@ const ComparisonLegend = defineComponent({
 </script>
 
 <template>
-  <UIChart animate-updates :dom="{ accessibilityLabel: '요일별 문의 건수 비교' }">
-    <ComparisonLegend />
-    <UIChartCartesian>
-      <UIChartXAxis id="day" field="day" scale="categorical" />
-      <UIChartYAxis id="count" field="count" scale="linear" :domain="{ kind: 'numeric', minimum: 20, maximum: 80 }" :ticks="4" label="문의 (건)" />
-      <UIChartLine id="current" :data="current" x-axis="day" y-axis="count" label="이번 주" />
-      <UIChartLine id="reference" :data="reference.data" x-axis="day" y-axis="count" :label="reference.label" />
-    </UIChartCartesian>
-    <UIChartPlot><UIChartRenderer /></UIChartPlot>
-    <div class="example-actions example-actions--footer">
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <template #header>
+      <UISwitch v-model="compareEarlier" variant="outline" size="sm" label="지지난주와 비교" />
+    </template>
+    <UIChart animate-updates :dom="{ accessibilityLabel: '요일별 문의 건수 비교' }">
+      <ComparisonLegend />
+      <UIChartCartesian>
+        <UIChartXAxis id="day" field="day" scale="categorical" />
+        <UIChartYAxis id="count" field="count" scale="linear" :domain="{ kind: 'numeric', minimum: 20, maximum: 80 }" :ticks="4" label="문의 (건)" />
+        <UIChartLine id="current" :data="current" x-axis="day" y-axis="count" label="이번 주" />
+        <UIChartLine id="reference" :data="reference.data" x-axis="day" y-axis="count" :label="reference.label" />
+      </UIChartCartesian>
+      <UIChartPlot><UIChartRenderer /></UIChartPlot>
+    </UIChart>
+    <template #footer>
       <output><strong>월요일</strong> 이번 주 {{ current[0]?.count }}건, {{ reference.label }} {{ reference.data[0]?.count }}건</output>
-      <UIButton size="sm" variant="outline" @click="compareEarlier = !compareEarlier">
-        {{ compareEarlier ? "지난주와 비교" : "지지난주와 비교" }}
-      </UIButton>
-    </div>
-  </UIChart>
+    </template>
+  </PlaygroundExample>
 </template>
-
-<style scoped src="../example-actions.css" />

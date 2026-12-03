@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { ref, useId } from "vue";
+import { ref } from "vue";
 
 const query = ref("");
-const inputId = useId();
 const environments = [
   { id: "production", label: "운영" },
   { id: "stage", label: "검증" },
@@ -13,9 +12,7 @@ const matches = (label: string, query: string) => label.toLowerCase().includes(q
 
 <template>
   <div class="ui-field">
-    <label :for="inputId">실행 환경</label>
     <UICombobox
-      :id="inputId"
       v-model:input-value="query"
       :items="environments"
       :matches="matches"

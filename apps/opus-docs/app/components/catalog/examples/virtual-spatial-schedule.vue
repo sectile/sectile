@@ -19,11 +19,10 @@ const rect = computed(() => {
 </script>
 
 <template>
-  <div class="example-surface">
-    <div class="example-surface__bar">
-      <strong>작업 일정</strong>
-      <UIToggleButton size="sm" variant="outline" v-model="delayed">품질 검사 지연 반영</UIToggleButton>
-    </div>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <template #header>
+      <UISwitch v-model="delayed" variant="outline" size="sm" label="품질 검사 지연" />
+    </template>
     <UIVirtualSpatial :items="jobs" :get-i-d="job => job.id" :get-rect="rect" size-ownership="declared"
       :item-attributes="job => ({ 'data-ui-virtual-current': job.lane === 1 || undefined })"
       data-ui-virtual-layout-motion aria-label="작업 시작 시각과 지속 시간">
@@ -34,11 +33,10 @@ const rect = computed(() => {
         </span>
       </template>
     </UIVirtualSpatial>
-    <div class="example-surface__bar">
+    <template #footer>
       <output aria-live="polite">{{ delayed ? "품질 검사에 지연을 반영했습니다." : "최초 작업 일정" }}</output>
-    </div>
-  </div>
+    </template>
+  </PlaygroundExample>
 </template>
 
 <style scoped src="../example-label.css" />
-<style scoped src="../example-surface.css" />

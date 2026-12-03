@@ -35,19 +35,23 @@ watchEffect(onCleanup => {
 </script>
 
 <template>
-  <UIChart animate-updates :dom="dom">
-    <UIChartLegend :items="[{ label: '시간대별 주문' }]" />
-    <UIChartCartesian>
-      <UIChartXAxis id="hour" scale="categorical" field="hour" :ticks="windowSize" />
-      <UIChartYAxis id="count" scale="linear" field="count" :domain="countDomain" :ticks="5" label="주문 건수" />
-      <UIChartBar id="orders" label="주문" :data="requests" x-axis="hour" y-axis="count" />
-    </UIChartCartesian>
-    <UIChartPlot><UIChartRenderer /></UIChartPlot>
-    <div class="example-actions example-actions--footer">
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <UIChart animate-updates :dom="dom">
+      <UIChartLegend :items="[{ label: '시간대별 주문' }]" />
+      <UIChartCartesian>
+        <UIChartXAxis id="hour" scale="categorical" field="hour" :ticks="windowSize" />
+        <UIChartYAxis id="count" scale="linear" field="count" :domain="countDomain" :ticks="5" label="주문 건수" />
+        <UIChartBar id="orders" label="주문" :data="requests" x-axis="hour" y-axis="count" />
+      </UIChartCartesian>
+      <UIChartPlot><UIChartRenderer /></UIChartPlot>
+      <div class="example-actions example-actions--footer">
+        <UIButton size="sm" variant="outline" @click="running = !running">{{ running ? "일시정지" : "재생" }}</UIButton>
+      </div>
+    </UIChart>
+    <template #footer>
       <output aria-live="off">{{ latest.hour }}에 {{ latest.count }}건 집계 중</output>
-      <UIButton size="sm" variant="outline" @click="running = !running">{{ running ? "일시정지" : "재생" }}</UIButton>
-    </div>
-  </UIChart>
+    </template>
+  </PlaygroundExample>
 </template>
 
 <style scoped src="../example-actions.css" />

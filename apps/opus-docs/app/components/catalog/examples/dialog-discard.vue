@@ -43,11 +43,7 @@ const saveHandlers = defineComponentHandlers("Button", {
 </script>
 
 <template>
-  <div class="example-surface--dialog example-surface__row">
-    <div class="example-surface__context">
-      <strong>11월 정산 인수인계 메모</strong>
-      <output>{{ saved || '저장된 메모 없음' }}</output>
-    </div>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
     <UIDialog :open="open" v-bind="dialogHandlers">
       <UIDialogTrigger as-child><UIButton variant="outline">메모 편집</UIButton></UIDialogTrigger>
       <UIDialogPortal>
@@ -78,7 +74,6 @@ const saveHandlers = defineComponentHandlers("Button", {
         </UIDialogContent>
       </UIDialogPortal>
     </UIDialog>
-  </div>
+    <template #footer><output>11월 정산 인수인계 메모 {{ saved || '저장된 메모 없음' }}</output></template>
+  </PlaygroundExample>
 </template>
-
-<style scoped src="../dialog-example.css" />

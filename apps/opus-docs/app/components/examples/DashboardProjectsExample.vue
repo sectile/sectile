@@ -42,10 +42,6 @@ const projectDetails = computed(() => {
   ] : [];
 });
 
-function toggleProject(number: number) {
-  selectedProject.value = selectedProject.value === number ? undefined : number;
-}
-
 const addProjectHandlers = defineComponentHandlers("Button", {
   async onClick() {
     const number = projects.value.length + 1;
@@ -74,19 +70,19 @@ const addProjectHandlers = defineComponentHandlers("Button", {
     <template #filters><UIInput v-model="query" :icon="Search" label="프로젝트 검색" placeholder="프로젝트 검색" size="sm" clearable /></template>
     <template #view>
       <UIToggleButton v-model="reverseOrder" :icon="ArrowDownUp" label="정렬 순서 뒤집기" size="sm" variant="ghost" />
-      <UIButton :icon="Grid2X2" label="그리드 보기" size="sm" variant="ghost"
-        :aria-pressed="layout === 'grid'" @click="layout = 'grid'" />
-      <UIButton :icon="List" label="목록 보기" size="sm" variant="ghost"
-        :aria-pressed="layout === 'list'" @click="layout = 'list'" />
+      <UIToggleButton :icon="Grid2X2" label="그리드 보기" size="sm" variant="ghost"
+        :model-value="layout === 'grid'" @update:model-value="layout = 'grid'" />
+      <UIToggleButton :icon="List" label="목록 보기" size="sm" variant="ghost"
+        :model-value="layout === 'list'" @update:model-value="layout = 'list'" />
     </template>
 
     <ul v-if="visibleProjects.length" class="project-collection" :data-layout="layout" role="list" aria-label="프로젝트 목록">
       <li v-for="project in visibleProjects" :key="project.number" class="project-card">
         <span class="project-thumbnail" aria-hidden="true" />
-        <UIPrimitive :id="projectId(project.number)" as="button" type="button" class="project-select" :aria-label="projectLabel(project.number)"
-          :aria-pressed="selectedProject === project.number" @click="toggleProject(project.number)">
+        <UIToggleButton :id="projectId(project.number)" class="project-select" size="sm" variant="ghost"
+          :model-value="selectedProject === project.number" @update:model-value="selectedProject = $event ? project.number : undefined">
           {{ projectLabel(project.number) }}
-        </UIPrimitive>
+        </UIToggleButton>
         <div class="project-actions">
           <UIToggleButton v-if="!project.archived" v-model="project.favorite" class="project-favorite" :icon="Star"
             :label="`${projectLabel(project.number)} 즐겨찾기`" size="sm" variant="ghost" />

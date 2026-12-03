@@ -18,7 +18,7 @@ function toggle(id: number) {
 </script>
 
 <template>
-  <div class="example-surface">
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
     <div class="example-surface__bar"><strong>출고 자재</strong></div>
     <UIVirtualGrid :items="items" :get-i-d="item => item.id"
       :min-lane-size="145" :max-lanes="5" :lane-gap="8"
@@ -37,11 +37,9 @@ function toggle(id: number) {
         </UIToggleButton>
       </template>
     </UIVirtualGrid>
-    <div class="example-surface__bar">
-      <output aria-live="polite">{{ chosen.length }}개 선택, 합계 {{ total }}g</output>
-      <UIButton variant="outline" size="sm" :disabled="chosen.length === 0" @click="chosen = []">선택 지우기</UIButton>
-    </div>
-  </div>
+    <UIButton variant="outline" size="sm" :disabled="chosen.length === 0" @click="chosen = []">선택 지우기</UIButton>
+    <template #footer><output aria-live="polite">{{ chosen.length }}개 선택, 합계 {{ total }}g</output></template>
+  </PlaygroundExample>
 </template>
 
 <style scoped src="../example-label.css" />

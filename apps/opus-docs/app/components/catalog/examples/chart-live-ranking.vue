@@ -39,18 +39,22 @@ watchEffect(onCleanup => {
 </script>
 
 <template>
-  <UIChart animate-updates :dom="dom">
-    <UIChartCartesian>
-      <UIChartXAxis id="users" scale="linear" field="users" :domain="countDomain" :ticks="6" label="동시 접속자 (명)" />
-      <UIChartYAxis id="region" scale="categorical" field="name" :ticks="rank.length" :domain="{ kind: 'categorical', values: rank.map(row => row.name) }" />
-      <UIChartBar id="traffic" orientation="horizontal" :data="traffic" label="접속자" x-axis="users" y-axis="region" />
-    </UIChartCartesian>
-    <UIChartPlot><UIChartRenderer /></UIChartPlot>
-    <div class="example-actions example-actions--footer">
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <UIChart animate-updates :dom="dom">
+      <UIChartCartesian>
+        <UIChartXAxis id="users" scale="linear" field="users" :domain="countDomain" :ticks="6" label="동시 접속자 (명)" />
+        <UIChartYAxis id="region" scale="categorical" field="name" :ticks="rank.length" :domain="{ kind: 'categorical', values: rank.map(row => row.name) }" />
+        <UIChartBar id="traffic" orientation="horizontal" :data="traffic" label="접속자" x-axis="users" y-axis="region" />
+      </UIChartCartesian>
+      <UIChartPlot><UIChartRenderer /></UIChartPlot>
+      <div class="example-actions example-actions--footer">
+        <UIButton size="sm" variant="outline" @click="running = !running">{{ running ? "일시정지" : "재생" }}</UIButton>
+      </div>
+    </UIChart>
+    <template #footer>
       <output aria-live="off">{{ timeLabel }} 1위 {{ leader.name }} {{ leader.users }}명</output>
-      <UIButton size="sm" variant="outline" @click="running = !running">{{ running ? "일시정지" : "재생" }}</UIButton>
-    </div>
-  </UIChart>
+    </template>
+  </PlaygroundExample>
 </template>
 
 <style scoped src="../example-actions.css" />

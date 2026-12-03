@@ -31,19 +31,23 @@ watchEffect(onCleanup => {
 </script>
 
 <template>
-  <UIChart animate-updates :dom="dom">
-    <UIChartScaleLegend label="재시도 (건)" :minimum="Math.min(...retryCounts)" :maximum="Math.max(...retryCounts)" />
-    <UIChartCartesian>
-      <UIChartXAxis id="time" scale="categorical" field="label" :ticks="windowSize" />
-      <UIChartYAxis id="region" scale="categorical" field="region" :ticks="regions.length" :domain="{ kind: 'categorical', values: [...regions].reverse() }" />
-      <UIChartHeatmap id="retries" label="재시도" :data="readings" value-field="retries" x-axis="time" y-axis="region" />
-    </UIChartCartesian>
-    <UIChartPlot><UIChartRenderer /></UIChartPlot>
-    <div class="example-actions example-actions--footer">
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <UIChart animate-updates :dom="dom">
+      <UIChartScaleLegend label="재시도 (건)" :minimum="Math.min(...retryCounts)" :maximum="Math.max(...retryCounts)" />
+      <UIChartCartesian>
+        <UIChartXAxis id="time" scale="categorical" field="label" :ticks="windowSize" />
+        <UIChartYAxis id="region" scale="categorical" field="region" :ticks="regions.length" :domain="{ kind: 'categorical', values: [...regions].reverse() }" />
+        <UIChartHeatmap id="retries" label="재시도" :data="readings" value-field="retries" x-axis="time" y-axis="region" />
+      </UIChartCartesian>
+      <UIChartPlot><UIChartRenderer /></UIChartPlot>
+      <div class="example-actions example-actions--footer">
+        <UIButton size="sm" variant="outline" @click="running = !running">{{ running ? "일시정지" : "재생" }}</UIButton>
+      </div>
+    </UIChart>
+    <template #footer>
       <output aria-live="off">최근 {{ windowSize }}분 ({{ columns[0]?.label }}–{{ columns.at(-1)?.label }})</output>
-      <UIButton size="sm" variant="outline" @click="running = !running">{{ running ? "일시정지" : "재생" }}</UIButton>
-    </div>
-  </UIChart>
+    </template>
+  </PlaygroundExample>
 </template>
 
 <style scoped src="../example-actions.css" />

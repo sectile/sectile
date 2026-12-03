@@ -26,7 +26,7 @@ const Table = createDataTableComponents(table);
 </script>
 
 <template>
-  <div class="example-surface">
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
     <Table.Provider>
       <Table.Root aria-label="비용 내역">
         <Table.Header>
@@ -54,13 +54,13 @@ const Table = createDataTableComponents(table);
         </Table.Body>
       </Table.Root>
     </Table.Provider>
-    <div class="example-surface__bar">
+    <template #footer>
       <output aria-live="polite">
         <template v-if="opened"><strong>{{ opened.cells.name }}</strong> {{ opened.cells.note }}</template>
         <template v-else>상세 버튼을 눌러 사용 목적을 확인하세요.</template>
       </output>
-    </div>
-  </div>
+    </template>
+  </PlaygroundExample>
 </template>
 
 <style scoped src="../example-label.css" />

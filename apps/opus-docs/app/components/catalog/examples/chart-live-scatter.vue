@@ -39,21 +39,25 @@ watchEffect(onCleanup => {
 </script>
 
 <template>
-  <UIChart animate-updates :dom="{ accessibilityLabel: '동시 요청 수와 응답 시간의 실시간 분포' }">
-    <UIChartLegend :items="routes" />
-    <UIChartCartesian>
-      <UIChartXAxis id="load" scale="linear" field="load" :domain="loadDomain" :ticks="6" label="동시 요청 (건)" />
-      <UIChartYAxis id="latency" scale="linear" field="latency" :domain="latencyDomain" :ticks="6" label="응답 시간 (ms)" />
-      <UIChartScatter v-for="route in cohorts" :id="route.id" :key="route.id" :data="route.data" :label="route.label" x-axis="load" y-axis="latency" />
-    </UIChartCartesian>
-    <UIChartPlot><UIChartRenderer /></UIChartPlot>
-    <div class="example-actions example-actions--footer">
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <UIChart animate-updates :dom="{ accessibilityLabel: '동시 요청 수와 응답 시간의 실시간 분포' }">
+      <UIChartLegend :items="routes" />
+      <UIChartCartesian>
+        <UIChartXAxis id="load" scale="linear" field="load" :domain="loadDomain" :ticks="6" label="동시 요청 (건)" />
+        <UIChartYAxis id="latency" scale="linear" field="latency" :domain="latencyDomain" :ticks="6" label="응답 시간 (ms)" />
+        <UIChartScatter v-for="route in cohorts" :id="route.id" :key="route.id" :data="route.data" :label="route.label" x-axis="load" y-axis="latency" />
+      </UIChartCartesian>
+      <UIChartPlot><UIChartRenderer /></UIChartPlot>
+      <div class="example-actions example-actions--footer">
+        <UIButton size="sm" variant="outline" @click="running = !running">{{ running ? "일시정지" : "재생" }}</UIButton>
+      </div>
+    </UIChart>
+    <template #footer>
       <output aria-live="off">
         관측 #{{ phase + 1 }} ({{ sample.length }}점), X축 0–{{ loadDomain.maximum }}건, Y축 0–{{ latencyDomain.maximum }}ms
       </output>
-      <UIButton size="sm" variant="outline" @click="running = !running">{{ running ? "일시정지" : "재생" }}</UIButton>
-    </div>
-  </UIChart>
+    </template>
+  </PlaygroundExample>
 </template>
 
 <style scoped src="../example-actions.css" />

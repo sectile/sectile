@@ -17,7 +17,7 @@ const shown = computed(() => selected.value ? items.filter(item => item.kind ===
 </script>
 
 <template>
-  <div class="example-surface">
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
     <div class="example-surface__bar">
       <UIToggleButton size="sm" variant="ghost" :model-value="selected === undefined" @update:model-value="selected = undefined">전체</UIToggleButton>
       <UIToggleButton v-for="kind in kinds" :key="kind" size="sm" variant="ghost" :model-value="selected === kind" @update:model-value="selected = kind">{{ kind }}</UIToggleButton>
@@ -37,8 +37,8 @@ const shown = computed(() => selected.value ? items.filter(item => item.kind ===
         <p>{{ value.note }}</p>
       </template>
     </UIVirtualMasonry>
-    <div class="example-surface__bar"><output aria-live="polite">{{ selected ?? "전체" }} 메모 {{ shown.length }}개</output></div>
-  </div>
+    <template #footer><output aria-live="polite">{{ selected ?? "전체" }} 메모 {{ shown.length }}개</output></template>
+  </PlaygroundExample>
 </template>
 
 <style scoped src="../example-label.css" />

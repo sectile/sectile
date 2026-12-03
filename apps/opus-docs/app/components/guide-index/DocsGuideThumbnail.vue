@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { defineAsyncComponent, provide, ref, useTemplateRef, watch } from "vue";
+import { computed, defineAsyncComponent, provide, ref, useTemplateRef, watch } from "vue";
 import type { GuidePreview } from "~/data/guide-previews";
 import { guideThumbnailKey } from "~/utils/guide-thumbnail";
 import LayoutExamplePreview from "../examples/LayoutExamplePreview.vue";
 
 const { preview } = defineProps<{ preview: GuidePreview }>();
+const framedLayout = computed(() => preview.framing === "layout" || preview.framing === "showcase");
 const failed = ref(false);
 const Preview = defineAsyncComponent({
   loader: () => preview.load().then(module => module.default).catch(() => {
@@ -25,9 +26,8 @@ watch([frame, scene], ([viewport, content], _, onCleanup) => {
   if (!viewport || !content) return;
 
   const measure = () => {
-    const framedLayout = preview.framing === "layout" || preview.framing === "showcase";
-    const width = framedLayout ? content.clientWidth : content.scrollWidth;
-    const height = framedLayout ? content.clientHeight : content.scrollHeight;
+    const width = framedLayout.value ? content.clientWidth : content.scrollWidth;
+    const height = framedLayout.value ? content.clientHeight : content.scrollHeight;
     if (!width || !height) return;
     fit.value = Math.min(0.9, viewport.clientWidth / width, viewport.clientHeight / height);
   };
@@ -41,11 +41,12 @@ watch([frame, scene], ([viewport, content], _, onCleanup) => {
 </script>
 
 <template>
-  <UIInView v-slot="{ inView }" class="docs-guide-thumbnail" :data-framing="preview.framing" root-margin="180px 0px"
+  <UIInView v-slot="{ inView }" class="docs-guide-thumbnail" :data-framing="preview.framing"
+    :root-margin="framedLayout ? '180px 0px' : '360px 0px'"
     aria-hidden="true" inert>
     <div ref="frame" class="docs-guide-thumbnail__frame">
-      <div v-if="inView && !failed" ref="scene" class="docs-guide-thumbnail__scene"
-        :data-fit="fit !== undefined || undefined" :style="{ '--scene-scale': fit }">
+      <div v-if="(preview.eager || inView) && !failed" ref="scene" class="docs-guide-thumbnail__scene"
+        :data-eager="preview.eager || undefined" :data-fit="fit !== undefined || undefined" :style="{ '--scene-scale': fit }">
         <LayoutExamplePreview v-if="preview.framing === 'layout'" :panels="preview.panels">
           <Preview v-bind="preview.previewProps" />
         </LayoutExamplePreview>
@@ -96,7 +97,7 @@ watch([frame, scene], ([viewport, content], _, onCleanup) => {
   transform: translate(-50%, -50%) scale(var(--scene-scale, 0.9));
 }
 
-.docs-guide-thumbnail__scene:not([data-fit]) { visibility: hidden; }
+.docs-guide-thumbnail__scene:not([data-eager], [data-fit]) { visibility: hidden; }
 .docs-guide-thumbnail__scene > :deep(*) { max-inline-size: 100%; }
 
 .docs-guide-thumbnail[data-framing="wide"] .docs-guide-thumbnail__scene { justify-items: stretch; }

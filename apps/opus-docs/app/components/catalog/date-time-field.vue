@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { type DateTimeValue } from "@connextable/ui";
-import { ref, useId } from "vue";
+import { ref } from "vue";
 
 defineProps<{ readonly?: boolean }>();
 
-const id = useId();
 const value = ref<DateTimeValue | null>({
   date: { year: 2026, month: 8, day: 22 },
   time: { hour: 9, minute: 30, second: 0, millisecond: 0 },
@@ -12,8 +11,5 @@ const value = ref<DateTimeValue | null>({
 </script>
 
 <template>
-  <div>
-    <label :for="id">시작 일시</label>
-    <UIDateTimeField :id="id" v-model="value" clearable :readonly="readonly" />
-  </div>
+  <UIDateTimeField label="시작 일시" v-model="value" clearable :readonly="readonly" />
 </template>

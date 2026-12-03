@@ -3,7 +3,7 @@ import { catalogBySlug } from "./catalog";
 import { layoutExamples, type LayoutExample } from "./layout-examples";
 
 type PreviewLoader = () => Promise<{ default: Component }>;
-export type GuidePreview = { load: PreviewLoader } & (
+export type GuidePreview = { load: PreviewLoader; eager?: boolean } & (
   | { framing: "layout"; panels?: boolean; previewProps?: LayoutExample["previewProps"] }
   | { framing?: "wide" | "showcase" | "chart" }
 );
@@ -47,5 +47,7 @@ export function guidePreview(slug: string): GuidePreview {
   const load = guideExampleOverrides[slug] ?? catalogExamplePreview(slug);
   if (slug === "chart") return { load, framing: "chart" };
   const wide = slug === "description-list" || slug === "status-bar" || catalogBySlug.get(slug)?.wide;
-  return { load, framing: wide ? "wide" : undefined };
+  // The first row fits at the default scale before the browser can measure it.
+  const eager = slug === "button" || slug === "toggle-button";
+  return { load, framing: wide ? "wide" : undefined, eager };
 }

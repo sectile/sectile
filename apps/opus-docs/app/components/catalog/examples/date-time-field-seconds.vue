@@ -5,8 +5,5 @@ const value = ref({ date: { year: 2026, month: 8, day: 22 }, time: { hour: 9, mi
 </script>
 
 <template>
-  <label>
-    <span>시작 일시</span>
-    <UIDateTimeField precision="second" v-model="value" />
-  </label>
+  <UIDateTimeField precision="second" v-model="value" label="시작 일시" />
 </template>

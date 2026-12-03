@@ -20,18 +20,16 @@ const form = defineComponentHandlers("Form", {
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <template #header>
+      <UIButton size="sm" variant="outline" v-bind="selectSampleHandlers">샘플 파일 선택</UIButton>
+    </template>
     <UIForm v-bind="form">
       <UIFormField label="검토 문서" name="attachment">
         <UIFileInput ref="file" />
       </UIFormField>
-      <div class="example-actions example-actions--column-gap-md">
-        <UIButton size="sm" variant="outline" v-bind="selectSampleHandlers">샘플 파일 선택</UIButton>
-        <UIButton type="submit">제출</UIButton>
-      </div>
+      <UIFormSubmit>제출</UIFormSubmit>
     </UIForm>
     <template #footer><output>{{ submitted }}</output></template>
   </PlaygroundExample>
 </template>
-
-<style scoped src="../example-actions.css" />

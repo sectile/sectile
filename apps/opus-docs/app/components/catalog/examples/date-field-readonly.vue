@@ -5,8 +5,5 @@ const value = ref({ year: 2026, month: 8, day: 22 })
 </script>
 
 <template>
-  <label>
-    <span>배포 날짜</span>
-    <UIDateField readonly v-model="value" />
-  </label>
+  <UIDateField readonly v-model="value" label="배포 날짜" />
 </template>

@@ -26,15 +26,16 @@ const dom = {
 </script>
 
 <template>
-  <UIChart animate-updates :dom="dom">
-    <UIChartCartesian>
-      <UIChartXAxis id="month" scale="categorical" field="month" :ticks="orders.length" />
-      <UIChartYAxis id="orders" scale="linear" field="count" :domain="domain" :ticks="4" label="주문 수" unit="건" />
-      <UIChartBar id="monthly-orders" label="주문 수" :data="orders" x-axis="month" y-axis="orders" />
-    </UIChartCartesian>
-    <UIChartPlot><UIChartRenderer /></UIChartPlot>
-    <div class="example-actions example-actions--footer">
-      <output>표시 중인 월 {{ orders.length }}개</output>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <UIChart animate-updates :dom="dom">
+      <UIChartCartesian>
+        <UIChartXAxis id="month" scale="categorical" field="month" :ticks="orders.length" />
+        <UIChartYAxis id="orders" scale="linear" field="count" :domain="domain" :ticks="4" label="주문 수" unit="건" />
+        <UIChartBar id="monthly-orders" label="주문 수" :data="orders" x-axis="month" y-axis="orders" />
+      </UIChartCartesian>
+      <UIChartPlot><UIChartRenderer /></UIChartPlot>
+    </UIChart>
+    <div class="example-actions">
       <UIButton size="sm" variant="outline" @click="includeJuly = !includeJuly">
         {{ includeJuly ? "7월 제외" : "7월 복원" }}
       </UIButton>
@@ -42,7 +43,8 @@ const dom = {
         {{ includeSeptember ? "9월 제외" : "9월 추가" }}
       </UIButton>
     </div>
-  </UIChart>
+    <template #footer><output>표시 중인 월 {{ orders.length }}개</output></template>
+  </PlaygroundExample>
 </template>
 
 <style scoped src="../example-actions.css" />

@@ -122,15 +122,28 @@ test("copyable examples omit the preview restoration runtime", async () => {
   }
 });
 
-test("output elements stay with the standalone code that updates them", async () => {
-  const code = await formatExample(`
+test("preview results stay in the footer and copied results opt in", async () => {
+  const source = `
+<script setup lang="ts">
+import { computed, ref } from "vue"
+const count = ref(1)
+const saved = computed(() => count.value > 0)
+const modes = [{ label: "Preview mode", value: "a" }] as const
+const mode = ref("a")
+</script>
 <template>
   <PlaygroundExample title="Preview">
-    <Form />
+    <template #header><UISelect v-model="mode" :options="modes" size="sm" /></template>
+    <Form :count="count" />
     <template v-if="saved" #footer><output>Saved</output></template>
   </PlaygroundExample>
-</template>`);
-  assert.match(code, /<Form\s*\/>\s*<footer v-if="saved">\s*<output>\n      Saved\n    <\/output>/);
+</template>`;
+  const preview = await formatExample(source);
+  assert.match(preview, /<Form :count="count"\s*\/>/);
+  assert.doesNotMatch(preview, /<footer|<output|Saved|computed|const saved|const modes?\b|Preview mode/);
+
+  const code = await formatExample(source.replace('<PlaygroundExample title="Preview">', '<PlaygroundExample title="Preview" copy-footer>'));
+  assert.match(code, /<Form :count="count"\s*\/>\s*<footer v-if="saved">\s*<output>\n      Saved\n    <\/output>/);
   assert.doesNotMatch(code, /copy-footer|PlaygroundExample/);
 });
 
@@ -193,7 +206,10 @@ test("a catalog preview with a separate source never copies the preview", async 
   const loader = highlightExamples().load;
   const context = { addWatchFile() {} };
   const load = (path: string) => loader.call(context, fileURLToPath(new URL(path + ".vue", root)) + "?example-code&raw");
-  for (const preview of ["media-gesture", "examples/chart-canvas", "examples/scroll-area-infinite"]) {
+  for (const preview of [
+    "media-gesture", "virtual-list", "examples/chart-canvas", "examples/chart-density", "examples/data-table-retry",
+    "examples/file-input-events", "examples/file-input-submit", "examples/scroll-area-infinite",
+  ]) {
     assert.equal(await load(preview), "export default undefined;");
     assert.match((await load("sources/" + preview.replace(/^examples\//, "")))!, /^export default "/);
   }

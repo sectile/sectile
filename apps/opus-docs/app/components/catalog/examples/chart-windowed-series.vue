@@ -110,6 +110,7 @@ const dom = {
   getAccessibleDatumLabel: (id: number | string) =>
     typeof id === "number" ? `${time.format(id * minute)}에 ${number.format(requestCount(id))}건` : String(id),
 };
+defineOptions({ inheritAttrs: false });
 </script>
 
 <template>
@@ -121,30 +122,30 @@ const dom = {
     :format-tick="formatTimeTick"
     v-bind="chartHandlers"
   >
-    <UIChartLegend :items="[{ label: '분당 요청 수' }]" />
-    <UIChartCartesian>
-      <UIChartXAxis id="time" scale="temporal" field="time" :domain="timeDomain" :ticks="6" label="관측 시각 (UTC)">
-        <UIChartAxisView v-bind="navigationWindow" />
-      </UIChartXAxis>
-      <UIChartYAxis id="count" scale="linear" field="count" :domain="countDomain" :ticks="5" label="분당 요청 수 (건)" />
-      <UIChartLine v-bind="line" :data="emptySamples" />
-      <UIChartNavigation :axes="navigationAxes" drag="pan" wheel="zoom" wheel-modifier="control" pinch keyboard />
-    </UIChartCartesian>
-    <UIChartPlot data-ui-chart-pan>
-      <UIChartRenderer />
-      <template #controls>
-        <UIChartViewToolbar :axes="toolbarAxes" label="시간축 조작" :labels="controlLabels" />
+    <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+      <UIChartLegend :items="[{ label: '분당 요청 수' }]" />
+      <UIChartCartesian>
+        <UIChartXAxis id="time" scale="temporal" field="time" :domain="timeDomain" :ticks="6" label="관측 시각 (UTC)">
+          <UIChartAxisView v-bind="navigationWindow" />
+        </UIChartXAxis>
+        <UIChartYAxis id="count" scale="linear" field="count" :domain="countDomain" :ticks="5" label="분당 요청 수 (건)" />
+        <UIChartLine v-bind="line" :data="emptySamples" />
+        <UIChartNavigation :axes="navigationAxes" drag="pan" wheel="zoom" wheel-modifier="control" pinch keyboard />
+      </UIChartCartesian>
+      <UIChartPlot data-ui-chart-pan>
+        <UIChartRenderer />
+        <template #controls>
+          <UIChartViewToolbar :axes="toolbarAxes" label="시간축 조작" :labels="controlLabels" />
+        </template>
+      </UIChartPlot>
+      <template #footer>
+        <output v-if="projection" aria-live="off">
+          {{ windowLabel(state?.view ?? null) }} UTC
+          <br>
+          캐시한 관측값 {{ number.format(sampleCount) }}개 ({{ sampleCount / minutesPerDay }}일),
+          그린 점 {{ number.format(projection.diagnostics.emittedPrimitives) }}개
+        </output>
       </template>
-    </UIChartPlot>
-    <div class="example-actions example-actions--footer">
-      <output v-if="projection" aria-live="off">
-        {{ windowLabel(state?.view ?? null) }} UTC
-        <br>
-        캐시한 관측값 {{ number.format(sampleCount) }}개 ({{ sampleCount / minutesPerDay }}일),
-        그린 점 {{ number.format(projection.diagnostics.emittedPrimitives) }}개
-      </output>
-    </div>
+    </PlaygroundExample>
   </UIChart>
 </template>
-
-<style scoped src="../example-actions.css" />

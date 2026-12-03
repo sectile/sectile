@@ -9,30 +9,31 @@ const cards = Array.from({ length: 200 }, (_, index) => ({
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <PlaygroundExample
+    v-bind="$attrs as { id: string; title: string }"
+    :preview-inline-size="`calc(${compact ? '15rem' : '31rem'} + 2 * var(--ui-space-md))`"
+    wide
+  >
     <template #header>
       <UISwitch v-model="compact" variant="outline" size="sm" label="좁은 너비" />
     </template>
-    <div>
-      <UIVirtualMasonry
-        data-ui-virtual-layout-motion
-        :style="{ inlineSize: compact ? 'min(100%, 15rem)' : 'min(100%, 31rem)' }"
-        :items="cards"
-        :get-i-d="card => card.id"
-        :initial-viewport="{ x: 0, y: 0, width: 360, height: 272 }"
-        :min-lane-size="104" :max-lanes="4" :lane-gap="8"
-        :estimate-item-size="card => 36 + card.lines * 20"
-        :item-gap="8"
-        aria-label="반응형 메모 카드"
-      >
-        <template #item="{ value }">
-          <article>
-            <strong>메모 {{ value.id }}</strong>
-            <div v-for="line in value.lines" :key="line">본문 {{ line }}</div>
-          </article>
-        </template>
-      </UIVirtualMasonry>
-    </div>
+    <UIVirtualMasonry
+      data-ui-virtual-layout-motion
+      :items="cards"
+      :get-i-d="card => card.id"
+      :initial-viewport="{ x: 0, y: 0, width: 360, height: 272 }"
+      :min-lane-size="104" :max-lanes="4" :lane-gap="8"
+      :estimate-item-size="card => 36 + card.lines * 20"
+      :item-gap="8"
+      aria-label="반응형 메모 카드"
+    >
+      <template #item="{ value }">
+        <article>
+          <strong>메모 {{ value.id }}</strong>
+          <div v-for="line in value.lines" :key="line">본문 {{ line }}</div>
+        </article>
+      </template>
+    </UIVirtualMasonry>
     <template #footer>
       <output>{{ compact ? "좁은 뷰포트" : "넓은 뷰포트" }}</output>
     </template>

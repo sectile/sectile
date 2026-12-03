@@ -25,7 +25,7 @@ const receiveShipmentHandlers = defineComponentHandlers("Button", {
 </script>
 
 <template>
-  <div class="example-surface">
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
     <div class="example-surface__bar">
       <strong>재고가 적은 품목부터</strong>
       <UIButton size="sm" variant="outline" v-bind="receiveShipmentHandlers">첫 품목에 18개 입고</UIButton>
@@ -46,8 +46,8 @@ const receiveShipmentHandlers = defineComponentHandlers("Button", {
         <div><UIBadge :tone="value.stock < 12 ? 'warning' : 'success'">{{ value.stock }}개</UIBadge></div>
       </template>
     </UIVirtualGrid>
-    <div class="example-surface__bar"><output aria-live="polite">{{ incoming ? `품목 #${incoming}에 18개 입고됨` : `품목 ${initial.length}개` }}</output></div>
-  </div>
+    <template #footer><output aria-live="polite">{{ incoming ? `품목 #${incoming}에 18개 입고됨` : `품목 ${initial.length}개` }}</output></template>
+  </PlaygroundExample>
 </template>
 
 <style scoped src="../example-label.css" />

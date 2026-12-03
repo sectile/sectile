@@ -25,11 +25,7 @@ const form = defineComponentHandlers("Form", {
 </script>
 
 <template>
-  <div class="example-surface--dialog example-surface__row">
-    <div class="example-surface__context">
-      <strong>정산 계정 표시 이름</strong>
-      <output>{{ savedName }}</output>
-    </div>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
     <UIDialog :open="open" :initial-focus="name?.$el" v-bind="dialogHandlers">
       <UIDialogTrigger>표시 이름 변경</UIDialogTrigger>
       <UIDialogPortal>
@@ -46,7 +42,6 @@ const form = defineComponentHandlers("Form", {
         </UIDialogContent>
       </UIDialogPortal>
     </UIDialog>
-  </div>
+    <template #footer><output>정산 계정 표시 이름 {{ savedName }}</output></template>
+  </PlaygroundExample>
 </template>
-
-<style scoped src="../dialog-example.css" />

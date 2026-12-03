@@ -39,7 +39,7 @@ function parseBudget(input: string) {
 </script>
 
 <template>
-  <div class="example-surface">
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
     <Grid.Provider>
       <Grid.Root aria-label="팀 예산">
         <Grid.Header>
@@ -61,8 +61,8 @@ function parseBudget(input: string) {
         </Grid.Body>
       </Grid.Root>
     </Grid.Provider>
-    <div class="example-surface__bar"><output aria-live="polite">월 예산 합계 {{ number.format(total) }}천 원</output></div>
-  </div>
+    <template #footer><output aria-live="polite">월 예산 합계 {{ number.format(total) }}천 원</output></template>
+  </PlaygroundExample>
 </template>
 
 <style scoped src="../example-surface.css" />

@@ -59,21 +59,25 @@ onUnmounted(() => clearInterval(timer));
 </script>
 
 <template>
-  <UIChart animate-updates :dom="{ accessibilityLabel: '실시간 요청 수 시뮬레이션' }">
-    <UIChartLegend :items="[{ label: '초당 요청 수', value: `최근 ${windowSize}초` }]" />
-    <UIChartCartesian>
-      <UIChartXAxis id="time" scale="temporal" field="time" :ticks="6" :domain="timeDomain" />
-      <UIChartYAxis id="count" scale="linear" field="count" :domain="countDomain" :ticks="5" label="요청 수 (건)" />
-      <UIChartLine id="requests" label="초당 요청 수" :data="samples" x-axis="time" y-axis="count" />
-    </UIChartCartesian>
-    <UIChartPlot><UIChartRenderer /></UIChartPlot>
-    <div class="example-actions example-actions--footer">
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <UIChart animate-updates :dom="{ accessibilityLabel: '실시간 요청 수 시뮬레이션' }">
+      <UIChartLegend :items="[{ label: '초당 요청 수', value: `최근 ${windowSize}초` }]" />
+      <UIChartCartesian>
+        <UIChartXAxis id="time" scale="temporal" field="time" :ticks="6" :domain="timeDomain" />
+        <UIChartYAxis id="count" scale="linear" field="count" :domain="countDomain" :ticks="5" label="요청 수 (건)" />
+        <UIChartLine id="requests" label="초당 요청 수" :data="samples" x-axis="time" y-axis="count" />
+      </UIChartCartesian>
+      <UIChartPlot><UIChartRenderer /></UIChartPlot>
+      <div class="example-actions example-actions--footer">
+        <UIButton variant="outline" size="sm" v-bind="toggleRunningHandlers">
+          {{ running ? "일시정지" : "재생" }}
+        </UIButton>
+      </div>
+    </UIChart>
+    <template #footer>
       <output aria-live="off">{{ updateLabel }}, 관측 #{{ latest.id + 1 }} ({{ latest.count }}건)</output>
-      <UIButton variant="outline" size="sm" v-bind="toggleRunningHandlers">
-        {{ running ? "일시정지" : "재생" }}
-      </UIButton>
-    </div>
-  </UIChart>
+    </template>
+  </PlaygroundExample>
 </template>
 
 <style scoped src="../example-actions.css" />

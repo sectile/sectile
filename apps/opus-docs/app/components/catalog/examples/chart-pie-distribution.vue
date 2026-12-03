@@ -28,27 +28,31 @@ const dom = {
 </script>
 
 <template>
-  <UIChart animate-updates :dom="dom">
-    <template #default>
-      <UIChartLegend :items="legend" />
-      <UIChartRadial>
-        <UIChartPie id="channels" :data="rows" value-field="count" label-field="label" />
-      </UIChartRadial>
-      <UIChartPlot><UIChartRenderer /></UIChartPlot>
-      <div class="example-actions example-actions--footer">
-        <output>{{ period.name }} 방문 {{ count.format(total) }}건</output>
-        <UIButton size="sm" variant="outline" :disabled="month === 0" @click="month--">이전 달</UIButton>
-        <UIButton size="sm" variant="outline" :disabled="month === periods.length - 1" @click="month++">다음 달</UIButton>
-      </div>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <UIChart animate-updates :dom="dom">
+      <template #default>
+        <UIChartLegend :items="legend" />
+        <UIChartRadial>
+          <UIChartPie id="channels" :data="rows" value-field="count" label-field="label" />
+        </UIChartRadial>
+        <UIChartPlot><UIChartRenderer /></UIChartPlot>
+        <div class="example-actions example-actions--footer">
+          <UIButton size="sm" variant="outline" :disabled="month === 0" @click="month--">이전 달</UIButton>
+          <UIButton size="sm" variant="outline" :disabled="month === periods.length - 1" @click="month++">다음 달</UIButton>
+        </div>
+      </template>
+      <template #tooltip="{ id, title, description }">
+        <strong>{{ title }}</strong>
+        <div class="ui-chart-tooltip__value">
+          <span>{{ count.format(rows.find(row => row.id === id)?.count ?? 0) }}건</span>
+          <strong>{{ description }}</strong>
+        </div>
+      </template>
+    </UIChart>
+    <template #footer>
+      <output>{{ period.name }} 방문 {{ count.format(total) }}건</output>
     </template>
-    <template #tooltip="{ id, title, description }">
-      <strong>{{ title }}</strong>
-      <div class="ui-chart-tooltip__value">
-        <span>{{ count.format(rows.find(row => row.id === id)?.count ?? 0) }}건</span>
-        <strong>{{ description }}</strong>
-      </div>
-    </template>
-  </UIChart>
+  </PlaygroundExample>
 </template>
 
 <style scoped src="../example-actions.css" />
