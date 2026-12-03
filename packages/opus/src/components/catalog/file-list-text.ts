@@ -1,5 +1,39 @@
 export const fileListTextPreviewBytes = 256 * 1024;
 
+export function findFileListTextMatches(text: string, query: string) {
+  if (!query) return [];
+  const source = text.toLowerCase();
+  const needle = query.toLowerCase();
+  let index = source.indexOf(needle);
+  if (index < 0) return [];
+
+  let starts: number[] | undefined;
+  let ends: number[] | undefined;
+  if (source.length !== text.length) {
+    // Lowercasing can expand characters. Map folded offsets back to the original text.
+    starts = [];
+    ends = [];
+    let start = 0;
+    for (const character of text) {
+      const end = start + character.length;
+      const length = character.toLowerCase().length;
+      for (let unit = 0; unit < length; unit++) {
+        starts.push(start);
+        ends.push(end);
+      }
+      start = end;
+    }
+  }
+
+  const matches: { start: number; end: number }[] = [];
+  while (index >= 0) {
+    const end = index + needle.length;
+    matches.push({ start: starts?.[index] ?? index, end: ends?.[end - 1] ?? end });
+    index = source.indexOf(needle, end);
+  }
+  return matches;
+}
+
 const textTypes = new Set([
   "application/javascript", "application/json", "application/ndjson", "application/sql", "application/toml",
   "application/x-ndjson", "application/x-yaml", "application/xml", "application/yaml",

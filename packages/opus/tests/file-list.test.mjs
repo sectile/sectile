@@ -3,6 +3,7 @@ import test from "node:test";
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { FileList } from "@connextable/ui";
+import { fileListTextPreviewBytes, findFileListTextMatches } from "../src/components/catalog/file-list-text.ts";
 import { renderedElements } from "./rendered-markup.mjs";
 
 test("FileList opens previews from thumbnails and keeps downloads and custom actions separate", async () => {
@@ -83,4 +84,16 @@ test("FileList exposes its empty slot without an accessible list of files", asyn
   const elements = renderedElements(await renderToString(app));
   assert.ok(elements.some(({ tag, text }) => tag === "p" && text === "등록된 자료가 없습니다."));
   assert.ok(elements.every(({ attrs }) => attrs.get("aria-label") !== "상품 자료" || attrs.get("aria-hidden") === "true"));
+});
+
+test("FileList text search matches literal punctuation and keeps offsets in the original text", () => {
+  assert.deepEqual(findFileListTextMatches("🔎 A+B a+b ab", "a+b"), [{ start: 3, end: 6 }, { start: 7, end: 10 }]);
+  assert.deepEqual(findFileListTextMatches("İ X", "x"), [{ start: 2, end: 3 }]);
+  assert.deepEqual(findFileListTextMatches("İ X", "i\u0307"), [{ start: 0, end: 1 }]);
+  assert.deepEqual(findFileListTextMatches("본문", ""), []);
+});
+
+test("FileList can search for a literal string as long as the text preview", () => {
+  const text = "a".repeat(fileListTextPreviewBytes);
+  assert.deepEqual(findFileListTextMatches(text, text), [{ start: 0, end: text.length }]);
 });
