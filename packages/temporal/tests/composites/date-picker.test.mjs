@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createDateValue, formatDateValue } from '../../.verification-dist/fields/date.js';
 import { createDateTimeValue, formatDateTimeRange, formatDateTimeValue } from '../../.verification-dist/fields/date-time.js';
-import { createCalendarMonth, createCalendarWeek, createCalendarYear } from '../../.verification-dist/calendar.js';
+import { applyCalendarEvent, createCalendarMonth, createCalendarState, createCalendarWeek, createCalendarYear, findCalendarPeriodTarget } from '../../.verification-dist/calendar.js';
 import { applyDatePickerEvent, createDatePickerState } from '../../.verification-dist/pickers/date.js';
 import { applyDateRangePickerEvent, createDateRangePickerState } from '../../.verification-dist/pickers/date-range.js';
 import { applyMonthPickerEvent, createMonthPickerState, createMonthPickerValue, tryCreateMonthPickerState, tryCreateMonthPickerValue } from '../../.verification-dist/pickers/period/month.js';
@@ -14,6 +14,72 @@ import { applyDateTimeRangePickerEvent, createDateTimeRangePickerState } from '.
 import { createTimeValue } from '../../.verification-dist/fields/time.js';
 
 const date = (year, month, day) => createDateValue(year, month, day);
+
+test('calendar period browsing uses the displayed boundary and preserves the selected value', () => {
+  const april = date(2026, 4, 30), may = date(2026, 5, 1);
+  const state = createCalendarState({ value: april });
+  const policies = { min: april, max: date(2026, 5, 31), unavailable: value => value.month === 5 && value.day !== 1 };
+  assert.deepEqual(findCalendarPeriodTarget(state, 'month', 1, policies), { ok: true, value: may });
+  const update = applyCalendarEvent(state, { type: 'browse-period', unit: 'month', direction: 1 }, policies);
+  assert.equal(update.ok, true);
+  assert.deepEqual(update.value.state.highlighted, may);
+  assert.deepEqual(update.value.state.view, { year: 2026, month: 5 });
+  assert.equal(update.value.state.value, state.value);
+  assert.deepEqual(update.value.commands, [{ type: 'highlight-changed', value: may }]);
+  assert.equal(applyCalendarEvent(state, 'next-month', policies).error.code, 'calendar-scan-exhausted');
+});
+
+test('calendar period search skips blocked periods and stops at the domain or work limit', () => {
+  const june = date(2026, 6, 1), april = date(2026, 4, 30);
+  const state = createCalendarState({ highlighted: june });
+  assert.deepEqual(findCalendarPeriodTarget(state, 'month', -1, { unavailable: value => value.month === 5 }), { ok: true, value: april });
+  let examined = 0;
+  const unavailable = () => { examined += 1; return true; };
+  const bounded = findCalendarPeriodTarget(state, 'month', -1, { min: date(2026, 5, 29), unavailable, maxScan: 3 });
+  assert.deepEqual(bounded, { ok: true, value: null });
+  assert.equal(examined, 3);
+  examined = 0;
+  const exhausted = findCalendarPeriodTarget(state, 'month', -1, { unavailable, maxScan: 3 });
+  assert.equal(exhausted.error.code, 'calendar-scan-exhausted');
+  assert.equal(examined, 3);
+  assert.deepEqual(findCalendarPeriodTarget(state, 'month', -1, { max: date(1900, 1, 1), maxScan: 1 }), { ok: true, value: date(1900, 1, 1) });
+});
+
+test('calendar period targets keep their accepted date after the caller changes the bound', () => {
+  for (const direction of [-1, 1]) {
+    const state = createCalendarState({ highlighted: date(2026, 5, 4) });
+    const expected = date(2026, direction < 0 ? 3 : 7, 1);
+    const bound = { ...expected };
+    const policies = direction < 0 ? { max: bound } : { min: bound };
+    const target = findCalendarPeriodTarget(state, 'month', direction, policies);
+    const transition = applyCalendarEvent(state, { type: 'browse-period', unit: 'month', direction }, policies);
+    bound.month += 1;
+
+    assert.deepEqual(target, { ok: true, value: expected });
+    assert.ok(Object.isFrozen(target.value));
+    assert.deepEqual(transition.value.state.highlighted, expected);
+    assert.deepEqual(transition.value.state.view, { year: expected.year, month: expected.month });
+  }
+});
+
+test('calendar period targets read a single displayed view', () => {
+  let reads = 0;
+  const position = {
+    highlighted: date(2026, 3, 4),
+    get view() { return ++reads === 1 ? { year: 2026, month: 3 } : { year: 2028, month: 9 }; },
+  };
+  assert.deepEqual(findCalendarPeriodTarget(position, 'month', 1), { ok: true, value: date(2026, 4, 1) });
+  assert.equal(reads, 1);
+});
+
+test('week and year browsing respect week start and supported civil-date boundaries', () => {
+  const position = createCalendarState({ highlighted: date(2026, 5, 4) });
+  assert.deepEqual(findCalendarPeriodTarget(position, 'week', -1, { weekStartsOn: 7 }), { ok: true, value: date(2026, 5, 2) });
+  assert.deepEqual(findCalendarPeriodTarget(position, 'year', 1), { ok: true, value: date(2027, 1, 1) });
+  const upperEdge = createCalendarState({ highlighted: date(9999, 12, 31) });
+  assert.deepEqual(findCalendarPeriodTarget(upperEdge, 'week', 1), { ok: true, value: null });
+  assert.deepEqual(findCalendarPeriodTarget(upperEdge, 'year', 1), { ok: true, value: null });
+});
 
 test('date-time choices enforce the closest same-day policy and opposing endpoint bounds', () => {
   const day = date(2026, 8, 22), nextDay = date(2026, 8, 23);

@@ -25,6 +25,7 @@
         "createCalendarState",
         "createCalendarWeek",
         "createCalendarYear",
+        "findCalendarPeriodTarget",
         "isCalendarValueAvailable",
         "tryCreateCalendarMonth",
         "tryCreateCalendarState",

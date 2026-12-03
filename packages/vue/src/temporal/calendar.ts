@@ -28,6 +28,8 @@ export interface CalendarRootProps {
   readonly highlightedValue?: DateValue;
   readonly defaultHighlightedValue?: DateValue; readonly referenceDate?: DateValue;
   readonly defaultView?: CalendarViewMode;
+  /** Previous and next controls browse the displayed period for an available date. */
+  readonly browsePeriods?: boolean;
   readonly disabled?: boolean;
   readonly?: boolean;
   readonly required?: boolean;

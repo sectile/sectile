@@ -49,6 +49,27 @@
       }
     },
     {
+      "id": "calendar.period-target",
+      "inherits": "linear-v1",
+      "source": "packages/temporal/src/calendar.ts",
+      "benchmarkIDs": ["VAL-017:calendar-period-window"],
+      "specificationCeiling": "O(1 + s)",
+      "contract": {
+        "variables": [{ "name": "s", "meaning": "examined civil dates between the display edge and the bound", "ceiling": "min(maxScan, remaining supported dates)" }],
+        "time": { "bound": "O(1 + s)", "kind": "worst-case" },
+        "space": { "auxiliary": "O(1)", "output": "O(1)", "retained": "O(1)" },
+        "resources": { "allocations": "O(1 + s)", "cacheEntries": "0" },
+        "assumptions": ["availability callbacks use the supplied civil date and do not alter date arithmetic"],
+        "ceilings": ["maxScan, policy bounds, and the supported civil-date range"],
+        "deterministicWork": ["at most one availability callback for each date examined and a fixed seven-date week boundary"],
+        "resourceRationale": "The cursor advances one date at a time without constructing a list or retaining prior candidates.",
+        "proof": "Determine the current period edge, clamp the entrance to the appropriate bound and limit the search by both maxScan and the remaining number of dates.",
+        "adversarialWitness": "A fully unavailable window ends at the bound without extra calls. A longer unavailable window exhausts exactly the configured scan budget.",
+        "evidence": ["packages/temporal/tests/composites/date-picker.test.mjs"],
+        "fullScan": { "allowed": true, "rationale": "An arbitrary availability predicate can require every date in the bounded search window." }
+      }
+    },
+    {
       "id": "calendar.transition",
       "inherits": "linear-v1",
       "source": "packages/temporal/src/calendar.ts",

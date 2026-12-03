@@ -9,6 +9,7 @@ import {
   compareDateValues,
   dateDayOfWeek,
   daysInMonth,
+  differenceInDateDays,
   formatDateValue,
   type DateValue,
   tryCreateDateValue,
@@ -51,6 +52,7 @@ export type CalendarEvent =
   | 'start-of-week'
   | 'end-of-week'
   | 'select-highlighted'
+  | { readonly type: 'browse-period'; readonly unit: CalendarViewMode; readonly direction: -1 | 1 }
   | { readonly type: 'set-view-mode'; readonly value: CalendarViewMode }
   | { readonly type: 'select-month'; readonly value: CalendarMonthValue }
   | { readonly type: 'select'; readonly value: DateValue }
@@ -138,6 +140,10 @@ export function applyCalendarEvent(state: CalendarState, event: CalendarEvent, p
   if (!valid.ok) return transitionFailure(valid);
   const policy = validateCalendarPolicies(policies);
   if (!policy.ok) return policy;
+  if (typeof event === 'object' && event.type === 'browse-period') {
+    const target = calendarPeriodTarget(valid.value, event.unit, event.direction, policies);
+    return target.ok ? moveHighlight(state, target.value, true) : target;
+  }
   if (typeof event === 'object' && event.type === 'set-view-mode') {
     if (!isCalendarViewMode(event.value)) return fail('transition-rejection', 'invalid-calendar-view-mode', 'Calendar view mode must be week, month, or year.');
     if (event.value === state.viewMode) return createMachineUpdate(state);
@@ -176,10 +182,60 @@ export function applyCalendarEvent(state: CalendarState, event: CalendarEvent, p
   if (!moved.ok) return moved;
   const direction = compareDateValues(moved.value, state.highlighted) < 0 ? -1 : 1;
   const eligible = findEligible(moved.value, direction, policies);
-  if (!eligible.ok) return eligible;
-  if (eligible.value === null || compareDateValues(eligible.value, state.highlighted) === 0) return createMachineUpdate(state);
-  const view = Object.freeze({ year: eligible.value.year, month: eligible.value.month });
-  return createMachineUpdate(calendarState(state.value, eligible.value, view, state.viewMode), [{ type: 'highlight-changed', value: eligible.value }]);
+  return eligible.ok ? moveHighlight(state, eligible.value) : eligible;
+}
+
+/** Find the nearest selectable date beyond the displayed period in the requested direction. */
+export function findCalendarPeriodTarget(
+  position: Pick<CalendarState, 'highlighted' | 'view'>,
+  unit: CalendarViewMode,
+  direction: -1 | 1,
+  policies: CalendarPolicies = {},
+): TemporalResult<DateValue | null> {
+  const policy = validateCalendarPolicies(policies);
+  return policy.ok ? calendarPeriodTarget(position, unit, direction, policies) : policy;
+}
+
+function calendarPeriodTarget(
+  position: Pick<CalendarState, 'highlighted' | 'view'>,
+  unit: CalendarViewMode,
+  direction: -1 | 1,
+  policies: CalendarPolicies,
+): TemporalResult<DateValue | null> {
+  if (!isCalendarViewMode(unit) || (direction !== -1 && direction !== 1)) {
+    return fail('transition-rejection', 'unsupported-calendar-event', 'Calendar period navigation requires a week, month or year and a direction of -1 or 1.');
+  }
+  const backwards = direction === -1;
+  let edge: DateValue;
+  if (unit === 'week') {
+    const week = tryCreateCalendarWeek(position.highlighted, policies.weekStartsOn);
+    if (!week.ok) return week;
+    const day = week.value[backwards ? 0 : 6]!;
+    if ('outsideSupportedRange' in day) return ok(null);
+    edge = day;
+  } else {
+    const view = position.view;
+    const year = view.year;
+    const month = unit === 'month' ? view.month : backwards ? 1 : 12;
+    const date = tryCreateDateValue(year, month, backwards ? 1 : daysInMonth(year, month));
+    if (!date.ok) return date;
+    edge = date.value;
+  }
+  const first = addDateDays(edge, direction);
+  if (!first.ok) return ok(null);
+  const entrance = backwards ? policies.max : policies.min;
+  const start = entrance !== undefined && compareDateValues(first.value, entrance) === -direction
+    ? tryCreateDateValue(entrance.year, entrance.month, entrance.day)
+    : first;
+  return start.ok ? findEligible(start.value, direction, policies, backwards ? policies.min : policies.max) : start;
+}
+
+function moveHighlight(state: CalendarState, target: DateValue | null, alignView = false): TemporalResult<CalendarUpdate> {
+  if (target === null) return createMachineUpdate(state);
+  const changed = compareDateValues(target, state.highlighted) !== 0;
+  if (!changed && (!alignView || (target.year === state.view.year && target.month === state.view.month))) return createMachineUpdate(state);
+  const view = Object.freeze({ year: target.year, month: target.month });
+  return createMachineUpdate(calendarState(state.value, target, view, state.viewMode), changed ? [{ type: 'highlight-changed', value: target }] : []);
 }
 
 export function createCalendarWeek(value: DateValue, weekStartsOn: 1 | 2 | 3 | 4 | 5 | 6 | 7 = 1): readonly CalendarDateValue[] {
@@ -278,17 +334,19 @@ function commit(value: DateValue | null, state: CalendarState, policies: Calenda
   ]);
 }
 
-function findEligible(start: DateValue, direction: -1 | 1, policies: CalendarPolicies): TemporalResult<DateValue | null> {
+function findEligible(start: DateValue, direction: -1 | 1, policies: CalendarPolicies, bound?: DateValue): TemporalResult<DateValue | null> {
   const limit = policies.maxScan ?? 366;
   if (!Number.isSafeInteger(limit) || limit < 1) return fail('construction', 'invalid-calendar-max-scan', 'Calendar max scan must be a positive safe integer.');
+  const remaining = bound === undefined ? Infinity : differenceInDateDays(bound, start) * direction + 1;
+  const count = Math.min(limit, remaining);
   let candidate = start;
-  for (let scanned = 0; scanned < limit; scanned += 1) {
+  for (let scanned = 0; scanned < count; scanned += 1) {
     if (isCalendarValueAvailable(candidate, policies)) return ok(candidate);
     const next = addDateDays(candidate, direction);
     if (!next.ok) return ok(null);
     candidate = next.value;
   }
-  return fail('resource-rejection', 'calendar-scan-exhausted', 'Calendar did not find an available date within maxScan.', { maxScan: limit });
+  return remaining <= limit ? ok(null) : fail('resource-rejection', 'calendar-scan-exhausted', 'Calendar did not find an available date within maxScan.', { maxScan: limit });
 }
 
 function findEligibleInMonth(start: DateValue, month: CalendarMonthValue, policies: CalendarPolicies): TemporalResult<DateValue | null> {
@@ -315,10 +373,11 @@ function findEligibleInMonth(start: DateValue, month: CalendarMonthValue, polici
 }
 
 function validateCalendarPolicies(policies: CalendarPolicies): TemporalResult<true> {
-  if (policies.unavailable !== undefined && typeof policies.unavailable !== 'function') return fail('construction', 'invalid-calendar-unavailable-policy', 'Calendar unavailable policy must be a function.');
-  if (policies.min !== undefined) { const min = tryCreateDateValue(policies.min.year, policies.min.month, policies.min.day); if (!min.ok) return min; }
-  if (policies.max !== undefined) { const max = tryCreateDateValue(policies.max.year, policies.max.month, policies.max.day); if (!max.ok) return max; }
-  if (policies.min !== undefined && policies.max !== undefined && compareDateValues(policies.min, policies.max) > 0) return fail('construction', 'inverted-calendar-bounds', 'Calendar minimum must not follow its maximum.');
+  const { unavailable, min, max } = policies;
+  if (unavailable !== undefined && typeof unavailable !== 'function') return fail('construction', 'invalid-calendar-unavailable-policy', 'Calendar unavailable policy must be a function.');
+  if (min !== undefined) { const valid = tryCreateDateValue(min.year, min.month, min.day); if (!valid.ok) return valid; }
+  if (max !== undefined) { const valid = tryCreateDateValue(max.year, max.month, max.day); if (!valid.ok) return valid; }
+  if (min !== undefined && max !== undefined && compareDateValues(min, max) > 0) return fail('construction', 'inverted-calendar-bounds', 'Calendar minimum must not follow its maximum.');
   return ok(true);
 }
 

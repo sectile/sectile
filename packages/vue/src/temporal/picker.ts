@@ -16,7 +16,7 @@ import type { DateTimeChoiceLimits, DateTimePickerState } from '@sectile/tempora
 import type { DateTimeRangePickerState } from '@sectile/temporal/date-time-range-picker';
 import type { TimeFieldPrecision, TimeValue } from '@sectile/temporal/time-field';
 import { unwrap } from '@sectile/core/result';
-import { createCalendarMonth, createCalendarWeek, createCalendarYear, isCalendarValueAvailable } from '@sectile/temporal/calendar';
+import { createCalendarMonth, createCalendarWeek, createCalendarYear, findCalendarPeriodTarget, isCalendarValueAvailable } from '@sectile/temporal/calendar';
 import { compareDateValues as compare, createDateValue, daysInMonth, tryCreateDateValue } from '@sectile/temporal/date-field';
 import type { FormSubmissionRegistration } from '../form/control.js';
 import {
@@ -125,6 +125,7 @@ interface ResolvedPickerRootProps<Kind extends PickerKind> extends ResolvedPosit
   readonly defaultHighlightedValue?: DateValue;
   readonly referenceDate?: DateValue;
   readonly defaultView: CalendarViewMode;
+  readonly browsePeriods?: boolean;
   readonly disabled: boolean;
   readonly readonly: boolean;
   readonly required: boolean;
@@ -199,6 +200,7 @@ interface Context {
   refresh(): void;
   registerCell(element: HTMLElement, value: DateValue): void;
   move(unit: PickerNavigationUnit, direction: -1 | 1): void;
+  calendarPeriodAvailable(unit: PickerNavigationUnit, direction: -1 | 1): boolean;
   handleGridKey(event: KeyboardEvent): void;
   setViewMode(value: CalendarViewMode): void;
   selectDate(value: DateValue): void;
@@ -241,6 +243,7 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
       highlightedValue: { type: Object as PropType<DateValue>, default: undefined }, defaultHighlightedValue: { type: Object as PropType<DateValue>, default: undefined },
       referenceDate: { type: Object as PropType<DateValue>, default: undefined },
       defaultView: { type: String as PropType<CalendarViewMode>, default: defaultView },
+      ...(kind === 'calendar' ? { browsePeriods: Boolean } : {}),
       disabled: { type: Boolean, default: false }, readonly: { type: Boolean, default: false }, required: { type: Boolean, default: false },
       label: { type: String, default: undefined }, policies: { type: Object as PropType<PickerPoliciesFor<Kind>>, default: undefined },
       ...positionProps,
@@ -612,8 +615,19 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
         setInputComposing,
         refresh: () => connection.value?.refresh(),
         registerCell: (element, value) => connection.value?.setCellAttributes(element, value),
+        calendarPeriodAvailable: (unit, direction) => {
+          if (!runtimeProps.browsePeriods) return true;
+          const { highlightedValue: highlighted, view } = state.value;
+          const target = findCalendarPeriodTarget({ highlighted, view }, unit, direction, runtimeProps.policies as CalendarPolicies | undefined);
+          return target.ok && target.value !== null;
+        },
         move: (unit, direction) => {
           if (!lifecycle.active.value) return;
+          if (kind === 'calendar' && runtimeProps.browsePeriods) {
+            connection.value?.handleEvent({ type: 'browse-period', unit, direction });
+            refresh();
+            return;
+          }
           if (granularity !== 'day' && unit === 'year') {
             connection.value?.handleEvent({
               type: 'navigate-period', unit: granularity,
@@ -958,10 +972,14 @@ export function createPickerMove(unit: PickerNavigationUnit, direction: -1 | 1, 
   return defineComponent({
     name, inheritAttrs: false, props: { as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'button' }, asChild: { type: Boolean, default: false } },
     slots: Object as SlotsType<{ default: (props: PickerRootSlotProps) => VNodeChild }>,
-    setup(props, { attrs, slots }) { const root = useRoot(name); return (): VNodeChild => h(Primitive, mergeProps(attrs, {
-      as: props.as, asChild: props.asChild, type: props.as === 'button' ? 'button' : undefined,
-      disabled: root.state.value.disabled, onClick: () => root.move(unit, direction), 'data-scope': root.scope, 'data-part': part ?? `${direction < 0 ? 'previous' : 'next'}-${unit}`,
-    }), { default: () => slots['default']?.(root.state.value) }); },
+    setup(props, { attrs, slots }) {
+      const root = useRoot(name);
+      const disabled = computed(() => root.state.value.disabled || (root.kind === 'calendar' && !root.calendarPeriodAvailable(unit, direction)));
+      return (): VNodeChild => h(Primitive, mergeProps(attrs, {
+        as: props.as, asChild: props.asChild, type: props.as === 'button' ? 'button' : undefined,
+        disabled: disabled.value, onClick: () => root.move(unit, direction), 'data-scope': root.scope, 'data-part': part ?? `${direction < 0 ? 'previous' : 'next'}-${unit}`,
+      }), { default: () => slots['default']?.(root.state.value) });
+    },
   });
 }
 

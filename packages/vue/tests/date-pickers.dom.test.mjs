@@ -1305,6 +1305,42 @@ test('Vue calendar reprojects cells after month navigation', async () => {
   host.remove();
 });
 
+test('Vue calendar can browse past an unavailable month and disable exhausted controls', async () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const april = { year: 2026, month: 4, day: 30 };
+  const june = { year: 2026, month: 6, day: 1 };
+  const updates = [];
+  const app = createApp({
+    render: () => h(CalendarRoot, {
+      browsePeriods: true, defaultValue: april,
+      policies: { min: april, max: june, unavailable: date => date.month === 5 },
+      'onUpdate:modelValue': next => updates.push(next),
+    }, {
+      default: ({ dates }) => h(CalendarContent, null, { default: () => [
+        h(CalendarNextMonth),
+        h(CalendarGrid, null, { default: () => dates.flat().map(value => h(CalendarCell, {
+          key: `${value.year}-${value.month}-${value.day}`, value,
+        }, () => String(value.day))) }),
+      ] }),
+    }),
+  });
+  try {
+    app.mount(host);
+    await settle();
+    const button = host.querySelector('[data-part="next-month"]');
+    assert.equal(button.disabled, false);
+    button.click();
+    await settle();
+    assert.equal(host.querySelector('[data-calendar-id="2026-06-01"]')?.getAttribute('tabindex'), '0');
+    assert.equal(button.disabled, true);
+    assert.deepEqual(updates, []);
+  } finally {
+    app.unmount();
+    host.remove();
+  }
+});
+
 test('Vue calendar proposes controlled date state across month boundaries', async () => {
   const host = document.createElement('div');
   document.body.append(host);
