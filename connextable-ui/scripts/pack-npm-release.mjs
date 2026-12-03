@@ -29,6 +29,7 @@ const files = new Set(execFileSync("tar", ["-tf", tarball], { encoding: "utf8" }
 const packed = JSON.parse(execFileSync("tar", ["-xOf", tarball, "package/package.json"], { encoding: "utf8" }));
 assert.equal(packed.name, name);
 assert.equal(packed.version, version);
+assert.equal(packed.license, "Apache-2.0");
 assert.equal(packed.publishConfig.access, "public");
 assert.equal(packed.publishConfig.registry, "https://registry.npmjs.org/");
 assert.deepEqual(packed.exports, manifest.exports)
@@ -36,7 +37,14 @@ assert.deepEqual(packed.exports, manifest.exports)
 const exportTargets = Object.values(packed.exports).flatMap(target =>
   typeof target === "string" ? [target] : Object.values(target),
 )
-for (const target of [...exportTargets, "./dist/auto-imports.js", "./dist/public-registry.json", "./README.md"]) {
+for (const target of [
+  ...exportTargets,
+  "./dist/auto-imports.js",
+  "./dist/public-registry.json",
+  "./README.md",
+  "./LICENSE",
+  "./NOTICE",
+]) {
   assert(files.has(`package/${target.slice(2)}`), `Missing packed file: ${target}`);
 }
 for (const [dependency, range] of Object.entries({ ...packed.dependencies, ...packed.peerDependencies })) {
