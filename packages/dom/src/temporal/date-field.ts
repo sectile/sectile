@@ -86,17 +86,19 @@ class DOMDateField implements DateFieldConnection {
     if (this.#options.native === true && (event.key.startsWith('Arrow') || event.key === 'Home' || event.key === 'End')) return;
     const semantic = event.key === 'ArrowUp' ? 'increment-segment' : event.key === 'ArrowDown' ? 'decrement-segment' : event.key === 'Enter' ? 'commit' : event.key === 'Escape' ? 'cancel' : null;
     if (semantic === null) return;
-    if (semantic === 'cancel') {
-      const { value, format, granularity, inputState } = this.getSnapshot().state;
-      if (inputState.snapshot.text === (value === null ? '' : formatDateFieldValue(value, format, granularity))) return;
-    }
+    if (semantic === 'cancel' && !this.#binding.hasDraft(this.#committedText())) return;
     event.preventDefault();
     if (semantic !== 'cancel' && this.#options.native !== true) this.#syncSelection();
     this.handleEvent(semantic);
   };
   readonly #blur = (): void => {
-    if (this.getActive() && this.#editable && !this.#binding.isComposing && !this.handleEvent('commit')) this.handleEvent('cancel');
+    if (this.getActive() && this.#editable && !this.#binding.isComposing
+      && this.#binding.hasDraft(this.#committedText()) && !this.handleEvent('commit')) this.handleEvent('cancel');
   };
+  #committedText(): string {
+    const { value, format, granularity } = this.getSnapshot().state;
+    return value === null ? '' : formatDateFieldValue(value, format, granularity);
+  }
   public constructor(options: DateFieldOptions, runtime: DOMTemporalController<DateFieldState, DateFieldEvent, DateFieldCommand>, valueControlled: boolean, inputControlled: boolean) {
     this.#options = options; this.#runtime = runtime; this.#valueControlled = valueControlled; this.#inputControlled = inputControlled;
     this.#editable = permitsInteraction({ disabled: options.disabled ?? false, readOnly: options.readOnly ?? false }, 'mutate');
@@ -150,8 +152,7 @@ class DOMDateField implements DateFieldConnection {
   public prepareSubmission(): boolean {
     if (!this.getActive() || !this.#editable || this.#options.input.name === '') return true;
     if (this.#binding.isComposing) return false;
-    const text = () => { const { value, format, granularity } = this.getSnapshot().state; return value === null ? '' : formatDateFieldValue(value, format, granularity); };
-    return this.getText() === text() || this.handleEvent('commit') && this.getText() === text();
+    return this.getText() === this.#committedText() || this.handleEvent('commit') && this.getText() === this.#committedText();
   }
   public refresh(): void { const input = this.#options.input; input.type = this.#options.native === true ? 'date' : 'text'; input.inputMode = this.#options.native === true ? '' : 'numeric'; const { format, granularity } = this.getSnapshot().state; const placeholder = this.#options.native === true ? '' : getDateFieldPlaceholder(format, granularity); if (input.placeholder !== placeholder) input.placeholder = placeholder; input.required = this.#options.required ?? this.#options.policies?.required ?? false; setInteractionAttributes(input, this.#options, true, true); if (this.#options.label !== undefined) input.setAttribute('aria-label', this.#options.label); this.#binding.render();
     if (this.#editable && this.#options.prepareForm !== false && this.getActive()) this.#submission(input.form);

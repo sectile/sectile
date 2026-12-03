@@ -117,16 +117,17 @@ class DOMNumberField implements NumberFieldConnection {
       event.preventDefault();
       this.handleEvent('commit');
     } else if (event.key === 'Escape') {
-      const { value, inputState } = this.getSnapshot().state;
-      if (this.#options.disabled || this.#options.readOnly || inputState.snapshot.text === (value ?? '')) return;
+      if (this.#options.disabled || this.#options.readOnly || !this.#hasDraft()) return;
       event.preventDefault();
       this.handleEvent('cancel');
     }
   };
   readonly #blur = (): void => {
-    if (this.#binding.isComposing) return;
+    if (this.#binding.isComposing || !this.#hasDraft()) return;
     if (!this.handleEvent('commit')) this.handleEvent('cancel');
   };
+
+  #hasDraft(): boolean { return this.#binding.hasDraft(this.getSnapshot().state.value ?? ''); }
 
   public constructor(
     options: NumberFieldOptions,

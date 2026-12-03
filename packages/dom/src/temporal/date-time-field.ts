@@ -151,10 +151,7 @@ class DOMDateTimeField implements DateTimeFieldConnection {
             ? 'cancel'
             : null;
     if (semantic === null) return;
-    if (semantic === 'cancel') {
-      const { value, format, inputState } = this.getSnapshot().state;
-      if (inputState.snapshot.text === (value === null ? '' : formatDateTimeFieldValue(value, format))) return;
-    }
+    if (semantic === 'cancel' && !this.#hasDraft()) return;
     event.preventDefault();
     if (semantic !== 'cancel' && this.#options.native !== true) {
       this.#syncSelection();
@@ -163,8 +160,12 @@ class DOMDateTimeField implements DateTimeFieldConnection {
   };
 
   readonly #blur = (): void => {
-    if (this.getActive() && this.#editable && !this.#binding.isComposing && !this.handleEvent('commit')) this.handleEvent('cancel');
+    if (this.getActive() && this.#editable && !this.#binding.isComposing && this.#hasDraft() && !this.handleEvent('commit')) this.handleEvent('cancel');
   };
+  #hasDraft(): boolean {
+    const { value, format } = this.getSnapshot().state;
+    return this.#binding.hasDraft(value === null ? '' : formatDateTimeFieldValue(value, format));
+  }
 
   public constructor(
     options: DateTimeFieldOptions,

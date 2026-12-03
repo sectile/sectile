@@ -239,12 +239,7 @@ class DOMRangeField<Value, Range extends RangeValue<Value>, State extends RangeS
     if (event.defaultPrevented || !this.#active || !this.#editable || this.#bindings[endpoint]?.isComposing || event.isComposing) return;
     const semantic = event.key === 'ArrowUp' ? 'increment-segment' : event.key === 'ArrowDown' ? 'decrement-segment' : event.key === 'Enter' ? 'commit' : event.key === 'Escape' ? 'cancel' : null;
     if (semantic === null) return;
-    if (semantic === 'cancel') {
-      const { start, end } = this.getSnapshot().state;
-      const hasDraft = ({ inputState, value, format }: EndpointState<Value, Format>): boolean =>
-        inputState.snapshot.text !== (value === null ? '' : this.#adapter.format(value, format));
-      if (!hasDraft(start) && !hasDraft(end)) return;
-    }
+    if (semantic === 'cancel' && !this.#hasDraft('start') && !this.#hasDraft('end')) return;
     event.preventDefault();
     if (semantic !== 'cancel') {
       this.handleEvent({ type: 'field', endpoint, event: { type: 'text', event: nativeFieldSelectionEvent(this.#input(endpoint)) } });
@@ -252,8 +247,13 @@ class DOMRangeField<Value, Range extends RangeValue<Value>, State extends RangeS
     this.handleEvent(semantic === 'cancel' ? 'cancel' : { type: 'field', endpoint, event: semantic });
   }
   #commitOrCancel(endpoint: Endpoint): void {
-    if (this.#active && this.#editable && !this.#bindings[endpoint]?.isComposing && !this.handleEvent({ type: 'field', endpoint, event: 'commit' })) {
+    if (this.#active && this.#editable && !this.#bindings[endpoint]?.isComposing
+      && this.#hasDraft(endpoint) && !this.handleEvent({ type: 'field', endpoint, event: 'commit' })) {
       this.handleEvent({ type: 'field', endpoint, event: 'cancel' });
     }
+  }
+  #hasDraft(endpoint: Endpoint): boolean {
+    const { value, format } = this.getSnapshot().state[endpoint];
+    return this.#bindings[endpoint]?.hasDraft(value === null ? '' : this.#adapter.format(value, format)) === true;
   }
 }

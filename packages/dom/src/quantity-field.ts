@@ -147,18 +147,20 @@ class DOMQuantityField implements QuantityFieldConnection {
     if (event.defaultPrevented || this.#binding.isComposing || event.isComposing) return;
     if (event.key === 'Enter') { event.preventDefault(); this.handleEvent('commit'); }
     else if (event.key === 'Escape') {
-      if (this.#options.disabled || this.#options.readOnly) return;
-      const { quantity, displayUnit, inputState } = this.getSnapshot().state;
-      const accepted = tryCreateQuantityFieldState(this.#options.policies, quantity, displayUnit);
-      if (!accepted.ok || inputState.snapshot.text === accepted.value.inputState.snapshot.text) return;
+      if (this.#options.disabled || this.#options.readOnly || !this.#hasDraft()) return;
       event.preventDefault();
       this.handleEvent('cancel');
     }
   };
   readonly #blur = (): void => {
-    if (this.#binding.isComposing) return;
+    if (this.#binding.isComposing || !this.#hasDraft()) return;
     if (!this.handleEvent('commit')) this.handleEvent('cancel');
   };
+  #hasDraft(): boolean {
+    const { quantity, displayUnit } = this.getSnapshot().state;
+    const accepted = tryCreateQuantityFieldState(this.#options.policies, quantity, displayUnit);
+    return accepted.ok && this.#binding.hasDraft(accepted.value.inputState.snapshot.text);
+  }
   readonly #unitChange = (): void => {
     const unit = this.#options.unitSelect?.value;
     if (unit !== undefined) this.handleEvent({ type: 'set-display-unit', unit });

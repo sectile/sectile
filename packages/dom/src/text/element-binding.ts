@@ -92,6 +92,13 @@ export class DOMTextElementBinding implements EventListenerObject {
   }
   public get isActive(): boolean { return this.#active; }
 
+  public hasDraft(committedText: string): boolean {
+    // A rejected IME update can still be visible after the composition ends.
+    // Date and time input types can normalize the assigned canonical text.
+    return this.#getState().snapshot.text !== committedText
+      || (this.#element.type === 'text' && this.#element.value !== committedText);
+  }
+
   public handleBeforeInput(_event: InputEvent): boolean {
     return false;
   }

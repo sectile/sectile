@@ -37,6 +37,7 @@ export class TemporalFieldBinding {
 
   get isActive(): boolean { return this.#binding.isActive; }
   get isComposing(): boolean { return this.#binding.isComposing; }
+  hasDraft(committedText: string): boolean { return this.#binding.hasDraft(committedText); }
   render(): void {
     if (this.#pending !== null && this.#options.element.value !== this.#options.getState().snapshot.text) this.#pending = null;
     this.#binding.render();

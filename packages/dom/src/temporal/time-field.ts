@@ -44,18 +44,19 @@ class DOMTimeField implements TimeFieldConnection {
     const decrement = key === 'ArrowDown';
     const semantic = increment ? 'increment-segment' : decrement ? 'decrement-segment' : key === 'Enter' ? 'commit' : key === 'Escape' ? 'cancel' : null;
     if (semantic !== null) {
-      if (semantic === 'cancel') {
-        const { value, format, inputState } = this.getSnapshot().state;
-        if (inputState.snapshot.text === (value === null ? '' : formatTimeFieldValue(value, format))) return;
-      }
+      if (semantic === 'cancel' && !this.#hasDraft()) return;
       event.preventDefault();
       if (semantic !== 'cancel' && this.#options.native !== true) this.#syncSelection();
       this.handleEvent(semantic);
     }
   };
   readonly #blur = (): void => {
-    if (this.getActive() && this.#editable && !this.#binding.isComposing && !this.handleEvent('commit')) this.handleEvent('cancel');
+    if (this.getActive() && this.#editable && !this.#binding.isComposing && this.#hasDraft() && !this.handleEvent('commit')) this.handleEvent('cancel');
   };
+  #hasDraft(): boolean {
+    const { value, format } = this.getSnapshot().state;
+    return this.#binding.hasDraft(value === null ? '' : formatTimeFieldValue(value, format));
+  }
   public constructor(options: TimeFieldOptions, runtime: DOMTemporalController<TimeFieldState, TimeFieldEvent, TimeFieldCommand>, valueControlled: boolean, inputControlled: boolean) { this.#options = options; this.#runtime = runtime; this.#valueControlled = valueControlled; this.#inputControlled = inputControlled;
     this.#editable = permitsInteraction({ disabled: options.disabled ?? false, readOnly: options.readOnly ?? false }, 'mutate');
     this.#binding = new TemporalFieldBinding({
