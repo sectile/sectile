@@ -1,9 +1,13 @@
 .ui-file-input {
   position: relative;
   display: grid;
-  gap: var(--ui-space-sm);
   inline-size: 100%;
   min-inline-size: 0;
+}
+
+.ui-file-input > .ui-file-input__hint,
+.ui-file-input > :where([data-scope="file-input"][data-part="trigger"]) + .ui-file-input__options {
+  margin-block-start: var(--ui-space-sm);
 }
 
 .ui-file-input[data-inline-file] {
@@ -108,7 +112,23 @@
   padding-inline: var(--ui-space-xs);
 }
 
+.ui-file-input__section {
+  display: grid;
+  align-items: start;
+  grid-template-rows: minmax(0, 0fr);
+}
+
+.ui-file-input__section[data-open] {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.ui-file-input__section:not([data-open]),
+.ui-file-input__section:has(> .ui-file-section-enter-active) {
+  overflow: clip;
+}
+
 .ui-file-input__error {
+  margin-block-start: var(--ui-space-sm);
   color: var(--ui-color-danger);
 }
 
@@ -117,12 +137,9 @@
   gap: var(--ui-space-xs);
   min-inline-size: 0;
   margin: 0;
+  margin-block-start: var(--ui-space-sm);
   padding: 0;
   list-style: none;
-}
-
-.ui-file-input__files:not(:has(> li:not(.ui-file-leave-active))) {
-  display: none;
 }
 
 .ui-file-leave-active {
@@ -145,6 +162,20 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .ui-file-input__section {
+    transition: grid-template-rows var(--ui-motion-standard) var(--ui-ease-out);
+  }
+
+  .ui-file-section-enter-active,
+  .ui-file-section-leave-active {
+    transition: opacity var(--ui-motion-standard) var(--ui-ease-out);
+  }
+
+  .ui-file-section-enter-from,
+  .ui-file-section-leave-to {
+    opacity: 0;
+  }
+
   .ui-file-enter-active,
   .ui-file-move {
     transition: transform var(--ui-motion-standard) var(--ui-ease-out);

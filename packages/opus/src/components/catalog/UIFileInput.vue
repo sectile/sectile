@@ -106,6 +106,10 @@ function focusTrigger() {
   if (button instanceof HTMLElement) button.focus();
 }
 
+function hideLeavingSection(element: Element) {
+  element.setAttribute("inert", "");
+}
+
 function enter(event: DragEvent, state: FileInputSlotProps) {
   if (!state.disabled && !state.readonly && event.dataTransfer?.types.includes("Files")) dragging.value = true;
 }
@@ -228,19 +232,27 @@ defineExpose({
           <small v-if="(variant === 'compact' || state.readonly) && hint" :id="`${id}-hint`" class="ui-file-input__hint">{{ hint }}</small>
         </div>
       </template>
-      <p v-if="state.error" :id="`${id}-error`" class="ui-file-input__error" role="alert">
-        {{ errors[state.error.code] ?? '파일을 선택하지 못했습니다.' }}
-      </p>
-      <TransitionGroup v-if="!inlineFile" tag="ul" name="ui-file" class="ui-file-input__files" aria-label="선택한 파일">
-        <li v-for="({ file, key }, index) in fileRows(state.files)" :key="key">
-          <UIFileRow :file="file" :size="size" :preview="preview" v-bind="inputStateAttrs(state.disabled, state.readonly)">
-            <template v-if="$slots['file-name']" #name><slot name="file-name" :file="file" /></template>
-            <template v-if="clearable && !state.disabled && !state.readonly" #actions>
-              <UIClearButton :label="`${file.name} 제거`" @click="remove(index, state)" />
-            </template>
-          </UIFileRow>
-        </li>
-      </TransitionGroup>
+      <div class="ui-file-input__section" :data-open="!!state.error || undefined">
+        <Transition name="ui-file-section" @before-leave="hideLeavingSection">
+          <p v-if="state.error" :id="`${id}-error`" class="ui-file-input__error" role="alert">
+            {{ errors[state.error.code] ?? '파일을 선택하지 못했습니다.' }}
+          </p>
+        </Transition>
+      </div>
+      <div v-if="!inlineFile" class="ui-file-input__section" :data-open="state.files.length > 0 || undefined">
+        <Transition name="ui-file-section" @before-leave="hideLeavingSection">
+          <TransitionGroup v-if="state.files.length" tag="ul" name="ui-file" class="ui-file-input__files" aria-label="선택한 파일">
+            <li v-for="({ file, key }, index) in fileRows(state.files)" :key="key">
+              <UIFileRow :file="file" :size="size" :preview="preview" v-bind="inputStateAttrs(state.disabled, state.readonly)">
+                <template v-if="$slots['file-name']" #name><slot name="file-name" :file="file" /></template>
+                <template v-if="clearable && !state.disabled && !state.readonly" #actions>
+                  <UIClearButton :label="`${file.name} 제거`" @click="remove(index, state)" />
+                </template>
+              </UIFileRow>
+            </li>
+          </TransitionGroup>
+        </Transition>
+      </div>
     </div>
   </FileInputRoot>
 </template>
