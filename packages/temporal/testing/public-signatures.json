@@ -75,11 +75,11 @@
       "types": "dist/pickers/period/year-range.d.ts"
     }
   ],
-  "fingerprint": "9c800f55aed777e929c0021bd8804acfd0a11bbc8395283ecb9ebd789e7b6f78",
+  "fingerprint": "04a898a0a4c3622eae6c75a5e656c6a5fe592aab81d7eeb72de45cfa2f596f46",
   "files": [
     {
       "path": "dist/calendar.d.ts",
-      "sha256": "c507411f1d663b83e491c980c8a2103e08aa84c1200dcf83a45fe04143de1377"
+      "sha256": "251177fa5ad155187ce7c96f959a1977f5234d94dcfa876a6da328337fbe4d70"
     },
     {
       "path": "dist/error.d.ts",

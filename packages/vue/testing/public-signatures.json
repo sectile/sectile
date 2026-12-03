@@ -203,6 +203,10 @@
       "types": "dist/reorder.d.ts"
     },
     {
+      "subpath": "./scroll-spy",
+      "types": "dist/scroll-spy.d.ts"
+    },
+    {
       "subpath": "./select",
       "types": "dist/select.d.ts"
     },
@@ -371,7 +375,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "7bf5b54d24728d134c8f3f41f09af69a12819fe8db139ae7477265920acab1cb",
+  "fingerprint": "4c36083726f50151de5c4c7fa1ba3ea6b381901b45fa6ebf285e3dfaa2ad6d7c",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -614,6 +618,10 @@
       "sha256": "22304d08ea54ff7adb524ae66b22e42bbb4c6d315c9716db21dc508bbf2eaadb"
     },
     {
+      "path": "dist/scroll-spy.d.ts",
+      "sha256": "6f791292ecb2aebd619802b227940a13d614d0c87454cc524d4700aea8c45023"
+    },
+    {
       "path": "dist/select.d.ts",
       "sha256": "0b0e4b13b99bc6ffb567b7f8eee43e54eec9f6fb14ac25ecd0847b83ff95dcd4"
     },
@@ -679,7 +687,7 @@
     },
     {
       "path": "dist/temporal/calendar.d.ts",
-      "sha256": "23b17c8ea3869452360d9d259b5f7fb0a85e853eab17a5576a9c479a75539dd9"
+      "sha256": "9980b744a914104a7a87a014fb39c82ec777716555691cfb17fb7770a4c286d7"
     },
     {
       "path": "dist/temporal/capability.d.ts",
@@ -735,7 +743,7 @@
     },
     {
       "path": "dist/temporal/picker.d.ts",
-      "sha256": "02ffdc4cd0710e05474226d7f50b930ac87f6982f88a3f6aa5053d3e792c1716"
+      "sha256": "59952c324695edf34f0bb2496c4d81dcf3b635f59cf683a307fe15a5eaa79c96"
     },
     {
       "path": "dist/temporal/range-calendar.d.ts",

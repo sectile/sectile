@@ -9,6 +9,9 @@ test('Chart has one renderer-neutral workspace dependency and focused exports', 
   assert.equal(manifest.sideEffects, false);
   assert.deepEqual(
     Object.keys(manifest.exports),
-  ['.', './model', './result', './scale', './projection', './query', './interaction', './controller', './contract', './layout', './definition', './view', './package.json'],
+    [
+      '.', './candlestick', './model', './result', './scale', './projection', './query',
+      './interaction', './controller', './contract', './layout', './definition', './view', './package.json',
+    ],
   );
 });

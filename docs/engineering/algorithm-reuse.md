@@ -2,7 +2,7 @@
 
 > Generated from `verification/algorithm-reuse/manifest.json` and all 9 package source trees.
 
-Findings: 533; migration owners: WI-020, WI-027, WI-040.
+Findings: 534; migration owners: WI-020, WI-027, WI-040.
 
 ## Classifications
 
@@ -11,7 +11,7 @@ Findings: 533; migration owners: WI-020, WI-027, WI-040.
 | bounded-small | 39 |
 | migration-required | 64 |
 | result-proportional | 187 |
-| reuse | 243 |
+| reuse | 244 |
 
 ## Categories
 
@@ -19,7 +19,7 @@ Findings: 533; migration owners: WI-020, WI-027, WI-040.
 |---|---:|
 | controller-connection-rebuild | 36 |
 | discarded-canonical-index | 63 |
-| measurement-authority | 51 |
+| measurement-authority | 52 |
 | private-algorithm-bypass | 4 |
 | raw-full-domain-scan | 328 |
 | repeated-immutable-view | 13 |
@@ -84,7 +84,7 @@ Findings: 533; migration owners: WI-020, WI-027, WI-040.
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/switch.ts:133` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/tabs.ts:144` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/tags-input.ts:201` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/temporal/picker.ts:699` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/temporal/picker.ts:713` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/text.ts:339` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/toast.ts:219` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/toggle-button.ts:83` | controller-rebuild |
