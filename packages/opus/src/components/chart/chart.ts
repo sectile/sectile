@@ -67,6 +67,7 @@ interface UIChartComponent {
       tooltip?: (datum: ChartTooltipDatum<ID>) => VNodeChild;
     };
     readonly controller: ShallowRef<ChartRootSlotProps<ID>["controller"]>;
+    getCanvas(): HTMLCanvasElement | null;
     getDeclarationDiagnostics: ChartInstance["getDeclarationDiagnostics"];
     refresh: ChartInstance["refresh"];
   };
@@ -96,11 +97,19 @@ function themedRoot(
         onError: ["onReport:error", errorEvent],
       });
       const root = shallowRef<(ChartInstance & { $el: HTMLElement }) | null>(null);
+      function getCanvas() {
+        const element = root.value?.$el;
+        if (!element) return null;
+        for (const canvas of element.querySelectorAll<HTMLCanvasElement>('canvas[data-scope="chart"][data-part="renderer"]')) {
+          if (canvas.closest('[data-scope="chart"][data-part="root"]') === element) return canvas;
+        }
+        return null;
+      }
       const theme = useThemeScope();
       const useTheme = props.dom?.renderer === undefined && props.dom?.renderStyle === undefined;
       const renderer = useTheme
         ? createUIChartRenderer(
-          () => root.value?.$el.querySelector<HTMLCanvasElement>('canvas[data-scope="chart"][data-part="renderer"]') ?? null,
+          getCanvas,
           () => props.fill === "area",
           () => (boundController ?? unref(root.value?.controller))?.getSnapshot().state,
           () => props.candlesticks,
@@ -112,6 +121,7 @@ function themedRoot(
 
       expose({
         get controller() { return root.value?.controller ?? null; },
+        getCanvas,
         getDeclarationDiagnostics: () => root.value?.getDeclarationDiagnostics?.(),
         refresh: () => root.value?.refresh?.(),
       });

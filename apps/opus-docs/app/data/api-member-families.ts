@@ -13,6 +13,7 @@ const chart: Readonly<Record<string, string>> = {
   "@update:view": "이동이나 확대 후 차트의 새 표시 범위를 전달합니다.",
   "@dispatch:command": "차트 상호작용에서 발생한 명령과 해당 데이터를 전달합니다.",
   getDeclarationDiagnostics: "등록한 축과 계열 선언의 진단 결과를 반환합니다.",
+  getCanvas: "현재 차트의 렌더링 캔버스를 반환합니다.",
   refresh: "현재 선언과 데이터로 차트를 다시 계산합니다.",
   axis: "이 보기 또는 탐색 조작을 적용할 축의 식별자를 지정합니다.",
   axes: "이동이나 확대를 적용할 축의 식별자 목록을 지정합니다.",
