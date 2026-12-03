@@ -174,10 +174,12 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
       if (!this.getActive() || event.defaultPrevented) return;
       let kind = options.kind;
       // Browser focus is input; Core remains the owner of the accepted cursor.
-      const target = this.#findItemTarget(event), before = this.getSnapshot().state.cursor.current;
-      if (target !== undefined && target !== before && !this.handleEvent({ type: 'focus', id: target })) return;
+      const before = this.getSnapshot().state;
+      if (event.key === 'Escape' && (event.isComposing || !before.open || (kind !== 'menu-button' && before.openPath.length === 0))) return;
+      const target = this.#findItemTarget(event);
+      if (target !== undefined && target !== before.cursor.current && !this.handleEvent({ type: 'focus', id: target })) return;
       if (!this.getActive()) return;
-      if (event.key === 'Escape' && (event.isComposing || this.#layer?.hasEscapeInput(event))) return;
+      if (event.key === 'Escape' && this.#layer?.hasEscapeInput(event)) return;
       if (kind === 'menubar' || kind === 'navigation-menu') {
         const current = this.getSnapshot().state.cursor.current;
         if (current !== null && this.#tree.parentOf(current) !== null) kind = 'menu';

@@ -429,6 +429,7 @@ class DOMListboxConnection<ID extends StableID> implements ListboxConnection<ID>
   }
 
   public handleKeyboardEvent(event: KeyboardEvent): boolean {
+    if (event.defaultPrevented) return false;
     const semanticEvent = toListboxEvent<ID>(event, this.#orientation, this.#direction);
     const query = printableKey(event);
     if (semanticEvent === null && (query === null || !this.#typeaheadEnabled)) return false;
@@ -623,7 +624,7 @@ class DOMListboxController<ID extends StableID> implements ListboxController<ID>
     const mapped = toListboxEvent<ID>(input, this.#orientation, this.#direction);
     const event = mapped === 'activate' && this.#activationMode === 'toggle'
       ? 'toggle'
-      : mapped === 'clear' && !this.#clearOnEscape ? null : mapped;
+      : mapped === 'clear' && (!this.#clearOnEscape || this.#runtime.getSnapshot().state.selection.selected.length === 0) ? null : mapped;
     if (event !== null) return this.handleEvent(event, expectedRevision);
     const queryPart = printableKey(input);
     if (queryPart === null || this.#typeahead === undefined) {

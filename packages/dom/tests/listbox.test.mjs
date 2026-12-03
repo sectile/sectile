@@ -10,6 +10,17 @@ import {
 } from '../.verification-dist/listbox.js';
 import { createSequence } from '@sectile/core/sequence';
 
+test('Escape clears a selection and leaves an empty listbox unchanged', () => {
+  const connection = createListbox({ root: new FakeElement(), items: ['a'], defaultValue: ['a'] });
+  try {
+    assert.equal(connection.handleKeyboardEvent(keyboardEvent('Escape')), true);
+    const cleared = connection.getSnapshot();
+    assert.deepEqual(cleared.state.selection.selected, []);
+    assert.equal(connection.handleKeyboardEvent(keyboardEvent('Escape')), false);
+    assert.equal(connection.getSnapshot(), cleared);
+  } finally { connection.destroy(); }
+});
+
 test('DOM listbox facade owns construction, keyboard dispatch, ARIA, and activation', async () => {
   const root = new FakeElement();
   root.setAttribute('aria-label', 'Authored name');

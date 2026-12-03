@@ -9,6 +9,25 @@ import { readPositionSourceRegistryDiagnostics } from '../.verification-dist/ove
 import { createMenubar } from '../.verification-dist/menubar.js';
 import { createNavigationMenu } from '../.verification-dist/navigation-menu.js';
 
+test('inline menus claim Escape only when a submenu is open', async () => {
+  for (const create of [createMenu, createMenubar, createNavigationMenu]) {
+    const { window, root, file, child, submenu } = menuDOM(600, 400);
+    const menu = create({ root, items: [{ id: 'file', parentID: null }, { id: 'open', parentID: 'file' }], defaultHighlightedValue: 'file' });
+    const escape = element => element.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    try {
+      menu.setItemAttributes(file, 'file'); menu.setItemAttributes(child, 'open'); menu.setSubmenuAttributes(submenu, 'file');
+      const closed = menu.getSnapshot();
+      assert.equal(escape(file), true);
+      assert.equal(menu.getSnapshot(), closed);
+      menu.handleEvent('open-submenu');
+      await settlePosition(window);
+      assert.equal(escape(child), false);
+      assert.deepEqual(menu.getSnapshot().state.openPath, []);
+      assert.equal(escape(file), true);
+    } finally { menu.destroy(); window.close(); }
+  }
+});
+
 test('submenu release restores a preexisting SSR control relationship', () => {
   const root = new FakeElement(), anchor = new FakeElement(), panel = new FakeElement();
   anchor.setAttribute('aria-controls', 'server-panel'); panel.id = 'server-panel'; panel.setAttribute('id', 'server-panel');
