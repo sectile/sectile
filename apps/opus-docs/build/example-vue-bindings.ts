@@ -118,7 +118,8 @@ export function exampleVueBindingEdits(source: string, descriptor: SFCDescriptor
         }
         if (props.some((prop, index) => prop.loc.source !== attributes[index])) {
           const text = props.map((prop, index) => {
-            const gap = index ? source.slice(props[index - 1].loc.end.offset, prop.loc.start.offset) : "";
+            const previous = props[index - 1];
+            const gap = previous ? source.slice(previous.loc.end.offset, prop.loc.start.offset) : "";
             return gap + attributes[index];
           }).join("");
           edits.push({ start: props[0]!.loc.start.offset, end: props.at(-1)!.loc.end.offset, text });
