@@ -197,7 +197,7 @@ class DOMCascadeSelectConnection<ID extends StableID> implements CascadeSelectCo
       toEvent: (event) => {
         const target = event.target;
         if (target != null && target !== options.root && target !== options.trigger && !options.popup.contains(target as Node)) return null;
-        if (event.key === 'Escape' && this.#layer.hasEscapeInput(event)) return null;
+        if (event.key === 'Escape' && (!this.getSnapshot().state.open || this.#layer.hasEscapeInput(event))) return null;
         // Closed native triggers activate through their click, not item selection.
         if (target === options.trigger && !this.getSnapshot().state.open && (event.key === 'Enter' || event.key === ' ')) return null;
         return toCascadeSelectEvent(event, options.direction);

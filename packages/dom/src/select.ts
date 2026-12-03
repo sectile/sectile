@@ -66,6 +66,7 @@ class DOMSelectConnection<ID extends StableID> implements SelectConnection<ID> {
   #focusGeneration = 0;
   #pendingFocus: ID | null = null;
   #focusQueued = false;
+  #restoreFocusOnClose = false;
   readonly #visibility: HiddenBinding | undefined;
   readonly #options: SelectOptions<ID>; readonly #domain: Sequence<ID>; readonly #runtime: SemanticController<SelectState<ID>, SelectEvent<ID>, SelectEffect<ID>>; readonly #disabled: ReadonlySet<ID>; readonly #controlled: { value: boolean; highlighted: boolean; open: boolean }; readonly #triggerClick: () => void; readonly #keydown: (event: KeyboardEvent) => void; readonly #click: (event: MouseEvent) => void; readonly #layer: DOMLayerBinding; readonly #position: PositionConnection; #typeahead = ''; #typeaheadTimer: ReturnType<typeof setTimeout> | undefined; #active = true; #publishedRevision: number;
   constructor(options: SelectOptions<ID>, domain: Sequence<ID>, runtime: SemanticController<SelectState<ID>, SelectEvent<ID>, SelectEffect<ID>>, disabled: ReadonlySet<ID>, controlled: { value: boolean; highlighted: boolean; open: boolean }) {
@@ -74,7 +75,7 @@ class DOMSelectConnection<ID extends StableID> implements SelectConnection<ID> {
     this.#domain = domain; this.#runtime = runtime; this.#disabled = disabled; this.#controlled = controlled;
     this.#layer = createDOMLayerBinding({ surface: options.popup, owner: options.trigger, dismissOnInteractOutside: true,
       ...(options.layerHost === undefined ? {} : { layerHost: options.layerHost }),
-      readOpen: () => this.#runtime.getSnapshot().state.open, close: () => { this.handleEvent('close'); },
+      readOpen: () => this.#runtime.getSnapshot().state.open, close: reason => { this.#close(reason === 'escape'); },
       presentation: { suspend: () => { this.#suspendResources(); }, resume: () => { this.#bindNative(); this.#render(); } },
     });
     this.#position = options.position === false ? manualPositionConnection : createPosition({ root: options.popup, reference: options.trigger,
@@ -86,8 +87,15 @@ class DOMSelectConnection<ID extends StableID> implements SelectConnection<ID> {
     if (options.label !== undefined) { options.trigger.setAttribute('aria-label', options.label); options.popup.setAttribute('aria-label', options.label); }
     this.#triggerClick = () => { this.handleEvent('toggle'); };
     this.#keydown = (event) => {
-      if (event.defaultPrevented || event.isComposing || (event.key === 'Escape' && this.#layer.hasEscapeInput(event))) return;
-      const isClosedTriggerActivation = event.target === options.trigger && !this.#runtime.getSnapshot().state.open && (event.key === 'Enter' || event.key === ' ');
+      if (event.defaultPrevented || event.isComposing) return;
+      const open = this.#runtime.getSnapshot().state.open;
+      if (event.key === 'Escape') {
+        if (!open || this.#layer.hasEscapeInput(event) || event.altKey || event.ctrlKey || event.metaKey) return;
+        event.preventDefault();
+        this.#close(true);
+        return;
+      }
+      const isClosedTriggerActivation = event.target === options.trigger && !open && (event.key === 'Enter' || event.key === ' ');
       const semantic = isClosedTriggerActivation ? 'open' : toSelectEvent<ID>(event);
       if (semantic !== null) { event.preventDefault(); this.handleEvent(semantic); return; }
       if (isTypeaheadKey(event)) { const target = this.#typeaheadTarget(event.key); if (target !== null) { event.preventDefault(); this.handleEvent({ type: 'focus', id: target }); } }
@@ -113,6 +121,10 @@ class DOMSelectConnection<ID extends StableID> implements SelectConnection<ID> {
     if (this.#pendingFocus === id) this.#scheduleFocus();
   }
   handleEvent(event: SelectEvent<ID>): boolean { return this.#runtime.handle(event).ok; }
+  #close(restoreFocus: boolean): void {
+    this.#restoreFocusOnClose = restoreFocus;
+    this.handleEvent('close');
+  }
   complete(effects: readonly SelectEffect<ID>[]): void {
     let firstError: unknown; let hasError = false;
     try { this.#render(); } catch (error) { hasError = true; firstError = error; }
@@ -133,6 +145,7 @@ class DOMSelectConnection<ID extends StableID> implements SelectConnection<ID> {
     this.#focusGeneration++;
     this.#pendingFocus = null;
     this.#focusQueued = false;
+    this.#restoreFocusOnClose = false;
     this.#active = false; let failed = false, failure: unknown;
     try { this.#layer.disconnect(); } catch (error) { failed = true; failure = error; }
     try { this.#visibility?.disconnect(); } catch (error) { if (!failed) { failed = true; failure = error; } }
@@ -146,6 +159,7 @@ class DOMSelectConnection<ID extends StableID> implements SelectConnection<ID> {
     this.#focusGeneration++;
     this.#pendingFocus = null;
     this.#focusQueued = false;
+    this.#restoreFocusOnClose = false;
     if (this.#typeaheadTimer !== undefined) clearTimeout(this.#typeaheadTimer);
     this.#typeaheadTimer = undefined; this.#typeahead = '';
     this.#options.trigger.removeEventListener('click', this.#triggerClick); this.#options.trigger.removeEventListener('keydown', this.#keydown);
@@ -160,9 +174,18 @@ class DOMSelectConnection<ID extends StableID> implements SelectConnection<ID> {
     if (!this.#active) return;
     const state = this.#runtime.getSnapshot().state;
     const open = state.open;
+    const { popup, trigger } = this.#options;
+    const document = popup.ownerDocument;
+    const restoreFocus = !open && this.#restoreFocusOnClose && document?.activeElement != null
+      && popup.contains(document.activeElement);
+    if (!open) this.#restoreFocusOnClose = false;
     if (!open || state.choice.cursor.current !== this.#pendingFocus) this.#pendingFocus = null;
-    this.#options.trigger.setAttribute('aria-expanded', String(open)); this.#visibility?.setHidden(!this.getActive() || !open);
+    trigger.setAttribute('aria-expanded', String(open)); this.#visibility?.setHidden(!this.getActive() || !open);
     this.#layer.sync(); if (this.getActive()) this.#position.update();
+    if (restoreFocus && this.getActive() && !this.#runtime.getSnapshot().state.open) {
+      const focused = document.activeElement;
+      if (focused === null || focused === document.body || popup.contains(focused)) trigger.focus({ preventScroll: true });
+    }
   }
   #scheduleFocus(): void {
     if (this.#focusQueued || this.#pendingFocus === null || !this.getActive()) return;
@@ -187,6 +210,6 @@ class DOMSelectConnection<ID extends StableID> implements SelectConnection<ID> {
   #publishUpdate(): void { const revision = this.#runtime.getSnapshot().revision; if (revision === this.#publishedRevision) return; this.#publishedRevision = revision; this.#options.onUpdate?.(); }
   #typeaheadTarget(key: string): ID | null { if (this.#options.textValue === undefined) return null; if (this.#typeaheadTimer !== undefined) clearTimeout(this.#typeaheadTimer); this.#typeahead += normalizeTypeahead(key); const repeated = [...this.#typeahead].every((character) => character === this.#typeahead[0]); const query = repeated ? this.#typeahead[0] ?? '' : this.#typeahead; this.#typeaheadTimer = setTimeout(() => { this.#typeahead = ''; this.#typeaheadTimer = undefined; }, this.#options.typeaheadTimeoutMs ?? 700); const current = this.#runtime.getSnapshot().state.choice.cursor.current; const start = current === null ? 0 : (this.#domain.indexOf(current) ?? -1) + 1; for (let offset = 0; offset < this.#domain.size; offset += 1) { const id = this.#domain.at((start + offset) % this.#domain.size); if (id === null || this.#disabled.has(id) || this.#options.policies?.eligible?.(id) === false) continue; if (normalizeTypeahead(this.#options.textValue(id)).startsWith(query)) return id; } return null; }
 }
-function toSelectEvent<ID extends StableID>(input: KeyboardEvent): SelectEvent<ID> | null { if (input.altKey || input.ctrlKey || input.metaKey) return null; if (input.key === 'ArrowDown') return 'next'; if (input.key === 'ArrowUp') return 'previous'; if (input.key === 'Home') return 'first'; if (input.key === 'End') return 'last'; if (input.key === 'Enter' || input.key === ' ') return 'select'; if (input.key === 'Escape') return 'close'; return null; }
+function toSelectEvent<ID extends StableID>(input: KeyboardEvent): SelectEvent<ID> | null { if (input.altKey || input.ctrlKey || input.metaKey) return null; if (input.key === 'ArrowDown') return 'next'; if (input.key === 'ArrowUp') return 'previous'; if (input.key === 'Home') return 'first'; if (input.key === 'End') return 'last'; if (input.key === 'Enter' || input.key === ' ') return 'select'; return null; }
 function isTypeaheadKey(input: KeyboardEvent): boolean { return !input.altKey && !input.ctrlKey && !input.metaKey && input.key.length === 1 && input.key !== ' '; }
 function normalizeTypeahead(value: string): string { return value.normalize('NFKD').toLowerCase(); }

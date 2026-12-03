@@ -753,3 +753,31 @@ test('a target that replaces the top layer cannot retarget the same Escape', () 
     assert.equal(lower.getSnapshot().state.open, true);
   } finally { upper.destroy(); lower.destroy(); window.close(); }
 });
+
+test('Select returns focus on accepted Escape and leaves Escape available when closed', () => {
+  for (const controlled of [false, true]) {
+    const window = new Window(), document = window.document;
+    const root = document.createElement('section'), popup = document.createElement('div');
+    const trigger = document.createElement('button'), item = document.createElement('button');
+    popup.append(item); root.append(trigger, popup); document.body.append(root);
+    const changes = [];
+    const select = createSelect({ root, popup, trigger, items: ['a'], position: false, onOpenChange: open => changes.push(open),
+      ...(controlled ? { open: true } : { defaultOpen: true }) });
+    select.setItemAttributes(item, 'a');
+    const escape = target => target.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    try {
+      item.focus();
+      assert.equal(escape(item), false);
+      assert.deepEqual(changes, [false]);
+      if (controlled) {
+        assert.equal(select.getSnapshot().state.open, true);
+        assert.equal(document.activeElement, item);
+        assert.equal(select.syncControlledValues({ open: false }).ok, true);
+      }
+      assert.equal(select.getSnapshot().state.open, false);
+      assert.equal(document.activeElement, trigger);
+      assert.equal(escape(trigger), true);
+      assert.deepEqual(changes, [false]);
+    } finally { select.destroy(); window.close(); }
+  }
+});
