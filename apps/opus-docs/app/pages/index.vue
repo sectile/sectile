@@ -28,7 +28,7 @@ const layers = [
   },
 ];
 
-const integrationAnchors = {
+const integrationAnchors: Partial<Record<(typeof integrationGuides)[number]["path"], readonly string[]>> = {
   [docsTopics.nuxt.path]: ["nuxt", "nuxt-prefix"],
   [docsTopics.vite.path]: ["vite", "vite-typescript", "vite-prefix"],
   [docsTopics.vue.path]: ["vue", "vue-prefix", "vue-direct-import"],
@@ -55,17 +55,17 @@ const setupGuides = [
       </ol>
     </section>
 
-    <section aria-labelledby="setup">
+    <section class="docs-setup" aria-labelledby="setup">
       <h2 id="setup" data-playground-heading tabindex="-1">설치하고 연결하기</h2>
-      <DocsGuideLinks :items="setupGuides" />
+      <DocsGuideLinks class="docs-setup__links" :items="setupGuides" />
       <p id="base-styles" class="docs-overview__anchor">
-        앱에 기본으로 적용되는 <UIAnchor :to="docsTopics.baseStyles.path">브라우저 기본 스타일</UIAnchor>을 확인할 수 있습니다.
+        <UIAnchor :to="docsTopics.baseStyles.path">브라우저 기본 스타일</UIAnchor>
       </p>
     </section>
 
     <section aria-labelledby="reference">
-      <h2 id="reference" data-playground-heading tabindex="-1">공개 API 찾아보기</h2>
-      <p><UIAnchor to="/api">API 레퍼런스</UIAnchor>에서 공개 컴포넌트, 함수와 타입의 정확한 계약을 찾을 수 있습니다.</p>
+      <h2 id="reference" data-playground-heading tabindex="-1">공개 API</h2>
+      <p><UIAnchor to="/api">컴포넌트, 함수와 타입 찾아보기</UIAnchor></p>
     </section>
   </div>
 </template>
@@ -100,6 +100,18 @@ const setupGuides = [
   block-size: 1rem;
   margin: var(--ui-space-2xs) auto;
   color: var(--ui-color-text-muted);
+}
+
+.docs-setup { container: docs-setup / inline-size; }
+
+.docs-setup > .docs-setup__links { grid-template-columns: minmax(0, 1fr); }
+
+@container docs-setup (inline-size >= 36rem) {
+  .docs-setup > .docs-setup__links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@container docs-setup (inline-size >= 54rem) {
+  .docs-setup > .docs-setup__links { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 .docs-overview__anchor {

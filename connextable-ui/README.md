@@ -30,12 +30,13 @@ export default defineConfig({
 </template>
 ```
 
-Vite를 실행하면 `connextable-ui.d.ts`가 생성됩니다. 앱의 TypeScript 설정에 이 파일을 한 번 포함하면 플러그인의 `prefix` 설정이 자동 임포트와 타입에 함께 적용됩니다.
+Vite가 생성한 `connextable-ui.d.ts`를 앱의 TypeScript `include`에 추가합니다. 플러그인의 `prefix`가 자동 임포트와 타입에 함께 적용됩니다.
 
-Nuxt에서는 `nuxt.config.ts`의 `modules`에 `@connextable/ui/nuxt`를 추가합니다. 접두사는 `connextableUI.prefix`에서 바꿀 수 있습니다.
+Nuxt에서는 `modules`에 `@connextable/ui/nuxt`를 추가하고 `connextableUI.prefix`로 접두사를 설정합니다.
 
 - [컴포넌트 문서와 예제](https://ui.connextable.com/components/button)
 - [Vue + Vite 설정](https://ui.connextable.com/integrations/vite)
+- [브라우저와 WebView에서 실행하기](https://ui.connextable.com/integrations/webview)
 - [Nuxt 모듈 설정](https://ui.connextable.com/integrations/nuxt)
 - [Plain Vue 설정](https://ui.connextable.com/integrations/vue)
 - [자동 임포트로 함수 사용하기](https://ui.connextable.com/installation#auto-imports)

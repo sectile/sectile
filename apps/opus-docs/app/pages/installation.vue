@@ -29,7 +29,7 @@ import { publicApiPath, publicApiSlug } from "~/data/public-api";
 
     <section aria-labelledby="auto-imports">
       <h2 id="auto-imports" data-playground-heading tabindex="-1">자동 임포트로 함수 사용하기</h2>
-      <p>Nuxt 모듈이나 Vite 플러그인을 연결하면 <code>defineComponentHandlers</code>를 임포트 문 없이 호출할 수 있습니다. 함수는 컴포넌트 접두사 설정에 관계없이 공개 이름 그대로 사용합니다.</p>
+      <p>Nuxt와 Vite에서는 유틸리티를 공개 이름으로 바로 호출합니다.</p>
       <PlaygroundCodeBlock class="docs-guide__code" filename="App.vue" :prepared="autoImportExample" />
       <h3>기본으로 등록되는 유틸리티</h3>
       <ul class="docs-auto-imports" role="list">
@@ -37,7 +37,10 @@ import { publicApiPath, publicApiSlug } from "~/data/public-api";
           <UIAnchor :to="publicApiPath(publicApiSlug(name))"><code>{{ name }}</code></UIAnchor>
         </li>
       </ul>
-      <p>Nuxt의 <code>connextableUI</code> 옵션과 Vite 플러그인 옵션에서 <code>components</code>, <code>composables</code>, <code>utilities</code>를 각각 설정합니다. 모두 기본값은 <code>true</code>이며, <code>utilities: false</code>로 유틸리티 등록만 끌 수 있습니다. Plain Vue에서는 함수가 필요한 파일에서 <code>@connextable/ui</code>로부터 가져옵니다.</p>
+      <dl class="docs-guide-facts">
+        <div><dt>Nuxt / Vite</dt><dd><code>components</code>, <code>composables</code>, <code>utilities</code>는 기본값이 <code>true</code>입니다. 유틸리티 자동 등록은 <code>utilities: false</code>로 끕니다.</dd></div>
+        <div><dt>Plain Vue</dt><dd>필요한 함수는 <code>@connextable/ui</code>에서 직접 가져옵니다.</dd></div>
+      </dl>
     </section>
   </div>
 </template>

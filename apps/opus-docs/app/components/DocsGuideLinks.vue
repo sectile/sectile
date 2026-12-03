@@ -30,7 +30,7 @@ defineProps<{ items: readonly {
 <style scoped>
 .docs-guide-links {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(13rem, 30%)), 1fr));
   gap: var(--ui-space-sm);
   margin: var(--ui-space-md) 0 0;
   padding: 0;
