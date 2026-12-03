@@ -7,7 +7,7 @@ const submittedItems = ref<string[]>([]);
 let nextId = 2;
 
 const addItemHandlers = defineComponentHandlers("Button", {
-  onClick() {
+  click() {
     items.value.push({ id: nextId++, value: "" });
   },
 });
@@ -17,7 +17,7 @@ function removeItem(id: number) {
 }
 
 const form = defineComponentHandlers("Form", {
-  "onSubmit:form"({ value: values }) {
+  "submit:form"({ value: values }) {
     submittedItems.value = Array.isArray(values.items) ? values.items.map(String) : [];
   },
 });

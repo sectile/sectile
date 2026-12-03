@@ -8,7 +8,7 @@ const bold = ref(false);
 const copied = ref(false);
 
 const toolbarHandlers = defineComponentHandlers("Toolbar", {
-  "onInvoke:action"({ value: value }) {
+  "invoke:action"({ value: value }) {
     if (value === "bold") bold.value = !bold.value;
     if (value === "copy") copied.value = true;
   },

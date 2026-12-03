@@ -50,7 +50,7 @@ const fields = dimensions.map(item => ({
   ...item,
   controlId: `${layoutId}-${item.id}`,
   handlers: defineComponentHandlers("Input", {
-    "onUpdate:modelValue"(value) {
+    "update:modelValue"(value) {
       editDimension(item.id, String(value));
     },
   }),
@@ -64,7 +64,7 @@ watch(selected, (object) => {
 }, { immediate: true });
 
 const addDocumentHandlers = defineComponentHandlers("Button", {
-  onClick() {
+  click() {
     const number = nextDocument++;
     const document = createDocument(`draft-${number}`, `인쇄 시안 ${number + 1}`, "print");
     documents.value = [...documents.value, document];
@@ -73,13 +73,13 @@ const addDocumentHandlers = defineComponentHandlers("Button", {
 });
 
 const documentHandlers = defineComponentHandlers("Tabs", {
-  "onRequest:close"({ value }) {
+  "request:close"({ value }) {
     const index = documents.value.findIndex(document => document.value === value);
     if (index === -1) return;
     documents.value = documents.value.filter(document => document.value !== value);
     if (activeId.value === value) activeId.value = (documents.value[index] ?? documents.value[index - 1])?.value ?? "";
   },
-  "onRequest:reorder"({ value: values }) {
+  "request:reorder"({ value: values }) {
     const documentsById = new Map(documents.value.map(document => [document.value, document]));
     const ordered = values.map(value => documentsById.get(value));
     if (ordered.length === documents.value.length && ordered.every(document => document !== undefined)) documents.value = ordered;

@@ -19,7 +19,7 @@ function validate(value: Record<string, unknown>) {
 }
 
 const form = defineComponentHandlers("Form", {
-  "onSubmit:form"({ value }) {
+  "submit:form"({ value }) {
     tasks.value = [...tasks.value, String(value.title).trim()];
     open.value = false;
   },

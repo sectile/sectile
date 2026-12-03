@@ -344,7 +344,7 @@ function onPointerDown(event: PointerEvent) {
   admitsTouch = event.pointerType === "touch" && event.isPrimary;
   if (event.pointerType === "touch" && !event.isPrimary) clearSwipe();
 }
-const dialogHandlers = defineComponentHandlers(DialogRoot, { "onUpdate:open": onDialogOpenChange });
+const dialogHandlers = defineComponentHandlers(DialogRoot, { "update:open": onDialogOpenChange });
 </script>
 
 <template>

@@ -10,7 +10,7 @@ const context = useFieldClear();
 const visible = context?.visible;
 const label = context?.label;
 const clearHandlers = defineComponentHandlers(UIClearButton, {
-  async onClick(event) {
+  async click(event) {
     if (!context) return;
     const restoreFocus = resolveClearFocus(event);
     context.clear();

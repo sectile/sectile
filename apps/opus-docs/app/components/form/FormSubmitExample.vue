@@ -7,10 +7,10 @@ import source from "./FormSubmitExample.vue?example-code&raw";
 const submitted = ref("");
 const form = defineComponentHandlers("Form", {
   schema: object({ name: string() }),
-  "onSubmit:form"({ value: values }) {
+  "submit:form"({ value: values }) {
     submitted.value = values.name;
   },
-  "onReset:form"() {
+  "reset:form"() {
     submitted.value = "";
   },
 });

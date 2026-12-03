@@ -32,7 +32,7 @@ watchEffect(onCleanup => {
   onCleanup(() => clearInterval(timer));
 });
 
-const updateHandlers = defineComponentHandlers("Button", { onClick: update });
+const updateHandlers = defineComponentHandlers("Button", { click: update });
 </script>
 
 <template>

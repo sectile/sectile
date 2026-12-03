@@ -30,13 +30,13 @@ const failPreparation = ref(false)
 <template>
   <div class="docs-guide">
     <section aria-labelledby="instance-events">
-      <h2 id="instance-events" data-playground-heading tabindex="-1">컴포넌트 ref로 이벤트 구독하기</h2>
+      <h2 id="instance-events" data-playground-heading tabindex="-1">컴포넌트 이름으로 이벤트 구독하기</h2>
       <FileInputEventsExample id="file-input-transition" title="파일 선택과 드래그 이벤트 받기"
         description="샘플 파일과 용량 초과 파일을 선택해 두 경로를 확인하세요. 샘플 드래그를 시작하면 현재 상태와 이벤트 발생 순서를 전이도에서 볼 수 있습니다."
         :source="fileInputSource"
       />
       <dl class="docs-guide-facts">
-        <div><dt><UIAnchor to="/api/use-component-event"><code>useComponentEvent(ref, name)</code></UIAnchor></dt><dd>최신 이벤트를 읽기 전용 ref로 받습니다. 인자가 하나면 그 값이 들어갑니다.</dd></div>
+        <div><dt><UIAnchor to="/api/use-component-event"><code>useComponentEvent(component, name)</code></UIAnchor></dt><dd><code>bindings</code>를 대상에 <code>v-bind</code>하고, 최신 이벤트는 읽기 전용 ref인 <code>latest</code>에서 읽습니다.</dd></div>
         <div><dt><code>change:dragState</code></dt><dd>JS 구독에는 선언한 이름을 넘기고 템플릿에서는 <code>@change:drag-state</code>를 사용합니다. 상태가 바뀌면 이전 값, 현재 값, 변경 사유를 받습니다. <UIAnchor to="/api/state-transition-context">전이 타입</UIAnchor></dd></div>
         <div><dt><code>accept:selection</code>, <code>reject:selection</code></dt><dd>파일 정책을 통과하면 <code>value</code>에 파일 배열을, <code>detail.source</code>에 입력 출처를 받습니다. 붙여넣기의 출처는 <code>paste</code>입니다. 거절되면 <code>error</code>가 전달됩니다. <code>update:modelValue</code>는 Vue 모델에 새 파일 배열을 전달합니다.</dd></div>
       </dl>
@@ -57,7 +57,7 @@ const failPreparation = ref(false)
           <output aria-label="구독한 작업의 결과">{{ actionExample?.report ?? "준비된 보고서 없음" }}</output>
         </template>
       </ComponentEventFlow>
-      <p><code>{ select }</code>에 성공한 전이의 <code>detail.result</code>만 반환하도록 지정했습니다. 인스턴스가 바뀌면 이전 구독을 해제하고, 새 이벤트가 올 때까지 두 ref의 값은 <code>undefined</code>입니다.</p>
+      <p>선택한 작업에 <code>bindings</code>를 연결합니다. 작업을 바꾸면 다음 이벤트가 올 때까지 결과 표시를 비웁니다. <code>select</code> 옵션으로 이벤트에서 읽을 값을 정할 수 있습니다.</p>
     </section>
 
     <section aria-labelledby="built-in-events">
@@ -67,7 +67,7 @@ const failPreparation = ref(false)
         :source="dialogSource" :paths="dialogEventPaths" v-slot="{ record }">
         <DialogEventsExample @trace="record" />
       </ComponentEventFlow>
-      <p><code>defineComponentHandlers()</code>에는 공개 이름 <code>"Dialog"</code>를 전달합니다. <UIAnchor to="/api/define-component-handlers">핸들러 API</UIAnchor></p>
+      <p><code>defineComponentHandlers()</code>에 공개 이름 <code>"Dialog"</code>와 <code>"update:open"</code> 같은 이벤트 이름을 전달하고, 반환 객체를 <code>v-bind</code>로 연결합니다. <UIAnchor to="/api/define-component-handlers">핸들러 API</UIAnchor></p>
     </section>
 
     <section aria-labelledby="local-events">
@@ -101,12 +101,12 @@ const failPreparation = ref(false)
         :source="formSource" :paths="formEventPaths" v-slot="{ record }">
         <FormEventsExample @trace="record" />
       </ComponentEventFlow>
-      <p><code>schema</code>를 넘기면 <code>onSubmit:form</code>의 <code>value</code>가 검증과 변환을 거친 값을 받습니다. 스키마를 생략한 필드 값의 타입은 <code>unknown</code>입니다. <UIAnchor to="/components/form#form-submit">Form 제출 예제</UIAnchor></p>
+      <p><code>schema</code>를 넘기면 <code>submit:form</code>의 <code>value</code>가 검증과 변환을 거친 값을 받습니다. 스키마를 생략한 필드 값의 타입은 <code>unknown</code>입니다. <UIAnchor to="/components/form#form-submit">Form 제출 예제</UIAnchor></p>
     </section>
 
     <section aria-labelledby="event-reference">
       <h2 id="event-reference" data-playground-heading tabindex="-1">컴포넌트별 이벤트와 인자 타입</h2>
-      <p>커스텀 이벤트의 이름은 <code>동작:대상</code>이고 인자는 컨텍스트 객체 한 개입니다. JS에서 <code>change:dragState</code>는 <code>onChange:dragState</code>에 연결하고, Vue 템플릿에서는 <code>@change:drag-state</code>로 구독합니다.</p>
+      <p>커스텀 이벤트의 이름은 <code>동작:대상</code>이고 인자는 컨텍스트 객체 한 개입니다. 이벤트 도구에는 <code>change:dragState</code>를 전달하고, Vue 템플릿에서는 <code>@change:drag-state</code>로 직접 연결할 수 있습니다.</p>
       <dl class="docs-guide-facts">
         <div><dt><code>change:*</code></dt><dd>이전 값, 현재 값, 전이 사유를 <code>previous</code>, <code>current</code>, <code>reason</code>으로 전달합니다. <UIAnchor to="/api/state-transition-context">StateTransitionContext</UIAnchor></dd></div>
         <div><dt><code>accept:*</code>, <code>reject:*</code>, <code>report:*</code></dt><dd>수락 결과는 <code>value</code>, 거절과 오류는 <code>error</code>에 들어갑니다. 입력 출처나 재시도 횟수처럼 이벤트에 딸린 정보는 <code>detail</code>에서 읽습니다. <UIAnchor to="/api/value-event-context">ValueEventContext</UIAnchor>, <UIAnchor to="/api/error-event-context">ErrorEventContext</UIAnchor></dd></div>

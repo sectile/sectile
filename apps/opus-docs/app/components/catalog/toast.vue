@@ -7,7 +7,7 @@ const prefix = useId();
 let sequence = 0;
 
 const showSavedNoticeHandlers = defineComponentHandlers("Button", {
-  onClick() {
+  click() {
     toast({ id: `${prefix}-${++sequence}`, kind: "success", title: "변경사항 저장 완료" });
   },
 });

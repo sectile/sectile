@@ -3,7 +3,7 @@ import { ref } from "vue"
 
 const count = ref(0)
 const handlers = defineComponentHandlers("Button", {
-  onClick() {
+  click() {
     count.value++
   },
 })

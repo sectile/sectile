@@ -4,7 +4,7 @@ import { ref } from "vue";
 
 const submitted = ref<boolean | null>(null);
 const form = defineComponentHandlers("Form", {
-  "onSubmit:form"({ value: values }) {
+  "submit:form"({ value: values }) {
     submitted.value = values.description !== undefined;
   },
 });

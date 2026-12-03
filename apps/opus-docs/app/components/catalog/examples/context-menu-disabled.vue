@@ -8,7 +8,7 @@ const commands = [
 ];
 const copied = ref(false);
 const menuHandlers = defineComponentHandlers("ContextMenu", {
-  "onInvoke:action"({ value: id }) {
+  "invoke:action"({ value: id }) {
     copied.value = id === "copy";
   },
 });

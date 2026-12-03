@@ -6,7 +6,7 @@ const channels = ["메일", "문자", "앱"];
 const result = ref<string[]>([]);
 
 const form = defineComponentHandlers("Form", {
-  "onSubmit:form"({ value: values }) {
+  "submit:form"({ value: values }) {
     const { channels } = values;
     result.value = Array.isArray(channels) ? channels.map(String) : typeof channels === "string" ? [channels] : [];
   },

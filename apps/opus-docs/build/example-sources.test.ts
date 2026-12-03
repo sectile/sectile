@@ -153,7 +153,7 @@ test("a shared snippet cannot silently drop an action from the preview header", 
 import { defineComponentHandlers } from "@connextable/ui"
 import { ref } from "vue"
 const failNext = ref(false)
-const failRequest = defineComponentHandlers("Button", { onClick() { failNext.value = true } })
+const failRequest = defineComponentHandlers("Button", { click() { failNext.value = true } })
 </script>
 <template>
   <PlaygroundExample title="Preview">
@@ -215,23 +215,26 @@ test("a catalog preview with a separate source never copies the preview", async 
   }
 });
 
-test("catalog API events are found in bound handler objects and handler factories", () => {
+test("catalog API events are found in bound handlers, subscriptions and handler factories", () => {
   const { used } = exampleUses(`
 <script setup lang="ts">
-import { defineComponentHandlers as handlers } from "@connextable/ui"
-const root = handlers("ContextMenu", { "onUpdate:open"() {} })
+import { defineComponentHandlers as handlers, useComponentEvent as observe } from "@connextable/ui"
+const root = observe("ContextMenu", "update:open")
+const { bindings: closeBindings } = observe("ContextMenu", "complete:close")
+const bindings = { ...root.bindings, ...closeBindings }
 function menu(item: string) {
-  return handlers("ContextMenu", { "onInvoke:action"({ value: command }) { run(item, command) } })
+  return handlers("ContextMenu", { "invoke:action"({ value: command }) { run(item, command) } })
 }
-const unused = handlers("ContextMenu", { "onRequest:close"() {} })
+const unused = handlers("ContextMenu", { "request:close"() {} })
 </script>
 <template>
-  <UIContextMenu v-bind="root" />
+  <UIContextMenu v-bind="active ? bindings : {}" />
   <UIContextMenu v-bind="menu('row')" />
 </template>
 `, "ContextMenu", []);
   assert.ok(used.has("@invoke:action"));
   assert.ok(used.has("@update:open"));
+  assert.ok(used.has("@complete:close"));
   assert.ok(!used.has("@request:close"));
 });
 

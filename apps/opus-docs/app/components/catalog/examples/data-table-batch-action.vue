@@ -27,7 +27,7 @@ const selected = computed(() => {
 });
 
 const archiveHandlers = defineComponentHandlers("Button", {
-  onClick() {
+  click() {
     removedIDs.value = [...removedIDs.value, ...selected.value.map(row => row.id)];
     table.dispatch({ type: "set-row-selection", selection: { kind: "explicit-rows", rowIDs: [] } });
   },

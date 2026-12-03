@@ -14,7 +14,7 @@ const schema = object({
 const submitted = ref<number>();
 const form = defineComponentHandlers("Form", {
   schema,
-  "onSubmit:form"({ value: values }) {
+  "submit:form"({ value: values }) {
     submitted.value = values.quantity;
   },
 });

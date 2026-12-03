@@ -23,7 +23,7 @@ const steps = [
 ];
 
 const toggleHandlers = defineComponentHandlers(UIButton, {
-  onClick(event) {
+  click(event) {
     if (move.acceptClick(event)) expanded.value = !expanded.value;
   },
 });

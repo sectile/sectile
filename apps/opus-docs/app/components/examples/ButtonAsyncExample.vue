@@ -19,7 +19,7 @@ function saveDraft(attempt: number) {
 }
 
 const saveHandlers = defineComponentHandlers("Button", {
-  async onClick() {
+  async click() {
     if (pending.value) return;
     pending.value = true;
     message.value = "저장 중…";

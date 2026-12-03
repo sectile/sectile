@@ -18,17 +18,17 @@ const saving = computed(() => state.value.status === "pending" || closing.value)
 const canSave = computed(() => Boolean(draft.value.trim()) && draft.value.trim() !== saved.value);
 
 const dialogHandlers = defineComponentHandlers("Dialog", {
-  "onUpdate:open"(visible) {
+  "update:open"(visible) {
     if (saving.value) return;
     if (visible) draft.value = saved.value;
     open.value = visible;
   },
-  "onComplete:close"() {
+  "complete:close"() {
     closing.value = false;
   },
 });
 const form = defineComponentHandlers("Form", {
-  async "onSubmit:form"() {
+  async "submit:form"() {
     if (saving.value || !canSave.value) return;
     const outcome = await run(draft.value.trim());
     if (outcome.status !== "succeeded") return;

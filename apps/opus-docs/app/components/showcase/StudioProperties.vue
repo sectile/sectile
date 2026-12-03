@@ -13,12 +13,12 @@ const textId = useId();
 const paletteId = useId();
 
 const textHandlers = defineComponentHandlers("Input", {
-  "onUpdate:modelValue"(value) {
+  "update:modelValue"(value) {
     if (selected && typeof value === "string") emit("text", selected, value);
   },
 });
 const paletteHandlers = defineComponentHandlers("Select", {
-  "onUpdate:modelValue"(value) {
+  "update:modelValue"(value) {
     const palette = posterPalettes.find(item => item.value === value);
     if (palette) emit("palette", palette.value);
   },

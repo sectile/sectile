@@ -8,7 +8,7 @@ import { onMounted, ref, shallowRef, unref, useTemplateRef, watch } from "vue";
 
 type Sample = { id: number; time: number; count: number };
 type TimeWindow = { minimum: number; maximum: number };
-type ViewState = Parameters<NonNullable<ComponentHandlers<"Chart">["onUpdate:view"]>>[0];
+type ViewState = Parameters<NonNullable<ComponentHandlers<"Chart">["update:view"]>>[0];
 
 const minute = 60_000;
 const minutesPerDay = 24 * 60;
@@ -92,7 +92,7 @@ function windowLabel(view: ViewState) {
 }
 
 const chartHandlers = defineComponentHandlers("Chart", {
-  "onUpdate:view"(view) {
+  "update:view"(view) {
     const { minimum, maximum } = timeWindow(view);
     if (minimum !== visibleWindow.value.minimum || maximum !== visibleWindow.value.maximum) {
       visibleWindow.value = { minimum, maximum };

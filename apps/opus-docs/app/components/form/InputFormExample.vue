@@ -5,7 +5,7 @@ import { ref } from "vue";
 const name = ref("");
 const submittedName = ref("");
 const form = defineComponentHandlers("Form", {
-  "onSubmit:form"({ value: values }) {
+  "submit:form"({ value: values }) {
     submittedName.value = String(values.name ?? "");
   },
 });

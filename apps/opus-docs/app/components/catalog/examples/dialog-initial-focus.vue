@@ -9,13 +9,13 @@ const savedName = ref("온라인 스토어");
 const draftName = ref(savedName.value);
 
 const dialogHandlers = defineComponentHandlers("Dialog", {
-  "onUpdate:open"(visible) {
+  "update:open"(visible) {
     open.value = visible;
     if (visible) draftName.value = savedName.value;
   },
 });
 const form = defineComponentHandlers("Form", {
-  "onSubmit:form"() {
+  "submit:form"() {
     const title = draftName.value.trim();
     if (!title || title === savedName.value) return;
     savedName.value = title;

@@ -6,7 +6,7 @@ import { ref } from "vue";
 const items = ["bold", "italic"];
 const formats = ref<string[]>([]);
 const toolbarHandlers = defineComponentHandlers("Toolbar", {
-  "onInvoke:action"({ value: format }) {
+  "invoke:action"({ value: format }) {
     formats.value = formats.value.includes(format)
       ? formats.value.filter(value => value !== format)
       : [...formats.value, format];

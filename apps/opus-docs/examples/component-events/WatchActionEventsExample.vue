@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { AsyncAction, Button, RadioGroup, useComponentEvent, type AsyncActionStatusTransitionContext } from "@connextable/ui"
-import { computed, ref, useTemplateRef, watch, type Ref } from "vue"
+import { AsyncAction, Button, RadioGroup, useComponentEvent } from "@connextable/ui"
+import { computed, ref, shallowRef, watch } from "vue"
 
 const props = defineProps<{ failPreparation?: boolean }>()
 const emit = defineEmits<{
@@ -14,16 +14,18 @@ const options = [
 ]
 
 const selected = ref("summary")
-const summary = useTemplateRef("summary")
-const detail = useTemplateRef("detail")
-const target = computed(() => selected.value === "summary" ? summary.value : detail.value)
-const transition: Readonly<Ref<AsyncActionStatusTransitionContext<string> | undefined>> = useComponentEvent(target, "change:status")
-const report: Readonly<Ref<string | undefined>> = useComponentEvent(target, "change:status", {
-  select: event => event.current === "succeeded" ? event.detail.result : undefined,
+const { latest, bindings } = useComponentEvent("AsyncAction", "change:status", {
+  props: { work: prepareReport },
+})
+const unobserved = { work: prepareReport }
+const beforeSelection = shallowRef(latest.value)
+const report = computed(() => {
+  const event = latest.value
+  if (event !== beforeSelection.value && event?.current === "succeeded") return event.detail.result
 })
 defineExpose({ report })
 
-watch(transition, event => {
+watch(latest, event => {
   if (!event) return
   const status = `${event.previous} → ${event.current} (${event.reason})`
   if (event.current === "succeeded") emit("trace", event.reason, `${status} / ${event.detail.result}`)
@@ -33,9 +35,10 @@ watch(transition, event => {
 
 function selectTarget(value: string) {
   if (value === selected.value) return
+  beforeSelection.value = latest.value
   selected.value = value
   emit("trace-reset")
-  emit("trace", "target", `${value} / 구독한 이벤트와 결과를 비움`)
+  emit("trace", "target", `${value} / 이벤트 기록과 결과 표시를 비움`)
 }
 
 async function prepareReport(title: string, { signal }: { signal: AbortSignal }) {
@@ -51,13 +54,13 @@ async function prepareReport(title: string, { signal }: { signal: AbortSignal })
   <div class="ui-field action-events">
     <RadioGroup :model-value="selected" :options="options" label="구독할 작업" orientation="horizontal" @update:model-value="selectTarget" />
     <div class="ui-field">
-      <AsyncAction v-slot="{ state, run, cancel }" ref="summary" :work="prepareReport">
+      <AsyncAction v-slot="{ state, run, cancel }" v-bind="selected === 'summary' ? bindings : unobserved">
         <div class="action-events__buttons">
           <Button size="sm" variant="outline" :loading="state.status === 'pending'" @click="run('요약 보고서')">요약 준비</Button>
           <Button size="sm" variant="ghost" :disabled="state.status !== 'pending'" @click="cancel()">요약 취소</Button>
         </div>
       </AsyncAction>
-      <AsyncAction v-slot="{ state, run, cancel }" ref="detail" :work="prepareReport">
+      <AsyncAction v-slot="{ state, run, cancel }" v-bind="selected === 'detail' ? bindings : unobserved">
         <div class="action-events__buttons">
           <Button size="sm" variant="outline" :loading="state.status === 'pending'" @click="run('상세 보고서')">상세 준비</Button>
           <Button size="sm" variant="ghost" :disabled="state.status !== 'pending'" @click="cancel()">상세 취소</Button>

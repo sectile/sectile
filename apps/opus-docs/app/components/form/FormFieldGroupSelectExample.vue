@@ -12,7 +12,7 @@ const channels = [
 const submitted = ref("");
 const form = defineComponentHandlers("Form", {
   schema,
-  "onSubmit:form"({ value: values }) {
+  "submit:form"({ value: values }) {
     submitted.value = `${values.contact.address} (${values.contact.channel})`;
   },
 });

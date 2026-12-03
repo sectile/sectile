@@ -7,11 +7,11 @@ const submitted = ref("");
 const initialTags = ["프로젝트", "회의"];
 const tags = ref<readonly string[]>(initialTags);
 const form = defineComponentHandlers("Form", {
-  "onSubmit:form"({ value: values }) {
+  "submit:form"({ value: values }) {
     const { topics } = values;
     submitted.value = Array.isArray(topics) ? topics.join(", ") : String(topics ?? "");
   },
-  "onReset:form"() {
+  "reset:form"() {
     tags.value = initialTags;
   },
 });

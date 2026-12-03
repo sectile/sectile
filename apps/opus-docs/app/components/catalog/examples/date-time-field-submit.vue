@@ -5,7 +5,7 @@ import { ref } from "vue";
 const submitted = ref("");
 const initial = ref({ date: { year: 2026, month: 8, day: 22 }, time: { hour: 13, minute: 30, second: 0, millisecond: 0 } });
 const form = defineComponentHandlers("Form", {
-  "onSubmit:form"({ value: values }) {
+  "submit:form"({ value: values }) {
     submitted.value = String(values.appointment ?? "");
   },
 });

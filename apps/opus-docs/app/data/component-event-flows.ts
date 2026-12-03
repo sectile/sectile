@@ -12,7 +12,7 @@ export const actionEventPaths = [
   },
   {
     label: "구독할 보고서 바꾸기",
-    rows: [[{ id: "target", name: "update:modelValue", detail: "새 인스턴스를 구독하고 이벤트 ref를 비움" }]],
+    rows: [[{ id: "target", name: "update:modelValue", detail: "새 작업에 연결하고 결과 표시를 비움" }]],
   },
 ]
 

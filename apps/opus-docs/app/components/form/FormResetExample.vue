@@ -5,7 +5,7 @@ import { ref } from "vue";
 const initialTitle = "회의 기록";
 const title = ref(initialTitle);
 const form = defineComponentHandlers("Form", {
-  "onReset:form"() {
+  "reset:form"() {
     title.value = initialTitle;
   },
 });

@@ -6,13 +6,13 @@ const input = useTemplateRef("file");
 const submitted = ref("");
 
 const selectSampleHandlers = defineComponentHandlers("Button", {
-  onClick() {
+  click() {
     input.value?.selectFiles([new File(["검토용 메모"], "review.txt", { type: "text/plain" })]);
   },
 });
 
 const form = defineComponentHandlers("Form", {
-  "onSubmit:form"({ value: values }) {
+  "submit:form"({ value: values }) {
     const file = values.attachment;
     submitted.value = file instanceof File && file.name ? `제출한 파일 ${file.name}` : "첨부 없음";
   },

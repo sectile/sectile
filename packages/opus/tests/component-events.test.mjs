@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { AsyncAction, Tabs, useComponentEvent } from "@connextable/ui";
-import { createRenderer, effectScope, h, isReadonly, isRef, nextTick, shallowRef, watch } from "vue";
+import { AsyncAction, Tabs, defineComponentHandlers, useComponentEvent } from "@connextable/ui";
+import { createRenderer, h, isReadonly, isRef, mergeProps, nextTick, shallowRef, watch } from "vue";
 
 function createNode() {
   return { parent: null, children: [], props: {} };
@@ -32,74 +32,85 @@ function createTestRenderer() {
   });
 }
 
-test("event callbacks and snapshots follow the selected instance and dispose with their scope", async (t) => {
+test("event bindings follow the bound instance and preserve reentrant event order", async (t) => {
   const renderer = createTestRenderer();
-  const first = shallowRef(null);
-  const second = shallowRef(null);
-  const target = shallowRef(null);
-  const scope = effectScope();
-  const imperative = [];
+  const target = shallowRef("first");
+  const observed = [];
   const declarative = [];
   const started = [];
   const selectedValues = [];
   let firstAction;
   let secondAction;
-  const { latest, succeeded } = scope.run(() => {
-    useComponentEvent(target, "change:status", context => imperative.push(context));
-    const latest = useComponentEvent(target, "change:status");
-    const succeeded = useComponentEvent(target, "change:status", { select: context => context.current === "succeeded" });
-    watch(succeeded, value => selectedValues.push(value), { flush: "sync" });
-    return { latest, succeeded };
-  });
   const work = input => { started.push(input); return input; };
+  const { latest, bindings } = useComponentEvent("AsyncAction", "change:status", {
+    props: { work },
+    onEvent: context => observed.push(context),
+  });
+  const succeeded = useComponentEvent("AsyncAction", "change:status", {
+    select: context => context.current === "succeeded",
+  });
+  const stop = watch(succeeded.latest, value => selectedValues.push(value), { flush: "sync" });
+  const renderBindings = name => target.value === name ? mergeProps(bindings, succeeded.bindings) : { work };
   const app = renderer.createApp({
     render() {
       return [
-        h(AsyncAction, { ref: first, work, "onChange:status": context => {
+        h(AsyncAction, mergeProps({ "onChange:status": context => {
           declarative.push(context);
           if (context.current === "pending") firstAction.cancel("aborted by listener");
-        } }, { default: action => { firstAction = action; return null; } }),
-        h(AsyncAction, { ref: second, work }, { default: action => { secondAction = action; return null; } }),
+        } }, renderBindings("first")), { default: action => { firstAction = action; return null; } }),
+        h(AsyncAction, renderBindings("second"), { default: action => { secondAction = action; return null; } }),
       ];
     },
   });
-  t.after(() => { scope.stop(); app.unmount(); });
+  t.after(() => { stop(); app.unmount(); });
   app.mount(createNode());
   await nextTick();
 
-  target.value = first.value;
   assert.ok(isRef(latest) && isReadonly(latest));
   assert.equal(latest.value, undefined);
-  assert.equal(succeeded.value, undefined);
+  assert.equal(succeeded.latest.value, undefined);
   assert.deepEqual(await firstAction.run("first"), { status: "canceled", reason: "aborted by listener" });
   assert.deepEqual(await secondAction.run("second"), { status: "succeeded", result: "second" });
-  assert.deepEqual(imperative, [
+  assert.deepEqual(observed, [
     { previous: "idle", current: "pending", reason: "start" },
     { previous: "pending", current: "idle", reason: "canceled", detail: { cause: "aborted by listener" } },
   ]);
-  assert.deepEqual(imperative, declarative);
-  assert.equal(latest.value, imperative.at(-1));
+  assert.deepEqual(observed, declarative);
+  assert.equal(latest.value, observed.at(-1));
   assert.deepEqual(selectedValues, [false]);
   assert.deepEqual(started, ["second"]);
 
-  target.value = second.value;
-  assert.equal(latest.value, undefined);
-  assert.equal(succeeded.value, undefined);
+  target.value = "second";
+  await nextTick();
+  const previous = latest.value;
   await firstAction.run("ignored");
-  assert.equal(latest.value, undefined);
+  assert.equal(latest.value, previous);
   await secondAction.run("third");
-  assert.deepEqual(imperative.slice(2), [
+  assert.deepEqual(observed.slice(2), [
     { previous: "succeeded", current: "pending", reason: "start" },
     { previous: "pending", current: "succeeded", reason: "succeeded", detail: { result: "third" } },
   ]);
-  assert.equal(latest.value, imperative.at(-1));
-  assert.deepEqual(selectedValues, [false, undefined, false, true]);
+  assert.equal(latest.value, observed.at(-1));
+  assert.deepEqual(selectedValues, [false, true]);
 
-  scope.stop();
-  await secondAction.run("after scope disposal");
-  assert.equal(imperative.length, 4);
+  target.value = undefined;
+  await nextTick();
+  await secondAction.run("after removing bindings");
+  assert.equal(observed.length, 4);
   assert.equal(latest.value.detail.result, "third");
-  assert.deepEqual(selectedValues, [false, undefined, false, true]);
+  assert.deepEqual(selectedValues, [false, true]);
+});
+
+test("handler bindings convert event names and preserve the form schema", () => {
+  const schema = {};
+  const submit = () => ({ ok: true });
+  assert.deepEqual(defineComponentHandlers("Form", { schema, "submit:form": submit }), {
+    schema, "onSubmit:form": submit,
+  });
+  const update = () => {};
+  assert.deepEqual(defineComponentHandlers("FileInput", { "update:modelValue": update }), {
+    "onUpdate:modelValue": update,
+  });
 });
 
 test("tab highlight transitions start from the focused choice after initialization and reconciliation", async (t) => {

@@ -11,15 +11,15 @@ const draft = ref("");
 const feedback = ref("");
 
 const gridHandlers = defineComponentHandlers("Grid", {
-  "onStart:edit"({ value: id }) {
+  "start:edit"({ value: id }) {
     draft.value = values.value[id] ?? "";
     feedback.value = "";
   },
-  "onCommit:edit"({ value: id }) {
+  "commit:edit"({ value: id }) {
     values.value[id] = draft.value;
     feedback.value = "셀 값을 저장했습니다.";
   },
-  "onCancel:edit"() {
+  "cancel:edit"() {
     feedback.value = "편집을 취소했습니다.";
   },
 });

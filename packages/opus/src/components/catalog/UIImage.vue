@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useImage, type ImageSource, type ImageSnapshot, type ImageStatus } from "@sectile/vue/image";
 import { computed, useTemplateRef, watch } from "vue";
-import { createComponentEvents, type ComponentEventSource } from "../../component-events";
+import { createComponentEvents } from "../../component-events";
 import type { ImageLoadStatusTransitionContext } from "./image-events";
 
 defineOptions({ inheritAttrs: false });
@@ -10,7 +10,6 @@ const source = computed<ImageSource>(() => ({ ...sourceProps, referrerPolicy: re
 type Events = { "change:status": [context: ImageLoadStatusTransitionContext] };
 defineEmits<Events>();
 const events = createComponentEvents<Events>();
-defineExpose<ComponentEventSource<Events>>(events.source);
 defineSlots<{ fallback?(state: { snapshot: ImageSnapshot | undefined }): unknown }>();
 
 const image = useTemplateRef<HTMLImageElement>("image");

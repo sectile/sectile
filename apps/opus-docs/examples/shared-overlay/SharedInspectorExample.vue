@@ -37,7 +37,7 @@ const style = computed(() => {
 const triggers = targets.map(target => ({
   target,
   handlers: defineComponentHandlers(Button, {
-    onClick(event) {
+    click(event) {
       const element = event.currentTarget
       if (!(element instanceof HTMLElement) || !activate(target, element)) return
       if (event.detail === 0) focusPanel(() => panel.value?.element)
@@ -56,7 +56,7 @@ function dismiss(event: KeyboardEvent) {
   closePanel()
 }
 
-const closeHandlers = defineComponentHandlers(Button, { onClick: closePanel })
+const closeHandlers = defineComponentHandlers(Button, { click: closePanel })
 </script>
 
 <template>

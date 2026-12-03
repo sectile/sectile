@@ -2,7 +2,7 @@
 import { defineComponentHandlers } from "@connextable/ui";
 
 const form = defineComponentHandlers("Form", {
-  "onSubmit:form"() {
+  "submit:form"() {
     return { ok: false, failure: { message: "잠시 후 다시 시도해 주세요." } };
   },
 });

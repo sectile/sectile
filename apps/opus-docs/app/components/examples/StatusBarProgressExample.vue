@@ -11,7 +11,7 @@ const total = 6;
 const completed = ref<number | null>(null);
 
 const advanceHandlers = defineComponentHandlers("StatusBarButton", {
-  onClick() {
+  click() {
     completed.value = completed.value === total ? null : (completed.value ?? 0) + 1;
   },
 });

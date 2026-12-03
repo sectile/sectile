@@ -175,7 +175,7 @@ function onSearch(request: TreeSelectSearchRequest) {
   tree.value?.resolveSearch(request, matches);
 }
 
-const treeHandlers = defineComponentHandlers(TreeSelectRoot, { "onUpdate:open": updateOpen, onSearch });
+const treeHandlers = defineComponentHandlers(TreeSelectRoot, { "update:open": updateOpen, search: onSearch });
 
 function Rows({ state }: { state: TreeSelectRootSlotProps<ID> }) {
   return renderTreeChoiceRows({

@@ -10,7 +10,7 @@ const memo = useTemplateRef<{ control: { $el: HTMLElement } | null }>("memo");
 let discarding = false;
 
 const dialogHandlers = defineComponentHandlers("Dialog", {
-  "onUpdate:open"(visible) {
+  "update:open"(visible) {
     if (!visible && draft.value !== saved.value) {
       confirmDiscard.value = true;
       return;
@@ -20,7 +20,7 @@ const dialogHandlers = defineComponentHandlers("Dialog", {
   },
 });
 const confirmationHandlers = defineComponentHandlers("AlertDialog", {
-  "onComplete:close"() {
+  "complete:close"() {
     if (!discarding) return;
     discarding = false;
     open.value = false;
@@ -28,14 +28,14 @@ const confirmationHandlers = defineComponentHandlers("AlertDialog", {
 });
 
 const discardHandlers = defineComponentHandlers("Button", {
-  onClick() {
+  click() {
     discarding = true;
     confirmDiscard.value = false;
   },
 });
 
 const saveHandlers = defineComponentHandlers("Button", {
-  onClick() {
+  click() {
     saved.value = draft.value;
     open.value = false;
   },

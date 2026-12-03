@@ -12,10 +12,10 @@ const panel = useTemplateRef<InstanceType<typeof UIPopoverContent>>("panel")
 const { active, anchor, open, close, trigger, isTriggerEvent } = useSharedOverlayTriggers(() => actionElement(panel.value))
 
 const handlers = defineComponentHandlers(UIPopover, {
-  "onUpdate:open"(value) {
+  "update:open"(value) {
     if (!value) close()
   },
-  "onInteract:outside"({ value: event }) {
+  "interact:outside"({ value: event }) {
     if (isTriggerEvent(event.originalEvent)) event.preventDefault()
   },
 })

@@ -22,7 +22,7 @@ let nextID = 3;
 
 function fileMenuHandlers(file: typeof initialFiles[number]) {
   return defineComponentHandlers("ContextMenu", {
-    "onInvoke:action"({ value: command }) {
+    "invoke:action"({ value: command }) {
       if (command === "rename") {
         editing.value = file.id;
         draft.value = file.name;
@@ -44,7 +44,7 @@ function fileMenuHandlers(file: typeof initialFiles[number]) {
 }
 
 const form = defineComponentHandlers("Form", {
-  "onSubmit:form"() {
+  "submit:form"() {
     const name = draft.value.trim();
     if (!name) return;
     files.value = files.value.map(file => file.id === editing.value ? { ...file, name } : file);

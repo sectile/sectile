@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onScopeDispose, ref, shallowRef, toValue, watch } from "vue";
-import { createComponentEvents, type ComponentEventSource } from "../../component-events";
+import { createComponentEvents } from "../../component-events";
 import { useActionBinding, type ActionBinding } from "./action-binding";
 import type { CopyToClipboardStatusTransitionContext } from "./host-events";
 
@@ -14,7 +14,6 @@ const props = withDefaults(defineProps<{
 type Events = { "change:status": [context: CopyToClipboardStatusTransitionContext] };
 defineEmits<Events>();
 const events = createComponentEvents<Events>();
-defineExpose<ComponentEventSource<Events>>(events.source);
 
 type Status = CopyToClipboardStatusTransitionContext["current"];
 const status = ref<Status>("idle");

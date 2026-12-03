@@ -9,7 +9,7 @@ const list = useTemplateRef("list");
 const atLatest = ref(false);
 const unread = ref(0);
 const listHandlers = defineComponentHandlers("VirtualList", {
-  "onChange:plan"({ current: { placements } }) {
+  "change:plan"({ current: { placements } }) {
     atLatest.value = placements.findLast(item => item.visible)?.id === messages.value.length;
     if (atLatest.value) unread.value = 0;
   },
@@ -20,7 +20,7 @@ function showLatest() {
 }
 
 const receiveHandlers = defineComponentHandlers("Button", {
-  async onClick() {
+  async click() {
     const follow = atLatest.value;
     messages.value = [...messages.value, messages.value.length + 1];
     if (!follow) {
@@ -32,7 +32,7 @@ const receiveHandlers = defineComponentHandlers("Button", {
   },
 });
 
-const showLatestHandlers = defineComponentHandlers("Button", { onClick: showLatest });
+const showLatestHandlers = defineComponentHandlers("Button", { click: showLatest });
 </script>
 
 <template>

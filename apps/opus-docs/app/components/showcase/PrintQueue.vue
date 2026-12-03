@@ -34,7 +34,7 @@ watch(running, (working, _, onCleanup) => {
 }, { flush: "sync" })
 
 const togglePrintingHandlers = defineComponentHandlers("Button", {
-  onClick() {
+  click() {
     if (running.value) {
       running.value = false
       return

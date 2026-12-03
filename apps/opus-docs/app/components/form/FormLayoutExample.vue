@@ -66,10 +66,10 @@ const queueLabelId = useId();
 const submitted = ref("");
 watch(group, () => { submitted.value = ""; });
 const form = defineComponentHandlers("Form", {
-  "onSubmit:form"({ value }) {
+  "submit:form"({ value }) {
     submitted.value = `제출한 표시 이름 ${value.displayName}`;
   },
-  "onReset:form"() {
+  "reset:form"() {
     contact.value = { email: "", channel: "email" };
     submitted.value = "";
   },

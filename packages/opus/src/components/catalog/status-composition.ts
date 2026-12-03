@@ -7,7 +7,7 @@ import {
 import { TimerActionTrigger, TimerArea, TimerControl, TimerItem, TimerRoot, TimerSeparator, type TimerRootProps, type TimerSlotProps } from "@sectile/vue/timer";
 import { defineComponent, h, mergeProps, onMounted, shallowRef, type Component, type PublicProps, type VNodeChild } from "vue";
 import {
-  createComponentEvents, omitComponentListeners, type ComponentEventListeners, type ComponentEventSource,
+  createComponentEvents, omitComponentListeners, type ComponentEventListeners,
   type StateTransitionContext, type ValueEventContext,
 } from "../../component-events";
 
@@ -15,7 +15,7 @@ type StatusSlots<State, Name extends string> = Partial<Record<Name, (state: Stat
 type TimerSlots = StatusSlots<TimerSlotProps, "display" | "controls" | "footer">;
 type TimerProps = TimerRootProps & ComponentEventListeners<TimerEvents>;
 
-type StatusComponent<Props, Slots, Exposed = object> = new () => Exposed & {
+type StatusComponent<Props, Slots> = new () => {
   $props: Omit<Props, "asChild"> & PublicProps;
   $slots: Slots;
 };
@@ -96,9 +96,8 @@ interface TimerEvents {
 export const UITimer = defineComponent({
   inheritAttrs: false,
   emits: ["change:running", "tick:time", "complete:timer"],
-  setup(_, { attrs, expose, slots }) {
+  setup(_, { attrs, slots }) {
     const events = createComponentEvents<TimerEvents>();
-    expose(events.source);
     const timer = shallowRef<InstanceType<typeof TimerRoot> | null>(null);
     let running = false;
     let startMs: number | undefined;
@@ -158,4 +157,4 @@ export const UITimer = defineComponent({
       },
     });
   },
-}) as unknown as StatusComponent<TimerProps, TimerSlots, ComponentEventSource<TimerEvents>>;
+}) as unknown as StatusComponent<TimerProps, TimerSlots>;

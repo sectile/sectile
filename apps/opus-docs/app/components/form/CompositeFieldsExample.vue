@@ -8,10 +8,10 @@ const periods = [{ value: "am", label: "오전" }, { value: "pm", label: "오후
 const date = { year: 2026, month: 8, day: 22 };
 const submitted = ref("");
 const form = defineComponentHandlers("Form", {
-  "onSubmit:form"({ value: values }) {
+  "submit:form"({ value: values }) {
     submitted.value = JSON.stringify(values);
   },
-  "onReset:form"() {
+  "reset:form"() {
     submitted.value = "";
   },
 });

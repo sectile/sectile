@@ -3,7 +3,7 @@ import { defineComponentHandlers } from "@connextable/ui";
 
 const emit = defineEmits<{ submit: [attachment: File | null] }>();
 const form = defineComponentHandlers("Form", {
-  "onSubmit:form"({ value }) {
+  "submit:form"({ value }) {
     const attachment = value.attachment;
     emit("submit", attachment instanceof File && attachment.name ? attachment : null);
   },

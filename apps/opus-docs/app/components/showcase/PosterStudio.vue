@@ -17,11 +17,11 @@ import type { PosterContent, PosterElement } from "./poster-studio-data";
 import StudioArtwork from "./StudioArtwork.vue";
 import StudioProperties from "./StudioProperties.vue";
 
-const artworkHandlers = defineComponentHandlers(StudioArtwork, { onSelect: selectElement });
+const artworkHandlers = defineComponentHandlers(StudioArtwork, { select: selectElement });
 const propertyHandlers = defineComponentHandlers(StudioProperties, {
-  onText: editText,
-  onPalette: editPalette,
-  onCommit: commitEdit,
+  text: editText,
+  palette: editPalette,
+  commit: commitEdit,
 });
 
 type View = { x: number; y: number; zoom: number };

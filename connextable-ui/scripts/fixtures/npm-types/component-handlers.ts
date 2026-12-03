@@ -1,4 +1,4 @@
-import { defineComponentHandlers, Form, type ComponentHandlers, type FormSubmitContext } from "@connextable/ui";
+import { defineComponentHandlers, Form, useComponentEvent, type ComponentHandlers, type FormSubmitContext } from "@connextable/ui";
 import { defineComponent } from "vue";
 
 const ProjectChoice = defineComponent({
@@ -15,53 +15,59 @@ declare module "vue" {
 }
 
 defineComponentHandlers("Dialog", {
-  "onUpdate:open"(open) {
+  "update:open"(open) {
     const value: boolean = open;
     return value;
   },
 });
 
 const projectHandlers = {
-  onSelect(project) {
+  select(project) {
     return project.toUpperCase();
   },
-  "onUpdate:expanded"(open) {
+  "update:expanded"(open) {
     const value: boolean = open;
     return value;
   },
 } satisfies ComponentHandlers<typeof ProjectChoice>;
 const local = defineComponentHandlers(ProjectChoice, projectHandlers);
-const registered = defineComponentHandlers("ProjectChoice", { onSelect: project => project.toUpperCase() });
+const registered = defineComponentHandlers("ProjectChoice", { select: project => project.toUpperCase() });
 const result: string = local.onSelect("spring");
 const registeredResult: string = registered.onSelect("summer");
 
 defineComponentHandlers("AppButton", {
-  onClick(event) {
+  click(event) {
     const mouse: MouseEvent = event;
     return mouse.button;
   },
 });
 
-const misspelled = { ...projectHandlers, onSelected: () => {} };
+const misspelled = { ...projectHandlers, selected: () => {} };
 // @ts-expect-error Only public listener keys are allowed, including on objects passed by reference.
 defineComponentHandlers("ProjectChoice", misspelled);
-declare const conditionalHandlers: Pick<typeof projectHandlers, "onSelect"> | typeof misspelled;
+declare const conditionalHandlers: Pick<typeof projectHandlers, "select"> | typeof misspelled;
 // @ts-expect-error Every branch must use public listener keys.
 defineComponentHandlers("ProjectChoice", conditionalHandlers);
 // @ts-expect-error Unknown component names have no public event contract.
 defineComponentHandlers("MissingProjectChoice", {});
 // @ts-expect-error Listener arguments come from the declared emit payload.
-defineComponentHandlers(ProjectChoice, { onSelect: (project: number) => String(project) });
+defineComponentHandlers(ProjectChoice, { select: (project: number) => String(project) });
+// @ts-expect-error Inputs use the event name.
+defineComponentHandlers(ProjectChoice, { onSelect() {} });
 // @ts-expect-error Vue renderer hooks are distinct from component listeners.
-defineComponentHandlers("Dialog", { onVnodeMounted() {} });
+defineComponentHandlers("Dialog", { vnodeMounted() {} });
 // @ts-expect-error Regular component props do not belong in the listener object.
 defineComponentHandlers("Dialog", { open: true });
 
 const NumericProjectChoice = defineComponent({ emits: { select: (project: number) => Number.isFinite(project) } });
 declare const choice: typeof ProjectChoice | typeof NumericProjectChoice;
-defineComponentHandlers(choice, { onSelect: project => String(project) });
+defineComponentHandlers(choice, { select: project => String(project) });
 // @ts-expect-error The handler must accept the event payload of either component.
-defineComponentHandlers(choice, { onSelect: (project: string) => project.toUpperCase() });
+defineComponentHandlers(choice, { select: (project: string) => project.toUpperCase() });
+const choiceEvents = useComponentEvent(choice, "select");
+const choiceValue: string | number | undefined = choiceEvents.latest.value;
+choiceEvents.bindings.onSelect("spring");
+choiceEvents.bindings.onSelect(1);
 
 const schema: {
   readonly "~standard": {
@@ -80,43 +86,48 @@ const schema: {
 
 const form = defineComponentHandlers("Form", {
   schema,
-  async "onSubmit:form"({ value: values, detail: { event } }) {
+  async "submit:form"({ value: values, detail: { event } }) {
     values.quantity.toFixed();
     event.values.quantity.toFixed();
     // @ts-expect-error The schema converts quantity to a number.
     values.quantity.toUpperCase();
     return values.quantity > 0 ? { ok: true } : { ok: false, issues: [{ message: "Positive quantity required" }] };
   },
-  "onReset:form"() {},
-  "onChange:state"({ current }) {
+  "reset:form"() {},
+  "change:state"({ current }) {
     const count: number = current.submission.count;
     return count;
   },
 });
 const schemaWithSameType: typeof schema = form.schema;
+const observed = useComponentEvent("ProjectChoice", "select");
+const latest: string | undefined = observed.latest.value;
+observed.bindings.onSelect("spring");
+// @ts-expect-error The latest value is read-only.
+observed.latest.value = "summer";
 
 defineComponentHandlers("Form", {
-  "onSubmit:form"({ value: values }) {
+  "submit:form"({ value: values }) {
     const quantity = values.quantity;
     // @ts-expect-error A named field is unknown when no schema supplies an output type.
     quantity.toFixed();
   },
 });
-defineComponentHandlers("AppForm", { "onSubmit:form": ({ value }) => String(value.quantity) === "42" ? { ok: true } : undefined });
+defineComponentHandlers("AppForm", { "submit:form": ({ value }) => String(value.quantity) === "42" ? { ok: true } : undefined });
 defineComponentHandlers(Form<{ quantity: number }>, {
-  "onSubmit:form"({ value: values }) {
+  "submit:form"({ value: values }) {
     values.quantity.toFixed();
   },
 });
 
 // @ts-expect-error The submit result must match Form's sync or async result contract.
-defineComponentHandlers("Form", { schema, async "onSubmit:form"() { return "saved"; } });
+defineComponentHandlers("Form", { schema, async "submit:form"() { return "saved"; } });
 // @ts-expect-error The result contract also applies to Form without a schema.
-defineComponentHandlers("Form", { "onSubmit:form"() { return "saved"; } });
+defineComponentHandlers("Form", { "submit:form"() { return "saved"; } });
 // @ts-expect-error The callback cannot cause the schema output to widen.
-defineComponentHandlers("Form", { schema, "onSubmit:form"(_context: FormSubmitContext<{ quantity: string }>) {} });
+defineComponentHandlers("Form", { schema, "submit:form"(_context: FormSubmitContext<{ quantity: string }>) {} });
 
 // @ts-expect-error The former submit listener name is no longer available.
-defineComponentHandlers("Form", { onSubmit() {} });
+defineComponentHandlers("Form", { submit() {} });
 
 export { result, registeredResult, schemaWithSameType };

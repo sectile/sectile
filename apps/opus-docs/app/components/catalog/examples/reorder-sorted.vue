@@ -7,7 +7,7 @@ const manualOrder = ref<readonly string[]>(["디자인", "개발", "기획"]);
 const collator = new Intl.Collator("ko");
 const visibleOrder = computed(() => byName.value ? [...manualOrder.value].sort(collator.compare) : manualOrder.value);
 const reorderHandlers = defineComponentHandlers("SequenceReorder", {
-  "onUpdate:items"(items) {
+  "update:items"(items) {
     manualOrder.value = items;
   },
 });

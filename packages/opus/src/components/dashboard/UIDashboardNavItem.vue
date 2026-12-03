@@ -61,9 +61,9 @@ function toggleChildren() {
   }
 }
 
-const toggleHandlers = defineComponentHandlers(UIButton, { onClick: toggleChildren });
+const toggleHandlers = defineComponentHandlers(UIButton, { click: toggleChildren });
 const actionHandlers = defineComponentHandlers(UIButton, {
-  onClick() {
+  click() {
     closeTooltip();
     if (!isLink.value && slots.children) toggleChildren();
   },
@@ -92,7 +92,7 @@ function onPointerLeave(event: PointerEvent) {
 }
 
 const tooltipHandlers = defineComponentHandlers(UITooltip, {
-  "onUpdate:open"(open) {
+  "update:open"(open) {
     tooltipOpen.value = collapsed.value && !pointerActivation && open;
   },
 });

@@ -22,7 +22,7 @@ const currentRole = computed(() => roles.find(role => role.value === assigned.va
 const nextRole = computed(() => roles.find(role => role.value === draft.value)!);
 
 const dialogHandlers = defineComponentHandlers("Dialog", {
-  "onUpdate:open"(visible) {
+  "update:open"(visible) {
     open.value = visible;
     if (!visible) return;
     draft.value = assigned.value;
@@ -37,7 +37,7 @@ async function changeStep(review: boolean) {
 }
 
 const applyRoleHandlers = defineComponentHandlers("Button", {
-  onClick() {
+  click() {
     assigned.value = draft.value;
     open.value = false;
   },

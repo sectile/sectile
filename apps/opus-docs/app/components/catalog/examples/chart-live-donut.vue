@@ -34,7 +34,7 @@ watchEffect(onCleanup => {
 });
 
 const resetHandlers = defineComponentHandlers("Button", {
-  onClick() {
+  click() {
     running.value = false;
     step.value = 0;
   },

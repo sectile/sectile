@@ -16,7 +16,7 @@ const tools = ["guides"];
 const widthId = useId();
 const properties = [{ id: "width", label: "가로", controlId: widthId }];
 const widthHandlers = defineComponentHandlers("NumberField", {
-  "onUpdate:modelValue"(value) {
+  "update:modelValue"(value) {
     if (value !== null) titleWidth.value = value;
   },
 });

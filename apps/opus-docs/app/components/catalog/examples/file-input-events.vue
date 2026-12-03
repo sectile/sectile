@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button, FileInput, Switch, useComponentEvent } from "@connextable/ui"
+import { Button, FileInput, Switch, defineComponentHandlers, useComponentEvent } from "@connextable/ui"
 import { computed, ref, shallowRef, useId, useTemplateRef, watch } from "vue"
 
 type EventName = "change:dragState" | "update:modelValue" | "accept:selection" | "reject:selection"
@@ -15,8 +15,13 @@ const disabled = ref(false)
 const trace = ref<TraceEntry[]>([])
 const sampleDrag = shallowRef<DataTransfer>()
 const sampleUnavailable = ref(false)
-const drag = useComponentEvent(input, "change:dragState")
-const dragging = computed(() => drag.value?.current === "dragging")
+const { latest, bindings: dragBindings } = useComponentEvent("FileInput", "change:dragState", {
+  onEvent({ previous, current, reason }) {
+    if (current === "idle") sampleDrag.value = undefined
+    record("change:dragState", `${previous} → ${current} (${reason})`)
+  },
+})
+const dragging = computed(() => latest.value?.current === "dragging")
 const canUseSamples = computed(() => Boolean(input.value) && !disabled.value && !dragging.value)
 const exitReasons = ["leave", "drop", "cancel", "unavailable"] as const
 
@@ -28,13 +33,12 @@ function describeFiles(files: readonly File[]) {
   return files.map(file => `${file.name} (${file.size} B)`).join(", ") || "선택한 파일 없음"
 }
 
-useComponentEvent(input, "change:dragState", ({ previous, current, reason }) => {
-  if (current === "idle") sampleDrag.value = undefined
-  record("change:dragState", `${previous} → ${current} (${reason})`)
+const selectionBindings = defineComponentHandlers("FileInput", {
+  "update:modelValue": files => record("update:modelValue", describeFiles(files)),
+  "accept:selection": ({ value, detail }) => record("accept:selection", `${describeFiles(value)} / ${detail.source}`),
+  "reject:selection": ({ error }) => record("reject:selection", error.code),
 })
-useComponentEvent(input, "update:modelValue", files => record("update:modelValue", describeFiles(files)))
-useComponentEvent(input, "accept:selection", ({ value, detail }) => record("accept:selection", `${describeFiles(value)} / ${detail.source}`))
-useComponentEvent(input, "reject:selection", ({ error }) => record("reject:selection", error.code))
+const bindings = { ...dragBindings, ...selectionBindings }
 
 function eventNode(name: EventName) {
   const entries = trace.value.filter(entry => entry.name === name)
@@ -42,7 +46,7 @@ function eventNode(name: EventName) {
 }
 
 const dragNode = computed(() => eventNode("change:dragState"))
-const lastDragReason = computed(() => dragNode.value.latest ? drag.value?.reason : undefined)
+const lastDragReason = computed(() => dragNode.value.latest ? latest.value?.reason : undefined)
 const selectionPaths = computed(() => [
   { label: "허용", outcome: "accept:selection", nodes: [eventNode("update:modelValue"), eventNode("accept:selection")] },
   { label: "거절", outcome: "reject:selection", nodes: [eventNode("reject:selection")] },
@@ -67,7 +71,7 @@ watch(() => trace.value.length, (_, previous) => {
     steps[name] = { "--file-input-event-step": step }
   }
 
-  const reason = recent.some(entry => entry.name === "change:dragState") ? drag.value?.reason : undefined
+  const reason = recent.some(entry => entry.name === "change:dragState") ? latest.value?.reason : undefined
   if (reason) {
     travel(reason === "enter" ? "enter" : "return", 1.5)
     travel("drag-event", 0.5)
@@ -140,7 +144,7 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, "dragenter">) {
       <Switch v-model="disabled" variant="outline" size="sm" label="입력 비활성화" :disabled="!input" />
     </template>
 
-    <FileInput ref="input" class="file-input-events__input" :disabled="disabled" label="검토 파일" variant="card" accept="text/plain" :max-file-size="64" />
+    <FileInput ref="input" v-bind="bindings" class="file-input-events__input" :disabled="disabled" label="검토 파일" variant="card" accept="text/plain" :max-file-size="64" />
 
     <template #footer>
       <section class="file-input-events__diagram" :aria-labelledby="diagramId">

@@ -13,17 +13,17 @@ const schema = object({
 })
 const formHandlers = defineComponentHandlers("Form", {
   schema,
-  "onChange:state"({ previous, current }) {
+  "change:state"({ previous, current }) {
     const from = previous ? `${previous.validation.status} / ${previous.submission.status}` : "폼 초기화 전"
     const to = `${current.validation.status} / ${current.submission.status}`
     const step = current.validation.status === "invalid" ? "invalid" : "state"
     const summary = `${from} → ${to}`
     emit("trace", step, current.dirty ? `${summary} / 입력 변경됨` : summary, summary)
   },
-  "onSubmit:form"({ value }) {
+  "submit:form"({ value }) {
     emit("trace", "submit", `value.quantity: ${value.quantity} (${typeof value.quantity})`)
   },
-  "onReset:form"() {
+  "reset:form"() {
     emit("trace", "reset", "입력값과 검증 상태를 초기화함")
   },
 })

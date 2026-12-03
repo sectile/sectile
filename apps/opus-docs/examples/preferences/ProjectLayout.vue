@@ -10,7 +10,7 @@ const sidebarPreference = {
 }
 
 const { value: sidebarCollapsed, reset } = usePreference(sidebarPreference)
-const resetHandlers = defineComponentHandlers("Button", { onClick: reset })
+const resetHandlers = defineComponentHandlers("Button", { click: reset })
 const projectsId = useId()
 </script>
 

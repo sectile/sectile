@@ -45,7 +45,7 @@ function syncText(event: Event) {
 }
 
 const clearHandlers = defineComponentHandlers(UIClearButton, {
-  async onClick() {
+  async click() {
     if (!canClear.value || !control.value?.clear()) return;
     text.value = "";
     await nextTick();
@@ -56,7 +56,7 @@ const clearHandlers = defineComponentHandlers(UIClearButton, {
 });
 
 const textHandlers = defineComponentHandlers(TextField, {
-  "onUpdate:modelValue"(next) {
+  "update:modelValue"(next) {
     text.value = String(next);
     emit("update:modelValue", next as Value);
   },

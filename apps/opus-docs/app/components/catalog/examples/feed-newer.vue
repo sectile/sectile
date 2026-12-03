@@ -23,7 +23,7 @@ const status = ref("");
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 const feedHandlers = defineComponentHandlers("Feed", {
-  "onRequest:window"({ value: direction, detail: { revision: fromRevision, requestGeneration: generation } }) {
+  "request:window"({ value: direction, detail: { revision: fromRevision, requestGeneration: generation } }) {
     function settle() {
       requestGeneration.value = generation;
       revision.value = fromRevision + 1;

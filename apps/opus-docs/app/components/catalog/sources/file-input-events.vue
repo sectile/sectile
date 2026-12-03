@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { FileInput, useComponentEvent } from "@connextable/ui";
-import { shallowRef, useTemplateRef } from "vue";
+import { shallowRef } from "vue";
 
-const input = useTemplateRef<InstanceType<typeof FileInput>>("input");
 const files = shallowRef<readonly File[]>([]);
-const drag = useComponentEvent(input, "change:dragState");
-const accepted = useComponentEvent(input, "accept:selection");
-const rejected = useComponentEvent(input, "reject:selection");
+const drag = useComponentEvent("FileInput", "change:dragState");
+const accepted = useComponentEvent("FileInput", "accept:selection");
+const rejected = useComponentEvent("FileInput", "reject:selection");
+const bindings = { ...drag.bindings, ...accepted.bindings, ...rejected.bindings };
 
-defineExpose({ files, drag, accepted, rejected });
+defineExpose({ files, latest: drag.latest, accepted: accepted.latest, rejected: rejected.latest });
 </script>
 
 <template>
-  <FileInput ref="input" v-model="files" label="검토 파일" variant="card" accept="text/plain" :max-file-size="64" />
+  <FileInput v-model="files" v-bind="bindings" label="검토 파일" variant="card" accept="text/plain" :max-file-size="64" />
 </template>

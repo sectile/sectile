@@ -43,7 +43,7 @@ const projectDetails = computed(() => {
 });
 
 const addProjectHandlers = defineComponentHandlers("Button", {
-  async onClick() {
+  async click() {
     const number = projects.value.length + 1;
     projects.value.unshift({ number, favorite: false, archived: false });
     view.value = "all";

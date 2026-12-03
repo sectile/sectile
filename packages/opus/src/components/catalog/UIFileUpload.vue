@@ -3,7 +3,7 @@ import { ChevronRight, FileUp, RotateCcw, X } from "@lucide/vue";
 import { FileInputInput } from "@sectile/vue/form/file-input";
 import type { FileUploadAdapter, UseFileUploadReturn } from "@sectile/vue/form/file-upload";
 import { computed, shallowRef, useTemplateRef, watch, type ShallowUnwrapRef } from "vue";
-import { createComponentEvents, type ComponentEventSource } from "../../component-events";
+import { createComponentEvents } from "../../component-events";
 import UIButton from "../button/UIButton.vue";
 import { useInputState } from "../control-attrs";
 import type { ControlSize } from "../control-recipes";
@@ -28,7 +28,6 @@ type Events = {
 };
 defineEmits<Events>();
 const events = createComponentEvents<Events>();
-defineExpose<ComponentEventSource<Events>>(events.source);
 
 const { disabled, readonly, editable, attrs: stateAttrs } = useInputState(props);
 

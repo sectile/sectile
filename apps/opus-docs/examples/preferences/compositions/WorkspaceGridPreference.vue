@@ -10,7 +10,7 @@ const gridPreference = {
 
 const preferences = providePreferences({ namespace })
 const { value: showGrid, reset } = preferences.usePreference(gridPreference)
-const resetHandlers = defineComponentHandlers("Button", { onClick: reset })
+const resetHandlers = defineComponentHandlers("Button", { click: reset })
 </script>
 
 <template>

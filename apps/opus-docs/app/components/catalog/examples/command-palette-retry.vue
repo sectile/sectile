@@ -23,7 +23,7 @@ const source: DataSource<string, readonly CommandPaletteItem[]> = {
 const groups: readonly CommandPaletteGroup<CommandPaletteItem>[] = [{ id: "reports", label: "보고서", source }];
 
 const dialogHandlers = defineComponentHandlers("Dialog", {
-  "onUpdate:open"(visible) {
+  "update:open"(visible) {
     if (visible) {
       firstAttempt = true;
       query.value = "정산";
@@ -32,7 +32,7 @@ const dialogHandlers = defineComponentHandlers("Dialog", {
   },
 });
 const paletteHandlers = defineComponentHandlers("CommandPalette", {
-  "onSelect:command"({ value: item }) {
+  "select:command"({ value: item }) {
     report.value = item.label;
     open.value = false;
   },

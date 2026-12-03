@@ -11,13 +11,13 @@ const nodes = shallowRef<readonly { id: string; parentID: string | null }[]>([
 ]);
 const proposal = shallowRef<typeof nodes.value>();
 const transferHandlers = defineComponentHandlers("Transfer", {
-  "onUpdate:nodes"(next) {
+  "update:nodes"(next) {
     proposal.value = next;
   },
 });
 
 const approveHandlers = defineComponentHandlers("Button", {
-  onClick() {
+  click() {
     if (proposal.value) nodes.value = proposal.value;
     proposal.value = undefined;
   },

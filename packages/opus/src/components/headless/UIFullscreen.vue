@@ -2,14 +2,13 @@
 import { useFullscreen, type FullscreenErrorCode, type FullscreenSnapshot, type UseFullscreenReturn } from "@sectile/vue/fullscreen";
 import { Primitive, type PrimitiveAs } from "@sectile/vue/primitive";
 import { computed, shallowRef, watch } from "vue";
-import { createComponentEvents, type ComponentEventSource } from "../../component-events";
+import { createComponentEvents } from "../../component-events";
 import type { FullscreenActiveTransitionContext } from "./host-events";
 
 const props = defineProps<{ as?: PrimitiveAs; asChild?: boolean; disabled?: boolean }>();
 type Events = { "change:active": [context: FullscreenActiveTransitionContext] };
 defineEmits<Events>();
 const events = createComponentEvents<Events>();
-defineExpose<ComponentEventSource<Events>>(events.source);
 type FullscreenControls = Pick<UseFullscreenReturn, "enter" | "exit">;
 defineSlots<{
   default(state: FullscreenControls & { snapshot: FullscreenSnapshot | undefined; error: FullscreenErrorCode | undefined }): unknown;

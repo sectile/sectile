@@ -6,7 +6,7 @@ const position = reactive({ x: 0, y: 0 });
 const scale = ref(1);
 
 const gestureHandlers = defineComponentHandlers("MediaGesture", {
-  "onMove:gesture"({ value: input }) {
+  "move:gesture"({ value: input }) {
     if (input.kind === "drag") {
       position.x += input.after.x - input.before.x;
       position.y += input.after.y - input.before.y;

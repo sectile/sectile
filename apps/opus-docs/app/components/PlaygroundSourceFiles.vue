@@ -28,7 +28,7 @@ const tree = computed(() => {
 });
 
 const fileSelectionHandlers = defineComponentHandlers("TreeView", {
-  "onUpdate:modelValue"([path]: readonly string[]) {
+  "update:modelValue"([path]: readonly string[]) {
     if (path && filesByPath.value.has(path)) selectedPath.value = path;
   },
 });

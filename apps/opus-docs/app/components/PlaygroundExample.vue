@@ -55,7 +55,7 @@ const { state, run: prepare, cancel } = useAsyncAction(async (): Promise<Prepara
 const codeLabel = computed(() => codeOpen.value ? "코드 접기" : state.value.status === "failed" ? "코드 다시 불러오기" : "코드 보기");
 
 const sourceDisclosureHandlers = defineComponentHandlers("Disclosure", {
-  async "onUpdate:modelValue"(open: boolean) {
+  async "update:modelValue"(open: boolean) {
     if (!open || props.sources?.length || props.code === undefined && typeof resolvedSource.value === "string") {
       cancel();
       codePreferences.value[codeKey] = open;

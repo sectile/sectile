@@ -10,7 +10,7 @@ const highlight = computed(() => state.value.status === "succeeded" && state.val
   ? state.value.result : undefined)
 
 const declarationHandlers = defineComponentHandlers("Disclosure", {
-  async "onUpdate:modelValue"(value) {
+  async "update:modelValue"(value) {
     if (!value) {
       open.value = false
       return

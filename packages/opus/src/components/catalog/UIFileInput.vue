@@ -179,7 +179,6 @@ function paste(event: ClipboardEvent, state: FileInputSlotProps) {
 }
 
 defineExpose<FileInputExpose>({
-  ...events.source,
   get element() { return picker.value?.element ?? null; },
   get input() { return picker.value?.input ?? null; },
   get files() { return picker.value?.files ?? []; },

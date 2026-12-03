@@ -53,7 +53,7 @@ function chooseYear(year: number, month: number) {
 }
 
 const monthHandlers = defineComponentHandlers(MonthPickerRoot, {
-  async "onUpdate:modelValue"(date) {
+  async "update:modelValue"(date) {
     if (!date) return;
     emit("navigate", date);
     periodOpen.value = false;

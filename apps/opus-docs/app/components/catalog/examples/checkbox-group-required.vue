@@ -16,10 +16,10 @@ const schema = object({
 const succeeded = ref(false);
 const form = defineComponentHandlers("Form", {
   schema,
-  "onSubmit:form"({ value: values }) {
+  "submit:form"({ value: values }) {
     submitted.value = values.channels.join(", ");
   },
-  "onChange:state"({ current: { submission } }) {
+  "change:state"({ current: { submission } }) {
     succeeded.value = submission.status === "succeeded";
   },
 });

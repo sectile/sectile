@@ -7,7 +7,7 @@ const pending = ref(false);
 const saved = ref(false);
 
 const confirmHandlers = defineComponentHandlers("Button", {
-  async onClick() {
+  async click() {
     if (pending.value) return;
     pending.value = true;
     try {

@@ -63,8 +63,8 @@ function updateValue(value: readonly string[]) {
   tags.set(value);
 }
 
-const inputHandlers = defineComponentHandlers(TagsInputRoot, { "onUpdate:modelValue": updateValue });
-const chipHandlers = defineComponentHandlers(UITagChips, { onReorder: updateValue });
+const inputHandlers = defineComponentHandlers(TagsInputRoot, { "update:modelValue": updateValue });
+const chipHandlers = defineComponentHandlers(UITagChips, { reorder: updateValue });
 
 function paste(event: ClipboardEvent, scope: TagsInputRootSlotProps) {
   if (!props.splitPaste || scope.disabled || scope.readonly) return;

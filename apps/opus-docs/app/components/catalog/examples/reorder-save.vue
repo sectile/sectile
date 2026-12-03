@@ -14,7 +14,7 @@ const status = computed(() => messages[state.value]);
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 const reorderHandlers = defineComponentHandlers("SequenceReorder", {
-  "onUpdate:items"(nextOrder) {
+  "update:items"(nextOrder) {
     if (state.value === "saving") return;
 
     const previous = items.value;

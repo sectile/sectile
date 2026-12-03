@@ -27,7 +27,7 @@ watch(archived, (isArchived) => {
 });
 
 const undoArchiveHandlers = defineComponentHandlers("Button", {
-  async onClick() {
+  async click() {
     archived.value = false;
     await nextTick();
     archiveButton.value?.$el.focus();

@@ -56,7 +56,7 @@ const active = computed(() => visibleThreads.value.find(thread => thread.id === 
 let openedFrom: HTMLElement | null = null
 
 const threadHandlers = new Map(threads.value.map(({ id }) => [id, defineComponentHandlers("Button", {
-  async onClick(event) {
+  async click(event) {
     openedFrom = event.currentTarget instanceof HTMLElement ? event.currentTarget : null
     selectedId.value = id
     detailOpen.value = true
@@ -86,7 +86,7 @@ function toggleClosed(thread: Thread) {
   if (!visibleThreads.value.some(item => item.id === thread.id)) void closeThread()
 }
 
-const closeThreadHandlers = defineComponentHandlers("Button", { onClick: closeThread })
+const closeThreadHandlers = defineComponentHandlers("Button", { click: closeThread })
 </script>
 
 <template>

@@ -89,7 +89,7 @@ function updateOpen(open: boolean) {
   emit("update:open", open);
 }
 
-const rootHandlers = defineComponentHandlers(SelectRoot, { "onUpdate:open": updateOpen });
+const rootHandlers = defineComponentHandlers(SelectRoot, { "update:open": updateOpen });
 
 provideClearable({
   enabled: () => props.clearable,

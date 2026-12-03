@@ -6,7 +6,7 @@ const { toast } = useToast();
 let nextNoticeID = 0;
 
 const approveHandlers = defineComponentHandlers("Button", {
-  async onClick() {
+  async click() {
     if (!await confirm({ title: "정산 보고서를 승인할까요?", description: "보고서의 검토를 완료합니다." })) return;
     toast({ id: `approval-${++nextNoticeID}`, kind: "success", title: "정산 보고서를 승인했습니다." });
   },

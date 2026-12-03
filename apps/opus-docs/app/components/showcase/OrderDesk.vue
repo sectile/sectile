@@ -94,14 +94,14 @@ function itemDetails(order: SampleOrder) {
 }
 
 const statusHandlers = new Map(sampleOrders.map(({ id }) => [id, defineComponentHandlers("Select", {
-  "onUpdate:modelValue"(value) {
+  "update:modelValue"(value) {
     draftStatus[id] = statuses.find(status => status === value);
     if (failedOrder.value === id) failedOrder.value = undefined;
   },
 })]));
 
 const drawerHandlers = defineComponentHandlers("Drawer", {
-  "onComplete:close"() {
+  "complete:close"() {
     return restoreFocus(searchId);
   },
 });
@@ -136,7 +136,7 @@ async function restoreFocus(id: string) {
 }
 
 const resetSearchHandlers = defineComponentHandlers("Button", {
-  onClick() {
+  click() {
     query.value = "";
     filter.value = "all";
   },

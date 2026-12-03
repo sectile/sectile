@@ -7,7 +7,7 @@ const refreshed = ref(false);
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 const refreshHandlers = defineComponentHandlers("Button", {
-  onClick() {
+  click() {
     busy.value = true;
     refreshed.value = false;
     timer = setTimeout(() => {

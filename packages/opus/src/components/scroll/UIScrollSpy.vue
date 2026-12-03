@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createComponentEvents, type ComponentEventSource } from "../../component-events";
+import { createComponentEvents } from "../../component-events";
 import { useScrollSpy, type ScrollSpyActiveIdTransitionContext, type ScrollSpySection, type ScrollToSectionOptions } from "./scroll-section-tracking";
 
 const props = defineProps<{
@@ -11,7 +11,6 @@ const props = defineProps<{
 type Events = { "change:activeId": [context: ScrollSpyActiveIdTransitionContext] };
 defineEmits<Events>();
 const events = createComponentEvents<Events>();
-defineExpose<ComponentEventSource<Events>>(events.source);
 defineSlots<{
   default(state: { activeId: string | null; refresh(): void; markTarget(id: string): void;
     scrollToSection(id: string, options?: ScrollToSectionOptions): boolean }): unknown;

@@ -17,7 +17,7 @@ const appearanceGroups = ([
   fields: group.fields.map(field => ({
     ...field,
     handlers: defineComponentHandlers("ToggleGroup", {
-      "onUpdate:modelValue"([value]) {
+      "update:modelValue"([value]) {
         if (docsAppearanceOptions[field.key].some(option => option.value === value)) {
           appearance.value = { ...appearance.value, [field.key]: value };
         }

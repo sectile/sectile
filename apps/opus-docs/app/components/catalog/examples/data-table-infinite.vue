@@ -57,7 +57,7 @@ const loadNextPage = useActionBinding({
   },
 });
 const sentinelHandlers = defineComponentHandlers("InView", {
-  "onEnter:viewport"() {
+  "enter:viewport"() {
     if (status.value !== "error") loadMore();
   },
 });

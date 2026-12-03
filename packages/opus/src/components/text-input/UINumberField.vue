@@ -68,7 +68,7 @@ function updateValue(value: string | null) {
 }
 
 const clearHandlers = defineComponentHandlers(UIClearButton, {
-  async onClick() {
+  async click() {
     if (!canClear.value) return;
     const result = await control.value?.clear();
     if (result?.status !== "accepted") return;

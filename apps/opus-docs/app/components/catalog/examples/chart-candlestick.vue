@@ -76,7 +76,7 @@ function tick() {
 }
 
 const toggleRunningHandlers = defineComponentHandlers("Button", {
-  onClick() {
+  click() {
     running.value = !running.value;
     if (running.value) timer = setInterval(tick, tickInterval);
     else clearInterval(timer);

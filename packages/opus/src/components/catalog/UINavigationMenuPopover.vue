@@ -153,10 +153,10 @@ watch(
 );
 onBeforeUnmount(cancelHover);
 const popoverHandlers = defineComponentHandlers(PopoverRoot, {
-  "onUpdate:open"(value) {
+  "update:open"(value) {
     open.value = value;
   },
-  onCloseRequest: dismiss,
+  closeRequest: dismiss,
 });
 </script>
 

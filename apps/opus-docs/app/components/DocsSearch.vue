@@ -94,7 +94,7 @@ function moveResult(event: KeyboardEvent, direction: -1 | 1) {
   else links[index + direction]?.focus();
 }
 
-const openSelectedHandlers = defineComponentHandlers("Button", { onClick: openSelected });
+const openSelectedHandlers = defineComponentHandlers("Button", { click: openSelected });
 </script>
 
 <template>

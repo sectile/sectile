@@ -63,14 +63,14 @@ watch(room, () => {
 })
 
 const timeHandlers = defineComponentHandlers("Select", {
-  "onUpdate:modelValue"(value) {
+  "update:modelValue"(value) {
     time.value = value
     error.value = ""
   },
 })
 
 const form = defineComponentHandlers("Form", {
-  "onSubmit:form"() {
+  "submit:form"() {
     if (!dateKey.value || !title.value.trim() || !room.value || !time.value) return
     const option = timeOptions.value.find(option => option.value === time.value)
     if (!option || option.disabled) {

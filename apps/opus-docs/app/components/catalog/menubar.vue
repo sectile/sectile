@@ -14,7 +14,7 @@ const commands = [
 ];
 const lastAction = ref("");
 const menuHandlers = defineComponentHandlers("Menubar", {
-  "onInvoke:action"({ value: id }) {
+  "invoke:action"({ value: id }) {
     lastAction.value = id;
   },
 });

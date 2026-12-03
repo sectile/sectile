@@ -67,13 +67,13 @@ function move(input: MediaGestureInput) {
 }
 
 const gestureHandlers = defineComponentHandlers("MediaGesture", {
-  "onMove:gesture": ({ value }) => move(value),
-  "onEnd:gesture"() {
+  "move:gesture": ({ value }) => move(value),
+  "end:gesture"() {
     dragging.value = false;
   },
 });
 
-const resetHandlers = defineComponentHandlers("Button", { onClick: reset });
+const resetHandlers = defineComponentHandlers("Button", { click: reset });
 </script>
 
 <template>

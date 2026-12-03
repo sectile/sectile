@@ -1,5 +1,5 @@
 import type { FileInputRootEmits, FileInputRootExpose } from "@sectile/vue/form/file-input";
-import type { ComponentEventSource, ErrorEventContext, StateTransitionContext, ValueEventContext } from "../../component-events";
+import type { ErrorEventContext, StateTransitionContext, ValueEventContext } from "../../component-events";
 
 export interface FileInputDragTransitionContext extends StateTransitionContext<
   "idle" | "dragging", "enter" | "leave" | "drop" | "cancel" | "unavailable"
@@ -13,4 +13,4 @@ export interface FileInputEvents extends Pick<FileInputRootEmits, "update:modelV
   "reject:selection": [context: ErrorEventContext<FileInputRootEmits["reject"][0]>];
 }
 
-export interface FileInputExpose extends FileInputRootExpose, ComponentEventSource<FileInputEvents> {}
+export type FileInputExpose = FileInputRootExpose;

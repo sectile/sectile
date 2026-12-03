@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="ID extends string = string, Receipt = unknown">
 import { useFileUploadGroup, type FileUploadAdapter, type FileUploadItem } from "@sectile/vue/form/file-upload";
 import { computed, toRef } from "vue";
-import { createComponentEvents, type ComponentEventSource } from "../../component-events";
+import { createComponentEvents } from "../../component-events";
 import UIButton from "../button/UIButton.vue";
 import { useInputState } from "../control-attrs";
 import type { ControlSize } from "../control-recipes";
@@ -58,13 +58,13 @@ function itemStatusChange(context: FileUploadQueueItemStatusTransitionContext<ID
   events.emit("change:itemStatus", context);
 }
 
-defineExpose<ComponentEventSource<Events> & {
+defineExpose<{
   start: typeof start;
   cancel: typeof cancel;
   reset: typeof reset;
   snapshot: typeof snapshot;
   getItem: typeof queue.getItem;
-}>({ ...events.source, start, cancel, reset, snapshot, getItem: queue.getItem });
+}>({ start, cancel, reset, snapshot, getItem: queue.getItem });
 </script>
 
 <template>

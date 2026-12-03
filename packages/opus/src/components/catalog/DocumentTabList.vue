@@ -133,7 +133,7 @@ function showNextTab(step: -1 | 1) {
 }
 
 const reorderHandlers = defineComponentHandlers(UISequenceReorder, {
-  "onUpdate:items"(order) {
+  "update:items"(order) {
     if (activation.canCommit()) props.onReorder?.(axis.value === 1 ? order : [...order].reverse());
   },
 });

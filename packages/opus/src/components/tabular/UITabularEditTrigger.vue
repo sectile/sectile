@@ -7,7 +7,7 @@ import UIButton from "../button/UIButton.vue";
 const emit = defineEmits<{ click: [event: MouseEvent] }>();
 
 const activateHandlers = defineComponentHandlers(UIButton, {
-  async onClick(event) {
+  async click(event) {
     const cell = (event.currentTarget as HTMLButtonElement).closest("[data-part='cell']");
     emit("click", event);
     await nextTick();

@@ -6,17 +6,17 @@ const emit = defineEmits<{ trace: [step: "open" | "request" | "close" | "complet
 const open = ref(false)
 const closedCount = ref(0)
 const dialogHandlers = defineComponentHandlers("Dialog", {
-  "onUpdate:open"(visible) {
+  "update:open"(visible) {
     open.value = visible
     emit("trace", visible ? "open" : "close", visible ? "true / 열림" : "false / 닫힘")
   },
-  "onRequest:close"({ reason }) {
+  "request:close"({ reason }) {
     emit("trace", "request", `reason: ${reason}`)
   },
-  "onInteract:outside"({ value }) {
+  "interact:outside"({ value }) {
     emit("trace", "outside", `value.originalEvent.type: ${value.originalEvent.type}`)
   },
-  "onComplete:close"() {
+  "complete:close"() {
     closedCount.value++
     emit("trace", "complete", `닫기 완료 ${closedCount.value}회`)
   },

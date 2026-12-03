@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createComponentEvents, type ComponentEventSource } from "../../component-events";
+import { createComponentEvents } from "../../component-events";
 import { useScrollArea, type ScrollEdge } from "./scroll-area-controller";
 import { useInfiniteScroll, type InfiniteScrollLoadStatusTransitionContext, type InfiniteScrollRequest } from "./infinite-scroll-loading";
 import type { DataSource } from "../headless/data-source";
@@ -18,7 +18,6 @@ const props = withDefaults(defineProps<{
 type Events = { "change:status": [context: InfiniteScrollLoadStatusTransitionContext] };
 defineEmits<Events>();
 const events = createComponentEvents<Events>();
-defineExpose<ComponentEventSource<Events>>(events.source);
 
 defineSlots<{
   default(state: { loading: boolean; failure: { readonly cause: unknown } | null;

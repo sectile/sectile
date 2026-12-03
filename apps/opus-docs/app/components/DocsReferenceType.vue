@@ -21,7 +21,7 @@ const { state, run: prepare } = useAsyncAction(async () => {
 const preview = computed(() => state.value.status === "succeeded" ? state.value.result : undefined);
 
 const typeDisclosureHandlers = defineComponentHandlers("Disclosure", {
-  async "onUpdate:modelValue"(value: boolean) {
+  async "update:modelValue"(value: boolean) {
     if (value && !preview.value && (await prepare(undefined)).status !== "succeeded") return;
     open.value = value;
   },

@@ -7,13 +7,13 @@ const narrow = ref(false);
 const titles = Array.from({ length: 100 }, (_, index) => index + 1);
 const firstVisible = ref<string | number>();
 const gridHandlers = defineComponentHandlers("VirtualGrid", {
-  "onChange:plan"({ current: { placements } }) {
+  "change:plan"({ current: { placements } }) {
     firstVisible.value = placements.find(item => item.visible)?.id;
   },
 });
 
 const showItemHandlers = defineComponentHandlers("Button", {
-  async onClick() {
+  async click() {
     narrow.value = true;
     await nextTick();
     grid.value?.scrollToID(75, "start");

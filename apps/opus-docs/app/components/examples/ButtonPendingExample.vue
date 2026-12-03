@@ -8,7 +8,7 @@ const completed = ref(0);
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 const saveHandlers = defineComponentHandlers("Button", {
-  onClick() {
+  click() {
     pending.value = true;
     timer = setTimeout(() => {
       completed.value++;

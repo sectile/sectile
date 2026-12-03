@@ -16,7 +16,7 @@ function itemAttributes(item: typeof initial[number]) {
 }
 
 const receiveShipmentHandlers = defineComponentHandlers("Button", {
-  onClick() {
+  click() {
     const first = ordered.value[0]!;
     levels.value = levels.value.map(item => item.id === first.id ? { ...item, stock: item.stock + 18 } : item);
     incoming.value = first.id;

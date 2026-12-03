@@ -21,7 +21,7 @@ const { active, anchor, open, close, trigger, enterPanel, leavePanel } = useShar
 // Sectile's tooltip uses the same runtime anchor binding as its positioned popover.
 const placement = computed(() => ({ anchor: anchor.value, side: props.side, align: props.align, sideOffset: props.sideOffset }))
 const handlers = defineComponentHandlers(UITooltip, {
-  "onUpdate:open"(value) {
+  "update:open"(value) {
     if (!value) close()
   },
 })

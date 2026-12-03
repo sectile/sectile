@@ -33,13 +33,13 @@ const groups: readonly CommandPaletteGroup<Destination>[] = [
 ];
 
 const dialogHandlers = defineComponentHandlers("Dialog", {
-  "onUpdate:open"(visible) {
+  "update:open"(visible) {
     if (visible) term.value = "";
     open.value = visible;
   },
 });
 const paletteHandlers = defineComponentHandlers(UICommandPalette<Destination>, {
-  "onSelect:command"({ value: item }) {
+  "select:command"({ value: item }) {
     destination.value = item;
     open.value = false;
   },

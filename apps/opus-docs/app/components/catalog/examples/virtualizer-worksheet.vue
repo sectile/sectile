@@ -24,7 +24,7 @@ const state = createDenseTrackGridLayout({
 });
 
 const goToTargetHandlers = defineComponentHandlers("Button", {
-  onClick() {
+  click() {
     current.value = target;
     worksheet.value?.scrollTo(target, "center");
   },

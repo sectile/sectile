@@ -27,7 +27,7 @@ function loadRange(visibleIDs: readonly number[]) {
 onScopeDispose(() => pending.forEach(timer => clearTimeout(timer)));
 
 const listHandlers = defineComponentHandlers("VirtualList", {
-  "onChange:plan"({ current: { placements } }) {
+  "change:plan"({ current: { placements } }) {
     const visibleIDs = placements.filter(item => item.visible).map(item => Number(item.id));
     loadRange(visibleIDs);
   },

@@ -24,8 +24,8 @@ export const docsTopics = {
   componentEvents: {
     path: "/design-system/component-events",
     title: "컴포넌트 이벤트 연결하기",
-    description: "타입이 있는 리스너를 연결하고 컴포넌트 ref에서 상태 전이를 구독합니다.",
-    relatedApi: ["useComponentEvent", "StateTransitionContext", "ValueEventContext", "ErrorEventContext", "ComponentEventSource", "defineComponentHandlers", "ComponentHandlers"],
+    description: "컴포넌트와 이벤트 이름으로 타입이 있는 리스너를 연결하고 최신 이벤트를 읽습니다.",
+    relatedApi: ["useComponentEvent", "StateTransitionContext", "ValueEventContext", "ErrorEventContext", "defineComponentHandlers", "ComponentHandlers"],
   },
   sharedOverlay: {
     path: "/design-system/shared-overlay",

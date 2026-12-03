@@ -52,7 +52,7 @@ export function exampleUses(source: string, title: string, parts: readonly strin
         if (component === title) rootProps.add(arg);
       }
       if (prop.name === "bind" && !prop.arg && prop.exp?.type === 4) {
-        for (const key of boundEventKeys(prop.exp.content)) used.add(`@${kebab(key.slice(2))}`)
+        for (const key of boundEventKeys(prop.exp.content)) used.add(`@${kebab(key)}`)
       }
       if (prop.name === "model") used.add(arg ? `v-model:${arg}` : "v-model");
       if (prop.name === "slot") used.add(`#${arg ?? "default"}`);

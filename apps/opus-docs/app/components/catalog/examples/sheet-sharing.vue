@@ -10,7 +10,7 @@ const scope = ref("members");
 const draft = ref(scope.value);
 const scopeLabel = computed(() => scopes.find(option => option.value === scope.value)?.label);
 const sheetHandlers = defineComponentHandlers("Sheet", {
-  "onUpdate:open"(open) {
+  "update:open"(open) {
     if (open) draft.value = scope.value;
   },
 });

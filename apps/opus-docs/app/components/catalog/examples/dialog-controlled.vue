@@ -18,7 +18,7 @@ const details = computed(() => [
 const rows = transactions.map(transaction => ({
   ...transaction,
   handlers: defineComponentHandlers("Button", {
-    onClick(event) {
+    click(event) {
       selected.value = transaction;
       trigger.value = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
       open.value = true;

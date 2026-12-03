@@ -20,7 +20,7 @@ const status = ref("");
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 const simulateIncomingCommentHandlers = defineComponentHandlers("Button", {
-  onClick() {
+  click() {
     receiving.value = true;
     status.value = "새 댓글이 곧 도착합니다. 지금 읽을 댓글을 선택해 보세요.";
     timer = setTimeout(() => {
@@ -35,7 +35,7 @@ const simulateIncomingCommentHandlers = defineComponentHandlers("Button", {
 });
 
 const feedHandlers = defineComponentHandlers("Feed", {
-  "onRequest:window"({ detail: { revision: fromRevision, requestGeneration: generation } }) {
+  "request:window"({ detail: { revision: fromRevision, requestGeneration: generation } }) {
     requestGeneration.value = generation;
     revision.value = fromRevision + 1;
   },

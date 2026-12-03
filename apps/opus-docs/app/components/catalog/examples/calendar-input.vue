@@ -5,7 +5,7 @@ import { ref } from "vue";
 const selected = ref<DateValue | null>({ year: 2026, month: 8, day: 24 });
 const submitted = ref("");
 const form = defineComponentHandlers("Form", {
-  "onSubmit:form"({ value: values }) {
+  "submit:form"({ value: values }) {
     submitted.value = String(values.releaseDate ?? "");
   },
 });

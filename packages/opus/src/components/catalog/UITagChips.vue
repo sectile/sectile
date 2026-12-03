@@ -40,7 +40,7 @@ function isolateReorderArrows(event: KeyboardEvent) {
 }
 
 const reorderHandlers = defineComponentHandlers(UISequenceReorder, {
-  async "onUpdate:items"(order) {
+  async "update:items"(order) {
     const next = order.map(id => textById.value.get(id));
     if (!next.every(tag => tag !== undefined)) return;
 

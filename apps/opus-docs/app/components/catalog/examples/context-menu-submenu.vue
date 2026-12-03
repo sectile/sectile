@@ -16,7 +16,7 @@ const columns = [
 ];
 const selected = ref("todo");
 const menuHandlers = defineComponentHandlers("ContextMenu", {
-  "onInvoke:action"({ value: id }) {
+  "invoke:action"({ value: id }) {
     selected.value = id;
   },
 });

@@ -1,7 +1,4 @@
-import {
-  callWithAsyncErrorHandling, defineComponent, ErrorCodes, getCurrentInstance, h, onScopeDispose, shallowReadonly, shallowRef, toHandlerKey, toValue, watch,
-  type Component, type MaybeRefOrGetter, type ShallowRef, type WatchStopHandle,
-} from "vue";
+import { defineComponent, getCurrentInstance, h, onScopeDispose, shallowRef, toHandlerKey, type Component } from "vue";
 
 export interface StateTransitionContext<State, Reason extends string = string> {
   readonly previous: State;
@@ -28,8 +25,6 @@ type LibraryEventMap<Events> = {
 };
 type EventName<Events> = Extract<keyof Events, string>;
 type EventHandler<Args extends unknown[]> = (...args: Args) => void;
-type EventValue<Args extends unknown[]> = Args extends [infer Value] ? Value
-  : Readonly<Args> | (1 extends Args["length"] ? Args[0] : never);
 
 export type ComponentEventListeners<Events> = Events extends unknown ? {
   [Name in EventName<Events> as `on${Capitalize<Name>}`]?: Events[Name] extends unknown[] ? EventHandler<Events[Name]> : never;
@@ -132,101 +127,22 @@ function invokeListener(handler: unknown, context: object): unknown {
   }
 }
 
-export const componentEventSource: unique symbol = Symbol("componentEventSource");
-declare const componentEventMap: unique symbol;
-
-export interface ComponentEventSource<Events extends EventMap<Events>> {
-  // Retain the map for inference through Vue's unwrapped template-ref types.
-  readonly [componentEventMap]?: Events;
-  readonly [componentEventSource]: <Name extends EventName<Events>>(
-    name: Name,
-    handler: EventHandler<Events[Name]>,
-  ) => () => void;
-}
-
-/** 컴포넌트의 최신 이벤트를 읽기 전용 ref로 받습니다. 인자가 하나면 값을, 그 외에는 튜플을 담습니다. 대상이 바뀌면 값이 초기화됩니다. */
-export function useComponentEvent<Events extends EventMap<Events>, Name extends EventName<NoInfer<Events>>>(
-  target: MaybeRefOrGetter<ComponentEventSource<Events> | null | undefined>,
-  name: Name,
-): Readonly<ShallowRef<EventValue<Events[Name]> | undefined>>;
-/** 이벤트 인자를 select에 전달하고 선택한 값이 달라질 때 ref를 갱신합니다. */
-export function useComponentEvent<Events extends EventMap<Events>, Name extends EventName<NoInfer<Events>>, Selection>(
-  target: MaybeRefOrGetter<ComponentEventSource<Events> | null | undefined>,
-  name: Name,
-  options: { select: (...args: NoInfer<Events>[Name]) => Selection },
-): Readonly<ShallowRef<Selection | undefined>>;
-/** 이벤트마다 콜백을 호출합니다. 구독은 대상 ref를 따르며 호출 스코프가 끝나면 해제됩니다. */
-export function useComponentEvent<Events extends EventMap<Events>, Name extends EventName<NoInfer<Events>>>(
-  target: MaybeRefOrGetter<ComponentEventSource<Events> | null | undefined>,
-  name: Name,
-  handler: EventHandler<NoInfer<Events>[Name]>,
-): WatchStopHandle;
-export function useComponentEvent<Events extends EventMap<Events>, Name extends EventName<NoInfer<Events>>>(
-  target: MaybeRefOrGetter<ComponentEventSource<Events> | null | undefined>,
-  name: Name,
-  observer?: EventHandler<Events[Name]> | { select: (...args: Events[Name]) => unknown },
-): Readonly<ShallowRef<unknown>> | WatchStopHandle {
-  const latest = typeof observer === "function" ? undefined : shallowRef<unknown>();
-  const select = typeof observer === "function" ? undefined : observer?.select;
-  const stop = watch(() => toValue(target), (instance, _, onCleanup) => {
-    if (instance) {
-      let listening = true;
-      const handler = typeof observer === "function" ? observer : (...args: Events[Name]) => {
-        const next = select ? select(...args) : args.length === 1 ? args[0] : Object.freeze(args);
-        if (listening && latest) latest.value = next;
-      };
-      const unsubscribe = instance[componentEventSource](name, handler);
-      onCleanup(() => {
-        listening = false;
-        unsubscribe();
-      });
-    }
-    if (latest) latest.value = undefined;
-  }, { immediate: true, flush: "sync" });
-  return latest ? shallowReadonly(latest) : stop;
-}
-
 export function createComponentEvents<Events extends EventMap<Events>>(
   ..._contract: Events extends LibraryEventMap<Events> ? [] : [never]
 ) {
   const instance = getCurrentInstance();
   if (!instance) throw new TypeError("Component events require a component setup scope.");
   const emitVue = instance.emit;
-
-  type Subscriptions = { [Name in EventName<Events>]?: Set<EventHandler<Events[Name]>> };
-  const subscriptions: Subscriptions = Object.create(null);
   const pending: (() => void)[] = [];
   let publishing = false;
   let active = true;
 
-  const source: ComponentEventSource<Events> = {
-    [componentEventSource]<Name extends EventName<Events>>(name: Name, handler: EventHandler<Events[Name]>) {
-      if (!active) return () => {};
-      const handlers = subscriptions[name] ??= new Set();
-      const subscription: EventHandler<Events[Name]> = (...args) => handler(...args);
-      handlers.add(subscription);
-      return () => { handlers.delete(subscription); };
-    },
-  };
-
-  onScopeDispose(() => {
-    active = false;
-    for (const name of Object.keys(subscriptions) as EventName<Events>[]) subscriptions[name]?.clear();
-  });
+  onScopeDispose(() => { active = false; });
 
   function emit<Name extends EventName<Events>>(name: Name, ...args: Events[Name]) {
     if (!active) return;
-    const handlers = subscriptions[name];
-    const recipients = handlers ? [...handlers] : [];
-    pending.push(() => {
-      emitVue(name, ...args);
-      for (const handler of recipients) {
-        if (active && handlers?.has(handler)) {
-          callWithAsyncErrorHandling(handler, instance, ErrorCodes.COMPONENT_EVENT_HANDLER, args);
-        }
-      }
-    });
-    // Deliver the same order to both channels when a listener triggers another event.
+    pending.push(() => emitVue(name, ...args));
+    // Finish notifying the current listeners before dispatching a reentrant event.
     if (publishing) return;
     publishing = true;
     try {
@@ -243,8 +159,8 @@ export function createComponentEvents<Events extends EventMap<Events>>(
   const hasListeners = (name: EventName<Events>) => {
     const props = instance.vnode.props;
     const key = toHandlerKey(name);
-    return Boolean(subscriptions[name]?.size || props?.[key] || props?.[`${key}Once`]);
+    return Boolean(props?.[key] || props?.[`${key}Once`]);
   };
 
-  return { source, emit, hasListeners };
+  return { emit, hasListeners };
 }

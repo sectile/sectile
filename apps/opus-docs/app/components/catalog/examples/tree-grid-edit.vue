@@ -19,7 +19,7 @@ function read(id: string) {
 }
 
 const editOwnerHandlers = defineComponentHandlers("TabularEditTrigger", {
-  onClick() {
+  click() {
     highlighted.value = "site-owner";
     editMode.value = "editing";
   },
