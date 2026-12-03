@@ -17,7 +17,10 @@ const dashboard = "dashboard-example";
 const workspace = "workspace-example";
 const workspaceProperty = "workspace-property";
 const descriptionList = "description-list-example";
-const ruler = "ruler-example";
+const ruler = "ruler-scale";
+const rulerAxes = "ruler-example";
+const rulerViewport = "ruler-viewport";
+const rulerAngle = "ruler-angle";
 const disclosure = "disclosure-example";
 const input = "usage";
 const iconButton = "button-icon-only";
@@ -121,13 +124,32 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     "#value": note("item을 받아 상태 배지, 값 또는 입력을 배치합니다.", descriptionList),
   },
   ruler: {
-    start: note("눈금이 시작하는 좌표입니다.", ruler),
-    end: note("눈금의 마지막 좌표입니다. 용지 또는 작업 영역과 눈금자의 길이를 맞춥니다.", ruler),
-    step: note("눈금 사이의 좌표 간격입니다.", ruler),
-    "major-every": note("몇 번째 눈금마다 긴 선과 라벨을 표시할지 정합니다.", ruler),
-    orientation: note("가로 또는 세로 방향으로 눈금을 배치합니다.", ruler),
-    label: note("축과 단위를 설명하는 접근성 이름입니다.", ruler),
-    "format-label": note("주 눈금 값의 표시 형식을 정합니다. 예를 들어 `value`에 `mm`를 붙여 표시할 수 있습니다. 좌표 범위와 간격은 `start`, `end`, `step`으로 지정합니다.", ruler),
+    geometry: note("`angle`은 각도 범위와 회전, `path`는 SVG 경로와 환산 길이, `space`는 축 길이와 시점을 지정합니다.", rulerAngle),
+    start: note("눈금이 시작하는 좌표입니다. 음수로 시작해 0을 눈금 가운데에 둘 수 있습니다.", ruler, "0"),
+    end: note("한 축을 표시할 때 눈금이 끝나는 좌표입니다.", ruler),
+    step: note("한 축의 눈금 간격입니다. 생략하면 표시 공간에 맞춰 간격을 정합니다.", ruler),
+    "major-every": note("몇 번째 눈금마다 긴 선과 라벨을 표시할지 정합니다.", ruler, "5"),
+    orientation: note("가로 또는 세로 방향으로 눈금을 배치합니다.", ruler, "horizontal"),
+    label: note("눈금 또는 눈금이 붙은 작업 영역의 접근성 이름입니다.", ruler),
+    "format-label": note("큰 눈금의 값을 받아 표시할 문자열을 반환합니다.", ruler),
+    width: note("두 축을 표시할 때 작업물의 가로 길이입니다. `height`와 함께 전달합니다.", rulerAxes),
+    height: note("두 축을 표시할 때 작업물의 세로 길이입니다. `width`와 함께 전달합니다.", rulerAxes),
+    x: note("가로축의 시작 좌표, 눈금 간격, 라벨을 지정합니다.", rulerAxes),
+    y: note("세로축의 시작 좌표, 눈금 간격, 라벨을 지정합니다.", rulerAxes),
+    unit: note("눈금자 전체의 단위를 한 곳에 표시합니다. 각도 눈금의 기본 단위는 `°`입니다.", ruler),
+    fill: { description: "작업 영역이 부모의 가로와 세로 공간을 채웁니다.", default: "false" },
+    "show-rulers": note("작업 영역의 내용을 유지하면서 가로축, 세로축과 단위 표시를 켜거나 끕니다.", rulerViewport, "true"),
+    interactive: note("작업물과 눈금을 함께 이동하고 확대합니다. 배율에 따라 눈금 간격을 자동으로 조정합니다.", rulerViewport, "false"),
+    controls: note("이동과 확대를 켰을 때 확대, 축소, 맞춤 버튼을 표시합니다.", rulerViewport, "true"),
+    grid: note("이동과 확대를 켰을 때 작업물에 눈금과 같은 간격의 격자를 표시합니다.", rulerViewport, "false"),
+    "pixels-per-unit": note("100% 배율에서 좌표 한 단위에 해당하는 CSS 픽셀 수입니다. 생략하면 영역에 맞춘 크기를 100%로 사용합니다.", rulerViewport),
+    "zoom-limits": note("확대와 축소가 가능한 최소 및 최대 백분율입니다.", rulerViewport, "{ min: 25, max: 400 }"),
+    "admit-pointer": { description: "작업물 안의 포인터 입력이 이동이나 확대를 시작할 수 있는지 결정합니다." },
+    "v-model:view": { description: "중앙 기준 픽셀 이동량 `x`, `y`와 배율 `zoom`을 연결합니다. `null`은 작업 영역에 맞춘 상태로 시작합니다." },
+    "@update:view": { description: "이동, 확대 또는 맞춤으로 작업물의 뷰를 변경하면 새 값을 전달합니다." },
+    fit: { group: "메서드", description: "작업물을 작업 영역 가운데에 배치하고 화면에 들어가는 배율로 맞춥니다." },
+    zoomBy: { group: "메서드", description: "현재 배율에 전달한 퍼센트포인트를 더합니다. 음수는 축소합니다." },
+    "#default": note("두 눈금자 안쪽 작업 영역에 배치할 내용입니다.", rulerAxes),
   },
   disclosure: {
     "v-model": { description: "`true`일 때 내용을 표시합니다. 열림 상태를 다른 동작과 공유할 수 있습니다." },

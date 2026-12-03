@@ -209,6 +209,7 @@ export { default as DashboardToolbar } from "./components/dashboard/UIDashboardT
 export { default as DescriptionList } from "./components/UIDescriptionList.vue";
 export type { DescriptionItem } from "./components/description-list-types";
 export { default as Ruler } from "./components/UIRuler.vue";
+export type { RulerAngleGeometry, RulerAxisOptions, RulerGeometry, RulerPathGeometry, RulerSpaceGeometry, RulerView } from "./components/ruler-options";
 export { default as Workspace } from "./components/UIWorkspace.vue";
 export { default as WorkspaceHeader } from "./components/workspace/UIWorkspaceHeader.vue";
 export { default as WorkspaceInspector } from "./components/workspace/UIWorkspaceInspector.vue";

@@ -78,8 +78,80 @@ test("description items keep their input labels and distinguish zero from a miss
 });
 
 test("fractional rulers include a major tick when the end lies on the interval", async () => {
-  const html = await render(UIRuler, { end: 0.3, step: 0.1, majorEvery: 1, formatLabel: value => `${value} mm` });
-  assert.match(html, />0\.3 mm<\/span>/);
+  const props = { label: "Length", end: 0.3, step: 0.1, majorEvery: 1, unit: "mm" };
+  const html = await render(UIRuler, props);
+  assert.match(html, />0\.3<\/span>/);
+  const elements = renderedElements(html);
+  const units = elements.filter(({ tag, text }) => tag === "span" && text === "mm");
+  assert.equal(units.length, 1);
+  assert.equal(elements.find(({ attrs }) => attrs.get("role") === "img")?.attrs.get("aria-describedby"), units[0].attrs.get("id"));
+
+  const custom = await render(UIRuler, { ...props, formatLabel: value => `Value ${value}` });
+  assert.match(custom, />Value 0\.3<\/span>/);
+});
+
+test("a ruler shows both named axes and preserves its content when the axes are hidden", async () => {
+  const props = {
+    width: 100,
+    height: 50,
+    x: { label: "Horizontal millimeters" },
+    y: { label: "Vertical millimeters" },
+    unit: "mm",
+  };
+  const content = { default: () => h("span", "Sheet preview") };
+  const shown = renderedElements(await render(UIRuler, props, content));
+  const hidden = renderedElements(await render(UIRuler, { ...props, showRulers: false }, content));
+  const imageNames = elements => elements.filter(({ attrs }) => attrs.get("role") === "img")
+    .map(({ attrs }) => attrs.get("aria-label"));
+
+  assert.deepEqual(imageNames(shown), ["Horizontal millimeters", "Vertical millimeters"]);
+  assert.deepEqual(imageNames(hidden), []);
+  const units = shown.filter(({ text }) => text === "mm");
+  assert.equal(units.length, 1);
+  assert.ok(shown.filter(({ attrs }) => attrs.get("role") === "img")
+    .every(({ attrs }) => attrs.get("aria-describedby") === units[0].attrs.get("id")));
+  assert.ok(!hidden.some(({ text }) => text === "mm"));
+  assert.ok(hidden.some(({ text }) => text === "Sheet preview"));
+});
+
+function rulerSvgLabels(html) {
+  return renderedElements(html).filter(({ tag }) => tag === "text").map(({ text }) => text);
+}
+
+test("angular rulers include an open end and avoid a duplicate label at a full turn", async () => {
+  const arc = await render(UIRuler, {
+    label: "Rotation", geometry: { type: "angle", start: -45, end: 90 }, step: 50, majorEvery: 2,
+  });
+  const circle = await render(UIRuler, {
+    label: "Full turn", geometry: { type: "angle", end: 360 }, step: 90, majorEvery: 1,
+  });
+  assert.deepEqual(rulerSvgLabels(arc), ["-45", "55", "90"]);
+  assert.deepEqual(rulerSvgLabels(circle), ["0", "90", "180", "270"]);
+  assert.equal((circle.match(/>°<\/span>/g) ?? []).length, 1);
+});
+
+test("a path ruler serves its accessible curve before browser length measurement", async () => {
+  const d = "M 8 40 Q 50 4 92 40";
+  const elements = renderedElements(await render(UIRuler, {
+    label: "Cut length", geometry: { type: "path", d, viewBox: [0, 0, 100, 50], length: 120 }, unit: "mm",
+  }));
+  const graphic = elements.find(({ attrs }) => attrs.get("role") === "img");
+  assert.equal(graphic?.attrs.get("aria-label"), "Cut length");
+  assert.equal(elements.find(({ attrs }) => attrs.get("id") === graphic?.attrs.get("aria-describedby"))?.text, "mm");
+  assert.ok(elements.some(({ tag, attrs }) => tag === "path" && attrs.get("d") === d));
+});
+
+test("changing the projection keeps spatial ruler values in model units", async () => {
+  const size = { x: 120, y: 80, z: 60 };
+  const props = { label: "Model size", unit: "mm", step: 20, majorEvery: 1 };
+  const views = await Promise.all(["orthographic", "perspective"].map(projection =>
+    render(UIRuler, { ...props, geometry: { type: "space", size, projection } })));
+  const labels = rulerSvgLabels(views[0]);
+  assert.notEqual(views[0], views[1]);
+  assert.deepEqual(labels, rulerSvgLabels(views[1]));
+  for (const label of ["X", "Y", "Z", "120", "80", "60"]) assert.ok(labels.includes(label));
+  assert.equal(labels.filter(label => label === "0").length, 1);
+  assert.equal((views[0].match(/>mm<\/span>/g) ?? []).length, 1);
 });
 
 test("stepper labels can describe the next available step without replacing the button", async () => {

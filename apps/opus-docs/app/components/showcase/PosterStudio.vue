@@ -141,7 +141,7 @@ function moveHistory(from: "undo" | "redo", to: "undo" | "redo") {
         <UITabs v-model="selected" class="studio-tabs" variant="document" :items="tabItems" label="작업 시안">
           <template #panel="{ item }">
             <WorkspaceCanvas v-if="item.value === active.id" ref="canvasView" :canvas="active" :zoom-limits="zoomLimits"
-              :hide-rulers="!showRulers" v-model:view="active.view" :data-pan-tool="tool === 'pan' || undefined" @keydown.esc="selectElement(null)">
+              :hide-rulers="!showRulers" v-model:view="active.view" @keydown.esc="selectElement(null)">
               <StudioArtwork :content="active.content" :selectable="tool === 'select'" :selected="active.selectedElement"
                 v-bind="artworkHandlers" />
             </WorkspaceCanvas>
@@ -194,7 +194,6 @@ function moveHistory(from: "undo" | "redo", to: "undo" | "redo") {
 
 .studio-mobile-properties { display: none; }
 .studio-tabs { block-size: 100%; }
-.studio-tabs :deep([data-pan-tool] .sheet-area:not([data-panning])) { cursor: grab; }
 .studio-preview { inline-size: min(100%, 20rem, 43dvh); margin-inline: auto; box-shadow: var(--ui-shadow-elevated); }
 .studio-zoom {
   display: grid;
