@@ -69,6 +69,9 @@ const activeEdges = computed(() => {
 const maskStyle = computed(() => {
   if (!activeEdges.value) return;
   const edges = activeEdges.value.split(" ");
+  const viewport = props.viewport;
+  const edgeColor = viewport ? "black" : "transparent";
+  const interiorColor = viewport ? "transparent" : "black";
 
   function fadeSize(edge: ScrollEdge) {
     if (!edges.includes(edge)) return;
@@ -80,13 +83,13 @@ const maskStyle = computed(() => {
     const end = fadeSize(endEdge);
     if (!start && !end) return;
     const direction = startEdge === "left" ? "to right" : "to bottom";
-    return `linear-gradient(${direction}, ${start ? "transparent" : "black"}, black ${start ?? "0px"}, black calc(100% - ${end ?? "0px"}), ${end ? "transparent" : "black"})`;
+    return `linear-gradient(${direction}, ${start ? edgeColor : interiorColor}, ${interiorColor} ${start ?? "0px"}, ${interiorColor} calc(100% - ${end ?? "0px"}), ${end ? edgeColor : interiorColor})`;
   }
 
   const fades = [axisMask("left", "right"), axisMask("top", "bottom")].filter(Boolean);
 
-  if (props.viewport) {
-    // Follow the visible window in content coordinates. The viewport owns the scrollbar.
+  if (viewport) {
+    // Subtract only the edge fades. Native scrolling can expose more content before the next scroll event.
     const { top, right, bottom, left } = stickyInsets.value;
     const { x, y, width, height } = props.state;
     const opaque = [
@@ -96,7 +99,7 @@ const maskStyle = computed(() => {
       left && `linear-gradient(black, black) ${x}px ${y}px / ${left}px ${height}px no-repeat add`,
     ].filter(Boolean);
     const bounds = `${x + left}px ${y + top}px / ${Math.max(0, width - left - right)}px ${Math.max(0, height - top - bottom)}px`;
-    const layers = [...opaque, ...fades.map(fade => `${fade} ${bounds} no-repeat intersect`)];
+    const layers = [...opaque, "linear-gradient(black, black) subtract", ...fades.map(fade => `${fade} ${bounds} no-repeat add`)];
     return { "--ui-scroll-fade-mask": layers.join(", ") };
   }
 
