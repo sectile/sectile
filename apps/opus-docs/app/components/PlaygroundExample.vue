@@ -79,7 +79,7 @@ watch(() => route.query.code, id => {
   <slot v-if="thumbnail" />
   <section v-else class="playground-example" :aria-labelledby="id">
     <h3 :id="id" data-playground-heading tabindex="-1">{{ title }}</h3>
-    <p v-if="description" class="playground-example__description">{{ description }}</p>
+    <p v-if="description" class="playground-example__description"><DocsInlineText :text="description" /></p>
     <UIDisclosure
       :model-value="codeOpen"
       class="playground-example__frame"

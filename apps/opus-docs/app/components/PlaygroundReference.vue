@@ -73,7 +73,7 @@ const sections = computed(() => [
                   <span>기본값</span><code>{{ entry.default }}</code>
                 </span>
               </template>
-              <p>{{ entry.description }}</p>
+              <p><DocsInlineText :text="entry.description" /></p>
               <UIAnchor v-if="publicNames.has(entry.anchor ?? entry.name)"
                 class="playground-reference__api-link" :to="publicApiPath(publicApiSlug(entry.anchor ?? entry.name))">
                 <span>API 레퍼런스</span><ArrowRight aria-hidden="true" />

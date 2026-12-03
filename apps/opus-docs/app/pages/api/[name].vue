@@ -63,11 +63,11 @@ const relatedTypes = computed(() => resolveApiTypes(types, [
     </PlaygroundExampleSection>
     <PlaygroundExampleSection v-if="signature || declaration" id="signature"
       :title="signature ? '시그니처' : '타입 선언'">
-      <p v-if="detail?.description">{{ detail.description }}</p>
+      <p v-if="detail?.description"><DocsInlineText :text="detail.description" /></p>
       <template v-if="signature">
         <PlaygroundCodeBlock class="docs-api__code docs-reference-frame" :code="signature.code"
           language="typescript" :label="`${item.name} 시그니처`" />
-        <p v-for="note in signature.notes" :key="note">{{ note }}</p>
+        <p v-for="note in signature.notes" :key="note"><DocsInlineText :text="note" /></p>
       </template>
       <DocsDeclaration v-else-if="declaration" class="docs-api__code"
         :code="declaration" :summary="detail?.typeSummary" :label="item.name" />
@@ -89,7 +89,7 @@ const relatedTypes = computed(() => resolveApiTypes(types, [
           </template>
           <template #default>
             <div v-if="member.guideNote?.default !== undefined" class="docs-api__default">기본값 <code>{{ member.guideNote.default }}</code></div>
-            <p v-if="member.description">{{ member.description }}</p>
+            <p v-if="member.description"><DocsInlineText :text="member.description" /></p>
             <UIAnchor v-if="example" :to="{ path: `/components/${example.guide}`, hash: `#${example.id}` }">
               {{ guideExampleLabel(example.guide, example.id) }}
             </UIAnchor>

@@ -44,7 +44,7 @@ const typeDisclosureHandlers = defineComponentHandlers("Disclosure", {
     </p>
     <UIDisclosureContent flush lazy-mount>
       <div v-if="preview" class="docs-reference-type__preview">
-        <p v-if="preview.description">{{ preview.description }}</p>
+        <p v-if="preview.description"><DocsInlineText :text="preview.description" /></p>
         <PlaygroundCodeBlock class="docs-reference-frame" :prepared="preview.highlight" :label="`${item.name} 선언`" />
         <ul v-if="preview.related.length" class="docs-reference-types docs-reference-type__nested"
           role="list" :aria-label="`${item.name}에서 참조하는 타입`">
