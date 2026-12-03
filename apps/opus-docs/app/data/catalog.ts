@@ -264,6 +264,13 @@ export const catalog: readonly CatalogEntry[] = [
     description: "파일을 선택하거나 끌어 놓고 첨부 목록을 관리합니다.",
   },
   {
+    slug: "file-list",
+    title: "FileList",
+    description: "서버에서 조회한 파일을 목록이나 갤러리로 표시하고 미리보기와 다운로드를 제공합니다.",
+    wide: true,
+    visualStates: false,
+  },
+  {
     slug: "file-upload",
     title: "FileUpload",
     description: "선택한 파일을 업로드하고 진행 상태를 표시합니다.",

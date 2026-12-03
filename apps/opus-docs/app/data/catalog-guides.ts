@@ -880,6 +880,27 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: "combobox-editor", section: "examples-2", title: "사용자 편집 요소", description: "#editor 슬롯에 Input을 전달해 검색 편집 동작을 연결합니다." },
     ],
   },
+  "file-list": {
+    framed: true,
+    sourceFile: "file-list",
+    title: "첨부 파일을 목록과 갤러리로 보기",
+    description: "목록과 갤러리 보기에서 썸네일을 누르면 파일을 미리볼 수 있습니다. 사진은 확대해서 보고, 출처 문서는 텍스트로 읽을 수 있습니다.",
+    api: {
+      items: "서로 다른 `id`와 파일명 `name`을 전달합니다. `size`는 바이트, `modifiedAt`은 ISO 8601 날짜나 타임스탬프입니다. `contentType`은 미리보기 형식을 정하고, `thumbnailUrl`은 썸네일에 사용합니다.",
+      layout: { default: "list", description: "`list`는 한 줄씩, `grid`는 가용 너비에 맞춘 격자로 배치합니다." },
+      label: { default: "파일 목록", description: "보조 기술에 목록의 이름을 전달합니다." },
+      emptyLabel: { default: "표시할 파일이 없습니다.", description: "파일이 없을 때 표시하는 안내 문구입니다." },
+      "#actions": { description: "`item`을 받아 파일별 버튼을 추가합니다. 다운로드 버튼 옆에 표시됩니다.", example: "file-list-actions" },
+      "#metadata": "`item`을 받아 파일 형식, 용량, 수정일 뒤에 표시할 정보를 추가합니다.",
+      "#empty": "파일이 없을 때 기본 안내 문구를 대신하는 콘텐츠입니다.",
+      "items[].previewUrl": guideTopic("썸네일을 눌렀을 때 열리는 미리보기 주소입니다. 이미지와 동영상은 Lightbox에서 열립니다. `text/*`, JSON, XML 같은 텍스트 형식은 원문을 팝업에 최대 256 KiB까지 표시합니다. MIME 타입이 없거나 `application/octet-stream`이면 `.md`, `.txt`, `.csv` 등 확장자로 텍스트 형식을 판별합니다. 다른 출처의 텍스트를 읽으려면 서버에서 CORS를 허용해야 합니다. 그 밖의 형식은 새 탭에서 열립니다."),
+      "items[].downloadUrl": guideTopic("다운로드 주소입니다. 다른 출처에서 내려받을 때는 서버가 `Content-Disposition: attachment` 응답 헤더를 제공해야 합니다."),
+    },
+    examples: [
+      { id: "file-list-actions", sourceFile: "file-list-actions", framed: true, title: "파일별 동작 추가하기", description: "`#actions`에 선택 버튼을 넣습니다. 선택한 파일 이름이 예제 아래에 표시됩니다." },
+      { id: "file-list-dynamic", sourceFile: "file-list-dynamic", framed: true, title: "파일 추가와 제거", description: "파일을 하나씩 추가하거나 마지막 파일을 제거합니다. 모두 제거하면 빈 목록 안내가 표시됩니다." },
+    ],
+  },
   "file-input": {
     framed: true,
     title: "파일 선택과 제거",

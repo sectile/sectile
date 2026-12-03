@@ -154,6 +154,7 @@ export const publicComponents = {
   FeedLoadNewer: { kind: "part", owner: "Feed", style: "local", features: ["collection"] },
   FieldClear: { kind: "part", owner: "Editable", style: "local" },
   FileInput: { kind: "component", owner: "FileInput", style: "local", features: ["form"] },
+  FileList: { kind: "component", owner: "FileList", style: "local", features: ["collection"] },
   FileUpload: { kind: "component", owner: "FileUpload", style: "local", features: ["action"] },
   FileUploadQueue: { kind: "component", owner: "FileUploadQueue", style: "local", features: ["action"] },
   Form: { kind: "component", owner: "Form", style: "local", features: ["form"] },

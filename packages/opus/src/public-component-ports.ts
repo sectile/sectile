@@ -69,6 +69,7 @@ const directPorts = {
   Editable: { form: [...model, "prop:validate", "prop:onUpdate:editing"] },
   Feed: { data: ["prop:onRequest:window", "prop:requestGeneration"], collection: ["prop:items", "prop:getPosition", "slot:item"] },
   FileInput: { form: model },
+  FileList: { collection: ["prop:items", "prop:layout", "slot:actions", "slot:metadata", "slot:empty"] },
   FileUpload: { action: ["prop:adapter", "slot:upload", "slot:cancel", "slot:status"] },
   FileUploadQueue: { action: ["prop:adapter", "expose:start", "expose:cancel", "expose:snapshot"] },
   Form: { form: ["prop:schema", "prop:validate", "prop:onSubmit:form", "slot:default"] },
