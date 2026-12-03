@@ -55,8 +55,8 @@ function renderSeries(series: ChartSeries) {
 
 type ChartCommand<ID extends string | number> = Parameters<NonNullable<ChartRootPublicProps<ID>["onCommand"]>>[0];
 type ChartProps<ID extends string | number> = ReplaceEventListeners<ChartRootPublicProps<ID>, "onCommand" | "onError", {
-  "dispatch:command": [context: ValueEventContext<ChartCommand<ID>>];
-  "report:error": [context: ErrorEventContext<unknown>];
+  "command": [context: ValueEventContext<ChartCommand<ID>>];
+  "error": [context: ErrorEventContext<unknown>];
 }> & ChartAppearanceProps;
 
 interface UIChartComponent {
@@ -93,8 +93,8 @@ function themedRoot(
     },
     setup(props, { attrs, slots, expose }) {
       const forward = forwardComponentEvents({
-        onCommand: ["onDispatch:command", valueEvent],
-        onError: ["onReport:error", errorEvent],
+        onCommand: ["onCommand", valueEvent],
+        onError: ["onError", errorEvent],
       });
       const root = shallowRef<(ChartInstance & { $el: HTMLElement }) | null>(null);
       function getCanvas() {

@@ -10,7 +10,7 @@ const handlers = defineComponentHandlers(ProjectChoice, {
     expanded.value = open;
     emit("trace", "expanded", `${open} / ${open ? "목록 열림" : "목록 닫힘"}`);
   },
-  "select:project"({ value: project }) {
+  "select"({ value: project }) {
     expanded.value = false;
     emit("trace", "project", `value: ${project} / 목록 닫힘`);
   },

@@ -9,9 +9,9 @@ const tableData = createTableData({ rows: [{ id: "a", cells: { count: 1 } }], co
 
 const drag = useComponentTransition("FileInput", "dragState");
 expectType<"idle" | "dragging" | undefined>(drag.latest.value?.current);
-const selection = useComponentEvent("FileInput", "accept:selection");
+const selection = useComponentEvent("FileInput", "select");
 expectType<readonly File[] | undefined>(selection.latest.value?.value);
-const selectedFileCount = useComponentEvent("FileInput", "accept:selection", {
+const selectedFileCount = useComponentEvent("FileInput", "select", {
   select: ({ value, detail }) => {
     expectType<string>(detail.source);
     return value.length;
@@ -24,21 +24,21 @@ expectType<MouseEvent | undefined>(button.latest.value);
 
 type TableRoot = InstanceType<ReturnType<typeof createDataTableComponents>["Root"]>["$props"];
 type GridRoot = InstanceType<ReturnType<typeof createDataGridComponents>["Root"]>["$props"];
-type TableCommand = Parameters<NonNullable<TableRoot["onDispatch:command"]>>[0];
-type GridCommand = Parameters<NonNullable<GridRoot["onDispatch:command"]>>[0];
-const table = useComponentEvent("DataTable", "dispatch:command");
+type TableCommand = Parameters<NonNullable<TableRoot["onCommand"]>>[0];
+type GridCommand = Parameters<NonNullable<GridRoot["onCommand"]>>[0];
+const table = useComponentEvent("DataTable", "command");
 expectType<TableCommand | undefined>(table.latest.value);
-const tableError = useComponentEvent("DataTable", "report:error");
-expectType<Parameters<NonNullable<TableRoot["onReport:error"]>>[0] | undefined>(tableError.latest.value);
-const grid = useComponentEvent("DataGrid", "dispatch:command");
+const tableError = useComponentEvent("DataTable", "error");
+expectType<Parameters<NonNullable<TableRoot["onError"]>>[0] | undefined>(tableError.latest.value);
+const grid = useComponentEvent("DataGrid", "command");
 expectType<GridCommand | undefined>(grid.latest.value);
-const gridError = useComponentEvent("DataGrid", "report:error");
-expectType<Parameters<NonNullable<GridRoot["onReport:error"]>>[0] | undefined>(gridError.latest.value);
+const gridError = useComponentEvent("DataGrid", "error");
+expectType<Parameters<NonNullable<GridRoot["onError"]>>[0] | undefined>(gridError.latest.value);
 
 const inputHandlers = defineComponentHandlers("FileInput", {
   "update:modelValue": files => expectType<readonly File[]>(files),
-  "accept:selection": ({ value, detail }) => { expectType<readonly File[]>(value); expectType<string>(detail.source); },
-  "reject:selection": ({ error }) => expectType<string>(error.code),
+  "select": ({ value, detail }) => { expectType<readonly File[]>(value); expectType<string>(detail.source); },
+  "reject": ({ error }) => expectType<string>(error.code),
 });
 // @ts-expect-error State transitions use the transition prop.
 useComponentEvent("FileInput", "dragState");
@@ -52,7 +52,7 @@ useComponentEvent("MissingComponent", "click");
 
 <template>
   <UIFileInput v-bind="inputHandlers" :transition="drag.transition" />
-  <UIDataTable label="Table" :data="tableData" v-bind="{ ...table.bindings, ...tableError.bindings }" @dispatch:command="expectType<TableCommand>($event)" />
+  <UIDataTable label="Table" :data="tableData" v-bind="{ ...table.bindings, ...tableError.bindings }" @command="expectType<TableCommand>($event)" />
   <UIDataGrid label="Grid" :data="tableData" v-bind="{ ...grid.bindings, ...gridError.bindings }" />
   <UIButton v-bind="button.bindings" label="Button" />
 </template>

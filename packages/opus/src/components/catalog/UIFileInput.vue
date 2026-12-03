@@ -66,7 +66,7 @@ function selectFiles(files: ArrayLike<File>, source: typeof selectionSource = "p
 }
 
 function reportSelection(files: readonly File[], source: FileInputChangeSource) {
-  events.emit("accept:selection", { value: files, detail: { source: source === "programmatic" ? selectionSource : source } });
+  events.emit("select", { value: files, detail: { source: source === "programmatic" ? selectionSource : source } });
 }
 const policy = computed(() => definedControlAttrs({
   accept: props.accept, multiple: props.multiple, maxFiles: props.maxFiles,
@@ -198,7 +198,7 @@ defineExpose<FileInputExpose>({
   <FileInputRoot ref="picker" v-bind="{ ...rootProps, ...omitComponentListeners($attrs, 'onChange', 'onReject'), policy }" v-slot="state"
     @update:model-value="events.emit('update:modelValue', $event)"
     @change="reportSelection"
-    @reject="events.emit('reject:selection', { error: $event })">
+    @reject="events.emit('reject', { error: $event })">
     <slot v-if="$slots.default" v-bind="state" />
     <FileInputDropzone
       v-else

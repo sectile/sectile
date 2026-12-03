@@ -161,8 +161,9 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
   },
   form: {
     layout: note("`horizontal`은 한 줄 라벨과 입력을 두 열에 배치합니다. 폼 너비가 좁아지면 라벨이 입력 위로 이동합니다. `--ui-form-label-width`로 라벨 열 너비를 조절할 수 있습니다.", "form-layout", "vertical"),
-    "@submit:form": note("컨텍스트의 value에서 필드 이름으로 제출값을 읽습니다. schema가 있으면 검증하고 변환한 값을 받습니다. detail.event는 제출 제어와 네이티브 이벤트를 제공합니다.", "form-submit"),
-    "@reset:form": note("폼을 초기화할 때 호출합니다. 외부에서 관리하는 결과나 입력 상태를 함께 되돌릴 수 있습니다.", "FormReset"),
+    "@submit": note("폼에서 실제로 발생한 DOM `SubmitEvent`를 전달합니다.", "form-submit"),
+    submit: note("검증이 통과하면 `value`에 검증한 값이 전달됩니다. 처리 결과를 반환하거나 `detail.event`로 제출을 제어할 수 있습니다.", "form-submit"),
+    "@reset": note("폼을 초기화할 때 호출합니다. 외부에서 관리하는 결과나 입력 상태를 함께 되돌릴 수 있습니다.", "FormReset"),
     transition: note("검증과 제출을 포함한 폼 상태가 바뀌면 `state` 전이를 받습니다.", "form-server-error"),
     defineComponentHandlers: { group: "팩토리와 유틸리티", description: "Vue 컴포넌트의 공개 리스너 타입을 사용합니다. Form 스키마를 함께 전달하면 제출값의 타입도 추론합니다.", example: "form-submit" },
     schema: note("필드 값을 검증하고 지원하는 스키마 변환을 제출 데이터에 적용합니다.", "form-schema"),

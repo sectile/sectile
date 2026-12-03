@@ -73,13 +73,13 @@ const addDocumentHandlers = defineComponentHandlers("Button", {
 });
 
 const documentHandlers = defineComponentHandlers("Tabs", {
-  "request:close"({ value }) {
+  "closeRequest"({ value }) {
     const index = documents.value.findIndex(document => document.value === value);
     if (index === -1) return;
     documents.value = documents.value.filter(document => document.value !== value);
     if (activeId.value === value) activeId.value = (documents.value[index] ?? documents.value[index - 1])?.value ?? "";
   },
-  "request:reorder"({ value: values }) {
+  "reorderRequest"({ value: values }) {
     const documentsById = new Map(documents.value.map(document => [document.value, document]));
     const ordered = values.map(value => documentsById.get(value));
     if (ordered.length === documents.value.length && ordered.every(document => document !== undefined)) documents.value = ordered;

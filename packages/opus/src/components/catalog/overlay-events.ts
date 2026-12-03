@@ -3,16 +3,16 @@ import { forwardComponentEvents, valueEvent, type ValueEventContext } from "../.
 
 type OutsideEvent = Parameters<DialogInteractOutsideHandler>[0];
 export type OverlayEvents = {
-  "request:close": [context: { readonly reason: PopupCloseReason }];
-  "complete:close": [context: Record<string, never>];
-  "interact:outside": [context: ValueEventContext<OutsideEvent>];
+  "closeRequest": [context: { readonly reason: PopupCloseReason }];
+  "afterClose": [context: Record<string, never>];
+  "interactOutside": [context: ValueEventContext<OutsideEvent>];
 };
-export type LegacyOverlayListeners = "onCloseRequest" | "onAfterClose" | "onInteractOutside";
+export type OverlayRootListeners = "onCloseRequest" | "onAfterClose" | "onInteractOutside";
 
 export function forwardOverlayEvents() {
   return forwardComponentEvents({
-    onCloseRequest: ["onRequest:close", (reason: PopupCloseReason) => ({ reason })],
-    onAfterClose: ["onComplete:close", () => ({})],
-    onInteractOutside: ["onInteract:outside", valueEvent<OutsideEvent>],
+    onCloseRequest: ["onCloseRequest", (reason: PopupCloseReason) => ({ reason })],
+    onAfterClose: ["onAfterClose", () => ({})],
+    onInteractOutside: ["onInteractOutside", valueEvent<OutsideEvent>],
   });
 }

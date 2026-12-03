@@ -44,7 +44,7 @@ const CarouselComposition = defineComponent({
   inheritAttrs: false,
   props: { slides: { type: Array as PropType<readonly (string | Slide)[]>, required: true }, indicators: Boolean },
   setup(props, { attrs, slots }) {
-    const forward = forwardComponentEvents({ onAnnounce: ["onAnnounce:slide", valueEvent<string>] });
+    const forward = forwardComponentEvents({ onAnnounce: ["onAnnounce", valueEvent<string>] });
     return () => {
       const slides = props.slides.map(slide => typeof slide === "string" ? { id: slide, title: slide } : slide);
       const ids = slides.map(slide => slide.id);
@@ -74,12 +74,12 @@ const CarouselComposition = defineComponent({
 }) as unknown as Collection<typeof CarouselRoot, "slides", Slide, { indicators?: boolean }, {
   slide?: (state: { slide: Slide }) => VNodeChild;
   controls?: (state: CarouselRootSlotProps) => VNodeChild;
-}, { "announce:slide": [context: ValueEventContext<string>] }, "onAnnounce">;
+}, { "announce": [context: ValueEventContext<string>] }, "onAnnounce">;
 const carouselPolicyProps = { wrap: ["wrap", true] } as const;
 export const UICarousel: WithPolicyProps<typeof CarouselComposition, typeof carouselPolicyProps> = withPolicyProps(CarouselComposition, carouselPolicyProps);
 
 type FeedRequest = Parameters<NonNullable<InstanceType<typeof FeedRoot>["$props"]["onRequestWindow"]>>;
-type FeedEvents = { "request:window": [context: {
+type FeedEvents = { "windowRequest": [context: {
   readonly value: FeedRequest[0];
   readonly detail: { readonly anchor: FeedRequest[1]; readonly revision: number; readonly requestGeneration: number };
 }] };
@@ -97,7 +97,7 @@ export const UIFeed = defineComponent({
   setup(props, { attrs, slots }) {
     const highlight = createHighlightTransition(() => props.transition);
     const forward = forwardComponentEvents({
-      onRequestWindow: ["onRequest:window", (...[value, anchor, revision, requestGeneration]: FeedRequest) => ({
+      onRequestWindow: ["onWindowRequest", (...[value, anchor, revision, requestGeneration]: FeedRequest) => ({
         value, detail: { anchor, revision, requestGeneration },
       })],
     });

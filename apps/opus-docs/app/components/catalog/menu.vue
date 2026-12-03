@@ -9,7 +9,7 @@ const commands = [
 ];
 const lastAction = ref("");
 const menuHandlers = defineComponentHandlers("Menu", {
-  "invoke:action"({ value: id }) {
+  "invoke"({ value: id }) {
     lastAction.value = id;
   },
 });

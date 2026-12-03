@@ -20,10 +20,10 @@ type DocumentProps = {
   variant?: "segmented" | "document";
 };
 type TabbedEvents<Root extends TabbedRoot> = {
-  "activate:item": [context: ValueEventContext<string>];
+  "activate": [context: ValueEventContext<string>];
 } & (Root extends typeof StepperRoot ? {} : {
-  "request:close": [context: ValueEventContext<string>];
-  "request:reorder": [context: ValueEventContext<readonly string[]>];
+  "closeRequest": [context: ValueEventContext<string>];
+  "reorderRequest": [context: ValueEventContext<readonly string[]>];
 });
 type ComposedTabs<Root extends TabbedRoot> = new () => Omit<InstanceType<Root>, "$props" | "$slots" | "$emit"> & {
   $props: ReplaceEventListeners<InstanceType<Root>["$props"], "items" | "asChild" | "onHighlight" | "onActivate", TabbedEvents<Root>> & {
@@ -53,9 +53,9 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
     setup(props, { attrs, slots }) {
       const highlight = createHighlightTransition(() => props.transition);
       const forward = forwardComponentEvents({
-        onActivate: ["onActivate:item", valueEvent<string>],
-        onClose: ["onRequest:close", valueEvent<string>],
-        onReorder: ["onRequest:reorder", valueEvent<readonly string[]>],
+        onActivate: ["onActivate", valueEvent<string>],
+        onClose: ["onCloseRequest", valueEvent<string>],
+        onReorder: ["onReorderRequest", valueEvent<readonly string[]>],
       });
       return () => {
         const { label, variant, onClose, onReorder, ...bindings } = forward(omitComponentListeners(attrs, "onHighlight"));

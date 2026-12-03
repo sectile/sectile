@@ -21,7 +21,7 @@ type Instance = InstanceType<typeof ComboboxRoot>;
 type ComboboxItemOption = ComboboxRootProps["items"][number] & { readonly icon?: Component };
 type DefaultProps = { id?: string; name?: string; form?: string; required?: boolean; placeholder?: string; emptyLabel?: string; size?: ControlSize };
 type ComboboxSlots = { editor?(state: { size: ControlSize }): VNodeChild };
-type Events = { "accept:selection": [context: ValueEventContext<string>] };
+type Events = { "select": [context: ValueEventContext<string>] };
 type ComboboxWithDefaults = new () => Omit<Instance, "$props" | "$slots" | "$emit"> & {
   $props: ReplaceEventListeners<Instance["$props"], "items" | "asChild" | "onHighlight" | "onAccept", Events>
     & DefaultProps & { items: readonly ComboboxItemOption[]; transition?: TransitionHandler<HighlightTransitions> };
@@ -42,7 +42,7 @@ export const ComboboxComposition = defineComponent({
     const itemsByID = computed(() => new Map(props.items.map(item => [item.id, item])));
     const highlight = createHighlightTransition(() => props.transition);
     const forward = forwardComponentEvents({
-      onAccept: ["onAccept:selection", valueEvent<string>],
+      onAccept: ["onSelect", valueEvent<string>],
     });
     return () => {
       const root: Component = ComboboxRoot;

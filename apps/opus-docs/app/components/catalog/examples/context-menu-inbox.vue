@@ -13,7 +13,7 @@ const starred = ref(false);
 const archived = defineModel<boolean>("archived", { default: false });
 
 const menuHandlers = defineComponentHandlers("ContextMenu", {
-  "invoke:action"({ value: command }) {
+  "invoke"({ value: command }) {
     if (command === "read") read.value = !read.value;
     if (command === "star") starred.value = !starred.value;
     if (command === "archive") archived.value = true;

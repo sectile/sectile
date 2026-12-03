@@ -15,7 +15,7 @@ const handlers = defineComponentHandlers(UIPopover, {
   "update:open"(value) {
     if (!value) close()
   },
-  "interact:outside"({ value: event }) {
+  "interactOutside"({ value: event }) {
     if (isTriggerEvent(event.originalEvent)) event.preventDefault()
   },
 })

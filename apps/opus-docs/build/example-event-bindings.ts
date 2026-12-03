@@ -32,16 +32,16 @@ export function readExampleEventBindings(script: string) {
       ? unwrapped(expression.expression) : expression
   }
 
-  function handlerNames(expression: ts.Expression, form: boolean, seen: Set<ts.Expression>): string[] {
+  function handlerNames(expression: ts.Expression, seen: Set<ts.Expression>): string[] {
     if (seen.has(expression)) return []
     seen.add(expression)
     const node = unwrapped(expression)
-    if (ts.isIdentifier(node)) return names.get(node.text)?.flatMap(value => handlerNames(value, form, seen)) ?? []
+    if (ts.isIdentifier(node)) return names.get(node.text)?.flatMap(value => handlerNames(value, seen)) ?? []
     if (!ts.isObjectLiteralExpression(node)) return []
     return node.properties.flatMap(prop => {
-      if (ts.isSpreadAssignment(prop)) return handlerNames(prop.expression, form, seen)
+      if (ts.isSpreadAssignment(prop)) return handlerNames(prop.expression, seen)
       const key = prop.name
-      if (!key || !(ts.isIdentifier(key) || ts.isStringLiteral(key)) || (form && key.text === "schema")) return []
+      if (!key || !(ts.isIdentifier(key) || ts.isStringLiteral(key))) return []
       return [key.text]
     })
   }
@@ -59,9 +59,9 @@ export function readExampleEventBindings(script: string) {
     if (ts.isPropertyAccessExpression(node) && node.name.text === "bindings") return events(node.expression, true, seen)
     if (!ts.isCallExpression(node) || !ts.isIdentifier(node.expression)) return []
     const builder = builders.get(node.expression.text)
-    const [component, options] = node.arguments
+    const [, options] = node.arguments
     if (builder === "defineComponentHandlers" && options && !fromSubscription) {
-      return handlerNames(options, Boolean(component && ts.isStringLiteral(component) && component.text === "Form"), new Set())
+      return handlerNames(options, new Set())
     }
     if (builder === "useComponentEvent" && fromSubscription && options && ts.isStringLiteral(options)) return [options.text]
     return factories.get(node.expression.text)?.flatMap(visit) ?? []

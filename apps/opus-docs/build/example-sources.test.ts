@@ -220,22 +220,22 @@ test("catalog API events are found in bound handlers, subscriptions and handler 
 <script setup lang="ts">
 import { defineComponentHandlers as handlers, useComponentEvent as observe } from "@connextable/ui"
 const root = observe("ContextMenu", "update:open")
-const { bindings: closeBindings } = observe("ContextMenu", "complete:close")
+const { bindings: closeBindings } = observe("ContextMenu", "afterClose")
 const bindings = { ...root.bindings, ...closeBindings }
 function menu(item: string) {
-  return handlers("ContextMenu", { "invoke:action"({ value: command }) { run(item, command) } })
+  return handlers("ContextMenu", { "invoke"({ value: command }) { run(item, command) } })
 }
-const unused = handlers("ContextMenu", { "request:close"() {} })
+const unused = handlers("ContextMenu", { "closeRequest"() {} })
 </script>
 <template>
   <UIContextMenu v-bind="active ? bindings : {}" />
   <UIContextMenu v-bind="menu('row')" />
 </template>
 `, "ContextMenu", []);
-  assert.ok(used.has("@invoke:action"));
+  assert.ok(used.has("@invoke"));
   assert.ok(used.has("@update:open"));
-  assert.ok(used.has("@complete:close"));
-  assert.ok(!used.has("@request:close"));
+  assert.ok(used.has("@after-close"));
+  assert.ok(!used.has("@close-request"));
 });
 
 test("published example sources resolve from every catalog entry and explicit import", async context => {

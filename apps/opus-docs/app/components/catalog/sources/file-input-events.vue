@@ -4,8 +4,8 @@ import { shallowRef } from "vue";
 
 const files = shallowRef<readonly File[]>([]);
 const { latest, transition } = useComponentTransition("FileInput", "dragState");
-const accepted = useComponentEvent("FileInput", "accept:selection");
-const rejected = useComponentEvent("FileInput", "reject:selection");
+const accepted = useComponentEvent("FileInput", "select");
+const rejected = useComponentEvent("FileInput", "reject");
 const bindings = { ...accepted.bindings, ...rejected.bindings };
 
 defineExpose({ files, latest, accepted: accepted.latest, rejected: rejected.latest });

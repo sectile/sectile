@@ -7,10 +7,10 @@ export interface FileInputDragTransitionContext extends StateTransitionContext<
 > {}
 
 export interface FileInputEvents extends Pick<FileInputRootEmits, "update:modelValue"> {
-  "accept:selection": [context: ValueEventContext<FileInputRootEmits["change"][0]> & {
+  "select": [context: ValueEventContext<FileInputRootEmits["change"][0]> & {
     readonly detail: { readonly source: FileInputRootEmits["change"][1] | "paste" };
   }];
-  "reject:selection": [context: ErrorEventContext<FileInputRootEmits["reject"][0]>];
+  "reject": [context: ErrorEventContext<FileInputRootEmits["reject"][0]>];
 }
 
 export type FileInputExpose = FileInputRootExpose;

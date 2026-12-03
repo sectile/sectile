@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
 import { object, picklist, string } from "valibot";
 import { ref } from "vue";
 
@@ -10,17 +9,12 @@ const channels = [
   { value: "chat", label: "채팅" },
 ];
 const submitted = ref("");
-const form = defineComponentHandlers("Form", {
-  schema,
-  "submit:form"({ value: values }) {
-    submitted.value = `${values.contact.address} (${values.contact.channel})`;
-  },
-});
+
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
-    <UIForm v-bind="form">
+    <UIForm :schema :submit="({ value: values }) => { submitted = `${values.contact.address} (${values.contact.channel})` }">
       <UIFormFieldGroup v-model="contact" name="contact" label="연락처" v-slot="{ field, bindModel }">
         <label>
           연락처 주소

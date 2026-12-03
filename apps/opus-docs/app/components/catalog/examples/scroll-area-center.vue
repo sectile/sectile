@@ -27,7 +27,7 @@ function setRow(id: string, element: unknown) {
 }
 
 const monthHandlers = defineComponentHandlers("MenuButton", {
-  "invoke:action"({ value: id }) {
+  "invoke"({ value: id }) {
     const row = rows.get(id);
     if (!row) return;
     selected.value = id;

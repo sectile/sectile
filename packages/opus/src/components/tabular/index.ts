@@ -5,17 +5,17 @@ import { gridBoundary, withPolicyProps, type WithPolicyProps } from "../policy-p
 
 const navigationPolicyProps = { eligible: true, boundary: gridBoundary, maxScan: true } as const;
 type GridEvents = {
-  "start:edit": [context: ValueEventContext<string>];
-  "commit:edit": [context: ValueEventContext<string>];
-  "cancel:edit": [context: ValueEventContext<string>];
+  "startEdit": [context: ValueEventContext<string>];
+  "commitEdit": [context: ValueEventContext<string>];
+  "cancelEdit": [context: ValueEventContext<string>];
 };
 type GridListeners = "onEditStart" | "onEditCommit" | "onEditCancel";
 type GridComponent = ComponentWithEventListeners<typeof GridRoot, GridListeners, GridEvents>;
 const Grid: GridComponent = withForwardedComponentEvents<typeof GridRoot, GridListeners, GridEvents>(
   GridRoot, () => ({
-    onEditStart: ["onStart:edit", valueEvent<string>],
-    onEditCommit: ["onCommit:edit", valueEvent<string>],
-    onEditCancel: ["onCancel:edit", valueEvent<string>],
+    onEditStart: ["onStartEdit", valueEvent<string>],
+    onEditCommit: ["onCommitEdit", valueEvent<string>],
+    onEditCancel: ["onCancelEdit", valueEvent<string>],
   }),
 );
 export const UIGrid: WithPolicyProps<GridComponent, typeof navigationPolicyProps> = withPolicyProps(Grid, navigationPolicyProps);

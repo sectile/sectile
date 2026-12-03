@@ -2,11 +2,11 @@
 import { Button, FileInput, Switch, defineComponentHandlers, useComponentTransition } from "@connextable/ui"
 import { computed, ref, shallowRef, useId, useTemplateRef, watch } from "vue"
 
-type EventName = "dragState" | "update:modelValue" | "accept:selection" | "reject:selection"
+type EventName = "dragState" | "update:modelValue" | "select" | "reject"
 type SampleDragEvent = "dragenter" | "dragleave" | "dragend" | "drop"
 type TraceEntry = { sequence: number; name: EventName; detail: string }
 type MotionPart = EventName | "enter" | "return" | "drag-event" | "drop" | "request" | "model-to-change"
-  | `${"accept:selection" | "reject:selection"}-${"arm" | "branch"}`
+  | `${"select" | "reject"}-${"arm" | "branch"}`
 type MotionStyle = { "--file-input-event-step": number; "--file-input-event-length"?: number }
 
 const input = useTemplateRef<InstanceType<typeof FileInput>>("input")
@@ -36,8 +36,8 @@ function describeFiles(files: readonly File[]) {
 
 const selectionBindings = defineComponentHandlers("FileInput", {
   "update:modelValue": files => record("update:modelValue", describeFiles(files)),
-  "accept:selection": ({ value, detail }) => record("accept:selection", `${describeFiles(value)} / ${detail.source}`),
-  "reject:selection": ({ error }) => record("reject:selection", error.code),
+  "select": ({ value, detail }) => record("select", `${describeFiles(value)} / ${detail.source}`),
+  "reject": ({ error }) => record("reject", error.code),
 })
 
 function eventNode(name: EventName) {
@@ -48,10 +48,10 @@ function eventNode(name: EventName) {
 const dragNode = computed(() => eventNode("dragState"))
 const lastDragReason = computed(() => dragNode.value.latest ? latest.value?.reason : undefined)
 const selectionPaths = computed(() => [
-  { label: "허용", outcome: "accept:selection", nodes: [eventNode("update:modelValue"), eventNode("accept:selection")] },
-  { label: "거절", outcome: "reject:selection", nodes: [eventNode("reject:selection")] },
+  { label: "허용", outcome: "select", nodes: [eventNode("update:modelValue"), eventNode("select")] },
+  { label: "거절", outcome: "reject", nodes: [eventNode("reject")] },
 ] as const)
-const lastSelection = computed(() => trace.value.findLast(entry => entry.name === "accept:selection" || entry.name === "reject:selection")?.name)
+const lastSelection = computed(() => trace.value.findLast(entry => entry.name === "select" || entry.name === "reject")?.name)
 const newestFirst = computed(() => trace.value.toReversed())
 const motion = shallowRef<Partial<Record<MotionPart, MotionStyle>>>({})
 const motionKey = computed(() => trace.value.at(-1)?.sequence)
@@ -78,13 +78,13 @@ watch(() => trace.value.length, (_, previous) => {
     arrive("dragState")
   }
 
-  const outcome = recent.findLast(entry => entry.name === "accept:selection" || entry.name === "reject:selection")?.name
-  if (outcome === "accept:selection" || outcome === "reject:selection") {
+  const outcome = recent.findLast(entry => entry.name === "select" || entry.name === "reject")?.name
+  if (outcome === "select" || outcome === "reject") {
     if (reason === "drop") travel("drop", 0.5)
     travel("request", 0.5)
     travel(`${outcome}-arm`)
     travel(`${outcome}-branch`, 0.5)
-    if (outcome === "accept:selection") {
+    if (outcome === "select") {
       arrive("update:modelValue")
       travel("model-to-change", 0.75)
     }
@@ -444,7 +444,7 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, "dragenter">) {
 }
 .file-input-events__junction > span[data-active] { background: var(--file-input-event-accent); }
 
-.file-input-events__graph [data-outcome="reject:selection"] { --file-input-event-accent: var(--ui-color-danger); }
+.file-input-events__graph [data-outcome="reject"] { --file-input-event-accent: var(--ui-color-danger); }
 
 .file-input-events__path .file-input-events__node[data-active] {
   border-color: var(--file-input-event-accent);
@@ -519,11 +519,11 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, "dragenter">) {
   translate: -50% -50%;
 }
 
-:is(.file-input-events__route[data-return], .file-input-events__junction > [data-outcome="accept:selection"]) > .file-input-events__travel {
+:is(.file-input-events__route[data-return], .file-input-events__junction > [data-outcome="select"]) > .file-input-events__travel {
   --file-input-event-x: -100%;
 }
 
-:is(.file-input-events__route[data-return], .file-input-events__junction > [data-outcome="accept:selection"]) > .file-input-events__travel::before {
+:is(.file-input-events__route[data-return], .file-input-events__junction > [data-outcome="select"]) > .file-input-events__travel::before {
   inset-inline: auto 0;
   translate: 50% -50%;
 }

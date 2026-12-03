@@ -15,17 +15,11 @@ const addItemHandlers = defineComponentHandlers("Button", {
 function removeItem(id: number) {
   items.value = items.value.filter((item) => item.id !== id);
 }
-
-const form = defineComponentHandlers("Form", {
-  "submit:form"({ value: values }) {
-    submittedItems.value = Array.isArray(values.items) ? values.items.map(String) : [];
-  },
-});
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
-    <UIForm v-bind="form">
+    <UIForm :submit="({ value: values }) => { submittedItems = Array.isArray(values.items) ? values.items.map(String) : [] }">
       <div v-for="(item, index) in items" :key="item.id" class="dynamic-fields__row">
         <UIFormField :label="`항목 ${index + 1}`" :name="['items', index]" required>
           <UIInput v-model="item.value" />

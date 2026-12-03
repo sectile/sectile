@@ -1,24 +1,21 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
 import { ref } from "vue";
 
 const firstAttempt = ref(true);
 const text = ref("릴리스 안내");
 const succeeded = ref(false);
-const handlers = defineComponentHandlers("Form", {
-  async "submit:form"() {
-    if (firstAttempt.value) {
-      firstAttempt.value = false;
-      return { ok: false, failure: { message: "저장 서비스가 응답하지 않았습니다." } };
-    }
-    return { ok: true };
-  },
-});
+
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
-    <UIForm v-bind="handlers" :transition="({ current }) => succeeded = current.submission.status === 'succeeded'">
+    <UIForm :submit='async () => {
+          if (firstAttempt) {
+            firstAttempt = false;
+            return { ok: false, failure: { message: "저장 서비스가 응답하지 않았습니다." } };
+          }
+          return { ok: true };
+      }' :transition="({ current }) => succeeded = current.submission.status === 'succeeded'">
       <UIFormField label="문서 제목" name="title">
         <UIInput v-model="text" />
       </UIFormField>

@@ -6,5 +6,5 @@ export interface FormSubmitContext<Values extends object = Record<string, unknow
   readonly detail: { readonly event: FormSubmitEvent<Values> };
 }
 
-export type FormSubmissionListener<Values extends object> =
+export type FormSubmissionHandler<Values extends object> =
   (context: FormSubmitContext<Values>) => ReturnType<FormSubmitHandler<Values>>;

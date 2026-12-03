@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
 import { ref, useId } from "vue";
 import source from "./ButtonFormExample.vue?example-code&raw";
 
@@ -8,15 +7,14 @@ const initialName = "민지";
 const name = ref(initialName);
 const submitted = ref<string | null>(null);
 
-const form = defineComponentHandlers("Form", {
-  "submit:form"() {
-    submitted.value = name.value;
-  },
-  "reset:form"() {
-    name.value = initialName;
-    submitted.value = null;
-  },
-});
+function handleSubmit() {
+  submitted.value = name.value;
+}
+
+function handleReset() {
+  name.value = initialName;
+  submitted.value = null;
+}
 </script>
 
 <template>
@@ -27,7 +25,7 @@ const form = defineComponentHandlers("Form", {
     :source="source"
     copy-footer
   >
-    <UIForm :id="formId" v-bind="form">
+    <UIForm :id="formId" :submit="handleSubmit" @reset="handleReset">
       <UIFormField label="표시 이름">
         <UIInput v-model="name" />
       </UIFormField>

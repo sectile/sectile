@@ -42,7 +42,7 @@ const props = withDefaults(defineProps<Omit<QuantityFieldRootProps, "policies"> 
 const emit = defineEmits<{
   "update:modelValue": [value: QuantityFieldRootSlotProps["value"]];
   "update:displayUnit": [unit: string];
-  "commit:value": [context: { readonly value: QuantityFieldRootSlotProps["value"];
+  "commit": [context: { readonly value: QuantityFieldRootSlotProps["value"];
     readonly detail: { readonly displayUnit: string; readonly expression: string } }];
 }>();
 const slots = defineSlots<{
@@ -123,7 +123,7 @@ function unitSymbol(unit: string) {
     :default-display-unit="defaultDisplayUnit"
     @update:model-value="emit('update:modelValue', $event)"
     @update:display-unit="updateUnit"
-    @commit="({ value, displayUnit, expression }) => emit('commit:value', { value, detail: { displayUnit, expression } })"
+    @commit="({ value, displayUnit, expression }) => emit('commit', { value, detail: { displayUnit, expression } })"
   >
     <slot v-bind="state">
       <div v-if="!asChild" class="ui-quantity-control" v-bind="size && controlRecipe({ size }).root">

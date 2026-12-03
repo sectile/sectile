@@ -159,7 +159,8 @@ export function extractPublicApi(program: ts.Program, declaration: string, regis
     const props = declaredProps(component.props);
     for (const [propName, definitions] of props.members) {
       const event = /^on[A-Z]/.test(propName);
-      const key = event ? `@${kebab(propName[2]!.toLowerCase() + propName.slice(3))}` : kebab(propName);
+      const eventName = event ? propName[2]!.toLowerCase() + propName.slice(3) : undefined;
+      const key = eventName ? `@${kebab(eventName)}` : kebab(propName);
       const variants = definitions.map(definition => {
         const type = checker.getTypeOfSymbol(definition);
         return memberType(event ? checker.getNonNullableType(type) : type);
@@ -169,6 +170,7 @@ export function extractPublicApi(program: ts.Program, declaration: string, regis
       const type = event && types.size > 1 ? [...types].map(signature => `(${signature})`).join(" | ") : [...types].join(" | ");
       members.push({
         name: key,
+        eventName,
         type,
         required: definitions.length === props.variants.length && definitions.every(definition => !(definition.flags & ts.SymbolFlags.Optional)) || undefined,
         description: definitions.map(describe).find(Boolean),

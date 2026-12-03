@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
 import { array, minLength, object, optional, pipe, string, transform, union } from "valibot";
 import { ref } from "vue";
 
@@ -14,17 +13,12 @@ const schema = object({
   ),
 });
 const succeeded = ref(false);
-const form = defineComponentHandlers("Form", {
-  schema,
-  "submit:form"({ value: values }) {
-    submitted.value = values.channels.join(", ");
-  },
-});
+
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
-    <UIForm v-bind="form" :transition="({ current }) => succeeded = current.submission.status === 'succeeded'">
+    <UIForm :schema :submit='({ value: values }) => { submitted = values.channels.join(", ") }' :transition="({ current }) => succeeded = current.submission.status === 'succeeded'">
       <UIFormField name="channels" label="알림 채널">
         <UICheckboxGroup :items="channels" />
       </UIFormField>

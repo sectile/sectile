@@ -1,6 +1,6 @@
 import { computed, defineComponent, h, inject, mergeProps, provide, shallowRef, watch, type Component, type PropType } from "vue";
 import type { ReplaceEventListeners } from "../../component-events";
-import { forwardOverlayEvents, type LegacyOverlayListeners, type OverlayEvents } from "./overlay-events";
+import { forwardOverlayEvents, type OverlayRootListeners, type OverlayEvents } from "./overlay-events";
 import { Clock } from "@lucide/vue";
 import { withCalendarDayLabel } from "./calendar-day";
 import { TemporalProvider, useTemporalEditingFormatter, useTemporalFormatter, type TemporalFormatterOptions } from "@sectile/vue/temporal/temporal-provider";
@@ -245,7 +245,7 @@ const InlineTimeField = defineComponent({
 
 type TimePickerInstance = InstanceType<typeof TimePickerRoot>;
 type TimePickerWithInline = new () => Omit<TimePickerInstance, "$props" | "$slots" | "$emit"> & {
-  $props: ReplaceEventListeners<TimePickerInstance["$props"], "asChild" | LegacyOverlayListeners, OverlayEvents>
+  $props: ReplaceEventListeners<TimePickerInstance["$props"], "asChild" | OverlayRootListeners, OverlayEvents>
     & CalendarPickerOptions & { id?: string; inline?: boolean };
 };
 

@@ -45,7 +45,7 @@ const props = withDefaults(defineProps<Omit<TreeSelectRootProps<ID>, "nodes" | "
   closeOnSelect: undefined,
 });
 const emit = defineEmits<Omit<TreeSelectEmits<ID>, "search"> & {
-  "request:search": [context: { readonly value: TreeSelectSearchRequest }];
+  "searchRequest": [context: { readonly value: TreeSelectSearchRequest }];
 }>();
 defineSlots<TreeSelectSlots<ID> & {
   item?(state: { id: ID; label: string }): unknown;
@@ -166,9 +166,9 @@ function openFromSearch(event: Event) {
 const tree = useTemplateRef<TreeSelectExpose<ID>>("tree");
 
 function onSearch(request: TreeSelectSearchRequest) {
-  emit("request:search", { value: request });
+  emit("searchRequest", { value: request });
   if (slots.default || props.asChild || props.matches !== undefined || props.results !== undefined
-    || instance?.vnode.props?.["onRequest:search"] || instance?.vnode.props?.["onRequest:searchOnce"]) return;
+    || instance?.vnode.props?.["onSearchRequest"] || instance?.vnode.props?.["onSearchRequestOnce"]) return;
 
   const query = request.query.trim().toLocaleLowerCase();
   const matches = props.nodes.filter(({ id }) => labelFor(id).toLocaleLowerCase().includes(query)).map(({ id }) => id);

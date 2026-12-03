@@ -9,13 +9,6 @@ export interface ErrorEventContext<Error> {
 }
 
 type EventMap<Events> = { [Name in keyof Events]: unknown[] };
-type LibraryEventMap<Events> = {
-  [Name in keyof Events]: Name extends `update:${string}` ? [value: unknown]
-    : Name extends `accept:${string}` ? [context: ValueEventContext<unknown>]
-    : Name extends `reject:${string}` | `report:${string}` ? [context: ErrorEventContext<unknown>]
-    : Name extends `${string}:${string}` ? [context: object]
-    : never;
-};
 type EventName<Events> = Extract<keyof Events, string>;
 type EventHandler<Args extends unknown[]> = (...args: Args) => void;
 
@@ -110,9 +103,7 @@ function invokeListener(handler: unknown, context: object): unknown {
   }
 }
 
-export function createComponentEvents<Events extends EventMap<Events>>(
-  ..._contract: Events extends LibraryEventMap<Events> ? [] : [never]
-) {
+export function createComponentEvents<Events extends EventMap<Events>>() {
   const instance = getCurrentInstance();
   if (!instance) throw new TypeError("Component events require a component setup scope.");
   const emitVue = instance.emit;

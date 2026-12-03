@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers, type DateTimeValue, type TemporalInputFormats } from "@connextable/ui";
+import { type DateTimeValue, type TemporalInputFormats } from "@connextable/ui";
 import { ref } from "vue";
 
 const inputFormats: TemporalInputFormats = {
@@ -12,12 +12,6 @@ const date = ref({ year: 2026, month: 8, day: 22 });
 const time = ref({ hour: 17, minute: 30, second: 0, millisecond: 0 });
 const appointment = ref<DateTimeValue | null>({ date: date.value, time: time.value });
 const submitted = ref("");
-
-const form = defineComponentHandlers("Form", {
-  "submit:form"({ value: values }) {
-    submitted.value = JSON.stringify(values);
-  },
-});
 </script>
 
 <template>
@@ -26,7 +20,7 @@ const form = defineComponentHandlers("Form", {
       <UISwitch v-model="custom" variant="outline" size="sm" label="사용자 지정 서식" />
     </template>
     <UITemporalProvider :input-formats="custom ? inputFormats : undefined">
-      <UIForm v-bind="form">
+      <UIForm :submit="({ value: values }) => { submitted = JSON.stringify(values) }">
         <UIFormField label="방문 날짜">
           <UIDateField v-model="date" />
         </UIFormField>

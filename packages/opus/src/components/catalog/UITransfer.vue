@@ -44,8 +44,8 @@ const props = withDefaults(defineProps<Omit<TransferRootProps<ID>, "policies"> &
   required: undefined,
 });
 const emit = defineEmits<Omit<TransferEmits<ID>, "move" | "activate"> & {
-  "request:move": [context: { readonly value: TransferEmits<ID>["move"][0] }];
-  "activate:item": [context: { readonly value: NoInfer<ID>; readonly detail: { readonly side: TransferSide } }];
+  "moveRequest": [context: { readonly value: TransferEmits<ID>["move"][0] }];
+  "activate": [context: { readonly value: NoInfer<ID>; readonly detail: { readonly side: TransferSide } }];
 }>();
 defineSlots<{
   default?(state: TransferRootSlotProps<ID>): unknown;
@@ -89,12 +89,12 @@ defineExpose({
     :class="transferRecipe({ composition: $slots.default ? undefined : 'default' }).root.class"
     v-slot="state"
     @update:nodes="emit('update:nodes', $event)"
-    @move="emit('request:move', { value: $event })"
+    @move="emit('moveRequest', { value: $event })"
     @update:source-value="emit('update:sourceValue', $event)"
     @update:target-value="emit('update:targetValue', $event)"
     @update:source-highlighted-value="emit('update:sourceHighlightedValue', $event)"
     @update:target-highlighted-value="emit('update:targetHighlightedValue', $event)"
-    @activate="(side, id) => emit('activate:item', { value: id, detail: { side } })"
+    @activate="(side, id) => emit('activate', { value: id, detail: { side } })"
   >
     <slot v-if="$slots.default" v-bind="state" />
     <div v-else class="ui-transfer__layout">

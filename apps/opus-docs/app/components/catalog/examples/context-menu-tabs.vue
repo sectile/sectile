@@ -21,7 +21,7 @@ let nextID = 4;
 
 function tabMenuHandlers(tab: typeof initialTabs[number]) {
   return defineComponentHandlers("ContextMenu", {
-    "invoke:action"({ value: command }) {
+    "invoke"({ value: command }) {
       if (command === "pin") tab.pinned = !tab.pinned;
       if (command === "duplicate") tabs.value.push({ ...tab, id: nextID++, label: `${tab.label} 사본`, pinned: false });
       if (command === "close") removedIDs.value = [...removedIDs.value, tab.id];

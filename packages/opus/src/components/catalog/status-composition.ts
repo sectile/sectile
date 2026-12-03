@@ -90,14 +90,14 @@ export interface TimerRunningTransitionContext extends StateTransitionContext<bo
 
 type TimerTransitions = { running: TimerRunningTransitionContext };
 interface TimerEvents {
-  "tick:time": [context: ValueEventContext<number>];
-  "complete:timer": [context: ValueEventContext<number>];
+  "tick": [context: ValueEventContext<number>];
+  "complete": [context: ValueEventContext<number>];
 }
 
 export const UITimer = defineComponent({
   inheritAttrs: false,
   props: { transition: Function as PropType<TransitionHandler<TimerTransitions>> },
-  emits: ["tick:time", "complete:timer"],
+  emits: ["tick", "complete"],
   setup(props, { attrs, slots }) {
     const events = createComponentEvents<TimerEvents>();
     const report = createTransitionReporter<TimerTransitions>(() => props.transition);
@@ -142,9 +142,9 @@ export const UITimer = defineComponent({
       onTick(next: number) {
         valueMs = next;
         if (timer.value?.$el?.getAttribute?.("data-state") === "complete") observe("complete");
-        events.emit("tick:time", { value: next });
+        events.emit("tick", { value: next });
       },
-      onComplete(next: number) { events.emit("complete:timer", { value: next }); },
+      onComplete(next: number) { events.emit("complete", { value: next }); },
     }), {
       default(state: TimerSlotProps) {
         startMs ??= state.valueMs;

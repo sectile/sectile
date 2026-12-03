@@ -6,7 +6,7 @@ const items = [{ id: "rename", parentID: null }, { id: "duplicate", parentID: nu
 const labels: Record<string, string> = { rename: "이름 변경", duplicate: "복제" };
 const selected = ref("");
 const menuHandlers = defineComponentHandlers("ContextMenu", {
-  "invoke:action"({ value: id }) {
+  "invoke"({ value: id }) {
     selected.value = id;
   },
 });

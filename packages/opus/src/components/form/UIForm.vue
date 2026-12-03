@@ -1,23 +1,22 @@
 <script setup lang="ts" generic="Input extends object = Record<string, unknown>, Output extends object = Input">
-import { FormRoot, type FormRootProps, type FormRootSlotProps, type FormState, type FormSubmitEvent } from "@sectile/vue/form";
+import { FormRoot, type FormRootProps, type FormRootSlotProps, type FormState, type FormSubmitHandler } from "@sectile/vue/form";
 import { useTemplateRef } from "vue";
-import { forwardComponentEvents, omitComponentListeners } from "../../component-events";
+import { omitComponentListeners } from "../../component-events";
 import { createTransitionReporter, observeTransitionChange, type StateTransitionContext, type TransitionHandler } from "../../component-transitions";
-import type { FormSubmissionListener } from "./form-events";
+import type { FormSubmissionHandler } from "./form-events";
 
 defineOptions({ inheritAttrs: false });
 type Transitions = { state: StateTransitionContext<FormState | undefined, "form"> & { readonly current: FormState } };
-const { layout = "vertical", transition, ...formProps } = defineProps<Omit<FormRootProps<Input, Output>, "onSubmit"> & {
+const { layout = "vertical", submit, transition, ...formProps } = defineProps<Omit<FormRootProps<Input, Output>, "onSubmit"> & {
   layout?: "vertical" | "horizontal";
   transition?: TransitionHandler<Transitions>;
-  "onSubmit:form"?: FormSubmissionListener<Output>;
+  submit?: FormSubmissionHandler<Output>;
 }>();
 const emit = defineEmits<{
-  "reset:form": [context: Record<string, never>];
+  submit: [event: SubmitEvent];
+  reset: [context: Record<string, never>];
 }>();
-const forward = forwardComponentEvents({
-  onSubmit: ["onSubmit:form", (event: FormSubmitEvent<Output>) => ({ value: event.values, detail: { event } })],
-});
+const submitValues: FormSubmitHandler<Output> = event => submit?.({ value: event.values, detail: { event } });
 const report = createTransitionReporter<Transitions>(() => transition);
 const stateChanged = observeTransitionChange<FormState | undefined, "form">(undefined, "form");
 function reportState(value: FormState) {
@@ -32,8 +31,9 @@ defineSlots<{
 </script>
 
 <template>
-  <FormRoot ref="root" v-bind="forward({ ...omitComponentListeners($attrs, 'onReset', 'onStateChange'), ...formProps }) as FormRootProps<Input, Output>" v-slot="state" class="ui-form" :data-layout="layout"
-    @reset="emit('reset:form', {})" @state-change="reportState">
+  <FormRoot v-bind="{ ...omitComponentListeners($attrs, 'onReset', 'onStateChange'), ...formProps }"
+    ref="root" v-slot="state" class="ui-form" :data-layout="layout" :on-submit="submit ? submitValues : undefined"
+    @submit.capture.self="emit('submit', $event)" @reset="emit('reset', {})" @state-change="reportState">
     <slot v-bind="state" />
   </FormRoot>
 </template>

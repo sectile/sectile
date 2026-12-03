@@ -1,18 +1,13 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
 import { ref } from "vue";
 
 const submitted = ref<boolean | null>(null);
-const form = defineComponentHandlers("Form", {
-  "submit:form"({ value: values }) {
-    submitted.value = values.description !== undefined;
-  },
-});
+
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
-    <UIForm v-bind="form">
+    <UIForm :submit="({ value: values }) => { submitted = values.description !== undefined }">
       <UIFormField name="description">
         <UISwitch variant="outline" label="설명 표시" />
       </UIFormField>

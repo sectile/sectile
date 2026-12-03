@@ -233,7 +233,7 @@ export {
   type FormSubmissionRegistration,
 } from "./components/form/form-control";
 export type { FormSubmitEvent } from "@sectile/vue/form";
-export type { FormSubmitContext } from "./components/form/form-events";
+export type { FormSubmitContext, FormSubmissionHandler } from "./components/form/form-events";
 export { default as FormField } from "./components/form/UIFormField.vue";
 export { default as FormFieldGroup } from "./components/form/UIFormFieldGroup.vue";
 export { default as FormReset } from "./components/form/UIFormReset.vue";

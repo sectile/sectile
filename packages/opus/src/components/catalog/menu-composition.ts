@@ -26,7 +26,7 @@ type Command = MenuRootProps["items"][number] & {
 };
 type MenuRootComponent = typeof MenuRoot | typeof MenuButtonRoot | typeof ContextMenuRoot | typeof MenubarRoot;
 const menuPolicyProps = { isItemDisabled: "disabled" } as const;
-type InvokeEvents = { "invoke:action": [context: ValueEventContext<string>] };
+type InvokeEvents = { "invoke": [context: ValueEventContext<string>] };
 type ComposedMenu<Root extends MenuRootComponent> = new () => Omit<InstanceType<Root>, "$props" | "$slots" | "$emit"> & {
   $props: ReplaceEventListeners<InstanceType<Root>["$props"], "items" | "policies" | "onInvoke", InvokeEvents>
     & DirectPolicyProps<MenuRootProps["policies"], typeof menuPolicyProps> & {
@@ -56,7 +56,7 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
       const bindingsFor = policyBindings(rawAttrs, menuPolicyProps);
       const actions = provideCollectionActions(() => props.actions, Boolean(parts.trigger));
       const invoke = (value: string) => actions.invoke(value);
-      const forward = forwardComponentEvents({ onInvoke: ["onInvoke:action", valueEvent<string>] });
+      const forward = forwardComponentEvents({ onInvoke: ["onInvoke", valueEvent<string>] });
       return () => {
         const attrs = mergeProps(forward(bindingsFor()), { onInvoke: invoke });
         if (slots.default || controlFlag(attrs.asChild ?? attrs["as-child"])) return h(root as Component, { ...attrs, items: props.items }, slots);

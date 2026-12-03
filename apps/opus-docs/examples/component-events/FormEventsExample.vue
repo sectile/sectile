@@ -3,7 +3,7 @@ import { defineComponentHandlers, useComponentTransition } from "@connextable/ui
 import { maxValue, object, pipe, regex, string, transform } from "valibot"
 import { watch } from "vue"
 
-const emit = defineEmits<{ trace: [step: "state" | "submit" | "invalid" | "reset", detail: string, summary?: string] }>()
+const emit = defineEmits<{ trace: [step: "native" | "state" | "submit" | "invalid" | "reset", detail: string, summary?: string] }>()
 const schema = object({
   quantity: pipe(
     string(),
@@ -23,18 +23,18 @@ watch(latest, change => {
   emit("trace", step, current.dirty ? `${summary} / 입력 변경됨` : summary, summary)
 }, { flush: "sync" })
 const formHandlers = defineComponentHandlers("Form", {
-  schema,
-  "submit:form"({ value }) {
-    emit("trace", "submit", `value.quantity: ${value.quantity} (${typeof value.quantity})`)
+  submit(event) {
+    emit("trace", "native", `${event.type} / ${event.submitter?.textContent?.trim() ?? "제출"}`)
   },
-  "reset:form"() {
+  reset() {
     emit("trace", "reset", "입력값과 검증 상태를 초기화함")
   },
 })
 </script>
 
 <template>
-  <UIForm v-bind="formHandlers" :transition>
+  <UIForm v-bind="formHandlers" :schema :transition
+    :submit="({ value }) => emit('trace', 'submit', `value.quantity: ${value.quantity} (${typeof value.quantity})`)">
     <UIFormField label="수량" name="quantity">
       <UIInput inputmode="numeric" placeholder="1–99" />
     </UIFormField>

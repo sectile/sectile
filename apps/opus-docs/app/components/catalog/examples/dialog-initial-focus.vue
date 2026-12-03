@@ -14,14 +14,12 @@ const dialogHandlers = defineComponentHandlers("Dialog", {
     if (visible) draftName.value = savedName.value;
   },
 });
-const form = defineComponentHandlers("Form", {
-  "submit:form"() {
-    const title = draftName.value.trim();
-    if (!title || title === savedName.value) return;
-    savedName.value = title;
-    open.value = false;
-  },
-});
+function handleSubmit() {
+  const title = draftName.value.trim();
+  if (!title || title === savedName.value) return;
+  savedName.value = title;
+  open.value = false;
+}
 </script>
 
 <template>
@@ -33,7 +31,7 @@ const form = defineComponentHandlers("Form", {
         <UIDialogContent>
           <UIDialogTitle>정산 계정 이름 변경</UIDialogTitle>
           <UIDialogDescription>팀원이 정산 계정 목록에서 보는 이름입니다.</UIDialogDescription>
-          <UIForm :id="formId" v-bind="form">
+          <UIForm :id="formId" :submit="handleSubmit">
             <UIInput ref="name" v-model="draftName" name="displayName" label="정산 계정 표시 이름" />
           </UIForm>
           <template #actions>

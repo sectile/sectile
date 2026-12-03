@@ -1,17 +1,13 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
-
 const emit = defineEmits<{ submit: [attachment: File | null] }>();
-const form = defineComponentHandlers("Form", {
-  "submit:form"({ value }) {
-    const attachment = value.attachment;
-    emit("submit", attachment instanceof File && attachment.name ? attachment : null);
-  },
-});
+
+function reportAttachment(attachment: unknown) {
+  emit("submit", attachment instanceof File && attachment.name ? attachment : null);
+}
 </script>
 
 <template>
-  <UIForm v-bind="form">
+  <UIForm :submit="({ value }) => reportAttachment(value.attachment)">
     <UIFormField label="검토 문서" name="attachment">
       <UIFileInput />
     </UIFormField>

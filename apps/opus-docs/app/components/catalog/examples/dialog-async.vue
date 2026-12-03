@@ -23,20 +23,18 @@ const dialogHandlers = defineComponentHandlers("Dialog", {
     if (visible) draft.value = saved.value;
     open.value = visible;
   },
-  "complete:close"() {
+  "afterClose"() {
     closing.value = false;
   },
 });
-const form = defineComponentHandlers("Form", {
-  async "submit:form"() {
-    if (saving.value || !canSave.value) return;
-    const outcome = await run(draft.value.trim());
-    if (outcome.status !== "succeeded") return;
-    closing.value = true;
-    saved.value = outcome.result;
-    open.value = false;
-  },
-});
+async function handleSubmit() {
+  if (saving.value || !canSave.value) return;
+  const outcome = await run(draft.value.trim());
+  if (outcome.status !== "succeeded") return;
+  closing.value = true;
+  saved.value = outcome.result;
+  open.value = false;
+}
 </script>
 
 <template>
@@ -48,7 +46,7 @@ const form = defineComponentHandlers("Form", {
         <UIDialogContent :close-disabled="saving">
           <UIDialogTitle>지급 예정 알림 편집</UIDialogTitle>
           <UIDialogDescription>정산팀에 매월 지급 전에 표시할 안내 문구입니다.</UIDialogDescription>
-          <UIForm :id="formId" v-bind="form">
+          <UIForm :id="formId" :submit="handleSubmit">
             <UIInput v-model="draft" name="message" label="안내 문구" :readonly="saving" multiline :rows="3" maxlength="120" />
           </UIForm>
           <template #actions>

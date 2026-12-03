@@ -22,7 +22,7 @@ type MenuNodes = NavigationMenuRootProps["items"]
 type NavigationMenuItems = readonly NavigationMenuEntry[] | MenuNodes
 type NavigationMenuComponent = new () => Omit<Root, "$props" | "$emit"> & {
   $props: ReplaceEventListeners<Root["$props"], "items" | "onInvoke", {
-    "invoke:action": [context: ValueEventContext<string>];
+    "invoke": [context: ValueEventContext<string>];
   }> & { items: NavigationMenuItems; current?: string }
 }
 
@@ -36,7 +36,7 @@ export const UINavigationMenu: NavigationMenuComponent = defineComponent({
     textValue: Function as PropType<NavigationMenuRootProps["textValue"]>,
   },
   setup(props, { attrs, slots }) {
-    const forward = forwardComponentEvents({ onInvoke: ["onInvoke:action", valueEvent<string>] })
+    const forward = forwardComponentEvents({ onInvoke: ["onInvoke", valueEvent<string>] })
     const menu = computed(() => {
       const entries: NavigationMenuEntry[] = []
       const nodes: MenuNodes[number][] = []

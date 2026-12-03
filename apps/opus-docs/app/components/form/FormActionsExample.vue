@@ -1,23 +1,21 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
 import { ref } from "vue";
 
 const name = ref("");
 const submitted = ref(false);
 
-const form = defineComponentHandlers("Form", {
-  "submit:form"() {
-    submitted.value = true;
-  },
-  "reset:form"() {
-    submitted.value = false;
-  },
-});
+function handleSubmit() {
+  submitted.value = true;
+}
+
+function handleReset() {
+  submitted.value = false;
+}
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
-    <UIForm v-bind="form">
+    <UIForm :submit="handleSubmit" @reset="handleReset">
       <UIFormField label="표시 이름">
         <UIInput v-model="name" />
       </UIFormField>

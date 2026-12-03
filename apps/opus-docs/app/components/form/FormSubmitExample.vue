@@ -1,19 +1,14 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
 import { object, string } from "valibot";
 import { ref } from "vue";
 import source from "./FormSubmitExample.vue?example-code&raw";
 
 const submitted = ref("");
-const form = defineComponentHandlers("Form", {
-  schema: object({ name: string() }),
-  "submit:form"({ value: values }) {
-    submitted.value = values.name;
-  },
-  "reset:form"() {
-    submitted.value = "";
-  },
-});
+const schema = object({ name: string() });
+
+function handleReset() {
+  submitted.value = "";
+}
 </script>
 
 <template>
@@ -24,7 +19,7 @@ const form = defineComponentHandlers("Form", {
     :source="source"
     copy-footer
   >
-    <UIForm v-bind="form">
+    <UIForm :schema :submit="({ value: values }) => { submitted = values.name }" @reset="handleReset">
       <UIFormField name="name" label="이름" required>
         <UIInput />
       </UIFormField>

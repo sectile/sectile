@@ -2,14 +2,14 @@ import { TooltipArrow, TooltipContent, TooltipRoot, TooltipTrigger, type Tooltip
 import { defineComponent, h, shallowRef, watch, type PropType, type VNodeChild } from "vue";
 import { forwardComponentEvents, valueEvent, type ReplaceEventListeners, type ValueEventContext } from "../../component-events";
 import { withAnimatedOverlayPart } from "./overlay-motion-part";
-import { forwardOverlayEvents, type LegacyOverlayListeners, type OverlayEvents } from "./overlay-events";
+import { forwardOverlayEvents, type OverlayRootListeners, type OverlayEvents } from "./overlay-events";
 
 const TooltipSurface = withAnimatedOverlayPart(TooltipContent, { frame: true });
 
 type TooltipInstance = InstanceType<typeof TooltipRoot>;
 type TooltipWithText = new () => Omit<TooltipInstance, "$props" | "$slots" | "$emit"> & {
-  $props: ReplaceEventListeners<TooltipInstance["$props"], LegacyOverlayListeners | "onAnchorPositioned", OverlayEvents & {
-    "position:anchor": [context: ValueEventContext<HTMLElement>];
+  $props: ReplaceEventListeners<TooltipInstance["$props"], OverlayRootListeners | "onAnchorPositioned", OverlayEvents & {
+    "anchorPositioned": [context: ValueEventContext<HTMLElement>];
   }> & { text?: string };
   $slots: TooltipInstance["$slots"] & { trigger?: (state: TooltipRootSlotProps) => VNodeChild };
 };
@@ -44,7 +44,7 @@ export const UITooltip = defineComponent({
   props: { group: Object as PropType<TooltipGroup>, text: String, openDelay: { type: Number, default: 500 } },
   setup(props, { attrs, expose, slots }) {
     const forward = forwardOverlayEvents();
-    const forwardAnchor = forwardComponentEvents({ onAnchorPositioned: ["onPosition:anchor", valueEvent<HTMLElement>] });
+    const forwardAnchor = forwardComponentEvents({ onAnchorPositioned: ["onAnchorPositioned", valueEvent<HTMLElement>] });
     const root = shallowRef<InstanceType<typeof TooltipRoot> | null>(null);
     const requestClose = () => root.value?.requestClose();
     expose({ requestClose });

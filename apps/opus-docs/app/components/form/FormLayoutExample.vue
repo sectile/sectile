@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createFileUploadAdapter, defineComponentHandlers, type ControlSize } from "@connextable/ui";
+import { createFileUploadAdapter, type ControlSize } from "@connextable/ui";
 import { computed, ref, useId, useTemplateRef, watch } from "vue";
 
 const groups = [
@@ -65,15 +65,11 @@ const queueLabelId = useId();
 
 const submitted = ref("");
 watch(group, () => { submitted.value = ""; });
-const form = defineComponentHandlers("Form", {
-  "submit:form"({ value }) {
-    submitted.value = `제출한 표시 이름 ${value.displayName}`;
-  },
-  "reset:form"() {
-    contact.value = { email: "", channel: "email" };
-    submitted.value = "";
-  },
-});
+function handleReset() {
+  if (group.value !== "text") return;
+  contact.value = { email: "", channel: "email" };
+  submitted.value = "";
+}
 </script>
 
 <template>
@@ -106,7 +102,8 @@ const form = defineComponentHandlers("Form", {
         :key="group"
         layout="horizontal"
         :style="{ '--ui-form-max-inline-size': availableWidth ? formatWidth(width) : '100%' }"
-        v-bind="group === 'text' ? form : {}"
+        :submit="group === 'text' ? ({ value }) => { submitted = `제출한 표시 이름 ${value.displayName}` } : undefined"
+        @reset="handleReset"
       >
         <template v-if="group === 'text'">
           <UIFormField name="displayName" label="표시 이름" description="다른 사용자에게 공개할 이름을 입력하세요." required>

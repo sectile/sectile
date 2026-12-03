@@ -57,13 +57,13 @@ export interface LocalDataProps<Cells extends WireCells<Cells>, ID extends Colum
 }
 
 export interface LocalDataGridProps<Cells extends WireCells<Cells>, ID extends ColumnID<Cells>> extends LocalDataProps<Cells, ID> {
-  "onDispatch:command"?: (context: ValueEventContext<DataGridCommand>) => void;
-  "onReport:error"?: (context: ErrorEventContext<DataGridError>) => void;
+  "onCommand"?: (context: ValueEventContext<DataGridCommand>) => void;
+  "onError"?: (context: ErrorEventContext<DataGridError>) => void;
 }
 
 export interface LocalDataTableProps<Cells extends WireCells<Cells>, ID extends ColumnID<Cells>> extends LocalDataProps<Cells, ID> {
-  "onDispatch:command"?: (context: ValueEventContext<DataTableCommand>) => void;
-  "onReport:error"?: (context: ErrorEventContext<DataTableError>) => void;
+  "onCommand"?: (context: ValueEventContext<DataTableCommand>) => void;
+  "onError"?: (context: ErrorEventContext<DataTableError>) => void;
 }
 
 type LocalDataMode = "table" | "grid";
@@ -178,8 +178,8 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
     h(parts.Root as Component, {
       ...attrs, ...listeners, "aria-label": props.label,
       // One-time listeners are called by the public component's emit.
-      "onDispatch:commandOnce": undefined,
-      "onReport:errorOnce": undefined,
+      "onCommandOnce": undefined,
+      "onErrorOnce": undefined,
     }, () => [
       h(parts.Header as Component, null, () => h(parts.HeaderRow as Component, null, () => props.data.columns.map(column =>
         h(parts.ColumnHeader as Component, { key: column.id, column: column.id, "data-ui-tabular-align": column.align }, () => column.label)))),

@@ -5,7 +5,7 @@ import { ref } from "vue"
 const emit = defineEmits<{ trace: [step: "expanded" | "project", detail: string] }>()
 const expanded = ref(false)
 const projectHandlers = defineComponentHandlers("ProjectChoice", {
-  "select:project"({ value: project }) {
+  "select"({ value: project }) {
     expanded.value = false
     emit("trace", "project", `value: ${project} / 목록 닫힘`)
   },

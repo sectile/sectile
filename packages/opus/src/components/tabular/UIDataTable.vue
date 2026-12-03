@@ -11,10 +11,10 @@ const slots = defineSlots<{ cell?: (scope: TableCell<NoInfer<Cells>, NoInfer<ID>
 const events = createComponentEvents<LocalDataTableEvents>();
 
 const Render = useLocalDataView<Cells, ID, "table">("table", props, useAttrs(), slots, {
-  "onDispatch:command": context => events.emit("dispatch:command", context),
-  "onReport:error"(context) {
-    if (!events.hasListeners("report:error")) throw context.error;
-    events.emit("report:error", context);
+  "onCommand": context => events.emit("command", context),
+  "onError"(context) {
+    if (!events.hasListeners("error")) throw context.error;
+    events.emit("error", context);
   },
 });
 </script>

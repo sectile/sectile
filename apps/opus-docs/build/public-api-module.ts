@@ -68,8 +68,7 @@ export default defineNuxtModule({
       const references = entries();
       const items = references.map(({ item }) => item);
       const componentEvents = references.flatMap(({ item, detail }) => {
-        const names = detail.members?.map(member => member.name)
-          .filter(name => name.startsWith("@") && name.includes(":") && !name.startsWith("@update:"));
+        const names = detail.members?.flatMap(({ eventName }) => eventName && !eventName.startsWith("update:") ? [eventName] : []);
         return names?.length ? [{ name: item.name, slug: item.slug, names }] : [];
       });
       const componentTransitions = references.flatMap(({ item, detail }) => detail.transitions?.length

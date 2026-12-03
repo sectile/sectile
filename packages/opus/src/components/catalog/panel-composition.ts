@@ -14,7 +14,7 @@ import UIDrawerContent from "./UIDrawerContent.vue";
 import UISheetContent from "./UISheetContent.vue";
 import OverlayFeedbackRegion from "./OverlayFeedbackRegion.vue";
 import { OverlayLayerScope, withOverlayLayerPart } from "./overlay-layer-style";
-import { forwardOverlayEvents, type LegacyOverlayListeners, type OverlayEvents } from "./overlay-events";
+import { forwardOverlayEvents, type OverlayRootListeners, type OverlayEvents } from "./overlay-events";
 import { withAnimatedOverlayPart } from "./overlay-motion-part";
 import { provideOverlayTriggerScope, withOverlayTrigger } from "./overlay-trigger";
 import { overlayRuntime, type OverlayController, type OverlayFeedbackState } from "./overlay-controller";
@@ -41,8 +41,8 @@ type PanelInstance<Props, Data> = {
 type AsyncMode<Props> = Omit<Props, "open" | "defaultOpen" | "presentation"> &
   ("presentation" extends keyof Props ? { presentation?: "overlay" } : object);
 type PanelProps<Props, Input, Data> =
-  | (Omit<Props, LegacyOverlayListeners> & PanelOptions & PanelEvents & { controller?: never })
-  | (AsyncMode<Omit<Props, LegacyOverlayListeners>> & PanelOptions & PanelEvents & {
+  | (Omit<Props, OverlayRootListeners> & PanelOptions & PanelEvents & { controller?: never })
+  | (AsyncMode<Omit<Props, OverlayRootListeners>> & PanelOptions & PanelEvents & {
     controller: OverlayController<Input, Data>;
     open?: never;
     defaultOpen?: never;

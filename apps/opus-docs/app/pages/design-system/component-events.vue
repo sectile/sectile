@@ -38,7 +38,7 @@ const failPreparation = ref(false)
       <dl class="docs-guide-facts">
         <div><dt><UIAnchor to="/api/use-component-event"><code>useComponentEvent(component, name)</code></UIAnchor></dt><dd><code>bindings</code>를 대상에 <code>v-bind</code>하고, 최신 이벤트는 읽기 전용 ref인 <code>latest</code>에서 읽습니다.</dd></div>
         <div><dt><UIAnchor to="/api/use-component-transition"><code>useComponentTransition("FileInput", "dragState")</code></UIAnchor></dt><dd>반환된 콜백을 <code>:transition</code>으로 연결합니다. 상태가 바뀌면 <code>latest</code>에서 이전 값, 현재 값, 사유를 읽습니다.</dd></div>
-        <div><dt><code>accept:selection</code>, <code>reject:selection</code></dt><dd>파일 정책을 통과하면 <code>value</code>에 파일 배열을, <code>detail.source</code>에 입력 출처를 받습니다. 붙여넣기의 출처는 <code>paste</code>입니다. 거절되면 <code>error</code>가 전달됩니다. <code>update:modelValue</code>는 Vue 모델에 새 파일 배열을 전달합니다.</dd></div>
+        <div><dt><code>select</code>, <code>reject</code></dt><dd>파일 정책을 통과하면 <code>value</code>에 파일 배열을, <code>detail.source</code>에 입력 출처를 받습니다. 붙여넣기의 출처는 <code>paste</code>입니다. 거절되면 <code>error</code>가 전달됩니다. <code>update:modelValue</code>는 Vue 모델에 새 파일 배열을 전달합니다.</dd></div>
       </dl>
     </section>
 
@@ -101,13 +101,13 @@ const failPreparation = ref(false)
         :source="formSource" :paths="formEventPaths" v-slot="{ record }">
         <FormEventsExample @trace="record" />
       </ComponentEventFlow>
-      <p><code>schema</code>를 넘기면 <code>submit:form</code>의 <code>value</code>가 검증과 변환을 거친 값을 받습니다. 스키마를 생략한 필드 값의 타입은 <code>unknown</code>입니다. <UIAnchor to="/components/form#form-submit">Form 제출 예제</UIAnchor></p>
+      <p><code>@submit</code>은 브라우저가 발생시킨 <code>SubmitEvent</code>를 전달합니다. <code>:submit</code>은 검증을 통과한 <code>value</code>를 받아 처리 결과를 반환합니다. <UIAnchor to="/components/form#form-submit">Form 제출 예제</UIAnchor></p>
     </section>
 
     <section aria-labelledby="event-reference">
       <h2 id="event-reference" data-playground-heading tabindex="-1">컴포넌트별 이벤트와 인자 타입</h2>
       <dl class="docs-guide-facts">
-        <div><dt><code>accept:*</code>, <code>reject:*</code>, <code>report:*</code></dt><dd>수락 결과는 <code>value</code>, 거절과 오류는 <code>error</code>에 들어갑니다. 입력 출처나 재시도 횟수처럼 이벤트에 딸린 정보는 <code>detail</code>에서 읽습니다. <UIAnchor to="/api/value-event-context">ValueEventContext</UIAnchor>, <UIAnchor to="/api/error-event-context">ErrorEventContext</UIAnchor></dd></div>
+        <div><dt><code>select</code>, <code>reject</code>, <code>error</code></dt><dd>선택 결과는 <code>value</code>, 거절과 오류는 <code>error</code>에 들어갑니다. 입력 출처 같은 추가 정보는 <code>detail</code>에서 읽습니다.</dd></div>
         <div><dt><code>update:*</code>, <code>click</code></dt><dd>Vue 모델 갱신은 새 값을, 브라우저 클릭은 <code>MouseEvent</code>를 바로 전달합니다.</dd></div>
       </dl>
       <dl class="docs-guide-facts">

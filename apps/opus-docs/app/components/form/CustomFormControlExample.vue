@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers, defineStyleRecipe } from "@connextable/ui";
+import { defineStyleRecipe } from "@connextable/ui";
 import { ref } from "vue";
 
 const initial = "OPS-2026";
@@ -22,14 +22,9 @@ function resetReference() {
   reference.value = initial;
 }
 
-const form = defineComponentHandlers("Form", {
-  "submit:form"({ value: values }) {
-    message.value = typeof values.reference === "string" ? `참조 번호 ${values.reference} 제출 완료` : "제출된 참조 번호 없음";
-  },
-  "reset:form"() {
-    message.value = "";
-  },
-});
+function handleReset() {
+  message.value = "";
+}
 </script>
 
 <template>
@@ -39,7 +34,7 @@ const form = defineComponentHandlers("Form", {
       <UISwitch v-model="disabled" label="비활성" size="sm" variant="outline" />
     </template>
     <div>
-      <UIForm v-bind="form">
+      <UIForm :submit='({ value: values }) => { message = typeof values.reference === "string" ? `참조 번호 ${values.reference} 제출 완료` : "제출된 참조 번호 없음" }' @reset="handleReset">
         <UIFormField name="reference" label="정산 참조 번호" description="예시 OPS-2026" required :readonly="readonly" :disabled="disabled">
           <UIFormControl :get-value="() => reference" :reset="resetReference">
             <UIPrimitive as="input" v-bind="referenceInput" :value="reference" placeholder="OPS-2026"

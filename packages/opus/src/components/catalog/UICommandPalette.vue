@@ -14,7 +14,7 @@ const props = withDefaults(defineProps<{
   placeholder?: string;
 }>(), { active: true, label: "명령 검색" });
 const query = defineModel<string>({ default: "" });
-const emit = defineEmits<{ "select:command": [context: { readonly value: Item }] }>();
+const emit = defineEmits<{ "select": [context: { readonly value: Item }] }>();
 defineSlots<{ item?(scope: { item: Item; highlighted: boolean }): unknown }>();
 
 const results = useCommandPalette({ groups: () => props.groups, query, active: () => props.active });
@@ -47,7 +47,7 @@ function move(event: KeyboardEvent, direction: -1 | 1) {
 function choose(event: KeyboardEvent) {
   if (event.isComposing || !selected.value) return;
   event.preventDefault();
-  emit("select:command", { value: selected.value.item });
+  emit("select", { value: selected.value.item });
 }
 
 function retrySearch(retry?: () => unknown) {
@@ -69,7 +69,7 @@ function retrySearch(retry?: () => unknown) {
           <div class="ui-command-palette__label" aria-hidden="true">{{ group.label }}</div>
           <div v-for="item in group.items" :id="optionId(group.id, item)" :key="item.id" class="ui-command-palette__option"
             role="option" :aria-selected="optionId(group.id, item) === selected?.id"
-            @pointermove="activeOption = optionId(group.id, item)" @mousedown.prevent @click="emit('select:command', { value: item })">
+            @pointermove="activeOption = optionId(group.id, item)" @mousedown.prevent @click="emit('select', { value: item })">
             <slot name="item" :item="item" :highlighted="optionId(group.id, item) === selected?.id">
               <span v-if="item.icon" class="ui-command-palette__icon"><UIItemIcon :icon="item.icon" /></span>
               <span class="ui-command-palette__item-text">

@@ -101,7 +101,7 @@ const statusHandlers = new Map(sampleOrders.map(({ id }) => [id, defineComponent
 })]));
 
 const drawerHandlers = defineComponentHandlers("Drawer", {
-  "complete:close"() {
+  "afterClose"() {
     return restoreFocus(searchId);
   },
 });

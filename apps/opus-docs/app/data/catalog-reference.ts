@@ -16,6 +16,7 @@ export function guideTopic(note: string | ApiNote): ApiNote {
 
 export interface DeclaredApiMember {
   name: string;
+  eventName?: string;
   type: string;
   typeSummary?: string
   required?: boolean;

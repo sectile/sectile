@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers, DateRangeField as UIDateRangeField } from "@connextable/ui";
+import { DateRangeField as UIDateRangeField } from "@connextable/ui";
 import { object, optional, string } from "valibot";
 import { ref } from "vue";
 
@@ -8,18 +8,15 @@ const initialRange: Range = { start: { year: 2026, month: 8, day: 22 }, end: { y
 const range = ref<Range | null>(initialRange);
 const submitted = ref("");
 
-const form = defineComponentHandlers("Form", {
-  schema: object({ period: optional(object({ start: optional(string()), end: optional(string()) })) }),
-  "submit:form"({ value: values }) {
-    const { start, end } = values.period ?? {};
-    submitted.value = start && end ? `${start} ~ ${end}` : "";
-  },
-});
+const schema = object({ period: optional(object({ start: optional(string()), end: optional(string()) })) });
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
-    <UIForm v-bind="form">
+    <UIForm :schema :submit='({ value: values }) => {
+          const { start, end } = values.period ?? {};
+          submitted = start && end ? `${start} ~ ${end}` : "";
+      }'>
       <UIDateRangeField v-model="range" name="period" label="서비스 적용 기간" />
       <div class="example-actions example-actions--column-gap-md"><UIFormSubmit>제출</UIFormSubmit></div>
     </UIForm>

@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   AsyncAction, FileUpload, Tabs, Virtualizer, createDenseTrackGridLayout, createUniformExtentIndex,
-  defineComponentHandlers, trackGridLayoutStrategy, useComponentTransition,
+  defineComponentHandlers, trackGridLayoutStrategy, useComponentEvent, useComponentTransition,
 } from "@connextable/ui";
-import { createRenderer, createSSRApp, h, isReadonly, isRef, nextTick, shallowRef, watch } from "vue";
+import { createRenderer, createSSRApp, defineComponent, h, isReadonly, isRef, mergeProps, nextTick, shallowRef, watch } from "vue";
 import { renderToString } from "vue/server-renderer";
 
 function createNode() {
@@ -99,16 +99,40 @@ test("transition callbacks follow the bound instance and preserve reentrant deli
   assert.equal(latest.value.detail.result, "third");
 });
 
-test("handler bindings convert event names and preserve the form schema", () => {
-  const schema = {};
-  const submit = () => ({ ok: true });
-  assert.deepEqual(defineComponentHandlers("Form", { schema, "submit:form": submit }), {
-    schema, "onSubmit:form": submit,
-  });
+test("handler bindings convert event names to Vue listener keys", () => {
+  const observe = () => {};
+  assert.deepEqual(defineComponentHandlers("Form", { submit: observe }), { onSubmit: observe });
   const update = () => {};
   assert.deepEqual(defineComponentHandlers("FileInput", { "update:modelValue": update }), {
     "onUpdate:modelValue": update,
   });
+});
+
+test("Vue model bindings, observation and direct listeners compose on one event", (t) => {
+  const Choice = defineComponent({ emits: ["update:open"], render: () => null });
+  const calls = [];
+  const open = shallowRef(false);
+  const { latest, bindings } = useComponentEvent(Choice, "update:open", {
+    select: value => value ? "open" : "closed",
+    onEvent: value => calls.push(["observe", value]),
+  });
+  const handlers = defineComponentHandlers(Choice, { "update:open": value => calls.push(["listener", value]) });
+  const app = createTestRenderer().createApp({
+    render: () => h(Choice, mergeProps(bindings, handlers, {
+      ref: "choice",
+      "onUpdate:open": value => { open.value = value; },
+      "onUpdate:openOnce": value => { calls.push(["once", value]); },
+    })),
+  });
+  const { $refs } = app.mount(createNode());
+  t.after(() => app.unmount());
+  $refs.choice.$emit("update:open", true);
+  assert.equal(open.value, true);
+  assert.equal(latest.value, "open");
+  $refs.choice.$emit("update:open", false);
+  assert.equal(open.value, false);
+  assert.equal(latest.value, "closed");
+  assert.deepEqual(calls, [["observe", true], ["listener", true], ["once", true], ["observe", false], ["listener", false]]);
 });
 
 test("FileUpload delivers both state names through one prop and keeps state while unobserved", async (t) => {

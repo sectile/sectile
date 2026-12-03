@@ -16,7 +16,7 @@ import UIItemIcon from "../UIItemIcon.vue";
 type Option = Pick<SelectionOption, "value" | "label" | "icon" | "disabled">;
 type SelectionRoot = typeof CheckboxGroupRoot | typeof ListboxRoot | typeof ToggleGroupRoot;
 type SelectionEvents<Root extends SelectionRoot> = Root extends typeof ListboxRoot
-  ? { "activate:item": [context: ValueEventContext<string>] }
+  ? { "activate": [context: ValueEventContext<string>] }
   : {};
 type WithOptions<Root extends SelectionRoot> = new () => Omit<InstanceType<Root>, "$props" | "$slots" | "$emit"> & {
   $props: ReplaceEventListeners<InstanceType<Root>["$props"], "items" | "asChild" | "onHighlight" | "onActivate", SelectionEvents<Root>> & {
@@ -47,7 +47,7 @@ function withOptions<Root extends SelectionRoot>(
       const group = root === CheckboxGroupRoot || root === ToggleGroupRoot;
       const highlight = root !== CheckboxGroupRoot ? createHighlightTransition(() => props.transition) : undefined;
       const forward = forwardComponentEvents({
-        ...(root === ListboxRoot && { onActivate: ["onActivate:item", valueEvent<string>] as const }),
+        ...(root === ListboxRoot && { onActivate: ["onActivate", valueEvent<string>] as const }),
       });
       const formProps = {
         get name() { return attrs.name as string | undefined; },

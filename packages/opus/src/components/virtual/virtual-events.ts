@@ -11,7 +11,7 @@ export type VirtualTransitions<Props> = {
 };
 
 export type VirtualTransitionProps<Props> = ReplaceEventListeners<Props, "onPlanChange" | "onStateChange" | "onError", {
-  "report:error": [context: ErrorEventContext<Argument<Props, "onError">>];
+  "error": [context: ErrorEventContext<Argument<Props, "onError">>];
 }> & { transition?: TransitionHandler<VirtualTransitions<Props>> };
 
 export type RuntimeVirtualTransitions = VirtualTransitions<{
@@ -31,7 +31,7 @@ export function bindVirtualTransitions(getHandler: () => TransitionHandler<Runti
     const context = state(value);
     if (context) report({ name: "state", ...context });
   };
-  const forward = forwardComponentEvents({ onError: ["onReport:error", errorEvent] });
+  const forward = forwardComponentEvents({ onError: ["onError", errorEvent] });
 
   return (attrs: Record<string, unknown>) => ({
     ...forward(omitComponentListeners(attrs, "onPlanChange", "onStateChange")),

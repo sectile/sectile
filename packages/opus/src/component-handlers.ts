@@ -1,11 +1,5 @@
-import type { FormSchema, FormSchemaInput, FormSchemaOutput } from "@sectile/vue/form";
-import type { FileUploadAdapter, FileUploadItem } from "@sectile/vue/form/file-upload";
 import { shallowReadonly, shallowRef, toHandlerKey, type ShallowRef, type VNodeProps } from "vue";
-import type { AsyncWork } from "./components/headless/actions";
 import type { ComponentProps, ComponentSource, NamedKeysOnly, ResolveComponent } from "./component-types";
-import type * as library from "./library-exports";
-// Inspecting a generic component's props uses its constraint, so preserve Form's declared default.
-type WithDefaults<Component> = Component extends typeof library.Form ? typeof library.Form<Record<string, unknown>> : Component;
 type Handler = (...args: never[]) => unknown;
 type ListenerKey<Name extends string> = `on${Capitalize<Name>}`;
 type EventName<Key> = Key extends `on${infer Name}` ? Uncapitalize<Name> : never;
@@ -26,34 +20,20 @@ type ListenerProps<Props> = [Props] extends [never] ? {} : {
     [Listener<Props, Key>] extends [never] ? never : EventName<Key>]?: Listener<Props, Key>;
 };
 type EmptyHandlers = Record<PropertyKey, never>;
-type ComponentListeners<Component> = ListenerProps<NamedKeysOnly<ComponentProps<Component>>>;
-type Listeners<Source> = ComponentListeners<WithDefaults<ResolveComponent<Source>>>;
+type Listeners<Source> = ListenerProps<NamedKeysOnly<ComponentProps<ResolveComponent<Source>>>>;
 
 /** Event handlers keyed by the event names declared by a local or registered component. */
 export type ComponentHandlers<Source extends ComponentSource> =
   keyof Listeners<Source> extends never ? EmptyHandlers : Listeners<Source>;
 
-type ListenerBindings<Handlers, Preserved extends string = never> = {
-  [Name in keyof Handlers as Name extends string
-    ? Name extends Preserved ? Name : ListenerKey<Name>
-    : never]: Handlers[Name];
+type ListenerBindings<Handlers> = {
+  [Name in keyof Handlers as Name extends string ? ListenerKey<Name> : never]: Handlers[Name];
 };
-type FormBindings<Schema extends FormSchema<object, object>> =
-  { schema: Schema } & ComponentHandlers<typeof library.Form<FormSchemaInput<Schema>, FormSchemaOutput<Schema>>>;
 
 type ExtraKeys<Actual, Expected> = Actual extends unknown ? Exclude<keyof Actual, keyof Expected> : never;
 // Apply exactness after contextual typing has inferred the callbacks.
 type CheckKeys<Actual, Expected> = ExtraKeys<Actual, Expected> extends never ? [] : [never];
 
-/** "Form"의 핸들러 객체에 schema를 포함하면 submit:form 컨텍스트의 value를 스키마의 출력 타입으로 추론합니다. */
-export function defineComponentHandlers<
-  const Schema extends FormSchema<object, object>,
-  Bindings extends object,
->(
-  component: "Form",
-  bindings: { schema: Schema } & FormBindings<NoInfer<Schema>> & Bindings,
-  ...extra: CheckKeys<Bindings, FormBindings<NoInfer<Schema>>>
-): ListenerBindings<Bindings, "schema">;
 /**
  * 라이브러리의 공개 이름, Vue에 타입을 등록한 전역 이름, 또는 가져온 Vue 컴포넌트를 전달합니다.
  * 이벤트 이름과 콜백 인수를 검사하고 v-bind에 넘길 Vue 리스너 객체를 반환합니다.
@@ -66,64 +46,53 @@ export function defineComponentHandlers<
   handlers: ComponentHandlers<Source> & Handlers,
   ...extra: CheckKeys<Handlers, ComponentHandlers<Source>>
 ): ListenerBindings<Handlers>;
-export function defineComponentHandlers(component: ComponentSource, handlers: object): object {
-  return Object.fromEntries(Object.entries(handlers).map(([name, value]) => [
-    component === "Form" && name === "schema" ? name : toHandlerKey(name), value,
-  ]));
+export function defineComponentHandlers(_component: ComponentSource, handlers: object): object {
+  return Object.fromEntries(Object.entries(handlers).map(([name, handler]) => [toHandlerKey(name), handler]));
 }
 
-type UploadReceipt<Props> = Props extends { adapter: FileUploadAdapter<File, infer Receipt> } ? Receipt : unknown;
-type UploadID<Props> = Props extends { items: readonly FileUploadItem<infer ID extends string, File>[] } ? ID : string;
-type ObservedComponent<Source, Props> = Source extends "AsyncAction"
-  ? Props extends { work: AsyncWork<infer Input, infer Result> } ? typeof library.AsyncAction<Input, Result> : ResolveComponent<Source>
-  : Source extends "FileUpload" ? typeof library.FileUpload<UploadReceipt<Props>>
-  : Source extends "FileUploadQueue" ? typeof library.FileUploadQueue<UploadID<Props>, UploadReceipt<Props>>
-  : ResolveComponent<Source>;
 type ObservableName<Source> = {
   [Name in keyof Listeners<Source>]-?: undefined extends ReturnType<Extract<Listeners<Source>[Name], Handler>> ? Name : never;
 }[keyof Listeners<Source>] & string;
 type ListenerArgs<Props, Key extends string> =
   Props extends unknown ? Parameters<Extract<Props[Key & keyof Props], Handler>> : never;
-type EventArgs<Source, Props, Name extends string> =
-  ListenerArgs<NamedKeysOnly<ComponentProps<ObservedComponent<Source, Props>>>, ListenerKey<Name>>;
+type EventArgs<Source, Name extends string> =
+  ListenerArgs<NamedKeysOnly<ComponentProps<ResolveComponent<Source>>>, ListenerKey<Name>>;
 type EventValue<Args extends unknown[]> = Args extends [infer Value] ? Value
   : Readonly<Args> | (1 extends Args["length"] ? Args[0] : never);
 
-type EventOptions<Source, Props, Name extends string, Args extends unknown[]> = {
-  props?: Props & Partial<ComponentProps<ObservedComponent<Source, NoInfer<Props>>>> & { [Key in ListenerKey<Name>]?: never };
+type EventOptions<Args extends unknown[]> = {
   onEvent?: (...args: Args) => void;
 };
-type EventBinding<Name extends string, Props, Args extends unknown[], Value> = {
+type EventBinding<Name extends string, Args extends unknown[], Value> = {
   latest: Readonly<ShallowRef<Value | undefined>>;
-  bindings: Props & { [Key in ListenerKey<Name>]: (...args: Args) => undefined };
+  bindings: { [Key in ListenerKey<Name>]: (...args: Args) => undefined };
 };
 
 /** v-bind로 이벤트를 연결하고 select가 반환하는 최신 값을 읽기 전용 ref로 받습니다. */
 export function useComponentEvent<
-  const Source extends ComponentSource, const Name extends ObservableName<NoInfer<Source>>, const Props extends object, Selection,
+  const Source extends ComponentSource, const Name extends string, Selection,
 >(
   component: Source,
-  name: Name,
-  options: EventOptions<Source, Props, Name, EventArgs<Source, NoInfer<Props>, Name>> & {
-    select: (...args: EventArgs<Source, NoInfer<Props>, Name>) => Selection;
+  name: Name & ObservableName<NoInfer<Source>>,
+  options: EventOptions<EventArgs<Source, Name>> & {
+    select: (...args: EventArgs<Source, Name>) => Selection;
   },
-): EventBinding<Name, Props, EventArgs<Source, Props, Name>, Selection>;
+): EventBinding<Name, EventArgs<Source, Name>, Selection>;
 /** 컴포넌트와 이벤트 이름으로 bindings를 만들고 v-bind에 넘깁니다. latest는 최근 이벤트의 단일 인자 또는 인자 튜플을 담습니다. */
 export function useComponentEvent<
-  const Source extends ComponentSource, const Name extends ObservableName<NoInfer<Source>>, const Props extends object = Record<never, never>,
+  const Source extends ComponentSource, const Name extends string,
 >(
   component: Source,
-  name: Name,
-  options?: EventOptions<Source, Props, Name, EventArgs<Source, NoInfer<Props>, Name>> & { select?: never },
-): EventBinding<Name, Props, EventArgs<Source, Props, Name>, EventValue<EventArgs<Source, Props, Name>>>;
+  name: Name & ObservableName<NoInfer<Source>>,
+  options?: EventOptions<EventArgs<Source, Name>> & { select?: never },
+): EventBinding<Name, EventArgs<Source, Name>, EventValue<EventArgs<Source, Name>>>;
 export function useComponentEvent(
   _component: ComponentSource,
   name: string,
-  options?: { props?: object; select?: Handler; onEvent?: Handler },
+  options?: { select?: Handler; onEvent?: Handler },
 ): { latest: Readonly<ShallowRef<unknown>>; bindings: object } {
   const latest = shallowRef<unknown>();
   const bindings = {
-    ...options?.props,
     [toHandlerKey(name)](...args: never[]) {
       latest.value = options?.select ? options.select(...args) : args.length === 1 ? args[0] : Object.freeze(args);
       options?.onEvent?.(...args);

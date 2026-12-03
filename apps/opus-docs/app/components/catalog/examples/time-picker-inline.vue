@@ -1,19 +1,15 @@
 <script setup lang="ts">
-import { defineComponentHandlers, type TimeValue } from "@connextable/ui";
+import { type TimeValue } from "@connextable/ui";
 import { ref } from "vue";
 
 const time = ref<TimeValue | null>(null);
 const submitted = ref("");
-const form = defineComponentHandlers("Form", {
-  "submit:form"({ value: values }) {
-    submitted.value = String(values.arrival ?? "");
-  },
-});
+
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
-    <UIForm v-bind="form">
+    <UIForm :submit='({ value: values }) => { submitted = String(values.arrival ?? "") }'>
       <UIFormField name="arrival" label="도착 시간" label-mode="labelledby" required>
         <UITimeField picker v-model="time" inline />
       </UIFormField>

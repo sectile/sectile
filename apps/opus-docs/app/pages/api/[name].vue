@@ -91,6 +91,7 @@ const relatedTypes = computed(() => resolveApiTypes(types, [
           :name="label" :declarations="[member]">
           <template #term>
             <code>{{ label }}</code>
+            <code v-if="member.eventName && label.slice(1) !== member.eventName">{{ member.eventName }}</code>
             <span v-if="member.required">필수</span>
           </template>
           <template #default>
