@@ -146,6 +146,27 @@ test('live focus-return targets replace only future close effects and reject inv
   }
 });
 
+test('popup focus return falls back to its trigger when the requested target disappears or is disabled', () => {
+  for (const create of [createDialog, createAlertDialog, createDrawer, createPopover]) {
+    const window = new Window(), document = window.document;
+    const trigger = document.createElement('button'), target = document.createElement('button');
+    const root = document.createElement('section'), input = document.createElement('input');
+    root.append(input); document.body.append(trigger, target, root);
+    const popup = create({ root, trigger, defaultOpen: true, autoFocus: true, restoreFocus: true, restoreFocusTarget: target });
+    try {
+      assert.equal(document.activeElement, input);
+      target.disabled = true;
+      popup.handleEvent('close');
+      assert.equal(document.activeElement, trigger);
+      popup.handleEvent('open');
+      assert.equal(document.activeElement, input);
+      target.remove();
+      popup.handleEvent('close');
+      assert.equal(document.activeElement, trigger);
+    } finally { popup.destroy(); window.close(); }
+  }
+});
+
 test('dialog-family behavior updates preserve focus and paint while reconciling native effects and future openings', () => {
   for (const create of [createDialog, createAlertDialog, createDrawer, createPopover]) {
     const window = new Window(), document = window.document;

@@ -29,6 +29,7 @@ export type { DOMLayerReparentErrorCode, DOMLayerPresentationErrorCode, DOMLayer
 import { acquireModalEffects, type ModalEffects } from '../modal/effects.js';
 import { acquireIsolation, type IsolationLease } from '../modal/isolation.js';
 import { createHiddenBinding, type HiddenBinding } from '../../interaction/visibility.js';
+import { availableFocusTarget, focusElement, isFocusReturnTarget, restoreOutsideFocus } from '../focus.js';
 import { captureSurfaceMoveFocus, restoreSurfaceMoveFocus, type SurfaceMoveFocus } from '../surface-move.js';
 import {
   createInteractOutsideEvent,
@@ -140,10 +141,6 @@ export function readPopupOpen(state: { readonly open: boolean }): boolean {
 /** Wrapper cleanup checks the popup owner before releasing its own resources. */
 export function assertPopupWritable(root: HTMLElement): void {
   getDOMLayerManager(root).assertWritable();
-}
-
-function isFocusReturnTarget(target: PopupBehaviorOptions['restoreFocusTarget']): boolean {
-  return target == null || (target.nodeType === 1 && typeof target.focus === 'function' && target.ownerDocument != null);
 }
 
 export function createDOMPopup<State, Event, Command extends object>(options: DOMPopupOptions<State, Event, Command>): Result<DOMPopupConnection<State, Event>> {
@@ -625,9 +622,7 @@ class DOMPopup<State, Event, Command extends object> implements DOMPopupConnecti
           const retire = (): void => {
             if (this.#isOpen() || this.#disconnected) return;
             if (this.#behavior.restoreFocus && this.#closeReason !== 'ancestor-closed') {
-              const target = this.#behavior.restoreFocusTarget ?? this.#options.trigger;
-              if (target !== undefined && target.ownerDocument === this.#options.root.ownerDocument
-                && !this.#options.root.contains(target) && availableFocusTarget(target)) focusElement(target);
+              restoreOutsideFocus(this.#options.root, this.#behavior.restoreFocusTarget ?? undefined, this.#options.trigger);
             }
             if (this.#isOpen() || this.#disconnected) return;
             const focused = this.#options.root.ownerDocument?.activeElement;
@@ -702,21 +697,8 @@ const FOCUSABLE = 'button,[href],input,select,textarea,[tabindex]';
 function focusable(root: HTMLElement): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((element) => element.tabIndex >= 0 && availableFocusTarget(element));
 }
-function availableFocusTarget(element: HTMLElement): boolean {
-  if (element.isConnected === false || element.hasAttribute?.('disabled') || element.closest?.('[hidden],[inert],[aria-hidden="true"],:disabled')) return false;
-  const view = element.ownerDocument?.defaultView;
-  if (view?.getComputedStyle === undefined) return true;
-  const targetStyle = view.getComputedStyle(element);
-  if (targetStyle.visibility === 'hidden' || targetStyle.visibility === 'collapse') return false;
-  for (let node: HTMLElement | null = element; node !== null; node = node.parentElement) {
-    const style = node === element ? targetStyle : view.getComputedStyle(node);
-    if (style.display === 'none' || style.contentVisibility === 'hidden') return false;
-  }
-  return true;
-}
 function firstFocusable(root: HTMLElement): HTMLElement | null { return focusable(root)[0] ?? null; }
 function lastFocusable(root: HTMLElement): HTMLElement | null { return focusable(root).at(-1) ?? null; }
-function focusElement(element: HTMLElement | undefined): void { element?.focus?.({ preventScroll: true }); }
 function createFocusGuard(root: HTMLElement, edge: 'start' | 'end'): HTMLElement | undefined {
   const createElement = root.ownerDocument?.createElement;
   if (typeof createElement !== 'function') return undefined;
