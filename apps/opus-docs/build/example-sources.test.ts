@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { parse } from "vue/compiler-sfc";
+import { compileTemplate, parse } from "vue/compiler-sfc";
 import { catalog } from "../app/data/catalog.ts";
 import { catalogExampleSourcePath, catalogGuides } from "../app/data/catalog-guides.ts";
 import type { ExampleSourceFile } from "../app/utils/example-source-file.ts";
@@ -139,11 +139,11 @@ const mode = ref("a")
   </PlaygroundExample>
 </template>`;
   const preview = await formatExample(source);
-  assert.match(preview, /<Form :count="count"\s*\/>/);
+  assert.match(preview, /<Form :count\s*\/>/);
   assert.doesNotMatch(preview, /<footer|<output|Saved|computed|const saved|const modes?\b|Preview mode/);
 
   const code = await formatExample(source.replace('<PlaygroundExample title="Preview">', '<PlaygroundExample title="Preview" copy-footer>'));
-  assert.match(code, /<Form :count="count"\s*\/>\s*<footer v-if="saved">\s*<output>\n      Saved\n    <\/output>/);
+  assert.match(code, /<Form :count\s*\/>\s*<footer v-if="saved">\s*<output>\n      Saved\n    <\/output>/);
   assert.doesNotMatch(code, /copy-footer|PlaygroundExample/);
 });
 
@@ -302,6 +302,53 @@ test("live example code puts both tags on separate lines for plain text", () => 
   });
 
   assert.equal(code, "<template>\n  <UIButton>\n    저장\n  </UIButton>\n</template>");
+});
+
+test("example Vue bindings shorten matching names and move disjoint, stable spreads first", async () => {
+  const source = `<script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui"
+const listeners = defineComponentHandlers("Form", { submit: observe })
+</script>
+<template>
+  <UIForm :row-id="rowId" :transition="transition" v-bind="listeners" :submit="save" />
+  <Widget :value="model.value" :[payload]="payload" :id.prop="id" />
+  <Widget title="Read" v-bind="{ size: 'sm' }" />
+  <Widget :size="size" v-bind="{ size: 'sm' }" />
+  <Widget v-model:open="open" v-bind="{ 'onUpdate:open': observe }" />
+  <Widget @click="observe" v-bind="{ onClick() {} }" />
+  <Widget class="local" v-bind="{ class: 'spread' }" />
+  <Widget :id="makeId()" v-bind="{ title: makeTitle() }" />
+  <Widget title="Read" v-bind="external" />
+</template>`;
+  const code = await formatExample(source);
+  assert.match(code, /<UIForm v-bind="listeners" :row-id :transition :submit="save"/);
+  assert.match(code, /:value="model.value" :\[payload\]="payload" :id.prop="id"/);
+  assert.match(code, /<Widget v-bind="\{ size: 'sm' \}" title="Read"/);
+  assert.match(code, /<Widget :size v-bind="\{ size: 'sm' \}"/);
+  assert.match(code, /<Widget v-model:open="open" v-bind=/);
+  assert.match(code, /<Widget @click="observe" v-bind=/);
+  assert.match(code, /<Widget class="local" v-bind=/);
+  assert.match(code, /<Widget :id="makeId\(\)" v-bind=/);
+  assert.match(code, /<Widget title="Read" v-bind="external"/);
+  assert.equal(await formatExample(code), code);
+  for (const markup of ['<Widget :row-id="rowId" :transition="transition" />', '<Widget :row-id :transition />']) {
+    const compiled = compileTemplate({ source: markup, filename: "Example.vue", id: "example" });
+    assert.deepEqual(compiled.errors, []);
+    assert.match(compiled.code, /"row-id": _ctx.rowId,\s+transition: _ctx.transition/);
+  }
+});
+
+test("live Vue examples use the same name matching rule", () => {
+  const code = vueExampleCode("UIForm", {
+    script: [],
+    attributes: {
+      rowId: { expression: "rowId" },
+      transition: { expression: "transition" },
+      submit: { expression: "save" },
+      schema: { expression: "form.schema" },
+    },
+  });
+  assert.match(code, /:row-id :transition :submit="save" :schema="form.schema"/);
 });
 
 test("single-line types and shell commands keep syntax colors without a gutter", async () => {

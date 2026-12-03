@@ -13,6 +13,7 @@ import { preparePlaygroundCodeHighlight, type PlaygroundCodeHighlight } from "..
 import { highlightExampleCode, type CodeLanguage } from "../app/utils/syntax-highlighting.ts";
 import { readExampleEventBindings } from "./example-event-bindings.ts"
 import { exampleImports, validateExampleControls, validateExampleVue } from "./example-source-validation.ts";
+import { exampleVueBindingEdits } from "./example-vue-bindings.ts";
 import { formatDocsCode } from "./docs-code-formatting.ts";
 
 const exampleCodeQuery = "?example-code&raw";
@@ -115,14 +116,15 @@ function objectMethodEdits(source: string, offset: number, kind: ts.ScriptKind):
 }
 
 async function formatVueExample(source: string) {
-  const { script, scriptSetup } = parse(source).descriptor;
+  const { descriptor } = parse(source);
+  const { script, scriptSetup } = descriptor;
   const methods = [script, scriptSetup].flatMap(block => {
     if (!block || "src" in block.attrs) return [];
     const kind = block.lang === "ts" ? ts.ScriptKind.TS : block.lang === "tsx" ? ts.ScriptKind.TSX
       : block.lang === "jsx" ? ts.ScriptKind.JSX : ts.ScriptKind.JS;
     return objectMethodEdits(block.content, block.loc.start.offset, kind);
   });
-  source = applyEdits(source, methods);
+  source = applyEdits(source, [...methods, ...exampleVueBindingEdits(source, descriptor)]);
   const code = (await formatDocsCode(source, { parser: "vue", htmlWhitespaceSensitivity: "ignore" })).trimEnd();
   const template = parse(code).descriptor.template;
   if (!template?.ast) return code;

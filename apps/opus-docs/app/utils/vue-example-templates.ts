@@ -1,3 +1,4 @@
+import { camelize } from "vue";
 import type { PublicComponentName } from "../../../../packages/ui/src/public-registry";
 
 type VueExampleAttribute = string | number | boolean | { expression: string } | undefined;
@@ -6,6 +7,11 @@ export type VueExampleCode = string & { readonly [vueExampleCodeBrand]: true };
 
 export function vueAttribute(value: string) {
   return value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
+}
+
+export function isSameNameVueBinding(name: string, expression: string) {
+  const identifier = expression.trim();
+  return /^[$_\p{ID_Start}][$\u200C\u200D\p{ID_Continue}]*$/u.test(identifier) && camelize(name) === identifier;
 }
 
 export function vueExampleCode(
@@ -26,7 +32,7 @@ export function vueExampleCode(
     if (value === true) return [name];
     if (typeof value === "string") return [`${name}="${vueAttribute(value)}"`];
     const expression = typeof value === "object" ? value.expression : String(value);
-    return [`:${name}="${vueAttribute(expression)}"`];
+    return [isSameNameVueBinding(name, expression) ? `:${name}` : `:${name}="${vueAttribute(expression)}"`];
   });
   const opening = [`  <${component}`, ...props].join(" ");
   const end = children.length ? ">" : " />";
