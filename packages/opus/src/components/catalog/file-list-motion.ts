@@ -1,4 +1,4 @@
-import { nextTick, onScopeDispose, watch } from "vue";
+import { nextTick, onScopeDispose, ref, watch } from "vue";
 
 const motionQuery = "(prefers-reduced-motion: no-preference)";
 
@@ -6,28 +6,35 @@ export function useFileListMotion(
   frame: () => HTMLElement | null,
   itemCount: () => number,
 ) {
+  const keepVisible = ref(false);
   let resize: Animation | undefined;
-  watch(itemCount, async (_, __, onCleanup) => {
+  watch(itemCount, async (count, _, onCleanup) => {
     const outer = frame();
     const view = outer?.ownerDocument.defaultView;
     if (!outer || !view || typeof outer.animate !== "function") return;
 
     const style = view.getComputedStyle(outer);
-    const from = style.blockSize;
+    const from = style.display === "none" ? "0px" : style.blockSize;
     const token = style.getPropertyValue("--ui-motion-standard").trim();
     const duration = Number.parseFloat(token) * (token.endsWith("ms") ? 1 : 1000);
     const easing = style.getPropertyValue("--ui-ease-out").trim() || "ease-out";
     const motion = view.matchMedia(motionQuery);
     resize?.cancel();
-    if (!(duration > 0) || !motion.matches) return;
+    resize = undefined;
+    const animate = duration > 0 && motion.matches;
+    keepVisible.value = count === 0 && animate;
+    if (!animate) return;
 
     let interrupted = false;
     onCleanup(() => { interrupted = true; });
     await nextTick();
-    if (interrupted || !outer.isConnected || !motion.matches) return;
+    if (interrupted) return;
 
-    const to = view.getComputedStyle(outer).blockSize;
-    if (from === to) return;
+    const to = outer.isConnected && motion.matches ? view.getComputedStyle(outer).blockSize : undefined;
+    if (!to || from === to) {
+      keepVisible.value = false;
+      return;
+    }
     const animation = outer.animate([
       { blockSize: from, overflow: "clip" },
       { blockSize: to, overflow: "clip" },
@@ -36,7 +43,10 @@ export function useFileListMotion(
     const stop = () => animation.cancel();
     const release = () => {
       motion.removeEventListener("change", stop);
-      if (resize === animation) resize = undefined;
+      if (resize === animation) {
+        resize = undefined;
+        keepVisible.value = false;
+      }
     };
     motion.addEventListener("change", stop);
     void animation.finished.then(release, release);
@@ -44,7 +54,7 @@ export function useFileListMotion(
   onScopeDispose(() => resize?.cancel());
 
   let departingBoxes: Map<Element, Pick<CSSStyleDeclaration, "top" | "left" | "width" | "height">> | undefined;
-  return function pinLeavingRow(element: Element) {
+  function pinLeavingRow(element: Element) {
     element.setAttribute("inert", "");
     const list = element.parentElement;
     if (!list || !element.ownerDocument.defaultView?.matchMedia(motionQuery).matches) return;
@@ -66,5 +76,7 @@ export function useFileListMotion(
       queueMicrotask(() => { departingBoxes = undefined; });
     }
     Object.assign((element as HTMLElement).style, departingBoxes.get(element));
-  };
+  }
+
+  return { keepVisible, pinLeavingRow };
 }

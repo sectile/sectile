@@ -61,7 +61,20 @@ test("FileList opens previews from thumbnails and keeps downloads and custom act
   assert.ok(elements.some(({ tag, text }) => tag === "button" && text === "원본 선택"));
 });
 
-test("FileList exposes the empty content without an accessible list of files", async () => {
+test("FileList is hidden when empty and displays an empty label when supplied", async () => {
+  const renderEmpty = async emptyLabel => renderedElements(await renderToString(createSSRApp({
+    render: () => h(FileList, { items: [], emptyLabel }),
+  })));
+  const hidden = await renderEmpty();
+  assert.match(hidden[0].attrs.get("style"), /display:\s*none/);
+  assert.ok(hidden.every(({ tag }) => tag !== "p"));
+
+  const labeled = await renderEmpty("표시할 자료가 없습니다.");
+  assert.doesNotMatch(labeled[0].attrs.get("style") ?? "", /display:\s*none/);
+  assert.ok(labeled.some(({ tag, text }) => tag === "p" && text === "표시할 자료가 없습니다."));
+});
+
+test("FileList exposes its empty slot without an accessible list of files", async () => {
   const app = createSSRApp({
     render: () => h(FileList, { items: [], label: "상품 자료" }, {
       empty: () => h("p", null, "등록된 자료가 없습니다."),

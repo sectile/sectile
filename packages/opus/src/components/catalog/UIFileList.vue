@@ -13,7 +13,7 @@ import type { FileListItem } from "./file-list-types";
 import { defaultTemporalFormatting } from "./temporal-display";
 import UIImage from "./UIImage.vue";
 
-const { items, layout = "list", label = "파일 목록", emptyLabel = "표시할 파일이 없습니다." } = defineProps<{
+const { items, layout = "list", label = "파일 목록", emptyLabel } = defineProps<{
   items: readonly Item[];
   layout?: "list" | "grid";
   label?: string;
@@ -109,11 +109,12 @@ function openTextPreview(id: string, event: Event) {
 }
 
 const frame = useTemplateRef<HTMLDivElement>("frame");
-const pinLeavingRow = useFileListMotion(() => frame.value, () => items.length);
+const { keepVisible, pinLeavingRow } = useFileListMotion(() => frame.value, () => items.length);
 </script>
 
 <template>
-  <div ref="frame" class="ui-file-list" :data-layout="layout">
+  <div v-show="display.rows.length || emptyLabel || $slots.empty || keepVisible" ref="frame"
+    class="ui-file-list" :data-layout="layout">
     <div class="ui-file-list__content">
       <UILightbox v-model:open="previewOpen" v-model:index="previewIndex" :items="display.previews" label="파일 미리보기">
         <template #default="{ openAt }">
@@ -161,7 +162,7 @@ const pinLeavingRow = useFileListMotion(() => frame.value, () => items.length);
         </template>
       </UILightbox>
       <Transition name="ui-file-list-empty" @before-leave="element => element.setAttribute('inert', '')">
-        <div v-if="!display.rows.length">
+        <div v-if="!display.rows.length && (emptyLabel || $slots.empty)">
           <slot name="empty"><p class="ui-file-list__empty">{{ emptyLabel }}</p></slot>
         </div>
       </Transition>
