@@ -15,6 +15,24 @@
       ]
     },
     {
+      "subpath": "./candlestick",
+      "classification": "named-subpath",
+      "platform": "browser",
+      "runtimeExports": [
+        "createCandlestickSeries",
+        "projectCandlesticks",
+        "tryCreateCandlestickSeries",
+        "tryProjectCandlesticks"
+      ],
+      "typeBearing": true,
+      "optionalPeer": null,
+      "rootEquivalentExport": null,
+      "fixtureModes": [
+        "side-effect",
+        "named"
+      ]
+    },
+    {
       "subpath": "./contract",
       "classification": "named-subpath",
       "platform": "browser",

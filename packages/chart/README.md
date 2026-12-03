@@ -9,3 +9,29 @@ pnpm add @sectile/chart
 Import runtime APIs from focused entries such as `@sectile/chart/model` and
 `@sectile/chart/scale`. Browser and Vue integrations use `@sectile/dom/chart`
 and `@sectile/vue/chart`; the application owns rendering.
+
+Use `@sectile/chart/candlestick` to prepare open, high, low, and close values
+before drawing. Each record keeps its stable ID, including when several candles
+map to the same horizontal coordinate. Project an inclusive x window with the
+scales used by the surrounding chart.
+
+```ts
+import { createCandlestickSeries, projectCandlesticks } from '@sectile/chart/candlestick';
+import { createLinearScale, createTemporalScale } from '@sectile/chart/scale';
+
+const day = Date.UTC(2026, 0, 2);
+const series = createCandlestickSeries([
+  { id: 'opening-day', x: day, open: 100, high: 108, low: 98, close: 104 },
+]);
+const xDomain = { minimum: day - 43_200_000, maximum: day + 43_200_000 };
+const marks = projectCandlesticks(series, {
+  xDomain,
+  xScale: createTemporalScale(xDomain, { start: 0, end: 320 }),
+  yScale: createLinearScale({ minimum: 90, maximum: 110 }, { start: 180, end: 0 }),
+});
+```
+
+Each mark exposes the source record as `datum` and the projected `x`, `open`,
+`high`, `low`, and `close` coordinates. A renderer chooses candle width and can
+clip prices outside the plot. `maximumRepresentatives` bounds the visible result
+and reports a failure if the window contains more candles.

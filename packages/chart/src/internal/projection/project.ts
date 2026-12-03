@@ -1,5 +1,5 @@
 import type { ChartRepresentative, ChartViewState } from '../../contract.js';
-import { captureChartProjectionInput } from './input.js';
+import { captureChartProjectionInput, DEFAULT_MAXIMUM_CHART_REPRESENTATIVES, MAXIMUM_CHART_REPRESENTATIVES } from './input.js';
 import type { ChartResult } from '../../result.js';
 import {
   type ChartScale,
@@ -32,6 +32,8 @@ import { type ChartModelData, getChartModelData, type PackedChartLayer } from '.
 import { chartFail, chartOK } from '../result.js';
 import type { StableID } from '@sectile/core';
 import { unwrap } from '@sectile/core/result';
+
+export { DEFAULT_MAXIMUM_CHART_REPRESENTATIVES, MAXIMUM_CHART_REPRESENTATIVES } from './input.js';
 
 export interface ChartPointBatch {
   readonly type: 'point';
@@ -190,9 +192,7 @@ export interface ChartProjectionInput {
 
 export type ChartProjectionSource<ID extends StableID = StableID> = ChartModelState<ID> | ChartDefinitionState<ID>;
 
-export const DEFAULT_MAXIMUM_CHART_REPRESENTATIVES = 100_000;
 
-export const MAXIMUM_CHART_REPRESENTATIVES = 1_000_000;
 
 /** Packed strides consumed directly by Canvas2D and WebGL2 adapters. */
 export const CHART_POINT_STRIDE = 2;

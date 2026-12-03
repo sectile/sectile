@@ -26,6 +26,11 @@
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
+    "./candlestick": {
+      "types": "./dist/candlestick.d.ts",
+      "import": "./dist/candlestick.js",
+      "default": "./dist/candlestick.js"
+    },
     "./model": {
       "types": "./dist/model.d.ts",
       "import": "./dist/model.js",

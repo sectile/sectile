@@ -2,6 +2,8 @@ import { createChartController } from '@sectile/chart/controller';
 import { createChartDefinition, type ChartDefinition } from '@sectile/chart/definition';
 import type { StableID } from '@sectile/core';
 import { hitTestChartProjection } from '@sectile/chart/query';
+import { createCandlestickSeries, projectCandlesticks, type ChartCandlestickMark } from '@sectile/chart/candlestick';
+import { createLinearScale } from '@sectile/chart/scale';
 
 type Datum = { id: number; time: Date; value: number } | { id: string; time: number; value: number };
 
@@ -24,3 +26,9 @@ const projection = controller.project({ viewport: { width: 640, height: 320 } })
 if (projection.ok) hitTestChartProjection(projection.value, { x: 10, y: 10 });
 normalized.model.size satisfies number;
 controller.dispose();
+
+const series = createCandlestickSeries([{ id: 'day-1' as const, x: 1, open: 8, high: 11, low: 7, close: 10 }]);
+const domain = { minimum: 0, maximum: 12 };
+const scale = createLinearScale(domain, { start: 0, end: 90 });
+const candles = projectCandlesticks(series, { xDomain: domain, xScale: scale, yScale: scale });
+candles satisfies readonly ChartCandlestickMark<'day-1'>[];

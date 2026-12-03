@@ -5,6 +5,30 @@
   "kind": "internal-operations",
   "operations": [
     {
+      "id": "candlestick.project",
+      "inherits": "linear-v1",
+      "source": "packages/chart/src/candlestick.ts",
+      "benchmarkIDs": ["VAL-017:candlestick-window"],
+      "specificationCeiling": "O(log n + k)",
+      "contract": {
+        "variables": [
+          { "name": "n", "meaning": "validated candles ordered by source x", "ceiling": "default chart datum ceiling" },
+          { "name": "k", "meaning": "candles in the requested inclusive x window", "ceiling": "maximumRepresentatives and n" }
+        ],
+        "time": { "bound": "O(log n + k)", "kind": "worst-case" },
+        "space": { "auxiliary": "O(1)", "output": "O(k)", "retained": "O(k)" },
+        "resources": { "allocations": "at most one mark per visible candle and one result array", "cacheEntries": "0" },
+        "assumptions": ["series originates from validated candlestick admission and its candle order is immutable"],
+        "ceilings": ["the existing chart datum and projection ceilings"],
+        "deterministicWork": ["two binary searches and exactly five scale projections per emitted candle"],
+        "resourceRationale": "Marks borrow admitted candle identities and prices without copying or indexing the full series.",
+        "proof": "Two binary searches locate the inclusive window in the source order. The projection rejects an over-ceiling window before evaluating scales or allocating marks.",
+        "adversarialWitness": "A 4,096-candle series produces a three-candle projection with three x-scale calls. A two-candle ceiling rejects the same window with zero scale calls.",
+        "evidence": ["packages/chart/tests/projection/candlestick.test.mjs"],
+        "fullScan": { "allowed": false, "rationale": "Only an explicitly visible full window visits the full series." }
+      }
+    },
+    {
       "id": "controller.project.cached",
       "inherits": "constant-v1",
       "source": "packages/chart/src/internal/interaction/controller.ts",

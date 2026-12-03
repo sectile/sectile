@@ -2,6 +2,9 @@ import type { ChartResult } from '../../result.js';
 import type { ChartProjectionInput } from './project.js';
 import { chartFail, chartOK } from '../result.js';
 
+export const DEFAULT_MAXIMUM_CHART_REPRESENTATIVES = 100_000;
+export const MAXIMUM_CHART_REPRESENTATIVES = 1_000_000;
+
 export function captureChartProjectionInput(
   input: ChartProjectionInput,
   previousCapture?: ChartResult<ChartProjectionInput>,
