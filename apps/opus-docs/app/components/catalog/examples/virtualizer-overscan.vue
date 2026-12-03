@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import {
   createDenseTrackGridLayout,
   createUniformExtentIndex,
-  defineComponentHandlers,
   trackGridLayoutStrategy,
+  useComponentTransition,
 } from "@connextable/ui";
 
 const columns = 24;
@@ -16,14 +16,13 @@ const state = createDenseTrackGridLayout({
   ids,
 });
 const overscan = ref(false);
-const counts = ref({ visible: 0, mounted: 0 });
-const virtualizerHandlers = defineComponentHandlers("Virtualizer", {
-  "change:plan"({ current: { placements } }) {
-    counts.value = {
-      visible: placements.filter(item => item.visible).length,
-      mounted: placements.length,
-    };
-  },
+const { latest, transition } = useComponentTransition("Virtualizer", "plan");
+const counts = computed(() => {
+  const placements = latest.value?.current.placements ?? [];
+  return {
+    visible: placements.filter(item => item.visible).length,
+    mounted: placements.length,
+  };
 });
 </script>
 
@@ -33,7 +32,7 @@ const virtualizerHandlers = defineComponentHandlers("Virtualizer", {
       <UISwitch v-model="overscan" variant="outline" size="sm" label="준비 범위 확장" />
     </template>
     <UIVirtualizer :default-state="state" :strategy="trackGridLayoutStrategy"
-      :overscan="overscan ? 160 : 0" aria-label="버퍼 범위를 비교하는 좌석 배치" v-bind="virtualizerHandlers" v-slot="{ placements }">
+      :overscan="overscan ? 160 : 0" aria-label="버퍼 범위를 비교하는 좌석 배치" :transition v-slot="{ placements }">
       <UIVirtualizerSurface>
         <UIVirtualizerItem v-for="item in placements" :key="item.id" :placement="item" size="both">
           R{{ Math.floor(Number(item.id) / columns) + 1 }} C{{ Number(item.id) % columns + 1 }}

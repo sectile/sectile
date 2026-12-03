@@ -1,25 +1,11 @@
 import type { FormSchema, FormSchemaInput, FormSchemaOutput } from "@sectile/vue/form";
 import type { FileUploadAdapter, FileUploadItem } from "@sectile/vue/form/file-upload";
-import { shallowReadonly, shallowRef, toHandlerKey, type GlobalComponents, type ShallowRef, type VNodeChild, type VNodeProps } from "vue";
+import { shallowReadonly, shallowRef, toHandlerKey, type ShallowRef, type VNodeProps } from "vue";
 import type { AsyncWork } from "./components/headless/actions";
-import type { ComponentProps, NamedKeysOnly } from "./component-types";
+import type { ComponentProps, ComponentSource, NamedKeysOnly, ResolveComponent } from "./component-types";
 import type * as library from "./library-exports";
-import type { PublicComponentName } from "./public-registry";
-
-// Collect names without instantiating unrelated global component types.
-type RegisteredComponentName = keyof {
-  [Name in keyof GlobalComponents as string extends Name ? never : Name & string]: unknown;
-};
-type ComponentSource = PublicComponentName | RegisteredComponentName
-  | (abstract new (...args: never[]) => { $props: unknown })
-  | ((props: never, ...args: never[]) => VNodeChild);
 // Inspecting a generic component's props uses its constraint, so preserve Form's declared default.
 type WithDefaults<Component> = Component extends typeof library.Form ? typeof library.Form<Record<string, unknown>> : Component;
-type ResolveComponent<Source> = WithDefaults<
-  Source extends PublicComponentName ? (typeof library)[Source]
-    : Source extends keyof GlobalComponents ? GlobalComponents[Source]
-    : Source
->;
 type Handler = (...args: never[]) => unknown;
 type ListenerKey<Name extends string> = `on${Capitalize<Name>}`;
 type EventName<Key> = Key extends `on${infer Name}` ? Uncapitalize<Name> : never;
@@ -41,7 +27,7 @@ type ListenerProps<Props> = [Props] extends [never] ? {} : {
 };
 type EmptyHandlers = Record<PropertyKey, never>;
 type ComponentListeners<Component> = ListenerProps<NamedKeysOnly<ComponentProps<Component>>>;
-type Listeners<Source> = ComponentListeners<ResolveComponent<Source>>;
+type Listeners<Source> = ComponentListeners<WithDefaults<ResolveComponent<Source>>>;
 
 /** Event handlers keyed by the event names declared by a local or registered component. */
 export type ComponentHandlers<Source extends ComponentSource> =

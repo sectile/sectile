@@ -123,8 +123,7 @@ const guideNotes: Readonly<Record<string, Notes>> = {
     refresh: "현재 네이티브 파일 입력의 선택 상태를 다시 읽습니다.",
   },
   "file-upload": {
-    "@change:file": "선택한 파일의 이전값, 현재값과 변경 출처를 전달합니다.",
-    "@change:status": "현재 파일의 전송 상태가 바뀌면 시도 식별자와 결과를 전달합니다. 성공에는 receipt, 실패에는 실패 단계와 원인이 포함됩니다.",
+    transition: "`file`은 선택한 파일과 변경 출처를, `status`는 전송 상태와 시도 정보를 전달합니다. 성공하면 `detail.receipt`를, 실패하면 `detail.failure`를 받습니다.",
     "#upload": "업로드를 시작하는 동작과 상태를 받아 시작 버튼을 구성합니다.",
     "#cancel": "업로드를 중단하는 동작과 상태를 받아 취소 버튼을 구성합니다.",
   },

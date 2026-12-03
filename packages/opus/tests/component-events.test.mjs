@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { AsyncAction, Tabs, defineComponentHandlers, useComponentEvent } from "@connextable/ui";
-import { createRenderer, h, isReadonly, isRef, mergeProps, nextTick, shallowRef, watch } from "vue";
+import {
+  AsyncAction, FileUpload, Tabs, Virtualizer, createDenseTrackGridLayout, createUniformExtentIndex,
+  defineComponentHandlers, trackGridLayoutStrategy, useComponentEvent, useComponentTransition,
+} from "@connextable/ui";
+import { createRenderer, createSSRApp, h, isReadonly, isRef, mergeProps, nextTick, shallowRef, watch } from "vue";
+import { renderToString } from "vue/server-renderer";
 
 function createNode() {
-  return { parent: null, children: [], props: {} };
+  return { parent: null, children: [], props: {}, ownerDocument: { defaultView: null } };
 }
 
 function createTestRenderer() {
@@ -111,6 +115,69 @@ test("handler bindings convert event names and preserve the form schema", () => 
   assert.deepEqual(defineComponentHandlers("FileInput", { "update:modelValue": update }), {
     "onUpdate:modelValue": update,
   });
+});
+
+test("FileUpload delivers both state names through one prop and keeps state while unobserved", async (t) => {
+  const file = shallowRef(null);
+  const observe = useComponentTransition("FileUpload");
+  const selection = useComponentTransition("FileUpload", "file");
+  const handler = shallowRef(observe.transition);
+  const received = [];
+  const stop = watch(observe.latest, change => received.push(change), { flush: "sync" });
+  const adapter = () => ({ result: Promise.resolve("receipt") });
+  const app = createTestRenderer().createApp({
+    render: () => h(FileUpload, { file: file.value, adapter, transition: handler.value }),
+  });
+  t.after(() => { stop(); app.unmount(); });
+  app.mount(createNode());
+  assert.equal(observe.latest.value, undefined);
+
+  const first = new File(["first"], "first.txt");
+  file.value = first;
+  await nextTick();
+  assert.ok(received.some(change => change.name === "file" && change.previous === null && change.current === first));
+  assert.ok(received.some(change => change.name === "status" && change.current === "queued" && change.detail.file === first));
+
+  handler.value = undefined;
+  await nextTick();
+  const second = new File(["second"], "second.txt");
+  file.value = second;
+  await nextTick();
+  const latest = observe.latest.value;
+
+  handler.value = selection.transition;
+  await nextTick();
+  assert.equal(selection.latest.value, undefined);
+  file.value = null;
+  await nextTick();
+  assert.deepEqual(selection.latest.value, { name: "file", previous: second, current: null, reason: "prop" });
+  assert.equal(observe.latest.value, latest);
+});
+
+test("Virtualizer's transition prop observes the initial layout on a wrapper", async () => {
+  const { latest, transition } = useComponentTransition("Virtualizer", "plan");
+  const planned = [];
+  const stop = watch(latest, change => planned.push(change), { flush: "sync" });
+  const defaultState = createDenseTrackGridLayout({
+    rows: createUniformExtentIndex(1, { kind: "exact", value: 30 }),
+    columns: createUniformExtentIndex(1, { kind: "exact", value: 30 }),
+    ids: ["only-cell"],
+  });
+  try {
+    await renderToString(createSSRApp({
+      render: () => h(Virtualizer, {
+        defaultState, strategy: trackGridLayoutStrategy, transition,
+        initialViewport: { x: 0, y: 0, width: 30, height: 30 },
+      }),
+    }));
+  } finally {
+    stop();
+  }
+  assert.equal(latest.value?.name, "plan");
+  assert.equal(planned[0]?.previous, undefined);
+  assert.equal(latest.value?.previous, planned.at(-2)?.current);
+  assert.equal(latest.value?.reason, "layout");
+  assert.deepEqual(latest.value?.current.placements.map(item => item.id), ["only-cell"]);
 });
 
 test("tab highlight transitions start from the focused choice after initialization and reconciliation", async (t) => {

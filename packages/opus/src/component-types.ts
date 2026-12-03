@@ -1,3 +1,19 @@
+import type { GlobalComponents, VNodeChild } from "vue";
+import type * as library from "./library-exports";
+import type { PublicComponentName } from "./public-registry";
+
+// Collect names without instantiating unrelated global component types.
+type RegisteredComponentName = keyof {
+  [Name in keyof GlobalComponents as string extends Name ? never : Name & string]: unknown;
+};
+
+export type ComponentSource = PublicComponentName | RegisteredComponentName
+  | (abstract new (...args: never[]) => { $props: unknown })
+  | ((props: never, ...args: never[]) => VNodeChild);
+
+export type ResolveComponent<Source> = Source extends PublicComponentName ? (typeof library)[Source]
+  : Source extends keyof GlobalComponents ? GlobalComponents[Source] : Source;
+
 // Vue's generated slot types can add a second constructor with narrower props.
 export type ComponentInstance<Component> = Component extends {
   new (...args: never[]): infer First;

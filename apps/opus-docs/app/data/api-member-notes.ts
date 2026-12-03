@@ -21,6 +21,7 @@ const positionNotes: Readonly<Record<string, string>> = {
 
 const sharedNotes: Readonly<Record<string, string>> = {
   as: "기본 요소 대신 렌더링할 HTML 태그나 Vue 컴포넌트를 지정합니다.",
+  transition: "상태가 전이되면 상태 이름, 이전값, 현재값, 사유와 상태별 데이터를 받습니다.",
   "as-child": "첫 자식 요소에 이 컴포넌트의 속성과 동작을 전달합니다.",
   id: "컴포넌트 요소를 외부에서 참조할 때 사용할 id를 지정합니다.",
   disabled: "사용자가 컨트롤을 조작하지 못하도록 비활성화합니다.",

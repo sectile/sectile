@@ -1,10 +1,6 @@
 import { defineComponent, getCurrentInstance, h, onScopeDispose, shallowRef, toHandlerKey, type Component } from "vue";
-
-export interface StateTransitionContext<State, Reason extends string = string> {
-  readonly previous: State;
-  readonly current: State;
-  readonly reason: Reason;
-}
+import type { StateTransitionContext } from "./component-transitions";
+export type { StateTransitionContext } from "./component-transitions";
 
 export interface ValueEventContext<Value> {
   readonly value: Value;

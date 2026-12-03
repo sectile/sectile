@@ -2,7 +2,7 @@
 import {
   createDataGridComponents, createDataTableComponents, createTableData, defineComponentHandlers, useComponentEvent,
   type AsyncActionStatusTransitionContext, type CopyToClipboardStatusTransitionContext, type FileInputDragTransitionContext,
-  type FileUploadFileTransitionContext, type FileUploadQueueItemStatusTransitionContext, type FileUploadStatusTransitionContext,
+  type FileUploadQueueItemStatusTransitionContext,
   type FullscreenActiveTransitionContext, type ImageLoadStatusTransitionContext, type InfiniteScrollLoadStatusTransitionContext,
   type ScrollSpyActiveIdTransitionContext, type StateTransitionContext, type TimerRunningTransitionContext,
 } from "@connextable/ui";
@@ -34,10 +34,6 @@ const selectedFileCount = useComponentEvent("FileInput", "accept:selection", {
 });
 expectType<number | undefined>(selectedFileCount.latest.value);
 
-const upload = useComponentEvent("FileUpload", "change:status", { props: { file, adapter } });
-expectType<FileUploadStatusTransitionContext<Receipt> | undefined>(upload.latest.value);
-const fileChange = useComponentEvent("FileUpload", "change:file");
-expectType<FileUploadFileTransitionContext | undefined>(fileChange.latest.value);
 const queue = useComponentEvent("FileUploadQueue", "change:itemStatus", {
   props: { items, adapter },
   onEvent(context) {
@@ -103,8 +99,6 @@ useComponentEvent("MissingComponent", "click");
 
 <template>
   <UIFileInput v-bind="{ ...inputHandlers, ...dragBindings }" />
-  <UIFileUpload v-bind="{ ...upload.bindings, ...fileChange.bindings }"
-    @change:status="expectType<FileUploadStatusTransitionContext<Receipt>>($event)" />
   <UIFileUploadQueue v-bind="queue.bindings" />
   <UIAsyncAction v-bind="actionResult.bindings"><template #default="{}" /></UIAsyncAction>
   <UICopyToClipboard v-bind="copy.bindings" value="hello"><template #default="{}" /></UICopyToClipboard>

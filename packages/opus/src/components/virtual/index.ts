@@ -1,8 +1,8 @@
 import { VirtualSpatial, type VirtualSpatialPublicProps } from "@sectile/vue/virtual/spatial";
 import { VirtualizerRoot } from "@sectile/vue/virtual/core";
 import type { StableID } from "@sectile/core";
-import { withForwardedComponentEvents, type ComponentWithEventListeners } from "../../component-events";
-import { virtualEventRoutes, type VirtualEventListeners, type VirtualEventProps, type VirtualEvents } from "./virtual-events";
+import { withForwardedComponentEvents } from "../../component-events";
+import { virtualEventRoutes, withVirtualTransitions, type VirtualEventProps, type VirtualTransitionProps } from "./virtual-events";
 import type { ExtentIndex } from "@sectile/virtual/extent-index";
 import { createDenseTrackGridLayout as createSectileDenseTrackGridLayout, type TrackGridLayoutInput } from "@sectile/virtual/track-grid-layout";
 
@@ -14,13 +14,13 @@ export const UIVirtualSpatial = withForwardedComponentEvents(VirtualSpatial, vir
   "scrollport", "surface", "state", "plan", "phase", "scrollToID", "refresh", "flush",
 ]) as unknown as Spatial;
 
-type VirtualizerEvents = VirtualEvents<InstanceType<typeof VirtualizerRoot>["$props"]>;
-type Virtualizer = ComponentWithEventListeners<typeof VirtualizerRoot, VirtualEventListeners, VirtualizerEvents>;
-export const UIVirtualizer: Virtualizer = withForwardedComponentEvents<
-  typeof VirtualizerRoot, VirtualEventListeners, VirtualizerEvents
->(VirtualizerRoot, virtualEventRoutes, [
+type VirtualizerRootInstance = InstanceType<typeof VirtualizerRoot>;
+type Virtualizer = new () => Omit<VirtualizerRootInstance, "$props" | "$emit"> & {
+  $props: VirtualTransitionProps<VirtualizerRootInstance["$props"]>;
+};
+export const UIVirtualizer: Virtualizer = withVirtualTransitions(VirtualizerRoot, [
   "state", "plan", "placements", "scrollTo", "measure", "mutate", "refresh", "flush", "scrollport", "surface",
-]);
+]) as unknown as Virtualizer;
 
 export {
   VirtualizerSurface as UIVirtualizerSurface,
