@@ -24,6 +24,36 @@ import { createDateTimeRangeField, tryCreateDateTimeRangeField } from '../.verif
 const dateTimeAt = (day, hour, minute = 0) => createDateTimeValue(createDateValue(2026, 10, day), createTimeValue(hour, minute));
 const liveRangeListeners = (...inputs) => inputs.reduce((count, input) => count + [...input.listeners.values()].reduce((sum, values) => sum + values.size, 0), 0);
 
+test('temporal fields claim Escape only while an endpoint has a draft', () => {
+  const escape = input => {
+    let prevented = false;
+    input.emit('keydown', { ...keyboard('Escape'), preventDefault: () => { prevented = true; } });
+    return prevented;
+  };
+  for (const create of [createDateField, createTimeField, createDateTimeField]) {
+    const input = new FakeInput(), field = create({ input });
+    try {
+      assert.equal(escape(input), false);
+      replaceInput(input, '1');
+      assert.equal(input.value, '1');
+      assert.equal(escape(input), true);
+      assert.equal(input.value, '');
+      assert.equal(escape(input), false);
+    } finally { field.destroy(); }
+  }
+  for (const create of [createDateRangeField, createTimeRangeField, createDateTimeRangeField]) {
+    const startInput = new FakeInput(), endInput = new FakeInput(), field = create({ startInput, endInput });
+    try {
+      assert.equal(escape(startInput), false);
+      replaceInput(endInput, '1');
+      assert.equal(endInput.value, '1');
+      assert.equal(escape(startInput), true);
+      assert.equal(endInput.value, '');
+      assert.equal(escape(endInput), false);
+    } finally { field.destroy(); }
+  }
+});
+
 test('date-range submission handles blank drafts with the accepted value and requirement', () => {
   for (const required of [true, false]) {
     const form = new FakeElement(), startInput = new FakeInput(), endInput = new FakeInput();

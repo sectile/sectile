@@ -710,8 +710,8 @@ test('a committed Escape remains consumed when the close callback throws', () =>
 test('Escape cancels a focused draft before dismissing its dialog', () => {
   const window = new Window(), document = window.document;
   const trigger = document.createElement('button'), root = document.createElement('section');
-  const fieldElement = document.createElement('input'), other = document.createElement('button');
-  root.append(fieldElement, other); document.body.append(trigger, root);
+  const fieldElement = document.createElement('input');
+  root.append(fieldElement); document.body.append(trigger, root);
   const changes = [];
   const dialog = createDialog({ root, trigger, defaultOpen: true });
   const field = createNumberField({ input: fieldElement, defaultValue: '12', onValueChange: change => changes.push(change.value) });
@@ -725,8 +725,7 @@ test('Escape cancels a focused draft before dismissing its dialog', () => {
     assert.equal(dialog.getSnapshot().state.open, true);
     assert.equal(document.activeElement, fieldElement);
     assert.equal(field.getText(), '12'); assert.deepEqual(changes, []);
-    other.focus();
-    assert.equal(escape(other), false);
+    assert.equal(escape(fieldElement), false);
     assert.equal(dialog.getSnapshot().state.open, false);
     assert.deepEqual(changes, []);
   } finally { field.destroy(); dialog.destroy(); window.close(); }

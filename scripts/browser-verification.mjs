@@ -330,6 +330,37 @@ async function runPlaywright(url) {
     await page.keyboard.press('Tab');
     await page.waitForFunction(() => !window.sectileProbe.composed.open);
     report.results.push({ id: 'menu-pointer-and-tab', result: 'passed' });
+
+    await page.evaluate(() => window.sectileProbe.escapeOwnership());
+    const nativeDialog = page.locator('#escape-native');
+    const nativeOpener = page.locator('#escape-native-open');
+    const selectTrigger = page.locator('#escape-select-trigger');
+    await nativeOpener.click();
+    await selectTrigger.press('Escape');
+    await nativeDialog.waitFor({ state: 'hidden' });
+    await nativeOpener.click();
+    await selectTrigger.press('Space');
+    const option = page.getByRole('option', { name: 'Name' });
+    await option.waitFor({ state: 'visible' });
+    await option.press('Escape');
+    assert.equal(await selectTrigger.getAttribute('aria-expanded'), 'false');
+    assert.equal(await selectTrigger.evaluate(element => element.ownerDocument.activeElement === element), true);
+    assert.equal(await nativeDialog.evaluate(element => element.open), true);
+    await page.keyboard.press('Escape');
+    await nativeDialog.waitFor({ state: 'hidden' });
+    assert.equal(await page.evaluate(() => window.sectileProbe.escapeResult.cancels), 2);
+
+    await page.locator('[data-escape-opener]').click();
+    const editor = page.locator('#escape-number');
+    const editorDialog = page.locator('[data-escape-editor]');
+    await editor.fill('13');
+    await editor.press('Escape');
+    assert.equal(await editorDialog.isVisible(), true);
+    assert.equal(await editor.inputValue(), '12');
+    await editor.press('Escape');
+    await editorDialog.waitFor({ state: 'hidden' });
+    assert.deepEqual(await page.evaluate(() => window.sectileProbe.escapeResult.commits), []);
+    report.results.push({ id: 'escape-draft-and-selection-ownership', result: 'passed' });
   }
   if (nativeIME) {
     execFileSync('swiftc', ['scripts/browser/macos-input-source.swift', '-o', swift], { timeout: 60000, stdio: 'inherit' });

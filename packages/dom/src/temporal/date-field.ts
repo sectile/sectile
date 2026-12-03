@@ -82,10 +82,17 @@ class DOMDateField implements DateFieldConnection {
   readonly #editable: boolean;
   readonly #submission = bindTemporalSubmit(() => this.prepareSubmission());
   readonly #keydown = (event: KeyboardEvent): void => {
-    if (!this.getActive() || !this.#editable || this.#binding.isComposing || event.isComposing) return;
+    if (event.defaultPrevented || !this.getActive() || !this.#editable || this.#binding.isComposing || event.isComposing) return;
     if (this.#options.native === true && (event.key.startsWith('Arrow') || event.key === 'Home' || event.key === 'End')) return;
     const semantic = event.key === 'ArrowUp' ? 'increment-segment' : event.key === 'ArrowDown' ? 'decrement-segment' : event.key === 'Enter' ? 'commit' : event.key === 'Escape' ? 'cancel' : null;
-    if (semantic !== null) { event.preventDefault(); if (semantic !== 'cancel' && this.#options.native !== true) this.#syncSelection(); this.handleEvent(semantic); }
+    if (semantic === null) return;
+    if (semantic === 'cancel') {
+      const { value, format, granularity, inputState } = this.getSnapshot().state;
+      if (inputState.snapshot.text === (value === null ? '' : formatDateFieldValue(value, format, granularity))) return;
+    }
+    event.preventDefault();
+    if (semantic !== 'cancel' && this.#options.native !== true) this.#syncSelection();
+    this.handleEvent(semantic);
   };
   readonly #blur = (): void => {
     if (this.getActive() && this.#editable && !this.#binding.isComposing && !this.handleEvent('commit')) this.handleEvent('cancel');

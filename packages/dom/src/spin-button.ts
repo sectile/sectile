@@ -116,8 +116,9 @@ class DOMSpinButton implements SpinButtonConnection {
     this.#handleNativeInput();
   };
   readonly #key = (event: KeyboardEvent): void => {
-    if (this.#composing || event.isComposing) return;
+    if (event.defaultPrevented || this.#composing || event.isComposing) return;
     const semantic = toSpinButtonEvent(event);
+    if (semantic === 'cancel' && (this.#options.disabled || this.#options.readOnly || this.getSnapshot().state.draft === null)) return;
     if (semantic !== null) { event.preventDefault(); this.handleEvent(semantic); }
   };
   readonly #blur = (): void => {

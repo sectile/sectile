@@ -112,11 +112,13 @@ class DOMNumberField implements NumberFieldConnection {
   readonly #inputControlled: boolean;
   readonly #binding: DOMTextElementBinding;
   readonly #keydown = (event: KeyboardEvent): void => {
-    if (this.#binding.isComposing || event.isComposing) return;
+    if (event.defaultPrevented || this.#binding.isComposing || event.isComposing) return;
     if (event.key === 'Enter') {
       event.preventDefault();
       this.handleEvent('commit');
     } else if (event.key === 'Escape') {
+      const { value, inputState } = this.getSnapshot().state;
+      if (this.#options.disabled || this.#options.readOnly || inputState.snapshot.text === (value ?? '')) return;
       event.preventDefault();
       this.handleEvent('cancel');
     }

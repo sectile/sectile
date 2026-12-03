@@ -37,13 +37,17 @@ class DOMTimeField implements TimeFieldConnection {
   readonly #editable: boolean;
   readonly #submission = bindTemporalSubmit(() => this.prepareSubmission());
   readonly #keydown = (event: KeyboardEvent): void => {
-    if (!this.getActive() || !this.#editable || this.#binding.isComposing || event.isComposing) return;
+    if (event.defaultPrevented || !this.getActive() || !this.#editable || this.#binding.isComposing || event.isComposing) return;
     const key = event.key;
     if (this.#options.native === true && (key.startsWith('Arrow') || key === 'Home' || key === 'End')) return;
     const increment = key === 'ArrowUp';
     const decrement = key === 'ArrowDown';
     const semantic = increment ? 'increment-segment' : decrement ? 'decrement-segment' : key === 'Enter' ? 'commit' : key === 'Escape' ? 'cancel' : null;
     if (semantic !== null) {
+      if (semantic === 'cancel') {
+        const { value, format, inputState } = this.getSnapshot().state;
+        if (inputState.snapshot.text === (value === null ? '' : formatTimeFieldValue(value, format))) return;
+      }
       event.preventDefault();
       if (semantic !== 'cancel' && this.#options.native !== true) this.#syncSelection();
       this.handleEvent(semantic);

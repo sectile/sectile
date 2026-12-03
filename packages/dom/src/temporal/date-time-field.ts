@@ -139,7 +139,7 @@ class DOMDateTimeField implements DateTimeFieldConnection {
   readonly #submission = bindTemporalSubmit(() => this.prepareSubmission());
 
   readonly #keydown = (event: KeyboardEvent): void => {
-    if (!this.getActive() || !this.#editable || this.#binding.isComposing || event.isComposing) return;
+    if (event.defaultPrevented || !this.getActive() || !this.#editable || this.#binding.isComposing || event.isComposing) return;
     if (this.#options.native === true && (event.key.startsWith('Arrow') || event.key === 'Home' || event.key === 'End')) return;
     const semantic = event.key === 'ArrowUp'
       ? 'increment-segment'
@@ -151,6 +151,10 @@ class DOMDateTimeField implements DateTimeFieldConnection {
             ? 'cancel'
             : null;
     if (semantic === null) return;
+    if (semantic === 'cancel') {
+      const { value, format, inputState } = this.getSnapshot().state;
+      if (inputState.snapshot.text === (value === null ? '' : formatDateTimeFieldValue(value, format))) return;
+    }
     event.preventDefault();
     if (semantic !== 'cancel' && this.#options.native !== true) {
       this.#syncSelection();

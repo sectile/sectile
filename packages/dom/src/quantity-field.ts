@@ -144,9 +144,16 @@ class DOMQuantityField implements QuantityFieldConnection {
   readonly #inputControlled: boolean;
   readonly #binding: DOMTextElementBinding;
   readonly #keydown = (event: KeyboardEvent): void => {
-    if (this.#binding.isComposing || event.isComposing) return;
+    if (event.defaultPrevented || this.#binding.isComposing || event.isComposing) return;
     if (event.key === 'Enter') { event.preventDefault(); this.handleEvent('commit'); }
-    else if (event.key === 'Escape') { event.preventDefault(); this.handleEvent('cancel'); }
+    else if (event.key === 'Escape') {
+      if (this.#options.disabled || this.#options.readOnly) return;
+      const { quantity, displayUnit, inputState } = this.getSnapshot().state;
+      const accepted = tryCreateQuantityFieldState(this.#options.policies, quantity, displayUnit);
+      if (!accepted.ok || inputState.snapshot.text === accepted.value.inputState.snapshot.text) return;
+      event.preventDefault();
+      this.handleEvent('cancel');
+    }
   };
   readonly #blur = (): void => {
     if (this.#binding.isComposing) return;

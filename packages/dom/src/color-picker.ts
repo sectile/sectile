@@ -182,11 +182,12 @@ class DOMColorPicker implements ColorPickerConnection {
     this.#removeText(element);
     const input = (): void => { this.#handleNativeTextInput(element); };
     const key = (event: KeyboardEvent): void => {
-      if (this.#composingText.has(element) || event.isComposing) return;
+      if (event.defaultPrevented || this.#composingText.has(element) || event.isComposing) return;
       if (event.key === 'Enter') {
         event.preventDefault();
         this.handleEvent('commit');
       } else if (event.key === 'Escape') {
+        if (this.#options.disabled || this.#options.readOnly || this.getSnapshot().state.draft === null) return;
         event.preventDefault();
         this.handleEvent('cancel');
       }

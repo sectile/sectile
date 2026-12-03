@@ -236,9 +236,15 @@ class DOMRangeField<Value, Range extends RangeValue<Value>, State extends RangeS
   }
   #key(endpoint: Endpoint, native: Event): void {
     const event = native as KeyboardEvent;
-    if (!this.#active || !this.#editable || this.#bindings[endpoint]?.isComposing || event.isComposing) return;
+    if (event.defaultPrevented || !this.#active || !this.#editable || this.#bindings[endpoint]?.isComposing || event.isComposing) return;
     const semantic = event.key === 'ArrowUp' ? 'increment-segment' : event.key === 'ArrowDown' ? 'decrement-segment' : event.key === 'Enter' ? 'commit' : event.key === 'Escape' ? 'cancel' : null;
     if (semantic === null) return;
+    if (semantic === 'cancel') {
+      const { start, end } = this.getSnapshot().state;
+      const hasDraft = ({ inputState, value, format }: EndpointState<Value, Format>): boolean =>
+        inputState.snapshot.text !== (value === null ? '' : this.#adapter.format(value, format));
+      if (!hasDraft(start) && !hasDraft(end)) return;
+    }
     event.preventDefault();
     if (semantic !== 'cancel') {
       this.handleEvent({ type: 'field', endpoint, event: { type: 'text', event: nativeFieldSelectionEvent(this.#input(endpoint)) } });

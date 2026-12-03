@@ -4,6 +4,7 @@ import { DialogRoot, DialogTrigger, DialogContent, DialogClose, DialogPortal } f
 import { DrawerRoot, DrawerTrigger, DrawerContent, DrawerPortal } from '@sectile/vue/drawer';
 import { TextField } from '@sectile/vue/text';
 import { ComboboxRoot, ComboboxInput } from '@sectile/vue/combobox';
+import { SelectRoot, SelectTrigger, SelectContent, SelectItem } from '@sectile/vue/select';
 import { NumberField } from '@sectile/vue/number-field';
 import { SpinButtonRoot, SpinButtonInput } from '@sectile/vue/spin-button';
 import { createPopover } from '@sectile/dom/popover';
@@ -84,6 +85,32 @@ Object.defineProperty(prototype, 'value', { ...value, set(next) {
 }
 
 window.sectileProbe = {
+  async escapeOwnership() {
+    reset();
+    const result = { cancels: 0, commits: [] };
+    this.escapeResult = result;
+    app = createApp({
+      setup() {
+        let modal;
+        return () => [
+          h('button', { id: 'escape-native-open', onClick: () => modal.showModal() }, 'Open native dialog'),
+          h('dialog', { id: 'escape-native', ref: element => { modal = element; }, onCancel: () => { result.cancels++; } }, [
+            h(SelectRoot, { items: ['name'], defaultValue: 'name', position: false }, () => [
+              h(SelectTrigger, { id: 'escape-select-trigger' }, () => 'Sort order'),
+              h(SelectContent, {}, () => h(SelectItem, { value: 'name' }, () => 'Name')),
+            ]),
+          ]),
+          h(DialogRoot, {}, () => [
+            h(DialogTrigger, { 'data-escape-opener': '' }, () => 'Open editor'),
+            h(DialogContent, { 'data-escape-editor': '', label: 'Edit count' }, () =>
+              h(NumberField, { id: 'escape-number', defaultValue: '12', 'onUpdate:modelValue': value => { result.commits.push(value); } })),
+          ]),
+        ];
+      },
+    });
+    app.mount(host);
+    await settle();
+  },
   async treeSelectLabel(refuse = false) {
     reset();
     const nodes = [{ id: 'oak', parentID: null }, { id: 'birch', parentID: null }];
