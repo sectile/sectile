@@ -4062,6 +4062,42 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "chart:./candlestick:createCandlestickSeries",
+      "package": "chart",
+      "subpath": "./candlestick",
+      "exportName": "createCandlestickSeries",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "chart:./candlestick:projectCandlesticks",
+      "package": "chart",
+      "subpath": "./candlestick",
+      "exportName": "projectCandlesticks",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "chart:./candlestick:tryCreateCandlestickSeries",
+      "package": "chart",
+      "subpath": "./candlestick",
+      "exportName": "tryCreateCandlestickSeries",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "chart:./candlestick:tryProjectCandlesticks",
+      "package": "chart",
+      "subpath": "./candlestick",
+      "exportName": "tryProjectCandlesticks",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "chart:./contract:DEFAULT_MAXIMUM_CHART_AXES",
       "package": "chart",
       "subpath": "./contract",
@@ -6235,6 +6271,15 @@
       "package": "dom",
       "subpath": "./scroll-spy",
       "exportName": "connectScrollSpy",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./scroll-spy:getScrollSpyActiveHeading",
+      "package": "dom",
+      "subpath": "./scroll-spy",
+      "exportName": "getScrollSpyActiveHeading",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -9808,6 +9853,15 @@
       "package": "temporal",
       "subpath": "./calendar",
       "exportName": "createCalendarYear",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "temporal:./calendar:findCalendarPeriodTarget",
+      "package": "temporal",
+      "subpath": "./calendar",
+      "exportName": "findCalendarPeriodTarget",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -17855,6 +17909,15 @@
       "subpath": "./reorder",
       "exportName": "TreeReorderRoot",
       "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./scroll-spy:useScrollSpy",
+      "package": "vue",
+      "subpath": "./scroll-spy",
+      "exportName": "useScrollSpy",
+      "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
     },
@@ -28954,6 +29017,71 @@
     {
       "package": "chart",
       "surface": "hot",
+      "id": "candlestick.project",
+      "source": "packages/chart/src/candlestick.ts",
+      "benchmarkIDs": [
+        "VAL-017:candlestick-window"
+      ],
+      "specificationCeiling": "O(log n + k)",
+      "reviewedWeakening": null,
+      "contract": {
+        "variables": [
+          {
+            "name": "n",
+            "meaning": "validated candles ordered by source x",
+            "ceiling": "default chart datum ceiling"
+          },
+          {
+            "name": "k",
+            "meaning": "candles in the requested inclusive x window",
+            "ceiling": "maximumRepresentatives and n"
+          }
+        ],
+        "time": {
+          "bound": "O(log n + k)",
+          "kind": "worst-case",
+          "runtimeState": "external"
+        },
+        "space": {
+          "auxiliary": "O(1)",
+          "output": "O(k)",
+          "retained": "O(k)"
+        },
+        "resources": {
+          "allocations": "at most one mark per visible candle and one result array",
+          "cacheEntries": "0",
+          "listeners": "0",
+          "observers": "0",
+          "timers": "0",
+          "subscriptions": "0"
+        },
+        "assumptions": [
+          "series originates from validated candlestick admission and its candle order is immutable"
+        ],
+        "ceilings": [
+          "the existing chart datum and projection ceilings"
+        ],
+        "benchmarkIDs": [
+          "VAL-017:linear-work"
+        ],
+        "deterministicWork": [
+          "two binary searches and exactly five scale projections per emitted candle"
+        ],
+        "resourceRationale": "Marks borrow admitted candle identities and prices without copying or indexing the full series.",
+        "proof": "Two binary searches locate the inclusive window in the source order. The projection rejects an over-ceiling window before evaluating scales or allocating marks.",
+        "adversarialWitness": "A 4,096-candle series produces a three-candle projection with three x-scale calls. A two-candle ceiling rejects the same window with zero scale calls.",
+        "evidence": [
+          "packages/chart/tests/projection/candlestick.test.mjs"
+        ],
+        "fullScan": {
+          "allowed": false,
+          "rationale": "Only an explicitly visible full window visits the full series."
+        }
+      }
+    },
+    {
+      "package": "chart",
+      "surface": "hot",
       "id": "controller.project.cached",
       "source": "packages/chart/src/internal/interaction/controller.ts",
       "benchmarkIDs": [
@@ -36220,6 +36348,66 @@
         "fullScan": {
           "allowed": true,
           "rationale": "Eligibility scans stop at maxScan or the finite civil-date domain; no calendar cell projection is materialized."
+        }
+      }
+    },
+    {
+      "package": "temporal",
+      "surface": "hot",
+      "id": "calendar.period-target",
+      "source": "packages/temporal/src/calendar.ts",
+      "benchmarkIDs": [
+        "VAL-017:calendar-period-window"
+      ],
+      "specificationCeiling": "O(1 + s)",
+      "reviewedWeakening": null,
+      "contract": {
+        "variables": [
+          {
+            "name": "s",
+            "meaning": "examined civil dates between the display edge and the bound",
+            "ceiling": "min(maxScan, remaining supported dates)"
+          }
+        ],
+        "time": {
+          "bound": "O(1 + s)",
+          "kind": "worst-case",
+          "runtimeState": "external"
+        },
+        "space": {
+          "auxiliary": "O(1)",
+          "output": "O(1)",
+          "retained": "O(1)"
+        },
+        "resources": {
+          "allocations": "O(1 + s)",
+          "cacheEntries": "0",
+          "listeners": "0",
+          "observers": "0",
+          "timers": "0",
+          "subscriptions": "0"
+        },
+        "assumptions": [
+          "availability callbacks use the supplied civil date and do not alter date arithmetic"
+        ],
+        "ceilings": [
+          "maxScan, policy bounds, and the supported civil-date range"
+        ],
+        "benchmarkIDs": [
+          "VAL-017:linear-work"
+        ],
+        "deterministicWork": [
+          "at most one availability callback for each date examined and a fixed seven-date week boundary"
+        ],
+        "resourceRationale": "The cursor advances one date at a time without constructing a list or retaining prior candidates.",
+        "proof": "Determine the current period edge, clamp the entrance to the appropriate bound and limit the search by both maxScan and the remaining number of dates.",
+        "adversarialWitness": "A fully unavailable window ends at the bound without extra calls. A longer unavailable window exhausts exactly the configured scan budget.",
+        "evidence": [
+          "packages/temporal/tests/composites/date-picker.test.mjs"
+        ],
+        "fullScan": {
+          "allowed": true,
+          "rationale": "An arbitrary availability predicate can require every date in the bounded search window."
         }
       }
     },

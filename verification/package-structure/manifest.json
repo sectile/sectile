@@ -605,6 +605,15 @@
             "scale"
           ]
         },
+        "candlestick": {
+          "reason": "Candlestick records retain price relationships and identity before projecting a bounded x window.",
+          "allows": [
+            "foundation",
+            "limits",
+            "projection",
+            "scale"
+          ]
+        },
         "model-contracts": {
           "reason": "Renderer-neutral datum, layer, model and limit contracts without model assembly.",
           "allows": [
@@ -790,6 +799,10 @@
         }
       },
       "modules": {
+        "src/candlestick.ts": {
+          "role": "candlestick",
+          "kind": "owner"
+        },
         "src/contract.ts": {
           "role": "input",
           "kind": "owner"
@@ -4488,6 +4501,10 @@
           "kind": "owner"
         },
         "src/fullscreen.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/scroll-spy.ts": {
           "role": "foundation",
           "kind": "owner"
         },

@@ -97,7 +97,7 @@ function classify(packageName, subpath, runtimeCount) {
 
 function optionalPeer(packageName, subpath) {
   if ((packageName === 'dom' || packageName === 'vue') && subpath.startsWith('./form/')) return '@sectile/form';
-  if (packageName === 'dom' && subpath === './scroll-spy') return '@sectile/virtual';
+  if ((packageName === 'dom' || packageName === 'vue') && subpath === './scroll-spy') return '@sectile/virtual';
   if (packageName === 'dom' && subpath.startsWith('./temporal/')) return '@sectile/temporal';
   if (packageName === 'vue' && subpath.startsWith('./temporal/')) return '@sectile/temporal';
   if (packageName === 'vue' && subpath.startsWith('./virtual/')) return '@sectile/virtual';
@@ -131,6 +131,7 @@ function shouldMeasureNamed(packageName, subpath, classification) {
     'core:./color-text',
     'core:./json',
     'core:./transfer',
+    'chart:./candlestick',
     'chart:./projection',
     'dom:./attributes',
     'dom:./identity',

@@ -9,14 +9,14 @@ Every runtime ESM export inherits an explicit package public contract. Hot inter
 | Package | Runtime export keys | Aliases | Internal hot operations |
 |---|---:|---:|---:|
 | core | 420 | 26 | 92 |
-| chart | 80 | 0 | 15 |
-| dom | 490 | 177 | 63 |
+| chart | 84 | 0 | 16 |
+| dom | 491 | 177 | 63 |
 | form | 26 | 0 | 9 |
 | tabular | 37 | 0 | 12 |
-| temporal | 137 | 14 | 4 |
+| temporal | 138 | 14 | 5 |
 | terminal | 347 | 167 | 9 |
 | virtual | 114 | 0 | 36 |
-| vue | 844 | 351 | 18 |
+| vue | 845 | 351 | 18 |
 
 ## Variables
 
@@ -122,6 +122,7 @@ Every runtime ESM export inherits an explicit package public contract. Hot inter
 | core:tree.subtree-interval | trusted | `O(1)` expected | `O(1)` | `O(1)` | `O(n)` | forbidden | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | core:tree.views | trusted | `O(n)` worst-case | `O(n)` | `O(n)` | `O(n)` | allowed | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | core:tree.visible | external | `O(n + k)` expected | `O(n)` | `O(k)` | `O(k)` | allowed | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
+| chart:candlestick.project | external | `O(log n + k)` worst-case | `O(1)` | `O(k)` | `O(k)` | forbidden | packages/chart/tests/projection/candlestick.test.mjs |
 | chart:controller.project.cached | trusted | `O(1)` worst-case | `O(1)` | `O(1)` | `O(kRepresentative)` | forbidden | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | chart:controller.publish | mounted | `O(q*(sSnapshot + cCommand*sCommand))` worst-case | `O(q*(sSnapshot + sCommand + cCommand))` | `O(q)` | `O(q*(sSnapshot + sCommand + cCommand))` | forbidden | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | chart:definition.preflight | external | `O(nLayer)` worst-case | `O(nLayer)` | `O(nLayer)` | `O(nLayer)` | allowed | packages/chart/tests/model/definition.test.mjs |
@@ -223,6 +224,7 @@ Every runtime ESM export inherits an explicit package public contract. Hot inter
 | tabular:virtual.reconcile-track-grid | trusted | `O(rCurrent + rTarget + cCurrent + cTarget + gCurrent + gTarget)` worst-case | `O(rCurrent + rTarget + cCurrent + cTarget + gCurrent)` | `O(rTarget + cTarget + gCurrent + gTarget)` | `O(rTarget + cTarget + gTarget)` | allowed | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | temporal:calendar.page-years | external | `O(pPage)` worst-case | `O(pPage)` | `O(pPage)` | `O(pPage)` | allowed | packages/temporal/tests/composites/date-picker.test.mjs |
 | temporal:calendar.period-navigation | external | `O(sScan)` worst-case | `O(1)` | `O(1)` | `O(1)` | allowed | packages/temporal/tests/composites/date-picker.test.mjs, packages/dom/tests/date-time.test.mjs, packages/terminal/tests/date-time.test.mjs, packages/vue/tests/date-pickers.dom.test.mjs |
+| temporal:calendar.period-target | external | `O(1 + s)` worst-case | `O(1)` | `O(1)` | `O(1)` | allowed | packages/temporal/tests/composites/date-picker.test.mjs |
 | temporal:calendar.transition | external | `O(sScan)` worst-case | `O(1)` | `O(1)` | `O(1)` | allowed | packages/temporal/tests/algebra/date-laws.test.mjs |
 | temporal:field.transition | external | `O(sSegment)` worst-case | `O(sSegment)` | `O(sSegment)` | `O(sSegment)` | allowed | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | terminal:component.dispatch | trusted | `O(nDomain + cCommand)` worst-case | `O(nDomain + cCommand)` | `O(cCommand)` | `O(nDomain)` | allowed | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
