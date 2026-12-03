@@ -300,7 +300,7 @@ importers:
         specifier: workspace:^0.17.0
         version: link:../core
       '@sectile/dom':
-        specifier: workspace:^0.24.3
+        specifier: workspace:^0.25.0
         version: link:../dom
     devDependencies:
       '@sectile/chart':

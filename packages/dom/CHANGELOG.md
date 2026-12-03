@@ -1,5 +1,20 @@
 # @sectile/dom
 
+## 0.25.0
+
+### Changes
+
+- test(verification): record Escape ownership and context menu contracts (781b7e018)
+- fix(menu): release context opening references after reconnection (3640b9ad0)
+- fix(dom): keep listbox Escape admission at the native boundary (09901c787)
+- fix(dom): settle visible drafts without recommitting accepted fields (2cfaa2c7f)
+- feat(menu): accept geometry and focus for one context opening (8e9f6b076)
+- fix(dom): fall back to the popup trigger when focus return fails (c7553f184)
+- fix(dom): preserve Escape when inline collections have nothing to close (3f80d1678)
+- fix(dom): yield Escape from fields without a draft (673025ca2)
+- fix(dom): yield Escape from closed choice popups (11c9df289)
+- fix(dom): let focused controls handle Escape before layer dismissal (dd8003065)
+
 ## 0.24.3
 
 ### Changes

@@ -1,6 +1,6 @@
 {
   "name": "@sectile/dom",
-  "version": "0.24.3",
+  "version": "0.25.0",
   "description": "DOM host adapters for Sectile semantic interaction machines.",
   "license": "MIT",
   "type": "module",

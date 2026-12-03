@@ -1,6 +1,6 @@
 {
   "name": "@sectile/vue",
-  "version": "0.26.0",
+  "version": "0.27.0",
   "description": "Headless Vue components for Sectile DOM interaction semantics.",
   "license": "MIT",
   "type": "module",
@@ -500,7 +500,7 @@
   },
   "dependencies": {
     "@sectile/core": "workspace:^0.17.0",
-    "@sectile/dom": "workspace:^0.24.3"
+    "@sectile/dom": "workspace:^0.25.0"
   },
   "peerDependencies": {
     "@sectile/chart": "workspace:^0.16.1",

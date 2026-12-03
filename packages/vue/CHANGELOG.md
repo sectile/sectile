@@ -1,5 +1,14 @@
 # @sectile/vue
 
+## 0.27.0
+
+### Changes
+
+- test(verification): record Escape ownership and context menu contracts (781b7e018)
+- fix(menu): release context opening references after reconnection (3640b9ad0)
+- feat(menu): accept geometry and focus for one context opening (8e9f6b076)
+- fix(dom): yield Escape from fields without a draft (673025ca2)
+
 ## 0.26.0
 
 ### Changes
