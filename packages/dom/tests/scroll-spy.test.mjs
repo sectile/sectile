@@ -1,7 +1,88 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Window } from 'happy-dom';
-import { connectScrollSpy } from '../.verification-dist/scroll-spy.js';
+import { connectScrollSpy, getScrollSpyActiveHeading } from '../.verification-dist/scroll-spy.js';
+
+test('ScrollSpy navigates inside its root and selects the final visible section at the article end', () => {
+  const f = fixture({ nested: true });
+  f.rootTop = 0;
+  f.positions[2] = 245;
+  const heading = f.headings[2];
+  heading.id = 'section-final';
+  heading.style.scrollMarginTop = '8px';
+  Object.defineProperty(f.root, 'scrollHeight', { get: () => 300 });
+  const calls = [];
+  f.root.scrollTo = options => { calls.push(options); f.scroll(options.top); };
+  f.view.matchMedia = () => ({ matches: true });
+  const result = connectScrollSpy({ id: 'article', content: f.content, scrollRoot: f.root, offset: 12, onChange() {} });
+  assert.equal(result.ok, true);
+  const connection = result.value;
+  try {
+    assert.equal(getScrollSpyActiveHeading(connection.getSnapshot()).label, 'First');
+    assert.deepEqual(connection.scrollToHeading('missing'), { ok: true, value: false });
+    assert.deepEqual(connection.scrollToHeading(heading.id, { focus: true, behavior: 'smooth' }), { ok: true, value: true });
+    assert.deepEqual(calls, [{ top: 200, behavior: 'instant' }]);
+    assert.equal(f.view.document.activeElement, heading);
+    assert.equal(heading.getAttribute('tabindex'), '-1');
+    f.run();
+    assert.equal(connection.getSnapshot().first, 1);
+    assert.equal(getScrollSpyActiveHeading(connection.getSnapshot()).id, heading.id);
+    heading.blur();
+    assert.equal(heading.hasAttribute('tabindex'), false);
+    assert.equal(connection.scrollToHeading(heading.id, { focus: true }).ok, true);
+    assert.equal(heading.getAttribute('tabindex'), '-1');
+  } finally { connection.disconnect(); }
+  assert.equal(heading.hasAttribute('tabindex'), false);
+  assert.equal(connection.scrollToHeading(heading.id).error.code, 'dom.scroll-spy-disposed');
+});
+
+test('ScrollSpy navigates to the visible start of a newly clipped scroll root', () => {
+  const f = fixture({ nested: true });
+  f.rootTop = 0;
+  f.wrapper.style.overflowY = 'hidden';
+  f.wrapperHeight = 55;
+  const heading = f.headings[1];
+  heading.style.scrollMarginTop = '8px';
+  Object.defineProperty(f.root, 'scrollHeight', { value: 300 });
+  f.root.scrollTo = ({ top }) => f.scroll(top);
+  const connection = connectScrollSpy({ id: 'clipped', content: f.content, scrollRoot: f.root, offset: 12, onChange() {} }).value;
+  try {
+    f.wrapperTop = 30;
+    assert.deepEqual(connection.scrollToHeading(heading.id), { ok: true, value: true });
+    assert.equal(heading.getBoundingClientRect().top, 30 + 12 + 8);
+  } finally { connection.disconnect(); }
+});
+
+test('ScrollSpy retires temporary focus and URL effects when blur disconnects navigation', () => {
+  const f = fixture({ nested: true });
+  f.rootTop = 0;
+  f.root.scrollTo = ({ top }) => f.scroll(top);
+  const fragments = [];
+  f.view.history.pushState = (_state, _unused, url) => fragments.push(url);
+  const [first, second, third] = f.headings;
+  const removeAttribute = first.removeAttribute.bind(first);
+  first.removeAttribute = name => {
+    removeAttribute(name);
+    // Chromium blurs a heading when its temporary tabindex is removed.
+    if (name === 'tabindex') first.blur();
+  };
+  const connection = connectScrollSpy({ id: 'focus', content: f.content, scrollRoot: f.root, onChange() {} }).value;
+  const firstID = first.id;
+  try {
+    assert.equal(connection.scrollToHeading(firstID, { focus: true, hash: 'push' }).value, true);
+    let nested;
+    first.addEventListener('blur', () => {
+      nested = connection.scrollToHeading(third.id, { focus: true, hash: 'push' });
+      connection.disconnect();
+    }, { once: true });
+    const result = connection.scrollToHeading(second.id, { focus: true, hash: 'push' });
+    assert.equal(nested.error.code, 'dom.scroll-spy-reentrant');
+    assert.equal(result.error.code, 'dom.scroll-spy-disposed');
+    assert.deepEqual(fragments, [`#${firstID}`]);
+    assert.ok(f.headings.every(heading => !heading.hasAttribute('tabindex')));
+    assert.equal(f.frames.size, 0);
+  } finally { connection.disconnect(); }
+});
 
 test('ScrollSpy projects all visible sections continuously through the actual article end', () => {
   const f = fixture(), updates = [];
@@ -83,6 +164,7 @@ test('ScrollSpy revokes invalid geometry, recovers, and releases saved callbacks
     const f = fixture(), errors = [];
     const r = connectScrollSpy({ id: 'lifetime', content: f.content, onChange() {}, onError: error => errors.push(error.code) }); assert.equal(r.ok, true); const c = r.value;
     f.positions[1] = -1; assert.equal(c.refresh().ok, false); assert.equal(c.getSnapshot().headings.length, 0);
+    assert.deepEqual(c.scrollToHeading(f.headings[0].id), { ok: true, value: false });
     f.positions[1] = 100; assert.equal(c.refresh().ok, true); assert.equal(c.getSnapshot().headings.length, 3);
     f.scroll(20); assert.equal(f.frames.size, 1);
     const callbacks = f.observers.map(row => row.callback), saved = [...f.frames.values()];
@@ -135,6 +217,9 @@ test('ScrollSpy excludes its presentation subtree without observing mutation fee
     assert.ok(f.observers[0].targets.has(hidden), 'ordinary hidden flow boxes remain observed when CSS later exposes them');
     f.observers[1].callback([{ target: nav, type: 'attributes' }, { target: heading, type: 'characterData' }]); assert.equal(f.frames.size, 0);
     f.resize([{ target: nav }]); assert.equal(f.frames.size, 1); f.run(); assert.equal(r.value.getSnapshot().headings.length, 3);
+    const moved = f.headings[2];
+    nav.prepend(moved);
+    assert.deepEqual(r.value.scrollToHeading(moved.id), { ok: true, value: false });
   } finally { r.value.disconnect(); }
   const plain = connectScrollSpy({ id: 'plain', content: f.content, onChange() {} }); assert.equal(plain.ok, true);
   try { assert.equal(plain.value.getSnapshot().headings.length, 4); } finally { plain.value.disconnect(); }

@@ -81,6 +81,11 @@
       "import": "./dist/media-gesture.js",
       "default": "./dist/media-gesture.js"
     },
+    "./scroll-spy": {
+      "types": "./dist/scroll-spy.d.ts",
+      "import": "./dist/scroll-spy.js",
+      "default": "./dist/scroll-spy.js"
+    },
     "./fullscreen": {
       "types": "./dist/fullscreen.d.ts",
       "import": "./dist/fullscreen.js",

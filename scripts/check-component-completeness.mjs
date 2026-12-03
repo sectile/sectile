@@ -45,7 +45,7 @@ const hostCapabilitySubpaths = {
   image: ['dom', 'vue'],
   'layout-motion': ['dom'],
   'media-gesture': ['dom', 'vue'],
-  'scroll-spy': ['dom'],
+  'scroll-spy': ['dom', 'vue'],
 };
 const isHostCapability = (host, subpath) => hostCapabilitySubpaths[subpath]?.includes(host) === true;
 const migrationBaselineIDs = new Set([

@@ -93,8 +93,9 @@
       "vue": ["packages/vue/tests/media-gesture.dom.test.mjs"]
     },
     "scroll-spy": {
-      "hostInputs": { "dom": ["scroll", "resize", "measurement"] },
-      "dom": ["packages/dom/tests/scroll-spy.test.mjs"]
+      "hostInputs": { "dom": ["scroll", "resize", "measurement", "focus"] },
+      "dom": ["packages/dom/tests/scroll-spy.test.mjs"],
+      "vue": ["packages/vue/tests/scroll-spy.dom.test.mjs"]
     },
     "chart": {
       "hostInputs": { "dom": ["keyboard", "pointer", "wheel", "touch", "focus", "resize"] },

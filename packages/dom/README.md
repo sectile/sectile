@@ -22,7 +22,11 @@ contain heading hierarchy, every visible section and continuous row coordinates.
 Headings use normal block flow, with h2/h3 observed by default. Call `refresh()`
 after external layout changes that produce no native notification, and
 `disconnect()` at teardown. Generated heading IDs are restored only while still
-owned; navigation, focus and rendering remain application-owned.
+owned. `getScrollSpyActiveHeading(snapshot)` returns the first visible heading
+during scrolling and the last visible heading when the article end comes into
+view after scrolling. `scrollToHeading(id, { focus: true, hash: 'push' })`
+scrolls the connected root and opts into keyboard focus and a history entry.
+Use `hash: 'replace'` to update the current entry. Both effects are optional.
 Use `exclude` for one presentation subtree inside the article, such as its own
 table of contents. Its size remains observed, but its headings and internal
 mutations do not feed back into the outline.

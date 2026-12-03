@@ -1048,7 +1048,8 @@
       "classification": "optional-domain",
       "platform": "browser",
       "runtimeExports": [
-        "connectScrollSpy"
+        "connectScrollSpy",
+        "getScrollSpyActiveHeading"
       ],
       "typeBearing": true,
       "optionalPeer": "@sectile/virtual",

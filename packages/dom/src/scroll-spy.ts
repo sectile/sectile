@@ -14,6 +14,11 @@ export interface ScrollSpySnapshot {
   /** Inclusive visible row bounds, or -1/-1 for an empty intersection. */
   readonly first: number; readonly last: number;
 }
+export function getScrollSpyActiveHeading(snapshot: ScrollSpySnapshot): ScrollSpyHeading | undefined {
+  const atEnd = snapshot.start > 0 && snapshot.end === snapshot.headings.length;
+  return snapshot.headings[atEnd ? snapshot.last : snapshot.first];
+}
+
 export interface ScrollSpyOptions {
   /** Unique stable prefix for IDs assigned to headings that have no authored ID. */
   readonly id: string;
@@ -27,14 +32,21 @@ export interface ScrollSpyOptions {
   readonly onChange: (snapshot: ScrollSpySnapshot) => void;
   readonly onError?: (error: import('@sectile/core').SectileError<ScrollSpyErrorCode>) => void;
 }
+export interface ScrollSpyNavigationOptions {
+  readonly behavior?: ScrollBehavior;
+  readonly focus?: boolean;
+  readonly hash?: 'push' | 'replace';
+}
 export interface ScrollSpyConnection {
   getSnapshot(): ScrollSpySnapshot;
   refresh(): Result<ScrollSpySnapshot, ScrollSpyErrorCode>;
+  scrollToHeading(id: string, options?: ScrollSpyNavigationOptions): Result<boolean, ScrollSpyErrorCode>;
   disconnect(): void;
 }
 const empty: ScrollSpySnapshot = /* @__PURE__ */ Object.freeze({ headings: Object.freeze([]), start: 0, end: 0, first: -1, last: -1 });
 const capacity = /* @__PURE__ */ (() => createExtentIndex([]).maxItems)();
 const invalid = (message: string): Result<never, ScrollSpyErrorCode> => failResult('construction', 'dom.scroll-spy-invalid', message);
+const disposed = (): Result<never, ScrollSpyErrorCode> => failResult('construction', 'dom.scroll-spy-disposed', 'ScrollSpy is disconnected');
 const validID = (value: unknown): value is string => typeof value === 'string' && value.length > 0 && !/\s/u.test(value) && isWellFormedPlainText(value);
 interface Host {
   content: HTMLElement; root: HTMLElement | Document; document: Document; view: Window & typeof globalThis;
@@ -42,7 +54,7 @@ interface Host {
   change: ScrollSpyOptions['onChange'] | undefined; error: ScrollSpyOptions['onError'];
 }
 
-/** One scoped measurement lifetime. No scrolling, URL or focus effects. */
+/** Observe one scoped outline. Scroll, fragment and focus effects require an explicit navigation call. */
 export function connectScrollSpy(options: ScrollSpyOptions): Result<ScrollSpyConnection, ScrollSpyErrorCode> {
   const content = options.content, document = content?.ownerDocument, view = document?.defaultView;
   const root = options.scrollRoot ?? document, id = options.id, offset = options.offset ?? 0;
@@ -69,8 +81,31 @@ function connect(initial: Host, prefix: string, selector: string, offset: number
   let index: ExtentIndex | undefined, origin = 0, generated = 0;
   let flowClip: Rect | null = null, localViewport: Rect | null = null;
   let frame: number | undefined, dirty = true, collect = true, clipping = true, running = false;
+  let navigating = false;
+  let focusTarget: HTMLElement | undefined;
   const owned = new Map<HTMLElement, string>();
   const restore = (element: HTMLElement, id: string): void => { if (element.id === id) element.removeAttribute('id'); };
+  const restoreFocusTarget = (): void => {
+    const target = focusTarget;
+    if (!target) return;
+    focusTarget = undefined;
+    target.removeEventListener('blur', restoreFocusTarget);
+    if (target.getAttribute('tabindex') === '-1') target.removeAttribute('tabindex');
+  };
+  const focusHeading = (heading: HTMLElement): void => {
+    if (focusTarget !== heading) restoreFocusTarget();
+    if (!host) return;
+    if (!heading.hasAttribute('tabindex')) {
+      focusTarget = heading;
+      heading.addEventListener('blur', restoreFocusTarget);
+      heading.setAttribute('tabindex', '-1');
+    }
+    try { if (host) heading.focus({ preventScroll: true }); }
+    finally {
+      const root = heading.getRootNode() as Document | ShadowRoot;
+      if (focusTarget === heading && root.activeElement !== heading) restoreFocusTarget();
+    }
+  };
   const notify = (next: ScrollSpySnapshot): void => { snapshot = next; host?.change?.(next); };
   const scrollTop = (): number => {
     const h = host!; return h.root === h.document ? h.view.scrollY : (h.root as HTMLElement).scrollTop;
@@ -79,7 +114,7 @@ function connect(initial: Host, prefix: string, selector: string, offset: number
     const h = host!; if (h.root === h.document) return 0;
     const element = h.root as HTMLElement; return element.getBoundingClientRect().top + element.clientTop;
   };
-  const measureClip = (): void => {
+  const measureClip = (): number => {
     const h = host!, viewport = readViewportRect(h.document, h.view);
     const root = h.root === h.document ? undefined : h.root as HTMLElement;
     const rootBox = root?.getBoundingClientRect(), top = root ? rootBox!.top + root.clientTop : 0, left = root ? rootBox!.left + root.clientLeft : 0;
@@ -103,6 +138,7 @@ function connect(initial: Host, prefix: string, selector: string, offset: number
     }
     flowClip = flow;
     localViewport = visible ? { ...visible, x: visible.x - left, y: visible.y - top } : null;
+    return top;
   };
   const resize = (): void => { dirty = true; clipping = true; schedule(); };
   const windowResize = (): void => { collect = true; resize(); };
@@ -147,6 +183,7 @@ function connect(initial: Host, prefix: string, selector: string, offset: number
       metadata.push(Object.freeze({ id, label, level, depth: stack.length })); stack.push(level);
       ids.add(id); keep.add(element); next.push(element);
     }
+    if (focusTarget && !keep.has(focusTarget)) restoreFocusTarget();
     for (const [element, id] of owned) if (!keep.has(element) || element.id !== id) { restore(element, id); owned.delete(element); }
     for (const [element, id] of assign) { element.id = id; owned.set(element, id); }
     headings = next; visibleHeadings = keep; ancestors = [];
@@ -169,7 +206,7 @@ function connect(initial: Host, prefix: string, selector: string, offset: number
     return location ? location.index + location.offsetWithin / (location.extent.kind === 'unknown' ? location.extent.fallback : location.extent.value) : 0;
   };
   const flush = (): Result<ScrollSpySnapshot, ScrollSpyErrorCode> => {
-    if (!host) return failResult('construction', 'dom.scroll-spy-disposed', 'ScrollSpy is disconnected');
+    if (!host) return disposed();
     if (running) return failResult('construction', 'dom.scroll-spy-reentrant', 'ScrollSpy is already delivering native measurements');
     if (frame !== undefined) { host.view.cancelAnimationFrame(frame); frame = undefined; }
     running = true;
@@ -230,8 +267,52 @@ function connect(initial: Host, prefix: string, selector: string, offset: number
     observer.disconnect(); mutations.disconnect();
     if (frame !== undefined) h.view.cancelAnimationFrame(frame);
     frame = undefined; h.change = undefined; h.error = undefined;
+    restoreFocusTarget();
     for (const [element, id] of owned) restore(element, id);
     owned.clear(); visibleHeadings.clear(); headings = []; ancestors = []; index = undefined; snapshot = empty; flowClip = null; localViewport = null;
+  };
+  const scrollToHeading = (id: string, options: ScrollSpyNavigationOptions = {}): Result<boolean, ScrollSpyErrorCode> => {
+    const h = host;
+    if (!h) return disposed();
+    if (navigating) return failResult('transition-rejection', 'dom.scroll-spy-reentrant', 'ScrollSpy is already navigating to a heading');
+    if (!validID(id) || options === null || typeof options !== 'object') return invalid('ScrollSpy navigation requires a heading ID and navigation options');
+    const { behavior = 'auto', focus = false, hash } = options;
+    if ((behavior !== 'auto' && behavior !== 'smooth' && behavior !== 'instant') || typeof focus !== 'boolean'
+      || (hash !== undefined && hash !== 'push' && hash !== 'replace')) return invalid('Invalid ScrollSpy navigation options');
+    if (snapshot === empty) return okResult(false);
+    const scope = h.content.getRootNode();
+    const heading = (scope.nodeType === 11 ? scope as DocumentFragment : h.document).getElementById(id);
+    if (!(heading instanceof h.view.HTMLElement) || !visibleHeadings.has(heading) || !h.content.contains(heading)
+      || h.exclude?.contains(heading) || !heading.getClientRects().length || heading.closest('[hidden],[inert],[aria-hidden="true"]')) return okResult(false);
+    const documentRoot = h.root === h.document;
+    const scroller = documentRoot ? h.document.scrollingElement : h.root as HTMLElement;
+    const target = documentRoot ? h.view : scroller;
+    if (!scroller || !target || typeof target.scrollTo !== 'function') return failResult('construction', 'dom.scroll-spy-unavailable', 'ScrollSpy requires a scrollable root');
+    navigating = true;
+    try {
+      const rootTop = measureClip();
+      const visibleStart = localViewport ? localViewport.y + Math.min(offset, localViewport.height) : offset;
+      const margin = Number.parseFloat(h.view.getComputedStyle(heading).scrollMarginTop) || 0;
+      const maximum = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+      const requested = scrollTop() + heading.getBoundingClientRect().top - rootTop - visibleStart - margin;
+      if (!Number.isFinite(requested)) return invalid('ScrollSpy requires finite heading coordinates');
+      const reducedMotion = h.view.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+      target.scrollTo({ top: Math.max(0, Math.min(maximum, requested)), behavior: reducedMotion ? 'instant' : behavior });
+      if (!host) return disposed();
+      if (focus) focusHeading(heading);
+      if (!host) return disposed();
+      if (hash) {
+        const fragment = `#${encodeURIComponent(id)}`;
+        if (h.view.location.hash !== fragment) {
+          const history = h.view.history;
+          if (hash === 'push') history.pushState(history.state, '', fragment);
+          else history.replaceState(history.state, '', fragment);
+        }
+      }
+    } catch {
+      return failResult('transition-rejection', 'dom.scroll-spy-unavailable', 'ScrollSpy navigation could not complete');
+    } finally { navigating = false; }
+    return okResult(true);
   };
   initial.view.addEventListener('scroll', onScroll, { capture: true, passive: true }); initial.view.addEventListener('resize', windowResize, { passive: true });
   if (initial.root !== initial.document) initial.root.addEventListener('scroll', onScroll, { passive: true });
@@ -240,5 +321,5 @@ function connect(initial: Host, prefix: string, selector: string, offset: number
   let first: Result<ScrollSpySnapshot, ScrollSpyErrorCode>;
   try { first = flush(); } catch (error) { disconnect(); throw error; }
   if (!first.ok) { disconnect(); return first; }
-  return okResult(Object.freeze({ getSnapshot: () => snapshot, refresh: () => { collect = true; dirty = true; clipping = true; return report(flush()); }, disconnect }));
+  return okResult(Object.freeze({ getSnapshot: () => snapshot, refresh: () => { collect = true; dirty = true; clipping = true; return report(flush()); }, scrollToHeading, disconnect }));
 }

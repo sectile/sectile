@@ -1245,6 +1245,21 @@
       ]
     },
     {
+      "subpath": "./scroll-spy",
+      "classification": "optional-domain",
+      "platform": "browser",
+      "runtimeExports": [
+        "useScrollSpy"
+      ],
+      "typeBearing": true,
+      "optionalPeer": "@sectile/virtual",
+      "rootEquivalentExport": null,
+      "fixtureModes": [
+        "side-effect",
+        "named"
+      ]
+    },
+    {
       "subpath": "./select",
       "classification": "named-subpath",
       "platform": "browser",

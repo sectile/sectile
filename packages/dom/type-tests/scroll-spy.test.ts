@@ -1,4 +1,4 @@
-import { connectScrollSpy, type ScrollSpyHeadingLevel, type ScrollSpySnapshot, type ScrollSpyConnection } from '@sectile/dom/scroll-spy';
+import { connectScrollSpy, getScrollSpyActiveHeading, type ScrollSpyHeadingLevel, type ScrollSpySnapshot, type ScrollSpyConnection } from '@sectile/dom/scroll-spy';
 const content = document.createElement('article'), root = document.createElement('div'); root.append(content);
 const result = connectScrollSpy({ id: 'guide-outline', content, scrollRoot: root, exclude: document.createElement('nav'), levels: [2, 3, 4], offset: 32,
   onChange(snapshot) {
@@ -8,7 +8,13 @@ const result = connectScrollSpy({ id: 'guide-outline', content, scrollRoot: root
     value.headings.push({ id: 'x', label: 'X', level: 2, depth: 0 });
   }, onError(error) { const code: string = error.code; void code; },
 });
-if (result.ok) { const connection: ScrollSpyConnection = result.value; connection.getSnapshot(); connection.refresh(); connection.disconnect(); }
+if (result.ok) {
+  const connection: ScrollSpyConnection = result.value;
+  getScrollSpyActiveHeading(connection.getSnapshot());
+  connection.scrollToHeading('topic', { hash: 'push', focus: true });
+  connection.refresh();
+  connection.disconnect();
+}
 // @ts-expect-error Identity ownership is explicit for generated native heading IDs.
 connectScrollSpy({ content, onChange() {} });
 // @ts-expect-error Native heading levels are a closed set.

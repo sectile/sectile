@@ -10,6 +10,18 @@ Import focused entries such as `@sectile/vue/checkbox`. Components expose
 `data-scope`, `data-part` and state attributes for application-owned styling.
 Install the corresponding optional domain package for domain integrations.
 
+`useScrollSpy` from `@sectile/vue/scroll-spy` connects an article ref to
+`@sectile/dom/scroll-spy`. Install `@sectile/virtual` for this entry. Use
+`snapshot` to render heading links, `activeHeading` to set `aria-current`, and
+`scrollToHeading` to navigate inside the connected scroll root. An optional
+`scrollRoot` ref selects a nested scroll container. With authored heading IDs,
+ordinary fragment links also work before hydration.
+
+Set `browsePeriods` on `CalendarRoot` to make the previous and next controls
+find the nearest selectable date beyond the displayed period. The controls
+disable when the date bounds or the search limit prevent movement. Keyboard
+navigation continues to move relative to the highlighted date.
+
 Within a `FormField`, compose `SelectRoot` with `SelectTrigger`. `FormLabel`
 targets the trigger button, and the hidden native select inherits the field's
 submission name and constraints in the initial server HTML. Put `FormLabel`
