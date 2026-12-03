@@ -99,7 +99,7 @@ export function stateApiNotes(slug: string): ApiNotes {
   if (!inputStatePages.has(slug)) return {};
   return {
     readonly: { group: "입력 상태", description: "값을 유지하고 사용자 조작으로 변경되는 것을 막습니다. 읽기와 탐색은 계속 지원합니다." },
-    disabled: { group: "입력 상태", description: "입력과 선택을 비활성화합니다. 네이티브 입력은 Tab 순서에서 빠집니다." },
+    disabled: { group: "입력 상태", description: "입력과 선택을 비활성화합니다. 네이티브 입력은 <kbd>Tab</kbd> 순서에서 빠집니다." },
   };
 }
 

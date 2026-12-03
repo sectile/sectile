@@ -22,13 +22,13 @@ definePageMeta({
       <PlaygroundExample
         id="progress-indeterminate"
         title="진행률을 알 수 없는 상태"
-        description="value가 null이면 완료 비율이 정해지지 않은 작업으로 표시합니다."
+        description="`value`가 `null`이면 완료 비율이 정해지지 않은 작업으로 표시합니다."
         :source="indeterminateSource"
       >
         <ProgressIndeterminateExample />
       </PlaygroundExample>
       <PlaygroundExample id="progress-max" title="전체 항목 수 지정하기"
-        description="전체 항목 수를 max로 넘기면 완료 수에 맞춰 채움이 바뀝니다." :source="ProgressCountExampleSource">
+        description="전체 항목 수를 `max`로 넘기면 완료 수에 맞춰 채움이 바뀝니다." :source="ProgressCountExampleSource">
         <ProgressCountExample />
       </PlaygroundExample>
     </PlaygroundExampleSection>

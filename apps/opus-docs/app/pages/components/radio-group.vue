@@ -28,13 +28,13 @@ definePageMeta({
       <PlaygroundExample
         id="radio-disabled"
         title="비활성 옵션"
-        description="방향키로 이동하면 disabled 옵션을 건너뜁니다."
+        description="<kbd>방향키</kbd>로 이동하면 `disabled` 옵션을 건너뜁니다."
         :source="radioGroupDisabledExampleSource"
       >
         <RadioGroupDisabledExample />
       </PlaygroundExample>
       <PlaygroundExample id="radio-horizontal" title="가로 배치"
-        description="orientation을 horizontal로 지정하면 좌우 방향키로 탐색할 수 있습니다." :source="RadioGroupHorizontalExampleSource">
+        description="`orientation`을 `horizontal`로 지정하면 <kbd>←</kbd> 또는 <kbd>→</kbd>로 탐색할 수 있습니다." :source="RadioGroupHorizontalExampleSource">
         <RadioGroupHorizontalExample />
       </PlaygroundExample>
       <PlaygroundExample id="radio-description" title="옵션 설명"

@@ -116,7 +116,7 @@ const resetHandlers = defineComponentHandlers("Button", { onClick: reset });
             :style="{ transform: `translate(${view.x * 100}%, ${view.y * 100}%) scale(${view.scale})` }"
           />
           <p v-if="error" class="gesture-preview__feedback" role="status">
-            드래그와 핀치를 사용할 수 없습니다. 위의 버튼과 방향키로 사진을 조작할 수 있습니다.
+            드래그와 핀치를 사용할 수 없습니다. 위의 버튼과 <kbd>방향키</kbd>로 사진을 조작할 수 있습니다.
           </p>
         </div>
       </UIMediaGesture>

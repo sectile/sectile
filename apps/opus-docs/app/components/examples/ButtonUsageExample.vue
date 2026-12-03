@@ -17,7 +17,7 @@ const topics = {
   size: {
     id: "button-size",
     title: "크기",
-    description: "size로 높이와 내부 여백을 조절합니다. 기본값은 md입니다.",
+    description: "`size`로 높이와 내부 여백을 조절합니다. 기본값은 `md`입니다.",
   },
   icons: {
     id: "button-leading-icon",

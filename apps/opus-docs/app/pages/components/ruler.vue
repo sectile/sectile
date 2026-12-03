@@ -12,7 +12,7 @@ definePageMeta({
 <template>
   <PlaygroundExampleSection id="usage" title="기본 사용법">
     <PlaygroundExample id="ruler-example" title="가로와 세로 눈금의 좌표 범위"
-      description="orientation으로 눈금의 방향을 지정하고 end로 축의 마지막 값을 정합니다. 기준 단위와 눈금이 놓일 축의 길이는 사용하는 화면에 맞춰 지정합니다."
+      description="orientation으로 방향을, end로 축의 마지막 값을 지정합니다. 단위와 길이는 작업 영역에 맞춥니다."
       :source="source">
       <RulerExample />
     </PlaygroundExample>

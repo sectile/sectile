@@ -23,7 +23,7 @@ const workspaceExample = layoutExampleById.get("workspace-example")!;
       description="속성 입력값은 확정할 때 캔버스에 반영됩니다."
       :source="propertySource" />
     <PlaygroundExample :id="workspaceExample.id" :title="workspaceExample.title"
-      description="캔버스는 드래그로 이동하고 제스처나 Ctrl+스크롤로 확대할 수 있습니다. 탭을 끌거나 Alt+방향키로 순서를 바꿉니다."
+      description="캔버스 이동과 확대를 지원하며, 탭은 드래그나 <kbd>Alt</kbd>+<kbd>방향키</kbd>로 재정렬합니다."
       :sources="sources" />
   </PlaygroundExampleSection>
 </template>

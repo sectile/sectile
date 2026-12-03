@@ -35,7 +35,7 @@ const panel: Notes = {
 const guideNotes: Readonly<Record<string, Notes>> = {
   "alert-dialog": panel,
   anchor: {
-    "tab-index": "키보드 Tab 탐색에서 링크의 순서를 지정합니다.",
+    "tab-index": "키보드 <kbd>Tab</kbd> 탐색에서 링크의 순서를 지정합니다.",
     replace: "내부 이동 시 브라우저 방문 기록의 현재 항목을 교체합니다.",
     "#content": "링크 상태를 받아 실제 링크 콘텐츠를 구성합니다.",
   },
@@ -134,7 +134,7 @@ const guideNotes: Readonly<Record<string, Notes>> = {
     "revalidate-on": "검증을 마친 값을 다시 검사할 상호작용을 지정합니다.",
     "map-submit-error": "제출 시 발생한 오류를 폼에서 표시할 문제로 변환합니다.",
     "prepare-submission": "폼이 제출할 값을 수집하기 전에 컨트롤 상태를 정리하는 함수를 등록합니다.",
-    "label-mode": "레이블을 단일 입력의 for, 접근성 참조 또는 필드셋의 legend로 연결합니다.",
+    "label-mode": "레이블을 단일 입력의 `for`, 접근성 참조 또는 필드셋의 `legend`로 연결합니다.",
     "#message": "필드 상태를 받아 메시지 또는 오류 설명을 렌더링합니다.",
     select: "폼이나 필드 상태에서 구독할 부분을 고르는 함수를 지정합니다.",
     equals: "이전 구독값과 새 구독값이 같은지 비교하는 함수를 지정합니다.",
@@ -206,7 +206,7 @@ const guideNotes: Readonly<Record<string, Notes>> = {
   "radio-group": { "#optionLabel": "라디오 옵션의 레이블을 직접 렌더링합니다." },
   "scroll-area": {
     "viewport-id": "스크롤 뷰포트의 DOM id를 지정합니다.",
-    tabindex: "스크롤 뷰포트의 키보드 Tab 순서를 지정합니다.",
+    tabindex: "스크롤 뷰포트의 키보드 <kbd>Tab</kbd> 순서를 지정합니다.",
     refresh: "스크롤 위치와 뷰포트 크기, 경계 상태를 다시 읽습니다.",
     state: "페이드 표시를 계산하는 데 사용할 스크롤 상태를 전달합니다.",
     viewport: "스크롤 크기와 위치를 기준으로 삼을 뷰포트 요소를 지정합니다.",
@@ -219,12 +219,12 @@ const guideNotes: Readonly<Record<string, Notes>> = {
   },
   sheet: panel,
   slider: {
-    "page-step": "키보드 Page Up 또는 Page Down을 한 번 누를 때 값을 변경할 크기를 지정합니다.",
+    "page-step": "키보드 <kbd>Page Up</kbd> 또는 <kbd>Page Down</kbd>을 한 번 누를 때 값을 변경할 크기를 지정합니다.",
     role: "슬라이더가 보조 기술에 노출할 역할을 지정합니다.",
   },
   "spin-button": {
     ...typedDraft,
-    page: "Page Up 또는 Page Down으로 값을 조작할 때 적용할 변경 폭을 지정합니다.",
+    page: "<kbd>Page Up</kbd> 또는 <kbd>Page Down</kbd>으로 값을 조작할 때 적용할 변경 폭을 지정합니다.",
     parse: "편집 중인 문자열을 확정할 숫자 값으로 해석합니다.",
   },
   "tags-input": {
@@ -253,7 +253,7 @@ const guideNotes: Readonly<Record<string, Notes>> = {
     "max-visible": "동시에 표시할 알림의 최대 개수를 지정합니다.",
     hotkey: "알림 영역으로 이동하는 키 조합을 지정합니다.",
     "pause-on-window-blur": "브라우저 창이 포커스를 잃는 동안 자동 닫기 시간을 일시 정지합니다.",
-    "dismiss-on-escape": "Escape를 누르면 알림을 닫습니다.",
+    "dismiss-on-escape": "<kbd>Escape</kbd>를 누르면 알림을 닫습니다.",
     "swipe-direction": "알림을 밀어 닫을 수 있는 방향을 지정합니다.",
     "swipe-threshold": "알림을 밀어 닫는 동작을 확정하기 위한 이동 거리 기준입니다.",
     "@update:toasts": "알림의 추가나 닫기가 반영된 새 목록을 전달합니다.",
@@ -334,7 +334,7 @@ const componentNotes: Readonly<Record<string, Notes>> = {
   CarouselIndicator: { value: "이 인디케이터를 누를 때 이동할 슬라이드의 식별자를 지정합니다." },
   DateFieldCell: { value: "달력 셀이 나타내는 날짜를 지정합니다." },
   DateFieldMonthCell: { value: "월 셀이 나타내는 연도와 월을 지정합니다." },
-  DateFieldValue: { value: "표시할 확정 날짜를 연결합니다. null이면 안내 문구를 표시합니다." },
+  DateFieldValue: { value: "표시할 확정 날짜를 연결합니다. `null`이면 안내 문구를 표시합니다." },
   DateRangeFieldCell: { value: "날짜 범위의 끝점으로 선택할 수 있는 날짜 셀 값을 지정합니다." },
   DateRangeFieldMonthCell: { value: "날짜 범위에서 월 셀이 나타내는 연도와 월을 지정합니다." },
   DateRangeFieldValue: { value: "시작일과 종료일로 구성된 확정 날짜 범위를 표시합니다." },

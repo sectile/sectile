@@ -13,9 +13,17 @@
 
 ## 커스텀 컴포넌트의 공용 스타일
 
-`defineStyleRecipe`로 템플릿 슬롯을 `button`, `field`, `selection-panel`, `choice-row`, `overlay-surface`의 공개 역할과 슬롯에 연결한다. 역할이 제공하는 속성을 실제 DOM 요소에 `v-bind`하고 `@connextable/ui/styles.css`를 로드하면 기본 컴포넌트와 같은 규칙이 적용된다. `defineComponentContract`의 `style` 기능으로 선언한 슬롯에 필요한 레시피를 타입 검사한다. 고유 레이아웃에는 로컬 슬롯을 사용하고 `styleTokens`에서 역할에 맞는 값을 선택한다.
+1. `defineStyleRecipe`에서 템플릿 슬롯을 `button`, `field`, `selection-panel`, `choice-row`, `overlay-surface` 역할에 연결한다.
+2. 레시피 속성을 DOM 요소에 `v-bind`하고 `@connextable/ui/styles.css`를 불러온다.
+3. `defineComponentContract`의 `style`로 슬롯과 레시피를 타입 검사한다. 고유 배치는 로컬 슬롯과 `styleTokens`로 구성한다.
 
-버튼 루트는 `disabled`, `readonly`, `pending`, `selected`를, 필드 루트는 `disabled`, `readonly`, `invalid`, `open`을, 선택 행 루트는 `disabled`, `readonly`, `selected`, `highlighted`를 받는다. 상태를 결정하는 컴포넌트가 같은 값으로 레시피, 네이티브 속성, ARIA 속성을 연결한다. 오버레이의 표시 여부와 포커스는 오버레이 동작이 관리한다.
+| 루트 | 상태 |
+| --- | --- |
+| 버튼 | `disabled`, `readonly`, `pending`, `selected` |
+| 필드 | `disabled`, `readonly`, `invalid`, `open` |
+| 선택 행 | `disabled`, `readonly`, `selected`, `highlighted` |
+
+상태를 결정하는 컴포넌트가 같은 값으로 레시피, 네이티브 속성, ARIA 속성을 연결한다. 오버레이 동작은 표시 여부와 포커스를 관리한다.
 
 라이브러리의 호버와 누름 스타일은 `:not(:--ui-feedback-suppressed)`로 선택, 비활성, 읽기 전용, 처리 중 상태를 공통으로 처리한다. 빌드는 이 선택자를 네이티브 속성과 Sectile의 상태를 포함하는 표준 CSS로 변환한다. 새 컨트롤에서는 선택과 호버, 선택과 키보드 포커스, 선택과 비활성이 겹치는 경우를 확인한다.
 

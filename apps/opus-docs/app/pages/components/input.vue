@@ -27,7 +27,7 @@ definePageMeta({
       <PlaygroundExample
         id="input-leading"
         title="입력 앞뒤에 고정 텍스트 붙이기"
-        description="leading과 trailing 슬롯으로 고정 접두사와 접미사를 배치합니다. v-model에는 입력한 값만 들어갑니다."
+        description="leading과 trailing에 고정 텍스트를 두고, v-model에는 입력값만 담습니다."
         :source="inputLeadingSource"
       >
         <InputLeadingExample />
@@ -49,13 +49,13 @@ definePageMeta({
         <InputStatesExample />
       </PlaygroundExample>
       <PlaygroundExample id="input-long" title="긴 입력에서 아이콘과 지우기 버튼 배치"
-        description="icon으로 입력 앞에 아이콘을 표시합니다. 긴 값이 입력 안에서 스크롤되어도 아이콘과 지우기 버튼의 위치는 유지됩니다." :source="InputLongValueExampleSource">
+        description="입력값이 가로로 스크롤되어도 아이콘과 지우기 버튼은 제자리에 남습니다." :source="InputLongValueExampleSource">
         <InputLongValueExample />
       </PlaygroundExample>
       <InputFormExample
         id="input-form"
         title="입력값 제출"
-        description="UIFormField에 name을 지정합니다. 제출 핸들러의 values에서 해당 이름으로 입력값을 읽습니다."
+        description="FormField의 name으로 제출값을 읽습니다."
         :source="formSource"
       />
     </PlaygroundExampleSection>

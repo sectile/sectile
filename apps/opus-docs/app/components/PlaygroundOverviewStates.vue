@@ -23,8 +23,8 @@ const selected = ref<string | null>("active");
         <h3>입력 상태</h3>
         <div class="design-states__samples">
           <div class="ui-field design-states__field">
-            <label for="design-state-focus">기본과 포커스</label>
-            <UIInput id="design-state-focus" v-model="normal" size="sm" placeholder="Tab 키로 포커스" />
+            <label for="design-state-focus">기본과 포커스 (<kbd>Tab</kbd>)</label>
+            <UIInput id="design-state-focus" v-model="normal" size="sm" />
           </div>
           <div class="ui-field design-states__field">
             <label for="design-state-readonly">읽기 전용</label>

@@ -69,13 +69,13 @@ definePageMeta({
       <RequiredFieldExample
         id="required-field"
         title="필수 필드"
-        description="UIFormField에 required를 지정합니다. 값을 비워 두고 제출하면 해당 필드에 오류가 표시됩니다."
+        description="required 필드를 비워 두고 제출하면 해당 필드에 오류를 표시합니다."
         :source="requiredSource"
       />
       <FormFieldGroupExample
         id="FormFieldGroup"
         title="여러 입력을 객체 값으로 묶기"
-        description="field에 그룹 객체의 키를 전달합니다. 개별 입력이 바뀌면 그룹 객체가 갱신되며, 제출할 때도 같은 그룹 이름 아래 값이 묶입니다."
+        description="field를 그룹 객체의 키에 연결합니다. 제출값도 같은 그룹 아래에 묶입니다."
         :source="fieldGroupSource"
       />
       <FormFieldGroupModelsExample
@@ -105,7 +105,7 @@ definePageMeta({
       <PlaygroundExample
         id="FormReset"
         title="폼 값을 초기 상태로 되돌리기"
-        description="FormReset으로 폼을 초기화합니다. 제어하는 입력값은 폼의 reset 이벤트에서 초기값으로 되돌립니다."
+        description="FormReset으로 초기화하고, 외부에서 제어하는 값은 reset 이벤트에서 되돌립니다."
         :source="resetSource"
       >
         <FormResetExample />
@@ -115,19 +115,19 @@ definePageMeta({
       <CompositeFieldsExample
         id="composite-fields"
         title="복합 입력을 검증하고 제출하기"
-        description="복합 입력마다 필수 조건을 적용합니다. 조건을 모두 충족하면 각 필드 이름으로 값을 제출하고, 초기화하면 입력 상태를 기본값으로 되돌립니다."
+        description="필수값을 검증해 필드 이름으로 제출하고, 초기화하면 기본값으로 돌아갑니다."
         :source="compositeFieldsSource"
       />
       <FormSchemaExample
         id="form-schema"
         title="스키마 검증"
-        description="스키마가 입력한 문자열을 숫자로 변환합니다. onSubmit의 values.quantity는 변환된 숫자입니다."
+        description="스키마가 변환한 숫자를 submit:form 컨텍스트의 value.quantity에서 받습니다."
         :source="schemaSource"
       />
       <DynamicFieldsExample
         id="dynamic-fields"
         title="동적 필드"
-        description="입력 이름에 배열의 키와 현재 인덱스를 지정합니다. 등록된 필드만 검증하고, 제출값은 해당 배열 키에서 순서대로 읽습니다."
+        description="배열 키와 인덱스로 등록된 필드를 검증하고 제출값을 배열로 받습니다."
         :source="dynamicFieldsSource"
       />
       <PlaygroundExample
@@ -138,15 +138,15 @@ definePageMeta({
       >
         <FormSummaryExample />
       </PlaygroundExample>
-      <FormServerErrorExample id="form-server-error" title="제출 실패를 알리고 다시 시도하기" description="제출에 실패하면 FormSummary에 오류를 표시합니다. 입력값을 유지하면서 제출을 다시 시도할 수 있습니다." :source="FormServerErrorExampleSource"
+      <FormServerErrorExample id="form-server-error" title="제출 실패를 알리고 다시 시도하기" description="FormSummary에 실패를 표시하고 입력값을 유지해 재시도할 수 있게 합니다." :source="FormServerErrorExampleSource"
       />
-      <PlaygroundExample id="form-revalidate" title="검증 시점" description="필드의 validate에 검증 함수를 전달합니다. 입력을 벗어날 때 유효성을 검사하고, 입력값을 고치면 오류를 다시 평가합니다." :source="FormRevalidationExampleSource">
+      <PlaygroundExample id="form-revalidate" title="검증 시점" description="필드를 벗어날 때 검사하고 오류가 난 값을 수정하면 다시 검사합니다." :source="FormRevalidationExampleSource">
         <FormRevalidationExample />
       </PlaygroundExample>
     </PlaygroundExampleSection>
     <PlaygroundExampleSection id="composition-and-extension" title="조합과 확장">
       <CustomFormControlExample id="FormControl" title="사용자 정의 입력을 폼에 연결하기"
-        description="FormControl의 get-value로 현재 입력값을 읽고 reset으로 초기값을 복원합니다. 읽기 전용과 비활성 상태는 부모 필드에서 제어할 수 있습니다."
+        description="get-value로 현재 값을 읽고 reset으로 초기값을 복원합니다. 입력 상태는 부모 필드에서 받습니다."
         :source="customControlSource"
       />
       <p id="custom-component-handlers">

@@ -62,7 +62,7 @@ definePageMeta({
       <PlaygroundExample
         id="checkbox-select-all"
         title="전체 선택"
-        description="전체 선택 체크박스를 개별 체크 상태에 연결합니다. 일부만 선택됐을 때는 전체 선택에 혼합 상태를 표시합니다."
+        description="개별 선택값을 전체 선택에 연결하고 일부만 선택되면 혼합 상태를 표시합니다."
         :source="selectAllSource"
       >
         <CheckboxSelectAllExample />

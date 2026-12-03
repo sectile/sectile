@@ -72,7 +72,7 @@ const appearanceExamples = [
       <PlaygroundExample
         id="select-content-scroll"
         title="긴 옵션 목록"
-        description="긴 선택 목록은 팝업 안에서 스크롤합니다. 키보드로 탐색하거나 End 키로 목록 끝으로 이동할 수 있습니다."
+        description="팝업 안에서 목록을 스크롤하고 <kbd>End</kbd>로 마지막 항목까지 이동합니다."
         :source="scrollSource"
       >
         <SelectContentScrollExample />

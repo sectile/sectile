@@ -5,14 +5,14 @@ import { computed, useId, useTemplateRef } from "vue"
 
 const targets = [
   {
-    label: "캔버스", side: "start", width: "14rem", icon: Frame,
+    label: "캔버스", side: "start", width: "min(14rem, 70%)", icon: Frame,
     properties: [
       { label: "크기", value: "1080 × 1350 px" },
       { label: "배경", value: "아이보리" },
     ],
   },
   {
-    label: "제목 레이어", side: "end", width: "19rem", icon: Type,
+    label: "제목 레이어", side: "end", width: "min(19rem, 90%)", icon: Type,
     properties: [
       { label: "글꼴", value: "Pretendard Bold" },
       { label: "글자 크기", value: "72 px" },
@@ -31,7 +31,7 @@ const style = computed(() => {
   const target = active.value?.value
   if (!target) return
   const inset = target.side === "start" ? "insetInlineStart" : "insetInlineEnd"
-  return { [inset]: 0, inlineSize: `min(100%, ${target.width})` }
+  return { [inset]: 0, inlineSize: target.width }
 })
 
 const triggers = targets.map(target => ({

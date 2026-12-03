@@ -15,7 +15,7 @@ const positionNotes: Readonly<Record<string, string>> = {
   shift: "팝업을 열린 방향에 수직인 축에서 이동해 경계 안에 맞춥니다. 이 옵션은 avoid-collisions의 이동 설정을 덮어씁니다.",
   "arrow-padding": "팝업 화살표가 팝업 양 끝에 닿지 않도록 여백을 픽셀로 지정합니다.",
   "hide-when-detached": "기준 요소가 보이는 영역을 벗어났을 때 팝업을 숨깁니다.",
-  strategy: "팝업을 배치할 CSS 위치 지정 방식을 absolute 또는 fixed로 선택합니다.",
+  strategy: "팝업을 배치할 CSS 위치 지정 방식을 `absolute` 또는 `fixed`로 선택합니다.",
   tracking: "스크롤이나 크기 변경에 맞춰 팝업 위치를 다시 계산하는 방식을 지정합니다.",
 };
 
@@ -50,7 +50,7 @@ const sharedNotes: Readonly<Record<string, string>> = {
   eligible: "이동하거나 선택할 수 있는 후보를 제한하는 조건을 지정합니다.",
   selectable: "항목 식별자와 리프 여부를 받아 해당 항목을 선택할 수 있는지 판단합니다.",
   items: "선택 그룹에 포함할 항목의 식별자 목록을 지정합니다.",
-  "is-item-disabled": "콜백이 true를 반환한 항목을 비활성화합니다.",
+  "is-item-disabled": "콜백이 `true`를 반환한 항목을 비활성화합니다.",
   "text-value": "텍스트 기반 항목 탐색과 필터링에 사용할 값을 지정합니다.",
   boundary: "키보드로 이동하다 가장자리에 도달했을 때 멈추거나 순환하는 방식을 지정합니다.",
   "max-scan": "탐색 시 적합한 항목을 찾기 위해 검사할 최대 후보 수를 지정합니다.",
@@ -112,8 +112,8 @@ const overlayNotes: Readonly<Record<string, string>> = {
   "auto-focus": "팝업이 열릴 때 내부로 포커스를 자동으로 옮길지 지정합니다.",
   "restore-focus": "팝업이 닫힐 때 이전 포커스로 돌아갈지 지정합니다.",
   "restore-focus-target": "팝업이 닫힐 때 포커스를 돌려줄 요소를 지정합니다.",
-  "trap-focus": "팝업이 열려 있는 동안 Tab 이동을 내부에 가둡니다.",
-  "close-on-escape": "Escape를 누르면 팝업을 닫습니다.",
+  "trap-focus": "팝업이 열려 있는 동안 <kbd>Tab</kbd> 이동을 내부에 가둡니다.",
+  "close-on-escape": "<kbd>Escape</kbd>를 누르면 팝업을 닫습니다.",
   "close-on-interact-outside": "팝업 바깥을 조작하면 팝업을 닫습니다.",
   "interact-outside-exclusions": "팝업 바깥에 있어도 닫기 조건에서 제외할 요소를 지정합니다.",
   "unmount-on-exit": "팝업이 닫힌 뒤 콘텐츠를 DOM에서 제거할지 지정합니다.",
@@ -157,13 +157,13 @@ const dateNotes: Readonly<Record<string, string>> = {
   native: "브라우저의 네이티브 날짜 입력을 사용합니다.",
   min: "선택하거나 확정할 수 있는 가장 이른 날짜를 지정합니다.",
   max: "선택하거나 확정할 수 있는 가장 늦은 날짜를 지정합니다.",
-  unavailable: "콜백이 true를 반환한 날짜를 선택 불가로 표시합니다.",
+  unavailable: "콜백이 `true`를 반환한 날짜를 선택 불가로 표시합니다.",
 };
 
 const dateTimeNotes: Readonly<Record<string, string>> = {
   min: "확정할 수 있는 가장 이른 날짜와 시각을 지정합니다.",
   max: "확정할 수 있는 가장 늦은 날짜와 시각을 지정합니다.",
-  unavailable: "콜백이 true를 반환한 날짜와 시각 조합의 확정을 막습니다.",
+  unavailable: "콜백이 `true`를 반환한 날짜와 시각 조합의 확정을 막습니다.",
   "min-date": dateNotes.min!,
   "max-date": dateNotes.max!,
   "date-unavailable": dateNotes.unavailable!,

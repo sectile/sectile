@@ -1,5 +1,9 @@
 <template>
-  <UITooltip text="키보드 단축키 ⌘K" side="top">
-    <template #trigger><UIButton variant="outline">검색</UIButton></template>
+  <UITooltip side="top">
+    <UITooltipTrigger as-child><UIButton variant="outline">검색</UIButton></UITooltipTrigger>
+    <UITooltipContent>
+      <UITooltipArrow />
+      키보드 단축키 <kbd>⌘+K</kbd>
+    </UITooltipContent>
   </UITooltip>
 </template>

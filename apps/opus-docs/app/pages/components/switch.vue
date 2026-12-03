@@ -36,7 +36,7 @@ definePageMeta({
         <SwitchReadonlyExample />
       </PlaygroundExample>
       <PlaygroundExample id="switch-default" title="초기값"
-        description="v-model에 연결한 상태를 true로 시작하면 스위치가 처음부터 켜져 있습니다." :source="SwitchDefaultExampleSource">
+        description="`v-model`에 연결한 상태를 `true`로 시작하면 스위치가 처음부터 켜져 있습니다." :source="SwitchDefaultExampleSource">
         <SwitchDefaultExample />
       </PlaygroundExample>
       <PlaygroundExample id="switch-disabled" title="비활성"

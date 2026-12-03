@@ -268,7 +268,7 @@ watch([board, styles, specimen], ([container, library, sample]) => {
 <template>
   <section class="playground-visual-states" aria-labelledby="visual-states">
     <h3 id="visual-states" data-playground-heading tabindex="-1">{{ specimen?.keyboardScroll ? "키보드 스크롤" : specimen?.root.matches(measurement) ? "표시 스타일" : "인터랙션 스타일" }}</h3>
-    <p v-if="specimen?.keyboardScroll">Tab으로 위 예제의 스크롤 영역에 들어간 뒤 방향키로 내용을 탐색할 수 있습니다.</p>
+    <p v-if="specimen?.keyboardScroll"><kbd>Tab</kbd>으로 위 예제의 스크롤 영역에 들어간 뒤 <kbd>방향키</kbd>로 내용을 탐색할 수 있습니다.</p>
     <div v-else ref="board" class="playground-visual-states__grid" :data-roomy="specimen?.root.matches(roomyControl) || undefined"
       :data-count="displayedVariants.length">
       <figure v-for="variant in displayedVariants" :key="variant.key" class="playground-visual-states__card">

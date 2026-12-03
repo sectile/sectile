@@ -32,7 +32,7 @@ definePageMeta({
       <PlaygroundExample
         id="spinner-wave"
         title="웨이브"
-        description="variant를 wave로 지정하면 버튼에 쓰이는 막대형 로딩 표시를 사용할 수 있습니다."
+        description="`variant`를 `wave`로 지정하면 버튼에 쓰이는 막대형 로딩 표시를 사용할 수 있습니다."
         :source="waveSource"
       >
         <SpinnerWaveExample />
