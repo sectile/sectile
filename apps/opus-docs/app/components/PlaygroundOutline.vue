@@ -1,29 +1,28 @@
 <script setup lang="ts">
-import { defineComponentHandlers, useScrollArea, useScrollSpy } from "@connextable/ui";
-import { computed, ref, shallowRef, useTemplateRef, watch } from "vue";
+import { useScrollArea, useScrollSpy } from "@connextable/ui";
+import { ChevronDown } from "@lucide/vue";
+import { computed, ref, shallowRef, useId, useTemplateRef, watch } from "vue";
+import { PlaygroundOutlineLinks, usePlaygroundOutline, type PlaygroundOutlineHeading } from "~/utils/playground-outline";
 
 const props = defineProps<{ content: HTMLElement | null }>();
+const route = useRoute();
+const initial = usePlaygroundOutline();
+if (import.meta.server) initial.value = { path: route.path, headings: [] };
 const headingSelector = "[data-playground-heading][id]";
-const headings = shallowRef<{ element: HTMLElement; id: string; text: string; level: number }[]>([]);
-const outline = useTemplateRef<HTMLDivElement>("outline");
+const headings = shallowRef<(PlaygroundOutlineHeading & { element: HTMLElement })[]>();
+const renderedHeadings = computed(() => headings.value ?? (initial.value?.path === route.path ? initial.value.headings : []));
 const scroller = useTemplateRef<HTMLDivElement>("scroller");
 const { scrollToElement } = useScrollArea(scroller);
-const list = useTemplateRef<HTMLUListElement>("list");
-const narrow = ref(false);
+const entries = useTemplateRef<HTMLDivElement>("entries");
+const contentId = useId();
 const expanded = ref(false);
-const outlineHandlers = defineComponentHandlers("Disclosure", {
-  "onUpdate:modelValue"(open) {
-    expanded.value = open;
-  },
-});
-const route = useRoute();
 const rail = shallowRef<{
   path: string;
   length: number;
   indicatorLength: number;
   segments: Map<string, { start: number; end: number }>;
 }>();
-const { activeId, sectionProgress, markTarget } = useScrollSpy(headings, { content: () => props.content, trackHash: true });
+const { activeId, sectionProgress, markTarget } = useScrollSpy(() => headings.value ?? [], { content: () => props.content, trackHash: true });
 const indicatorStyle = computed(() => {
   if (!rail.value || !activeId.value) return;
   const { length, indicatorLength, segments } = rail.value;
@@ -47,7 +46,7 @@ function onOutlineClick(event: MouseEvent, id: string) {
 
 watch(() => props.content, (content, _previous, onCleanup) => {
   if (!content) {
-    headings.value = [];
+    headings.value = undefined;
     return;
   }
   const collectHeadings = () => {
@@ -73,11 +72,11 @@ watch(() => props.content, (content, _previous, onCleanup) => {
 }, { flush: "post", immediate: true });
 
 function measureRail() {
-  if (!list.value) {
+  if (!entries.value) {
     rail.value = undefined;
     return;
   }
-  const rows = Array.from(list.value.querySelectorAll<HTMLAnchorElement>("a"), link => ({
+  const rows = Array.from(entries.value.querySelectorAll<HTMLAnchorElement>("a"), link => ({
     id: link.getAttribute("href")!.slice(1),
     x: link.offsetLeft + 1,
     top: link.offsetTop,
@@ -114,7 +113,7 @@ function measureRail() {
   rail.value = length > 0 ? { path: path.join(" "), length, indicatorLength: length / rows.length, segments } : undefined;
 }
 
-watch(list, (element, _previous, onCleanup) => {
+watch(entries, (element, _previous, onCleanup) => {
   measureRail();
   if (!element) return;
   const resize = new ResizeObserver(measureRail);
@@ -125,59 +124,39 @@ watch(headings, measureRail, { flush: "post" });
 
 watch(activeId, () => {
   const viewport = scroller.value;
-  const link = list.value?.querySelector<HTMLAnchorElement>('[aria-current="location"]');
+  const link = entries.value?.querySelector<HTMLAnchorElement>('[aria-current="location"]');
   if (!viewport || !link || viewport.scrollHeight <= viewport.clientHeight) return;
   const visible = viewport.getBoundingClientRect();
   const target = link.getBoundingClientRect();
   if (target.top >= visible.top && target.bottom <= visible.bottom) return;
   scrollToElement(link, { axis: "vertical", align: "center", behavior: "smooth" });
 }, { flush: "post" });
-
-watch(outline, (element, _, onCleanup) => {
-  const layout = element?.parentElement;
-  if (!element || !layout) return;
-  const measure = () => {
-    narrow.value = getComputedStyle(element).getPropertyValue("--playground-outline-layout").trim() === "disclosure";
-  };
-  measure();
-  const observer = new ResizeObserver(measure);
-  observer.observe(layout);
-  onCleanup(() => observer.disconnect());
-}, { flush: "post" });
 </script>
 
 <template>
-  <div ref="outline" class="playground-outline" :data-compact="narrow || undefined">
-    <nav v-if="headings.length" :key="route.path" aria-label="이 페이지">
+  <div class="playground-outline">
+    <nav :key="route.path" aria-label="이 페이지" :data-playground-outline-empty="renderedHeadings.length ? undefined : ''">
       <h2 id="playground-outline-title" class="playground-outline__title">이 페이지</h2>
-      <UIDisclosure class="playground-outline__disclosure" :model-value="!narrow || expanded" v-bind="outlineHandlers">
-        <UIDisclosureTrigger class="playground-outline__toggle" size="sm" variant="ghost">
+      <div class="playground-outline__disclosure">
+        <UIButton class="playground-outline__toggle ui-opening-trigger" size="sm" variant="ghost"
+          :aria-expanded="expanded" :aria-controls="contentId" @click="expanded = !expanded">
           이 페이지
-        </UIDisclosureTrigger>
-        <UIDisclosureContent flush>
-          <div ref="scroller" class="playground-outline__scroller">
-            <div class="playground-outline__entries">
-              <svg v-if="rail" class="playground-outline__rail" aria-hidden="true">
-                <path :d="rail.path" class="playground-outline__track" />
-                <path v-if="indicatorStyle" :d="rail.path" class="playground-outline__indicator" :style="indicatorStyle" />
-              </svg>
-              <ul ref="list">
-                <li
-                  v-for="heading in headings"
-                  :key="heading.id"
-                  :style="{ '--outline-depth': heading.level - 2 }"
-                >
-                  <a
-                    :href="`#${heading.id}`"
-                    :aria-current="activeId === heading.id ? 'location' : undefined"
-                    @click="onOutlineClick($event, heading.id)"
-                  >{{ heading.text }}</a>
-                </li>
-              </ul>
+          <template #trailing><span class="ui-inset-icon" aria-hidden="true"><ChevronDown class="ui-opening-chevron" /></span></template>
+        </UIButton>
+        <div :id="contentId" class="playground-outline__content" :data-expanded="expanded || undefined">
+          <div class="playground-outline__clip">
+            <div ref="scroller" class="playground-outline__scroller">
+              <div ref="entries" class="playground-outline__entries">
+                <svg v-if="rail" class="playground-outline__rail" aria-hidden="true">
+                  <path :d="rail.path" class="playground-outline__track" />
+                  <path v-if="indicatorStyle" :d="rail.path" class="playground-outline__indicator" :style="indicatorStyle" />
+                </svg>
+                <PlaygroundOutlineLinks :headings="renderedHeadings" :active-id="activeId ?? undefined" @select="onOutlineClick" />
+              </div>
             </div>
           </div>
-        </UIDisclosureContent>
-      </UIDisclosure>
+        </div>
+      </div>
     </nav>
   </div>
 </template>
@@ -193,6 +172,10 @@ watch(outline, (element, _, onCleanup) => {
   flex: 1;
   flex-direction: column;
   min-inline-size: 0;
+}
+
+.playground-outline nav[data-playground-outline-empty] {
+  display: none;
 }
 
 .playground-outline__title {
@@ -216,7 +199,7 @@ watch(outline, (element, _, onCleanup) => {
 }
 
 .playground-outline__entries,
-.playground-outline ul {
+.playground-outline :deep(ul) {
   position: relative;
 }
 
@@ -239,17 +222,17 @@ watch(outline, (element, _, onCleanup) => {
   stroke-linecap: round;
 }
 
-.playground-outline ul {
+.playground-outline :deep(ul) {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.playground-outline li {
+.playground-outline :deep(li) {
   padding-inline-start: calc(var(--outline-depth) * var(--ui-space-md));
 }
 
-.playground-outline a {
+.playground-outline :deep(a) {
   display: block;
   padding: 0.3125rem var(--ui-space-xs) 0.3125rem var(--ui-space-md);
   color: var(--ui-color-text-muted);
@@ -260,16 +243,16 @@ watch(outline, (element, _, onCleanup) => {
   transition: color var(--ui-motion-fast) var(--ui-ease-out);
 }
 
-.playground-outline a:is(:hover, [aria-current]) {
+.playground-outline :deep(a:is(:hover, [aria-current])) {
   color: var(--ui-color-accent);
 }
 
-.playground-outline a:focus-visible {
+.playground-outline :deep(a:focus-visible) {
   outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
   outline-offset: var(--ui-focus-ring-offset);
 }
 
-.playground-outline[data-compact] {
+@container playground-document (inline-size < 65rem) {
   .playground-outline__title {
     display: none;
   }
@@ -279,7 +262,7 @@ watch(outline, (element, _, onCleanup) => {
     border-radius: var(--ui-radius-md);
   }
 
-  .playground-outline__toggle {
+  .playground-outline .playground-outline__toggle {
     display: flex;
     inline-size: 100%;
     padding-inline-start: var(--ui-space-md);
@@ -294,6 +277,22 @@ watch(outline, (element, _, onCleanup) => {
 
   .playground-outline__scroller {
     max-block-size: min(40dvh, 16rem);
+  }
+
+  .playground-outline__content {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition: grid-template-rows var(--ui-motion-standard) var(--ui-ease-out);
+  }
+
+  .playground-outline__content:not([data-expanded]) {
+    visibility: hidden;
+    grid-template-rows: 0fr;
+  }
+
+  .playground-outline__clip {
+    min-block-size: 0;
+    overflow: hidden;
   }
 }
 </style>

@@ -62,6 +62,26 @@ let checkedDeclaredMembers = 0;
 const componentOrder = componentNavigation.flatMap(group => [...group.slugs]);
 const layoutOrder = layoutNavigation.flatMap(group => [...group.slugs]);
 
+function hasDescriptionText(html: string) {
+  return html.replace(/<!--[\s\S]*?-->|<[^>]+>/g, "").trim().length > 0;
+}
+
+function checkDocumentShell(path: string, html: string) {
+  if (!/<button\b[^>]*\saria-controls="docs-section-sidebar"/.test(html) || !html.includes('id="docs-section-sidebar"')) {
+    failures.push(`${path} has no initial sidebar toggle with a navigation target`);
+  }
+
+  const headings = [...html.matchAll(/<h[1-6]\b(?=[^>]*\bdata-playground-heading\b)[^>]*\sid="([^"]+)"/g)]
+    .map(([, id]) => id);
+  if (!headings.length) return;
+  const outline = /<nav\b([^>]*\saria-label="이 페이지"[^>]*)>([\s\S]*?)<\/nav>/.exec(html);
+  const links = [...(outline?.[2] ?? "").matchAll(/<a\b[^>]*\shref="#([^"]+)"/g)].map(([, id]) => id);
+  if (!outline || outline[1]?.includes("data-playground-outline-empty") || links.length !== headings.length
+    || headings.some((id, index) => links[index] !== id)) {
+    failures.push(`${path} has no initial outline matching its document headings`);
+  }
+}
+
 async function checkInitialStyles(path: string, html: string) {
   const head = html.split("</head>", 1)[0] ?? "";
   const pageURL = new URL(path, origin);
@@ -88,6 +108,7 @@ async function check(slug: string) {
     const response = await fetch(new URL(path, origin));
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const html = await response.text();
+    checkDocumentShell(path, html);
     if (slug === "number-field") await checkInitialStyles(path, html);
     const ids = new Map<string, number>();
     for (const [, id] of html.matchAll(/\sid="([^"]+)"/g)) ids.set(id!, (ids.get(id!) ?? 0) + 1);
@@ -175,7 +196,7 @@ async function check(slug: string) {
     expectAnchor("declared-api", "link to the full API");
     if (!reference.includes(`href="${rootApi}"`)) failures.push(`${path} omits its API link ${rootApi}`);
     for (const [, description] of reference.matchAll(/<dd[^>]*>\s*<p[^>]*>([\s\S]*?)<\/p>/g)) {
-      if (!description?.trim()) failures.push(`${path} reference entry has no description`);
+      if (!hasDescriptionText(description!)) failures.push(`${path} reference entry has no description`);
     }
     if (sidebarLinks.some(([, , hash]) => hash)) failures.push(`${path} guide sidebar lists in-page anchors`);
     if (ids.has("parts")) {
@@ -215,6 +236,7 @@ async function checkApi(entry: { item: PublicApiItem; detail: PublicApiDetail })
     const response = await fetch(new URL(path, origin));
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const html = await response.text();
+    checkDocumentShell(path, html);
     const rendered = new Map([...html.matchAll(/data-api-name="([^"]+)"[^>]*>[\s\S]*?<\/dt><dd\b[^>]*>([\s\S]*?)<\/dd>/g)]
       .map(([, name, body]) => [name!, body!]));
     const codeSections = new Map([...html.matchAll(/<section\b[^>]*\baria-labelledby="(import|signature)"[^>]*>([\s\S]*?)<\/section>/g)]
@@ -238,7 +260,9 @@ async function checkApi(entry: { item: PublicApiItem; detail: PublicApiDetail })
     for (const { name } of [...detail.members ?? [], ...detail.methods ?? []]) {
       const body = rendered.get(name);
       if (body === undefined) failures.push(`${path} omits ${name}`);
-      else if (!/<p\b[^>]*>\s*[^<\s]+[\s\S]*?<\/p>/.test(body)) failures.push(`${path} has no description for ${name}`);
+      else if (![...body.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/g)].some(([, description]) => hasDescriptionText(description!))) {
+        failures.push(`${path} has no description for ${name}`);
+      }
       else checkedDeclaredMembers++;
     }
     const headings = [...html.matchAll(/<h2\b(?=[^>]*\bdata-playground-heading\b)[^>]*\sid="([^"]+)"/g)].map(([, id]) => id!);
@@ -259,6 +283,7 @@ async function checkIndexes() {
       continue;
     }
     const html = await response.text();
+    checkDocumentShell(path, html);
     const nav = /<nav\b[^>]*aria-label="문서 탐색"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? "";
     let previous = -1;
     for (const { path: target } of docsSections) {

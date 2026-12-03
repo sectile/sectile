@@ -4,7 +4,7 @@ import {
   DashboardSidebar as UIDashboardSidebar,
   OverflowText,
 } from "@connextable/ui";
-import { Blocks, BookOpen, Braces, LayoutDashboard, MonitorPlay, Palette } from "@lucide/vue";
+import { Blocks, BookOpen, Braces, LayoutDashboard, MonitorPlay, Palette, PanelLeftClose, PanelLeftOpen } from "@lucide/vue";
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
 import { catalogBySlug } from "~/data/catalog";
 import { relatedComponents } from "~/data/catalog-navigation";
@@ -23,11 +23,11 @@ const brandMark = `${baseURL}connextable-ui-icon.svg`;
 const brandWordmark = `${baseURL}connextable-ui-wordmark.png`;
 const documentContent = useTemplateRef<HTMLElement>("documentContent");
 const sidebar = useTemplateRef<InstanceType<typeof UIDashboardSidebar>>("sidebar");
-const sidebarToggleTarget = useTemplateRef<HTMLDivElement>("sidebarToggleTarget");
 const navbar = useTemplateRef<InstanceType<typeof UIDashboardNavbar>>("navbar");
 const appearance = ref<DocsAppearance>({ ...defaultDocsAppearance });
 const theme = computed(() => docsTheme(appearance.value));
 const { sidebarCollapsed } = useDocsPreferences(baseURL);
+const sidebarToggleLabel = computed(() => sidebarCollapsed.value ? "문서 탐색 펼치기" : "문서 탐색 접기");
 const sidebarHeight = ref<number>();
 const measuredStickyHeight = ref<number>();
 const mounted = ref(false);
@@ -130,8 +130,7 @@ onMounted(() => { mounted.value = true; });
     class="playground-dashboard" :data-docs-sidebar="appearance.sidebar"
     :style="sidebarHeight === undefined ? undefined : { '--playground-sidebar-height': `${sidebarHeight}px` }">
     <template #sidebar>
-      <UIDashboardSidebar ref="sidebar" label="문서 탐색" class="docs-section-sidebar"
-        :toggle-target="sidebarToggleTarget" :toggle-button-style="docsHeaderButton">
+      <UIDashboardSidebar id="docs-section-sidebar" ref="sidebar" label="문서 탐색" class="docs-section-sidebar">
         <template #header>
           <UIAnchor class="playground-brand" to="/">
             <img class="playground-brand__wordmark" :src="brandWordmark" alt="Connextable UI" width="960" height="102" />
@@ -153,7 +152,9 @@ onMounted(() => { mounted.value = true; });
       <template #header>
         <UIDashboardNavbar ref="navbar" class="playground-navbar">
           <template #leading>
-            <div ref="sidebarToggleTarget" class="playground-sidebar-toggle" />
+            <UIButton class="playground-sidebar-toggle" v-bind="docsHeaderButton" layout="neutral-icon"
+              :icon="sidebarCollapsed ? PanelLeftOpen : PanelLeftClose" :label="sidebarToggleLabel" :title="sidebarToggleLabel"
+              :aria-expanded="!sidebarCollapsed" aria-controls="docs-section-sidebar" @click="sidebarCollapsed = !sidebarCollapsed" />
           </template>
           <nav aria-label="현재 위치" class="playground-location ui-control-text" data-ui-control-size="sm">
             <UIAnchor v-if="route.path !== section.path" :to="section.path">{{ section.title }}</UIAnchor>
@@ -211,8 +212,10 @@ onMounted(() => { mounted.value = true; });
 
 <style>
 html {
+  --playground-section-title-size: clamp(1.375rem, 1.15rem + 0.8vw, 1.625rem);
+  --playground-section-title-weight: 750;
   --playground-section-title-tracking: -0.025em;
-  --playground-example-title-size: clamp(var(--ui-font-size-lg), 2vw, 1.375rem);
+  --playground-example-title-size: var(--ui-font-size-lg);
   --playground-content-padding-inline: clamp(var(--ui-space-xl), 4vw, 3rem);
   --playground-sticky-height: calc(3.5rem + var(--ui-space-sm));
   scroll-padding-block-start: var(--playground-sticky-height);
@@ -355,7 +358,7 @@ body {
   --ui-dashboard-sidebar-background: var(--playground-navigation-surface);
 }
 
-.docs-panel-navigation .ui-dashboard-nav-group__label {
+.playground-main .docs-panel-navigation .ui-dashboard-nav-group__label {
   padding-inline: var(--ui-space-xs);
   color: var(--ui-color-accent);
   font-size: var(--ui-font-size-body-sm);
@@ -379,10 +382,6 @@ body {
 
 .playground-navbar {
   --ui-dashboard-bar-padding-inline: var(--ui-space-sm);
-}
-
-.playground-sidebar-toggle:empty {
-  inline-size: var(--ui-control-height-small);
 }
 
 .playground-document:focus {
@@ -509,8 +508,6 @@ body {
 /* Leave room for split previews, the outline, and their gutters. */
 @container playground-document (inline-size < 65rem) {
   .playground-document {
-    --playground-outline-layout: disclosure;
-
     grid-template:
       "header"
       "outline"
@@ -525,13 +522,15 @@ body {
   }
 }
 
+@container ui-dashboard (inline-size <= 42rem) {
+  .playground-navbar > .ui-dashboard-navbar__leading {
+    display: none;
+  }
+}
+
 @media (width <= 42rem) {
   html {
     --playground-sticky-height: calc(7rem + 2 * var(--ui-space-sm));
-  }
-
-  .playground-navbar > .ui-dashboard-navbar__leading:has(> .playground-sidebar-toggle:empty) {
-    display: none;
   }
 }
 </style>

@@ -16,8 +16,9 @@ defineProps<{ id: string; title: string }>();
 
 .playground-example-section__heading {
   margin: 0 0 calc(var(--ui-space-md) * 2);
-  font-size: clamp(1.25rem, 2.5vw, 1.625rem);
-  font-weight: 680;
+  font-size: var(--playground-section-title-size);
+  font-weight: var(--playground-section-title-weight);
   letter-spacing: var(--playground-section-title-tracking);
+  line-height: 1.3;
 }
 </style>
