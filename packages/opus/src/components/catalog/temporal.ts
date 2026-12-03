@@ -43,7 +43,7 @@ import { useScrollArea } from "../scroll/scroll-area-controller";
 import { provideTemporalEditingFormat, withTemporalEditing, withTemporalEditingFormat, withTemporalInputAppearance } from "./temporal-input";
 import {
   withCalendarDefaults, type CalendarFormComponent, type CalendarPickerOptions, type CalendarTimeModels,
-  type ComposedCalendarComponent, type RangeCalendarTimeModels,
+  type ComposedCalendarComponent, type RangeCalendarTimeModels, type TimeChoiceMode,
 } from "./temporal-composition";
 import {
   calendarPolicyProps, dateTimePickerPolicyProps,
@@ -155,7 +155,7 @@ const DayRangeField: CalendarFormComponent<typeof DateRangePickerRoot, DateRange
 });
 const UIDateTimePickerAnchor: typeof DateTimePickerAnchor = withClearableControl(DateTimePickerAnchor, "anchor");
 const DateTimePicker: typeof DateTimePickerRoot = withTemporalEditingFormat(withPickerInputPrecision(DateTimePickerRoot));
-type DateTimePickerOptions<Layout extends string> = CalendarPickerOptions & { timeChoices?: boolean; inputLayout?: Layout };
+type DateTimePickerOptions<Layout extends string> = CalendarPickerOptions & { timeChoices?: TimeChoiceMode; inputLayout?: Layout };
 type SingleDateTimePickerOptions = DateTimePickerOptions<"split" | "combined">;
 type RangeDateTimePickerOptions = DateTimePickerOptions<"summary" | "split"> & {
   summaryLayout?: "inline" | "stacked"; startLabel?: string; endLabel?: string;
@@ -179,12 +179,15 @@ function renderTimeItems(state: TimePickerColumnSlotProps) {
 function withStyledTimeChoices<Part extends Component>(part: Part): Part {
   return defineComponent({
     inheritAttrs: false,
-    setup(_, { attrs, slots }) {
+    props: { hourOnly: Boolean },
+    setup(props, { attrs, slots }) {
       const { locale } = useTemporalDisplay();
       return () => h(part, attrs, {
         default: (state: DateTimeTimeChoicesSlotProps) => slots.default?.(state) ?? (state.empty
           ? h("p", { role: "status" }, locale.value.startsWith("ko") ? "선택할 수 있는 시간이 없습니다." : "No available times.")
-          : state.columns.map(column => h(UITimePickerColumn, { key: column.part, part: column.part }, { default: renderTimeItems }))),
+          : state.columns
+            .filter(({ part }) => !props.hourOnly || part === "hour" || part === "dayPeriod")
+            .map(column => h(UITimePickerColumn, { key: column.part, part: column.part }, { default: renderTimeItems }))),
       });
     },
   }) as unknown as Part;

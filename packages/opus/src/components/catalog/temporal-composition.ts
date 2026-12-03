@@ -14,7 +14,7 @@ import { formatDateTimeFieldValue, type DateTimeFieldFormat, type DateTimeRange,
 import type { DateTimePickerPolicies } from "@sectile/temporal/date-time-picker";
 import type { DateTimeRangePickerPolicies } from "@sectile/temporal/date-time-range-picker";
 import type { TimeFieldPrecision, TimeValue } from "@sectile/temporal/time-field";
-import { computed, defineComponent, h, shallowRef, watch, type Component, type PropType } from "vue";
+import { computed, defineComponent, h, nextTick, shallowRef, Transition, watch, type Component, type PropType } from "vue";
 import { controlFlag, definedControlAttrs, inputStateAttrs } from "../control-attrs";
 import UIOpeningIcon from "../UIOpeningIcon.vue";
 import { provideCalendarDayLabel, withCalendarDayLabel } from "./calendar-day";
@@ -73,6 +73,8 @@ export type RangeCalendarTimeModels = CalendarTimeProps & {
 
 export type CalendarPickerOptions = { picker?: boolean; portal?: boolean };
 
+export type TimeChoiceMode = boolean | "hour";
+
 export type ComposedCalendarComponent<Root, Extra> = Root extends abstract new (...args: never[]) => infer Instance
   ? Instance extends { $props: infer Props }
     ? new () => Omit<Instance, "$props" | "$slots"> & {
@@ -102,6 +104,15 @@ function withDateTimeCalendarBounds(policies?: DateTimePolicies) {
     return { ...policies, date: { ...date, unavailable: () => true } };
   }
   return { ...policies, date: { ...date, min: start, max: end } };
+}
+
+async function retainTimePane(element: Element, done: () => void) {
+  element.setAttribute("inert", "");
+  await nextTick();
+  const popup = element.closest('[data-ui-overlay-positioner][data-state="closed"]:not([hidden])');
+  const exitAnimations = popup?.getAnimations?.().filter(animation => animation.effect?.getComputedTiming().endTime !== Infinity) ?? [];
+  await Promise.allSettled(exitAnimations.map(animation => animation.finished));
+  done();
 }
 
 const translations = {
@@ -157,7 +168,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
       minuteStep: Number,
       secondStep: Number,
       millisecondStep: Number,
-      timeChoices: { type: Boolean, default: true },
+      timeChoices: { type: [Boolean, String] as PropType<TimeChoiceMode>, default: true },
       inputLayout: String as PropType<"split" | "combined" | "summary">,
       summaryLayout: String as PropType<"inline" | "stacked">,
       portal: Boolean,
@@ -346,17 +357,23 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
             startPlaceholder: startLabel, endPlaceholder: endLabel,
           });
 
-        const showTimes = timeChoices && props.timeChoices && state.open;
+        const hasTimePanes = Boolean(timeChoices && props.timeChoices);
         function renderTime(endpoint?: "start" | "end") {
-          if (!showTimes || !timeChoices) return;
+          if (!hasTimePanes || !timeChoices) return;
           const label = endpoint ? `${labels[endpoint]} ${labels.time}` : labels.time;
-          return h("div", calendarTimeRecipe({ endpoint: endpoint ?? "end" }).root, [
-            h("span", { class: "ui-field-label", "aria-hidden": true }, label),
-            h(timeChoices, { label, endpoint, precision: dateTimeFormat?.time.precision ?? attrs.precision ?? "minute" }),
-          ]);
+          // The picker stops producing live time choices as soon as it closes.
+          return h(Transition, { css: false, onLeave: retainTimePane }, () => state.open
+            ? h("div", calendarTimeRecipe({ endpoint: endpoint ?? "end" }).root, [
+              h("span", { class: "ui-field-label", "aria-hidden": true }, label),
+              h(timeChoices, {
+                label, endpoint, precision: dateTimeFormat?.time.precision ?? attrs.precision ?? "minute",
+                hourOnly: props.timeChoices === "hour",
+              }),
+            ])
+            : null);
         }
         const popup = () => h(PickerPopup, {
-          ...calendarStyles(state, { layout: showTimes ? range ? "pickerRangeTime" : "pickerTime" : "date" }).surface,
+          ...calendarStyles(state, { layout: hasTimePanes ? range ? "pickerRangeTime" : "pickerTime" : "date" }).surface,
           "aria-label": groupLabel,
         }, () => [range ? renderTime("start") : undefined, calendar(state, labels), renderTime(range ? "end" : undefined)]);
         return [

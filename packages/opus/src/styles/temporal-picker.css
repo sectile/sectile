@@ -223,6 +223,12 @@ input.ui-temporal-input {
   &[data-endpoint="end"] { grid-area: end; }
 }
 
+.ui-temporal-picker__with-time .ui-temporal-picker__time {
+  grid-template-rows: minmax(var(--ui-control-height-small), auto) minmax(0, 1fr);
+
+  > .ui-field-label { align-self: center; }
+}
+
 .ui-calendar-with-time:not([hidden]) {
   display: flex;
   flex-wrap: wrap;
