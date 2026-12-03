@@ -122,6 +122,39 @@ const untypedForm = defineFormHandlers({
   },
 });
 const implicitSchema: undefined = untypedForm.schema;
+declare const validateQuantity: boolean;
+const conditionalForm = defineFormHandlers({
+  ...(validateQuantity ? { schema: quantitySchema } : {}),
+  submit({ value }) {
+    const notes: unknown = value.notes;
+    // @ts-expect-error The schema may be absent, so the field may be untransformed.
+    value.quantity.toFixed();
+  },
+  events: {
+    submit(event) {
+      const native: SubmitEvent = event;
+      return native.submitter;
+    },
+  },
+});
+const conditionalSchema: typeof quantitySchema | undefined = conditionalForm.schema;
+// @ts-expect-error The returned schema retains the possibility of being absent.
+const guaranteedSchema: typeof quantitySchema = conditionalForm.schema;
+defineFormHandlers({
+  schema: {
+    "~standard": {
+      version: 1,
+      vendor: "type-fixture",
+      async validate(input: unknown) {
+        return { value: { quantity: Number(input) } };
+      },
+    },
+  },
+  submit({ value, detail: { event } }) {
+    const quantity: number = value.quantity;
+    const submittedQuantity: number = event.values.quantity;
+  },
+});
 defineComponentHandlers("AppForm", { submit: event => event.submitter });
 const native = useComponentEvent("Form", "submit");
 const lastSubmission: SubmitEvent | undefined = native.latest.value;
@@ -140,4 +173,4 @@ const unknownFormEvents = { reset() {}, saved() {} };
 // @ts-expect-error Form only accepts its declared Vue event names.
 defineFormHandlers({ events: unknownFormEvents, submit() {} });
 
-export { result, registeredResult };
+export { conditionalForm, formListeners, local, registeredResult, result, untypedForm };

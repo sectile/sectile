@@ -54,7 +54,9 @@ try {
     import { resolveConfig } from "vite";
     await resolveConfig({}, "build");
   `]);
-  run("npm", ["exec", "--no", "--", "tsc", "--noEmit", "-p", "tsconfig.exports.json"]);
+  run("npm", [
+    "exec", "--no", "--", "tsc", "--declaration", "--emitDeclarationOnly", "--outDir", "declarations", "-p", "tsconfig.exports.json",
+  ]);
 
   if (checkVue) {
     run("npm", ["exec", "--no", "--", "vue-tsc", "--noEmit", "-p", "tsconfig.vite.json"]);

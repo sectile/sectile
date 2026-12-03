@@ -240,7 +240,7 @@ export { default as FormFieldGroup } from "./components/form/UIFormFieldGroup.vu
 export { default as FormReset } from "./components/form/UIFormReset.vue";
 export { default as FormSubmit } from "./components/form/UIFormSubmit.vue";
 export { default as FormSummary } from "./components/form/UIFormSummary.vue";
-export { defineComponentHandlers, useComponentEvent, type ComponentHandlers } from "./component-handlers";
+export { defineComponentHandlers, useComponentEvent, type ComponentHandlers, type ListenerBindings } from "./component-handlers";
 export type { ErrorEventContext, ValueEventContext } from "./component-events";
 export { useComponentTransition, type ComponentTransition, type StateTransitionContext, type TransitionHandler } from "./component-transitions";
 export type { FileInputDragTransitionContext } from "./components/catalog/file-input-events";

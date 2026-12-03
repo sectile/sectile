@@ -50,6 +50,12 @@ const { schema, bindings: formHandlers } = defineFormHandlers({
   },
   events: { submit: event => expectType<SubmitEvent>(event) },
 });
+const { schema: optionalSchema, bindings: optionalHandlers } = defineFormHandlers({
+  ...(Math.random() > 0.5 ? { schema } : {}),
+  submit({ value }) {
+    expectType<unknown>(value.quantity);
+  },
+});
 // @ts-expect-error State transitions use the transition prop.
 useComponentEvent("FileInput", "dragState");
 // @ts-expect-error Bindings use event names.
@@ -62,6 +68,7 @@ useComponentEvent("MissingComponent", "click");
 
 <template>
   <UIForm v-bind="formHandlers" :schema />
+  <UIForm v-bind="optionalHandlers" :schema="optionalSchema" />
   <UIFileInput v-bind="inputHandlers" :transition="drag.transition" />
   <UIDataTable label="Table" :data="tableData" v-bind="{ ...table.bindings, ...tableError.bindings }" @command="expectType<TableCommand>($event)" />
   <UIDataGrid label="Grid" :data="tableData" v-bind="{ ...grid.bindings, ...gridError.bindings }" />

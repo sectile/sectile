@@ -27,6 +27,7 @@ type Listeners<Source> = ListenerProps<NamedKeysOnly<ComponentProps<ResolveCompo
 export type ComponentHandlers<Source extends ComponentSource> =
   keyof Listeners<Source> extends never ? EmptyHandlers : Listeners<Source>;
 
+/** 이벤트 이름을 v-bind로 연결할 Vue 리스너 키로 변환한 타입입니다. */
 export type ListenerBindings<Handlers> = {
   [Name in keyof Handlers as Name extends string ? ListenerKey<Name> : never]: Handlers[Name];
 };
