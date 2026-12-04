@@ -5,7 +5,7 @@ import { publicApiDeclaration, publicApiPath, resolveApiTypes, type PublicApiTyp
 import { preparePlaygroundCodeHighlight } from "~/utils/playground-code-highlight";
 import { load, types } from "#build/docs-public-api.js";
 
-const props = defineProps<{ item: PublicApiTypeReference; ancestors?: readonly string[]; nested?: boolean }>();
+const props = defineProps<{ item: PublicApiTypeReference; ancestors?: readonly string[] }>();
 const open = ref(false);
 const ancestors = computed(() => [...(props.ancestors ?? []), props.item.key]);
 const { state, run: prepare } = useAsyncAction(async () => {
@@ -29,7 +29,7 @@ const typeDisclosureHandlers = defineComponentHandlers("Disclosure", {
 </script>
 
 <template>
-  <UIDisclosure as="li" class="docs-reference-type" :variant="nested ? 'plain' : 'outline'"
+  <UIDisclosure as="li" class="docs-reference-type" variant="outline"
     :model-value="open" v-bind="typeDisclosureHandlers">
     <div class="docs-reference-type__header">
       <UIDisclosureTrigger class="docs-reference-type__trigger" size="sm" variant="ghost"
@@ -43,13 +43,13 @@ const typeDisclosureHandlers = defineComponentHandlers("Disclosure", {
     <p v-if="state.status === 'failed'" class="docs-reference-type__error" role="status">
       선언을 불러오지 못했습니다. 해당 행을 눌러 다시 시도하세요.
     </p>
-    <UIDisclosureContent :divided="!nested" flush lazy-mount>
+    <UIDisclosureContent divided flush lazy-mount>
       <div v-if="preview" class="docs-reference-type__preview">
         <p v-if="preview.description"><DocsInlineText :text="preview.description" /></p>
         <PlaygroundCodeBlock class="docs-reference-frame" :prepared="preview.highlight" :label="`${item.name} 선언`" />
         <ul v-if="preview.related.length" class="docs-reference-types docs-reference-type__nested"
           role="list" :aria-label="`${item.name}에서 참조하는 타입`">
-          <DocsReferenceType v-for="related in preview.related" :key="related.key" :item="related" :ancestors="ancestors" nested />
+          <DocsReferenceType v-for="related in preview.related" :key="related.key" :item="related" :ancestors="ancestors" />
         </ul>
       </div>
     </UIDisclosureContent>
@@ -58,20 +58,16 @@ const typeDisclosureHandlers = defineComponentHandlers("Disclosure", {
 
 <style scoped>
 .docs-reference-type {
-  --docs-reference-type-content-padding: var(--ui-space-xs) 0;
+  --docs-reference-type-content-padding: var(--ui-space-md);
 
   min-inline-size: 0;
-}
-
-.docs-reference-type[data-variant="outline"] {
-  --docs-reference-type-content-padding: var(--ui-space-md);
 }
 
 .docs-reference-type__header {
   display: flex;
 }
 
-.docs-reference-type[data-variant="outline"][data-state="open"] > .docs-reference-type__header {
+.docs-reference-type[data-state="open"] > .docs-reference-type__header {
   border-start-start-radius: inherit;
   border-start-end-radius: inherit;
   background: var(--ui-color-surface-muted);
@@ -117,8 +113,10 @@ const typeDisclosureHandlers = defineComponentHandlers("Disclosure", {
 .docs-reference-type__error { padding: var(--docs-reference-type-content-padding); }
 
 .docs-reference-type__nested {
-  gap: 0;
-  padding-inline-start: var(--ui-space-xs);
-  border-inline-start: var(--ui-frame-border-width) solid var(--ui-color-border-strong);
+  gap: var(--ui-space-xs);
+}
+
+.docs-reference-type__nested > .docs-reference-type {
+  --docs-reference-type-content-padding: var(--ui-space-xs);
 }
 </style>
