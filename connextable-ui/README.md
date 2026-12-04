@@ -1,6 +1,6 @@
-<img src="apps/docs/public/connextable-ui-icon.svg" alt="" width="64" height="64">
-
-# Connextable UI
+<h1 align="center">
+  <img src="apps/docs/public/connextable-ui-wordmark.png" alt="Connextable UI" width="480">
+</h1>
 
 운영 대시보드부터 캔버스 편집기까지, 업무 화면을 조립하는 Vue UI.
 
