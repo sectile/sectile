@@ -41,8 +41,4 @@ onMounted(async () => {
   color: var(--ui-input-state-ink, var(--ui-color-text));
   font: inherit;
 }
-
-.ui-grid-editor:focus {
-  outline: none;
-}
 </style>
