@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { vueExampleCode } from "~/utils/vue-example-templates";
+import InputDemo from "./InputDemo.vue";
+import source from "./InputDemo.vue?example-code&raw";
 
 const { multiline = false } = defineProps<{ multiline?: boolean }>();
 const examples = {
@@ -33,14 +34,6 @@ const presentation = computed(() => ({
   label: multiline ? "프로젝트 메모" : "프로젝트 이름",
   placeholder: multiline ? "메모를 입력하세요" : "이름을 입력하세요",
 }));
-const code = computed(() => vueExampleCode("UIInput", {
-  script: [
-    'import { ref } from "vue"',
-    "",
-    'const text = ref("")',
-  ],
-  attributes: { "v-model": "text", ...presentation.value },
-}));
 </script>
 
 <template>
@@ -50,7 +43,7 @@ const code = computed(() => vueExampleCode("UIInput", {
     :description="multiline
       ? 'multiline을 켜면 여러 줄을 입력할 수 있습니다. rows로 처음 표시할 줄 수를 지정합니다.'
       : 'v-model로 한 줄 입력의 현재 값을 읽고 바꿉니다. clearable을 켜면 입력값을 지우는 버튼을 표시합니다.'"
-    :code="code"
+    :source
   >
     <template #header>
       <PlaygroundExampleControl v-slot="{ labelId }" label="size">
@@ -64,7 +57,7 @@ const code = computed(() => vueExampleCode("UIInput", {
       <UISwitch variant="outline" v-model="disabled" size="sm" label="disabled" />
       <UISwitch variant="outline" v-if="multiline" v-model="invalid" size="sm" label="aria-invalid" />
     </template>
-    <UIInput v-model="text" v-bind="presentation" />
+    <InputDemo v-model="text" :options="presentation" />
     <template #footer><output aria-live="off">{{ text || "입력값 없음" }}</output></template>
   </PlaygroundExample>
 </template>

@@ -69,10 +69,6 @@ const guideNotes: Readonly<Record<string, Notes>> = {
     "item-id": "옵션의 값에서 DOM id를 생성하는 함수를 지정합니다.",
     "@select": "콤보박스에서 사용자가 입력이나 선택을 수락할 때 발생하는 결과를 전달합니다.",
   },
-  "command-palette": {
-    active: "명령 검색과 결과 조회를 실행할지 지정합니다.",
-    "#item": "명령 정보와 강조 여부를 받아 결과 항목을 렌더링합니다.",
-  },
   dashboard: {
     "@update:sidebar-collapsed": "사이드바가 접히거나 펼쳐지면 새 접힘 상태를 전달합니다.",
     current: "이 항목이 현재 페이지를 가리킨다는 접근성 상태를 지정합니다.",

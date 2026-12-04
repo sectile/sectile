@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { StatusBar as UIStatusBar, StatusBarButton as UIStatusBarButton, StatusBarText as UIStatusBarText } from "@connextable/ui";
+
 import { Minus, Plus } from "@lucide/vue";
 import { ref } from "vue";
 

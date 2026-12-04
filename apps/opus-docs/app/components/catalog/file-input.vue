@@ -1,32 +1,20 @@
 <script setup lang="ts">
-import { computed, shallowRef, ref } from "vue";
-import { vueExampleCode } from "~/utils/vue-example-templates";
+import { ref, shallowRef } from "vue";
+import Example, { variants, sampleFile } from "./sources/file-input.vue";
 
-const variants = ["compact", "card"] as const;
-const options = variants.map(value => ({ value, label: value }));
-const variant = ref<string | null>("compact");
-const sampleFile = new File(["예제 검토 내용"], "검토 메모.txt", { type: "text/plain" });
 const files = shallowRef<readonly File[]>([sampleFile]);
+
+const options = variants.map(value => ({ value, label: value }));
+
+const variant = ref<string | null>("compact");
+
 const preview = ref(false);
+
 const clearable = ref(true);
-const attributes = computed(() => ({
-  label: "첨부 파일",
-  variant: variants.find(value => value === variant.value),
-  preview: preview.value || undefined,
-  clearable: clearable.value ? undefined : false,
-}));
-const code = computed(() => vueExampleCode("UIFileInput", {
-  script: [
-    'import { shallowRef } from "vue"',
-    "",
-    'const files = shallowRef<readonly File[]>([])',
-  ],
-  attributes: { "v-model": "files", ...attributes.value },
-}));
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" :code="code">
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
       <PlaygroundExampleControl v-slot="{ labelId }" label="variant">
         <UISelect v-model="variant" :options="options" size="sm" :aria-labelledby="labelId" />
@@ -34,7 +22,7 @@ const code = computed(() => vueExampleCode("UIFileInput", {
       <UISwitch variant="outline" v-model="preview" size="sm" label="preview" />
       <UISwitch variant="outline" v-model="clearable" size="sm" label="clearable" />
     </template>
-    <UIFileInput v-model="files" v-bind="attributes" />
+    <Example v-model:variant="variant" v-model:preview="preview" v-model:clearable="clearable" v-model:files="files" />
     <template #footer><output>{{ files.length ? files.map(file => file.name).join(", ") : "선택한 파일 없음" }}</output></template>
   </PlaygroundExample>
 </template>

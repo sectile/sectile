@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { FileList as UIFileList, type FileListItem } from "@connextable/ui";
-import { computed } from "vue";
+import type { FileListItem } from "@connextable/ui";
 
-const { files, visibleCount } = defineProps<{ files: readonly FileListItem[]; visibleCount: number }>();
-const items = computed(() => files.slice(0, visibleCount));
+const { items = [{ id: "notes", name: "회의록.md", size: 1248 }] } = defineProps<{
+  items?: readonly FileListItem[];
+}>();
 </script>
 
 <template>
-  <UIFileList :items="items" />
+  <UIFileList :items />
 </template>

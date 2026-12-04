@@ -1,24 +1,17 @@
 <script setup lang="ts">
-import { ref, useId } from "vue";
+import { ref } from "vue";
+import Example from "./FormFieldSelectorExampleDemo.vue";
+import source from "./FormFieldSelectorExampleDemo.vue?example-code&raw";
+
+const selected = ref(false);
+
 
 defineOptions({ inheritAttrs: false });
-
-const id = useId();
-
-const text = ref("안내문");
 </script>
 
 <template>
-  <UIForm>
-    <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
-      <UIFormField :id="id" label="문서 제목" name="title">
-        <UIInput v-model="text" />
-      </UIFormField>
-      <template #footer>
-        <UIFormFieldSelector :id="id" :select="(field) => field?.touched ?? false" v-slot="{ selected }">
-          <output>{{ selected ? "필드를 방문했습니다." : "아직 입력을 시작하지 않았습니다." }}</output>
-        </UIFormFieldSelector>
-      </template>
-    </PlaygroundExample>
-  </UIForm>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" :source="source">
+    <Example v-model:selected="selected" />
+    <template #footer><output>{{ selected ? "필드를 방문했습니다." : "아직 입력을 시작하지 않았습니다." }}</output></template>
+  </PlaygroundExample>
 </template>

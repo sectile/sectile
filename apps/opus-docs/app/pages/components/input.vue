@@ -9,7 +9,7 @@ import inputReadonlyExampleSource from "~/components/examples/InputReadonlyExamp
 import InputStatesExample from "~/components/examples/InputStatesExample.vue";
 import inputStatesExampleSource from "~/components/examples/InputStatesExample.vue?example-code&raw";
 import InputFormExample from "~/components/form/InputFormExample.vue";
-import formSource from "~/components/form/InputFormExample.vue?example-code&raw";
+import formSource from "~/components/form/InputFormExampleDemo.vue?example-code&raw";
 
 definePageMeta({
   title: "Input",

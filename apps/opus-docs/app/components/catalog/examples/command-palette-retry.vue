@@ -1,53 +1,33 @@
 <script setup lang="ts">
-import { FileText, Search } from "@lucide/vue";
-import { defineComponentHandlers, type CommandPaletteGroup, type CommandPaletteItem, type DataSource } from "@connextable/ui";
 import { ref } from "vue";
+import { FileText } from "@lucide/vue";
+import type { CommandPaletteItem, DataSource } from "@connextable/ui";
+import Example from "../sources/command-palette-retry.vue";
 
-const open = ref(false);
-const query = ref("정산");
-const report = ref("");
-let firstAttempt = true;
-
-const source: DataSource<string, readonly CommandPaletteItem[]> = {
+const summary = ref("");
+type Report = CommandPaletteItem & { readonly summary: string };
+const reports: readonly Report[] = [
+  { id: "november", label: "11월 정산 보고서", description: "온라인 스토어, 11월 30일 작성", icon: FileText, summary: "11월 정산 대상 주문 148건, 별도 확인 2건" },
+  { id: "october", label: "10월 정산 보고서", description: "온라인 스토어, 10월 31일 작성", icon: FileText, summary: "10월 정산 대상 주문 132건 지급 완료" },
+  { id: "shipping-log", label: "11월 출고 기록", description: "물류팀, 11월 30일 작성", icon: FileText, summary: "11월 배송 완료 624건, 지연 6건" },
+];
+let failNextSettlementSearch = true;
+const reportsSource: DataSource<string, readonly Report[]> = {
   async read(term, { signal }) {
     await new Promise(resolve => setTimeout(resolve, 500));
     signal.throwIfAborted();
-    if (firstAttempt) {
-      firstAttempt = false;
+    if (term === "정산" && failNextSettlementSearch) {
+      failNextSettlementSearch = false;
       throw new Error("보고서 검색 서비스에 연결하지 못했습니다.");
     }
-    const label = "11월 정산 보고서";
-    return label.includes(term) ? [{ id: "november", label, description: "온라인 스토어", icon: FileText }] : [];
+    return reports.filter(report => report.label.includes(term));
   },
 };
-const groups: readonly CommandPaletteGroup<CommandPaletteItem>[] = [{ id: "reports", label: "보고서", source }];
-
-const dialogHandlers = defineComponentHandlers("Dialog", {
-  "update:open"(visible) {
-    if (visible) {
-      firstAttempt = true;
-      query.value = "정산";
-    }
-    open.value = visible;
-  },
-});
-const paletteHandlers = defineComponentHandlers("CommandPalette", {
-  "select"({ value: item }) {
-    report.value = item.label;
-    open.value = false;
-  },
-});
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
-    <UIDialog :open="open" title="보고서 검색" v-bind="dialogHandlers">
-      <template #trigger><UIButton variant="outline" :icon="Search">보고서 검색 열기</UIButton></template>
-      <template #body>
-        <UICommandPalette v-model="query" :groups="groups" :active="open" label="보고서 검색"
-          placeholder="보고서 이름" v-bind="paletteHandlers" />
-      </template>
-    </UIDialog>
-    <template #footer><output v-if="report">{{ report }} 열림</output></template>
+    <Example v-model:summary="summary" :reports-source="reportsSource" />
+    <template #footer><output aria-label="보고서 요약">{{ summary }}</output></template>
   </PlaygroundExample>
 </template>

@@ -1,9 +1,11 @@
 <script setup lang="ts">
-
 import { computed, ref } from "vue";
+import Example from "../sources/pagination-page-size.vue";
 
 const size = ref(20);
+
 const page = ref(1);
+
 const pageSize = computed({
   get: () => String(size.value),
   set(value: string | null) {
@@ -26,6 +28,6 @@ const pageSizes = [
         <UISelect v-model="pageSize" size="sm" :aria-labelledby="labelId" :options="pageSizes" />
       </PlaygroundExampleControl>
     </template>
-    <UIPagination v-model="page" v-model:items-per-page="size" :total="240" />
+    <Example v-model:size="size" v-model:page="page" />
   </PlaygroundExample>
 </template>

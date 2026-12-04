@@ -1,16 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { ref } from "vue";
+import Example, { counts, revised, targets } from "../sources/chart-combination-update.vue";
 
 const updated = ref(false);
-const months = ["4월", "5월", "6월", "7월", "8월", "9월"];
-const counts = [142, 155, 182, 210, 195, 220];
-const revised = [142, 155, 196, 228, 267, 295];
-const orders = computed(() => months.map((month, index) => ({
-  id: `orders-${index}`,
-  month,
-  value: (updated.value ? revised : counts)[index]!,
-})));
-const targets = months.map((month, index) => ({ id: `target-${index}`, month, value: 160 + index * 22 }));
 </script>
 
 <template>
@@ -18,18 +10,9 @@ const targets = months.map((month, index) => ({ id: `target-${index}`, month, va
     <template #header>
       <UISwitch v-model="updated" variant="outline" size="sm" label="확정 실적" />
     </template>
-    <UIChart animate-updates tooltip="shared" :dom="{ accessibilityLabel: '주문 실적 집계와 목표' }">
-      <UIChartLegend :items="[{ label: '주문 실적' }, { label: '목표' }]" />
-      <UIChartCartesian>
-        <UIChartXAxis id="month" scale="categorical" field="month" :ticks="months.length" />
-        <UIChartYAxis id="count" scale="linear" field="value" :domain="{ kind: 'numeric', minimum: 0, maximum: 320 }" :ticks="5" label="주문 수" unit="건" />
-        <UIChartBar id="orders" :data="orders" label="주문 실적" x-axis="month" y-axis="count" />
-        <UIChartLine id="targets" :data="targets" label="목표" x-axis="month" y-axis="count" />
-      </UIChartCartesian>
-      <UIChartPlot><UIChartRenderer /></UIChartPlot>
-    </UIChart>
+    <Example :updated />
     <template #footer>
-      <output>{{ updated ? "확정 실적" : "잠정 실적" }} (9월 {{ orders.at(-1)?.value }}건, 목표 {{ targets.at(-1)?.value }}건)</output>
+      <output>{{ updated ? "확정 실적" : "잠정 실적" }} (9월 {{ (updated ? revised : counts).at(-1) }}건, 목표 {{ targets.at(-1)?.value }}건)</output>
     </template>
   </PlaygroundExample>
 </template>

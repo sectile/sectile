@@ -1,33 +1,13 @@
 <script setup lang="ts">
 import { ref } from "vue";
+import Example from "../sources/virtual-masonry-expand.vue";
 
 const expanded = ref<number>();
-const notes = Array.from({ length: 60 }, (_, index) => ({
-  id: index + 1,
-  title: ["탐색 키보드 점검", "시안 비교", "색상 대비 측정", "테스트 기기 기록"][index % 4],
-}));
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
-    <UIVirtualMasonry
-      :items="notes"
-      :get-i-d="note => note.id"
-      :initial-viewport="{ x: 0, y: 0, width: 400, height: 288 }"
-      :min-lane-size="128" :max-lanes="3" :lane-gap="8"
-      :item-gap="8"
-      data-ui-virtual-layout-motion
-      aria-label="검토 메모"
-    >
-      <template #item="{ value: note }">
-        <UIDisclosure :model-value="expanded === note.id" @update:model-value="expanded = $event ? note.id : undefined">
-          <UIDisclosureTrigger variant="ghost" size="sm">{{ note.title }} #{{ note.id }}</UIDisclosureTrigger>
-          <UIDisclosureContent flush>
-            <p>기록을 펼치면 본문 높이를 다시 측정하고, 같은 열의 아래 카드가 밀려납니다.</p>
-          </UIDisclosureContent>
-        </UIDisclosure>
-      </template>
-    </UIVirtualMasonry>
+    <Example v-model:expanded="expanded" />
     <template #footer>
       <output aria-live="polite">{{ expanded ? `메모 ${expanded}번 열림` : '열린 메모 없음' }}</output>
     </template>

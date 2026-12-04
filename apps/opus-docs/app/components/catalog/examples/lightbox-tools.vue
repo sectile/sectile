@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ref } from "vue"
-import { flowering, pinkFlower } from "~/data/lightbox-media"
+import { ref } from "vue";
+import Example from "../sources/lightbox-tools.vue";
 
 const downloadable = ref(true)
+
 const fullscreen = ref(true)
 </script>
 
@@ -12,14 +13,6 @@ const fullscreen = ref(true)
       <UISwitch v-model="downloadable" variant="outline" size="sm" label="다운로드" />
       <UISwitch v-model="fullscreen" variant="outline" size="sm" label="화면 채우기" />
     </template>
-    <UILightbox :items="[pinkFlower, flowering]" label="관찰 자료 보기" :downloadable="downloadable"
-      :fullscreen="fullscreen" class="lightbox-tools-example" />
+    <Example v-model:downloadable="downloadable" v-model:fullscreen="fullscreen" />
   </PlaygroundExample>
 </template>
-
-<style scoped>
-.lightbox-tools-example {
-  inline-size: min(100%, 32rem);
-  margin-inline: auto;
-}
-</style>

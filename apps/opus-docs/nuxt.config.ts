@@ -2,7 +2,6 @@ import { fileURLToPath } from "node:url";
 import { docsPagePaths } from "./app/data/docs-navigation";
 import { highlightExamples } from "./build/example-source-plugin";
 import { interactionStyleAssets, interactionStyles } from "./build/interaction-style-plugin";
-import { catalogReferenceExamples } from "./build/catalog-reference-plugin";
 import publicApiModule from "./build/public-api-module";
 import { styleTokenPlugin } from "../../packages/ui/postcss-style-tokens";
 
@@ -85,7 +84,6 @@ export default defineNuxtConfig({
       },
       highlightExamples(),
       interactionStyles(interactionSource),
-      catalogReferenceExamples(),
     ],
   },
 });

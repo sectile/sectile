@@ -1,57 +1,33 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { ref, shallowRef } from "vue";
+import Example from "../sources/chart-grid-lines.vue";
 
-const readings = [
-  { id: "a", load: 8, latency: 26 },
-  { id: "b", load: 14, latency: 53 },
-  { id: "c", load: 20, latency: 45 },
-  { id: "d", load: 23, latency: 74 },
-  { id: "e", load: 30, latency: 108 },
-  { id: "f", load: 34, latency: 91 },
-  { id: "g", load: 40, latency: 123 },
-  { id: "h", load: 45, latency: 138 },
-  { id: "i", load: 52, latency: 159 },
-  { id: "j", load: 57, latency: 172 },
-];
+const projection = shallowRef<ExampleResult["projection"]>();
+
+type ExampleResult = Pick<Parameters<NonNullable<InstanceType<typeof import("#components")["UIChart"]>["$slots"]["default"]>>[0], "projection">;
+
 const vertical = ref(true);
+
 const horizontal = ref(true);
+
 const dense = ref(false);
-const grid = computed(() => vertical.value
-  ? (horizontal.value ? "both" : "x")
-  : (horizontal.value ? "y" : "none"));
-const ticks = computed(() => dense.value ? 7 : 4);
-const loadDomain = { kind: "numeric", minimum: 0, maximum: 60 } as const;
-const latencyDomain = { kind: "numeric", minimum: 0, maximum: 180 } as const;
-const dom = {
-  accessibilityLabel: "동시 요청 수와 응답 시간의 눈금 비교",
-  getAccessibleDatumLabel(id: string | number) {
-    const reading = readings.find(row => row.id === id);
-    return reading ? `동시 요청 ${reading.load}건에 ${reading.latency} ms` : String(id);
-  },
-};
+
 defineOptions({ inheritAttrs: false });
 </script>
 
 <template>
-  <UIChart v-slot="{ projection }" animate-updates :grid="grid" :dom="dom">
-    <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
-      <template #header>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <template #header>
         <UISwitch v-model="vertical" variant="outline" size="sm" label="세로 보조선" />
         <UISwitch v-model="horizontal" variant="outline" size="sm" label="가로 보조선" />
         <UISwitch v-model="dense" variant="outline" size="sm" label="촘촘한 눈금" />
       </template>
-      <UIChartCartesian>
-        <UIChartXAxis id="load" scale="linear" field="load" :domain="loadDomain" :ticks="ticks" label="동시 요청 (건)" />
-        <UIChartYAxis id="latency" scale="linear" field="latency" :domain="latencyDomain" :ticks="ticks" label="응답 시간 (ms)" />
-        <UIChartScatter id="readings" :data="readings" x-axis="load" y-axis="latency" label="응답 시간 (ms)" />
-      </UIChartCartesian>
-      <UIChartPlot><UIChartRenderer /></UIChartPlot>
-      <template #footer>
+    <Example v-model:vertical="vertical" v-model:horizontal="horizontal" v-model:dense="dense" v-model:projection="projection" />
+    <template #footer>
         <output v-if="projection?.layout">
           세로 {{ vertical ? "켜짐" : "꺼짐" }}, 가로 {{ horizontal ? "켜짐" : "꺼짐" }},
           축마다 눈금 {{ projection.layout.axes[0]?.ticks.length }}개
         </output>
       </template>
-    </PlaygroundExample>
-  </UIChart>
+  </PlaygroundExample>
 </template>

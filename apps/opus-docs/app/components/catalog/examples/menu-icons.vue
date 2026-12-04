@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { FolderOpen, Plus, Save } from "@lucide/vue";
+import { ref } from "vue";
+import Example, { original } from "../sources/menu-icons.vue";
 
-const commands = [
-  { id: "new", parentID: null, label: "새 프로젝트", icon: Plus },
-  { id: "open", parentID: null, label: "프로젝트 열기", icon: FolderOpen },
-  { id: "save", parentID: null, label: "저장", icon: Save },
-];
+const title = ref(original);
 </script>
 
 <template>
-  <UIMenu :items="commands" label="프로젝트 명령" />
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <Example v-model:title="title" />
+    <template #footer><output>문서 제목 {{ title }}</output></template>
+  </PlaygroundExample>
 </template>

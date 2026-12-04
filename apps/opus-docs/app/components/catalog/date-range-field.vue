@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { type DateValue } from "@connextable/ui";
 import { ref } from "vue";
+import Example from "./sources/date-range-field.vue";
 
-defineProps<{ readonly?: boolean }>();
-
-const range = ref<{ start: DateValue; end: DateValue } | null>({
-  start: { year: 2026, month: 8, day: 22 },
-  end: { year: 2026, month: 8, day: 25 },
-});
+const readonly = ref(false);
 </script>
 
 <template>
-  <UIDateRangeField v-model="range" start-label="시작일" end-label="종료일" clearable :readonly="readonly" />
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <template #header>
+      <UISwitch v-model="readonly" variant="outline" size="sm" label="읽기 전용" />
+    </template>
+    <Example :readonly />
+  </PlaygroundExample>
 </template>

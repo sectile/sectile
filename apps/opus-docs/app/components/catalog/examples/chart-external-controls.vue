@@ -1,33 +1,20 @@
 <script setup lang="ts">
+import { shallowRef } from "vue";
+import Example from "../sources/chart-external-controls.vue";
 
-const day = 86_400_000;
+const state = shallowRef<ExampleResult["state"]>();
+
+type ExampleResult = Pick<Parameters<NonNullable<InstanceType<typeof import("#components")["UIChart"]>["$slots"]["default"]>>[0], "state">;
+
 const formatDate = new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", timeZone: "UTC" });
-const observations = [28, 34, 42, 37, 57, 63, 53, 45, 49, 34, 41, 55].map((count, index) => ({
-  id: index + 1,
-  date: Date.UTC(2026, 0, 5 + index * 7),
-  count,
-}));
+
 defineOptions({ inheritAttrs: false });
 </script>
 
 <template>
-  <UIChart v-slot="{ state }" animate-updates :dom="{ accessibilityLabel: '주간 작업량' }">
-    <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
-      <UIChartCartesian>
-        <UIChartXAxis id="date" field="date" scale="temporal" label="집계일 (UTC)" :ticks="6">
-          <UIChartAxisView :minimum-span="14 * day" />
-        </UIChartXAxis>
-        <UIChartYAxis id="count" field="count" scale="linear" label="작업 수" />
-        <UIChartLine id="weekly" :data="observations" x-axis="date" y-axis="count" label="완료한 작업" />
-        <UIChartExternalViewControls />
-      </UIChartCartesian>
-      <UIChartPlot><UIChartRenderer /></UIChartPlot>
-      <UIChartViewControls axis="date">
-        <UIChartZoomControl direction="in" label="확대">확대</UIChartZoomControl>
-        <UIChartPanControl direction="forward" label="다음 구간">다음 구간</UIChartPanControl>
-        <UIChartResetView label="초기화">초기화</UIChartResetView>
-      </UIChartViewControls>
-      <template #footer>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <Example v-model:state="state" />
+    <template #footer>
         <output>
           <template v-for="{ axisID, visible } in state?.view?.axes" :key="axisID">
             <span v-if="axisID === 'date' && visible.kind === 'continuous'">
@@ -36,6 +23,5 @@ defineOptions({ inheritAttrs: false });
           </template>
         </output>
       </template>
-    </PlaygroundExample>
-  </UIChart>
+  </PlaygroundExample>
 </template>

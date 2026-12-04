@@ -6,12 +6,12 @@ import SelectReadonlyExampleSource from "~/components/examples/SelectReadonlyExa
 import SelectTypeaheadExample from "~/components/examples/SelectTypeaheadExample.vue";
 import SelectTypeaheadExampleSource from "~/components/examples/SelectTypeaheadExample.vue?example-code&raw";
 import SelectFormExample from "~/components/form/SelectFormExample.vue";
-import formSource from "~/components/form/SelectFormExample.vue?example-code&raw";
+import formSource from "~/components/form/SelectFormExampleDemo.vue?example-code&raw";
 import SelectBasicExample from "~/components/select/SelectBasicExample.vue";
 import SelectDisabledOptionExample from "~/components/select/SelectDisabledOptionExample.vue";
 import disabledOptionSource from "~/components/select/SelectDisabledOptionExample.vue?example-code&raw";
 import SelectContentExample from "~/components/select/SelectContentExample.vue";
-import contentSource from "~/components/select/SelectContentExample.vue?example-code&raw";
+import contentSource from "~/components/select/SelectContentExampleDemo.vue?example-code&raw";
 import SelectContentScrollExample from "~/components/select/SelectContentScrollExample.vue";
 import scrollSource from "~/components/select/SelectContentScrollExample.vue?example-code&raw";
 import SelectItemExample from "~/components/select/SelectItemExample.vue";
@@ -21,11 +21,11 @@ import markerSource from "~/components/select/SelectItemMarkerExample.vue?exampl
 import SelectFieldExample from "~/components/select/SelectFieldExample.vue";
 import fieldSource from "~/components/select/SelectFieldExample.vue?example-code&raw";
 import SelectTriggerExample from "~/components/select/SelectTriggerExample.vue";
-import triggerSource from "~/components/select/SelectTriggerExample.vue?example-code&raw";
+import triggerSource from "~/components/select/SelectTriggerExampleDemo.vue?example-code&raw";
 import SelectValueExample from "~/components/select/SelectValueExample.vue";
 import valueSource from "~/components/select/SelectValueExample.vue?example-code&raw";
 import SelectPortalExample from "~/components/select/SelectPortalExample.vue";
-import portalSource from "~/components/select/SelectPortalExample.vue?example-code&raw";
+import portalSource from "~/components/select/SelectPortalExampleDemo.vue?example-code&raw";
 
 definePageMeta({
   title: "Select",

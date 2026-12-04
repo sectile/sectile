@@ -3,7 +3,7 @@ import { computed } from "vue";
 import { docsTopicPages } from "~/data/docs-navigation";
 import { guideExampleLabel } from "~/data/guide-example-labels";
 import { publicApiDeclaration, publicApiPath, publicApiSlug, resolveApiTypes } from "~/data/public-api";
-import referenceExamples from "virtual:catalog-reference-examples";
+import { catalogExampleLinks } from "~/data/catalog-example-sections";
 import { items, load, types } from "#build/docs-public-api.js";
 
 definePageMeta({
@@ -26,7 +26,7 @@ const sections = computed(() => {
   const members = detail.value?.members ?? [];
   function withLabel(member: typeof members[number], label: string) {
     const note = member.guideNote;
-    const example = note?.example ?? (note && referenceExamples[note.guide]?.[note.name]);
+    const example = note?.example ?? (note && catalogExampleLinks(note.guide)[note.name]);
     return { member, label, example: note && example ? { guide: note.guide, id: example } : undefined };
   }
   const models = new Set(members.filter(member => member.name.startsWith("@update:")).map(member => member.name.slice(8)));

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { StatusBar as UIStatusBar, StatusBarText as UIStatusBarText } from "@connextable/ui";
+
 import { Check } from "@lucide/vue";
 </script>
 

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ArrowRight, Check, Plus, Search, UserRound } from "@lucide/vue";
 import { computed, ref } from "vue";
-import { buttonExampleCode } from "~/utils/button-example-template";
+import ButtonUsageDemo from "./ButtonUsageDemo.vue";
+import source from "./ButtonUsageDemo.vue?example-code&raw";
 
 const topics = {
   label: {
@@ -101,16 +102,15 @@ const attributes = computed(() => ({
   loading: (props.topic === "loading" && loading.value) || undefined,
   disabled: (props.topic === "disabled" && disabled.value) || undefined,
 }));
-const code = computed(() => buttonExampleCode(attributes.value, {
-  label: buttonLabel.value,
-  leading: leadingIcon.value,
-  trailing: trailingIcon.value,
-  editableLabel: props.topic === "label",
+const options = computed(() => ({
+  ...attributes.value,
+  icon: leadingIcon.value ? icons[leadingIcon.value] : undefined,
+  trailingIcon: trailingIcon.value ? icons[trailingIcon.value] : undefined,
 }));
 </script>
 
 <template>
-  <PlaygroundExample :id="topic.id" :title="topic.title" :description="topic.description" :code="code">
+  <PlaygroundExample :id="topic.id" :title="topic.title" :description="topic.description" :source>
     <template #header>
       <PlaygroundExampleControl v-if="props.topic === 'label'" v-slot="{ labelId }" label="라벨">
         <UIInput v-model="label" size="sm" placeholder="문서 저장" :aria-labelledby="labelId" />
@@ -135,12 +135,6 @@ const code = computed(() => buttonExampleCode(attributes.value, {
       <UISwitch variant="outline" v-if="props.topic === 'loading'" v-model="loading" label="loading" size="sm" />
       <UISwitch variant="outline" v-if="props.topic === 'disabled'" v-model="disabled" label="disabled" size="sm" />
     </template>
-    <UIButton
-      v-bind="attributes"
-      :icon="leadingIcon ? icons[leadingIcon] : undefined"
-      :trailing-icon="trailingIcon ? icons[trailingIcon] : undefined"
-    >
-      {{ buttonLabel }}
-    </UIButton>
+    <ButtonUsageDemo :label="buttonLabel" :options />
   </PlaygroundExample>
 </template>

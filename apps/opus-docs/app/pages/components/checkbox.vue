@@ -12,7 +12,7 @@ import CheckboxIndeterminateExample from "~/components/examples/CheckboxIndeterm
 import CheckboxDisabledExample from "~/components/examples/CheckboxDisabledExample.vue";
 import disabledSource from "~/components/examples/CheckboxDisabledExample.vue?example-code&raw";
 import CheckboxFormExample from "~/components/form/CheckboxFormExample.vue";
-import formSource from "~/components/form/CheckboxFormExample.vue?example-code&raw";
+import formSource from "~/components/form/CheckboxFormExampleDemo.vue?example-code&raw";
 
 definePageMeta({
   title: "Checkbox",

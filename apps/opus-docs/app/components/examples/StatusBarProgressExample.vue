@@ -1,10 +1,5 @@
 <script setup lang="ts">
-import {
-  defineComponentHandlers,
-  StatusBar as UIStatusBar,
-  StatusBarButton as UIStatusBarButton,
-  StatusBarProgress as UIStatusBarProgress,
-} from "@connextable/ui";
+import { defineComponentHandlers } from "@connextable/ui";
 import { ref } from "vue";
 
 const total = 6;

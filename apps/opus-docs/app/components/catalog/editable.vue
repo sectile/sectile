@@ -1,34 +1,21 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
-import { vueExampleCode } from "~/utils/vue-example-templates";
+import { ref } from "vue";
+import Example, { initialValue } from "./sources/editable.vue";
 
-const initialValue = "11월 정산 배포";
 const text = ref(initialValue);
+
 const readonly = ref(false);
+
 const submitOnBlur = ref(false);
-const attributes = computed(() => ({
-  label: "배포 이름",
-  placeholder: "예: 11월 정산 배포",
-  readonly: readonly.value || undefined,
-  submitOnBlur: submitOnBlur.value || undefined,
-}));
-const code = computed(() => vueExampleCode("UIEditable", {
-  script: [
-    'import { ref } from "vue"',
-    "",
-    'const text = ref("")',
-  ],
-  attributes: { "v-model": "text", ...attributes.value },
-}));
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" :code="code">
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
       <UISwitch variant="outline" v-model="submitOnBlur" size="sm" label="submit-on-blur" />
       <UISwitch variant="outline" v-model="readonly" size="sm" label="readonly" />
     </template>
-    <UIEditable v-model="text" v-bind="attributes" />
+    <Example v-model:submit-on-blur="submitOnBlur" v-model:readonly="readonly" v-model:text="text" />
     <template #footer><output>확정한 이름 <strong>{{ text || "없음" }}</strong></output></template>
   </PlaygroundExample>
 </template>

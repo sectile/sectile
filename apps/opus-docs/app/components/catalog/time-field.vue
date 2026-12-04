@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { type TimeValue } from "@connextable/ui";
 import { ref } from "vue";
+import Example from "./sources/time-field.vue";
 
-defineProps<{ readonly?: boolean }>();
-
-const value = ref<TimeValue | null>({ hour: 9, minute: 30, second: 0, millisecond: 0 });
+const readonly = ref(false);
 </script>
 
 <template>
-  <UITimeField label="시작 시각" v-model="value" clearable :readonly="readonly" />
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <template #header>
+      <UISwitch v-model="readonly" variant="outline" size="sm" label="읽기 전용" />
+    </template>
+    <Example :readonly />
+  </PlaygroundExample>
 </template>

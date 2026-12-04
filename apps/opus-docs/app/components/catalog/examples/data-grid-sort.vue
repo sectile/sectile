@@ -52,4 +52,21 @@ const DataGrid = createDataGridComponents(grid);
   </DataGrid.Provider>
 </template>
 
-<style scoped src="../example-column-heading.css" />
+<style scoped>
+.example-column-heading,
+.example-column-heading__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-xs);
+}
+
+.example-column-heading,
+.example-column-heading__label {
+  min-inline-size: 0;
+}
+
+.example-column-heading__actions {
+  flex: none;
+  block-size: 1lh;
+}
+</style>

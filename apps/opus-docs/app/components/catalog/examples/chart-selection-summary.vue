@@ -1,8 +1,5 @@
 <script setup lang="ts">
-import {
-  Chart as UIChart,
-  useChartSelector,
-} from "@connextable/ui";
+import { useChartSelector } from "@connextable/ui";
 import { computed, defineComponent, h, ref } from "vue";
 
 const teams = [
@@ -19,7 +16,7 @@ const dom = {
     return teams.find(team => team.id === id)?.name ?? String(id);
   },
 };
-type Selection = NonNullable<InstanceType<typeof UIChart>["$props"]["modelValue"]>;
+type Selection = NonNullable<InstanceType<typeof import("#components").UIChart>["$props"]["modelValue"]>;
 const selection = ref<Selection>({ type: "points", ids: [] });
 const selectedTeams = computed({
   get: () => selection.value.type === "points"

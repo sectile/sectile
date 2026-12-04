@@ -1,35 +1,14 @@
 <script setup lang="ts">
-import { defineFormHandlers, useAsyncAction } from "@connextable/ui";
 import { ref } from "vue";
-
-const saveWork = useAsyncAction(async (_: void, { signal }) => {
-  await new Promise(resolve => setTimeout(resolve, 900));
-  signal.throwIfAborted();
-});
+import Example from "./FormSubmitStateExampleDemo.vue";
+import source from "./FormSubmitStateExampleDemo.vue?example-code&raw";
 
 const succeeded = ref(false);
-
-const { bindings: form } = defineFormHandlers({
-  async submit() {
-    const outcome = await saveWork.run();
-    return outcome.status === "succeeded"
-      ? { ok: true }
-      : { ok: false, issues: [{ message: "저장하지 못했습니다. 다시 시도해 주세요." }] };
-  },
-});
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
-    <UIForm v-bind="form" :transition="({ current }) => succeeded = current.submission.status === 'succeeded'">
-      <div class="example-actions example-actions--column-gap-md">
-        <UIFormSubmit v-slot="{ submitting }" size="sm">
-          {{ submitting ? "저장 중" : "저장" }}
-        </UIFormSubmit>
-      </div>
-    </UIForm>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" :source="source">
+    <Example v-model:succeeded="succeeded" />
     <template #footer><output>{{ succeeded ? "저장했습니다." : "" }}</output></template>
   </PlaygroundExample>
 </template>
-
-<style scoped src="../catalog/example-actions.css" />

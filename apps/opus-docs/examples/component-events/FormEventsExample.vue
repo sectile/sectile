@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineFormHandlers, useComponentTransition } from "@connextable/ui"
+import { defineFormHandlers, useComponentTransition } from "@connextable/ui";
 import { maxValue, object, pipe, regex, string, transform } from "valibot"
 import { watch } from "vue"
 

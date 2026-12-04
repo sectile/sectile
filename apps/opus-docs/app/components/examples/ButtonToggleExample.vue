@@ -1,29 +1,19 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
-import { vueExampleCode } from "~/utils/vue-example-templates";
+import { ref } from "vue";
+import Example from "./ButtonToggleExampleDemo.vue";
+import source from "./ButtonToggleExampleDemo.vue?example-code&raw";
 
-const pinned = ref(false);
 const readonly = ref(false);
+
 const disabled = ref(false);
-const attributes = computed(() => ({ variant: "outline" as const, readonly: readonly.value || undefined, disabled: disabled.value || undefined }));
-const source = computed(() => vueExampleCode("UIToggleButton", {
-  script: ['import { ref } from "vue"', "", "const pinned = ref(false)"],
-  attributes: { "v-model": "pinned", ...attributes.value },
-  children: ["상단에 고정"],
-}));
 </script>
 
 <template>
-  <PlaygroundExample
-    id="ToggleButton"
-    title="토글 상태 연결"
-    description="v-model로 켜짐 상태를 연결하면 aria-pressed가 함께 바뀝니다."
-    :code="source"
-  >
+  <PlaygroundExample id="ToggleButton" title="토글 상태 연결" description="v-model로 켜짐 상태를 연결하면 aria-pressed가 함께 바뀝니다." :source="source">
     <template #header>
       <UISwitch variant="outline" v-model="readonly" size="sm" label="readonly" />
       <UISwitch variant="outline" v-model="disabled" size="sm" label="disabled" />
     </template>
-    <UIToggleButton v-model="pinned" v-bind="attributes">상단에 고정</UIToggleButton>
+    <Example v-model:readonly="readonly" v-model:disabled="disabled" />
   </PlaygroundExample>
 </template>

@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { type DateValue } from "@connextable/ui";
 import { ref } from "vue";
+import Example from "./sources/calendar.vue";
 
-defineProps<{ readonly?: boolean }>();
-
-const initial = { year: 2026, month: 8, day: 24 };
-const selected = ref<DateValue | null>(initial);
+const readonly = ref(false);
 </script>
 
 <template>
-  <UICalendar v-model="selected" :default-highlighted-value="initial" label="배포 달력" :readonly="readonly" />
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <template #header>
+      <UISwitch v-model="readonly" variant="outline" size="sm" label="읽기 전용" />
+    </template>
+    <Example :readonly />
+  </PlaygroundExample>
 </template>

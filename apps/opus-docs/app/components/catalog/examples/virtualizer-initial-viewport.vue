@@ -1,9 +1,5 @@
 <script setup lang="ts">
-import {
-  createDenseTrackGridLayout,
-  createUniformExtentIndex,
-  trackGridLayoutStrategy,
-} from "@connextable/ui";
+import { createDenseTrackGridLayout, createUniformExtentIndex, trackGridLayoutStrategy } from "@connextable/ui";
 
 const count = 30;
 const ids = Array.from({ length: count * count }, (_, index) =>

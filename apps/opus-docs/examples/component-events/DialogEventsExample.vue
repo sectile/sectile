@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui"
+import { defineComponentHandlers } from "@connextable/ui";
 import { ref } from "vue"
 
 const emit = defineEmits<{ trace: [step: "open" | "request" | "close" | "complete" | "outside", detail: string] }>()

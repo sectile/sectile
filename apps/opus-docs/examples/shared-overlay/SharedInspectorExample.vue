@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button, OverlayMotionSurface, defineComponentHandlers, useSharedOverlay } from "@connextable/ui"
+import { defineComponentHandlers, useSharedOverlay } from "@connextable/ui";
 import { Frame, Type, X } from "@lucide/vue"
 import { computed, useId, useTemplateRef } from "vue"
 
@@ -23,7 +23,7 @@ const targets = [
 ] as const
 
 const { active, anchor, open, activate, close, focusPanel } = useSharedOverlay<(typeof targets)[number]>()
-const panel = useTemplateRef<InstanceType<typeof OverlayMotionSurface>>("panel")
+const panel = useTemplateRef<InstanceType<typeof import("#components").UIOverlayMotionSurface>>("panel")
 const panelID = useId()
 const titleID = useId()
 
@@ -36,7 +36,7 @@ const style = computed(() => {
 
 const triggers = targets.map(target => ({
   target,
-  handlers: defineComponentHandlers(Button, {
+  handlers: defineComponentHandlers("Button", {
     click(event) {
       const element = event.currentTarget
       if (!(element instanceof HTMLElement) || !activate(target, element)) return
@@ -56,26 +56,26 @@ function dismiss(event: KeyboardEvent) {
   closePanel()
 }
 
-const closeHandlers = defineComponentHandlers(Button, { click: closePanel })
+const closeHandlers = defineComponentHandlers("Button", { click: closePanel })
 </script>
 
 <template>
   <div class="inspector" @keydown.esc="dismiss">
     <div class="inspector__tools">
-      <Button v-for="{ target, handlers } in triggers" :key="target.label" v-bind="handlers" :icon="target.icon" size="sm"
+      <UIButton v-for="{ target, handlers } in triggers" :key="target.label" v-bind="handlers" :icon="target.icon" size="sm"
         :variant="open && active?.value === target ? 'soft' : 'outline'" :aria-expanded="open && active?.value === target"
         :aria-controls="panelID">
         {{ target.label }}
-      </Button>
+      </UIButton>
     </div>
     <div class="inspector__stage">
       <div class="inspector__artboard" aria-hidden="true"><strong>봄 디자인 강연</strong></div>
-      <OverlayMotionSurface v-show="open" :id="panelID" ref="panel" :open="open" track-anchor tabindex="-1"
+      <UIOverlayMotionSurface v-show="open" :id="panelID" ref="panel" :open="open" track-anchor tabindex="-1"
         role="region" :aria-labelledby="titleID" class="inspector__positioner" :style="style">
         <div v-if="active" class="inspector__panel">
           <div class="inspector__heading">
             <strong :id="titleID">{{ active.value.label }}</strong>
-            <Button v-bind="closeHandlers" :icon="X" label="속성 패널 닫기" variant="ghost" size="sm" />
+            <UIButton v-bind="closeHandlers" :icon="X" label="속성 패널 닫기" variant="ghost" size="sm" />
           </div>
           <dl class="inspector__properties">
             <div v-for="property in active.value.properties" :key="property.label">
@@ -84,7 +84,7 @@ const closeHandlers = defineComponentHandlers(Button, { click: closePanel })
             </div>
           </dl>
         </div>
-      </OverlayMotionSurface>
+      </UIOverlayMotionSurface>
     </div>
   </div>
 </template>

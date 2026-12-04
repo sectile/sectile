@@ -13,7 +13,7 @@ import switchSizeExampleSource from "~/components/examples/SwitchSizeExample.vue
 import SwitchReadonlyExample from "~/components/examples/SwitchReadonlyExample.vue";
 import switchReadonlyExampleSource from "~/components/examples/SwitchReadonlyExample.vue?example-code&raw";
 import SwitchFormExample from "~/components/form/SwitchFormExample.vue";
-import formSource from "~/components/form/SwitchFormExample.vue?example-code&raw";
+import formSource from "~/components/form/SwitchFormExampleDemo.vue?example-code&raw";
 
 definePageMeta({
   title: "Switch",

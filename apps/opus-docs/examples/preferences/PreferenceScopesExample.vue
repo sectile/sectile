@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { providePreferences, type PreferenceStorageOption } from "@connextable/ui"
+import { providePreferences, type PreferenceStorageOption } from "@connextable/ui";
 import WorkspaceGridPreference from "./compositions/WorkspaceGridPreference.vue"
 
 const { storage = "local" } = defineProps<{ storage?: PreferenceStorageOption }>()

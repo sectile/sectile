@@ -24,18 +24,13 @@ definePageMeta({
 const reference = standaloneReference("form", useRoute().meta.componentParts ?? [])!;
 
 const previews = import.meta.glob<Component>("../../components/form/*.vue", { import: "default" });
-const sources = import.meta.glob<string | undefined>([
-  "../../components/form/*.vue",
-  // The interactive layout preview uses the standalone FormLayoutUsage source.
-  "!../../components/form/FormLayoutExample.vue",
-], { import: "default", query: "?example-code&raw" });
+const sources = import.meta.glob<string>("../../components/form/*.vue", { import: "default", query: "?example-code&raw" });
 
-function detail(file: string, { framed, sourceFile = file, ...example }: Omit<ExamplePresentation, "source"> & {
+function detail(file: string, { framed, ...example }: Omit<ExamplePresentation, "source"> & {
   framed?: boolean;
-  sourceFile?: string;
 }) {
   return {
-    example: { ...example, source: sources[`../../components/form/${sourceFile}.vue`]! },
+    example: framed ? example : { ...example, source: sources[`../../components/form/${file}.vue`]! },
     load: previews[`../../components/form/${file}.vue`]!,
     framed,
   };
@@ -49,7 +44,7 @@ const settings = [
   detail("FormLayoutExample", {
     id: "form-layout", title: "가로 폼 레이아웃",
     description: '`layout="horizontal"`은 라벨과 입력을 공통 열에 배치합니다. 폼 너비를 줄이면 라벨이 입력 위로 이동합니다.',
-    framed: true, sourceFile: "FormLayoutUsage",
+    framed: true,
   }),
   detail("RequiredFieldExample", {
     id: "required-field", title: "필수 필드",
@@ -79,6 +74,10 @@ const settings = [
     id: "FormReset", title: "폼 값을 초기 상태로 되돌리기",
     description: "FormReset으로 초기화하고, 외부에서 제어하는 값은 reset 이벤트에서 되돌립니다.",
   }),
+  detail("FormRevalidationExample", {
+    id: "form-revalidate", title: "검증 시점",
+    description: "필드를 벗어날 때 검사하고 오류가 난 값을 수정하면 다시 검사합니다.",
+  }),
 ];
 
 const examples = [
@@ -96,15 +95,11 @@ const examples = [
   }),
   detail("FormSummaryExample", {
     id: "FormSummary", title: "폼 전체 오류 표시하기",
-    description: "FormSummary에 폼 전체의 검증 오류나 제출 실패 메시지를 표시합니다.",
+    description: "수신 방법을 고르지 않고 저장하면 폼에 오류가 표시됩니다. 이메일이나 앱 중 하나를 선택해 다시 저장해 보세요.", framed: true,
   }),
   detail("FormServerErrorExample", {
     id: "form-server-error", title: "제출 실패를 알리고 다시 시도하기",
-    description: "FormSummary에 실패를 표시하고 입력값을 유지해 재시도할 수 있게 합니다.", framed: true,
-  }),
-  detail("FormRevalidationExample", {
-    id: "form-revalidate", title: "검증 시점",
-    description: "필드를 벗어날 때 검사하고 오류가 난 값을 수정하면 다시 검사합니다.",
+    description: "예제에서는 첫 저장이 실패합니다. 입력값을 유지한 채 다시 저장하면 문서 제목이 예제 아래에 표시됩니다. 복사한 코드에는 `saveTitle`을 연결합니다.", framed: true,
   }),
 ];
 

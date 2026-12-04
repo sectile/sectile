@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button, useSharedOverlay } from "@connextable/ui"
+import { useSharedOverlay } from "@connextable/ui";
 import { useId } from "vue"
 
 const formats = [
@@ -24,17 +24,17 @@ function closeDetails() {
 <template>
   <div class="format-example">
     <div class="format-example__buttons">
-      <Button v-for="format in formats" :key="format.name" size="sm" :aria-controls="panelId"
+      <UIButton v-for="format in formats" :key="format.name" size="sm" :aria-controls="panelId"
         :variant="open && active?.value === format ? 'soft' : 'outline'"
         :aria-expanded="open && active?.value === format" @click="showDetails(format, $event)">
         {{ format.name }}
-      </Button>
+      </UIButton>
     </div>
     <section v-show="open" :id="panelId" class="format-example__panel" :aria-label="active?.value.name">
       <div v-if="active" class="ui-field">
         <strong>{{ active.value.name }}</strong>
         <span>{{ active.value.detail }}</span>
-        <Button variant="ghost" size="sm" @click="closeDetails">형식 정보 닫기</Button>
+        <UIButton variant="ghost" size="sm" @click="closeDetails">형식 정보 닫기</UIButton>
       </div>
     </section>
   </div>

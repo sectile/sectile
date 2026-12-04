@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { StatusBar as UIStatusBar, StatusBarText as UIStatusBarText, StatusBarToggle as UIStatusBarToggle } from "@connextable/ui";
+
 import { Magnet } from "@lucide/vue";
 import { ref } from "vue";
 

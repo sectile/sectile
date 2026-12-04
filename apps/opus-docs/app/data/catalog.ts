@@ -17,7 +17,7 @@ export const catalog: readonly CatalogEntry[] = [
   { slug: "infinite-scroll", title: "InfiniteScroll", description: "현재 목록 끝에 접근하면 다음 데이터를 요청합니다.", visualStates: false, parts: ["useInfiniteScroll"] },
   { slug: "scroll-spy", title: "ScrollSpy", description: "현재 읽는 섹션을 알리고 지정한 섹션으로 이동합니다.", visualStates: false },
   { slug: "async-action", title: "AsyncAction", description: "사용자가 시작한 비동기 작업의 진행, 취소, 결과를 관리합니다.", visualStates: false },
-  { slug: "command-palette", title: "CommandPalette", description: "미리 준비된 명령과 검색어에 따라 조회하는 결과를 한 목록에 표시합니다.", visualStates: false, parts: ["useCommandPalette", "useDataSource"] },
+  { slug: "command-palette", title: "CommandPalette", description: "화면 이동과 작업 실행에 쓰는 명령을 검색합니다. 원격 조회 결과를 같은 목록에 표시할 수 있습니다.", visualStates: false, parts: ["useCommandPalette", "useDataSource"] },
   { slug: "media-gesture", title: "MediaGesture", description: "미디어에 적용할 드래그와 핀치 입력을 읽습니다.", visualStates: false },
   { slug: "fullscreen", title: "Fullscreen", description: "선택한 요소를 브라우저 전체 화면으로 전환합니다.", visualStates: false },
   { slug: "badge", title: "Badge", description: "짧은 분류명이나 상태를 색과 함께 표시합니다." },

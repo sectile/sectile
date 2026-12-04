@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Folder } from "@lucide/vue"
-import { Button, Dashboard, DashboardNavbar, DashboardNavGroup, DashboardNavItem, DashboardPanel, DashboardSidebar, defineComponentHandlers, usePreference } from "@connextable/ui"
+import { defineComponentHandlers, usePreference } from "@connextable/ui";
 import { useId } from "vue"
 
 const sidebarPreference = {
@@ -16,30 +16,30 @@ const projectsId = useId()
 
 <template>
   <div class="project-preference">
-    <Dashboard v-model:sidebar-collapsed="sidebarCollapsed" collapsible-sidebar>
+    <UIDashboard v-model:sidebar-collapsed="sidebarCollapsed" collapsible-sidebar>
       <template #sidebar>
-        <DashboardSidebar label="프로젝트 탐색">
-          <DashboardNavGroup>
-            <DashboardNavItem label="프로젝트" :icon="Folder" :href="`#${projectsId}`" current="page" />
-          </DashboardNavGroup>
-        </DashboardSidebar>
+        <UIDashboardSidebar label="프로젝트 탐색">
+          <UIDashboardNavGroup>
+            <UIDashboardNavItem label="프로젝트" :icon="Folder" :href="`#${projectsId}`" current="page" />
+          </UIDashboardNavGroup>
+        </UIDashboardSidebar>
       </template>
 
-      <DashboardPanel as="section" :id="projectsId" aria-label="프로젝트">
+      <UIDashboardPanel as="section" :id="projectsId" aria-label="프로젝트">
         <template #header>
-          <DashboardNavbar>
+          <UIDashboardNavbar>
             <strong>프로젝트</strong>
             <template #trailing>
-              <Button size="sm" variant="ghost" v-bind="resetHandlers">사이드바 초기화</Button>
+              <UIButton size="sm" variant="ghost" v-bind="resetHandlers">사이드바 초기화</UIButton>
             </template>
-          </DashboardNavbar>
+          </UIDashboardNavbar>
         </template>
         <ul class="project-preference__list">
           <li>브랜드 가이드</li>
           <li>포스터 시안</li>
         </ul>
-      </DashboardPanel>
-    </Dashboard>
+      </UIDashboardPanel>
+    </UIDashboard>
   </div>
 </template>
 

@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { bees } from "~/data/lightbox-media";
+const bees = {
+  "id": "bees",
+  "kind": "image",
+  "label": "꽃에 내려앉은 벌",
+  "description": "세로 사진입니다. 벌과 꽃잎이 잘리지 않도록 사진 전체를 표시합니다.",
+  "src": "/lightbox/bees.jpg",
+  "alt": "보랏빛 꽃 안쪽에 모인 벌"
+} as const;
 </script>
 
 <template>

@@ -11,7 +11,7 @@ import RadioGroupExample from "~/components/examples/RadioGroupExample.vue";
 import RadioGroupDisabledExample from "~/components/examples/RadioGroupDisabledExample.vue";
 import radioGroupDisabledExampleSource from "~/components/examples/RadioGroupDisabledExample.vue?example-code&raw";
 import RadioGroupFormExample from "~/components/form/RadioGroupFormExample.vue";
-import formSource from "~/components/form/RadioGroupFormExample.vue?example-code&raw";
+import formSource from "~/components/form/RadioGroupFormExampleDemo.vue?example-code&raw";
 
 definePageMeta({
   title: "RadioGroup",

@@ -1,4 +1,4 @@
-import type { CatalogExample, CatalogExampleSection } from "./catalog-guides";
+import { catalogGuides, type CatalogExample, type CatalogExampleSection } from "./catalog-guides.ts";
 
 const phases = [
   { phase: "configuration", id: "settings-and-behavior", title: "설정과 동작" },
@@ -33,4 +33,11 @@ export function arrangeCatalogExamples(
       .flatMap(section => grouped.get(section.section)!);
     return entries.length ? [{ ...phase, examples: entries }] : [];
   });
+}
+
+export function catalogExampleLinks(slug: string) {
+  const guide = catalogGuides[slug];
+  const examples = arrangeCatalogExamples(guide?.examples ?? [], guide?.sections).flatMap(phase => phase.examples);
+  const parts = examples.flatMap(example => (example.parts ?? []).map(part => [part, example.id] as const));
+  return { ...guide?.exampleLinks, ...Object.fromEntries(parts.reverse()) };
 }

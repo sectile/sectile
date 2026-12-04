@@ -1,11 +1,8 @@
 <script setup lang="ts">
 import { ref } from "vue";
+import Example from "../sources/virtual-masonry-placement.vue";
 
 const sequential = ref(false);
-const notes = Array.from({ length: 120 }, (_, index) => ({
-  id: index + 1,
-  lines: [4, 1, 2, 4, 1][index % 5]!,
-}));
 </script>
 
 <template>
@@ -13,26 +10,7 @@ const notes = Array.from({ length: 120 }, (_, index) => ({
     <template #header>
       <UISwitch v-model="sequential" variant="outline" size="sm" label="열을 번갈아 사용" />
     </template>
-    <div>
-      <UIVirtualMasonry
-        data-ui-virtual-layout-motion
-        :items="notes"
-        :get-i-d="note => note.id"
-        :initial-viewport="{ x: 0, y: 0, width: 360, height: 272 }"
-        :lanes="2" :lane-gap="8"
-        :estimate-item-size="note => 36 + note.lines * 20"
-        :placement="sequential ? 'round-robin' : 'shortest'"
-        :item-gap="8"
-        aria-label="메모 카드"
-      >
-        <template #item="{ value }">
-          <article>
-            <strong>메모 {{ value.id }}</strong>
-            <div v-for="line in value.lines" :key="line">본문 {{ line }}</div>
-          </article>
-        </template>
-      </UIVirtualMasonry>
-    </div>
+    <Example v-model:sequential="sequential" />
     <template #footer>
       <output>{{ sequential ? '열을 번갈아 사용' : '가장 짧은 열부터 사용' }}</output>
     </template>

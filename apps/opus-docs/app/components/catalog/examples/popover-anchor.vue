@@ -13,4 +13,16 @@
   </UIPopover>
 </template>
 
-<style scoped src="../example-actions.css" />
+<style scoped>
+.example-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--ui-space-sm);
+}
+
+.example-actions--column-gap-md {
+  column-gap: var(--ui-space-md);
+}
+</style>

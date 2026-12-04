@@ -1,11 +1,6 @@
 <script setup lang="ts">
-import {
-  ChartCenter as UIChartCenter,
-  createChartComponents,
-  useChart,
-  useChartContext,
-} from "@connextable/ui";
-import { computed, defineComponent, h } from "vue";
+import { createChartComponents, useChart, useChartContext } from "@connextable/ui";
+import { computed, defineComponent, h, resolveComponent } from "vue";
 
 const channels = [
   { id: "search", label: "검색", value: 52 },
@@ -46,7 +41,7 @@ const ChannelShare = defineComponent({
       const selection = snapshot.value?.state.selection;
       const channel = selection?.type === "points" ? channels.find(item => item.id === selection.ids[0]) : undefined;
       return h("div", { "aria-live": "polite" }, channel
-        ? [h(UIChartCenter, { label: channel.label, value: `${channel.value}%` })]
+        ? [h(resolveComponent("UIChartCenter"), { label: channel.label, value: `${channel.value}%` })]
         : []);
     };
   },

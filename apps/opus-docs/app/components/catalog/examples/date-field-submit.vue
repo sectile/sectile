@@ -1,28 +1,13 @@
 <script setup lang="ts">
-import { defineFormHandlers } from "@connextable/ui";
 import { ref } from "vue";
+import Example from "../sources/date-field-submit.vue";
 
 const submitted = ref("");
-
-const selectedDate = ref({ year: 2026, month: 8, day: 22 });
-
-const { bindings: form } = defineFormHandlers({
-  submit({ value: values }) {
-    submitted.value = String(values.date ?? "");
-  },
-});
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
-    <UIForm v-bind="form">
-      <UIFormField label="업데이트 날짜" name="date" required>
-        <UIDateField v-model="selectedDate" />
-      </UIFormField>
-      <div class="example-actions example-actions--column-gap-md"><UIFormSubmit>제출</UIFormSubmit></div>
-    </UIForm>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <Example v-model:submitted="submitted" />
     <template #footer><output>{{ submitted }}</output></template>
   </PlaygroundExample>
 </template>
-
-<style scoped src="../example-actions.css" />

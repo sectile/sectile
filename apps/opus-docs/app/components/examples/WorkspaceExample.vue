@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers, StatusBar as UIStatusBar, StatusBarButton as UIStatusBarButton, StatusBarText as UIStatusBarText } from "@connextable/ui";
+import { defineComponentHandlers } from "@connextable/ui";
 import { Grid2X2, Minus, PanelRight, Plus, Scan } from "@lucide/vue";
 import { computed, ref, useId, useTemplateRef, watch } from "vue";
 import WorkspaceCanvas from "./compositions/WorkspaceCanvas.vue";

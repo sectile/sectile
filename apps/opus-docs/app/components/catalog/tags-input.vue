@@ -1,34 +1,21 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
-import { vueExampleCode } from "~/utils/vue-example-templates";
+import { ref } from "vue";
+import Example, { initialTags } from "./sources/tags-input.vue";
 
-const initialTags = ["Vue", "DOM", "접근성"];
-const tags = ref<readonly string[]>(initialTags);
+const tags = ref<readonly string[]>([...initialTags]);
+
 const splitPaste = ref(false);
+
 const reorderable = ref(false);
-const attributes = computed(() => ({
-  label: "프로젝트 기술",
-  placeholder: "기술 추가",
-  splitPaste: splitPaste.value || undefined,
-  reorderable: reorderable.value || undefined,
-}));
-const code = computed(() => vueExampleCode("UITagsInput", {
-  script: [
-    'import { ref } from "vue"',
-    "",
-    'const tags = ref<readonly string[]>([])',
-  ],
-  attributes: { "v-model": "tags", ...attributes.value },
-}));
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" :code="code">
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
       <UISwitch variant="outline" v-model="splitPaste" size="sm" label="split-paste" />
       <UISwitch variant="outline" v-model="reorderable" size="sm" label="reorderable" />
     </template>
-    <UITagsInput v-model="tags" v-bind="attributes" />
+    <Example v-model:split-paste="splitPaste" v-model:reorderable="reorderable" v-model:tags="tags" />
     <template #footer><output>{{ tags.length ? `태그 ${tags.length}개 (${tags.join(", ")})` : "등록한 태그 없음" }}</output></template>
   </PlaygroundExample>
 </template>

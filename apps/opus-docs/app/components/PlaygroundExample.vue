@@ -4,8 +4,6 @@ import { computed, inject, onBeforeUnmount, onMounted, shallowRef, useTemplateRe
 import { playgroundExampleHeadingKey, playgroundPrimaryExampleKey } from "~/utils/playground-primary-example";
 import { guideThumbnailKey } from "~/utils/guide-thumbnail";
 import type { ExampleSource, ExampleSourceFile } from "~/utils/example-source-file";
-import type { VueExampleCode } from "~/utils/vue-example-templates";
-import { preparePlaygroundCodeHighlight, type PlaygroundCodeHighlight } from "~/utils/playground-code-highlight";
 import PlaygroundCodeBlock from "./PlaygroundCodeBlock.vue";
 import PlaygroundSourceFiles from "./PlaygroundSourceFiles.vue";
 
@@ -15,17 +13,14 @@ const props = withDefaults(defineProps<{
   description?: string;
   source?: ExampleSource;
   sources?: readonly ExampleSourceFile[];
-  code?: VueExampleCode;
   wide?: boolean;
   inline?: boolean;
   previewInlineSize?: string;
-  // Include the footer when it demonstrates part of the copyable example.
-  copyFooter?: boolean;
 }>(), { id: "", title: "" });
 
 const thumbnail = inject(guideThumbnailKey, false);
 if (!thumbnail && (!props.id || !props.title)) throw new Error("A document example requires an id and a title");
-if (!thumbnail && props.code === undefined && !props.sources?.length && props.source === undefined) {
+if (!thumbnail && !props.sources?.length && props.source === undefined) {
   throw new Error(`Missing copyable source for ${props.id}`);
 }
 const primaryExample = thumbnail ? undefined : inject(playgroundPrimaryExampleKey, undefined);
@@ -40,13 +35,11 @@ const route = useRoute();
 const codeKey = `${route.path}#${props.id}`;
 const initiallyOpen = isPrimaryExample.value;
 const codeOpen = computed(() => codePreferences.value[codeKey] ?? initiallyOpen);
-type Preparation = { highlight: PlaygroundCodeHighlight } | { load: Exclude<ExampleSource, string>; html: string };
+type Preparation = { load: Exclude<ExampleSource, string>; html: string };
 const prepared = shallowRef<Preparation>();
-const preparedHighlight = computed(() => prepared.value && "highlight" in prepared.value ? prepared.value.highlight : undefined);
-const resolvedSource = computed(() => prepared.value && "html" in prepared.value && prepared.value.load === props.source
+const resolvedSource = computed(() => prepared.value && prepared.value.load === props.source
   ? prepared.value.html : props.source);
 const { state, run: prepare, cancel } = useAsyncAction(async (): Promise<Preparation> => {
-  if (props.code !== undefined) return { highlight: await preparePlaygroundCodeHighlight(props.code, "vue", true) };
   const load = props.source;
   const html = typeof load === "function" ? await load() : undefined;
   if (typeof load !== "function" || !html) throw new Error("Example source is unavailable");
@@ -57,7 +50,7 @@ const codeLabel = computed(() => codeOpen.value ? "코드 접기" : state.value.
 
 const sourceDisclosureHandlers = defineComponentHandlers("Disclosure", {
   async "update:modelValue"(open: boolean) {
-    if (!open || props.sources?.length || props.code === undefined && typeof resolvedSource.value === "string") {
+    if (!open || props.sources?.length || typeof resolvedSource.value === "string") {
       cancel();
       codePreferences.value[codeKey] = open;
       return;
@@ -70,7 +63,7 @@ const sourceDisclosureHandlers = defineComponentHandlers("Disclosure", {
   },
 });
 
-watch([() => props.code, () => props.source, () => props.sources?.[0]], () => cancel());
+watch([() => props.source, () => props.sources?.[0]], () => cancel());
 // Query parameters can differ from the URL used to prerender this document.
 onMounted(() => watch(() => route.query.code, id => {
   if (id === props.id) codePreferences.value[codeKey] = true;
@@ -117,7 +110,7 @@ onMounted(() => watch(() => route.query.code, id => {
         </UIDisclosureTrigger>
         <UIDisclosureContent divided flush lazy-mount role="region" :aria-label="`${title} Vue 코드`">
           <PlaygroundSourceFiles v-if="sources?.length" :files="sources" />
-          <PlaygroundCodeBlock v-else :code="code" :source="resolvedSource" :prepared="preparedHighlight" gutter resizable />
+          <PlaygroundCodeBlock v-else :source="resolvedSource" gutter resizable />
         </UIDisclosureContent>
       </div>
     </UIDisclosure>

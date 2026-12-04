@@ -1,31 +1,18 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
-import { vueExampleCode } from "~/utils/vue-example-templates";
+import { ref } from "vue";
+import Example from "./sources/rating.vue";
 
-const items = ["1", "2", "3", "4", "5"];
 const rating = ref("4");
+
 const readonly = ref(false);
-const attributes = computed(() => ({
-  label: "만족도",
-  readonly: readonly.value || undefined,
-}));
-const code = computed(() => vueExampleCode("UIRating", {
-  script: [
-    'import { ref } from "vue"',
-    "",
-    'const items = ["1", "2", "3", "4", "5"]',
-    'const rating = ref("4")',
-  ],
-  attributes: { "v-model": "rating", items: { expression: "items" }, ...attributes.value },
-}));
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" :code="code">
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
       <UISwitch variant="outline" v-model="readonly" size="sm" label="readonly" />
     </template>
-    <UIRating v-model="rating" :items="items" v-bind="attributes" />
+    <Example v-model:readonly="readonly" v-model:rating="rating" />
     <template #footer><output>{{ rating ? `${rating}점` : "미평가" }}</output></template>
   </PlaygroundExample>
 </template>

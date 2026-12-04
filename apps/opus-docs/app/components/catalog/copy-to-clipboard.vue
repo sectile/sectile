@@ -1,21 +1,21 @@
 <script setup lang="ts">
-import { Check, Copy } from "@lucide/vue";
+import { computed, shallowRef } from "vue";
+import Example from "./sources/copy-to-clipboard.vue";
 
-const orderNumber = "ORD-2026-0148";
+const result = shallowRef<ExampleResult>();
+
+const status = computed(() => result.value?.status ?? "idle");
+
+const copied = computed(() => result.value?.copied ?? false);
+
+type ExampleResult = { status: "idle" | "pending" | "copied" | "failed"; copied: boolean };
 </script>
 
 <template>
-  <UICopyToClipboard :value="orderNumber" v-slot="{ action, copied, status }">
-    <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
-      <div class="example-actions">
-        <code>{{ orderNumber }}</code>
-        <UIButton label="주문번호 복사" :icon="copied ? Check : Copy" variant="ghost" :action="action" />
-      </div>
-      <template #footer>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <Example v-model:result="result" />
+    <template #footer>
         <output>{{ copied ? "주문번호를 복사했습니다." : status === "failed" ? "복사에 실패했습니다. 번호를 직접 복사해 주세요." : "" }}</output>
       </template>
-    </PlaygroundExample>
-  </UICopyToClipboard>
+  </PlaygroundExample>
 </template>
-
-<style scoped src="./example-actions.css" />

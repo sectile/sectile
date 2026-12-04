@@ -1,28 +1,13 @@
 <script setup lang="ts">
-import { defineFormHandlers } from "@connextable/ui";
 import { ref } from "vue";
+import Example from "../sources/checkbox-group-submit.vue";
 
-const channels = ["메일", "문자", "앱"];
 const result = ref<string[]>([]);
-
-const { bindings: form } = defineFormHandlers({
-  submit({ value: values }) {
-    const { channels } = values;
-    result.value = Array.isArray(channels) ? channels.map(String) : typeof channels === "string" ? [channels] : [];
-  },
-});
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
-    <UIForm v-bind="form">
-      <UIFormField label="알림 채널" name="channels">
-        <UICheckboxGroup :items="channels" />
-      </UIFormField>
-      <div class="example-actions example-actions--column-gap-md"><UIFormSubmit>제출</UIFormSubmit></div>
-    </UIForm>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <Example v-model:result="result" />
     <template #footer><output>{{ result.join(", ") }}</output></template>
   </PlaygroundExample>
 </template>
-
-<style scoped src="../example-actions.css" />

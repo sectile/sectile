@@ -1,0 +1,52 @@
+<script setup lang="ts">
+import { defineFormHandlers } from "@connextable/ui";
+import { object, picklist, string } from "valibot";
+import { ref } from "vue";
+
+const contact = ref({ address: "", channel: "email" as string | null });
+
+const channels = [
+  { value: "email", label: "이메일" },
+  { value: "chat", label: "채팅" },
+];
+
+const submitted = defineModel<string>("submitted", { default: "" });
+
+const { schema, bindings: form } = defineFormHandlers({
+  schema: object({ contact: object({ address: string(), channel: picklist(["email", "chat"]) }) }),
+  submit({ value: values }) {
+    submitted.value = `${values.contact.address} (${values.contact.channel})`;
+  },
+});
+</script>
+
+<template>
+  <UIForm v-bind="form" :schema>
+    <UIFormFieldGroup v-model="contact" name="contact" label="연락처" v-slot="{ field, bindModel }">
+      <label>
+        연락처 주소
+        <UIInput v-bind="field('address')" :placeholder="contact.channel === 'chat' ? '예: #프로젝트-공지' : '예: team@example.com'" />
+      </label>
+      <UIFormField :name="field('channel').name" label="연락 방법">
+        <UISelect v-bind="bindModel('channel')" :options="channels" />
+      </UIFormField>
+    </UIFormFieldGroup>
+    <div class="example-actions example-actions--column-gap-md">
+      <UIButton type="submit" size="sm">제출</UIButton>
+    </div>
+  </UIForm>
+</template>
+
+<style scoped>
+.example-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--ui-space-sm);
+}
+
+.example-actions--column-gap-md {
+  column-gap: var(--ui-space-md);
+}
+</style>

@@ -3,6 +3,25 @@ import { guideApiRows, guideTopic, type ApiNote, type ApiNotes, type ReferenceRo
 import { dashboardParts } from "./dashboard-parts.ts";
 import { disclosureParts } from "./disclosure-parts.ts";
 
+export const standaloneExampleTitles: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  "button": {"button-async":"비동기 요청과 재시도","button-example":"버튼으로 참석 인원 추가하기","button-submit":"입력 폼 밖에서 제출하고 초기화하기","button-full-width":"너비 채우기","button-link":"이동과 다운로드에 버튼 사용하기","button-pending":"요청 중 중복 실행 방지","button-prefetch":"내부 링크 프리패치 제어하기","button-label":"라벨","button-variant":"모양과 색상","button-size":"크기","button-leading-icon":"앞과 뒤에 아이콘 배치","button-loading":"로딩","button-disabled":"비활성","button-icon-only":"아이콘 전용 버튼","usage":"기본 사용법","settings-and-behavior":"설정과 동작","examples":"실전 예제"},
+  "checkbox": {"checkbox-example":"기본 선택","usage":"기본 사용법","settings-and-behavior":"설정과 동작","practical-examples":"실전 예제","composition-and-extension":"조합과 확장","checkbox-indeterminate":"혼합 상태","checkbox-disabled":"비활성","checkbox-readonly":"읽기 전용","checkbox-icon":"체크박스 라벨 아이콘","checkbox-form":"선택값 제출","checkbox-select-all":"전체 선택","checkbox-indicator":"체크 표시 바꾸기"},
+  "dashboard": {"usage":"기본 사용법","examples":"실전 예제","composition-and-extension":"조합과 확장","dashboard-layout":"사이드바 링크를 본문에 연결하기","dashboard-panel-slots":"헤더와 툴바에 조작 배치하기","dashboard-parts-title":"구성도"},
+  "description-list": {"usage":"기본 사용법","description-list-example":"항목 값을 표시하고 그 자리에서 편집하기"},
+  "disclosure": {"usage":"기본 사용법","settings-and-behavior":"설정과 동작","composition-and-extension":"조합과 확장","disclosure-example":"펼치기와 접기","disclosure-disabled":"비활성 트리거","DisclosureTrigger":"트리거 모양과 아이콘 지정하기","DisclosureContent":"처음 열 때 본문 렌더링하기"},
+  "form": {"form-submit":"타입이 지정된 값 제출하기","usage":"기본 사용법","settings-and-behavior":"설정과 동작","examples":"실전 예제","composition-and-extension":"조합과 확장","FormField":"라벨과 도움말을 입력에 연결하기","form-layout":"가로 폼 레이아웃","required-field":"필수 필드","FormFieldGroup":"여러 입력을 객체 값으로 묶기","field-group-models":"개별 입력의 v-model","field-group-select":"복합 입력을 폼에 연결하기","form-actions":"제출과 초기화 버튼 배치하기","FormSubmit":"제출 중 로딩을 표시하고 재제출 막기","FormReset":"폼 값을 초기 상태로 되돌리기","form-revalidate":"검증 시점","composite-fields":"복합 입력을 검증하고 제출하기","form-schema":"스키마 검증","dynamic-fields":"동적 필드","FormSummary":"폼 전체 오류 표시하기","form-server-error":"제출 실패를 알리고 다시 시도하기","FormControl":"사용자 정의 입력을 폼에 연결하기","FormFieldSelector":"개별 필드 상태 구독하기","FormSelector":"폼 전체 상태 구독하기"},
+  "input": {"input-example":"텍스트 입력","input-multiline":"여러 줄 입력","usage":"기본 사용법","settings-and-behavior":"설정과 동작","input-leading":"입력 앞뒤에 고정 텍스트 붙이기","input-readonly":"읽기 전용","input-states":"오류 상태","input-long":"긴 입력에서 아이콘과 지우기 버튼 배치","input-form":"입력값 제출"},
+  "progress": {"progress-example":"진행값으로 막대 채우기","usage":"기본 사용법","settings-and-behavior":"설정과 동작","composition-and-extension":"조합과 확장","progress-indeterminate":"진행률을 알 수 없는 상태","progress-max":"전체 항목 수 지정하기","progress-value":"진행값을 텍스트로 표시하기"},
+  "radio-group": {"radio-example":"한 항목 선택","usage":"기본 사용법","settings-and-behavior":"설정과 동작","radio-disabled":"비활성 옵션","radio-horizontal":"가로 배치","radio-description":"옵션 설명","radio-readonly":"읽기 전용 선택","radio-icons":"라디오 옵션 아이콘","radio-form":"선택값 제출"},
+  "ruler": {"ruler-scale":"한 축의 범위와 눈금 간격 바꾸기","ruler-viewport":"작업물과 눈금을 함께 이동하고 확대하기","ruler-angle":"원호에 각도 눈금 표시하기","ruler-path":"곡선을 따라 누적 거리 표시하기","ruler-space":"3차원 좌표를 눈금으로 투영하기","usage":"기본 사용법","viewport":"작업 영역과 좌표 맞추기","geometry":"각도, 경로, 3차원 눈금","ruler-example":"작업 영역에 가로와 세로 눈금 배치하기"},
+  "select": {"select-example":"항목 선택과 해제","usage":"기본 사용법","settings-and-behavior":"설정과 동작","composition-and-extension":"조합과 확장","select-disabled-option":"비활성 옵션","select-readonly":"읽기 전용 선택값","select-typeahead":"입력한 글자로 항목 탐색","select-icons":"선택지와 선택값의 아이콘","select-content-scroll":"긴 옵션 목록","select-field":"필드 라벨","select-form":"선택값 제출","select-trigger-variant":"선택 버튼 스타일","select-content-width":"목록 너비","select-portal":"포털에 선택 목록 배치","select-item-marker":"옵션 앞에 상태 표시하기","select-option-description":"옵션 보조 설명","select-value":"선택값 직접 표시"},
+  "spinner": {"usage":"기본 사용법","settings-and-behavior":"설정과 동작","examples":"실전 예제","spinner-example":"단독 표시","spinner-wave":"웨이브","spinner-arc":"원호형","spinner-status":"상태 메시지와 함께 표시","spinner-async":"목록을 새로 고칠 때 로딩 표시하기"},
+  "status-bar": {"usage":"기본 사용법","settings-and-behavior":"설정과 동작","composition-and-extension":"조합과 확장","StatusBarText":"값과 상태 표시하기","StatusBarButton":"명령 버튼과 팝오버 트리거","StatusBarToggle":"토글 상태 연결하기","StatusBarProgress":"진행 상태 표시하기","status-bar-zoom":"값과 조작 버튼 묶기"},
+  "switch": {"switch-example":"불리언 상태 전환","usage":"기본 사용법","settings-and-behavior":"설정과 동작","composition-and-extension":"조합과 확장","switch-readonly":"읽기 전용","switch-default":"초기값","switch-disabled":"비활성","switch-size":"크기","switch-icon":"스위치 라벨 아이콘","switch-form":"켜짐 값 제출","switch-thumb":"손잡이에 상태 표시하기"},
+  "toggle-button": {"ToggleButton":"토글 상태 연결","usage":"기본 사용법","settings-and-behavior":"설정과 동작","button-toggle-icon":"토글 상태에 따라 아이콘 바꾸기"},
+  "workspace": {"usage":"기본 사용법","examples":"실전 예제"}
+};
+
 const form = "FormField";
 
 function note(description: string, usage: string, initial?: string): ApiNote {

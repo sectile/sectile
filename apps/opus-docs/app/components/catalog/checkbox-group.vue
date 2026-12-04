@@ -1,20 +1,15 @@
 <script setup lang="ts">
 import { ref } from "vue";
-
-const items = [
-  { value: "email", label: "이메일" },
-  { value: "sms", label: "문자" },
-  { value: "app", label: "앱 푸시" },
-];
+import Example, { channels } from "./sources/checkbox-group.vue";
 
 const selected = ref<readonly string[]>(["sms"]);
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
-    <UICheckboxGroup v-model="selected" :options="items" name="notificationChannels" label="알림 채널" />
+    <Example v-model="selected" />
     <template #footer>
-      <output>{{ items.filter(item => selected.includes(item.value)).map(item => item.label).join(", ") || "선택 없음" }}</output>
+      <output>{{ channels.filter(channel => selected.includes(channel.value)).map(channel => channel.label).join(", ") || "선택 없음" }}</output>
     </template>
   </PlaygroundExample>
 </template>

@@ -1,33 +1,16 @@
 <script setup lang="ts">
 import { ref } from "vue";
+import Example from "../sources/virtual-grid-responsive.vue";
 
 const compact = ref(false);
-const items = Array.from({ length: 1000 }, (_, index) => ({
-  id: `tile-${index}`,
-  title: `항목 ${index + 1}`,
-}));
 </script>
 
 <template>
-  <PlaygroundExample
-    v-bind="$attrs as { id: string; title: string }"
-    :preview-inline-size="`calc(${compact ? '14rem' : '29rem'} + 2 * var(--ui-space-md))`"
-    wide
-  >
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" :preview-inline-size="`calc(${compact ? '14rem' : '29rem'} + 2 * var(--ui-space-md))`" wide>
     <template #header>
       <UISwitch v-model="compact" variant="outline" size="sm" label="좁은 너비" />
     </template>
-    <UIVirtualGrid
-      data-ui-virtual-layout-motion
-      :items="items"
-      :get-i-d="(item: typeof items[number]) => item.id"
-      :min-lane-size="104" :max-lanes="4" :lane-gap="8"
-      :item-size="44"
-      :row-gap="8"
-      aria-label="가상 그리드"
-    >
-      <template #item="{ value }">{{ value.title }}</template>
-    </UIVirtualGrid>
+    <Example />
     <template #footer>
       <output>{{ compact ? '좁은 뷰포트' : '넓은 뷰포트' }}</output>
     </template>

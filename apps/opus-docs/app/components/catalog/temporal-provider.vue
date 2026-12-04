@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import {
-  type DateValue,
-} from "@connextable/ui";
+import { type DateValue } from "@connextable/ui";
 import { ref } from "vue";
 
 const referenceDate = { year: 2026, month: 8, day: 22 };

@@ -1,9 +1,15 @@
 <script setup lang="ts">
-import { FileList as UIFileList, type FileListItem } from "@connextable/ui";
+import type { FileListItem } from "@connextable/ui";
 
-defineProps<{ items: readonly FileListItem[]; layout?: "list" | "grid" }>();
+const {
+  items = [
+    { id: "brief", name: "프로젝트 기획서.pdf", size: 189440 },
+    { id: "notes", name: "회의록.md", size: 1248 },
+  ],
+  layout = "list",
+} = defineProps<{ items?: readonly FileListItem[]; layout?: "list" | "grid" }>();
 </script>
 
 <template>
-  <UIFileList :items="items" :layout="layout" />
+  <UIFileList :items :layout />
 </template>

@@ -1,5 +1,5 @@
-import { standaloneExampleTitles } from "virtual:catalog-reference-examples";
 import { catalogGuides } from "./catalog-guides";
+import { standaloneExampleTitles } from "./standalone-references";
 import { layoutExampleById } from "./layout-examples";
 
 function exampleTitle(slug: string, id: string) {

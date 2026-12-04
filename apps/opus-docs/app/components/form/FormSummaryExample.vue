@@ -1,20 +1,14 @@
 <script setup lang="ts">
-import { defineFormHandlers } from "@connextable/ui";
+import { ref } from "vue";
+import Example from "./FormSummaryExampleDemo.vue";
+import source from "./FormSummaryExampleDemo.vue?example-code&raw";
 
-const { bindings: form } = defineFormHandlers({
-  submit() {
-    return { ok: false, failure: { message: "잠시 후 다시 시도해 주세요." } };
-  },
-});
+const saved = ref("");
 </script>
 
 <template>
-  <UIForm v-bind="form">
-    <UIFormSummary />
-    <div class="example-actions example-actions--column-gap-md">
-      <UIFormSubmit size="sm">제출</UIFormSubmit>
-    </div>
-  </UIForm>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" :source="source">
+    <Example v-model:saved="saved" />
+    <template #footer><output>{{ saved ? `저장한 알림 수신 방법 ${saved}` : "" }}</output></template>
+  </PlaygroundExample>
 </template>
-
-<style scoped src="../catalog/example-actions.css" />

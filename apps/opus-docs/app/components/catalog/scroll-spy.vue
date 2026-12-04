@@ -38,4 +38,12 @@ const sections = computed(() => chapters.flatMap(chapter => {
 .review-guide__content section { min-block-size: 9rem; padding: var(--ui-space-md); }
 </style>
 
-<style scoped src="./example-actions.css" />
+<style scoped>
+.example-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--ui-space-sm);
+}
+</style>

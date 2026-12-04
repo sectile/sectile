@@ -1,13 +1,17 @@
 <script setup lang="ts">
-import {
-  useScrollSpy,
-} from "@connextable/ui";
+import { useScrollSpy } from "@connextable/ui";
 import { Check, FileText, LayoutGrid, Link2 } from "@lucide/vue";
 import { computed, useTemplateRef } from "vue";
 
 const sections = [
-  { id: "dashboard-basic-overview", label: "개요", icon: LayoutGrid },
-  { id: "dashboard-basic-notes", label: "메모", icon: FileText },
+  { id: "dashboard-basic-overview", label: "개요", icon: LayoutGrid, notes: [
+    "이번 주에는 도움말 검색과 첫 로그인 흐름을 개선합니다.",
+    "수요일에 변경 사항을 확인하고 금요일에 배포합니다.",
+  ] },
+  { id: "dashboard-basic-notes", label: "메모", icon: FileText, notes: [
+    "검색 결과가 없을 때 도움말 문의 링크를 연결합니다.",
+    "신규 사용자가 첫 로그인 안내를 건너뛸 수 있는지 확인합니다.",
+  ] },
 ] as const;
 
 const content = useTemplateRef<HTMLElement>("content");
@@ -26,16 +30,16 @@ function sectionLink() {
 </script>
 
 <template>
-  <UIDashboard variant="inset">
+  <UIDashboard variant="inset" class="team-dashboard">
     <template #sidebar>
       <UIDashboardSidebar label="본문 탐색">
-        <template #header><slot name="brand">팀 공간</slot></template>
+        <template #header>팀 공간</template>
         <UIDashboardNavGroup label="팀 공간">
           <UIDashboardNavItem v-for="section in sections" :key="section.id">
             <a :href="`#${section.id}`" :aria-label="section.label"
               :aria-current="currentSection === section.id ? 'location' : undefined">
               <component :is="section.icon" aria-hidden="true" />
-              <slot name="link" :section="section">{{ section.label }}</slot>
+              {{ section.label }}
             </a>
           </UIDashboardNavItem>
         </UIDashboardNavGroup>
@@ -44,7 +48,7 @@ function sectionLink() {
     <UIDashboardPanel sticky-header>
       <template #header>
         <UIDashboardNavbar>
-          <span class="ui-control-text" data-ui-control-size="sm"><slot name="title">문서</slot></span>
+          <span class="ui-control-text" data-ui-control-size="sm">주간 작업 계획</span>
           <template #trailing>
             <UICopyToClipboard :value="sectionLink" v-slot="{ action, copied, status }">
               <span role="status">
@@ -58,11 +62,20 @@ function sectionLink() {
           </template>
         </UIDashboardNavbar>
       </template>
-      <div ref="content">
+      <div ref="content" class="team-dashboard__sections">
         <section v-for="section in sections" :id="section.id" :key="section.id" :aria-label="section.label" tabindex="-1">
-          <slot name="section" :section="section" />
+          <h4>{{ section.label }}</h4>
+          <ul><li v-for="note in section.notes" :key="note">{{ note }}</li></ul>
         </section>
       </div>
     </UIDashboardPanel>
   </UIDashboard>
 </template>
+
+<style scoped>
+.team-dashboard__sections section {
+  scroll-margin-block-start: calc(var(--ui-dashboard-navbar-height, 3.5rem) + 1px);
+}
+.team-dashboard__sections section + section { margin-block-start: var(--ui-space-xl); }
+.team-dashboard__sections h4 { margin: 0 0 var(--ui-space-sm); }
+</style>

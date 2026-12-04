@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import SpinnerAsyncExample from "~/components/examples/SpinnerAsyncExample.vue";
-import SpinnerAsyncExampleSource from "~/components/examples/SpinnerAsyncExample.vue?example-code&raw";
+import SpinnerAsyncExampleSource from "~/components/examples/SpinnerAsyncExampleDemo.vue?example-code&raw";
 import SpinnerArcExample from "~/components/examples/SpinnerArcExample.vue";
 import arcSource from "~/components/examples/SpinnerArcExample.vue?example-code&raw";
 import SpinnerExample from "~/components/examples/SpinnerExample.vue";
@@ -55,10 +55,9 @@ definePageMeta({
       >
         <SpinnerStatusExample />
       </PlaygroundExample>
-      <PlaygroundExample id="spinner-async" title="영역의 로딩 상태"
-        description="비동기 작업 중에만 스피너를 표시합니다. 작업 완료 후에는 같은 영역에 완료 상태를 안내할 수 있습니다." :source="SpinnerAsyncExampleSource">
-        <SpinnerAsyncExample />
-      </PlaygroundExample>
+      <SpinnerAsyncExample id="spinner-async" title="목록을 새로 고칠 때 로딩 표시하기"
+        description="새로 고침을 누르면 이전 목록을 유지하면서 스피너를 표시합니다. 모의 조회가 끝나면 목록을 새 항목으로 갱신합니다."
+        :source="SpinnerAsyncExampleSource" />
     </PlaygroundExampleSection>
   </div>
 </template>

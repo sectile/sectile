@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { type DateValue } from "@connextable/ui";
 import { ref } from "vue";
+import Example from "./sources/date-field.vue";
 
-defineProps<{ readonly?: boolean }>();
-
-const value = ref<DateValue | null>({ year: 2026, month: 8, day: 22 });
+const readonly = ref(false);
 </script>
 
 <template>
-  <UIDateField label="배포 날짜" v-model="value" clearable :readonly="readonly" />
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <template #header>
+      <UISwitch v-model="readonly" variant="outline" size="sm" label="읽기 전용" />
+    </template>
+    <Example :readonly />
+  </PlaygroundExample>
 </template>

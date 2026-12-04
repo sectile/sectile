@@ -1,7 +1,6 @@
 declare module "*.vue?example-code&raw" {
-  const html: string;
+  const html: string | undefined;
   export default html;
-  export const readonlySource: string | undefined;
 }
 declare module "*.vue?example-files&raw" {
   const files: readonly import("../utils/example-source-file").ExampleSourceFile[];

@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { useTemporalDisplay, type DateValue } from "@connextable/ui";
 import { ref } from "vue";
+import Example from "../sources/range-calendar-bounds.vue";
 
 const range = ref<{ start: DateValue; end: DateValue } | null>(null);
-const min = { year: 2026, month: 8, day: 20 };
-const max = { year: 2026, month: 8, day: 27 };
+
 const display = useTemporalDisplay();
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
-    <UIRangeCalendar v-model="range" :default-highlighted-value="min" :min="min" :max="max" label="예약 가능 기간" />
+    <Example v-model:range="range" />
     <template #footer>
       <output>{{ range ? `${display.date(range.start)}–${display.date(range.end)}` : "선택한 범위 없음" }}</output>
     </template>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { type LightboxItem } from "@connextable/ui";
 import { pinkFlower, purpleFlowers } from "~/data/lightbox-media";
+import LightboxDemo from "../sources/lightbox-error.vue";
 
 const items: readonly LightboxItem[] = [
   {
@@ -15,12 +16,5 @@ const items: readonly LightboxItem[] = [
 </script>
 
 <template>
-  <UILightbox :items="items" label="사진 복구 목록" class="lightbox-error-example" />
+  <LightboxDemo :items />
 </template>
-
-<style scoped>
-.lightbox-error-example {
-  max-inline-size: 32rem;
-  margin-inline: auto;
-}
-</style>

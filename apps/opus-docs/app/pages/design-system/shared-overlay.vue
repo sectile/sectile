@@ -4,7 +4,7 @@ import formatSource from "../../../examples/shared-overlay/SharedFormatExample.v
 import SharedInspectorExample from "../../../examples/shared-overlay/SharedInspectorExample.vue"
 import inspectorSource from "../../../examples/shared-overlay/SharedInspectorExample.vue?example-code&raw"
 import SharedOverlayLifecycleExample from "../../../examples/shared-overlay/SharedOverlayLifecycleExample.vue"
-import lifecycleSource from "../../../examples/shared-overlay/SharedOverlayLifecycleExample.vue?example-code&raw"
+import lifecycleSource from "../../../examples/shared-overlay/SharedOverlayLifecycleExampleDemo.vue?example-code&raw"
 </script>
 
 <template>

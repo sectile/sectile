@@ -1,11 +1,5 @@
 <script setup lang="ts">
-import {
-  defineComponentHandlers,
-  StatusBar as UIStatusBar, StatusBarText as UIStatusBarText,
-  WorkspaceHeader as UIWorkspaceHeader, WorkspaceInspector as UIWorkspaceInspector,
-  WorkspaceInspectorSection as UIWorkspaceInspectorSection, WorkspaceStage as UIWorkspaceStage,
-  WorkspaceToolRail as UIWorkspaceToolRail,
-} from "@connextable/ui";
+import { defineComponentHandlers } from "@connextable/ui";
 import { Scan } from "@lucide/vue";
 import { ref, useId } from "vue";
 

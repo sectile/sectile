@@ -4,14 +4,14 @@ import { catalogExamplePreview } from "~/data/guide-previews";
 import { catalogExampleSourcePath, catalogGuides } from "~/data/catalog-guides";
 import { describeCatalogPart } from "~/data/catalog-parts";
 import { guideApiRows, helperGroup, type ReferenceRow } from "~/data/catalog-reference";
-import referenceExamples from "virtual:catalog-reference-examples";
+import { catalogExampleLinks } from "~/data/catalog-example-sections";
 
 definePageMeta({
   key: (route) => String(route.params.name),
   validate: (route) => catalogBySlug.has(String(route.params.name)),
 });
 
-const sources = import.meta.glob<{ default?: string; readonlySource?: string }>(
+const sources = import.meta.glob<{ default?: string }>(
   ["../../components/catalog/*.vue", "../../components/catalog/sources/*.vue"],
   { query: "?example-code&raw" },
 );
@@ -20,8 +20,8 @@ const entry = catalogBySlug.get(String(route.params.name))!;
 const guide = catalogGuides[entry.slug];
 const sourcePath = `../../components/catalog/${catalogExampleSourcePath(`${entry.slug}.vue`, guide?.sourceFile)}`;
 const [{ default: Preview }, sourceModule] = await Promise.all([catalogExamplePreview(entry.slug)(), sources[sourcePath]!()]);
-const { default: source, readonlySource } = sourceModule;
-const links = referenceExamples[entry.slug] ?? {};
+const { default: source } = sourceModule;
+const links = catalogExampleLinks(entry.slug);
 const api: ReferenceRow[] = guideApiRows(entry.slug, guide?.api).map(row => ({ ...row, example: row.example ?? links[row.name] }));
 const parts: ReferenceRow[] = [];
 for (const name of entry.parts ?? []) {
@@ -58,7 +58,6 @@ for (const name of entry.parts ?? []) {
         :framed="guide?.framed"
         :restore="guide?.restore"
         :preview="Preview"
-        :readonly-source="readonlySource"
       />
     </PlaygroundExampleSection>
     <PlaygroundAdditionalSections>

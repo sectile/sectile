@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
+import Example from "../sources/popover-stay-open.vue";
 
-const memo = ref("결제 승인 오류가 재현되는지 확인");
 const closeOnOutside = ref(false);
 </script>
 
@@ -10,24 +10,6 @@ const closeOnOutside = ref(false);
     <template #header>
       <UISwitch v-model="closeOnOutside" variant="outline" size="sm" label="바깥 클릭으로 닫기" />
     </template>
-    <UIPopover side="bottom" align="center" :close-on-interact-outside="closeOnOutside">
-      <UIPopoverTrigger as-child><UIButton variant="outline">작업 메모 열기</UIButton></UIPopoverTrigger>
-      <UIPopoverPortal>
-        <UIPopoverContent>
-          <UIPopoverArrow />
-          <UIPopoverTitle>작업 메모</UIPopoverTitle>
-          <div class="ui-field">
-            <UIInput v-model="memo" multiline :rows="3" label="메모 내용" placeholder="예: 다음 회의에서 일정 확인" />
-            <UIPopoverClose as-child><UIButton class="memo-confirm" size="sm">완료</UIButton></UIPopoverClose>
-          </div>
-        </UIPopoverContent>
-      </UIPopoverPortal>
-    </UIPopover>
+    <Example v-model:close-on-outside="closeOnOutside" />
   </PlaygroundExample>
 </template>
-
-<style scoped>
-.memo-confirm {
-  justify-self: end;
-}
-</style>

@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { ChevronLeft, ChevronRight } from "@lucide/vue";
-import {
-  useTemporalDisplay,
-} from "@connextable/ui";
+import { useTemporalDisplay } from "@connextable/ui";
 
 import { ref } from "vue";
 const range = ref({

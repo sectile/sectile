@@ -1,15 +1,11 @@
 <script setup lang="ts">
-import {
-  defineComponentHandlers,
-  Button as UIButton,
-  type ToastProviderSlotProps,
-} from "@connextable/ui";
+import { defineComponentHandlers, type ToastProviderSlotProps } from "@connextable/ui";
 import { Archive } from "@lucide/vue";
 import { nextTick, useTemplateRef, watch } from "vue";
 
 const archived = defineModel<boolean>("archived", { default: false });
 const duration = 10000;
-const archiveButton = useTemplateRef<InstanceType<typeof UIButton>>("archiveButton");
+const archiveButton = useTemplateRef<InstanceType<typeof import("#components").UIButton>>("archiveButton");
 let nextID = 0;
 let dismissArchiveNotice: (() => void) | undefined;
 

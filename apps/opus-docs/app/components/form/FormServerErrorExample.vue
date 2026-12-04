@@ -1,33 +1,21 @@
 <script setup lang="ts">
-import { defineFormHandlers } from "@connextable/ui";
 import { ref } from "vue";
+import Example from "./FormServerErrorExampleDemo.vue";
+import source from "./FormServerErrorExampleDemo.vue?example-code&raw";
 
-const firstAttempt = ref(true);
-const text = ref("릴리스 안내");
-const succeeded = ref(false);
-
-const { bindings: handlers } = defineFormHandlers({
-  async submit() {
-    if (firstAttempt.value) {
-      firstAttempt.value = false;
-      return { ok: false, failure: { message: "저장 서비스가 응답하지 않았습니다." } };
-    }
-    return { ok: true };
-  },
-});
+const saved = ref("");
+let rejectNext = true;
+async function saveTitle() {
+  if (rejectNext) {
+    rejectNext = false;
+    throw new Error("저장 서비스가 응답하지 않았습니다.");
+  }
+}
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" copy-footer>
-    <UIForm v-bind="handlers" :transition="({ current }) => succeeded = current.submission.status === 'succeeded'">
-      <UIFormField label="문서 제목" name="title">
-        <UIInput v-model="text" />
-      </UIFormField>
-      <UIFormSummary />
-      <div class="example-actions example-actions--column-gap-md"><UIFormSubmit>저장</UIFormSubmit></div>
-    </UIForm>
-    <template #footer><output>{{ succeeded ? "저장했습니다." : "" }}</output></template>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" :source="source">
+    <Example v-model:saved="saved" :save-title="saveTitle" />
+    <template #footer><output>{{ saved ? `저장한 문서 ${saved}` : "" }}</output></template>
   </PlaygroundExample>
 </template>
-
-<style scoped src="../catalog/example-actions.css" />

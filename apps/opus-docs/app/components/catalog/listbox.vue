@@ -1,18 +1,13 @@
 <script setup lang="ts">
 import { ref } from "vue";
-
-const options = [
-  { value: "production", label: "운영" },
-  { value: "staging", label: "검증" },
-  { value: "development", label: "개발" },
-];
+import Example, { environments } from "./sources/listbox.vue";
 
 const selected = ref("production");
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
-    <UIListbox v-model="selected" :options="options" label="실행 환경" />
-    <template #footer><output>{{ options.find(option => option.value === selected)?.label ?? "선택 없음" }}</output></template>
+    <Example v-model="selected" />
+    <template #footer><output>{{ environments.find(option => option.value === selected)?.label ?? "선택 없음" }}</output></template>
   </PlaygroundExample>
 </template>

@@ -1,30 +1,15 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
 import { ref } from "vue";
+import Example from "./sources/menubar.vue";
 
-const commands = [
-  { id: "file", parentID: null, label: "파일" },
-  { id: "new-project", parentID: "file", label: "새 프로젝트" },
-  { id: "open-project", parentID: "file", label: "프로젝트 열기", separatorBefore: true },
-  { id: "edit", parentID: null, label: "편집" },
-  { id: "undo", parentID: "edit", label: "실행 취소" },
-  { id: "redo", parentID: "edit", label: "다시 실행" },
-  { id: "help", parentID: null, label: "도움말" },
-  { id: "shortcuts", parentID: "help", label: "키보드 단축키" },
-];
-const lastAction = ref("");
-const menuHandlers = defineComponentHandlers("Menubar", {
-  "invoke"({ value: id }) {
-    lastAction.value = id;
-  },
-});
+const savedTitle = ref("팀 주간 회의");
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
-    <UIMenubar :items="commands" label="앱 명령" v-bind="menuHandlers" />
+    <Example v-model:saved-title="savedTitle" />
     <template #footer>
-      <output>{{ commands.find(item => item.id === lastAction)?.label ?? "실행한 명령 없음" }}</output>
+      <output>저장한 초안 {{ savedTitle }}</output>
     </template>
   </PlaygroundExample>
 </template>

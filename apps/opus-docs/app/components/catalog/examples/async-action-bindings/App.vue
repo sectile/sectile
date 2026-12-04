@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Badge, Button, useActionBinding, useAsyncAction } from "@connextable/ui";
+import { useActionBinding, useAsyncAction } from "@connextable/ui";
 import { Check, Save } from "@lucide/vue";
 import { computed, createApp, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef, type App } from "vue";
 import DraftEditor from "./editor/DraftEditor.vue";
@@ -40,13 +40,13 @@ onBeforeUnmount(() => editorApp?.unmount());
       <strong>공지사항 편집</strong>
       <div class="notice-draft__actions">
         <div role="status">
-          <Badge v-if="pending" tone="accent">저장 중</Badge>
-          <Badge v-else-if="!title" tone="warning" dot>제목 필요</Badge>
-          <Badge v-else-if="changed" tone="warning" dot>미저장</Badge>
-          <Badge v-else-if="state.status === 'succeeded'" tone="success" :icon="Check">저장됨</Badge>
-          <Badge v-else>변경 없음</Badge>
+          <UIBadge v-if="pending" tone="accent">저장 중</UIBadge>
+          <UIBadge v-else-if="!title" tone="warning" dot>제목 필요</UIBadge>
+          <UIBadge v-else-if="changed" tone="warning" dot>미저장</UIBadge>
+          <UIBadge v-else-if="state.status === 'succeeded'" tone="success" :icon="Check">저장됨</UIBadge>
+          <UIBadge v-else>변경 없음</UIBadge>
         </div>
-        <Button :action="save" :icon="Save" size="sm">임시저장</Button>
+        <UIButton :action="save" :icon="Save" size="sm">임시저장</UIButton>
       </div>
     </div>
     <div ref="editorHost" class="notice-draft__editor" />

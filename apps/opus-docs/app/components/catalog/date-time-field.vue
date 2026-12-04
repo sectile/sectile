@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { type DateTimeValue } from "@connextable/ui";
 import { ref } from "vue";
+import Example from "./sources/date-time-field.vue";
 
-defineProps<{ readonly?: boolean }>();
-
-const value = ref<DateTimeValue | null>({
-  date: { year: 2026, month: 8, day: 22 },
-  time: { hour: 9, minute: 30, second: 0, millisecond: 0 },
-});
+const readonly = ref(false);
 </script>
 
 <template>
-  <UIDateTimeField label="시작 일시" v-model="value" clearable :readonly="readonly" />
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <template #header>
+      <UISwitch v-model="readonly" variant="outline" size="sm" label="읽기 전용" />
+    </template>
+    <Example :readonly />
+  </PlaygroundExample>
 </template>

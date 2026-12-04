@@ -1,44 +1,38 @@
 <script setup lang="ts">
-import { Button, FileInput, Switch, defineComponentHandlers, useComponentTransition } from "@connextable/ui"
-import { computed, ref, shallowRef, useId, useTemplateRef, watch } from "vue"
+import { computed, ref, shallowRef, useId, watch } from "vue";
+import Example, { type DragChange, type TraceEntry } from "../sources/file-input-events.vue";
 
-type EventName = "dragState" | "update:modelValue" | "select" | "reject"
+const input = shallowRef<InstanceType<typeof import("#components").UIFileInput> | null>(null);
+const latest = shallowRef<DragChange>();
+
+type EventName = TraceEntry["name"]
+
 type SampleDragEvent = "dragenter" | "dragleave" | "dragend" | "drop"
-type TraceEntry = { sequence: number; name: EventName; detail: string }
+
 type MotionPart = EventName | "enter" | "return" | "drag-event" | "drop" | "request" | "model-to-change"
   | `${"select" | "reject"}-${"arm" | "branch"}`
+
 type MotionStyle = { "--file-input-event-step": number; "--file-input-event-length"?: number }
 
-const input = useTemplateRef<InstanceType<typeof FileInput>>("input")
 const diagramId = useId()
+
 const disabled = ref(false)
+
 const trace = ref<TraceEntry[]>([])
+
 const sampleDrag = shallowRef<DataTransfer>()
+
 const sampleUnavailable = ref(false)
-const { latest, transition } = useComponentTransition("FileInput", "dragState")
+
 watch(latest, change => {
-  if (!change) return
-  const { previous, current, reason } = change
-  if (current === "idle") sampleDrag.value = undefined
-  record("dragState", `${previous} → ${current} (${reason})`)
+  if (change?.current === "idle") sampleDrag.value = undefined
 }, { flush: "sync" })
+
 const dragging = computed(() => latest.value?.current === "dragging")
+
 const canUseSamples = computed(() => Boolean(input.value) && !disabled.value && !dragging.value)
+
 const exitReasons = ["leave", "drop", "cancel", "unavailable"] as const
-
-function record(name: EventName, detail: string) {
-  trace.value.push({ sequence: trace.value.length + 1, name, detail })
-}
-
-function describeFiles(files: readonly File[]) {
-  return files.map(file => `${file.name} (${file.size} B)`).join(", ") || "선택한 파일 없음"
-}
-
-const selectionBindings = defineComponentHandlers("FileInput", {
-  "update:modelValue": files => record("update:modelValue", describeFiles(files)),
-  "select": ({ value, detail }) => record("select", `${describeFiles(value)} / ${detail.source}`),
-  "reject": ({ error }) => record("reject", error.code),
-})
 
 function eventNode(name: EventName) {
   const entries = trace.value.filter(entry => entry.name === name)
@@ -46,15 +40,19 @@ function eventNode(name: EventName) {
 }
 
 const dragNode = computed(() => eventNode("dragState"))
+
 const lastDragReason = computed(() => dragNode.value.latest ? latest.value?.reason : undefined)
+
 const selectionPaths = computed(() => [
   { label: "허용", outcome: "select", nodes: [eventNode("update:modelValue"), eventNode("select")] },
   { label: "거절", outcome: "reject", nodes: [eventNode("reject")] },
 ] as const)
+
 const lastSelection = computed(() => trace.value.findLast(entry => entry.name === "select" || entry.name === "reject")?.name)
+
 const newestFirst = computed(() => trace.value.toReversed())
+
 const motion = shallowRef<Partial<Record<MotionPart, MotionStyle>>>({})
-const motionKey = computed(() => trace.value.at(-1)?.sequence)
 
 watch(() => trace.value.length, (_, previous) => {
   // Vue batches the notifications emitted by a single file selection or drop.
@@ -94,6 +92,8 @@ watch(() => trace.value.length, (_, previous) => {
   motion.value = steps
 })
 
+const motionKey = computed(() => trace.value.at(-1)?.sequence)
+
 function sampleFile() {
   return new File(["검토 메모"], "검토 메모.txt", { type: "text/plain" })
 }
@@ -129,23 +129,21 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, "dragenter">) {
     <template #header>
       <PlaygroundExampleControl v-slot="{ labelId }" label="샘플 파일">
         <div class="file-input-events__actions" role="group" :aria-labelledby="labelId">
-          <Button size="sm" variant="outline" :disabled="!canUseSamples" @click="input?.selectFiles([sampleFile()])">샘플 파일 선택</Button>
-          <Button size="sm" variant="outline" :disabled="!canUseSamples" @click="selectLargeSample">용량 초과 파일 선택</Button>
+          <UIButton size="sm" variant="outline" :disabled="!canUseSamples" @click="input?.selectFiles([sampleFile()])">샘플 파일 선택</UIButton>
+          <UIButton size="sm" variant="outline" :disabled="!canUseSamples" @click="selectLargeSample">용량 초과 파일 선택</UIButton>
         </div>
       </PlaygroundExampleControl>
       <PlaygroundExampleControl v-slot="{ labelId }" label="샘플 드래그">
         <div class="file-input-events__actions" role="group" :aria-labelledby="labelId">
-          <Button size="sm" variant="outline" :disabled="!canUseSamples" @click="startSampleDrag">끌어오기</Button>
-          <Button size="sm" variant="outline" :disabled="!sampleDrag" @click="finishSampleDrag('drop')">놓기</Button>
-          <Button size="sm" variant="outline" :disabled="!sampleDrag" @click="finishSampleDrag('dragleave')">벗어나기</Button>
-          <Button size="sm" variant="outline" :disabled="!sampleDrag" @click="finishSampleDrag('dragend')">취소</Button>
+          <UIButton size="sm" variant="outline" :disabled="!canUseSamples" @click="startSampleDrag">끌어오기</UIButton>
+          <UIButton size="sm" variant="outline" :disabled="!sampleDrag" @click="finishSampleDrag('drop')">놓기</UIButton>
+          <UIButton size="sm" variant="outline" :disabled="!sampleDrag" @click="finishSampleDrag('dragleave')">벗어나기</UIButton>
+          <UIButton size="sm" variant="outline" :disabled="!sampleDrag" @click="finishSampleDrag('dragend')">취소</UIButton>
         </div>
       </PlaygroundExampleControl>
-      <Switch v-model="disabled" variant="outline" size="sm" label="입력 비활성화" :disabled="!input" />
+      <UISwitch v-model="disabled" variant="outline" size="sm" label="입력 비활성화" :disabled="!input" />
     </template>
-
-    <FileInput v-bind="selectionBindings" ref="input" :transition class="file-input-events__input" :disabled label="검토 파일" variant="card" accept="text/plain" :max-file-size="64" />
-
+    <Example v-model:disabled="disabled" v-model:trace="trace" v-model:input="input" v-model:drag-change="latest" />
     <template #footer>
       <section class="file-input-events__diagram" :aria-labelledby="diagramId">
         <strong :id="diagramId">이벤트 전이도</strong>
@@ -231,7 +229,7 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, "dragenter">) {
         <div class="file-input-events__history">
           <div class="file-input-events__history-header">
             <strong>이벤트 기록</strong>
-            <Button size="sm" variant="ghost" :disabled="!trace.length" @click="trace = []">기록 지우기</Button>
+            <UIButton size="sm" variant="ghost" :disabled="!trace.length" @click="trace = []">기록 지우기</UIButton>
           </div>
           <div role="log" aria-label="이벤트 기록, 최신순">
             <p v-if="!trace.length" class="file-input-events__empty">아직 발생한 이벤트 없음</p>
@@ -249,8 +247,6 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, "dragenter">) {
 </template>
 
 <style scoped>
-.file-input-events__input { inline-size: min(100%, 32rem); }
-
 .file-input-events__actions {
   display: flex;
   flex-wrap: wrap;

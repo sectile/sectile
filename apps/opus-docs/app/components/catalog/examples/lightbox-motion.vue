@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref } from "vue"
-import { pinkFlower, purpleFlowers } from "~/data/lightbox-media"
+import { ref } from "vue";
+import Example from "../sources/lightbox-motion.vue";
 
 const viewTransition = ref(false)
 </script>
@@ -10,23 +10,6 @@ const viewTransition = ref(false)
     <template #header>
       <UISwitch v-model="viewTransition" variant="outline" size="sm" label="View Transition" />
     </template>
-    <div class="lightbox-motion-example">
-      <UILightbox :items="[pinkFlower, purpleFlowers]" label="사진 보기"
-        :view-transition="viewTransition" />
-    </div>
+    <Example v-model:view-transition="viewTransition" />
   </PlaygroundExample>
 </template>
-
-<style scoped>
-.lightbox-motion-example {
-  display: grid;
-  justify-items: start;
-  gap: var(--ui-space-md);
-  inline-size: min(100%, 32rem);
-  margin-inline: auto;
-}
-
-.lightbox-motion-example > :last-child {
-  inline-size: 100%;
-}
-</style>

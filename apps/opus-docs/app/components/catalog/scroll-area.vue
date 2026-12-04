@@ -29,7 +29,6 @@ const changes = [
     </ol>
     <template #controls="{ state, viewportId, scrollToEdge }">
       <div class="review-log__controls">
-        <span>{{ Math.round(state.y) }} / {{ state.scrollHeight - state.height }} px</span>
         <UIButton size="sm" variant="outline" :aria-controls="viewportId" :disabled="state.atEdge.top"
           @click="scrollToEdge('top', 'smooth')">맨 위로</UIButton>
         <UIButton size="sm" variant="outline" :aria-controls="viewportId" :disabled="state.atEdge.bottom"
@@ -54,6 +53,5 @@ const changes = [
 .review-log__list li + li { border-block-start: 1px solid var(--ui-color-divider); }
 .review-log__list time { color: var(--ui-color-accent); font-variant-numeric: tabular-nums; }
 .review-log__list p { margin: var(--ui-space-xs) 0 0; color: var(--ui-color-text-muted); }
-.review-log__controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-sm); margin-block-start: var(--ui-space-sm); }
-.review-log__controls span { margin-inline-end: auto; color: var(--ui-color-text-muted); font-size: var(--ui-font-size-metadata); }
+.review-log__controls { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--ui-space-sm); margin-block-start: var(--ui-space-sm); }
 </style>

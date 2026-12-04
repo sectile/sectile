@@ -1,0 +1,32 @@
+<script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
+import { computed, ref } from "vue";
+
+const byName = defineModel<boolean>("byName", { default: false });
+
+const manualOrder = ref<readonly string[]>(["디자인", "개발", "기획"]);
+
+const collator = new Intl.Collator("ko");
+
+const visibleOrder = computed(() => byName.value ? [...manualOrder.value].sort(collator.compare) : manualOrder.value);
+
+const reorderHandlers = defineComponentHandlers("SequenceReorder", {
+  "update:items"(items) {
+    manualOrder.value = items;
+  },
+});
+</script>
+
+<template>
+  <UISequenceReorder
+    :items="visibleOrder" controlled label="팀 표시 순서" :disabled="byName" keyboard-mode="preview"
+    v-bind="reorderHandlers" v-slot="{ interaction, getPreviewState }"
+  >
+    <UIReorderGroup as="ul" framed :interaction="interaction" :get-preview-state="getPreviewState">
+      <UISequenceReorderItem v-for="id in visibleOrder" :key="id" :value="id" as="li">
+        {{ id }}
+      </UISequenceReorderItem>
+    </UIReorderGroup>
+    <UIReorderFeedback :interaction="interaction" />
+  </UISequenceReorder>
+</template>
