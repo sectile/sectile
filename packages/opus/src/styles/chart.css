@@ -318,12 +318,8 @@
     position: absolute;
     z-index: 2;
     inset: 0 auto auto 0;
-    overflow: hidden;
     width: 0;
     height: 0;
-    border-radius: var(--ui-radius-md);
-    background: var(--ui-color-surface);
-    box-shadow: 0 0 0 1px var(--ui-color-border), var(--ui-shadow-elevated);
     color: var(--ui-color-text);
     font-size: var(--ui-font-size-metadata);
     font-variant-numeric: tabular-nums;
@@ -333,6 +329,13 @@
     transition:
       opacity var(--ui-motion-fast) var(--ui-ease-out),
       scale var(--ui-motion-fast) var(--ui-ease-out);
+  }
+
+  :where(.ui-chart-tooltip > .ui-overlay-motion-frame) {
+    overflow: hidden;
+    border-radius: var(--ui-radius-md);
+    background: var(--ui-color-surface);
+    box-shadow: 0 0 0 1px var(--ui-color-border), var(--ui-shadow-elevated);
   }
 
   :where(.ui-chart-tooltip__band) {

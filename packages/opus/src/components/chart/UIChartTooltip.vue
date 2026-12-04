@@ -3,8 +3,10 @@ import { hitTestChartProjection } from "@sectile/chart/query";
 import type { ChartRootProps, ChartRootSlotProps } from "@sectile/vue/chart";
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, useId, useTemplateRef, watch } from "vue";
 import { chartSeriesColor } from "./chart-colors";
-import { useOverlayLayoutMotion } from "../catalog/overlay-layout-motion";
-import { createSharedChartTooltip, resolveChartTooltip, type ChartTooltipDatum, type ChartTooltipGroup, type ChartTooltipTarget } from "./chart-tooltip";
+import { useSharedOverlay } from "../catalog/anchored-overlay";
+import UIOverlayMotionSurface from "../catalog/UIOverlayMotionSurface.vue";
+import { createSharedChartTooltip, placeChartTooltipHorizontally, resolveChartTooltip, useChartTooltipHoverKey,
+  type ChartTooltipDatum, type ChartTooltipGroup, type ChartTooltipSide, type ChartTooltipTarget } from "./chart-tooltip";
 
 const props = defineProps<{
   scope: ChartRootSlotProps;
@@ -16,20 +18,16 @@ defineSlots<{ default?(datum: ChartTooltipDatum): unknown }>();
 
 type TooltipMode = "pointer" | "focus" | "touch";
 const id = useId();
-const shell = useTemplateRef<HTMLDivElement>("shell");
+const surface = useTemplateRef<InstanceType<typeof UIOverlayMotionSurface>>("surface");
 const content = useTemplateRef<HTMLDivElement>("content");
 const mode = ref<TooltipMode>();
 const focus = shallowRef<HTMLElement>();
-const shown = shallowRef<ChartTooltipTarget>();
 const pointer = shallowRef<{ x: number; y: number }>();
-const open = ref(false);
+const { active, open, activate, close } = useSharedOverlay<ChartTooltipTarget>();
 const follow = ref(false);
-useOverlayLayoutMotion(() => shell.value, () => content.value, {
-  open: () => open.value,
-  continuous: () => mode.value === "pointer" || mode.value === "touch",
-});
 const geometry = ref<{ translate: string; width: string; height: string; transformOrigin: string }>();
 const bandGeometry = ref<{ translate: string; width: string; height: string }>();
+let placementSide: ChartTooltipSide = "right";
 let host: HTMLElement | null = null;
 let canvas: HTMLCanvasElement | null = null;
 let observer: ResizeObserver | undefined;
@@ -79,12 +77,16 @@ const targetKey = computed(() => {
 });
 const dismissed = ref<NonNullable<typeof targetKey.value>>();
 watch(targetKey, () => { dismissed.value = undefined; }, { flush: "sync" });
+const presentedKey = useChartTooltipHoverKey(targetKey, () => mode.value === "pointer" && open.value);
 const target = computed(() => {
-  if (targetKey.value == null || targetKey.value === dismissed.value) return;
+  const key = targetKey.value;
+  if (key == null || key === dismissed.value) return;
+  if (key !== presentedKey.value) return active.value?.value;
   if (sharedTarget.value) return sharedTarget.value;
   const candidate = hoveredAggregate.value ?? currentId.value;
   return candidate == null ? undefined : resolveChartTooltip(props.scope, candidate, props.getLabel);
 });
+const shown = computed(() => target.value ?? active.value?.value);
 
 function setMode(next?: TooltipMode) {
   // Sectile can focus its option before the new cursor reaches the Vue slot.
@@ -120,7 +122,7 @@ function bindCanvas() {
 
 function positionTooltip() {
   const point = target.value;
-  const element = shell.value;
+  const element = surface.value?.element;
   const body = content.value;
   if (!point || !host || !element || !body) return;
   bindCanvas();
@@ -145,51 +147,59 @@ function positionTooltip() {
   if (!width || !height) return;
   const anchorX = point.anchor.x * canvasWidth / point.viewport.width;
   const anchorY = point.anchor.y * canvasHeight / point.viewport.height;
-  const toRight = anchorX + padding + width <= right || anchorX - padding - width < padding;
-  const targetX = toRight ? anchorX + padding : anchorX - padding - width;
-  const x = Math.max(padding, Math.min(targetX, right - width));
+  const entering = !open.value;
+  const continuing = !entering || Number.parseFloat(getComputedStyle(element).opacity) > 0;
+  const { side, x } = placeChartTooltipHorizontally(anchorX, width,
+    { start: padding, end: right, gap: padding }, continuing ? placementSide : "right");
   const y = Math.max(padding, Math.min(anchorY - height / 2, bottom - height));
   const left = (canvasRect.left - hostRect.left) / scaleX - host.clientLeft;
   const top = (canvasRect.top - hostRect.top) / scaleY - host.clientTop;
+  if (!activate(point, canvas)) {
+    closeTooltip();
+    return;
+  }
+  placementSide = side;
   const band = point.band;
   bandGeometry.value = band && {
     translate: `${left + band.x * canvasWidth / point.viewport.width}px ${top + band.y * canvasHeight / point.viewport.height}px`,
     width: `${band.width * canvasWidth / point.viewport.width}px`,
     height: `${band.height * canvasHeight / point.viewport.height}px`,
   };
+  // Keep the scale pivot steady through an interrupted entrance or exit.
+  const previousOrigin = continuing ? geometry.value?.transformOrigin : undefined;
   const nextGeometry = {
     translate: `${left + x}px ${top + y}px`,
     width: `${width}px`,
     height: `${height}px`,
-    transformOrigin: `${toRight ? "left" : "right"} center`,
+    transformOrigin: previousOrigin ?? `${side === "right" ? "left" : "right"} center`,
   };
-  if (open.value && geometry.value?.translate === nextGeometry.translate
+  if (!entering && geometry.value?.translate === nextGeometry.translate
     && geometry.value.width === nextGeometry.width && geometry.value.height === nextGeometry.height) return;
-  const entering = !open.value;
-  if (entering) follow.value = Number.parseFloat(getComputedStyle(element).opacity) > 0;
+  if (entering) follow.value = continuing;
   geometry.value = nextGeometry;
-  open.value = true;
   if (entering) {
     void nextTick(() => {
-      if (!open.value || !shell.value) return;
+      if (!open.value) return;
       // Commit the entrance position before enabling movement between data points.
-      shell.value.getBoundingClientRect();
+      surface.value?.element?.getBoundingClientRect();
       follow.value = true;
     });
   }
 }
 
 function closeTooltip() {
-  if (!open.value || !shell.value || !geometry.value) return;
-  const { translate, width, height } = getComputedStyle(shell.value);
-  geometry.value = { ...geometry.value, translate, width, height };
+  if (!open.value) return;
+  const element = surface.value?.element;
+  if (element && geometry.value) {
+    const { translate, width, height } = getComputedStyle(element);
+    geometry.value = { ...geometry.value, translate, width, height };
+  }
   follow.value = false;
-  open.value = false;
+  close();
 }
 
 watch(target, next => {
-  if (next) shown.value = next;
-  else closeTooltip();
+  if (!next) closeTooltip();
 });
 watch(target, positionTooltip, { flush: "post" });
 
@@ -206,7 +216,7 @@ watch([open, focus, mode], ([visible, node, input], _, onCleanup) => {
 }, { flush: "post" });
 
 onMounted(() => {
-  host = shell.value?.parentElement ?? null;
+  host = surface.value?.element?.parentElement ?? null;
   if (!host || !content.value) return;
   const currentHost = host;
   if (typeof ResizeObserver !== "undefined") {
@@ -311,11 +321,12 @@ onUnmounted(() => {
     :data-follow="follow"
     :style="bandGeometry"
   />
-  <div
+  <UIOverlayMotionSurface
     :id="id"
-    ref="shell"
+    ref="surface"
     class="ui-chart-tooltip"
     role="tooltip"
+    :open="open"
     :aria-hidden="!open"
     :data-open="open"
     :data-follow="follow"
@@ -337,5 +348,5 @@ onUnmounted(() => {
         </div>
       </slot>
     </div>
-  </div>
+  </UIOverlayMotionSurface>
 </template>

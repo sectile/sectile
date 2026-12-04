@@ -10,10 +10,12 @@ import {
 } from "@sectile/chart/projection";
 import type { ChartAggregateHit } from "@sectile/chart/query";
 import type { ChartRootProps, ChartRootSlotProps } from "@sectile/vue/chart";
+import { onScopeDispose, shallowRef, watch, type Ref } from "vue";
 
 export type ChartTooltipID = ChartProjection["identities"][number];
 type AxisValue = string | number | null;
 export type ChartTooltipGroup = (value: NonNullable<AxisValue>) => NonNullable<AxisValue>;
+export type ChartTooltipSide = "left" | "right";
 
 interface ChartTooltipItem {
   readonly colorIndex: number;
@@ -50,6 +52,43 @@ interface SharedTooltipTarget extends ChartTooltipTarget {
 interface SharedChartTooltip {
   readonly byId: ReadonlyMap<ChartTooltipID, SharedTooltipTarget>;
   at(point: { x: number; y: number }): SharedTooltipTarget | undefined;
+}
+
+const pointerRetargetInterval = 32;
+
+export function useChartTooltipHoverKey(key: Readonly<Ref<string | undefined>>, coalesce: () => boolean) {
+  const presented = shallowRef(key.value);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  function presentLatest() {
+    clearTimeout(timer);
+    timer = undefined;
+    presented.value = key.value;
+  }
+
+  watch([key, coalesce], ([next, isTracking]) => {
+    if (!isTracking || next === undefined || presented.value === undefined || next === presented.value) {
+      presentLatest();
+    } else {
+      // A passing hit on an overlapping mark can reverse the panel mid-transition.
+      timer ??= setTimeout(presentLatest, pointerRetargetInterval);
+    }
+  }, { flush: "sync" });
+  onScopeDispose(() => clearTimeout(timer));
+  return presented;
+}
+
+export function placeChartTooltipHorizontally(
+  anchor: number, width: number, { start, end, gap }: { start: number; end: number; gap: number }, preferred: ChartTooltipSide,
+) {
+  const left = anchor - gap - width;
+  const right = anchor + gap;
+  const fitsLeft = left >= start;
+  const fitsRight = right + width <= end;
+  let side = preferred;
+  if (fitsLeft !== fitsRight) side = fitsLeft ? "left" : "right";
+  const position = side === "left" ? left : right;
+  return { side, x: Math.max(start, Math.min(position, end - width)) };
 }
 
 const date = new Intl.DateTimeFormat(undefined, { month: "numeric", day: "numeric", timeZone: "UTC" });
