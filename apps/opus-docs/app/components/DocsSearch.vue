@@ -9,7 +9,7 @@ import { apiGroups, publicApiPath } from "~/data/public-api";
 import { showcaseApps } from "~/data/showcase-apps";
 import { items } from "#build/docs-public-api.js";
 
-const { guides } = defineProps<{ guides: Iterable<{ path: string; title: string; description?: string }> }>();
+const { guides } = defineProps<{ guides: Iterable<Pick<DocsSearchEntry, "path" | "title" | "description" | "parts">> }>();
 const kinds = new Map(apiGroups.map(group => [group.id, group.title]));
 const categories = {
   guide: { title: "가이드", icon: BookOpen },

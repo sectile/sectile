@@ -6,6 +6,7 @@ type DocsGuide = {
   path: string;
   title: string;
   description?: string;
+  parts?: readonly string[];
 };
 
 export function useDocsGuides() {
@@ -18,10 +19,11 @@ export function useDocsGuides() {
       path,
       title: meta.title,
       description: typeof meta.description === "string" ? meta.description : undefined,
+      parts: meta.componentParts,
     });
   }
-  for (const { slug, title, description } of catalog) {
-    entries.set(slug, { slug, path: `/components/${slug}`, title, description });
+  for (const { slug, title, description, parts } of catalog) {
+    entries.set(slug, { slug, path: `/components/${slug}`, title, description, parts });
   }
 
   function groups(navigation: readonly { title: string; slugs: readonly string[] }[]) {

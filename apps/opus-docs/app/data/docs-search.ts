@@ -6,6 +6,7 @@ export interface DocsSearchEntry {
   kind: DocsSearchKind;
   description?: string;
   detail?: string;
+  parts?: readonly string[];
 }
 
 const normalize = (text: string) => text.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
@@ -19,7 +20,12 @@ export function createDocsSearch(entries: readonly DocsSearchEntry[]) {
     const slug = entry.path.split("/").at(-1) ?? "";
     const keys = [normalize(entry.title), normalize(slug)];
     if (entry.kind === "component" || entry.kind === "layout") keys.push(normalize(`UI${entry.title}`));
-    return { entry, keys, words: words(`${entry.title} ${slug}`), text: normalize(entry.description ?? "") };
+    const parts = entry.parts ?? [];
+    for (const part of parts) {
+      keys.push(normalize(part));
+      if (/^[A-Z]/.test(part)) keys.push(normalize(`UI${part}`));
+    }
+    return { entry, keys, names: [words(`${entry.title} ${slug}`), ...parts.map(words)], text: normalize(entry.description ?? "") };
   });
 
   return (query: string) => {
@@ -32,7 +38,7 @@ export function createDocsSearch(entries: readonly DocsSearchEntry[]) {
       if (item.keys.includes(term)) return [{ item, rank: 0 }];
       if (item.keys.some(key => key.startsWith(term))) return [{ item, rank: 1 }];
       if (item.keys.some(key => key.includes(term))) return [{ item, rank: 2 }];
-      if (terms.every(part => item.words.some(word => word.startsWith(part)))) return [{ item, rank: 3 }];
+      if (item.names.some(name => terms.every(part => name.some(word => word.startsWith(part))))) return [{ item, rank: 3 }];
       return item.text.includes(term) ? [{ item, rank: 4 }] : [];
     });
     matches.sort((a, b) => a.rank - b.rank
