@@ -29,7 +29,7 @@ const theme = computed(() => docsTheme(appearance.value));
 const { sidebarCollapsed } = useDocsPreferences(baseURL);
 const sidebarToggleLabel = computed(() => sidebarCollapsed.value ? "문서 탐색 펼치기" : "문서 탐색 접기");
 const sidebarHeight = ref<number>();
-const measuredStickyHeight = ref<number>();
+const measuredScrollPadding = ref<number>();
 const mounted = ref(false);
 const selectedPart = computed(() => mounted.value ? route.hash.slice(1) : "");
 const section = computed(() => docsSection(route.path));
@@ -81,7 +81,7 @@ watch([sidebar, navbar, () => appearance.value.dashboard], ([sidebarComponent, n
       sidebarHeight.value = sidebarElement.getBoundingClientRect().height;
       await nextTick();
       const inset = Number.parseFloat(getComputedStyle(header).insetBlockStart) || 0;
-      measuredStickyHeight.value = inset + header.getBoundingClientRect().height;
+      measuredScrollPadding.value = inset + header.getBoundingClientRect().height;
     });
   };
   const observer = new ResizeObserver(measure);
@@ -111,8 +111,8 @@ useHead(() => ({
   htmlAttrs: {
     lang: "ko",
     "data-docs-theme": appearance.value.theme,
-    style: measuredStickyHeight.value !== undefined
-      ? `--playground-sticky-height: ${measuredStickyHeight.value}px;`
+    style: measuredScrollPadding.value !== undefined
+      ? `--playground-scroll-padding: ${measuredScrollPadding.value}px;`
       : undefined,
   },
 }));
@@ -211,14 +211,21 @@ onMounted(() => { mounted.value = true; });
 </template>
 
 <style>
+html,
+.playground-dashboard {
+  --playground-navbar-size: max(3.5rem, calc(var(--ui-control-height-small) + 2 * var(--ui-space-sm)));
+  --playground-header-size: calc(var(--playground-navbar-size) + var(--ui-frame-border-width));
+  --playground-section-bar-size: calc(var(--ui-control-height) + 2 * var(--ui-space-md) + var(--ui-frame-border-width));
+}
+
 html {
   --playground-section-title-size: clamp(1.375rem, 1.15rem + 0.8vw, 1.625rem);
   --playground-section-title-weight: 750;
   --playground-section-title-tracking: -0.025em;
   --playground-example-title-size: var(--ui-font-size-lg);
   --playground-content-padding-inline: clamp(var(--ui-space-xl), 4vw, 3rem);
-  --playground-sticky-height: calc(3.5rem + var(--ui-space-sm));
-  scroll-padding-block-start: var(--playground-sticky-height);
+  --playground-scroll-padding: var(--playground-header-size);
+  scroll-padding-block-start: var(--playground-scroll-padding);
   scroll-padding-block-end: var(--ui-space-sm);
 }
 
@@ -292,7 +299,7 @@ body {
 
 @container ui-dashboard (inline-size <= 42rem) {
   .playground-dashboard[data-variant="flush"] .playground-main {
-    --ui-dashboard-panel-sticky-offset: var(--playground-sidebar-height, 3.5rem);
+    --ui-dashboard-panel-sticky-offset: var(--playground-sidebar-height, var(--playground-section-bar-size));
   }
 }
 
@@ -301,13 +308,15 @@ body {
 }
 
 .playground-main {
+  --playground-sticky-height: calc(var(--ui-dashboard-panel-sticky-offset, var(--ui-dashboard-frame-offset, 0px)) + var(--playground-header-size));
   --ui-dashboard-panel-background: var(--playground-document-surface);
   --ui-dashboard-panel-padding: var(--playground-content-padding-inline);
 
   min-block-size: 100%;
 }
 
-.playground-main > .ui-dashboard-panel__header {
+.playground-main > .ui-dashboard-panel__header[data-sticky] {
+  border-block-end-width: var(--ui-frame-border-width);
   border-block-end-color: color-mix(in srgb, var(--ui-color-divider) 65%, transparent);
 }
 
@@ -381,6 +390,7 @@ body {
 }
 
 .playground-navbar {
+  --ui-dashboard-navbar-height: var(--playground-navbar-size);
   --ui-dashboard-bar-padding-inline: var(--ui-space-sm);
 }
 
@@ -530,7 +540,7 @@ body {
 
 @media (width <= 42rem) {
   html {
-    --playground-sticky-height: calc(7rem + 2 * var(--ui-space-sm));
+    --playground-scroll-padding: calc(var(--playground-section-bar-size) + var(--playground-header-size));
   }
 }
 </style>
