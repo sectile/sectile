@@ -46,11 +46,19 @@ const typeDisclosureHandlers = defineComponentHandlers("Disclosure", {
     <UIDisclosureContent divided flush lazy-mount>
       <div v-if="preview" class="docs-reference-type__preview">
         <p v-if="preview.description"><DocsInlineText :text="preview.description" /></p>
-        <PlaygroundCodeBlock class="docs-reference-frame" :prepared="preview.highlight" :label="`${item.name} 선언`" />
-        <ul v-if="preview.related.length" class="docs-reference-types docs-reference-type__nested"
-          role="list" :aria-label="`${item.name}에서 참조하는 타입`">
-          <DocsReferenceType v-for="related in preview.related" :key="related.key" :item="related" :ancestors="ancestors" />
-        </ul>
+        <PlaygroundCodeBlock class="docs-reference-frame" :prepared="preview.highlight" :label="`${item.name} 선언`" compact />
+        <UIDisclosure v-if="preview.related.length">
+          <UIDisclosureTrigger class="docs-reference-type__trigger docs-reference-type__related-trigger" size="sm" variant="ghost"
+            :aria-label="`${item.name} 참조 타입 ${preview.related.length}개`">
+            참조 타입 {{ preview.related.length }}개
+          </UIDisclosureTrigger>
+          <UIDisclosureContent flush lazy-mount>
+            <ul class="docs-reference-types docs-reference-type__nested"
+              role="list" :aria-label="`${item.name}에서 참조하는 타입`">
+              <DocsReferenceType v-for="related in preview.related" :key="related.key" :item="related" :ancestors="ancestors" />
+            </ul>
+          </UIDisclosureContent>
+        </UIDisclosure>
       </div>
     </UIDisclosureContent>
   </UIDisclosure>
@@ -112,8 +120,15 @@ const typeDisclosureHandlers = defineComponentHandlers("Disclosure", {
 
 .docs-reference-type__error { padding: var(--docs-reference-type-content-padding); }
 
+.docs-reference-type__related-trigger {
+  inline-size: 100%;
+  font-size: var(--ui-font-size-metadata);
+  color: var(--ui-color-text-muted);
+}
+
 .docs-reference-type__nested {
   gap: var(--ui-space-xs);
+  padding-block-start: var(--ui-space-2xs);
 }
 
 .docs-reference-type__nested > .docs-reference-type {

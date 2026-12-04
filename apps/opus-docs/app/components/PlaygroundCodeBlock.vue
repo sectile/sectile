@@ -16,6 +16,7 @@ const props = defineProps<{
   filename?: string;
   gutter?: boolean;
   resizable?: boolean;
+  compact?: boolean;
 }>();
 const content = useTemplateRef<HTMLDivElement>("content");
 const getSource = () => content.value?.querySelector("pre code")?.textContent;
@@ -146,7 +147,7 @@ const displayedLanguage = computed(() => codeLanguages[
 ]);
 const copySource = computed(() => displayedCode.value ?? getSource);
 const compact = computed(() => !props.filename && !props.resizable && displayedCode.value !== undefined
-  && !/[\r\n]/.test(trimTrailingCodeLines(displayedCode.value)));
+  && (props.compact || !/[\r\n]/.test(trimTrailingCodeLines(displayedCode.value))));
 </script>
 
 <template>
