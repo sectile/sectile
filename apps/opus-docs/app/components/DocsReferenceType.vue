@@ -41,7 +41,7 @@ const typeDisclosureHandlers = defineComponentHandlers("Disclosure", {
       </UIAnchor>
     </div>
     <p v-if="state.status === 'failed'" class="docs-reference-type__error" role="status">
-      선언을 불러오지 못했습니다. 타입 이름을 눌러 다시 시도할 수 있습니다.
+      선언을 불러오지 못했습니다. 해당 행을 눌러 다시 시도하세요.
     </p>
     <UIDisclosureContent :divided="!nested" flush lazy-mount>
       <div v-if="preview" class="docs-reference-type__preview">
@@ -69,14 +69,6 @@ const typeDisclosureHandlers = defineComponentHandlers("Disclosure", {
 
 .docs-reference-type__header {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--ui-space-sm);
-  padding-block: var(--ui-space-2xs);
-}
-
-.docs-reference-type[data-variant="outline"] > .docs-reference-type__header {
-  padding-inline: var(--ui-space-xs) var(--ui-space-md);
 }
 
 .docs-reference-type[data-variant="outline"][data-state="open"] > .docs-reference-type__header {
@@ -86,14 +78,25 @@ const typeDisclosureHandlers = defineComponentHandlers("Disclosure", {
 }
 
 .docs-reference-type__trigger {
+  flex: 1;
   min-inline-size: 0;
+  min-block-size: calc(var(--ui-control-size-height) + 2 * var(--ui-space-2xs));
+  padding-inline: var(--ui-space-md);
   text-align: start;
+}
+
+.docs-reference-type__trigger :deep(.ui-button__content) {
+  inline-size: 100%;
+  justify-content: space-between;
 }
 
 .docs-reference-type__trigger code { overflow-wrap: anywhere; }
 
 .docs-reference-type__link {
+  display: flex;
   flex: none;
+  align-items: center;
+  padding-inline: var(--ui-space-sm) var(--ui-space-md);
   font-size: var(--ui-font-size-metadata);
 }
 
