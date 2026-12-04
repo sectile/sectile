@@ -16,11 +16,15 @@ type Listener<Props, Key extends keyof Props> = (
   Props extends unknown ? (handler: DeclaredHandler<Props[Key]>) => void : never
 ) extends (handler: infer Value) => void ? Value : never;
 
+/** 컴포넌트 자체의 리스너 속성에서 `on` 접두사를 이벤트 이름으로 변환합니다. */
 type ListenerProps<Props> = [Props] extends [never] ? {} : {
   [Key in Exclude<keyof Props & `on${Capitalize<string>}`, keyof VNodeProps | "on"> as
     [Listener<Props, Key>] extends [never] ? never : EventName<Key>]?: Listener<Props, Key>;
 };
+/** 선언된 이벤트가 없는 컴포넌트는 빈 핸들러 객체를 사용합니다. */
 type EmptyHandlers = Record<PropertyKey, never>;
+
+/** 컴포넌트에서 선언된 이벤트 이름과 콜백을 추립니다. */
 type Listeners<Source> = ListenerProps<NamedKeysOnly<ComponentProps<ResolveComponent<Source>>>>;
 
 /** Event handlers keyed by the event names declared by a local or registered component. */

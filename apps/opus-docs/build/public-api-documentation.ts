@@ -16,6 +16,7 @@ type Reference = { item: PublicApiItem; detail: PublicApiDetail };
 
 const apiDescriptions: Readonly<Partial<Record<string, string>>> = {
   ComponentHandlers: "Vue 컴포넌트 또는 등록된 컴포넌트 이름에서 이벤트 핸들러 타입을 가져옵니다.",
+  FormSubmitEvent: "검증된 값과 브라우저 제출 이벤트를 전달하고, 제출을 제어할 수 있는 메서드를 제공합니다.",
   MediaGestureInput: "드래그나 핀치에서 포인터의 이전 위치와 현재 위치를 뷰포트 좌표로 전달합니다.",
   TreeGridGroup: "TreeGrid의 펼침 상태에 맞춰 하위 행 그룹을 표시합니다.",
   TreeGridHeader: "트리 그리드에 열 제목 행을 배치합니다. 전체 행 수와 데이터 행 번호는 TreeGrid에서 관리합니다.",

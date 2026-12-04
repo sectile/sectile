@@ -314,6 +314,7 @@ export const publicComponents = {
   WorkspaceToolRail: { kind: "part", owner: "Workspace", style: "local" },
 } as const satisfies Record<string, ComponentRegistration>;
 
+/** 라이브러리 공개 레지스트리에 등록된 컴포넌트 이름입니다. */
 export type PublicComponentName = keyof typeof publicComponents;
 export const componentNames = Object.keys(publicComponents) as PublicComponentName[];
 

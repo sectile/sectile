@@ -1,5 +1,6 @@
 import { defineComponent, getCurrentInstance, h, onScopeDispose, shallowRef, toHandlerKey, type Component } from "vue";
 
+/** 이벤트에서 전달하는 주 값을 `value`에 담습니다. */
 export interface ValueEventContext<Value> {
   readonly value: Value;
 }
