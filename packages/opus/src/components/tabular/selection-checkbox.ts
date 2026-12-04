@@ -6,6 +6,7 @@ import { withForwardedComponentEvents, type ComponentWithEventListeners } from "
 import { bindFactoryParts } from "../../component-registration";
 import { publicFactories } from "../../public-registry";
 import UICheckboxBox from "../selection/UICheckboxBox.vue";
+import { withEditorCancellation } from "./editor-cancellation";
 import UITabularColumnAction from "./UITabularColumnAction.vue";
 import { tabularEventRoutes, type TabularEvents } from "./tabular-events";
 
@@ -79,6 +80,7 @@ export function createUIDataGridComponents<Leaf extends object, Group extends ob
   return bindFactoryParts("createDataGridComponents", publicFactories.createDataGridComponents, controller, {
     ...parts,
     Root: withTabularEvents<DataGridCommand, DataGridError>()(parts.Root),
+    Editor: withEditorCancellation(parts.Editor, controller),
     SortTrigger: styleSortTrigger(parts.SortTrigger),
     RowSelectionControl: styleSelectionControl(parts.RowSelectionControl, "input"),
     BulkSelectionControl: styleSelectionControl(parts.BulkSelectionControl, "button"),
@@ -92,6 +94,7 @@ export function createUIDataTreeGridComponents<Leaf extends object, Group extend
   return bindFactoryParts("createDataTreeGridComponents", publicFactories.createDataTreeGridComponents, controller, {
     ...parts,
     Root: withTabularEvents<DataTreeGridCommand, DataTreeGridError>()(parts.Root),
+    Editor: withEditorCancellation(parts.Editor, controller),
     SortTrigger: styleSortTrigger(parts.SortTrigger),
     RowSelectionControl: styleSelectionControl(parts.RowSelectionControl, "input"),
     BulkSelectionControl: styleSelectionControl(parts.BulkSelectionControl, "button"),
