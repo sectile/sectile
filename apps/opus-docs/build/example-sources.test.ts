@@ -8,6 +8,7 @@ import { catalogExampleSourcePath, catalogGuides } from "../app/data/catalog-gui
 import type { ExampleSourceFile } from "../app/utils/example-source-file.ts";
 import { highlightExampleCode } from "../app/utils/syntax-highlighting.ts";
 import { preparePlaygroundCodeHighlight, rememberPlaygroundCodeHighlight } from "../app/utils/playground-code-highlight.ts";
+import { formatVueExample } from "./docs-code-formatting.ts";
 import { highlightExamples } from "./example-source-plugin.ts";
 
 async function copiedVue(url: URL) {
@@ -22,8 +23,43 @@ async function copiedVue(url: URL) {
 test("FileList copies the same Vue files that its previews render", async () => {
   for (const name of ["file-list", "file-list-actions", "file-list-dynamic"]) {
     const url = new URL(`../app/components/catalog/sources/${name}.vue`, import.meta.url);
-    assert.equal(await copiedVue(url), (await readFile(url, "utf8")).trimEnd(), name);
+    const source = await readFile(url, "utf8");
+    assert.equal(await copiedVue(url), await formatVueExample(source, fileURLToPath(url)), name);
   }
+});
+
+test("the shared inspector displays and copies shorthand from its authored Vue file", async () => {
+  const url = new URL("../examples/shared-overlay/SharedInspectorExample.vue", import.meta.url);
+  const code = await copiedVue(url);
+  assert.match(code, /<UIOverlayMotionSurface\b[^>]*\s:open\s[^>]*\s:style\s*>/);
+  assert.match(code, /v-show="open"/);
+
+  const module = await highlightExamples().load.call({ addWatchFile() {} }, fileURLToPath(url) + "?example-source&raw");
+  assert.ok(module, url.href);
+  const { code: standalone, html } = JSON.parse(module.slice("export default ".length, -1));
+  assert.equal(standalone, code);
+  assert.equal(parseHTML(html).document.querySelector("pre code")?.textContent, code);
+});
+
+test("Vue example shorthand targets static bindings to same-name variables", async () => {
+  const source = [
+    '<script setup lang="ts">',
+    'const sample = \':open="open"\'',
+    '</script>',
+    '<template>',
+    '  <Widget :open="open" v-bind:page-size="pageSize" v-model:value="value" :title="item.title"',
+    '    :[field]="field" :tabindex.prop="tabindex" />',
+    '  <span v-pre :open="open">{{ sample }}</span>',
+    '</template>',
+  ].join("\n");
+  const formatted = await formatVueExample(source, "Example.vue");
+  assert.match(formatted, /\s:open\s+:page-size\s/);
+  assert.match(formatted, /v-model:value="value"/);
+  assert.match(formatted, /:title="item\.title"/);
+  assert.match(formatted, /:\[field\]="field"/);
+  assert.match(formatted, /:tabindex\.prop="tabindex"/);
+  assert.match(formatted, /<span v-pre :open="open">/);
+  assert.match(formatted, /const sample = ':open="open"'/);
 });
 
 test("multi-file examples include each declared source file", async () => {
@@ -33,8 +69,10 @@ test("multi-file examples include each declared source file", async () => {
   const files: ExampleSourceFile[] = JSON.parse(built!.slice("export default ".length, -1));
   assert.deepEqual(files.map(file => file.path), ["App.vue", "editor/DraftEditor.vue"]);
   for (const file of files) {
-    assert.ok(watched.includes(fileURLToPath(new URL(file.path, app))), file.path);
-    assert.equal(file.code, await readFile(new URL(file.path, app), "utf8"), file.path);
+    const filename = fileURLToPath(new URL(file.path, app));
+    assert.ok(watched.includes(filename), file.path);
+    assert.equal(file.code, await formatVueExample(await readFile(filename, "utf8"), filename), file.path);
+    assert.equal(parseHTML(file.html).document.querySelector("pre code")?.textContent, file.code, file.path);
     assert.equal(file.gutter, true, file.path);
     assert.match(file.html, /playground-code-gutter/, file.path);
   }
@@ -116,7 +154,8 @@ test("published example sources resolve from every catalog entry and explicit im
       const filename = module.slice(0, module.indexOf("?"));
       const source = await readFile(filename, "utf8");
       const html = JSON.parse(output.slice("export default ".length, -1));
-      assert.equal(parseHTML(html).document.querySelector("pre code")?.textContent, source.trimEnd(), module);
+      assert.equal(parseHTML(html).document.querySelector("pre code")?.textContent,
+        await formatVueExample(source, filename), module);
       assert.doesNotMatch(source, /<PlaygroundExample\b|\bas UI\w+\b[^}]*\}\s*from\s*["']@connextable\/ui["']/, module);
       assert.doesNotMatch(source, /\bfrom\s*["']#components["']/, module);
     }
@@ -126,7 +165,9 @@ test("published example sources resolve from every catalog entry and explicit im
       assert.match(html, /--shiki-dark:/, module);
       assert.doesNotMatch(html, /playground-code-gutter/, module);
       if (/\.(?:css|vue)\?/.test(module)) {
-        assert.equal(code, await readFile(module.slice(0, module.indexOf("?")), "utf8"), module);
+        const filename = module.slice(0, module.indexOf("?"));
+        const source = await readFile(filename, "utf8");
+        assert.equal(code, filename.endsWith(".vue") ? await formatVueExample(source, filename) : source, module);
       }
     }
   }

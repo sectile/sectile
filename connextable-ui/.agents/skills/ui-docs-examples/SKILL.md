@@ -51,7 +51,7 @@ description: Create, revise, or review interactive examples in Connextable UI do
 
 | 대상 | 작성 방식 | 일반적인 사례 |
 | --- | --- | --- |
-| 실행과 복사 | 같은 Vue 파일을 렌더링하고 원문을 제공한다. 프레임을 쓰는 카탈로그 예제는 `sourceFile`로 `catalog/sources/`의 실행 파일을 지정한다. | FileList는 목록을 `items` prop으로 받아 렌더링한다. |
+| 실행과 복사 | 실행하는 Vue 파일을 예제 포매터에 전달하고 코드 보기와 복사에 같은 결과를 사용한다. 프레임을 쓰는 카탈로그 예제는 `sourceFile`로 `catalog/sources/`의 실행 파일을 지정한다. | FileList는 목록을 `items` prop으로 받아 렌더링한다. 포매터는 `:items="items"`를 `:items`로 표시한다. |
 | 설정과 결과 | 프레임의 `#header`와 `#footer`에서 필요한 값만 연결한다. 읽기 전용 설정은 이름 있는 prop으로 전달하고, 바뀌는 값은 `v-model`이나 이벤트로 받는다. | PIN 입력에는 `length` prop을 전달하고 `v-model:code`로 입력값을 받는다. 푸터에는 입력한 자리 수를 표시한다. |
 | 서비스 호출 | 예제에서 요청 함수나 어댑터를 prop으로 받고 프리뷰에서 재현용 함수를 전달한다. | 폼의 `saveTitle` prop에 저장 함수를 연결한다. |
 

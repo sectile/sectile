@@ -5,8 +5,8 @@ import { gzipSync } from "node:zlib";
 import { catalogGuides } from "../app/data/catalog-guides.ts";
 import type { ExampleSourceFile } from "../app/utils/example-source-file.ts";
 import { preparePlaygroundCodeHighlight, type PlaygroundCodeHighlight } from "../app/utils/playground-code-highlight.ts";
-import { highlightExampleCode, type CodeLanguage } from "../app/utils/syntax-highlighting.ts";
-import { formatDocsCode } from "./docs-code-formatting.ts";
+import type { CodeLanguage } from "../app/utils/syntax-highlighting.ts";
+import { formatDocsCode, formatVueExample } from "./docs-code-formatting.ts";
 
 const docsRoot = fileURLToPath(new URL("../", import.meta.url));
 const catalogRoot = "app/components/catalog";
@@ -39,7 +39,8 @@ async function readHighlight(filename: string, gutter: boolean) {
   const language = sourceLanguages.get(extname(filename));
   if (!language) throw new Error(`Unsupported example source: ${filename}`);
   const source = await readFile(filename, "utf8");
-  const code = language === "vue" || language === "css" ? source
+  const code = language === "vue" ? await formatVueExample(source, filename)
+    : language === "css" ? source
     : language === "shellscript" ? source.trimEnd()
     : (await formatDocsCode(source, { filepath: filename })).trimEnd();
   return preparePlaygroundCodeHighlight(code, language, gutter);
@@ -81,8 +82,8 @@ export function highlightExamples() {
       if (query[1] === "source") return emitExampleModule(await readHighlight(filename, false), compress);
 
       if (previewFiles.has(key)) return "export default undefined;";
-      const source = await readFile(filename, "utf8");
-      return emitExampleModule(await highlightExampleCode(source, "vue", true), compress);
+      const { html } = await readHighlight(filename, true);
+      return emitExampleModule(html, compress);
     },
   };
 }
