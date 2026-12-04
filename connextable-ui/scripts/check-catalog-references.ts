@@ -106,14 +106,16 @@ function checkGuidePreviews(path: string, html: string, destinations: readonly s
   }
 }
 
-async function checkGuideIndexPayload(path: string) {
+async function checkGuideIndexPayload(path: string, expected: readonly string[]) {
   const payload: unknown[] = JSON.parse(await readFile(exportedFile(`${path}/_payload.json`), "utf8"));
-  for (const entry of payload) {
-    if (!Array.isArray(entry) || entry[0] !== "Island") continue;
-    const reference = payload[entry[1]] as { key: number };
-    const key = payload[reference.key];
-    if (typeof key === "string" && key.startsWith("DocsGuideIndexThumbnail_")) {
-      failures.push(`${path} navigation payload eagerly requests ${key}`);
+  const key = `docs-guide-thumbnails:${path.slice(1)}`;
+  const data = payload.find(entry => entry && typeof entry === "object" && Object.hasOwn(entry, key)) as Record<string, number> | undefined;
+  const batch = data && payload[data[key]!] as { previews: number } | undefined;
+  const previews = batch && payload[batch.previews] as Record<string, number> | undefined;
+  for (const slug of expected) {
+    const html = previews && payload[previews[slug]!];
+    if (typeof html !== "string" || !html.trim() || html.includes("미리 보기를 불러오지 못했습니다.")) {
+      failures.push(`${path} navigation payload omits the ${slug} preview`);
     }
   }
 }
@@ -121,17 +123,16 @@ async function checkGuideIndexPayload(path: string) {
 async function checkGuideIndexThumbnails() {
   const directory = exportedFile("/__nuxt_island/");
   const files = (await readdir(directory)).filter(file => /^DocsGuideIndexThumbnail_.*\.json$/.test(file));
-  const expectedCount = componentOrder.length + layoutOrder.length;
-  if (files.length !== expectedCount) {
-    failures.push(`Guide indexes export ${files.length} thumbnail fragments for ${expectedCount} cards`);
+  if (files.length !== 2) {
+    failures.push(`Guide indexes export ${files.length} thumbnail batches for two indexes`);
   }
-  await Promise.all(files.map(async file => {
+  const batches = await Promise.all(files.map(async file => {
     const { html } = JSON.parse(await readFile(new URL(file, directory), "utf8")) as { html: string };
-    const preview = /class="docs-guide-thumbnail__body"[^>]*>(?:\s|<!--[\s\S]*?-->)*(?:<[a-zA-Z]|[^<\s])/.test(html);
-    if (!preview || html.includes("미리 보기를 불러오지 못했습니다.")) {
-      failures.push(`Guide index has an empty static fragment in ${file}`);
-    }
+    return [...html.matchAll(/data-guide-thumbnail="([^"]+)"/g)].map(([, slug]) => slug).join(" ");
   }));
+  for (const expected of [componentOrder, layoutOrder]) {
+    if (!batches.includes(expected.join(" "))) failures.push(`Guide index thumbnail batch omits previews for ${expected[0]}`);
+  }
 }
 
 async function checkExportedFile(file: URL, context: string) {
@@ -468,7 +469,7 @@ async function checkIndexes() {
         failures.push(`${section.path} rendered cards differ from the guide index`);
       }
       checkGuidePreviews(path, html, expected.map(slug => `${componentPath}${slug}`));
-      await checkGuideIndexPayload(path);
+      await checkGuideIndexPayload(path, expected);
     }
     if (section.id === "showcase") checkGuidePreviews(path, html, showcaseApps.map(app => `/showcase/${app.id}`));
     if (section.id === "api") {

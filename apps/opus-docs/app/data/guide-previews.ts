@@ -5,22 +5,48 @@ import { layoutExamples, type LayoutExample } from "./layout-examples";
 type PreviewLoader = () => Promise<{ default: Component }>;
 export type GuidePreview = { load: PreviewLoader } & (
   | { framing: "layout"; panels?: boolean; previewProps?: LayoutExample["previewProps"] }
-  | { framing?: Exclude<GuidePreviewFraming, "layout"> }
+  | { framing?: Exclude<GuidePreviewFraming, "layout">; previewProps?: { slug: string } }
 );
 
 const catalogExamplePreviews = import.meta.glob<{ default: Component }>("../components/catalog/*.vue");
+const guidePreviewGroups: readonly { slugs: readonly string[]; load: PreviewLoader }[] = [
+  {
+    slugs: ["button", "toggle-button", "anchor", "copy-to-clipboard", "async-action", "primitive"],
+    load: () => import("../components/guide-index/GuideActionPreviews.vue"),
+  },
+  {
+    slugs: ["input", "editable", "pin-input", "tags-input", "number-field", "spin-button", "quantity-field",
+      "slider", "multi-thumb-slider", "file-upload", "form"],
+    load: () => import("../components/guide-index/GuideInputPreviews.vue"),
+  },
+  {
+    slugs: ["checkbox", "switch", "select", "rating"],
+    load: () => import("../components/guide-index/GuideSelectionPreviews.vue"),
+  },
+  {
+    slugs: ["date-field", "date-range-field", "time-range-field", "date-time-field", "date-time-range-field"],
+    load: () => import("../components/guide-index/GuideDateTimePreviews.vue"),
+  },
+  {
+    slugs: ["menu", "menu-button", "menubar", "context-menu", "dialog", "alert-dialog", "drawer", "sheet"],
+    load: () => import("../components/guide-index/GuideOverlayPreviews.vue"),
+  },
+  {
+    slugs: ["spinner", "progress", "meter", "timer"],
+    load: () => import("../components/guide-index/GuideStatusPreviews.vue"),
+  },
+  {
+    slugs: ["virtual-list", "virtual-grid", "virtual-spatial", "virtualizer"],
+    load: () => import("../components/guide-index/GuideVirtualPreviews.vue"),
+  },
+  {
+    slugs: ["app-provider", "host-provider", "theme-provider"],
+    load: () => import("../components/guide-index/GuideProviderPreviews.vue"),
+  },
+];
 const guideExampleOverrides: Readonly<Partial<Record<string, PreviewLoader>>> = {
-  button: () => import("../components/examples/ButtonExample.vue"),
-  "toggle-button": () => import("../components/examples/ButtonToggleExample.vue"),
-  input: () => import("../components/examples/InputExample.vue"),
-  checkbox: () => import("../components/examples/CheckboxExample.vue"),
-  switch: () => import("../components/examples/SwitchExample.vue"),
-  select: () => import("../components/select/SelectBasicExample.vue"),
-  spinner: () => import("../components/examples/SpinnerExample.vue"),
   "description-list": () => import("../components/examples/DescriptionListExample.vue"),
   disclosure: () => import("../components/examples/DisclosureExample.vue"),
-  form: () => import("../components/form/FormSubmitExample.vue"),
-  progress: () => import("../components/examples/ProgressExample.vue"),
   "radio-group": () => import("../components/examples/RadioGroupExample.vue"),
   ruler: () => import("../components/examples/RulerExample.vue"),
   "status-bar": () => import("../components/examples/StatusBarTextExample.vue"),
@@ -44,6 +70,10 @@ export function guidePreview(slug: string): GuidePreview {
   const layout = layoutExamples.find(example => example.layout === slug);
   if (layout) return layoutGuidePreview(layout);
 
+  const framing = componentGuidePreviewFraming(slug);
+  const group = guidePreviewGroups.find(previews => previews.slugs.includes(slug));
+  if (group) return { load: group.load, framing, previewProps: { slug } };
+
   const load = guideExampleOverrides[slug] ?? catalogExamplePreview(slug);
-  return { load, framing: componentGuidePreviewFraming(slug) };
+  return { load, framing };
 }

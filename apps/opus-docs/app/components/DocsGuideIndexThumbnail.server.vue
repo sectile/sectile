@@ -1,17 +1,18 @@
 <script setup lang="ts">
+import { componentNavigation, layoutNavigation } from "~/data/docs-navigation";
 import { guidePreview } from "~/data/guide-previews";
 import DocsGuideThumbnailContent from "./guide-index/DocsGuideThumbnailContent.vue";
 
-const { slug } = defineProps<{ slug: string }>();
+const { section, initial } = defineProps<{ section: "layouts" | "components"; initial?: boolean }>();
+const navigation = section === "layouts" ? layoutNavigation : componentNavigation;
+const slugs = navigation.flatMap(group => group.slugs);
+const previews = (initial ? slugs.slice(0, 4) : slugs).map(slug => ({ slug, preview: guidePreview(slug) }));
 </script>
 
 <template>
-  <div class="docs-guide-thumbnail__body">
-    <DocsGuideThumbnailContent :preview="guidePreview(slug)" />
+  <div>
+    <div v-for="{ slug, preview } in previews" :key="slug" :data-guide-thumbnail="slug">
+      <DocsGuideThumbnailContent :preview />
+    </div>
   </div>
 </template>
-
-<style scoped>
-.docs-guide-thumbnail__body { display: contents; }
-.docs-guide-thumbnail__body > :deep(*) { max-inline-size: 100%; }
-</style>

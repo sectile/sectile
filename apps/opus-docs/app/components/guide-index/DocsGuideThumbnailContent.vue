@@ -17,5 +17,5 @@ provide(guideThumbnailKey, true);
   <LayoutExamplePreview v-if="preview.framing === 'layout'" :panels="preview.panels">
     <Preview v-bind="preview.previewProps" />
   </LayoutExamplePreview>
-  <Preview v-else />
+  <Preview v-else v-bind="preview.previewProps" />
 </template>

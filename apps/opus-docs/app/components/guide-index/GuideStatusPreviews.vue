@@ -1,0 +1,66 @@
+<script setup lang="ts">
+import GuidePreviewExamples from "./GuidePreviewExamples.vue";
+
+defineProps<{ slug: string }>();
+
+const progressExamples = [
+  { label: "파일 전송", value: 64, status: "64%" },
+  { label: "접근성 검사", value: 100, status: "완료" },
+  { label: "검색 색인", value: null, status: "계산 중" },
+];
+</script>
+
+<template>
+  <GuidePreviewExamples>
+    <div v-if="slug === 'spinner'" class="guide-spinner-examples">
+      <div><UISpinner variant="spoke" />파일 열기</div>
+      <div><UISpinner variant="arc" />동기화</div>
+      <div><UISpinner variant="wave" />전송 중</div>
+    </div>
+    <template v-else-if="slug === 'progress'">
+      <div v-for="example in progressExamples" :key="example.label" class="guide-preview-example">
+        <div class="guide-preview-row">
+          <span class="guide-preview-label">{{ example.label }}</span>
+          <span>{{ example.status }}</span>
+        </div>
+        <UIProgress :label="example.label" :value="example.value" />
+      </div>
+    </template>
+    <template v-else-if="slug === 'meter'">
+      <UIMeter :value="42" :min="0" :max="100" :low="35" :high="75" :optimum="45" label="현재 서버 사용률"
+        :format-value="value => `${value}%`" />
+      <UIMeter :value="86" :min="0" :max="100" :low="35" :high="75" :optimum="45" label="최고 서버 사용률"
+        :format-value="value => `${value}%`" />
+    </template>
+    <template v-else-if="slug === 'timer'">
+      <div class="guide-preview-row">
+        <span class="guide-preview-label">경과 시간</span>
+        <UITimer label="경과 시간" />
+      </div>
+      <div class="guide-preview-row">
+        <span class="guide-preview-label">검토 제한 시간</span>
+        <UITimer label="검토 제한 시간" countdown :start-ms="90_000" />
+      </div>
+    </template>
+  </GuidePreviewExamples>
+</template>
+
+<style scoped>
+.guide-spinner-examples {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.25rem), 1fr));
+  gap: var(--ui-space-xs);
+}
+
+.guide-spinner-examples > div {
+  display: grid;
+  justify-items: center;
+  gap: var(--ui-space-sm);
+  padding: var(--ui-space-md) var(--ui-space-xs);
+  border: var(--ui-frame-border-width) solid var(--ui-color-divider);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-color-surface);
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-font-size-body-sm);
+}
+</style>

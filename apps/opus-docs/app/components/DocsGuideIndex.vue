@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { reactive, useTemplateRef } from "vue";
+import { getIslandHash, serializeIslandProps, type NuxtIslandResponse } from "#app";
+import { computed, onScopeDispose, useTemplateRef } from "vue";
 import { componentGuidePreviewFraming } from "~/data/guide-preview-framing";
 import DocsGuideCard from "./guide-index/DocsGuideCard.vue";
 import DocsGuideThumbnail from "./guide-index/DocsGuideThumbnail.vue";
@@ -7,32 +8,50 @@ import DocsGuideThumbnail from "./guide-index/DocsGuideThumbnail.vue";
 const { section } = defineProps<{ section: "layouts" | "components" }>();
 const guides = useDocsGuides();
 const nuxt = useNuxtApp();
-const thumbnailIsland = "DocsGuideIndexThumbnail";
-const prerendered = useState("docs-guide-index-prerendered", () => import.meta.prerender);
-const hasInitialMarkup = import.meta.server || (nuxt.isHydrating && nuxt.payload.serverRendered);
-const renderAll = hasInitialMarkup && prerendered.value;
-// Seed two rows in live SSR. Static output already includes every preview.
-const initialPreviews = new Set(hasInitialMarkup
-  ? guides[section].flatMap(group => group.items).slice(0, 4).map(item => item.slug)
-  : []);
-const nearbyPreviews = reactive(new Set<string>());
+const requestFetch = useRequestFetch();
+const baseURL = useRuntimeConfig().app.baseURL;
+const previewKey = `docs-guide-thumbnails:${section}`;
+const islandName = "DocsGuideIndexThumbnail";
 
-if (import.meta.prerender) {
-  nuxt.hook("app:rendered", () => {
-    // The previews are already in the HTML. Keep their styles for hydration
-    // without scheduling every island when Nuxt reads the navigation payload.
-    for (const [key, preview] of Object.entries(nuxt.payload.data)) {
-      if (key.startsWith(`${thumbnailIsland}_`)) nuxt.payload.data[key] = { head: preview?.head };
-    }
-  });
+async function loadThumbnails(signal: AbortSignal, initial?: true) {
+  const props = serializeIslandProps({ section, initial });
+  const path = `/__nuxt_island/${islandName}_${getIslandHash({ name: islandName, props })}.json`;
+  if (import.meta.prerender) prerenderRoutes(path);
+  const { html, head } = await requestFetch<NuxtIslandResponse>(path, { baseURL, query: { props }, signal });
+
+  let content: ParentNode;
+  if (import.meta.server) {
+    const { parseHTML } = await import("linkedom");
+    content = parseHTML(html).document;
+  } else {
+    const template = document.createElement("template");
+    template.innerHTML = html;
+    content = template.content;
+  }
+
+  const previews = Object.fromEntries(Array.from(content.querySelectorAll<HTMLElement>("[data-guide-thumbnail]"),
+    thumbnail => [thumbnail.dataset.guideThumbnail!, thumbnail.innerHTML]));
+  return { previews, head };
 }
 
-useGuideThumbnailFit(useTemplateRef<HTMLDivElement>("index"), (thumbnail, visible) => {
-  const slug = thumbnail.dataset.guidePreview;
-  if (!slug || renderAll || initialPreviews.has(slug)) return;
-  if (visible) nearbyPreviews.add(slug);
-  else nearbyPreviews.delete(slug);
+// Static navigation already receives this batch in the route payload.
+const { data, refresh } = useLazyAsyncData(previewKey, (_, { signal }) => loadThumbnails(signal), {
+  server: !import.meta.dev,
 });
+// Live SSR can send the first cards while the browser requests the full batch.
+const initial = import.meta.dev && (import.meta.server || (nuxt.isHydrating && nuxt.payload.serverRendered))
+  ? useAsyncData(`${previewKey}:initial`, (_, { signal }) => loadThumbnails(signal, true))
+  : undefined;
+const thumbnails = computed(() => data.value ?? initial?.data.value);
+useHead(() => thumbnails.value?.head ?? {});
+useGuideThumbnailFit(useTemplateRef<HTMLDivElement>("index"));
+
+if (import.meta.hot) {
+  const event = `nuxt-server-component:${islandName}`;
+  const updateThumbnails = () => { void refresh(); };
+  import.meta.hot.on(event, updateThumbnails);
+  onScopeDispose(() => import.meta.hot?.off(event, updateThumbnails));
+}
 </script>
 
 <template>
@@ -44,8 +63,8 @@ useGuideThumbnailFit(useTemplateRef<HTMLDivElement>("index"), (thumbnail, visibl
             <template #thumbnail>
               <DocsGuideThumbnail :framing="section === 'layouts' ? 'layout' : componentGuidePreviewFraming(item.slug)"
                 :data-guide-preview="item.slug" :fit="false">
-                <NuxtIsland v-if="renderAll || initialPreviews.has(item.slug) || nearbyPreviews.has(item.slug)"
-                  :name="thumbnailIsland" :props="{ slug: item.slug }" lazy />
+                <div v-if="thumbnails?.previews[item.slug]" class="docs-guide-thumbnail__body"
+                  v-html="thumbnails.previews[item.slug]"></div>
               </DocsGuideThumbnail>
             </template>
           </DocsGuideCard>
@@ -72,4 +91,7 @@ useGuideThumbnailFit(useTemplateRef<HTMLDivElement>("index"), (thumbnail, visibl
 }
 
 .docs-guide-index__cards > li { min-inline-size: 0; }
+
+.docs-guide-thumbnail__body { display: contents; }
+.docs-guide-thumbnail__body > :deep(*) { max-inline-size: 100%; }
 </style>

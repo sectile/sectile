@@ -1,13 +1,10 @@
 import { watch, type Ref } from "vue";
 
-export function useGuideThumbnailFit(
-  root: Readonly<Ref<HTMLElement | null>>,
-  onVisibility?: (thumbnail: HTMLElement, visible: boolean) => void,
-) {
+export function useGuideThumbnailFit(root: Readonly<Ref<HTMLElement | null>>) {
   watch(root, (container, _, onCleanup) => {
     if (!container) return;
 
-    type Preview = { thumbnail: HTMLElement; frame: HTMLElement; scene: HTMLElement; framed: boolean };
+    type Preview = { frame: HTMLElement; scene: HTMLElement; framed: boolean };
     const previews = new Map<Element, Preview>();
     const resize = new ResizeObserver(entries => {
       const changed = new Set(entries.map(({ target }) => previews.get(target)));
@@ -22,7 +19,7 @@ export function useGuideThumbnailFit(
       for (const { scene, scale } of fits) scene.style.setProperty("--scene-scale", String(scale));
     });
 
-    function setVisibility({ thumbnail, frame, scene }: Preview, visible: boolean) {
+    function setVisibility({ frame, scene }: Preview, visible: boolean) {
       if (visible) {
         resize.observe(frame);
         resize.observe(scene);
@@ -30,7 +27,6 @@ export function useGuideThumbnailFit(
         resize.unobserve(frame);
         resize.unobserve(scene);
       }
-      onVisibility?.(thumbnail, visible);
     }
 
     const visibility = typeof IntersectionObserver === "undefined" ? undefined : new IntersectionObserver(entries => {
@@ -45,7 +41,7 @@ export function useGuideThumbnailFit(
       const thumbnail = frame?.parentElement;
       if (!thumbnail || !frame) continue;
       const { framing } = thumbnail.dataset;
-      const preview = { thumbnail, frame, scene, framed: framing === "layout" || framing === "showcase" };
+      const preview = { frame, scene, framed: framing === "layout" || framing === "showcase" };
       previews.set(thumbnail, preview);
       previews.set(frame, preview);
       previews.set(scene, preview);
