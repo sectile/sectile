@@ -254,9 +254,11 @@ async function check(slug: string) {
 
     const [firstToggle, ...otherExampleToggles] = html.matchAll(/<button\s[^>]*\bplayground-example__toggle\b[^>]*>/g);
     const renderedExampleControls = new Set(otherExampleToggles.map(([tag]) => /\saria-controls="([^"]+)"/.exec(tag)?.[1]));
+    const entry = entries.get(slug);
     const guide = catalogGuides[slug];
     if (guide) {
       const expected = [{ id: "usage", level: 2 }, { id: "basic-example", level: 3 }];
+      if (entry && entry.visualStates !== false) expected.push({ id: "visual-states", level: 3 });
       for (const phase of arrangeCatalogExamples(guide.examples ?? [], guide.sections)) {
         expected.push({ id: phase.id, level: 2 });
         expected.push(...phase.examples.map(example => ({ id: example.id, level: 3 })));
@@ -293,7 +295,6 @@ async function check(slug: string) {
 
     const reference = /<div class="playground-reference"[\s\S]*?(?=<\/article>)/.exec(html)?.[0];
     if (!reference) throw new Error("missing shared reference");
-    const entry = entries.get(slug);
     const rootApi = publicApiPath(publicApiSlug(entry?.primaryApi ?? entry?.title ?? standaloneTitles.get(slug)!));
     expectAnchor("declared-api", "link to the full API");
     if (!reference.includes(`href="${rootApi}"`)) failures.push(`${path} omits its API link ${rootApi}`);

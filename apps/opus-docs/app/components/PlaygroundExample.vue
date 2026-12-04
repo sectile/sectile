@@ -121,7 +121,7 @@ onMounted(() => watch(() => route.query.code, id => {
       </div>
     </UIDisclosure>
   </section>
-  <PlaygroundVisualStates v-if="primaryExample?.visualStates && isPrimaryExample && preview" :source="preview" />
+  <PlaygroundVisualStates v-if="primaryExample?.visualStates && isPrimaryExample && $slots.default" :source="preview" />
 </template>
 
 <style scoped>
