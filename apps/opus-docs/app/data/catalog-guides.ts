@@ -1656,7 +1656,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: "data-grid-disabled-cell", section: "navigation", title: "이동에서 제외되는 셀", description: "비활성 셀을 지정하면 방향키 탐색에서 해당 셀을 건너뜁니다." },
       { id: "data-grid-move-wrap", section: "navigation", framed: true, title: "행 양끝을 이어서 탐색", description: "이전과 다음 열 버튼을 누르면 강조 표시가 같은 행의 셀을 따라 이동합니다. 행 끝에 도달하면 반대쪽 끝으로 이어집니다." },
       { id: "data-grid-row-selection", section: "navigation", title: "그리드 행 선택", description: "셀 이동과 별도로 행 전체를 선택합니다.", parts: ["DataGrid.RowSelectionControl"] },
-      { id: "data-grid-edit", section: "editing", framed: true, title: "셀 편집 확정과 취소", description: "셀의 편집 버튼으로 입력을 엽니다. <kbd>Enter</kbd>로 값을 확정합니다. <kbd>Escape</kbd>를 누르거나 입력에서 포커스를 옮기면 변경을 취소합니다.", parts: ["TabularEditTrigger"] },
+      { id: "data-grid-edit", section: "editing", framed: true, title: "셀 편집 확정과 취소", description: "셀의 편집 버튼을 누르면 현재 값이 선택됩니다. <kbd>Enter</kbd>로 값을 확정합니다. <kbd>Escape</kbd>를 누르거나 입력에서 포커스를 옮기면 변경을 취소합니다.", parts: ["TabularEditTrigger"] },
       { id: "data-grid-validated-edit", section: "editing", framed: true, title: "셀 편집값 검증", description: "편집한 값을 확정하기 전에 검사합니다. 유효하지 않은 값은 저장을 거절하고 수정할 수 있게 합니다.", parts: ["DataGrid.Editor"] },
       { id: "data-grid-spreadsheet", framed: true, section: "editing", title: "셀 변경을 파생 값에 반영", description: "셀 편집으로 확정한 값을 바탕으로 합계처럼 다른 셀에 필요한 값을 다시 계산할 수 있습니다." },
       { id: "data-grid-sort", section: "query", title: "그리드 정렬", description: "열의 정렬 버튼을 눌러 그리드에 표시하는 행의 순서를 바꿉니다.", parts: ["DataGrid.SortTrigger"] },

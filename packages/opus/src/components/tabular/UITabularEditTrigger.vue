@@ -11,7 +11,11 @@ const activateHandlers = defineComponentHandlers(UIButton, {
     const cell = (event.currentTarget as HTMLButtonElement).closest("[data-part='cell']");
     emit("click", event);
     await nextTick();
-    cell?.querySelector<HTMLElement>("[data-part='editor']:not([hidden])")?.focus();
+    const editor = cell?.querySelector<HTMLElement>("[data-part='editor']:not([hidden])");
+    editor?.focus();
+    if (editor instanceof HTMLInputElement || editor instanceof HTMLTextAreaElement) {
+      editor.select();
+    }
   },
 });
 </script>
@@ -21,18 +25,33 @@ const activateHandlers = defineComponentHandlers(UIButton, {
     variant="ghost"
     size="sm"
     layout="inline"
+    block
     class="ui-tabular-edit-trigger"
     v-bind="activateHandlers"
     @keydown.enter.stop
     @keydown.space.stop
   >
-    <slot />
+    <span class="ui-tabular-edit-trigger__value"><slot /></span>
     <template #trailing><Pencil /></template>
   </UIButton>
 </template>
 
 <style scoped>
 .ui-tabular-edit-trigger {
+  min-inline-size: 0;
   margin-block: calc((1em * var(--ui-line-height-body) - var(--ui-control-size-height)) / 2);
+}
+
+.ui-tabular-edit-trigger :deep(.ui-button__content) {
+  inline-size: 100%;
+}
+
+.ui-tabular-edit-trigger__value {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+:where([data-ui-tabular-align="end"]) .ui-tabular-edit-trigger__value {
+  text-align: end;
 }
 </style>

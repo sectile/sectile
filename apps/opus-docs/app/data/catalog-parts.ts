@@ -222,7 +222,7 @@ export function describeCatalogPart(part: string): string | undefined {
   const tabularPart = /^(?:DataTable|DataGrid|DataTreeGrid)\.(.+)$/.exec(part)?.[1];
   if (tabularPart) return tabularParts[tabularPart];
   if (part === "TabularRows") return "키가 유지되는 행을 정렬하거나 펼칠 때 위치 전환을 적용합니다.";
-  if (part === "TabularEditTrigger") return "편집 가능한 값과 연필 아이콘을 표시하고 클릭하면 셀 편집기에 포커스를 옮깁니다.";
+  if (part === "TabularEditTrigger") return "편집할 값과 셀 끝의 연필 아이콘을 표시합니다. 텍스트 편집기를 열면 현재 값 전체를 선택합니다.";
   const suffix = suffixes.find((key) => part.endsWith(key));
   return suffix ? roles[suffix] : undefined;
 }
