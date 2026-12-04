@@ -35,10 +35,11 @@ function getExampleStyles(root: Element, libraryScopes: Set<string>) {
 </script>
 
 <script setup lang="ts">
-import { computed, onMounted, shallowRef, useTemplateRef, watch } from "vue";
+import { computed, shallowRef, useTemplateRef, watch } from "vue";
 
 const { source } = defineProps<{ source: HTMLElement | null }>();
 const board = useTemplateRef<HTMLElement>("board");
+const requested = shallowRef(false);
 const styles = shallowRef<Awaited<ReturnType<typeof getStylesheet>>>();
 const specimen = shallowRef<{
   root: Element;
@@ -201,11 +202,12 @@ function appearance(root: Element) {
   }));
 }
 
-onMounted(() => {
+function loadStates() {
+  requested.value = true;
   void getStylesheet().then(value => { styles.value = value; });
-});
+}
 
-watch(() => source, (element, _, onCleanup) => {
+watch(() => requested.value ? source : null, (element, _, onCleanup) => {
   if (!element) return;
   let frame = 0;
   const observer = new MutationObserver(schedule);
@@ -266,19 +268,21 @@ watch([board, styles, specimen], ([container, library, sample]) => {
 </script>
 
 <template>
-  <section class="playground-visual-states" aria-labelledby="visual-states">
-    <h3 id="visual-states" data-playground-heading tabindex="-1">{{ specimen?.keyboardScroll ? "키보드 스크롤" : specimen?.root.matches(measurement) ? "표시 스타일" : "인터랙션 스타일" }}</h3>
-    <p v-if="specimen?.keyboardScroll"><kbd>Tab</kbd>으로 위 예제의 스크롤 영역에 들어간 뒤 <kbd>방향키</kbd>로 내용을 탐색할 수 있습니다.</p>
-    <div v-else ref="board" class="playground-visual-states__grid" :data-roomy="specimen?.root.matches(roomyControl) || undefined"
-      :data-count="displayedVariants.length">
-      <figure v-for="variant in displayedVariants" :key="variant.key" class="playground-visual-states__card">
-        <div class="playground-visual-states__sample" :data-interaction="variant.key"
-          :data-fill="specimen?.root.matches(fillCard) || undefined" inert aria-hidden="true" />
-        <figcaption><span v-for="label in variant.labels" :key="label">{{ label }}</span></figcaption>
-      </figure>
-    </div>
-    <p v-if="specimen && !specimen.target && !specimen.keyboardScroll && !specimen.root.matches(measurement)">기본 예제에는 비교할 인터랙션 스타일이 없습니다.</p>
-  </section>
+  <UIInView as-child once fallback root-margin="360px 0px" @enter="loadStates">
+    <section class="playground-visual-states" aria-labelledby="visual-states">
+      <h3 id="visual-states" data-playground-heading tabindex="-1">{{ specimen?.keyboardScroll ? "키보드 스크롤" : specimen?.root.matches(measurement) ? "표시 스타일" : "인터랙션 스타일" }}</h3>
+      <p v-if="specimen?.keyboardScroll"><kbd>Tab</kbd>으로 위 예제의 스크롤 영역에 들어간 뒤 <kbd>방향키</kbd>로 내용을 탐색할 수 있습니다.</p>
+      <div v-else ref="board" class="playground-visual-states__grid" :data-roomy="specimen?.root.matches(roomyControl) || undefined"
+        :data-count="displayedVariants.length">
+        <figure v-for="variant in displayedVariants" :key="variant.key" class="playground-visual-states__card">
+          <div class="playground-visual-states__sample" :data-interaction="variant.key"
+            :data-fill="specimen?.root.matches(fillCard) || undefined" inert aria-hidden="true" />
+          <figcaption><span v-for="label in variant.labels" :key="label">{{ label }}</span></figcaption>
+        </figure>
+      </div>
+      <p v-if="specimen && !specimen.target && !specimen.keyboardScroll && !specimen.root.matches(measurement)">기본 예제에는 비교할 인터랙션 스타일이 없습니다.</p>
+    </section>
+  </UIInView>
 </template>
 
 <style scoped>

@@ -14,7 +14,7 @@ const props = defineProps<{
 }>();
 const route = useRoute();
 const slug = computed(() => route.path.split("/").filter(Boolean).at(-1) ?? "");
-const { data: documentedApi } = await useAsyncData(`guide-api:${route.path}`, async () => {
+const { data: documentedApi, execute } = useAsyncData(`guide-api:${route.path}`, async () => {
   const entries = props.api;
   const names = new Set(entries.map(entry => entry.owner ?? props.component));
   const details = new Map(await Promise.all([...names].map(async name =>
@@ -28,7 +28,7 @@ const { data: documentedApi } = await useAsyncData(`guide-api:${route.path}`, as
       declarations,
     };
   });
-});
+}, { immediate: import.meta.server });
 const publicNames = new Set(publicApiItems.map(item => item.name));
 const primaryApi = computed(() => props.apiName ?? props.component);
 const sections = computed(() => [
@@ -39,10 +39,13 @@ const sections = computed(() => [
   blocks: referenceBlocks(section.entries, section.id, props.component),
 })));
 
+function loadDeclarations() {
+  if (props.api.length && !documentedApi.value) void execute();
+}
 </script>
 
 <template>
-  <div v-if="sections.length" class="playground-reference">
+  <UIInView v-if="sections.length" class="playground-reference" once fallback root-margin="360px 0px" @enter="loadDeclarations">
     <PlaygroundExampleSection v-for="section in sections" :id="section.id" :key="section.id" :title="section.title">
       <div
         v-for="block in section.blocks"
@@ -89,7 +92,7 @@ const sections = computed(() => [
         <UIAnchor :to="publicApiPath(publicApiSlug(primaryApi))">{{ primaryApi }} 전체 API</UIAnchor>
       </p>
     </PlaygroundExampleSection>
-  </div>
+  </UIInView>
 </template>
 
 <style scoped>
