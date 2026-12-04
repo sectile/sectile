@@ -1,11 +1,11 @@
 import type { Component } from "vue";
-import { catalogBySlug } from "./catalog";
+import { componentGuidePreviewFraming, type GuidePreviewFraming } from "./guide-preview-framing";
 import { layoutExamples, type LayoutExample } from "./layout-examples";
 
 type PreviewLoader = () => Promise<{ default: Component }>;
 export type GuidePreview = { load: PreviewLoader } & (
   | { framing: "layout"; panels?: boolean; previewProps?: LayoutExample["previewProps"] }
-  | { framing?: "wide" | "showcase" | "chart" | "calendar" }
+  | { framing?: Exclude<GuidePreviewFraming, "layout"> }
 );
 
 const catalogExamplePreviews = import.meta.glob<{ default: Component }>("../components/catalog/*.vue");
@@ -45,8 +45,5 @@ export function guidePreview(slug: string): GuidePreview {
   if (layout) return layoutGuidePreview(layout);
 
   const load = guideExampleOverrides[slug] ?? catalogExamplePreview(slug);
-  if (slug === "chart") return { load, framing: "chart" };
-  if (slug === "calendar" || slug === "range-calendar") return { load, framing: "calendar" };
-  const wide = slug === "description-list" || slug === "status-bar" || catalogBySlug.get(slug)?.wide;
-  return { load, framing: wide ? "wide" : undefined };
+  return { load, framing: componentGuidePreviewFraming(slug) };
 }

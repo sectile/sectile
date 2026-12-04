@@ -9,7 +9,9 @@ defineProps<{ preview?: GuidePreview; path: string; title: string; description?:
 
 <template>
   <article class="docs-guide-card">
-    <DocsGuideThumbnail v-if="preview" :preview="preview" />
+    <slot name="thumbnail">
+      <DocsGuideThumbnail v-if="preview" :preview="preview" />
+    </slot>
     <div class="docs-guide-card__copy">
       <component :is="heading ?? 'h3'" class="docs-guide-card__title">
         <UIAnchor class="docs-guide-card__link" :to="path" :aria-label="linkLabel" no-prefetch>

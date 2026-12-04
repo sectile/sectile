@@ -1,17 +1,25 @@
 <script setup lang="ts">
 import { useTemplateRef } from "vue";
+import type { GuidePreviewFraming } from "~/data/guide-preview-framing";
 import type { GuidePreview } from "~/data/guide-previews";
 
-const { preview } = defineProps<{ preview: GuidePreview }>();
+const { preview, framing, fit = true } = defineProps<{
+  preview?: GuidePreview;
+  framing?: GuidePreviewFraming;
+  fit?: boolean;
+}>();
 const Content = defineLazyHydrationComponent("never", () => import("./DocsGuideThumbnailContent.vue"));
-useGuideThumbnailFit(useTemplateRef<HTMLDivElement>("thumbnail"));
+const thumbnail = useTemplateRef<HTMLDivElement>("thumbnail");
+if (fit) useGuideThumbnailFit(thumbnail);
 </script>
 
 <template>
-  <div ref="thumbnail" class="docs-guide-thumbnail" :data-framing="preview.framing" aria-hidden="true" inert>
+  <div ref="thumbnail" class="docs-guide-thumbnail" :data-framing="framing ?? preview?.framing" aria-hidden="true" inert>
     <div class="docs-guide-thumbnail__frame">
       <div class="docs-guide-thumbnail__scene">
-        <Content :preview />
+        <slot>
+          <Content v-if="preview" :preview />
+        </slot>
       </div>
     </div>
   </div>

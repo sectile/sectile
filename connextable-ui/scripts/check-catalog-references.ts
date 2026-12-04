@@ -105,6 +105,34 @@ function checkGuidePreviews(path: string, html: string, destinations: readonly s
   }
 }
 
+async function checkGuideIndexPayload(path: string) {
+  const payload: unknown[] = JSON.parse(await readFile(exportedFile(`${path}/_payload.json`), "utf8"));
+  for (const entry of payload) {
+    if (!Array.isArray(entry) || entry[0] !== "Island") continue;
+    const reference = payload[entry[1]] as { key: number };
+    const key = payload[reference.key];
+    if (typeof key === "string" && key.startsWith("DocsGuideIndexThumbnail_")) {
+      failures.push(`${path} navigation payload eagerly requests ${key}`);
+    }
+  }
+}
+
+async function checkGuideIndexThumbnails() {
+  const directory = exportedFile("/__nuxt_island/");
+  const files = (await readdir(directory)).filter(file => /^DocsGuideIndexThumbnail_.*\.json$/.test(file));
+  const expectedCount = componentOrder.length + layoutOrder.length;
+  if (files.length !== expectedCount) {
+    failures.push(`Guide indexes export ${files.length} thumbnail fragments for ${expectedCount} cards`);
+  }
+  await Promise.all(files.map(async file => {
+    const { html } = JSON.parse(await readFile(new URL(file, directory), "utf8")) as { html: string };
+    const preview = /class="docs-guide-thumbnail__body"[^>]*>(?:\s|<!--[\s\S]*?-->)*(?:<[a-zA-Z]|[^<\s])/.test(html);
+    if (!preview || html.includes("미리 보기를 불러오지 못했습니다.")) {
+      failures.push(`Guide index has an empty static fragment in ${file}`);
+    }
+  }));
+}
+
 async function checkExportedFile(file: URL, context: string) {
   try {
     const info = await stat(file);
@@ -383,6 +411,7 @@ async function checkIndexes() {
         failures.push(`${section.path} rendered cards differ from the guide index`);
       }
       checkGuidePreviews(path, html, expected.map(slug => `${componentPath}${slug}`));
+      await checkGuideIndexPayload(path);
     }
     if (section.id === "showcase") checkGuidePreviews(path, html, showcaseApps.map(app => `/showcase/${app.id}`));
     if (section.id === "api") {
@@ -396,6 +425,7 @@ async function checkIndexes() {
 }
 
 await checkStaticAssets();
+await checkGuideIndexThumbnails();
 await checkIndexes();
 for (let index = 0; index < slugs.length; index += 8) await Promise.all(slugs.slice(index, index + 8).map(check));
 const apiEntries = [...publicApi.references.values()];

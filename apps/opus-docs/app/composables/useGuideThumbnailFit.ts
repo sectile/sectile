@@ -1,10 +1,14 @@
 import { watch, type Ref } from "vue";
 
-export function useGuideThumbnailFit(root: Readonly<Ref<HTMLElement | null>>) {
+export function useGuideThumbnailFit(
+  root: Readonly<Ref<HTMLElement | null>>,
+  onVisibility?: (thumbnail: HTMLElement, visible: boolean) => void,
+) {
   watch(root, (container, _, onCleanup) => {
     if (!container) return;
 
-    const previews = new Map<Element, { frame: HTMLElement; scene: HTMLElement; framed: boolean }>();
+    type Preview = { thumbnail: HTMLElement; frame: HTMLElement; scene: HTMLElement; framed: boolean };
+    const previews = new Map<Element, Preview>();
     const resize = new ResizeObserver(entries => {
       const changed = new Set(entries.map(({ target }) => previews.get(target)));
       const fits = [...changed].flatMap(preview => {
@@ -18,26 +22,38 @@ export function useGuideThumbnailFit(root: Readonly<Ref<HTMLElement | null>>) {
       for (const { scene, scale } of fits) scene.style.setProperty("--scene-scale", String(scale));
     });
 
-    const observeScenes = () => {
-      for (const scene of container.querySelectorAll<HTMLElement>(".docs-guide-thumbnail__scene")) {
-        const frame = scene.parentElement;
-        if (!frame || previews.has(scene)) continue;
-        const framing = frame.parentElement?.dataset.framing;
-        const preview = { frame, scene, framed: framing === "layout" || framing === "showcase" };
-        previews.set(frame, preview);
-        previews.set(scene, preview);
+    function setVisibility({ thumbnail, frame, scene }: Preview, visible: boolean) {
+      if (visible) {
         resize.observe(frame);
         resize.observe(scene);
+      } else {
+        resize.unobserve(frame);
+        resize.unobserve(scene);
       }
-      if (previews.size) markup.disconnect();
-    };
+      onVisibility?.(thumbnail, visible);
+    }
 
-    // The server component's HTML can arrive after the wrapper on client navigation.
-    const markup = new MutationObserver(observeScenes);
-    markup.observe(container, { childList: true, subtree: true });
-    observeScenes();
+    const visibility = typeof IntersectionObserver === "undefined" ? undefined : new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        const preview = previews.get(entry.target);
+        if (preview) setVisibility(preview, entry.isIntersecting);
+      }
+    }, { rootMargin: "600px 0px" });
+
+    for (const scene of container.querySelectorAll<HTMLElement>(".docs-guide-thumbnail__scene")) {
+      const frame = scene.parentElement;
+      const thumbnail = frame?.parentElement;
+      if (!thumbnail || !frame) continue;
+      const { framing } = thumbnail.dataset;
+      const preview = { thumbnail, frame, scene, framed: framing === "layout" || framing === "showcase" };
+      previews.set(thumbnail, preview);
+      previews.set(frame, preview);
+      previews.set(scene, preview);
+      if (visibility) visibility.observe(thumbnail);
+      else setVisibility(preview, true);
+    }
     onCleanup(() => {
-      markup.disconnect();
+      visibility?.disconnect();
       resize.disconnect();
     });
   }, { flush: "post" });
