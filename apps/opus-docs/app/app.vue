@@ -11,7 +11,6 @@ import { relatedComponents } from "~/data/catalog-navigation";
 import { defaultDocsAppearance, docsHeaderButton, docsTheme, type DocsAppearance } from "~/data/docs-appearance";
 import { docsSection, docsSections, docsTopicNavigation, docsTopicPages } from "~/data/docs-navigation";
 import { apiGroups } from "~/data/public-api";
-import { standaloneReference } from "~/data/standalone-references";
 import "~/styles/docs-appearance.css";
 import "~/styles/docs-guide.css";
 import { sitePageUrl } from "#shared/utils/site-url";
@@ -46,9 +45,6 @@ const title = computed(() =>
 const description = computed(() =>
   catalogPage.value?.description ?? topicPage.value?.description ?? route.meta.description,
 );
-const standalone = computed(() => route.path.startsWith("/components/") && !catalogPage.value
-  ? standaloneReference(route.path.split("/").filter(Boolean).at(-1) ?? "", route.meta.componentParts ?? [])
-  : undefined);
 const guides = useDocsGuides();
 const searchGuides = [...guides.entries.values()];
 const groups = computed(() => {
@@ -198,10 +194,11 @@ onMounted(() => { mounted.value = true; });
         </header>
         <PlaygroundOutline :content="documentContent" class="playground-document__outline" />
         <article ref="documentContent" class="playground-document__content">
-          <PlaygroundComponentExamples :key="route.path" :visual-states="route.path.startsWith('/components/') && Boolean(title) && catalogPage?.visualStates !== false && route.meta.visualStates !== false">
-            <NuxtPage />
-            <PlaygroundReference v-if="standalone && typeof title === 'string'" :component="title" v-bind="standalone" />
-          </PlaygroundComponentExamples>
+          <NuxtPage v-slot="{ Component, route: pageRoute }">
+            <PlaygroundComponentExamples :key="pageRoute.path">
+              <component :is="Component" />
+            </PlaygroundComponentExamples>
+          </NuxtPage>
         </article>
       </div>
     </UIDashboardPanel>

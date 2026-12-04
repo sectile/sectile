@@ -61,13 +61,15 @@ for (const name of entry.parts ?? []) {
         :readonly-source="readonlySource"
       />
     </PlaygroundExampleSection>
-    <PlaygroundCatalogExamples
-      v-if="guide?.examples?.length"
-      :examples="guide.examples"
-      :groups="guide.sections"
-      :wide="entry.wide"
-    />
-    <PlaygroundReference :component="entry.title" :api-name="entry.primaryApi" :parts="parts" :api="api" />
+    <PlaygroundAdditionalSections>
+      <PlaygroundCatalogExamples
+        v-if="guide?.examples?.length"
+        :examples="guide.examples"
+        :groups="guide.sections"
+        :wide="entry.wide"
+      />
+      <PlaygroundReference :component="entry.title" :api-name="entry.primaryApi" :parts="parts" :api="api" />
+    </PlaygroundAdditionalSections>
   </div>
 </template>
 

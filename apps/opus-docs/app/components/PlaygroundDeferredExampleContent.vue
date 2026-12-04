@@ -12,9 +12,6 @@ const props = defineProps<{
 
 const Preview = defineAsyncComponent({
   loader: props.load,
-  suspensible: false,
-  delay: 0,
-  loadingComponent: () => h("div", { "aria-hidden": "true", class: "playground-example-loading" }),
   errorComponent: () => h("p", { role: "status" }, "미리보기를 불러오지 못했습니다."),
 });
 </script>

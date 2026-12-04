@@ -2,11 +2,13 @@
 import type { Component } from "vue";
 import FormSubmitExample from "~/components/form/FormSubmitExample.vue";
 import { docsTopics } from "~/data/docs-navigation";
+import { standaloneReference } from "~/data/standalone-references";
 import type { ExamplePresentation } from "~/utils/example-source-file";
 
 definePageMeta({
   title: "Form",
   description: "입력과 동작을 묶어 유효성을 검사하고 값을 제출합니다.",
+  rendersComponentReference: true,
   componentParts: [
     "FormField",
     "FormFieldGroup",
@@ -18,6 +20,8 @@ definePageMeta({
     "FormControl",
   ],
 });
+
+const reference = standaloneReference("form", useRoute().meta.componentParts ?? [])!;
 
 const previews = import.meta.glob<Component>("../../components/form/*.vue", { import: "default" });
 const sources = import.meta.glob<string | undefined>([
@@ -127,18 +131,21 @@ const selectors = [
       <FormSubmitExample />
       <p><UIAnchor :to="{ path: docsTopics.componentEvents.path, hash: '#schema-form-events' }">네이티브 제출 이벤트와 검증한 제출값을 함께 받는 예제</UIAnchor></p>
     </PlaygroundExampleSection>
-    <PlaygroundExampleSection id="settings-and-behavior" title="설정과 동작">
-      <PlaygroundDeferredExample v-for="item in settings" :key="item.example.id" v-bind="item" />
-    </PlaygroundExampleSection>
-    <PlaygroundExampleSection id="examples" title="실전 예제">
-      <PlaygroundDeferredExample v-for="item in examples" :key="item.example.id" v-bind="item" />
-    </PlaygroundExampleSection>
-    <PlaygroundExampleSection id="composition-and-extension" title="조합과 확장">
-      <PlaygroundDeferredExample v-bind="customControl" />
-      <p id="custom-component-handlers">
-        <UIAnchor :to="{ path: docsTopics.componentEvents.path, hash: '#local-events' }">사용자 정의 컴포넌트의 이벤트 타입 가져오기</UIAnchor>
-      </p>
-      <PlaygroundDeferredExample v-for="item in selectors" :key="item.example.id" v-bind="item" />
-    </PlaygroundExampleSection>
+    <PlaygroundAdditionalSections>
+      <PlaygroundExampleSection id="settings-and-behavior" title="설정과 동작">
+        <PlaygroundDeferredExample v-for="item in settings" :key="item.example.id" v-bind="item" />
+      </PlaygroundExampleSection>
+      <PlaygroundExampleSection id="examples" title="실전 예제">
+        <PlaygroundDeferredExample v-for="item in examples" :key="item.example.id" v-bind="item" />
+      </PlaygroundExampleSection>
+      <PlaygroundExampleSection id="composition-and-extension" title="조합과 확장">
+        <PlaygroundDeferredExample v-bind="customControl" />
+        <p id="custom-component-handlers">
+          <UIAnchor :to="{ path: docsTopics.componentEvents.path, hash: '#local-events' }">사용자 정의 컴포넌트의 이벤트 타입 가져오기</UIAnchor>
+        </p>
+        <PlaygroundDeferredExample v-for="item in selectors" :key="item.example.id" v-bind="item" />
+      </PlaygroundExampleSection>
+      <PlaygroundReference component="Form" v-bind="reference" />
+    </PlaygroundAdditionalSections>
   </div>
 </template>
