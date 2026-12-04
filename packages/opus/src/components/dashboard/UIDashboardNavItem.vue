@@ -316,7 +316,7 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
 }
 
 @container ui-dashboard (inline-size > 42rem) {
-  .ui-dashboard-nav-item__entry .ui-dashboard-nav-item__action {
+  .ui-dashboard-nav-item > .ui-dashboard-nav-item__entry > .ui-dashboard-nav-item__action {
     padding-inline-start: var(--ui-space-lg);
     transition: padding-inline-start var(--ui-motion-standard) var(--ui-ease-out);
   }
