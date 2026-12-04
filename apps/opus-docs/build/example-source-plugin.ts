@@ -157,7 +157,7 @@ async function formatVueExample(source: string) {
   return applyEdits(code, edits);
 }
 
-function removePreviewClasses(source: string) {
+function removePreviewAttributes(source: string) {
   if (!source.includes("example-")) return source;
   const nodes = [...(parse(source).descriptor.template?.ast?.children ?? [])];
   const edits: SourceEdit[] = [];
@@ -165,6 +165,9 @@ function removePreviewClasses(source: string) {
     if (!("tag" in node)) continue;
     nodes.push(...node.children);
     for (const attr of node.props) {
+      if (attr.type === 7 && attr.name === "bind" && attr.arg?.type === 4 && attr.arg.content === "data-example-line-chart") {
+        edits.push({ start: attr.loc.start.offset, end: attr.loc.end.offset, text: "" });
+      }
       if (attr.type !== 6 || attr.name !== "class" || !attr.value) continue;
       const classes = attr.value.content.trim().split(/\s+/);
       const keep = classes.filter(name => !previewClass.test(name));
@@ -297,7 +300,7 @@ export async function formatExample(source: string, restore?: ExampleRestore, fi
   const { descriptor } = parse(source);
   const externalStyles = descriptor.styles.filter(style => "src" in style.attrs);
   if (!source.includes("<PlaygroundExample") && !source.includes("~/data/lightbox-media") && !externalStyles.length) {
-    return formatVueExample(removePreviewClasses(source));
+    return formatVueExample(removePreviewAttributes(source));
   }
 
   const template = descriptor.template;
@@ -391,7 +394,7 @@ export async function formatExample(source: string, restore?: ExampleRestore, fi
     }
   }
 
-  source = removePreviewClasses(removePreviewSetup(applyEdits(source, edits), previewSlots));
+  source = removePreviewAttributes(removePreviewSetup(applyEdits(source, edits), previewSlots));
   return formatVueExample(source);
 }
 

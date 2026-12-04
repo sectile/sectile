@@ -96,6 +96,7 @@ onMounted(() => watch(() => route.query.code, id => {
         v-if="$slots.default"
         ref="preview"
         class="playground-example__preview ui-field-layout"
+        :data-visual-state-source="(primaryExample?.visualStates && isPrimaryExample) || undefined"
         :class="{ 'playground-example__preview--wide': wide, 'playground-example__preview--inline': inline }"
         :style="previewInlineSize ? { '--playground-preview-inline-size': previewInlineSize } : undefined"
       >

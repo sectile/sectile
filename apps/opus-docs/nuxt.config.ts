@@ -1,19 +1,24 @@
 import { fileURLToPath } from "node:url";
 import { docsPagePaths } from "./app/data/docs-navigation";
 import { highlightExamples } from "./build/example-source-plugin";
-import { interactionStyles } from "./build/interaction-style-plugin";
+import { interactionStyleAssets, interactionStyles } from "./build/interaction-style-plugin";
 import { catalogReferenceExamples } from "./build/catalog-reference-plugin";
 import publicApiModule from "./build/public-api-module";
 import { styleTokenPlugin } from "../../packages/ui/postcss-style-tokens";
 
 const docsDev = process.env.CONNEXTABLE_DOCS_DEV === "1";
 const devUi = new URL("../../packages/ui/node_modules/.cache/connextable-docs/", import.meta.url);
+const interactionSource = docsDev ? fileURLToPath(new URL("styles.css", devUi)) : undefined;
 
 export default defineNuxtConfig({
   compatibilityDate: "2026-11-20",
   // Keep the files a running Nuxt server reads away from workspace builds and typechecks.
   buildDir: docsDev ? "node_modules/.cache/connextable-docs/nuxt" : undefined,
-  modules: [docsDev ? [fileURLToPath(new URL("nuxt.js", devUi)), { css: false }] : "@connextable/ui/nuxt", publicApiModule],
+  modules: [
+    docsDev ? [fileURLToPath(new URL("nuxt.js", devUi)), { css: false }] : "@connextable/ui/nuxt",
+    publicApiModule,
+    interactionStyleAssets(interactionSource),
+  ],
   runtimeConfig: { public: { siteUrl: "https://ui.connextable.com" } },
   hooks: {
     "build:manifest"(manifest) {
@@ -79,7 +84,7 @@ export default defineNuxtConfig({
         },
       },
       highlightExamples(),
-      interactionStyles(docsDev ? fileURLToPath(new URL("styles.css", devUi)) : undefined),
+      interactionStyles(interactionSource),
       catalogReferenceExamples(),
     ],
   },

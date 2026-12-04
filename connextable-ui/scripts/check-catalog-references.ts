@@ -28,13 +28,13 @@ const standalone = routeFiles.filter(file => file.endsWith(".vue") && file !== "
 const routes = new Set([...catalog.map(entry => entry.slug), ...standalone]);
 const slugs = catalogNavigation.flatMap(group => [...group.slugs]);
 const entries = new Map(catalog.map(entry => [entry.slug, entry]));
-const standaloneTitles = new Map(await Promise.all(standalone.map(async slug => {
+const standalonePages = new Map(await Promise.all(standalone.map(async slug => {
   const source = await readFile(new URL(`../apps/docs/app/pages/components/${slug}.vue`, import.meta.url), "utf8");
   const title = /definePageMeta\(\s*\{\s*title:\s*"([A-Z]\w+)"/.exec(source)?.[1];
   if (!title) throw new Error(`Missing component title for ${slug}`);
-  return [slug, title] as const;
+  return [slug, { title, visualStates: !/\bvisualStates:\s*false\b/.test(source) }] as const;
 })));
-const componentPages = new Set([...catalog.map(entry => entry.title), ...standaloneTitles.values()]);
+const componentPages = new Set([...catalog.map(entry => entry.title), ...Array.from(standalonePages.values(), page => page.title)]);
 const failures: string[] = [];
 if (outputFiles.includes("_worker.js")) failures.push("Static documentation contains a Pages Worker");
 for (const { item, detail } of [...publicApi.references.values(), ...publicApi.types.values()]) {
@@ -68,6 +68,7 @@ for (const id of exampleIDs) if (!exampleFiles.has(id)) failures.push(`Missing e
 let checkedExamples = 0;
 let checkedParts = 0;
 let checkedInitialExamples = 0;
+let checkedInitialVisualStates = 0;
 let checkedGuidePreviews = 0;
 let checkedDetailedExamples = 0;
 let checkedDeclaredMembers = 0;
@@ -204,10 +205,60 @@ async function checkInitialStyles(path: string, html: string) {
   await Promise.all(stylesheets.map(url => checkExportedFile(exportedFile(url.pathname), `${path} stylesheet`)));
 }
 
+const shadowTemplate = /<template\b[^>]*\bshadowrootmode="open"[^>]*>[\s\S]*?<\/template>/g;
+
+function checkInitialVisualStates(path: string, html: string, samples: string[], expected: boolean) {
+  const section = /<section\b[^>]*\sdata-visual-states="static"[^>]*>([\s\S]*?)<\/section>/.exec(html)?.[1];
+  if (!expected) {
+    if (section || html.includes('data-visual-states="pending"')) failures.push(`${path} unexpectedly has an interaction comparison`);
+    return;
+  }
+  if (!section) {
+    failures.push(`${path} has no initial interaction comparison`);
+    return;
+  }
+  if (section.includes("키보드 스크롤") && section.includes("<kbd>방향키</kbd>")) {
+    checkedInitialVisualStates++;
+    return;
+  }
+  const states = [...section.matchAll(/\sdata-interaction="([^"]+)"/g)].map(([, state]) => state);
+  if (states[0] !== "default" || states.length !== samples.length || samples.some(markup =>
+    !/<[a-z][^>]*\sdata-interaction-specimen=""/.test(markup) || !markup.includes('href="/_docs-interactions/styles.css"')
+  )) {
+    failures.push(`${path} has an incomplete initial interaction sample`);
+  } else {
+    checkedInitialVisualStates++;
+  }
+  if (path === "/components/number-field" && (states.join(" ") !== "default hover active focus"
+    || samples.some(markup => !/<input\b[^>]*\svalue="12\.5"/.test(markup))
+    || !samples[1]?.includes("pg-hover") || !samples[2]?.includes("pg-active") || !samples[3]?.includes("pg-focus-visible"))) {
+    failures.push(`${path} omits the styled NumberField states from its initial HTML`);
+  }
+  if (path === "/components/chart" && (states.join(" ") !== "default focus" || !samples[1]?.includes("pg-focus-visible")
+    || samples.some(markup => !/<svg\b[^>]*\bdata-example-chart-drawing\b/.test(markup) || !/<polyline\b[^>]*\spoints="[\d., ]+"/.test(markup)))) {
+    failures.push(`${path} omits the drawn Chart samples from its initial HTML`);
+  }
+}
+
+async function checkVisualStatePayload(path: string) {
+  const payload: unknown = JSON.parse(await readFile(exportedFile(`${path}/_payload.json`), "utf8"));
+  const key = `guide-visual-states:${path}`;
+  if (!Array.isArray(payload) || !payload.some(entry => entry && typeof entry === "object" && Object.hasOwn(entry, key))) {
+    failures.push(`${path} has no interaction samples in its navigation payload`);
+  }
+}
+
 async function check(slug: string) {
   const path = `${componentPath}${slug}`;
   try {
-    const html = await readPage(path);
+    const exported = await readPage(path);
+    const entry = entries.get(slug);
+    const standalonePage = standalonePages.get(slug);
+    const html = exported.replace(shadowTemplate, "");
+    const samples = (exported.match(shadowTemplate) ?? []).filter(markup => markup.includes("data-interaction-specimen"));
+    const visualStates = entry?.visualStates !== false && standalonePage?.visualStates !== false;
+    checkInitialVisualStates(path, html, samples, visualStates);
+    if (visualStates) await checkVisualStatePayload(path);
     checkDocumentShell(path, html);
     if (slug === "number-field") await checkInitialStyles(path, html);
     const layouts = layoutExamples.filter(example => example.layout === slug);
@@ -254,7 +305,6 @@ async function check(slug: string) {
 
     const [firstToggle, ...otherExampleToggles] = html.matchAll(/<button\s[^>]*\bplayground-example__toggle\b[^>]*>/g);
     const renderedExampleControls = new Set(otherExampleToggles.map(([tag]) => /\saria-controls="([^"]+)"/.exec(tag)?.[1]));
-    const entry = entries.get(slug);
     const guide = catalogGuides[slug];
     if (guide) {
       const expected = [{ id: "usage", level: 2 }, { id: "basic-example", level: 3 }];
@@ -288,6 +338,8 @@ async function check(slug: string) {
       const source = code?.replace(/<[^>]*>/g, "").replace(/&(?:#x3c|#60|lt);/gi, "<");
       if (!source || !/<template\b/.test(source)) {
         failures.push(`${path} first example has no complete Vue source`);
+      } else if (slug === "chart" && source.includes("data-example-line-chart")) {
+        failures.push(`${path} first example source includes its preview data attribute`);
       } else {
         checkedInitialExamples++;
       }
@@ -295,7 +347,7 @@ async function check(slug: string) {
 
     const reference = /<div class="playground-reference"[\s\S]*?(?=<\/article>)/.exec(html)?.[0];
     if (!reference) throw new Error("missing shared reference");
-    const rootApi = publicApiPath(publicApiSlug(entry?.primaryApi ?? entry?.title ?? standaloneTitles.get(slug)!));
+    const rootApi = publicApiPath(publicApiSlug(entry?.primaryApi ?? entry?.title ?? standalonePage!.title));
     expectAnchor("declared-api", "link to the full API");
     if (!reference.includes(`href="${rootApi}"`)) failures.push(`${path} omits its API link ${rootApi}`);
     const referenceTerms = reference.replaceAll(/<!--[\s\S]*?-->/g, "");
@@ -430,13 +482,14 @@ async function checkIndexes() {
 }
 
 await checkStaticAssets();
+await checkExportedFile(exportedFile("/_docs-interactions/styles.css"), "initial interaction samples");
 await checkGuideIndexThumbnails();
 await checkIndexes();
 for (let index = 0; index < slugs.length; index += 8) await Promise.all(slugs.slice(index, index + 8).map(check));
 const apiEntries = [...publicApi.references.values()];
 for (let index = 0; index < apiEntries.length; index += 8) await Promise.all(apiEntries.slice(index, index + 8).map(checkApi));
 
-console.log(`${slugs.length} guides, ${checkedGuidePreviews} initial guide previews, ${apiEntries.length} public API pages, ${checkedInitialExamples} initially open Vue examples, ${checkedDetailedExamples} detailed examples, ${checkedParts} reference anchors, ${checkedExamples} example links, ${checkedDeclaredMembers} declaration members`);
+console.log(`${slugs.length} guides, ${checkedGuidePreviews} initial guide previews, ${apiEntries.length} public API pages, ${checkedInitialExamples} initially open Vue examples, ${checkedInitialVisualStates} initial interaction comparisons, ${checkedDetailedExamples} detailed examples, ${checkedParts} reference anchors, ${checkedExamples} example links, ${checkedDeclaredMembers} declaration members`);
 if (failures.length) {
   console.error(failures.sort().join("\n"));
   process.exitCode = 1;
