@@ -142,28 +142,6 @@ const feedHandlers = defineComponentHandlers("Feed", {
   gap: var(--ui-space-xs);
 }
 
-.feed-demo__entry--with-icon {
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
-  column-gap: var(--ui-space-sm);
-}
-
-.feed-demo__icon {
-  display: grid;
-  place-items: center;
-  inline-size: 2rem;
-  block-size: 2rem;
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-color-accent-soft);
-  color: var(--ui-color-accent);
-}
-
-.feed-demo__body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--ui-space-xs);
-}
-
 .feed-demo .feed-demo__title {
   margin: 0;
   color: var(--ui-color-text);
@@ -178,15 +156,10 @@ const feedHandlers = defineComponentHandlers("Feed", {
   font-size: var(--ui-font-size-body-sm);
 }
 
-.feed-demo__meta,
-.feed-demo__status {
+.feed-demo__meta {
   margin: 0;
   color: var(--ui-color-text-muted);
   font-size: var(--ui-font-size-metadata);
-}
-
-.feed-demo__status:empty {
-  position: absolute;
 }
 
 .feed-demo__time {
@@ -195,18 +168,8 @@ const feedHandlers = defineComponentHandlers("Feed", {
   font-variant-numeric: tabular-nums;
 }
 
-.feed-demo__byline {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 var(--ui-space-xs);
-}
-
 .feed-demo__row > .feed-demo__time {
   margin-inline-start: auto;
 }
 
-.feed-demo__status.feed-demo__error {
-  color: var(--ui-color-danger);
-}
 </style>

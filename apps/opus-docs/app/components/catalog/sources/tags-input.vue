@@ -1,10 +1,10 @@
 <script lang="ts">
-import { computed } from "vue";
-
 export const initialTags = ["Vue", "DOM", "접근성"];
 </script>
 
 <script setup lang="ts">
+import { computed } from "vue";
+
 const tags = defineModel<readonly string[]>("tags", { default: () => [...initialTags] });
 
 const splitPaste = defineModel<boolean>("splitPaste", { default: false });

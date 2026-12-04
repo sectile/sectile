@@ -59,18 +59,8 @@ const rect = computed(() => {
   stroke-width: 2;
 }
 
-.example-label__text {
-  display: grid;
-  min-inline-size: 0;
-  overflow-wrap: anywhere;
-}
-
-:where(.example-label strong, .example-label__name) {
+:where(.example-label strong) {
   font-weight: 650;
 }
 
-.example-label__detail {
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-metadata);
-}
 </style>

@@ -1,6 +1,4 @@
 <script lang="ts">
-import { ref } from "vue";
-
 export const locales = [
   { value: "ko-KR-u-hc-h23", label: "한국어 (24시간제)" },
   { value: "en-US-u-hc-h12", label: "미국 영어 (12시간제)" },
@@ -8,6 +6,8 @@ export const locales = [
 </script>
 
 <script setup lang="ts">
+import { ref } from "vue";
+
 const { locale = locales[0].value } = defineProps<{ locale?: string | null }>();
 
 const date = ref({ year: 2026, month: 8, day: 22 });

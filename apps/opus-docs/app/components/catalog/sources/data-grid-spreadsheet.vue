@@ -3,10 +3,10 @@ export const number = new Intl.NumberFormat("ko-KR");
 </script>
 
 <script setup lang="ts">
-import { onScopeDispose, ref } from "vue";
+import { onScopeDispose } from "vue";
 import { createDataGridComponents, useDataGrid } from "@connextable/ui";
 
-const total = ref(1200);
+const total = defineModel<number>("total", { default: 1200 });
 
 let rows = [["교육", 320], ["장비", 640], ["도서", 240]].map(([subject, budget], index) => ({
   id: String(index), kind: "leaf" as const, cells: { subject: String(subject), budget: Number(budget) },

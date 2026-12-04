@@ -88,12 +88,4 @@ const number = new Intl.NumberFormat("ko-KR");
   padding-inline: var(--ui-space-xs);
   font-size: var(--ui-font-size-body-sm);
 }
-
-.example-surface__bar > output {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  color: var(--ui-color-text-muted);
-  font-variant-numeric: tabular-nums;
-}
 </style>

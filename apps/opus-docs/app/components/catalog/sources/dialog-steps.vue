@@ -1,7 +1,4 @@
 <script lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
-import { computed, nextTick, ref, useTemplateRef } from "vue";
-
 export const roles = [
   { value: "viewer", label: "열람자", description: "보고서를 읽을 수 있습니다." },
   { value: "reviewer", label: "검토자", description: "거래를 검토하고 의견을 남길 수 있습니다." },
@@ -9,6 +6,9 @@ export const roles = [
 </script>
 
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
+import { computed, nextTick, ref, useTemplateRef } from "vue";
+
 const assigned = defineModel<string>("assigned", { default: "viewer" });
 
 const currentRole = computed(() => roles.find(role => role.value === assigned.value)!);

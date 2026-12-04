@@ -1,10 +1,10 @@
 <script lang="ts">
-import { computed } from "vue";
-
 export const initialValue = "11월 정산 배포";
 </script>
 
 <script setup lang="ts">
+import { computed } from "vue";
+
 const text = defineModel<string>("text", { default: initialValue });
 
 const readonly = defineModel<boolean>("readonly", { default: false });

@@ -31,12 +31,6 @@ const activity = [
   color: var(--ui-color-text);
 }
 
-.example-surface--dialog-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
 .example-surface__row {
   display: flex;
   flex-wrap: wrap;
@@ -73,8 +67,4 @@ const activity = [
   font-weight: inherit;
 }
 
-.example-surface__details {
-  inline-size: 100%;
-  min-inline-size: 0;
-}
 </style>

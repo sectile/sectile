@@ -1,11 +1,13 @@
 <script lang="ts">
-import { createFileUploadAdapter, defineFormHandlers, type ControlSize } from "@connextable/ui";
-import { computed, ref, useId, useTemplateRef, watch } from "vue";
+import type { ControlSize } from "@connextable/ui";
 
 export const controlSizes = ["sm", "md", "lg"] as const satisfies readonly ControlSize[];
 </script>
 
 <script setup lang="ts">
+import { createFileUploadAdapter, defineFormHandlers } from "@connextable/ui";
+import { computed, ref, useId, useTemplateRef, watch } from "vue";
+
 const { requestedWidth } = defineProps<{ requestedWidth?: number }>();
 const availableWidth = defineModel<number>("availableWidth", { default: 0 });
 const width = computed(() => Math.min(requestedWidth ?? availableWidth.value, availableWidth.value));

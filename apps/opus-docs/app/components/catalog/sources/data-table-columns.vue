@@ -1,7 +1,4 @@
 <script lang="ts">
-import { computed } from "vue";
-import { createDataTableComponents, useDataTable } from "@connextable/ui";
-
 export const columns = [
   { id: "filename", label: "문서" },
   { id: "owner", label: "담당자" },
@@ -10,7 +7,9 @@ export const columns = [
 </script>
 
 <script setup lang="ts">
-import { watch } from "vue";
+import { createDataTableComponents, useDataTable } from "@connextable/ui";
+import { computed, watch } from "vue";
+
 const rows = [
   { kind: "leaf", id: "1", cells: { filename: "접근성 안내", owner: "민지", version: "1.8" } },
   { kind: "leaf", id: "2", cells: { filename: "서비스 정책", owner: "서준", version: "3.1" } },
@@ -66,23 +65,6 @@ function toggleColumn(id: string) {
 </template>
 
 <style scoped>
-.example-surface {
-  --example-surface-padding: var(--ui-space-sm);
-  --example-surface-radius: var(--ui-radius-lg);
-  --example-inner-radius: max(0px, calc(var(--example-surface-radius) - 1px - var(--example-surface-padding)));
-  --ui-tabular-radius: var(--example-inner-radius);
-  --ui-virtual-radius: var(--example-inner-radius);
-
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--example-surface-padding);
-  min-inline-size: 0;
-  padding: var(--example-surface-padding);
-  border: 1px solid var(--ui-color-divider);
-  border-radius: var(--example-surface-radius);
-  background: var(--ui-color-surface-readonly);
-}
-
 .example-surface__bar {
   display: flex;
   flex-wrap: wrap;
@@ -92,13 +74,5 @@ function toggleColumn(id: string) {
   min-block-size: var(--ui-control-height-small);
   padding-inline: var(--ui-space-xs);
   font-size: var(--ui-font-size-body-sm);
-}
-
-.example-surface__bar > output {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  color: var(--ui-color-text-muted);
-  font-variant-numeric: tabular-nums;
 }
 </style>

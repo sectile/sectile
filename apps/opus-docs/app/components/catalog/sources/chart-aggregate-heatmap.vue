@@ -1,6 +1,4 @@
 <script lang="ts">
-import { defineComponent, watch } from "vue";
-
 type ExampleResult = Pick<Parameters<NonNullable<InstanceType<typeof import("#components")["UIChart"]>["$slots"]["default"]>>[0], "projection">;
 
 const regions = ["서울", "도쿄", "싱가포르"];
@@ -24,6 +22,8 @@ export const samples = regions.flatMap((region, row) => hours.flatMap((hour, col
 </script>
 
 <script setup lang="ts">
+import { defineComponent, watch } from "vue";
+
 const projection = defineModel<ExampleResult["projection"]>("projection");
 
 const renderPolicy = { type: "fixed", maximumRepresentatives: regions.length * hours.length } as const;

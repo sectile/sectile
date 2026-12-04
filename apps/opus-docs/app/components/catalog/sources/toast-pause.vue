@@ -1,11 +1,12 @@
 <script lang="ts">
-import { defineComponent, watch } from "vue";
 import type { ToastProviderSlotProps } from "@connextable/ui";
 
 type ExampleResult = { count: number; paused: boolean };
 </script>
 
 <script setup lang="ts">
+import { defineComponent, watch } from "vue";
+
 const result = defineModel<ExampleResult>("result");
 
 let nextID = 0;

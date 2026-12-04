@@ -1,6 +1,4 @@
 <script lang="ts">
-import { computed } from "vue";
-
 const months = ["4월", "5월", "6월", "7월", "8월", "9월"];
 
 export const counts = [142, 155, 182, 210, 195, 220];
@@ -11,6 +9,8 @@ export const targets = months.map((month, index) => ({ id: `target-${index}`, mo
 </script>
 
 <script setup lang="ts">
+import { computed } from "vue";
+
 const { updated = false } = defineProps<{ updated?: boolean }>();
 
 const orders = computed(() => months.map((month, index) => ({

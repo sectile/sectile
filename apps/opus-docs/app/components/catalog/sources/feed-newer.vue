@@ -137,13 +137,6 @@ onBeforeUnmount(() => clearTimeout(timer));
   inline-size: 100%;
 }
 
-.feed-demo__scroll {
-  display: grid;
-  gap: var(--ui-space-sm);
-  overscroll-behavior: contain;
-  scrollbar-gutter: stable;
-}
-
 .feed-demo__entry {
   display: grid;
   gap: var(--ui-space-xs);

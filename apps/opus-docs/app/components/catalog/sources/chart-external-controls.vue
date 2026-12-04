@@ -1,10 +1,10 @@
 <script lang="ts">
-import { defineComponent, watch } from "vue";
-
 type ExampleResult = Pick<Parameters<NonNullable<InstanceType<typeof import("#components")["UIChart"]>["$slots"]["default"]>>[0], "state">;
 </script>
 
 <script setup lang="ts">
+import { defineComponent, watch } from "vue";
+
 const state = defineModel<ExampleResult["state"]>("state");
 
 const day = 86_400_000;

@@ -129,22 +129,6 @@ onBeforeUnmount(() => clearTimeout(timer));
   gap: var(--ui-space-xs);
 }
 
-.feed-demo__entry--with-icon {
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
-  column-gap: var(--ui-space-sm);
-}
-
-.feed-demo__icon {
-  display: grid;
-  place-items: center;
-  inline-size: 2rem;
-  block-size: 2rem;
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-color-accent-soft);
-  color: var(--ui-color-accent);
-}
-
 .feed-demo__body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -175,13 +159,6 @@ onBeforeUnmount(() => clearTimeout(timer));
   color: var(--ui-color-text-muted);
   font-size: var(--ui-font-size-caption);
   font-variant-numeric: tabular-nums;
-}
-
-.feed-demo__byline {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 var(--ui-space-xs);
 }
 
 .feed-demo__row > .feed-demo__time {

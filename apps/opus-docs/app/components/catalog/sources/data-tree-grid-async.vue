@@ -1,12 +1,12 @@
 <script lang="ts">
-import { defineComponent, watch } from "vue";
-import { ChevronRight } from "@lucide/vue";
-import { createDataTreeGridComponents, createTabularSource, useDataTreeGrid } from "@connextable/ui";
-
 type ExampleResult = { rows: readonly { id: string | number }[] };
 </script>
 
 <script setup lang="ts">
+import { defineComponent, watch } from "vue";
+import { ChevronRight } from "@lucide/vue";
+import { createDataTreeGridComponents, createTabularSource, useDataTreeGrid } from "@connextable/ui";
+
 const departments = [
   { id: "product", name: "제품", projects: ["접근성 검토", "검색 개선", "온보딩"] },
   { id: "operations", name: "운영", projects: ["백업 점검", "문의 응답"] },

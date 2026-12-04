@@ -91,7 +91,7 @@ const Table = createDataTableComponents(table);
   overflow-wrap: anywhere;
 }
 
-:where(.example-label strong, .example-label__name) {
+:where(.example-label strong) {
   font-weight: 650;
 }
 

@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import test from "node:test";
+import { posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseHTML } from "linkedom";
+import ts from "typescript";
+import { parse, type SFCDescriptor } from "vue/compiler-sfc";
 import { catalog } from "../app/data/catalog.ts";
 import { catalogExampleSourcePath, catalogGuides } from "../app/data/catalog-guides.ts";
 import type { ExampleSourceFile } from "../app/utils/example-source-file.ts";
@@ -10,6 +13,122 @@ import { highlightExampleCode } from "../app/utils/syntax-highlighting.ts";
 import { preparePlaygroundCodeHighlight, rememberPlaygroundCodeHighlight } from "../app/utils/playground-code-highlight.ts";
 import { formatVueExample } from "./docs-code-formatting.ts";
 import { highlightExamples } from "./example-source-plugin.ts";
+
+type TemplateNodes = NonNullable<NonNullable<SFCDescriptor["template"]>["ast"]>["children"];
+type TemplateElement = Extract<TemplateNodes[number], { type: 1 }>;
+
+function* elements(nodes: TemplateNodes): Generator<TemplateElement> {
+  for (const node of nodes) {
+    if (node.type !== 1) continue;
+    yield node;
+    yield* elements(node.children);
+  }
+}
+
+const previewControlTags = new Set([
+  "button", "input", "select", "textarea",
+  "UIButton", "UIIconButton", "UIInput", "UISelect", "UICheckbox", "UISwitch", "UIToggleButton",
+]);
+const chartControlParts = new Set(["UIChartViewControls", "UIChartZoomControl", "UIChartPanControl", "UIChartResetView"]);
+
+function* chartExampleActions(nodes: TemplateNodes): Generator<TemplateElement> {
+  for (const node of nodes) {
+    if (node.type !== 1 || chartControlParts.has(node.tag)) continue;
+    if (previewControlTags.has(node.tag)) yield node;
+    yield* chartExampleActions(node.children);
+  }
+}
+
+function setupOnlyImports(descriptor: SFCDescriptor, filename: string): string[] {
+  if (!descriptor.script || !descriptor.scriptSetup) return [];
+  const module = ts.createSourceFile(`${filename}.ts`, descriptor.script.content, ts.ScriptTarget.Latest);
+  const moduleNames = new Set(module.statements.filter(statement => !ts.isImportDeclaration(statement))
+    .flatMap(statement => statement.getText(module).match(/[\w$]+/g) ?? []));
+  const setupNames = new Set(`${descriptor.scriptSetup.content}\n${descriptor.template?.content ?? ""}`.match(/[\w$]+/g));
+  const names = [];
+  for (const statement of module.statements.filter(ts.isImportDeclaration)) {
+    const clause = statement.importClause;
+    if (!clause || clause.isTypeOnly) continue;
+    if (clause.name) names.push(clause.name.text);
+    const bindings = clause.namedBindings;
+    if (!bindings) continue;
+    if (ts.isNamespaceImport(bindings)) names.push(bindings.name.text);
+    else names.push(...bindings.elements.filter(binding => !binding.isTypeOnly).map(binding => binding.name.text));
+  }
+  return names.filter(name => !moduleNames.has(name) && setupNames.has(name));
+}
+
+function copyableVueProblems(source: string, filename: string, bundledStyles?: ReadonlySet<string>): string[] {
+  const { descriptor } = parse(source, { filename, sourceMap: false });
+  const template = descriptor.template;
+  const script = [descriptor.script?.content, descriptor.scriptSetup?.content].join("\n");
+  const usedNames = new Set(`${template?.content ?? ""}\n${script}`.match(/[\w-]+/g));
+  const problems = [];
+  const templateElements = [...elements(template?.ast?.children ?? [])];
+  const imports = setupOnlyImports(descriptor, filename);
+  if (imports.length) problems.push(`Move imports used only by the demo into script setup: ${imports.join(", ")}.`);
+  if (templateElements.some(node => node.tag === "PlaygroundExample" || node.tag === "PlaygroundExampleControl")) {
+    problems.push("Move the documentation frame to the preview.");
+  }
+  if (/\bfrom\s*["'](?:#components|[~@]\/(?:components|data|utils|composables)\/)/.test(script)) {
+    problems.push("Keep documentation imports in the preview.");
+  }
+  if (script.includes("setInterval(") && /일시정지|재생/.test(template?.content ?? "")) {
+    problems.push("Put simulation playback controls in the preview header.");
+  }
+  for (const chart of templateElements.filter(node => node.tag === "UIChart")) {
+    for (const control of chartExampleActions(chart.children)) {
+      problems.push(`Move <${control.tag}> at line ${control.loc.start.line} to the preview header or use a chart control part.`);
+    }
+  }
+  for (const style of descriptor.styles) {
+    if (style.src?.startsWith(".") && !bundledStyles?.has(style.src)) {
+      problems.push(`Keep the styles needed by the example in the copied files: ${style.src}.`);
+    }
+    if (/\.example-actions--footer\b|\.playground-example(?:__|--|\b)/.test(style.content)) {
+      problems.push("Use the preview frame for header and footer styling.");
+    }
+    if (/\[\s*data-(?:part|scope|ui-tabular-scroll)(?![\w-])/.test(style.content)) {
+      problems.push("Use authored classes or public style tokens for example styling.");
+    }
+    if (!style.scoped) continue;
+    const scaffoldClass = /\.(example-(?:surface|label|actions)[\w-]*|feed-demo__[\w-]+)/g;
+    const absent = new Set([...style.content.matchAll(scaffoldClass)].map(([, name]) => name!).filter(name => !usedNames.has(name)));
+    if (absent.size) problems.push(`Remove unused example style classes: ${[...absent].join(", ")}.`);
+    if (/\.example-surface__bar\s*>\s*output\b/.test(style.content) &&
+        !templateElements.some(node => node.tag === "output") && !/\bh\(\s*["']output["']/.test(script)) {
+      problems.push("Remove output styling from an example without an output.");
+    }
+  }
+  return problems;
+}
+
+function previewFooterProblems(source: string, filename: string): string[] {
+  const { descriptor } = parse(source, { filename, sourceMap: false });
+  const template = descriptor.template;
+  if (!template?.ast) return [];
+  const script = [descriptor.script?.content, descriptor.scriptSetup?.content].join("\n");
+  const problems = [];
+  for (const frame of elements(template.ast.children)) {
+    if (frame.tag !== "PlaygroundExample") continue;
+    for (const slot of frame.children) {
+      if (slot.type !== 1 || !slot.props.some(prop => prop.type === 7 && prop.name === "slot"
+        && prop.arg?.type === 4 && prop.arg.content === "footer")) continue;
+      const footerElements = [...elements(slot.children)];
+      if (!footerElements.some(node => node.tag === "output") || footerElements.some(node => previewControlTags.has(node.tag))) {
+        problems.push("Use the footer for an output and keep interactive content in the preview body.");
+      }
+      const outsideFooter = template.content.replace(slot.loc.source, "");
+      for (const [declaration, name] of script.matchAll(/^\s*const\s+(\w+)\s*=\s*(?:ref|shallowRef)\s*[(<][^\n]*/gm)) {
+        const reference = new RegExp(`\\b${name}\\b`);
+        if (reference.test(slot.loc.source) && !reference.test(outsideFooter) && !reference.test(script.replace(declaration, ""))) {
+          problems.push(`Connect ${name} to the example or use a constant for a fixed result.`);
+        }
+      }
+    }
+  }
+  return problems;
+}
 
 async function copiedVue(url: URL) {
   const built = await highlightExamples().load.call({ addWatchFile() {} }, `${fileURLToPath(url)}?example-code&raw`);
@@ -19,6 +138,26 @@ async function copiedVue(url: URL) {
   assert.ok(code, url.href);
   return code.textContent;
 }
+
+test("example checks catch copied preview controls, internal styles, and unconnected footer state", () => {
+  const example = [
+    '<script lang="ts">import { ref } from "vue"; export const sample = 0;</script>',
+    '<script setup lang="ts">const count = ref(sample);</script>',
+    "<template><UIChart><UIButton>재생</UIButton></UIChart></template>",
+    '<style scoped>[data-part="root"] + .example-actions--footer { margin: 0 }</style>',
+  ].join("\n");
+  const copyProblems = copyableVueProblems(example, "ChartDemo.vue").join("\n");
+  assert.match(copyProblems, /preview header/);
+  assert.match(copyProblems, /preview frame/);
+  assert.match(copyProblems, /authored classes or public style tokens/);
+  assert.match(copyProblems, /script setup: ref/);
+
+  const preview = [
+    '<script setup lang="ts">', "const count = ref(0);", "</script>",
+    "<template><PlaygroundExample><Example /><template #footer><output>{{ count }}</output></template></PlaygroundExample></template>",
+  ].join("\n");
+  assert.match(previewFooterProblems(preview, "ChartPreview.vue").join("\n"), /Connect count to the example/);
+});
 
 test("FileList copies the same Vue files that its previews render", async () => {
   for (const name of ["file-list", "file-list-actions", "file-list-dynamic"]) {
@@ -115,11 +254,18 @@ test("a catalog preview with a separate source never copies the preview", async 
   }
 });
 
-test("published example sources resolve from every catalog entry and explicit import", async context => {
+test("published example sources follow the copy and preview frame rules", async context => {
   const app = new URL("../app/", import.meta.url);
   const directory = new URL("components/catalog/", app);
   const modules = new Map<string, boolean>();
   const loader = highlightExamples().load;
+  const problems = [];
+  const checkedVue = new Set<string>();
+  function checkCopyableVue(filename: string, source: string, bundledStyles?: ReadonlySet<string>) {
+    if (checkedVue.has(filename)) return;
+    checkedVue.add(filename);
+    problems.push(...copyableVueProblems(source, filename, bundledStyles).map(problem => `${filename} — ${problem}`));
+  }
   for (const entry of catalog) {
     const guide = catalogGuides[entry.slug];
     assert.ok(guide, entry.slug);
@@ -140,10 +286,21 @@ test("published example sources resolve from every catalog entry and explicit im
     if (!/\.(?:vue|ts)$/.test(path)) continue;
     const file = new URL(path, app);
     const source = await readFile(file, "utf8");
+    if (path.endsWith(".vue") && /#footer\b|v-slot:footer\b/.test(source)) {
+      problems.push(...previewFooterProblems(source, path).map(problem => `${path} — ${problem}`));
+    }
     for (const [, specifier] of source.matchAll(/(?:\bfrom\s+|\bimport\s*\(\s*)["']([^"']+\.(?:vue|ts|json|sh|css)\?example-(?:code|files|source)&raw)["']/g)) {
       const imported = /^(?:~|@)\//.test(specifier!) ? new URL(specifier!.slice(2), app) : new URL(specifier!, file);
       modules.set(fileURLToPath(imported) + imported.search, true);
     }
+  }
+
+  // Form uses a source glob rather than individual imports for unframed examples.
+  const formPage = await readFile(new URL("pages/components/form.vue", app), "utf8");
+  for (const [, name, options] of formPage.matchAll(/\bdetail\("([\w-]+)",\s*\{([\s\S]*?)\}\)/g)) {
+    if (/\bframed:\s*true\b/.test(options!)) continue;
+    const path = fileURLToPath(new URL(`components/form/${name}.vue`, app));
+    modules.set(`${path}?example-code&raw`, true);
   }
 
   for (const [module, requiresSource] of modules) {
@@ -153,6 +310,7 @@ test("published example sources resolve from every catalog entry and explicit im
     if (module.endsWith(".vue?example-code&raw") && output !== "export default undefined;") {
       const filename = module.slice(0, module.indexOf("?"));
       const source = await readFile(filename, "utf8");
+      checkCopyableVue(filename, source);
       const html = JSON.parse(output.slice("export default ".length, -1));
       assert.equal(parseHTML(html).document.querySelector("pre code")?.textContent,
         await formatVueExample(source, filename), module);
@@ -168,10 +326,23 @@ test("published example sources resolve from every catalog entry and explicit im
         const filename = module.slice(0, module.indexOf("?"));
         const source = await readFile(filename, "utf8");
         assert.equal(code, filename.endsWith(".vue") ? await formatVueExample(source, filename) : source, module);
+        if (filename.endsWith(".vue")) checkCopyableVue(filename, source);
+      }
+    }
+    if (module.endsWith("?example-files&raw")) {
+      const files: ExampleSourceFile[] = JSON.parse(output.slice("export default ".length, -1));
+      const styles = files.filter(file => file.path.endsWith(".css")).map(file => file.path);
+      for (const file of files.filter(file => file.path.endsWith(".vue"))) {
+        const bundledStyles = new Set(styles.map(style => {
+          const relative = posix.relative(posix.dirname(file.path), style);
+          return relative.startsWith(".") ? relative : `./${relative}`;
+        }));
+        checkCopyableVue(`${module.slice(0, module.indexOf("?"))} (${file.path})`, file.code, bundledStyles);
       }
     }
   }
-  context.diagnostic(`Checked ${modules.size} source modules, including multi-file examples.`);
+  assert.deepEqual(problems.sort(), []);
+  context.diagnostic(`Checked ${modules.size} source modules and ${checkedVue.size} copyable Vue files, including multi-file examples.`);
 });
 
 test("the copyable Form example retains the form bindings and public API", async () => {

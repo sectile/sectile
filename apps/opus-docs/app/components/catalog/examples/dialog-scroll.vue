@@ -65,12 +65,6 @@ const total = checks.reduce((count, group) => count + group.items.length, 0);
   color: var(--ui-color-text);
 }
 
-.example-surface--dialog-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
 .example-surface__row {
   display: flex;
   flex-wrap: wrap;
@@ -107,10 +101,6 @@ const total = checks.reduce((count, group) => count + group.items.length, 0);
   font-weight: inherit;
 }
 
-.example-surface__details {
-  inline-size: 100%;
-  min-inline-size: 0;
-}
 </style>
 <style scoped>
 .settlement-check-dialog { max-block-size: min(32rem, calc(100dvh - 2rem)); }

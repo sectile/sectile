@@ -63,30 +63,13 @@ const date = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeZone: "
   min-inline-size: 0;
 }
 
-.example-label__icon {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  inline-size: 1.75rem;
-  aspect-ratio: 1;
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-color-accent-soft);
-  color: var(--ui-color-accent);
-}
-
-.example-label__icon > svg {
-  inline-size: 1rem;
-  block-size: 1rem;
-  stroke-width: 2;
-}
-
 .example-label__text {
   display: grid;
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
 
-:where(.example-label strong, .example-label__name) {
+:where(.example-label strong) {
   font-weight: 650;
 }
 

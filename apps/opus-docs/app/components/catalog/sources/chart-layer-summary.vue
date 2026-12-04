@@ -1,7 +1,4 @@
 <script lang="ts">
-import { useChartLayerSelector } from "@connextable/ui";
-import { defineComponent, h, resolveComponent } from "vue";
-
 const weekdays = ["월", "화", "수", "목", "금"];
 
 function dailyRequests(series: string, counts: number[]) {
@@ -17,6 +14,9 @@ export const referenceWeeks = {
 </script>
 
 <script setup lang="ts">
+import { useChartLayerSelector } from "@connextable/ui";
+import { defineComponent, h, resolveComponent } from "vue";
+
 const { reference = referenceWeeks.previous } = defineProps<{
   reference?: (typeof referenceWeeks)[keyof typeof referenceWeeks];
 }>();

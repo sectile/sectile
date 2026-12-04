@@ -1,7 +1,5 @@
 <script lang="ts">
-import { Check, Clock, List, Package, Search, Truck } from "@lucide/vue";
-import { useShortcuts, type CommandPaletteGroup, type CommandPaletteItem } from "@connextable/ui";
-import { computed, ref, useTemplateRef, watch } from "vue";
+import type { CommandPaletteGroup, CommandPaletteItem } from "@connextable/ui";
 
 type ShipmentStatus = "출고 대기" | "배송 지연" | "배송 중" | "배송 완료";
 type ViewCommand = CommandPaletteItem & { readonly status?: ShipmentStatus };
@@ -15,6 +13,10 @@ export const shipments = [
 </script>
 
 <script setup lang="ts">
+import { useShortcuts } from "@connextable/ui";
+import { Check, Clock, List, Package, Search, Truck } from "@lucide/vue";
+import { computed, ref, useTemplateRef, watch } from "vue";
+
 const filter = defineModel<ShipmentStatus>("filter");
 
 const visibleShipments = computed(() => shipments.filter(shipment => !filter.value || shipment.status === filter.value));
@@ -85,14 +87,12 @@ function applyView({ value }: { value: ViewCommand }) {
   </div>
 </template>
 
-<style>
-.shipment-view-dialog {
+<style scoped>
+:global(.shipment-view-dialog) {
   inline-size: min(52rem, calc(100vi - 2 * var(--ui-space-md)));
   max-block-size: calc(100dvh - 2 * var(--ui-space-md));
 }
-</style>
 
-<style scoped>
 .shipment-example {
   display: grid;
   justify-items: start;

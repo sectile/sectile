@@ -1,10 +1,10 @@
 <script lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
-
 export const original = "Design system release";
 </script>
 
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
+
 const title = defineModel<string>("title", { default: original });
 
 const commands = [

@@ -7,7 +7,7 @@ const total = ref(1200);
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
-    <Example />
+    <Example v-model:total="total" />
     <template #footer><output aria-live="polite">월 예산 합계 {{ number.format(total) }}천 원</output></template>
   </PlaygroundExample>
 </template>

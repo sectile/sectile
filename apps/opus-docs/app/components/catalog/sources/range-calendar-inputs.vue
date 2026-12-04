@@ -22,20 +22,6 @@ const { schema, bindings: form } = defineFormHandlers({
 <template>
   <UIForm v-bind="form" :schema>
     <UIRangeCalendar v-model="stay" name="stay" label="숙박 기간" />
-    <div class="example-actions example-actions--column-gap-md"><UIFormSubmit>제출</UIFormSubmit></div>
+    <UIFormSubmit style="justify-self: end">제출</UIFormSubmit>
   </UIForm>
 </template>
-
-<style scoped>
-.example-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--ui-space-sm);
-}
-
-.example-actions--column-gap-md {
-  column-gap: var(--ui-space-md);
-}
-</style>

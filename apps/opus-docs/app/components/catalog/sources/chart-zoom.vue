@@ -1,13 +1,12 @@
 <script lang="ts">
-import { defineComponent, watch } from "vue";
-import { useId } from "vue";
-
 type ExampleResult = Pick<Parameters<NonNullable<InstanceType<typeof import("#components")["UIChart"]>["$slots"]["default"]>>[0], "state">;
 
 export const axes = [{ id: "load", label: "X축", orientation: "x" }, { id: "latency", label: "Y축", orientation: "y" }] as const;
 </script>
 
 <script setup lang="ts">
+import { defineComponent, useId, watch } from "vue";
+
 const state = defineModel<ExampleResult["state"]>("state");
 
 const instructionsId = useId();

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { useChartAxisSelector } from "@connextable/ui";
-import { computed, defineComponent, h } from "vue";
+import { computed, defineComponent, watchEffect } from "vue";
 
-const logarithmic = defineModel<boolean>("logarithmic", { default: false });
+const { logarithmic = false } = defineProps<{ logarithmic?: boolean }>();
+const summary = defineModel<string>("summary", { default: "" });
 
 const hours = ["08시", "09시", "10시", "11시", "12시", "13시", "14시", "15시"];
 
@@ -15,9 +16,9 @@ const series = [
   data: counts.map((count, index) => ({ id: `${id}-${index}`, hour: hours[index]!, count })),
 }));
 
-const scale = computed(() => logarithmic.value ? "logarithmic" : "linear");
+const scale = computed(() => logarithmic ? "logarithmic" : "linear");
 
-const domain = computed(() => ({ kind: "numeric" as const, minimum: logarithmic.value ? 10 : 0, maximum: 100_000 }));
+const domain = computed(() => ({ kind: "numeric" as const, minimum: logarithmic ? 10 : 0, maximum: 100_000 }));
 
 const number = new Intl.NumberFormat("ko-KR");
 
@@ -32,16 +33,18 @@ const dom = {
   },
 };
 
-const AxisSummary = defineComponent({
-  setup() {
-    const axis = useChartAxisSelector("requests", value => value);
-    return () => {
-      const current = axis.value;
-      if (current?.domain.kind !== "numeric") return null;
+const ReportAxis = defineComponent(() => {
+  const axis = useChartAxisSelector("requests", value => value);
+  watchEffect(() => {
+    const current = axis.value;
+    if (current?.domain.kind === "numeric") {
       const range = `${number.format(current.domain.minimum)}–${number.format(current.domain.maximum)}건`;
-      return h("output", `${current.scale === "logarithmic" ? "로그" : "선형"} Y축 (${range})`);
-    };
-  },
+      summary.value = `${current.scale === "logarithmic" ? "로그" : "선형"} Y축 (${range})`;
+    } else {
+      summary.value = "";
+    }
+  });
+  return () => null;
 });
 </script>
 
@@ -54,39 +57,6 @@ const AxisSummary = defineComponent({
       <UIChartLine v-for="layer in series" :id="layer.id" :key="layer.id" :data="layer.data" :label="layer.label" x-axis="hour" y-axis="requests" />
     </UIChartCartesian>
     <UIChartPlot><UIChartRenderer /></UIChartPlot>
-    <div class="example-actions example-actions--footer">
-      <AxisSummary />
-    </div>
+    <ReportAxis />
   </UIChart>
 </template>
-
-<style scoped>
-.example-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--ui-space-sm);
-}
-
-.example-actions--footer {
-  min-block-size: var(--ui-control-height-small);
-  padding-block-start: var(--ui-space-sm);
-  border-block-start: 1px solid var(--ui-color-divider);
-}
-
-:where(table, [role="table"], [role="grid"], [role="treegrid"], [data-ui-tabular-scroll]) + .example-actions--footer {
-  margin-block-start: var(--ui-space-sm);
-}
-
-.example-actions--footer > output {
-  flex: 1 1 12rem;
-  min-inline-size: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
-  font-variant-numeric: tabular-nums;
-}
-</style>

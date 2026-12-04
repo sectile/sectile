@@ -1,10 +1,4 @@
 <script lang="ts">
-import { defineComponent, watch } from "vue";
-import { ChevronLeft, ChevronRight } from "@lucide/vue";
-import { createDataTableComponents, useDataTable } from "@connextable/ui";
-
-type ExampleResult = { accessState: { kind: "page"; page: number } | undefined };
-
 export const total = 25_000;
 
 const pageSize = 6;
@@ -15,6 +9,10 @@ export const number = new Intl.NumberFormat("ko-KR");
 </script>
 
 <script setup lang="ts">
+import { defineComponent, watch } from "vue";
+import { ChevronLeft, ChevronRight } from "@lucide/vue";
+import { createDataTableComponents, useDataTable } from "@connextable/ui";
+
 const page = defineModel<number>("page");
 
 const pageAccess = (page: number) => ({
@@ -49,71 +47,52 @@ function goToPage(page: number) {
   table.dispatch({ type: "set-access", accessState: pageAccess(page) });
 }
 
-const ReportResult = defineComponent(
-  (props: ExampleResult) => {
+const ReportPage = defineComponent(
+  (props: { currentPage?: number }) => {
     watch(
-      () => [props.accessState] as const,
-      ([accessState]) => { page.value = accessState?.page; },
+      () => props.currentPage,
+      currentPage => { page.value = currentPage; },
       { immediate: true },
     );
     return () => null;
   },
-  { props: ["accessState"] },
+  { props: ["currentPage"] },
 );
 </script>
 
 <template>
   <Table.Provider v-slot="{ accessState }">
-      <template v-if="accessState.kind === 'page'"><Table.Root aria-label="요청 목록">
-          <Table.Header>
-            <Table.HeaderRow>
-              <Table.ColumnHeader column="code">요청 번호</Table.ColumnHeader>
-              <Table.ColumnHeader column="channel">채널</Table.ColumnHeader>
-              <Table.ColumnHeader column="count" data-ui-tabular-align="end">처리 건수</Table.ColumnHeader>
-            </Table.HeaderRow>
-          </Table.Header>
-          <Table.Body v-slot="{ row }">
-            <Table.Cell column="code" data-ui-tabular-numeric>{{ row.cells.code }}</Table.Cell>
-            <Table.Cell column="channel">{{ row.cells.channel }}</Table.Cell>
-            <Table.Cell column="count" data-ui-tabular-align="end" data-ui-tabular-numeric>{{ number.format(row.cells.count) }}</Table.Cell>
-          </Table.Body>
-        </Table.Root><div class="example-actions example-actions--footer">
-          <UIButton size="sm" variant="outline" :icon="ChevronLeft" label="이전 페이지" :disabled="accessState.page <= 1"
-            @click="goToPage(accessState.page - 1)" />
-          <UIButton size="sm" variant="outline" :icon="ChevronRight" label="다음 페이지" :disabled="accessState.page >= lastPage"
-            @click="goToPage(accessState.page + 1)" />
-        </div>
-        <ReportResult :access-state="accessState.kind === 'page' ? accessState : undefined" /></template>
-    </Table.Provider>
+    <template v-if="accessState.kind === 'page'">
+      <Table.Root aria-label="요청 목록">
+        <Table.Header>
+          <Table.HeaderRow>
+            <Table.ColumnHeader column="code">요청 번호</Table.ColumnHeader>
+            <Table.ColumnHeader column="channel">채널</Table.ColumnHeader>
+            <Table.ColumnHeader column="count" data-ui-tabular-align="end">처리 건수</Table.ColumnHeader>
+          </Table.HeaderRow>
+        </Table.Header>
+        <Table.Body v-slot="{ row }">
+          <Table.Cell column="code" data-ui-tabular-numeric>{{ row.cells.code }}</Table.Cell>
+          <Table.Cell column="channel">{{ row.cells.channel }}</Table.Cell>
+          <Table.Cell column="count" data-ui-tabular-align="end" data-ui-tabular-numeric>{{ number.format(row.cells.count) }}</Table.Cell>
+        </Table.Body>
+      </Table.Root>
+      <nav class="page-controls" aria-label="요청 목록 페이지">
+        <UIButton size="sm" variant="outline" :icon="ChevronLeft" label="이전 페이지" :disabled="accessState.page <= 1"
+          @click="goToPage(accessState.page - 1)" />
+        <UIButton size="sm" variant="outline" :icon="ChevronRight" label="다음 페이지" :disabled="accessState.page >= lastPage"
+          @click="goToPage(accessState.page + 1)" />
+      </nav>
+    </template>
+    <ReportPage :current-page="accessState.kind === 'page' ? accessState.page : undefined" />
+  </Table.Provider>
 </template>
 
 <style scoped>
-.example-actions {
+.page-controls {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
+  justify-content: end;
   gap: var(--ui-space-sm);
-}
-
-.example-actions--footer {
-  min-block-size: var(--ui-control-height-small);
-  padding-block-start: var(--ui-space-sm);
-  border-block-start: 1px solid var(--ui-color-divider);
-}
-
-:where(table, [role="table"], [role="grid"], [role="treegrid"], [data-ui-tabular-scroll]) + .example-actions--footer {
   margin-block-start: var(--ui-space-sm);
-}
-
-.example-actions--footer > output {
-  flex: 1 1 12rem;
-  min-inline-size: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
-  font-variant-numeric: tabular-nums;
 }
 </style>

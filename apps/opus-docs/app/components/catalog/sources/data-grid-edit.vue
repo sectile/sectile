@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { createDataGridComponents, createTabularSource, useDataGrid } from "@connextable/ui";
-import { onScopeDispose, ref } from "vue";
+import { onScopeDispose } from "vue";
 
-const message = ref("");
+const message = defineModel<string>("message", { default: "" });
 
 let tasks = [
   { kind: "leaf", id: "1", cells: { task: "시안 검토", status: "완료" } },

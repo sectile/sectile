@@ -1,11 +1,11 @@
 <script lang="ts">
-import { createDataTableComponents, createTabularSource, useDataTable } from "@connextable/ui";
-
 export const initialFilenameWidth = 175;
 </script>
 
 <script setup lang="ts">
+import { createDataTableComponents, createTabularSource, useDataTable } from "@connextable/ui";
 import { watch } from "vue";
+
 const files = [
   { kind: "leaf", id: "guide", cells: { filename: "신규 입점사 계약 검토 및 등록 절차.pdf", team: "운영", format: "PDF" } },
   { kind: "leaf", id: "quality", cells: { filename: "모바일 결제 접근성 점검 결과.xlsx", team: "제품", format: "XLSX" } },

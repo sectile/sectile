@@ -1,7 +1,6 @@
 <script lang="ts">
 import type { ConfirmOptions } from "@connextable/ui";
 import { Check, TriangleAlert } from "@lucide/vue";
-import { ref } from "vue";
 
 type Decision = keyof typeof decisions;
 
@@ -20,6 +19,8 @@ export const decisions = {
 </script>
 
 <script setup lang="ts">
+import { ref } from "vue";
+
 const selected = ref<Decision>("approve");
 
 const result = defineModel<Decision>("result");

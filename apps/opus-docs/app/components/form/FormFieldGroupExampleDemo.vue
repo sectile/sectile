@@ -21,22 +21,6 @@ const { schema, bindings: form } = defineFormHandlers({
       <label>이름 <UIInput v-bind="field('firstName')" autocomplete="given-name" /></label>
       <label>성 <UIInput v-bind="field('lastName')" autocomplete="family-name" /></label>
     </UIFormFieldGroup>
-    <div class="example-actions example-actions--column-gap-md">
-      <UIButton type="submit" size="sm">제출</UIButton>
-    </div>
+    <UIButton style="justify-self: end" type="submit" size="sm">제출</UIButton>
   </UIForm>
 </template>
-
-<style scoped>
-.example-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--ui-space-sm);
-}
-
-.example-actions--column-gap-md {
-  column-gap: var(--ui-space-md);
-}
-</style>

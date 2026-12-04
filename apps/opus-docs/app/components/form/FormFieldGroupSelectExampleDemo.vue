@@ -31,22 +31,6 @@ const { schema, bindings: form } = defineFormHandlers({
         <UISelect v-bind="bindModel('channel')" :options="channels" />
       </UIFormField>
     </UIFormFieldGroup>
-    <div class="example-actions example-actions--column-gap-md">
-      <UIButton type="submit" size="sm">제출</UIButton>
-    </div>
+    <UIButton style="justify-self: end" type="submit" size="sm">제출</UIButton>
   </UIForm>
 </template>
-
-<style scoped>
-.example-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--ui-space-sm);
-}
-
-.example-actions--column-gap-md {
-  column-gap: var(--ui-space-md);
-}
-</style>

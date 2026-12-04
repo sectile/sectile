@@ -1,6 +1,5 @@
 <script lang="ts">
-import { defineComponentHandlers, type ComponentHandlers } from "@connextable/ui";
-import { defineComponent, onMounted, shallowRef, unref, useTemplateRef, watch } from "vue";
+import type { ComponentHandlers } from "@connextable/ui";
 
 type Sample = { id: number; time: number; count: number };
 type TimeWindow = { minimum: number; maximum: number };
@@ -29,6 +28,9 @@ export function timeWindow(view: ViewState) {
 </script>
 
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
+import { defineComponent, onMounted, shallowRef, unref, useTemplateRef, watch } from "vue";
+
 const result = defineModel<ExampleResult>("result");
 
 const minute = 60_000;

@@ -144,105 +144,103 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, "dragenter">) {
       <UISwitch v-model="disabled" variant="outline" size="sm" label="입력 비활성화" :disabled="!input" />
     </template>
     <Example v-model:disabled="disabled" v-model:trace="trace" v-model:input="input" v-model:drag-change="latest" />
-    <template #footer>
-      <section class="file-input-events__diagram" :aria-labelledby="diagramId">
-        <strong :id="diagramId">이벤트 전이도</strong>
-        <p v-if="sampleUnavailable" role="status">샘플 드래그를 시작하지 못했습니다. 컴퓨터의 파일을 끌어 놓아 보세요.</p>
+    <section class="file-input-events__diagram" :aria-labelledby="diagramId">
+      <strong :id="diagramId">이벤트 전이도</strong>
+      <p v-if="sampleUnavailable" role="status">샘플 드래그를 시작하지 못했습니다. 컴퓨터의 파일을 끌어 놓아 보세요.</p>
 
-        <div class="file-input-events__graph">
-          <div class="file-input-events__drag-flow" role="group" aria-label="드래그 상태와 전이">
-            <div class="file-input-events__states">
-              <div class="file-input-events__state" :aria-current="!dragging ? 'true' : undefined">
-                <code>idle</code><small>{{ dragging ? '대기' : '현재 상태' }}</small>
+      <div class="file-input-events__graph">
+        <div class="file-input-events__drag-flow" role="group" aria-label="드래그 상태와 전이">
+          <div class="file-input-events__states">
+            <div class="file-input-events__state" :aria-current="!dragging ? 'true' : undefined">
+              <code>idle</code><small>{{ dragging ? '대기' : '현재 상태' }}</small>
+            </div>
+            <div class="file-input-events__routes">
+              <div class="file-input-events__edge file-input-events__route" :data-active="lastDragReason === 'enter' || undefined">
+                <code class="file-input-events__edge-label">enter</code>
+                <span v-if="motion.enter" :key="motionKey" class="file-input-events__travel" :style="motion.enter" aria-hidden="true"></span>
               </div>
-              <div class="file-input-events__routes">
-                <div class="file-input-events__edge file-input-events__route" :data-active="lastDragReason === 'enter' || undefined">
-                  <code class="file-input-events__edge-label">enter</code>
-                  <span v-if="motion.enter" :key="motionKey" class="file-input-events__travel" :style="motion.enter" aria-hidden="true"></span>
-                </div>
-                <div class="file-input-events__edge file-input-events__route" data-return
-                  :data-active="Boolean(lastDragReason && !dragging) || undefined">
-                  <span class="file-input-events__edge-label">대기로 복귀</span>
-                  <span v-if="motion.return" :key="motionKey" class="file-input-events__travel" :style="motion.return" aria-hidden="true"></span>
-                </div>
-              </div>
-              <div class="file-input-events__state" :aria-current="dragging ? 'true' : undefined">
-                <code>dragging</code><small>{{ dragging ? '현재 상태' : '끌어오는 중' }}</small>
+              <div class="file-input-events__edge file-input-events__route" data-return
+                :data-active="Boolean(lastDragReason && !dragging) || undefined">
+                <span class="file-input-events__edge-label">대기로 복귀</span>
+                <span v-if="motion.return" :key="motionKey" class="file-input-events__travel" :style="motion.return" aria-hidden="true"></span>
               </div>
             </div>
-            <div class="file-input-events__reasons" role="group" aria-label="대기로 복귀하는 이유">
-              <code v-for="reason in exitReasons" :key="reason" :data-active="lastDragReason === reason || undefined">{{ reason }}</code>
+            <div class="file-input-events__state" :aria-current="dragging ? 'true' : undefined">
+              <code>dragging</code><small>{{ dragging ? '현재 상태' : '끌어오는 중' }}</small>
             </div>
           </div>
-          <div class="file-input-events__edge" :data-active="Boolean(lastDragReason) || undefined" aria-hidden="true">
-            <span v-if="motion['drag-event']" :key="motionKey" class="file-input-events__travel" :style="motion['drag-event']"></span>
-          </div>
-          <div class="file-input-events__node" :data-active="dragNode.count > 0 || undefined">
-            <div class="file-input-events__node-text" tabindex="0" :title="dragNode.latest?.detail">
-              <div class="file-input-events__node-label"><code>{{ dragNode.name }}</code><span>{{ dragNode.count }}회</span></div>
-              <p>{{ dragNode.latest?.detail ?? '발생 대기' }}</p>
-            </div>
-            <span v-if="motion.dragState" :key="motionKey" class="file-input-events__arrival" :style="motion.dragState" aria-hidden="true"></span>
-          </div>
-          <div class="file-input-events__edge file-input-events__drop-edge" :data-active="Boolean(motion.drop) || undefined">
-            <code class="file-input-events__edge-label">drop</code>
-            <span v-if="motion.drop" :key="motionKey" class="file-input-events__travel" :style="motion.drop" aria-hidden="true"></span>
-          </div>
-          <strong class="file-input-events__source">파일 변경 요청</strong>
-          <div class="file-input-events__edge file-input-events__stem" :data-active="Boolean(lastSelection) || undefined"
-            :data-outcome="lastSelection" aria-hidden="true">
-            <span v-if="motion.request" :key="motionKey" class="file-input-events__travel" :style="motion.request"></span>
-          </div>
-          <div class="file-input-events__junction" aria-hidden="true">
-            <span v-for="path in selectionPaths" :key="path.outcome" :data-outcome="path.outcome"
-              :data-active="lastSelection === path.outcome || undefined">
-              <span v-if="motion[`${path.outcome}-arm`]" :key="motionKey" class="file-input-events__travel"
-                :style="motion[`${path.outcome}-arm`]"></span>
-            </span>
-          </div>
-          <div class="file-input-events__paths">
-            <div v-for="path in selectionPaths" :key="path.outcome" class="file-input-events__path"
-              :data-active="lastSelection === path.outcome || undefined" :data-outcome="path.outcome">
-              <div class="file-input-events__edge" :data-active="lastSelection === path.outcome || undefined" aria-hidden="true">
-                <span class="file-input-events__edge-label">{{ path.label }}</span>
-                <span v-if="motion[`${path.outcome}-branch`]" :key="motionKey" class="file-input-events__travel"
-                  :style="motion[`${path.outcome}-branch`]"></span>
-              </div>
-              <ol class="file-input-events__nodes" :aria-label="`${path.label} 이벤트 순서`">
-                <li v-for="(node, index) in path.nodes" :key="node.name">
-                  <div v-if="index" class="file-input-events__edge" :data-active="lastSelection === path.outcome || undefined" aria-hidden="true">
-                    <span v-if="motion['model-to-change']" :key="motionKey" class="file-input-events__travel" :style="motion['model-to-change']"></span>
-                  </div>
-                  <div class="file-input-events__node" :data-active="lastSelection === path.outcome || undefined">
-                    <div class="file-input-events__node-text" tabindex="0" :title="node.latest?.detail">
-                      <div class="file-input-events__node-label"><code>{{ node.name }}</code><span>{{ node.count }}회</span></div>
-                      <p>{{ node.latest?.detail ?? '발생 대기' }}</p>
-                    </div>
-                    <span v-if="motion[node.name]" :key="motionKey" class="file-input-events__arrival" :style="motion[node.name]" aria-hidden="true"></span>
-                  </div>
-                </li>
-              </ol>
-            </div>
+          <div class="file-input-events__reasons" role="group" aria-label="대기로 복귀하는 이유">
+            <code v-for="reason in exitReasons" :key="reason" :data-active="lastDragReason === reason || undefined">{{ reason }}</code>
           </div>
         </div>
-
-        <div class="file-input-events__history">
-          <div class="file-input-events__history-header">
-            <strong>이벤트 기록</strong>
-            <UIButton size="sm" variant="ghost" :disabled="!trace.length" @click="trace = []">기록 지우기</UIButton>
+        <div class="file-input-events__edge" :data-active="Boolean(lastDragReason) || undefined" aria-hidden="true">
+          <span v-if="motion['drag-event']" :key="motionKey" class="file-input-events__travel" :style="motion['drag-event']"></span>
+        </div>
+        <div class="file-input-events__node" :data-active="dragNode.count > 0 || undefined">
+          <div class="file-input-events__node-text" tabindex="0" :title="dragNode.latest?.detail">
+            <div class="file-input-events__node-label"><code>{{ dragNode.name }}</code><span>{{ dragNode.count }}회</span></div>
+            <p>{{ dragNode.latest?.detail ?? '발생 대기' }}</p>
           </div>
-          <div role="log" aria-label="이벤트 기록, 최신순">
-            <p v-if="!trace.length" class="file-input-events__empty">아직 발생한 이벤트 없음</p>
-            <ol v-else reversed class="file-input-events__entries" aria-label="최근 이벤트" tabindex="0">
-              <li v-for="entry in newestFirst" :key="entry.sequence" :value="entry.sequence">
-                <code>{{ entry.name }}</code>
-                <span>{{ entry.detail }}</span>
+          <span v-if="motion.dragState" :key="motionKey" class="file-input-events__arrival" :style="motion.dragState" aria-hidden="true"></span>
+        </div>
+        <div class="file-input-events__edge file-input-events__drop-edge" :data-active="Boolean(motion.drop) || undefined">
+          <code class="file-input-events__edge-label">drop</code>
+          <span v-if="motion.drop" :key="motionKey" class="file-input-events__travel" :style="motion.drop" aria-hidden="true"></span>
+        </div>
+        <strong class="file-input-events__source">파일 변경 요청</strong>
+        <div class="file-input-events__edge file-input-events__stem" :data-active="Boolean(lastSelection) || undefined"
+          :data-outcome="lastSelection" aria-hidden="true">
+          <span v-if="motion.request" :key="motionKey" class="file-input-events__travel" :style="motion.request"></span>
+        </div>
+        <div class="file-input-events__junction" aria-hidden="true">
+          <span v-for="path in selectionPaths" :key="path.outcome" :data-outcome="path.outcome"
+            :data-active="lastSelection === path.outcome || undefined">
+            <span v-if="motion[`${path.outcome}-arm`]" :key="motionKey" class="file-input-events__travel"
+              :style="motion[`${path.outcome}-arm`]"></span>
+          </span>
+        </div>
+        <div class="file-input-events__paths">
+          <div v-for="path in selectionPaths" :key="path.outcome" class="file-input-events__path"
+            :data-active="lastSelection === path.outcome || undefined" :data-outcome="path.outcome">
+            <div class="file-input-events__edge" :data-active="lastSelection === path.outcome || undefined" aria-hidden="true">
+              <span class="file-input-events__edge-label">{{ path.label }}</span>
+              <span v-if="motion[`${path.outcome}-branch`]" :key="motionKey" class="file-input-events__travel"
+                :style="motion[`${path.outcome}-branch`]"></span>
+            </div>
+            <ol class="file-input-events__nodes" :aria-label="`${path.label} 이벤트 순서`">
+              <li v-for="(node, index) in path.nodes" :key="node.name">
+                <div v-if="index" class="file-input-events__edge" :data-active="lastSelection === path.outcome || undefined" aria-hidden="true">
+                  <span v-if="motion['model-to-change']" :key="motionKey" class="file-input-events__travel" :style="motion['model-to-change']"></span>
+                </div>
+                <div class="file-input-events__node" :data-active="lastSelection === path.outcome || undefined">
+                  <div class="file-input-events__node-text" tabindex="0" :title="node.latest?.detail">
+                    <div class="file-input-events__node-label"><code>{{ node.name }}</code><span>{{ node.count }}회</span></div>
+                    <p>{{ node.latest?.detail ?? '발생 대기' }}</p>
+                  </div>
+                  <span v-if="motion[node.name]" :key="motionKey" class="file-input-events__arrival" :style="motion[node.name]" aria-hidden="true"></span>
+                </div>
               </li>
             </ol>
           </div>
         </div>
-      </section>
-    </template>
+      </div>
+
+      <div class="file-input-events__history">
+        <div class="file-input-events__history-header">
+          <strong>이벤트 기록</strong>
+          <UIButton size="sm" variant="ghost" :disabled="!trace.length" @click="trace = []">기록 지우기</UIButton>
+        </div>
+        <div role="log" aria-label="이벤트 기록, 최신순">
+          <p v-if="!trace.length" class="file-input-events__empty">아직 발생한 이벤트 없음</p>
+          <ol v-else reversed class="file-input-events__entries" aria-label="최근 이벤트" tabindex="0">
+            <li v-for="entry in newestFirst" :key="entry.sequence" :value="entry.sequence">
+              <code>{{ entry.name }}</code>
+              <span>{{ entry.detail }}</span>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
   </PlaygroundExample>
 </template>
 

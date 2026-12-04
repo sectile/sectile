@@ -93,7 +93,7 @@ const showLatestHandlers = defineComponentHandlers("Button", { click: showLatest
   overflow-wrap: anywhere;
 }
 
-:where(.example-label strong, .example-label__name) {
+:where(.example-label strong) {
   font-weight: 650;
 }
 
@@ -104,23 +104,6 @@ const showLatestHandlers = defineComponentHandlers("Button", { click: showLatest
 </style>
 
 <style scoped>
-.example-surface {
-  --example-surface-padding: var(--ui-space-sm);
-  --example-surface-radius: var(--ui-radius-lg);
-  --example-inner-radius: max(0px, calc(var(--example-surface-radius) - 1px - var(--example-surface-padding)));
-  --ui-tabular-radius: var(--example-inner-radius);
-  --ui-virtual-radius: var(--example-inner-radius);
-
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--example-surface-padding);
-  min-inline-size: 0;
-  padding: var(--example-surface-padding);
-  border: 1px solid var(--ui-color-divider);
-  border-radius: var(--example-surface-radius);
-  background: var(--ui-color-surface-readonly);
-}
-
 .example-surface__bar {
   display: flex;
   flex-wrap: wrap;
@@ -130,13 +113,5 @@ const showLatestHandlers = defineComponentHandlers("Button", { click: showLatest
   min-block-size: var(--ui-control-height-small);
   padding-inline: var(--ui-space-xs);
   font-size: var(--ui-font-size-body-sm);
-}
-
-.example-surface__bar > output {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  color: var(--ui-color-text-muted);
-  font-variant-numeric: tabular-nums;
 }
 </style>

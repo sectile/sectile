@@ -1,11 +1,11 @@
 <script lang="ts">
-import { defineComponent, watch } from "vue";
-import { Check, Copy } from "@lucide/vue";
-
 type ExampleResult = { status: "idle" | "pending" | "copied" | "failed"; copied: boolean };
 </script>
 
 <script setup lang="ts">
+import { defineComponent, watch } from "vue";
+import { Check, Copy } from "@lucide/vue";
+
 const result = defineModel<ExampleResult>("result");
 
 const orderNumber = "ORD-2026-0148";

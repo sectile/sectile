@@ -1,16 +1,15 @@
 <script lang="ts">
-import { defineComponent, watch } from "vue";
-import { ref, useTemplateRef } from "vue";
-import { createDataTableComponents, defineComponentHandlers, useActionBinding, useDataTable } from "@connextable/ui";
-
 type ExampleResult = { rows: readonly { id: string | number }[] };
 
 export const total = 192;
 
-export type TableStatus = ReturnType<typeof useDataTable>["status"]["value"];
+export type TableStatus = ReturnType<typeof import("@connextable/ui").useDataTable>["status"]["value"];
 </script>
 
 <script setup lang="ts">
+import { createDataTableComponents, defineComponentHandlers, useActionBinding, useDataTable } from "@connextable/ui";
+import { defineComponent, ref, useTemplateRef, watch } from "vue";
+
 const batch = 24;
 
 const access = (size: number, revision: number) => ({

@@ -18,22 +18,6 @@ const { bindings: form } = defineFormHandlers({
     <UIFormSummary />
     <UIFormField name="email"><UICheckbox label="이메일 알림" /></UIFormField>
     <UIFormField name="app"><UICheckbox label="앱 알림" /></UIFormField>
-    <div class="example-actions example-actions--column-gap-md">
-      <UIFormSubmit size="sm">알림 설정 저장</UIFormSubmit>
-    </div>
+    <UIFormSubmit style="justify-self: end" size="sm">알림 설정 저장</UIFormSubmit>
   </UIForm>
 </template>
-
-<style scoped>
-.example-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--ui-space-sm);
-}
-
-.example-actions--column-gap-md {
-  column-gap: var(--ui-space-md);
-}
-</style>

@@ -1,6 +1,4 @@
 <script lang="ts">
-import { defineComponent, watch } from "vue";
-
 type ExampleResult = Pick<Parameters<NonNullable<InstanceType<typeof import("#components")["UIChart"]>["$slots"]["default"]>>[0], "projection">;
 
 export const sampleCount = 100_000;
@@ -9,6 +7,8 @@ export const format = new Intl.NumberFormat("ko-KR");
 </script>
 
 <script setup lang="ts">
+import { defineComponent, watch } from "vue";
+
 const minute = 60_000;
 
 const start = Date.UTC(2026, 6, 1);

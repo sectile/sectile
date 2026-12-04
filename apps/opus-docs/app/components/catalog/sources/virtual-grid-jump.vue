@@ -8,7 +8,7 @@ const narrow = ref(false);
 
 const titles = Array.from({ length: 100 }, (_, index) => index + 1);
 
-const firstVisible = ref<string | number>();
+const firstVisible = defineModel<string | number>("firstVisible");
 
 const { latest, transition } = useComponentTransition("VirtualGrid", "plan");
 

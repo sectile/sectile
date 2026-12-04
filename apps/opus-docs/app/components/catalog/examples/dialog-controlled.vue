@@ -103,8 +103,4 @@ const rows = transactions.map(transaction => ({
   font-weight: inherit;
 }
 
-.example-surface__details {
-  inline-size: 100%;
-  min-inline-size: 0;
-}
 </style>

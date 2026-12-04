@@ -92,8 +92,4 @@ const rows = computed(() => reports.map(report => ({ ...report, action: dialog.b
   font-weight: inherit;
 }
 
-.example-surface__details {
-  inline-size: 100%;
-  min-inline-size: 0;
-}
 </style>

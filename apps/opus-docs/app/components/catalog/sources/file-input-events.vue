@@ -1,7 +1,4 @@
 <script lang="ts">
-import { defineComponentHandlers, useComponentTransition } from "@connextable/ui";
-import { watch } from "vue";
-
 type EventName = "dragState" | "update:modelValue" | "select" | "reject"
 export type TraceEntry = { sequence: number; name: EventName; detail: string }
 
@@ -10,6 +7,9 @@ export type DragChange = Extract<Parameters<NonNullable<FileInputInstance["$prop
 </script>
 
 <script setup lang="ts">
+import { defineComponentHandlers, useComponentTransition } from "@connextable/ui";
+import { watch } from "vue";
+
 const input = defineModel<FileInputInstance | null>("input", { default: null });
 const dragChange = defineModel<DragChange>("dragChange");
 

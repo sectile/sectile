@@ -1,6 +1,4 @@
 <script lang="ts">
-import { computed } from "vue";
-
 export const periods = [
   { name: "4월", counts: [800, 510, 290, 0] },
   { name: "5월", counts: [615, 345, 230, 410] },
@@ -11,6 +9,10 @@ export const count = new Intl.NumberFormat("ko-KR");
 </script>
 
 <script setup lang="ts">
+import { computed } from "vue";
+
+const { month = 0 } = defineProps<{ month?: number }>();
+
 const channels = [
   { id: "search", label: "검색" },
   { id: "direct", label: "직접 방문" },
@@ -18,9 +20,7 @@ const channels = [
   { id: "referral", label: "추천" },
 ];
 
-const month = defineModel<number>("month", { default: 0 });
-
-const period = computed(() => periods[month.value]!);
+const period = computed(() => periods[month]!);
 
 const rows = computed(() => channels.map((channel, index) => ({ ...channel, count: period.value.counts[index]! })));
 
@@ -46,10 +46,6 @@ const dom = {
         <UIChartPie id="channels" :data="rows" value-field="count" label-field="label" />
       </UIChartRadial>
       <UIChartPlot><UIChartRenderer /></UIChartPlot>
-      <div class="example-actions example-actions--footer">
-        <UIButton size="sm" variant="outline" :disabled="month === 0" @click="month--">이전 달</UIButton>
-        <UIButton size="sm" variant="outline" :disabled="month === periods.length - 1" @click="month++">다음 달</UIButton>
-      </div>
     </template>
     <template #tooltip="{ id, title, description }">
       <strong>{{ title }}</strong>
@@ -60,34 +56,3 @@ const dom = {
     </template>
   </UIChart>
 </template>
-
-<style scoped>
-.example-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--ui-space-sm);
-}
-
-.example-actions--footer {
-  min-block-size: var(--ui-control-height-small);
-  padding-block-start: var(--ui-space-sm);
-  border-block-start: 1px solid var(--ui-color-divider);
-}
-
-:where(table, [role="table"], [role="grid"], [role="treegrid"], [data-ui-tabular-scroll]) + .example-actions--footer {
-  margin-block-start: var(--ui-space-sm);
-}
-
-.example-actions--footer > output {
-  flex: 1 1 12rem;
-  min-inline-size: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
-  font-variant-numeric: tabular-nums;
-}
-</style>

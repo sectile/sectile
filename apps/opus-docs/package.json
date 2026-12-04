@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "nuxt generate",
+    "build": "pnpm test:examples && nuxt generate",
     "dev": "nuxt dev",
     "test:examples": "node --test build/example-sources.test.ts",
     "typecheck": "pnpm test:examples && nuxt typecheck"

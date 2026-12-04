@@ -6,11 +6,13 @@ export const number = new Intl.NumberFormat("ko-KR");
 
 <script setup lang="ts">
 import { useComponentTransition } from "@connextable/ui";
-import { ref, watch } from "vue";
+import { watch } from "vue";
 
 const rows = Array.from({ length: rowCount }, (_, index) => index + 1);
 
-const visible = ref({ first: 1, last: 1, rendered: 0 });
+const visible = defineModel<{ first: number; last: number; rendered: number }>("visible", {
+  default: () => ({ first: 1, last: 1, rendered: 0 }),
+});
 
 const changes = ["문서 게시", "담당자 변경", "검토 완료", "일정 등록"];
 
@@ -67,44 +69,10 @@ watch(latest, change => {
 </style>
 
 <style scoped>
-.example-label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ui-space-sm);
-  min-inline-size: 0;
-}
-
-.example-label__icon {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  inline-size: 1.75rem;
-  aspect-ratio: 1;
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-color-accent-soft);
-  color: var(--ui-color-accent);
-}
-
-.example-label__icon > svg {
-  inline-size: 1rem;
-  block-size: 1rem;
-  stroke-width: 2;
-}
-
-.example-label__text {
-  display: grid;
-  min-inline-size: 0;
-  overflow-wrap: anywhere;
-}
-
-:where(.example-label strong, .example-label__name) {
+:where(.example-label__name) {
   font-weight: 650;
 }
 
-.example-label__detail {
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-metadata);
-}
 </style>
 
 <style scoped>
@@ -125,22 +93,4 @@ watch(latest, change => {
   background: var(--ui-color-surface-readonly);
 }
 
-.example-surface__bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--ui-space-sm) var(--ui-space-md);
-  min-block-size: var(--ui-control-height-small);
-  padding-inline: var(--ui-space-xs);
-  font-size: var(--ui-font-size-body-sm);
-}
-
-.example-surface__bar > output {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  color: var(--ui-color-text-muted);
-  font-variant-numeric: tabular-nums;
-}
 </style>

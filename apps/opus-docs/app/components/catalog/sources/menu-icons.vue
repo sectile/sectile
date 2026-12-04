@@ -1,11 +1,11 @@
 <script lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
-import { RotateCcw, ALargeSmall, CaseUpper } from "@lucide/vue";
-
 export const original = "Design system release";
 </script>
 
 <script setup lang="ts">
+import { defineComponentHandlers } from "@connextable/ui";
+import { ALargeSmall, CaseUpper, RotateCcw } from "@lucide/vue";
+
 const title = defineModel<string>("title", { default: original });
 
 const commands = [

@@ -54,46 +54,44 @@ watch(entries, (current, previous) => {
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
     <template v-if="$slots.header" #header><slot name="header" /></template>
     <slot :record="record" :clear="clear" />
-    <template #footer>
-      <section class="component-event-flow__diagram" :aria-labelledby="labelId">
-        <strong :id="labelId">이벤트 전이도</strong>
-        <slot name="summary" />
-        <div class="component-event-flow__paths">
-          <div v-for="path in paths" :key="path.label" class="component-event-flow__path">
-            <div class="component-event-flow__source" :title="path.label">{{ path.label }}</div>
-            <div role="group" :aria-label="path.label">
-              <div v-for="row in path.rows" :key="row[0]?.id" class="component-event-flow__row" :data-branch="row.length > 1 || undefined">
-                <div v-for="step in row" :key="step.id" class="component-event-flow__step">
-                  <div class="component-event-flow__edge" aria-hidden="true">
-                    <span v-if="latestByStep[step.id]" :key="latestByStep[step.id]?.sequence" class="component-event-flow__travel"
-                      :style="{ '--event-flow-step': delays[latestByStep[step.id]?.sequence ?? 0] ?? 0 }"></span>
-                  </div>
-                  <div class="component-event-flow__node" :aria-current="latest?.id === step.id ? 'true' : undefined">
-                    <div class="component-event-flow__node-text" tabindex="0" :title="latestByStep[step.id]?.detail ?? step.detail">
-                      <code>{{ step.name }}</code>
-                      <span class="component-event-flow__detail">{{ latestByStep[step.id]?.summary ?? step.detail }}</span>
-                    </div>
+    <section class="component-event-flow__diagram" :aria-labelledby="labelId">
+      <strong :id="labelId">이벤트 전이도</strong>
+      <slot name="summary" />
+      <div class="component-event-flow__paths">
+        <div v-for="path in paths" :key="path.label" class="component-event-flow__path">
+          <div class="component-event-flow__source" :title="path.label">{{ path.label }}</div>
+          <div role="group" :aria-label="path.label">
+            <div v-for="row in path.rows" :key="row[0]?.id" class="component-event-flow__row" :data-branch="row.length > 1 || undefined">
+              <div v-for="step in row" :key="step.id" class="component-event-flow__step">
+                <div class="component-event-flow__edge" aria-hidden="true">
+                  <span v-if="latestByStep[step.id]" :key="latestByStep[step.id]?.sequence" class="component-event-flow__travel"
+                    :style="{ '--event-flow-step': delays[latestByStep[step.id]?.sequence ?? 0] ?? 0 }"></span>
+                </div>
+                <div class="component-event-flow__node" :aria-current="latest?.id === step.id ? 'true' : undefined">
+                  <div class="component-event-flow__node-text" tabindex="0" :title="latestByStep[step.id]?.detail ?? step.detail">
+                    <code>{{ step.name }}</code>
+                    <span class="component-event-flow__detail">{{ latestByStep[step.id]?.summary ?? step.detail }}</span>
                   </div>
                 </div>
               </div>
             </div>
           </div>
         </div>
-        <div class="component-event-flow__history">
-          <div class="component-event-flow__history-header">
-            <strong>발생 순서</strong>
-            <UIButton size="sm" variant="ghost" :disabled="!entries.length" @click="clear">기록 지우기</UIButton>
-          </div>
-          <p v-if="!entries.length" class="component-event-flow__detail">아직 발생한 이벤트 없음</p>
-          <ol v-else class="component-event-flow__entries" aria-label="최근 이벤트" tabindex="0" reversed>
-            <li v-for="entry in entries.toReversed()" :key="entry.sequence" :value="entry.sequence">
-              <code>{{ names.get(entry.id) }}</code>
-              <span class="component-event-flow__detail">{{ entry.detail }}</span>
-            </li>
-          </ol>
+      </div>
+      <div class="component-event-flow__history">
+        <div class="component-event-flow__history-header">
+          <strong>발생 순서</strong>
+          <UIButton size="sm" variant="ghost" :disabled="!entries.length" @click="clear">기록 지우기</UIButton>
         </div>
-      </section>
-    </template>
+        <p v-if="!entries.length" class="component-event-flow__detail">아직 발생한 이벤트 없음</p>
+        <ol v-else class="component-event-flow__entries" aria-label="최근 이벤트" tabindex="0" reversed>
+          <li v-for="entry in entries.toReversed()" :key="entry.sequence" :value="entry.sequence">
+            <code>{{ names.get(entry.id) }}</code>
+            <span class="component-event-flow__detail">{{ entry.detail }}</span>
+          </li>
+        </ol>
+      </div>
+    </section>
   </PlaygroundExample>
 </template>
 

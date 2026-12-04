@@ -1,7 +1,4 @@
 <script lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
-import { computed, onUnmounted, ref, shallowRef } from "vue";
-
 const closes = [102, 101, 106, 110, 107, 114, 116, 113, 117, 120, 119, 123, 121, 124, 129, 125, 123, 128, 132, 131];
 
 const initialPrices = closes.map((close, index) => {
@@ -21,7 +18,10 @@ export const format = new Intl.DateTimeFormat("ko-KR", { month: "numeric", day: 
 </script>
 
 <script setup lang="ts">
-import { watch } from "vue";
+import { computed, onMounted, shallowRef, watch } from "vue";
+
+const { running = true } = defineProps<{ running?: boolean }>();
+
 const prices = shallowRef(initialPrices);
 
 const latest = computed(() => prices.value.at(-1)!);
@@ -68,10 +68,6 @@ const legend = [
   { label: "하락", color: "var(--ui-chart-fall)" },
 ];
 
-const running = ref(false);
-
-let timer: ReturnType<typeof setInterval> | undefined;
-
 let ticks = 0;
 
 let priceUpdates = 0;
@@ -105,19 +101,17 @@ function tick() {
   }];
 }
 
-const toggleRunningHandlers = defineComponentHandlers("Button", {
-  click() {
-    running.value = !running.value;
-    if (running.value) timer = setInterval(tick, tickInterval);
-    else clearInterval(timer);
-  },
+onMounted(() => {
+  watch(() => running, (active, _, onCleanup) => {
+    if (!active) return;
+    const timer = setInterval(tick, tickInterval);
+    onCleanup(() => clearInterval(timer));
+  }, { immediate: true });
 });
 
 function accessiblePriceLabel(id: string | number) {
   return priceLabels.value.get(String(id)) ?? String(id);
 }
-
-onUnmounted(() => clearInterval(timer));
 </script>
 
 <template>
@@ -146,14 +140,11 @@ onUnmounted(() => clearInterval(timer));
         <UIChartExternalViewControls />
       </UIChartCartesian>
       <UIChartPlot><UIChartRenderer /></UIChartPlot>
-      <div class="example-actions example-actions--footer">
-        <UIChartViewControls axis="date">
-          <UIChartZoomControl direction="in" label="확대">확대</UIChartZoomControl>
-          <UIChartZoomControl direction="out" label="축소">축소</UIChartZoomControl>
-          <UIChartResetView label="전체 범위">전체 범위</UIChartResetView>
-        </UIChartViewControls>
-        <UIButton size="sm" variant="outline" v-bind="toggleRunningHandlers">{{ running ? "일시정지" : "재생" }}</UIButton>
-      </div>
+      <UIChartViewControls axis="date">
+        <UIChartZoomControl direction="in" label="확대">확대</UIChartZoomControl>
+        <UIChartZoomControl direction="out" label="축소">축소</UIChartZoomControl>
+        <UIChartResetView label="전체 범위">전체 범위</UIChartResetView>
+      </UIChartViewControls>
     </template>
     <template #tooltip="{ title, x }">
       <strong>{{ title }}</strong>
@@ -166,34 +157,3 @@ onUnmounted(() => clearInterval(timer));
     </template>
   </UIChart>
 </template>
-
-<style scoped>
-.example-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--ui-space-sm);
-}
-
-.example-actions--footer {
-  min-block-size: var(--ui-control-height-small);
-  padding-block-start: var(--ui-space-sm);
-  border-block-start: 1px solid var(--ui-color-divider);
-}
-
-:where(table, [role="table"], [role="grid"], [role="treegrid"], [data-ui-tabular-scroll]) + .example-actions--footer {
-  margin-block-start: var(--ui-space-sm);
-}
-
-.example-actions--footer > output {
-  flex: 1 1 12rem;
-  min-inline-size: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
-  font-variant-numeric: tabular-nums;
-}
-</style>

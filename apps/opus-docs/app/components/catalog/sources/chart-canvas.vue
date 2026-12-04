@@ -1,6 +1,4 @@
 <script lang="ts">
-import { nextTick } from "vue";
-
 type ChartInstance = InstanceType<typeof import("#components").UIChart>;
 type Projection = NonNullable<Parameters<NonNullable<ChartInstance["$slots"]["default"]>>[0]["projection"]>;
 type Viewport = Projection["viewport"];
@@ -13,6 +11,8 @@ export const views = [
 </script>
 
 <script setup lang="ts">
+import { nextTick } from "vue";
+
 const bitmapSizes = defineModel<Partial<Record<number, string>>>("bitmapSizes", { default: () => ({}) });
 
 const samples = Array.from({ length: 4_800 }, (_, id) => {

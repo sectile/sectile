@@ -1,7 +1,4 @@
 <script lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
-import { computed, onUnmounted, ref, shallowRef } from "vue";
-
 const windowSize = 40;
 
 const seconds = 1000;
@@ -22,7 +19,10 @@ export const initialLatest = initialSamples.at(-1)!;
 </script>
 
 <script setup lang="ts">
-import { watch } from "vue";
+import { computed, onMounted, shallowRef, watch } from "vue";
+
+const { running = true } = defineProps<{ running?: boolean }>();
+
 const samples = shallowRef(initialSamples);
 
 const latest = computed(() => samples.value.at(-1)!);
@@ -30,8 +30,6 @@ const latest = computed(() => samples.value.at(-1)!);
 const latestReading = defineModel<typeof initialLatest>("latestReading", { default: () => initialLatest });
 
 watch(latest, reading => { latestReading.value = reading; });
-
-const running = ref(false);
 
 const updateLabel = defineModel<string>("updateLabel", { default: "초기 관측" });
 
@@ -50,8 +48,6 @@ const countDomain = computed(() => {
   };
 });
 
-let timer: ReturnType<typeof setInterval> | undefined;
-
 let reviseLatest = true;
 
 function tick() {
@@ -68,15 +64,13 @@ function tick() {
   reviseLatest = !reviseLatest;
 }
 
-const toggleRunningHandlers = defineComponentHandlers("Button", {
-  click() {
-    running.value = !running.value;
-    if (running.value) timer = setInterval(tick, seconds / 2);
-    else clearInterval(timer);
-  },
+onMounted(() => {
+  watch(() => running, (active, _, onCleanup) => {
+    if (!active) return;
+    const timer = setInterval(tick, seconds / 2);
+    onCleanup(() => clearInterval(timer));
+  }, { immediate: true });
 });
-
-onUnmounted(() => clearInterval(timer));
 </script>
 
 <template>
@@ -88,41 +82,5 @@ onUnmounted(() => clearInterval(timer));
       <UIChartLine id="requests" label="초당 요청 수" :data="samples" x-axis="time" y-axis="count" />
     </UIChartCartesian>
     <UIChartPlot><UIChartRenderer /></UIChartPlot>
-    <div class="example-actions example-actions--footer">
-      <UIButton variant="outline" size="sm" v-bind="toggleRunningHandlers">
-        {{ running ? "일시정지" : "재생" }}
-      </UIButton>
-    </div>
   </UIChart>
 </template>
-
-<style scoped>
-.example-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--ui-space-sm);
-}
-
-.example-actions--footer {
-  min-block-size: var(--ui-control-height-small);
-  padding-block-start: var(--ui-space-sm);
-  border-block-start: 1px solid var(--ui-color-divider);
-}
-
-:where(table, [role="table"], [role="grid"], [role="treegrid"], [data-ui-tabular-scroll]) + .example-actions--footer {
-  margin-block-start: var(--ui-space-sm);
-}
-
-.example-actions--footer > output {
-  flex: 1 1 12rem;
-  min-inline-size: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
-  font-variant-numeric: tabular-nums;
-}
-</style>

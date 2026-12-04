@@ -1,11 +1,10 @@
 <script lang="ts">
-import { defineComponent, watch } from "vue";
-import { computed } from "vue";
-
 type ExampleResult = Pick<Parameters<NonNullable<InstanceType<typeof import("#components")["UIChart"]>["$slots"]["default"]>>[0], "projection">;
 </script>
 
 <script setup lang="ts">
+import { computed, defineComponent, watch } from "vue";
+
 const projection = defineModel<ExampleResult["projection"]>("projection");
 
 const readings = [

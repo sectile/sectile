@@ -92,33 +92,6 @@ const { bindings: form } = defineFormHandlers({
   border-block-start: 1px solid var(--ui-color-divider);
 }
 
-.example-surface__context {
-  flex: 1 1 11rem;
-  min-inline-size: 0;
-  overflow-wrap: anywhere;
-}
-
-.example-surface__context :is(strong, small, output) {
-  display: block;
-}
-
-.example-surface__context :is(small, output) {
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
-}
-
-.example-surface__context output {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font-weight: inherit;
-}
-
-.example-surface__details {
-  inline-size: 100%;
-  min-inline-size: 0;
-}
 </style>
 
 <style scoped>

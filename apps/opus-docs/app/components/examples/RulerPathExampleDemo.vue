@@ -1,12 +1,13 @@
 <script lang="ts">
 import type { RulerPathGeometry } from "@connextable/ui";
-import { computed } from "vue";
 
 export const calibratedLength = 120;
 export const calibratedUnit = "mm";
 </script>
 
 <script setup lang="ts">
+import { computed } from "vue";
+
 const { calibrated = true } = defineProps<{ calibrated?: boolean }>();
 const unit = computed(() => calibrated ? calibratedUnit : undefined);
 

@@ -28,20 +28,6 @@ const { bindings: handlers } = defineFormHandlers({
       <UIInput v-model="text" />
     </UIFormField>
     <UIFormSummary />
-    <div class="example-actions example-actions--column-gap-md"><UIFormSubmit>저장</UIFormSubmit></div>
+    <UIFormSubmit style="justify-self: end">저장</UIFormSubmit>
   </UIForm>
 </template>
-
-<style scoped>
-.example-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--ui-space-sm);
-}
-
-.example-actions--column-gap-md {
-  column-gap: var(--ui-space-md);
-}
-</style>

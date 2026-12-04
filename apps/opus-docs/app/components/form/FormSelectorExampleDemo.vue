@@ -1,11 +1,10 @@
 <script lang="ts">
-import { defineComponent, watch } from "vue";
-import { ref } from "vue";
-
 type ExampleResult = { selected: boolean };
 </script>
 
 <script setup lang="ts">
+import { defineComponent, ref, watch } from "vue";
+
 const selected = defineModel<ExampleResult["selected"]>("selected", { default: false });
 
 const text = ref("기획팀");

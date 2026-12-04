@@ -1,15 +1,14 @@
 <script lang="ts">
-import { computed, ref } from "vue";
-import { createDataTableComponents, createTabularSource, useActionBinding, useDataTable } from "@connextable/ui";
-
 export type ServiceStatus = { id: string; service: string; status: string };
 type ReadStatuses = (signal: AbortSignal) => Promise<readonly ServiceStatus[]>;
 
-export type TableStatus = ReturnType<typeof useDataTable>["status"]["value"];
+export type TableStatus = ReturnType<typeof import("@connextable/ui").useDataTable>["status"]["value"];
 </script>
 
 <script setup lang="ts">
-import { watch } from "vue";
+import { createDataTableComponents, createTabularSource, useActionBinding, useDataTable } from "@connextable/ui";
+import { computed, ref, watch } from "vue";
+
 const { readStatuses, reloadRequest = 0 } = defineProps<{ readStatuses: ReadStatuses; reloadRequest?: number }>();
 
 const requestStatus = defineModel<TableStatus>("status", { default: "idle" });
@@ -48,8 +47,6 @@ watch(table.status, status => { requestStatus.value = status; }, { immediate: tr
 
 watch(() => reloadRequest, reload);
 
-
-
 const Table = createDataTableComponents(table);
 
 const requestAgain = useActionBinding({
@@ -74,7 +71,7 @@ const requestAgain = useActionBinding({
       </Table.Body>
     </Table.Root>
   </Table.Provider>
-  <div class="example-actions example-actions--footer">
+  <div class="table-actions">
     <UIButton size="sm" :variant="failed ? 'solid' : 'outline'" :action="requestAgain">
       {{ failed ? '다시 시도' : '다시 불러오기' }}
     </UIButton>
@@ -82,32 +79,9 @@ const requestAgain = useActionBinding({
 </template>
 
 <style scoped>
-.example-actions {
+.table-actions {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--ui-space-sm);
-}
-
-.example-actions--footer {
-  min-block-size: var(--ui-control-height-small);
-  padding-block-start: var(--ui-space-sm);
-  border-block-start: 1px solid var(--ui-color-divider);
-}
-
-:where(table, [role="table"], [role="grid"], [role="treegrid"], [data-ui-tabular-scroll]) + .example-actions--footer {
+  justify-content: end;
   margin-block-start: var(--ui-space-sm);
-}
-
-.example-actions--footer > output {
-  flex: 1 1 12rem;
-  min-inline-size: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
-  font-variant-numeric: tabular-nums;
 }
 </style>

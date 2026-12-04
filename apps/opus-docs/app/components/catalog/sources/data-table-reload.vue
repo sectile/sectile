@@ -57,38 +57,15 @@ const reload = useActionBinding({
       </DataTable.Body>
     </DataTable.Root>
   </DataTable.Provider>
-  <div class="example-actions example-actions--footer">
+  <div class="table-actions">
     <UIButton size="sm" variant="outline" :action="reload">다시 불러오기</UIButton>
   </div>
 </template>
 
 <style scoped>
-.example-actions {
+.table-actions {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--ui-space-sm);
-}
-
-.example-actions--footer {
-  min-block-size: var(--ui-control-height-small);
-  padding-block-start: var(--ui-space-sm);
-  border-block-start: 1px solid var(--ui-color-divider);
-}
-
-:where(table, [role="table"], [role="grid"], [role="treegrid"], [data-ui-tabular-scroll]) + .example-actions--footer {
+  justify-content: end;
   margin-block-start: var(--ui-space-sm);
-}
-
-.example-actions--footer > output {
-  flex: 1 1 12rem;
-  min-inline-size: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
-  font-variant-numeric: tabular-nums;
 }
 </style>

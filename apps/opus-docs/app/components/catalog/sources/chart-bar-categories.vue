@@ -1,19 +1,22 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, watch } from "vue";
+
+const { includeJuly = true, includeSeptember = false } = defineProps<{
+  includeJuly?: boolean;
+  includeSeptember?: boolean;
+}>();
 
 const may = { id: "may", month: "5월", count: 120 };
 const june = { id: "june", month: "6월", count: 178 };
 const july = { id: "july", month: "7월", count: 238 };
 const august = { id: "august", month: "8월", count: 184 };
 const september = { id: "september", month: "9월", count: 264 };
-const includeJuly = ref(true);
-const includeSeptember = ref(false);
 const orders = computed(() => [
   may,
   june,
-  ...(includeJuly.value ? [july] : []),
+  ...(includeJuly ? [july] : []),
   august,
-  ...(includeSeptember.value ? [september] : []),
+  ...(includeSeptember ? [september] : []),
 ]);
 
 const monthCount = defineModel<number>("monthCount", { default: 4 });
@@ -39,22 +42,4 @@ const dom = {
     </UIChartCartesian>
     <UIChartPlot><UIChartRenderer /></UIChartPlot>
   </UIChart>
-  <div class="example-actions">
-    <UIButton size="sm" variant="outline" @click="includeJuly = !includeJuly">
-      {{ includeJuly ? "7월 제외" : "7월 복원" }}
-    </UIButton>
-    <UIButton size="sm" variant="outline" @click="includeSeptember = !includeSeptember">
-      {{ includeSeptember ? "9월 제외" : "9월 추가" }}
-    </UIButton>
-  </div>
 </template>
-
-<style scoped>
-.example-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--ui-space-sm);
-}
-</style>

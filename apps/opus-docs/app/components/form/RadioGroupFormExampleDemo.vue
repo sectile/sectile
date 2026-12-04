@@ -23,22 +23,6 @@ const { bindings: form } = defineFormHandlers({
     <UIFormField name="density">
       <UIRadioGroup label="화면 밀도" :options="options" v-model="selected" />
     </UIFormField>
-    <div class="example-actions example-actions--column-gap-md">
-      <UIButton type="submit" size="sm">제출</UIButton>
-    </div>
+    <UIButton style="justify-self: end" type="submit" size="sm">제출</UIButton>
   </UIForm>
 </template>
-
-<style scoped>
-.example-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--ui-space-sm);
-}
-
-.example-actions--column-gap-md {
-  column-gap: var(--ui-space-md);
-}
-</style>

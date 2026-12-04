@@ -1,12 +1,11 @@
 <script lang="ts">
-import { computed, ref } from "vue";
-import { Search } from "@lucide/vue";
-
 export const recordCount = 600;
 </script>
 
 <script setup lang="ts">
-import { watch } from "vue";
+import { Search } from "@lucide/vue";
+import { computed, ref, watch } from "vue";
+
 const names = ["서울", "부산", "인천", "대전", "광주", "대구"];
 
 const records = Array.from({ length: recordCount }, (_, index) => ({

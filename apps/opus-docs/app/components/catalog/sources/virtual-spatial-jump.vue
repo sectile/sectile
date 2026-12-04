@@ -25,39 +25,18 @@ function locate(id: number) {
     size-ownership="declared" aria-label="창고 선반 좌표">
     <template #item="{ id }">선반 {{ id }}</template>
   </UIVirtualSpatial>
-  <div class="example-actions example-actions--footer">
+  <div class="map-shortcuts" role="group" aria-label="창고 위치 바로가기">
     <UIButton size="sm" variant="outline" @click="locate(1)">입구</UIButton>
     <UIButton size="sm" variant="outline" @click="locate(4785)">선반 4785</UIButton>
   </div>
 </template>
 
 <style scoped>
-.example-actions {
+.map-shortcuts {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
+  justify-content: end;
   gap: var(--ui-space-sm);
-}
-
-.example-actions--footer {
-  min-block-size: var(--ui-control-height-small);
-  padding-block-start: var(--ui-space-sm);
-  border-block-start: 1px solid var(--ui-color-divider);
-}
-
-:where(table, [role="table"], [role="grid"], [role="treegrid"], [data-ui-tabular-scroll]) + .example-actions--footer {
   margin-block-start: var(--ui-space-sm);
-}
-
-.example-actions--footer > output {
-  flex: 1 1 12rem;
-  min-inline-size: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
-  font-variant-numeric: tabular-nums;
 }
 </style>

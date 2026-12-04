@@ -40,12 +40,6 @@ const summary = [
   color: var(--ui-color-text);
 }
 
-.example-surface--dialog-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
 .example-surface__row {
   display: flex;
   flex-wrap: wrap;

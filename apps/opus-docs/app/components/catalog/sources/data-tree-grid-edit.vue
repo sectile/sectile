@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { createDataTreeGridComponents, useDataTreeGrid } from "@connextable/ui";
 import { ChevronRight } from "@lucide/vue";
-import { onScopeDispose, ref } from "vue";
+import { onScopeDispose } from "vue";
 
 let owner = "민지";
 
-const saved = ref("");
+const saved = defineModel<string>("saved", { default: "" });
 
 const tree = useDataTreeGrid({
   defaultExpansion: ["platform"],
