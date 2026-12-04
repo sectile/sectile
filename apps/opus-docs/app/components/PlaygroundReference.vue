@@ -3,7 +3,7 @@ import { ArrowRight } from "@lucide/vue";
 import { computed } from "vue";
 import { referenceBlocks, type ReferenceRow } from "~/data/catalog-reference";
 import { guideExampleLabel } from "~/data/guide-example-labels";
-import { publicApiPath, publicApiSlug, resolveGuideMembers } from "~/data/public-api";
+import { publicApiPath, publicApiSlug, resolveGuideMember } from "~/data/public-api";
 import { items as publicApiItems, load } from "#build/docs-public-api.js";
 
 const props = defineProps<{
@@ -20,12 +20,11 @@ const { data: documentedApi, execute } = useAsyncData(`guide-api:${route.path}`,
   const details = new Map(await Promise.all([...names].map(async name =>
     [name, await load[publicApiSlug(name)]?.()] as const)));
   return entries.map(entry => {
-    const declarations = resolveGuideMembers(details.get(entry.owner ?? props.component), entry);
-    const [member] = declarations;
+    const declaration = resolveGuideMember(details.get(entry.owner ?? props.component), entry);
     return {
       ...entry,
-      description: declarations.length === 1 ? member?.description || entry.description : entry.description,
-      declarations,
+      description: declaration?.description || entry.description,
+      declaration,
     };
   });
 }, { immediate: import.meta.server });
@@ -69,7 +68,7 @@ function loadDeclarations() {
           </h3>
           <dl class="playground-reference__entries">
             <DocsReferenceRow v-for="entry in group.entries" :id="entry.anchor" :key="entry.name" :tabindex="entry.anchor ? -1 : undefined"
-              :name="entry.label ?? entry.name" :declarations="entry.declarations">
+              :name="entry.label ?? entry.name" :declaration="entry.declaration">
               <template #term>
                 <code>{{ entry.label ?? entry.name }}</code>
                 <span v-if="entry.default" class="playground-reference__meta">

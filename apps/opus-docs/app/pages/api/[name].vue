@@ -88,7 +88,7 @@ const relatedTypes = computed(() => resolveApiTypes(types, [
           :id="`${section.id === 'transitions' ? 'transition' : 'member'}-${member.name}`" :key="member.name"
           :data-api-name="section.id === 'transitions' ? undefined : member.name"
           :data-transition-name="section.id === 'transitions' ? member.name : undefined" tabindex="-1"
-          :name="label" :declarations="[member]">
+          :name="label" :declaration="member">
           <template #term>
             <code>{{ label }}</code>
             <code v-if="member.eventName && label.slice(1) !== member.eventName">{{ member.eventName }}</code>

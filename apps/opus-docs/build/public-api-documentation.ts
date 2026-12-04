@@ -2,13 +2,12 @@ import { apiMemberDescription } from "../app/data/api-member-notes.ts";
 import { catalogBySlug } from "../app/data/catalog.ts";
 import { catalogGuides } from "../app/data/catalog-guides.ts";
 import { guideApiRows, type DeclaredApiMember, type ReferenceRow } from "../app/data/catalog-reference.ts";
-import { publicApiSlug, resolveGuideMembers, type DocumentedApiMember, type PublicApiDetail, type PublicApiItem } from "../app/data/public-api.ts";
+import { publicApiSlug, resolveGuideMember, type DocumentedApiMember, type PublicApiDetail, type PublicApiItem } from "../app/data/public-api.ts";
 import { standaloneApi } from "../app/data/standalone-references.ts";
 
 interface GuideNote {
   guide: string;
   row: ReferenceRow;
-  single: boolean;
   priority: number;
 }
 
@@ -45,8 +44,8 @@ export function documentPublicApi(references: ReadonlyMap<string, Reference>) {
       if (row.topic) continue;
       const owner = row.owner ?? guideName;
       const reference = references.get(publicApiSlug(owner));
-      const members = resolveGuideMembers(reference?.detail, row);
-      if (!members.length) {
+      const member = resolveGuideMember(reference?.detail, row);
+      if (!member) {
         const exportName = row.name.split("(", 1)[0]!;
         const exported = !row.owner && references.get(publicApiSlug(exportName))?.item;
         if (exported && exported.name === exportName) {
@@ -56,11 +55,8 @@ export function documentPublicApi(references: ReadonlyMap<string, Reference>) {
         }
         continue;
       }
-      const single = members.length === 1;
-      const priority = (single ? 2 : 0) + Number(guide === reference?.item.guide);
-      for (const member of members) {
-        if ((notes.get(member)?.priority ?? -1) < priority) notes.set(member, { guide, row, single, priority });
-      }
+      const priority = Number(guide === reference?.item.guide);
+      if ((notes.get(member)?.priority ?? -1) < priority) notes.set(member, { guide, row, priority });
     }
   }
 
@@ -68,9 +64,8 @@ export function documentPublicApi(references: ReadonlyMap<string, Reference>) {
     const names = new Set(detail.members?.map(member => member.name));
     function documentMember(member: DeclaredApiMember): DocumentedApiMember {
       const note = notes.get(member);
-      const description = (note?.single ? note.row.description : undefined)
+      const description = note?.row.description
         ?? member.description
-        ?? note?.row.description
         ?? apiMemberDescription(item, member.name, names)
         ?? "";
       if (!description.trim()) issues.push(`${item.name}.${member.name} has no description`);
@@ -81,7 +76,7 @@ export function documentPublicApi(references: ReadonlyMap<string, Reference>) {
           guide: note.guide,
           name: note.row.name,
           example: note.row.example,
-          default: note.single ? note.row.default : undefined,
+          default: note.row.default,
         },
       };
     }

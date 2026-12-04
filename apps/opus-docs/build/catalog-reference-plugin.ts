@@ -170,7 +170,7 @@ export function catalogReferenceExamples() {
 
         const links: Record<string, string> = {};
         for (const name of new Set([...(entry.parts ?? []), ...notes])) {
-          const tokens = name.split(/\s+\/\s+|,\s*/);
+          const tokens = name.split(/,\s*/);
           const matchesTemplate = ({ used, rootProps }: ReturnType<typeof exampleUses>) => tokens.some(token =>
             (token === "readonly" || token === "disabled" ? rootProps : used).has(token));
           const matchesScript = (found: Set<string>) => tokens.some(token =>

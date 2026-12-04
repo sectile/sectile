@@ -5,9 +5,9 @@ import type { DeclaredApiMember } from "~/data/catalog-reference";
 import { resolveApiTypes } from "~/data/public-api";
 import { types } from "#build/docs-public-api.js";
 
-const props = defineProps<{ name: string; declarations?: readonly DeclaredApiMember[] }>();
-const expandable = computed(() => Boolean(props.declarations?.length));
-const relatedTypes = computed(() => resolveApiTypes(types, props.declarations?.flatMap(member => member.relatedTypes ?? []) ?? []));
+const props = defineProps<{ name: string; declaration?: DeclaredApiMember }>();
+const expandable = computed(() => Boolean(props.declaration));
+const relatedTypes = computed(() => resolveApiTypes(types, props.declaration?.relatedTypes ?? []));
 const open = ref(false);
 
 function setOpen(value: boolean) {
@@ -34,11 +34,10 @@ function toggleFromRow(event: MouseEvent) {
         :title="open ? '타입 접기' : '타입 보기'" />
     </dt>
     <dd><slot /></dd>
-    <dd v-if="expandable" class="docs-reference-row__type">
+    <dd v-if="declaration" class="docs-reference-row__type">
       <UIDisclosureContent flush lazy-mount>
-        <div v-for="member in declarations" :key="member.name" class="docs-reference-row__code">
-          <code v-if="declarations && declarations.length > 1" class="docs-reference-row__member">{{ member.name }}</code>
-          <DocsDeclaration :code="member.type" :summary="member.typeSummary" :label="member.name" />
+        <div class="docs-reference-row__code">
+          <DocsDeclaration :code="declaration.type" :summary="declaration.typeSummary" :label="declaration.name" />
         </div>
         <ul v-if="relatedTypes.length" class="docs-reference-types docs-reference-row__related" role="list" aria-label="관련 타입">
           <DocsReferenceType v-for="related in relatedTypes" :key="related.key" :item="related" />
@@ -85,11 +84,6 @@ function toggleFromRow(event: MouseEvent) {
 
 .docs-reference-row__code {
   margin-block-start: var(--ui-space-sm);
-}
-
-.docs-reference-row__member {
-  display: block;
-  margin-block-end: var(--ui-space-2xs);
 }
 
 .docs-reference-row__related { margin-block-start: var(--ui-space-sm); }

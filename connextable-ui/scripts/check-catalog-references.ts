@@ -297,6 +297,10 @@ async function check(slug: string) {
     const rootApi = publicApiPath(publicApiSlug(entry?.primaryApi ?? entry?.title ?? standaloneTitles.get(slug)!));
     expectAnchor("declared-api", "link to the full API");
     if (!reference.includes(`href="${rootApi}"`)) failures.push(`${path} omits its API link ${rootApi}`);
+    const referenceTerms = reference.replaceAll(/<!--[\s\S]*?-->/g, "");
+    for (const [, label = ""] of referenceTerms.matchAll(/<dt\b[^>]*>\s*<code[^>]*>([^<]+)<\/code>/g)) {
+      if (label.includes(" / ")) failures.push(`${path} combines reference entries in "${label}"`);
+    }
     for (const [, description] of reference.matchAll(/<dd[^>]*>\s*<p[^>]*>([\s\S]*?)<\/p>/g)) {
       if (!hasDescriptionText(description!)) failures.push(`${path} reference entry has no description`);
     }

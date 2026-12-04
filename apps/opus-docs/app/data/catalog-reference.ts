@@ -27,7 +27,7 @@ export interface DeclaredApiMember {
 export interface ReferenceRow extends ApiNote {
   name: string;
   anchor?: string;
-  declarations?: readonly DeclaredApiMember[];
+  declaration?: DeclaredApiMember;
 }
 
 export function guideApiRows(slug: string, notes?: ApiNotes): ReferenceRow[] {

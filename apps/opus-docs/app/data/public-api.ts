@@ -75,19 +75,13 @@ export function publicApiPath(slug: string) {
   return `/api/${slug}`;
 }
 
-export function resolveGuideMembers<Member extends DeclaredApiMember>(detail: PublicApiDetail<Member> | undefined, row: ReferenceRow) {
-  if (row.topic || !detail) return [];
-  const fields = (row.label ?? row.name).split(/\s+\/\s+/);
-  const declarations: Member[] = [];
-  for (const field of fields) {
-    const name = field === "v-model" ? "model-value" : field.replace(/^v-model:/, "");
-    const kebab = name.replace(/\B[A-Z]/g, letter => `-${letter.toLowerCase()}`);
-    const member = detail.members?.find(member => member.name === name || member.name === kebab)
-      ?? detail.methods?.find(method => method.name === name || name.startsWith(`${method.name}(`));
-    if (!member) return [];
-    declarations.push(member);
-  }
-  return declarations;
+export function resolveGuideMember<Member extends DeclaredApiMember>(detail: PublicApiDetail<Member> | undefined, row: ReferenceRow) {
+  if (row.topic || !detail) return;
+  const field = row.label ?? row.name;
+  const name = field === "v-model" ? "model-value" : field.replace(/^v-model:/, "");
+  const kebab = name.replace(/\B[A-Z]/g, letter => `-${letter.toLowerCase()}`);
+  return detail.members?.find(member => member.name === name || member.name === kebab)
+    ?? detail.methods?.find(method => method.name === name || name.startsWith(`${method.name}(`));
 }
 
 export function isLongReferenceType(type: string) {
