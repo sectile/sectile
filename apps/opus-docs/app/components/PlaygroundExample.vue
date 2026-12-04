@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { defineComponentHandlers, useAsyncAction } from "@connextable/ui";
 import { computed, inject, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from "vue";
-import { playgroundPrimaryExampleKey } from "~/utils/playground-primary-example";
+import { playgroundExampleHeadingKey, playgroundPrimaryExampleKey } from "~/utils/playground-primary-example";
 import { guideThumbnailKey } from "~/utils/guide-thumbnail";
 import type { ExampleSource, ExampleSourceFile } from "~/utils/example-source-file";
 import type { VueExampleCode } from "~/utils/vue-example-templates";
@@ -29,6 +29,7 @@ if (!thumbnail && props.code === undefined && !props.sources?.length && props.so
   throw new Error(`Missing copyable source for ${props.id}`);
 }
 const primaryExample = thumbnail ? undefined : inject(playgroundPrimaryExampleKey, undefined);
+const headingId = inject(playgroundExampleHeadingKey, undefined);
 const unregisterExample = primaryExample?.register(props.id);
 const isPrimaryExample = computed(() => primaryExample?.id.value === props.id);
 const preview = useTemplateRef<HTMLElement>("preview");
@@ -79,8 +80,7 @@ onMounted(() => watch(() => route.query.code, id => {
 <template>
   <slot v-if="thumbnail" />
   <section v-else class="playground-example" :aria-labelledby="id">
-    <h3 :id="id" data-playground-heading tabindex="-1">{{ title }}</h3>
-    <p v-if="description" class="playground-example__description"><DocsInlineText :text="description" /></p>
+    <PlaygroundExampleHeading v-if="headingId !== id" :id :title :description />
     <UIDisclosure
       :model-value="codeOpen"
       class="playground-example__frame"
@@ -129,24 +129,6 @@ onMounted(() => watch(() => route.query.code, id => {
   container: playground-example / inline-size;
   min-inline-size: 0;
   margin-block-end: 3rem;
-}
-
-.playground-example > :is(h3, p) {
-  margin: 0;
-}
-
-.playground-example > h3 {
-  font-size: var(--playground-example-title-size);
-  font-weight: 680;
-  letter-spacing: var(--playground-section-title-tracking);
-  overflow-wrap: anywhere;
-}
-
-.playground-example .playground-example__description {
-  margin-block-start: 0.625rem;
-  color: var(--ui-color-text-muted);
-  word-break: keep-all;
-  overflow-wrap: anywhere;
 }
 
 .playground-example__frame {

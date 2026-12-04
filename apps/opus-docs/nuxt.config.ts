@@ -15,6 +15,20 @@ export default defineNuxtConfig({
   buildDir: docsDev ? "node_modules/.cache/connextable-docs/nuxt" : undefined,
   modules: [docsDev ? [fileURLToPath(new URL("nuxt.js", devUi)), { css: false }] : "@connextable/ui/nuxt", publicApiModule],
   runtimeConfig: { public: { siteUrl: "https://ui.connextable.com" } },
+  hooks: {
+    "build:manifest"(manifest) {
+      for (const [id, asset] of Object.entries(manifest)) {
+        if (!asset.isDynamicEntry || !asset.module) continue;
+        const catalogExample = id.startsWith("components/catalog/examples/");
+        const formExample = id.startsWith("components/form/") && !id.startsWith("components/form/FormSubmitExample.vue");
+        if (catalogExample || formExample) {
+          // Keep the styles for prerendered markup and fetch the script when the example loads.
+          asset.preload = false;
+          asset.prefetch = false;
+        }
+      }
+    },
+  },
   nitro: {
     prerender: {
       autoSubfolderIndex: false,

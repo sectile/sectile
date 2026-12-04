@@ -14,28 +14,24 @@ const sources = import.meta.glob<string | undefined>(["./catalog/examples/*.vue"
   import: "default", query: "?example-code&raw",
 });
 
-// Resolve this page's previews with the route. Closed source panels load separately.
-const phases = await Promise.all(arrangeCatalogExamples(examples, groups).map(async phase => ({
+const phases = arrangeCatalogExamples(examples, groups).map(phase => ({
   ...phase,
-  examples: await Promise.all(phase.examples.map(async example => {
+  examples: phase.examples.map(example => {
     const path = `./catalog/examples/${example.id}.vue`;
-    const preview = await previews[path]!();
     const sourcePath = `./catalog/${catalogExampleSourcePath(`examples/${example.id}.vue`, example.sourceFile)}`;
-    const loadSource = sources[sourcePath]!;
-    return { ...example, preview, source: loadSource };
-  })),
-})));
-
+    return { ...example, load: previews[path]!, source: sources[sourcePath]! };
+  }),
+}));
 </script>
 
 <template>
   <PlaygroundExampleSection v-for="phase in phases" :id="phase.id" :key="phase.id" :title="phase.title">
-    <PlaygroundCatalogExample
+    <PlaygroundDeferredExample
       v-for="example in phase.examples"
       :key="example.id"
       :example="{ id: example.id, title: example.title, description: example.description, source: example.source, wide }"
       :framed="example.framed"
-      :preview="example.preview"
+      :load="example.load"
       :restore="example.restore"
     />
   </PlaygroundExampleSection>
