@@ -1,5 +1,6 @@
 import { ContextMenuContent, ContextMenuRoot, ContextMenuTrigger, MenuButtonContent, MenuButtonRoot, MenuRoot, MenuSeparator, MenuSubContent, MenubarRoot, type MenuRootProps, type MenuRootSlotProps } from "@sectile/vue/menu";
-import { defineComponent, h, mergeProps, type Component, type ComponentPublicInstance, type PropType, type VNodeChild } from "vue"
+import type { ContextMenuOpenOptions, ContextMenuRootExpose } from "@sectile/vue/context-menu";
+import { defineComponent, h, mergeProps, shallowRef, type Component, type ComponentPublicInstance, type PropType, type VNodeChild } from "vue"
 import type { RouteLocationRaw } from "vue-router";
 import { forwardComponentEvents, valueEvent, type ReplaceEventListeners, type ValueEventContext } from "../../component-events";
 import { controlFlag } from "../control-attrs"
@@ -52,14 +53,19 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
       size: controlSizeProp,
       actions: Object as PropType<CollectionActions>,
     },
-    setup(props, { attrs: rawAttrs, slots }) {
+    setup(props, { attrs: rawAttrs, expose, slots }) {
       const bindingsFor = policyBindings(rawAttrs, menuPolicyProps);
       const actions = provideCollectionActions(() => props.actions, Boolean(parts.trigger));
       const invoke = (value: string) => actions.invoke(value);
       const forward = forwardComponentEvents({ onInvoke: ["onInvoke", valueEvent<string>] });
+      const contextMenu = root === ContextMenuRoot ? shallowRef<ContextMenuRootExpose | null>(null) : undefined;
+      if (contextMenu) expose({
+        openAt: (opening: ContextMenuOpenOptions) => contextMenu.value?.openAt(opening) ?? false,
+      } satisfies ContextMenuRootExpose);
+
       return () => {
-        const attrs = mergeProps(forward(bindingsFor()), { onInvoke: invoke });
-        if (slots.default || controlFlag(attrs.asChild ?? attrs["as-child"])) return h(root as Component, { ...attrs, items: props.items }, slots);
+        const attrs = mergeProps(forward(bindingsFor()), { onInvoke: invoke, items: props.items, ref: contextMenu });
+        if (slots.default || controlFlag(attrs.asChild ?? attrs["as-child"])) return h(root as Component, attrs, slots);
 
         const children = new Map<string | null, Command[]>();
         const labels = new Map<string, string>();
@@ -98,7 +104,7 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
 
         const textValue = attrs.textValue ?? attrs["text-value"] ?? display;
         const { "text-value": _textValue, ...bindings } = attrs;
-        return h(root as Component, { ...bindings, items: props.items, textValue }, {
+        return h(root as Component, { ...bindings, textValue }, {
           default: (state: MenuRootSlotProps) => parts.trigger && parts.content ? [
             h(parts.trigger, {
               asChild: Boolean(slots.trigger),

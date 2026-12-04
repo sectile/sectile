@@ -174,6 +174,7 @@ export {
   UIMenuButtonTrigger as MenuButtonTrigger,
   UIMenuItem as MenuItem,
 } from "./components/catalog/menu";
+export type { ContextMenuOpenOptions } from "@sectile/vue/context-menu";
 export {
   UICascadeSelect as CascadeSelect,
 } from "./components/catalog/cascade-select";
