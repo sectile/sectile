@@ -235,6 +235,12 @@ function checkInitialVisualStates(path: string, html: string, samples: string[],
     || !samples[1]?.includes("pg-hover") || !samples[2]?.includes("pg-active") || !samples[3]?.includes("pg-focus-visible"))) {
     failures.push(`${path} omits the styled NumberField states from its initial HTML`);
   }
+  if (path === "/components/menu" && (states.join(" ") !== "default hover active focus"
+    || samples.some(markup => !markup.includes('role="menu"') || !markup.includes('role="menuitem"'))
+    || !samples[1]?.includes("pg-hover") || !samples[2]?.includes("pg-active")
+    || !samples[3]?.includes("pg-focus-visible") || !samples[3]?.includes('data-highlighted=""'))) {
+    failures.push(`${path} omits the styled Menu item states from its initial HTML`);
+  }
   if (path === "/components/chart" && (states.join(" ") !== "default focus" || !samples[1]?.includes("pg-focus-visible")
     || samples.some(markup => !/<svg\b[^>]*\bdata-example-chart-drawing\b/.test(markup) || !/<polyline\b[^>]*\spoints="[\d., ]+"/.test(markup)))) {
     failures.push(`${path} omits the drawn Chart samples from its initial HTML`);

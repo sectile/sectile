@@ -25,7 +25,9 @@ export function visualStateStylesheet(baseURL: string) {
   return `${baseURL.replace(/\/$/, "")}/_docs-interactions/styles.css`;
 }
 
-const focusable = "button, input:not([type=hidden]), select, textarea, a[href], [tabindex], [contenteditable=true]";
+const menuItem = '[role="menuitem"][data-scope="menu"][data-part="item"]';
+// Menu items acquire their roving tabindex when Sectile connects in the browser.
+const focusable = `button, input:not([type=hidden]), select, textarea, a[href], [tabindex], [contenteditable=true], ${menuItem}`;
 const virtualScrollport = '[data-ui-virtual-scrollport], [data-scope="virtualizer"][data-part="root"]';
 const pickerAnchor = ':is([data-part="anchor"]:is([data-scope^="date"], [data-scope$="-picker"]), [data-scope="time-picker"][data-part="root"])';
 const calendarContent = ':is([data-scope="calendar"], [data-scope="range-calendar"])[data-part="content"]';
@@ -110,7 +112,10 @@ export function findVisualStateSpecimen(source: HTMLElement, browser: boolean): 
 }
 
 export function markVisualInteraction(target: Element, root: Element, state: VisualVariant) {
-  if (state === "focus") target.classList.add("pg-focus", "pg-focus-visible");
+  if (state === "focus") {
+    target.classList.add("pg-focus", "pg-focus-visible");
+    if (target.matches(menuItem)) target.setAttribute("data-highlighted", "");
+  }
   for (let element: Element | null = target; element; element = element.parentElement) {
     if (state === "hover" || state === "active") element.classList.add("pg-hover");
     if (state === "active") element.classList.add("pg-active");
