@@ -1,6 +1,7 @@
 import { watch } from "vue";
 import { readCssDuration } from "../../style/css-duration";
 import { readElementScale } from "../../utils/element-geometry";
+import { observeReducedMotion, prefersReducedMotion } from "../../utils/reduced-motion";
 
 interface MotionOptions {
   readonly open?: () => boolean;
@@ -147,7 +148,6 @@ export function useOverlayLayoutMotion(
     const document = outer.ownerDocument;
     const window = document.defaultView;
     if (!window) return;
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const queue = queueFor(document, window);
     let layout: DOMRect | undefined;
     let painted: DOMRect | undefined;
@@ -197,7 +197,7 @@ export function useOverlayLayoutMotion(
       const isEntering = entering(outer!, hold, animation);
       // Refresh the baseline after the CSS entrance scale has settled.
       // Otherwise the next resize can start from the smaller opening frame.
-      const direct = immediate || motion.matches || options.enabled?.() === false || options.continuous?.()
+      const direct = immediate || prefersReducedMotion(document) || options.enabled?.() === false || options.continuous?.()
         || outer!.dataset.swipe === "move" || outer!.hasAttribute("data-ui-overlay-dragging")
         || nextBlock !== containingBlock || !offset || isEntering || wasEntering;
       wasEntering = Boolean(isEntering);
@@ -305,7 +305,7 @@ export function useOverlayLayoutMotion(
     const resize = typeof window.ResizeObserver === "function" ? new window.ResizeObserver(schedule) : undefined;
     resize?.observe(outer);
     const stop = watch(() => [opened(), tracksAnchor(), options.continuous?.(), options.enabled?.()], schedule, { flush: "post" });
-    motion.addEventListener("change", snap);
+    const stopObservingMotion = observeReducedMotion(document, snap);
     window.addEventListener("resize", snap);
     window.addEventListener("scroll", snap, { capture: true, passive: true });
     window.visualViewport?.addEventListener("resize", snap);
@@ -327,7 +327,7 @@ export function useOverlayLayoutMotion(
       queue.remove(measure);
       observer.disconnect();
       resize?.disconnect();
-      motion.removeEventListener("change", snap);
+      stopObservingMotion?.();
       window.removeEventListener("resize", snap);
       window.removeEventListener("scroll", snap, true);
       window.visualViewport?.removeEventListener("resize", snap);

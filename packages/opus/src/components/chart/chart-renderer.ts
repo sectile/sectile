@@ -11,6 +11,7 @@ import {
 import type { ChartRootProps } from "@sectile/vue/chart";
 import { readCssDuration } from "../../style/css-duration";
 import { observeElementIntersection } from "../../utils/element-intersection";
+import { prefersReducedMotion } from "../../utils/reduced-motion";
 import { chartSeriesColor, chartSeriesCount } from "./chart-colors";
 import { projectCandlestickMarks, type ChartCandlestickLayers } from "./chart-candlesticks";
 import {
@@ -509,7 +510,6 @@ export function createUIChartRenderer(
   let visible = true;
   let needsPaint = false;
   let style: ChartPaintStyle | undefined;
-  let reducedMotion: MediaQueryList | undefined;
   let drawCalls = 0;
   let shown: ChartPaintFrame | undefined;
   let target: ChartProjection | undefined;
@@ -547,8 +547,6 @@ export function createUIChartRenderer(
     canvas?.removeEventListener("pointerdown", settle, true);
     root?.removeEventListener("keydown", settleForChartKey, true);
     canvas = element;
-    const view = canvas?.ownerDocument.defaultView;
-    reducedMotion = view?.matchMedia?.("(prefers-reduced-motion: reduce)");
     root = canvas?.closest<HTMLElement>("[data-ui-chart-themed]") ?? null;
     context = canvas?.getContext("2d") ?? null;
     canvas?.addEventListener("pointerdown", settle, true);
@@ -703,7 +701,7 @@ export function createUIChartRenderer(
   function drawAnimation(now: number) {
     frameId = undefined;
     if (!animation || !target) return;
-    if (now >= animation.end || reducedMotion?.matches || !shouldAnimate()) {
+    if (now >= animation.end || prefersReducedMotion(canvas?.ownerDocument) || !shouldAnimate()) {
       settle();
       return;
     }
@@ -735,7 +733,7 @@ export function createUIChartRenderer(
       return;
     }
     const view = canvas.ownerDocument.defaultView;
-    const animate = shouldAnimate() && view && !reducedMotion?.matches;
+    const animate = shouldAnimate() && view && !prefersReducedMotion(canvas.ownerDocument);
 
     // An axis-only change can keep Sectile's data generation unchanged.
     const geometryChanged = animate && !directViewChange && (previousTarget?.generation !== projection.generation

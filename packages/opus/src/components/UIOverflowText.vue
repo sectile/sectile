@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef, watch } from "vue";
+import { observeReducedMotion, prefersReducedMotion } from "../utils/reduced-motion";
 
 const props = defineProps<{
   text?: string;
@@ -35,7 +36,6 @@ watch([root, viewport, track, () => props.trigger, () => props.disabled], ([elem
 
   const listeners = new AbortController();
   const { signal } = listeners;
-  const reducedMotion = view.matchMedia("(prefers-reduced-motion: reduce)");
   const hasVisibleFocus = () => target.matches(":focus-visible") || Boolean(target.querySelector(":focus-visible"));
   const hasInteractiveContent = () => Boolean(line.querySelector("[href], button, input, select, textarea, [tabindex], [contenteditable]"))
   let hovered = false;
@@ -63,7 +63,7 @@ watch([root, viewport, track, () => props.trigger, () => props.disabled], ([elem
   };
 
   const sync = () => {
-    const next = (hovered || focused) && !reducedMotion.matches;
+    const next = (hovered || focused) && !prefersReducedMotion(element.ownerDocument);
     if (active === next) return;
 
     active = next;
@@ -110,12 +110,13 @@ watch([root, viewport, track, () => props.trigger, () => props.disabled], ([elem
   target.addEventListener("focusin", syncFocus, { signal });
   target.addEventListener("focusout", syncFocus, { signal });
   target.addEventListener("keydown", syncFocus, { signal });
-  reducedMotion.addEventListener("change", sync, { signal });
+  const stopObservingMotion = observeReducedMotion(element.ownerDocument, sync);
   const stopWatchingContent = watch(label, schedule, { flush: "post" });
   sync();
 
   onCleanup(() => {
     listeners.abort();
+    stopObservingMotion?.();
     resize?.disconnect();
     mutation?.disconnect();
     view.clearTimeout(timer);

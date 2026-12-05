@@ -1,4 +1,5 @@
 import { nextTick, onBeforeUnmount } from "vue";
+import { observeReducedMotion, prefersReducedMotion } from "../../utils/reduced-motion";
 
 type LightboxTransition = "open" | "close" | "next" | "previous";
 type LightboxSnapshots = Partial<Record<"media" | "panel" | "overlay", HTMLElement | null>>;
@@ -31,7 +32,7 @@ export function useLightboxTransition(enabled: () => boolean) {
 
   function canStart(owner: Document, scope?: TransitionScope) {
     return enabled() && typeof (scope ?? owner).startViewTransition === "function" && !owner.fullscreenElement
-      && !owner.defaultView?.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      && !prefersReducedMotion(owner);
   }
 
   function stop(commitPending = true) {
@@ -79,7 +80,11 @@ export function useLightboxTransition(enabled: () => boolean) {
       const snapshots = await after();
       if (active?.transition === transition) restore = nameSnapshots(snapshots);
     });
+    const stopObservingMotion = observeReducedMotion(owner, reduced => {
+      if (reduced && active?.transition === transition) stop();
+    });
     const cleanup = () => {
+      stopObservingMotion?.();
       restore?.();
       delete root.dataset.uiLightboxTransition;
       activeLightboxes.delete(owner);
