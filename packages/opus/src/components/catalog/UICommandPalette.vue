@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="Item extends CommandPaletteItem">
 import { Search } from "@lucide/vue";
+import { createSequence } from "@sectile/core/sequence";
 import { computed, ref, useId, useTemplateRef, watch } from "vue";
 import { isCompositionKey } from "../../utils/composition-key";
 import UIItemIcon from "../UIItemIcon.vue";
@@ -23,6 +24,7 @@ const prefix = useId();
 const list = `${prefix}-results`;
 const optionId = (group: string, item: Item) => `${prefix}-${encodeURIComponent(JSON.stringify([group, item.id]))}`;
 const options = computed(() => results.value.flatMap(group => group.items.map(item => ({ id: optionId(group.id, item), item }))));
+const navigation = computed(() => createSequence(Array.from(options.value.keys()), { maxItems: Math.max(1, options.value.length) }));
 const activeOption = ref<string>();
 const search = useTemplateRef<{ focus(options?: FocusOptions): void }>("search");
 const viewport = useTemplateRef<HTMLDivElement>("viewport");
@@ -38,7 +40,8 @@ function move(event: KeyboardEvent, direction: -1 | 1) {
   if (isCompositionKey(event) || !selected.value) return;
   event.preventDefault();
   const current = options.value.indexOf(selected.value);
-  const next = options.value[(current + direction + options.value.length) % options.value.length]!;
+  const movement = navigation.value.move(current, direction, "wrap");
+  const next = options.value[movement.kind === "found" ? movement.id : current]!;
   activeOption.value = next.id;
   if (event.currentTarget instanceof HTMLElement) {
     event.currentTarget.ownerDocument.getElementById(next.id)?.scrollIntoView({ block: "nearest" });
