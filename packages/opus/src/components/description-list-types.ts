@@ -3,4 +3,5 @@ export interface DescriptionItem {
   label: string;
   value?: string | number | null;
   controlId?: string;
+  fullWidth?: boolean;
 }

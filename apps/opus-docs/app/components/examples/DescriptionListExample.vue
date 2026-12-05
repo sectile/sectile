@@ -13,8 +13,11 @@ const details = [
 
 <template>
   <UIDescriptionList :items="details" empty-value="미지정">
+    <template #label="{ item }">
+      <template v-if="item.id === 'name'">{{ item.label }} <span aria-hidden="true">(필수)</span></template>
+    </template>
     <template #value="{ item }">
-      <UIInput v-if="item.id === 'name'" :id="nameId" v-model="name" size="sm" />
+      <UIInput v-if="item.id === 'name'" :id="nameId" v-model="name" required size="sm" />
       <UIBadge v-else-if="item.id === 'status'" tone="accent" dot>{{ item.value }}</UIBadge>
     </template>
   </UIDescriptionList>

@@ -234,20 +234,26 @@ test("a popover adds a labeled close button beside its title when requested", as
 
 const Icon = () => h("svg");
 
-test("description items keep their input labels and distinguish zero from a missing value", async () => {
+test("description items keep custom input labels and distinguish empty text, zero and missing values", async () => {
   const html = await render(UIDescriptionList, {
     items: [
       { id: "name", label: "Name", controlId: "project-name" },
       { id: "offset", label: "Offset", value: 0 },
+      { id: "caption", label: "Caption", value: "" },
       { id: "notes", label: "Notes", value: null },
+      { id: "version", label: "Version" },
     ],
     emptyValue: "Unspecified",
-  }, { value: ({ item }) => item.controlId ? h("input", { id: item.controlId }) : createCommentVNode() });
+  }, {
+    label: ({ item }) => item.controlId ? h("strong", `Project ${item.label}`) : createCommentVNode(),
+    value: ({ item }) => item.controlId ? h("input", { id: item.controlId }) : createCommentVNode(),
+  });
 
-  assert.match(html, /<label[^>]*for="project-name"[^>]*>Name<\/label>/);
+  const elements = renderedElements(html);
+  assert.equal(elements.find(({ tag, attrs }) => tag === "label" && attrs.get("for") === "project-name")?.text, "Project Name");
+  assert.deepEqual(elements.filter(({ tag }) => tag === "dt").map(({ text }) => text), ["Project Name", "Offset", "Caption", "Notes", "Version"]);
   assert.match(html, /<input[^>]*id="project-name"/);
-  const displayedValues = Array.from(html.matchAll(/<dd[^>]*>(.*?)<\/dd>/gs), ([, value]) => value.replace(/<[^>]+>/g, ""));
-  assert.deepEqual(displayedValues.slice(1), ["0", "Unspecified"]);
+  assert.deepEqual(elements.filter(({ tag }) => tag === "dd").map(({ text }) => text), ["", "0", "", "Unspecified", "Unspecified"]);
 });
 
 test("fractional rulers include a major tick when the end lies on the interval", async () => {
