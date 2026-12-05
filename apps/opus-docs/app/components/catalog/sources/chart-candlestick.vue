@@ -20,7 +20,7 @@ export const format = new Intl.DateTimeFormat("ko-KR", { month: "numeric", day: 
 <script setup lang="ts">
 import { computed, onMounted, shallowRef, watch } from "vue";
 
-const { running = true } = defineProps<{ running?: boolean }>();
+const { running = true, playbackRate = 1 } = defineProps<{ running?: boolean; playbackRate?: number }>();
 
 const prices = shallowRef(initialPrices);
 
@@ -68,7 +68,7 @@ const legend = [
   { label: "하락", color: "var(--ui-chart-fall)" },
 ];
 
-let ticks = 0;
+let updatesInCandle = 0;
 
 let priceUpdates = 0;
 
@@ -84,14 +84,8 @@ function priceMove(close: number) {
   return Math.round((baseline - close) * 0.1 + noise * volatility);
 }
 
-function tick() {
+function updateCandle() {
   const current = latest.value;
-  if (++ticks % ticksPerCandle === 0) {
-    const { close } = current;
-    const next = { date: current.date + day, open: close, high: close, low: close, close };
-    prices.value = [...prices.value, next].slice(-visibleCandles);
-    return;
-  }
   const close = Math.max(1, current.close + priceMove(current.close));
   prices.value = [...prices.value.slice(0, -1), {
     ...current,
@@ -99,12 +93,27 @@ function tick() {
     high: Math.max(current.high, close),
     low: Math.min(current.low, close),
   }];
+  updatesInCandle++;
 }
 
+function appendCandle() {
+  const { date, close } = latest.value;
+  const next = { date: date + day, open: close, high: close, low: close, close };
+  prices.value = [...prices.value, next].slice(-visibleCandles);
+  updatesInCandle = 0;
+}
+
+function tick() {
+  if (updatesInCandle >= ticksPerCandle - 1) appendCandle();
+  else updateCandle();
+}
+
+defineExpose({ updateCandle, appendCandle });
+
 onMounted(() => {
-  watch(() => running, (active, _, onCleanup) => {
+  watch([() => running, () => playbackRate], ([active, rate], _, onCleanup) => {
     if (!active) return;
-    const timer = setInterval(tick, tickInterval);
+    const timer = setInterval(tick, tickInterval / rate);
     onCleanup(() => clearInterval(timer));
   }, { immediate: true });
 });
@@ -115,7 +124,7 @@ function accessiblePriceLabel(id: string | number) {
 </script>
 
 <template>
-  <UIChart animate-updates :candlesticks="layers" :dom="{
+  <UIChart animate-updates tooltip="shared" :candlesticks="layers" :dom="{
     accessibilityLabel: '가상 종목 일봉',
     getAccessibleDatumLabel: accessiblePriceLabel,
   }">

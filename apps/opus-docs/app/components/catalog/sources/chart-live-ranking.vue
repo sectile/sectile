@@ -19,7 +19,7 @@ export function trafficAt(hour: number) {
 <script setup lang="ts">
 import { computed, onMounted, watch } from "vue";
 
-const { running = true } = defineProps<{ running?: boolean }>();
+const { running = true, playbackRate = 1 } = defineProps<{ running?: boolean; playbackRate?: number }>();
 
 const hour = defineModel<number>("hour", { default: 0 });
 
@@ -44,9 +44,9 @@ const countDomain = computed(() => ({
 }));
 
 onMounted(() => {
-  watch(() => running, (active, _, onCleanup) => {
+  watch([() => running, () => playbackRate], ([active, rate], _, onCleanup) => {
     if (!active) return;
-    const timer = setInterval(() => { hour.value++; }, 900);
+    const timer = setInterval(() => { hour.value++; }, 900 / rate);
     onCleanup(() => clearInterval(timer));
   }, { immediate: true });
 });

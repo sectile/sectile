@@ -37,7 +37,7 @@ const dom = {
 </script>
 
 <template>
-  <UIChart :dom="dom" :format-tick="(value, axis) => axis.id === 'percent' ? `${value}%` : undefined">
+  <UIChart tooltip="shared" :dom="dom" :format-tick="(value, axis) => axis.id === 'percent' ? `${value}%` : undefined">
     <template #default>
       <UIChartLegend :items="[{ label: '개별 비중' }, { label: '누적 비중' }]" />
       <UIChartCartesian>
@@ -48,11 +48,15 @@ const dom = {
       </UIChartCartesian>
       <UIChartPlot><UIChartRenderer /></UIChartPlot>
     </template>
-    <template #tooltip="{ id, title, series, value }">
-      <strong>{{ title }} {{ labels.get(String(id))?.count }}건</strong>
-      <div class="ui-chart-tooltip__value">
-        <span>{{ series }}</span>
-        <strong>{{ typeof value === "number" ? number.format(value) : value }}%</strong>
+    <template #tooltip="{ id, title, items, series, value }">
+      <strong class="ui-chart-tooltip__title">{{ title }} {{ labels.get(String(id))?.count }}건</strong>
+      <div v-for="item in items ?? [{ series, value, colorIndex: null }]" :key="item.series" class="ui-chart-tooltip__value">
+        <span class="ui-chart-tooltip__series">
+          <span v-if="item.colorIndex !== null" class="ui-chart-legend__swatch" aria-hidden="true"
+            :style="{ backgroundColor: `var(--ui-chart-series-${item.colorIndex + 1})` }" />
+          {{ item.series }}
+        </span>
+        <strong>{{ typeof item.value === "number" ? number.format(item.value) : item.value }}%</strong>
       </div>
     </template>
   </UIChart>

@@ -14,7 +14,7 @@ const optimized = sizes.map((size, index) => ({
 </script>
 
 <template>
-  <UIChart :dom="{ accessibilityLabel: '로그 축으로 비교하는 파일 크기와 전송 시간' }">
+  <UIChart tooltip="shared" :dom="{ accessibilityLabel: '로그 축으로 비교하는 파일 크기와 전송 시간' }">
     <UIChartLegend :items="[{ label: '기본 전송' }, { label: '최적화 전송' }]" />
     <UIChartCartesian>
       <UIChartXAxis id="size" scale="logarithmic" field="size" :domain="{ kind: 'numeric', minimum: 1, maximum: 10000 }" :ticks="5" label="파일 크기 (MB)" />

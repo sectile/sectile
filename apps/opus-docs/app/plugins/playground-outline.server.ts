@@ -12,6 +12,7 @@ function decode(text: string) {
 function readHeadings(html: string): PlaygroundOutlineHeading[] {
   const headings: PlaygroundOutlineHeading[] = [];
   for (const [, level, attributes, content] of html.matchAll(/<h([1-6])([^>]*\sdata-playground-heading(?=[\s=>])[^>]*)>([\s\S]*?)<\/h\1>/g)) {
+    if (/\sdata-playground-heading="example"/.test(attributes!)) continue;
     const id = /\sid="([^"]+)"/.exec(attributes!)?.[1];
     if (id) headings.push({
       id: decode(id),

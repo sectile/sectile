@@ -182,7 +182,7 @@ function checkDocumentShell(path: string, html: string) {
     failures.push(`${path} has no initial sidebar toggle with a navigation target`);
   }
 
-  const headings = [...html.matchAll(/<h[1-6]\b(?=[^>]*\bdata-playground-heading\b)[^>]*\sid="([^"]+)"/g)]
+  const headings = [...html.matchAll(/<h[1-6]\b(?=[^>]*\bdata-playground-heading\b)(?![^>]*\bdata-playground-heading="example")[^>]*\sid="([^"]+)"/g)]
     .map(([, id]) => id);
   if (!headings.length) return;
   const outline = /<nav\b([^>]*\saria-label="이 페이지"[^>]*)>([\s\S]*?)<\/nav>/.exec(html);
@@ -303,23 +303,35 @@ async function check(slug: string) {
       if (level !== 2 && level !== 3) failures.push(`${path} document heading #${id} uses h${level} instead of h2 or h3`);
     }
 
+    const guide = catalogGuides[slug];
+    const exampleSections = arrangeCatalogExamples(guide?.examples ?? [], guide?.sections);
+    const sectionOrder = exampleSections.some(section => section.compactOutline)
+      ? ["usage", ...exampleSections.map(section => section.id), "parts", "api"]
+      : mainSectionOrder;
     const sections = headings.filter(heading => heading.level === 2).map(heading => heading.id);
-    const mainSections = sections.filter(id => mainSectionOrder.includes(id));
+    const mainSections = sections.filter(id => sectionOrder.includes(id));
     if (sections[0] !== "usage" || sections.at(-1) !== "api"
-      || mainSections.join(" ") !== mainSectionOrder.filter(id => mainSections.includes(id)).join(" ")) {
+      || mainSections.join(" ") !== sectionOrder.filter(id => mainSections.includes(id)).join(" ")) {
       failures.push(`${path} top-level sections do not follow the catalog order`);
     }
 
     const [firstToggle, ...otherExampleToggles] = html.matchAll(/<button\s[^>]*\bplayground-example__toggle\b[^>]*>/g);
     const renderedExampleControls = new Set(otherExampleToggles.map(([tag]) => /\saria-controls="([^"]+)"/.exec(tag)?.[1]));
-    const guide = catalogGuides[slug];
     if (guide) {
-      const expected = [{ id: "usage", level: 2 }, { id: "basic-example", level: 3 }];
+      const expected = [{ id: "usage", level: 2 }];
+      if (guide.exampleIndexTitle) {
+        expected.push({ id: "example-index", level: 3 });
+        const index = /<nav\b[^>]*\saria-labelledby="example-index"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? "";
+        const targets = [...index.matchAll(/<a\b[^>]*\shref="[^"]*#([^"]+)"/g)].map(([, id]) => id);
+        const expectedTargets = exampleSections.filter(section => section.indexDescription).map(section => section.id);
+        if (targets.join(" ") !== expectedTargets.join(" ")) failures.push(`${path} example index links differ from its sections`);
+      }
+      expected.push({ id: "basic-example", level: 3 });
       if (entry && entry.visualStates !== false) expected.push({ id: "visual-states", level: 3 });
-      for (const phase of arrangeCatalogExamples(guide.examples ?? [], guide.sections)) {
-        expected.push({ id: phase.id, level: 2 });
-        expected.push(...phase.examples.map(example => ({ id: example.id, level: 3 })));
-        for (const { id } of phase.examples) {
+      for (const section of exampleSections) {
+        expected.push({ id: section.id, level: 2 });
+        expected.push(...section.examples.map(example => ({ id: example.id, level: 3 })));
+        for (const { id } of section.examples) {
           if (renderedExampleControls.has(`${id}-source`)) checkedDetailedExamples++;
           else failures.push(`${path} lacks initial controls for example #${id}`);
         }

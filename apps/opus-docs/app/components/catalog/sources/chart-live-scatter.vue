@@ -3,11 +3,11 @@ export type Observation = { phase: number; points: number; maximumLoad: number; 
 </script>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch, watchEffect } from "vue";
+import { computed, onMounted, watch, watchEffect } from "vue";
 
-const { running = true } = defineProps<{ running?: boolean }>();
+const { running = true, playbackRate = 1 } = defineProps<{ running?: boolean; playbackRate?: number }>();
 
-const phase = ref(0);
+const phase = defineModel<number>("phase", { default: 0 });
 
 const routes = [
   { id: "read", label: "조회", load: 22, latency: 60 },
@@ -54,9 +54,9 @@ watchEffect(() => {
 });
 
 onMounted(() => {
-  watch(() => running, (active, _, onCleanup) => {
+  watch([() => running, () => playbackRate], ([active, rate], _, onCleanup) => {
     if (!active) return;
-    const timer = setInterval(() => { phase.value++; }, 760);
+    const timer = setInterval(() => { phase.value++; }, 760 / rate);
     onCleanup(() => clearInterval(timer));
   }, { immediate: true });
 });

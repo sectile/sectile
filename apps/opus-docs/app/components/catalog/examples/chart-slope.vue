@@ -16,7 +16,7 @@ const series = timings.map(({ id, label, before, after }) => ({
 </script>
 
 <template>
-  <UIChart :dom="{ accessibilityLabel: '개선 전후의 평균 응답 시간 비교' }">
+  <UIChart tooltip="shared" :dom="{ accessibilityLabel: '개선 전후의 평균 응답 시간 비교' }">
     <UIChartLegend :items="timings" />
     <UIChartCartesian>
       <UIChartXAxis id="phase" scale="categorical" field="phase" :ticks="2" />

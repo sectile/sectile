@@ -10,7 +10,7 @@ export function formatMinute(time: number) {
 <script setup lang="ts">
 import { computed, onMounted, watch } from "vue";
 
-const { running = true } = defineProps<{ running?: boolean }>();
+const { running = true, playbackRate = 1 } = defineProps<{ running?: boolean; playbackRate?: number }>();
 
 const minute = defineModel<number>("minute", { default: 0 });
 
@@ -38,9 +38,9 @@ const dom = {
 };
 
 onMounted(() => {
-  watch(() => running, (active, _, onCleanup) => {
+  watch([() => running, () => playbackRate], ([active, rate], _, onCleanup) => {
     if (!active) return;
-    const timer = setInterval(() => { minute.value++; }, 800);
+    const timer = setInterval(() => { minute.value++; }, 800 / rate);
     onCleanup(() => clearInterval(timer));
   }, { immediate: true });
 });

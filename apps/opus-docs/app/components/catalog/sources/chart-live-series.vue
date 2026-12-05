@@ -21,7 +21,7 @@ export const initialLatest = initialSamples.at(-1)!;
 <script setup lang="ts">
 import { computed, onMounted, shallowRef, watch } from "vue";
 
-const { running = true } = defineProps<{ running?: boolean }>();
+const { running = true, playbackRate = 1 } = defineProps<{ running?: boolean; playbackRate?: number }>();
 
 const samples = shallowRef(initialSamples);
 
@@ -48,26 +48,37 @@ const countDomain = computed(() => {
   };
 });
 
-let reviseLatest = true;
+let appendNext = false;
 
-function tick() {
+function reviseLatest() {
   const current = latest.value;
-  if (reviseLatest) {
-    samples.value = [...samples.value.slice(0, -1), { ...current, count: sample(current.id) + 4 }];
-    updateLabel.value = "최근 값 수정";
-  } else {
-    const id = current.id + 1;
-    // Keep one extra observation so the line can cross the moving left edge.
-    samples.value = [...samples.value, { id, time: current.time + seconds, count: sample(id) }].slice(-(windowSize + 1));
-    updateLabel.value = "새 관측 추가";
-  }
-  reviseLatest = !reviseLatest;
+  const baseline = sample(current.id);
+  const count = baseline + (current.count > baseline ? -8 : 8);
+  samples.value = [...samples.value.slice(0, -1), { ...current, count }];
+  updateLabel.value = "최근 값 수정";
+  appendNext = true;
 }
 
+function appendSample() {
+  const current = latest.value;
+  const id = current.id + 1;
+  // Keep one extra observation so the line can cross the moving left edge.
+  samples.value = [...samples.value, { id, time: current.time + seconds, count: sample(id) }].slice(-(windowSize + 1));
+  updateLabel.value = "새 관측 추가";
+  appendNext = false;
+}
+
+function tick() {
+  if (appendNext) appendSample();
+  else reviseLatest();
+}
+
+defineExpose({ reviseLatest, appendSample });
+
 onMounted(() => {
-  watch(() => running, (active, _, onCleanup) => {
+  watch([() => running, () => playbackRate], ([active, rate], _, onCleanup) => {
     if (!active) return;
-    const timer = setInterval(tick, seconds / 2);
+    const timer = setInterval(tick, seconds / (2 * rate));
     onCleanup(() => clearInterval(timer));
   }, { immediate: true });
 });

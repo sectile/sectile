@@ -4,7 +4,7 @@ import { catalogExamplePreview } from "~/data/guide-previews";
 import { catalogExampleSourcePath, catalogGuides } from "~/data/catalog-guides";
 import { describeCatalogPart } from "~/data/catalog-parts";
 import { guideApiRows, helperGroup, type ReferenceRow } from "~/data/catalog-reference";
-import { catalogExampleLinks } from "~/data/catalog-example-sections";
+import { arrangeCatalogExamples, catalogExampleLinks } from "~/data/catalog-example-sections";
 
 definePageMeta({
   key: (route) => String(route.params.name),
@@ -18,6 +18,10 @@ const sources = import.meta.glob<{ default?: string }>(
 const route = useRoute();
 const entry = catalogBySlug.get(String(route.params.name))!;
 const guide = catalogGuides[entry.slug];
+const exampleSections = arrangeCatalogExamples(guide?.examples ?? [], guide?.sections);
+const exampleIndex = exampleSections.flatMap(({ id, title, indexDescription }) => indexDescription
+  ? [{ path: "#" + id, title, description: indexDescription }]
+  : []);
 const sourcePath = `../../components/catalog/${catalogExampleSourcePath(`${entry.slug}.vue`, guide?.sourceFile)}`;
 const [{ default: Preview }, sourceModule] = await Promise.all([catalogExamplePreview(entry.slug)(), sources[sourcePath]!()]);
 const { default: source } = sourceModule;
@@ -47,6 +51,10 @@ for (const name of entry.parts ?? []) {
 <template>
   <div class="catalog-document">
     <PlaygroundExampleSection id="usage" title="기본 사용법">
+      <nav v-if="guide?.exampleIndexTitle && exampleIndex.length" class="catalog-example-index" aria-labelledby="example-index">
+        <PlaygroundExampleHeading id="example-index" :title="guide.exampleIndexTitle" />
+        <DocsGuideLinks :items="exampleIndex" />
+      </nav>
       <PlaygroundCatalogExample
         :example="{
           id: 'basic-example',
@@ -62,10 +70,10 @@ for (const name of entry.parts ?? []) {
     </PlaygroundExampleSection>
     <PlaygroundAdditionalSections>
       <PlaygroundCatalogExamples
-        v-if="guide?.examples?.length"
-        :examples="guide.examples"
-        :groups="guide.sections"
+        v-if="exampleSections.length"
+        :sections="exampleSections"
         :wide="entry.wide"
+        :viewport-margin="entry.slug === 'chart' ? '1200px 0px' : undefined"
       />
       <PlaygroundReference :component="entry.title" :api-name="entry.primaryApi" :parts="parts" :api="api" />
     </PlaygroundAdditionalSections>
@@ -76,6 +84,10 @@ for (const name of entry.parts ?? []) {
 .catalog-document {
   container: catalog-document / inline-size;
   min-inline-size: 0;
+}
+
+.catalog-example-index {
+  margin-block-end: calc(var(--ui-space-lg) * 2);
 }
 
 </style>

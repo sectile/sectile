@@ -10,6 +10,7 @@ export const current = dailyRequests("current", [46, 38, 58, 65, 53]);
 export const referenceWeeks = {
   previous: { label: "지난주", data: dailyRequests("reference", [34, 46, 38, 44, 35]) },
   earlier: { label: "지지난주", data: dailyRequests("reference", [52, 57, 49, 35, 63]) },
+  oldest: { label: "3주 전", data: dailyRequests("reference", [70, 58, 64, 41, 55]) },
 } as const;
 </script>
 
@@ -32,7 +33,7 @@ const ComparisonLegend = defineComponent({
 </script>
 
 <template>
-  <UIChart animate-updates :dom="{ accessibilityLabel: '요일별 문의 건수 비교' }">
+  <UIChart animate-updates tooltip="shared" :dom="{ accessibilityLabel: '요일별 문의 건수 비교' }">
     <ComparisonLegend />
     <UIChartCartesian>
       <UIChartXAxis id="day" field="day" scale="categorical" />

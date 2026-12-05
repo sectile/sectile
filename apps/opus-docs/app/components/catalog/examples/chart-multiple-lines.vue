@@ -1,27 +1,25 @@
 <script setup lang="ts">
+import { computed, ref } from "vue";
+import Example from "../sources/chart-multiple-lines.vue";
 
-const week = ["월", "화", "수", "목", "금", "토", "일"];
-const desktop = [80, 74, 92, 88, 96, 63, 58].map((visits, index) => ({
-  id: `desktop-${index}`,
-  day: week[index],
-  visits,
-}));
-const mobile = [58, 68, 71, 76, 88, 93, 78].map((visits, index) => ({
-  id: `mobile-${index}`,
-  day: week[index],
-  visits,
-}));
+const mode = ref<string | null>("shared");
+const modes = [
+  { value: "shared", label: "같은 X값 묶기" },
+  { value: "datum", label: "개별 항목" },
+  { value: "hidden", label: "툴팁 숨김" },
+];
+const tooltip = computed(() => {
+  if (mode.value === "datum") return true;
+  if (mode.value === "hidden") return false;
+  return "shared";
+});
 </script>
 
 <template>
-  <UIChart tooltip="shared" :dom="{ accessibilityLabel: '기기별 주간 방문 수' }">
-    <UIChartLegend :items="[{ label: '데스크톱' }, { label: '모바일' }]" />
-    <UIChartCartesian>
-      <UIChartXAxis id="day" scale="categorical" field="day" />
-      <UIChartYAxis id="visits" scale="linear" field="visits" :domain="{ kind: 'numeric', minimum: 40, maximum: 100 }" :ticks="4" label="방문 (천 회)" />
-      <UIChartLine id="desktop" :data="desktop" x-axis="day" y-axis="visits" label="데스크톱" />
-      <UIChartLine id="mobile" :data="mobile" x-axis="day" y-axis="visits" label="모바일" />
-    </UIChartCartesian>
-    <UIChartPlot><UIChartRenderer /></UIChartPlot>
-  </UIChart>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <template #header>
+      <UISelect v-model="mode" label="툴팁 표시 방식" size="sm" variant="outline" :options="modes" />
+    </template>
+    <Example :tooltip />
+  </PlaygroundExample>
 </template>

@@ -19,7 +19,7 @@ export function hourlyRequests(step: number) {
 <script setup lang="ts">
 import { computed, onMounted, watch } from "vue";
 
-const { running = true } = defineProps<{ running?: boolean }>();
+const { running = true, playbackRate = 1 } = defineProps<{ running?: boolean; playbackRate?: number }>();
 
 const step = defineModel<number>("step", { default: 0 });
 
@@ -40,9 +40,9 @@ const dom = {
 };
 
 onMounted(() => {
-  watch(() => running, (active, _, onCleanup) => {
+  watch([() => running, () => playbackRate], ([active, rate], _, onCleanup) => {
     if (!active) return;
-    const timer = setInterval(() => { step.value++; }, 700);
+    const timer = setInterval(() => { step.value++; }, 700 / rate);
     onCleanup(() => clearInterval(timer));
   }, { immediate: true });
 });
