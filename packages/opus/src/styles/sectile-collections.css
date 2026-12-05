@@ -43,9 +43,12 @@
 
   :where([data-scope="combobox"][data-part="empty"]:not([hidden])) {
     display: block;
+    /* Keep the popup width independent of the empty message. */
+    contain: inline-size;
     padding: var(--ui-space-sm) var(--ui-control-padding-inline);
     color: var(--ui-color-text-muted);
     font-size: var(--ui-font-size-body-sm);
+    overflow-wrap: anywhere;
   }
 
   :where([data-scope="toolbar"][data-part="root"]) {

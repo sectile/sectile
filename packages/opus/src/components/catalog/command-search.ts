@@ -1,4 +1,5 @@
 import { computed, effectScope, getCurrentScope, onScopeDispose, shallowRef, toValue, watch, type Component, type ComputedRef, type EffectScope, type MaybeRefOrGetter } from "vue";
+import { matchesQuery } from "../../utils/search-text";
 import type { DataSnapshot, DataSource, DataValue } from "../headless/data-source";
 import { useDataSource, type DataController } from "../headless/data-source-controller";
 
@@ -94,11 +95,10 @@ export function useCommandPalette<Item extends CommandPaletteItem>(options: Comm
   return computed(() => toValue(options.groups).map(group => {
     if (!group.source) {
       const items = group.items ?? [];
-      const pattern = query.value.toLocaleLowerCase();
       return {
         id: group.id, label: group.label, status: "ready" as const,
-        items: group.filter ? group.filter(query.value, items) : pattern
-          ? items.filter(item => `${item.label} ${item.description ?? ""}`.toLocaleLowerCase().includes(pattern)) : items,
+        items: group.filter ? group.filter(query.value, items) : query.value
+          ? items.filter(item => matchesQuery(`${item.label} ${item.description ?? ""}`, query.value)) : items,
       };
     }
     const reader = readers.value.get(group.id);

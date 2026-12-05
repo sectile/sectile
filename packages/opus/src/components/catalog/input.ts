@@ -5,7 +5,7 @@ import QuantityFieldComposition from "./QuantityFieldComposition.vue";
 import { CheckboxGroupComposition, ListboxComposition, ToggleGroupComposition } from "./selection-composition";
 import { CheckboxTreeComposition } from "./tree-choice-composition";
 
-const comboboxPolicyProps = { matches: true, eligible: true, boundary: sequenceBoundary } as const;
+const comboboxPolicyProps = { eligible: true, boundary: sequenceBoundary } as const;
 export const UICombobox: ClearablePolicyComponent<typeof ComboboxComposition, typeof comboboxPolicyProps> =
   withClearableModel(withPolicyProps(ComboboxComposition, comboboxPolicyProps), null, { clearInput: true });
 export { UIEditable } from "./editable";

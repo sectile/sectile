@@ -5,13 +5,11 @@ const teams = [
   { id: "frontend", label: "프런트엔드" },
   { id: "backend", label: "백엔드" },
 ];
-const matches = (label: string, query: string) => label.includes(query.trim());
 </script>
 
 <template>
   <UICombobox
     :items="teams"
-    :matches="matches"
     label="팀 이름"
     placeholder="팀 이름 검색"
     default-input-value="마케팅"

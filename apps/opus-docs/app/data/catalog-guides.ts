@@ -70,7 +70,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     ],
     api: {
       groups: { description: "그룹마다 고유한 `id`와 표시할 `label`을 지정합니다. 로컬 명령은 `items`로, 원격 결과는 `source`로 전달합니다.", example: "basic-example" },
-      "groups[].items": guideTopic({ description: "항목의 `id`는 그룹 안에서 고유해야 합니다. 기본 필터는 제목과 설명에서 대소문자를 구분하지 않고 검색합니다. `filter`로 문서 번호나 별칭을 검색할 수 있습니다.", example: "command-palette-custom-items" }),
+      "groups[].items": guideTopic({ description: "항목의 `id`는 그룹 안에서 고유해야 합니다. 기본 필터는 제목과 설명에서 대소문자를 구분하지 않고, 한글 초성도 검색합니다. `filter`로 문서 번호나 별칭을 검색할 수 있습니다.", example: "command-palette-custom-items" }),
       "groups[].source": guideTopic({ group: "데이터 소스와 컨트롤러", description: "비어 있지 않은 검색어로 `DataSource`를 조회합니다. `read`가 받는 `signal`을 요청에 전달하면 검색어가 바뀌거나 조회가 중지될 때 이전 요청을 취소할 수 있습니다. 준비한 검색어와 결과는 그룹의 `initial`로 전달합니다.", example: "command-palette-retry" }),
       "v-model": { default: '""', description: "검색 입력의 문자열을 연결합니다. 선택한 항목은 `@select` 이벤트로 받습니다.", example: "basic-example" },
       active: { default: "true", description: "원격 조회를 켜거나 끕니다. `false`면 진행 중인 요청을 취소하며 로컬 명령의 필터는 계속 적용됩니다. 다이얼로그에서는 열림 상태를 연결합니다.", example: "command-palette-dialog" },
@@ -1047,16 +1047,16 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     framed: true,
     title: "검색해서 항목 고르기",
     exampleLinks: {
-      "items": "combobox-icons", "matches": "combobox-empty", "v-model": "combobox-icons",
+      "items": "combobox-icons", "matches": "combobox-async-search", "v-model": "combobox-icons",
       "v-model:input-value": "combobox-input-control", "v-model:open": "combobox-editor",
       "default-input-value": "combobox-empty", "label": "combobox-icons", "placeholder": "combobox-icons",
       "empty-label": "combobox-empty", "#editor": "combobox-editor",
     },
-    description: "검색어를 입력하면 일치하는 옵션을 좁혀 표시합니다. 옵션을 선택하거나 지우기 버튼으로 기존 선택을 비울 수 있습니다.",
+    description: "입력창을 클릭하면 후보 목록이 열립니다. ‘검’이나 ‘ㄱㅈ’을 입력하면 ‘검증’만 남습니다. 지우기 버튼은 기존 선택을 비웁니다.",
     api: {
       "items[].icon": guideTopic({ description: "검색 결과에 표시할 항목 아이콘입니다.", example: "combobox-icons" }),
       items: "검색할 항목마다 고유한 id와 label을 전달합니다. icon은 검색 결과의 항목 이름 앞에 표시합니다.",
-      matches: "항목의 이름과 검색어를 받아 결과에 포함할지 결정합니다. 생략하면 모든 items가 결과에 포함됩니다.",
+      matches: { default: "true", description: "기본값은 이름에서 대소문자를 구분하지 않고 부분 일치와 한글 초성을 검색합니다. 함수를 넘겨 검색 규칙을 바꿀 수 있습니다. 원격 검색처럼 `items`에 결과를 전달할 때는 `false`를 지정합니다. 기본 입력창의 텍스트가 선택한 이름과 같으면 빈 검색어를 사용합니다." },
       "v-model": "선택한 항목의 `id`입니다. 선택이 비어 있으면 `null`입니다.",
       "v-model:input-value": "입력창의 텍스트를 외부 상태에 연결합니다.",
       "v-model:open": "목록의 열린 상태를 외부에서 관리합니다.",
@@ -1072,11 +1072,11 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { section: "examples-2", phase: "examples" },
     ],
     examples: [
-      { id: "combobox-icons", section: "usage-options", title: "검색 결과의 항목 아이콘", description: "`items`의 `icon`은 검색 결과에 표시됩니다. <kbd>↓</kbd>로 목록을 열고 항목을 선택합니다." },
+      { id: "combobox-icons", section: "usage-options", title: "검색 결과의 항목 아이콘", description: "입력창을 클릭하거나 <kbd>↓</kbd>를 누르면 각 후보의 이름 옆에 아이콘이 표시됩니다." },
       { id: "combobox-empty", section: "usage-options", title: "검색 결과가 없을 때", description: "검색 결과가 없으면 empty-label에 지정한 안내가 표시됩니다." },
       { id: "combobox-input-control", section: "usage-options", title: "검색어 지우기", description: "외부 버튼이 선택값과 독립된 검색어만 지웁니다." },
-      { id: "combobox-async-search", section: "examples-2", title: "응답을 기다리는 검색", description: "검색을 연달아 입력해도 마지막 요청의 결과만 표시합니다." },
-      { id: "combobox-editor", section: "examples-2", title: "사용자 편집 요소", description: "#editor 슬롯에 Input을 전달해 검색 편집 동작을 연결합니다." },
+      { id: "combobox-async-search", section: "examples-2", title: "응답을 기다리는 검색", description: "모의 검색 응답을 `items`로 받아 표시합니다. 검색을 연달아 입력해도 마지막 요청의 결과만 표시합니다.", parts: ["matchesQuery"] },
+      { id: "combobox-editor", section: "examples-2", title: "검색 입력 모양 바꾸기", description: "`#editor` 슬롯에 `soft` 스타일의 `UIInput`을 넣어 검색 입력을 교체합니다." },
     ],
   },
   "file-list": {
@@ -1277,7 +1277,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       "selection-mode": "tree-select-multiple", "default-expanded-values": "tree-select-icons",
       "#empty": "tree-select-search-empty",
     },
-    description: "트리에서 하위 항목을 펼치거나 이름으로 검색합니다. 항목을 선택하면 입력창에 선택값의 이름이 표시됩니다.",
+    description: "트리에서 하위 항목을 펼치거나 이름과 한글 초성으로 검색합니다. 항목을 선택하면 입력창에 선택값의 이름이 표시됩니다.",
     api: {
       "nodes[].icon": guideTopic({ description: itemIconDescription, example: "tree-select-icons" }),
       nodes: "id, parentID, 선택 사항인 label과 icon을 전달합니다. 목록에는 아이콘을 표시하고 검색과 선택값에는 label을 사용합니다.",

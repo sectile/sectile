@@ -7,7 +7,6 @@ const environments = [
   { id: "stage", label: "검증" },
   { id: "development", label: "개발" },
 ];
-const matches = (label: string, query: string) => label.toLowerCase().includes(query.trim().toLowerCase());
 </script>
 
 <template>
@@ -15,7 +14,6 @@ const matches = (label: string, query: string) => label.toLowerCase().includes(q
     <UICombobox
       v-model:input-value="query"
       :items="environments"
-      :matches="matches"
       label="실행 환경"
       placeholder="이름으로 검색"
       empty-label="일치하는 환경이 없습니다"

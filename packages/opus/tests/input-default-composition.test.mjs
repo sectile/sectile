@@ -74,6 +74,36 @@ test("a custom combobox editor still has the default results and accessible inpu
   assert.match(html, /role="option"[^>]*>[^]*디자인/);
 });
 
+test("an open combobox shows alternatives alongside the selected label and filters by default", async () => {
+  const props = {
+    items: [{ id: "production", label: "운영" }, { id: "staging", label: "검증" }],
+    modelValue: "production",
+    open: true,
+  };
+  const browsing = await render(UICombobox, { ...props, inputValue: "운영" });
+  assert.match(browsing, /role="option"[^>]*aria-selected="true"[^>]*>[^]*운영/);
+  assert.match(browsing, />검증/);
+
+  const searching = await render(UICombobox, { ...props, inputValue: "ㄱㅈ" });
+  assert.match(searching, />검증/);
+  assert.doesNotMatch(searching, />운영/);
+});
+
+test("combobox accepts a custom search rule or results filtered externally", async () => {
+  const props = {
+    items: [{ id: "production", label: "운영" }, { id: "staging", label: "검증" }],
+    inputValue: "staging",
+    defaultOpen: true,
+  };
+  const custom = await render(UICombobox, { ...props, matches: (_label, query, id) => id === query });
+  assert.match(custom, />검증/);
+  assert.doesNotMatch(custom, />운영/);
+
+  const external = await render(UICombobox, { ...props, matches: false });
+  assert.match(external, />검증/);
+  assert.match(external, />운영/);
+});
+
 test("cascade selection submits the same selected node in the inline and popup layouts", async () => {
   const props = {
     nodes: [{ id: "Korea", parentID: null }, { id: "Seoul", parentID: "Korea" }],
