@@ -400,23 +400,29 @@ test("month and year fields display localized values while keeping their editabl
 });
 
 test("alternate date-time input layouts keep the calendar, time options and named inputs", async () => {
-  const single = await render(UITemporalProvider, { formatting: { locale: "ko-KR-u-hc-h23" } }, () => h(UIDateTimeField, {
+  const formatting = { locale: "ko-KR-u-hc-h23" };
+  const single = await render(UITemporalProvider, { formatting }, () => h(UIDateTimeField, {
     modelValue: dateTime, inputLayout: "combined", picker: true, open: true, name: "appointment",
   }));
   assert.match(single, /<input[^>]+name="appointment"[^>]+value="[^"]*09:30"/);
   assert.equal([...single.matchAll(/<input\b[^>]*type="text"/g)].length, 1);
   assert.equal([...single.matchAll(/role="listbox"/g)].length, 2);
 
-  const range = await render(UITemporalProvider, { formatting: { locale: "ko-KR-u-hc-h23" } }, () => h(UIDateTimeRangeField, {
+  const range = await render(UITemporalProvider, { formatting }, () => h(UIDateTimeRangeField, {
     modelValue: period, inputLayout: "split", picker: true, open: true, name: "booking",
   }));
-  const inputs = [...range.matchAll(/<input\b[^>]*type="text"[^>]*>/g)].map(match => match[0]);
-  assert.equal(inputs.length, 4);
-  assert.match(inputs[0], /name="booking\.start\.date"[^>]+value="2026\. 08\. 22\."/);
-  assert.match(inputs[1], /name="booking\.start\.time"[^>]+value="09:30"/);
-  assert.match(inputs[2], /name="booking\.end\.date"/);
-  assert.match(inputs[3], /name="booking\.end\.time"[^>]+value="17:30"/);
-  assert.ok(inputs.every(input => !/\shidden(?=[\s=>])/.test(input)));
+  const localizedDate = new Intl.DateTimeFormat(formatting.locale, {
+    calendar: "gregory", timeZone: "UTC", year: "numeric", month: "2-digit", day: "2-digit",
+  });
+  const dateText = ({ year, month, day }) => localizedDate.format(Date.UTC(year, month - 1, day));
+  const inputs = renderedElements(range).filter(({ tag, attrs }) => tag === "input" && attrs.get("type") === "text");
+  assert.deepEqual(inputs.map(({ attrs }) => [attrs.get("name"), attrs.get("value")]), [
+    ["booking.start.date", dateText(date)],
+    ["booking.start.time", "09:30"],
+    ["booking.end.date", dateText(endDate)],
+    ["booking.end.time", "17:30"],
+  ]);
+  assert.ok(inputs.every(({ attrs }) => !attrs.has("hidden")));
   assert.equal([...range.matchAll(/role="listbox"/g)].length, 4);
 });
 
