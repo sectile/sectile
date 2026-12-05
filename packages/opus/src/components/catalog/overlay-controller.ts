@@ -1,6 +1,7 @@
 import { computed, getCurrentScope, nextTick, onScopeDispose, shallowRef, type Ref } from "vue";
 import { useActionBinding, type ActionBinding, type ActionSource } from "../headless/action-binding";
 import { startAsyncWork, type AsyncWork } from "../headless/actions";
+import { createAsyncRequestOwner } from "../headless/async-request-owner";
 
 export type OverlayOpenOutcome<Data> =
   | { readonly status: "accepted"; readonly data: Data }
@@ -65,9 +66,8 @@ export interface OverlayController<Input, Data> {
   readonly [overlayRuntime]: OverlayRuntime<Data>;
 }
 
-interface OpenRequest<Data> {
+interface OpenRequestDetails<Data> {
   readonly key: unknown;
-  readonly abort: AbortController;
   readonly outcome: Promise<OverlayOpenOutcome<Data>>;
   readonly finish: (outcome: OverlayOpenOutcome<Data>) => void;
   committing: boolean;
@@ -83,15 +83,9 @@ export function useOverlay<Input, Data>(options: OverlayOptions<Input, Data>): O
   const error = shallowRef<unknown>();
   const closing = shallowRef<{ outcome: Promise<void>; finish: () => void }>();
   const messages = options.messages ?? {};
-  let attempt: OpenRequest<Payload> | undefined;
+  const requests = createAsyncRequestOwner<OpenRequestDetails<Payload>>(details => details.finish({ status: "canceled" }));
   let shownKey: unknown;
   let disposed = false;
-
-  function cancelRequest(request: OpenRequest<Payload> | undefined) {
-    if (!request) return;
-    request.finish({ status: "canceled" });
-    request.abort.abort();
-  }
 
   function finishClose() {
     const close = closing.value;
@@ -102,8 +96,7 @@ export function useOverlay<Input, Data>(options: OverlayOptions<Input, Data>): O
 
   function close(): Promise<void> {
     if (closing.value) return closing.value.outcome;
-    const request = attempt;
-    attempt = undefined;
+    const request = requests.take();
     const current = view.value;
     const port = display.value;
     let finish!: () => void;
@@ -112,13 +105,13 @@ export function useOverlay<Input, Data>(options: OverlayOptions<Input, Data>): O
     feedback.value = undefined;
     error.value = undefined;
     if (current.ready) view.value = { ...current, open: false };
-    cancelRequest(request);
+    request?.cancel();
     if (!current.ready || !port?.available() || !port.presented()) finishClose();
     return outcome;
   }
 
   function failInput(cause: unknown, source?: ActionSource) {
-    if (!attempt && !view.value.open && !closing.value) {
+    if (!requests.current && !view.value.open && !closing.value) {
       const failure: OverlayFeedback = {
         status: "failed", message: messages.error ?? "내용을 불러오지 못했습니다.", source, startedAt: Date.now(),
       };
@@ -141,6 +134,7 @@ export function useOverlay<Input, Data>(options: OverlayOptions<Input, Data>): O
     }
     if (disposed || display.value !== port || !port.available()) return Promise.resolve({ status: "canceled" });
     if (closing.value) return Promise.resolve({ status: "busy" });
+    const attempt = requests.current?.details;
     if (attempt) {
       if (Object.is(attempt.key, key)) return attempt.outcome;
       if (attempt.committing) return Promise.resolve({ status: "busy" });
@@ -148,28 +142,29 @@ export function useOverlay<Input, Data>(options: OverlayOptions<Input, Data>): O
       return Promise.resolve(Object.is(shownKey, key)
         ? { status: "accepted", data: view.value.data } : { status: "busy" });
     }
-    const prior = attempt;
-    let finish!: OpenRequest<Payload>["finish"];
+    let finish!: OpenRequestDetails<Payload>["finish"];
     const outcome = new Promise<OverlayOpenOutcome<Payload>>(resolve => { finish = resolve; });
-    const request = { key, abort: new AbortController(), outcome, finish, committing: false };
-    attempt = request;
+    const details = { key, outcome, finish, committing: false };
+    const { request, previous } = requests.reserve(details);
     error.value = undefined;
-    if (attempt === request) {
+    if (request.isCurrent()) {
       feedback.value = {
         status: "pending", message: messages.loading ?? "불러오는 중…", source, binding, startedAt: Date.now(),
-        cancel: () => { if (attempt === request) void close(); },
+        cancel: () => { if (request.isCurrent()) void close(); },
       };
     }
-    cancelRequest(prior);
+    previous?.cancel();
 
-    void startAsyncWork({ work: options.load, input, signal: request.abort.signal }).outcome.then(async result => {
-      if (attempt !== request) return;
-      if (display.value !== port || !port.available() || result.status === "canceled") {
+    void startAsyncWork({ work: options.load, input, signal: request.signal }).outcome.then(async result => {
+      if (!request.isCurrent()) return;
+      const available = display.value === port && port.available();
+      if (!request.isCurrent()) return;
+      if (!available || result.status === "canceled") {
         void close();
         return;
       }
       if (result.status === "failed") {
-        attempt = undefined;
+        request.release();
         const failure: OverlayFeedback = {
           status: "failed", message: messages.error ?? "내용을 불러오지 못했습니다.", source, binding, startedAt: Date.now(),
           retry: () => { if (feedback.value === failure && port.available()) void start(input, source, binding); },
@@ -179,15 +174,15 @@ export function useOverlay<Input, Data>(options: OverlayOptions<Input, Data>): O
         finish(result);
         return;
       }
-      request.committing = true;
+      details.committing = true;
       shownKey = key;
       feedback.value = undefined;
-      if (attempt === request) view.value = { open: true, ready: true, data: result.result, source };
+      if (request.isCurrent()) view.value = { open: true, ready: true, data: result.result, source };
       await nextTick();
-      if (attempt === request && display.value === port && view.value.open && port.available()) {
-        attempt = undefined;
+      if (!request.isCurrent()) return;
+      if (display.value === port && view.value.open && port.available() && request.release()) {
         finish({ status: "accepted", data: result.result });
-      } else if (attempt === request) {
+      } else if (request.isCurrent()) {
         void close();
       }
     });
@@ -250,7 +245,7 @@ export function useOverlay<Input, Data>(options: OverlayOptions<Input, Data>): O
     },
     availabilityChanged(port) {
       if (display.value !== port || port.available()) return;
-      if (attempt || feedback.value) void close();
+      if (requests.current || feedback.value) void close();
       if (closing.value) finishClose();
     },
   };

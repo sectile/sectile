@@ -1,6 +1,7 @@
 import { computed, getCurrentScope, onScopeDispose, shallowRef } from "vue";
 import type { StateTransitionContext } from "../../component-transitions";
 import { startAsyncWork, type AsyncWork, type AsyncWorkOutcome } from "./actions";
+import { createAsyncRequestOwner } from "./async-request-owner";
 
 export type AsyncActionState<Result> =
   | { readonly status: "idle" | "pending" }
@@ -20,7 +21,7 @@ export function useAsyncAction<Input, Result>(
   onStatusChange?: (context: AsyncActionStatusTransitionContext<Awaited<Result>>) => void,
 ) {
   const state = shallowRef<AsyncActionState<Awaited<Result>>>({ status: "idle" });
-  let active: AbortController | undefined;
+  const requests = createAsyncRequestOwner();
   let disposed = false;
   const disposedReason = () => new DOMException("The action was disposed.", "AbortError");
 
@@ -37,22 +38,19 @@ export function useAsyncAction<Input, Result>(
   }
 
   function cancel(reason: unknown = new DOMException("The operation was aborted.", "AbortError")) {
-    const owner = active;
-    if (!owner) return;
-    active = undefined;
-    owner.abort(reason);
-    if (!active && state.value.status === "pending") update({ status: "idle" }, reason);
+    const request = requests.current;
+    if (!request) return;
+    request.cancel(reason);
+    if (!requests.current && state.value.status === "pending") update({ status: "idle" }, reason);
   }
 
   async function run(input: Input): Promise<AsyncActionOutcome<Awaited<Result>>> {
     if (disposed) return { status: "canceled", reason: disposedReason() };
-    if (active) return { status: "busy" };
-    const owner = new AbortController();
-    active = owner;
+    if (requests.current) return { status: "busy" };
+    const { request } = requests.reserve(undefined);
     update({ status: "pending" });
-    const outcome = await startAsyncWork({ work, input, signal: owner.signal }).outcome;
-    if (active !== owner) return { status: "canceled", reason: owner.signal.reason };
-    active = undefined;
+    const outcome = await startAsyncWork({ work, input, signal: request.signal }).outcome;
+    if (!request.release()) return { status: "canceled", reason: request.signal.reason };
     if (outcome.status === "canceled") update({ status: "idle" }, outcome.reason);
     else update(outcome);
     return outcome;

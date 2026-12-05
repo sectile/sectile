@@ -1,5 +1,6 @@
 import { computed, getCurrentScope, onScopeDispose, shallowRef, toValue, watch, type MaybeRefOrGetter, type Ref } from "vue";
 import { startAsyncWork, type AsyncWorkOutcome } from "./actions";
+import { createAsyncRequestOwner } from "./async-request-owner";
 import type { DataSnapshot, DataSource, DataValue } from "./data-source";
 
 export interface DataController<Query, Result> {
@@ -14,10 +15,9 @@ export interface DataSourceOptions<Query, Result> {
   readonly key?: (query: Query) => string | number;
 }
 
-interface Request<Result> {
-  key: unknown;
-  controller: AbortController;
-  outcome: Promise<AsyncWorkOutcome<Result>>;
+interface RequestDetails<Result> {
+  readonly key: unknown;
+  readonly outcome: Promise<AsyncWorkOutcome<Result>>;
 }
 
 export function useDataSource<Query, Result>(
@@ -29,18 +29,17 @@ export function useDataSource<Query, Result>(
   const restored = (): DataSnapshot<Query, ResultValue> =>
     data ? { status: "ready", query: data.query, data } : { status: "idle" };
   const snapshot = shallowRef(restored());
-  let active: Request<ResultValue> | undefined;
+  const requests = createAsyncRequestOwner<RequestDetails<ResultValue>>();
   let disposed = false;
   let currentSource = toValue(source);
   const abortReason = (message: string) => new DOMException(message, "AbortError");
   const disposedOutcome = () => Promise.resolve({ status: "canceled", reason: abortReason("The source was disposed.") } as const);
 
   function cancel(reason: unknown = abortReason("The request was canceled.")) {
-    const current = active;
+    const current = requests.current;
     if (!current) return;
-    active = undefined;
-    current.controller.abort(reason);
-    if (!active) snapshot.value = restored();
+    current.cancel(reason);
+    if (!requests.current) snapshot.value = restored();
   }
 
   function request(query: Query): Promise<AsyncWorkOutcome<ResultValue>> {
@@ -50,31 +49,28 @@ export function useDataSource<Query, Result>(
       key = options.key ? options.key(query) : query;
     } catch (error) {
       if (disposed) return disposedOutcome();
-      if (!active) snapshot.value = { status: "failed", query, data, error };
+      if (!requests.current) snapshot.value = { status: "failed", query, data, error };
       return Promise.resolve({ status: "failed", error });
     }
     if (disposed) return disposedOutcome();
+    const active = requests.current?.details;
     if (active && Object.is(active.key, key)) return active.outcome;
-    const previous = active;
-    const controller = new AbortController();
     const selected = currentSource;
     let resolve!: (value: AsyncWorkOutcome<ResultValue>) => void;
     const outcome = new Promise<AsyncWorkOutcome<ResultValue>>(done => { resolve = done; });
-    const owner: Request<ResultValue> = { key, controller, outcome };
-    active = owner;
-    previous?.controller.abort(abortReason("The request was replaced."));
-    if (active === owner) snapshot.value = { status: "pending", query, data };
+    const { request: pending, previous } = requests.reserve({ key, outcome });
+    previous?.cancel(abortReason("The request was replaced."));
+    if (pending.isCurrent()) snapshot.value = { status: "pending", query, data };
 
     void startAsyncWork({
       work: (input, context) => selected.read(input, context),
       input: query,
-      signal: controller.signal,
+      signal: pending.signal,
     }).outcome.then(result => {
-      if (active !== owner) {
-        resolve({ status: "canceled", reason: controller.signal.reason });
+      if (!pending.release()) {
+        resolve({ status: "canceled", reason: pending.signal.reason });
         return;
       }
-      active = undefined;
       if (result.status === "succeeded") {
         data = { query, result: result.result };
         snapshot.value = restored();
@@ -95,7 +91,7 @@ export function useDataSource<Query, Result>(
   const stop = watch(() => toValue(source), next => {
     currentSource = next;
     data = undefined;
-    if (active) cancel(abortReason("The source changed."));
+    if (requests.current) cancel(abortReason("The source changed."));
     else snapshot.value = restored();
   }, { flush: "sync" });
 

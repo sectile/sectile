@@ -25,6 +25,29 @@ test("query ownership retains the previous projection but only commits the lates
   assert.deepEqual(source.snapshot.value.data, { query: { term: "b" }, result: [] });
 });
 
+test("an abort listener can replace the new reservation before it starts", async () => {
+  const reads = [];
+  let latest;
+  const source = useDataSource({
+    read(query, { signal }) {
+      reads.push(query);
+      if (query === "first") {
+        signal.addEventListener("abort", () => { latest = source.request("latest"); }, { once: true });
+      }
+      return query;
+    },
+  });
+
+  const first = source.request("first");
+  const replaced = source.request("replaced");
+  assert.ok(latest);
+  assert.deepEqual(reads, ["first", "latest"]);
+  assert.equal((await first).status, "canceled");
+  assert.equal((await replaced).status, "canceled");
+  assert.deepEqual(await latest, { status: "succeeded", result: "latest" });
+  assert.deepEqual(source.snapshot.value.data, { query: "latest", result: "latest" });
+});
+
 test("retry uses the failed input and source replacement discards previous data", async () => {
   const scope = effectScope();
   const error = new Error("offline");
