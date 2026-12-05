@@ -5,13 +5,7 @@ import SwitchThumbExample from "~/components/examples/SwitchThumbExample.vue";
 import thumbSource from "~/components/examples/SwitchThumbExample.vue?example-code&raw";
 import SwitchDefaultExample from "~/components/examples/SwitchDefaultExample.vue";
 import SwitchDefaultExampleSource from "~/components/examples/SwitchDefaultExample.vue?example-code&raw";
-import SwitchDisabledExample from "~/components/examples/SwitchDisabledExample.vue";
-import SwitchDisabledExampleSource from "~/components/examples/SwitchDisabledExample.vue?example-code&raw";
 import SwitchExample from "~/components/examples/SwitchExample.vue";
-import SwitchSizeExample from "~/components/examples/SwitchSizeExample.vue";
-import switchSizeExampleSource from "~/components/examples/SwitchSizeExample.vue?example-code&raw";
-import SwitchReadonlyExample from "~/components/examples/SwitchReadonlyExample.vue";
-import switchReadonlyExampleSource from "~/components/examples/SwitchReadonlyExample.vue?example-code&raw";
 import SwitchFormExample from "~/components/form/SwitchFormExample.vue";
 import formSource from "~/components/form/SwitchFormExampleDemo.vue?example-code&raw";
 
@@ -27,29 +21,9 @@ definePageMeta({
       <SwitchExample />
     </PlaygroundExampleSection>
     <PlaygroundExampleSection id="settings-and-behavior" title="설정과 동작">
-      <PlaygroundExample
-        id="switch-readonly"
-        title="읽기 전용"
-        description="readonly를 지정하면 사용자가 켜짐 상태를 바꿀 수 없습니다."
-        :source="switchReadonlyExampleSource"
-      >
-        <SwitchReadonlyExample />
-      </PlaygroundExample>
       <PlaygroundExample id="switch-default" title="초기값"
-        description="`v-model`에 연결한 상태를 `true`로 시작하면 스위치가 처음부터 켜져 있습니다." :source="SwitchDefaultExampleSource">
+        description="`default-value`를 지정하면 스위치 자체가 관리하는 상태를 켜진 채로 시작합니다." :source="SwitchDefaultExampleSource">
         <SwitchDefaultExample />
-      </PlaygroundExample>
-      <PlaygroundExample id="switch-disabled" title="비활성"
-        description="disabled를 지정한 스위치는 상태 변경 동작을 받지 않습니다." :source="SwitchDisabledExampleSource">
-        <SwitchDisabledExample />
-      </PlaygroundExample>
-      <PlaygroundExample
-        id="switch-size"
-        title="크기"
-        description="size로 입력 컨트롤의 공용 크기를 적용합니다."
-        :source="switchSizeExampleSource"
-      >
-        <SwitchSizeExample />
       </PlaygroundExample>
       <PlaygroundExample
         id="switch-icon"

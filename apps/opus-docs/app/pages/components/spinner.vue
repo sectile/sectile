@@ -1,19 +1,23 @@
 <script setup lang="ts">
+import { ref } from "vue";
 import SpinnerAsyncExample from "~/components/examples/SpinnerAsyncExample.vue";
 import SpinnerAsyncExampleSource from "~/components/examples/SpinnerAsyncExampleDemo.vue?example-code&raw";
-import SpinnerArcExample from "~/components/examples/SpinnerArcExample.vue";
-import arcSource from "~/components/examples/SpinnerArcExample.vue?example-code&raw";
 import SpinnerExample from "~/components/examples/SpinnerExample.vue";
 import spinnerSource from "~/components/examples/SpinnerExample.vue?example-code&raw";
 import SpinnerStatusExample from "~/components/examples/SpinnerStatusExample.vue";
 import statusSource from "~/components/examples/SpinnerStatusExample.vue?example-code&raw";
-import SpinnerWaveExample from "~/components/examples/SpinnerWaveExample.vue";
-import waveSource from "~/components/examples/SpinnerWaveExample.vue?example-code&raw";
 
 definePageMeta({
   title: "Spinner",
   description: "완료 시점을 알 수 없는 작업이 진행 중임을 표시합니다.",
 });
+
+const variants = [
+  { value: "spoke", label: "방사형" },
+  { value: "wave", label: "웨이브" },
+  { value: "arc", label: "원호형" },
+] as const;
+const variant = ref<string | null>("spoke");
 </script>
 
 <template>
@@ -21,29 +25,16 @@ definePageMeta({
     <PlaygroundExampleSection id="usage" title="기본 사용법">
       <PlaygroundExample
         id="spinner-example"
-        title="단독 표시"
-        description="스피너를 단독으로 쓸 때는 label로 진행 상태의 이름을 지정합니다."
+        title="진행 표시 모양 바꾸기"
+        description="방사형, 웨이브, 원호형을 같은 위치에서 비교합니다. 단독으로 표시할 때는 label로 진행 상태의 이름을 지정합니다."
         :source="spinnerSource"
       >
-        <SpinnerExample />
-      </PlaygroundExample>
-    </PlaygroundExampleSection>
-    <PlaygroundExampleSection id="settings-and-behavior" title="설정과 동작">
-      <PlaygroundExample
-        id="spinner-wave"
-        title="웨이브"
-        description="`variant`를 `wave`로 지정하면 버튼에 쓰이는 막대형 로딩 표시를 사용할 수 있습니다."
-        :source="waveSource"
-      >
-        <SpinnerWaveExample />
-      </PlaygroundExample>
-      <PlaygroundExample
-        id="spinner-arc"
-        title="원호형"
-        description="목록이나 표를 그대로 보여주면서 데이터를 다시 불러올 때 사용할 수 있습니다."
-        :source="arcSource"
-      >
-        <SpinnerArcExample />
+        <template #header>
+          <PlaygroundExampleControl v-slot="{ labelId }" label="표시 모양">
+            <UISelect v-model="variant" :options="variants" :aria-labelledby="labelId" :clearable="false" size="sm" />
+          </PlaygroundExampleControl>
+        </template>
+        <SpinnerExample :variant="variants.find(option => option.value === variant)?.value" />
       </PlaygroundExample>
     </PlaygroundExampleSection>
     <PlaygroundExampleSection id="examples" title="실전 예제">

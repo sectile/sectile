@@ -28,7 +28,7 @@ const { bindings: form } = defineFormHandlers({
 
 <template>
   <UIForm v-bind="form">
-    <UIFormField label="화면 밀도" name="density">
+    <UIFormField label="화면 밀도" name="density" description="항목 사이의 간격을 고릅니다.">
       <UISelect v-model="density" :options="options" clearable />
     </UIFormField>
     <div class="example-actions example-actions--column-gap-md">

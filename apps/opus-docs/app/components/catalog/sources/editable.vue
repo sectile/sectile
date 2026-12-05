@@ -1,5 +1,5 @@
 <script lang="ts">
-export const initialValue = "11월 정산 배포";
+export const initialValue = "제목 없음";
 </script>
 
 <script setup lang="ts">
@@ -12,13 +12,13 @@ const readonly = defineModel<boolean>("readonly", { default: false });
 const submitOnBlur = defineModel<boolean>("submitOnBlur", { default: false });
 
 const attributes = computed(() => ({
-  label: "배포 이름",
-  placeholder: "예: 11월 정산 배포",
+  label: "이름",
+  placeholder: "이름 입력",
   readonly: readonly.value || undefined,
   submitOnBlur: submitOnBlur.value || undefined,
 }));
 </script>
 
 <template>
-  <UIEditable v-model="text" v-bind="attributes" />
+  <p>이름 <UIEditable v-model="text" v-bind="attributes" /></p>
 </template>

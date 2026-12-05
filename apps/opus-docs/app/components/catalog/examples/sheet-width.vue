@@ -8,7 +8,7 @@ const block = ref(true);
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
-      <UISwitch v-model="block" variant="outline" size="sm" label="가용 너비 채우기" />
+      <UISwitch v-model="block" variant="outline" size="sm" label="화면 너비 채우기" />
     </template>
     <Example v-model:block="block" />
   </PlaygroundExample>

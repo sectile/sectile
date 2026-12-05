@@ -13,7 +13,8 @@ const disabled = ref(false);
 </script>
 
 <template>
-  <PlaygroundExample id="radio-example" title="한 항목 선택" description="options로 선택지를 전달합니다. 읽기 전용과 전체 그룹 비활성을 설정해 선택 동작을 비교할 수 있습니다." wide :source="source">
+  <PlaygroundExample id="radio-example" title="한 항목 선택"
+    description="가로 배치에서는 <kbd>←</kbd>와 <kbd>→</kbd>로 이동합니다. 읽기 전용과 전체 그룹 비활성을 켜서 선택 동작도 비교할 수 있습니다." wide :source="source">
     <template #header>
       <UISwitch variant="outline" v-model="horizontal" size="sm" label="가로 배치" />
       <UISwitch variant="outline" v-model="readonly" size="sm" label="readonly" />

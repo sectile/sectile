@@ -1,11 +1,11 @@
 <template>
   <UISheet side="bottom" swipe-to-dismiss>
-    <UISheetTrigger>보기 설정 열기</UISheetTrigger>
+    <UISheetTrigger>끌어서 닫는 시트 열기</UISheetTrigger>
     <UISheetOverlay />
     <UISheetContent>
       <UISheetHandle />
-      <UISheetTitle>보기 설정</UISheetTitle>
-      <UISheetDescription>손잡이를 아래로 끌어 창을 닫을 수 있습니다.</UISheetDescription>
+      <UISheetTitle>손잡이로 닫기</UISheetTitle>
+      <UISheetDescription>손잡이를 화면 아래쪽으로 끌어 보세요.</UISheetDescription>
       <UISheetClose>닫기</UISheetClose>
     </UISheetContent>
   </UISheet>

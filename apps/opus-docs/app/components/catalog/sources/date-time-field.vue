@@ -11,5 +11,5 @@ const value = ref<DateTimeValue | null>({
 </script>
 
 <template>
-  <UIDateTimeField label="시작 일시" v-model="value" clearable :readonly="readonly" />
+  <UIDateTimeField label="시작 일시" v-model="value" picker clearable :readonly="readonly" />
 </template>

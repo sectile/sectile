@@ -16,6 +16,7 @@ const range = ref<DateTimeRange | null>({
     precision="minute"
     start-label="시작 일시"
     end-label="종료 일시"
+    picker
     clearable
     :readonly="readonly"
   />

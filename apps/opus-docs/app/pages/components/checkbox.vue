@@ -1,16 +1,12 @@
 <script setup lang="ts">
 import CheckboxIconExample from "~/components/examples/CheckboxIconExample.vue";
 import iconSource from "~/components/examples/CheckboxIconExample.vue?example-code&raw";
-import CheckboxReadonlyExample from "~/components/examples/CheckboxReadonlyExample.vue";
-import CheckboxReadonlyExampleSource from "~/components/examples/CheckboxReadonlyExample.vue?example-code&raw";
 import CheckboxIndicatorExample from "~/components/examples/CheckboxIndicatorExample.vue";
 import CheckboxIndicatorExampleSource from "~/components/examples/CheckboxIndicatorExample.vue?example-code&raw";
 import CheckboxExample from "~/components/examples/CheckboxExample.vue";
 import CheckboxSelectAllExample from "~/components/examples/CheckboxSelectAllExample.vue";
 import selectAllSource from "~/components/examples/CheckboxSelectAllExample.vue?example-code&raw";
 import CheckboxIndeterminateExample from "~/components/examples/CheckboxIndeterminateExample.vue";
-import CheckboxDisabledExample from "~/components/examples/CheckboxDisabledExample.vue";
-import disabledSource from "~/components/examples/CheckboxDisabledExample.vue?example-code&raw";
 import CheckboxFormExample from "~/components/form/CheckboxFormExample.vue";
 import formSource from "~/components/form/CheckboxFormExampleDemo.vue?example-code&raw";
 
@@ -31,18 +27,6 @@ definePageMeta({
         title="혼합 상태"
         description="indeterminate 상태에서는 체크 표시 대신 가로선이 표시됩니다."
       />
-      <PlaygroundExample
-        id="checkbox-disabled"
-        title="비활성"
-        description="disabled를 지정하면 사용자가 체크 상태를 바꿀 수 없습니다."
-        :source="disabledSource"
-      >
-        <CheckboxDisabledExample />
-      </PlaygroundExample>
-      <PlaygroundExample id="checkbox-readonly" title="읽기 전용"
-        description="readonly를 지정하면 현재 체크 상태를 읽을 수 있고 사용자 입력으로 상태를 바꿀 수 없습니다." :source="CheckboxReadonlyExampleSource">
-        <CheckboxReadonlyExample />
-      </PlaygroundExample>
       <PlaygroundExample
         id="checkbox-icon"
         title="체크박스 라벨 아이콘"

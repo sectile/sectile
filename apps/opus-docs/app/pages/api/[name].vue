@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { docsTopicPages } from "~/data/docs-navigation";
-import { guideExampleLabel } from "~/data/guide-example-labels";
+import { guideExampleLink } from "~/data/guide-example-labels";
 import { publicApiDeclaration, publicApiPath, publicApiSlug, resolveApiTypes } from "~/data/public-api";
 import { catalogExampleLinks } from "~/data/catalog-example-sections";
 import { items, load, types } from "#build/docs-public-api.js";
@@ -27,7 +27,7 @@ const sections = computed(() => {
   function withLabel(member: typeof members[number], label: string) {
     const note = member.guideNote;
     const example = note?.example ?? (note && catalogExampleLinks(note.guide)[note.name]);
-    return { member, label, example: note && example ? { guide: note.guide, id: example } : undefined };
+    return { member, label, example: note && example ? guideExampleLink(note.guide, example) : undefined };
   }
   const models = new Set(members.filter(member => member.name.startsWith("@update:")).map(member => member.name.slice(8)));
   const groups = [
@@ -97,8 +97,8 @@ const relatedTypes = computed(() => resolveApiTypes(types, [
           <template #default>
             <div v-if="member.guideNote?.default !== undefined" class="docs-api__default">기본값 <code>{{ member.guideNote.default }}</code></div>
             <p v-if="member.description"><DocsInlineText :text="member.description" /></p>
-            <UIAnchor v-if="example" :to="{ path: `/components/${example.guide}`, hash: `#${example.id}` }">
-              {{ guideExampleLabel(example.guide, example.id) }}
+            <UIAnchor v-if="example" data-guide-example-link :to="example.to">
+              {{ example.label }}
             </UIAnchor>
           </template>
         </DocsReferenceRow>

@@ -2,12 +2,12 @@
 import { ref } from "vue";
 import Example from "./sources/command-palette.vue";
 
-const draft = ref("");
+const selected = ref("선택한 명령 없음");
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
-    <Example v-model:draft="draft" />
-    <template #footer><output aria-label="답변 초안">{{ draft }}</output></template>
+    <Example v-model:selected="selected" />
+    <template #footer><output>{{ selected }}</output></template>
   </PlaygroundExample>
 </template>

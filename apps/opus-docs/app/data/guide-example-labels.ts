@@ -9,7 +9,13 @@ function exampleTitle(slug: string, id: string) {
   return layout?.layout === slug ? layout.title : standaloneExampleTitles[slug]?.[id];
 }
 
-export function guideExampleLabel(slug: string, id: string) {
-  const title = exampleTitle(slug, id);
-  return title ? `${title} 예제` : "예제 보기";
+export function guideExampleLink(slug: string, reference: string) {
+  const [guideOrID = "", remoteID] = reference.split("#", 2);
+  const guide = remoteID === undefined ? slug : guideOrID;
+  const id = remoteID ?? guideOrID;
+  const title = exampleTitle(guide, id);
+  return {
+    to: { path: `/components/${guide}`, hash: `#${id}` },
+    label: title ? `${title} 예제` : "예제 보기",
+  };
 }

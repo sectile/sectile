@@ -12,7 +12,8 @@ const readonly = ref(false);
 </script>
 
 <template>
-  <PlaygroundExample id="checkbox-example" title="기본 선택" description="v-model로 체크 상태를 연결합니다." :source="source">
+  <PlaygroundExample id="checkbox-example" title="체크 상태 바꾸기"
+    description="체크 상태를 바꾼 뒤 읽기 전용과 비활성을 각각 켜서 클릭과 키보드 동작을 비교합니다." :source="source">
     <template #header>
       <UISwitch variant="outline" v-model="disabled" size="sm" label="disabled" />
       <UISwitch variant="outline" v-model="readonly" size="sm" label="readonly" />

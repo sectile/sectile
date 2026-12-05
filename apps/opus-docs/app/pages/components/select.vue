@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import SelectIconExample from "~/components/select/SelectIconExample.vue";
 import iconSource from "~/components/select/SelectIconExample.vue?example-code&raw";
-import SelectReadonlyExample from "~/components/examples/SelectReadonlyExample.vue";
-import SelectReadonlyExampleSource from "~/components/examples/SelectReadonlyExample.vue?example-code&raw";
 import SelectTypeaheadExample from "~/components/examples/SelectTypeaheadExample.vue";
 import SelectTypeaheadExampleSource from "~/components/examples/SelectTypeaheadExample.vue?example-code&raw";
 import SelectFormExample from "~/components/form/SelectFormExample.vue";
@@ -18,8 +16,6 @@ import SelectItemExample from "~/components/select/SelectItemExample.vue";
 import itemSource from "~/components/select/SelectItemExample.vue?example-code&raw";
 import SelectItemMarkerExample from "~/components/select/SelectItemMarkerExample.vue";
 import markerSource from "~/components/select/SelectItemMarkerExample.vue?example-code&raw";
-import SelectFieldExample from "~/components/select/SelectFieldExample.vue";
-import fieldSource from "~/components/select/SelectFieldExample.vue?example-code&raw";
 import SelectTriggerExample from "~/components/select/SelectTriggerExample.vue";
 import triggerSource from "~/components/select/SelectTriggerExampleDemo.vue?example-code&raw";
 import SelectValueExample from "~/components/select/SelectValueExample.vue";
@@ -52,10 +48,6 @@ const appearanceExamples = [
       >
         <SelectDisabledOptionExample />
       </PlaygroundExample>
-      <PlaygroundExample id="select-readonly" title="읽기 전용 선택값"
-        description="현재 선택을 표시합니다. 트리거를 눌러도 값을 바꾸는 목록은 열리지 않습니다." :source="SelectReadonlyExampleSource">
-        <SelectReadonlyExample />
-      </PlaygroundExample>
       <PlaygroundExample id="select-typeahead" title="입력한 글자로 항목 탐색"
         description="목록을 열고 글자를 입력하면 해당 글자로 시작하는 항목으로 이동합니다." :source="SelectTypeaheadExampleSource">
         <SelectTypeaheadExample />
@@ -76,18 +68,10 @@ const appearanceExamples = [
       >
         <SelectContentScrollExample />
       </PlaygroundExample>
-      <PlaygroundExample
-        id="select-field"
-        title="필드 라벨"
-        description="UIFormField 안에 배치하면 라벨과 도움말이 연결됩니다. 라벨을 눌러 선택 목록을 열 수 있습니다."
-        :source="fieldSource"
-      >
-        <SelectFieldExample />
-      </PlaygroundExample>
       <SelectFormExample
         id="select-form"
         title="선택값 제출"
-        description="폼을 제출하면 필드에 연결한 이름으로 선택값을 읽습니다."
+        description="FormField의 라벨을 눌러 선택 목록을 열고 항목을 고릅니다. 폼을 제출하면 필드 이름으로 선택값을 읽습니다."
         :source="formSource"
       />
     </PlaygroundExampleSection>

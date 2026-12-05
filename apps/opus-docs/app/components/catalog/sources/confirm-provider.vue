@@ -1,5 +1,5 @@
 <script lang="ts">
-export const drafts = ["8월 정산 초안", "9월 정산 초안"];
+export const drafts = ["첫 번째 항목", "두 번째 항목"];
 </script>
 
 <script setup lang="ts">
@@ -12,7 +12,7 @@ const rows = computed(() => drafts.filter(draft => !removedIDs.value.includes(dr
 
 const remove = createConfirmAction<{ row: string; event: MouseEvent }>({
   createRequest: ({ row, event }) => ({
-    title: "초안을 삭제할까요?",
+    title: "항목을 삭제할까요?",
     description: `${row} 항목이 목록에서 사라집니다.`,
     trigger: event.currentTarget instanceof HTMLElement ? event.currentTarget : null,
   }),
@@ -31,7 +31,7 @@ const remove = createConfirmAction<{ row: string; event: MouseEvent }>({
           <UIButton size="sm" variant="outline" :label="`${row} 삭제`" @click="remove(confirm, { row, event: $event })">삭제</UIButton>
         </li>
       </ul>
-      <p v-else>남은 초안이 없습니다.</p>
+      <p v-else>남은 항목이 없습니다.</p>
     </template>
     <template #dialog="{ open, request, accept, cancel }">
       <UIAlertDialog :open="open" :title="request.title" :description="request.description"

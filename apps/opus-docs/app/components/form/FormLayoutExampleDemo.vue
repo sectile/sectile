@@ -176,7 +176,7 @@ const { bindings: textForm } = defineFormHandlers({
           <UICombobox :size="fieldSize" :items="channelItems" placeholder="이름으로 검색" clearable />
         </UIFormField>
         <UIFormField name="baseRegion" label="목록에서 지역 선택">
-          <UICascadeList :size="fieldSize" :nodes="locations" default-value="seoul" :column-labels="['국가', '도시']" />
+          <UICascadeSelect inline :size="fieldSize" :nodes="locations" default-value="seoul" :column-labels="['국가', '도시']" />
         </UIFormField>
         <UIFormField name="shippingRegion" label="배송 지역">
           <UICascadeSelect :size="fieldSize" :nodes="locations" :column-labels="['국가', '도시']" placeholder="도시 선택" />

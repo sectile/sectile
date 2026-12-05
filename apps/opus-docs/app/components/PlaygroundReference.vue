@@ -2,7 +2,7 @@
 import { ArrowRight } from "@lucide/vue";
 import { computed } from "vue";
 import { referenceBlocks, type ReferenceRow } from "~/data/catalog-reference";
-import { guideExampleLabel } from "~/data/guide-example-labels";
+import { guideExampleLink } from "~/data/guide-example-labels";
 import { publicApiPath, publicApiSlug, resolveGuideMember } from "~/data/public-api";
 import { items as publicApiItems, load } from "#build/docs-public-api.js";
 
@@ -35,7 +35,16 @@ const sections = computed(() => [
   { id: "api" as const, title: "주요 API", entries: documentedApi.value ?? props.api },
 ].filter(section => section.entries.length).map(section => ({
   ...section,
-  blocks: referenceBlocks(section.entries, section.id, props.component),
+  blocks: referenceBlocks(section.entries, section.id, props.component).map(block => ({
+    ...block,
+    groups: block.groups.map(group => ({
+      ...group,
+      entries: group.entries.map(entry => ({
+        ...entry,
+        exampleLink: entry.example ? guideExampleLink(slug.value, entry.example) : undefined,
+      })),
+    })),
+  })),
 })));
 
 function loadDeclarations() {
@@ -80,8 +89,8 @@ function loadDeclarations() {
                 class="playground-reference__api-link" :to="publicApiPath(publicApiSlug(entry.anchor ?? entry.name))">
                 <span>API 레퍼런스</span><ArrowRight aria-hidden="true" />
               </UIAnchor>
-              <UIAnchor v-if="entry.example" class="playground-reference__example" :to="{ path: route.path, hash: `#${entry.example}` }">
-                <span>{{ guideExampleLabel(slug, entry.example) }}</span><ArrowRight aria-hidden="true" />
+              <UIAnchor v-if="entry.exampleLink" class="playground-reference__example" data-guide-example-link :to="entry.exampleLink.to">
+                <span>{{ entry.exampleLink.label }}</span><ArrowRight aria-hidden="true" />
               </UIAnchor>
             </DocsReferenceRow>
           </dl>

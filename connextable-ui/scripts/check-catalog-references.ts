@@ -1,7 +1,7 @@
 import { readdir, readFile, stat } from "node:fs/promises";
 import { catalog } from "../apps/docs/app/data/catalog.ts";
 import { arrangeCatalogExamples } from "../apps/docs/app/data/catalog-example-sections.ts";
-import { catalogGuides } from "../apps/docs/app/data/catalog-guides.ts";
+import { catalogExampleSourcePath, catalogGuides } from "../apps/docs/app/data/catalog-guides.ts";
 import { catalogNavigation, relatedComponents } from "../apps/docs/app/data/catalog-navigation.ts";
 import { componentNavigation, docsPagePaths, docsSection, docsSections, docsTopicNavigation, docsTopicPages, layoutNavigation } from "../apps/docs/app/data/docs-navigation.ts";
 import { layoutExamples } from "../apps/docs/app/data/layout-examples.ts";
@@ -65,6 +65,20 @@ const exampleIDs = new Set(Object.values(catalogGuides).flatMap(guide => guide.e
 for (const id of exampleFiles) if (!exampleIDs.has(id)) failures.push(`Unlisted example file ${id}.vue`);
 for (const id of exampleIDs) if (!exampleFiles.has(id)) failures.push(`Missing example file ${id}.vue`);
 
+const sourceExamples = new Map<string, string>();
+for (const { slug } of catalog) {
+  const guide = catalogGuides[slug];
+  const basic = { id: "basic-example", sourceFile: guide?.sourceFile, preview: `${slug}.vue` };
+  const detailed = (guide?.examples ?? []).map(example => ({ ...example, preview: `examples/${example.id}.vue` }));
+  for (const { id, preview, sourceFile } of [basic, ...detailed]) {
+    const source = catalogExampleSourcePath(preview, sourceFile);
+    const example = `${slug}#${id}`;
+    const registered = sourceExamples.get(source);
+    if (registered) failures.push(`Example source ${source} is registered for ${registered} and ${example}`);
+    else sourceExamples.set(source, example);
+  }
+}
+
 let checkedExamples = 0;
 let checkedParts = 0;
 let checkedInitialExamples = 0;
@@ -85,6 +99,32 @@ function exportedFile(path: string) {
 
 function readPage(path: string) {
   return readFile(exportedFile(path === "/" ? "/index.html" : `${path}.html`), "utf8");
+}
+
+const exampleHeadings = new Map<string, Map<string, string>>();
+
+async function checkExampleLinks(path: string, html: string) {
+  for (const [, tag = "", content = ""] of html.matchAll(/(<a\b[^>]*\bdata-guide-example-link\b[^>]*>)([\s\S]*?)<\/a>/g)) {
+    const href = /\shref="([^"]+)"/.exec(tag)?.[1];
+    if (!href) throw new Error("example link has no href");
+    const target = new URL(href, new URL(path, origin));
+    if (target.origin !== origin.origin || !target.pathname.startsWith(componentPath)
+      || !routes.has(target.pathname.slice(componentPath.length)) || !target.hash) throw new Error(`invalid example link ${href}`);
+    const id = decodeURIComponent(target.hash.slice(1));
+    let titles = exampleHeadings.get(target.pathname);
+    if (!titles) {
+      const page = target.pathname === path ? html : (await readPage(target.pathname)).replace(shadowTemplate, "");
+      titles = new Map([...page.matchAll(/<h[23]\b[^>]*\sid="([^"]+)"[^>]*>([^<]*)<\/h[23]>/g)]
+        .map(([, heading, title]) => [heading!, title!.trim()]));
+      exampleHeadings.set(target.pathname, titles);
+    }
+    const title = titles.get(id);
+    const label = content.replace(/<!--[\s\S]*?-->|<[^>]+>/g, "").trim();
+    if (!title || label !== `${title} 예제`) {
+      failures.push(`${path} example link ${href} has the label "${label}" for the heading "${title}"`);
+    }
+    checkedExamples++;
+  }
 }
 
 function checkGuidePreviews(path: string, html: string, destinations: readonly string[]) {
@@ -386,22 +426,7 @@ async function check(slug: string) {
       checkedParts++;
     }
 
-    const headingTitles = new Map([...html.matchAll(/<h[23]\b[^>]*\sid="([^"]+)"[^>]*>([^<]*)<\/h[23]>/g)]
-      .map(([, id, title]) => [id, title]));
-    for (const [, tag = "", content = ""] of html.matchAll(/(<a\s[^>]*\bplayground-reference__example\b[^>]*>)([\s\S]*?)<\/a>/g)) {
-      const href = /\shref="([^"]+)"/.exec(tag)?.[1];
-      if (!href) throw new Error("example link has no href");
-      const target = new URL(href, new URL(path, origin));
-      if (target.pathname !== path || !target.hash) throw new Error(`invalid example link ${href}`);
-      const id = decodeURIComponent(target.hash.slice(1));
-      expectAnchor(id, "example link");
-      const title = headingTitles.get(id);
-      const label = /<span\b[^>]*>([^<]*)<\/span>/.exec(content)?.[1]?.trim();
-      if (!title || label !== `${title.trim()} 예제`) {
-        failures.push(`${path} example link #${id} has the label "${label}" for the heading "${title}"`);
-      }
-      checkedExamples++;
-    }
+    await checkExampleLinks(path, html);
   } catch (error) {
     failures.push(`${path} ${String(error)}`);
   }
@@ -413,6 +438,7 @@ async function checkApi(entry: { item: PublicApiItem; detail: PublicApiDetail })
   try {
     const html = await readPage(path);
     checkDocumentShell(path, html);
+    await checkExampleLinks(path, html);
     const rendered = new Map([...html.matchAll(/data-api-name="([^"]+)"[^>]*>[\s\S]*?<\/dt><dd\b[^>]*>([\s\S]*?)<\/dd>/g)]
       .map(([, name, body]) => [name!, body!]));
     const codeSections = new Map([...html.matchAll(/<section\b[^>]*\baria-labelledby="(import|signature)"[^>]*>([\s\S]*?)<\/section>/g)]

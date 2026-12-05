@@ -10,14 +10,11 @@ const files = defineModel<readonly File[]>("files", { default: () => [sampleFile
 
 const variant = defineModel<string | null>("variant", { default: "compact" });
 
-const preview = defineModel<boolean>("preview", { default: false });
-
 const clearable = defineModel<boolean>("clearable", { default: true });
 
 const attributes = computed(() => ({
   label: "첨부 파일",
   variant: variants.find(value => value === variant.value),
-  preview: preview.value || undefined,
   clearable: clearable.value ? undefined : false,
 }));
 </script>

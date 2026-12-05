@@ -1,16 +1,13 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
-import Example, { shipments } from "../sources/command-palette-dialog.vue";
+import { ref } from "vue";
+import Example from "../sources/command-palette-dialog.vue";
 
-const filter = ref<ShipmentStatus>();
-const visibleCount = computed(() => shipments.filter(shipment => !filter.value || shipment.status === filter.value).length);
-
-type ShipmentStatus = (typeof shipments)[number]["status"];
+const selected = ref("선택한 명령 없음");
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
-    <Example v-model:filter="filter" />
-    <template #footer><output>{{ filter ?? "전체 배송" }} {{ visibleCount }}건</output></template>
+    <Example v-model:selected="selected" />
+    <template #footer><output>{{ selected }}</output></template>
   </PlaygroundExample>
 </template>

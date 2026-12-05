@@ -8,5 +8,5 @@ const value = ref<TimeValue | null>({ hour: 9, minute: 30, second: 0, millisecon
 </script>
 
 <template>
-  <UITimeField label="시작 시각" v-model="value" clearable :readonly="readonly" />
+  <UITimeField label="시각" v-model="value" picker clearable :readonly="readonly" />
 </template>
