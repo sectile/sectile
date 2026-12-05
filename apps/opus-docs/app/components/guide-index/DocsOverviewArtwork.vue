@@ -53,7 +53,7 @@ const sortOptions = [{ value: "updated", label: "최근 수정순" }, { value: "
   padding: 0 var(--overview-feature-padding) var(--ui-space-md);
 }
 
-.docs-overview-artwork__switch {
+.docs-overview-artwork__controls > .docs-overview-artwork__switch {
   flex: none;
   inline-size: max-content;
   padding-block: 0;
