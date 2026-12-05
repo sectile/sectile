@@ -45,7 +45,8 @@ export default defineComponent({
       const scrollable = state && Object.values(state.atEdge).some(edge => !edge);
       return h("div", { class: "ui-overlay-panel-sections" }, [
         ...decorations,
-        h("div", { class: "ui-overlay-panel-sections__header" }, heading),
+        h("div", { class: ["ui-overlay-panel-sections__header", slots.close && "ui-overlay-panel-sections__header--with-close"] },
+          slots.close ? [h("div", { class: "ui-overlay-panel-sections__heading" }, heading), slots.close()] : heading),
         h(UIScrollArea, { ref: scroll, class: "ui-overlay-panel-sections__scroll", fade: true, tabindex: scrollable ? 0 : -1 }, {
           default: () => h("div", { class: "ui-overlay-panel-sections__body" }, body),
         }),
@@ -79,9 +80,22 @@ export default defineComponent({
 }
 
 .ui-overlay-panel-sections__header,
+.ui-overlay-panel-sections__heading,
 .ui-overlay-panel-sections__body {
   display: flow-root;
   overflow-wrap: anywhere;
+}
+
+.ui-overlay-panel-sections__header--with-close {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--ui-space-sm);
+}
+
+.ui-overlay-panel-sections__heading > :first-child {
+  min-block-size: var(--ui-control-height-small);
+  align-content: center;
 }
 
 .ui-overlay-panel-sections__header,
@@ -91,6 +105,6 @@ export default defineComponent({
 
 :is(.ui-overlay-panel-sections__header, .ui-overlay-panel-sections__footer):empty { display: none; }
 
-:is(.ui-overlay-panel-sections__header, .ui-overlay-panel-sections__body) > :first-child { margin-block-start: 0; }
-:is(.ui-overlay-panel-sections__header, .ui-overlay-panel-sections__body) > :last-child { margin-block-end: 0; }
+:is(.ui-overlay-panel-sections__header, .ui-overlay-panel-sections__heading, .ui-overlay-panel-sections__body) > :first-child { margin-block-start: 0; }
+:is(.ui-overlay-panel-sections__header, .ui-overlay-panel-sections__heading, .ui-overlay-panel-sections__body) > :last-child { margin-block-end: 0; }
 </style>

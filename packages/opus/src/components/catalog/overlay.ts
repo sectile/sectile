@@ -17,6 +17,7 @@ import { UITooltip as Tooltip } from "./tooltip"
 import { withOverlayAnchor, withOverlayTrigger } from "./overlay-trigger";
 import { withAnimatedOverlayPart } from "./overlay-motion-part";
 import { withOverlayLayerPart } from "./overlay-layer-style";
+import { PopoverPanel, type PopoverCloseButtonOptions } from "./popover-content";
 
 type PopupPart<Attrs extends HTMLAttributes = HTMLAttributes, Slots = object> = new () =>
   Omit<ComponentPublicInstance, "$props" | "$slots" | "$el"> & {
@@ -83,7 +84,7 @@ export const UIPopover: typeof Popover = /* @__PURE__ */ scopeOverlayComponent(P
 export const UIPopoverTrigger = /* @__PURE__ */ scopeOverlayComponent(popupButton(withOverlayTrigger(popover.PopoverTrigger)), publicComponents.PopoverTrigger)
 export const UIPopoverAnchor = /* @__PURE__ */ scopeOverlayComponent(popupPart(withOverlayAnchor(popover.PopoverAnchor)), publicComponents.PopoverAnchor)
 export const UIPopoverContent = /* @__PURE__ */ scopeOverlayComponent(
-  popupPart<HTMLAttributes, { actions?(): VNodeChild }>(withAnimatedOverlayPart(popover.PopoverContent, { panel: true })),
+  popupPart<HTMLAttributes & PopoverCloseButtonOptions, { actions?(): VNodeChild }>(PopoverPanel),
   publicComponents.PopoverContent,
 )
 export const UIPopoverTitle = /* @__PURE__ */ scopeOverlayComponent(popupPart(popover.PopoverTitle), publicComponents.PopoverTitle)

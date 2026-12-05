@@ -2,14 +2,14 @@
 import { ref } from "vue";
 import Example from "../sources/popover-stay-open.vue";
 
-const closeOnOutside = ref(false);
+const dismissible = ref(false);
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
-      <UISwitch v-model="closeOnOutside" variant="outline" size="sm" label="바깥 클릭으로 닫기" />
+      <UISwitch v-model="dismissible" variant="outline" size="sm" label="바깥 클릭과 Escape로 닫기" />
     </template>
-    <Example v-model:close-on-outside="closeOnOutside" />
+    <Example v-model:dismissible="dismissible" />
   </PlaygroundExample>
 </template>

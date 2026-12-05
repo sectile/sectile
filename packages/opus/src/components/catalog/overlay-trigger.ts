@@ -2,10 +2,12 @@ import { computed, defineComponent, h, inject, mergeProps, provide, shallowRef, 
 import { actionFeedback, type ActionSource } from "../headless/action-binding";
 import { actionElement, createDOMActionSource } from "../headless/action-source";
 import type { OverlayFeedback } from "./overlay-controller";
+import type { usePopoverHover } from "./popover-hover";
 
 interface OverlayTriggerScope {
   readonly feedback: Readonly<Ref<OverlayFeedback | undefined>>;
   readonly anchor: Ref<HTMLElement | undefined>;
+  readonly hover?: ReturnType<typeof usePopoverHover>;
   currentTrigger(): HTMLElement | undefined;
   claimTrigger(): ActionSource | undefined;
   defaultTrigger(): ActionSource | undefined;
@@ -16,7 +18,7 @@ interface OverlayTriggerScope {
 
 const triggerScope: InjectionKey<OverlayTriggerScope> = Symbol("OverlayTriggerScope");
 
-export function provideOverlayTriggerScope(feedback: OverlayTriggerScope["feedback"]) {
+export function provideOverlayTriggerScope(feedback: OverlayTriggerScope["feedback"], hover?: OverlayTriggerScope["hover"]) {
   let captured: { source: ActionSource; target: HTMLElement } | undefined;
   const candidates = new Map<ActionSource, () => HTMLElement | undefined>();
   const anchor = shallowRef<HTMLElement>();
@@ -24,6 +26,7 @@ export function provideOverlayTriggerScope(feedback: OverlayTriggerScope["feedba
   const scope: OverlayTriggerScope = {
     feedback,
     anchor,
+    hover,
     currentTrigger() {
       if (!count.value && !captured) return;
       if (captured?.target.isConnected) return captured.target;
@@ -55,6 +58,10 @@ export function provideOverlayTriggerScope(feedback: OverlayTriggerScope["feedba
   return scope;
 }
 
+export function useOverlayHover() {
+  return inject(triggerScope, undefined)?.hover;
+}
+
 export function withOverlayTrigger(part: Component, feedbackCapable = false) {
   return defineComponent({
     inheritAttrs: false,
@@ -76,14 +83,26 @@ export function withOverlayTrigger(part: Component, feedbackCapable = false) {
         else scope?.unregister(source);
       }
 
+      function capture(element: EventTarget | null) {
+        const current = actionElement(element as Element | null);
+        if (!current) return;
+        target = current;
+        scope?.capture(source, current);
+      }
+
       return () => h(part, scope ? mergeProps(attrs, {
         ref: element,
         onClickCapture(event: MouseEvent) {
-          const current = actionElement(event.currentTarget as Element);
-          if (!current) return;
-          target = current;
-          scope.capture(source, current);
+          scope.hover?.activateTrigger();
+          capture(event.currentTarget);
         },
+        ...(scope.hover ? {
+          onPointerenter(event: PointerEvent) {
+            const element = event.currentTarget;
+            scope.hover?.enterTrigger(event, () => capture(element));
+          },
+          onPointerleave: scope.hover.leaveTrigger,
+        } : {}),
       }) : attrs, slots);
     },
   });

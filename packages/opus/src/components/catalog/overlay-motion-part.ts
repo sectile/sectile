@@ -27,14 +27,16 @@ export function withAnimatedOverlayPart<Part extends Component>(
       return () => {
         const styled = frame ? mergeProps({ style: ownerStyle.value }, attrs) : attrs;
         if (usesAsChild(attrs)) return h(part, styled, slots);
+        const { panelClose, ...contentSlots } = slots;
         const bindings = frame ? { ...styled, "data-ui-overlay-positioner": "" } : styled;
         return withDirectives(h(part, bindings, frame ? {
-          ...slots,
+          ...contentSlots,
           default: (state: unknown) => h("div", {
             ...roleAttributes("overlay-surface", "root"), ref: display,
             class: ["ui-overlay-part-frame", panel && "ui-overlay-part-frame--panel"],
           }, panel ? [h(OverlayPanelSections, null, {
             default: () => slots.default?.(state),
+            ...(panelClose ? { close: panelClose } : {}),
             ...(slots.actions ? { footer: () => h("div", { class: "ui-overlay-panel-sections__actions" }, slots.actions?.(state)) } : {}),
           })] : slots.default?.(state)),
         } : slots), [[bind]]);

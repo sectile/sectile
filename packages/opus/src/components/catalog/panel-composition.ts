@@ -1,12 +1,13 @@
 import { AlertDialogDescription, AlertDialogOverlay, AlertDialogPortal, AlertDialogRoot, AlertDialogTitle, AlertDialogTrigger, type AlertDialogRootProps } from "@sectile/vue/alert-dialog";
 import { DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle, DialogTrigger, type DialogInteractOutsideHandler, type DialogRootProps, type DialogRootSlotProps, type PopupCloseReason } from "@sectile/vue/dialog";
 import { DrawerDescription, DrawerHandle, DrawerOverlay, DrawerPortal, DrawerRoot, DrawerTitle, DrawerTrigger, type DrawerRootProps } from "@sectile/vue/drawer";
-import { PopoverArrow, PopoverContent, PopoverDescription, PopoverPortal, PopoverRoot, PopoverTitle, PopoverTrigger, type PopoverRootProps } from "@sectile/vue/popover";
+import { PopoverArrow, PopoverDescription, PopoverPortal, PopoverRoot, PopoverTitle, PopoverTrigger, type PopoverRootProps } from "@sectile/vue/popover";
 import { useHostActive } from "@sectile/vue/host-provider";
 import { computed, defineComponent, h, mergeProps, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, type Component, type PropType, type VNodeChild } from "vue";
 import type { ComponentEventListeners } from "../../component-events";
 import UIButton from "../button/UIButton.vue";
 import { controlFlag } from "../control-attrs"
+import { useControlValue } from "../control-model";
 import { actionSourceElement } from "../headless/action-source";
 import UIAlertDialogContent from "./UIAlertDialogContent.vue";
 import UIDialogContent from "./UIDialogContent.vue";
@@ -15,12 +16,19 @@ import UISheetContent from "./UISheetContent.vue";
 import OverlayFeedbackRegion from "./OverlayFeedbackRegion.vue";
 import { OverlayLayerScope, withOverlayLayerPart } from "./overlay-layer-style";
 import { forwardOverlayEvents, type OverlayRootListeners, type OverlayEvents } from "./overlay-events";
-import { withAnimatedOverlayPart } from "./overlay-motion-part";
+import { PopoverPanel, type PopoverCloseButtonOptions } from "./popover-content";
+import { usePopoverHover } from "./popover-hover";
 import { provideOverlayTriggerScope, withOverlayTrigger } from "./overlay-trigger";
 import { overlayRuntime, type OverlayController, type OverlayFeedbackState } from "./overlay-controller";
 
 type PanelOptions = { title?: string; description?: string; triggerLabel?: string; triggerIcon?: Component; panelClass?: string };
 type ClosablePanel = { showClose?: boolean; closeLabel?: string };
+type PopoverOptions = PopoverRootProps & PopoverCloseButtonOptions & {
+  dismissible?: boolean;
+  mode?: "click" | "hover";
+  openDelay?: number;
+  closeDelay?: number;
+};
 type MovablePanel = { movable?: boolean; moveLabel?: string; rememberPosition?: boolean };
 type PanelEvents = ComponentEventListeners<OverlayEvents & { "update:open": [open: boolean] }>;
 type PanelReady<Data> = { ready: true; data: Data } | { ready: false; data: undefined };
@@ -100,7 +108,18 @@ function withPanelComposition<Props>(root: Component, parts: {
       const mounted = ref(false);
       const hostActive = useHostActive();
       const runtime = computed(() => controller.value?.[overlayRuntime]);
-      const trigger = provideOverlayTriggerScope(computed(() => runtime.value?.feedback.value));
+      const popover = parts.content === PopoverPanel;
+      const popoverOpen = popover ? useControlValue(() => controlFlag(attrs.open),
+        controlFlag(attrs.defaultOpen ?? attrs["default-open"]) ?? false, value => emit("update:open", value)) : undefined;
+      const hover = popoverOpen && usePopoverHover({
+        enabled: () => attrs.mode === "hover" && !controlFlag(attrs.disabled),
+        open: () => props.controller ? controller.value?.open.value ?? false : popoverOpen.value.value,
+        openDelay: () => Number(attrs.openDelay ?? attrs["open-delay"] ?? 0),
+        closeDelay: () => Number(attrs.closeDelay ?? attrs["close-delay"] ?? 180),
+        requestOpen: () => { void requestChange(true); },
+        requestClose: () => { void close(); },
+      });
+      const trigger = provideOverlayTriggerScope(computed(() => runtime.value?.feedback.value), hover);
       let admitted = false;
       let beforeOpen: HTMLElement | undefined;
       let rootKey = 0;
@@ -162,7 +181,10 @@ function withPanelComposition<Props>(root: Component, parts: {
       expose({ requestClose: () => { void close(); } });
 
       function requestChange(value: boolean) {
-        if (!props.controller) return emit("update:open", value);
+        if (!props.controller) {
+          if (popoverOpen) return popoverOpen.set(value);
+          return emit("update:open", value);
+        }
         const current = runtime.value;
         if (!current) return;
         return value ? current.trigger.invoke(trigger.claimTrigger() ?? trigger.defaultTrigger()) : close();
@@ -184,7 +206,7 @@ function withPanelComposition<Props>(root: Component, parts: {
         const current = runtime.value;
         const view = current?.view.value;
         const { open: _open, defaultOpen: _defaultOpen, "default-open": _defaultOpenKebab, ...controlled } = attrs;
-        const attributes = props.controller ? {
+        const attributes: Readonly<Record<string, unknown>> = props.controller ? {
           ...controlled,
           open: view?.open ?? false,
           ...(positioning() && view?.open && preparationAnchor.value ? { anchor: preparationAnchor.value } : {}),
@@ -192,17 +214,25 @@ function withPanelComposition<Props>(root: Component, parts: {
           restoreFocusTarget: focusReturnCandidate(attrs.restoreFocusTarget ?? attrs["restore-focus-target"])
             ?? focusReturnCandidate(actionSourceElement(view?.ready ? view.source : undefined, "focusTarget"))
             ?? beforeOpen,
-        } : attrs;
+        } : popoverOpen ? { ...controlled, open: popoverOpen.value.value } : attrs;
 
         const {
           showClose, "show-close": showCloseKebab, closeLabel, "close-label": closeLabelKebab,
+          closeButton, "close-button": closeButtonKebab, dismissible,
+          mode, openDelay: _openDelay, "open-delay": _openDelayKebab, closeDelay: _closeDelay, "close-delay": _closeDelayKebab,
           movable, moveLabel, "move-label": moveLabelKebab, rememberPosition, "remember-position": rememberPositionKebab,
           size, block, ...bindings
         } = attributes;
+        const dismissOnEscapeOrOutside = popover ? controlFlag(dismissible) : undefined;
+        const dismissalDefaults = dismissOnEscapeOrOutside === undefined ? {} : {
+          closeOnEscape: dismissOnEscapeOrOutside,
+          closeOnInteractOutside: dismissOnEscapeOrOutside,
+        };
         const inline = bindings.presentation === "inline";
         const decorate = parts.sheet ? controlFlag(bindings.swipeToDismiss ?? bindings["swipe-to-dismiss"]) : true;
         const panelProps = parts.sheet ? { size, block: controlFlag(block) } : {
-          showClose: showClose === undefined && showCloseKebab === undefined ? undefined : controlFlag(showClose ?? showCloseKebab),
+          ...(popover ? { closeButton: controlFlag(closeButton ?? closeButtonKebab) }
+            : { showClose: controlFlag(showClose ?? showCloseKebab) }),
           closeLabel: closeLabel ?? closeLabelKebab,
           ...(parts.movable ? {
             movable: controlFlag(movable),
@@ -224,7 +254,12 @@ function withPanelComposition<Props>(root: Component, parts: {
             admitted = false;
             current?.afterClose(port);
           },
-        }, forward(bindings)), {
+        }, forward({ ...(mode === "hover" && hover?.byHover.value ? {
+          autoFocus: controlFlag(attrs.autoFocus ?? attrs["auto-focus"]) ?? false,
+          restoreFocus: controlFlag(attrs.restoreFocus ?? attrs["restore-focus"]) ?? hover.focusInPanel.value,
+          restoreFocusTarget: attrs.restoreFocusTarget ?? attrs["restore-focus-target"] ?? trigger.currentTrigger(),
+        } : {}),
+          ...dismissalDefaults, ...bindings })), {
           default: (state: DialogRootSlotProps) => {
             if (state.presentation?.phase === "active") admitted = true;
             const ready = !props.controller || view?.ready === true;
@@ -276,7 +311,7 @@ export const UIDrawer = withPanelComposition<DrawerRootProps & ClosablePanel>(Dr
 export const UISheet = withPanelComposition<DrawerRootProps & { size?: "sm" | "md" | "lg"; block?: boolean }>(DrawerRoot, {
   ...drawerParts, content: UISheetContent, decoration: DrawerHandle, sheet: true,
 });
-export const UIPopover: AsyncPanelComponent<PopoverRootProps> = withPanelComposition<PopoverRootProps>(PopoverRoot, {
-  trigger: PopoverTrigger, portal: PopoverPortal, content: withAnimatedOverlayPart(PopoverContent, { panel: true }), decoration: PopoverArrow,
+export const UIPopover: AsyncPanelComponent<PopoverOptions> = withPanelComposition<PopoverOptions>(PopoverRoot, {
+  trigger: PopoverTrigger, portal: PopoverPortal, content: PopoverPanel, decoration: PopoverArrow,
   title: PopoverTitle, description: PopoverDescription, positioned: true,
 });

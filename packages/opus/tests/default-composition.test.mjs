@@ -11,6 +11,7 @@ import {
   DateTimeField as UIDateTimeField, DateTimeRangeField as UIDateTimeRangeField,
   Dialog, DialogContent, DialogDescription, DialogTitle,
   Form as UIForm, FormField as UIFormField, Input as UIInput, Listbox as UIListbox, RangeCalendar as UIRangeCalendar, Rating as UIRating,
+  Popover, PopoverContent, PopoverTitle,
   Ruler as UIRuler,
   Select as UISelect, Stepper as UIStepper, TemporalProvider as UITemporalProvider, TimeField as UITimeField, TimeRangeField as UITimeRangeField, ToggleButton as UIToggleButton, Toolbar as UIToolbar, ToolbarItem as UIToolbarItem,
   Sheet, SheetContent, SheetHandle, SheetTitle,
@@ -191,6 +192,46 @@ test("fractional rulers include a major tick when the end lies on the interval",
   const elements = renderedElements(html);
   const units = elements.filter(({ tag, text }) => tag === "span" && text === "mm");
   assert.equal(units.length, 1);
+test("a popover adds a labeled close button beside its title when requested", async () => {
+  const title = "Activity log";
+  async function composed(options) {
+    const context = {};
+    await renderToString(createSSRApp({
+      render: () => h(HostProvider, { portalTarget: "#popover-layer" }, () => h(Popover, {
+        defaultOpen: true, position: false, title, ...options,
+      }, { body: () => h("p", "Some activity") })),
+    }), context);
+    assert.ok(context.teleports?.["#popover-layer"]);
+    return context.teleports["#popover-layer"];
+  }
+  const findClose = elements => elements.find(({ tag, attrs }) => tag === "button" && attrs.get("data-part") === "close");
+  for (const options of [{}, { closeButton: false }]) {
+    const html = await composed(options);
+    assert.ok(html.includes(title));
+    assert.equal(findClose(renderedElements(html)), undefined);
+  }
+
+  const explicit = await render(Popover, { defaultOpen: true, position: false }, () =>
+    h(PopoverContent, { closeButton: true, closeLabel: "Close activity" }, () => [
+      h(PopoverTitle, null, () => title), h("p", "Some activity"),
+    ]));
+  for (const [html, label] of [[await composed({ "close-button": "" }), "닫기"], [explicit, "Close activity"]]) {
+    const elements = renderedElements(html);
+    const heading = elements.find(({ attrs }) => attrs.get("data-part") === "title");
+    const close = findClose(elements);
+    assert.equal(close?.attrs.get("aria-label"), label);
+    assert.ok(heading);
+    assert.equal(close.parent, heading.parent?.parent);
+    assert.equal(elements.find(({ tag, text }) => tag === "p" && text === "Some activity")?.text, "Some activity");
+  }
+
+  const custom = await render(Popover, { defaultOpen: true, position: false }, () =>
+    h(PopoverContent, { asChild: true, closeButton: true }, () => h("section", "Custom content")));
+  const elements = renderedElements(custom);
+  assert.ok(elements.some(({ tag, attrs }) => tag === "section" && attrs.get("role") === "dialog"));
+  assert.equal(findClose(elements), undefined);
+});
+
   assert.equal(elements.find(({ attrs }) => attrs.get("role") === "img")?.attrs.get("aria-describedby"), units[0].attrs.get("id"));
 
   const custom = await render(UIRuler, { ...props, formatLabel: value => `Value ${value}` });

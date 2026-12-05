@@ -99,7 +99,7 @@ const directPorts = {
   OverlayMotionSurface: { overlay: ["prop:open", "prop:trackAnchor", "prop:motion", "expose:retarget"] },
   Pagination: { collection: ["prop:total", "prop:modelValue", "prop:itemsPerPage"] },
   PinInput: { form: [...model, "prop:transition"] },
-  Popover: { action: prepared, overlay: popup },
+  Popover: { action: prepared, overlay: [...popup, "prop:mode"] },
   Primitive: { host: ["prop:elementRef", "expose:element"] },
   Progress: { status: ["prop:value", "prop:max", "slot:value"] },
   QuantityField: { form: [...model, "prop:displayUnit", "prop:onCommit"] },
