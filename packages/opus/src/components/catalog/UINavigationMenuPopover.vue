@@ -35,6 +35,7 @@ const props = defineProps<{
   current?: string;
   disabledItems?: readonly string[];
   disabled?: boolean;
+  unmountOnExit?: boolean;
 }>();
 const emit = defineEmits<{ invoke: [id: string] }>();
 const open = defineModel<boolean>("open", { default: false });
@@ -170,6 +171,7 @@ const popoverHandlers = defineComponentHandlers(PopoverRoot, {
 
 <template>
   <PopoverRoot
+    :unmount-on-exit="props.unmountOnExit"
     :open="displayed && !!anchorTarget"
     :anchor="anchorTarget"
     :label="active?.label ?? label"

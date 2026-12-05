@@ -24,7 +24,7 @@ const Suggestions = withAnimatedOverlayPart(ComboboxContent);
 type Instance = InstanceType<typeof ComboboxRoot>;
 type ComboboxItemOption = ComboboxRootProps["items"][number] & { readonly icon?: Component };
 type ComboboxMatches = boolean | NonNullable<NonNullable<ComboboxRootProps["policies"]>["matches"]>;
-type DefaultProps = { id?: string; name?: string; form?: string; required?: boolean; placeholder?: string; emptyLabel?: string; size?: ControlSize; matches?: ComboboxMatches };
+type DefaultProps = { id?: string; name?: string; form?: string; required?: boolean; placeholder?: string; emptyLabel?: string; size?: ControlSize; matches?: ComboboxMatches; unmountOnExit?: boolean };
 type ComboboxSlots = { editor?(state: { size: ControlSize }): VNodeChild };
 type Events = { "select": [context: ValueEventContext<string>] };
 type ComboboxWithDefaults = new () => Omit<Instance, "$props" | "$slots" | "$emit"> & {
@@ -46,6 +46,7 @@ export const ComboboxComposition = defineComponent({
     policies: Object as PropType<ComboboxRootProps["policies"]>,
     open: { type: Boolean, default: undefined },
     defaultOpen: Boolean,
+    unmountOnExit: Boolean,
   },
   emits: { "update:open": (_open: boolean) => true },
   slots: Object as SlotsType<ComboboxSlots>,
@@ -98,7 +99,7 @@ export const ComboboxComposition = defineComponent({
           return [
             slots.editor ? h(CustomEditor, editorAttrs, () => slots.editor?.({ size: props.size }))
               : h(SearchInput, { ...input, ...editorAttrs, placeholder: props.placeholder ?? "검색 또는 선택" }),
-            h(Suggestions, null, () => [
+            h(Suggestions, { unmountOnExit: props.unmountOnExit, contentOpen: state.open }, () => [
               h(ComboboxResults, null, {
                 default: ({ items }: ComboboxResultsSlotProps) => items.map(({ id, label }) => {
                   const icon = itemsByID.value.get(id)?.icon;

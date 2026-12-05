@@ -10,6 +10,7 @@ type ComposedAccordion = new () => Omit<AccordionInstance, "$props" | "$slots"> 
   $props: Omit<AccordionInstance["$props"], "items" | "asChild"> & {
     items: readonly (string | Section)[];
     headingLevel?: HeadingLevel;
+    unmountOnExit?: boolean;
   };
   $slots: { panel?(state: { item: Section }): VNodeChild };
 };
@@ -20,6 +21,7 @@ export const UIAccordion = defineComponent({
   props: {
     items: { type: Array as PropType<readonly (string | Section)[]>, required: true },
     headingLevel: { type: Number as PropType<HeadingLevel>, default: 3 },
+    unmountOnExit: Boolean,
   },
   setup(props, { attrs, slots }) {
     return () => {
@@ -27,7 +29,7 @@ export const UIAccordion = defineComponent({
       return h(AccordionRoot as Component, { ...attrs, asChild: false, items: items.map(item => item.value) }, {
         default: () => items.map(item => h(AccordionItem, { key: item.value, value: item.value, disabled: item.disabled }, () => [
           h(AccordionHeader, { as: `h${props.headingLevel}` }, () => h(UIAccordionTrigger, { icon: item.icon }, () => item.label)),
-          h(UIAccordionContent, null, () => slots.panel ? slots.panel({ item }) : item.description),
+          h(UIAccordionContent, { unmountOnExit: props.unmountOnExit }, () => slots.panel ? slots.panel({ item }) : item.description),
         ])),
       });
     };

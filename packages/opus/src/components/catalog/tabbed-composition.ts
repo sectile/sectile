@@ -1,11 +1,13 @@
 import { StepperContent, StepperList, StepperNext, StepperPrevious, StepperRoot, StepperStep, type StepperActionSlotProps } from "@sectile/vue/stepper";
-import { TabsContent, TabsList, TabsRoot, TabsTrigger, type TabsRootSlotProps } from "@sectile/vue/tabs";
-import { defineComponent, h, type Component, type PropType, type SlotsType, type VNodeChild } from "vue";
+import { TabsContent, TabsList, TabsRoot, TabsTrigger, type TabsContentSlotProps, type TabsRootSlotProps } from "@sectile/vue/tabs";
+import { defineComponent, h, shallowRef, type Component, type ComponentPublicInstance, type PropType, type SlotsType, type VNodeChild } from "vue";
 import { forwardComponentEvents, omitComponentListeners, valueEvent, type ReplaceEventListeners, type ValueEventContext } from "../../component-events";
 import type { TransitionHandler } from "../../component-transitions";
 import { createHighlightTransition, type HighlightTransitions } from "../selection/selection-options";
 import { interactionStyleAttributes } from "../../style/interaction-state";
 import UIButton from "../button/UIButton.vue";
+import { useExitContent } from "../exit-content";
+import { actionElement } from "../headless/action-source";
 import { controlRecipe, controlSizeProp, type ControlSize } from "../control-recipes";
 import UIItemIcon from "../UIItemIcon.vue";
 import { renderSegmentLabel, UISelectionThumb } from "../selection/selection-thumb";
@@ -31,9 +33,23 @@ type ComposedTabs<Root extends TabbedRoot> = new () => Omit<InstanceType<Root>, 
     label?: string;
     size?: ControlSize;
     transition?: TransitionHandler<HighlightTransitions>;
+    unmountOnExit?: boolean;
   } & (Root extends typeof StepperRoot ? object : DocumentProps);
   $slots: PanelSlots & (Root extends typeof StepperRoot ? NextLabelSlot : DocumentSlots);
 };
+
+const TabbedPanel = defineComponent({
+  inheritAttrs: false,
+  props: { part: { type: Object as PropType<Component>, required: true }, unmountOnExit: Boolean },
+  setup(props, { attrs, slots }) {
+    const panel = shallowRef<HTMLElement>();
+    const renderBody = useExitContent(() => props.unmountOnExit, () => panel.value);
+    function register(instance: Element | ComponentPublicInstance | null) { panel.value = actionElement(instance); }
+    return () => h(props.part, { ...attrs, ref: register }, {
+      default: ({ selected }: TabsContentSlotProps) => renderBody(selected) ? slots.default?.() : undefined,
+    });
+  },
+});
 
 function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
   list: Component;
@@ -48,6 +64,7 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
       items: { type: Array as PropType<readonly (string | TabbedItem)[]>, required: true },
       size: controlSizeProp,
       transition: Function as PropType<TransitionHandler<HighlightTransitions>>,
+      unmountOnExit: Boolean,
     },
     slots: Object as SlotsType<PanelSlots & NextLabelSlot & DocumentSlots>,
     setup(props, { attrs, slots }) {
@@ -90,8 +107,9 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
               parts.thumb && h(UISelectionThumb, { items, value: state.value }),
             ]),
             ...(documentTabs && !items.length ? [h("div", { class: "ui-document-tabs__empty" }, [slots.empty?.()])] : []),
-            ...items.map(item => h(parts.content, {
+            ...items.map(item => h(TabbedPanel, {
               key: item.value, value: item.value, class: documentTabs ? "ui-document-tabs__panel" : undefined,
+              part: parts.content, unmountOnExit: props.unmountOnExit,
             }, () => [
               slots.panel ? slots.panel({ item }) : item.description && h("p", item.description),
               parts.actions && h(StepperPrevious, { asChild: true }, () => h(UIButton, { size: props.size ?? "sm", variant: "ghost" }, () => "이전")),

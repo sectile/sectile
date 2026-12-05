@@ -23,6 +23,7 @@ export function renderTreeChoiceRows<ID extends string>(options: {
   item: Component;
   group: Component;
   disclosure: Component;
+  unmountOnExit?: boolean;
   label(id: ID): string;
   renderLabel?(id: ID, label: string): VNodeChild;
   icon?(id: ID): Component | undefined;
@@ -46,6 +47,7 @@ export function renderTreeChoiceRows<ID extends string>(options: {
       options.afterLabel?.(id),
     ]);
     if (!branch) return [row];
-    return [row, h(options.group, { key: `group:${id}`, for: id }, () => renderTreeChoiceRows(options, id))];
+    return [row, h(options.group, { key: `group:${id}`, for: id, unmountOnExit: options.unmountOnExit },
+      () => renderTreeChoiceRows(options, id))];
   });
 }

@@ -1,18 +1,23 @@
 <script setup lang="ts">
 import { AccordionContent, type AccordionContentProps } from "@sectile/vue/accordion";
+import { useTemplateRef } from "vue";
 import { useAppearanceMotion } from "../appearance-motion";
+import { useExitContent } from "../exit-content";
+import { actionElement } from "../headless/action-source";
 
-const { forcePresent = true, ...props } = defineProps<AccordionContentProps>();
-const motion = useAppearanceMotion(() => !forcePresent);
+const { forcePresent = true, unmountOnExit = false, ...props } = defineProps<AccordionContentProps & { unmountOnExit?: boolean }>();
+const panel = useTemplateRef("panel");
+const renderBody = useExitContent(() => unmountOnExit, () => actionElement(panel.value));
+const motion = useAppearanceMotion(() => unmountOnExit || !forcePresent);
 </script>
 
 <template>
   <AccordionContent v-if="props.asChild" v-bind="props" :force-present="forcePresent" v-slot="state">
     <slot v-bind="state" />
   </AccordionContent>
-  <AccordionContent v-else v-bind="{ ...props, ...motion }" :force-present="forcePresent" v-slot="state" class="ui-expandable-content">
+  <AccordionContent v-else ref="panel" v-bind="{ ...props, ...motion }" :force-present="forcePresent && !unmountOnExit" v-slot="state" class="ui-expandable-content">
     <div class="ui-expandable-clip">
-      <div class="ui-expandable-body"><slot v-bind="state" /></div>
+      <div v-if="renderBody(state.open)" class="ui-expandable-body"><slot v-bind="state" /></div>
     </div>
   </AccordionContent>
 </template>

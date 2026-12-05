@@ -37,6 +37,7 @@ const props = withDefaults(defineProps<Omit<TreeSelectRootProps<ID>, "nodes" | "
   eligible?: (id: NoInfer<ID>) => boolean;
   selectable?: (id: NoInfer<ID>, leaf: boolean) => boolean;
   closeOnSelect?: boolean;
+  unmountOnExit?: boolean;
 }>(), {
   position: true,
   open: undefined,
@@ -65,7 +66,8 @@ const treeSelectRecipe = defineRecipe({
 });
 
 const rootProps = computed(() => {
-  const { clearable: _clearable, clearLabel: _clearLabel, placeholder: _placeholder, size: _size, eligible, selectable, closeOnSelect, ...nativeProps } = props;
+  const { clearable: _clearable, clearLabel: _clearLabel, placeholder: _placeholder, size: _size,
+    unmountOnExit: _unmountOnExit, eligible, selectable, closeOnSelect, ...nativeProps } = props;
   return definedControlAttrs({
     ...nativeProps,
     policies: definedControlAttrs({ eligible, selectable, closeOnSelect }),
@@ -225,7 +227,7 @@ defineExpose({
         :placeholder="props.placeholder ?? '검색 또는 선택'"
         :selected="state.value.length > 0"
       />
-      <TreeSelectPopup>
+      <TreeSelectPopup :unmount-on-exit="props.unmountOnExit" :content-open="state.open">
         <Rows v-if="state.getChildren(null).length" :state="state" />
         <div v-else-if="!state.pending && (state.query || $slots.empty)" role="status">
           <slot name="empty" :query="state.query"><p>검색 결과가 없습니다.</p></slot>

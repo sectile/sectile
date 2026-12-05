@@ -1,6 +1,6 @@
 import { ContextMenuContent, ContextMenuRoot, ContextMenuTrigger, MenuButtonContent, MenuButtonRoot, MenuRoot, MenuSeparator, MenuSubContent, MenubarRoot, type MenuRootProps, type MenuRootSlotProps } from "@sectile/vue/menu";
 import type { ContextMenuOpenOptions, ContextMenuRootExpose } from "@sectile/vue/context-menu";
-import { defineComponent, h, mergeProps, shallowRef, type Component, type ComponentPublicInstance, type PropType, type VNodeChild } from "vue"
+import { defineComponent, h, mergeProps, provide, shallowRef, type Component, type ComponentPublicInstance, type InjectionKey, type PropType, type VNodeChild } from "vue"
 import type { RouteLocationRaw } from "vue-router";
 import { forwardComponentEvents, valueEvent, type ReplaceEventListeners, type ValueEventContext } from "../../component-events";
 import { hasCustomControlContent } from "../control-attrs"
@@ -12,9 +12,16 @@ import UIMenuPanels from "./UIMenuPanels.vue"
 import { actionElement, provideCollectionActions, type CollectionActions } from "./collection-actions";
 import { withAnimatedOverlayPart } from "./overlay-motion-part";
 
-export const UIMenuButtonContent = withAnimatedOverlayPart(MenuButtonContent)
-export const UIContextMenuContent = withAnimatedOverlayPart(ContextMenuContent)
-export const UIMenuSubContent = withAnimatedOverlayPart(MenuSubContent)
+export const menuUnmountOnExit: InjectionKey<() => boolean> = Symbol("MenuUnmountOnExit");
+export const UIMenuButtonContent = withAnimatedOverlayPart(MenuButtonContent, { unmountKey: menuUnmountOnExit });
+export const UIContextMenuContent = withAnimatedOverlayPart(ContextMenuContent, { unmountKey: menuUnmountOnExit });
+export const UIMenuSubContent = withAnimatedOverlayPart(MenuSubContent, {
+  unmountKey: menuUnmountOnExit,
+  isOpen(state, attrs) {
+    const menu = state as MenuRootSlotProps;
+    return menu.open && menu.openPath.includes(String(attrs.for));
+  },
+});
 
 type Command = MenuRootProps["items"][number] & {
   readonly label?: string;
@@ -34,6 +41,7 @@ type ComposedMenu<Root extends MenuRootComponent> = new () => Omit<InstanceType<
     items: readonly Command[];
     triggerLabel?: string;
     actions?: CollectionActions;
+    unmountOnExit?: boolean;
   } & (Root extends typeof MenuButtonRoot ? { triggerIcon?: Component; size?: ControlSize }
     : Root extends typeof MenubarRoot ? { size?: ControlSize } : object);
   $slots: InstanceType<Root>["$slots"] & { trigger?: (state: MenuRootSlotProps) => VNodeChild };
@@ -52,8 +60,10 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
       triggerIcon: [Object, Function] as PropType<Component>,
       size: controlSizeProp,
       actions: Object as PropType<CollectionActions>,
+      unmountOnExit: Boolean,
     },
     setup(props, { attrs: rawAttrs, expose, slots }) {
+      provide(menuUnmountOnExit, () => props.unmountOnExit);
       const bindingsFor = policyBindings(rawAttrs, menuPolicyProps);
       const actions = provideCollectionActions(() => props.actions, Boolean(parts.trigger));
       const invoke = (value: string) => actions.invoke(value);

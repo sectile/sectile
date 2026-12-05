@@ -13,7 +13,7 @@ import { UICheckboxTreeGroup, UITreeViewGroup } from "./tree-groups";
 type LabeledTreeRoot<Root> = Root extends abstract new (...args: never[]) => infer Instance
   ? Instance extends { $props: infer Props }
     ? new () => Omit<Instance, "$props" | "$slots"> & {
-      $props: Omit<Props, "asChild"> & { nodes: readonly LabeledTreeNode[]; size?: ControlSize } &
+      $props: Omit<Props, "asChild"> & { nodes: readonly LabeledTreeNode[]; size?: ControlSize; unmountOnExit?: boolean } &
         (Root extends typeof CheckboxTreeRoot ? FormControlProps : object);
       $slots: { item?(state: { id: string; label: string }): VNodeChild };
     }
@@ -29,7 +29,7 @@ function createTreeChoice<Root extends typeof CheckboxTreeRoot | typeof TreeView
     name,
     inheritAttrs: false,
     __sectileFormLabelMode: root === CheckboxTreeRoot ? "labelledby" : undefined,
-    props: { size: controlSizeProp },
+    props: { size: controlSizeProp, unmountOnExit: Boolean },
     setup(props, { attrs, slots, expose }) {
       const handle = shallowRef<{ element?: HTMLElement | null; focus?(options?: FocusOptions): void }>();
       const nodes = () => attrs.nodes as readonly LabeledTreeNode[];
@@ -52,6 +52,7 @@ function createTreeChoice<Root extends typeof CheckboxTreeRoot | typeof TreeView
       return () => {
         const content = { default: () => renderTreeChoiceRows({
           ...parts,
+          unmountOnExit: props.unmountOnExit,
           label: id => byID.value.get(id)?.label ?? id,
           renderLabel: (id, label) => slots.item?.({ id, label }),
           icon: id => byID.value.get(id)?.icon,

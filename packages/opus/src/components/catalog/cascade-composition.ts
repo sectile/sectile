@@ -5,7 +5,7 @@ import {
 } from "@sectile/vue/cascade-list";
 import {
   CascadeSelectColumn, CascadeSelectContent, CascadeSelectItem, CascadeSelectItemChevron,
-  CascadeSelectItemIndicator, CascadeSelectRoot, CascadeSelectValue,
+  CascadeSelectItemIndicator, CascadeSelectRoot, CascadeSelectValue, type CascadeSelectRootSlotProps,
 } from "@sectile/vue/cascade-select";
 import { provideFormControlReset } from "@sectile/vue/form-boundary";
 import { defineComponent, h, type Component, type PropType } from "vue";
@@ -66,7 +66,7 @@ export const CascadeSelectComposition = defineComponent({
   name: "UICascadeSelect",
   inheritAttrs: false,
   __sectileFormLabelMode: "labelledby",
-  props: { inline: Boolean, size: controlSizeProp, transition: Function as PropType<TransitionHandler<HighlightTransitions>> },
+  props: { inline: Boolean, size: controlSizeProp, transition: Function as PropType<TransitionHandler<HighlightTransitions>>, unmountOnExit: Boolean },
   setup(props, { attrs }) {
     const { required, editable } = useCascadeRequired(attrs);
     const clear = useFieldClear();
@@ -99,7 +99,7 @@ export const CascadeSelectComposition = defineComponent({
       }
 
       return h(CascadeSelectRoot as Component, bindings, {
-        default: highlight.trackSlot((state: CascadeListRootSlotProps) => [
+        default: highlight.trackSlot((state: CascadeSelectRootSlotProps) => [
           h(UICascadeSelectTrigger, {
             size: props.size,
             "aria-label": attrs.label as string | undefined,
@@ -107,9 +107,9 @@ export const CascadeSelectComposition = defineComponent({
             ...inputStateAttrs(state.disabled, state.readonly),
           },
             () => h(CascadeSelectValue, { placeholder: (placeholder ?? "항목 선택") as string })),
-          h(CascadePopup, null, () => renderCascadeColumns(state, labelFor, labels, nodes, selectParts)),
+          h(CascadePopup, { unmountOnExit: props.unmountOnExit, contentOpen: state.open }, () => renderCascadeColumns(state, labelFor, labels, nodes, selectParts)),
         ]),
       });
     };
   },
-}) as unknown as ComposedCascade<typeof CascadeSelectRoot, CascadeOptions & { inline?: boolean; placeholder?: string }>;
+}) as unknown as ComposedCascade<typeof CascadeSelectRoot, CascadeOptions & { inline?: boolean; placeholder?: string; unmountOnExit?: boolean }>;

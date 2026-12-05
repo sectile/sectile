@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref } from "vue";
 import DisclosureDisabledExample from "~/components/examples/DisclosureDisabledExample.vue";
 import DisclosureDisabledExampleSource from "~/components/examples/DisclosureDisabledExample.vue?example-code&raw";
 import DisclosureExample from "~/components/examples/DisclosureExample.vue";
@@ -15,10 +16,7 @@ definePageMeta({
   componentParts: Object.keys(disclosureParts),
 });
 
-const parts = [
-  { id: "DisclosureTrigger", title: "트리거 모양과 아이콘 지정하기", component: DisclosureTriggerExample, source: triggerSource },
-  { id: "DisclosureContent", title: "처음 열 때 본문 렌더링하기", component: DisclosureContentExample, source: contentSource },
-] as const;
+const unmountOnExit = ref(false);
 </script>
 
 <template>
@@ -34,17 +32,18 @@ const parts = [
         description="비활성 상태에서는 버튼을 눌러도 콘텐츠가 펼쳐지지 않습니다." :source="DisclosureDisabledExampleSource">
         <DisclosureDisabledExample />
       </PlaygroundExample>
+      <PlaygroundExample id="DisclosureContent" title="본문의 렌더링 시점 설정하기"
+        :description="disclosureParts.DisclosureContent" :source="contentSource">
+        <template #header>
+          <UISwitch v-model="unmountOnExit" label="접힌 뒤 본문 제거" size="sm" variant="outline" />
+        </template>
+        <DisclosureContentExample :unmount-on-exit="unmountOnExit" />
+      </PlaygroundExample>
     </PlaygroundExampleSection>
     <PlaygroundExampleSection id="composition-and-extension" title="조합과 확장">
-      <PlaygroundExample
-        v-for="part in parts"
-        :id="part.id"
-        :key="part.id"
-        :title="part.title"
-        :description="disclosureParts[part.id]"
-        :source="part.source"
-      >
-        <component :is="part.component" />
+      <PlaygroundExample id="DisclosureTrigger" title="트리거 모양과 아이콘 지정하기"
+        :description="disclosureParts.DisclosureTrigger" :source="triggerSource">
+        <DisclosureTriggerExample />
       </PlaygroundExample>
     </PlaygroundExampleSection>
   </div>

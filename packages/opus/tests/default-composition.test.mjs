@@ -4,7 +4,7 @@ import { createCommentVNode, createSSRApp, Fragment, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { renderedElements } from "./rendered-markup.mjs";
 import {
-  AppProvider, HostProvider, NavigationMenu, Pagination,
+  Accordion, AppProvider, Carousel, Disclosure, DisclosureContent, HostProvider, NavigationMenu, Pagination, Tabs,
   Button as UIButton, Calendar as UICalendar, Combobox as UICombobox, DateField as UIDateField, DateFieldCell as UIDateFieldCell, DateFieldContent as UIDateFieldContent, DateFieldGrid as UIDateFieldGrid, DateFieldTrigger as UIDateFieldTrigger, DescriptionList as UIDescriptionList,
   Chart, ChartAxisView, ChartCartesian, ChartScatter, ChartViewToolbar, ChartXAxis, ChartYAxis,
   DateRangeField as UIDateRangeField,
@@ -29,6 +29,31 @@ const period = { start: dateTime, end: { date: endDate, time: endTime } };
 function render(component, props, content) {
   return renderToString(createSSRApp({ render: () => h(component, props, content) }));
 }
+
+test("inactive panel bodies stay mounted by default and opt out with unmount-on-exit", async () => {
+  const items = ["active", "inactive"];
+  const panels = [
+    [Accordion, { items, defaultValue: ["active"] }, { panel: ({ item }) => `body:${item.value}` }],
+    [Tabs, { items, defaultValue: "active" }, { panel: ({ item }) => `body:${item.value}` }],
+    [UIStepper, { items, defaultValue: "active" }, { panel: ({ item }) => `body:${item.value}` }],
+    [Carousel, { slides: items, defaultValue: "active" }, { slide: ({ slide }) => `body:${slide.id}` }],
+  ];
+  for (const [component, props, slots] of panels) {
+    assert.match(await render(component, props, slots), /body:inactive/);
+    const unmounted = await render(component, { ...props, unmountOnExit: true }, slots);
+    assert.match(unmounted, /body:active/);
+    assert.doesNotMatch(unmounted, /body:inactive/);
+  }
+});
+
+test("disclosure lazy mounting and exit unmounting can be enabled independently", async () => {
+  const content = props => () => h(DisclosureContent, props, () => "Disclosure body");
+  assert.match(await render(Disclosure, {}, content()), /Disclosure body/);
+  assert.doesNotMatch(await render(Disclosure, {}, content({ lazyMount: true })), /Disclosure body/);
+  assert.doesNotMatch(await render(Disclosure, { unmountOnExit: true }, content()), /Disclosure body/);
+  assert.match(await render(Disclosure, { unmountOnExit: true }, content({ unmountOnExit: false })), /Disclosure body/);
+  assert.match(await render(Disclosure, { modelValue: true, unmountOnExit: true }, content({ lazyMount: true })), /Disclosure body/);
+});
 
 test("navigation menu supports a grouped popover with the same link data", async () => {
   const items = [
@@ -167,31 +192,6 @@ test("a composed dialog keeps its accessible heading and description outside the
   assert.equal(insideViewport(exportButton), false);
 });
 
-const Icon = () => h("svg");
-
-test("description items keep their input labels and distinguish zero from a missing value", async () => {
-  const html = await render(UIDescriptionList, {
-    items: [
-      { id: "name", label: "Name", controlId: "project-name" },
-      { id: "offset", label: "Offset", value: 0 },
-      { id: "notes", label: "Notes", value: null },
-    ],
-    emptyValue: "Unspecified",
-  }, { value: ({ item }) => item.controlId ? h("input", { id: item.controlId }) : createCommentVNode() });
-
-  assert.match(html, /<label[^>]*for="project-name"[^>]*>Name<\/label>/);
-  assert.match(html, /<input[^>]*id="project-name"/);
-  const displayedValues = Array.from(html.matchAll(/<dd[^>]*>(.*?)<\/dd>/gs), ([, value]) => value.replace(/<[^>]+>/g, ""));
-  assert.deepEqual(displayedValues.slice(1), ["0", "Unspecified"]);
-});
-
-test("fractional rulers include a major tick when the end lies on the interval", async () => {
-  const props = { label: "Length", end: 0.3, step: 0.1, majorEvery: 1, unit: "mm" };
-  const html = await render(UIRuler, props);
-  assert.match(html, />0\.3<\/span>/);
-  const elements = renderedElements(html);
-  const units = elements.filter(({ tag, text }) => tag === "span" && text === "mm");
-  assert.equal(units.length, 1);
 test("a popover adds a labeled close button beside its title when requested", async () => {
   const title = "Activity log";
   async function composed(options) {
@@ -232,6 +232,31 @@ test("a popover adds a labeled close button beside its title when requested", as
   assert.equal(findClose(elements), undefined);
 });
 
+const Icon = () => h("svg");
+
+test("description items keep their input labels and distinguish zero from a missing value", async () => {
+  const html = await render(UIDescriptionList, {
+    items: [
+      { id: "name", label: "Name", controlId: "project-name" },
+      { id: "offset", label: "Offset", value: 0 },
+      { id: "notes", label: "Notes", value: null },
+    ],
+    emptyValue: "Unspecified",
+  }, { value: ({ item }) => item.controlId ? h("input", { id: item.controlId }) : createCommentVNode() });
+
+  assert.match(html, /<label[^>]*for="project-name"[^>]*>Name<\/label>/);
+  assert.match(html, /<input[^>]*id="project-name"/);
+  const displayedValues = Array.from(html.matchAll(/<dd[^>]*>(.*?)<\/dd>/gs), ([, value]) => value.replace(/<[^>]+>/g, ""));
+  assert.deepEqual(displayedValues.slice(1), ["0", "Unspecified"]);
+});
+
+test("fractional rulers include a major tick when the end lies on the interval", async () => {
+  const props = { label: "Length", end: 0.3, step: 0.1, majorEvery: 1, unit: "mm" };
+  const html = await render(UIRuler, props);
+  assert.match(html, />0\.3<\/span>/);
+  const elements = renderedElements(html);
+  const units = elements.filter(({ tag, text }) => tag === "span" && text === "mm");
+  assert.equal(units.length, 1);
   assert.equal(elements.find(({ attrs }) => attrs.get("role") === "img")?.attrs.get("aria-describedby"), units[0].attrs.get("id"));
 
   const custom = await render(UIRuler, { ...props, formatLabel: value => `Value ${value}` });

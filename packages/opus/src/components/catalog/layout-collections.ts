@@ -43,7 +43,7 @@ type Collection<
 const CarouselComposition = defineComponent({
   name: "UICarousel",
   inheritAttrs: false,
-  props: { slides: { type: Array as PropType<readonly (string | Slide)[]>, required: true }, indicators: Boolean },
+  props: { slides: { type: Array as PropType<readonly (string | Slide)[]>, required: true }, indicators: Boolean, unmountOnExit: Boolean },
   setup(props, { attrs, slots }) {
     const forward = forwardComponentEvents({ onAnnounce: ["onAnnounce", valueEvent<string>] });
     const language = useLabelLanguage("ko");
@@ -64,7 +64,7 @@ const CarouselComposition = defineComponent({
         slides: ids,
       }, { default: (state: CarouselRootSlotProps) => [
         h(CarouselViewport, null, () => h(CarouselTrack, null, () => slides.map(slide =>
-          h(UICarouselSlide, { key: slide.id, value: slide.id }, () => slots.slide?.({ slide }) ?? [
+          h(UICarouselSlide, { key: slide.id, value: slide.id, unmountOnExit: props.unmountOnExit }, () => slots.slide?.({ slide }) ?? [
             h("strong", slide.title), slide.description && h("span", slide.description),
           ])))),
         slots.controls?.(state) ?? [
@@ -76,7 +76,7 @@ const CarouselComposition = defineComponent({
       ] });
     };
   },
-}) as unknown as Collection<typeof CarouselRoot, "slides", Slide, { indicators?: boolean }, {
+}) as unknown as Collection<typeof CarouselRoot, "slides", Slide, { indicators?: boolean; unmountOnExit?: boolean }, {
   slide?: (state: { slide: Slide }) => VNodeChild;
   controls?: (state: CarouselRootSlotProps) => VNodeChild;
 }, { "announce": [context: ValueEventContext<string>] }, "onAnnounce">;

@@ -20,52 +20,53 @@ type Member<C> =
   | `slot:${ConcreteKeys<Slots<C>>}`
   | `expose:${ConcreteKeys<Instance<C> | FunctionExpose<C>>}`;
 type Features<R> = R extends { features: readonly (infer F extends Capability)[] } ? F : never;
-type DirectName = {
-  [N in PublicComponentName]: Registry[N]["kind"] extends "part" ? never
-    : [Features<Registry[N]>] extends [never] ? never : N
-}[PublicComponentName];
+type DirectFeatures<N extends PublicComponentName> = Registry[N]["kind"] extends "part"
+  ? Extract<Features<Registry[N]>, "presence"> : Features<Registry[N]>;
+type DirectName = { [N in PublicComponentName]: [DirectFeatures<N>] extends [never] ? never : N }[PublicComponentName];
 type CatalogPorts = {
-  [N in DirectName]: { readonly [F in Features<Registry[N]>]: readonly [Member<Library[N]>, ...Member<Library[N]>[]] }
+  [N in DirectName]: { readonly [F in DirectFeatures<N>]: readonly [Member<Library[N]>, ...Member<Library[N]>[]] }
 };
 
 const model = ["prop:modelValue", "prop:defaultValue", "prop:disabled", "prop:readonly"] as const;
 const popup = ["prop:open", "prop:defaultOpen", "prop:onUpdate:open"] as const;
+const presence = ["prop:unmountOnExit"] as const;
 const prepared = ["prop:controller", "slot:body", "slot:feedback", "expose:requestClose"] as const;
 const commands = ["prop:actions", "prop:onInvoke"] as const;
 const virtual = ["prop:items", "prop:getID", "slot:item", "expose:scrollToID"] as const;
 
 const directPorts = {
-  Accordion: { collection: ["prop:items", "prop:modelValue", "slot:panel"] },
-  AlertDialog: { action: prepared, overlay: popup },
+  Accordion: { collection: ["prop:items", "prop:modelValue", "slot:panel"], presence },
+  AlertDialog: { action: prepared, overlay: popup, presence },
   Anchor: { action: ["prop:to", "prop:href", "prop:disabled"] },
   AppProvider: { host: ["prop:host", "prop:theme", "prop:temporal", "slot:default"], overlay: ["prop:confirm", "slot:confirm"], status: ["prop:toast"] },
   AsyncAction: { action: ["prop:work", "slot:default"] },
   Button: { action: ["prop:action", "prop:onClick", "prop:type", "prop:to"] },
   IntervalActionButton: { action: ["prop:action", "prop:run", "prop:onClick"] },
   Calendar: { form: model },
-  Carousel: { collection: ["prop:slides", "prop:modelValue", "slot:slide"] },
-  CascadeSelect: { collection: ["prop:nodes", "prop:transition"], form: model, overlay: popup },
+  Carousel: { collection: ["prop:slides", "prop:modelValue", "slot:slide"], presence },
+  CascadeSelect: { collection: ["prop:nodes", "prop:transition"], form: model, overlay: popup, presence },
   Chart: { collection: ["prop:series", "prop:onUpdate:view", "expose:controller"], overlay: ["prop:tooltip", "slot:tooltip"] },
   Checkbox: { form: model },
   CheckboxGroup: { form: model },
-  CheckboxTree: { collection: ["prop:nodes", "prop:expandedValues", "prop:highlightedValue"], form: model },
+  CheckboxTree: { collection: ["prop:nodes", "prop:expandedValues", "prop:highlightedValue"], form: model, presence },
   ColorPicker: { form: [...model, "prop:draft", "prop:onUpdate:format"] },
-  Combobox: { collection: ["prop:items", "prop:itemId", "prop:transition"], overlay: popup, form: model },
+  Combobox: { collection: ["prop:items", "prop:itemId", "prop:transition"], overlay: popup, form: model, presence },
   CommandPalette: { data: ["prop:groups", "prop:onSelect", "slot:item"] },
   ConfirmProvider: { action: ["slot:dialog"] },
-  ContextMenu: { action: commands, overlay: popup },
+  ContextMenu: { action: commands, overlay: popup, presence },
   CopyToClipboard: { action: ["prop:value", "prop:writeText", "slot:default"] },
   Dashboard: { host: ["prop:sidebarCollapsed", "slot:sidebar"] },
   DashboardNavItem: { action: ["prop:href", "prop:to", "prop:onUpdate:expanded"] },
   DataGrid: { data: ["prop:data", "prop:pageSize", "slot:cell"] },
   DataTable: { data: ["prop:data", "prop:pageSize", "slot:cell"] },
-  DateField: { form: model, overlay: ["prop:picker", ...popup] },
-  DateRangeField: { form: model, overlay: ["prop:picker", ...popup] },
-  DateTimeField: { form: model, overlay: ["prop:picker", ...popup] },
-  DateTimeRangeField: { form: model, overlay: ["prop:picker", ...popup] },
-  Dialog: { action: prepared, overlay: popup },
-  Disclosure: { collection: ["prop:modelValue", "prop:defaultValue", "prop:onUpdate:modelValue"] },
-  Drawer: { action: prepared, overlay: popup },
+  DateField: { form: model, overlay: ["prop:picker", ...popup], presence },
+  DateRangeField: { form: model, overlay: ["prop:picker", ...popup], presence },
+  DateTimeField: { form: model, overlay: ["prop:picker", ...popup], presence },
+  DateTimeRangeField: { form: model, overlay: ["prop:picker", ...popup], presence },
+  Dialog: { action: prepared, overlay: popup, presence },
+  Disclosure: { collection: ["prop:modelValue", "prop:defaultValue", "prop:onUpdate:modelValue"], presence },
+  DisclosureContent: { presence },
+  Drawer: { action: prepared, overlay: popup, presence },
   Editable: { form: [...model, "prop:validate", "prop:onUpdate:editing"] },
   Feed: { data: ["prop:onWindowRequest", "prop:requestGeneration"], collection: ["prop:items", "prop:getPosition", "slot:item"] },
   FileInput: { form: model },
@@ -85,21 +86,21 @@ const directPorts = {
   InfiniteScroll: { data: ["prop:source", "prop:edge", "slot:default"] },
   InView: { host: ["prop:root", "prop:onEnter", "prop:onLeave"] },
   Input: { form: [...model, "expose:focus"] },
-  Lightbox: { collection: ["prop:items", "prop:index", "prop:onUpdate:index"], overlay: ["prop:open", "prop:viewTransition", "prop:onUpdate:open"] },
+  Lightbox: { collection: ["prop:items", "prop:index", "prop:onUpdate:index"], overlay: ["prop:open", "prop:viewTransition", "prop:onUpdate:open"], presence },
   Listbox: { collection: ["prop:items", "prop:selectionMode", "prop:transition"], form: model },
   MediaGesture: { host: ["prop:start", "prop:onGestureMove", "prop:onGestureEnd", "slot:default"] },
-  Menu: { action: commands },
-  MenuButton: { action: commands, overlay: popup },
-  Menubar: { action: commands },
+  Menu: { action: commands, presence },
+  MenuButton: { action: commands, overlay: popup, presence },
+  Menubar: { action: commands, presence },
   Meter: { status: ["prop:value", "prop:formatValue"] },
   MeterGroup: { status: ["prop:items", "prop:formatTotal"] },
   MultiThumbSlider: { form: [...model, "prop:thumbs"] },
-  NavigationMenu: { collection: ["prop:items", "prop:onInvoke"], overlay: ["prop:presentation", "prop:open", "prop:onUpdate:open"] },
+  NavigationMenu: { collection: ["prop:items", "prop:onInvoke"], overlay: ["prop:presentation", "prop:open", "prop:onUpdate:open"], presence },
   NumberField: { form: [...model, "expose:commitValue"] },
   OverlayMotionSurface: { overlay: ["prop:open", "prop:trackAnchor", "prop:motion", "expose:retarget"] },
   Pagination: { collection: ["prop:total", "prop:modelValue", "prop:itemsPerPage"] },
   PinInput: { form: [...model, "prop:transition"] },
-  Popover: { action: prepared, overlay: [...popup, "prop:mode"] },
+  Popover: { action: prepared, overlay: [...popup, "prop:mode"], presence },
   Primitive: { host: ["prop:elementRef", "expose:element"] },
   Progress: { status: ["prop:value", "prop:max", "slot:value"] },
   QuantityField: { form: [...model, "prop:displayUnit", "prop:onCommit"] },
@@ -108,19 +109,22 @@ const directPorts = {
   Rating: { form: model },
   ScrollArea: { host: ["prop:axis", "expose:controller"] },
   ScrollSpy: { host: ["prop:sections", "prop:root", "slot:default"] },
-  Select: { collection: ["prop:options", "prop:transition", "slot:value"], overlay: popup, form: model },
+  Select: { collection: ["prop:options", "prop:transition", "slot:value"], overlay: popup, form: model, presence },
   SequenceReorder: { collection: ["prop:items", "prop:selected", "prop:transition"] },
-  Sheet: { action: prepared, overlay: popup },
+  SharedPopover: { presence },
+  SharedTooltip: { presence },
+  Sheet: { action: prepared, overlay: popup, presence },
   Slider: { form: model },
   SpinButton: { form: [...model, "prop:draft", "prop:onUpdate:draft"] },
   Spinner: { status: ["prop:label", "prop:variant"] },
-  Stepper: { collection: ["prop:items", "prop:modelValue", "prop:onActivate", "slot:panel"] },
+  Stepper: { collection: ["prop:items", "prop:modelValue", "prop:onActivate", "slot:panel"], presence },
   Switch: { form: model },
-  Tabs: { collection: ["prop:items", "prop:modelValue", "prop:onActivate", "prop:variant", "prop:onCloseRequest", "prop:onReorderRequest", "slot:panel", "slot:actions", "slot:empty"] },
+  Tabs: { collection: ["prop:items", "prop:modelValue", "prop:onActivate", "prop:variant", "prop:onCloseRequest", "prop:onReorderRequest", "slot:panel", "slot:actions", "slot:empty"], presence },
+  TabularFilterPopover: { presence },
   TagsInput: { form: model },
   TemporalProvider: { host: ["prop:referenceDate", "prop:formatting", "prop:inputFormats"] },
   ThemeProvider: { host: ["prop:theme", "prop:asChild", "slot:default"] },
-  TimeField: { form: model, overlay: ["prop:picker", ...popup] },
+  TimeField: { form: model, overlay: ["prop:picker", ...popup], presence },
   TimeRangeField: { form: model },
   Timer: { status: ["prop:onTick", "prop:onComplete", "slot:display"] },
   Toast: { overlay: ["prop:value", "prop:asChild"], status: ["prop:value", "slot:default"] },
@@ -128,12 +132,12 @@ const directPorts = {
   ToggleButton: { form: model },
   ToggleGroup: { form: model },
   Toolbar: { action: commands },
-  Tooltip: { overlay: [...popup, "prop:openDelay"] },
+  Tooltip: { overlay: [...popup, "prop:openDelay"], presence },
   Transfer: { collection: ["prop:nodes", "prop:onMoveRequest", "expose:move"], form: ["prop:disabled", "prop:readonly", "prop:name"] },
   TreeGrid: { collection: ["prop:rows", "prop:getCellValue", "prop:setCellValue", "prop:expandedValue"] },
   TreeReorder: { collection: ["prop:nodes", "prop:selected", "expose:move"] },
-  TreeSelect: { collection: ["prop:nodes", "prop:onSearchRequest", "expose:resolveSearch"], overlay: popup, form: model },
-  TreeView: { collection: ["prop:nodes", "prop:expandedValues", "prop:highlightedValue"] },
+  TreeSelect: { collection: ["prop:nodes", "prop:onSearchRequest", "expose:resolveSearch"], overlay: popup, form: model, presence },
+  TreeView: { collection: ["prop:nodes", "prop:expandedValues", "prop:highlightedValue"], presence },
   VirtualGrid: { collection: virtual },
   VirtualList: { collection: virtual },
   VirtualMasonry: { collection: virtual },
@@ -154,8 +158,9 @@ export function resolvePublicComponentPorts(name: string, registration: Componen
   const owner = registration.kind === "part" ? registration.owner : name;
   const ownerFeatures = Object.keys(portTable[owner] ?? {}) as Capability[];
   return (registration.features ?? ownerFeatures).map(feature => {
-    const members = portTable[owner]?.[feature];
+    const memberOwner = portTable[name]?.[feature] ? name : owner;
+    const members = portTable[memberOwner]?.[feature];
     if (!members) throw new TypeError(`Missing ${feature} port for ${name} under ${owner}.`);
-    return [feature, { owner, members } satisfies PublicComponentPort] as const;
+    return [feature, { owner: memberOwner, members } satisfies PublicComponentPort] as const;
   });
 }

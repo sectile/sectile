@@ -6,10 +6,11 @@ import {
   type NavigationMenuRootProps,
   type NavigationMenuRootSlotProps,
 } from "@sectile/vue/navigation-menu"
-import { computed, defineComponent, h, type PropType, type VNode } from "vue"
+import { computed, defineComponent, h, provide, type PropType, type VNode } from "vue"
 import { forwardComponentEvents, valueEvent, type ReplaceEventListeners, type ValueEventContext } from "../../component-events"
 import { withPolicyProps, type WithPolicyProps } from "../policy-props"
 import { UIMenuSubContent } from "./menu"
+import { menuUnmountOnExit } from "./menu-composition"
 import { MenuItemLink } from "./menu-item-link"
 import type { NavigationMenuEntry } from "./navigation-menu-entry"
 import UIMenuPanels from "./UIMenuPanels.vue"
@@ -35,7 +36,7 @@ type NavigationMenuPresentation = {
 type NavigationMenuComponent = new () => Omit<Root, "$props" | "$emit" | "$slots"> & {
   $props: ReplaceEventListeners<Root["$props"], "items" | "onInvoke", {
     "invoke": [context: ValueEventContext<string>];
-  }> & NavigationMenuPresentation & { current?: string }
+  }> & NavigationMenuPresentation & { current?: string; unmountOnExit?: boolean }
   $slots: Root["$slots"] & { label?: (state: { entry: NavigationMenuEntry; open: boolean }) => VNode[] }
 }
 
@@ -46,10 +47,12 @@ export const UINavigationMenu: NavigationMenuComponent = defineComponent({
     items: { type: Array as PropType<NavigationMenuItems>, required: true },
     current: String,
     presentation: String as PropType<NavigationMenuPresentation["presentation"]>,
+    unmountOnExit: Boolean,
     disabledItems: Array as PropType<readonly string[]>,
     textValue: Function as PropType<NavigationMenuRootProps["textValue"]>,
   },
   setup(props, { attrs, slots }) {
+    provide(menuUnmountOnExit, () => props.unmountOnExit)
     const forward = forwardComponentEvents({ onInvoke: ["onInvoke", valueEvent<string>] })
     const menu = computed(() => {
       const entries: NavigationMenuEntry[] = []
@@ -126,6 +129,7 @@ export const UINavigationMenu: NavigationMenuComponent = defineComponent({
           ...forward(attrs),
           items: menu.value.entries,
           current: props.current,
+          unmountOnExit: props.unmountOnExit,
           disabledItems: menu.value.disabledItems,
           label: typeof attrs.label === "string" ? attrs.label : "탐색 메뉴",
         }, slots)

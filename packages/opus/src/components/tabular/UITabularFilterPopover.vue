@@ -2,16 +2,17 @@
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTitle, PopoverTrigger } from "@sectile/vue/popover";
 import UITabularColumnAction from "./UITabularColumnAction.vue";
 import { withAnimatedOverlayPart } from "../catalog/overlay-motion-part";
+import MountOnce from "../disclosure/MountOnce.vue";
 
 const FilterSurface = withAnimatedOverlayPart(PopoverContent, { frame: true });
 
-defineProps<{ label: string; value?: string }>();
+defineProps<{ label: string; value?: string; unmountOnExit?: boolean }>();
 defineSlots<{ default?(scope: { value: string }): unknown }>();
 </script>
 
 <template>
   <PopoverRoot class="ui-tabular-filter-root" side="bottom" align="start" :side-offset="6" strategy="fixed"
-    auto-focus restore-focus unmount-on-exit
+    v-slot="state" auto-focus restore-focus :unmount-on-exit="unmountOnExit"
   >
     <PopoverTrigger as-child>
       <UITabularColumnAction kind="filter" :label="label" :active="Boolean(value)" />
@@ -19,7 +20,7 @@ defineSlots<{ default?(scope: { value: string }): unknown }>();
     <PopoverPortal>
       <FilterSurface class="ui-tabular-filter-popover">
         <PopoverTitle class="ui-tabular-filter-popover__title">{{ label }}</PopoverTitle>
-        <slot :value="value ?? ''" />
+        <MountOnce :ready="state.open"><slot :value="value ?? ''" /></MountOnce>
       </FilterSurface>
     </PopoverPortal>
   </PopoverRoot>

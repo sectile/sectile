@@ -22,7 +22,7 @@ const lightboxRecipe = defineRecipe({
 
 const {
   items, label, labels, loop = true, thumbnails = true,
-  viewTransition = false, downloadable = false, fullscreen = false, closeOnInteractOutside = true,
+  viewTransition = false, downloadable = false, fullscreen = false, closeOnInteractOutside = true, unmountOnExit = false,
 } = defineProps<{
   items: readonly LightboxItem[];
   label?: string;
@@ -43,6 +43,7 @@ const {
   /** Fill the browser viewport with the viewer. */
   fullscreen?: boolean
   closeOnInteractOutside?: boolean;
+  unmountOnExit?: boolean;
 }>();
 const language = useLabelLanguage("ko");
 const defaults = {
@@ -84,6 +85,7 @@ const selectedIndex = computed(() =>
 );
 const current = computed(() => items[selectedIndex.value]);
 const displayedOpen = computed(() => open.value && Boolean(current.value));
+const hasOpened = computed(previous => displayedOpen.value || previous === true);
 const styles = computed(() => lightboxRecipe({ layout: fullscreen ? "fullscreen" : undefined }))
 const downloadHref = computed(() => {
   const item = current.value
@@ -363,7 +365,7 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { "update:open": onDi
 
 <template>
   <DialogRoot :open="displayedOpen" :label="viewerLabel" :initial-focus="closeButton?.$el" :restore-focus-target="opener"
-    :close-on-interact-outside="closeOnInteractOutside" unmount-on-exit v-bind="dialogHandlers">
+    :close-on-interact-outside="closeOnInteractOutside" :unmount-on-exit="unmountOnExit" v-bind="dialogHandlers">
     <slot :items="items" :open-at="openAt">
       <div ref="gallery" class="ui-lightbox__gallery">
         <button v-for="(item, position) in items" :key="item.id" type="button" class="ui-lightbox__trigger"
@@ -378,8 +380,8 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { "update:open": onDi
         <div ref="overlay" v-bind="styles.overlay" />
       </DialogOverlay>
       <DialogContent as-child>
-        <div v-if="current" ref="panel" v-bind="styles.panel" @keydown="onKeydown">
-          <header class="ui-lightbox__header">
+        <div ref="panel" v-bind="styles.panel" @keydown="onKeydown">
+          <header v-if="current && hasOpened" class="ui-lightbox__header">
             <div class="ui-lightbox__heading ui-control-text" data-ui-control-size="sm">
               <DialogTitle>{{ viewerLabel }}</DialogTitle>
               <span v-if="items.length > 1" class="ui-lightbox__counter" aria-hidden="true">
@@ -396,7 +398,7 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { "update:open": onDi
               </DialogClose>
             </div>
           </header>
-          <figure class="ui-lightbox__figure">
+          <figure v-if="current && hasOpened" class="ui-lightbox__figure">
             <div class="ui-lightbox__figure-content">
               <UIScrollArea v-if="thumbnails && items.length > 1" ref="thumbnailScroll" class="ui-lightbox__strip"
                 scrollbar="hidden" :tabindex="-1" fade>

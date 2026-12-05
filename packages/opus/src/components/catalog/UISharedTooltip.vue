@@ -6,6 +6,7 @@ import { UITooltip, UITooltipArrow, UITooltipContent, UITooltipPortal } from "./
 import { useSharedOverlayTriggers, type SharedOverlayPosition, type SharedOverlaySlots } from "./shared-overlay-triggers"
 
 const props = withDefaults(defineProps<SharedOverlayPosition & {
+  unmountOnExit?: boolean;
   /** Pointer hover delay before the group opens, in milliseconds. */
   openDelay?: number
   /** Grace period for crossing between triggers and content, in milliseconds. */
@@ -28,7 +29,7 @@ const handlers = defineComponentHandlers(UITooltip, {
 </script>
 
 <template>
-  <UITooltip :open="open" v-bind="{ ...placement, ...handlers }">
+  <UITooltip :open="open" :unmount-on-exit="props.unmountOnExit" v-bind="{ ...placement, ...handlers }">
     <slot :trigger="trigger" />
     <UITooltipPortal>
       <UITooltipContent ref="panel" @pointerenter="enterPanel" @pointerleave="leavePanel">

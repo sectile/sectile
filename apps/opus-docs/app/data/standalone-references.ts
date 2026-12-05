@@ -21,7 +21,7 @@ export const standaloneExampleTitles: Readonly<Record<string, Readonly<Record<st
   "checkbox": {"checkbox-example":"체크 상태 바꾸기","usage":"기본 사용법","settings-and-behavior":"설정과 동작","practical-examples":"실전 예제","composition-and-extension":"조합과 확장","checkbox-indeterminate":"혼합 상태","checkbox-icon":"체크박스 라벨 아이콘","checkbox-form":"선택값 제출","checkbox-select-all":"전체 선택","checkbox-indicator":"체크 표시 바꾸기"},
   "dashboard": {"usage":"기본 사용법","examples":"실전 예제","composition-and-extension":"조합과 확장","dashboard-layout":"사이드바 링크를 본문에 연결하기","dashboard-panel-slots":"헤더와 툴바에 조작 배치하기","dashboard-parts-title":"구성도"},
   "description-list": {"usage":"기본 사용법","description-list-example":"항목 값을 표시하고 그 자리에서 편집하기"},
-  "disclosure": {"usage":"기본 사용법","settings-and-behavior":"설정과 동작","composition-and-extension":"조합과 확장","disclosure-example":"펼치기와 접기","disclosure-disabled":"비활성 트리거","DisclosureTrigger":"트리거 모양과 아이콘 지정하기","DisclosureContent":"처음 열 때 본문 렌더링하기"},
+  "disclosure": {"usage":"기본 사용법","settings-and-behavior":"설정과 동작","composition-and-extension":"조합과 확장","disclosure-example":"펼치기와 접기","disclosure-disabled":"비활성 트리거","DisclosureTrigger":"트리거 모양과 아이콘 지정하기","DisclosureContent":"본문의 렌더링 시점 설정하기"},
   "form": {"form-submit":"타입이 지정된 값 제출하기","usage":"기본 사용법","settings-and-behavior":"설정과 동작","examples":"실전 예제","composition-and-extension":"조합과 확장","FormField":"라벨과 도움말을 입력에 연결하기","form-layout":"가로 폼 레이아웃","required-field":"필수 필드","FormFieldGroup":"여러 입력을 객체 값으로 묶기","field-group-models":"개별 입력의 v-model","field-group-select":"복합 입력을 폼에 연결하기","form-actions":"제출과 초기화 버튼 배치하기","FormSubmit":"제출 중 로딩을 표시하고 재제출 막기","FormReset":"폼 값을 초기 상태로 되돌리기","form-revalidate":"검증 시점","composite-fields":"복합 입력을 검증하고 제출하기","form-schema":"스키마 검증","dynamic-fields":"동적 필드","FormSummary":"폼 전체 오류 표시하기","form-server-error":"제출 실패를 알리고 다시 시도하기","FormControl":"사용자 정의 입력을 폼에 연결하기","FormFieldSelector":"개별 필드 상태 구독하기","FormSelector":"폼 전체 상태 구독하기"},
   "input": {"input-example":"텍스트 입력","input-multiline":"여러 줄 입력","usage":"기본 사용법","settings-and-behavior":"설정과 동작","input-leading":"입력 앞뒤에 고정 텍스트 붙이기","input-states":"오류 상태","input-long":"긴 입력에서 아이콘과 지우기 버튼 배치"},
   "progress": {"progress-example":"진행값으로 막대 채우기","usage":"기본 사용법","settings-and-behavior":"설정과 동작","composition-and-extension":"조합과 확장","progress-indeterminate":"진행률을 알 수 없는 상태","progress-max":"전체 항목 수 지정하기","progress-value":"진행값을 텍스트로 표시하기"},
@@ -218,9 +218,11 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
   disclosure: {
     "v-model": { description: "`true`일 때 내용을 표시합니다. 열림 상태를 다른 동작과 공유할 수 있습니다." },
     disabled: note("트리거로 내용을 펼치거나 접는 동작을 막습니다.", "disclosure-disabled", "false"),
+    "unmount-on-exit": note("접힘 전환이 끝나면 본문을 제거합니다. 다시 펼치면 본문이 새로 마운트됩니다.", "DisclosureContent", "false"),
     "Trigger icon": { ...note("트리거의 라벨 앞에 아이콘을 표시합니다.", "DisclosureTrigger"), owner: "DisclosureTrigger", label: "icon" },
     "Content divided": { ...note("본문 윗부분에 경계선을 표시합니다.", "disclosure-example", "false"), owner: "DisclosureContent", label: "divided" },
-    "Content lazy-mount": { ...note("본문을 처음 펼칠 때 렌더링합니다. 이후에는 접혀도 본문과 내부 상태를 유지해 닫힘 전환과 다시 열기를 지원합니다.", "DisclosureContent", "false"), owner: "DisclosureContent", label: "lazy-mount" },
+    "Content lazy-mount": { ...note("첫 렌더링을 본문이 처음 펼쳐질 때까지 미룹니다.", "DisclosureContent", "false"), owner: "DisclosureContent", label: "lazy-mount" },
+    "Content unmount-on-exit": { owner: "DisclosureContent", label: "unmount-on-exit", description: "이 본문에 적용할 마운트 옵션입니다. 생략하면 Disclosure의 값을 따릅니다." },
     "#default": note("DisclosureTrigger와 DisclosureContent를 연결합니다.", disclosure),
   },
   form: {
@@ -261,9 +263,9 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     disabled: note("입력과 키보드 포커스를 비활성화합니다.", "input-example", "false"),
     "#leading": note("입력 앞에 아이콘 또는 접두사를 배치합니다.", "input-leading"),
     "#trailing": note("입력 뒤에 접미사나 보조 콘텐츠를 배치합니다.", "input-leading"),
+    element: guideTopic(note("`InputExpose`의 `element`로 실제 `input` 또는 `textarea` 요소를 읽습니다. 다이얼로그의 `initial-focus`처럼 입력 요소가 필요한 곳에 전달합니다.", "dialog#dialog-initial-focus")),
   },
   progress: {
-    element: guideTopic(note("`InputExpose`의 `element`로 실제 `input` 또는 `textarea` 요소를 읽습니다. 다이얼로그의 `initial-focus`처럼 입력 요소가 필요한 곳에 전달합니다.", "dialog#dialog-initial-focus")),
     value: note("현재 진행량을 숫자로 전달합니다. `null`이면 완료 비율이 정해지지 않은 상태를 표시합니다.", "progress-indeterminate"),
     max: note("value가 도달할 완료 값을 지정합니다.", "progress-max"),
     label: note("어떤 작업의 진행 상태인지 보조 기술에 알립니다.", progress),

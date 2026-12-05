@@ -14,7 +14,7 @@ import { formatDateTimeFieldValue, type DateTimeFieldFormat, type DateTimeRange,
 import type { DateTimePickerPolicies } from "@sectile/temporal/date-time-picker";
 import type { DateTimeRangePickerPolicies } from "@sectile/temporal/date-time-range-picker";
 import type { TimeFieldPrecision, TimeValue } from "@sectile/temporal/time-field";
-import { computed, defineComponent, h, nextTick, shallowRef, Transition, watch, type Component, type PropType } from "vue";
+import { computed, defineComponent, h, nextTick, provide, shallowRef, Transition, watch, type Component, type InjectionKey, type PropType } from "vue";
 import { controlFlag, definedControlAttrs, hasCustomControlContent, inputStateAttrs } from "../control-attrs";
 import { controlRecipe, controlSizeProp, type ControlSize } from "../control-recipes";
 import UIOpeningIcon from "../UIOpeningIcon.vue";
@@ -72,7 +72,8 @@ export type RangeCalendarTimeModels = CalendarTimeProps & {
   "onUpdate:endTime"?: (time: TimeValue | null) => void;
 };
 
-export type CalendarPickerOptions = { picker?: boolean; portal?: boolean; size?: ControlSize };
+export type CalendarPickerOptions = { picker?: boolean; portal?: boolean; size?: ControlSize; unmountOnExit?: boolean };
+export const datePickerUnmountOnExit: InjectionKey<() => boolean> = Symbol("DatePickerUnmountOnExit");
 
 export type TimeChoiceMode = boolean | "hour";
 
@@ -174,11 +175,13 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
       summaryLayout: String as PropType<"inline" | "stacked">,
       portal: Boolean,
       picker: Boolean,
+      unmountOnExit: Boolean,
       size: controlSizeProp,
       policies: Object as PropType<CalendarPolicies | DateTimePolicies>,
     },
     emits: ["update:open", "update:highlightedValue", "update:time", "update:startTime", "update:endTime"],
     setup(props, { attrs, slots, emit }) {
+      if (anchor) provide(datePickerUnmountOnExit, () => props.unmountOnExit);
       const reference = useTemporalReferenceDate();
       const display = useTemporalDisplay();
       const policies = computed(() => dateTimePicker
@@ -379,6 +382,8 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
         const popup = () => h(PickerPopup, {
           ...calendarStyles(state, { layout: hasTimePanes ? range ? "pickerRangeTime" : "pickerTime" : "date" }).surface,
           "aria-label": groupLabel,
+          unmountOnExit: props.unmountOnExit,
+          contentOpen: state.open,
         }, () => [range ? renderTime("start") : undefined, calendar(state, labels), renderTime(range ? "end" : undefined)]);
         return [
           h(anchor, { ...sizeAttrs, ...inputStateAttrs(state.disabled, state.readonly) }, () => [

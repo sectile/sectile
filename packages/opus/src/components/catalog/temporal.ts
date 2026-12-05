@@ -43,7 +43,7 @@ import UIScrollFade from "../scroll/UIScrollFade.vue";
 import { useScrollArea } from "../scroll/scroll-area-controller";
 import { provideTemporalEditingFormat, withTemporalEditing, withTemporalEditingFormat, withTemporalInputAppearance } from "./temporal-input";
 import {
-  withCalendarDefaults, type CalendarFormComponent, type CalendarPickerOptions, type CalendarTimeModels,
+  datePickerUnmountOnExit, withCalendarDefaults, type CalendarFormComponent, type CalendarPickerOptions, type CalendarTimeModels,
   type ComposedCalendarComponent, type RangeCalendarTimeModels, type TimeChoiceMode,
 } from "./temporal-composition";
 import {
@@ -195,7 +195,8 @@ function withStyledTimeChoices<Part extends Component>(part: Part): Part {
 }
 
 const TimePickerDefaultParts = defineComponent({
-  props: { id: String, label: String, picker: Boolean, portal: Boolean, readonly: Boolean, requestClose: Function as PropType<() => void> },
+  props: { id: String, label: String, picker: Boolean, portal: Boolean, readonly: Boolean, open: Boolean, unmountOnExit: Boolean,
+    requestClose: Function as PropType<() => void> },
   setup(props) {
     const { locale } = useTemporalDisplay();
     const canOpen = computed(() => props.picker && !props.readonly);
@@ -203,7 +204,7 @@ const TimePickerDefaultParts = defineComponent({
     return () => {
       const korean = locale.value.startsWith("ko");
       const label = props.label ?? (korean ? "시간" : "Time");
-      const popup = () => h(UITimePickerContent, { "aria-label": label }, {
+      const popup = () => h(UITimePickerContent, { "aria-label": label, unmountOnExit: props.unmountOnExit, contentOpen: props.open }, {
         default: (state: TimePickerContentSlotProps) => state.columns.map(column =>
           h(UITimePickerColumn, { key: column.part, part: column.part }, { default: renderTimeItems })),
       });
@@ -251,7 +252,7 @@ type TimePickerWithInline = new () => Omit<TimePickerInstance, "$props" | "$slot
 
 const TimePickerComposition = defineComponent({
   inheritAttrs: false,
-  props: { id: String, inline: Boolean, picker: Boolean, portal: Boolean, size: controlSizeProp, format: Object as PropType<TimeFieldFormat> },
+  props: { id: String, inline: Boolean, picker: Boolean, portal: Boolean, unmountOnExit: Boolean, size: controlSizeProp, format: Object as PropType<TimeFieldFormat> },
   setup(props, { attrs, expose }) {
     const forward = forwardOverlayEvents();
     provideTemporalEditingFormat(() => props.format);
@@ -287,6 +288,8 @@ const TimePickerComposition = defineComponent({
             picker: props.picker,
             portal: props.portal,
             readonly: state.readonly,
+            open: state.open,
+            unmountOnExit: props.unmountOnExit,
             requestClose: () => picker.value?.requestClose(),
           }),
           !props.inline && clear?.enabled.value ? h(UIFieldClear) : null,
@@ -447,7 +450,7 @@ export {
   DatePickerMonthViewTrigger as UIDatePickerMonthViewTrigger,
   DatePickerYearViewTrigger as UIDatePickerYearViewTrigger,
 } from "@sectile/vue/temporal/date-picker";
-export const UIDatePickerContent: typeof DatePickerContent = withAnimatedOverlayPart(DatePickerContent);
+export const UIDatePickerContent: typeof DatePickerContent = withAnimatedOverlayPart(DatePickerContent, { unmountKey: datePickerUnmountOnExit });
 export {
   DateRangePickerPortal as UIDateRangePickerPortal,
   DateRangePickerWeekViewTrigger as UIDateRangePickerWeekViewTrigger,

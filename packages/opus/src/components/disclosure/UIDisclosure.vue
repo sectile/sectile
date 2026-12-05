@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { DisclosureRoot, type DisclosureRootProps, type DisclosureSlotProps } from "@sectile/vue/disclosure";
+import { provide } from "vue";
 import { attributeVariants, defineRecipe } from "../recipe-variants";
+import { disclosureUnmountOnExit } from "./disclosure-presence";
 
 const disclosureRecipe = defineRecipe({
   slots: { root: { class: "ui-disclosure" } },
@@ -8,9 +10,10 @@ const disclosureRecipe = defineRecipe({
   defaults: { appearance: "plain" },
 });
 
-const { variant = "plain", modelValue = undefined, ...rootProps } = defineProps<
-  DisclosureRootProps & { variant?: "plain" | "outline" }
+const { variant = "plain", modelValue = undefined, unmountOnExit = false, ...rootProps } = defineProps<
+  DisclosureRootProps & { variant?: "plain" | "outline"; unmountOnExit?: boolean }
 >();
+provide(disclosureUnmountOnExit, () => unmountOnExit);
 
 defineEmits<{ "update:modelValue": [open: boolean] }>();
 defineSlots<{ default?(state: DisclosureSlotProps): unknown }>();

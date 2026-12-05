@@ -1,12 +1,17 @@
 <script setup lang="ts">
 import { CarouselSlide, type CarouselSlideProps } from "@sectile/vue/carousel";
+import { useTemplateRef } from "vue";
+import { useExitContent } from "../exit-content";
+import { actionElement } from "../headless/action-source";
 
-const { forcePresent = true, ...props } = defineProps<CarouselSlideProps>();
+const { forcePresent = true, unmountOnExit = false, ...props } = defineProps<CarouselSlideProps & { unmountOnExit?: boolean }>();
+const panel = useTemplateRef("panel");
+const renderBody = useExitContent(() => unmountOnExit, () => actionElement(panel.value));
 </script>
 
 <template>
-  <CarouselSlide v-bind="props" :force-present="forcePresent" v-slot="state">
-    <slot v-bind="state" />
+  <CarouselSlide ref="panel" v-bind="props" :force-present="forcePresent && !unmountOnExit" v-slot="state">
+    <slot v-if="renderBody(state.active)" v-bind="state" />
   </CarouselSlide>
 </template>
 
