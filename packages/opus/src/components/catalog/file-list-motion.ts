@@ -1,4 +1,6 @@
 import { nextTick, onScopeDispose, ref, watch } from "vue";
+import { readCssDuration } from "../../style/css-duration";
+import { clientRectToLocal, elementPositioningFrame } from "../../utils/element-geometry";
 
 const motionQuery = "(prefers-reduced-motion: no-preference)";
 
@@ -15,8 +17,7 @@ export function useFileListMotion(
 
     const style = view.getComputedStyle(outer);
     const from = style.display === "none" ? "0px" : style.blockSize;
-    const token = style.getPropertyValue("--ui-motion-standard").trim();
-    const duration = Number.parseFloat(token) * (token.endsWith("ms") ? 1 : 1000);
+    const duration = readCssDuration(style, "--ui-motion-standard");
     const easing = style.getPropertyValue("--ui-ease-out").trim() || "ease-out";
     const motion = view.matchMedia(motionQuery);
     resize?.cancel();
@@ -61,16 +62,15 @@ export function useFileListMotion(
 
     if (!departingBoxes) {
       // Read all positions before the first exit changes the grid layout.
-      const origin = list.getBoundingClientRect();
-      const scaleX = origin.width && list.offsetWidth ? origin.width / list.offsetWidth : 1;
-      const scaleY = origin.height && list.offsetHeight ? origin.height / list.offsetHeight : 1;
+      const frame = elementPositioningFrame(list);
+      if (!frame) return;
       departingBoxes = new Map(Array.from(list.children, row => {
-        const box = row.getBoundingClientRect();
+        const { x, y, width, height } = clientRectToLocal(frame, row.getBoundingClientRect());
         return [row, {
-          top: `${(box.top - origin.top) / scaleY}px`,
-          left: `${(box.left - origin.left) / scaleX}px`,
-          width: `${box.width / scaleX}px`,
-          height: `${box.height / scaleY}px`,
+          top: `${y}px`,
+          left: `${x}px`,
+          width: `${width}px`,
+          height: `${height}px`,
         }];
       }));
       queueMicrotask(() => { departingBoxes = undefined; });

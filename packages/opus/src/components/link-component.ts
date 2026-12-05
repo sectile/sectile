@@ -1,5 +1,6 @@
 import { h, inject, type Component, type PropType, type VNode, type VNodeProps } from "vue";
 import type { RouteLocationRaw } from "vue-router";
+import { observeElementIntersection } from "../utils/element-intersection";
 
 // Keep the provider key stable across builds of the Nuxt module and UI library.
 export const linkComponentKey = "@connextable/ui/button-link";
@@ -32,16 +33,12 @@ interface LinkSlot {
   shouldPrefetch(trigger: PrefetchTrigger): boolean;
 }
 
-const visibleLinks = new Map<Element, () => void>();
-let visibilityObserver: IntersectionObserver | undefined;
+const visibleLinks = new WeakMap<HTMLAnchorElement, { stop: () => void; prefetch: () => void }>();
 
-function stopObservingLink(element: Element) {
-  if (!visibleLinks.delete(element)) return;
-  visibilityObserver?.unobserve(element);
-  if (!visibleLinks.size) {
-    visibilityObserver?.disconnect();
-    visibilityObserver = undefined;
-  }
+function stopObservingLink(element: HTMLAnchorElement) {
+  const observation = visibleLinks.get(element);
+  visibleLinks.delete(element);
+  observation?.stop();
 }
 
 function prefetchHandlers(link: LinkSlot) {
@@ -56,24 +53,27 @@ function prefetchHandlers(link: LinkSlot) {
   }
 
   function observeVisibility(vnode: VNode) {
-    const element = vnode.el;
-    if (!(element instanceof HTMLAnchorElement)) return;
-    if (!link.shouldPrefetch("visibility") || typeof IntersectionObserver === "undefined") {
+    const element = vnode.el as Element | null;
+    const Anchor = element?.ownerDocument?.defaultView?.HTMLAnchorElement;
+    if (!Anchor || !(element instanceof Anchor)) return;
+    if (!link.shouldPrefetch("visibility")) {
       stopObservingLink(element);
       return;
     }
 
-    visibilityObserver ??= new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) visibleLinks.get(entry.target)?.();
-      }
-    });
-    const alreadyObserved = visibleLinks.has(element);
-    visibleLinks.set(element, () => {
+    const prefetch = () => prefetchLink(element, "visibility");
+    const observation = visibleLinks.get(element);
+    if (observation) {
+      observation.prefetch = prefetch;
+      return;
+    }
+    const stop = observeElementIntersection(element, entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      const current = visibleLinks.get(element);
       stopObservingLink(element);
-      prefetchLink(element, "visibility");
+      current?.prefetch();
     });
-    if (!alreadyObserved) visibilityObserver.observe(element);
+    if (stop) visibleLinks.set(element, { stop, prefetch });
   }
 
   return {
@@ -82,7 +82,7 @@ function prefetchHandlers(link: LinkSlot) {
     onFocus: onInteraction,
     onVnodeMounted: observeVisibility,
     onVnodeUpdated: observeVisibility,
-    onVnodeBeforeUnmount: (vnode: VNode) => stopObservingLink(vnode.el as Element),
+    onVnodeBeforeUnmount: (vnode: VNode) => stopObservingLink(vnode.el as HTMLAnchorElement),
   };
 }
 

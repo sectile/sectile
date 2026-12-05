@@ -2,6 +2,7 @@
 import type { ChartPlotRect } from "@sectile/chart/layout";
 import type { ChartNavigationProps, ChartRootSlotProps } from "@sectile/vue/chart";
 import { onMounted, onUnmounted, shallowRef, useTemplateRef } from "vue";
+import { clientPointToLocal, clientRectToLocal, elementPositioningFrame, viewportClientFrame } from "../../utils/element-geometry";
 
 const props = defineProps<{ scope: ChartRootSlotProps; navigation: ChartNavigationProps }>();
 const preview = useTemplateRef<HTMLDivElement>("preview");
@@ -12,8 +13,8 @@ let clearFrame: number | undefined;
 let drag: {
   canvas: HTMLCanvasElement;
   id: number;
-  startX: number;
-  startY: number;
+  clientStart: { x: number; y: number };
+  viewport: { width: number; height: number };
   plot: ChartPlotRect;
   horizontal: boolean;
   vertical: boolean;
@@ -38,8 +39,8 @@ function start(event: PointerEvent) {
   }
 
   const { projection, state } = props.scope;
-  const layout = projection?.layout;
-  if (!layout || !state?.view) return;
+  if (!projection?.layout || !state?.view) return;
+  const { layout, viewport } = projection;
   const enabled = new Set(state.view.axes.map(({ axisID }) => axisID));
   const requested = props.navigation.axes;
   const axes = layout.axes.filter(({ axis }) => enabled.has(axis.id) && (!requested || requested.includes(axis.id)));
@@ -48,36 +49,51 @@ function start(event: PointerEvent) {
   if (!horizontal && !vertical) return;
   const rect = canvas.getBoundingClientRect();
   clear();
-  drag = { canvas, id: event.pointerId, startX: event.clientX - rect.left, startY: event.clientY - rect.top,
-    plot: layout.plot, horizontal, vertical };
+  drag = {
+    canvas, id: event.pointerId, clientStart: { x: event.clientX - rect.left, y: event.clientY - rect.top },
+    viewport, plot: layout.plot, horizontal, vertical,
+  };
 }
 
 function move(event: PointerEvent) {
   if (!host || !drag || event.pointerId !== drag.id) return;
-  const { canvas, startX, startY, plot, horizontal, vertical } = drag;
+  const { canvas, clientStart, viewport, plot, horizontal, vertical } = drag;
   const rect = canvas.getBoundingClientRect();
-  const endX = event.clientX - rect.left;
-  const endY = event.clientY - rect.top;
-  if (Math.abs(endX - startX) < 4 && Math.abs(endY - startY) < 4) {
+  const startX = rect.left + clientStart.x;
+  const startY = rect.top + clientStart.y;
+  // Sectile starts a region selection after four client pixels on either axis.
+  if (Math.abs(event.clientX - startX) < 4 && Math.abs(event.clientY - startY) < 4) {
     bounds.value = undefined;
     return;
   }
 
-  const left = horizontal ? Math.max(plot.x, Math.min(startX, endX)) : plot.x;
-  const top = vertical ? Math.max(plot.y, Math.min(startY, endY)) : plot.y;
+  const canvasFrame = viewportClientFrame(rect, viewport);
+  const hostFrame = elementPositioningFrame(host);
+  if (!canvasFrame || !hostFrame) {
+    bounds.value = undefined;
+    return;
+  }
+  const start = clientPointToLocal(canvasFrame, startX, startY);
+  const end = clientPointToLocal(canvasFrame, event.clientX, event.clientY);
+  const left = horizontal ? Math.max(plot.x, Math.min(start.x, end.x)) : plot.x;
+  const top = vertical ? Math.max(plot.y, Math.min(start.y, end.y)) : plot.y;
   const right = plot.x + plot.width;
   const bottom = plot.y + plot.height;
-  const width = horizontal ? Math.min(Math.max(startX, endX), right) - left : plot.width;
-  const height = vertical ? Math.min(Math.max(startY, endY), bottom) - top : plot.height;
+  const width = horizontal ? Math.min(Math.max(start.x, end.x), right) - left : plot.width;
+  const height = vertical ? Math.min(Math.max(start.y, end.y), bottom) - top : plot.height;
   if (width < 0 || height < 0) {
     bounds.value = undefined;
     return;
   }
 
-  const origin = host.getBoundingClientRect();
-  const x = rect.left - origin.left - host.clientLeft + host.scrollLeft + left;
-  const y = rect.top - origin.top - host.clientTop + host.scrollTop + top;
-  bounds.value = { translate: `${x}px ${y}px`, width: `${width}px`, height: `${height}px` };
+  const plotBox = clientRectToLocal(hostFrame, rect);
+  const scaleX = plotBox.width / viewport.width;
+  const scaleY = plotBox.height / viewport.height;
+  bounds.value = {
+    translate: `${plotBox.x + left * scaleX}px ${plotBox.y + top * scaleY}px`,
+    width: `${width * scaleX}px`,
+    height: `${height * scaleY}px`,
+  };
 }
 
 function finish(event: PointerEvent) {

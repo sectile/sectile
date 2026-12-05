@@ -5,6 +5,7 @@ export type ToastPosition = `${"top" | "bottom"}-${"start" | "center" | "end"}`;
 <script setup lang="ts">
 import { ToastViewport, type ToastPartProps } from "@sectile/vue/toast";
 import type { ObjectDirective } from "vue";
+import { createResizeTargets } from "../../utils/element-resize";
 import { attributeVariants, defineRecipe } from "../recipe-variants";
 
 const toastViewportRecipe = defineRecipe({
@@ -28,24 +29,14 @@ const cleanups = new WeakMap<HTMLElement, () => void>();
 const cardSelector = '[data-scope="toast"][data-part="root"]';
 const vToastStack: ObjectDirective<HTMLElement> = {
   mounted(viewport) {
-    const observed = new Set<HTMLElement>();
-    const resize = new ResizeObserver(layout);
+    const resize = createResizeTargets(layout, { box: "border-box" });
     const mutations = new MutationObserver(layout);
 
     function layout() {
       const cards = Array.from(viewport.querySelectorAll<HTMLElement>(cardSelector))
         .filter((card) => card.closest('[data-scope="toast"][data-part="viewport"]') === viewport);
 
-      for (const card of observed) {
-        if (cards.includes(card)) continue;
-        resize.unobserve(card);
-        observed.delete(card);
-      }
-      for (const card of cards) {
-        if (observed.has(card)) continue;
-        resize.observe(card, { box: "border-box" });
-        observed.add(card);
-      }
+      resize.setTargets(cards);
 
       const active = cards.filter((card) => card.dataset.state === "open").reverse();
       const frontHeight = active[0]?.offsetHeight ?? 0;

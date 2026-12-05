@@ -1,4 +1,5 @@
 import { defineComponent, h, onBeforeUnmount, shallowRef, watchPostEffect, type Component, type PropType } from "vue";
+import { createResizeTargets } from "../../utils/element-resize";
 import UIItemIcon from "../UIItemIcon.vue";
 
 type Segment = { value: string; label: string; icon?: Component };
@@ -21,24 +22,20 @@ export const UISelectionThumb = defineComponent({
       clip: string;
       labels: { item: Segment; left: number; top: number; width: number; height: number }[];
     }>();
-    let observer: ResizeObserver | undefined;
-    let observed = new Set<HTMLElement>();
+    const resize = createResizeTargets(measure);
 
     function measure() {
       const element = layer.value;
       const root = element?.parentElement;
-      if (!element || !root) return;
+      if (!element || !root) {
+        resize.disconnect();
+        return;
+      }
       const { items, value } = props;
 
       const segments = [...root.querySelectorAll<HTMLElement>(":scope > [data-ui-segment]")];
       const labels = segments.map(segment => segment.querySelector<HTMLElement>(":scope > .ui-segmented-label"));
-      if (typeof ResizeObserver !== "undefined") {
-        observer ??= new ResizeObserver(measure);
-        const next = new Set([root, ...segments, ...labels.filter(label => label !== null)]);
-        for (const target of observed) if (!next.has(target)) observer.unobserve(target);
-        for (const target of next) if (!observed.has(target)) observer.observe(target);
-        observed = next;
-      }
+      resize.setTargets([root, ...segments, ...labels]);
 
       const bounds = element.getBoundingClientRect();
       const selected = segments.find(segment => segment.dataset.uiSegment === value);
@@ -77,7 +74,7 @@ export const UISelectionThumb = defineComponent({
     }
 
     watchPostEffect(measure);
-    onBeforeUnmount(() => observer?.disconnect());
+    onBeforeUnmount(resize.disconnect);
 
     return () => h("span", {
       ref: layer,

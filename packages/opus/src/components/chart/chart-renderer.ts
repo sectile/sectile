@@ -9,6 +9,8 @@ import {
   type ChartProjectionBatch,
 } from "@sectile/chart/projection";
 import type { ChartRootProps } from "@sectile/vue/chart";
+import { readCssDuration } from "../../style/css-duration";
+import { observeElementIntersection } from "../../utils/element-intersection";
 import { chartSeriesColor, chartSeriesCount } from "./chart-colors";
 import { projectCandlestickMarks, type ChartCandlestickLayers } from "./chart-candlesticks";
 import {
@@ -53,10 +55,6 @@ interface MarkColors {
 function readChartPaintStyle(canvas: HTMLCanvasElement, projection: ChartPaintFrame) {
   const css = getComputedStyle(canvas);
   const read = (name: string) => css.getPropertyValue(name).trim();
-  const duration = (name: string) => {
-    const token = read(name);
-    return Number.parseFloat(token) * (token.endsWith("ms") ? 1 : 1000);
-  };
   const heatmap = projection.batches.some(batch => batch.type === "cell");
   const low = heatmap ? read("--ui-chart-heatmap-low") : "";
   const high = heatmap ? read("--ui-chart-heatmap-high") : "";
@@ -72,8 +70,8 @@ function readChartPaintStyle(canvas: HTMLCanvasElement, projection: ChartPaintFr
     rise: read("--ui-chart-rise"),
     fall: read("--ui-chart-fall"),
     duration: {
-      "--ui-motion-standard": duration("--ui-motion-standard"),
-      "--ui-chart-category-duration": duration("--ui-chart-category-duration"),
+      "--ui-motion-standard": readCssDuration(css, "--ui-motion-standard"),
+      "--ui-chart-category-duration": readCssDuration(css, "--ui-chart-category-duration"),
     },
   };
 }
@@ -507,7 +505,7 @@ export function createUIChartRenderer(
   let canvas: HTMLCanvasElement | null = null;
   let context: CanvasRenderingContext2D | null = null;
   let root: HTMLElement | null = null;
-  let observer: IntersectionObserver | undefined;
+  let stopObserving: (() => void) | undefined;
   let visible = true;
   let needsPaint = false;
   let style: ChartPaintStyle | undefined;
@@ -544,8 +542,8 @@ export function createUIChartRenderer(
 
   function attach(element: HTMLCanvasElement | null) {
     stopAnimation();
-    observer?.disconnect();
-    observer = undefined;
+    stopObserving?.();
+    stopObserving = undefined;
     canvas?.removeEventListener("pointerdown", settle, true);
     root?.removeEventListener("keydown", settleForChartKey, true);
     canvas = element;
@@ -563,11 +561,10 @@ export function createUIChartRenderer(
     viewPhase = undefined;
     style = undefined;
     needsPaint = false;
-    visible = !view?.IntersectionObserver;
-    if (canvas && view?.IntersectionObserver) {
-      observer = new view.IntersectionObserver(entries => {
+    if (canvas) {
+      stopObserving = observeElementIntersection(canvas, entries => {
         for (const entry of entries) {
-          if (entry.target !== canvas || visible === entry.isIntersecting) continue;
+          if (visible === entry.isIntersecting) continue;
           visible = entry.isIntersecting;
           if (!visible) {
             needsPaint ||= animation !== undefined;
@@ -578,8 +575,8 @@ export function createUIChartRenderer(
           }
         }
       });
-      observer.observe(canvas);
     }
+    visible = !stopObserving;
   }
 
   function paint(projection: ChartPaintFrame, visibility = gridOpacity(projection.layout, getGrid())) {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Primitive, type PrimitiveAs } from "@sectile/vue/primitive";
 import { onMounted, ref, shallowRef, watch } from "vue";
+import { observeElementIntersection } from "../../utils/element-intersection";
 
 const props = withDefaults(defineProps<{
   as?: PrimitiveAs;
@@ -48,20 +49,15 @@ watch(element, () => {
 watch(() => [mounted.value, element.value, props.disabled, props.root, props.rootMargin, props.threshold, props.once, props.fallback] as const,
   ([ready, target, disabled, root, rootMargin, threshold, once, fallback], _, onCleanup) => {
     if (!ready || !target || disabled || (once && hasEntered.value)) return;
-    if (typeof IntersectionObserver === "undefined") {
-      update(fallback, null);
-      return;
-    }
-    let active = true;
-    const observer = new IntersectionObserver(entries => {
-      if (!active || (once && hasEntered.value)) return;
+    const stop = observeElementIntersection(target, entries => {
+      if (once && hasEntered.value) return;
       const entry = entries.at(-1);
       if (!entry) return;
       update(entry.isIntersecting && entry.intersectionRatio >= threshold, entry);
-      if (once && hasEntered.value) observer.disconnect();
+      if (once && hasEntered.value) stop?.();
     }, { root, rootMargin, threshold });
-    observer.observe(target);
-    onCleanup(() => { active = false; observer.disconnect(); });
+    if (stop) onCleanup(stop);
+    else update(fallback, null);
   }, { flush: "post", immediate: true });
 </script>
 

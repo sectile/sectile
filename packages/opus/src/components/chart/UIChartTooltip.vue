@@ -2,6 +2,8 @@
 import { hitTestChartProjection } from "@sectile/chart/query";
 import type { ChartRootProps, ChartRootSlotProps } from "@sectile/vue/chart";
 import { computed, onMounted, onUnmounted, ref, shallowRef, useId, useTemplateRef, watch } from "vue";
+import { clientPointToLocal, clientRectToLocal, elementPositioningFrame, viewportClientFrame } from "../../utils/element-geometry";
+import { createResizeTargets } from "../../utils/element-resize";
 import { chartSeriesColor } from "./chart-colors";
 import { useSharedOverlay } from "../catalog/anchored-overlay";
 import UIOverlayMotionSurface from "../catalog/UIOverlayMotionSurface.vue";
@@ -29,7 +31,7 @@ const bandGeometry = ref<{ translate: string; width: string; height: string }>()
 let placementSide: ChartTooltipSide = "right";
 let host: HTMLElement | null = null;
 let canvas: HTMLCanvasElement | null = null;
-let observer: ResizeObserver | undefined;
+const resize = createResizeTargets(positionTooltip);
 let listeners: AbortController | undefined;
 let lastPointerType = "";
 let press: { id: number; x: number; y: number; dragged: boolean } | undefined;
@@ -103,20 +105,15 @@ function isChartFocus(node: EventTarget | null): node is HTMLElement {
 function projectionPoint(event: MouseEvent) {
   const projection = props.scope.projection;
   if (!canvas || !projection) return;
-  const rect = canvas.getBoundingClientRect();
-  if (!rect.width || !rect.height) return;
-  return {
-    x: (event.clientX - rect.left) * projection.viewport.width / rect.width,
-    y: (event.clientY - rect.top) * projection.viewport.height / rect.height,
-  };
+  const frame = viewportClientFrame(canvas.getBoundingClientRect(), projection.viewport);
+  if (frame) return clientPointToLocal(frame, event.clientX, event.clientY);
 }
 
 function bindCanvas() {
   const next = host?.querySelector<HTMLCanvasElement>('canvas[data-scope="chart"][data-part="renderer"]') ?? null;
   if (next === canvas) return;
-  if (canvas) observer?.unobserve(canvas);
   canvas = next;
-  if (canvas) observer?.observe(canvas);
+  resize.setTargets([host, content.value, canvas]);
 }
 
 function positionTooltip() {
@@ -125,15 +122,10 @@ function positionTooltip() {
   const body = content.value;
   if (!point || !host || !element || !body) return;
   bindCanvas();
-  if (!canvas || !host.offsetWidth || !host.offsetHeight) return;
+  const frame = elementPositioningFrame(host);
+  if (!canvas || !frame) return;
 
-  const hostRect = host.getBoundingClientRect();
-  const canvasRect = canvas.getBoundingClientRect();
-  const scaleX = hostRect.width / host.offsetWidth;
-  const scaleY = hostRect.height / host.offsetHeight;
-  if (!scaleX || !scaleY) return;
-  const canvasWidth = canvasRect.width / scaleX;
-  const canvasHeight = canvasRect.height / scaleY;
+  const { x: left, y: top, width: canvasWidth, height: canvasHeight } = clientRectToLocal(frame, canvas.getBoundingClientRect());
   const padding = Number.parseFloat(getComputedStyle(body).paddingLeft) || 0;
   const right = canvasWidth - padding;
   const bottom = canvasHeight - padding;
@@ -151,8 +143,6 @@ function positionTooltip() {
   const { side, x } = placeChartTooltipHorizontally(anchorX, width,
     { start: padding, end: right, gap: padding }, continuing ? placementSide : "right");
   const y = Math.max(padding, Math.min(anchorY - height / 2, bottom - height));
-  const left = (canvasRect.left - hostRect.left) / scaleX - host.clientLeft;
-  const top = (canvasRect.top - hostRect.top) / scaleY - host.clientTop;
   if (!activate(point, canvas)) {
     closeTooltip();
     return;
@@ -208,11 +198,7 @@ onMounted(() => {
   host = surface.value?.element?.parentElement ?? null;
   if (!host || !content.value) return;
   const currentHost = host;
-  if (typeof ResizeObserver !== "undefined") {
-    observer = new ResizeObserver(positionTooltip);
-    observer.observe(host);
-    observer.observe(content.value);
-  }
+  resize.setTargets([host, content.value]);
   bindCanvas();
   listeners = new AbortController();
   const signal = listeners.signal;
@@ -296,7 +282,7 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
-  observer?.disconnect();
+  resize.disconnect();
   listeners?.abort();
 });
 </script>

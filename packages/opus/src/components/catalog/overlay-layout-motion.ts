@@ -1,4 +1,6 @@
 import { watch } from "vue";
+import { readCssDuration } from "../../style/css-duration";
+import { readElementScale } from "../../utils/element-geometry";
 
 interface MotionOptions {
   readonly open?: () => boolean;
@@ -94,7 +96,8 @@ function suspend(animation: Animation | undefined) {
 }
 
 function localScale(element: HTMLElement, documentView: View, box: DOMRect) {
-  if (!element.offsetWidth || !element.offsetHeight) return;
+  const scale = readElementScale(element, box);
+  if (!scale) return;
   for (let ancestor: HTMLElement | null = element; ancestor; ancestor = ancestor.parentElement) {
     const { transform, rotate } = documentView.getComputedStyle(ancestor);
     if (rotate && rotate !== "none" && rotate !== "0deg") return;
@@ -102,7 +105,7 @@ function localScale(element: HTMLElement, documentView: View, box: DOMRect) {
     const matrix = new documentView.DOMMatrixReadOnly(transform);
     if (!matrix.is2D || matrix.b || matrix.c || matrix.a <= 0 || matrix.d <= 0) return;
   }
-  return { x: box.width / element.offsetWidth, y: box.height / element.offsetHeight };
+  return scale;
 }
 
 function ancestorOffset(element: HTMLElement, window: View, containingBlock: Element | null) {
@@ -222,8 +225,7 @@ export function useOverlayLayoutMotion(
       const height = css.height;
       const outerWidth = base.width;
       const outerHeight = base.height;
-      const token = css.getPropertyValue("--ui-motion-standard").trim();
-      const duration = Number.parseFloat(token) * (token.endsWith("ms") ? 1 : 1000);
+      const duration = readCssDuration(css, "--ui-motion-standard");
       const easing = css.getPropertyValue("--ui-ease-out").trim() || "ease-out";
       const scale = from && seenOpen && !direct && duration > 0 && typeof inner!.animate === "function"
         ? localScale(inner!, window!, to) : undefined;

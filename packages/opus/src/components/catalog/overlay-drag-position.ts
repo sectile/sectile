@@ -1,4 +1,5 @@
 import { useTemplateRef, watch } from "vue";
+import { readElementScale } from "../../utils/element-geometry";
 
 export type OverlayMovePoint = { x: number; y: number };
 const origin = (): OverlayMovePoint => ({ x: 0, y: 0 });
@@ -17,9 +18,10 @@ export function useMovableOverlay(
   function frame() {
     const box = layout();
     const win = box?.ownerDocument.defaultView;
-    if (!box || !win || !box.offsetWidth || !box.offsetHeight) return;
+    if (!box || !win) return;
     const rect = box.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
+    const scale = readElementScale(box, rect);
+    if (!scale) return;
     const boundary = win.visualViewport;
     const left = boundary?.offsetLeft ?? 0;
     const top = boundary?.offsetTop ?? 0;
@@ -27,8 +29,7 @@ export function useMovableOverlay(
     const inset = (edge: string) => Number.parseFloat(style.getPropertyValue(`--ui-overlay-safe-${edge}`)) || 0;
     const grip = (controls() ?? handle.value)?.getBoundingClientRect() ?? rect;
     return {
-      box, rect, grip,
-      scale: { x: rect.width / box.offsetWidth, y: rect.height / box.offsetHeight },
+      box, rect, grip, scale,
       bounds: {
         left: left + inset("left"),
         top: top + inset("top"),
