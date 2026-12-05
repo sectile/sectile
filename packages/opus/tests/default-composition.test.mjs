@@ -5,6 +5,7 @@ import { renderToString } from "vue/server-renderer";
 import { renderedElements } from "./rendered-markup.mjs";
 import {
   Button as UIButton, Calendar as UICalendar, Combobox as UICombobox, DateField as UIDateField, DateFieldCell as UIDateFieldCell, DateFieldContent as UIDateFieldContent, DateFieldGrid as UIDateFieldGrid, DateFieldTrigger as UIDateFieldTrigger, DescriptionList as UIDescriptionList,
+  Chart, ChartAxisView, ChartCartesian, ChartScatter, ChartViewToolbar, ChartXAxis, ChartYAxis,
   DateRangeField as UIDateRangeField,
   DateTimeField as UIDateTimeField, DateTimeRangeField as UIDateTimeRangeField,
   Dialog, DialogContent, DialogDescription, DialogTitle,
@@ -25,6 +26,31 @@ const period = { start: dateTime, end: { date: endDate, time: endTime } };
 function render(component, props, content) {
   return renderToString(createSSRApp({ render: () => h(component, props, content) }));
 }
+
+test("chart toolbar buttons follow the spatial order of each axis", async () => {
+  const axes = [{ id: "x", label: "Horizontal" }, { id: "y", label: "Vertical", orientation: "y" }];
+  const elements = renderedElements(await render(Chart, { tooltip: false }, {
+    default: () => [
+      h(ChartCartesian, null, () => [
+        h(ChartXAxis, { id: "x", scale: "linear", field: "x" }, () => h(ChartAxisView)),
+        h(ChartYAxis, { id: "y", scale: "linear", field: "y" }, () => h(ChartAxisView)),
+        h(ChartScatter, {
+          id: "samples", xAxis: "x", yAxis: "y",
+          data: [{ id: 1, x: 10, y: 20 }, { id: 2, x: 20, y: 40 }],
+        }),
+      ]),
+      h(ChartViewToolbar, { axes }),
+    ],
+  }));
+  const names = elements.filter(({ tag }) => tag === "button").map(({ attrs }) => attrs.get("aria-label"));
+
+  assert.deepEqual(names.filter(name => name?.startsWith("Horizontal ")), [
+    "Horizontal Pan backward", "Horizontal Pan forward", "Horizontal Zoom in", "Horizontal Zoom out", "Horizontal Reset view",
+  ]);
+  assert.deepEqual(names.filter(name => name?.startsWith("Vertical ")), [
+    "Vertical Pan forward", "Vertical Pan backward", "Vertical Zoom in", "Vertical Zoom out", "Vertical Reset view",
+  ]);
+});
 
 test("a composed dialog keeps its accessible heading and description outside the body scrollport", async () => {
   const html = await render(Dialog, { defaultOpen: true }, {

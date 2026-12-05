@@ -30,6 +30,17 @@ const defaults: Record<ViewAction, string> = {
   reset: "Reset view",
 };
 
+const panControls = {
+  x: [
+    { direction: "backward", icon: ChevronLeft },
+    { direction: "forward", icon: ChevronRight },
+  ],
+  y: [
+    { direction: "forward", icon: ChevronUp },
+    { direction: "backward", icon: ChevronDown },
+  ],
+} as const;
+
 const groups = computed(() => [
   { orientation: "x" as const, axes: axes.filter(axis => axis.orientation !== "y") },
   { orientation: "y" as const, axes: axes.filter(axis => axis.orientation === "y") },
@@ -47,17 +58,20 @@ function actionLabel(axis: string, action: ViewAction) {
   <div v-if="groups.length" class="ui-chart-view-toolbar" role="group" :aria-label="label" :style="insets">
     <div v-for="group in groups" :key="group.orientation" v-bind="chartToolbarRecipe({ orientation: group.orientation }).axes">
       <ChartViewControls v-for="axis in group.axes" :key="axis.id" :axis="axis.id" :aria-label="axis.label">
-        <ChartPanControl direction="backward" :label="actionLabel(axis.label, 'backward')" :title="actionLabel(axis.label, 'backward')">
-          <component :is="group.orientation === 'y' ? ChevronDown : ChevronLeft" aria-hidden="true" />
+        <ChartPanControl
+          v-for="{ direction, icon } in panControls[group.orientation]"
+          :key="direction"
+          :direction="direction"
+          :label="actionLabel(axis.label, direction)"
+          :title="actionLabel(axis.label, direction)"
+        >
+          <component :is="icon" aria-hidden="true" />
         </ChartPanControl>
-        <ChartPanControl direction="forward" :label="actionLabel(axis.label, 'forward')" :title="actionLabel(axis.label, 'forward')">
-          <component :is="group.orientation === 'y' ? ChevronUp : ChevronRight" aria-hidden="true" />
-        </ChartPanControl>
-        <ChartZoomControl direction="out" :label="actionLabel(axis.label, 'zoomOut')" :title="actionLabel(axis.label, 'zoomOut')">
-          <Minus aria-hidden="true" />
-        </ChartZoomControl>
         <ChartZoomControl direction="in" :label="actionLabel(axis.label, 'zoomIn')" :title="actionLabel(axis.label, 'zoomIn')">
           <Plus aria-hidden="true" />
+        </ChartZoomControl>
+        <ChartZoomControl direction="out" :label="actionLabel(axis.label, 'zoomOut')" :title="actionLabel(axis.label, 'zoomOut')">
+          <Minus aria-hidden="true" />
         </ChartZoomControl>
         <ChartResetView :label="actionLabel(axis.label, 'reset')" :title="actionLabel(axis.label, 'reset')">
           <RotateCcw aria-hidden="true" />

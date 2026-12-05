@@ -10,7 +10,6 @@ export {
   ChartPie as UIChartPie,
   ChartDonut as UIChartDonut,
   ChartAxisView as UIChartAxisView,
-  ChartNavigation as UIChartNavigation,
   ChartViewControls as UIChartViewControls,
   ChartExternalViewControls as UIChartExternalViewControls,
   ChartPanControl as UIChartPanControl,
@@ -23,7 +22,7 @@ export {
   useChartLayerSelector,
   useChartAxisSelector,
 } from "@sectile/vue/chart";
-export { UIChart, createUIChartComponents } from "./chart";
+export { UIChart, UIChartNavigation, createUIChartComponents } from "./chart";
 export type { ChartTooltipDatum, ChartTooltipGroup } from "./chart-tooltip";
 export { default as UIChartPlot } from "./UIChartPlot.vue";
 export { default as UIChartViewToolbar } from "./UIChartViewToolbar.vue";

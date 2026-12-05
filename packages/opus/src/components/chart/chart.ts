@@ -1,5 +1,5 @@
-import { ChartBar, ChartCartesian, ChartLine, ChartRenderer, ChartRoot, ChartXAxis, ChartYAxis, createChartComponents, type ChartAxisProps, type ChartRootProps, type ChartRootPublicProps, type ChartRootSlotProps } from "@sectile/vue/chart";
-import { defineComponent, h, onBeforeUnmount, onMounted, shallowRef, unref, watch, type Component, type PropType, type ShallowRef, type VNodeChild } from "vue";
+import { ChartBar, ChartCartesian, ChartLine, ChartNavigation, ChartRenderer, ChartRoot, ChartXAxis, ChartYAxis, createChartComponents, type ChartAxisProps, type ChartNavigationProps, type ChartRootProps, type ChartRootPublicProps, type ChartRootSlotProps } from "@sectile/vue/chart";
+import { defineComponent, h, inject, onBeforeUnmount, onMounted, provide, shallowRef, unref, watch, type Component, type InjectionKey, type PropType, type ShallowRef, type VNodeChild } from "vue";
 import { errorEvent, forwardComponentEvents, valueEvent,
   type ErrorEventContext, type ReplaceEventListeners, type ValueEventContext } from "../../component-events";
 import { bindFactoryParts } from "../../component-registration";
@@ -9,6 +9,7 @@ import { createUIChartRenderer, type ChartGrid, type ChartTickFormatter } from "
 import type { ChartCandlestickLayers } from "./chart-candlesticks";
 import UIChartLegend from "./UIChartLegend.vue";
 import UIChartPlot from "./UIChartPlot.vue";
+import UIChartSelectionPreview from "./UIChartSelectionPreview.vue";
 import UIChartTooltip from "./UIChartTooltip.vue";
 import type { ChartTooltipDatum, ChartTooltipGroup } from "./chart-tooltip";
 import { useThemeScope } from "../../style/theme";
@@ -23,6 +24,7 @@ const chartRecipe = defineRecipe({
 
 type ChartDOM = ChartRootProps["dom"];
 type ChartInstance = InstanceType<typeof ChartRoot>;
+const chartNavigationKey: InjectionKey<ShallowRef<ChartNavigationProps | undefined>> = Symbol("chartNavigation");
 type ChartSeries = {
   readonly data: readonly unknown[];
   readonly label?: string;
@@ -97,6 +99,8 @@ function themedRoot(
         onError: ["onError", errorEvent],
       });
       const root = shallowRef<(ChartInstance & { $el: HTMLElement }) | null>(null);
+      const navigation = shallowRef<ChartNavigationProps>();
+      provide(chartNavigationKey, navigation);
       function getCanvas() {
         const element = root.value?.$el;
         if (!element) return null;
@@ -141,9 +145,11 @@ function themedRoot(
 
       return () => {
         const shared = props.tooltip === "shared";
-        const chartSlots = props.tooltip || props.series ? {
+        const selectionNavigation = navigation.value?.drag === "select" ? navigation.value : undefined;
+        const chartSlots = props.tooltip || props.series || selectionNavigation ? {
           default: (scope: ChartRootSlotProps) => [
             slots.default ? slots.default(scope) : props.series && renderSeries(props.series),
+            selectionNavigation && h(UIChartSelectionPreview, { scope, navigation: selectionNavigation }),
             props.tooltip && h(UIChartTooltip, {
               scope,
               getLabel: props.dom?.getAccessibleDatumLabel,
@@ -171,6 +177,22 @@ function themedRoot(
 }
 
 export const UIChart = themedRoot(ChartRoot);
+
+export const UIChartNavigation = defineComponent({
+  name: "UIChartNavigation",
+  inheritAttrs: false,
+  props: ChartNavigation.props,
+  setup(props, { attrs, slots }) {
+    const navigation = inject(chartNavigationKey, undefined);
+    if (navigation) {
+      navigation.value = props;
+      onBeforeUnmount(() => {
+        if (navigation.value === props) navigation.value = undefined;
+      });
+    }
+    return () => h(ChartNavigation, { ...attrs, ...props }, slots);
+  },
+}) as typeof ChartNavigation;
 
 const themedSuites = new WeakMap<object, object>();
 

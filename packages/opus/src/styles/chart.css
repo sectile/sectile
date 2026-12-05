@@ -206,7 +206,8 @@
 
   :where(
     [data-ui-chart-themed] > svg > [data-chart-overlay="interaction"] > :is([data-chart-overlay="interaction-active"], [data-chart-overlay="interaction-cursor"]),
-    [data-ui-chart-themed]:not([data-ui-chart-region]) > svg > [data-chart-overlay="interaction"] > [data-chart-overlay="interaction-selection"]
+    [data-ui-chart-themed]:is(:not([data-ui-chart-region]), :has(> .ui-chart-selection-preview:not([hidden])))
+      > svg > [data-chart-overlay="interaction"] > [data-chart-overlay="interaction-selection"]
   ) {
     display: none;
   }
@@ -215,6 +216,15 @@
     fill: var(--ui-color-accent);
     stroke: var(--ui-color-focus);
     stroke-width: 1px;
+  }
+
+  :where(.ui-chart-selection-preview) {
+    position: absolute;
+    inset: 0 auto auto 0;
+    pointer-events: none;
+    box-sizing: border-box;
+    background: color-mix(in srgb, var(--ui-color-accent) 8%, transparent);
+    outline: 1px solid color-mix(in srgb, var(--ui-color-focus) 45%, transparent);
   }
 
   :where(.ui-chart-legend, .ui-chart-scale-legend) {
