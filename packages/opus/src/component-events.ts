@@ -1,4 +1,5 @@
-import { defineComponent, getCurrentInstance, h, onScopeDispose, shallowRef, toHandlerKey, type Component } from "vue";
+import { defineComponent, getCurrentInstance, h, shallowRef, toHandlerKey, type Component } from "vue";
+import { createScopedDispatch } from "./scoped-dispatch";
 
 /** 이벤트에서 전달하는 주 값을 `value`에 담습니다. */
 export interface ValueEventContext<Value> {
@@ -108,27 +109,10 @@ export function createComponentEvents<Events extends EventMap<Events>>() {
   const instance = getCurrentInstance();
   if (!instance) throw new TypeError("Component events require a component setup scope.");
   const emitVue = instance.emit;
-  const pending: (() => void)[] = [];
-  let publishing = false;
-  let active = true;
-
-  onScopeDispose(() => { active = false; });
+  const dispatch = createScopedDispatch((notify: () => void) => notify());
 
   function emit<Name extends EventName<Events>>(name: Name, ...args: Events[Name]) {
-    if (!active) return;
-    pending.push(() => emitVue(name, ...args));
-    // Finish notifying the current listeners before dispatching a reentrant event.
-    if (publishing) return;
-    publishing = true;
-    try {
-      for (const dispatch of pending) {
-        if (!active) break;
-        dispatch();
-      }
-    } finally {
-      pending.length = 0;
-      publishing = false;
-    }
+    dispatch(() => emitVue(name, ...args));
   }
 
   const hasListeners = (name: EventName<Events>) => {

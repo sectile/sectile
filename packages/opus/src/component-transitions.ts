@@ -1,7 +1,8 @@
 import {
-  callWithAsyncErrorHandling, ErrorCodes, getCurrentInstance, onScopeDispose, shallowReadonly, shallowRef, type ShallowRef,
+  callWithAsyncErrorHandling, ErrorCodes, getCurrentInstance, shallowReadonly, shallowRef, type ShallowRef,
 } from "vue";
 import type { ComponentDefinition, ComponentProps, ResolveComponent } from "./component-types";
+import { createScopedDispatch } from "./scoped-dispatch";
 
 export interface StateTransitionContext<State, Reason extends string = string> {
   readonly previous: State;
@@ -32,28 +33,10 @@ export function createTransitionReporter<Transitions extends TransitionMap<Trans
   getHandler: () => TransitionHandler<Transitions> | undefined,
 ) {
   const instance = getCurrentInstance();
-  const pending: ComponentTransition<Transitions>[] = [];
-  let reporting = false;
-  let active = true;
-  onScopeDispose(() => { active = false; });
-
-  return (...changes: ComponentTransition<Transitions>[]): void => {
-    if (!active || !changes.length) return;
-    pending.push(...changes);
-    if (reporting) return;
-    reporting = true;
-    try {
-      // Deliver the current batch before a callback's reentrant changes.
-      for (const change of pending) {
-        if (!active) break;
-        const handler = getHandler();
-        if (handler) callWithAsyncErrorHandling(handler, instance, ErrorCodes.COMPONENT_EVENT_HANDLER, [change]);
-      }
-    } finally {
-      pending.length = 0;
-      reporting = false;
-    }
-  };
+  return createScopedDispatch((change: ComponentTransition<Transitions>) => {
+    const handler = getHandler();
+    if (handler) callWithAsyncErrorHandling(handler, instance, ErrorCodes.COMPONENT_EVENT_HANDLER, [change]);
+  });
 }
 
 type NamedTransition = StateTransitionContext<unknown> & { readonly name: string };
