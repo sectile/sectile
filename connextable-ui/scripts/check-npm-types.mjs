@@ -27,8 +27,6 @@ try {
   if (checkVue) {
     const table = readFileSync(new URL("../apps/docs/tests/nuxt/data-table-types.vue", import.meta.url), "utf8");
     writeFileSync(join(consumer, "app/data-table-types.vue"), table.replace(/(<\/?)UI(?=[A-Z])/g, "$1App"));
-    const autoImports = readFileSync(new URL("auto-imports/App.vue", installation), "utf8");
-    writeFileSync(join(consumer, "app/auto-imports.vue"), autoImports.replace(/(<\/?)UI(?=[A-Z])/g, "$1App"));
   }
 
   writeFileSync(join(consumer, "package.json"), JSON.stringify({
