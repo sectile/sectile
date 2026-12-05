@@ -19,14 +19,16 @@ const props = defineProps<{
   compact?: boolean;
 }>();
 const content = useTemplateRef<HTMLDivElement>("content");
+const codeBody = useTemplateRef<HTMLDivElement>("codeBody");
 const getSource = () => content.value?.querySelector("pre code")?.textContent;
 const contentId = useId();
-const minHeight = 160;
-const minBlockSize = `${minHeight}px`;
-const maxHeight = 960;
 const heightStep = 24;
-const measuredHeight = ref(minHeight);
+const measuredHeight = ref(0);
+const maxHeight = ref(0);
+const minHeight = computed(() => Math.min(160, maxHeight.value));
+const minBlockSize = computed(() => `${minHeight.value}px`);
 const resizedHeight = ref<number>();
+const currentHeight = computed(() => clampHeight(resizedHeight.value ?? measuredHeight.value));
 let drag: { pointerId: number; y: number; height: number } | undefined;
 
 function toggleFold(event: MouseEvent) {
@@ -55,19 +57,32 @@ function toggleFold(event: MouseEvent) {
   }
 }
 
-watch([content, () => props.resizable], ([element, resizable], _, onCleanup) => {
-  if (!element || !resizable) return;
-  const measure = () => { measuredHeight.value = Math.round(element.getBoundingClientRect().height); };
+watch([content, codeBody, () => props.resizable], ([element, body, resizable], _, onCleanup) => {
+  if (!element || !body || !resizable) {
+    maxHeight.value = 0;
+    measuredHeight.value = 0;
+    return;
+  }
+  const measure = () => {
+    const scrollbarHeight = element.offsetHeight - element.clientHeight;
+    maxHeight.value = Math.ceil(body.getBoundingClientRect().height + scrollbarHeight);
+    measuredHeight.value = Math.round(element.getBoundingClientRect().height);
+  };
   const observer = new ResizeObserver(measure);
   measure();
   observer.observe(element);
+  observer.observe(body);
   onCleanup(() => observer.disconnect());
 }, { flush: "post" });
 
 watch(() => props.filename, () => content.value?.scrollTo(0, 0), { flush: "post" });
 
+function clampHeight(height: number) {
+  return Math.max(minHeight.value, Math.min(maxHeight.value, Math.round(height)));
+}
+
 function setHeight(height: number) {
-  resizedHeight.value = Math.max(minHeight, Math.min(maxHeight, Math.round(height)));
+  resizedHeight.value = clampHeight(height);
 }
 
 function startResize(event: PointerEvent) {
@@ -85,12 +100,12 @@ function stopResize(event: PointerEvent) {
 }
 
 function resizeWithKeyboard(event: KeyboardEvent) {
-  const current = resizedHeight.value ?? measuredHeight.value;
+  const current = currentHeight.value;
   switch (event.key) {
     case "ArrowUp": setHeight(current - heightStep); break;
     case "ArrowDown": setHeight(current + heightStep); break;
-    case "Home": setHeight(minHeight); break;
-    case "End": setHeight(maxHeight); break;
+    case "Home": setHeight(minHeight.value); break;
+    case "End": setHeight(maxHeight.value); break;
     default: return;
   }
   event.preventDefault();
@@ -185,18 +200,19 @@ const compact = computed(() => !props.filename && !props.resizable && displayedC
       :role="label || filename ? 'region' : undefined"
       :aria-label="label ?? filename"
       :aria-busy="highlightStatus === 'pending' ? true : undefined"
-      :style="resizable && resizedHeight !== undefined ? { blockSize: `${resizedHeight}px`, maxBlockSize: 'none' } : undefined"
+      :style="resizable && maxHeight > 0 && resizedHeight !== undefined
+        ? { blockSize: `${currentHeight}px`, maxBlockSize: `${maxHeight}px` } : undefined"
       @click="toggleFold"
     >
-      <div v-if="renderedHTML" :key="filename" v-html="renderedHTML" />
+      <div v-if="renderedHTML" :key="filename" ref="codeBody" v-html="renderedHTML" />
       <div v-else-if="highlightStatus !== 'pending'" class="playground-code-block__error">
         <span role="status">코드를 불러오지 못했습니다.</span>
         <UIButton size="sm" variant="outline" @click="refresh()">다시 시도</UIButton>
       </div>
     </div>
-    <div v-if="resizable" class="playground-code-block__resize" role="separator" tabindex="0"
+    <div v-if="resizable && maxHeight > minHeight" class="playground-code-block__resize" role="separator" tabindex="0"
       aria-orientation="horizontal" aria-label="코드 블록 높이 조절" :aria-controls="contentId"
-      :aria-valuemin="minHeight" :aria-valuemax="maxHeight" :aria-valuenow="resizedHeight ?? measuredHeight"
+      :aria-valuemin="minHeight" :aria-valuemax="maxHeight" :aria-valuenow="currentHeight"
       @pointerdown="startResize" @pointermove="moveResize" @lostpointercapture="stopResize"
       @keydown="resizeWithKeyboard" />
   </div>
