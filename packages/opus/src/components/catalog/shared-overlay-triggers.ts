@@ -1,5 +1,6 @@
 import type { PopoverRootProps } from "@sectile/vue/popover"
-import { onScopeDispose, useId, type VNode } from "vue"
+import { useId, type VNode } from "vue"
+import { useDelayedAction } from "../../utils/delayed-action"
 import { useSharedOverlay } from "./anchored-overlay"
 
 export interface SharedOverlayPosition {
@@ -42,22 +43,11 @@ export function useSharedOverlayTriggers(
   timing?: () => { openDelay: number; closeDelay: number },
 ) {
   const overlay = useSharedOverlay<string>()
+  const { schedule, cancel: cancelDelay } = useDelayedAction()
   const groupID = useId()
   let hovered: HTMLElement | undefined
   let focused: HTMLElement | undefined
   let panelHovered = false
-  let timer: ReturnType<typeof setTimeout> | undefined
-
-  function cancelDelay() {
-    clearTimeout(timer)
-    timer = undefined
-  }
-
-  function schedule(action: () => void, delay: number) {
-    cancelDelay()
-    if (delay <= 0) action()
-    else timer = setTimeout(action, delay)
-  }
 
   function close() {
     cancelDelay()
@@ -66,9 +56,11 @@ export function useSharedOverlayTriggers(
   }
 
   function scheduleClose() {
-    cancelDelay()
     const anchor = overlay.anchor.value
-    if (panelHovered || anchor && (hovered === anchor || focused === anchor)) return
+    if (panelHovered || anchor && (hovered === anchor || focused === anchor)) {
+      cancelDelay()
+      return
+    }
     schedule(close, timing?.().closeDelay ?? 0)
   }
 
@@ -90,7 +82,10 @@ export function useSharedOverlayTriggers(
   function trigger(value: string): TriggerBindings {
     function unmount(vnode: VNode) {
       const element = vnode.el
-      if (hovered === element) hovered = undefined
+      if (hovered === element) {
+        hovered = undefined
+        cancelDelay()
+      }
       if (focused === element) focused = undefined
       if (overlay.anchor.value === element) {
         panelHovered = false
@@ -155,8 +150,6 @@ export function useSharedOverlayTriggers(
       onVnodeBeforeUnmount: unmount,
     }
   }
-
-  onScopeDispose(cancelDelay)
 
   return { ...overlay, close, trigger, enterPanel, leavePanel, isTriggerEvent }
 }

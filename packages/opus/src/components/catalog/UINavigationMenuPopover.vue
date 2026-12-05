@@ -7,8 +7,9 @@ const NavigationPopoverContent = withAnimatedOverlayPart(PopoverContent)
 
 <script setup lang="ts">
 import { PopoverRoot, PopoverPortal } from "@sectile/vue/popover"
-import { computed, nextTick, onBeforeUnmount, useId, useTemplateRef, watch } from "vue";
+import { computed, nextTick, useId, useTemplateRef, watch } from "vue";
 import { defineComponentHandlers } from "../../component-handlers";
+import { useDelayedAction } from "../../utils/delayed-action";
 import type { NavigationMenuEntry } from "./navigation-menu-entry";
 import { actionElement } from "../headless/action-source"
 import { UIAnchor } from "./anchor";
@@ -44,7 +45,7 @@ const panelElement = () => actionElement(panel.value)
 const panelID = useId();
 const overlay = useSharedOverlay<string>({ open })
 const { active: target, anchor } = overlay;
-let hoverTimer: ReturnType<typeof setTimeout> | undefined;
+const { schedule: scheduleHover, cancel: cancelHover } = useDelayedAction();
 
 const branches = computed(() => props.items.filter(entry => entry.children?.length && !entry.disabled));
 const active = computed(() => branches.value.find(entry => entry.id === target.value?.value) ?? branches.value[0]);
@@ -68,10 +69,6 @@ const widePanel = computed(() =>
   groups.value.length > 1 ||
   groups.value.some(group => group.links.length > 1 && group.links.some(link => link.description)),
 );
-
-function cancelHover() {
-  clearTimeout(hoverTimer);
-}
 
 function scrollRail(event: Event) {
   cancelHover();
@@ -99,16 +96,17 @@ function hover(entry: NavigationMenuEntry, event: PointerEvent) {
     return;
   }
   const target = event.currentTarget as HTMLElement;
-  if (displayed.value) {
-    if (active.value?.id !== entry.id) activate(entry, target);
-  }
-  else hoverTimer = setTimeout(() => activate(entry, target), 140);
+  if (displayed.value && active.value?.id === entry.id) return;
+  scheduleHover(() => {
+    if (branches.value.some(branch => branch.id === entry.id) && !panelElement()?.matches(":focus-within")) {
+      activate(entry, target);
+    }
+  }, displayed.value ? 0 : 140);
 }
 
 function leave(event: PointerEvent) {
   if (event.pointerType !== "mouse") return;
-  cancelHover();
-  hoverTimer = setTimeout(() => {
+  scheduleHover(() => {
     if (!panelElement()?.matches(":focus-within")) open.value = false
   }, 180);
 }
@@ -151,7 +149,6 @@ watch(
     if (!available) overlay.reset();
   },
 );
-onBeforeUnmount(cancelHover);
 const popoverHandlers = defineComponentHandlers(PopoverRoot, {
   "update:open"(value) {
     open.value = value;
