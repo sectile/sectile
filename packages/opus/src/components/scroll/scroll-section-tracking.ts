@@ -1,5 +1,7 @@
 import { onMounted, onScopeDispose, readonly, ref, toValue, watch, type MaybeRefOrGetter } from "vue";
 import type { StateTransitionContext } from "../../component-transitions";
+import { elementViewportFrame } from "../../utils/element-geometry";
+import { prefersReducedMotion } from "../../utils/reduced-motion";
 
 export interface ScrollSpySection {
   id: string;
@@ -38,27 +40,34 @@ export function useScrollSpy(sections: MaybeRefOrGetter<readonly ScrollSpySectio
   function metrics() {
     const root = toValue(options.root);
     const scroller = root ?? document.scrollingElement ?? document.documentElement;
-    const top = root ? root.getBoundingClientRect().top + root.clientTop : 0;
+    const frame = root ? elementViewportFrame(root) : undefined;
+    const top = frame?.top ?? (root ? root.getBoundingClientRect().top + root.clientTop : 0);
     const padding = Number.parseFloat(getComputedStyle(root ?? document.documentElement).scrollPaddingTop) || 0;
-    return { scroller, top, padding, max: Math.max(0, scroller.scrollHeight - scroller.clientHeight) };
+    return { scroller, top, scale: frame?.scale.y ?? 1, padding, max: Math.max(0, scroller.scrollHeight - scroller.clientHeight) };
   }
 
   function sectionOffset(element: HTMLElement, padding: number) {
     return padding + (Number.parseFloat(getComputedStyle(element).scrollMarginTop) || 0);
   }
 
-  function destination(element: HTMLElement, { scroller, top, padding, max }: ReturnType<typeof metrics>) {
-    return Math.max(0, Math.min(max, scroller.scrollTop + element.getBoundingClientRect().top - top - sectionOffset(element, padding)));
+  function offsetFromViewport(element: HTMLElement, { top, scale }: ReturnType<typeof metrics>) {
+    return (element.getBoundingClientRect().top - top) / scale;
+  }
+
+  function destination(element: HTMLElement, position: ReturnType<typeof metrics>) {
+    const { scroller, padding, max } = position;
+    return Math.max(0, Math.min(max, scroller.scrollTop + offsetFromViewport(element, position) - sectionOffset(element, padding)));
   }
 
   function measure() {
-    const { scroller, top, padding, max } = metrics();
+    const position = metrics();
+    const { scroller, padding } = position;
     const scrollTop = scroller.scrollTop;
     const entries = toValue(sections)
       .filter(({ element }) => element.isConnected && element.getClientRects().length)
-      .map(({ id, element }) => ({ id, element, offset: scrollTop + element.getBoundingClientRect().top - top }));
+      .map(({ id, element }) => ({ id, element, offset: scrollTop + offsetFromViewport(element, position) }));
     return {
-      scroller, max, top, padding, entries,
+      ...position, entries,
       readingOffset: entries[0] ? sectionOffset(entries[0].element, padding) : padding,
     };
   }
@@ -121,7 +130,7 @@ export function useScrollSpy(sections: MaybeRefOrGetter<readonly ScrollSpySectio
     const section = toValue(sections).find(entry => entry.id === id);
     if (!section?.element.isConnected || !section.element.getClientRects().length) return false;
     const position = metrics();
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = prefersReducedMotion(position.scroller.ownerDocument);
     position.scroller.scrollTo({ top: destination(section.element, position), behavior: reduced ? "instant" : behavior });
     if (focus) section.element.focus({ preventScroll: true });
     markTarget(id);

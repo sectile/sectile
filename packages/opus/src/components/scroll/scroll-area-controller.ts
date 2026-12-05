@@ -1,4 +1,6 @@
 import { computed, readonly, ref, shallowRef, toValue, watch, type MaybeRefOrGetter } from "vue";
+import { clientRectToLocal, elementViewportFrame } from "../../utils/element-geometry";
+import { prefersReducedMotion } from "../../utils/reduced-motion";
 
 export const scrollEdges = ["top", "right", "bottom", "left"] as const;
 export type ScrollEdge = typeof scrollEdges[number];
@@ -118,7 +120,7 @@ export function useScrollArea(target: ScrollElement, options: ScrollAreaOptions 
     node.scrollTo({
       left: clampOffset(left ?? current.x, maxX) - (rtl ? maxX : 0),
       top: clampOffset(top ?? current.y, current.scrollHeight - current.height),
-      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : behavior,
+      behavior: prefersReducedMotion(node.ownerDocument) ? "instant" : behavior,
     });
   }
 
@@ -139,8 +141,9 @@ export function useScrollArea(target: ScrollElement, options: ScrollAreaOptions 
   function scrollToElement(target: Element | null, { axis = "both", align = "nearest", behavior = "instant" }: ScrollToElementOptions = {}) {
     const node = element.value;
     if (!node || !target || target === node || !node.contains(target) || !target.getClientRects().length) return;
-    const viewport = node.getBoundingClientRect();
-    const bounds = target.getBoundingClientRect();
+    const frame = elementViewportFrame(node);
+    if (!frame) return;
+    const bounds = clientRectToLocal(frame, target.getBoundingClientRect());
     const current = refresh();
     function offset(start: number, end: number, size: number) {
       if (align === "center") return (start + end - size) / 2;
@@ -149,11 +152,9 @@ export function useScrollArea(target: ScrollElement, options: ScrollAreaOptions 
       if (end > size) return end - start > size ? start : end - size;
       return 0;
     }
-    const left = viewport.left + node.clientLeft;
-    const top = viewport.top + node.clientTop;
     scrollTo({
-      left: axis !== "vertical" && current.width ? current.x + offset(bounds.left - left, bounds.right - left, current.width) : undefined,
-      top: axis !== "horizontal" && current.height ? current.y + offset(bounds.top - top, bounds.bottom - top, current.height) : undefined,
+      left: axis !== "vertical" && current.width ? current.x + offset(bounds.x, bounds.x + bounds.width, current.width) : undefined,
+      top: axis !== "horizontal" && current.height ? current.y + offset(bounds.y, bounds.y + bounds.height, current.height) : undefined,
       behavior,
     });
   }

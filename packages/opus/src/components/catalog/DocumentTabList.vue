@@ -5,7 +5,10 @@ import type { ReorderRootSlotProps } from "@sectile/vue/reorder";
 import { TabsList, TabsTrigger } from "@sectile/vue/tabs";
 import { computed, defineComponent, h, nextTick, ref, useTemplateRef, watch, watchEffect, type Component, type PropType, type VNodeChild } from "vue";
 import { defineComponentHandlers } from "../../component-handlers";
+import { isCompositionKey } from "../../utils/composition-key";
+import { clientRectToLocal, elementViewportFrame } from "../../utils/element-geometry";
 import { captureFocus } from "../../utils/focus-restoration";
+import { useLabelLanguage } from "../control-labels";
 import { controlRecipe, type ControlSize } from "../control-recipes";
 import { UIReorderFeedback, UIReorderGroup, UISequenceReorder, UISequenceReorderHandle, UISequenceReorderItem, type ReorderInteraction } from "../reorder";
 import { useReorderHandleActivation } from "../reorder/reorder-handle-activation";
@@ -72,6 +75,7 @@ const locked = computed(() => props.disabled || props.readonly);
 const canReorder = computed(() => !!props.onReorder && !locked.value);
 const disabledItems = computed(() => new Set(props.disabledItems));
 const direction = useHostDirection();
+const language = useLabelLanguage("ko");
 const axis = computed(() => direction.value === "rtl" ? -1 : 1);
 // SequenceReorder's horizontal coordinates are measured from the physical left edge.
 const reorderValues = computed(() => axis.value === 1 ? values.value : [...values.value].reverse());
@@ -91,10 +95,12 @@ function findTab(value: string) {
 }
 
 function revealTab(tab: HTMLElement, area: HTMLDivElement) {
-  const tabBounds = tab.getBoundingClientRect();
-  const bounds = area.getBoundingClientRect();
-  if (tabBounds.left < bounds.left) area.scrollLeft += tabBounds.left - bounds.left;
-  else if (tabBounds.right > bounds.right) area.scrollLeft += tabBounds.right - bounds.right;
+  const frame = elementViewportFrame(area);
+  if (!frame) return;
+  const { x, width } = clientRectToLocal(frame, tab.getBoundingClientRect());
+  const overflow = x + width - area.clientWidth;
+  if (x < 0) area.scrollLeft += x;
+  else if (overflow > 0) area.scrollLeft += overflow;
 }
 
 function measureNavigation() {
@@ -125,14 +131,17 @@ watchEffect((onCleanup) => {
 function showNextTab(step: -1 | 1) {
   const area = viewport.value;
   if (!area || !(step === -1 ? canGoBack.value : canGoForward.value)) return;
-  const bounds = area.getBoundingClientRect();
-  const side = step * axis.value === -1 ? "left" : "right";
+  const frame = elementViewportFrame(area);
+  if (!frame) return;
+  const fromLeft = step * axis.value === -1;
+  const width = area.clientWidth;
   const tabs = tabElements();
   if (step === -1) tabs.reverse();
-  const next = tabs.map(tab => tab.getBoundingClientRect()).find(rect =>
-    (rect[side] - bounds[side]) * step * axis.value > 1,
-  );
-  if (next) area.scrollLeft += next[side] - bounds[side];
+  const next = tabs.map(tab => {
+    const box = clientRectToLocal(frame, tab.getBoundingClientRect());
+    return fromLeft ? box.x : box.x + box.width - width;
+  }).find(offset => offset * step * axis.value > 1);
+  if (next !== undefined) area.scrollLeft += next;
   else area.scrollLeft = step === -1 ? 0 : axis.value * (area.scrollWidth - area.clientWidth);
   measureNavigation();
 }
@@ -154,7 +163,7 @@ function readVisualPreview(read: ReorderRootSlotProps<string>["getPreviewState"]
 }
 
 function closeWithKeyboard(event: KeyboardEvent, item: Tab) {
-  if (event.defaultPrevented || event.isComposing || event.repeat || event.key !== "Delete"
+  if (event.defaultPrevented || isCompositionKey(event) || event.repeat || event.key !== "Delete"
     || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
     || locked.value || disabledItems.value.has(item.value) || !item.closeLabel || !props.onClose) return;
   event.preventDefault();
@@ -193,7 +202,8 @@ watch([() => props.active, values, viewport], async ([active, ids, area], [previ
   <div ref="header" class="ui-document-tabs__bar" :dir="direction" v-bind="size && controlRecipe({ size }).root">
     <div ref="navigation" class="ui-document-tabs__navigation">
       <button v-if="overflowing" type="button" class="ui-document-tabs__control ui-document-tabs__navigator"
-        aria-label="이전 탭 보기" :aria-disabled="!canGoBack" @click="showNextTab(-1)"><ChevronLeft aria-hidden="true" /></button>
+        :aria-label="language === 'ko' ? '이전 탭 보기' : 'Show previous tab'" :aria-disabled="!canGoBack"
+        @click="showNextTab(-1)"><ChevronLeft aria-hidden="true" /></button>
       <div ref="viewport" class="ui-document-tabs__viewport" @scroll.passive="measureNavigation"
         @pointerdown.capture="activation.prepare" @pointermove.capture="activation.move" @pointerup.capture="activation.release"
         @pointercancel.capture="activation.cancel" @click.capture="activation.click" @keydown.capture="activation.keydown">
@@ -235,7 +245,8 @@ watch([() => props.active, values, viewport], async ([active, ids, area], [previ
         </UISequenceReorder>
       </div>
       <button v-if="overflowing" type="button" class="ui-document-tabs__control ui-document-tabs__navigator"
-        aria-label="다음 탭 보기" :aria-disabled="!canGoForward" @click="showNextTab(1)"><ChevronRight aria-hidden="true" /></button>
+        :aria-label="language === 'ko' ? '다음 탭 보기' : 'Show next tab'" :aria-disabled="!canGoForward"
+        @click="showNextTab(1)"><ChevronRight aria-hidden="true" /></button>
     </div>
     <div v-if="$slots.actions" class="ui-document-tabs__actions">
       <slot name="actions" :disabled="disabled" :readonly="readonly" />

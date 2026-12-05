@@ -17,15 +17,26 @@ export function viewportClientFrame(bounds: Bounds, viewport: Size): ClientFrame
   if (scale) return { left: bounds.left, top: bounds.top, scale };
 }
 
-/** The origin is the absolute-positioning origin of an axis-aligned, positively scaled element. */
-export function elementPositioningFrame(element: HTMLElement): ClientFrame | undefined {
+/** Coordinates inside the element's client box, before applying its scroll offset. */
+export function elementViewportFrame(element: HTMLElement): ClientFrame | undefined {
   const bounds = element.getBoundingClientRect();
   const scale = readElementScale(element, bounds);
   if (!scale) return;
   return {
-    left: bounds.left + (element.clientLeft - element.scrollLeft) * scale.x,
-    top: bounds.top + (element.clientTop - element.scrollTop) * scale.y,
+    left: bounds.left + element.clientLeft * scale.x,
+    top: bounds.top + element.clientTop * scale.y,
     scale,
+  };
+}
+
+/** The origin is the absolute-positioning origin of an axis-aligned, positively scaled element. */
+export function elementPositioningFrame(element: HTMLElement): ClientFrame | undefined {
+  const frame = elementViewportFrame(element);
+  if (!frame) return;
+  return {
+    left: frame.left - element.scrollLeft * frame.scale.x,
+    top: frame.top - element.scrollTop * frame.scale.y,
+    scale: frame.scale,
   };
 }
 
