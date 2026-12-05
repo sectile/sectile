@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createChartController } from "@sectile/chart/controller";
+import { projectCandlestickMarks } from "../dist/components/chart/chart-candlesticks.js";
 import { alignChartTimeTicks, createChartFrameTween, easeChartProgress } from "../dist/components/chart/chart-motion.js";
 import { createUIChartRenderer } from "../dist/components/chart/chart-renderer.js";
 
@@ -73,6 +74,46 @@ function barHeight(frame, id) {
 function assertAligned(first, second) {
   assert.ok(Math.abs(first - second) < 0.001, `Expected ${first} to align with ${second}`);
 }
+
+const candleLayers = { open: "open", high: "high", low: "low", close: "close" };
+
+function candleChart(price) {
+  const { coordinate } = definition("scatter", { scale: "linear", domain: { kind: "numeric", minimum: 0, maximum: 4 } }, []);
+  return { coordinate, layers: Object.entries(price).map(([field, y]) => ({
+    kind: "scatter", id: field, xAxis: "x", yAxis: "y",
+    data: [{ id: `${field}-2`, x: 2, y }, ...(field === "close" ? [] : [{ id: `${field}-1`, x: 1, y }])],
+  })) };
+}
+
+test("candles keep their four source identities and follow the animated frame", t => {
+  const price = { open: 40, high: 85, low: 15, close: 70 };
+  const [before, after] = projections(t, candleChart({ ...price, close: 55 }), candleChart(price));
+  const { marks } = projectCandlestickMarks(after, candleLayers);
+  assert.equal(marks.length, 1);
+  const [candle] = marks;
+  const [x, y] = after.layout.axes.map(axis => axis.scale);
+  assertAligned(candle.x, x.normalize(2));
+  for (const [field, value] of Object.entries(price)) {
+    assertAligned(candle[field], y.normalize(value));
+  }
+  assert.deepEqual(new Set(candle.ids), new Set(["open-2", "high-2", "low-2", "close-2"]));
+
+  const middle = createChartFrameTween(before, after)(0.5);
+  const [moving] = projectCandlestickMarks(middle, candleLayers).marks;
+  assert.ok(moving.close > candle.close && moving.close < y.normalize(55));
+  assertAligned(moving.high, candle.high);
+});
+
+test("candlestick wicks follow the authored layers when their values do not enclose the body", t => {
+  const price = { open: 40, high: 85, low: 65, close: 55 };
+  const [frame] = projections(t, candleChart(price));
+  const [candle] = projectCandlestickMarks(frame, candleLayers).marks;
+  const y = frame.layout.axes[1].scale;
+  assertAligned(candle.high, y.normalize(price.high));
+  assertAligned(candle.low, y.normalize(price.low));
+  assertAligned(candle.open, y.normalize(price.open));
+  assertAligned(candle.close, y.normalize(price.close));
+});
 
 test("a rolling time window carries readable clock ticks and line points through the same edges", t => {
   const [before, after] = projections(t, timeSeries(119), timeSeries(120)).map(alignChartTimeTicks);
