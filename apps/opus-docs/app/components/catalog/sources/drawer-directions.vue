@@ -17,12 +17,13 @@ const side = computed(() => directions.find(direction => direction.value === sel
 
 <template>
   <UIDrawer :side="side" :swipe-to-dismiss="false">
-    <UIDrawerTrigger>보고서 요약 열기</UIDrawerTrigger>
+    <UIDrawerTrigger>선택한 방향으로 열기</UIDrawerTrigger>
     <UIDrawerPortal>
       <UIDrawerOverlay />
       <UIDrawerContent>
-        <UIDrawerTitle>11월 정산 보고서</UIDrawerTitle>
-        <UIDrawerDescription>온라인 스토어의 지급 완료 거래는 148건입니다. 환불 금액을 검토 중인 2건은 다음 정산에 반영합니다.</UIDrawerDescription>
+        <UIDrawerTitle>방향을 지정한 드로어</UIDrawerTitle>
+        <UIDrawerDescription>패널이 어느 가장자리에 표시되는지 확인합니다.</UIDrawerDescription>
+        <WireframePlaceholder block size="lg" />
       </UIDrawerContent>
     </UIDrawerPortal>
   </UIDrawer>

@@ -3,12 +3,16 @@ import { LayoutDashboard, Settings } from "@lucide/vue";
 import { ref } from "vue";
 
 const tabs = [
-  { value: "overview", label: "개요", description: "보고서 요약입니다.", icon: LayoutDashboard },
-  { value: "settings", label: "설정", description: "보고서 접근 권한을 관리합니다.", icon: Settings },
+  { value: "overview", label: "개요", icon: LayoutDashboard },
+  { value: "settings", label: "설정", icon: Settings },
 ];
 const tab = ref("overview");
 </script>
 
 <template>
-  <UITabs v-model="tab" :items="tabs" label="보고서" />
+  <UITabs v-model="tab" :items="tabs" label="아이콘이 있는 탭">
+    <template #panel>
+      <WireframePlaceholder block size="lg" />
+    </template>
+  </UITabs>
 </template>

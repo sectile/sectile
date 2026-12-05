@@ -1,9 +1,14 @@
 <script setup lang="ts">
-defineProps<{ block?: boolean }>();
+defineProps<{ block?: boolean; size?: "sm" | "lg" }>();
 </script>
 
 <template>
-  <span class="wireframe-placeholder" :class="{ 'wireframe-placeholder--block': block }" aria-hidden="true" />
+  <span
+    class="wireframe-placeholder"
+    :class="{ 'wireframe-placeholder--block': block }"
+    :data-size="block ? size : undefined"
+    aria-hidden="true"
+  />
 </template>
 
 <style scoped>
@@ -22,6 +27,23 @@ defineProps<{ block?: boolean }>();
   aspect-ratio: 16 / 9;
   border: 1px solid var(--ui-color-divider);
   border-radius: var(--ui-radius-sm);
-  background: var(--ui-color-surface-muted);
+  background-color: var(--ui-color-surface-muted);
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 10px,
+    color-mix(in srgb, var(--ui-color-divider) 70%, transparent) 10px 11px
+  );
+}
+
+.wireframe-placeholder--block[data-size="sm"] {
+  inline-size: var(--wireframe-inline-size, min(12rem, 60vi));
+  block-size: min(5rem, 25dvh);
+  aspect-ratio: auto;
+}
+
+.wireframe-placeholder--block[data-size="lg"] {
+  block-size: clamp(7rem, 27dvh, 14rem);
+  max-block-size: 100%;
+  aspect-ratio: auto;
 }
 </style>

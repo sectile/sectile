@@ -17,12 +17,13 @@ const side = computed(() => placements.find(placement => placement.value === sel
 
 <template>
   <UIPopover :side="side" :side-offset="10">
-    <UIPopoverTrigger as-child><UIButton variant="outline">공유 범위 확인</UIButton></UIPopoverTrigger>
+    <UIPopoverTrigger as-child><UIButton variant="outline">팝오버 열기</UIButton></UIPopoverTrigger>
     <UIPopoverPortal>
       <UIPopoverContent>
         <UIPopoverArrow />
-        <UIPopoverTitle>보고서 공유 범위</UIPopoverTitle>
-        <UIPopoverDescription>정산팀 구성원만 보고서를 볼 수 있습니다.</UIPopoverDescription>
+        <UIPopoverTitle>방향과 화살표</UIPopoverTitle>
+        <UIPopoverDescription>화살표가 여는 버튼을 가리킵니다.</UIPopoverDescription>
+        <WireframePlaceholder block size="sm" />
       </UIPopoverContent>
     </UIPopoverPortal>
   </UIPopover>

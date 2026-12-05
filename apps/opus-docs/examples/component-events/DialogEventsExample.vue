@@ -24,8 +24,8 @@ const dialogHandlers = defineComponentHandlers("Dialog", {
 </script>
 
 <template>
-  <UIDialog :open="open" v-bind="dialogHandlers" title="배포 기록">
-    <template #trigger><UIButton size="sm">배포 기록 열기</UIButton></template>
-    <template #body>최근 배포가 완료되었습니다.</template>
+  <UIDialog :open="open" v-bind="dialogHandlers" title="대화상자 이벤트">
+    <template #trigger><UIButton size="sm">대화상자 열기</UIButton></template>
+    <template #body><WireframePlaceholder block size="lg" /></template>
   </UIDialog>
 </template>

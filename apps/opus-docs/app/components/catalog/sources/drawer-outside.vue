@@ -4,12 +4,12 @@ const closeOnOutside = defineModel<boolean>("closeOnOutside", { default: false }
 
 <template>
   <UIDrawer side="right" :close-on-interact-outside="closeOnOutside">
-    <UIDrawerTrigger>정산 안내 열기</UIDrawerTrigger>
+    <UIDrawerTrigger>드로어 열기</UIDrawerTrigger>
     <UIDrawerPortal>
       <UIDrawerOverlay />
       <UIDrawerContent>
-        <UIDrawerTitle>11월 정산 안내</UIDrawerTitle>
-        <UIDrawerDescription>11월 30일까지 지급이 완료된 거래는 12월 5일에 정산됩니다.</UIDrawerDescription>
+        <UIDrawerTitle>바깥을 눌러 닫기</UIDrawerTitle>
+        <WireframePlaceholder block size="lg" />
       </UIDrawerContent>
     </UIDrawerPortal>
   </UIDrawer>

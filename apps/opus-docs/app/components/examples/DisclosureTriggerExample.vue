@@ -5,6 +5,8 @@ import { Keyboard } from "@lucide/vue";
 <template>
   <UIDisclosure>
     <UIDisclosureTrigger size="sm" variant="outline" :icon="Keyboard">키보드 단축키</UIDisclosureTrigger>
-    <UIDisclosureContent><kbd>Tab</kbd>으로 다음 항목으로 이동합니다.</UIDisclosureContent>
+    <UIDisclosureContent>
+      <WireframePlaceholder block size="lg" />
+    </UIDisclosureContent>
   </UIDisclosure>
 </template>

@@ -201,6 +201,15 @@ test("Vue example shorthand targets static bindings to same-name variables", asy
   assert.match(formatted, /const sample = ':open="open"'/);
 });
 
+test("copied Vue shows where to place content without depending on a documentation placeholder", async () => {
+  const url = new URL("../app/components/catalog/drawer.vue", import.meta.url);
+  const code = await copiedVue(url);
+  assert.match(code, /<template #body>\s*<!-- 여기에 콘텐츠를 넣습니다\. -->\s*<\/template>/);
+  assert.match(code, /<template #footer-leading>\s*<!-- 여기에 콘텐츠를 넣습니다\. -->\s*<\/template>/);
+  assert.match(code, /<UIButton variant="outline" @click="close\(\)">닫기<\/UIButton>/);
+  assert.doesNotMatch(code, /WireframePlaceholder/);
+});
+
 test("multi-file examples include each declared source file", async () => {
   const app = new URL("../app/components/catalog/examples/async-action-bindings/App.vue", import.meta.url);
   const watched: string[] = [];

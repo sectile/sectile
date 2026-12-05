@@ -1,10 +1,10 @@
 <template>
   <UIPopover side="bottom" align="end">
-    <UIPopoverTrigger as-child><UIButton variant="outline">필터 조건 확인</UIButton></UIPopoverTrigger>
+    <UIPopoverTrigger as-child><UIButton variant="outline">팝오버 열기</UIButton></UIPopoverTrigger>
     <UIPopoverContent>
       <UIPopoverArrow />
-      <UIPopoverTitle>적용 중인 필터</UIPopoverTitle>
-      <UIPopoverDescription>처리가 끝난 항목만 표시합니다.</UIPopoverDescription>
+      <UIPopoverTitle>끝에 정렬된 팝오버</UIPopoverTitle>
+      <WireframePlaceholder block size="sm" />
     </UIPopoverContent>
   </UIPopover>
 </template>

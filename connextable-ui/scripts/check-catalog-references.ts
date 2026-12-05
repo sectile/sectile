@@ -299,6 +299,9 @@ async function check(slug: string) {
   const path = `${componentPath}${slug}`;
   try {
     const exported = await readPage(path);
+    if (/<wireframeplaceholder\b/i.test(exported)) {
+      failures.push(`${path} contains an unresolved WireframePlaceholder in the exported preview`);
+    }
     const entry = entries.get(slug);
     const standalonePage = standalonePages.get(slug);
     const html = exported.replace(shadowTemplate, "");

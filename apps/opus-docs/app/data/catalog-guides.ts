@@ -604,7 +604,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       "side": "drawer-directions", "trigger-icon": "basic-example", "#body": "basic-example",
       "#actions": "basic-example", "#footer-leading": "basic-example",
     },
-    description: "드로어를 열면 오른쪽 가장자리에 맞춰 패널이 표시됩니다. 본문의 체크박스를 조작해도 패널은 열려 있고, 하단 동작이나 기본 닫기 버튼으로 닫을 수 있습니다.",
+    description: "드로어가 오른쪽 가장자리에 열립니다. 본문과 하단 슬롯의 배치를 확인하고, 위나 아래의 닫기 버튼으로 패널을 닫습니다.",
     api: {
       side: "패널이 표시될 화면 가장자리를 지정합니다.",
       "swipe-to-dismiss": "패널을 화면 가장자리 방향으로 밀어 닫습니다.",
@@ -620,13 +620,13 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
   },
   sheet: {
     title: "하단 시트 열기와 닫기",
-    description: "열기 버튼을 누르면 시트가 화면 하단에 붙은 상태로 열립니다. 본문의 닫기 버튼을 누르면 시트가 닫히고 열기 버튼으로 포커스가 돌아옵니다.",
+    description: "열기 버튼을 누르면 시트가 화면 하단에 붙은 상태로 열립니다. 하단의 닫기 버튼을 누르면 열기 버튼으로 포커스가 돌아옵니다.",
     sections: [{ section: "presentation", phase: "configuration" }],
     examples: [
       { id: "sheet-swipe", section: "presentation", title: "손잡이를 끌어 닫기", description: "손잡이를 아래로 끌거나 닫기 버튼을 누릅니다.", parts: ["SheetHandle"] },
       { id: "sheet-top", section: "presentation", title: "화면 위에서 시트 열기", description: "`side`를 `top`으로 지정하면 시트가 화면 상단과 양옆에 붙습니다." },
       { id: "sheet-width", sourceFile: "sheet-width", framed: true, section: "presentation", title: "지정한 너비와 전체 너비 전환", description: "시트를 연 뒤 닫습니다. 화면 너비 채우기를 끄고 다시 열면 `--ui-sheet-width`에 지정한 너비가 적용됩니다.", parts: ["SheetContent"] },
-      { id: "sheet-scroll", section: "presentation", title: "본문만 스크롤하고 제목과 하단 버튼 유지하기", description: "시트를 열고 목록을 스크롤합니다. 제목과 설명은 위에, `#actions`에 놓은 닫기 버튼은 아래에 유지됩니다." },
+      { id: "sheet-scroll", section: "presentation", title: "본문만 스크롤하고 제목과 하단 버튼 유지하기", description: "시트를 열고 본문을 스크롤합니다. 제목과 설명은 위에, `#actions`에 놓은 닫기 버튼은 아래에 유지됩니다." },
     ],
     exampleLinks: {
       "SheetTrigger": "sheet-scroll", "SheetPortal": "sheet-width", "SheetOverlay": "sheet-scroll",
@@ -1453,7 +1453,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     exampleLinks: {
       "items": "tabs-icons", "v-model": "tabs-icons", "activation-mode": "tabs-manual",
     },
-    description: "items로 탭의 이름과 내용을 전달합니다. 탭을 바꾸면 선택된 항목에 해당하는 콘텐츠가 열립니다.",
+    description: "items로 탭을 구성하고 panel 슬롯에 선택된 항목의 내용을 배치합니다.",
     api: {
       "items[].icon": guideTopic({ description: itemIconDescription, example: "tabs-icons" }),
       items: "탭의 value, label, description과 disabled를 지정합니다. icon으로 탭 이름 앞에 아이콘을 표시합니다.",
@@ -1631,7 +1631,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     examples: [
       { id: "carousel-indicators", section: "usage-options", title: "인디케이터로 바로 이동", description: "점 버튼을 눌러 해당 슬라이드로 이동합니다. 채워진 점이 현재 슬라이드를 나타냅니다." },
       { id: "carousel-autoplay", section: "usage-options", title: "자동 전환과 일시 정지", description: "자동 전환을 켜면 일정 시간마다 다음 슬라이드로 이동합니다. 일시 정지 버튼으로 전환을 멈추거나 다시 시작합니다." },
-      { id: "carousel-viewport", section: "usage-options", title: "보이는 슬라이드 영역", description: "부모가 넘치는 슬라이드를 가립니다. slide 슬롯에서 각 슬라이드 안에 표시할 내용을 지정합니다." },
+      { id: "carousel-viewport", section: "usage-options", title: "슬라이드 슬롯으로 본문 배치하기", description: "slide 슬롯에서 본문 아래에 캡션을 배치합니다. 슬라이드를 바꾸면 선택한 항목의 캡션이 표시됩니다." },
     ],
   },
   feed: {

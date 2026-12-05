@@ -1,18 +1,28 @@
-<script setup lang="ts">
-
-const recent = Array.from({ length: 36 }, (_, index) => `기록 ${index + 1}`);
-</script>
-
 <template>
   <UIDrawer side="right">
-    <UIDrawerTrigger>활동 기록 열기</UIDrawerTrigger>
+    <UIDrawerTrigger>긴 드로어 열기</UIDrawerTrigger>
     <UIDrawerOverlay />
     <UIDrawerContent>
-      <UIDrawerTitle>최근 활동 기록</UIDrawerTitle>
-      <UIDrawerDescription>아래로 스크롤해 마지막 기록을 확인합니다.</UIDrawerDescription>
-      <ol>
-        <li v-for="activity in recent" :key="activity">{{ activity }}</li>
+      <UIDrawerTitle>긴 본문</UIDrawerTitle>
+      <UIDrawerDescription>마지막 구간까지 스크롤해 보세요.</UIDrawerDescription>
+      <ol class="drawer-sections" role="list">
+        <li v-for="section in 5" :key="section">
+          구간 {{ section }}
+          <WireframePlaceholder block size="lg" />
+        </li>
       </ol>
     </UIDrawerContent>
   </UIDrawer>
 </template>
+
+<style scoped>
+.drawer-sections {
+  display: grid;
+  gap: var(--ui-space-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.drawer-sections > li { min-block-size: 22dvh; }
+</style>

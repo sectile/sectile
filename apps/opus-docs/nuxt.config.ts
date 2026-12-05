@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+import { addComponent } from "nuxt/kit";
 import { docsPagePaths } from "./app/data/docs-navigation";
 import { highlightExamples } from "./build/example-source-plugin";
 import { interactionStyleAssets, interactionStyles } from "./build/interaction-style-plugin";
@@ -15,6 +16,10 @@ export default defineNuxtConfig({
   buildDir: docsDev ? "node_modules/.cache/connextable-docs/nuxt" : undefined,
   modules: [
     docsDev ? [fileURLToPath(new URL("nuxt.js", devUi)), { css: false }] : "@connextable/ui/nuxt",
+    () => addComponent({
+      name: "WireframePlaceholder",
+      filePath: fileURLToPath(new URL("./app/components/examples/WireframePlaceholder.vue", import.meta.url)),
+    }),
     publicApiModule,
     interactionStyleAssets(interactionSource),
   ],

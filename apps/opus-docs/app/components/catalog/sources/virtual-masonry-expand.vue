@@ -21,7 +21,9 @@ const notes = Array.from({ length: 60 }, (_, index) => ({
       <UIDisclosure :model-value="expanded === note.id" @update:model-value="expanded = $event ? note.id : undefined">
         <UIDisclosureTrigger variant="ghost" size="sm">{{ note.title }} #{{ note.id }}</UIDisclosureTrigger>
         <UIDisclosureContent flush>
-          <p>기록을 펼치면 본문 높이를 다시 측정하고, 같은 열의 아래 카드가 밀려납니다.</p>
+          <div style="min-block-size: 5rem">
+            <WireframePlaceholder block size="sm" />
+          </div>
         </UIDisclosureContent>
       </UIDisclosure>
     </template>

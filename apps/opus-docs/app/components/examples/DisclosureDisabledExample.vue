@@ -1,6 +1,8 @@
 <template>
   <UIDisclosure disabled>
-    <UIDisclosureTrigger>아직 공개되지 않은 세부 정보</UIDisclosureTrigger>
-    <UIDisclosureContent>승인된 뒤 볼 수 있습니다.</UIDisclosureContent>
+    <UIDisclosureTrigger>펼칠 수 없는 본문</UIDisclosureTrigger>
+    <UIDisclosureContent>
+      <WireframePlaceholder block size="lg" />
+    </UIDisclosureContent>
   </UIDisclosure>
 </template>

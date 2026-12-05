@@ -4,10 +4,13 @@
     <UISheetOverlay />
     <UISheetContent size="lg" class="scrolling-sheet">
       <UISheetTitle>긴 본문</UISheetTitle>
-      <UISheetDescription>목록 끝까지 스크롤해 보세요.</UISheetDescription>
-      <ul class="sheet-items">
-        <li v-for="item in 16" :key="item">항목 {{ item }}</li>
-      </ul>
+      <UISheetDescription>마지막 구간까지 스크롤해 보세요.</UISheetDescription>
+      <ol class="sheet-sections" role="list">
+        <li v-for="section in 4" :key="section">
+          구간 {{ section }}
+          <WireframePlaceholder block size="lg" />
+        </li>
+      </ol>
       <template #actions>
         <UISheetClose as-child><UIButton variant="outline">닫기</UIButton></UISheetClose>
       </template>
@@ -18,10 +21,13 @@
 <style scoped>
 .scrolling-sheet { max-block-size: min(22rem, 80dvh); }
 
-.sheet-items {
+.sheet-sections {
   display: grid;
-  gap: var(--ui-space-xs);
+  gap: var(--ui-space-md);
   margin: 0;
-  padding-inline-start: var(--ui-space-lg);
+  padding: 0;
+  list-style: none;
 }
+
+.sheet-sections > li { min-block-size: 8rem; }
 </style>

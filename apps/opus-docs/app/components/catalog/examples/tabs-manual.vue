@@ -3,11 +3,16 @@ import { ref } from "vue";
 
 const activeTab = ref("summary");
 const items = [
-  { value: "summary", label: "요약", description: "검토 중인 문서입니다." },
-  { value: "history", label: "변경 내역", description: "오전 10시에 제목을 변경했습니다." },
+  { value: "summary", label: "요약" },
+  { value: "history", label: "변경 내역" },
 ];
 </script>
 
 <template>
-  <UITabs v-model="activeTab" :items="items" label="문서 정보" activation-mode="manual" />
+  <UITabs v-model="activeTab" :items="items" label="수동 활성화 탭" activation-mode="manual">
+    <template #panel="{ item }">
+      <p>{{ item.label }} 패널</p>
+      <WireframePlaceholder block size="lg" />
+    </template>
+  </UITabs>
 </template>

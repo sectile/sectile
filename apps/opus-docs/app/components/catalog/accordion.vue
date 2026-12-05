@@ -3,12 +3,16 @@ import { ref } from "vue";
 
 const openSection = ref<string | readonly string[]>("general");
 const items = [
-  { value: "general", label: "기본 설정", description: "기본 언어는 한국어입니다." },
-  { value: "deployments", label: "배포 설정", description: "배포 브랜치는 main입니다." },
-  { value: "retention", label: "보관 설정", description: "활동 기록을 90일간 보관합니다." },
+  { value: "general", label: "기본 설정" },
+  { value: "display", label: "표시 설정" },
+  { value: "shortcuts", label: "단축키 설정" },
 ];
 </script>
 
 <template>
-  <UIAccordion v-model="openSection" :items="items" type="single" collapsible />
+  <UIAccordion v-model="openSection" :items="items" type="single" collapsible>
+    <template #panel>
+      <WireframePlaceholder block size="lg" />
+    </template>
+  </UIAccordion>
 </template>

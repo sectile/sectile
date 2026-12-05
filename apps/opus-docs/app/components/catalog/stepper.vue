@@ -2,14 +2,19 @@
 import { ref } from "vue";
 
 const steps = [
-  { value: "account", label: "계정", description: "주문 연락처를 확인합니다." },
-  { value: "delivery", label: "배송", description: "배송 주소와 수령 방법을 확인합니다." },
-  { value: "payment", label: "결제", description: "결제 방법을 선택합니다." },
-  { value: "review", label: "확인", description: "주문 내용을 확인합니다." },
+  { value: "account", label: "계정" },
+  { value: "delivery", label: "배송" },
+  { value: "payment", label: "결제" },
+  { value: "review", label: "확인" },
 ];
 const current = ref("delivery");
 </script>
 
 <template>
-  <UIStepper v-model="current" :items="steps" label="주문 진행" />
+  <UIStepper v-model="current" :items="steps" label="주문 진행">
+    <template #panel="{ item }">
+      <strong>{{ item.label }}</strong>
+      <WireframePlaceholder block size="lg" />
+    </template>
+  </UIStepper>
 </template>

@@ -1,14 +1,6 @@
 <script setup lang="ts">
 import { Maximize, Minimize } from "@lucide/vue";
 import { ref } from "vue";
-const pinkFlower = {
-  id: "pink-flower",
-  kind: "image",
-  label: "연분홍 꽃잎",
-  description: "봄에 핀 꽃의 겹친 꽃잎을 가까이에서 촬영했습니다.",
-  src: "/lightbox/pink-flower.jpg",
-  alt: "넓고 연분홍빛을 띠는 꽃잎 여러 장이 겹쳐 있는 모습",
-} as const
 
 const feedback = ref("");
 
@@ -21,9 +13,9 @@ async function toggle(active: boolean, enter: () => Promise<{ ok: boolean }>, ex
 
 <template>
   <UIFullscreen as-child v-slot="{ snapshot, enter, exit }">
-    <section class="fullscreen-preview" aria-label="사진 미리보기">
+    <section class="fullscreen-preview" aria-label="전체 화면 미리보기">
       <header class="fullscreen-preview__header">
-        <strong>{{ pinkFlower.label }}</strong>
+        <strong>전체 화면 미리보기</strong>
         <UIButton
           size="sm"
           variant="outline"
@@ -36,7 +28,7 @@ async function toggle(active: boolean, enter: () => Promise<{ ok: boolean }>, ex
         </UIButton>
       </header>
       <div class="fullscreen-preview__stage">
-        <img :src="pinkFlower.src" :alt="pinkFlower.alt" width="1280" height="853" />
+        <WireframePlaceholder block size="lg" style="block-size: auto" />
       </div>
       <p v-if="feedback || (snapshot && !snapshot.available)" class="fullscreen-preview__feedback" role="status">
         {{ feedback || '현재 환경에서는 전체 화면을 사용할 수 없습니다.' }}
@@ -67,18 +59,9 @@ async function toggle(active: boolean, enter: () => Promise<{ ok: boolean }>, ex
 
 .fullscreen-preview__stage {
   display: grid;
-  min-block-size: 0;
-  place-items: center;
+  min-block-size: min(14rem, 45dvh);
+  padding: var(--ui-space-md);
   overflow: hidden;
-  background: var(--ui-color-text);
-}
-
-.fullscreen-preview__stage img {
-  display: block;
-  inline-size: 100%;
-  block-size: auto;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
 }
 
 .fullscreen-preview__feedback {
@@ -95,10 +78,4 @@ async function toggle(active: boolean, enter: () => Promise<{ ok: boolean }>, ex
   border-radius: 0;
 }
 
-.fullscreen-preview:fullscreen .fullscreen-preview__stage img {
-  block-size: 100%;
-  min-block-size: 0;
-  aspect-ratio: auto;
-  object-fit: contain;
-}
 </style>

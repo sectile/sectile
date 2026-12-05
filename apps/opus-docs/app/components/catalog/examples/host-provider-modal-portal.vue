@@ -11,6 +11,9 @@ const dialog = useTemplateRef<HTMLDialogElement>("dialog");
       <UIHostProvider v-if="dialog" :portal-target="dialog">
         <div class="host-dialog__actions">
           <UIPopover title="모달 안의 팝오버" trigger-label="팝오버 열기">
+            <template #body>
+              <WireframePlaceholder block size="sm" />
+            </template>
             <template #actions="{ close }">
               <UIButton size="sm" @click="close()">팝오버 닫기</UIButton>
             </template>

@@ -42,12 +42,9 @@ const commandsByMenu: Readonly<Partial<Record<string, MenuItems>>> = {
   <div v-if="slug === 'dialog' || slug === 'alert-dialog'" class="guide-overlay">
     <UIDialog v-if="slug === 'dialog'" open :modal="false">
       <UIDialogContent :show-close="false" class="guide-overlay-panel">
-        <UIDialogTitle>11월 정산 요약</UIDialogTitle>
-        <dl class="guide-dialog-details">
-          <div><dt>지급 예정일</dt><dd>12월 5일</dd></div>
-          <div><dt>지급 금액</dt><dd>₩2,480,000</dd></div>
-        </dl>
-        <template #actions><UIButton size="sm">확인</UIButton></template>
+        <UIDialogTitle>대화상자</UIDialogTitle>
+        <WireframePlaceholder block size="sm" style="--wireframe-inline-size: 100%" />
+        <template #actions><UIButton size="sm">닫기</UIButton></template>
       </UIDialogContent>
     </UIDialog>
     <UIAlertDialog v-else open>
@@ -63,28 +60,21 @@ const commandsByMenu: Readonly<Partial<Record<string, MenuItems>>> = {
   </div>
   <div v-else-if="slug === 'drawer' || slug === 'sheet'" class="guide-overlay guide-overlay-stage" :data-side="slug === 'drawer' ? 'right' : 'bottom'">
     <div class="guide-overlay-background">
-      <strong>{{ slug === 'drawer' ? '배포 목록' : '문서 목록' }}</strong>
-      <span>{{ slug === 'drawer' ? '프로덕션' : '팀 작업 가이드' }}</span>
-      <span>{{ slug === 'drawer' ? '스테이징' : '11월 정산 보고서' }}</span>
+      <WireframePlaceholder />
+      <WireframePlaceholder style="--wireframe-inline-size: 75%" />
     </div>
     <UIDrawer v-if="slug === 'drawer'" open side="right">
       <UIDrawerContent :show-close="false" class="guide-overlay-panel">
-        <UIDrawerTitle>배포 필터</UIDrawerTitle>
-        <div class="guide-overlay-options">
-          <UICheckbox size="sm" :model-value="true" label="진행 중" />
-          <UICheckbox size="sm" label="실패" />
-        </div>
-        <template #actions><UIButton size="sm">필터 적용</UIButton></template>
+        <UIDrawerTitle>드로어</UIDrawerTitle>
+        <WireframePlaceholder block size="sm" style="--wireframe-inline-size: 100%" />
+        <template #actions><UIButton size="sm">닫기</UIButton></template>
       </UIDrawerContent>
     </UIDrawer>
     <UISheet v-else open side="bottom" swipe-to-dismiss>
       <UISheetContent class="guide-overlay-panel">
         <UISheetHandle />
-        <UISheetTitle>문서 정렬</UISheetTitle>
-        <div class="guide-overlay-options">
-          <UIButton size="sm" variant="soft">최근 수정순</UIButton>
-          <UIButton size="sm" variant="ghost">이름순</UIButton>
-        </div>
+        <UISheetTitle>시트</UISheetTitle>
+        <WireframePlaceholder block size="sm" style="--wireframe-inline-size: 100%" />
       </UISheetContent>
     </UISheet>
   </div>
@@ -113,11 +103,6 @@ const commandsByMenu: Readonly<Partial<Record<string, MenuItems>>> = {
   translate: none;
 }
 
-.guide-dialog-details { display: grid; gap: var(--ui-space-xs); margin: 0; }
-.guide-dialog-details > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--ui-space-xs); }
-.guide-dialog-details dt { color: var(--ui-color-text-muted); }
-.guide-dialog-details dd { margin: 0; font-weight: 650; }
-
 .guide-overlay-stage {
   display: grid;
   overflow: clip;
@@ -133,16 +118,9 @@ const commandsByMenu: Readonly<Partial<Record<string, MenuItems>>> = {
   align-content: start;
   gap: var(--ui-space-xs);
   padding: var(--ui-space-sm);
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
 }
 
-.guide-overlay-background > strong { color: var(--ui-color-text); }
-.guide-overlay-background > span { border-block-start: var(--ui-frame-border-width) solid var(--ui-color-divider); }
 .guide-overlay-stage[data-side="bottom"] > .guide-overlay-background { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.guide-overlay-stage[data-side="bottom"] > .guide-overlay-background > strong { grid-column: 1 / -1; }
-.guide-overlay-options { display: grid; gap: var(--ui-space-xs); }
-.guide-overlay-options > .ui-button { justify-content: start; }
 
 .guide-menu-preview {
   display: grid;

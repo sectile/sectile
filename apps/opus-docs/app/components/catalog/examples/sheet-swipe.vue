@@ -6,7 +6,8 @@
       <UISheetHandle />
       <UISheetTitle>손잡이로 닫기</UISheetTitle>
       <UISheetDescription>손잡이를 화면 아래쪽으로 끌어 보세요.</UISheetDescription>
-      <UISheetClose>닫기</UISheetClose>
+      <WireframePlaceholder block size="lg" />
+      <template #actions><UISheetClose>닫기</UISheetClose></template>
     </UISheetContent>
   </UISheet>
 </template>

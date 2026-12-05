@@ -1,6 +1,8 @@
 <template>
   <UIDisclosure variant="outline">
-    <UIDisclosureTrigger variant="ghost">보기 권한</UIDisclosureTrigger>
-    <UIDisclosureContent divided lazy-mount>모든 구성원이 볼 수 있습니다.</UIDisclosureContent>
+    <UIDisclosureTrigger variant="ghost">본문 펼치기</UIDisclosureTrigger>
+    <UIDisclosureContent divided lazy-mount>
+      <WireframePlaceholder block size="lg" />
+    </UIDisclosureContent>
   </UIDisclosure>
 </template>

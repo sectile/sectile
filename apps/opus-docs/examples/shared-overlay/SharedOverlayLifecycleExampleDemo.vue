@@ -56,7 +56,7 @@ function toggleNote() {
     <section v-show="open" :id="panelId" ref="panel" class="lifecycle-example__panel" tabindex="-1" aria-label="검토 메모">
       <div class="ui-field">
         <strong>검토 메모</strong>
-        <span>다음 검토에서 인쇄 여백을 확인합니다.</span>
+        <WireframePlaceholder block size="sm" />
         <UIButton size="sm" variant="ghost" @click="closePanel">메모 패널 닫기</UIButton>
       </div>
     </section>
