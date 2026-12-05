@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { defineComponentHandlers } from "@connextable/ui";
 import { Scan } from "@lucide/vue";
-import { ref, useId } from "vue";
+import { ref } from "vue";
 
 const maxTitleWidth = 320;
 const titleWidth = ref("248");
 const showGuides = ref(true);
 const tools = ["guides"];
-const widthId = useId();
-const properties = [{ id: "width", label: "가로", controlId: widthId }];
+const properties = [{ id: "width", label: "가로", input: true }] as const;
 const widthHandlers = defineComponentHandlers("NumberField", {
   "update:modelValue"(value) {
     if (value !== null) titleWidth.value = value;
@@ -43,8 +42,8 @@ const widthHandlers = defineComponentHandlers("NumberField", {
       <UIWorkspaceInspector title="제목 영역">
         <UIWorkspaceInspectorSection title="크기">
           <UIDescriptionList :items="properties" density="compact">
-            <template #value="{ item }">
-              <UINumberField :id="item.controlId" :model-value="titleWidth" min="120" :max="String(maxTitleWidth)" unit="px"
+            <template #value-width="{ id }">
+              <UINumberField :id="id" :model-value="titleWidth" min="120" :max="String(maxTitleWidth)" unit="px"
                 v-bind="widthHandlers" />
             </template>
           </UIDescriptionList>

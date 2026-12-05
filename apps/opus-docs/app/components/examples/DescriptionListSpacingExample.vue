@@ -1,9 +1,10 @@
 <script setup lang="ts">
 withDefaults(defineProps<{
   valueAlign?: "start" | "end";
+  compact?: boolean;
   spaced?: boolean;
   dividers?: boolean;
-}>(), { valueAlign: "end", dividers: true });
+}>(), { valueAlign: "end", compact: true, dividers: true });
 
 const amounts = [
   { id: "items", label: "상품 공급가액", value: "32,000원" },
@@ -14,7 +15,7 @@ const amounts = [
 </script>
 
 <template>
-  <UIDescriptionList :items="amounts" density="compact" label-width="content" align="baseline"
+  <UIDescriptionList :items="amounts" :density="compact ? 'compact' : 'comfortable'" label-width="content" align="baseline"
     :value-align :dividers
     :style="{ '--ui-description-item-gap': spaced ? 'var(--ui-space-sm)' : '0px' }" />
 </template>

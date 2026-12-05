@@ -1,4 +1,6 @@
 <script setup lang="ts">
+withDefaults(defineProps<{ columns?: 1 | 2 | 3 | 4 }>(), { columns: 4 });
+
 const shipment = [
   { id: "method", label: "배송 방식", value: "택배" },
   { id: "fee", label: "기본 배송비", value: "3,000원" },
@@ -9,5 +11,5 @@ const shipment = [
 </script>
 
 <template>
-  <UIDescriptionList :items="shipment" layout="stacked" density="compact" :columns="4" />
+  <UIDescriptionList :items="shipment" layout="stacked" density="compact" :columns />
 </template>

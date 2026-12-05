@@ -22,10 +22,12 @@ export const standaloneExampleTitles: Readonly<Record<string, Readonly<Record<st
   "dashboard": {"usage":"기본 사용법","examples":"실전 예제","composition-and-extension":"조합과 확장","dashboard-layout":"사이드바 링크를 본문에 연결하기","dashboard-panel-slots":"헤더와 툴바에 조작 배치하기","dashboard-parts-title":"구성도"},
   "description-list": {
     usage: "기본 사용법",
-    "description-list-example": "항목 값을 표시하고 그 자리에서 편집하기",
+    "description-list-basic": "항목과 값 표시하기",
     "settings-and-behavior": "설정과 동작",
     "description-list-spacing": "항목 간격과 값 정렬 바꾸기",
     "description-list-columns": "여러 열에 배치하고 항목 너비 채우기",
+    "composition-and-extension": "조합과 확장",
+    "description-list-example": "항목별 슬롯으로 값과 입력 배치하기",
   },
   "disclosure": {"usage":"기본 사용법","settings-and-behavior":"설정과 동작","composition-and-extension":"조합과 확장","disclosure-example":"펼치기와 접기","disclosure-disabled":"비활성 트리거","DisclosureTrigger":"트리거 모양과 아이콘 지정하기","DisclosureContent":"본문의 렌더링 시점 설정하기"},
   "form": {"form-submit":"타입이 지정된 값 제출하기","usage":"기본 사용법","settings-and-behavior":"설정과 동작","examples":"실전 예제","composition-and-extension":"조합과 확장","FormField":"라벨과 도움말을 입력에 연결하기","form-layout":"가로 폼 레이아웃","required-field":"필수 필드","FormFieldGroup":"여러 입력을 객체 값으로 묶기","field-group-models":"개별 입력의 v-model","field-group-select":"복합 입력을 폼에 연결하기","form-actions":"제출과 초기화 버튼 배치하기","FormSubmit":"제출 중 로딩을 표시하고 재제출 막기","FormReset":"폼 값을 초기 상태로 되돌리기","form-revalidate":"검증 시점","composite-fields":"복합 입력을 검증하고 제출하기","form-schema":"스키마 검증","dynamic-fields":"동적 필드","FormSummary":"폼 전체 오류 표시하기","form-server-error":"제출 실패를 알리고 다시 시도하기","FormControl":"사용자 정의 입력을 폼에 연결하기","FormFieldSelector":"개별 필드 상태 구독하기","FormSelector":"폼 전체 상태 구독하기"},
@@ -54,9 +56,10 @@ const checkbox = "usage";
 const dashboard = "dashboard-example";
 const workspace = "workspace-example";
 const workspaceProperty = "workspace-property";
-const descriptionList = "description-list-example";
+const descriptionListBasic = "description-list-basic";
 const descriptionListSpacing = "description-list-spacing";
 const descriptionListColumns = "description-list-columns";
+const descriptionListItemSlots = "description-list-example";
 const ruler = "ruler-scale";
 const rulerAxes = "ruler-example";
 const rulerViewport = "ruler-viewport";
@@ -190,18 +193,21 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     max: { ...note("전체 항목 수처럼 완료 기준이 되는 값을 지정합니다.", "StatusBarProgress"), owner: "StatusBarProgress" },
   },
   "description-list": {
-    items: note("id, label, value로 항목과 값을 연결합니다. controlId는 입력의 id와 일치시킵니다.", descriptionList),
+    items: note("`id`, `label`, `value`로 항목을 지정합니다. `as const`로 ID를 리터럴로 선언하면 항목별 슬롯에서 해당 항목의 타입을 사용할 수 있습니다.", descriptionListBasic),
+    "items[].input": guideTopic(note("값에 입력을 배치할 때 `true`로 설정하고 값 슬롯의 `id`를 입력에 전달합니다. 항목의 라벨을 누르면 연결된 입력으로 이동합니다.", descriptionListItemSlots)),
     "items[].fullWidth": guideTopic(note("여러 열을 사용하는 목록에서 해당 항목이 모든 열을 차지합니다.", descriptionListColumns)),
     density: note("`compact`는 항목의 최소 높이를 낮춥니다. `inline`에서는 기본 텍스트의 최소 높이도 낮춥니다.", descriptionListSpacing, "comfortable"),
-    "empty-value": note("값이 `null` 또는 `undefined`이면 이 문구를 표시합니다.", descriptionList, "—"),
+    "empty-value": note("값이 `null` 또는 `undefined`이면 이 문구를 표시합니다.", descriptionListBasic, "—"),
     layout: note("`inline`은 라벨과 값을 나란히 배치하고 목록 너비가 10rem 미만이면 위아래로 배치합니다. `stacked`는 라벨을 항상 위에 표시합니다.", descriptionListColumns, "inline"),
     "label-width": note("`inline` 배치의 라벨 열 폭입니다. `content`는 가장 긴 라벨을 기준으로 목록 너비의 최대 45%까지 공유 폭을 맞춥니다. `7rem`, `35%`, `min(39%, 7.25rem)`처럼 폭을 지정하면 값에 최소 4rem을 남깁니다.", descriptionListSpacing, "32%"),
     align: note("`inline` 배치에서 라벨과 값의 세로 위치를 시작선, 가운데 또는 글자의 기준선에 맞춥니다.", descriptionListSpacing, "center"),
     "value-align": note("값의 텍스트를 쓰기 방향의 시작 또는 끝에 맞춥니다. 생략하면 상위 요소의 텍스트 정렬을 따릅니다.", descriptionListSpacing),
     dividers: note("한 열에서는 항목 사이에, 다열을 설정하면 각 항목 아래에 구분선을 표시합니다.", descriptionListSpacing, "false"),
     columns: note("`stacked`에서 표시할 최대 열 수입니다. 목록 너비에 맞춰 한 열까지 줄어듭니다.", descriptionListColumns, "1"),
-    "#label": note("item을 받아 라벨을 꾸밉니다. controlId가 있으면 실제 label 안에 렌더링되므로 그 안에 텍스트와 인라인 콘텐츠를 배치합니다.", descriptionList),
-    "#value": note("item을 받아 상태 배지, 값 또는 입력을 배치합니다.", descriptionList),
+    "#label-{id}": guideTopic(note("ID가 일치하는 항목의 라벨을 바꿉니다. 입력 행의 라벨에는 텍스트와 인라인 콘텐츠를 넣습니다.", descriptionListItemSlots)),
+    "#value-{id}": guideTopic(note("ID가 일치하는 항목의 값에 배지, 링크 또는 입력을 넣습니다. `input: true`인 항목에 입력을 넣을 때 슬롯의 `id`를 전달합니다.", descriptionListItemSlots)),
+    "#label": note("항목별 라벨 슬롯이 없는 행에 공통으로 적용할 라벨입니다.", descriptionListItemSlots),
+    "#value": note("항목별 값 슬롯이 없는 행에 공통으로 적용합니다. `item`과 입력에 연결할 `id`를 받습니다.", descriptionListItemSlots),
     "--ui-description-item-gap": guideTopic(note("항목이 놓인 행 사이 간격입니다.", descriptionListSpacing, "0px")),
     "--ui-description-label-gap": guideTopic(note("각 항목 안에서 라벨과 값 사이의 간격입니다.", descriptionListSpacing)),
     "--ui-description-row-padding": guideTopic(note("항목의 위아래 안쪽 여백입니다.", descriptionListSpacing)),

@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="Item extends DescriptionItem = DescriptionItem">
-import type { VNodeChild } from "vue";
+import { useId } from "vue";
 import { attributeVariants, defineRecipe } from "./recipe-variants";
-import type { DescriptionItem } from "./description-list-types";
+import type { DescriptionItem, DescriptionListSlots } from "./description-list-types";
 
 withDefaults(defineProps<{
   items: readonly Item[];
@@ -21,10 +21,24 @@ withDefaults(defineProps<{
   columns: 1,
 });
 
-defineSlots<{
-  label?(scope: { item: Item }): VNodeChild;
-  value?(scope: { item: Item }): VNodeChild;
-}>();
+const slots = defineSlots<DescriptionListSlots<NoInfer<Item>>>();
+const listId = useId();
+
+function describeRows(items: readonly Item[]) {
+  return items.map(item => {
+    const id = item.id as Item["id"];
+    const valueSlot = `value-${id}` as const;
+    const inputId = item.controlId || `${listId}-${encodeURIComponent(JSON.stringify(id))}`;
+    const hasInputSlot = item.input && (slots.value || Object.hasOwn(slots, valueSlot));
+    return {
+      item,
+      labelSlot: `label-${id}` as const,
+      valueSlot,
+      inputId,
+      labelFor: item.controlId || (hasInputSlot ? inputId : undefined),
+    };
+  });
+}
 
 const listRecipe = defineRecipe({
   slots: { root: { class: "ui-description-list" } },
@@ -44,16 +58,20 @@ const listRecipe = defineRecipe({
       '--ui-description-value-align': valueAlign,
       '--ui-description-column-count': columns,
     }">
-    <div v-for="item in items" :key="item.id" class="ui-description-list__row"
+    <div v-for="{ item, labelSlot, valueSlot, inputId, labelFor } in describeRows(items)" :key="item.id" class="ui-description-list__row"
       :data-full-width="item.fullWidth || undefined">
       <dt>
-        <label v-if="item.controlId" :for="item.controlId"><slot name="label" :item="item">{{ item.label }}</slot></label>
-        <slot v-else name="label" :item="item">{{ item.label }}</slot>
+        <label v-if="labelFor" :for="labelFor">
+          <slot :name="labelSlot" :item="item"><slot name="label" :item="item">{{ item.label }}</slot></slot>
+        </label>
+        <slot v-else :name="labelSlot" :item="item"><slot name="label" :item="item">{{ item.label }}</slot></slot>
       </dt>
       <dd>
-        <slot name="value" :item="item">
-          <span class="ui-control-text ui-description-list__text" :class="{ 'ui-description-list__empty': item.value == null }"
-            :data-ui-control-size="density === 'compact' ? 'sm' : 'md'">{{ item.value ?? emptyValue }}</span>
+        <slot :name="valueSlot" :item="item" :id="inputId">
+          <slot name="value" :item="item" :id="inputId">
+            <span class="ui-control-text ui-description-list__text" :class="{ 'ui-description-list__empty': item.value == null }"
+              :data-ui-control-size="density === 'compact' ? 'sm' : 'md'">{{ item.value ?? emptyValue }}</span>
+          </slot>
         </slot>
       </dd>
     </div>

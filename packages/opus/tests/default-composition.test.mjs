@@ -246,7 +246,7 @@ test("description items keep custom input labels and distinguish empty text, zer
     emptyValue: "Unspecified",
   }, {
     label: ({ item }) => item.controlId ? h("strong", `Project ${item.label}`) : createCommentVNode(),
-    value: ({ item }) => item.controlId ? h("input", { id: item.controlId }) : createCommentVNode(),
+    value: ({ item, id }) => item.controlId ? h("input", { id }) : createCommentVNode(),
   });
 
   const elements = renderedElements(html);
@@ -254,6 +254,40 @@ test("description items keep custom input labels and distinguish empty text, zer
   assert.deepEqual(elements.filter(({ tag }) => tag === "dt").map(({ text }) => text), ["Project Name", "Offset", "Caption", "Notes", "Version"]);
   assert.match(html, /<input[^>]*id="project-name"/);
   assert.deepEqual(elements.filter(({ tag }) => tag === "dd").map(({ text }) => text), ["", "0", "", "Unspecified", "Unspecified"]);
+});
+
+test("description slots target a single item and controls get separate label associations in each list", async () => {
+  const items = [
+    { id: "name", label: "Name", input: true },
+    { id: "status", label: "Status", value: "Pending" },
+    { id: "version", label: "Version", value: 0 },
+  ];
+  const slots = {
+    "label-name": ({ item }) => `Project ${item.label}`,
+    "label-status": () => createCommentVNode(),
+    "value-name": ({ id }) => h("input", { id }),
+    "value-status": ({ item }) => h("strong", item.value),
+    "value-version": () => createCommentVNode(),
+    label: ({ item }) => `${item.label}:`,
+    value: ({ item }) => item.id === "status" ? "Hidden by the status slot" : createCommentVNode(),
+  };
+  const html = await renderToString(createSSRApp({ render: () => h("main", [
+    h(UIDescriptionList, { items }, slots),
+    h(UIDescriptionList, { items }, slots),
+    h(UIDescriptionList, { items }),
+  ]) }));
+  const elements = renderedElements(html);
+  const ids = elements.filter(({ tag }) => tag === "input").map(({ attrs }) => attrs.get("id"));
+  const labels = elements.filter(({ tag }) => tag === "label");
+
+  assert.equal(ids.length, 2);
+  assert.ok(ids.every(Boolean));
+  assert.notEqual(ids[0], ids[1]);
+  assert.deepEqual(labels.map(({ attrs, text }) => [attrs.get("for"), text]), ids.map(id => [id, "Project Name"]));
+  assert.deepEqual(elements.filter(({ tag }) => tag === "dt").map(({ text }) => text), [
+    "Project Name", "Status:", "Version:", "Project Name", "Status:", "Version:", "Name", "Status", "Version",
+  ]);
+  assert.deepEqual(elements.filter(({ tag }) => tag === "dd").map(({ text }) => text), ["", "Pending", "0", "", "Pending", "0", "—", "Pending", "0"]);
 });
 
 test("fractional rulers include a major tick when the end lies on the interval", async () => {
