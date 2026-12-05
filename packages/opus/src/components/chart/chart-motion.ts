@@ -1,4 +1,4 @@
-import type { ChartAxisLayout, ChartPlotLayout } from "@sectile/chart/layout";
+import type { ChartAxisLayout, ChartPlotLayout, ChartPlotRect } from "@sectile/chart/layout";
 import {
   CHART_ARC_STRIDE,
   CHART_CELL_STRIDE,
@@ -26,9 +26,24 @@ export type ChartPaintFrame = Omit<ChartProjection, "layout" | "batches"> & {
   readonly batches: readonly ChartPaintBatch[];
 };
 const paintOnlyIndex = 0xffffffff;
+const second = 1_000;
+const minute = 60 * second;
+const hour = 60 * minute;
+const day = 24 * hour;
+const timeTickIntervals = [
+  1, 2, 5, 10, 20, 50, 100, 200, 500,
+  second, 2 * second, 5 * second, 10 * second, 15 * second, 30 * second,
+  minute, 2 * minute, 5 * minute, 10 * minute, 15 * minute, 30 * minute,
+  hour, 2 * hour, 3 * hour, 6 * hour, 12 * hour,
+  day, 2 * day, 7 * day, 14 * day, 30 * day, 90 * day,
+];
 
 export function easeChartProgress(progress: number) {
   return progress * (2 - progress);
+}
+
+function easeBarSize(progress: number) {
+  return progress * progress * (3 - 2 * progress);
 }
 
 function mix(from: number, to: number, progress: number) {
@@ -43,26 +58,69 @@ function barBaseline(start: number, size: number, zero: number | null | undefine
   return Math.min(start + size, Math.max(start, zero ?? (horizontal ? start : start + size)));
 }
 
-function tickTransition(previous: ChartPaintAxis, next: ChartPaintAxis) {
+export function intersectsChartPlot(plot: ChartPlotRect | undefined, x: number, y: number, width: number, height: number) {
+  return !plot || (x + width > plot.x && x < plot.x + plot.width && y + height > plot.y && y < plot.y + plot.height);
+}
+
+export function alignChartTimeTicks(projection: ChartProjection): ChartProjection {
+  const { layout } = projection;
+  if (!layout?.axes.some(({ axis }) => axis.orientation === "x" && axis.scale === "temporal")) return projection;
+
+  const axes = layout.axes.map(entry => {
+    const { axis, descriptor, scale } = entry;
+    if (axis.orientation !== "x" || axis.scale !== "temporal" || axis.ticks < 2) return entry;
+    const { minimum, maximum } = descriptor.geometryDomain;
+    // Keep the clock marks on the same instants as the visible domain moves.
+    const span = maximum - minimum;
+    const step = timeTickIntervals.find(value => value >= span / (axis.ticks - 1));
+    if (!step || step > span) return entry;
+    const ticks: ChartTick[] = [];
+    for (let value = Math.ceil(minimum / step) * step; value <= maximum; value += step) {
+      const position = scale.normalize(value);
+      if (position !== null) ticks.push({ value, position });
+    }
+    return ticks.length ? { ...entry, ticks } : entry;
+  });
+  return { ...projection, layout: { ...layout, axes } };
+}
+
+function timeWindowShift(previous: ChartPaintAxis, next: ChartAxisLayout) {
+  if (previous.axis.scale !== "temporal" || next.axis.scale !== "temporal") return;
+  const from = previous.descriptor.geometryDomain;
+  const to = next.descriptor.geometryDomain;
+  const shift = to.minimum - from.minimum;
+  if (shift === to.maximum - from.maximum && Math.abs(shift) < from.maximum - from.minimum) return shift;
+}
+
+function tickTransition(previous: ChartPaintAxis, next: ChartPaintAxis, plot: ChartPlotRect, carryScroll: boolean) {
+  const scroll = categoryTravel(previous, next, carryScroll);
+  const timeAnchor = timeWindowShift(previous, next) && previous.ticks.find(tick => (tick.opacity ?? 1) === 1);
+  const timeOffset = timeAnchor ? timeAnchor.position - (previous.scale.normalize(timeAnchor.value) ?? timeAnchor.position) : 0;
   const previousByValue = new Map(previous.ticks.map(tick => [tick.value, tick]));
   const nextValues = new Set(next.ticks.map(tick => tick.value));
   const entering = next.ticks.map(tick => {
     const before = previousByValue.get(tick.value);
     return {
       value: tick.value,
-      from: before?.position ?? previous.scale.normalize(tick.value) ?? tick.position,
+      from: before?.position ?? (scroll
+        ? tick.position + scroll
+        : (previous.scale.normalize(tick.value) ?? tick.position) + timeOffset),
       to: tick.position,
       opacityFrom: before ? (before.opacity ?? 1) : 0,
       opacityTo: 1,
     };
   });
-  const exiting = previous.ticks.filter(tick => !nextValues.has(tick.value) && tick.opacity !== 0).map(tick => ({
-    value: tick.value,
-    from: tick.position,
-    to: next.scale.normalize(tick.value) ?? tick.position,
-    opacityFrom: tick.opacity ?? 1,
-    opacityTo: 0,
-  }));
+  const start = next.axis.orientation === "x" ? plot.x : plot.y;
+  const end = start + (next.axis.orientation === "x" ? plot.width : plot.height);
+  const exiting = previous.ticks.filter(tick => !nextValues.has(tick.value) && tick.opacity !== 0
+    && tick.position >= start - 0.5 && tick.position <= end + 0.5)
+    .map(tick => ({
+      value: tick.value,
+      from: tick.position,
+      to: scroll ? tick.position - scroll : next.scale.normalize(tick.value) ?? tick.position,
+      opacityFrom: tick.opacity ?? 1,
+      opacityTo: 0,
+    }));
   const transitions = [...entering, ...exiting];
 
   return (progress: number): ChartPaintAxis => ({
@@ -86,20 +144,21 @@ export function sameChartAxes(previous: ChartProjection, next: ChartProjection) 
   const old = previous.layout?.axes ?? [];
   const current = next.layout?.axes ?? [];
   if (old.length !== current.length) return false;
-  return current.every(({ axis }, index) => {
-    const before = old[index]!.axis;
-    if (before.id !== axis.id || before.orientation !== axis.orientation
-      || before.scale !== axis.scale || before.ticks !== axis.ticks) return false;
-    const oldDomain = before.domain;
-    const domain = axis.domain;
-    if (oldDomain === domain) return true;
-    if (oldDomain.kind === "categorical" && domain.kind === "categorical") {
-      return oldDomain.values.length === domain.values.length
-        && domain.values.every((value, index) => value === oldDomain.values[index]);
-    }
-    return oldDomain.kind !== "categorical" && domain.kind !== "categorical" && oldDomain.kind === domain.kind
-      && oldDomain.minimum === domain.minimum && oldDomain.maximum === domain.maximum;
-  });
+  return current.every(({ axis }, index) => sameChartAxis(old[index]!.axis, axis));
+}
+
+export function sameChartAxis(before: ChartAxisLayout["axis"], axis: ChartAxisLayout["axis"]) {
+  if (before.id !== axis.id || before.orientation !== axis.orientation
+    || before.scale !== axis.scale || before.ticks !== axis.ticks) return false;
+  const oldDomain = before.domain;
+  const domain = axis.domain;
+  if (oldDomain === domain) return true;
+  if (oldDomain.kind === "categorical" && domain.kind === "categorical") {
+    return oldDomain.values.length === domain.values.length
+      && domain.values.every((value, index) => value === oldDomain.values[index]);
+  }
+  return oldDomain.kind !== "categorical" && domain.kind !== "categorical" && oldDomain.kind === domain.kind
+    && oldDomain.minimum === domain.minimum && oldDomain.maximum === domain.maximum;
 }
 
 export function chartTransitionDurationToken(previous: ChartProjection | undefined, next: ChartProjection) {
@@ -125,7 +184,7 @@ function batchGeometry(batch: ChartProjectionBatch) {
   }
 }
 
-function categoryTravel(previous?: ChartPaintAxis, next?: ChartAxisLayout) {
+function categoryTravel(previous?: ChartPaintAxis, next?: ChartAxisLayout, carryScroll = false) {
   if (!previous || !next) return 0;
   const from = previous.axis.domain;
   const to = next.axis.domain;
@@ -134,9 +193,18 @@ function categoryTravel(previous?: ChartPaintAxis, next?: ChartAxisLayout) {
   const first = to.values[0];
   if (first === undefined) return 0;
   const offset = from.values.indexOf(first);
-  if (offset < 1 || !from.values.slice(offset).every((value, index) => value === to.values[index])) return 0;
+  if (offset < (carryScroll ? 0 : 1) || !from.values.slice(offset).every((value, index) => value === to.values[index])) return 0;
 
-  return (previous.scale.normalize(first) ?? 0) - (next.scale.normalize(first) ?? 0);
+  const anchor = carryScroll ? previous.ticks.find(tick => (tick.opacity ?? 1) === 1 && to.values.includes(tick.value)) : undefined;
+  const remaining = anchor ? anchor.position - (previous.scale.normalize(anchor.value) ?? anchor.position) : 0;
+  return (previous.scale.normalize(first) ?? 0) - (next.scale.normalize(first) ?? 0) + remaining;
+}
+
+export function chartScrollingAxis(previous: ChartProjection | undefined, next: ChartProjection) {
+  return next.layout?.axes.find(after => {
+    const before = previous?.layout?.axes.find(({ axis }) => axis.id === after.axis.id);
+    return before && (categoryTravel(before, after) || (after.axis.orientation === "x" && timeWindowShift(before, after)));
+  })?.axis;
 }
 
 function retainLineEdges(
@@ -205,7 +273,8 @@ function retainLineEdges(
   };
 }
 
-export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProjection, navigating = false) {
+export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProjection, navigating = false,
+  scrollingAxis?: ChartAxisLayout["axis"]["id"]) {
   if (!sameChartViewport(previous, next) || previous.coordinate !== next.coordinate) return;
 
   const oldAxes = new Map(previous.layout?.axes.map(axis => [axis.axis.id, axis]));
@@ -218,9 +287,13 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
     return from.maximum <= to.minimum || to.maximum <= from.minimum;
   })) return;
 
-  const axes = next.layout?.axes.map(axis => {
+  const layout = next.layout;
+  const previousPlot = previous.layout?.plot;
+  const axes = layout?.axes.map(axis => {
     const old = oldAxes.get(axis.axis.id);
-    if (old && old.axis.orientation === axis.axis.orientation) return tickTransition(old, axis);
+    if (old && previousPlot && old.axis.orientation === axis.axis.orientation) {
+      return tickTransition(old, axis, previousPlot, axis.axis.id === scrollingAxis);
+    }
     return () => axis;
   });
   const oldPositions = new Map<DatumID, { type: ChartProjectionBatch["type"]; values: Float32Array; offset: number }>();
@@ -232,7 +305,6 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
     }
   }
 
-  const layout = next.layout;
   const previousLayerIndices = new Map(previous.layerRevisions?.map(({ layerID }, index) => [layerID, index]));
   const previousBatches = new Map(previous.batches.map(batch => [batch.layerIndex, batch]));
   let hasAnimatedMarks = false;
@@ -247,34 +319,46 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
       ?? layout?.axes.find(({ axis }) => axis.orientation === "y");
     const horizontal = y?.axis.scale === "categorical";
     const categoryAxis = horizontal ? y : x;
+    const valueAxis = horizontal ? x : y;
     const categoricalBars = batch.type === "rectangle" && categoryAxis?.axis.scale === "categorical";
     const categoryOffset = horizontal ? 1 : 0;
     const valueOffset = horizontal ? 0 : 1;
-    const zero = batch.type === "rectangle" ? (horizontal ? x : y)?.geometryScale.normalize(0) : undefined;
+    const zero = batch.type === "rectangle" ? valueAxis?.geometryScale.normalize(0) : undefined;
+    const oldValueAxis = categoricalBars && valueAxis ? oldAxes.get(valueAxis.axis.id) : undefined;
+    const easeExistingBars = oldValueAxis && valueAxis && sameChartAxis(oldValueAxis.axis, valueAxis.axis);
     const barTravel = categoricalBars && categoryAxis
-      ? categoryTravel(oldAxes.get(categoryAxis.axis.id), categoryAxis)
+      ? categoryTravel(oldAxes.get(categoryAxis.axis.id), categoryAxis, categoryAxis.axis.id === scrollingAxis)
       : 0;
     const rawCells = batch.type === "cell" && !batch.reduction;
-    const scrollX = rawCells && x ? categoryTravel(oldAxes.get(x.axis.id), x) : 0;
-    const scrollY = rawCells && y ? categoryTravel(oldAxes.get(y.axis.id), y) : 0;
+    const scrollX = rawCells && x ? categoryTravel(oldAxes.get(x.axis.id), x, x.axis.id === scrollingAxis) : 0;
+    const scrollY = rawCells && y ? categoryTravel(oldAxes.get(y.axis.id), y, y.axis.id === scrollingAxis) : 0;
     const oldX = x && oldAxes.get(x.axis.id);
     const oldY = y && oldAxes.get(y.axis.id);
     const lineData = data?.geometry.type === "polyline" ? data.geometry.positions : undefined;
-    const movingLineWindow = navigating && batch.type === "polyline" && oldX && x
-      && x.axis.scale !== "categorical" && oldX.axis.scale === x.axis.scale;
+    const shift = oldX && x ? timeWindowShift(oldX, x) : undefined;
+    const movingLineWindow = batch.type === "polyline" && oldX && x
+      && x.axis.scale !== "categorical" && oldX.axis.scale === x.axis.scale
+      && (navigating || (shift !== undefined && (shift !== 0 || previousBatch?.lineData !== undefined)));
     const { key, stride, values: target } = batchGeometry(batch);
     const from = target.slice();
     const values = target.slice();
     const frame = { ...batch, [key]: values };
-    const enteringBars: number[] = [];
+    const easedBarOffsets: number[] = [];
     let anchor: { values: Float32Array; offset: number } | undefined;
+    let anchorX: number | undefined;
     for (let index = 0; index < target.length; index += stride) {
       const id = next.identities[batch.identityIndices[index / stride]];
       const known = id !== undefined ? oldPositions.get(id) : undefined;
       if (known?.type === batch.type) {
         hasAnimatedMarks = true;
         anchor = known;
+        anchorX = movingLineWindow && lineData ? oldX.scale.normalize(lineData[index]) ?? undefined : undefined;
         for (let offset = 0; offset < stride; offset++) from[index + offset] = known.values[known.offset + offset];
+        const offset = index + valueOffset;
+        // A change to the value axis keeps the existing bars in step with its grid.
+        if (easeExistingBars && (from[offset] !== target[offset] || from[offset + 2] !== target[offset + 2])) {
+          easedBarOffsets.push(offset);
+        }
       } else if (batch.type === "polyline" && anchor && !movingLineWindow && previous.generation !== next.generation) {
         from[index] = anchor.values[anchor.offset];
         from[index + 1] = anchor.values[anchor.offset + 1];
@@ -282,7 +366,11 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
         const xValue = movingLineWindow && lineData ? lineData[index] : x?.scale.invert(target[index]);
         const yValue = movingLineWindow && lineData && y?.axis.scale !== "categorical"
           ? lineData[index + 1] : y?.scale.invert(target[index + 1]);
-        if (xValue != null) from[index] = oldX?.scale.normalize(xValue) ?? target[index];
+        if (xValue != null) {
+          const origin = oldX?.scale.normalize(xValue) ?? target[index];
+          const offset = anchorX !== undefined && anchor ? anchor.values[anchor.offset] - anchorX : 0;
+          from[index] = origin + offset;
+        }
         if (yValue != null) from[index + 1] = oldY?.scale.normalize(yValue) ?? target[index + 1];
       } else if (batch.type === "rectangle") {
         const offset = index + valueOffset;
@@ -290,7 +378,7 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
         from[offset + 2] = 0;
         if (categoricalBars) {
           from[index + categoryOffset] += barTravel;
-          enteringBars.push(offset);
+          easedBarOffsets.push(offset);
         }
       } else if (batch.type === "arc") {
         from[index + 5] = from[index + 4];
@@ -302,10 +390,10 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
 
     function interpolate(output: Float32Array, progress: number) {
       for (let index = 0; index < target.length; index++) output[index] = mix(from[index], target[index], progress);
-      const grow = progress ** 1.5;
-      for (const offset of enteringBars) {
-        output[offset] = mix(from[offset], target[offset], grow);
-        output[offset + 2] = target[offset + 2] * grow;
+      const sizeProgress = easeBarSize(progress);
+      for (const offset of easedBarOffsets) {
+        output[offset] = mix(from[offset], target[offset], sizeProgress);
+        output[offset + 2] = mix(from[offset + 2], target[offset + 2], sizeProgress);
       }
     }
 
@@ -324,6 +412,8 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
           const id = paintDatumID(previous, previousBars, index);
           if (id === undefined || active.has(id)) continue;
           const origin = index * CHART_RECTANGLE_STRIDE;
+          const [x, y, width, height] = previousBars.rectangles.subarray(origin, origin + CHART_RECTANGLE_STRIDE);
+          if (width <= 0 || height <= 0 || !intersectsChartPlot(previousPlot, x, y, width, height)) continue;
           const rectangle = previousBars.rectangles.slice(origin, origin + CHART_RECTANGLE_STRIDE);
           const baseline = barBaseline(rectangle[valueOffset], rectangle[valueOffset + 2], zero, horizontal);
           departing.push({ id, rectangle, baseline });
@@ -338,7 +428,7 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
           const painted = { ...batch, rectangles, identityIndices, retainedIDs };
           return (progress: number) => {
             interpolate(rectangles, progress);
-            const collapse = 1 - (1 - progress) ** 2;
+            const collapse = easeBarSize(progress);
             for (const [index, { rectangle, baseline }] of departing.entries()) {
               const offset = target.length + index * CHART_RECTANGLE_STRIDE;
               rectangles.set(rectangle, offset);
@@ -354,16 +444,22 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
     const previousCell = scrollX || scrollY ? previousBatch : undefined;
     if (batch.type === "cell" && previousCell?.type === "cell") {
       const nextIds = new Set(Array.from(batch.identityIndices, index => next.identities[index]));
-      const exiting = Array.from(previousCell.identityIndices, (index, item) =>
-        nextIds.has(previous.identities[index]) ? -1 : item * CHART_CELL_STRIDE,
-      ).filter(offset => offset >= 0);
+      const exiting: { id: DatumID; origin: number }[] = [];
+      for (let item = 0; item < previousCell.identityIndices.length; item++) {
+        const id = paintDatumID(previous, previousCell, item);
+        if (id === undefined || nextIds.has(id)) continue;
+        const origin = item * CHART_CELL_STRIDE;
+        const [x, y, width, height] = previousCell.cells.subarray(origin, origin + CHART_CELL_STRIDE);
+        if (intersectsChartPlot(previousPlot, x, y, width, height)) exiting.push({ id, origin });
+      }
       const cells = new Float32Array(target.length + exiting.length * CHART_CELL_STRIDE);
       const identityIndices = new Uint32Array(batch.identityIndices.length + exiting.length).fill(paintOnlyIndex);
       identityIndices.set(batch.identityIndices);
-      const painted = { ...batch, cells, identityIndices };
+      const retainedIDs = new Map(exiting.map(({ id }, index) => [batch.identityIndices.length + index, id]));
+      const painted = { ...batch, cells, identityIndices, retainedIDs };
       return (progress: number) => {
         interpolate(cells, progress);
-        for (const [item, origin] of exiting.entries()) {
+        for (const [item, { origin }] of exiting.entries()) {
           const offset = target.length + item * CHART_CELL_STRIDE;
           cells.set(previousCell.cells.subarray(origin, origin + CHART_CELL_STRIDE), offset);
           cells[offset] -= scrollX * progress;

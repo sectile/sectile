@@ -121,7 +121,10 @@ function themedRoot(
 
       expose({
         get controller() { return root.value?.controller ?? null; },
-        getCanvas,
+        getCanvas() {
+          renderer?.paintPending();
+          return getCanvas();
+        },
         getDeclarationDiagnostics: () => root.value?.getDeclarationDiagnostics?.(),
         refresh: () => root.value?.refresh?.(),
       });
