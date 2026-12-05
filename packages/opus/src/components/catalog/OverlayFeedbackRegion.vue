@@ -30,6 +30,7 @@ function acquire(parent: HTMLElement, nested: boolean) {
 <script setup lang="ts">
 import { HostPortal, useHostActive, useHostLayerParent, useHostPortalTarget } from "@sectile/vue/host-provider";
 import { computed, nextTick, onMounted, ref, shallowRef, watch } from "vue";
+import { captureFocus } from "../../utils/focus-restoration";
 import { actionSourceElement } from "../headless/action-source";
 import UIButton from "../button/UIButton.vue";
 import UISpinner from "../progress/UISpinner.vue";
@@ -130,12 +131,10 @@ const shown = computed(() => available.value && props.state && (props.state.stat
   ? props.state : undefined);
 
 function activate(handler: (() => void) | undefined, state: OverlayFeedback) {
-  const document = stack.value?.ownerDocument;
-  const active = document?.activeElement;
-  const restore = active instanceof HTMLElement && stack.value?.contains(active);
+  const focus = captureFocus(stack.value);
   handler?.();
-  if (restore && document) void nextTick(() => {
-    if (active.isConnected || document.activeElement !== document.body && document.activeElement !== active) return;
+  if (focus && focus.element instanceof HTMLElement) void nextTick(() => {
+    if (focus.element.isConnected || focus.status === "moved") return;
     const candidate = [actionSourceElement(state.source, "focusTarget"), previousFocus, hostLayer?.element.value]
       .find(element => visible(element) && !element?.matches(":disabled, [aria-disabled='true']"));
     candidate?.focus({ preventScroll: true });

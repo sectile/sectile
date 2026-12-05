@@ -3,6 +3,7 @@ import { SequenceReorderRoot, type ReorderRootSlotProps, type SequenceReorderRoo
 import { nextTick, useTemplateRef, watch } from "vue";
 import { omitComponentListeners } from "../../component-events";
 import { createTransitionReporter, type TransitionHandler } from "../../component-transitions";
+import { captureFocus } from "../../utils/focus-restoration";
 import { observeReorderInteraction, useReorderSelection, type ReorderInteractionTransitionContext } from "./reorder-selection";
 
 defineOptions({ inheritAttrs: false });
@@ -29,13 +30,13 @@ const root = useTemplateRef<InstanceType<typeof SequenceReorderRoot>>("root");
 watch(() => props.items, async () => {
   const element = root.value?.$el;
   if (!(element instanceof HTMLElement)) return;
-  const document = element.ownerDocument;
-  const focused = document.activeElement;
-  if (!(focused instanceof HTMLElement) || !element.contains(focused)) return;
+  const focus = captureFocus(element);
+  if (!focus || !(focus.element instanceof HTMLElement)) return;
+  const focused = focus.element;
 
   // Moving a keyed item can detach its focused element during the DOM patch.
   await nextTick();
-  if (document.activeElement === document.body && element.isConnected && element.contains(focused)) {
+  if (focus.status === "lost" && element.isConnected && element.contains(focused)) {
     focused.focus({ preventScroll: true });
   }
 });

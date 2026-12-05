@@ -2,6 +2,7 @@
 import { ChevronLeft, ChevronRight } from "@lucide/vue";
 import type { DateValue } from "@sectile/temporal/date-field";
 import { nextTick } from "vue";
+import { captureFocus } from "../../utils/focus-restoration";
 
 const { direction, target } = defineProps<{
   direction: -1 | 1;
@@ -16,10 +17,10 @@ async function navigate(event: MouseEvent) {
   if (!target) return;
   const button = event.currentTarget as HTMLButtonElement;
   const container = button.parentElement?.parentElement;
-  const hadFocus = button.ownerDocument.activeElement === button;
+  const focus = captureFocus(button);
   emit("navigate", target);
   await nextTick();
-  if (hadFocus && !button.isConnected) {
+  if (focus?.element === button && !button.isConnected && focus.status !== "moved") {
     const grid = container?.querySelector<HTMLElement>(':scope > [data-part="grid"]');
     const cell = grid?.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]');
     (cell ?? grid)?.focus({ preventScroll: true });

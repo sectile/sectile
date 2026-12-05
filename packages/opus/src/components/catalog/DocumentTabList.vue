@@ -5,10 +5,12 @@ import type { ReorderRootSlotProps } from "@sectile/vue/reorder";
 import { TabsList, TabsTrigger } from "@sectile/vue/tabs";
 import { computed, defineComponent, h, nextTick, ref, useTemplateRef, watch, watchEffect, type Component, type PropType, type VNodeChild } from "vue";
 import { defineComponentHandlers } from "../../component-handlers";
+import { captureFocus } from "../../utils/focus-restoration";
 import { controlRecipe, type ControlSize } from "../control-recipes";
 import { UIReorderFeedback, UIReorderGroup, UISequenceReorder, UISequenceReorderHandle, UISequenceReorderItem, type ReorderInteraction } from "../reorder";
 import { useReorderHandleActivation } from "../reorder/reorder-handle-activation";
 import ReorderEdgeScroll from "../reorder/ReorderEdgeScroll.vue";
+import { horizontalScrollOffset, isAtScrollEdge } from "../scroll/scroll-area-controller";
 import UIItemIcon from "../UIItemIcon.vue";
 import UIOverflowText from "../UIOverflowText.vue";
 
@@ -98,10 +100,13 @@ function revealTab(tab: HTMLElement, area: HTMLDivElement) {
 function measureNavigation() {
   const area = viewport.value;
   if (!area || !navigation.value) return;
-  overflowing.value = (area.firstElementChild?.scrollWidth ?? 0) > navigation.value.clientWidth + 1;
-  const offset = axis.value * area.scrollLeft;
-  canGoBack.value = offset > 1;
-  canGoForward.value = offset < area.scrollWidth - area.clientWidth - 1;
+  overflowing.value = !isAtScrollEdge((area.firstElementChild?.scrollWidth ?? 0) - navigation.value.clientWidth);
+  const maximum = Math.max(0, area.scrollWidth - area.clientWidth);
+  const rtl = direction.value === "rtl";
+  const left = horizontalScrollOffset(area.scrollLeft, maximum, rtl);
+  const start = rtl ? maximum - left : left;
+  canGoBack.value = !isAtScrollEdge(start);
+  canGoForward.value = !isAtScrollEdge(maximum - start);
 }
 
 watchEffect((onCleanup) => {
@@ -162,24 +167,22 @@ function focusTrigger(event: FocusEvent) {
 
 watch([() => props.active, values, viewport], async ([active, ids, area], [previousActive, previousIds, previousArea]) => {
   const bar = header.value;
-  const focused = bar?.ownerDocument.activeElement;
   if (!bar || !area) return;
-  const focusedId = focused?.closest<HTMLElement>("[data-document-tab]")?.dataset.documentTab;
-  const focusWasInBar = !!focused && bar.contains(focused);
+  const focus = captureFocus(bar);
+  const focusedId = focus?.element.closest<HTMLElement>("[data-document-tab]")?.dataset.documentTab;
   await nextTick();
   if (!bar.isConnected || active !== props.active) return;
   if (active !== previousActive || area !== previousArea) {
     const selected = findTab(active);
     if (selected) revealTab(selected, area);
   }
-  if (!focusWasInBar) return;
-  const currentFocus = bar.ownerDocument.activeElement;
-  if (currentFocus !== focused && currentFocus !== bar.ownerDocument.body) return;
+  const focusStatus = focus?.status;
+  if (!focusStatus || focusStatus === "moved") return;
   if (active === previousActive && focusedId && ids.indexOf(focusedId) !== previousIds.indexOf(focusedId)) {
     const moved = findTab(focusedId);
     if (moved) revealTab(moved, area);
   }
-  if (active === previousActive && currentFocus === focused) return;
+  if (active === previousActive && focusStatus === "retained") return;
   const value = active === previousActive && focusedId && ids.includes(focusedId) ? focusedId : active;
   const tab = findTab(value)?.querySelector<HTMLElement>('[role="tab"]');
   (tab ?? bar.querySelector<HTMLElement>(".ui-document-tabs__actions button:enabled"))?.focus();

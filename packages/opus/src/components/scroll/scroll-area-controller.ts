@@ -34,12 +34,23 @@ function scrollState(x = 0, y = 0, width = 0, height = 0, scrollWidth = 0, scrol
   };
   return {
     x, y, width, height, scrollWidth, scrollHeight, distance,
-    atEdge: { top: y <= 1, right: distance.right <= 1, bottom: distance.bottom <= 1, left: x <= 1 },
+    atEdge: {
+      top: isAtScrollEdge(y), right: isAtScrollEdge(distance.right),
+      bottom: isAtScrollEdge(distance.bottom), left: isAtScrollEdge(x),
+    },
   };
 }
 
 function clampOffset(value: number, max: number) {
   return Math.max(0, Math.min(value, max));
+}
+
+export function isAtScrollEdge(distance: number) {
+  return distance <= 1;
+}
+
+export function horizontalScrollOffset(scrollLeft: number, maximum: number, rtl: boolean) {
+  return clampOffset(scrollLeft + (rtl ? maximum : 0), maximum);
 }
 
 export function useScrollArea(target: ScrollElement, options: ScrollAreaOptions = {}) {
@@ -54,8 +65,8 @@ export function useScrollArea(target: ScrollElement, options: ScrollAreaOptions 
     const scrollWidth = node?.scrollWidth ?? 0;
     const scrollHeight = node?.scrollHeight ?? 0;
     const maxX = Math.max(0, scrollWidth - width);
-    const rtl = node && getComputedStyle(node).direction === "rtl";
-    const x = clampOffset((node?.scrollLeft ?? 0) + (rtl ? maxX : 0), maxX);
+    const rtl = node !== null && getComputedStyle(node).direction === "rtl";
+    const x = horizontalScrollOffset(node?.scrollLeft ?? 0, maxX, rtl);
     const y = clampOffset(node?.scrollTop ?? 0, Math.max(0, scrollHeight - height));
     const previous = state.value;
     if (x !== previous.x || y !== previous.y || width !== previous.width || height !== previous.height ||
