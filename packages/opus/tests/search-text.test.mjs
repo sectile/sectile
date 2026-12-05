@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { matchesQuery } from "@connextable/ui";
+import { isSearchMatch } from "@connextable/ui";
 
 test("text search supports ordinary substrings and contiguous Korean initials", () => {
   const matches = [
@@ -11,7 +11,7 @@ test("text search supports ordinary substrings and contiguous Korean initials", 
     ["까치", "ㄲㅊ"],
     ["운영", "  "],
   ];
-  for (const [text, query] of matches) assert.equal(matchesQuery(text, query), true, `${text} / ${query}`);
+  for (const [text, query] of matches) assert.equal(isSearchMatch(text, query), true, `${text} / ${query}`);
 
   const misses = [
     ["검증", "겸징"],
@@ -19,5 +19,5 @@ test("text search supports ordinary substrings and contiguous Korean initials", 
     ["까치", "ㄱㅊ"],
     ["Deployment", "ㄷ"],
   ];
-  for (const [text, query] of misses) assert.equal(matchesQuery(text, query), false, `${text} / ${query}`);
+  for (const [text, query] of misses) assert.equal(isSearchMatch(text, query), false, `${text} / ${query}`);
 });

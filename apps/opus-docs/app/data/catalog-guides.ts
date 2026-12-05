@@ -1075,7 +1075,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: "combobox-icons", section: "usage-options", title: "검색 결과의 항목 아이콘", description: "입력창을 클릭하거나 <kbd>↓</kbd>를 누르면 각 후보의 이름 옆에 아이콘이 표시됩니다." },
       { id: "combobox-empty", section: "usage-options", title: "검색 결과가 없을 때", description: "검색 결과가 없으면 empty-label에 지정한 안내가 표시됩니다." },
       { id: "combobox-input-control", section: "usage-options", title: "검색어 지우기", description: "외부 버튼이 선택값과 독립된 검색어만 지웁니다." },
-      { id: "combobox-async-search", section: "examples-2", title: "응답을 기다리는 검색", description: "모의 검색 응답을 `items`로 받아 표시합니다. 검색을 연달아 입력해도 마지막 요청의 결과만 표시합니다.", parts: ["matchesQuery"] },
+      { id: "combobox-async-search", section: "examples-2", title: "응답을 기다리는 검색", description: "모의 검색 응답을 `items`로 받아 표시합니다. 검색을 연달아 입력해도 마지막 요청의 결과만 표시합니다.", parts: ["isSearchMatch"] },
       { id: "combobox-editor", section: "examples-2", title: "검색 입력 모양 바꾸기", description: "`#editor` 슬롯에 `soft` 스타일의 `UIInput`을 넣어 검색 입력을 교체합니다." },
     ],
   },

@@ -7,7 +7,7 @@ import {
 import { computed, defineComponent, h, type Component, type PropType, type SlotsType, type VNodeChild } from "vue";
 import { forwardComponentEvents, omitComponentListeners, valueEvent, type ReplaceEventListeners, type ValueEventContext } from "../../component-events";
 import type { TransitionHandler } from "../../component-transitions";
-import { matchesQuery } from "../../utils/search-text";
+import { isSearchMatch } from "../../utils/search-text";
 import { useFieldClear } from "../clear/clearable";
 import { withClearableControl } from "../clear/with-clearable";
 import { definedControlAttrs } from "../control-attrs";
@@ -60,7 +60,7 @@ export const ComboboxComposition = defineComponent({
     });
     const policies = computed(() => {
       if (props.matches === false) return props.policies;
-      const matches = typeof props.matches === "function" ? props.matches : matchesQuery;
+      const matches = typeof props.matches === "function" ? props.matches : isSearchMatch;
       return {
         ...props.policies,
         matches(label: string, query: string, id: string) {

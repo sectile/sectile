@@ -377,7 +377,7 @@ export const utilityNames = [
   "defineFormHandlers",
   "defineStyleRecipe",
   "defineTheme",
-  "matchesQuery",
+  "isSearchMatch",
   "provideComponentOwner",
   "providePreferences",
   "startAsyncWork",

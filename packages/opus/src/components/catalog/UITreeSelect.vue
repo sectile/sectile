@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="ID extends string = string">
 import { omitComponentListeners } from "../../component-events";
 import { defineComponentHandlers } from "../../component-handlers";
-import { matchesQuery } from "../../utils/search-text";
+import { isSearchMatch } from "../../utils/search-text";
 import { Check } from "@lucide/vue";
 import { useFormFieldDefaults } from "@sectile/vue/form-boundary";
 import {
@@ -171,7 +171,7 @@ function onSearch(request: TreeSelectSearchRequest) {
   if (slots.default || props.asChild || props.matches !== undefined || props.results !== undefined
     || instance?.vnode.props?.["onSearchRequest"] || instance?.vnode.props?.["onSearchRequestOnce"]) return;
 
-  const matches = props.nodes.filter(({ id }) => matchesQuery(labelFor(id), request.query)).map(({ id }) => id);
+  const matches = props.nodes.filter(({ id }) => isSearchMatch(labelFor(id), request.query)).map(({ id }) => id);
   tree.value?.resolveSearch(request, matches);
 }
 

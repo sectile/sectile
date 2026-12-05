@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { matchesQuery } from "@connextable/ui";
+import { isSearchMatch } from "@connextable/ui";
 import { ref, shallowRef, watch } from "vue";
 
 const allCities = ["서울", "세종", "부산", "수원", "광주"];
@@ -10,7 +10,7 @@ const items = shallowRef<{ id: string; label: string }[]>([]);
 watch(query, (value, _, onCleanup) => {
   loading.value = true;
   const timer = setTimeout(() => {
-    items.value = allCities.filter(name => matchesQuery(name, value)).map(name => ({ id: name, label: name }));
+    items.value = allCities.filter(name => isSearchMatch(name, value)).map(name => ({ id: name, label: name }));
     loading.value = false;
   }, 350);
   onCleanup(() => clearTimeout(timer));

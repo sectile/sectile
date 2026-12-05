@@ -1,3 +1,5 @@
+import { isSearchMatch } from "@connextable/ui";
+
 export type DocsSearchKind = "guide" | "component" | "layout" | "showcase" | "api";
 
 export interface DocsSearchEntry {
@@ -37,9 +39,9 @@ export function createDocsSearch(entries: readonly DocsSearchEntry[]) {
     const matches = index.flatMap(item => {
       if (item.keys.includes(term)) return [{ item, rank: 0 }];
       if (item.keys.some(key => key.startsWith(term))) return [{ item, rank: 1 }];
-      if (item.keys.some(key => key.includes(term))) return [{ item, rank: 2 }];
+      if (item.keys.some(key => isSearchMatch(key, term))) return [{ item, rank: 2 }];
       if (item.names.some(name => terms.every(part => name.some(word => word.startsWith(part))))) return [{ item, rank: 3 }];
-      return item.text.includes(term) ? [{ item, rank: 4 }] : [];
+      return isSearchMatch(item.text, term) ? [{ item, rank: 4 }] : [];
     });
     matches.sort((a, b) => a.rank - b.rank
       || Number(a.item.entry.kind === "api") - Number(b.item.entry.kind === "api")

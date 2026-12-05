@@ -10,7 +10,7 @@ function toHangulInitials(text: string): string {
 }
 
 /** 대소문자를 구분하지 않고 검색어가 텍스트에 포함되는지 확인합니다. 한글 초성만 입력하면 공백을 무시하고 연속된 초성을 찾습니다. */
-export function matchesQuery(text: string, query: string): boolean {
+export function isSearchMatch(text: string, query: string): boolean {
   const term = query.trim().normalize("NFC").toLocaleLowerCase();
   if (!term) return true;
 
