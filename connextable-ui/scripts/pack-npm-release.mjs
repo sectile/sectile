@@ -67,12 +67,31 @@ try {
     import { checkStyleFiles } from "@connextable/ui/style-check";
     import vitePlugin from "@connextable/ui/vite";
     import vuePlugin from "@connextable/ui/vue";
-    import { createSSRApp } from "vue";
+    import { createSSRApp, h } from "vue";
+    import { renderToString } from "vue/server-renderer";
     assert(ui.Button);
     assert(!Object.keys(ui).some(name => /^(?:UI|createUI)[A-Z]/.test(name)));
     const app = createSSRApp({}).use(vuePlugin);
     assert.equal(app.component("UIButton"), ui.Button);
     assert.equal(app.component("UIDataTable"), ui.DataTable);
+    const palette = await renderToString(createSSRApp({
+      render: () => h(ui.CommandPalette, {
+        groups: [{ id: "pages", label: "Pages", items: [{ id: "guide", label: "Guide", href: "/guide" }] }],
+        modelValue: "Gui", clearable: true, clearLabel: "Clear search",
+      }, {
+        option: ({ item, bindings }) => h("a", { ...bindings, href: item.href }, item.label),
+        footer: ({ selected, select }) => h("button", { onClick: select }, "Open " + selected?.label),
+      }),
+    }));
+    const activeOption = palette.match(/aria-activedescendant="([^"]+)"/)?.[1];
+    assert.ok(activeOption, "The active result is announced by the search input");
+    const link = palette.match(/<a [^>]*>/)?.[0];
+    assert.ok(link, "The custom result is rendered as a link");
+    for (const attribute of ['id="' + activeOption + '"', 'role="option"', 'aria-selected="true"', 'href="/guide"']) {
+      assert.ok(link.includes(attribute), attribute);
+    }
+    assert.match(palette, /aria-label="Clear search"/);
+    assert.ok(palette.includes(">Open Guide</button>"));
     const custom = createSSRApp({}).use(vuePlugin, { prefix: "App" });
     assert.equal(custom.component("AppButton"), ui.Button);
     assert.equal(custom.component("UIButton"), undefined);

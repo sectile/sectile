@@ -10,6 +10,10 @@ export interface CommandPaletteItem {
   readonly icon?: Component;
 }
 
+export interface CommandPaletteExpose {
+  readonly inputElement: HTMLInputElement | undefined;
+}
+
 export type CommandPaletteGroup<Item extends CommandPaletteItem> = {
   readonly id: string;
   readonly label: string;

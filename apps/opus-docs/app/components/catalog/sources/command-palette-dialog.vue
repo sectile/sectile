@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useShortcuts, type CommandPaletteGroup, type CommandPaletteItem } from "@connextable/ui";
+import { useShortcuts, type CommandPaletteExpose, type CommandPaletteGroup, type CommandPaletteItem } from "@connextable/ui";
 import { Search } from "@lucide/vue";
 import { ref, useTemplateRef, watch } from "vue";
 
@@ -7,7 +7,7 @@ const selected = defineModel<string>("selected", { default: "선택한 명령 �
 const open = ref(false);
 const query = ref("");
 const launcher = useTemplateRef<HTMLDivElement>("launcher");
-const field = useTemplateRef<HTMLDivElement>("field");
+const palette = useTemplateRef<CommandPaletteExpose>("palette");
 
 const groups: readonly CommandPaletteGroup<CommandPaletteItem>[] = [
   {
@@ -32,17 +32,15 @@ function select(label: string) {
 <template>
   <div ref="launcher">
     <UIDialog v-model:open="open" title="명령 검색"
-      :initial-focus="field?.querySelector('input') ?? undefined">
+      :initial-focus="palette?.inputElement">
       <template #trigger>
         <UIButton variant="outline" :icon="Search" aria-keyshortcuts="Control+K Meta+K">
           명령 검색 <kbd aria-hidden="true">⌘/Ctrl K</kbd>
         </UIButton>
       </template>
       <template #body>
-        <div ref="field">
-          <UICommandPalette v-model="query" :groups="groups" :active="open" label="명령 이름 검색"
-            @select="({ value }) => select(value.label)" />
-        </div>
+        <UICommandPalette ref="palette" v-model="query" :groups="groups" :active="open" label="명령 이름 검색"
+          @select="({ value }) => select(value.label)" />
       </template>
     </UIDialog>
   </div>

@@ -143,7 +143,7 @@ export { isSearchMatch } from "./utils/search-text";
 export { svgToDataUrl } from "./utils/svg-images";
 export { default as ThemeProvider } from "./style/UIThemeProvider.vue";
 export { default as CommandPalette } from "./components/catalog/UICommandPalette.vue";
-export { useCommandPalette, type CommandPaletteGroup, type CommandPaletteItem, type CommandPaletteOptions, type CommandPaletteResult } from "./components/catalog/command-search";
+export { useCommandPalette, type CommandPaletteExpose, type CommandPaletteGroup, type CommandPaletteItem, type CommandPaletteOptions, type CommandPaletteResult } from "./components/catalog/command-search";
 export { default as Fullscreen } from "./components/headless/UIFullscreen.vue";
 export { default as MediaGesture } from "./components/headless/UIMediaGesture.vue";
 export { useFullscreen, type UseFullscreenOptions as FullscreenOptions,

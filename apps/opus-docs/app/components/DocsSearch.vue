@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { BookOpen, Braces, FileText, LayoutDashboard, MonitorPlay, Search } from "@lucide/vue";
-import { defineComponentHandlers, useCommandPalette, useShortcuts, type CommandPaletteGroup } from "@connextable/ui";
+import { useShortcuts, type CommandPaletteExpose, type CommandPaletteGroup } from "@connextable/ui";
 import { computed, ref, useTemplateRef, watch } from "vue";
 import { createDocsSearch, type DocsSearchEntry, type DocsSearchKind } from "~/data/docs-search";
 import { docsSection, docsSections, docsTopicPages } from "~/data/docs-navigation";
@@ -38,11 +38,8 @@ const search = createDocsSearch(candidates);
 
 const open = ref(false);
 const query = ref("");
-const activePath = ref<string>();
-const searchRegion = useTemplateRef<HTMLDivElement>("searchRegion");
-const resultsList = useTemplateRef<HTMLDivElement>("resultsList");
+const palette = useTemplateRef<CommandPaletteExpose>("palette");
 const router = useRouter();
-const searchBox = () => searchRegion.value?.querySelector<HTMLInputElement>('[role="searchbox"]') ?? undefined;
 type SearchItem = DocsSearchEntry & { id: string; label: string };
 const paletteGroups = computed((): readonly CommandPaletteGroup<SearchItem>[] => {
   const makeItems = (entries: readonly DocsSearchEntry[]) => entries.map(entry => ({ ...entry, id: entry.path, label: entry.title }));
@@ -51,99 +48,52 @@ const paletteGroups = computed((): readonly CommandPaletteGroup<SearchItem>[] =>
     id: kind, label: categories[kind].title, items: makeItems(entries), filter: (_term, items) => items,
   }));
 });
-const palette = useCommandPalette({ groups: paletteGroups, query, active: open });
-const groups = computed(() => palette.value.map(group => ({ title: group.label, entries: group.items })));
-const results = computed(() => groups.value.flatMap(group => group.entries));
-const selected = computed(() => results.value.find(item => item.path === activePath.value) ?? results.value[0]);
-
 useShortcuts({ "Mod+K": { allowInEditable: true, handler: () => { open.value = true; } } });
 watch(open, value => {
-  if (value) return;
-  query.value = "";
-  activePath.value = undefined;
-});
-watch(query, () => {
-  activePath.value = undefined;
-  resultsList.value?.scrollTo({ top: 0 });
+  if (!value) query.value = "";
 });
 
-function openSelected() {
-  if (!selected.value) return;
-  void router.push(selected.value.path);
+function openResult(item: SearchItem) {
+  void router.push(item.path);
   open.value = false;
 }
-
-function selectResult(event: KeyboardEvent) {
-  if (event.isComposing || !selected.value) return;
-  event.preventDefault();
-  openSelected();
-}
-
-function focusFirst(event: KeyboardEvent) {
-  if (event.isComposing || !results.value.length) return;
-  event.preventDefault();
-  resultsList.value?.querySelector("a")?.focus();
-}
-
-function moveResult(event: KeyboardEvent, direction: -1 | 1) {
-  const links = Array.from(resultsList.value?.querySelectorAll("a") ?? []);
-  const index = links.findIndex(link => link === event.target);
-  if (index < 0) return;
-  event.preventDefault();
-  if (index === 0 && direction === -1) searchBox()?.focus();
-  else links[index + direction]?.focus();
-}
-
-const openSelectedHandlers = defineComponentHandlers("Button", { click: openSelected });
 </script>
 
 <template>
   <UIDialog v-model:open="open" title="문서 검색" panel-class="docs-search-panel" :show-close="false"
-    :initial-focus="searchBox()">
+    :initial-focus="palette?.inputElement">
     <template #trigger>
       <UIButton v-bind="docsHeaderButton" :icon="Search" label="문서 검색" title="문서 검색 (Ctrl/⌘ K)" aria-keyshortcuts="Control+K Meta+K">
         <span class="docs-search-label">검색</span>
       </UIButton>
     </template>
     <template #body="{ close }">
-      <div ref="searchRegion" role="search" aria-label="문서" class="docs-search">
-        <UIInput v-model="query" class="docs-search__input" :icon="Search" size="lg" variant="soft"
-          label="검색어" placeholder="컴포넌트, 가이드, API 검색"
-          role="searchbox" autocomplete="off" clearable clear-label="검색어 지우기"
-          @keydown.enter="selectResult" @keydown.down="focusFirst" />
-        <div ref="resultsList" class="docs-search__results ui-scrollbar" :data-empty="!results.length || undefined"
-          @keydown.down="moveResult($event, 1)" @keydown.up="moveResult($event, -1)">
-          <template v-if="results.length">
-            <section v-for="group in groups" :key="group.title" class="docs-search__group">
-              <h2>{{ group.title }}</h2>
-              <ul role="list" :aria-label="group.title">
-                <li v-for="result in group.entries" :key="result.path">
-                  <UIAnchor :to="result.path" :data-highlighted="result.path === selected?.path || undefined"
-                    @focus="activePath = result.path" @pointermove="activePath = result.path" @click="open = false">
-                    <component :is="categories[result.kind].icon" class="docs-search__result-icon" aria-hidden="true" />
-                    <span>{{ result.title }}</span>
-                    <small v-if="result.detail">{{ result.detail }}</small>
-                  </UIAnchor>
-                </li>
-              </ul>
-            </section>
-          </template>
-          <p v-else class="docs-search__empty" role="status">검색 결과가 없습니다.</p>
-        </div>
-        <div class="docs-search__island">
-          <span class="docs-search__hint">
-            <kbd data-symbol>↑</kbd>
-            <kbd data-symbol>↓</kbd>
-            이동
-          </span>
-          <UIButton class="docs-search__action" size="sm" variant="ghost" :disabled="!selected" v-bind="openSelectedHandlers">
-            열기 <kbd data-symbol aria-hidden="true">↵</kbd>
-          </UIButton>
-          <UIButton class="docs-search__action" size="sm" variant="ghost" label="검색 닫기" @click="close">
-            닫기 <kbd aria-hidden="true">Esc</kbd>
-          </UIButton>
-        </div>
-      </div>
+      <UICommandPalette ref="palette" v-model="query" :groups="paletteGroups" :active="open" size="lg"
+        class="docs-search" role="search" aria-label="문서" label="검색어" placeholder="컴포넌트, 가이드, API 검색"
+        clearable clear-label="검색어 지우기" @select="({ value }) => openResult(value)">
+        <template #option="{ item, bindings }">
+          <NuxtLink v-bind="bindings" :to="item.path" class="docs-search__option" @click="open = false">
+            <component :is="categories[item.kind].icon" class="docs-search__result-icon" aria-hidden="true" />
+            <span>{{ item.title }}</span>
+            <small v-if="item.detail">{{ item.detail }}</small>
+          </NuxtLink>
+        </template>
+        <template #footer="{ selected, select }">
+          <div class="docs-search__island">
+            <span class="docs-search__hint">
+              <kbd data-symbol>↑</kbd>
+              <kbd data-symbol>↓</kbd>
+              이동
+            </span>
+            <UIButton class="docs-search__action" size="sm" variant="ghost" :disabled="!selected" @click="select()">
+              열기 <kbd data-symbol aria-hidden="true">↵</kbd>
+            </UIButton>
+            <UIButton class="docs-search__action" size="sm" variant="ghost" label="검색 닫기" @click="close">
+              닫기 <kbd aria-hidden="true">Esc</kbd>
+            </UIButton>
+          </div>
+        </template>
+      </UICommandPalette>
     </template>
   </UIDialog>
 </template>
@@ -169,42 +119,15 @@ const openSelectedHandlers = defineComponentHandlers("Button", { click: openSele
 .docs-search {
   --docs-search-item-inset: var(--ui-space-md);
   --docs-search-icon-size: 1.25rem;
-
-  display: grid;
-  gap: var(--ui-space-md);
-}
-
-.docs-search__input {
   --ui-control-size-padding-inline: var(--docs-search-item-inset);
   --ui-control-size-icon: var(--docs-search-icon-size);
-
-  box-sizing: border-box;
-  inline-size: 100%;
+  --ui-command-palette-gap: var(--ui-space-md);
+  --ui-command-palette-padding-inline: var(--docs-search-item-inset);
+  --ui-command-palette-min-height: min(6rem, 20dvh);
+  --ui-command-palette-max-height: min(26rem, 52dvh);
 }
 
-.docs-search__results {
-  min-block-size: min(6rem, 20dvh);
-  max-block-size: min(26rem, 52dvh);
-  overflow: auto;
-  overscroll-behavior: contain;
-}
-
-.docs-search__results[data-empty] { display: grid; place-items: center; }
-.docs-search__group + .docs-search__group { margin-block-start: var(--ui-space-md); }
-.docs-search__group h2,
-.docs-search__empty { margin: 0; color: var(--ui-color-text-muted); font-size: var(--ui-font-size-body-sm); }
-.docs-search__group h2 {
-  padding: var(--ui-space-xs) var(--docs-search-item-inset);
-  font-weight: 650;
-}
-.docs-search ul {
-  display: grid;
-  gap: var(--ui-space-2xs);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.docs-search a {
+.docs-search__option {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
@@ -218,9 +141,9 @@ const openSelectedHandlers = defineComponentHandlers("Button", { click: openSele
   text-decoration: none;
   overflow-wrap: anywhere;
 }
-.docs-search a[data-highlighted] { background: var(--ui-color-selected); }
-.docs-search a:focus-visible { outline-offset: calc(-1 * var(--ui-focus-ring-width)); }
-.docs-search a > .docs-search__result-icon {
+.docs-search__option[aria-selected="true"] { background: var(--ui-color-selected); }
+.docs-search__option:focus-visible { outline-offset: calc(-1 * var(--ui-focus-ring-width)); }
+.docs-search__option > .docs-search__result-icon {
   inline-size: var(--docs-search-icon-size);
   block-size: var(--docs-search-icon-size);
   color: var(--ui-color-accent);

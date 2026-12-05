@@ -15,7 +15,7 @@ const groups: readonly CommandPaletteGroup<CommandPaletteItem>[] = [{
 
 <template>
   <div class="guide-command-palette">
-    <UICommandPalette :groups="groups" label="명령 검색" placeholder="명령 또는 문서 검색" />
+    <UICommandPalette :groups="groups" size="sm" label="명령 검색" placeholder="명령 또는 문서 검색" />
     <div class="guide-command-palette__keys">
       <span><kbd>↑</kbd> <kbd>↓</kbd> 이동</span>
       <span><kbd>Enter</kbd> 실행</span>
@@ -25,6 +25,9 @@ const groups: readonly CommandPaletteGroup<CommandPaletteItem>[] = [{
 
 <style scoped>
 .guide-command-palette {
+  --ui-command-palette-gap: var(--ui-space-xs);
+  --ui-command-palette-min-height: 0;
+
   box-sizing: border-box;
   inline-size: min(100%, 24rem);
   min-inline-size: 0;
@@ -34,16 +37,6 @@ const groups: readonly CommandPaletteGroup<CommandPaletteItem>[] = [{
   background: var(--ui-color-surface);
   box-shadow: var(--ui-shadow-elevated);
 }
-
-.guide-command-palette :deep(.ui-command-palette) { gap: var(--ui-space-xs); }
-.guide-command-palette :deep(.ui-command-palette__viewport) { min-block-size: 0; }
-.guide-command-palette :deep(.ui-input) { --ui-control-size-height: var(--ui-control-height-small); }
-.guide-command-palette :deep(.ui-command-palette__label) { padding-block: 0; }
-.guide-command-palette :deep(.ui-command-palette__option) {
-  min-block-size: var(--ui-control-height-small);
-  padding-block: var(--ui-space-2xs);
-}
-.guide-command-palette :deep(.ui-command-palette__icon) { inline-size: 1.6rem; }
 
 .guide-command-palette__keys {
   display: flex;
