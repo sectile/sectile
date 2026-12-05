@@ -200,6 +200,10 @@
 }
 
 :where([data-scope="cascade-list"])[data-part="value"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-sm);
   box-sizing: border-box;
   flex: 0 0 100%;
   min-inline-size: 0;

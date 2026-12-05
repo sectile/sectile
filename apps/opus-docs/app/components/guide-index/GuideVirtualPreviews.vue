@@ -6,12 +6,6 @@ defineProps<{ slug: string }>();
 const viewport = { x: 0, y: 0, width: 320, height: 130 };
 const activities = ["문서 게시", "담당자 변경", "검토 완료", "일정 등록"];
 const rows = Array.from({ length: 240 }, (_, index) => ({ id: index + 1, name: activities[index % activities.length]! }));
-const products = ["휴대용 조명", "유리 물병", "수납 바구니", "책상 매트", "종이 노트"];
-const stock = Array.from({ length: 120 }, (_, index) => ({
-  id: index + 1,
-  title: products[index % products.length]!,
-  quantity: 8 + (index * 17) % 90,
-}));
 const shelves = Array.from({ length: 96 }, (_, index) => {
   const column = index % 8;
   const row = Math.floor(index / 8);
@@ -33,16 +27,6 @@ const worksheet = createDenseTrackGridLayout({
       <UIVirtualList :items="rows" :get-i-d="item => item.id" :item-size="32" :initial-viewport="viewport" :overscan="0">
         <template #item="{ value }"><span>{{ value.name }}</span><small>#{{ value.id.toString().padStart(3, "0") }}</small></template>
       </UIVirtualList>
-    </template>
-    <template v-else-if="slug === 'virtual-grid'">
-      <div class="guide-virtual-preview__heading"><strong>품목별 재고</strong><small>{{ stock.length }}개 품목</small></div>
-      <UIVirtualGrid :items="stock" :get-i-d="item => item.id" :lanes="2" :lane-gap="6" :row-gap="6"
-        :item-size="62" :initial-viewport="viewport" :overscan="0">
-        <template #item="{ value }">
-          <strong>{{ value.title }}</strong>
-          <small>재고 {{ value.quantity }}개</small>
-        </template>
-      </UIVirtualGrid>
     </template>
     <template v-else-if="slug === 'virtual-spatial'">
       <div class="guide-virtual-preview__heading"><strong>창고 선반 배치</strong><small>{{ shelves.length }}개 구역</small></div>
@@ -88,7 +72,6 @@ const worksheet = createDenseTrackGridLayout({
 
 .guide-virtual-preview :deep([data-part="item"]) { padding: var(--ui-space-xs) var(--ui-space-sm); }
 .guide-virtual-preview :deep([data-scope="virtual-list"][data-part="item"]) { justify-content: space-between; }
-.guide-virtual-preview :deep([data-scope="virtual-grid"][data-part="item"]) { display: grid; align-content: center; }
 .guide-virtual-preview :deep([data-scope="virtual-spatial"][data-part="item"]) {
   display: grid;
   place-items: center;

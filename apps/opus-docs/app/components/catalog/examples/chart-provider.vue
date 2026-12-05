@@ -59,7 +59,7 @@ const ChannelShare = defineComponent({
       />
       <Chart.Root :dom="dom">
         <UIChartRadial>
-          <UIChartDonut
+          <UIChartPie
             :id="entry.id"
             :data="entry.data"
             :value-field="entry.valueField"

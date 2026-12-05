@@ -9,7 +9,7 @@ const items: readonly NavigationMenuEntry[] = [
     children: [
       { id: "tabs", label: "Tabs", to: "/components/tabs" },
       { id: "navigation-menu", label: "NavigationMenu", to: "/components/navigation-menu" },
-      { id: "popover", label: "NavigationMenuPopover", to: "/components/navigation-menu-popover", disabled: true },
+      { id: "popover", label: "팝오버의 링크 그룹", to: "/components/navigation-menu#navigation-link-groups", disabled: true },
       { id: "tree", label: "TreeView", to: "/components/tree-view" },
     ],
   },

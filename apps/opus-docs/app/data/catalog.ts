@@ -1,6 +1,7 @@
 interface CatalogEntry {
   slug: string;
   title: string;
+  guideTitle?: string;
   description: string;
   wide?: boolean;
   visualStates?: boolean;
@@ -9,7 +10,7 @@ interface CatalogEntry {
 }
 
 export const catalog: readonly CatalogEntry[] = [
-  { slug: "app-provider", title: "AppProvider", description: "앱 전체에 포털, 테마, 날짜 설정과 기본 알림 및 확인창을 제공합니다.", visualStates: false },
+  { slug: "app-provider", title: "AppProvider", description: "앱 전체에 포털, 테마, 언어와 날짜 설정, 기본 알림 및 확인창을 제공합니다.", visualStates: false },
   { slug: "copy-to-clipboard", title: "CopyToClipboard", description: "커스텀 버튼에 텍스트 복사와 결과 상태를 연결합니다.", visualStates: false },
   { slug: "in-view", title: "InView", description: "뷰포트 또는 스크롤 영역에서 요소가 보이는 시점을 감지합니다.", visualStates: false },
   { slug: "overflow-text", title: "OverflowText", description: "한 줄에 말줄임표로 표시한 텍스트를 호버나 키보드 포커스에서 가로로 펼쳐 읽습니다.", visualStates: false },
@@ -39,7 +40,7 @@ export const catalog: readonly CatalogEntry[] = [
   {
     slug: "navigation-menu",
     title: "NavigationMenu",
-    description: "사이트 헤더에 바로 이동하는 링크와 펼쳐서 찾는 링크 그룹을 배치합니다.",
+    description: "사이트 링크를 배치하고 단계별 메뉴 또는 팝오버의 링크 그룹으로 탐색합니다.",
     wide: true,
     parts: [
       "MenuItemLink",
@@ -47,7 +48,6 @@ export const catalog: readonly CatalogEntry[] = [
       "MenuSubContent",
     ],
   },
-  { slug: "navigation-menu-popover", title: "NavigationMenuPopover", description: "링크와 하위 링크 그룹을 데이터로 받아 탐색 메뉴와 팝오버를 구성합니다." },
   {
     slug: "virtualizer",
     title: "Virtualizer",
@@ -119,7 +119,7 @@ export const catalog: readonly CatalogEntry[] = [
   {
     slug: "drawer",
     title: "Drawer",
-    description: "화면 가장자리에서 탐색이나 설정을 위한 패널을 엽니다.",
+    description: "화면 가장자리에서 필터, 설정, 상세 정보를 표시하는 패널을 엽니다.",
     parts: [
       "DrawerTrigger",
       "DrawerPortal",
@@ -134,7 +134,7 @@ export const catalog: readonly CatalogEntry[] = [
   {
     slug: "sheet",
     title: "Sheet",
-    description: "정렬이나 작업 선택을 화면 가장자리의 짧은 패널로 표시합니다.",
+    description: "현재 화면에서 짧은 선택이나 작업을 시트로 엽니다.",
     parts: [
       "SheetTrigger",
       "SheetPortal",
@@ -189,14 +189,9 @@ export const catalog: readonly CatalogEntry[] = [
     ],
   },
   {
-    slug: "cascade-list",
-    title: "CascadeList",
-    description: "계층별 목록을 나란히 탐색합니다.",
-  },
-  {
     slug: "cascade-select",
     title: "CascadeSelect",
-    description: "계층을 따라 내려가 항목을 선택합니다.",
+    description: "화면에 펼친 열이나 팝업에서 계층을 따라 항목을 선택합니다.",
     parts: ["FieldClear"],
   },
   {
@@ -582,7 +577,6 @@ export const catalog: readonly CatalogEntry[] = [
       "ChartBar",
       "ChartHeatmap",
       "ChartPie",
-      "ChartDonut",
       "ChartCenter",
       "ChartAxisView",
       "ChartNavigation",
@@ -621,20 +615,10 @@ export const catalog: readonly CatalogEntry[] = [
   {
     slug: "virtual-list",
     title: "VirtualList",
-    description: "화면에 보이는 구간의 목록을 렌더링합니다.",
+    guideTitle: "가상 컬렉션",
+    description: "목록, 그리드, 가변 높이의 열에서 화면에 보이는 항목만 렌더링합니다.",
     wide: true,
-  },
-  {
-    slug: "virtual-grid",
-    title: "VirtualGrid",
-    description: "행과 열 중 보이는 구간을 렌더링합니다.",
-    wide: true,
-  },
-  {
-    slug: "virtual-masonry",
-    title: "VirtualMasonry",
-    description: "서로 다른 높이의 항목을 가상화된 열에 배치합니다.",
-    wide: true,
+    parts: ["VirtualGrid", "VirtualMasonry"],
   },
   {
     slug: "virtual-spatial",

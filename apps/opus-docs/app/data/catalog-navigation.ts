@@ -7,7 +7,7 @@ export const catalogNavigation = [
   ] },
   { title: "선택", slugs: [
     "checkbox", "checkbox-group", "checkbox-tree", "radio-group", "switch", "toggle-group",
-    "select", "listbox", "combobox", "cascade-list", "cascade-select", "tree-select",
+    "select", "listbox", "combobox", "cascade-select", "tree-select",
     "transfer", "color-picker", "rating",
   ] },
   { title: "날짜와 시간", slugs: [
@@ -16,7 +16,7 @@ export const catalogNavigation = [
     "date-time-field", "date-time-range-field",
     "temporal-provider",
   ] },
-  { title: "탐색", slugs: ["anchor", "tabs", "navigation-menu", "navigation-menu-popover", "pagination", "stepper", "tree-view", "scroll-spy"] },
+  { title: "탐색", slugs: ["anchor", "tabs", "navigation-menu", "pagination", "stepper", "tree-view", "scroll-spy"] },
   { title: "메뉴", slugs: ["menu-button", "menu", "context-menu", "menubar"] },
   { title: "오버레이", slugs: ["dialog", "alert-dialog", "confirm-provider", "drawer", "sheet", "popover", "tooltip"] },
   { title: "레이아웃", slugs: ["dashboard", "workspace", "description-list", "ruler", "window-splitter", "scroll-area", "infinite-scroll", "disclosure", "accordion"] },
@@ -24,7 +24,7 @@ export const catalogNavigation = [
   { title: "상태 표시", slugs: ["badge", "toast", "spinner", "progress", "meter", "meter-group", "timer", "status-bar"] },
   { title: "표와 그리드", slugs: ["data-table", "grid", "data-grid", "tree-grid", "data-tree-grid"] },
   { title: "데이터", slugs: ["chart", "reorder", "tree-reorder"] },
-  { title: "가상화", slugs: ["virtual-list", "virtual-grid", "virtual-masonry", "virtual-spatial", "virtualizer"] },
+  { title: "가상화", slugs: ["virtual-list", "virtual-spatial", "virtualizer"] },
   { title: "기반", slugs: ["primitive", "app-provider", "host-provider", "theme-provider", "in-view"] },
 ] as const;
 
@@ -42,15 +42,14 @@ export const relatedComponents: Readonly<Record<string, readonly string[]>> = {
   "menu-button": ["menu", "context-menu", "menubar"],
   "context-menu": ["menu", "menu-button", "menubar"],
   menubar: ["menu", "menu-button", "context-menu"],
-  "navigation-menu": ["navigation-menu-popover"],
   dashboard: ["workspace", "description-list"],
   workspace: ["dashboard", "description-list", "ruler", "status-bar"],
   "description-list": ["dashboard", "workspace", "editable"],
   ruler: ["workspace"],
   "status-bar": ["workspace", "progress"],
-  "navigation-menu-popover": ["navigation-menu"],
   "scroll-area": ["infinite-scroll"],
   "infinite-scroll": ["scroll-area"],
+  "virtual-list": ["virtual-spatial", "virtualizer"],
   "data-table": ["data-grid", "data-tree-grid", "badge"],
   "data-grid": ["data-table", "data-tree-grid", "tree-grid"],
   "data-tree-grid": ["data-table", "data-grid", "tree-grid", "badge"],

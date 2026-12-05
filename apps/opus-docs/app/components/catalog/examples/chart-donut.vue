@@ -15,7 +15,7 @@ const dom = {
 <template>
   <UIChart :dom="dom">
     <UIChartRadial>
-      <UIChartDonut id="tasks" :data="rows" value-field="value" label-field="label" :inner-radius="0.57" :outer-radius="0.88" />
+      <UIChartPie id="tasks" :data="rows" value-field="value" label-field="label" :inner-radius="0.57" :outer-radius="0.88" />
     </UIChartRadial>
     <UIChartLegend :items="rows.map(({ label, value }) => ({ label, value: `${value}%` }))" />
     <UIChartPlot>

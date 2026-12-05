@@ -9,7 +9,6 @@ export {
   UIChartBar as ChartBar,
   UIChartHeatmap as ChartHeatmap,
   UIChartPie as ChartPie,
-  UIChartDonut as ChartDonut,
   UIChartAxisView as ChartAxisView,
   UIChartNavigation as ChartNavigation,
   UIChartViewControls as ChartViewControls,
@@ -156,7 +155,6 @@ export type { LightboxItem, LightboxImage, LightboxVideo } from "./components/li
 export {
   UINavigationMenu as NavigationMenu,
   UINavigationMenuTrigger as NavigationMenuTrigger,
-  UINavigationMenuPopover as NavigationMenuPopover,
   type NavigationMenuEntry,
 } from "./components/catalog/navigation-menu";
 export { UIAnchor as Anchor } from "./components/catalog/anchor";
@@ -196,9 +194,9 @@ export { default as FileList } from "./components/catalog/UIFileList.vue";
 export type { FileListItem } from "./components/catalog/file-list-types";
 export { default as TagsInput } from "./components/catalog/UITagsInput.vue";
 export { default as FieldClear } from "./components/clear/UIFieldClear.vue";
-export { default as IntervalActionButton, type IntervalActionTrigger } from "./components/button/UIIntervalActionButton.vue";
 export { default as Spinner } from "./components/progress/UISpinner.vue";
 export { default as Button } from "./components/button/UIButton.vue";
+export { default as IntervalActionButton, type IntervalActionTrigger } from "./components/button/UIIntervalActionButton.vue";
 export { default as Badge } from "./components/UIBadge.vue";
 export { default as Checkbox, type CheckboxValue } from "./components/selection/UICheckbox.vue";
 export { default as Dashboard } from "./components/dashboard/UIDashboard.vue";
@@ -339,7 +337,6 @@ export {
 export { default as SharedPopover } from "./components/catalog/UISharedPopover.vue"
 export { default as SharedTooltip } from "./components/catalog/UISharedTooltip.vue"
 export {
-  UICascadeList as CascadeList,
   UICombobox as Combobox,
   UIEditable as Editable,
   UIListbox as Listbox,

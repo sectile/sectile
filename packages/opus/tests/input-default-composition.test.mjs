@@ -4,7 +4,7 @@ import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { renderedElements } from "./rendered-markup.mjs";
 import {
-  CheckboxGroup as UICheckboxGroup, ColorPicker as UIColorPicker, Combobox as UICombobox, Editable as UIEditable, FileUpload as UIFileUpload, Listbox as UIListbox, NumberField as UINumberField,
+  CascadeSelect, CheckboxGroup as UICheckboxGroup, ColorPicker as UIColorPicker, Combobox as UICombobox, Editable as UIEditable, FileUpload as UIFileUpload, Listbox as UIListbox, NumberField as UINumberField,
   PinInput as UIPinInput, QuantityField as UIQuantityField, Rating as UIRating, SpinButton as UISpinButton, TagsInput as UITagsInput, ToggleGroup as UIToggleGroup, TreeSelect as UITreeSelect,
 } from "@connextable/ui";
 
@@ -72,6 +72,25 @@ test("a custom combobox editor still has the default results and accessible inpu
   }, { editor: () => h("input", { placeholder: "팀 이름" }) });
   assert.match(html, /<input[^>]+role="combobox"[^>]+aria-label="팀 검색"/);
   assert.match(html, /role="option"[^>]*>[^]*디자인/);
+});
+
+test("cascade selection submits the same selected node in the inline and popup layouts", async () => {
+  const props = {
+    nodes: [{ id: "Korea", parentID: null }, { id: "Seoul", parentID: "Korea" }],
+    name: "region",
+    defaultValue: "Seoul",
+    clearable: true,
+    clearLabel: "Clear region",
+  };
+  for (const inline of [true, false]) {
+    const html = await render(CascadeSelect, { ...props, inline });
+    const elements = renderedElements(html);
+    const field = elements.find(({ tag, attrs }) => tag === "select" && attrs.get("name") === "region");
+    assert.ok(field);
+    assert.ok(elements.some(({ tag, attrs, parent }) => tag === "option" && parent === field && attrs.get("value") === "Seoul" && attrs.has("selected")));
+    assert.ok(elements.some(({ tag, attrs }) => tag === "button" && attrs.get("aria-label") === "Clear region"));
+    assert.equal(elements.some(({ tag, attrs }) => tag === "button" && attrs.has("aria-expanded")), !inline);
+  }
 });
 
 test("decorating tags preserves their text and individual delete actions", async () => {

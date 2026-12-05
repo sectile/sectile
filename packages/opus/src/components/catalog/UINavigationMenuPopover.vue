@@ -33,7 +33,10 @@ const props = defineProps<{
   items: readonly NavigationMenuEntry[];
   label: string;
   current?: string;
+  disabledItems?: readonly string[];
+  disabled?: boolean;
 }>();
+const emit = defineEmits<{ invoke: [id: string] }>();
 const open = defineModel<boolean>("open", { default: false });
 defineSlots<{
   label?(state: { entry: NavigationMenuEntry; open: boolean }): unknown;
@@ -47,7 +50,9 @@ const overlay = useSharedOverlay<string>({ open })
 const { active: target, anchor } = overlay;
 const { schedule: scheduleHover, cancel: cancelHover } = useDelayedAction();
 
-const branches = computed(() => props.items.filter(entry => entry.children?.length && !entry.disabled));
+const disabledItems = computed(() => new Set(props.disabledItems));
+const disabled = (entry: NavigationMenuEntry) => props.disabled || entry.disabled || disabledItems.value.has(entry.id);
+const branches = computed(() => props.items.filter(entry => entry.children?.length && !disabled(entry)));
 const active = computed(() => branches.value.find(entry => entry.id === target.value?.value) ?? branches.value[0]);
 const displayed = computed(() => open.value && !!active.value);
 const anchorTarget = computed(() => anchor.value ?? rail.value);
@@ -57,7 +62,7 @@ function collectGroups(entry: NavigationMenuEntry, label?: string): LinkGroup[] 
   const links = children.filter(child => !child.children?.length);
   const groups: LinkGroup[] = links.length ? [{ id: entry.id, label, links }] : [];
   for (const child of children) {
-    if (child.children?.length && !child.disabled) {
+    if (child.children?.length && !disabled(child)) {
       groups.push(...collectGroups(child, label ? `${label} / ${child.label}` : child.label));
     }
   }
@@ -91,7 +96,7 @@ function hover(entry: NavigationMenuEntry, event: PointerEvent) {
   if (event.pointerType !== "mouse") return;
   cancelHover();
   if (panelElement()?.matches(":focus-within")) return
-  if (!entry.children?.length || entry.disabled) {
+  if (!entry.children?.length || disabled(entry)) {
     open.value = false;
     return;
   }
@@ -120,6 +125,12 @@ function click(entry: NavigationMenuEntry, event: MouseEvent) {
     return;
   }
   activate(entry, event.currentTarget as HTMLElement, keyboard);
+}
+
+function follow(entry: NavigationMenuEntry) {
+  if (disabled(entry)) return;
+  open.value = false;
+  emit("invoke", entry.id);
 }
 
 function focusPanel(entry: NavigationMenuEntry, event: KeyboardEvent) {
@@ -181,7 +192,7 @@ const popoverHandlers = defineComponentHandlers(PopoverRoot, {
             v-if="entry.children?.length"
             class="ui-navigation-popover__row ui-opening-trigger"
             type="button"
-            :disabled="entry.disabled"
+            :disabled="disabled(entry)"
             :aria-expanded="displayed && active?.id === entry.id"
             :aria-controls="panelID"
             @pointerenter="hover(entry, $event)"
@@ -203,10 +214,10 @@ const popoverHandlers = defineComponentHandlers(PopoverRoot, {
             :prefetch="entry.prefetch"
             :prefetch-on="entry.prefetchOn"
             :no-prefetch="entry.noPrefetch"
-            :disabled="entry.disabled"
+            :disabled="disabled(entry)"
             :current="current === entry.id ? 'page' : undefined"
             @pointerenter="hover(entry, $event)"
-            @click="open = false"
+            @click="follow(entry)"
           ><UIItemIcon v-if="entry.icon" :icon="entry.icon" />{{ entry.label }}</UIAnchor>
         </li>
       </ul>
@@ -233,9 +244,9 @@ const popoverHandlers = defineComponentHandlers(PopoverRoot, {
                   :prefetch="entry.prefetch"
                   :prefetch-on="entry.prefetchOn"
                   :no-prefetch="entry.noPrefetch"
-                  :disabled="entry.disabled"
+                  :disabled="disabled(entry)"
                   :current="current === entry.id ? 'page' : undefined"
-                  @click="open = false"
+                  @click="follow(entry)"
                 >
                   <UIItemIcon v-if="entry.icon" :icon="entry.icon" />
                   <span>{{ entry.label }}<small v-if="entry.description">{{ entry.description }}</small></span>

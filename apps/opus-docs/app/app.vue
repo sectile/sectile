@@ -40,7 +40,7 @@ const catalogPage = computed(() =>
   route.name === "components-name" ? catalogBySlug.get(String(route.params.name)) : undefined,
 );
 const title = computed(() =>
-  apiItem.value?.name ?? catalogPage.value?.title ?? topicPage.value?.title ?? route.meta.title,
+  apiItem.value?.name ?? catalogPage.value?.guideTitle ?? catalogPage.value?.title ?? topicPage.value?.title ?? route.meta.title,
 );
 const description = computed(() =>
   catalogPage.value?.description ?? topicPage.value?.description ?? route.meta.description,

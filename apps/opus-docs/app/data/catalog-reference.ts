@@ -67,7 +67,7 @@ export function componentGroup(name: string) {
     || /^(?:SharedPopover|SharedTooltip)$/.test(name)
     || /^(?:AlertDialog|Dialog|Drawer|Sheet|Tooltip|Popover|Select|Combobox|TreeSelect|CascadeSelect|Menu(?:Button)?|ContextMenu|.*Picker)Content$/.test(name)) return "팝업과 위치";
   if (/(?:SelectionControl|Editor|Input|Select|Slider|Thumb|Cell|Picker|TimeChoices|EditTrigger)$/.test(name) && !/(HeaderCell|ColumnHeader)$/.test(name)
-    || /^(?:CheckboxGroup|CheckboxTree|RadioGroup|Select|Combobox|Listbox|TreeSelect|CascadeList|CascadeSelect|ToggleGroup)Item$/.test(name)) return "값 입력과 선택";
+    || /^(?:CheckboxGroup|CheckboxTree|RadioGroup|Select|Combobox|Listbox|TreeSelect|CascadeSelect|ToggleGroup)Item$/.test(name)) return "값 입력과 선택";
   if (/(?:Trigger|Disclosure|Close|Previous\w*|Next\w*|First|Last|Clear|Handle|Move|Link|Pause|Reset|Submit|Delete|Increment|Decrement|LoadEarlier|LoadNewer|Control|Dropzone|MenuItem)$/.test(name)) return "탐색과 동작";
   if (/(?:Indicator|Value(?:Text)?|Label|Description|Title|Status|Message|Legend|GridLines|Heading|Caption|Thumb|Icon|Preview|Swatch|Range|Track|Segment|Empty|Series|Line|Bar|Bars|Scatter|Pie|Donut|Heatmap|Candlesticks)$/.test(name)) return "값과 상태 표시";
   return "구조와 배치";
@@ -91,7 +91,7 @@ const inputStatePages = new Set([
   "input", "editable", "pin-input", "tags-input", "number-field", "spin-button", "quantity-field",
   "slider", "multi-thumb-slider", "file-input", "file-upload",
   "checkbox", "checkbox-group", "checkbox-tree", "radio-group", "switch", "toggle-group",
-  "select", "combobox", "listbox", "tree-select", "cascade-select", "cascade-list", "transfer", "color-picker", "rating",
+  "select", "combobox", "listbox", "tree-select", "cascade-select", "transfer", "color-picker", "rating",
   "calendar", "range-calendar", "date-field", "date-range-field",
   "time-field", "time-range-field", "date-time-field", "date-time-range-field",
 ]);

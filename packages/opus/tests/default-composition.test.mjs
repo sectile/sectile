@@ -4,6 +4,7 @@ import { createCommentVNode, createSSRApp, Fragment, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { renderedElements } from "./rendered-markup.mjs";
 import {
+  AppProvider, HostProvider, NavigationMenu, Pagination,
   Button as UIButton, Calendar as UICalendar, Combobox as UICombobox, DateField as UIDateField, DateFieldCell as UIDateFieldCell, DateFieldContent as UIDateFieldContent, DateFieldGrid as UIDateFieldGrid, DateFieldTrigger as UIDateFieldTrigger, DescriptionList as UIDescriptionList,
   Chart, ChartAxisView, ChartCartesian, ChartScatter, ChartViewToolbar, ChartXAxis, ChartYAxis,
   DateRangeField as UIDateRangeField,
@@ -12,6 +13,7 @@ import {
   Form as UIForm, FormField as UIFormField, Input as UIInput, Listbox as UIListbox, RangeCalendar as UIRangeCalendar, Rating as UIRating,
   Ruler as UIRuler,
   Select as UISelect, Stepper as UIStepper, TemporalProvider as UITemporalProvider, TimeField as UITimeField, TimeRangeField as UITimeRangeField, ToggleButton as UIToggleButton, Toolbar as UIToolbar, ToolbarItem as UIToolbarItem,
+  Sheet, SheetContent, SheetHandle, SheetTitle,
 } from "@connextable/ui";
 
 const date = { year: 2026, month: 8, day: 22 };
@@ -27,9 +29,26 @@ function render(component, props, content) {
   return renderToString(createSSRApp({ render: () => h(component, props, content) }));
 }
 
-test("chart toolbar buttons follow the spatial order of each axis", async () => {
+test("navigation menu supports a grouped popover with the same link data", async () => {
+  const items = [
+    { id: "home", label: "Home", href: "/" },
+    { id: "guides", label: "Guides", children: [{ id: "color", label: "Color", href: "/color" }] },
+  ];
+  for (const presentation of ["menu", "popover"]) {
+    const elements = renderedElements(await render(NavigationMenu, {
+      items, current: "home", label: "Main navigation", presentation, disabledItems: ["guides"],
+    }));
+    assert.ok(elements.some(({ tag, attrs }) => tag === "nav" && attrs.get("aria-label") === "Main navigation"));
+    assert.ok(elements.some(({ tag, attrs }) => tag === "a" && attrs.get("href") === "/" && attrs.get("aria-current") === "page"));
+    const branch = elements.find(({ tag, text }) => tag === "button" && text === "Guides");
+    assert.ok(branch?.attrs.has("disabled") || branch?.attrs.get("aria-disabled") === "true");
+    if (presentation === "popover") assert.equal(branch.attrs.get("aria-expanded"), "false");
+  }
+});
+
+function chartWithToolbar(props) {
   const axes = [{ id: "x", label: "Horizontal" }, { id: "y", label: "Vertical", orientation: "y" }];
-  const elements = renderedElements(await render(Chart, { tooltip: false }, {
+  return h(Chart, { tooltip: false }, {
     default: () => [
       h(ChartCartesian, null, () => [
         h(ChartXAxis, { id: "x", scale: "linear", field: "x" }, () => h(ChartAxisView)),
@@ -39,9 +58,13 @@ test("chart toolbar buttons follow the spatial order of each axis", async () => 
           data: [{ id: 1, x: 10, y: 20 }, { id: 2, x: 20, y: 40 }],
         }),
       ]),
-      h(ChartViewToolbar, { axes }),
+      h(ChartViewToolbar, { axes, ...props }),
     ],
-  }));
+  });
+}
+
+test("chart toolbar buttons follow the spatial order of each axis", async () => {
+  const elements = renderedElements(await renderToString(createSSRApp({ render: () => chartWithToolbar() })));
   const names = elements.filter(({ tag }) => tag === "button").map(({ attrs }) => attrs.get("aria-label"));
 
   assert.deepEqual(names.filter(name => name?.startsWith("Horizontal ")), [
@@ -50,6 +73,64 @@ test("chart toolbar buttons follow the spatial order of each axis", async () => 
   assert.deepEqual(names.filter(name => name?.startsWith("Vertical ")), [
     "Vertical Pan forward", "Vertical Pan backward", "Vertical Zoom in", "Vertical Zoom out", "Vertical Reset view",
   ]);
+});
+
+test("app locale supplies defaults with narrower label and temporal overrides", async () => {
+  const pages = { total: 100, defaultValue: 2 };
+  const english = await render(AppProvider, { locale: "en-US" }, () => [
+    h(Pagination, pages), h(UICalendar, { defaultValue: date }),
+  ]);
+  for (const label of ["Pagination", "Previous page", "Next page", "Page 2", "Previous month"]) {
+    assert.ok(english.includes(`aria-label="${label}"`), label);
+  }
+
+  const korean = await render(AppProvider, { locale: "ko-KR", temporal: { formatting: { locale: "en-US" } } }, () => [
+    h(Pagination, pages),
+    h(Pagination, { ...pages, getControlLabel: control => `Results ${control}` }),
+    h(UICalendar, { defaultValue: date }),
+    chartWithToolbar({ label: "View settings", labels: { reset: "Reset this chart" } }),
+  ]);
+  for (const label of ["이전 페이지", "Results last-page", "Previous month", "View settings", "Horizontal 뒤로 이동", "Horizontal Reset this chart"]) {
+    assert.ok(korean.includes(`aria-label="${label}"`), label);
+  }
+});
+
+test("a sheet uses a width preset only when one is specified", async () => {
+  const html = await render(Sheet, { open: true }, () => h(SheetContent, null, () => "Sheet content"));
+  const panel = renderedElements(html).find(({ attrs }) => attrs.get("class")?.split(" ").includes("ui-sheet-panel"));
+
+  assert.ok(panel);
+  assert.equal(panel.attrs.get("data-side"), "bottom");
+  assert.equal(panel.attrs.get("data-size"), undefined);
+});
+
+test("a sheet handle stays outside the heading and scrollport", async () => {
+  const explicit = await render(Sheet, { open: true, side: "top", swipeToDismiss: true }, {
+    default: () => h(SheetContent, null, {
+      default: () => h(Fragment, null, [
+        h(SheetTitle, null, () => "Service notice"),
+        h("p", "Scheduled maintenance"),
+        h(SheetHandle),
+      ]),
+      actions: () => h(UIButton, null, () => "Confirm"),
+    }),
+  });
+  const context = {};
+  await renderToString(createSSRApp({
+    render: () => h(HostProvider, { portalTarget: "#sheet-layer" }, () => h(Sheet, {
+      open: true, side: "bottom", swipeToDismiss: true, title: "Sort items",
+    }, { body: () => h("p", "Sort by name") })),
+  }), context);
+  const composed = context.teleports?.["#sheet-layer"];
+  assert.ok(composed, "The composed sheet renders in its portal");
+
+  for (const html of [explicit, composed]) {
+    const elements = renderedElements(html);
+    const handle = elements.find(({ attrs }) => attrs.get("data-part") === "handle");
+    const heading = elements.find(({ attrs }) => attrs.get("data-part") === "title");
+    assert.ok(handle && heading);
+    assert.ok(handle.parent === heading.parent?.parent, "The handle sits beside the heading and scrollport");
+  }
 });
 
 test("a composed dialog keeps its accessible heading and description outside the body scrollport", async () => {

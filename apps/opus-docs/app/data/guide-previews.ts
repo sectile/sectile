@@ -36,7 +36,7 @@ const guidePreviewGroups: readonly { slugs: readonly string[]; load: PreviewLoad
     load: () => import("../components/guide-index/GuideStatusPreviews.vue"),
   },
   {
-    slugs: ["virtual-list", "virtual-grid", "virtual-spatial", "virtualizer"],
+    slugs: ["virtual-list", "virtual-spatial", "virtualizer"],
     load: () => import("../components/guide-index/GuideVirtualPreviews.vue"),
   },
   {

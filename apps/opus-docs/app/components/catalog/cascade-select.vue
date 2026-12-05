@@ -13,11 +13,13 @@ const nodes = [
   { id: "파리", parentID: "프랑스" },
 ];
 const region = ref<string | null>("서울");
+const open = ref(false);
 </script>
 
 <template>
   <UICascadeSelect
     v-model="region"
+    v-model:open="open"
     :nodes="nodes"
     :column-labels="['권역', '국가', '도시']"
     label="배송 지역"

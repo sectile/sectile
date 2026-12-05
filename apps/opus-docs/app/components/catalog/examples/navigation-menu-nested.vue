@@ -20,5 +20,5 @@ const items: readonly NavigationMenuEntry[] = [
 </script>
 
 <template>
-  <UINavigationMenuPopover :items="items" label="컴포넌트 탐색" />
+  <UINavigationMenu presentation="popover" :items="items" label="컴포넌트 탐색" />
 </template>

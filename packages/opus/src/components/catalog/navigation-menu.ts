@@ -13,6 +13,7 @@ import { UIMenuSubContent } from "./menu"
 import { MenuItemLink } from "./menu-item-link"
 import type { NavigationMenuEntry } from "./navigation-menu-entry"
 import UIMenuPanels from "./UIMenuPanels.vue"
+import NavigationMenuPopover from "./UINavigationMenuPopover.vue"
 
 const navigationMenuPolicies = { isItemDisabled: "disabled" } as const
 type MenuRoot = WithPolicyProps<typeof NavigationMenuRoot, typeof navigationMenuPolicies>
@@ -20,10 +21,22 @@ const Menu: MenuRoot = withPolicyProps(NavigationMenuRoot, navigationMenuPolicie
 type Root = InstanceType<MenuRoot>
 type MenuNodes = NavigationMenuRootProps["items"]
 type NavigationMenuItems = readonly NavigationMenuEntry[] | MenuNodes
-type NavigationMenuComponent = new () => Omit<Root, "$props" | "$emit"> & {
+type NavigationMenuPresentation = {
+  presentation?: "menu";
+  items: NavigationMenuItems;
+  open?: never;
+  "onUpdate:open"?: never;
+} | {
+  presentation: "popover";
+  items: readonly NavigationMenuEntry[];
+  open?: boolean;
+  "onUpdate:open"?: (open: boolean) => void;
+}
+type NavigationMenuComponent = new () => Omit<Root, "$props" | "$emit" | "$slots"> & {
   $props: ReplaceEventListeners<Root["$props"], "items" | "onInvoke", {
     "invoke": [context: ValueEventContext<string>];
-  }> & { items: NavigationMenuItems; current?: string }
+  }> & NavigationMenuPresentation & { current?: string }
+  $slots: Root["$slots"] & { label?: (state: { entry: NavigationMenuEntry; open: boolean }) => VNode[] }
 }
 
 export const UINavigationMenu: NavigationMenuComponent = defineComponent({
@@ -32,6 +45,7 @@ export const UINavigationMenu: NavigationMenuComponent = defineComponent({
   props: {
     items: { type: Array as PropType<NavigationMenuItems>, required: true },
     current: String,
+    presentation: String as PropType<NavigationMenuPresentation["presentation"]>,
     disabledItems: Array as PropType<readonly string[]>,
     textValue: Function as PropType<NavigationMenuRootProps["textValue"]>,
   },
@@ -107,6 +121,15 @@ export const UINavigationMenu: NavigationMenuComponent = defineComponent({
     }
 
     return () => {
+      if (props.presentation === "popover") {
+        return h(NavigationMenuPopover, {
+          ...forward(attrs),
+          items: menu.value.entries,
+          current: props.current,
+          disabledItems: menu.value.disabledItems,
+          label: typeof attrs.label === "string" ? attrs.label : "탐색 메뉴",
+        }, slots)
+      }
       const bindings = {
         ...forward(attrs),
         items: menu.value.nodes,
@@ -128,5 +151,4 @@ export const UINavigationMenu: NavigationMenuComponent = defineComponent({
 }) as unknown as NavigationMenuComponent
 
 export { NavigationMenuTrigger as UINavigationMenuTrigger } from "@sectile/vue/navigation-menu"
-export { default as UINavigationMenuPopover } from "./UINavigationMenuPopover.vue"
 export type { NavigationMenuEntry } from "./navigation-menu-entry"

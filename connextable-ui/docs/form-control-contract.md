@@ -27,7 +27,7 @@
 | `UICheckbox`, `UISwitch`, `UIRadioGroup` | 제출 속성을 공개 타입에 포함했다. `UIFormField`를 쓰면 자체 라벨을 생략할 수 있다. 체크박스와 스위치의 미선택은 네이티브 체크박스와 같이 제출값이 없다. |
 | `UICheckboxGroup`, `UICheckboxTree`, `UIToggleGroup`, `UIToggleButton` | 그룹의 필수 조건은 선택값 한 개 이상이다. 체크 트리도 다른 다중 선택처럼 선택한 ID를 제출한다. 토글 버튼은 켜졌을 때만 `value`를 제출하며 기본값은 `on`이다. |
 | `UISelect`, `UITreeSelect`, `UICombobox` | Select는 `label`과 오류 연결을 지원한다. TreeSelect는 필드의 라벨, 도움말과 선택 ID를 입력과 제출 대상에 연결한다. Combobox의 네이티브 제출값은 입력 텍스트다. 선택 ID는 `v-model`로 관리한다. |
-| `UIListbox`, `UICascadeSelect`, `UICascadeList`, `UITransfer` | 선택값 또는 Transfer의 대상 목록이 제출된다. 읽기 전용 상태가 필수 선택 검증으로 제출을 막지 않도록 했다. 열려 있는 목록은 화면에 선택지를 표시한다. |
+| `UIListbox`, `UICascadeSelect`, `UITransfer` | 선택값 또는 Transfer의 대상 목록이 제출된다. `UICascadeSelect`는 팝업과 `inline`에서 같은 값을 제출한다. 읽기 전용이면 필수 선택 검증으로 제출을 막지 않는다. |
 | `UISlider`, `UIMultiThumbSlider`, `UIRating`, `UIColorPicker` | 슬라이더와 색상 선택기는 정의된 값으로 시작한다. 평가는 미평가 상태로 시작할 수 있으며 필수 조건을 지원한다. |
 | `UICalendar`, `UIRangeCalendar` | 단일 날짜 또는 시작과 종료 날짜를 제출한다. 읽기 전용일 때 연도와 월 탐색과 제출값을 유지한다. 달력에 추가한 시간은 `v-model:time` 또는 `v-model:start-time`과 `v-model:end-time`으로 관리한다. |
 | `UIDateField`, `UIDateRangeField`, `UIDateTimeField`, `UIDateTimeRangeField`, `UITimeField`, `UITimeRangeField` | 텍스트로 값을 입력하며, 지원하는 필드에서는 `picker`로 선택기를 연다. `UIDateField`와 `UIDateRangeField`의 `granularity`로 일, 월, 연도 중 입력 단위를 지정한다. 안내와 확정 형식은 `UITemporalProvider` 설정을 따른다. |

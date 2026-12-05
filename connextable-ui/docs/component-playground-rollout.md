@@ -130,9 +130,7 @@
 - [x] `UITreeSelect`
   - 기본 노드 렌더링, 펼치기 아이콘, 선택 표시, 입력과 커서
 - [x] `UICascadeSelect`
-  - 트리거, 계층 열과 화살표, 선택과 비활성, 경로
-- [x] `UICascadeList`
-  - 열과 노드, 경로 출력 및 초기화
+  - 팝업 트리거와 `inline` 배치, 계층 열과 화살표, 선택과 비활성, 경로 출력 및 초기화
 - [x] `UITransfer`
   - 원본과 대상 이동, 잠긴 항목, 일괄 이동, 이동 규칙
 - [x] `UIColorPicker`

@@ -7,9 +7,12 @@ import {
   CascadeSelectColumn, CascadeSelectContent, CascadeSelectItem, CascadeSelectItemChevron,
   CascadeSelectItemIndicator, CascadeSelectRoot, CascadeSelectValue,
 } from "@sectile/vue/cascade-select";
+import { provideFormControlReset } from "@sectile/vue/form-boundary";
 import { defineComponent, h, type Component, type PropType } from "vue";
 import { omitComponentListeners } from "../../component-events";
 import type { TransitionHandler } from "../../component-transitions";
+import UIFieldClear from "../clear/UIFieldClear.vue";
+import { useFieldClear } from "../clear/clearable";
 import { controlFlag, inputStateAttrs, useInputState } from "../control-attrs";
 import { controlRecipe, controlSizeProp, type ControlSize } from "../control-recipes";
 import { createHighlightTransition, type HighlightTransitions } from "../selection/selection-options";
@@ -59,42 +62,15 @@ function useCascadeRequired(attrs: Record<string, unknown>) {
   });
 }
 
-export const CascadeListComposition = defineComponent({
-  name: "UICascadeList",
-  inheritAttrs: false,
-  __sectileFormLabelMode: "labelledby",
-  props: { size: controlSizeProp, transition: Function as PropType<TransitionHandler<HighlightTransitions>> },
-  setup(props, { attrs }) {
-    const { required, editable } = useCascadeRequired(attrs);
-    const highlight = createHighlightTransition(() => props.transition);
-    return () => {
-      const { columnLabels, "column-labels": columnLabelsKebab, ...rootAttrs } = attrs;
-      const bindings = {
-        ...omitComponentListeners(rootAttrs, "onHighlight"),
-        onHighlight: highlight.change,
-        ...(props.size && controlRecipe({ size: props.size }).root),
-        asChild: false,
-        required: required.value && editable.value,
-      };
-      const labels = (columnLabels ?? columnLabelsKebab) as CascadeOptions["columnLabels"];
-      const labelFor = (attrs.textValue ?? attrs["text-value"] ?? idText) as typeof idText;
-      return h(CascadeListRoot as Component, bindings, {
-        default: highlight.trackSlot((state: CascadeListRootSlotProps) => [
-          h(CascadeListValue, null, () => state.valuePath.map(labelFor).join(" / ") || String(attrs.label ?? "")),
-          ...renderCascadeColumns(state, labelFor, labels, attrs.nodes as CascadeOptions["nodes"], listParts),
-        ]),
-      });
-    };
-  },
-}) as unknown as ComposedCascade<typeof CascadeListRoot, CascadeOptions>;
-
 export const CascadeSelectComposition = defineComponent({
   name: "UICascadeSelect",
   inheritAttrs: false,
   __sectileFormLabelMode: "labelledby",
-  props: { size: controlSizeProp, transition: Function as PropType<TransitionHandler<HighlightTransitions>> },
+  props: { inline: Boolean, size: controlSizeProp, transition: Function as PropType<TransitionHandler<HighlightTransitions>> },
   setup(props, { attrs }) {
     const { required, editable } = useCascadeRequired(attrs);
+    const clear = useFieldClear();
+    if (clear?.reset) provideFormControlReset(clear.reset);
     const highlight = createHighlightTransition(() => props.transition);
     return () => {
       const { columnLabels, "column-labels": columnLabelsKebab, placeholder, ...rootAttrs } = attrs;
@@ -106,6 +82,22 @@ export const CascadeSelectComposition = defineComponent({
       };
       const labels = (columnLabels ?? columnLabelsKebab) as CascadeOptions["columnLabels"];
       const labelFor = (attrs.textValue ?? attrs["text-value"] ?? idText) as typeof idText;
+      const nodes = attrs.nodes as CascadeOptions["nodes"];
+
+      if (props.inline) {
+        const { open: _open, defaultOpen: _defaultOpen, "default-open": _defaultOpenKebab, ...listBindings } =
+          omitComponentListeners(bindings, "onUpdate:open");
+        return h(CascadeListRoot as Component, { ...listBindings, ...(props.size && controlRecipe({ size: props.size }).root) }, {
+          default: highlight.trackSlot((state: CascadeListRootSlotProps) => [
+            h(CascadeListValue, null, () => [
+              h("span", state.valuePath.map(labelFor).join(" / ") || String(placeholder ?? attrs.label ?? "")),
+              h(UIFieldClear),
+            ]),
+            ...renderCascadeColumns(state, labelFor, labels, nodes, listParts),
+          ]),
+        });
+      }
+
       return h(CascadeSelectRoot as Component, bindings, {
         default: highlight.trackSlot((state: CascadeListRootSlotProps) => [
           h(UICascadeSelectTrigger, {
@@ -115,9 +107,9 @@ export const CascadeSelectComposition = defineComponent({
             ...inputStateAttrs(state.disabled, state.readonly),
           },
             () => h(CascadeSelectValue, { placeholder: (placeholder ?? "항목 선택") as string })),
-          h(CascadePopup, null, () => renderCascadeColumns(state, labelFor, labels, attrs.nodes as CascadeOptions["nodes"], selectParts)),
+          h(CascadePopup, null, () => renderCascadeColumns(state, labelFor, labels, nodes, selectParts)),
         ]),
       });
     };
   },
-}) as unknown as ComposedCascade<typeof CascadeSelectRoot, CascadeOptions & { placeholder?: string }>;
+}) as unknown as ComposedCascade<typeof CascadeSelectRoot, CascadeOptions & { inline?: boolean; placeholder?: string }>;

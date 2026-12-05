@@ -19,7 +19,7 @@
 | --- | --- |
 | Input, Editable, PIN, Tags, Number, Quantity, SpinButton, GridEditor | 입력값, 내부 액션, 지우기 버튼 |
 | Checkbox, CheckboxGroup, CheckboxTree, RadioGroup, Switch, ToggleButton, ToggleGroup | 체크와 선택 표시와 값 변경 |
-| Select, Combobox, TreeSelect, Listbox, CascadeSelect, CascadeList, Transfer | 검색 입력, 선택값, 목록의 조작 상태 |
+| Select, Combobox, TreeSelect, Listbox, CascadeSelect, Transfer | 검색 입력, 선택값, 목록의 조작 상태 |
 | Slider, MultiThumbSlider, Rating, ColorPicker | 손잡이, 단계, 색상 값과 상태 표면 |
 | Calendar, RangeCalendar, 날짜, 시간, 월, 연도의 입력과 피커 | 입력, 날짜 선택, 달력 탐색 |
 | FileInput, FileUpload, FileUploadQueue | 파일 선택, 전송 시작, 취소와 재시도 |

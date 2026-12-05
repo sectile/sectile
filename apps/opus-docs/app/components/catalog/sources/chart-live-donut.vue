@@ -48,7 +48,7 @@ onMounted(() => {
     <template #default>
       <UIChartLegend :items="states.map(row => ({ label: row.label, value: `${row.count}건` }))" />
       <UIChartRadial>
-        <UIChartDonut id="jobs" :data="states" value-field="count" label-field="label" :inner-radius="0.64" :outer-radius="0.9" />
+        <UIChartPie id="jobs" :data="states" value-field="count" label-field="label" :inner-radius="0.64" :outer-radius="0.9" />
       </UIChartRadial>
       <UIChartPlot>
         <UIChartRenderer />

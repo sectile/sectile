@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import Example, { cardCount } from "./sources/virtual-masonry.vue";
+import Example, { itemCount } from "../sources/virtual-grid.vue";
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
     <Example />
-    <template #footer><output>메모 {{ cardCount.toLocaleString("ko-KR") }}개</output></template>
+    <template #footer><output>품목 {{ itemCount.toLocaleString("ko-KR") }}개</output></template>
   </PlaygroundExample>
 </template>

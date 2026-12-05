@@ -22,8 +22,13 @@ export function useDocsGuides() {
       parts: meta.componentParts,
     });
   }
-  for (const { slug, title, description, parts } of catalog) {
-    entries.set(slug, { slug, path: `/components/${slug}`, title, description, parts });
+  for (const { slug, title, guideTitle, description, parts } of catalog) {
+    entries.set(slug, {
+      slug, path: `/components/${slug}`,
+      title: guideTitle ?? title,
+      description,
+      parts: guideTitle ? [title, ...(parts ?? [])] : parts,
+    });
   }
 
   function groups(navigation: readonly { title: string; slugs: readonly string[] }[]) {

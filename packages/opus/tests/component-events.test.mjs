@@ -1,17 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  AsyncAction, FileUpload, Tabs, Virtualizer, createDenseTrackGridLayout, createUniformExtentIndex,
+  AsyncAction, Chart, ChartPie, ChartRadial, CommandPalette, FileUpload, Tabs, Virtualizer, createDenseTrackGridLayout, createUniformExtentIndex,
   defineComponentHandlers, defineFormHandlers, trackGridLayoutStrategy, useComponentEvent, useComponentTransition,
 } from "@connextable/ui";
 import { createRenderer, createSSRApp, defineComponent, h, isReadonly, isRef, mergeProps, nextTick, shallowRef, watch } from "vue";
 import { renderToString } from "vue/server-renderer";
 
 function createNode() {
-  return { parent: null, children: [], props: {}, ownerDocument: { defaultView: null } };
+  return { parent: null, children: [], props: {}, style: {}, ownerDocument: { defaultView: null } };
 }
 
-function createTestRenderer() {
+function createTestRenderer(createElement = createNode) {
   const remove = (child) => {
     if (!child.parent) return;
     const siblings = child.parent.children;
@@ -25,7 +25,7 @@ function createTestRenderer() {
       child.parent = parent;
     },
     remove,
-    createElement: createNode,
+    createElement,
     createText: createNode,
     createComment: createNode,
     patchProp: (node, key, _previous, value) => { node.props[key] = value; },
@@ -35,6 +35,54 @@ function createTestRenderer() {
     nextSibling: child => child.parent?.children[child.parent.children.indexOf(child) + 1] ?? null,
   });
 }
+
+test("the same pie series can change from a full sector to a ring", async t => {
+  const innerRadius = shallowRef(undefined);
+  const data = [{ id: "ok", count: 3 }];
+  const app = createTestRenderer().createApp({
+    render: () => h(Chart, { ref: "chart", tooltip: false, dom: { renderStyle: {} } }, () =>
+      h(ChartRadial, null, () => h(ChartPie, { id: "result", data, valueField: "count", innerRadius: innerRadius.value }))),
+  });
+  const { $refs } = app.mount(createNode());
+  t.after(() => app.unmount());
+  await nextTick();
+
+  const segment = () => $refs.chart.controller.getModel().toModel().layers[0].data[0];
+  assert.deepEqual(segment(), { id: "ok", value: 3, innerRadius: 0, outerRadius: 1 });
+
+  innerRadius.value = 0.6;
+  await nextTick();
+  await nextTick();
+  assert.deepEqual(segment(), { id: "ok", value: 3, innerRadius: 0.6, outerRadius: 1 });
+});
+
+test("command selection waits for Enter outside IME composition", async t => {
+  const input = Object.assign(new EventTarget(), createNode(), {
+    tagName: "INPUT", localName: "input", value: "", selectionStart: null, selectionEnd: null,
+  });
+  const selected = [];
+  const app = createTestRenderer(tag => tag === "input" ? input : createNode()).createApp({
+    render: () => h(CommandPalette, {
+      groups: [{ id: "commands", label: "Commands", items: [{ id: "open", label: "Open" }] }],
+      onSelect: ({ value }) => selected.push(value.id),
+    }),
+  });
+  app.mount(createNode());
+  t.after(() => app.unmount());
+  await nextTick();
+
+  function enter(options) {
+    const event = Object.assign(new Event("keydown", { cancelable: true }), { key: "Enter", ...options });
+    for (const listener of [].concat(input.props.onKeydown)) listener(event);
+    return event.defaultPrevented;
+  }
+
+  assert.equal(enter({ isComposing: true }), false);
+  assert.equal(enter({ isComposing: false, keyCode: 229 }), false);
+  assert.deepEqual(selected, []);
+  assert.equal(enter(), true);
+  assert.deepEqual(selected, ["open"]);
+});
 
 test("transition callbacks follow the bound instance and preserve reentrant delivery order", async (t) => {
   const renderer = createTestRenderer();
