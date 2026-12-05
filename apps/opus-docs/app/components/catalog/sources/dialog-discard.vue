@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
+import { defineComponentHandlers, type InputExpose } from "@connextable/ui";
 import { ref, useTemplateRef } from "vue";
 
 const open = ref(false);
@@ -10,7 +10,7 @@ const saved = defineModel<string>("saved", { default: "주문 OR-1142의 부분 
 
 const draft = ref(saved.value);
 
-const memo = useTemplateRef<{ control: { $el: HTMLElement } | null }>("memo");
+const memo = useTemplateRef<InputExpose>("memo");
 
 let discarding = false;
 
@@ -63,7 +63,7 @@ const saveHandlers = defineComponentHandlers("Button", {
         <template #actions>
           <UIButton :disabled="draft === saved" v-bind="saveHandlers">저장</UIButton>
         </template>
-        <UIAlertDialog v-model:open="confirmDiscard" :restore-focus-target="memo?.control?.$el" v-bind="confirmationHandlers">
+        <UIAlertDialog v-model:open="confirmDiscard" :restore-focus-target="memo?.element" v-bind="confirmationHandlers">
           <UIAlertDialogPortal>
             <UIAlertDialogOverlay />
             <UIAlertDialogContent>

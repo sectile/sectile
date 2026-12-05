@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers, defineFormHandlers, type DateValue } from "@connextable/ui"
+import { defineComponentHandlers, defineFormHandlers, type DateValue, type InputExpose } from "@connextable/ui"
 import { Plus } from "@lucide/vue"
 import { computed, ref, useId, useTemplateRef, watch } from "vue"
 
@@ -35,7 +35,7 @@ const formId = useId()
 const titleId = useId()
 const roomId = useId()
 const timeId = useId()
-const titleInput = useTemplateRef<{ $el: HTMLElement }>("titleInput")
+const titleInput = useTemplateRef<InputExpose>("titleInput")
 
 const dateKey = computed(() => {
   if (!day.value) return ""
@@ -87,7 +87,7 @@ const { bindings: form } = defineFormHandlers({
   <main class="booking-desk" aria-label="촬영실 예약">
     <header class="booking-header">
       <h1>촬영실 예약</h1>
-      <UIDialog v-model:open="open" :title="`${dateLabel} 촬영실 예약`" description="예약은 90분 단위입니다." :initial-focus="titleInput?.$el">
+      <UIDialog v-model:open="open" :title="`${dateLabel} 촬영실 예약`" description="예약은 90분 단위입니다." :initial-focus="titleInput?.element">
         <template #trigger><UIButton size="sm" :icon="Plus" :disabled="!day">새 예약</UIButton></template>
         <template #body>
           <UIForm v-bind="form" :id="formId" class="booking-form">
@@ -165,7 +165,6 @@ const { bindings: form } = defineFormHandlers({
 .booking-body { display: grid; grid-template-columns: minmax(17rem, 1fr) minmax(0, 1fr); overflow: auto; }
 .booking-calendar, .booking-agenda { min-inline-size: 0; padding: var(--ui-space-lg); }
 .booking-calendar { display: grid; align-content: start; justify-items: center; background: var(--ui-color-surface-muted); }
-.booking-calendar :deep([data-scope="calendar"][data-part="root"]) { max-inline-size: 100%; }
 .booking-agenda__heading span, .booking-list span, .booking-empty { font-size: var(--ui-font-size-body-sm); color: var(--ui-color-text-muted); }
 .booking-list { list-style: none; margin: var(--ui-space-md) 0 0; padding: 0; }
 .booking-list li { display: grid; grid-template-columns: 5ch minmax(0, 1fr); gap: var(--ui-space-md); padding-block: var(--ui-space-md); border-block-start: 1px solid var(--ui-color-divider); }

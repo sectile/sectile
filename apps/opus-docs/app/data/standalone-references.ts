@@ -263,6 +263,7 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     "#trailing": note("입력 뒤에 접미사나 보조 콘텐츠를 배치합니다.", "input-leading"),
   },
   progress: {
+    element: guideTopic(note("`InputExpose`의 `element`로 실제 `input` 또는 `textarea` 요소를 읽습니다. 다이얼로그의 `initial-focus`처럼 입력 요소가 필요한 곳에 전달합니다.", "dialog#dialog-initial-focus")),
     value: note("현재 진행량을 숫자로 전달합니다. `null`이면 완료 비율이 정해지지 않은 상태를 표시합니다.", "progress-indeterminate"),
     max: note("value가 도달할 완료 값을 지정합니다.", "progress-max"),
     label: note("어떤 작업의 진행 상태인지 보조 기술에 알립니다.", progress),

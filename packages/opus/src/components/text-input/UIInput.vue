@@ -30,7 +30,11 @@ const { size = "md", variant = "outline", disabled = undefined, readonly = undef
 
 const emit = defineEmits<{ "update:modelValue": [value: Value] }>();
 const control = useTemplateRef<InstanceType<typeof TextField>>("control");
-defineExpose<InputExpose>({ control, focus });
+defineExpose<InputExpose>({
+  control,
+  get element() { return inputElement(); },
+  focus,
+});
 const state = useInputState({ get disabled() { return disabled; }, get readonly() { return readonly; } });
 const initialText = String(fieldProps.defaultValue ?? "");
 const text = ref(String(fieldProps.modelValue ?? initialText));
@@ -50,8 +54,8 @@ const clearHandlers = defineComponentHandlers(UIClearButton, {
     if (!canClear.value || !control.value?.clear()) return;
     text.value = "";
     await nextTick();
-    const input = control.value?.$el;
-    if (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) text.value = input.value;
+    const input = inputElement();
+    if (input) text.value = input.value;
     focus({ preventScroll: true });
   },
 });
@@ -73,9 +77,14 @@ function inputBindings(attrs: Record<string, unknown>) {
   };
 }
 
+function inputElement() {
+  const element = control.value?.$el;
+  if (element && (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement)) return element;
+}
+
 function focus(options?: FocusOptions) {
   const element = control.value?.$el;
-  if (element instanceof HTMLElement) element.focus(options);
+  if (element && element instanceof HTMLElement) element.focus(options);
 }
 
 function focusFromFrame(event: MouseEvent) {

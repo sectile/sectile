@@ -27,7 +27,7 @@ const reviewing = ref(false);
 
 const draft = ref(assigned.value);
 
-const title = useTemplateRef<{ $el: HTMLElement }>("title");
+const title = useTemplateRef<HTMLHeadingElement>("title");
 
 const nextRole = computed(() => roles.find(role => role.value === draft.value)!);
 
@@ -43,7 +43,7 @@ const dialogHandlers = defineComponentHandlers("Dialog", {
 async function changeStep(review: boolean) {
   reviewing.value = review;
   await nextTick();
-  title.value?.$el.focus({ preventScroll: true });
+  title.value?.focus({ preventScroll: true });
 }
 
 const applyRoleHandlers = defineComponentHandlers("Button", {
@@ -60,7 +60,7 @@ const applyRoleHandlers = defineComponentHandlers("Button", {
     <UIDialogPortal>
       <UIDialogOverlay />
       <UIDialogContent class="permission-dialog" :class="{ 'permission-dialog--review': reviewing }">
-        <UIDialogTitle ref="title" tabindex="-1">{{ reviewing ? "권한 변경 확인" : "보고서 권한 변경" }}</UIDialogTitle>
+        <UIDialogTitle as-child><h2 ref="title" tabindex="-1">{{ reviewing ? "권한 변경 확인" : "보고서 권한 변경" }}</h2></UIDialogTitle>
         <UIDialogDescription>정지우 님의 11월 정산 보고서 접근 권한입니다.</UIDialogDescription>
         <section v-if="reviewing" class="permission-review" aria-label="권한 변경 범위">
           <div class="permission-review__summary">

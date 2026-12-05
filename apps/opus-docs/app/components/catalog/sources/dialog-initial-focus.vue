@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { defineComponentHandlers, defineFormHandlers } from "@connextable/ui";
+import { defineComponentHandlers, defineFormHandlers, type InputExpose } from "@connextable/ui";
 import { ref, useId, useTemplateRef } from "vue";
 
-const name = useTemplateRef<{ $el: HTMLElement }>("name");
+const name = useTemplateRef<InputExpose>("name");
 
 const open = ref(false);
 
@@ -30,7 +30,7 @@ const { bindings: form } = defineFormHandlers({
 </script>
 
 <template>
-  <UIDialog :open="open" :initial-focus="name?.$el" v-bind="dialogHandlers">
+  <UIDialog :open="open" :initial-focus="name?.element" v-bind="dialogHandlers">
     <UIDialogTrigger>표시 이름 변경</UIDialogTrigger>
     <UIDialogPortal>
       <UIDialogOverlay />

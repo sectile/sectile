@@ -251,6 +251,7 @@ export type { ImageLoadStatusTransitionContext } from "./components/catalog/imag
 export type { TimerRunningTransitionContext } from "./components/catalog/status-composition";
 export type { CopyToClipboardStatusTransitionContext, FullscreenActiveTransitionContext } from "./components/headless/host-events";
 export { default as Input } from "./components/text-input/UIInput.vue";
+export type { InputExpose } from "./components/text-input/input-expose";
 export { default as Progress } from "./components/progress/UIProgress.vue";
 export { default as RadioGroup, type RadioGroupOption } from "./components/selection/UIRadioGroup.vue";
 export {
