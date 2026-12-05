@@ -11,6 +11,12 @@ tools = ["node", "pnpm"]
 port = 14600
 range = [14600, 14699]
 
+[proxies.docs]
+host = "ui.local.connextable.com"
+port = "docs"
+listener = "local-https"
+dns = "hosts"
+
 [commands."install:workspace"]
 exec = ["pnpm", "install", "--frozen-lockfile"]
 
