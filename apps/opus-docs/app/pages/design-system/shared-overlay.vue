@@ -4,7 +4,6 @@ import formatSource from "../../../examples/shared-overlay/SharedFormatExample.v
 import SharedInspectorExample from "../../../examples/shared-overlay/SharedInspectorExample.vue"
 import inspectorSource from "../../../examples/shared-overlay/SharedInspectorExample.vue?example-code&raw"
 import SharedOverlayLifecycleExample from "../../../examples/shared-overlay/SharedOverlayLifecycleExample.vue"
-import lifecycleSource from "../../../examples/shared-overlay/SharedOverlayLifecycleExampleDemo.vue?example-code&raw"
 </script>
 
 <template>
@@ -32,8 +31,7 @@ import lifecycleSource from "../../../examples/shared-overlay/SharedOverlayLifec
     <section aria-labelledby="panel-lifecycle">
       <h2 id="panel-lifecycle" data-playground-heading tabindex="-1">닫기와 포커스 연결하기</h2>
       <SharedOverlayLifecycleExample id="shared-overlay-lifecycle" title="패널 닫기와 대상 초기화"
-        description="<kbd>Esc</kbd>로 닫으면 열었던 버튼으로 포커스가 돌아갑니다."
-        :source="lifecycleSource" />
+        description="메모를 연 뒤 ‘상위에서 닫기’를 누르면 푸터에 마지막 대상이 남습니다. ‘메모 제거’를 누르면 대상도 비워집니다." />
       <dl class="docs-guide-facts">
         <div><dt><code>close()</code></dt><dd>패널을 닫고 마지막 대상을 유지합니다.</dd></div>
         <div><dt><code>reset()</code></dt><dd>패널을 닫고 대상과 앵커를 비웁니다.</dd></div>

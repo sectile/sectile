@@ -10,7 +10,12 @@ const nodes = [
 ] as const;
 
 const typeahead = { textValue: (id: string) => id };
-const labels: Record<string, string> = { Calendar: "일정", Documents: "문서", Reports: "보고서", Settings: "설정" };
+const labels: Record<string, string> = {
+  Calendar: "일정 (Calendar)",
+  Documents: "문서 (Documents)",
+  Reports: "보고서 (Reports)",
+  Settings: "설정 (Settings)",
+};
 </script>
 
 <template>

@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import { ref, useTemplateRef } from "vue"
-import FileInputEventsExample from "~/components/catalog/examples/file-input-events.vue"
-import fileInputSource from "~/components/catalog/sources/file-input-events.vue?example-code&raw"
 import { actionEventPaths, dialogEventPaths, formEventPaths, projectEventPaths } from "~/data/component-event-flows"
 import { publicApiPath } from "~/data/public-api"
 import { componentEvents, componentTransitions } from "#build/docs-public-api.js"
@@ -13,7 +11,6 @@ import LocalEventsExample from "../../../examples/component-events/LocalEventsEx
 import localSources from "../../../examples/component-events/LocalEventsExample.vue?example-files&raw"
 import projectChoiceSource from "../../../examples/component-events/ProjectChoice.vue?example-source&raw"
 import registrationSource from "../../../examples/component-events/register-project-choice.ts?example-source&raw"
-import RegisteredEventsExample from "../../../examples/component-events/RegisteredEventsExample.vue"
 import registeredSource from "../../../examples/component-events/RegisteredEventsExample.vue?example-source&raw"
 import WatchActionEventsExample from "../../../examples/component-events/WatchActionEventsExample.vue"
 import watchActionSource from "../../../examples/component-events/WatchActionEventsExample.vue?example-code&raw"
@@ -31,10 +28,9 @@ const failPreparation = ref(false)
   <div class="docs-guide">
     <section aria-labelledby="instance-events">
       <h2 id="instance-events" data-playground-heading tabindex="-1">컴포넌트 이름으로 이벤트 구독하기</h2>
-      <FileInputEventsExample id="file-input-transition" title="파일 선택과 드래그 이벤트 받기"
-        description="샘플 파일과 용량 초과 파일을 선택해 두 경로를 확인하세요. 샘플 드래그를 시작하면 현재 상태와 이벤트 발생 순서를 전이도에서 볼 수 있습니다."
-        :source="fileInputSource"
-      />
+      <p id="file-input-transition">
+        <UIAnchor to="/components/file-input#file-input-events">FileInput 이벤트 예제</UIAnchor>에서 파일 선택, 거절, 드래그 상태 전이를 확인할 수 있습니다.
+      </p>
       <dl class="docs-guide-facts">
         <div><dt><UIAnchor to="/api/use-component-event"><code>useComponentEvent(component, name)</code></UIAnchor></dt><dd><code>bindings</code>를 대상에 <code>v-bind</code>하고, 최신 이벤트는 읽기 전용 ref인 <code>latest</code>에서 읽습니다.</dd></div>
         <div><dt><UIAnchor to="/api/use-component-transition"><code>useComponentTransition("FileInput", "dragState")</code></UIAnchor></dt><dd>반환된 콜백을 <code>:transition</code>으로 연결합니다. 상태가 바뀌면 <code>latest</code>에서 이전 값, 현재 값, 사유를 읽습니다.</dd></div>
@@ -82,11 +78,10 @@ const failPreparation = ref(false)
 
     <section aria-labelledby="global-events">
       <h2 id="global-events" data-playground-heading tabindex="-1">전역 이름으로 이벤트 연결하기</h2>
-      <ComponentEventFlow id="registered-component-events" title="등록한 이름으로 이벤트 받기"
-        description="전역 등록한 컴포넌트에서 목록을 열고 항목을 골라, 이름으로 연결한 핸들러가 받는 값을 확인하세요."
-        :sources="registeredSources" :paths="projectEventPaths" v-slot="{ record }">
-        <RegisteredEventsExample @trace="record" />
-      </ComponentEventFlow>
+      <p id="registered-component-events">
+        <UIAnchor to="#local-component-events">프로젝트 선택 예제</UIAnchor>의 컴포넌트를 전역 등록하면 <code>defineComponentHandlers("ProjectChoice", …)</code>처럼 이름으로 연결할 수 있습니다.
+      </p>
+      <PlaygroundSourceFiles :files="registeredSources" />
       <ul class="docs-guide-list">
         <li><code>GlobalComponents</code>에 등록된 이름으로 핸들러를 만듭니다.</li>
         <li>직접 등록할 때는 앱 마운트 전에 <code>registerProjectChoice(app)</code>를 호출합니다.</li>

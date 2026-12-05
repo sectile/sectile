@@ -219,7 +219,7 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     "v-model": { description: "`true`일 때 내용을 표시합니다. 열림 상태를 다른 동작과 공유할 수 있습니다." },
     disabled: note("트리거로 내용을 펼치거나 접는 동작을 막습니다.", "disclosure-disabled", "false"),
     "Trigger icon": { ...note("트리거의 라벨 앞에 아이콘을 표시합니다.", "DisclosureTrigger"), owner: "DisclosureTrigger", label: "icon" },
-    "Content divided": { ...note("본문 윗부분에 경계선을 표시합니다.", "DisclosureContent", "false"), owner: "DisclosureContent", label: "divided" },
+    "Content divided": { ...note("본문 윗부분에 경계선을 표시합니다.", "disclosure-example", "false"), owner: "DisclosureContent", label: "divided" },
     "Content lazy-mount": { ...note("본문을 처음 펼칠 때 렌더링합니다. 이후에는 접혀도 본문과 내부 상태를 유지해 닫힘 전환과 다시 열기를 지원합니다.", "DisclosureContent", "false"), owner: "DisclosureContent", label: "lazy-mount" },
     "#default": note("DisclosureTrigger와 DisclosureContent를 연결합니다.", disclosure),
   },

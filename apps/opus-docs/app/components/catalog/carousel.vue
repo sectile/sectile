@@ -7,7 +7,7 @@ const activeSlide = ref<string | null>(slides[0]!);
 </script>
 
 <template>
-  <UICarousel v-model="activeSlide" :slides="slides" label="슬라이드 둘러보기" indicators>
+  <UICarousel v-model="activeSlide" :slides="slides" label="슬라이드 둘러보기">
     <template #slide="{ slide }">
       <strong>{{ slide.title }} 슬라이드</strong>
       <WireframePlaceholder block size="lg" />

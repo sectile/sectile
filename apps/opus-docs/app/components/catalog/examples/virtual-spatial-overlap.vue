@@ -1,25 +1,29 @@
 <script setup lang="ts">
 
-const nodes = Array.from({ length: 1000 }, (_, index) => ({
-  id: `지점 ${index + 1}`,
-  x: 12 + (index % 18) * 68,
-  y: 12 + Math.floor(index / 18) * 64 + (index % 2) * 12,
-  width: 104,
-  z: (index % 3) + 1,
-  height: 40,
-}))
+const nodes = [
+  { id: "정류장", x: 16, y: 16, width: 132, height: 48, z: 2 },
+  { id: "광장", x: 90, y: 42, width: 138, height: 48, z: 1 },
+];
 </script>
 
 <template>
-  <UIVirtualSpatial :get-z-index="(node) => node.z"
+  <UIVirtualSpatial :get-z-index="node => node.z"
     :items="nodes"
     :get-i-d="(node: typeof nodes[number]) => node.id"
     :get-rect="node => node"
     size-ownership="declared"
-    aria-label="좌표로 배치된 지점"
+    aria-label="겹쳐 배치된 지점"
+    style="--ui-virtual-height: 7rem"
   >
     <template #item="{ value: node }">
-      {{ node.id }}
+      <span class="spatial-layer-label">{{ node.id }} <code>z={{ node.z }}</code></span>
     </template>
   </UIVirtualSpatial>
 </template>
+
+<style scoped>
+.spatial-layer-label {
+  display: block;
+  text-align: end;
+}
+</style>

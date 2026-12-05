@@ -78,7 +78,7 @@ const appearanceExamples = [
     <PlaygroundExampleSection id="composition-and-extension" title="조합과 확장">
       <SelectTriggerExample
         id="select-trigger-variant" title="선택 버튼 스타일"
-        description="variant로 열기 버튼의 테두리나 배경 스타일을 바꿉니다. 현재 선택값은 유지됩니다."
+        description="variant로 열기 버튼의 테두리나 배경 스타일을 바꿉니다."
         :source="triggerSource"
       />
       <SelectContentExample

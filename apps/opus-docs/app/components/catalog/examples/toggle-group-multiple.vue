@@ -1,7 +1,7 @@
 <script setup lang="ts">
-const items = ["왼쪽", "가운데", "오른쪽"];
+const items = ["굵게", "기울임", "밑줄"];
 </script>
 
 <template>
-  <UIToggleGroup multiple :items="items" label="텍스트 정렬" />
+  <UIToggleGroup multiple :items="items" label="텍스트 서식" />
 </template>

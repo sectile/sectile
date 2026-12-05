@@ -2,20 +2,23 @@
 import { ref } from "vue";
 
 const slides = [
-  { id: "first", title: "첫 번째" },
-  { id: "second", title: "두 번째" },
-  { id: "third", title: "세 번째" },
+  { id: "frame", title: "틀의 구조", description: "틀의 각 부분과 고정 위치를 확인합니다." },
+  { id: "assembly", title: "조립 순서", description: "안쪽 부품부터 순서대로 결합합니다." },
+  { id: "review", title: "조립 확인", description: "연결부의 틈과 움직임을 확인합니다." },
 ];
 
-const activeSlide = ref<string | null>("first");
+const activeSlide = ref<string | null>("frame");
 </script>
 
 <template>
-  <UICarousel v-model="activeSlide" :slides="slides" indicators label="슬라이드 영역">
+  <UICarousel v-model="activeSlide" :slides="slides" label="조립 안내 슬라이드">
     <template #slide="{ slide }">
       <figure class="slide-preview">
         <WireframePlaceholder block size="lg" />
-        <figcaption>{{ slide.title }} 슬라이드</figcaption>
+        <figcaption>
+          <strong>{{ slide.title }}</strong>
+          <span>{{ slide.description }}</span>
+        </figcaption>
       </figure>
     </template>
   </UICarousel>
@@ -23,4 +26,5 @@ const activeSlide = ref<string | null>("first");
 
 <style scoped>
 .slide-preview { display: grid; gap: var(--ui-space-sm); margin: 0; }
+.slide-preview figcaption { display: grid; gap: var(--ui-space-2xs); }
 </style>

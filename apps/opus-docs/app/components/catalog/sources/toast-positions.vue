@@ -26,7 +26,7 @@ function showReviewNotice(toast: ToastProviderSlotProps["toast"]) {
 </script>
 
 <template>
-  <UIToastProvider :hotkey="false" :max-visible="3" close-label="알림 닫기" v-slot="{ toasts, toast }">
+  <UIToastProvider :hotkey="false" :max-visible="1" close-label="알림 닫기" v-slot="{ toasts, toast }">
     <UIButton @click="showReviewNotice(toast)">검토 알림 표시</UIButton>
     <UIToastPortal>
       <UIToastViewport :position="position" label="위치 비교 알림">
