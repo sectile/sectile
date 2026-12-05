@@ -4,6 +4,7 @@ import { createDateTimeFieldFormat, formatDateTimeFieldValue, parseDateTimeField
 import { provideFormControlReset } from "@sectile/vue/form-boundary";
 import { useTemporalEditingFormatter } from "@sectile/vue/temporal/temporal-provider";
 import { computed, defineComponent, h, inject, mergeProps, provide, shallowRef, type Component, type ComputedRef, type InjectionKey, type PropType } from "vue";
+import { isCompositionKey } from "../../utils/composition-key";
 import { useFieldClear } from "../clear/clearable";
 import { controlRecipe, controlSizeProp, fieldRecipe, type WithControlSize } from "../control-recipes";
 
@@ -177,7 +178,7 @@ export function withTemporalEditing<T extends Component>(
         onCompositionstart: () => { composing = true; },
         onCompositionend: () => { composing = false; },
         onKeydownCapture: (event: KeyboardEvent) => {
-          if (event.key === "Enter" && !event.isComposing && !event.defaultPrevented) normalizeDraft(event);
+          if (event.key === "Enter" && !isCompositionKey(event) && !event.defaultPrevented) normalizeDraft(event);
         },
         onBlurCapture: normalizeDraft,
         onPaste: normalizePaste,

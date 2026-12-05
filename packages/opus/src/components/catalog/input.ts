@@ -1,14 +1,10 @@
 import { withClearableModel, withControlModel, type ClearableComponent } from "../clear/with-clearable";
-import { sequenceBoundary, withPolicyProps, type ClearablePolicyComponent, type WithPolicyProps } from "../policy-props";
-import { CascadeListComposition } from "./cascade-composition";
+import { sequenceBoundary, withPolicyProps, type ClearablePolicyComponent } from "../policy-props";
 import { ComboboxComposition } from "./combobox-composition";
 import QuantityFieldComposition from "./QuantityFieldComposition.vue";
 import { CheckboxGroupComposition, ListboxComposition, ToggleGroupComposition } from "./selection-composition";
 import { CheckboxTreeComposition } from "./tree-choice-composition";
 
-const cascadeListPolicyProps = { eligible: true, selectable: true } as const;
-export const UICascadeList: WithPolicyProps<typeof CascadeListComposition, typeof cascadeListPolicyProps> =
-  withControlModel(withPolicyProps(CascadeListComposition, cascadeListPolicyProps), null);
 const comboboxPolicyProps = { matches: true, eligible: true, boundary: sequenceBoundary } as const;
 export const UICombobox: ClearablePolicyComponent<typeof ComboboxComposition, typeof comboboxPolicyProps> =
   withClearableModel(withPolicyProps(ComboboxComposition, comboboxPolicyProps), null, { clearInput: true });

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Check, ChevronDown, ChevronUp, Copy, Download, Search, TextWrap } from "@lucide/vue";
 import { computed, ref, useTemplateRef, watch } from "vue";
+import { isCompositionKey } from "../../utils/composition-key";
 import UIButton from "../button/UIButton.vue";
 import UIToggleButton from "../button/UIToggleButton.vue";
 import { useAsyncAction } from "../headless/async-action-controller";
@@ -53,7 +54,7 @@ function moveMatch(direction: -1 | 1) {
 }
 
 function searchKey(event: KeyboardEvent) {
-  if (event.isComposing) return;
+  if (isCompositionKey(event)) return;
   event.preventDefault();
   moveMatch(event.shiftKey ? -1 : 1);
 }

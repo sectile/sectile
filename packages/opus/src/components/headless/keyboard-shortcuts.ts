@@ -1,4 +1,5 @@
 import { computed, toValue, watchEffect, type MaybeRefOrGetter } from "vue";
+import { isCompositionKey } from "../../utils/composition-key";
 
 export interface ShortcutOptions {
   handler(event: KeyboardEvent): void;
@@ -87,7 +88,7 @@ export function useShortcuts(shortcuts: MaybeRefOrGetter<Shortcuts>, { target, p
   function onKeydown(input: Event, element: ShortcutTarget) {
     if (!("getModifierState" in input) || input.defaultPrevented || handledKeydowns.has(input)) return;
     const event = input as KeyboardEvent;
-    if (event.isComposing || event.keyCode === 229 || event.key === "Process" || event.getModifierState("AltGraph")) return;
+    if (isCompositionKey(event) || event.getModifierState("AltGraph")) return;
     if (toValue(enabled) === false) return;
 
     const key = event.key.toLowerCase();

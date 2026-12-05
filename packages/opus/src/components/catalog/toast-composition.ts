@@ -3,7 +3,7 @@ import { ToastClose, ToastDescription, ToastRoot, ToastTitle, type ToastRootSlot
 import { defineComponent, h, type Component, type PropType } from "vue";
 import UIButton from "../button/UIButton.vue";
 import UIItemIcon from "../UIItemIcon.vue";
-import { controlFlag } from "../control-attrs"
+import { hasCustomControlContent } from "../control-attrs"
 import { withAnimatedOverlayPart } from "./overlay-motion-part";
 
 const ToastSurface = withAnimatedOverlayPart(ToastRoot, { frame: false, trackAnchor: false, compress: true });
@@ -13,7 +13,7 @@ export const UIToast = defineComponent({
   inheritAttrs: false,
   props: { icon: [Object, Function] as PropType<Component> },
   setup(props, { attrs, slots }) {
-    return () => h(ToastSurface as Component, attrs, slots.default || controlFlag(attrs.asChild ?? attrs["as-child"])
+    return () => h(ToastSurface as Component, attrs, hasCustomControlContent(attrs, slots)
       ? slots
       : { default: ({ toast }: ToastRootSlotProps) => [
         (props.icon || toast?.kind === "success") &&

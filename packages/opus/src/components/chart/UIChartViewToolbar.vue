@@ -3,6 +3,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Minus, Plus, RotateC
 import { DEFAULT_CHART_PLOT_INSETS } from "@sectile/chart/layout";
 import { ChartPanControl, ChartResetView, ChartViewControls, ChartZoomControl } from "@sectile/vue/chart";
 import { computed } from "vue";
+import { useLabelLanguage } from "../control-labels";
 import { attributeVariants, defineRecipe } from "../recipe-variants";
 
 const chartToolbarRecipe = defineRecipe({
@@ -14,7 +15,7 @@ type ViewAction = "backward" | "forward" | "zoomIn" | "zoomOut" | "reset";
 
 const {
   axes,
-  label = "Chart controls",
+  label,
   labels = {},
 } = defineProps<{
   axes: readonly { id: string | number; label: string; orientation?: "x" | "y" }[];
@@ -22,13 +23,26 @@ const {
   labels?: Partial<Record<ViewAction, string>>;
 }>();
 
-const defaults: Record<ViewAction, string> = {
-  backward: "Pan backward",
-  forward: "Pan forward",
-  zoomIn: "Zoom in",
-  zoomOut: "Zoom out",
-  reset: "Reset view",
+const defaults = {
+  ko: {
+    label: "차트 조작",
+    backward: "뒤로 이동",
+    forward: "앞으로 이동",
+    zoomIn: "확대",
+    zoomOut: "축소",
+    reset: "보기 초기화",
+  },
+  en: {
+    label: "Chart controls",
+    backward: "Pan backward",
+    forward: "Pan forward",
+    zoomIn: "Zoom in",
+    zoomOut: "Zoom out",
+    reset: "Reset view",
+  },
 };
+const language = useLabelLanguage("en");
+const defaultLabels = computed(() => defaults[language.value]);
 
 const panControls = {
   x: [
@@ -50,12 +64,12 @@ const { top, right, bottom, left } = DEFAULT_CHART_PLOT_INSETS;
 const insets = { "--ui-chart-view-insets": `${top}px ${right}px ${bottom}px ${left}px` };
 
 function actionLabel(axis: string, action: ViewAction) {
-  return `${axis} ${labels[action] ?? defaults[action]}`;
+  return `${axis} ${labels[action] ?? defaultLabels.value[action]}`;
 }
 </script>
 
 <template>
-  <div v-if="groups.length" class="ui-chart-view-toolbar" role="group" :aria-label="label" :style="insets">
+  <div v-if="groups.length" class="ui-chart-view-toolbar" role="group" :aria-label="label ?? defaultLabels.label" :style="insets">
     <div v-for="group in groups" :key="group.orientation" v-bind="chartToolbarRecipe({ orientation: group.orientation }).axes">
       <ChartViewControls v-for="axis in group.axes" :key="axis.id" :axis="axis.id" :aria-label="axis.label">
         <ChartPanControl

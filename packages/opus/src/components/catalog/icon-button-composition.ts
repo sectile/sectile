@@ -1,23 +1,25 @@
 import { defineComponent, h, type Component } from "vue";
 import UIButton, { type UIButtonProps } from "../button/UIButton.vue";
+import { hasCustomControlContent, usesAsChild } from "../control-attrs";
+import { useLabelLanguage, type LocalizedLabel } from "../control-labels";
 import { controlRecipe, controlSizeProp, type WithControlSize } from "../control-recipes";
 
 export function iconButtonPart<Part extends Component>(
   Part: Part,
   Icon: Component,
-  label: string,
+  labels: LocalizedLabel,
   variant: UIButtonProps["variant"] = "outline",
 ): WithControlSize<Part> {
   return defineComponent({
     inheritAttrs: false,
     props: { size: controlSizeProp },
     setup(props, { attrs, slots }) {
+      const language = useLabelLanguage("ko");
       return () => {
-        const asChild = attrs.asChild || attrs["as-child"] === "" || attrs["as-child"];
-        if (attrs.as || asChild || slots.default) {
-          return h(Part, { ...attrs, ...(!asChild && props.size && controlRecipe({ size: props.size }).root) }, slots);
+        if (attrs.as || hasCustomControlContent(attrs, slots)) {
+          return h(Part, { ...attrs, ...(!usesAsChild(attrs) && props.size && controlRecipe({ size: props.size }).root) }, slots);
         }
-        return h(Part, { "aria-label": label, ...attrs, asChild: true }, {
+        return h(Part, { "aria-label": labels[language.value], ...attrs, asChild: true }, {
           default: () => h(UIButton, { variant, size: props.size ?? "sm", icon: Icon }),
         });
       };

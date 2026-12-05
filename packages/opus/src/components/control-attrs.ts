@@ -1,5 +1,5 @@
 import { useFormFieldDefaults } from "@sectile/vue/form-boundary";
-import { computed } from "vue";
+import { computed, type Slots } from "vue";
 import { inputStateRecipe } from "./control-recipes";
 
 export type FormControlProps = {
@@ -15,6 +15,15 @@ export function definedControlAttrs<Attrs extends object>(attrs: Attrs): Partial
 
 export function controlFlag(value: unknown): boolean | undefined {
   return value === "" || value === true ? true : value === false ? false : undefined
+}
+
+export function usesAsChild(attrs: Readonly<Record<string, unknown>>) {
+  const value = attrs.asChild ?? attrs["as-child"];
+  return value === "as-child" || controlFlag(value) === true;
+}
+
+export function hasCustomControlContent(attrs: Readonly<Record<string, unknown>>, slots: Slots) {
+  return Object.hasOwn(slots, "default") || usesAsChild(attrs);
 }
 
 export function useInputState(props: { readonly disabled?: boolean; readonly readonly?: boolean; readonly required?: boolean }) {

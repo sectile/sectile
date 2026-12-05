@@ -3,9 +3,10 @@ import { PaginationItem, PaginationRoot, type PaginationControlLabelResolver, ty
 import { computed } from "vue";
 import { interactionStyleAttributes } from "../../style/interaction-state";
 import UIButton from "../button/UIButton.vue";
+import { useLabelLanguage } from "../control-labels";
 import type { ControlSize } from "../control-recipes";
 import { defineRecipe } from "../recipe-variants";
-import { UIPaginationFirst, UIPaginationLast, UIPaginationNext, UIPaginationPrevious } from "./pagination-controls";
+import { paginationControlLabels, UIPaginationFirst, UIPaginationLast, UIPaginationNext, UIPaginationPrevious } from "./pagination-controls";
 
 const paginationRecipe = defineRecipe({
   slots: { root: { class: "ui-pagination" } },
@@ -17,18 +18,18 @@ const props = withDefaults(defineProps<PaginationRootProps & { size?: ControlSiz
   siblingCount: 1,
   showControls: true,
   showEdges: true,
-  label: "페이지 탐색",
-  getPageLabel: (page: number) => `${page}페이지`,
-  getControlLabel: (control: Parameters<PaginationControlLabelResolver>[0]) => ({
-    "first-page": "첫 페이지",
-    "previous-page": "이전 페이지",
-    "next-page": "다음 페이지",
-    "last-page": "마지막 페이지",
-  })[control],
 });
+const language = useLabelLanguage("ko");
 const rootProps = computed(() => {
   const { size: _size, ...pagination } = props;
-  return pagination;
+  const currentLanguage = language.value;
+  return {
+    ...pagination,
+    label: pagination.label ?? (currentLanguage === "ko" ? "페이지 탐색" : "Pagination"),
+    getPageLabel: pagination.getPageLabel ?? ((page: number) => currentLanguage === "ko" ? `${page}페이지` : `Page ${page}`),
+    getControlLabel: pagination.getControlLabel ?? ((control: Parameters<PaginationControlLabelResolver>[0]) =>
+      paginationControlLabels[control][currentLanguage]),
+  };
 });
 
 defineEmits<{ "update:modelValue": [page: number]; "update:itemsPerPage": [size: number] }>();
@@ -42,18 +43,18 @@ defineSlots<{ default?(state: PaginationRootSlotProps): unknown }>();
     v-slot="state">
     <slot v-bind="state">
       <div v-if="state.pageCount" class="ui-pagination__strip">
-        <UIPaginationFirst v-if="showControls" :size="size" class="ui-pagination__edge" />
-        <UIPaginationPrevious v-if="showControls" :size="size" />
+        <UIPaginationFirst v-if="showControls" :size="size" :aria-label="rootProps.getControlLabel('first-page')" class="ui-pagination__edge" />
+        <UIPaginationPrevious v-if="showControls" :size="size" :aria-label="rootProps.getControlLabel('previous-page')" />
         <template v-for="(item, index) in state.items" :key="item.type === 'page' ? item.page : `${item.type}-${index}`">
           <PaginationItem v-if="item.type === 'page'" as-child :item="item" v-slot="{ selected }">
             <UIButton v-bind="interactionStyleAttributes({ selected })" :size="size"
-              :variant="selected ? 'soft' : 'ghost'" :label="getPageLabel(item.page)"
+              :variant="selected ? 'soft' : 'ghost'" :label="rootProps.getPageLabel(item.page)"
               class="ui-pagination__page">{{ item.page }}</UIButton>
           </PaginationItem>
           <span v-else-if="item.type === 'ellipsis'" class="ui-pagination__ellipsis" aria-hidden="true">…</span>
         </template>
-        <UIPaginationNext v-if="showControls" :size="size" />
-        <UIPaginationLast v-if="showControls" :size="size" class="ui-pagination__edge" />
+        <UIPaginationNext v-if="showControls" :size="size" :aria-label="rootProps.getControlLabel('next-page')" />
+        <UIPaginationLast v-if="showControls" :size="size" :aria-label="rootProps.getControlLabel('last-page')" class="ui-pagination__edge" />
       </div>
     </slot>
   </PaginationRoot>

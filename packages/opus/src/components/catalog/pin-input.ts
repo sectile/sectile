@@ -3,7 +3,7 @@ import { defineComponent, h, nextTick, watch, type PropType, type VNode } from "
 import { createTransitionReporter, type StateTransitionContext, type TransitionHandler } from "../../component-transitions";
 import { withControlModel } from "../clear/with-clearable";
 import { withPolicyProps, type WithPolicyProps } from "../policy-props";
-import { controlFlag, useInputState } from "../control-attrs";
+import { usesAsChild, useInputState } from "../control-attrs";
 import { controlRecipe, controlSizeProp, type ControlSize } from "../control-recipes";
 import { useCompositeValueForm } from "../form/composite-value";
 
@@ -106,7 +106,7 @@ const PinInputComposition = defineComponent({
         disabled: disabled.value,
         "onUpdate:modelValue": (value: string) => { if (editable.value) emit("update:modelValue", value); },
       };
-      if (controlFlag(attrs.asChild ?? attrs["as-child"])) return renderForm(metadata => h(PinInputRoot, { ...metadata, ...bindings }, slots));
+      if (usesAsChild(attrs)) return renderForm(metadata => h(PinInputRoot, { ...metadata, ...bindings }, slots));
       return renderForm(metadata => h(PinInputRoot, { ...metadata, ...bindings }, {
         default: (state: PinInputRootSlotProps) => {
           currentState = state;

@@ -21,6 +21,8 @@ export interface AppProviderConfirmOptions {
 export interface AppProviderProps {
   host?: HostProviderProps;
   theme?: ThemeDefinition;
+  /** App locale for default control labels and temporal formatting. Built-in control labels use Korean for ko locales and English otherwise. */
+  locale?: string;
   temporal?: TemporalProviderProps;
   toast?: AppProviderToastOptions;
   confirm?: AppProviderConfirmOptions;
@@ -30,16 +32,31 @@ export interface AppProviderProps {
 <script setup lang="ts">
 import { HostProvider } from "@sectile/vue/host-provider";
 import { ToastPortal, ToastProvider } from "@sectile/vue/toast";
+import { computed } from "vue";
 import UIThemeProvider from "../style/UIThemeProvider.vue";
 import UIButton from "./button/UIButton.vue";
 import { UIAlertDialog } from "./catalog/panel-composition";
 import { UITemporalProvider } from "./catalog/temporal";
 import { UIToast } from "./catalog/toast-composition";
 import UIToastViewport from "./catalog/UIToastViewport.vue";
+import { provideLabelLocale, resolveLabelLanguage } from "./control-labels";
 import UIConfirmProvider from "./headless/UIConfirmProvider.vue";
 
 defineOptions({ inheritAttrs: false });
-defineProps<AppProviderProps>();
+const props = defineProps<AppProviderProps>();
+const configuredLocale = computed(() => props.locale?.trim() || undefined);
+const labelLocale = provideLabelLocale(configuredLocale);
+const confirmDefaults = {
+  ko: { accept: "확인", cancel: "취소" },
+  en: { accept: "Confirm", cancel: "Cancel" },
+};
+const confirmLabels = computed(() => confirmDefaults[resolveLabelLanguage(labelLocale.value, "en")]);
+const temporalOptions = computed(() => {
+  const locale = configuredLocale.value;
+  const temporal = props.temporal;
+  if (locale === undefined || temporal?.formatting?.locale !== undefined) return temporal;
+  return { ...temporal, formatting: { ...temporal?.formatting, locale } };
+});
 defineSlots<{
   default?(): unknown;
   confirm?(state: { open: boolean; request: Readonly<ConfirmOptions>; accept(): void; cancel(): void }): unknown;
@@ -49,7 +66,7 @@ defineSlots<{
 <template>
   <HostProvider v-bind="host">
     <UIThemeProvider v-bind="$attrs" :theme="theme">
-      <UITemporalProvider v-bind="temporal">
+      <UITemporalProvider v-bind="temporalOptions">
         <ToastProvider v-bind="toast?.provider" v-slot="{ toasts }">
           <UIConfirmProvider>
             <slot />
@@ -58,8 +75,8 @@ defineSlots<{
                 <UIAlertDialog :open="state.open" :title="state.request.title" :description="state.request.description"
                   :restore-focus-target="state.request.trigger" @update:open="!$event && state.cancel()">
                   <template #actions>
-                    <UIButton variant="outline" @click="state.cancel()">{{ confirm?.cancelLabel ?? "Cancel" }}</UIButton>
-                    <UIButton @click="state.accept()">{{ confirm?.acceptLabel ?? "Confirm" }}</UIButton>
+                    <UIButton variant="outline" @click="state.cancel()">{{ confirm?.cancelLabel ?? confirmLabels.cancel }}</UIButton>
+                    <UIButton @click="state.accept()">{{ confirm?.acceptLabel ?? confirmLabels.accept }}</UIButton>
                   </template>
                 </UIAlertDialog>
               </slot>

@@ -1,7 +1,7 @@
 import { ChevronDown, ChevronUp, Minus, Plus } from "@lucide/vue";
 import { SpinButtonDecrement, SpinButtonIncrement, SpinButtonInput, SpinButtonRoot } from "@sectile/vue/spin-button";
 import { defineComponent, h, type Component, type PropType } from "vue";
-import { controlFlag, definedControlAttrs } from "../control-attrs";
+import { definedControlAttrs, hasCustomControlContent } from "../control-attrs";
 import { withPolicyProps, type WithPolicyProps } from "../policy-props";
 import { controlRecipe, controlSizeProp, type ControlSize } from "../control-recipes";
 import { attributeVariants, defineRecipe } from "../recipe-variants";
@@ -39,7 +39,7 @@ const SpinButtonComposition = defineComponent({
       const root: Component = SpinButtonRoot;
       const { id, name, form, required, placeholder, unit, size, layout } = props;
       const bindings = { ...attrs, ...(size ? controlRecipe({ size }).root : {}), ...spinRecipe({ layout }).root };
-      if (slots.default || controlFlag(attrs.asChild ?? attrs["as-child"])) {
+      if (hasCustomControlContent(attrs, slots)) {
         return h(root, { ...bindings, id, name, form, required }, slots);
       }
       const field = (layout ?? attrs["data-layout"]) === "field";

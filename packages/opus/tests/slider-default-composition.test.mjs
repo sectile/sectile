@@ -20,3 +20,11 @@ test("slider roots supply default handles and allow a custom composition", async
   assert.match(composed, /custom slider/);
   assert.equal(handles(composed).length, 0);
 });
+
+test("an explicit empty slider slot takes precedence over default controls", async () => {
+  for (const [component, props] of [[Slider, {}], [MultiThumbSlider, { thumbs: ["low", "high"] }]]) {
+    const html = await render(component, props, () => []);
+    assert.doesNotMatch(html, /role="slider"/);
+    assert.doesNotMatch(html, /<output/);
+  }
+});

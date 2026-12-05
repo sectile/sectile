@@ -5,7 +5,7 @@ import {
 } from "@sectile/vue/multi-thumb-slider";
 import { useHostDirection } from "@sectile/vue/host-provider";
 import { defineComponent, h, type PropType } from "vue";
-import { controlFlag } from "../control-attrs"
+import { hasCustomControlContent } from "../control-attrs"
 import { controlRecipe, controlSizeProp, type WithControlSize } from "../control-recipes";
 import { withPolicyProps, type WithPolicyProps } from "../policy-props";
 import UIMultiThumbSliderThumb from "./UIMultiThumbSliderThumb.vue";
@@ -40,7 +40,7 @@ const MultiThumbSliderComposition = defineComponent({
         policies: props.policies,
         getThumbLabel: props.getThumbLabel && getThumbLabel,
         formatValue: props.formatValue && formatValue,
-      }, Object.hasOwn(slots, "default") || controlFlag(attrs.asChild ?? attrs["as-child"]) ? slots : {
+      }, hasCustomControlContent(attrs, slots) ? slots : {
         default: (state: MultiThumbSliderRootSlotProps) => [
           h(MultiThumbSliderTrack, null, () => [
             h(MultiThumbSliderRange),

@@ -3,7 +3,7 @@ import type { ContextMenuOpenOptions, ContextMenuRootExpose } from "@sectile/vue
 import { defineComponent, h, mergeProps, shallowRef, type Component, type ComponentPublicInstance, type PropType, type VNodeChild } from "vue"
 import type { RouteLocationRaw } from "vue-router";
 import { forwardComponentEvents, valueEvent, type ReplaceEventListeners, type ValueEventContext } from "../../component-events";
-import { controlFlag } from "../control-attrs"
+import { hasCustomControlContent } from "../control-attrs"
 import { controlRecipe, controlSizeProp, type ControlSize } from "../control-recipes";
 import { policyBindings, type DirectPolicyProps } from "../policy-props";
 import UIMenuButtonTrigger from "./UIMenuButtonTrigger.vue";
@@ -65,7 +65,7 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
 
       return () => {
         const attrs = mergeProps(forward(bindingsFor()), { onInvoke: invoke, items: props.items, ref: contextMenu });
-        if (slots.default || controlFlag(attrs.asChild ?? attrs["as-child"])) return h(root as Component, attrs, slots);
+        if (hasCustomControlContent(attrs, slots)) return h(root as Component, attrs, slots);
 
         const children = new Map<string | null, Command[]>();
         const labels = new Map<string, string>();

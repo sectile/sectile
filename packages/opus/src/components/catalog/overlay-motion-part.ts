@@ -1,5 +1,5 @@
 import { defineComponent, h, mergeProps, shallowRef, withDirectives, type Component, type ObjectDirective } from "vue";
-import { controlFlag } from "../control-attrs"
+import { usesAsChild } from "../control-attrs"
 import { useOverlayLayoutMotion } from "./overlay-layout-motion";
 import { roleAttributes } from "../../style/style-roles";
 import OverlayPanelSections from "./OverlayPanelSections.vue";
@@ -26,7 +26,7 @@ export function withAnimatedOverlayPart<Part extends Component>(
       });
       return () => {
         const styled = frame ? mergeProps({ style: ownerStyle.value }, attrs) : attrs;
-        if (controlFlag(attrs.asChild ?? attrs["as-child"])) return h(part, styled, slots);
+        if (usesAsChild(attrs)) return h(part, styled, slots);
         const bindings = frame ? { ...styled, "data-ui-overlay-positioner": "" } : styled;
         return withDirectives(h(part, bindings, frame ? {
           ...slots,

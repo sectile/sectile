@@ -5,7 +5,8 @@ import { forwardComponentEvents, omitComponentListeners, valueEvent, type Replac
 import type { TransitionHandler } from "../../component-transitions";
 import { createHighlightTransition, type HighlightTransitions } from "../selection/selection-options";
 import { withPolicyProps, type WithPolicyProps } from "../policy-props";
-import { controlFlag } from "../control-attrs"
+import { hasCustomControlContent, usesAsChild } from "../control-attrs"
+import { useLabelLanguage } from "../control-labels"
 import { UICarouselNext, UICarouselPrevious } from "./carousel-controls";
 import UICarouselPause from "./UICarouselPause.vue";
 import UICarouselSlide from "./UICarouselSlide.vue";
@@ -45,16 +46,20 @@ const CarouselComposition = defineComponent({
   props: { slides: { type: Array as PropType<readonly (string | Slide)[]>, required: true }, indicators: Boolean },
   setup(props, { attrs, slots }) {
     const forward = forwardComponentEvents({ onAnnounce: ["onAnnounce", valueEvent<string>] });
+    const language = useLabelLanguage("ko");
     return () => {
       const slides = props.slides.map(slide => typeof slide === "string" ? { id: slide, title: slide } : slide);
       const ids = slides.map(slide => slide.id);
       const bindings = forward(attrs);
-      if (slots.default || controlFlag(attrs.asChild ?? attrs["as-child"])) return h(CarouselRoot as Component, { ...bindings, slides: ids }, slots);
+      if (hasCustomControlContent(attrs, slots)) return h(CarouselRoot as Component, { ...bindings, slides: ids }, slots);
 
       return h(CarouselRoot as Component, {
-        indicatorGroupLabel: "슬라이드 선택",
+        indicatorGroupLabel: language.value === "ko" ? "슬라이드 선택" : "Choose a slide",
         getSlideLabel: (id: string, index: number) => slides[index]?.title ?? id,
-        getIndicatorLabel: (id: string, index: number) => `${slides[index]?.title ?? id} 슬라이드`,
+        getIndicatorLabel: (id: string, index: number) => {
+          const title = slides[index]?.title ?? id;
+          return language.value === "ko" ? `${title} 슬라이드` : `Slide ${title}`;
+        },
         ...bindings,
         slides: ids,
       }, { default: (state: CarouselRootSlotProps) => [
@@ -121,7 +126,7 @@ export const UIFeed = defineComponent({
         items: ids, revision: props.revision, requestGeneration: props.requestGeneration, scrollport: scrollport(),
       };
       if (slots.default) return h(FeedRoot as Component, bindings, { ...slots, default: highlight.trackSlot(slots.default) });
-      if (controlFlag(attrs.asChild ?? attrs["as-child"])) return h(FeedRoot as Component, bindings, slots);
+      if (usesAsChild(attrs)) return h(FeedRoot as Component, bindings, slots);
 
       return h(FeedRoot as Component, { setSize: ids.length, ...bindings }, {
         default: highlight.trackSlot((_state: FeedRootSlotProps) => items.map(item => h(FeedItem, {

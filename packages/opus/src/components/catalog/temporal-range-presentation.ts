@@ -1,6 +1,6 @@
 import type { DateValue } from "@sectile/temporal/date-field";
 import { computed, defineComponent, h, inject, provide, type Component, type ComputedRef, type InjectionKey, type PropType } from "vue";
-import { controlFlag } from "../control-attrs"
+import { usesAsChild } from "../control-attrs"
 
 type CellPeriod = Pick<DateValue, "year"> & Partial<DateValue>;
 
@@ -18,7 +18,7 @@ export function withRangeContentPresentation<T extends Component>(content: T): T
   return defineComponent({
     inheritAttrs: false,
     setup(_, { attrs, slots }) {
-      return () => controlFlag(attrs.asChild ?? attrs["as-child"]) ? h(content, attrs, slots) : h(content, attrs, {
+      return () => usesAsChild(attrs) ? h(content, attrs, slots) : h(content, attrs, {
         default: (state: { rangeAnchor: DateValue | null }) => h(TemporalRangePresentation, { anchor: state.rangeAnchor }, {
           default: () => slots.default?.(state),
         }),

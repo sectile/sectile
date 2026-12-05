@@ -13,6 +13,7 @@ import {
 import { defineComponent, h, useId, type PropType } from "vue";
 import { withControlModel } from "../clear/with-clearable";
 import { definedControlAttrs, type FormControlProps } from "../control-attrs";
+import { useLabelLanguage } from "../control-labels";
 import { controlRecipe, controlSizeProp, type ControlSize } from "../control-recipes";
 import { withPolicyProps, type WithPolicyProps } from "../policy-props";
 import { iconButtonPart } from "./icon-button-composition";
@@ -29,8 +30,8 @@ type EditableCompositionInstance = new () => Omit<EditableInstance, "$props" | "
   };
 };
 
-const SaveButton = iconButtonPart(EditableSubmitTrigger, Check, "편집 저장", "ghost");
-const CancelButton = iconButtonPart(EditableCancelTrigger, X, "편집 취소", "ghost");
+const SaveButton = iconButtonPart(EditableSubmitTrigger, Check, { ko: "편집 저장", en: "Save changes" }, "ghost");
+const CancelButton = iconButtonPart(EditableCancelTrigger, X, { ko: "편집 취소", en: "Cancel editing" }, "ghost");
 
 const EditableComposition = defineComponent({
   inheritAttrs: false,
@@ -48,6 +49,11 @@ const EditableComposition = defineComponent({
   },
   setup(props, { attrs }) {
     const messageId = useId();
+    const language = useLabelLanguage("ko");
+    const defaults = {
+      ko: { readonly: "읽기 전용", edit: "편집" },
+      en: { readonly: "Read only", edit: "Edit" },
+    };
 
     function focusInvalidPreview(event: Event) {
       const input = event.target;
@@ -58,6 +64,7 @@ const EditableComposition = defineComponent({
 
     return () => {
       const { showActions, policies, invalidMessage, size, ...inputProps } = props;
+      const labels = defaults[language.value];
       return h(EditableRoot, {
         as: "span",
         ...attrs,
@@ -74,8 +81,8 @@ const EditableComposition = defineComponent({
                 type: "button",
                 disabled: state.disabled,
                 "data-placeholder": !state.value && !!props.placeholder || undefined,
-                "aria-description": state.readonly && !state.disabled ? "읽기 전용" : undefined,
-              }, () => state.value || props.placeholder || "편집"),
+                "aria-description": state.readonly && !state.disabled ? labels.readonly : undefined,
+              }, () => state.value || props.placeholder || labels.edit),
               h(EditableInput, {
                 ...definedControlAttrs(inputProps),
                 ...(invalid ? { "aria-invalid": true, "aria-errormessage": messageId } : {}),

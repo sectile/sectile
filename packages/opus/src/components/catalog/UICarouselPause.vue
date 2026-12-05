@@ -1,9 +1,17 @@
 <script setup lang="ts">
 import { Pause, Play } from "@lucide/vue";
 import { CarouselPause, type CarouselPartProps } from "@sectile/vue/carousel";
+import { computed } from "vue";
 import UIButton from "../button/UIButton.vue";
+import { useLabelLanguage } from "../control-labels";
 
 const props = defineProps<CarouselPartProps>();
+const language = useLabelLanguage("ko");
+const defaults = {
+  ko: { play: "자동 재생 시작", pause: "자동 재생 일시 정지" },
+  en: { play: "Start autoplay", pause: "Pause autoplay" },
+};
+const labels = computed(() => defaults[language.value]);
 </script>
 
 <template>
@@ -11,6 +19,6 @@ const props = defineProps<CarouselPartProps>();
     <slot v-bind="state" />
   </CarouselPause>
   <CarouselPause v-else as-child v-slot="{ paused }">
-    <UIButton size="sm" variant="outline" :icon="paused ? Play : Pause" :label="paused ? '자동 재생 시작' : '자동 재생 일시 정지'" />
+    <UIButton size="sm" variant="outline" :icon="paused ? Play : Pause" :label="paused ? labels.play : labels.pause" />
   </CarouselPause>
 </template>

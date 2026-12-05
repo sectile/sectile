@@ -1,9 +1,17 @@
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "@lucide/vue";
-import { PaginationFirst, PaginationLast, PaginationNext, PaginationPrevious } from "@sectile/vue/pagination";
+import { PaginationFirst, PaginationLast, PaginationNext, PaginationPrevious, type PaginationControlLabelResolver } from "@sectile/vue/pagination";
+import type { LocalizedLabel } from "../control-labels";
 import type { WithControlSize } from "../control-recipes";
 import { iconButtonPart } from "./icon-button-composition";
 
-export const UIPaginationFirst: WithControlSize<typeof PaginationFirst> = iconButtonPart(PaginationFirst, ChevronsLeft, "첫 페이지");
-export const UIPaginationPrevious: WithControlSize<typeof PaginationPrevious> = iconButtonPart(PaginationPrevious, ChevronLeft, "이전 페이지");
-export const UIPaginationNext: WithControlSize<typeof PaginationNext> = iconButtonPart(PaginationNext, ChevronRight, "다음 페이지");
-export const UIPaginationLast: WithControlSize<typeof PaginationLast> = iconButtonPart(PaginationLast, ChevronsRight, "마지막 페이지");
+export const paginationControlLabels: Record<Parameters<PaginationControlLabelResolver>[0], LocalizedLabel> = {
+  "first-page": { ko: "첫 페이지", en: "First page" },
+  "previous-page": { ko: "이전 페이지", en: "Previous page" },
+  "next-page": { ko: "다음 페이지", en: "Next page" },
+  "last-page": { ko: "마지막 페이지", en: "Last page" },
+};
+
+export const UIPaginationFirst: WithControlSize<typeof PaginationFirst> = iconButtonPart(PaginationFirst, ChevronsLeft, paginationControlLabels["first-page"]);
+export const UIPaginationPrevious: WithControlSize<typeof PaginationPrevious> = iconButtonPart(PaginationPrevious, ChevronLeft, paginationControlLabels["previous-page"]);
+export const UIPaginationNext: WithControlSize<typeof PaginationNext> = iconButtonPart(PaginationNext, ChevronRight, paginationControlLabels["next-page"]);
+export const UIPaginationLast: WithControlSize<typeof PaginationLast> = iconButtonPart(PaginationLast, ChevronsRight, paginationControlLabels["last-page"]);

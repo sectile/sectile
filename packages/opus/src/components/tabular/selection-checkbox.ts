@@ -5,6 +5,7 @@ import { defineComponent, h, mergeProps, type Component } from "vue";
 import { withForwardedComponentEvents, type ComponentWithEventListeners } from "../../component-events";
 import { bindFactoryParts } from "../../component-registration";
 import { publicFactories } from "../../public-registry";
+import { hasCustomControlContent, usesAsChild } from "../control-attrs";
 import UICheckboxBox from "../selection/UICheckboxBox.vue";
 import { withEditorCancellation } from "./editor-cancellation";
 import UITabularColumnAction from "./UITabularColumnAction.vue";
@@ -26,9 +27,8 @@ function styleSelectionControl<Part extends Component>(Control: Part, tag: "inpu
     inheritAttrs: false,
     setup(_, { attrs, slots }) {
       return () => {
-        const asChild = attrs.asChild ?? attrs["as-child"];
         if (
-          (asChild != null && asChild !== false) ||
+          usesAsChild(attrs) ||
           (attrs.as != null && attrs.as !== tag) ||
           (tag === "button" && slots.default)
         ) {
@@ -49,8 +49,7 @@ function styleSortTrigger<Part extends Component>(Trigger: Part): Part {
     inheritAttrs: false,
     setup(_, { attrs, slots }) {
       return () => {
-        const asChild = attrs.asChild ?? attrs["as-child"];
-        if (slots.default || (asChild != null && asChild !== false) || (attrs.as != null && attrs.as !== "button")) {
+        if (hasCustomControlContent(attrs, slots) || (attrs.as != null && attrs.as !== "button")) {
           return h(Trigger, attrs, slots);
         }
         const label = String(attrs["aria-label"] ?? attrs.title ?? `${attrs.column} 정렬`);

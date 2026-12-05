@@ -10,7 +10,8 @@ import {
   DateRangePickerNextYear,
 } from "@sectile/vue/temporal/date-range-picker";
 import { defineComponent, h, type Component } from "vue";
-import { controlFlag } from "../control-attrs"
+import { hasCustomControlContent } from "../control-attrs";
+import { resolveLabelLanguage } from "../control-labels";
 import { useTemporalDisplay } from "./temporal-display";
 
 type Labels = readonly [korean: string, english: string];
@@ -27,8 +28,8 @@ function temporalButton<Part extends Component>(part: Part, icon: Component, lab
     setup(props, { attrs, slots }) {
       const { locale } = useTemporalDisplay();
       return () => {
-        const custom = slots.default || controlFlag(attrs.asChild ?? attrs["as-child"]);
-        const label = props.label ?? (custom ? undefined : labels[locale.value.startsWith("ko") ? 0 : 1]);
+        const custom = hasCustomControlContent(attrs, slots);
+        const label = props.label ?? (custom ? undefined : labels[resolveLabelLanguage(locale.value, "ko") === "ko" ? 0 : 1]);
         return h(part, { ...(label === undefined ? {} : { "aria-label": label }), ...attrs },
           custom ? slots : () => h(icon, { "aria-hidden": true, focusable: false }));
       };

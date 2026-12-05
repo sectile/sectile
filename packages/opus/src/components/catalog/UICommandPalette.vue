@@ -1,6 +1,7 @@
 <script setup lang="ts" generic="Item extends CommandPaletteItem">
 import { Search } from "@lucide/vue";
 import { computed, ref, useId, useTemplateRef, watch } from "vue";
+import { isCompositionKey } from "../../utils/composition-key";
 import UIItemIcon from "../UIItemIcon.vue";
 import UIButton from "../button/UIButton.vue";
 import UISpinner from "../progress/UISpinner.vue";
@@ -34,7 +35,7 @@ watch(query, () => {
 }, { flush: "sync" });
 
 function move(event: KeyboardEvent, direction: -1 | 1) {
-  if (event.isComposing || !selected.value) return;
+  if (isCompositionKey(event) || !selected.value) return;
   event.preventDefault();
   const current = options.value.indexOf(selected.value);
   const next = options.value[(current + direction + options.value.length) % options.value.length]!;
@@ -45,7 +46,7 @@ function move(event: KeyboardEvent, direction: -1 | 1) {
 }
 
 function choose(event: KeyboardEvent) {
-  if (event.isComposing || !selected.value) return;
+  if (isCompositionKey(event) || !selected.value) return;
   event.preventDefault();
   emit("select", { value: selected.value.item });
 }

@@ -15,7 +15,7 @@ import type { DateTimePickerPolicies } from "@sectile/temporal/date-time-picker"
 import type { DateTimeRangePickerPolicies } from "@sectile/temporal/date-time-range-picker";
 import type { TimeFieldPrecision, TimeValue } from "@sectile/temporal/time-field";
 import { computed, defineComponent, h, nextTick, shallowRef, Transition, watch, type Component, type PropType } from "vue";
-import { controlFlag, definedControlAttrs, inputStateAttrs } from "../control-attrs";
+import { controlFlag, definedControlAttrs, hasCustomControlContent, inputStateAttrs } from "../control-attrs";
 import { controlRecipe, controlSizeProp, type ControlSize } from "../control-recipes";
 import UIOpeningIcon from "../UIOpeningIcon.vue";
 import { provideCalendarDayLabel, withCalendarDayLabel } from "./calendar-day";
@@ -391,7 +391,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
       }
 
       return () => {
-        if (!periodPicker && !inlineTime && (slots.default || controlFlag(attrs.asChild ?? attrs["as-child"]))) {
+        if (!periodPicker && !inlineTime && hasCustomControlContent(attrs, slots)) {
           return h(root, {
             ...attrs, ...definedControlAttrs({ name: props.name, form: props.form }), id: props.id, policies: policies.value,
             "onUpdate:open": updateOpen, "onUpdate:highlightedValue": selectHighlight,

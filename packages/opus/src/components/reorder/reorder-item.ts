@@ -2,6 +2,7 @@ import type { PrimitiveAs } from "@sectile/vue/primitive";
 import { SequenceReorderItem, TreeReorderItem, type ReorderItemSlotProps } from "@sectile/vue/reorder";
 import { defineComponent, h, inject, mergeProps, shallowRef, watchEffect, type PropType, type SlotsType, type VNodeChild } from "vue";
 import { interactionStyleAttributes } from "../../style/interaction-state";
+import { isCompositionKey } from "../../utils/composition-key";
 import { reorderSelectionKey } from "./reorder-selection";
 
 type ItemSlot = ReorderItemSlotProps & {
@@ -47,7 +48,7 @@ function createReorderItem(name: string, Item: typeof SequenceReorderItem) {
         toggleSelected();
       }
       function selectWithKeyboard(event: KeyboardEvent) {
-        if (event.defaultPrevented || event.repeat || event.isComposing || event.target !== event.currentTarget
+        if (event.defaultPrevented || event.repeat || isCompositionKey(event) || event.target !== event.currentTarget
           || event.key !== " " || !event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
         event.preventDefault();
         toggleSelected();

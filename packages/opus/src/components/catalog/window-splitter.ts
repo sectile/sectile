@@ -1,7 +1,7 @@
 import type { SliderSlotProps } from "@sectile/vue/slider";
 import { WindowSplitterPane, WindowSplitterRoot } from "@sectile/vue/window-splitter";
 import { defineComponent, h, type VNodeChild } from "vue";
-import { controlFlag } from "../control-attrs"
+import { hasCustomControlContent } from "../control-attrs"
 import UIWindowSplitterHandle from "./UIWindowSplitterHandle.vue";
 
 type SplitterInstance = InstanceType<typeof WindowSplitterRoot>;
@@ -22,7 +22,7 @@ export const UIWindowSplitter = defineComponent({
   },
   setup(props, { attrs, slots }) {
     return () => {
-      const content = slots.default || controlFlag(attrs.asChild ?? attrs["as-child"]) ? slots : {
+      const content = hasCustomControlContent(attrs, slots) ? slots : {
         default: (state: SliderSlotProps) => [
           h(WindowSplitterPane, { side: "before" }, () => slots.before?.(state)),
           h(UIWindowSplitterHandle, null, slots.grip ? { default: slots.grip } : undefined),
