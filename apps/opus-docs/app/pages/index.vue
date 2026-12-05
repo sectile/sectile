@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { ArrowDown, Blocks, Download, Layers, LayoutDashboard, MonitorPlay, Palette, SlidersHorizontal, Workflow } from "@lucide/vue";
+import { Blocks, Download, Layers, LayoutDashboard, MonitorPlay, Palette, SlidersHorizontal, Workflow } from "@lucide/vue";
 import { docsTopics } from "~/data/docs-navigation";
 import { integrationGuides } from "~/data/integration-guides";
+
+const OverviewArtwork = defineLazyHydrationComponent("never", () => import("~/components/guide-index/DocsOverviewArtwork.vue"));
 
 const layers = [
   {
     title: "공통 기반",
+    scene: "foundation",
     items: [
       { title: "디자인 토큰 살펴보기", path: docsTopics.design.path, icon: Palette, description: "색상, 여백, 글꼴 같은 공통 스타일을 정합니다." },
       { title: "앱 Provider 연결하기", path: "/components/app-provider", icon: Layers, description: "테마, 포털, 알림과 확인창을 앱에 연결합니다." },
@@ -14,6 +17,7 @@ const layers = [
   },
   {
     title: "화면 구성",
+    scene: "components",
     items: [
       { title: "컴포넌트 골라 쓰기", path: "/components", icon: Blocks, description: "입력, 탐색, 대화상자처럼 화면을 이루는 동작을 조합합니다." },
       { ...docsTopics.componentEvents, icon: Workflow, anchors: ["built-in-events", "local-events"] },
@@ -22,11 +26,12 @@ const layers = [
   },
   {
     title: "앱 예제",
+    scene: "showcase",
     items: [
       { title: "쇼케이스에서 앱 열어보기", path: "/showcase", icon: MonitorPlay, description: "주문 운영, 편집, 예약 같은 업무 흐름에서 조합 결과를 확인합니다." },
     ],
   },
-];
+] as const;
 
 const integrationAnchors: Partial<Record<(typeof integrationGuides)[number]["path"], readonly string[]>> = {
   [docsTopics.nuxt.path]: ["nuxt", "nuxt-prefix"],
@@ -41,23 +46,24 @@ const setupGuides = [
 </script>
 
 <template>
-  <div class="docs-guide">
+  <div class="docs-guide docs-overview">
     <section aria-labelledby="library-structure">
       <h2 id="library-structure" data-playground-heading tabindex="-1">라이브러리 구조 살펴보기</h2>
       <ol class="docs-architecture" role="list">
-        <li v-for="(layer, index) in layers" :key="layer.title">
-          <ArrowDown v-if="index" class="docs-architecture__arrow" aria-hidden="true" />
-          <div class="docs-architecture__layer">
-            <strong class="docs-architecture__label">{{ layer.title }}</strong>
-            <DocsGuideLinks class="docs-architecture__items" :items="layer.items" />
-          </div>
+        <li v-for="layer in layers" :key="layer.scene" class="docs-architecture__layer">
+          <strong class="docs-architecture__label">{{ layer.title }}</strong>
+          <DocsGuideLinks class="docs-overview__links docs-overview__links--featured" :data-scene="layer.scene" :items="layer.items">
+            <template #thumbnail="{ index }">
+              <OverviewArtwork v-if="index === 0" :scene="layer.scene" />
+            </template>
+          </DocsGuideLinks>
         </li>
       </ol>
     </section>
 
-    <section class="docs-setup" aria-labelledby="setup">
+    <section aria-labelledby="setup">
       <h2 id="setup" data-playground-heading tabindex="-1">설치하고 연결하기</h2>
-      <DocsGuideLinks class="docs-setup__links" :items="setupGuides" />
+      <DocsGuideLinks class="docs-overview__links" :items="setupGuides" />
       <p id="base-styles" class="docs-overview__anchor">
         <UIAnchor :to="docsTopics.baseStyles.path">브라우저 기본 스타일</UIAnchor>
       </p>
@@ -71,47 +77,97 @@ const setupGuides = [
 </template>
 
 <style scoped>
+.docs-overview { container: docs-overview / inline-size; }
+
 .docs-architecture {
   display: grid;
-  margin: var(--ui-space-md) 0 0;
+  gap: clamp(2rem, 4cqi, 3rem);
+  margin: var(--ui-space-xl) 0 0;
   padding: 0;
   list-style: none;
 }
 
 .docs-architecture__layer {
   display: grid;
-  gap: var(--ui-space-sm);
-  padding: var(--ui-space-md);
-  border: var(--ui-frame-border-width) solid var(--ui-color-divider);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-color-surface-muted);
+  gap: var(--ui-space-md);
+  min-inline-size: 0;
 }
 
 .docs-architecture__label {
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
+  font-size: var(--ui-font-size-lg);
 }
 
-.docs-architecture__layer > .docs-architecture__items { margin-block-start: 0; }
+.docs-overview .docs-overview__links {
+  --overview-card-padding: clamp(1.25rem, 2.7cqi, 2rem);
 
-.docs-architecture__arrow {
-  display: block;
-  inline-size: 1rem;
-  block-size: 1rem;
-  margin: var(--ui-space-2xs) auto;
-  color: var(--ui-color-text-muted);
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(1rem, 2.7cqi, 1.75rem);
+  margin-block-start: var(--ui-space-xl);
 }
 
-.docs-setup { container: docs-setup / inline-size; }
+.docs-architecture__layer > .docs-overview__links { margin-block-start: 0; }
 
-.docs-setup > .docs-setup__links { grid-template-columns: minmax(0, 1fr); }
+.docs-overview__links :deep(.docs-guide-card) { isolation: isolate; }
 
-@container docs-setup (inline-size >= 36rem) {
-  .docs-setup > .docs-setup__links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.docs-overview__links :deep(.docs-guide-card__copy) {
+  display: grid;
+  align-content: start;
+  gap: var(--ui-space-xs);
+  min-block-size: 8.5rem;
+  padding: var(--overview-card-padding);
 }
 
-@container docs-setup (inline-size >= 54rem) {
-  .docs-setup > .docs-setup__links { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.docs-overview__links :deep(.docs-guide-card__copy p) {
+  margin: 0;
+  font-size: var(--ui-font-size-body);
+}
+
+.docs-overview__links :deep(.docs-guide-card__title) {
+  font-size: clamp(var(--ui-font-size-body), 2.4cqi, var(--ui-font-size-lg));
+}
+
+.docs-overview__links :deep(.docs-guide-card__icon) {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
+.docs-overview__links :deep(.docs-guide-card__link:focus-visible::after) {
+  outline-offset: calc(-1 * var(--ui-focus-ring-width));
+}
+
+.docs-overview__links--featured > :deep(li:first-child) { grid-column: 1 / -1; }
+
+.docs-overview__links--featured {
+  --overview-feature-padding: clamp(1.125rem, 2.2cqi, 1.625rem);
+  --overview-artwork-height: 7rem;
+}
+
+.docs-overview__links--featured[data-scene="showcase"] { --overview-artwork-height: 9rem; }
+
+.docs-overview__links--featured > :deep(li:first-child .docs-guide-card) {
+  background: linear-gradient(155deg, var(--ui-color-surface) 40%,
+    color-mix(in srgb, var(--ui-color-surface) 93%, var(--ui-color-accent)));
+}
+
+.docs-overview__links--featured > :deep(li:first-child .docs-guide-card__copy) {
+  min-block-size: 0;
+  padding: var(--overview-feature-padding);
+  padding-block-end: calc(var(--overview-artwork-height) + var(--ui-space-xs));
+}
+
+.docs-overview__links--featured > :deep(li:first-child .docs-guide-card__title) {
+  padding-inline-end: calc(1rem + var(--ui-space-md));
+  font-size: clamp(1.35rem, 3cqi, 1.875rem);
+}
+
+.docs-overview__links--featured > :deep(li:first-child .docs-guide-card__arrow) {
+  position: absolute;
+  inset-block-start: calc(var(--overview-feature-padding) + 0.4em);
+  inset-inline-end: var(--overview-feature-padding);
+}
+
+@container docs-overview (inline-size >= 40rem) {
+  .docs-overview .docs-overview__links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 .docs-overview__anchor {

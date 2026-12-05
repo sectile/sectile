@@ -10,13 +10,16 @@ defineProps<{ items: readonly {
   logo?: string;
   anchors?: readonly string[];
 }[] }>();
+
+defineSlots<{ thumbnail?(props: { index: number }): unknown }>();
 </script>
 
 <template>
   <ul class="docs-guide-links" role="list">
-    <li v-for="item in items" :key="item.path">
+    <li v-for="(item, index) in items" :key="item.path">
       <span v-for="anchor in item.anchors" :id="anchor" :key="anchor" class="docs-guide-links__anchor" aria-hidden="true" />
       <DocsGuideCard :path="item.path" :title="item.title" :description="item.description">
+        <template v-if="$slots.thumbnail" #thumbnail><slot name="thumbnail" :index /></template>
         <template v-if="item.logo || item.icon" #icon>
           <img v-if="item.logo" :src="item.logo" alt="" width="16" height="16" />
           <component :is="item.icon" v-else />
