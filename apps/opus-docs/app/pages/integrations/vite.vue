@@ -14,7 +14,7 @@ import viteTypeScriptConfig from "../../../examples/installation/tsconfig.app.js
       <p>Vite 7.3.x 또는 8.x에서 사용합니다.</p>
       <PlaygroundCodeBlock class="docs-guide__code" filename="vite.config.ts" :prepared="viteConfig" />
       <PlaygroundCodeBlock class="docs-guide__code" filename="src/App.vue" :prepared="autoImportExample" />
-      <p>플러그인이 자동 임포트와 기본 스타일을 적용합니다. <UIAnchor to="/installation#auto-imports">자동 등록 범위</UIAnchor></p>
+      <p>플러그인이 자동 임포트와 기본 스타일을 적용합니다.</p>
       <p><UIAnchor to="/integrations/webview">브라우저와 WebView에서 실행하기</UIAnchor></p>
     </section>
 

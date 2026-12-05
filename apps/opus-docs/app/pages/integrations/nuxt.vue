@@ -14,7 +14,7 @@ import nuxtPreferenceExample from "../../../examples/preferences/NuxtPreferenceE
       <p>Nuxt 4.5 이상에서 사용합니다.</p>
       <PlaygroundCodeBlock class="docs-guide__code" filename="nuxt.config.ts" :prepared="nuxtConfig" />
       <PlaygroundCodeBlock class="docs-guide__code" filename="app/app.vue" :prepared="autoImportExample" />
-      <p>모듈이 자동 임포트와 기본 스타일을 적용합니다. <UIAnchor to="/installation#auto-imports">자동 등록 범위</UIAnchor></p>
+      <p>모듈이 자동 임포트와 기본 스타일을 적용합니다.</p>
     </section>
 
     <section aria-labelledby="nuxt-prefix">
