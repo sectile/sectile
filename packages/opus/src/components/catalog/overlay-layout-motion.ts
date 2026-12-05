@@ -4,6 +4,7 @@ interface MotionOptions {
   readonly open?: () => boolean;
   readonly continuous?: () => boolean;
   readonly trackAnchor?: boolean | (() => boolean);
+  readonly retargetOnStyleChange?: boolean;
   readonly animateSize?: boolean;
   readonly compress?: boolean;
   readonly enabled?: () => boolean;
@@ -289,7 +290,8 @@ export function useOverlayLayoutMotion(
     const schedule = () => queue.add(measure, track());
     const snap = () => { immediate = true; schedule(); };
     const observer = new window.MutationObserver(records => {
-      if (outer !== inner && tracksAnchor() && records.some(record => record.target === outer && record.attributeName === "style")) {
+      if (outer !== inner && (tracksAnchor() || options.retargetOnStyleChange)
+        && records.some(record => record.target === outer && record.attributeName === "style")) {
         // A positioning engine can write after our frame callback and before paint.
         measure()?.();
       } else {

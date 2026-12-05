@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { hitTestChartProjection } from "@sectile/chart/query";
 import type { ChartRootProps, ChartRootSlotProps } from "@sectile/vue/chart";
-import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, useId, useTemplateRef, watch } from "vue";
+import { computed, onMounted, onUnmounted, ref, shallowRef, useId, useTemplateRef, watch } from "vue";
 import { chartSeriesColor } from "./chart-colors";
 import { useSharedOverlay } from "../catalog/anchored-overlay";
 import UIOverlayMotionSurface from "../catalog/UIOverlayMotionSurface.vue";
@@ -24,7 +24,6 @@ const mode = ref<TooltipMode>();
 const focus = shallowRef<HTMLElement>();
 const pointer = shallowRef<{ x: number; y: number }>();
 const { active, open, activate, close } = useSharedOverlay<ChartTooltipTarget>();
-const follow = ref(false);
 const geometry = ref<{ translate: string; width: string; height: string; transformOrigin: string }>();
 const bandGeometry = ref<{ translate: string; width: string; height: string }>();
 let placementSide: ChartTooltipSide = "right";
@@ -175,16 +174,7 @@ function positionTooltip() {
   };
   if (!entering && geometry.value?.translate === nextGeometry.translate
     && geometry.value.width === nextGeometry.width && geometry.value.height === nextGeometry.height) return;
-  if (entering) follow.value = continuing;
   geometry.value = nextGeometry;
-  if (entering) {
-    void nextTick(() => {
-      if (!open.value) return;
-      // Commit the entrance position before enabling movement between data points.
-      surface.value?.element?.getBoundingClientRect();
-      follow.value = true;
-    });
-  }
 }
 
 function closeTooltip() {
@@ -194,7 +184,6 @@ function closeTooltip() {
     const { translate, width, height } = getComputedStyle(element);
     geometry.value = { ...geometry.value, translate, width, height };
   }
-  follow.value = false;
   close();
 }
 
@@ -313,14 +302,16 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div
+  <UIOverlayMotionSurface
     v-if="shared"
     class="ui-chart-tooltip__band"
     aria-hidden="true"
+    :open="open && !!bandGeometry"
     :data-open="open && !!bandGeometry"
-    :data-follow="follow"
     :style="bandGeometry"
-  />
+  >
+    <template #default />
+  </UIOverlayMotionSurface>
   <UIOverlayMotionSurface
     :id="id"
     ref="surface"
@@ -329,7 +320,6 @@ onUnmounted(() => {
     :open="open"
     :aria-hidden="!open"
     :data-open="open"
-    :data-follow="follow"
     :style="geometry"
   >
     <div ref="content" class="ui-chart-tooltip__content">

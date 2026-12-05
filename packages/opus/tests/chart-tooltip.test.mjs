@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { effectScope, shallowRef } from "vue";
+import { useOverlayLayoutMotion } from "../dist/components/catalog/overlay-layout-motion.js";
 import { placeChartTooltipHorizontally, useChartTooltipHoverKey } from "../dist/components/chart/chart-tooltip.js";
 
 const bounds = { start: 8, end: 392, gap: 8 };
@@ -61,4 +62,63 @@ test("chart tooltip pointer retargeting follows continuous movement and yields t
   hit.value = undefined;
   t.mock.timers.tick(32);
   assert.equal(presented.value, undefined);
+});
+
+test("style-positioned chart overlays start moving before the next paint", t => {
+  const scope = effectScope();
+  t.after(() => scope.stop());
+  const noop = () => {};
+  const media = { matches: false, addEventListener: noop, removeEventListener: noop };
+  let pendingFrame;
+  let notify;
+  let x = 20;
+  const played = [];
+  const view = {
+    matchMedia: () => media,
+    MutationObserver: class {
+      constructor(callback) { notify = callback; }
+      observe() {}
+      disconnect() {}
+    },
+    requestAnimationFrame(callback) { pendingFrame = callback; return 1; },
+    cancelAnimationFrame() { pendingFrame = undefined; },
+    addEventListener: noop,
+    removeEventListener: noop,
+    getComputedStyle: () => ({
+      position: "absolute", visibility: "visible", transform: "none", width: "80px", height: "40px",
+      getPropertyValue: name => name === "--ui-motion-standard" ? "220ms" : "ease-out",
+    }),
+  };
+  const document = { defaultView: view, timeline: { currentTime: 16 }, addEventListener: noop };
+  const outer = {
+    ownerDocument: document, offsetParent: null, dataset: { state: "open" }, isConnected: true,
+    hasAttribute: () => false,
+  };
+  const surface = {
+    parentElement: outer, offsetWidth: 80, offsetHeight: 40, isConnected: true,
+    getBoundingClientRect: () => ({ x, y: 0, width: 80, height: 40 }),
+    setAttribute: noop,
+    removeAttribute: noop,
+    animate(keyframes, options) {
+      played.push({ keyframes, options });
+      return { cancel: noop, playState: "running" };
+    },
+  };
+  scope.run(() => useOverlayLayoutMotion(() => outer, () => surface, { retargetOnStyleChange: true }));
+  const paint = pendingFrame;
+  pendingFrame = undefined;
+  paint();
+  assert.equal(pendingFrame, undefined);
+  assert.equal(played.length, 0);
+
+  x = 120;
+  notify([{ target: outer, attributeName: "style" }]);
+  assert.equal(played.length, 1);
+  assert.equal(played[0].keyframes[0].translate, "-100px 0px");
+  assert.equal(played[0].options.duration, 220);
+
+  media.matches = true;
+  x = 220;
+  notify([{ target: outer, attributeName: "style" }]);
+  assert.equal(played.length, 1);
 });
