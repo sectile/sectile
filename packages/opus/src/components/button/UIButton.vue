@@ -64,7 +64,10 @@ export default defineComponent({
     noPrefetch: linkProps.noPrefetch,
   },
   emits: { click: (_event: MouseEvent) => true },
-  slots: Object as SlotsType<{ default?: () => VNode[]; leading?: () => VNode[]; trailing?: () => VNode[]; loading?: () => VNode[] }>,
+  slots: Object as SlotsType<{
+    default?: () => VNode[]; leading?: () => VNode[]; trailing?: () => VNode[];
+    loading?: () => VNode[]; decoration?: () => VNode[];
+  }>,
   setup(props, { attrs, emit, slots }) {
     const linkComponent = useLinkComponent();
     const destination = computed(() => props.to ?? props.href);
@@ -155,8 +158,10 @@ export default defineComponent({
         shape: iconOnly ? "square" : undefined,
       }).root, routerLink.value ? { onClickCapture: onClick } : { onClick });
 
-      if (routerLink.value) return h(routerLink.value, rootProps, { default: () => [content, spinner] });
-      return h(isLink.value ? "a" : "button", rootProps, [content, spinner]);
+      const children = [content, spinner];
+      if (slots.decoration) children.push(renderSlot(slots, "decoration"));
+      if (routerLink.value) return h(routerLink.value, rootProps, { default: () => children });
+      return h(isLink.value ? "a" : "button", rootProps, children);
     };
   },
 });

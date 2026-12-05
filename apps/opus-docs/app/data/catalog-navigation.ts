@@ -1,5 +1,5 @@
 export const catalogNavigation = [
-  { title: "동작", slugs: ["button", "toggle-button", "toolbar", "copy-to-clipboard", "async-action", "command-palette"] },
+  { title: "동작", slugs: ["button", "interval-action-button", "toggle-button", "toolbar", "copy-to-clipboard", "async-action", "command-palette"] },
   { title: "입력 폼", slugs: [
     "input", "editable", "pin-input", "tags-input",
     "number-field", "spin-button", "quantity-field", "slider", "multi-thumb-slider",
@@ -32,7 +32,8 @@ export const relatedComponents: Readonly<Record<string, readonly string[]>> = {
   "app-provider": ["host-provider", "theme-provider", "temporal-provider", "toast", "confirm-provider"],
   "alert-dialog": ["confirm-provider"],
   toast: ["app-provider"],
-  button: ["toggle-button"],
+  button: ["interval-action-button", "toggle-button"],
+  "interval-action-button": ["button", "timer"],
   "toggle-button": ["button", "toggle-group"],
   "file-list": ["file-input", "lightbox"],
   "file-upload": ["file-upload-queue"],

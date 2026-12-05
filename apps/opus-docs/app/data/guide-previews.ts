@@ -11,7 +11,7 @@ export type GuidePreview = { load: PreviewLoader } & (
 const catalogExamplePreviews = import.meta.glob<{ default: Component }>("../components/catalog/*.vue");
 const guidePreviewGroups: readonly { slugs: readonly string[]; load: PreviewLoader }[] = [
   {
-    slugs: ["button", "toggle-button", "anchor", "copy-to-clipboard", "async-action", "primitive"],
+    slugs: ["button", "interval-action-button", "toggle-button", "anchor", "copy-to-clipboard", "async-action", "primitive"],
     load: () => import("../components/guide-index/GuideActionPreviews.vue"),
   },
   {

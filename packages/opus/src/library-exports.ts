@@ -196,6 +196,7 @@ export { default as FileList } from "./components/catalog/UIFileList.vue";
 export type { FileListItem } from "./components/catalog/file-list-types";
 export { default as TagsInput } from "./components/catalog/UITagsInput.vue";
 export { default as FieldClear } from "./components/clear/UIFieldClear.vue";
+export { default as IntervalActionButton, type IntervalActionTrigger } from "./components/button/UIIntervalActionButton.vue";
 export { default as Spinner } from "./components/progress/UISpinner.vue";
 export { default as Button } from "./components/button/UIButton.vue";
 export { default as Badge } from "./components/UIBadge.vue";

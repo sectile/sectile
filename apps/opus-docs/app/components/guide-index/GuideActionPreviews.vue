@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRight, Check, Copy, Download, Eye, Pin, Star } from "@lucide/vue";
+import { ArrowRight, Check, Copy, Download, Eye, Pin, RefreshCw, Star } from "@lucide/vue";
 import GuidePreviewExamples from "./GuidePreviewExamples.vue";
 
 defineProps<{ slug: string }>();
@@ -23,6 +23,9 @@ const references = [
         <UIButton variant="outline" disabled>승인 대기</UIButton>
       </div>
     </template>
+    <UIIntervalActionButton v-else-if="slug === 'interval-action-button'" :icon="RefreshCw" variant="outline">
+      상태 갱신
+    </UIIntervalActionButton>
     <template v-else-if="slug === 'toggle-button'">
       <div class="guide-preview-row guide-option">
         <span>배포 체크리스트</span>

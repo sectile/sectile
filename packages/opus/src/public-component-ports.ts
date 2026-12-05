@@ -41,6 +41,7 @@ const directPorts = {
   AppProvider: { host: ["prop:host", "prop:theme", "prop:temporal", "slot:default"], overlay: ["prop:confirm", "slot:confirm"], status: ["prop:toast"] },
   AsyncAction: { action: ["prop:work", "slot:default"] },
   Button: { action: ["prop:action", "prop:onClick", "prop:type", "prop:to"] },
+  IntervalActionButton: { action: ["prop:action", "prop:run", "prop:onClick"] },
   Calendar: { form: model },
   Carousel: { collection: ["prop:slides", "prop:modelValue", "slot:slide"] },
   CascadeList: { collection: ["prop:nodes", "prop:transition"], form: model },

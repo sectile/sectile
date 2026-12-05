@@ -25,6 +25,7 @@ export const publicComponents = {
   AsyncAction: { kind: "renderless", owner: "AsyncAction", style: "none", features: ["action"] },
   Badge: { kind: "component", owner: "Badge", style: "local" },
   Button: { kind: "component", owner: "Button", style: "button", features: ["action"] },
+  IntervalActionButton: { kind: "component", owner: "IntervalActionButton", style: "button", features: ["action"] },
   Calendar: { kind: "component", owner: "Calendar", style: "local", features: ["form"] },
   Carousel: { kind: "component", owner: "Carousel", style: "local", features: ["collection"] },
   CarouselIndicator: { kind: "part", owner: "Carousel", style: "local", features: ["collection"] },
