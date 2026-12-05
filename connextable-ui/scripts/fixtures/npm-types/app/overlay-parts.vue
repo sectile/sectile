@@ -12,6 +12,9 @@ function click(event: MouseEvent) {
   <AppDialogTrigger :as-child="true" @click="click"><button type="button">Open</button></AppDialogTrigger>
   <AppDialogPortal to="#portal" defer><AppDialogTitle as="h2">Title</AppDialogTitle></AppDialogPortal>
   <AppDrawerHandle as="div" :as-child="false" />
+  <AppSheet size="sm" block swipe-to-dismiss>
+    <AppSheetContent size="lg" block><AppSheetTitle>Sort options</AppSheetTitle></AppSheetContent>
+  </AppSheet>
   <AppPopoverAnchor :as-child="true"><span>Anchor</span></AppPopoverAnchor>
   <AppTooltipArrow ref="arrow" />
 
@@ -53,6 +56,10 @@ function click(event: MouseEvent) {
   <AppDrawerDescription :as-child="42" />
   <!-- @vue-expect-error -->
   <AppDrawerClose :as-child="42" />
+  <!-- @vue-expect-error -->
+  <AppSheetContent size="large" />
+  <!-- @vue-expect-error -->
+  <AppSheetContent :block="42" />
   <!-- @vue-expect-error -->
   <AppSheetTrigger :as-child="42" />
   <!-- @vue-expect-error -->

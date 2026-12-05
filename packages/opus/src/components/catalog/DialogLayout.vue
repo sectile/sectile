@@ -73,6 +73,10 @@ const motion = useOverlayLayoutMotion(() => surface.value?.parentElement, () => 
   box-shadow: var(--ui-shadow-elevated);
 }
 
+.ui-drawer-panel[data-presentation="overlay"]:is([data-side="left"], [data-side="right"]) > .ui-dialog__surface {
+  flex: 1 1 auto;
+}
+
 .ui-dialog__surface > .ui-overlay-panel-sections {
   overflow: clip;
   border-radius: inherit;

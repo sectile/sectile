@@ -6,7 +6,7 @@ import { withOverlayContentSlot } from "./overlay-content-slot";
 
 const SheetSurface = withOverlayContentSlot(withAnimatedOverlayPart(DrawerContent, { trackAnchor: false, panel: true }));
 
-const { as, asChild, size = "md", block } = defineProps<DrawerPartProps & {
+const { as, asChild, size, block } = defineProps<DrawerPartProps & {
   as?: DrawerPartProps["as"];
   asChild?: boolean;
   size?: "sm" | "md" | "lg";

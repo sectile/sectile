@@ -1,20 +1,34 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createSSRApp, effectScope, h, watch } from "vue";
-import { Drawer, DrawerTrigger, Sheet, SheetTrigger, useOverlay } from "@connextable/ui";
+import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger, Sheet, SheetContent, SheetTitle, SheetTrigger, useOverlay } from "@connextable/ui";
 import { renderToString } from "vue/server-renderer";
 import { overlayRuntime } from "../dist/components/catalog/overlay-controller.js";
+import { renderedElements } from "./rendered-markup.mjs";
 
-test("a nested Sheet cannot adopt a Drawer trigger from an enclosing Drawer", async () => {
+test("a nested Sheet owns its parts and renders its own layout", async () => {
   function render(trigger) {
     return renderToString(createSSRApp({
-      render: () => h(Drawer, null, {
-        default: () => h(Sheet, null, { default: () => h(trigger, null, () => "Open panel") }),
-      }),
+      render: () => h(Drawer, { open: true }, () => h(DrawerContent, null, () => [
+        h(DrawerTitle, null, () => "Outer panel"),
+        h(Sheet, { open: true }, () => [
+          h(trigger, null, () => "Open sheet"),
+          h(SheetContent, { size: "sm", block: true }, () => h(SheetTitle, null, () => "Inner sheet")),
+        ]),
+      ])),
     }));
   }
-  assert.match(await render(SheetTrigger), /Open panel/);
+  const html = await render(SheetTrigger);
+  const elements = renderedElements(html);
+  const outer = elements.find(({ attrs }) => attrs.get("class")?.split(" ").includes("ui-drawer-panel"));
+  const inner = elements.find(({ attrs }) => attrs.get("class")?.split(" ").includes("ui-sheet-panel"));
+  assert.ok(outer && inner);
+  assert.equal(inner.attrs.get("data-size"), "sm");
+  assert.equal(inner.attrs.get("data-block"), "true");
+  assert.match(html, /Open sheet/);
+  assert.match(html, /Inner sheet/);
   await assert.rejects(render(DrawerTrigger), /requires its Drawer provider instance/);
+  await assert.rejects(renderToString(createSSRApp({ render: () => h(DrawerTrigger) })), /requires its Drawer provider instance/);
 });
 
 test("requests coalesce by key, replace only preparation, and retain data until exit", async () => {

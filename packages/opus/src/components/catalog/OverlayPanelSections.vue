@@ -22,21 +22,21 @@ export default defineComponent({
     return () => {
       const heading: VNode[] = [];
       const body: VNode[] = [];
-      const arrows: VNode[] = [];
+      const decorations: VNode[] = [];
       function collect(node: VNode, content: VNode[]) {
         if (node.type === Comment || node.type === Text && !String(node.children ?? "").trim()) return;
         if (node.type === Fragment && Array.isArray(node.children)) {
           const remaining: VNode[] = [];
-          const fixed = heading.length + arrows.length;
+          const fixed = heading.length + decorations.length;
           for (const child of node.children) if (isVNode(child)) collect(child, remaining);
           if (remaining.length) {
-            content.push(heading.length + arrows.length === fixed ? node : createVNode(Fragment, { key: node.key ?? undefined }, remaining));
+            content.push(heading.length + decorations.length === fixed ? node : createVNode(Fragment, { key: node.key ?? undefined }, remaining));
           }
           return;
         }
         const part = typeof node.type === "object" && node.type !== null ? scopedPartImplementation(node.type) : node.type;
-        if (part === PopoverArrow) arrows.push(node);
-        else if (part === DrawerHandle || headings.has(part)) heading.push(node);
+        if (part === PopoverArrow || part === DrawerHandle) decorations.push(node);
+        else if (headings.has(part)) heading.push(node);
         else content.push(node);
       }
       for (const node of slots.default?.() ?? []) collect(node, body);
@@ -44,7 +44,7 @@ export default defineComponent({
       const state = scroll.value?.state;
       const scrollable = state && Object.values(state.atEdge).some(edge => !edge);
       return h("div", { class: "ui-overlay-panel-sections" }, [
-        ...arrows,
+        ...decorations,
         h("div", { class: "ui-overlay-panel-sections__header" }, heading),
         h(UIScrollArea, { ref: scroll, class: "ui-overlay-panel-sections__scroll", fade: true, tabindex: scrollable ? 0 : -1 }, {
           default: () => h("div", { class: "ui-overlay-panel-sections__body" }, body),

@@ -1,4 +1,5 @@
 import { Button, actionFeature, createComponentOwner, createTableData, dataFeature, defineComponentContract, defineComponentFeature, defineStyleRecipe, styleFeature, styleTokens, useActionBinding, useDataSource } from "@connextable/ui";
+import type { Drawer, DrawerContent, Sheet, SheetContent } from "@connextable/ui";
 import "@connextable/ui/vue";
 import type { GlobalComponents } from "vue";
 
@@ -10,6 +11,15 @@ createTableData({ rows, columns: [{ id: "amout", label: "Amount" }] });
 
 const button: GlobalComponents["AppButton"] = Button;
 const vueButton: GlobalComponents["UIButton"] = Button;
+
+({ showClose: false } satisfies InstanceType<typeof DrawerContent>["$props"]);
+({ size: "sm", block: true } satisfies InstanceType<typeof Sheet>["$props"]);
+// @ts-expect-error Drawer has its own panel composition.
+({ variant: "sheet" } satisfies InstanceType<typeof Drawer>["$props"]);
+// @ts-expect-error SheetContent owns the sheet size.
+({ size: "sm" } satisfies InstanceType<typeof DrawerContent>["$props"]);
+// @ts-expect-error DrawerContent owns the built-in close button option.
+({ showClose: false } satisfies InstanceType<typeof SheetContent>["$props"]);
 
 const action = useActionBinding({ pending: false, invoke() {} });
 const source = useDataSource({ read: (term: string) => [{ id: term }] });

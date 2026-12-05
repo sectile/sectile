@@ -184,9 +184,37 @@
 
   &.ui-sheet-panel {
     --ui-panel-gutter: var(--ui-space-sm);
-    --ui-panel-width: var(--ui-sheet-width, var(--ui-sheet-size, var(--ui-panel-default-width)));
+    --ui-sheet-size: var(--ui-panel-default-width);
+    --ui-panel-width: var(--ui-sheet-width, var(--ui-sheet-size));
 
-    &:is([data-side="bottom"], [data-side="top"]) { --ui-panel-default-width: 30rem; }
+    &:is([data-side="bottom"], [data-side="top"]) {
+      --ui-panel-edge-left: 0px;
+      --ui-panel-edge-right: 0px;
+      --ui-panel-available-width: 100%;
+      --ui-sheet-radius: var(--ui-popup-radius, var(--ui-panel-radius));
+      --ui-sheet-padding-left: calc(var(--ui-space-xl) + env(safe-area-inset-left, 0px));
+      --ui-sheet-padding-right: calc(var(--ui-space-xl) + env(safe-area-inset-right, 0px));
+
+      border-radius: var(--ui-overlay-frame-radius);
+
+      &:not([data-ui-overlay-positioner]) { padding: var(--ui-overlay-frame-padding); }
+      &[data-size="md"] { --ui-sheet-size: 30rem; }
+    }
+
+    &[data-side="bottom"] {
+      --ui-panel-edge-bottom: 0px;
+      --ui-overlay-frame-radius: var(--ui-sheet-radius) var(--ui-sheet-radius) 0 0;
+      --ui-overlay-frame-padding: var(--ui-space-xl) var(--ui-sheet-padding-right)
+        calc(var(--ui-space-xl) + env(safe-area-inset-bottom, 0px)) var(--ui-sheet-padding-left);
+    }
+
+    &[data-side="top"] {
+      --ui-panel-edge-top: 0px;
+      --ui-overlay-frame-radius: 0 0 var(--ui-sheet-radius) var(--ui-sheet-radius);
+      --ui-overlay-frame-padding: calc(var(--ui-space-xl) + env(safe-area-inset-top, 0px))
+        var(--ui-sheet-padding-right) var(--ui-space-xl) var(--ui-sheet-padding-left);
+    }
+
     &:is([data-side="left"], [data-side="right"]) {
       max-block-size: min(38rem, 80dvh, var(--ui-panel-available-height));
       margin-block: auto;
@@ -198,8 +226,9 @@
   }
 }
 
-:where(.ui-sheet-panel, .ui-sheet-panel .ui-overlay-panel-sections__header) > [data-part="handle"][data-scope="drawer"] {
+:where(.ui-sheet-panel, .ui-sheet-panel > .ui-overlay-part-frame > .ui-overlay-panel-sections) > [data-part="handle"][data-scope="drawer"] {
   display: grid;
+  flex: none;
   place-items: center;
   inline-size: 3rem;
   block-size: 1.5rem;
@@ -233,32 +262,51 @@
   }
 }
 
-:where(.ui-sheet-panel)[data-side="top"] [data-part="handle"][data-scope="drawer"] {
-  margin-block: var(--ui-space-sm) calc(-1 * var(--ui-space-sm));
-}
-
-:where(.ui-sheet-panel):is([data-side="left"], [data-side="right"]) [data-part="handle"][data-scope="drawer"] {
-  position: absolute;
-  inset-block-start: 50%;
-  inline-size: 1.5rem;
-  block-size: 3rem;
-  margin: 0;
-  translate: 0 -50%;
-
-  &::before {
-    inline-size: 0.5rem;
-    block-size: 1.5rem;
+:where(.ui-sheet-panel)[data-side="top"] {
+  > [data-part="handle"][data-scope="drawer"],
+  > .ui-overlay-part-frame > .ui-overlay-panel-sections > [data-part="handle"][data-scope="drawer"] {
+    order: 1;
+    margin-block: var(--ui-space-sm) calc(-1 * var(--ui-space-sm));
   }
 }
 
-:where(.ui-sheet-panel)[data-side="left"]:has([data-part="handle"][data-scope="drawer"]) {
-  --ui-overlay-frame-padding: var(--ui-space-xl) 2.5rem var(--ui-space-xl) var(--ui-space-xl);
-  & [data-part="handle"][data-scope="drawer"] { right: var(--ui-space-xs); }
+:where(.ui-sheet-panel):is([data-side="left"], [data-side="right"]) {
+  > [data-part="handle"][data-scope="drawer"],
+  > .ui-overlay-part-frame > .ui-overlay-panel-sections > [data-part="handle"][data-scope="drawer"] {
+    position: absolute;
+    inset-block-start: 50%;
+    inline-size: 1.5rem;
+    block-size: 3rem;
+    margin: 0;
+    translate: 0 -50%;
+
+    &::before {
+      inline-size: 0.5rem;
+      block-size: 1.5rem;
+    }
+  }
 }
 
-:where(.ui-sheet-panel)[data-side="right"]:has([data-part="handle"][data-scope="drawer"]) {
-  --ui-overlay-frame-padding: var(--ui-space-xl) var(--ui-space-xl) var(--ui-space-xl) 2.5rem;
-  & [data-part="handle"][data-scope="drawer"] { left: var(--ui-space-xs); }
+:where(.ui-sheet-panel)[data-side="left"] {
+  > .ui-overlay-part-frame:has(> .ui-overlay-panel-sections > [data-part="handle"][data-scope="drawer"]) {
+    --ui-overlay-frame-padding: var(--ui-space-xl) 2.5rem var(--ui-space-xl) var(--ui-space-xl);
+  }
+
+  > [data-part="handle"][data-scope="drawer"],
+  > .ui-overlay-part-frame > .ui-overlay-panel-sections > [data-part="handle"][data-scope="drawer"] {
+    right: var(--ui-space-xs);
+  }
+}
+
+:where(.ui-sheet-panel)[data-side="right"] {
+  > .ui-overlay-part-frame:has(> .ui-overlay-panel-sections > [data-part="handle"][data-scope="drawer"]) {
+    --ui-overlay-frame-padding: var(--ui-space-xl) var(--ui-space-xl) var(--ui-space-xl) 2.5rem;
+  }
+
+  > [data-part="handle"][data-scope="drawer"],
+  > .ui-overlay-part-frame > .ui-overlay-panel-sections > [data-part="handle"][data-scope="drawer"] {
+    left: var(--ui-space-xs);
+  }
 }
 
 .ui-toast-stack {
