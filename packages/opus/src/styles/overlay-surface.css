@@ -230,32 +230,43 @@
   display: grid;
   flex: none;
   place-items: center;
-  inline-size: 3rem;
-  block-size: 1.5rem;
-  margin: calc(-1 * var(--ui-space-sm)) auto var(--ui-space-sm);
-  border-radius: var(--ui-radius-sm);
+  inline-size: auto;
+  /* Extend the drag area into the existing padding and handle spacing. */
+  block-size: calc(1.5rem + 2 * var(--ui-space-sm));
+  margin: calc(-2 * var(--ui-space-sm)) calc(-1 * var(--ui-sheet-padding-right, 0px)) 0
+    calc(-1 * var(--ui-sheet-padding-left, 0px));
+  padding: 0 var(--ui-sheet-padding-right, 0px) 0 var(--ui-sheet-padding-left, 0px);
   background: transparent;
   color: var(--ui-color-text-muted);
   cursor: grab;
 
-  &::before {
-    inline-size: 1.5rem;
-    block-size: 0.5rem;
-    background: radial-gradient(circle, currentColor 1.5px, transparent 2px) center / 0.5rem 0.5rem;
+  &::before,
+  &::after {
+    grid-area: 1 / 1;
     pointer-events: none;
     content: "";
   }
 
-  @media (hover: hover) {
-    &:hover { background: var(--ui-color-surface-hover); }
-  }
-  &:active {
-    background: var(--ui-color-surface-active);
-    cursor: grabbing;
+  &::before {
+    inline-size: min(3rem, 100%);
+    block-size: 1.5rem;
+    border-radius: var(--ui-radius-sm);
   }
 
+  &::after {
+    inline-size: 1.5rem;
+    block-size: 0.5rem;
+    background: radial-gradient(circle, currentColor 1.5px, transparent 2px) center / 0.5rem 0.5rem;
+  }
+
+  @media (hover: hover) {
+    &:hover::before { background: var(--ui-color-surface-hover); }
+  }
+  &:active { cursor: grabbing; }
+  &:active::before { background: var(--ui-color-surface-active); }
+
   @media (forced-colors: active) {
-    &::before {
+    &::after {
       color: ButtonText;
       forced-color-adjust: none;
     }
@@ -266,7 +277,7 @@
   > [data-part="handle"][data-scope="drawer"],
   > .ui-overlay-part-frame > .ui-overlay-panel-sections > [data-part="handle"][data-scope="drawer"] {
     order: 1;
-    margin-block: var(--ui-space-sm) calc(-1 * var(--ui-space-sm));
+    margin-block: 0 calc(-2 * var(--ui-space-sm));
   }
 }
 
@@ -276,11 +287,17 @@
     position: absolute;
     inset-block-start: 50%;
     inline-size: 1.5rem;
-    block-size: 3rem;
+    block-size: min(6rem, 100%);
     margin: 0;
+    padding: 0;
     translate: 0 -50%;
 
     &::before {
+      inline-size: 1.5rem;
+      block-size: min(3rem, 100%);
+    }
+
+    &::after {
       inline-size: 0.5rem;
       block-size: 1.5rem;
     }
