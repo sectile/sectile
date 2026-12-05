@@ -23,6 +23,7 @@ const brandWordmark = `${baseURL}connextable-ui-wordmark.png`;
 const documentContent = useTemplateRef<HTMLElement>("documentContent");
 const sidebar = useTemplateRef<InstanceType<typeof UIDashboardSidebar>>("sidebar");
 const navbar = useTemplateRef<InstanceType<typeof UIDashboardNavbar>>("navbar");
+const sidebarToggleTarget = useTemplateRef<HTMLSpanElement>("sidebarToggleTarget");
 const appearance = ref<DocsAppearance>({ ...defaultDocsAppearance });
 const theme = computed(() => docsTheme(appearance.value));
 const { sidebarCollapsed } = useDocsPreferences(baseURL);
@@ -126,7 +127,8 @@ onMounted(() => { mounted.value = true; });
     class="playground-dashboard" :data-docs-sidebar="appearance.sidebar"
     :style="sidebarHeight === undefined ? undefined : { '--playground-sidebar-height': `${sidebarHeight}px` }">
     <template #sidebar>
-      <UIDashboardSidebar id="docs-section-sidebar" ref="sidebar" label="문서 탐색" class="docs-section-sidebar">
+      <UIDashboardSidebar id="docs-section-sidebar" ref="sidebar" label="문서 탐색" class="docs-section-sidebar"
+        :toggle-target="sidebarToggleTarget" :toggle-button-style="docsHeaderButton">
         <template #header>
           <UIAnchor class="playground-brand" to="/">
             <img class="playground-brand__wordmark" :src="brandWordmark" alt="Connextable UI" width="960" height="102" />
@@ -148,9 +150,11 @@ onMounted(() => { mounted.value = true; });
       <template #header>
         <UIDashboardNavbar ref="navbar" class="playground-navbar">
           <template #leading>
-            <UIButton class="playground-sidebar-toggle" v-bind="docsHeaderButton" layout="neutral-icon"
-              :icon="sidebarCollapsed ? PanelLeftOpen : PanelLeftClose" :label="sidebarToggleLabel" :title="sidebarToggleLabel"
-              :aria-expanded="!sidebarCollapsed" aria-controls="docs-section-sidebar" @click="sidebarCollapsed = !sidebarCollapsed" />
+            <span ref="sidebarToggleTarget" class="playground-sidebar-toggle">
+              <UIButton v-if="!sidebarToggleTarget" v-bind="docsHeaderButton" layout="neutral-icon"
+                :icon="sidebarCollapsed ? PanelLeftOpen : PanelLeftClose" :label="sidebarToggleLabel" :title="sidebarToggleLabel"
+                :aria-expanded="!sidebarCollapsed" aria-controls="docs-section-sidebar" />
+            </span>
           </template>
           <nav aria-label="현재 위치" class="playground-location ui-control-text" data-ui-control-size="sm">
             <UIAnchor v-if="route.path !== section.path" :to="section.path">{{ section.title }}</UIAnchor>
@@ -332,6 +336,12 @@ body {
 
 .ui-dashboard__sidebar > .docs-section-sidebar .ui-dashboard-sidebar__collapse {
   display: none;
+}
+
+.playground-sidebar-toggle {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: var(--ui-control-height-small);
 }
 
 .docs-section-sidebar {

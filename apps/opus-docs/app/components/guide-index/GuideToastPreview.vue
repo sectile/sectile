@@ -8,7 +8,7 @@ const notices = [
 <template>
   <UIToastProvider :initial-toasts="notices" :default-duration-ms="null" :hotkey="false" :dismiss-on-escape="false">
     <UIToastViewport class="guide-toast-preview" label="작업 알림">
-      <UIToast v-for="notice in notices" :key="notice.id" :value="notice.id" />
+      <UIToast v-for="notice in notices" :key="notice.id" :value="notice.id" class="guide-toast-preview__item" />
     </UIToastViewport>
   </UIToastProvider>
 </template>
@@ -23,7 +23,7 @@ const notices = [
   block-size: auto;
 }
 
-.guide-toast-preview :deep([data-scope="toast"][data-part="root"]) {
+.guide-toast-preview__item {
   position: relative;
   inset: auto;
   transform: none;

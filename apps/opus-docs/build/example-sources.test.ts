@@ -8,6 +8,7 @@ import ts from "typescript";
 import { parse, type SFCDescriptor } from "vue/compiler-sfc";
 import { catalog } from "../app/data/catalog.ts";
 import { catalogExampleSourcePath, catalogGuides } from "../app/data/catalog-guides.ts";
+import { createDocsSearch } from "../app/data/docs-search.ts";
 import type { ExampleSourceFile } from "../app/utils/example-source-file.ts";
 import { highlightExampleCode } from "../app/utils/syntax-highlighting.ts";
 import { preparePlaygroundCodeHighlight, rememberPlaygroundCodeHighlight } from "../app/utils/playground-code-highlight.ts";
@@ -129,6 +130,62 @@ function previewFooterProblems(source: string, filename: string): string[] {
   }
   return problems;
 }
+
+const libraryWidgetRoles = new Set(["combobox", "listbox", "menu", "tree", "grid", "treegrid"]);
+
+function componentOwnershipProblems(source: string, filename: string): string[] {
+  const vue = filename.endsWith(".vue") ? parse(source, { filename, sourceMap: false }).descriptor : undefined;
+  const script = vue ? [vue.script?.content, vue.scriptSetup?.content].join("\n") : source;
+  const problems = [];
+  for (const { fileName } of ts.preProcessFile(script, true, true).importedFiles) {
+    if (fileName.endsWith("?example-source&raw")) continue;
+    if (/^(?:@sectile\/|@connextable\/ui\/(?:src|dist)\/)|(?:^|\/)packages\/ui\/src\//.test(fileName)) {
+      problems.push(`Use the package's public API instead of importing ${fileName}.`);
+    }
+  }
+  if (/\bquerySelector(?:All)?(?:<[^>]+>)?\(\s*["'](?:input|textarea)["']/.test(script)) {
+    problems.push("Use a public component ref or a ref on the input element you render.");
+  }
+  for (const element of elements(vue?.template?.ast?.children ?? [])) {
+    const manualWidget = element.props.some(prop => prop.type === 6
+      ? prop.name === "aria-activedescendant" || (prop.name === "role" && libraryWidgetRoles.has(prop.value?.content ?? ""))
+      : prop.name === "bind" && prop.arg?.type === 4 && (prop.arg.content === "aria-activedescendant"
+        || (prop.arg.content === "role" && prop.exp?.type === 4 && libraryWidgetRoles.has(prop.exp.content.slice(1, -1)))));
+    if (manualWidget) problems.push(`Use the public widget for the focus and selection markup at line ${element.loc.start.line}.`);
+  }
+  return problems;
+}
+
+test("ownership checks detect a locally rebuilt widget and private imports", () => {
+  const manual = `<template><UIInput :role="'combobox'" :aria-activedescendant="current" /></template>`;
+  assert.equal(componentOwnershipProblems(manual, "Manual.vue").length, 1);
+  assert.equal(componentOwnershipProblems('<template><div role="listbox" /></template>', "Manual.vue").length, 1);
+  assert.equal(componentOwnershipProblems('import { TextField } from "@sectile/vue/text";', "Manual.ts").length, 1);
+  assert.equal(componentOwnershipProblems('field.querySelector<HTMLInputElement>("input");', "Manual.ts").length, 1);
+  assert.deepEqual(componentOwnershipProblems('<template><UICommandPalette :groups="groups" /></template>', "Public.vue"), []);
+});
+
+test("documentation app and examples compose public interaction widgets", async () => {
+  const problems = [];
+  for (const path of ["app/", "examples/"]) {
+    const root = new URL(`../${path}`, import.meta.url);
+    for (const file of await readdir(root, { recursive: true })) {
+      if (!/\.(?:vue|ts)$/.test(file)) continue;
+      const source = await readFile(new URL(file, root), "utf8");
+      problems.push(...componentOwnershipProblems(source, file).map(problem => `${path}${file} — ${problem}`));
+    }
+  }
+  assert.deepEqual(problems, []);
+});
+
+test("documentation search accepts Korean initials and preserves component aliases", () => {
+  const tooltip = { path: "/components/tooltip", title: "도움말 표시", kind: "component" } as const;
+  const carousel = { path: "/components/carousel", title: "Carousel", kind: "component", parts: ["CarouselIndicator"] } as const;
+  const search = createDocsSearch([tooltip, carousel]);
+  assert.deepEqual(search("ㄷㅇㅁ").get("component"), [tooltip]);
+  assert.deepEqual(search("UI Carousel").get("component"), [carousel]);
+  assert.deepEqual(search("carousel indicator").get("component"), [carousel]);
+});
 
 async function copiedVue(url: URL) {
   const built = await highlightExamples().load.call({ addWatchFile() {} }, `${fileURLToPath(url)}?example-code&raw`);
