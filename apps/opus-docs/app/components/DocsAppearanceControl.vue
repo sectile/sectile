@@ -30,7 +30,7 @@ const appearanceGroups = ([
 <template>
   <UIPopover side="bottom" align="end">
     <UIPopoverTrigger as-child>
-      <UIButton v-bind="docsHeaderButton" :icon="SlidersHorizontal" label="문서 스타일">스타일</UIButton>
+      <UIButton v-bind="docsHeaderButton" layout="neutral-icon" :icon="SlidersHorizontal" label="문서 스타일" title="문서 스타일" />
     </UIPopoverTrigger>
     <UIPopoverPortal>
       <UIPopoverContent class="docs-appearance-panel ui-scrollbar">

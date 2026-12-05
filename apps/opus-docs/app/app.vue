@@ -163,6 +163,7 @@ onMounted(() => { mounted.value = true; });
           <template #trailing>
             <DocsSearch :guides="searchGuides" />
             <DocsAppearanceControl v-model="appearance" />
+            <DocsProjectLinks />
           </template>
         </UIDashboardNavbar>
       </template>
@@ -389,6 +390,14 @@ body {
 .playground-navbar {
   --ui-dashboard-navbar-height: var(--playground-navbar-size);
   --ui-dashboard-bar-padding-inline: var(--ui-space-sm);
+}
+
+.playground-navbar > .ui-dashboard-navbar__content {
+  flex-basis: 0;
+}
+
+.playground-navbar > .ui-dashboard-navbar__trailing {
+  justify-content: flex-end;
 }
 
 .playground-document:focus {
