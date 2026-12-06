@@ -112,6 +112,45 @@ test('waterfalls compute signed prefix balances and retain them in a narrowed vi
   assert.throws(() => update(data.slice(0, 2).map((row) => ({ ...row, delta: Number.MAX_VALUE }))), /finite/u);
 });
 
+test('explicit null breaks preserve disconnected runs, singleton identities and bounded envelopes', () => {
+  const input = (data, missing) => ({ coordinate: { kind: 'cartesian', axes }, layers: [
+    { id: 'broken', kind: 'line', missing, xAxis: 'x', yAxis: 'y', data },
+  ] });
+  const data = [
+    { id: 'leading', x: -1, y: null }, { id: 'start', x: 0, y: 3 }, { id: 'same-x', x: 0, y: 2 },
+    { id: 'crest', x: 1, y: 5 }, { id: 'left', x: 2, y: 3 }, { id: 'gap', x: 7, y: null }, { id: 'gap-2', x: 8, y: null },
+    { id: 'right', x: 14, y: 3 }, { id: 'finish', x: 16, y: 3 }, { id: 'gap-3', x: 17, y: null },
+    { id: 'singleton', x: 18, y: 4 }, { id: 'trailing', x: 20, y: null },
+  ];
+  const chart = createChartDefinition(input(data, 'break'));
+  assert.deepEqual(chart.model.identities, ['start', 'same-x', 'crest', 'left', 'right', 'finish', 'singleton']);
+  assert.deepEqual(chart.axes[0].domain, { kind: 'numeric', minimum: -1, maximum: 20 });
+  const viewport = { width: 600, height: 240 };
+  const frame = createChartProjection(chart, { viewport });
+  assert.deepEqual(frame.batches.map(({ type }) => type), ['polyline', 'point']);
+  assert.deepEqual([...frame.batches[0].offsets], [0, 4, 6]);
+  assert.deepEqual([...frame.batches[0].draw.endpoints], [0, 1, 1, 2, 2, 3, 4, 5]);
+  const [x, y] = frame.layout.axes;
+  for (const radius of [undefined, 4]) {
+    assert.deepEqual(hitTestChartProjection(frame, { x: x.scale.normalize(8), y: y.scale.normalize(3),
+      ...(radius === undefined ? {} : { radius }) }), []);
+  }
+  assert.equal(hitTestChartProjection(frame, { x: x.scale.normalize(18), y: y.scale.normalize(4), radius: .001 })[0].id, 'singleton');
+  const reduced = createChartProjection(chart, { viewport, maximumRepresentatives: 5 });
+  assert.deepEqual([...reduced.batches[0].offsets], [0, 2, 4]);
+  assert.equal(tryCreateChartProjection(chart, { viewport, maximumRepresentatives: 4 }).ok, false);
+  const view = createChartAxisViewState(chart.axes, [{ axisID: 'x', initial: { kind: 'continuous', minimum: 5, maximum: 11 } }]);
+  assert.deepEqual(createChartProjection(chart, { viewport, view }).batches, []);
+  const clippedView = createChartAxisViewState(chart.axes, [{ axisID: 'x', initial: { kind: 'continuous', minimum: 0.5, maximum: 1.5 } }]);
+  const clipped = createChartProjection(chart, { viewport, view: clippedView });
+  const draw = clipped.batches[0].draw.segments;
+  assert.equal(draw[0], clipped.layout.plot.x);
+  assert.equal(draw[6], clipped.layout.plot.x + clipped.layout.plot.width);
+  assert.throws(() => createChartDefinition(input(data)), /finite/u);
+  const empty = createChartDefinition(input([{ id: 'null', x: 4, y: null }], 'break'));
+  assert.deepEqual(createChartProjection(empty, { viewport }).batches, []);
+});
+
 function projectionTypedArrays(projection) {
   const output = new Map();
   for (let index = 0; index < projection.batches.length; index += 1) {

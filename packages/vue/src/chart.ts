@@ -810,6 +810,11 @@ export interface ChartScatterProps<Datum = unknown, ID extends StableID = Stable
   readonly projection?: 'raw' | 'density';
 }
 
+export interface ChartLineProps<Datum = unknown, ID extends StableID = StableID> extends Omit<ChartCartesianLayerProps<Datum, ID>, 'getY'> {
+  readonly getY?: ChartAccessor<Datum, ChartAxisInputValue | null>;
+  readonly missing?: 'break';
+}
+
 export interface ChartBarProps<Datum = unknown, ID extends StableID = StableID> extends ChartCartesianLayerProps<Datum, ID> {
   readonly orientation?: 'vertical' | 'horizontal';
   readonly placement?: ChartBarPlacement;
@@ -851,8 +856,8 @@ export interface ChartDonutProps<Datum = unknown, ID extends StableID = StableID
 type ChartSemanticPublicProps<Props> = Props & VNodeProps & AllowedComponentProps & ComponentCustomProps;
 
 export interface ChartLineComponent {
-  new <Datum = unknown, ID extends StableID = StableID>(props: ChartSemanticPublicProps<ChartCartesianLayerProps<Datum, ID>>): {
-    $props: ChartCartesianLayerProps<Datum, ID>;
+  new <Datum = unknown, ID extends StableID = StableID>(props: ChartSemanticPublicProps<ChartLineProps<Datum, ID>>): {
+    $props: ChartLineProps<Datum, ID>;
   };
 }
 
@@ -927,7 +932,9 @@ function layerComponent(kind: ChartLayerDefinition['kind'], extraProps: Record<s
   });
 }
 
-export const ChartLine = layerComponent('line') as unknown as ChartLineComponent;
+export const ChartLine = layerComponent('line', {
+  missing: { type: String as PropType<'break'>, default: undefined },
+}) as unknown as ChartLineComponent;
 export const ChartScatter = layerComponent('scatter', {
   projection: { type: String as PropType<'raw' | 'density'>, default: 'raw' },
 }) as unknown as ChartScatterComponent;
@@ -970,7 +977,7 @@ export const ChartDonut = layerComponent('donut', {
 function layerDefinition(props: Record<string, unknown>, kind: ChartLayerDefinition['kind']): object {
   return defined({
     kind, id: props['id'], data: props['data'], getId: props['getId'], label: props['label'],
-    xAxis: props['xAxis'], yAxis: props['yAxis'], getX: props['getX'], getY: props['getY'],
+    xAxis: props['xAxis'], yAxis: props['yAxis'], getX: props['getX'], getY: props['getY'], missing: props['missing'],
     projection: props['projection'], orientation: props['orientation'], placement: props['placement'], getValue: props['getValue'],
     getStart: props['getStart'], getEnd: props['getEnd'], getLane: props['getLane'],
     openingValue: props['openingValue'], getCategory: props['getCategory'], getRole: props['getRole'], getDelta: props['getDelta'],

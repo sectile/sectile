@@ -238,6 +238,24 @@ test('renderers share mixed screen and data order and retain parts within a laye
   assert.equal(webgl2.getDiagnostics().liveResources, 0);
 });
 
+test('screen line segments draw disconnected spans in both backends', () => {
+  const frame = projection();
+  frame.batches = [{ type: 'polyline', layerIndex: 0, hit: 'segment', positions: new Float32Array([0, 0, 10, 10, 30, 30, 40, 40]),
+    offsets: new Uint32Array([0, 2, 4]), identityIndices: new Uint32Array([0, 1, 2, 3]),
+    draw: { segments: new Float32Array([5, 5, 10, 10, 30, 30, 40, 40]), endpoints: new Uint32Array([0, 1, 2, 3]) } }];
+  frame.dataBatches = [];
+  const canvas = fixture();
+  const canvas2d = createChartRenderer(canvas.canvas, { mode: 'canvas2d' });
+  canvas2d.render(frame);
+  assert.deepEqual(canvas.calls.filter(([name]) => name === 'moveTo' || name === 'lineTo'),
+    [['moveTo', 5, 5], ['lineTo', 10, 10], ['moveTo', 30, 30], ['lineTo', 40, 40]]);
+  const webgl = webglFixture();
+  const webgl2 = createChartRenderer(webgl.canvas, { mode: 'webgl2' });
+  webgl2.render(frame);
+  assert.deepEqual(webgl.calls.filter(([name]) => name === 'drawArraysInstanced'), [['drawArraysInstanced', 16, 0, 6, 2]]);
+  canvas2d.disconnect(); webgl2.disconnect();
+});
+
 test('renderer style updates preserve immutable fallback paint and retained geometry', () => {
   for (const [mode, make] of [['canvas2d', fixture], ['webgl2', webglFixture]]) {
     const { calls, canvas } = make(), renderer = createChartRenderer(canvas, { mode }), frame = projection();

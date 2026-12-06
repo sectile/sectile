@@ -173,6 +173,23 @@ function drawScreenBatch(
       context.fill();
     }
   } else if (batch.type === 'polyline') {
+    if (batch.draw !== undefined) {
+      const { segments, colors } = batch.draw;
+      let paint: string | undefined;
+      for (let offset = 0; offset < segments.length; offset += 4) {
+        const next = colorAt(colors, offset / 4, fallback);
+        if (paint !== next) {
+          if (paint !== undefined) context.stroke();
+          context.strokeStyle = next;
+          context.beginPath();
+          paint = next;
+        }
+        context.moveTo(segments[offset] as number, segments[offset + 1] as number);
+        context.lineTo(segments[offset + 2] as number, segments[offset + 3] as number);
+      }
+      if (paint !== undefined) context.stroke();
+      return;
+    }
     for (let line = 0; line + 1 < batch.offsets.length; line += 1) {
       const start = batch.offsets[line] as number;
       const end = batch.offsets[line + 1] as number;
@@ -247,7 +264,8 @@ function geometryBytes(geometry: ChartDataGeometry): number {
 function batchBytes(batch: ChartProjectionBatch): number {
   const colors = batch.colors?.byteLength ?? 0;
   if (batch.type === 'point') return batch.positions.byteLength + colors;
-  if (batch.type === 'polyline') return batch.positions.byteLength + batch.offsets.byteLength + colors;
+  if (batch.type === 'polyline') return batch.positions.byteLength + batch.offsets.byteLength + colors
+    + (batch.draw === undefined ? 0 : batch.draw.segments.byteLength + batch.draw.endpoints.byteLength + (batch.draw.colors?.byteLength ?? 0));
   if (batch.type === 'rectangle') return batch.rectangles.byteLength + colors;
   if (batch.type === 'cell') return batch.cells.byteLength + colors;
   return batch.arcs.byteLength + colors;

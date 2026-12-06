@@ -26,12 +26,15 @@ import {
   readPackedLayerValue,
   selectPackedAggregateFrontier,
   selectPackedOrderedEnvelope,
+  measurePackedLineRuns,
+  selectPackedLineRun,
   selectPackedVisibleIndices,
 } from '../model/layer-owner.js';
 import { type ChartModelData, getChartModelData, type PackedChartLayer } from '../model/store.js';
 import { chartFail, chartOK } from '../result.js';
 import type { StableID } from '@sectile/core';
 import { unwrap } from '@sectile/core/result';
+import { packClippedLineSegments } from './line-segments.js';
 
 export { DEFAULT_MAXIMUM_CHART_REPRESENTATIVES, MAXIMUM_CHART_REPRESENTATIVES } from './input.js';
 
@@ -52,12 +55,22 @@ export interface ChartPointBatch extends ChartProjectionPart {
 
 export interface ChartPolylineBatch extends ChartProjectionPart {
   readonly type: 'polyline';
+  readonly hit?: 'segment';
   readonly positions: Float32Array;
   readonly offsets: Uint32Array;
+  readonly draw?: ChartPolylineDraw;
   readonly identityIndices: Uint32Array;
   readonly colors?: Uint8Array;
   readonly representatives?: readonly ChartRepresentative[];
   readonly revision?: ChartBatchRevision;
+}
+
+export interface ChartPolylineDraw {
+  /** Screen segments packed as x1, y1, x2, y2. */
+  readonly segments: Float32Array;
+  /** Two indices into the batch's source positions for each segment. */
+  readonly endpoints: Uint32Array;
+  readonly colors?: Uint8Array;
 }
 
 export interface ChartRectangleBatch extends ChartProjectionPart {
@@ -285,6 +298,10 @@ function cloneProjectionBatch(
       ...batch,
       positions: cloneFloat32Array(batch.positions, state),
       offsets: cloneUint32Array(batch.offsets, state),
+      ...(batch.draw === undefined ? {} : { draw: Object.freeze({
+        segments: cloneFloat32Array(batch.draw.segments, state), endpoints: cloneUint32Array(batch.draw.endpoints, state),
+        ...(batch.draw.colors === undefined ? {} : { colors: cloneUint8Array(batch.draw.colors, state) }),
+      }) }),
       identityIndices: cloneUint32Array(batch.identityIndices, state),
       ...(batch.colors === undefined ? {} : { colors: cloneUint8Array(batch.colors, state) }),
     });
@@ -503,7 +520,7 @@ function tryCreateDefinitionProjection<ID extends StableID>(
     const availableQuota = demand.reducible ? baseQuota + carriedQuota : baseQuota;
     const quota = demand.reducible ? Math.min(demand.visibleDatums, availableQuota) : availableQuota;
     const projected = projectDefinitionLayer(
-      model, layer, semantics, index, quota, demand.visibleDatums, axisLayouts, input.viewport, transform,
+      model, layer, semantics, index, quota, demand, axisLayouts, input.viewport, transform,
     );
     if (!projected.ok) return projected;
     if (projected.value.dataBatch !== null) {
@@ -511,6 +528,7 @@ function tryCreateDefinitionProjection<ID extends StableID>(
       dataBatches.push(batches.length === dataBatches.length ? batch : Object.freeze({ ...batch, screenBatchIndex: batches.length }));
     }
     if (projected.value.batch !== null) batches.push(projected.value.batch);
+    for (const part of projected.value.parts ?? []) batches.push(part);
     representedDatums += projected.value.representedDatums;
     emittedPrimitives += projected.value.emittedPrimitives;
     aggregateRepresentatives += projected.value.aggregateRepresentatives;
@@ -558,6 +576,7 @@ interface DefinitionLayerDemand {
   readonly visibleDatums: number;
   readonly visitedIndexNodes: number;
   readonly reducible: boolean;
+  readonly lineRuns?: ReturnType<typeof measurePackedLineRuns>;
 }
 
 interface DefinitionRepresentativeQuotaPlan {
@@ -580,13 +599,16 @@ function planDefinitionRepresentativeQuotas<ID extends StableID>(
   for (let index = 0; index < layers.length; index += 1) {
     const semantics = semanticsLayers[index] as ResolvedChartLayer<ID>;
     const layer = layers[index] as PackedChartLayer<ID>;
-    const measured = measureDefinitionLayerDemand(layer, semantics, axes);
+    const measured = measureDefinitionLayerDemand(layer, semantics, axes, maximum);
     if (!measured.ok) return measured;
     demands.push(measured.value);
     visitedIndexNodes += measured.value.visitedIndexNodes;
     if (measured.value.reducible) {
-      reducibleDemands[index] = measured.value.visibleDatums;
-      reducibleDatums += measured.value.visibleDatums;
+      const required = measured.value.lineRuns?.minimumDatums ?? 0;
+      if (required > maximum - exactDatums) return exactCeiling(semantics.id, required, maximum - exactDatums);
+      exactDatums += required;
+      reducibleDemands[index] = measured.value.visibleDatums - required;
+      reducibleDatums += measured.value.visibleDatums - required;
       continue;
     }
     const remaining = maximum - exactDatums;
@@ -599,6 +621,7 @@ function planDefinitionRepresentativeQuotas<ID extends StableID>(
   for (let index = 0; index < demands.length; index += 1) {
     const demand = demands[index] as DefinitionLayerDemand;
     if (!demand.reducible) quotas[index] = demand.visibleDatums;
+    else quotas[index] = (quotas[index] as number) + (demand.lineRuns?.minimumDatums ?? 0);
   }
   return chartOK(Object.freeze({ demands: Object.freeze(demands), quotas, visitedIndexNodes }));
 }
@@ -607,6 +630,7 @@ function measureDefinitionLayerDemand<ID extends StableID>(
   layer: PackedChartLayer<ID>,
   semantics: ResolvedChartLayer<ID>,
   axes: ReadonlyMap<ID, ChartAxisLayout<ID>>,
+  maximum: number,
 ): ChartResult<DefinitionLayerDemand> {
   const reducible = semantics.kind === 'line' || semantics.projection !== 'exact';
   if (semantics.kind === 'pie' || semantics.kind === 'donut') {
@@ -622,6 +646,10 @@ function measureDefinitionLayerDemand<ID extends StableID>(
   if (xAxis === undefined || yAxis === undefined) return invalidProjection('Cartesian layer axes are unavailable in the plot layout.');
   if (semantics.kind === 'line') {
     const domain = geometryDomain(xAxis);
+    if (semantics.lineRuns !== undefined) {
+      const lineRuns = measurePackedLineRuns(layer.owner, semantics.lineRuns, domain.minimum, domain.maximum, maximum);
+      return chartOK({ visibleDatums: lineRuns.visibleDatums, visitedIndexNodes: lineRuns.visitedNodes, reducible, lineRuns });
+    }
     const measured = measurePackedOrderedVisibleDemand(layer.owner, domain.minimum, domain.maximum);
     return chartOK(Object.freeze({
       visibleDatums: measured.visibleDatums,
@@ -642,6 +670,7 @@ function measureDefinitionLayerDemand<ID extends StableID>(
 interface DefinitionLayerProjection {
   readonly batch: ChartProjectionBatch | null;
   readonly dataBatch: ChartDataBatch | null;
+  readonly parts?: readonly ChartProjectionBatch[];
   readonly representedDatums: number;
   readonly emittedPrimitives: number;
   readonly aggregateRepresentatives: number;
@@ -655,12 +684,13 @@ function projectDefinitionLayer<ID extends StableID>(
   semantics: ResolvedChartLayer<ID>,
   layerIndex: number,
   quota: number,
-  visibleDemand: number,
+  demand: DefinitionLayerDemand,
   axes: ReadonlyMap<ID, ChartAxisLayout<ID>>,
   viewport: ChartViewport,
   transform: ChartViewTransform,
 ): ChartResult<DefinitionLayerProjection> {
   const revision = batchRevision(layer, 0);
+  const visibleDemand = demand.visibleDatums;
   if (semantics.kind === 'pie' || semantics.kind === 'donut') {
     if (layer.index.kind !== 'radial') return invalidProjection('Radial layer index is unavailable.');
     if (layer.index.total === 0) return chartOK({ batch: null, dataBatch: null, representedDatums: 0, emittedPrimitives: 0, aggregateRepresentatives: 0, visitedIndexNodes: 1, revision });
@@ -678,6 +708,10 @@ function projectDefinitionLayer<ID extends StableID>(
   const yScale = geometryScale(yAxis);
   const cartesianBounds = cartesianSelectionBounds(xAxis, yAxis);
   if (semantics.kind === 'line') {
+    if (demand.lineRuns !== undefined) return projectLineRuns(model, layer, layerIndex, demand.lineRuns, quota, xScale, yScale, transform, {
+      x: xAxis.descriptor.range.start, y: yAxis.descriptor.range.end,
+      width: xAxis.descriptor.range.end - xAxis.descriptor.range.start, height: yAxis.descriptor.range.start - yAxis.descriptor.range.end,
+    });
     const domain = geometryDomain(xAxis);
     const selected = selectPackedOrderedEnvelope(layer.owner, domain.minimum, domain.maximum, Math.max(1, Math.floor(xAxis.descriptor.range.end - xAxis.descriptor.range.start)), quota);
     if (selected.indices.length === 0 && visibleDemand > 0) return exactCeiling(semantics.id, visibleDemand, quota);
@@ -733,6 +767,52 @@ function projectDefinitionLayer<ID extends StableID>(
   const exact = clip === undefined ? createExactProjectionBatch(model, layer, semantics, batch.value, revision)
     : { batch: decorateExactBatch(model, batch.value, revision, selected), dataBatch: null };
   return chartOK({ batch: exact.batch, dataBatch: exact.dataBatch, representedDatums: selected.length, emittedPrimitives: selected.length, aggregateRepresentatives: 0, visitedIndexNodes: visible.visitedNodes, revision });
+}
+
+function projectLineRuns<ID extends StableID>(
+  model: ChartModelState<ID>, layer: PackedChartLayer<ID>, layerIndex: number, planned: ReturnType<typeof measurePackedLineRuns>, quota: number,
+  xScale: ChartScale<number>, yScale: ChartScale<number>, transform: ChartViewTransform,
+  plot: { readonly x: number; readonly y: number; readonly width: number; readonly height: number },
+): ChartResult<DefinitionLayerProjection> {
+  if (planned.minimumDatums > quota) return exactCeiling(layer.id, planned.minimumDatums, quota);
+  const extras = Uint32Array.from(planned.runs, ({ start, end }) => Math.max(0, end - start - 2));
+  const extraBudgets = representativeDemandQuotas(extras, planned.visibleDatums - planned.minimumDatums, quota - planned.minimumDatums);
+  const singles: number[] = [];
+  const connected: number[] = [];
+  const offsets = [0];
+  let visitedIndexNodes = 0;
+  for (let index = 0; index < planned.runs.length; index++) {
+    const run = planned.runs[index];
+    if (run === undefined) continue;
+    if (run.end - run.start === 1) {
+      const y = projectedAxis(readPackedLayerValue(layer.owner, run.start, 1), yScale, transform.yScale, transform.yOffset);
+      if (y !== null && y >= plot.y && y <= plot.y + plot.height) singles.push(run.start);
+      continue;
+    }
+    const selected = selectPackedLineRun(layer.owner, run, 2 + (extraBudgets[index] as number));
+    for (const row of selected.indices) connected.push(row);
+    offsets.push(connected.length);
+    visitedIndexNodes += selected.visitedNodes;
+  }
+  const revision = batchRevision(layer, 0);
+  const parts: ChartProjectionBatch[] = [];
+  if (connected.length > 0) {
+    const points = projectPoints(layer, layerIndex, Uint32Array.from(connected), xScale, yScale, transform);
+    if (!points.ok) return points;
+    const positions = points.value.positions;
+    const runs = Uint32Array.from(offsets);
+    const line = decorateExactBatch(model, { ...points.value, type: 'polyline', hit: 'segment', positions, offsets: runs }, revision, positions);
+    const draw = packClippedLineSegments(positions, runs, plot, line.colors);
+    if (draw.segments.length > 0 && line.type === 'polyline') parts.push(Object.freeze({ ...line, draw }));
+  }
+  if (singles.length > 0) {
+    const points = projectPoints(layer, layerIndex, Uint32Array.from(singles), xScale, yScale, transform);
+    if (!points.ok) return points;
+    parts.push(decorateExactBatch(model, { ...points.value, part: 1 }, revision, points.value.positions));
+  }
+  const representedDatums = connected.length + singles.length;
+  return chartOK({ batch: null, dataBatch: null, parts, representedDatums, emittedPrimitives: representedDatums,
+    aggregateRepresentatives: 0, visitedIndexNodes, revision });
 }
 
 function cartesianSelectionBounds<ID extends StableID>(

@@ -397,6 +397,65 @@ export function measurePackedOrderedVisibleDemand(
   });
 }
 
+export interface PackedLineRun {
+  readonly start: number;
+  readonly end: number;
+}
+
+export function measurePackedLineRuns(
+  owner: PackedChartLayerOwner, offsets: Uint32Array, minimumX: number, maximumX: number, limit: number,
+): PackedVisibleDemand & { readonly runs: readonly PackedLineRun[]; readonly minimumDatums: number } {
+  const runs: PackedLineRun[] = [];
+  let visibleDatums = 0;
+  let minimumDatums = 0;
+  let visitedNodes = 0;
+  const lower = lowerBoundPackedX(owner, minimumX);
+  const upper = upperBoundPackedX(owner, maximumX);
+  visitedNodes += Math.ceil(Math.log2(Math.max(1, owner.size))) * 2;
+  let low = 0;
+  let high = offsets.length - 1;
+  while (low < high) {
+    visitedNodes++;
+    const middle = (low + high) >>> 1;
+    const last = (offsets[middle + 1] as number) - 1;
+    if (readPackedLayerValue(owner, last, 0) < minimumX) low = middle + 1;
+    else high = middle;
+  }
+  for (let run = low; run + 1 < offsets.length; run++) {
+    visitedNodes++;
+    const base = offsets[run] as number;
+    if (readPackedLayerValue(owner, base, 0) > maximumX) break;
+    const bound = offsets[run + 1] as number;
+    const start = Math.max(base, lower - 1);
+    const end = Math.min(bound, upper + 1);
+    if (end <= start) continue;
+    visibleDatums += end - start;
+    minimumDatums += Math.min(2, end - start);
+    if (minimumDatums > limit) break;
+    runs.push({ start, end });
+  }
+  return { runs, minimumDatums, visibleDatums, visitedNodes };
+}
+
+export function selectPackedLineRun(owner: PackedChartLayerOwner, run: PackedLineRun, quota: number): PackedOrderedEnvelopeSelection {
+  const { start, end } = run;
+  const visibleDatums = end - start;
+  if (visibleDatums <= quota) return { indices: Uint32Array.from({ length: visibleDatums }, (_, index) => start + index),
+    visitedNodes: 0, visibleDatums, aggregated: false };
+  if (quota < 4) return { indices: Uint32Array.of(start, end - 1), visitedNodes: 0, visibleDatums, aggregated: true };
+  const buckets = Math.floor(quota / 4);
+  const selected = new Set<number>();
+  let visitedNodes = 0;
+  for (let bucket = 0; bucket < buckets; bucket++) {
+    const from = start + Math.floor(bucket * visibleDatums / buckets);
+    const to = start + Math.floor((bucket + 1) * visibleDatums / buckets);
+    const aggregate = queryHierarchyRange(owner.index.hierarchy, from, to);
+    visitedNodes += aggregate.visitedNodes;
+    for (const index of [aggregate.first, aggregate.minimum, aggregate.maximum, aggregate.last]) if (index >= 0) selected.add(index);
+  }
+  return { indices: Uint32Array.from([...selected].sort((left, right) => left - right)), visitedNodes, visibleDatums, aggregated: true };
+}
+
 export function selectPackedAggregateFrontier(
   owner: PackedChartLayerOwner,
   maximumRepresentatives: number,

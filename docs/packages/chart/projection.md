@@ -29,6 +29,8 @@ if (!projection.ok) {
 
 A successful result contains batches of points, lines, rectangles, cells, or arcs. Its typed arrays are borrowed, read-only binary storage owned by the controller or an immutable layer cache. Do not modify them with indexed writes or `set()`, and do not transfer or otherwise detach their backing buffers. Eligible controller calls may return the same projection object, and separate projections may share data-space geometry buffers.
 
+When a line batch includes `draw`, paint its clipped `segments`. The `endpoints` array links both ends of each segment back to the batch's original positions and identities. A singleton run is a point batch.
+
 Use `cloneChartProjection` when a renderer, exporter, or debugger needs mutable binary storage:
 
 ```ts

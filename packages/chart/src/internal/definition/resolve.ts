@@ -118,6 +118,8 @@ function prepareChartDefinition<Datum, ID extends StableID>(
     pending.push(Object.freeze({ definition: layer, datums: collected.value }));
     datumCount += collected.value.length;
   }
+  const gaps = validateGapIdentities(pending);
+  if (!gaps.ok) return gaps;
   const bars = planBarLayers(pending.flatMap(({ definition, datums }) => definition.kind === 'bar' ? [{ definition, datums }] : []),
     normalizedLimits.value.maxIDCodeUnits, (axis, value) => {
       const contributors = contributions.get(axis);
@@ -161,6 +163,25 @@ function prepareChartDefinition<Datum, ID extends StableID>(
 function contributionValues(contributions: AxisContributions): readonly ChartAxisValue[] {
   if (contributions.categories !== null) return [...contributions.categories];
   return contributions.minimum === Number.POSITIVE_INFINITY ? [] : [contributions.minimum, contributions.maximum];
+}
+
+function validateGapIdentities<ID extends StableID>(layers: readonly PendingLayer<ID>[]): ChartResult<void> {
+  const gaps = new Set<ID>();
+  for (const layer of layers) {
+    if (layer.definition.kind !== 'line' || layer.definition.missing !== 'break') continue;
+    for (const datum of layer.datums) {
+      if (datum.y !== undefined) continue;
+      if (gaps.has(datum.id)) return chartFail('construction', 'chart-datum-duplicate', 'Chart datum identities must be globally unique.', { id: datum.id });
+      gaps.add(datum.id);
+    }
+  }
+  if (gaps.size === 0) return chartOK(undefined);
+  for (const layer of layers) for (const datum of layer.datums) {
+    if (gaps.has(datum.id) && (layer.definition.kind !== 'line' || datum.y !== undefined)) {
+      return chartFail('construction', 'chart-datum-duplicate', 'Chart datum identities must be globally unique.', { id: datum.id });
+    }
+  }
+  return chartOK(undefined);
 }
 
 function observe(contributions: AxisContributions, value: ChartAxisValue, heatmap = false): void {
@@ -342,6 +363,12 @@ function collectLayer<ID extends StableID>(
     return chartOK(Object.freeze(output));
   }
   const { getX, getY } = layer;
+  if (kind === 'line' && layer.missing !== undefined && layer.missing !== 'break') {
+    return invalidDefinition('Line missing values must use break mode.');
+  }
+  const allowGap = kind === 'line' && layer.missing === 'break';
+  const xSource = axisValueSource(getX, xAxis, 'x');
+  const ySource = axisValueSource(getY, yAxis, 'y');
   let valueSource;
   if (kind === 'heatmap') {
     const { getValue, valueField } = layer;
@@ -362,11 +389,15 @@ function collectLayer<ID extends StableID>(
     const datum = data[index];
     const id = tryResolveChartIdentity(datum, getId, maxIDCodeUnits);
     if (!id.ok) return id;
-    const x = resolveAxisValue(datum, getX, xAxis, 'x');
+    const x = tryResolveChartValue(datum, xSource);
     if (!x.ok) return x;
-    const y = resolveAxisValue(datum, getY, yAxis, 'y');
+    const y = allowGap ? tryResolveChartValue(datum, ySource, true) : tryResolveChartValue(datum, ySource);
     if (!y.ok) return y;
     observe(xValues, x.value, kind === 'heatmap');
+    if (y.value === null) {
+      output.push(Object.freeze({ id: id.value, x: x.value }));
+      continue;
+    }
     observe(yValues, y.value, kind === 'heatmap');
     if (valueSource !== undefined) {
       const value = tryResolveChartValue(datum, valueSource);
@@ -379,7 +410,7 @@ function collectLayer<ID extends StableID>(
 
 function datumColumns<ID extends StableID>(layer: PendingLayer<ID>, axes: ReadonlyMap<ID, ResolvedChartAxis<ID>>): ChartDatumColumns {
   const { kind } = layer.definition;
-  const { datums } = layer;
+  const datums = kind === 'line' && layer.definition.missing === 'break' ? layer.datums.filter((datum) => datum.y !== undefined) : layer.datums;
   if (kind === 'pie' || kind === 'donut') return { kind, value: Float64Array.from(datums, (datum) => datum.value as number) };
   const axisColumn = (axis: ID, key: 'x' | 'y'): ArrayLike<ChartAxisValue> => axes.get(axis)?.scale === 'categorical'
     ? datums.map((datum) => datum[key] as ChartAxisValue) : Float64Array.from(datums, (datum) => datum[key] as number);
@@ -396,19 +427,18 @@ function datumColumns<ID extends StableID>(layer: PendingLayer<ID>, axes: Readon
   };
 }
 
-function resolveAxisValue<ID extends StableID>(
-  datum: unknown,
+function axisValueSource<ID extends StableID>(
   layerAccessor: ((datum: unknown) => unknown) | undefined,
   axis: NormalizedChartAxisDefinition<unknown, ID>,
   canonicalField: 'x' | 'y',
-): ChartResult<ChartAxisValue> {
+) {
   const getValue = layerAccessor ?? axis.getValue;
-  return tryResolveChartValue(datum, {
+  return {
     ...(getValue === undefined ? {} : { getValue: getValue as (datum: unknown) => ChartAxisValue }),
     ...(getValue !== undefined || axis.field === undefined ? {} : { field: axis.field }),
     canonicalField,
     kind: axis.scale === 'temporal' ? 'temporal' : axis.scale === 'categorical' ? 'categorical' : 'numeric',
-  });
+  } as const;
 }
 
 function compileLayer<ID extends StableID>(
@@ -436,6 +466,7 @@ function compileLayer<ID extends StableID>(
   if (definition.kind === 'interval') return compileCategoricalRanges(pending, yAxis, false, (datum) => [datum.x as number, datum.end as number]);
   if (definition.kind === 'waterfall') return compileCategoricalRanges(pending, xAxis, true, (datum) => [datum.start as number, datum.end as number]);
   if (definition.kind === 'heatmap') return compileHeatmap(pending, xAxis, yAxis);
+  if (definition.kind === 'line' && definition.missing === 'break') return compileLineRuns(pending, xAxis, yAxis);
   const data = pending.datums.map((datum) => Object.freeze({
     id: datum.id,
     x: geometryValue(datum.x as ChartAxisValue, xAxis),
@@ -447,6 +478,29 @@ function compileLayer<ID extends StableID>(
     model: Object.freeze({ id: definition.id, profile, data: Object.freeze(data) }) as ChartLayer<ID>,
     layer: resolvedLayer(definition, profile, definition.kind === 'scatter' && definition.projection === 'density' ? 'density' : 'exact'),
   });
+}
+
+function compileLineRuns<ID extends StableID>(
+  pending: PendingLayer<ID>, xAxis: ResolvedChartAxis<ID>, yAxis: ResolvedChartAxis<ID>,
+): ChartResult<{ readonly model: ChartLayer<ID>; readonly layer: ResolvedChartLayer<ID> }> {
+  const data: Array<{ readonly id: ID; readonly x: number; readonly y: number }> = [];
+  const offsets = [0];
+  let previous = Number.NEGATIVE_INFINITY;
+  for (const datum of pending.datums) {
+    const x = geometryValue(datum.x as ChartAxisValue, xAxis);
+    if (x === null || x < previous) return invalidDefinition('Line observations and gaps must have nondecreasing X coordinates.');
+    previous = x;
+    if (datum.y === undefined) {
+      if (offsets.at(-1) !== data.length) offsets.push(data.length);
+      continue;
+    }
+    const y = geometryValue(datum.y, yAxis);
+    if (y === null) return invalidDefinition('Line values fall outside their declared category domain.');
+    data.push(Object.freeze({ id: datum.id, x, y }));
+  }
+  if (offsets.at(-1) !== data.length) offsets.push(data.length);
+  return chartOK({ model: Object.freeze({ id: pending.definition.id, profile: 'ordered-series', data: Object.freeze(data) }),
+    layer: Object.freeze({ ...resolvedLayer(pending.definition, 'ordered-series', 'exact'), lineRuns: Uint32Array.from(offsets) }) });
 }
 
 function compileBar<ID extends StableID>(
@@ -637,6 +691,7 @@ function sameDefinitionMetadata<ID extends StableID>(
     if (a.id !== b.id || a.kind !== b.kind || a.profile !== b.profile || a.label !== b.label
       || a.xAxis !== b.xAxis || a.yAxis !== b.yAxis || a.projection !== b.projection || a.reduction !== b.reduction
       || !sameBarPlacement(a.barPlacement, b.barPlacement)
+      || !sameNumbers(a.lineRuns, b.lineRuns)
       || !sameNumbers(a.heatmap?.xEdges, b.heatmap?.xEdges) || !sameNumbers(a.heatmap?.yEdges, b.heatmap?.yEdges)) return false;
   }
   return true;
@@ -655,7 +710,7 @@ function sameAxisDomain(left: ResolvedChartAxis['domain'], right: ResolvedChartA
     && left.minimum === right.minimum && left.maximum === right.maximum;
 }
 
-function sameNumbers(left: Float64Array | undefined, right: Float64Array | undefined): boolean {
+function sameNumbers(left: ArrayLike<number> | undefined, right: ArrayLike<number> | undefined): boolean {
   if (left === right) return true;
   if (left === undefined || right === undefined || left.length !== right.length) return false;
   for (let index = 0; index < left.length; index += 1) if (!Object.is(left[index], right[index])) return false;

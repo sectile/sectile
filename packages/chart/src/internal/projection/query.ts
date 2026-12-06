@@ -119,6 +119,7 @@ type MutableHit<ID extends StableID> = ChartHit<ID>;
 const POINT_KIND_MASK = 1 << 0;
 
 const AREA_KIND_MASK = (1 << 2) | (1 << 3) | (1 << 4);
+const SEGMENT_KIND_MASK = 1 << 5;
 
 interface MutableDiagnostics {
   visitedIndexNodes: number;
@@ -185,6 +186,10 @@ function automaticHits<ID extends StableID>(
   const hits = createHitCollector(projection, maximumHits, diagnostics);
   if (index.root >= 0) queryNode(projection, index, index.root, x, y, 0, AREA_KIND_MASK, hits, diagnostics);
   if (hits.candidates.length > 0) return finalizeHits(hits);
+  if (((index.nodes[index.root]?.kindMask ?? 0) & SEGMENT_KIND_MASK) !== 0) {
+    queryNode(projection, index, index.root, x, y, nearestRadius, SEGMENT_KIND_MASK, hits, diagnostics);
+  }
+  if (hits.candidates.length > 0) return finalizeHits(hits);
 
   nearestPolylineHits(projection, x, y, hits, diagnostics);
   if (hits.candidates.length > 0) return finalizeHits(hits);
@@ -204,7 +209,7 @@ function nearestPolylineHits<ID extends StableID>(
 ): void {
   for (let batchIndex = 0; batchIndex < projection.batches.length; batchIndex += 1) {
     const batch = projection.batches[batchIndex] as ChartProjectionBatch;
-    if (batch.type !== 'polyline' || batch.identityIndices.length === 0) continue;
+    if (batch.type !== 'polyline' || batch.hit === 'segment' || batch.identityIndices.length === 0) continue;
     if (diagnostics !== null) diagnostics.searchedPartitions += 1;
     const count = batch.identityIndices.length;
     const insertion = lowerBoundPosition(batch.positions, count, x);
@@ -344,9 +349,7 @@ function hasPublicHit<ID extends StableID>(
   projection: ChartProjection<ID>, batchIndex: number, primitiveIndex: number, endpoint: 0 | 1,
 ): boolean {
   const batch = projection.batches[batchIndex] as ChartProjectionBatch;
-  const representativeIndex = batch.type === 'polyline'
-    ? Math.min(batch.identityIndices.length - 1, primitiveIndex + endpoint)
-    : primitiveIndex;
+  const representativeIndex = hitRepresentativeIndex(batch, primitiveIndex, endpoint);
   if (batch.representatives?.[representativeIndex] !== undefined) return true;
   return projection.identities[identityFor(batch, primitiveIndex, endpoint)] !== undefined;
 }
@@ -406,9 +409,7 @@ function hitFor<ID extends StableID>(
   endpoint: 0 | 1, distanceSquared: number,
 ): MutableHit<ID> | null {
   const batch = projection.batches[batchIndex] as ChartProjectionBatch;
-  const representativeIndex = batch.type === 'polyline'
-    ? Math.min(batch.identityIndices.length - 1, primitiveIndex + endpoint)
-    : primitiveIndex;
+  const representativeIndex = hitRepresentativeIndex(batch, primitiveIndex, endpoint);
   const representative = batch.representatives?.[representativeIndex];
   if (representative?.kind === 'aggregate') {
     return { kind: 'aggregate', representative, layerIndex: batch.layerIndex, batchIndex, primitiveIndex, distanceSquared };
@@ -504,12 +505,13 @@ function exactHit(
     return distanceSquared <= maximumDistance ? { distanceSquared, endpoint: 0 } : null;
   }
   if (batch.type === 'polyline') {
-    const offset = primitive * 2;
-    const next = Math.min(offset + 2, batch.positions.length - 2);
+    const positions = batch.draw?.segments ?? batch.positions;
+    const offset = primitive * (batch.draw === undefined ? 2 : 4);
+    const next = Math.min(offset + 2, positions.length - 2);
     return segmentDistance(
       x, y,
-      batch.positions[offset] as number, batch.positions[offset + 1] as number,
-      batch.positions[next] as number, batch.positions[next + 1] as number,
+      positions[offset] as number, positions[offset + 1] as number,
+      positions[next] as number, positions[next + 1] as number,
       maximumDistance,
     );
   }
@@ -558,9 +560,13 @@ function rectangleDistance(
 }
 
 function identityFor(batch: ChartProjectionBatch, primitive: number, endpoint: 0 | 1): number {
+  return batch.identityIndices[hitRepresentativeIndex(batch, primitive, endpoint)] as number;
+}
+
+function hitRepresentativeIndex(batch: ChartProjectionBatch, primitive: number, endpoint: 0 | 1): number {
   return batch.type === 'polyline'
-    ? (batch.identityIndices[Math.min(batch.identityIndices.length - 1, primitive + endpoint)] as number)
-    : (batch.identityIndices[primitive] as number);
+    ? batch.draw?.endpoints[primitive * 2 + endpoint] ?? Math.min(batch.identityIndices.length - 1, primitive + endpoint)
+    : primitive;
 }
 
 function intersects(node: QueryNode, x: number, y: number, radius: number): boolean {

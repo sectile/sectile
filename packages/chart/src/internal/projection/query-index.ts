@@ -49,7 +49,7 @@ function buildProjectionQueryIndex(projection: ChartProjection): ProjectionQuery
     const batch = projection.batches[batchIndex] as ChartProjectionBatch;
     const batchCount = batchPrimitiveCount(batch);
     const barAxis = batch.type === 'rectangle' ? batch.hit : undefined;
-    for (let primitiveIndex = 0; primitiveIndex < batchCount; primitiveIndex += 1) {
+    const append = (primitiveIndex: number): void => {
       writePrimitiveBounds(batch, primitiveIndex, bounds, cursor * 4);
       batchIndices[cursor] = batchIndex;
       primitiveIndices[cursor] = primitiveIndex;
@@ -57,6 +57,14 @@ function buildProjectionQueryIndex(projection: ChartProjection): ProjectionQuery
       if (barAxis === 'category-x') verticalBars.push(cursor);
       else if (barAxis === 'category-y') horizontalBars.push(cursor);
       cursor += 1;
+    };
+    if (batch.type === 'polyline' && batch.draw === undefined && (batch.hit === 'segment' || batch.offsets.length > 2)) {
+      for (let run = 0; run + 1 < batch.offsets.length; run++) {
+        const end = (batch.offsets[run + 1] as number) - 1;
+        for (let primitive = batch.offsets[run] as number; primitive < end; primitive++) append(primitive);
+      }
+    } else {
+      for (let primitive = 0; primitive < batchCount; primitive++) append(primitive);
     }
   }
   const sortable = Array.from({ length: count }, (_, index) => index);
@@ -118,13 +126,19 @@ function primitiveCount(batches: readonly ChartProjectionBatch[]): number {
 
 function batchPrimitiveCount(batch: ChartProjectionBatch): number {
   if (batch.type === 'point') return batch.identityIndices.length;
-  if (batch.type === 'polyline') return Math.max(1, batch.identityIndices.length - 1);
+  if (batch.type === 'polyline') {
+    if (batch.draw !== undefined) return batch.draw.segments.length / 4;
+    if (batch.hit !== 'segment' && batch.offsets.length <= 2) return Math.max(1, batch.identityIndices.length - 1);
+    let count = 0;
+    for (let run = 1; run < batch.offsets.length; run++) count += Math.max(0, (batch.offsets[run] as number) - (batch.offsets[run - 1] as number) - 1);
+    return count;
+  }
   return batch.identityIndices.length;
 }
 
 function kindOf(batch: ChartProjectionBatch): number {
   if (batch.type === 'point') return 0;
-  if (batch.type === 'polyline') return 1;
+  if (batch.type === 'polyline') return batch.hit === 'segment' ? 5 : 1;
   if (batch.type === 'rectangle') return 2;
   if (batch.type === 'cell') return 3;
   return 4;
@@ -137,12 +151,13 @@ function writePrimitiveBounds(batch: ChartProjectionBatch, primitive: number, ou
     const y = batch.positions[source + 1] as number;
     writeBounds(output, target, x, y, x, y);
   } else if (batch.type === 'polyline') {
-    const source = primitive * 2;
-    const next = Math.min(source + 2, batch.positions.length - 2);
-    const x1 = batch.positions[source] as number;
-    const y1 = batch.positions[source + 1] as number;
-    const x2 = batch.positions[next] as number;
-    const y2 = batch.positions[next + 1] as number;
+    const positions = batch.draw?.segments ?? batch.positions;
+    const source = primitive * (batch.draw === undefined ? 2 : 4);
+    const next = Math.min(source + 2, positions.length - 2);
+    const x1 = positions[source] as number;
+    const y1 = positions[source + 1] as number;
+    const x2 = positions[next] as number;
+    const y2 = positions[next + 1] as number;
     writeBounds(output, target, Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2));
   } else if (batch.type === 'rectangle') {
     const source = primitive * 4;

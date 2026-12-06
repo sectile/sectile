@@ -258,7 +258,8 @@ export class WebGL2ChartRenderer implements ChartRenderer {
       activeLayers.add(key);
       const retained = entry.kind === 'data'
         ? this.#retain(key, entry.batch.geometry, () => toFloat32(entry.batch), batch.colors)
-        : this.#retain(key, entry.batch, () => convertScreenBatch(entry.batch, projection), batch.colors);
+        : this.#retain(key, entry.batch, () => convertScreenBatch(entry.batch, projection),
+          entry.batch.type === 'polyline' && entry.batch.draw !== undefined ? entry.batch.draw.colors : batch.colors);
       uploadedBytes += retained.uploadedBytes;
       fullUploads += retained.fullUploads;
       partialUploads += retained.partialUploads;
@@ -377,7 +378,7 @@ export class WebGL2ChartRenderer implements ChartRenderer {
     const x = identityAxis(projection.viewport.width);
     const y = identityAxis(projection.viewport.height);
     if (batch.type === 'point') return this.#drawPoints(layer, layer.data.length / 2, projection, x, y);
-    if (batch.type === 'polyline') return this.#drawLines(layer, batch.offsets, projection, x, y);
+    if (batch.type === 'polyline') return this.#drawLines(layer, batch.offsets, projection, x, y, batch.draw !== undefined);
     if (batch.type === 'rectangle' || batch.type === 'cell') return this.#drawRectangles(layer, layer.data.length / 4, projection, x, y);
     return this.#drawArcs(layer, projection);
   }
@@ -400,12 +401,22 @@ export class WebGL2ChartRenderer implements ChartRenderer {
     projection: ChartProjection,
     x: AxisUniforms,
     y: AxisUniforms,
+    independent = false,
   ): number {
     const gl = this.#gl;
     gl.useProgram(this.#lineProgram);
     bindProjection(gl, this.#lineProgram, projection, x, y);
     bindCorners(gl, this.#lineProgram, this.#quadBuffer);
     gl.uniform1f(gl.getUniformLocation(this.#lineProgram, 'uLineWidth'), this.#style.lineWidth);
+    if (independent) {
+      if (layer.data.length === 0) return 0;
+      gl.bindBuffer(gl.ARRAY_BUFFER, layer.buffer);
+      bindFloatAttribute(gl, this.#lineProgram, 'aStart', 2, 1, 0, 16);
+      bindFloatAttribute(gl, this.#lineProgram, 'aEnd', 2, 1, 8, 16);
+      bindColors(gl, this.#lineProgram, layer, this.#style.color, 1);
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, layer.data.length / 4);
+      return 1;
+    }
     const spans = offsets ?? Uint32Array.of(0, layer.data.length / 2);
     let calls = 0;
     for (let index = 0; index + 1 < spans.length; index += 1) {
@@ -473,7 +484,8 @@ function toFloat32(batch: ChartDataBatch): Float32Array {
 }
 
 function convertScreenBatch(batch: ChartProjectionBatch, projection: ChartProjection): Float32Array {
-  if (batch.type === 'point' || batch.type === 'polyline') return batch.positions;
+  if (batch.type === 'point') return batch.positions;
+  if (batch.type === 'polyline') return batch.draw?.segments ?? batch.positions;
   if (batch.type === 'rectangle' || batch.type === 'cell') {
     const source = batch.type === 'rectangle' ? batch.rectangles : batch.cells;
     const stride = batch.type === 'rectangle' ? 4 : 5;
@@ -629,10 +641,10 @@ function bindViewport(gl: WebGL2RenderingContext, program: WebGLProgram, project
   gl.uniform2f(gl.getUniformLocation(program, 'uViewport'), projection.viewport.width, projection.viewport.height);
 }
 
-function bindFloatAttribute(gl: WebGL2RenderingContext, program: WebGLProgram, name: string, size: number, divisor: number, byteOffset = 0): void {
+function bindFloatAttribute(gl: WebGL2RenderingContext, program: WebGLProgram, name: string, size: number, divisor: number, byteOffset = 0, stride = size * 4): void {
   const location = gl.getAttribLocation(program, name);
   gl.enableVertexAttribArray(location);
-  gl.vertexAttribPointer(location, size, gl.FLOAT, false, size * 4, byteOffset);
+  gl.vertexAttribPointer(location, size, gl.FLOAT, false, stride, byteOffset);
   gl.vertexAttribDivisor(location, divisor);
 }
 

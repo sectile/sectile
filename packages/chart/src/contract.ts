@@ -120,8 +120,10 @@ interface ChartCartesianLayerDefinitionBase<Datum, ID extends StableID>
 }
 
 export interface ChartLineLayerDefinition<Datum = unknown, ID extends StableID = StableID>
-  extends ChartCartesianLayerDefinitionBase<Datum, ID> {
+  extends Omit<ChartCartesianLayerDefinitionBase<Datum, ID>, 'getY'> {
   readonly kind: 'line';
+  readonly missing?: 'break';
+  readonly getY?: ChartAccessor<Datum, ChartAxisInputValue | null>;
 }
 
 export interface ChartScatterLayerDefinition<Datum = unknown, ID extends StableID = StableID>
@@ -317,10 +319,17 @@ export function resolveChartValue<Datum>(
   return unwrap(tryResolveChartValue(datum, resolution));
 }
 
+type NullableChartValueResolution<Datum> = Omit<ChartValueResolution<Datum>, 'getValue'> & {
+  readonly getValue?: ChartAccessor<Datum, ChartAxisInputValue | null>;
+};
+
+export function tryResolveChartValue<Datum>(datum: Datum, resolution: ChartValueResolution<Datum>): ChartResult<ChartAxisValue>;
+export function tryResolveChartValue<Datum>(datum: Datum, resolution: NullableChartValueResolution<Datum>, allowNull: true): ChartResult<ChartAxisValue | null>;
 export function tryResolveChartValue<Datum>(
   datum: Datum,
-  resolution: ChartValueResolution<Datum>,
-): ChartResult<ChartAxisValue> {
+  resolution: NullableChartValueResolution<Datum>,
+  allowNull?: true,
+): ChartResult<ChartAxisValue | null> {
   if (resolution === null || typeof resolution !== 'object') return invalidAccessor('Chart value resolution must be an object.');
   let resolved: ChartResult<unknown>;
   if (resolution.getValue !== undefined) {
@@ -333,6 +342,7 @@ export function tryResolveChartValue<Datum>(
     resolved = readField(datum, resolution.canonicalField);
   }
   if (!resolved.ok) return resolved;
+  if (allowNull && resolved.value === null) return chartOK(null);
   if (resolution.kind === 'temporal') return tryNormalizeChartTemporalValue(resolved.value);
   if (resolution.kind === 'numeric') {
     return typeof resolved.value === 'number' && Number.isFinite(resolved.value)

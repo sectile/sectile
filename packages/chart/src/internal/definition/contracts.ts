@@ -29,6 +29,8 @@ export interface ResolvedChartLayer<ID extends StableID = StableID> {
   readonly projection: 'exact' | 'density' | 'heatmap-aggregate';
   readonly reduction?: ChartHeatmapReduction;
   readonly barPlacement?: ChartBarPlacement;
+  /** Compact boundaries between connected observations in an explicitly gapped line. */
+  readonly lineRuns?: Uint32Array;
   readonly heatmap?: ChartHeatmapGeometry;
 }
 

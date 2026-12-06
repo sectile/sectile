@@ -69,7 +69,7 @@ const view = ref<ChartViewState<ID> | null>(null);
       <ChartYAxis id="rate" side="right" label="Conversion" unit="percent" />
       <ChartGridLines />
       <ChartLine id="sales" :data="sales" x-axis="month" y-axis="revenue" label="Actual" />
-      <ChartLine id="conversion" :data="accountMonths" x-axis="month" y-axis="rate" :get-x="() => 1_000" :get-y="row => row.revenue / 2" />
+      <ChartLine id="conversion" :data="accountMonths" x-axis="month" y-axis="rate" missing="break" :get-x="() => 1_000" :get-y="row => row.revenue > 130 ? row.revenue / 2 : null" />
       <ChartScatter id="forecast" :data="forecast" x-axis="month" y-axis="revenue" projection="density" />
       <ChartHeatmap id="density" :data="density" x-axis="month" y-axis="revenue" />
       <ChartNavigation :axes="['month']" drag="pan" wheel="zoom" keyboard />

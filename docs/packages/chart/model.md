@@ -82,6 +82,8 @@ Use an `interval` layer with a temporal X axis and a categorical Y axis for a ti
 
 Use a `waterfall` layer or Vue `ChartWaterfall` to show how a balance changes. Supply `openingValue` and list the records in category order. Each `change` row supplies a signed `delta`. A `subtotal` or `total` row draws the running balance from zero. Panning into the middle of the chart preserves balances from the earlier rows.
 
+Use `missing: 'break'` on a line, or `missing="break"` on `ChartLine`, to show gaps for explicit `null` Y values. Keep those records in X order. Their X values contribute to the axis, while the drawn segments and keyboard navigation use the available observations.
+
 ## Replace the array when data changes
 
 Sectile watches the array reference, not every property on every record. Replace the array when a request or subscription returns new values.
