@@ -2292,8 +2292,8 @@ export const examples: readonly ExampleDefinition[] = [
   },
   {
     id: 'vue-chart-projected-svg', host: 'vue', area: 'chart', subject: 'Chart',
-    slug: 'projected-svg', title: 'Token-colored SVG drawing',
-    description: 'Switch between line, scatter, bar, heatmap, pie and donut projections, update a record, and draw public projected geometry with application-owned SVG and documentation colors.', focus: 'useChart, reactive definitions and application rendering',
+    slug: 'projected-svg', title: 'SVG drawing and reference guides',
+    description: 'Draw projected marks and add a delivery target and deployment window. Zoom and pan the line chart to see how the guides follow the visible axes.', focus: 'Public projection, reference guides and axis views',
     kind: 'behavior', fixture: 'chart', tags: ['useChart', 'projection', 'SVG', 'reactive data'], sourceOwner: 'vue',
     previewPath: './vue/chart/projected-svg/Preview.vue',
     code: [{ label: 'Vue', language: 'vue', path: './vue/chart/projected-svg/Preview.vue' }], related: [],

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, useId } from 'vue';
 import { useChart } from '@sectile/vue/chart';
 import type { ChartDefinition } from '@sectile/chart/definition';
 
@@ -11,6 +11,11 @@ type Shape =
   | { kind: 'arc'; path: string };
 const mode = ref<Mode>('line');
 const revised = ref(false);
+const clipID = useId();
+const day = 86_400_000;
+const monday = Date.UTC(2026, 10, 30);
+const deployment = { start: monday + 1.5 * day, end: monday + 2.75 * day };
+const target = 20;
 const deliveries = computed(() => [
   { id: 'mon', day: 1, label: 'Monday', count: 12 },
   { id: 'tue', day: 2, label: 'Tuesday', count: 18 },
@@ -48,9 +53,9 @@ const definition = computed<ChartDefinition<(typeof deliveries.value)[number], s
           : {
               id: 'day',
               orientation: 'x',
-              scale: 'linear',
-              field: 'day',
-              domain: { kind: 'numeric', minimum: 0.5, maximum: 5.5 },
+              scale: 'temporal',
+              getValue: (row) => monday + (row.day - 1) * day,
+              domain: { kind: 'temporal', minimum: monday - day / 2, maximum: monday + 4.5 * day },
             },
         mode.value === 'heatmap'
           ? {
@@ -81,7 +86,7 @@ const definition = computed<ChartDefinition<(typeof deliveries.value)[number], s
     ],
   };
 });
-const chart = useChart({ definition });
+const chart = useChart({ definition, viewCapabilities: () => mode.value === 'line' ? [{ axisID: 'day', minimumSpan: day }] : [] });
 const projection = computed(() => {
   // The snapshot invalidates drawing when the controller accepts a definition update.
   void chart.snapshot.value;
@@ -89,6 +94,26 @@ const projection = computed(() => {
     viewport: { width: 360, height: 220 },
     insets: { top: 16, right: 16, bottom: 16, left: 16 },
   });
+});
+const layout = computed(() => projection.value.ok ? projection.value.value.layout : undefined);
+const guides = computed(() => {
+  const current = layout.value;
+  if (current === undefined || mode.value !== 'line') return null;
+  const time = current.axes.find(({ axis }) => axis.id === 'day');
+  const count = current.axes.find(({ axis }) => axis.id === 'count');
+  if (time?.axis.domain.kind !== 'temporal' || count?.axis.domain.kind !== 'numeric') return null;
+  const { plot } = current;
+  const targetDomain = count.axis.domain;
+  const threshold = target >= targetDomain.minimum && target <= targetDomain.maximum ? count.scale.normalize(target) : null;
+  const start = Math.max(deployment.start, time.axis.domain.minimum);
+  const end = Math.min(deployment.end, time.axis.domain.maximum);
+  const x = start < end ? time.scale.normalize(start) : null;
+  const right = start < end ? time.scale.normalize(end) : null;
+  return {
+    plot,
+    threshold,
+    band: x === null || right === null ? null : { x, width: right - x, clipped: start !== deployment.start || end !== deployment.end },
+  };
 });
 const shapes = computed(() => {
   if (!projection.value.ok) return [];
@@ -169,23 +194,44 @@ const shapes = computed(() => {
       <button type="button" @click="revised = !revised">
         {{ revised ? 'Restore Wednesday' : 'Update Wednesday' }}
       </button>
+      <template v-if="mode === 'line'">
+        <button type="button" @click="chart.dispatch({ type: 'zoom-axis-view', axisID: 'day', factor: 4, anchor: 0.5 })">Zoom around Wednesday</button>
+        <button type="button" @click="chart.dispatch({ type: 'pan-axis-view', axisID: 'day', fraction: -1 })">Pan earlier</button>
+        <button type="button" @click="chart.dispatch({ type: 'reset-axis-view', axisID: 'day' })">Reset dates</button>
+      </template>
     </div>
     <svg viewBox="0 0 360 220" aria-hidden="true" focusable="false">
-      <template v-for="(shape, index) in shapes" :key="index">
-        <polyline v-if="shape.kind === 'line'" :points="shape.points" />
-        <circle v-else-if="shape.kind === 'point'" :cx="shape.x" :cy="shape.y" r="4" />
-        <rect
-          v-else-if="shape.kind === 'rectangle'"
-          :x="shape.x"
-          :y="shape.y"
-          :width="shape.width"
-          :height="shape.height"
-          :fill-opacity="shape.intensity"
-        />
-        <path v-else :d="shape.path" />
-      </template>
+      <defs v-if="layout"><clipPath :id="clipID"><rect v-bind="layout.plot" /></clipPath></defs>
+      <g v-if="guides?.band" data-deployment-band>
+        <rect :x="guides.band.x" :y="guides.plot.y" :width="guides.band.width" :height="guides.plot.height" fill-opacity="0.16" />
+        <text :x="guides.band.x + 3" :y="guides.plot.y + 13" fill="currentColor" font-size="10">Deployment</text>
+      </g>
+      <g v-if="guides && guides.threshold !== null" data-delivery-target>
+        <line :x1="guides.plot.x" :y1="guides.threshold" :x2="guides.plot.x + guides.plot.width" :y2="guides.threshold"
+          stroke="currentColor" stroke-dasharray="4 3" />
+        <text :x="guides.plot.x + 3" :y="guides.threshold - 4" fill="currentColor" font-size="10">SLA target</text>
+      </g>
+      <g :clip-path="layout ? `url(#${clipID})` : undefined">
+        <template v-for="(shape, index) in shapes" :key="index">
+          <polyline v-if="shape.kind === 'line'" :points="shape.points" />
+          <circle v-else-if="shape.kind === 'point'" :cx="shape.x" :cy="shape.y" r="4" />
+          <rect
+            v-else-if="shape.kind === 'rectangle'"
+            :x="shape.x"
+            :y="shape.y"
+            :width="shape.width"
+            :height="shape.height"
+            :fill-opacity="shape.intensity"
+          />
+          <path v-else :d="shape.path" />
+        </template>
+      </g>
     </svg>
     <p v-if="!projection.ok" role="alert">The chart could not be projected.</p>
+    <p v-if="guides" role="status">
+      SLA target is {{ target }} deliveries. The deployment ran from Tuesday at noon to Wednesday at 18:00 UTC.
+      {{ guides.band === null ? 'The deployment is outside the visible dates.' : guides.band.clipped ? 'Part of the deployment is visible.' : 'The whole deployment is visible.' }}
+    </p>
     <table>
       <caption>Weekday deliveries</caption>
       <thead>
@@ -204,8 +250,7 @@ const shapes = computed(() => {
     <p>
       Sectile projects the data; the application draws its borrowed geometry without modifying it.
       This SVG uses documentation color tokens. Heatmap intensity uses a fixed 0–30 scale, so
-      updating data does not rescale the other cells. The table supplies the exact values; chart
-      navigation and hit testing are not attached in this example.
+      updating data does not rescale the other cells. The table supplies the exact values.
     </p>
   </div>
 </template>

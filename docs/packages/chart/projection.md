@@ -76,6 +76,14 @@ Hits are ordered from nearest to farthest; a later layer wins a distance tie. On
 
 Sectile prepares its lookup structure on the first query. If the first hover must respond with no setup delay, call `prepareChartProjectionQueries(projection.value)` after a successful projection.
 
+## Draw reference lines and bands
+
+Use the current projection's `layout` for application-owned guides. Find each axis by ID and check its visible `axis.domain` before calling `scale.normalize`. A numeric axis returns a Y position for a threshold. A temporal axis returns X positions in CSS pixels for epoch-millisecond endpoints.
+
+For a deployment band, intersect its time range with the visible domain first. Draw from the normalized start to the normalized end across `layout.plot.height`. Omit an empty intersection and a threshold that falls outside its axis. Recompute guides after pan or zoom and pair the SVG with text that conveys the threshold and deployment dates.
+
+The [SVG drawing and reference guides example](/vue/chart/projected-svg) includes a delivery target and deployment band. Zoom around Wednesday to see the band clipped, then pan earlier to move it out of view.
+
 ## Supply a custom renderer only when needed
 
 Implement the public `ChartRenderer` interface when the built-in mark style is insufficient or you need another graphics API. Read only public batches and revision values so the renderer remains compatible with future releases. For ordinary axes, legends, accessible interaction, and Canvas drawing, use [DOM rendering](./dom) or [Vue composition](./vue).
