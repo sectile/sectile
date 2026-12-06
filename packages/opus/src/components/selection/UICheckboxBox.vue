@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { Check, Minus } from "@lucide/vue";
+import { choiceRecipe } from "../control-recipes";
+
+const { mark } = choiceRecipe();
 </script>
 
 <template>
@@ -7,8 +10,8 @@ import { Check, Minus } from "@lucide/vue";
     <slot name="control" />
     <span class="ui-checkbox__marks" aria-hidden="true">
       <slot>
-        <Check class="ui-checkbox__mark ui-checkbox__mark--checked" :stroke-width="3" />
-        <Minus class="ui-checkbox__mark ui-checkbox__mark--mixed" :stroke-width="3" />
+        <Check v-bind="mark" class="ui-checkbox__mark ui-checkbox__mark--checked" :stroke-width="3" />
+        <Minus v-bind="mark" class="ui-checkbox__mark ui-checkbox__mark--mixed" :stroke-width="3" />
       </slot>
     </span>
   </span>
@@ -76,11 +79,6 @@ import { Check, Minus } from "@lucide/vue";
 
 .ui-checkbox__mark {
   grid-area: 1 / 1;
-  opacity: 0;
-  scale: 0.65;
-  transition:
-    opacity var(--ui-motion-fast) var(--ui-ease-out),
-    scale var(--ui-motion-standard) var(--ui-ease-out);
 }
 
 :is(.ui-checkbox, [data-scope="checkbox-group"][data-part="item"], [data-scope="checkbox-tree"][data-part="item"])[aria-checked="true"] .ui-checkbox__mark--checked,

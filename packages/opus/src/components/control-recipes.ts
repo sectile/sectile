@@ -59,7 +59,7 @@ export const fieldRecipe = defineRecipe({
 });
 
 export const choiceRecipe = defineRecipe({
-  slots: { root: { class: "ui-choice" } },
+  slots: { root: { class: "ui-choice" }, mark: { class: "ui-choice__mark" } },
   variants: {
     size: controlSize,
     appearance: attributeVariants("root", ["data-variant"], ["plain", "outline", "card"]),

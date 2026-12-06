@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { RadioGroupItem, RadioGroupRoot, type RadioGroupItemSlotProps } from "@sectile/vue/radio-group";
 import { provideFormControlReset } from "@sectile/vue/form-boundary";
-import { useId } from "vue";
+import { computed, useId } from "vue";
 import { useControlValue } from "../control-model"
 import { definedControlAttrs, useInputState, type FormControlProps } from "../control-attrs";
 import { useSelectionOptions, type SelectionOption } from "./selection-options";
@@ -40,6 +40,7 @@ defineSlots<{
   optionLabel?(state: RadioGroupItemSlotProps & { option: RadioGroupOption }): unknown;
 }>();
 const id = useId();
+const recipe = computed(() => choiceRecipe({ appearance: variant, size }));
 const state = useInputState({ get disabled() { return disabled; }, get readonly() { return readonly; }, get required() { return required; } });
 const { values, disabledValues } = useSelectionOptions(() => options);
 const selection = useControlValue(
@@ -72,13 +73,15 @@ provideFormControlReset(selection.reset);
       <RadioGroupItem
         v-for="(option, index) in options"
         :key="option.value"
-        v-bind="choiceRecipe({ appearance: variant, size }).root"
+        v-bind="recipe.root"
         :value="option.value"
         :aria-labelledby="`${id}-${index}-label`"
         :aria-describedby="option.description ? `${id}-${index}-description` : undefined"
         v-slot="state"
       >
-        <span class="ui-radio-group__ring" aria-hidden="true" />
+        <span class="ui-radio-group__ring" aria-hidden="true">
+          <span v-bind="recipe.mark" class="ui-radio-group__dot" />
+        </span>
         <UIItemIcon v-if="option.icon" :icon="option.icon" />
         <span class="ui-choice__copy">
           <span :id="`${id}-${index}-label`" class="ui-choice__label">
@@ -128,6 +131,8 @@ provideFormControlReset(selection.reset);
   --ui-radio-ring-color: var(--ui-color-border-strong);
   --ui-radio-dot-color: var(--ui-color-accent);
 
+  display: grid;
+  place-items: center;
   flex: none;
   box-sizing: border-box;
   inline-size: 1.25rem;
@@ -135,13 +140,23 @@ provideFormControlReset(selection.reset);
   border: var(--ui-frame-border-width) solid var(--ui-radio-ring-color);
   border-radius: 50%;
   background-color: var(--ui-color-surface);
-  background-origin: border-box;
   transition: border-color var(--ui-motion-fast) var(--ui-ease-out);
+}
+
+.ui-radio-group__dot {
+  inline-size: 0.625rem;
+  block-size: 0.625rem;
+  border-radius: 50%;
+  background-color: var(--ui-radio-dot-color);
 }
 
 .ui-choice[aria-checked="true"] .ui-radio-group__ring {
   border-color: var(--ui-radio-dot-color);
-  background-image: radial-gradient(circle at center, var(--ui-radio-dot-color) 0.3rem, transparent 0.325rem);
+}
+
+.ui-choice[aria-checked="true"] .ui-radio-group__dot {
+  opacity: 1;
+  scale: 1;
 }
 
 @media (forced-colors: active) {

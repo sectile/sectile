@@ -43,6 +43,15 @@
   outline-offset: var(--ui-focus-ring-offset);
 }
 
+.ui-choice__mark {
+  opacity: 0;
+  scale: 0.65;
+  transform-origin: center;
+  transition:
+    opacity var(--ui-motion-fast) var(--ui-ease-out),
+    scale var(--ui-motion-standard) var(--ui-ease-out);
+}
+
 .ui-choice__copy {
   display: grid;
   gap: var(--ui-space-2xs);
