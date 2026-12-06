@@ -35,6 +35,7 @@ import { chartFail, chartOK } from '../result.js';
 import type { StableID } from '@sectile/core';
 import { unwrap } from '@sectile/core/result';
 import { packClippedLineSegments } from './line-segments.js';
+import { clipFilledQuadrilateral, FilledPathWriter, filledVertexLimit } from './filled-path.js';
 
 export { DEFAULT_MAXIMUM_CHART_REPRESENTATIVES, MAXIMUM_CHART_REPRESENTATIVES } from './input.js';
 
@@ -102,12 +103,30 @@ export interface ChartArcBatch extends ChartProjectionPart {
   readonly revision?: ChartBatchRevision;
 }
 
+export interface ChartPolygonBatch extends ChartProjectionPart {
+  readonly type: 'polygon';
+  readonly positions: Float32Array;
+  readonly triangles: Uint32Array;
+  /** One source identity per triangle. */
+  readonly identityIndices: Uint32Array;
+  readonly otherIdentityIndices?: Uint32Array;
+  /** Two projected source X coordinates per triangle for nearest-knot lookup. */
+  readonly knotX?: Float32Array;
+  readonly opacity?: number;
+  readonly colors?: Uint8Array;
+  readonly representatives?: readonly ChartRepresentative[];
+  readonly revision?: ChartBatchRevision;
+}
+
 export type ChartProjectionBatch =
   | ChartPointBatch
   | ChartPolylineBatch
   | ChartRectangleBatch
   | ChartCellBatch
+  | ChartPolygonBatch
   | ChartArcBatch;
+
+type ChartScreenDataBatch = Exclude<ChartProjectionBatch, ChartPolygonBatch>;
 
 export interface ChartDataPointGeometry {
   readonly type: 'point' | 'polyline';
@@ -133,7 +152,7 @@ export interface ChartDataArcGeometry {
 export type ChartDataGeometry = ChartDataPointGeometry | ChartDataRectangleGeometry | ChartDataCellGeometry | ChartDataArcGeometry;
 
 export interface ChartDataBatch extends ChartProjectionPart {
-  readonly type: ChartProjectionBatch['type'];
+  readonly type: Exclude<ChartProjectionBatch['type'], 'polygon'>;
   /** Screen batch slot when accelerated geometry covers only part of a projection. */
   readonly screenBatchIndex?: number;
   readonly xAxisID?: StableID;
@@ -154,6 +173,8 @@ export interface ChartProjectionDiagnostics {
   readonly visitedIndexNodes?: number;
   readonly fullSourceScans?: number;
   readonly reusedBatches?: number;
+  readonly filledVertices?: number;
+  readonly filledIndices?: number;
 }
 
 export interface ChartBatchRevision {
@@ -285,6 +306,13 @@ function cloneProjectionBatch(
   batch: ChartProjectionBatch,
   state: ChartProjectionCloneState,
 ): ChartProjectionBatch {
+  if (batch.type === 'polygon') return Object.freeze({ ...batch,
+    positions: cloneFloat32Array(batch.positions, state), triangles: cloneUint32Array(batch.triangles, state),
+    identityIndices: cloneUint32Array(batch.identityIndices, state),
+    ...(batch.otherIdentityIndices === undefined ? {} : { otherIdentityIndices: cloneUint32Array(batch.otherIdentityIndices, state) }),
+    ...(batch.knotX === undefined ? {} : { knotX: cloneFloat32Array(batch.knotX, state) }),
+    ...(batch.colors === undefined ? {} : { colors: cloneUint8Array(batch.colors, state) }),
+  });
   if (batch.type === 'point') {
     return Object.freeze({
       ...batch,
@@ -504,6 +532,30 @@ function tryCreateDefinitionProjection<ID extends StableID>(
   if (layoutResult.value !== undefined) for (const axis of layoutResult.value.axes) axisLayouts.set(axis.axis.id, axis);
   const quotaPlan = planDefinitionRepresentativeQuotas(source.layers, data.layers, axisLayouts, maximum);
   if (!quotaPlan.ok) return quotaPlan;
+  const bandCounts: Array<{ vertices: number; triangles: number } | undefined> = [];
+  let filledVertices = 0;
+  let filledIndices = 0;
+  const vertexLimit = filledVertexLimit(maximum);
+  for (let index = 0; index < source.layers.length; index++) {
+    const semantics = source.layers[index] as ResolvedChartLayer<ID>;
+    if (semantics.kind !== 'band') continue;
+    const layer = data.layers[index] as PackedChartLayer<ID>;
+    const runs = quotaPlan.value.demands[index]?.lineRuns?.runs ?? [];
+    const count = { vertices: 0, triangles: 0 };
+    const upper = data.datumSemantics.get(layer.id)?.columns.upper;
+    const result = visitBandPolygons(layer, upper, runs, axisLayouts, semantics, (_points, vertices) => {
+      count.vertices += vertices;
+      count.triangles += vertices - 2;
+    });
+    if (!result.ok) return result;
+    filledVertices += count.vertices;
+    filledIndices += count.triangles * 3;
+    if (filledVertices > vertexLimit || filledIndices > vertexLimit * 3) {
+      return chartFail('resource-rejection', 'chart-projection-ceiling-exceeded', 'Chart filled geometry exceeds its projection vertex ceiling.',
+        { filledVertices, filledIndices, maximumVertices: vertexLimit, maximumIndices: vertexLimit * 3 });
+    }
+    bandCounts[index] = count;
+  }
   const batches: ChartProjectionBatch[] = [];
   const dataBatches: ChartDataBatch[] = [];
   const layerRevisions: ChartProjectionLayerRevision<ID>[] = [];
@@ -520,7 +572,7 @@ function tryCreateDefinitionProjection<ID extends StableID>(
     const availableQuota = demand.reducible ? baseQuota + carriedQuota : baseQuota;
     const quota = demand.reducible ? Math.min(demand.visibleDatums, availableQuota) : availableQuota;
     const projected = projectDefinitionLayer(
-      model, layer, semantics, index, quota, demand, axisLayouts, input.viewport, transform,
+      model, layer, semantics, index, quota, demand, axisLayouts, input.viewport, transform, bandCounts[index],
     );
     if (!projected.ok) return projected;
     if (projected.value.dataBatch !== null) {
@@ -554,7 +606,7 @@ function tryCreateDefinitionProjection<ID extends StableID>(
     coordinate: source.coordinate.kind,
     ...(layoutResult.value === undefined ? {} : { layout: layoutResult.value }),
     layerRevisions: frozenRevisions,
-    delta: projectionDelta(frozenBatches, Object.freeze(dataBatches), frozenRevisions, previous),
+    delta: projectionDelta(frozenBatches, Object.freeze(dataBatches), frozenRevisions, model.identities, previous),
     diagnostics: Object.freeze({
       sourceDatums: model.size,
       representedDatums,
@@ -563,6 +615,7 @@ function tryCreateDefinitionProjection<ID extends StableID>(
       visitedIndexNodes,
       fullSourceScans: 0,
       reusedBatches,
+      ...(bandCounts.length === 0 ? {} : { filledVertices, filledIndices }),
     }),
   });
   return chartOK(projection);
@@ -644,7 +697,7 @@ function measureDefinitionLayerDemand<ID extends StableID>(
   const xAxis = semantics.xAxis === undefined ? undefined : axes.get(semantics.xAxis);
   const yAxis = semantics.yAxis === undefined ? undefined : axes.get(semantics.yAxis);
   if (xAxis === undefined || yAxis === undefined) return invalidProjection('Cartesian layer axes are unavailable in the plot layout.');
-  if (semantics.kind === 'line') {
+  if (semantics.kind === 'line' || semantics.kind === 'band') {
     const domain = geometryDomain(xAxis);
     if (semantics.lineRuns !== undefined) {
       const lineRuns = measurePackedLineRuns(layer.owner, semantics.lineRuns, domain.minimum, domain.maximum, maximum);
@@ -688,6 +741,7 @@ function projectDefinitionLayer<ID extends StableID>(
   axes: ReadonlyMap<ID, ChartAxisLayout<ID>>,
   viewport: ChartViewport,
   transform: ChartViewTransform,
+  filled?: { readonly vertices: number; readonly triangles: number },
 ): ChartResult<DefinitionLayerProjection> {
   const revision = batchRevision(layer, 0);
   const visibleDemand = demand.visibleDatums;
@@ -704,6 +758,16 @@ function projectDefinitionLayer<ID extends StableID>(
   const xAxis = semantics.xAxis === undefined ? undefined : axes.get(semantics.xAxis);
   const yAxis = semantics.yAxis === undefined ? undefined : axes.get(semantics.yAxis);
   if (xAxis === undefined || yAxis === undefined) return invalidProjection('Cartesian layer axes are unavailable in the plot layout.');
+  if (semantics.kind === 'band' && demand.lineRuns !== undefined && filled !== undefined) {
+    const upper = getChartModelData<ID>(model).datumSemantics.get(layer.id)?.columns.upper;
+    const builder = new FilledPathWriter(filled.vertices, filled.triangles, true);
+    const result = visitBandPolygons(layer, upper, demand.lineRuns.runs, axes, semantics, (points, count, first, second, firstX, secondX) => {
+      builder.append(points, count, layer.identityOffset + first, layer.identityOffset + second, firstX, secondX);
+    });
+    if (!result.ok) return result;
+    return chartOK({ batch: filled.triangles === 0 ? null : Object.freeze({ ...builder.finish(layerIndex), opacity: 0.24, revision }),
+      dataBatch: null, representedDatums: visibleDemand, emittedPrimitives: visibleDemand, aggregateRepresentatives: 0, visitedIndexNodes: 0, revision });
+  }
   const xScale = geometryScale(xAxis);
   const yScale = geometryScale(yAxis);
   const cartesianBounds = cartesianSelectionBounds(xAxis, yAxis);
@@ -752,7 +816,7 @@ function projectDefinitionLayer<ID extends StableID>(
   const visible = selectPackedVisibleIndices(layer.owner, selectionBounds, quota);
   if (visible.overflow) return exactCeiling(semantics.id, visible.visibleDatums, quota);
   const selected = visible.indices;
-  let batch: ChartResult<ChartProjectionBatch>;
+  let batch: ChartResult<ChartScreenDataBatch>;
   const interval = semantics.kind === 'interval';
   const waterfall = semantics.kind === 'waterfall';
   const rectangle = semantics.kind === 'bar' || interval || waterfall;
@@ -767,6 +831,43 @@ function projectDefinitionLayer<ID extends StableID>(
   const exact = clip === undefined ? createExactProjectionBatch(model, layer, semantics, batch.value, revision)
     : { batch: decorateExactBatch(model, batch.value, revision, selected), dataBatch: null };
   return chartOK({ batch: exact.batch, dataBatch: exact.dataBatch, representedDatums: selected.length, emittedPrimitives: selected.length, aggregateRepresentatives: 0, visitedIndexNodes: visible.visitedNodes, revision });
+}
+
+function visitBandPolygons<ID extends StableID>(
+  layer: PackedChartLayer<ID>, upper: Float64Array | undefined, runs: ReturnType<typeof measurePackedLineRuns>['runs'],
+  axes: ReadonlyMap<ID, ChartAxisLayout<ID>>, semantics: ResolvedChartLayer<ID>,
+  visit: (points: Float64Array, count: number, first: number, second: number, firstX: number, secondX: number) => void,
+): ChartResult<void> {
+  const xAxis = semantics.xAxis === undefined ? undefined : axes.get(semantics.xAxis);
+  const yAxis = semantics.yAxis === undefined ? undefined : axes.get(semantics.yAxis);
+  if (upper === undefined || xAxis === undefined || yAxis === undefined) return invalidProjection('Band values and axes must be available before projection.');
+  const plot = { x: xAxis.descriptor.range.start, y: yAxis.descriptor.range.end,
+    width: xAxis.descriptor.range.end - xAxis.descriptor.range.start, height: yAxis.descriptor.range.start - yAxis.descriptor.range.end };
+  const points = new Float64Array(16);
+  const scratch = new Float64Array(16);
+  for (const { start, end } of runs) {
+    let left: number | null = null;
+    let low: number | null = null;
+    let high: number | null = null;
+    for (let index = start; index < end; index++) {
+      const x = projectedAxis(readPackedLayerValue(layer.owner, index, 0), xAxis.geometryScale, 1, 0);
+      const lower = projectedAxis(readPackedLayerValue(layer.owner, index, 1), yAxis.geometryScale, 1, 0);
+      const top = projectedAxis(upper[index] as number, yAxis.geometryScale, 1, 0);
+      if (x === null || lower === null || top === null) return invalidProjection('Band geometry must remain finite.');
+      if (left !== null && low !== null && high !== null && (low !== high || lower !== top)) {
+        points[0] = left; points[1] = low;
+        points[2] = left; points[3] = high;
+        points[4] = x; points[5] = top;
+        points[6] = x; points[7] = lower;
+        const count = clipFilledQuadrilateral(points, scratch, plot);
+        if (count >= 3) visit(points, count, index - 1, index, left, x);
+      }
+      left = x;
+      low = lower;
+      high = top;
+    }
+  }
+  return chartOK(undefined);
 }
 
 function projectLineRuns<ID extends StableID>(
@@ -939,7 +1040,7 @@ const MAX_DATA_GEOMETRIES_PER_OWNER = 8;
 function createDataBatch<ID extends StableID>(
   layer: PackedChartLayer<ID>,
   semantics: ResolvedChartLayer<ID>,
-  batch: ChartProjectionBatch,
+  batch: ChartScreenDataBatch,
   revision: ChartBatchRevision,
   geometryEntry = resolveDataGeometryCacheEntry(layer, semantics, batch, revision),
 ): ChartDataBatch {
@@ -1139,7 +1240,7 @@ function createExactProjectionBatch<ID extends StableID>(
   model: ChartModelState<ID>,
   layer: PackedChartLayer<ID>,
   semantics: ResolvedChartLayer<ID>,
-  batch: ChartProjectionBatch,
+  batch: ChartScreenDataBatch,
   revision: ChartBatchRevision,
 ): { readonly batch: ChartProjectionBatch; readonly dataBatch: ChartDataBatch } {
   const geometryEntry = resolveDataGeometryCacheEntry(layer, semantics, batch, revision);
@@ -1150,22 +1251,21 @@ function createExactProjectionBatch<ID extends StableID>(
   });
 }
 
-function decorateExactBatch<ID extends StableID>(
+function decorateExactBatch<ID extends StableID, Batch extends ChartProjectionBatch>(
   model: ChartModelState<ID>,
-  batch: ChartProjectionBatch,
+  batch: Batch,
   revision: ChartBatchRevision,
   selection: object,
-): ChartProjectionBatch {
+): Batch {
   const representatives = Object.freeze([...batch.identityIndices].map((index) => Object.freeze({
     kind: 'datum' as const,
     id: model.identityAt(index) as ID,
   })));
-  return Object.freeze({
-    ...batch,
+  return Object.freeze(Object.assign({}, batch, {
     representatives,
     revision,
     ...(batch.colors === undefined ? { colors: ordinalBatchColors(model, batch, representatives, revision, selection) } : {}),
-  });
+  }));
 }
 
 function ordinalBatchColors<ID extends StableID>(
@@ -1249,11 +1349,12 @@ function projectionDelta<ID extends StableID>(
   batches: readonly ChartProjectionBatch[],
   dataBatches: readonly ChartDataBatch[],
   revisions: readonly ChartProjectionLayerRevision<ID>[],
+  identities: readonly ID[],
   previous: ChartProjection<ID> | undefined,
 ): ChartProjectionDelta<ID> {
-  if (previous === undefined) return Object.freeze({ enter: Object.freeze(representativeIDs<ID>(batches)), update: Object.freeze([]), exit: Object.freeze([]) });
-  const current = representativeLayers<ID>(batches, dataBatches, revisions);
-  const before = representativeLayers(previous.batches, previous.dataBatches ?? [], previous.layerRevisions ?? []);
+  if (previous === undefined) return Object.freeze({ enter: Object.freeze(representativeIDs(batches, identities)), update: Object.freeze([]), exit: Object.freeze([]) });
+  const current = representativeLayers(batches, dataBatches, revisions, identities);
+  const before = representativeLayers(previous.batches, previous.dataBatches ?? [], previous.layerRevisions ?? [], previous.identities);
   const enter: ID[] = [];
   const update: ID[] = [];
   const exit: ID[] = [];
@@ -1267,10 +1368,22 @@ function projectionDelta<ID extends StableID>(
   return Object.freeze({ enter: Object.freeze(enter), update: Object.freeze(update), exit: Object.freeze(exit) });
 }
 
-function representativeIDs<ID extends StableID>(batches: readonly ChartProjectionBatch[]): ID[] {
+function representativeIDs<ID extends StableID>(batches: readonly ChartProjectionBatch[], identities: readonly ID[]): ID[] {
   const ids = new Set<ID>();
   for (let batchIndex = 0; batchIndex < batches.length; batchIndex += 1) {
-    const representatives = batches[batchIndex]?.representatives;
+    const batch = batches[batchIndex];
+    if (batch?.type === 'polygon') {
+      for (const identity of batch.identityIndices) {
+        const id = identities[identity];
+        if (id !== undefined) ids.add(id);
+      }
+      if (batch.otherIdentityIndices !== undefined) for (const identity of batch.otherIdentityIndices) {
+        const id = identities[identity];
+        if (id !== undefined) ids.add(id);
+      }
+      continue;
+    }
+    const representatives = batch?.representatives;
     if (representatives === undefined) continue;
     for (let index = 0; index < representatives.length; index += 1) {
       const representative = representatives[index];
@@ -1284,6 +1397,7 @@ function representativeLayers<ID extends StableID>(
   batches: readonly ChartProjectionBatch[],
   dataBatches: readonly ChartDataBatch[],
   revisions: readonly ChartProjectionLayerRevision<ID>[],
+  identities: readonly ID[],
 ): Map<ID, { readonly revision: ChartBatchRevision; readonly fingerprint: string }> {
   const output = new Map<ID, { readonly revision: ChartBatchRevision; readonly fingerprint: string }>();
   const dataByBatch = new Map<ChartProjectionBatch, ChartDataBatch>();
@@ -1291,17 +1405,35 @@ function representativeLayers<ID extends StableID>(
   for (const batch of batches) {
     const revision = revisions[batch.layerIndex];
     if (revision === undefined) continue;
+    const record = (id: ID, fingerprint: string): void => {
+      const previous = output.get(id);
+      output.set(id, { revision, fingerprint: previous === undefined ? fingerprint : `${previous.fingerprint}|${fingerprint}` });
+    };
+    if (batch.type === 'polygon') {
+      for (let index = 0; index < batch.identityIndices.length; index++) {
+        const id = identities[batch.identityIndices[index] as number];
+        const other = identities[batch.otherIdentityIndices?.[index] as number];
+        const fingerprint = polygonFingerprint(batch, index);
+        if (id !== undefined) record(id, fingerprint);
+        if (other !== undefined && other !== id) record(other, fingerprint);
+      }
+      continue;
+    }
     const dataBatch = dataByBatch.get(batch);
     for (let index = 0; index < (batch.representatives?.length ?? 0); index += 1) {
       const representative = batch.representatives?.[index];
       if (representative?.kind !== 'datum') continue;
-      const id = representative.id as ID;
-      const fingerprint = dataFingerprint(dataBatch, batch, index);
-      const previous = output.get(id);
-      output.set(id, { revision, fingerprint: previous === undefined ? fingerprint : `${previous.fingerprint}|${fingerprint}` });
+      record(representative.id as ID, dataFingerprint(dataBatch, batch, index));
     }
   }
   return output;
+}
+
+function polygonFingerprint(batch: ChartPolygonBatch, index: number): string {
+  const first = (batch.triangles[index * 3] as number) * 2;
+  const second = (batch.triangles[index * 3 + 1] as number) * 2;
+  const third = (batch.triangles[index * 3 + 2] as number) * 2;
+  return `polygon:${batch.positions[first]},${batch.positions[first + 1]},${batch.positions[second]},${batch.positions[second + 1]},${batch.positions[third]},${batch.positions[third + 1]}`;
 }
 
 function dataFingerprint(dataBatch: ChartDataBatch | undefined, batch: ChartProjectionBatch, index: number): string {

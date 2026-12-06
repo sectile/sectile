@@ -86,6 +86,8 @@ Use `missing: 'break'` on a line, or `missing="break"` on `ChartLine`, to show g
 
 Use `interpolation: 'step-after'` to hold each value until the following X position. In Vue, set `interpolation="step-after"`. Combine it with break mode to keep steps within observed runs. The projection returns an error when the visible steps exceed its representative limit.
 
+Use a `band` layer to show a range along a continuous or temporal X axis and a linear Y axis. Each knot supplies `lower` and `upper` values. A `null` bound breaks the band. `ChartBand` is the Vue declaration, and `getChartDatumInfo` exposes the bounds of the original knot returned by a hit.
+
 ## Replace the array when data changes
 
 Sectile watches the array reference, not every property on every record. Replace the array when a request or subscription returns new values.

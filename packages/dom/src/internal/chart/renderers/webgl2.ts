@@ -2,7 +2,7 @@ import type { ChartAxisLayout } from '@sectile/chart/layout';
 import type { Result } from '@sectile/core/result';
 import { invalidRenderer } from '../result.js';
 import { normalizeRenderStyle } from '../style.js';
-import { chartPaintBatches } from './batches.js';
+import { chartPaintBatches, polygonPaint } from './batches.js';
 import type {
   ChartDataBatch,
   ChartProjection,
@@ -113,6 +113,17 @@ ${CLIP_POSITION}
   vColor = aColor;
 }`;
 
+const VERTEX_POLYGON = `#version 300 es
+in vec2 aPosition;
+uniform vec2 uViewport;
+uniform vec4 uPaint;
+out vec4 vColor;
+void main() {
+  vec2 position = aPosition;
+${CLIP_POSITION}
+  vColor = uPaint;
+}`;
+
 const FRAGMENT_COLOR = `#version 300 es
 precision mediump float;
 in vec4 vColor;
@@ -158,6 +169,8 @@ interface RetainedLayer {
   data: Float32Array;
   colors: Uint8Array | undefined;
   colorBuffer: WebGLBuffer | undefined;
+  indices: Uint32Array | undefined;
+  indexBuffer: WebGLBuffer | undefined;
 }
 
 type AxisUniforms = readonly [minimum: number, maximum: number, start: number, end: number, logarithmic: boolean];
@@ -179,6 +192,7 @@ export class WebGL2ChartRenderer implements ChartRenderer {
   #rectangleProgram!: WebGLProgram;
   #arcProgram!: WebGLProgram;
   #quadBuffer!: WebGLBuffer;
+  #polygonProgram: WebGLProgram | undefined;
   #diagnostics: ChartRendererDiagnostics = Object.freeze({ mode: 'webgl2', uploadedBytes: 0, drawCalls: 0, liveResources: 0 });
   #active = true;
   #lost = false;
@@ -188,6 +202,7 @@ export class WebGL2ChartRenderer implements ChartRenderer {
     event.preventDefault();
     this.#lost = true;
     this.#layers.clear();
+    this.#polygonProgram = undefined;
     this.#diagnostics = Object.freeze({ ...this.#diagnostics, liveResources: 0 });
   };
   readonly #onContextRestored = (): void => {
@@ -259,7 +274,9 @@ export class WebGL2ChartRenderer implements ChartRenderer {
       const retained = entry.kind === 'data'
         ? this.#retain(key, entry.batch.geometry, () => toFloat32(entry.batch), batch.colors)
         : this.#retain(key, entry.batch, () => convertScreenBatch(entry.batch, projection),
-          entry.batch.type === 'polyline' && entry.batch.draw !== undefined ? entry.batch.draw.colors : batch.colors);
+          entry.batch.type === 'polyline' && entry.batch.draw !== undefined ? entry.batch.draw.colors
+            : entry.batch.type === 'polygon' ? undefined : batch.colors,
+          entry.batch.type === 'polygon' ? entry.batch.triangles : undefined);
       uploadedBytes += retained.uploadedBytes;
       fullUploads += retained.fullUploads;
       partialUploads += retained.partialUploads;
@@ -302,6 +319,7 @@ export class WebGL2ChartRenderer implements ChartRenderer {
     source: object,
     convert: () => Float32Array,
     colors: Uint8Array | undefined,
+    indices?: Uint32Array,
   ): {
     readonly layer: RetainedLayer;
     readonly uploadedBytes: number;
@@ -317,7 +335,7 @@ export class WebGL2ChartRenderer implements ChartRenderer {
     let reusedGeometryBuffer = false;
     if (layer === undefined) {
       const converted = convert();
-      layer = { buffer: requiredBuffer(gl), source, data: converted, colors: undefined, colorBuffer: undefined };
+      layer = { buffer: requiredBuffer(gl), source, data: converted, colors: undefined, colorBuffer: undefined, indices: undefined, indexBuffer: undefined };
       this.#layers.set(layerIndex, layer);
       gl.bindBuffer(gl.ARRAY_BUFFER, layer.buffer);
       gl.bufferData(gl.ARRAY_BUFFER, converted, gl.STATIC_DRAW);
@@ -352,6 +370,19 @@ export class WebGL2ChartRenderer implements ChartRenderer {
       }
       layer.colors = colors;
     }
+    if (layer.indices !== indices) {
+      if (indices === undefined) {
+        if (layer.indexBuffer !== undefined) gl.deleteBuffer(layer.indexBuffer);
+        layer.indexBuffer = undefined;
+      } else {
+        layer.indexBuffer ??= requiredBuffer(gl);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, layer.indexBuffer);
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
+        uploadedBytes += indices.byteLength;
+        fullUploads += 1;
+      }
+      layer.indices = indices;
+    }
     return { layer, uploadedBytes, fullUploads, partialUploads, reusedGeometryBuffer };
   }
 
@@ -378,6 +409,18 @@ export class WebGL2ChartRenderer implements ChartRenderer {
     const x = identityAxis(projection.viewport.width);
     const y = identityAxis(projection.viewport.height);
     if (batch.type === 'point') return this.#drawPoints(layer, layer.data.length / 2, projection, x, y);
+    if (batch.type === 'polygon') {
+      const gl = this.#gl;
+      const program = this.#polygonProgram ??= createProgram(gl, VERTEX_POLYGON, FRAGMENT_COLOR);
+      gl.useProgram(program);
+      bindViewport(gl, program, projection);
+      gl.uniform4f(gl.getUniformLocation(program, 'uPaint'), ...polygonPaint(batch, this.#style.color));
+      gl.bindBuffer(gl.ARRAY_BUFFER, layer.buffer);
+      bindFloatAttribute(gl, program, 'aPosition', 2, 0);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, layer.indexBuffer ?? null);
+      gl.drawElements(gl.TRIANGLES, batch.triangles.length, gl.UNSIGNED_INT, 0);
+      return batch.triangles.length === 0 ? 0 : 1;
+    }
     if (batch.type === 'polyline') return this.#drawLines(layer, batch.offsets, projection, x, y, batch.draw !== undefined);
     if (batch.type === 'rectangle' || batch.type === 'cell') return this.#drawRectangles(layer, layer.data.length / 4, projection, x, y);
     return this.#drawArcs(layer, projection);
@@ -464,15 +507,17 @@ export class WebGL2ChartRenderer implements ChartRenderer {
     gl.deleteProgram(this.#lineProgram);
     gl.deleteProgram(this.#rectangleProgram);
     gl.deleteProgram(this.#arcProgram);
+    if (this.#polygonProgram !== undefined) gl.deleteProgram(this.#polygonProgram);
     gl.deleteBuffer(this.#quadBuffer);
   }
 
   #deleteLayer(layer: RetainedLayer): void {
     this.#gl.deleteBuffer(layer.buffer);
     if (layer.colorBuffer !== undefined) this.#gl.deleteBuffer(layer.colorBuffer);
+    if (layer.indexBuffer !== undefined) this.#gl.deleteBuffer(layer.indexBuffer);
   }
 
-  #baseResourceCount(): number { return 5; }
+  #baseResourceCount(): number { return this.#polygonProgram === undefined ? 5 : 6; }
 }
 
 function toFloat32(batch: ChartDataBatch): Float32Array {
@@ -484,7 +529,7 @@ function toFloat32(batch: ChartDataBatch): Float32Array {
 }
 
 function convertScreenBatch(batch: ChartProjectionBatch, projection: ChartProjection): Float32Array {
-  if (batch.type === 'point') return batch.positions;
+  if (batch.type === 'point' || batch.type === 'polygon') return batch.positions;
   if (batch.type === 'polyline') return batch.draw?.segments ?? batch.positions;
   if (batch.type === 'rectangle' || batch.type === 'cell') {
     const source = batch.type === 'rectangle' ? batch.rectangles : batch.cells;
@@ -686,6 +731,6 @@ function bindCorners(gl: WebGL2RenderingContext, program: WebGLProgram, buffer: 
 
 function resourceCount(layers: ReadonlyMap<LayerPart, RetainedLayer>): number {
   let count = 0;
-  for (const layer of layers.values()) count += layer.colorBuffer === undefined ? 1 : 2;
+  for (const layer of layers.values()) count += 1 + Number(layer.colorBuffer !== undefined) + Number(layer.indexBuffer !== undefined);
   return count;
 }

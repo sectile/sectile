@@ -35,6 +35,7 @@ interface PendingDatum<ID extends StableID> {
   readonly start?: number;
   readonly role?: ChartWaterfallRole;
   readonly delta?: number;
+  readonly upper?: number;
 }
 
 interface PendingLayer<ID extends StableID> {
@@ -168,7 +169,7 @@ function contributionValues(contributions: AxisContributions): readonly ChartAxi
 function validateGapIdentities<ID extends StableID>(layers: readonly PendingLayer<ID>[]): ChartResult<void> {
   const gaps = new Set<ID>();
   for (const layer of layers) {
-    if (layer.definition.kind !== 'line' || layer.definition.missing !== 'break') continue;
+    if (!allowsGap(layer.definition)) continue;
     for (const datum of layer.datums) {
       if (datum.y !== undefined) continue;
       if (gaps.has(datum.id)) return chartFail('construction', 'chart-datum-duplicate', 'Chart datum identities must be globally unique.', { id: datum.id });
@@ -177,11 +178,15 @@ function validateGapIdentities<ID extends StableID>(layers: readonly PendingLaye
   }
   if (gaps.size === 0) return chartOK(undefined);
   for (const layer of layers) for (const datum of layer.datums) {
-    if (gaps.has(datum.id) && (layer.definition.kind !== 'line' || datum.y !== undefined)) {
+    if (gaps.has(datum.id) && (!allowsGap(layer.definition) || datum.y !== undefined)) {
       return chartFail('construction', 'chart-datum-duplicate', 'Chart datum identities must be globally unique.', { id: datum.id });
     }
   }
   return chartOK(undefined);
+}
+
+function allowsGap<ID extends StableID>(layer: ChartLayerDefinition<unknown, ID>): boolean {
+  return layer.kind === 'band' || (layer.kind === 'line' && layer.missing === 'break');
 }
 
 function observe(contributions: AxisContributions, value: ChartAxisValue, heatmap = false): void {
@@ -362,6 +367,36 @@ function collectLayer<ID extends StableID>(
     }
     return chartOK(Object.freeze(output));
   }
+  if (kind === 'band') {
+    if ((xAxis.scale !== 'linear' && xAxis.scale !== 'logarithmic' && xAxis.scale !== 'temporal') || yAxis.scale !== 'linear') {
+      return invalidDefinition('Bands require a continuous X axis and a linear Y axis.');
+    }
+    const { getLower, getUpper } = layer;
+    const xSource = axisValueSource(layer.getX, xAxis, 'x');
+    const lowerSource = { ...(getLower === undefined ? { field: 'lower' } : { getValue: getLower }), canonicalField: 'y', kind: 'numeric' } as const;
+    const upperSource = { ...(getUpper === undefined ? { field: 'upper' } : { getValue: getUpper }), canonicalField: 'y', kind: 'numeric' } as const;
+    for (let index = 0; index < size; index++) {
+      const datum = data[index];
+      const id = tryResolveChartIdentity(datum, getId, maxIDCodeUnits);
+      if (!id.ok) return id;
+      const x = tryResolveChartValue(datum, xSource);
+      if (!x.ok) return x;
+      const lower = tryResolveChartValue(datum, lowerSource, true);
+      if (!lower.ok) return lower;
+      const upper = tryResolveChartValue(datum, upperSource, true);
+      if (!upper.ok) return upper;
+      observe(xValues, x.value);
+      if (lower.value === null || upper.value === null) {
+        output.push(Object.freeze({ id: id.value, x: x.value }));
+      } else {
+        if ((lower.value as number) > (upper.value as number)) return invalidDefinition('Band lower values must not exceed their upper values.');
+        observe(yValues, lower.value);
+        observe(yValues, upper.value);
+        output.push(Object.freeze({ id: id.value, x: x.value, y: lower.value, upper: upper.value as number }));
+      }
+    }
+    return chartOK(Object.freeze(output));
+  }
   const { getX, getY } = layer;
   if (kind === 'line' && layer.missing !== undefined && layer.missing !== 'break') {
     return invalidDefinition('Line missing values must use break mode.');
@@ -413,7 +448,7 @@ function collectLayer<ID extends StableID>(
 
 function datumColumns<ID extends StableID>(layer: PendingLayer<ID>, axes: ReadonlyMap<ID, ResolvedChartAxis<ID>>): ChartDatumColumns {
   const { kind } = layer.definition;
-  const datums = kind === 'line' && layer.definition.missing === 'break' ? layer.datums.filter((datum) => datum.y !== undefined) : layer.datums;
+  const datums = allowsGap(layer.definition) ? layer.datums.filter((datum) => datum.y !== undefined) : layer.datums;
   if (kind === 'pie' || kind === 'donut') return { kind, value: Float64Array.from(datums, (datum) => datum.value as number) };
   const axisColumn = (axis: ID, key: 'x' | 'y'): ArrayLike<ChartAxisValue> => axes.get(axis)?.scale === 'categorical'
     ? datums.map((datum) => datum[key] as ChartAxisValue) : Float64Array.from(datums, (datum) => datum[key] as number);
@@ -421,6 +456,7 @@ function datumColumns<ID extends StableID>(layer: PendingLayer<ID>, axes: Readon
     kind, x: axisColumn(layer.definition.xAxis, 'x'), y: axisColumn(layer.definition.yAxis, 'y'),
     ...(kind === 'heatmap' ? { value: Float64Array.from(datums, (datum) => datum.value as number) } : {}),
     ...(kind === 'interval' ? { end: Float64Array.from(datums, (datum) => datum.end as number) } : {}),
+    ...(kind === 'band' ? { upper: Float64Array.from(datums, (datum) => datum.upper as number) } : {}),
     ...(kind === 'waterfall' ? {
       start: Float64Array.from(datums, (datum) => datum.start as number),
       role: datums.map((datum) => datum.role as ChartWaterfallRole),
@@ -469,7 +505,7 @@ function compileLayer<ID extends StableID>(
   if (definition.kind === 'interval') return compileCategoricalRanges(pending, yAxis, false, (datum) => [datum.x as number, datum.end as number]);
   if (definition.kind === 'waterfall') return compileCategoricalRanges(pending, xAxis, true, (datum) => [datum.start as number, datum.end as number]);
   if (definition.kind === 'heatmap') return compileHeatmap(pending, xAxis, yAxis);
-  if (definition.kind === 'line' && (definition.missing === 'break' || definition.interpolation === 'step-after')) {
+  if (definition.kind === 'band' || (definition.kind === 'line' && (definition.missing === 'break' || definition.interpolation === 'step-after'))) {
     return compileLineRuns(pending, xAxis, yAxis);
   }
   const data = pending.datums.map((datum) => Object.freeze({
@@ -491,14 +527,19 @@ function compileLineRuns<ID extends StableID>(
   const data: Array<{ readonly id: ID; readonly x: number; readonly y: number }> = [];
   const offsets = [0];
   let previous = Number.NEGATIVE_INFINITY;
+  let active = false;
   for (const datum of pending.datums) {
     const x = geometryValue(datum.x as ChartAxisValue, xAxis);
     if (x === null || x < previous) return invalidDefinition('Line observations and gaps must have nondecreasing X coordinates.');
-    previous = x;
     if (datum.y === undefined) {
       if (offsets.at(-1) !== data.length) offsets.push(data.length);
+      previous = x;
+      active = false;
       continue;
     }
+    if (pending.definition.kind === 'band' && active && x === previous) return invalidDefinition('Band knots must have distinct X positions within a run.');
+    previous = x;
+    active = true;
     const y = geometryValue(datum.y, yAxis);
     if (y === null) return invalidDefinition('Line values fall outside their declared category domain.');
     data.push(Object.freeze({ id: datum.id, x, y }));

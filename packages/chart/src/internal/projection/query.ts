@@ -118,7 +118,7 @@ type MutableHit<ID extends StableID> = ChartHit<ID>;
 
 const POINT_KIND_MASK = 1 << 0;
 
-const AREA_KIND_MASK = (1 << 2) | (1 << 3) | (1 << 4);
+const AREA_KIND_MASK = (1 << 2) | (1 << 3) | (1 << 4) | (1 << 6);
 const SEGMENT_KIND_MASK = 1 << 5;
 
 interface MutableDiagnostics {
@@ -137,6 +137,7 @@ interface HitCandidate {
   secondaryDistance: number;
   layerIndex: number;
   primitiveOrder: number;
+  dedupeID: StableID | undefined;
   sequence: number;
 }
 
@@ -145,6 +146,7 @@ interface HitCollector<ID extends StableID> {
   readonly maximumHits: number;
   readonly candidates: HitCandidate[];
   readonly diagnostics: MutableDiagnostics | null;
+  deduped?: Map<StableID, HitCandidate>;
   sequence: number;
 }
 
@@ -322,16 +324,21 @@ function retainHit<ID extends StableID>(
   const batch = collector.projection.batches[batchIndex] as ChartProjectionBatch;
   const layerIndex = batch.layerIndex;
   const primitiveOrder = batch.type === 'rectangle' && batch.hit === 'exact' ? -primitiveIndex : primitiveIndex;
+  const dedupeID = batch.type === 'polygon' || (batch.type === 'polyline' && batch.draw !== undefined)
+    ? collector.projection.identities[identityFor(batch, primitiveIndex, endpoint)] : undefined;
   const sequence = collector.sequence;
   collector.sequence += 1;
   const heap = collector.candidates;
-  if (heap.length < collector.maximumHits) {
-    heap.push({ batchIndex, primitiveIndex, endpoint, distanceSquared, primaryDistance, secondaryDistance, layerIndex, primitiveOrder, sequence });
+  const duplicate = dedupeID === undefined ? undefined : collector.deduped?.get(dedupeID);
+  if (duplicate === undefined && heap.length < collector.maximumHits) {
+    const candidate = { batchIndex, primitiveIndex, endpoint, distanceSquared, primaryDistance, secondaryDistance, layerIndex, primitiveOrder, sequence, dedupeID };
+    heap.push(candidate);
+    if (dedupeID !== undefined) (collector.deduped ??= new Map()).set(dedupeID, candidate);
     if (collector.diagnostics !== null) collector.diagnostics.retainedCandidates = Math.max(collector.diagnostics.retainedCandidates, heap.length);
     siftHitUp(heap, heap.length - 1);
     return;
   }
-  const worst = heap[0] as HitCandidate;
+  const worst = duplicate ?? heap[0] as HitCandidate;
   if (compareHitValues(primaryDistance, secondaryDistance, layerIndex, primitiveOrder, sequence, worst) >= 0) return;
   worst.batchIndex = batchIndex;
   worst.primitiveIndex = primitiveIndex;
@@ -342,7 +349,10 @@ function retainHit<ID extends StableID>(
   worst.layerIndex = layerIndex;
   worst.primitiveOrder = primitiveOrder;
   worst.sequence = sequence;
-  siftHitDown(heap, 0);
+  if (worst.dedupeID !== undefined) collector.deduped?.delete(worst.dedupeID);
+  worst.dedupeID = dedupeID;
+  if (dedupeID !== undefined) (collector.deduped ??= new Map()).set(dedupeID, worst);
+  siftHitDown(heap, duplicate === undefined ? 0 : heap.indexOf(duplicate));
 }
 
 function hasPublicHit<ID extends StableID>(
@@ -517,6 +527,21 @@ function exactHit(
   }
   if (batch.type === 'rectangle') return rectangleDistance(batch.rectangles, primitive * 4, x, y, batch.hit === 'exact' ? 0 : maximumDistance);
   if (batch.type === 'cell') return rectangleDistance(batch.cells, primitive * 5, x, y, maximumDistance);
+  if (batch.type === 'polygon') {
+    const first = (batch.triangles[primitive * 3] as number) * 2;
+    const second = (batch.triangles[primitive * 3 + 1] as number) * 2;
+    const third = (batch.triangles[primitive * 3 + 2] as number) * 2;
+    const x1 = batch.positions[first] as number, y1 = batch.positions[first + 1] as number;
+    const x2 = batch.positions[second] as number, y2 = batch.positions[second + 1] as number;
+    const x3 = batch.positions[third] as number, y3 = batch.positions[third + 1] as number;
+    const area = triangleSide(x1, y1, x2, y2, x3, y3);
+    if (area === 0 || triangleSide(x1, y1, x2, y2, x, y) * area < 0
+      || triangleSide(x2, y2, x3, y3, x, y) * area < 0 || triangleSide(x3, y3, x1, y1, x, y) * area < 0) return null;
+    const firstX = batch.knotX?.[primitive * 2];
+    const secondX = batch.knotX?.[primitive * 2 + 1];
+    const endpoint = firstX !== undefined && secondX !== undefined && Math.abs(x - secondX) < Math.abs(x - firstX) ? 1 : 0;
+    return { distanceSquared: 0, endpoint };
+  }
   const offset = primitive * 6;
   const dx = x - (batch.arcs[offset] as number);
   const dy = y - (batch.arcs[offset + 1] as number);
@@ -533,6 +558,10 @@ function exactHit(
   if (!inAngle || distance < inner - radius || distance > outer + radius) return null;
   const radialDistance = distance < inner ? inner - distance : distance > outer ? distance - outer : 0;
   return { distanceSquared: radialDistance * radialDistance, endpoint: 0 };
+}
+
+function triangleSide(x1: number, y1: number, x2: number, y2: number, x: number, y: number): number {
+  return (x2 - x1) * (y - y1) - (y2 - y1) * (x - x1);
 }
 
 function segmentDistance(
@@ -560,6 +589,7 @@ function rectangleDistance(
 }
 
 function identityFor(batch: ChartProjectionBatch, primitive: number, endpoint: 0 | 1): number {
+  if (batch.type === 'polygon' && endpoint === 1 && batch.otherIdentityIndices !== undefined) return batch.otherIdentityIndices[primitive] as number;
   return batch.identityIndices[hitRepresentativeIndex(batch, primitive, endpoint)] as number;
 }
 

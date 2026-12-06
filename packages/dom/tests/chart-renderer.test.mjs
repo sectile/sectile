@@ -54,6 +54,7 @@ function webglFixture() {
     ARRAY_BUFFER: 5, STATIC_DRAW: 6, DYNAMIC_DRAW: 7, FLOAT: 8, UNSIGNED_BYTE: 9,
     COLOR_BUFFER_BIT: 10, BLEND: 11, SRC_ALPHA: 12, ONE_MINUS_SRC_ALPHA: 13,
     POINTS: 14, LINE_STRIP: 15, TRIANGLES: 16,
+    ELEMENT_ARRAY_BUFFER: 17, UNSIGNED_INT: 18,
     getExtension: () => null,
     createShader: () => {
       if (shouldFail('shader-allocation')) return null;
@@ -90,11 +91,13 @@ function webglFixture() {
     viewport() {}, clearColor() {}, clear() {}, enable() {}, blendFunc() {},
     useProgram() {}, getUniformLocation: (_program, name) => name,
     uniform1f: (...args) => calls.push(['uniform1f', ...args]), uniform2f() {},
+    uniform4f: (...args) => calls.push(['uniform4f', ...args]),
     getAttribLocation: (_program, name) => ({ aPosition: 0, aCorner: 1, aRectangle: 2, aArc: 3, aColor: 4, aStart: 5, aEnd: 6 })[name],
     enableVertexAttribArray() {}, disableVertexAttribArray() {}, vertexAttrib4f() {},
     vertexAttribPointer() {}, vertexAttribDivisor() {}, lineWidth: (...args) => calls.push(['lineWidth', ...args]),
     drawArrays: (...args) => calls.push(['drawArrays', ...args]),
     drawArraysInstanced: (...args) => calls.push(['drawArraysInstanced', ...args]),
+    drawElements: (...args) => calls.push(['drawElements', ...args]),
     flush: () => calls.push(['flush']),
   };
   for (const method of ['bindBuffer', 'useProgram', 'uniform2f', 'getAttribLocation',
@@ -254,6 +257,27 @@ test('screen line segments draw disconnected spans in both backends', () => {
   webgl2.render(frame);
   assert.deepEqual(webgl.calls.filter(([name]) => name === 'drawArraysInstanced'), [['drawArraysInstanced', 16, 0, 6, 2]]);
   canvas2d.disconnect(); webgl2.disconnect();
+});
+
+test('Canvas2D and WebGL2 draw one filled screen batch before the accelerated line', () => {
+  const frame = projection();
+  frame.batches = [{ type: 'polygon', layerIndex: 0, positions: new Float32Array([0, 0, 10, 0, 10, 10, 0, 10]),
+    triangles: new Uint32Array([0, 1, 2, 0, 2, 3]), identityIndices: new Uint32Array([0, 0]), opacity: 0.24 },
+  { type: 'polyline', layerIndex: 1, positions: new Float32Array([0, 0, 100, 80]), offsets: new Uint32Array([0, 2]), identityIndices: new Uint32Array([1, 2]) }];
+  frame.dataBatches = [{ ...frame.dataBatches[1], screenBatchIndex: 1 }];
+  const canvas = fixture();
+  const canvas2d = createChartRenderer(canvas.canvas, { mode: 'canvas2d' });
+  canvas2d.render(frame);
+  assert.deepEqual(canvas.calls.filter(([name]) => name === 'fill' || name === 'stroke'), [['fill'], ['stroke']]);
+  assert.equal(canvas.calls.filter(([name]) => name === 'closePath').length, 2);
+  const webgl = webglFixture();
+  const webgl2 = createChartRenderer(webgl.canvas, { mode: 'webgl2' });
+  webgl2.render(frame);
+  assert.deepEqual(webgl.calls.filter(([name]) => name.startsWith('draw')), [['drawElements', 16, 6, 18, 0], ['drawArraysInstanced', 16, 0, 6, 1]]);
+  webgl2.render(frame);
+  assert.equal(webgl2.getDiagnostics().uploadedBytes, 0);
+  canvas2d.disconnect(); webgl2.disconnect();
+  assertBalancedResources(webgl.resourceCounts(), 'polygon resources');
 });
 
 test('renderer style updates preserve immutable fallback paint and retained geometry', () => {

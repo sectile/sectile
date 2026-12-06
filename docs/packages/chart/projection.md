@@ -31,6 +31,8 @@ A successful result contains batches of points, lines, rectangles, cells, or arc
 
 When a line batch includes `draw`, paint its clipped `segments`. The `endpoints` array links both ends of each segment back to the batch's original positions and identities. A singleton run is a point batch.
 
+Filled shapes use `polygon` batches with packed vertex `positions` and groups of three vertex indices in `triangles`. Custom renderers should include this case when switching on batch type. Paint `batches` in order and use a corresponding `dataBatches` entry only for the screen slot it describes.
+
 Use `cloneChartProjection` when a renderer, exporter, or debugger needs mutable binary storage:
 
 ```ts

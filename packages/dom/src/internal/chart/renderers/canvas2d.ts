@@ -2,7 +2,7 @@ import type { ChartAxisLayout } from '@sectile/chart/layout';
 import type { Result } from '@sectile/core/result';
 import { invalidRenderer } from '../result.js';
 import { normalizeRenderStyle } from '../style.js';
-import { chartPaintBatches } from './batches.js';
+import { chartPaintBatches, polygonPaint } from './batches.js';
 import type {
   ChartDataBatch,
   ChartDataGeometry,
@@ -202,6 +202,19 @@ function drawScreenBatch(
       }
       context.stroke();
     }
+  } else if (batch.type === 'polygon') {
+    context.fillStyle = rgba(polygonPaint(batch, fallback));
+    context.beginPath();
+    for (let index = 0; index < batch.triangles.length; index += 3) {
+      const first = (batch.triangles[index] as number) * 2;
+      const second = (batch.triangles[index + 1] as number) * 2;
+      const third = (batch.triangles[index + 2] as number) * 2;
+      context.moveTo(batch.positions[first] as number, batch.positions[first + 1] as number);
+      context.lineTo(batch.positions[second] as number, batch.positions[second + 1] as number);
+      context.lineTo(batch.positions[third] as number, batch.positions[third + 1] as number);
+      context.closePath();
+    }
+    context.fill();
   } else if (batch.type === 'rectangle') {
     drawScreenRectangles(context, batch.rectangles, 4, batch.colors, fallback);
   } else if (batch.type === 'cell') {
@@ -268,6 +281,7 @@ function batchBytes(batch: ChartProjectionBatch): number {
     + (batch.draw === undefined ? 0 : batch.draw.segments.byteLength + batch.draw.endpoints.byteLength + (batch.draw.colors?.byteLength ?? 0));
   if (batch.type === 'rectangle') return batch.rectangles.byteLength + colors;
   if (batch.type === 'cell') return batch.cells.byteLength + colors;
+  if (batch.type === 'polygon') return batch.positions.byteLength + batch.triangles.byteLength + colors;
   return batch.arcs.byteLength + colors;
 }
 

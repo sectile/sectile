@@ -141,6 +141,7 @@ function kindOf(batch: ChartProjectionBatch): number {
   if (batch.type === 'polyline') return batch.hit === 'segment' ? 5 : 1;
   if (batch.type === 'rectangle') return 2;
   if (batch.type === 'cell') return 3;
+  if (batch.type === 'polygon') return 6;
   return 4;
 }
 
@@ -169,6 +170,14 @@ function writePrimitiveBounds(batch: ChartProjectionBatch, primitive: number, ou
     const x = batch.cells[source] as number;
     const y = batch.cells[source + 1] as number;
     writeBounds(output, target, x, y, x + (batch.cells[source + 2] as number), y + (batch.cells[source + 3] as number));
+  } else if (batch.type === 'polygon') {
+    const first = (batch.triangles[primitive * 3] as number) * 2;
+    const second = (batch.triangles[primitive * 3 + 1] as number) * 2;
+    const third = (batch.triangles[primitive * 3 + 2] as number) * 2;
+    const x1 = batch.positions[first] as number, y1 = batch.positions[first + 1] as number;
+    const x2 = batch.positions[second] as number, y2 = batch.positions[second + 1] as number;
+    const x3 = batch.positions[third] as number, y3 = batch.positions[third + 1] as number;
+    writeBounds(output, target, Math.min(x1, x2, x3), Math.min(y1, y2, y3), Math.max(x1, x2, x3), Math.max(y1, y2, y3));
   } else {
     const source = primitive * 6;
     const x = batch.arcs[source] as number;

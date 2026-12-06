@@ -194,6 +194,48 @@ test('step-after clips both legs independently and maps generated corners to sou
   assert.equal(createChartProjection(ordinary, { viewport }).batches[0].draw, undefined);
 });
 
+test('clipped bands contain exact triangles, retain paired source knots and preserve gaps', () => {
+  const definition = { coordinate: { kind: 'cartesian', axes }, layers: [
+    { id: 'band', kind: 'band', xAxis: 'x', yAxis: 'y', data: [
+      { id: 'a', x: 0, lower: 1, upper: 5 }, { id: 'b', x: 4, lower: 2, upper: 6 },
+      { id: 'gap', x: 6, lower: null, upper: 12 }, { id: 'c', x: 8, lower: 1, upper: 1 }, { id: 'd', x: 10, lower: 0, upper: 4 },
+    ] },
+    { id: 'line', kind: 'line', xAxis: 'x', yAxis: 'y', data: [{ id: 'line-a', x: 0, y: 2 }, { id: 'line-b', x: 10, y: 2 }] },
+  ] };
+  const chart = createChartDefinition(definition);
+  assert.deepEqual(chart.axes[1].domain, { kind: 'numeric', minimum: 0, maximum: 6 });
+  assert.deepEqual(chart.model.identities, ['a', 'b', 'c', 'd', 'line-a', 'line-b']);
+  assert.equal(getChartDatumInfo(chart.model, 'b').upper, 6);
+  const viewport = { width: 460, height: 280 };
+  const view = createChartAxisViewState(chart.axes, [{ axisID: 'x', initial: { kind: 'continuous', minimum: 1, maximum: 9 } }]);
+  const frame = createChartProjection(chart, { viewport, view });
+  assert.deepEqual(frame.batches.map(({ type }) => type), ['polygon', 'polyline']);
+  assert.equal(frame.dataBatches[0].screenBatchIndex, 1);
+  const band = frame.batches[0];
+  assert.equal(frame.diagnostics.filledVertices, band.positions.length / 2);
+  assert.equal(frame.diagnostics.filledIndices, band.triangles.length);
+  const [x, y] = frame.layout.axes;
+  const hits = (cx, cy) => hitTestChartProjection(frame, { x: x.scale.normalize(cx), y: y.scale.normalize(cy), radius: 0, maximumHits: 8 });
+  assert.deepEqual(hits(3.5, 4).map(({ id }) => id), ['b']);
+  assert.deepEqual(hits(1.5, 3).map(({ id }) => id), ['a']);
+  assert.ok(hits(6.5, 3).every(({ id }) => id.startsWith('line-')));
+  const clone = cloneChartProjection(frame).batches[0];
+  for (const key of ['positions', 'triangles', 'identityIndices', 'otherIdentityIndices', 'knotX']) assert.notEqual(clone[key].buffer, band[key].buffer);
+  assert.equal(tryCreateChartProjection(chart, { viewport, view, maximumRepresentatives: 2 }).ok, false);
+  const invalid = (data) => createChartDefinition({ ...definition, layers: [{ ...definition.layers[0], data }] });
+  assert.throws(() => invalid([{ id: 1, x: 0, lower: 4, upper: 2 }]), /lower/u);
+  assert.throws(() => invalid([{ id: 1, x: 0, lower: 1, upper: 2 }, { id: 2, x: 0, lower: 1, upper: 2 }]), /distinct/u);
+});
+
+test('rectangular band runs reject a projection-wide filled vertex overflow', () => {
+  const source = createChartDefinition({ coordinate: { kind: 'cartesian', axes }, layers: [
+    { id: 'large', kind: 'band', xAxis: 'x', yAxis: 'y', data: Array.from({ length: 65_538 }, (_, x) => ({ id: x, x, lower: 0, upper: 1 })) },
+  ] });
+  const projected = tryCreateChartProjection(source, { viewport: { width: 500, height: 200 } });
+  assert.equal(projected.ok, false);
+  assert.match(projected.error.message, /filled geometry/u);
+});
+
 function projectionTypedArrays(projection) {
   const output = new Map();
   for (let index = 0; index < projection.batches.length; index += 1) {

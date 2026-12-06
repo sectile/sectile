@@ -4,6 +4,7 @@ import type { ChartSelection } from '@sectile/chart/interaction';
 import { ref } from 'vue';
 import {
   ChartAxisView,
+  ChartBand,
   ChartBar,
   ChartCartesian,
   ChartDonut,
@@ -36,6 +37,7 @@ const sales = [
   { id: 2, month: Date.parse('2026-02-01T00:00:00Z'), revenue: 148 },
 ] as const;
 const forecast = sales.map((datum) => ({ ...datum, id: datum.id + 10, revenue: datum.revenue * 1.08 }));
+const forecastRange = forecast.map((datum) => ({ ...datum, id: datum.id + 1000, lower: datum.revenue - 10, upper: datum.revenue + 10 }));
 const accounts = sales.map((datum) => ({ ...datum, id: datum.id + 20 }));
 const accountMonths = accounts.map((datum, index) => ({ id: datum.id, month: `Month ${index + 1}`, revenue: datum.revenue }));
 const groupedMonths = accountMonths.map((datum) => ({ ...datum, id: datum.id + 100 }));
@@ -68,6 +70,7 @@ const view = ref<ChartViewState<ID> | null>(null);
       <ChartYAxis id="revenue" field="revenue" label="Revenue" unit="USD" />
       <ChartYAxis id="rate" side="right" label="Conversion" unit="percent" />
       <ChartGridLines />
+      <ChartBand id="forecast-range" :data="forecastRange" x-axis="month" y-axis="revenue" :get-lower="row => row.lower" />
       <ChartLine id="sales" :data="sales" x-axis="month" y-axis="revenue" label="Actual" />
       <ChartLine id="conversion" :data="accountMonths" x-axis="month" y-axis="rate" missing="break" interpolation="step-after" :get-x="() => 1_000" :get-y="row => row.revenue > 130 ? row.revenue / 2 : null" />
       <ChartScatter id="forecast" :data="forecast" x-axis="month" y-axis="revenue" projection="density" />

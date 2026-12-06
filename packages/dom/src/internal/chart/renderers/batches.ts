@@ -1,4 +1,5 @@
-import { getChartDataBatch, type ChartDataBatch, type ChartProjection, type ChartProjectionBatch } from '@sectile/chart/projection';
+import { getChartDataBatch, type ChartDataBatch, type ChartPolygonBatch, type ChartProjection, type ChartProjectionBatch } from '@sectile/chart/projection';
+import type { ChartRGBA } from '../contracts.js';
 
 type ChartPaintBatch = { readonly kind: 'screen'; readonly batch: ChartProjectionBatch }
   | { readonly kind: 'data'; readonly batch: ChartDataBatch; readonly part: number };
@@ -14,4 +15,12 @@ export function chartPaintBatches(projection: ChartProjection, subset?: readonly
     const colors = screen.colors;
     return { kind: 'data', batch: colors === undefined || colors === data.colors ? data : { ...data, colors }, part: screen.part ?? 0 };
   });
+}
+
+export function polygonPaint(batch: ChartPolygonBatch, fallback: readonly number[]): ChartRGBA {
+  const color = batch.colors;
+  const opacity = batch.opacity ?? 1;
+  return color !== undefined && color.length >= 4
+    ? [(color[0] as number) / 255, (color[1] as number) / 255, (color[2] as number) / 255, ((color[3] as number) / 255) * opacity]
+    : [fallback[0] as number, fallback[1] as number, fallback[2] as number, (fallback[3] as number) * opacity];
 }

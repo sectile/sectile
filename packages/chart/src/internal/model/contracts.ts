@@ -68,6 +68,8 @@ export interface ChartDatumInfo<ID extends StableID = StableID> {
   readonly role?: ChartWaterfallRole;
   readonly delta?: number;
   readonly balance?: number;
+  readonly lower?: number;
+  readonly upper?: number;
 }
 
 export interface ChartLimits {

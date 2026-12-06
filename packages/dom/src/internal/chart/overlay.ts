@@ -165,7 +165,8 @@ class MarkerIndex<ID extends StableID> {
     if (previous?.identities !== projection.identities || previous.batches.length !== projection.batches.length
       || !previous.batches.every((batch, index) => {
         const next = projection.batches[index];
-        return batch.identityIndices === next?.identityIndices && batch.representatives === next.representatives;
+        return batch.identityIndices === next?.identityIndices && batch.representatives === next.representatives
+          && (batch.type !== 'polygon' || (next.type === 'polygon' && batch.otherIdentityIndices === next.otherIdentityIndices));
       })) this.#locations = null;
     this.#projection = projection;
   }
@@ -180,9 +181,17 @@ class MarkerIndex<ID extends StableID> {
           const datum = representative?.kind === 'datum' ? representative.id as ID
             : projection.identities[batch.identityIndices[index] as number];
           if (datum === undefined) continue;
-          const prior = locations.get(datum);
-          if (prior === undefined) locations.set(datum, [[batchIndex, index]]);
-          else prior.push([batchIndex, index]);
+          const location: Location = [batchIndex, index];
+          const add = (id: ID): void => {
+            const prior = locations.get(id);
+            if (prior === undefined) locations.set(id, [location]);
+            else prior.push(location);
+          };
+          add(datum);
+          if (batch.type === 'polygon' && batch.otherIdentityIndices !== undefined) {
+            const other = projection.identities[batch.otherIdentityIndices[index] as number];
+            if (other !== undefined && other !== datum) add(other);
+          }
         }
       });
       this.#locations = locations;
@@ -268,6 +277,13 @@ function interactionMarker(
     const offset = index * (batch.type === 'rectangle' ? 4 : 5);
     return ['rectangle', kind, color, values[offset] as number, values[offset + 1] as number,
       values[offset + 2] as number, values[offset + 3] as number];
+  }
+  if (batch.type === 'polygon') {
+    const vertex = (at: number): string => {
+      const position = (batch.triangles[index * 3 + at] as number) * 2;
+      return `${batch.positions[position]} ${batch.positions[position + 1]}`;
+    };
+    return ['arc', kind, color, `M ${vertex(0)} L ${vertex(1)} L ${vertex(2)} Z`];
   }
   const path = interactionArcPath(batch.arcs, index);
   return path === null ? null : ['arc', kind, color, path];

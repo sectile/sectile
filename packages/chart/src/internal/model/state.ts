@@ -115,12 +115,14 @@ export function getChartDatumInfo<ID extends StableID>(model: ChartModelState<ID
   const start = columns.start?.[offset] ?? (columns.kind === 'interval' && typeof x === 'number' ? x : undefined);
   const role = columns.role?.[offset];
   const delta = role === 'change' ? columns.delta?.[offset] : undefined;
+  const upper = columns.upper?.[offset];
   return Object.freeze({ id, layerID: layer.id, kind: columns.kind,
     ...(x === undefined ? {} : { x }), ...(y === undefined ? {} : { y }),
     ...(typeof candidate === 'number' ? { value: candidate } : {}),
     ...(start === undefined || end === undefined ? {} : { start, end }),
     ...(role === undefined ? {} : { role, ...(end === undefined ? {} : { balance: end }) }),
     ...(delta === undefined ? {} : { delta }),
+    ...(upper === undefined || typeof y !== 'number' ? {} : { lower: y, upper }),
   });
 }
 
