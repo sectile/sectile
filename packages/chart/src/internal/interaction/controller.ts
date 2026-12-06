@@ -2,13 +2,15 @@ import type { ChartResult } from '../../result.js';
 import { IDENTITY_CHART_VIEW_TRANSFORM } from '../../scale.js';
 import type { ChartDefinition, ChartDefinitionState } from '../definition/contracts.js';
 import { tryCreateChartDefinition, tryReplaceChartDefinition } from '../definition/resolve.js';
-import type { ChartPlotInsets } from '../layout/contracts.js';
+import type { ChartPlotInsets, ChartPlotRect, ChartViewport } from '../layout/contracts.js';
 import { DEFAULT_CHART_PLOT_INSETS } from '../layout/plot.js';
 import type { ChartLimits, ChartModel, ChartModelState, ChartPatch } from '../model/contracts.js';
-import { tryApplyChartPatch, tryCreateChartModel, tryReplaceChartModel } from '../model/state.js';
+import { tryApplyChartPatch, tryCreateChartModel, tryCreateLayoutIdentityModel, tryReplaceChartModel } from '../model/state.js';
 import {
   type ChartProjection,
   type ChartProjectionInput,
+  DEFAULT_MAXIMUM_CHART_REPRESENTATIVES,
+  MAXIMUM_CHART_REPRESENTATIVES,
   tryCreateChartProjection,
 } from '../projection/project.js';
 import { captureChartProjectionInput } from '../projection/input.js';
@@ -81,6 +83,34 @@ export interface ChartController<ID extends StableID = StableID> {
   dispose(): void;
 }
 
+export interface PreparedChartLayout<ID extends StableID> {
+  readonly identities: readonly ID[];
+  project(viewport: ChartViewport, plot: ChartPlotRect, maximum: number):
+    ChartResult<Pick<ChartProjection<ID>, 'profile' | 'coordinate' | 'batches' | 'diagnostics'>>;
+  accept?(): void;
+}
+
+export interface PreparedChartController<ID extends StableID> {
+  readonly controller: ChartController<ID>;
+  replace(layout: PreparedChartLayout<ID>, expectedRevision?: number): ChartResult<RevisionSnapshot<ChartState<ID>>>;
+}
+
+export function tryCreatePreparedChartController<ID extends StableID>(
+  layout: PreparedChartLayout<ID>, limits: Readonly<Required<ChartLimits>>,
+  initialValues?: Omit<ChartControlledValues<ID>, 'view'>, controlledValues: Omit<ChartControlledValues<ID>, 'view'> = {},
+  dispose?: () => void,
+): ChartResult<PreparedChartController<ID>> {
+  const model = tryCreateLayoutIdentityModel(layout.identities, limits);
+  if (!model.ok) return model;
+  const state = tryCreateChartState(model.value, { ...initialValues, ...controlledValues });
+  if (!state.ok) return state;
+  const flags = controlFlags(controlledValues);
+  const owner = new ImmutableChartController(model.value, null, [], createRevisionSnapshot(state.value), flags,
+    controlledValuesFromState(state.value, flags), layout, dispose);
+  layout.accept?.();
+  return chartOK(Object.freeze({ controller: owner, replace: owner.replacePreparedLayout.bind(owner) }));
+}
+
 export function createChartController<ID extends StableID>(options: ChartControllerOptions<ID>): ChartController<ID> {
   return unwrap(tryCreateChartController(options));
 }
@@ -128,6 +158,8 @@ export function tryCreateChartController<ID extends StableID>(
 class ImmutableChartController<ID extends StableID> implements ChartController<ID> {
   #model: ChartModelState<ID>;
   #definition: ChartDefinitionState<ID> | null;
+  #layout: PreparedChartLayout<ID> | undefined;
+  readonly #disposeLayout: (() => void) | undefined;
   #viewCapabilities: readonly ChartAxisViewCapability<ID>[];
   #snapshot: RevisionSnapshot<ChartState<ID>>;
   readonly #controlled: ChartControlFlags;
@@ -149,6 +181,8 @@ class ImmutableChartController<ID extends StableID> implements ChartController<I
     snapshot: RevisionSnapshot<ChartState<ID>>,
     controlled: ChartControlFlags,
     controlledValues: ChartControlledValues<ID>,
+    layout?: PreparedChartLayout<ID>,
+    disposeLayout?: () => void,
   ) {
     this.#model = model;
     this.#definition = definition;
@@ -156,11 +190,22 @@ class ImmutableChartController<ID extends StableID> implements ChartController<I
     this.#snapshot = snapshot;
     this.#controlled = controlled;
     this.#controlledValues = controlledValues;
+    this.#layout = layout;
+    this.#disposeLayout = disposeLayout;
   }
 
   public getModel(): ChartModelState<ID> { return this.#model; }
   public getDefinition(): ChartDefinitionState<ID> | null { return this.#definition; }
   public getSnapshot(): RevisionSnapshot<ChartState<ID>> { return this.#snapshot; }
+
+  public replacePreparedLayout(layout: PreparedChartLayout<ID>, expectedRevision = this.#snapshot.revision): ChartResult<RevisionSnapshot<ChartState<ID>>> {
+    const ready = this.#ready(expectedRevision);
+    if (!ready.ok) return ready;
+    if (this.#layout === undefined) return invalidController('Chart controller does not own a prepared layout.');
+    const model = tryCreateLayoutIdentityModel(layout.identities, this.#model.limits, this.#model);
+    if (!model.ok) return model;
+    return this.#commitModel(model.value, null, null, [], layout);
+  }
 
   public replaceModel(
     input: ChartModel<ID>,
@@ -168,6 +213,7 @@ class ImmutableChartController<ID extends StableID> implements ChartController<I
   ): ChartResult<RevisionSnapshot<ChartState<ID>>> {
     const ready = this.#ready(expectedRevision);
     if (!ready.ok) return ready;
+    if (this.#layout !== undefined) return preparedLayoutRequired();
     const nextModel = tryReplaceChartModel(this.#model, input);
     if (!nextModel.ok) return nextModel;
     if (nextModel.value === this.#model && this.#definition === null) return chartOK(this.#snapshot);
@@ -186,6 +232,7 @@ class ImmutableChartController<ID extends StableID> implements ChartController<I
   ): ChartResult<RevisionSnapshot<ChartState<ID>>> {
     const ready = this.#ready(expectedRevision);
     if (!ready.ok) return ready;
+    if (this.#layout !== undefined) return preparedLayoutRequired();
     const next = this.#definition === null
       ? tryCreateChartDefinition(input, this.#model.limits)
       : tryReplaceChartDefinition(this.#definition, input, this.#model.limits);
@@ -218,6 +265,7 @@ class ImmutableChartController<ID extends StableID> implements ChartController<I
   ): ChartResult<RevisionSnapshot<ChartState<ID>>> {
     const ready = this.#ready(expectedRevision);
     if (!ready.ok) return ready;
+    if (this.#layout !== undefined) return preparedLayoutRequired();
     if (this.#definition !== null) {
       return chartFail(
         'transition-rejection',
@@ -338,7 +386,8 @@ class ImmutableChartController<ID extends StableID> implements ChartController<I
       viewTransform: transform,
       ...(view === undefined ? {} : { view }),
     };
-    const projection = tryCreateChartProjection(this.#definition ?? this.#model, resolved);
+    const projection = this.#layout === undefined ? tryCreateChartProjection(this.#definition ?? this.#model, resolved)
+      : projectPreparedLayout(this.#layout, this.#model, resolved);
     if (cacheable && projection.ok) {
       this.#projectionCache = projectionCache(this.#model, input, transform, view, insets, projection, captured);
     }
@@ -373,6 +422,8 @@ class ImmutableChartController<ID extends StableID> implements ChartController<I
     this.#listeners.clear();
     this.#snapshotListeners.clear();
     this.#projectionCache = null;
+    this.#layout = undefined;
+    this.#disposeLayout?.();
     this.#pendingViewAcceptance = null;
     if (!this.#drainingPublications) {
       this.#publicationQueue.length = 0;
@@ -386,10 +437,13 @@ class ImmutableChartController<ID extends StableID> implements ChartController<I
     view: ChartState<ID>['view'] = this.#snapshot.state.view,
     definition: ChartDefinitionState<ID> | null = this.#definition,
     capabilities: readonly ChartAxisViewCapability<ID>[] = this.#viewCapabilities,
+    layout: PreparedChartLayout<ID> | undefined = undefined,
   ): ChartResult<RevisionSnapshot<ChartState<ID>>> {
     if (this.#snapshot.revision === Number.MAX_SAFE_INTEGER) return revisionExhausted();
     const previousState = this.#snapshot.state;
-    const state = reconcileChartState(previousState, model, { view });
+    const cursor = layout !== undefined && this.#controlled.cursor !== true && previousState.cursor !== null
+      && model.indexOf(previousState.cursor) < 0 ? model.identityAt(0) : undefined;
+    const state = reconcileChartState(previousState, model, { view, ...(cursor === undefined ? {} : { cursor }) });
     if (!state.ok) return state;
     const commands: ChartCommand<ID>[] = [];
     if (this.#controlled.activeDatum === true && state.value.activeDatum !== (this.#controlledValues.activeDatum ?? null)) {
@@ -419,10 +473,12 @@ class ImmutableChartController<ID extends StableID> implements ChartController<I
     this.#model = model;
     this.#definition = definition;
     this.#viewCapabilities = capabilities;
+    this.#layout = layout;
     this.#projectionCache = null;
     this.#snapshot = createRevisionSnapshot(state.value, this.#snapshot.revision + 1);
     const committedSnapshot = this.#snapshot;
     this.#pendingViewAcceptance = pendingView;
+    layout?.accept?.();
     this.#publish(this.#publication(committedSnapshot, commands, true));
     return chartOK(committedSnapshot);
   }
@@ -699,6 +755,34 @@ function sameProjectionRequest<ID extends StableID>(
 
 function cacheSafeViewport(viewport: unknown): viewport is ChartProjectionInput['viewport'] {
   return viewport !== null && typeof viewport === 'object';
+}
+
+function projectPreparedLayout<ID extends StableID>(
+  layout: PreparedChartLayout<ID>, model: ChartModelState<ID>, input: ChartProjectionInput,
+): ChartResult<ChartProjection<ID>> {
+  if (input.xScale !== undefined || input.yScale !== undefined || input.view !== undefined
+    || input.viewTransform?.xScale !== 1 || input.viewTransform.yScale !== 1
+    || input.viewTransform.xOffset !== 0 || input.viewTransform.yOffset !== 0) {
+    return chartFail('construction', 'chart-projection-invalid', 'Prepared charts use their own layout axes and viewport.');
+  }
+  const { width, height, devicePixelRatio } = input.viewport;
+  const { top, right, bottom, left } = input.insets ?? { top: 0, right: 0, bottom: 0, left: 0 };
+  const plot = { x: left, y: top, width: width - left - right, height: height - top - bottom };
+  if (![width, height, devicePixelRatio ?? 1, plot.width, plot.height].every((value) => Number.isFinite(Math.fround(value)) && value > 0)
+    || ![top, right, bottom, left].every((value) => Number.isFinite(value) && value >= 0)) {
+    return chartFail('construction', 'chart-layout-invalid', 'Prepared chart insets must leave a finite positive plot.');
+  }
+  const maximum = input.maximumRepresentatives ?? DEFAULT_MAXIMUM_CHART_REPRESENTATIVES;
+  if (!Number.isSafeInteger(maximum) || maximum < 0 || maximum > MAXIMUM_CHART_REPRESENTATIVES) {
+    return chartFail('construction', 'chart-projection-invalid', 'Chart maximumRepresentatives must be within its supported range.');
+  }
+  const projected = layout.project(input.viewport, plot, maximum);
+  if (!projected.ok) return projected;
+  return chartOK(Object.freeze({ ...projected.value, generation: model.generation, viewport: Object.freeze({ ...input.viewport }), identities: model.identities }));
+}
+
+function preparedLayoutRequired<T>(): ChartResult<T> {
+  return chartFail('transition-rejection', 'chart-patch-invalid', 'Use the source replacement operation for this prepared Chart layout.');
 }
 
 function validCacheInsets(insets: unknown): insets is ChartPlotInsets {

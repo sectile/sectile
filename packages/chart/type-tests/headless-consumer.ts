@@ -1,6 +1,7 @@
 import { createChartController } from '@sectile/chart/controller';
 import { createChartDefinition, type ChartDefinition } from '@sectile/chart/definition';
 import { getChartDatumInfo, type ChartDatumInfo } from '@sectile/chart/model';
+import { createChartHierarchyController } from '@sectile/chart/hierarchy';
 import type { StableID } from '@sectile/core';
 import { hitTestChartProjection } from '@sectile/chart/query';
 import { createCandlestickSeries, projectCandlesticks, type ChartCandlestickMark } from '@sectile/chart/candlestick';
@@ -34,3 +35,11 @@ const domain = { minimum: 0, maximum: 12 };
 const scale = createLinearScale(domain, { start: 0, end: 90 });
 const candles = projectCandlesticks(series, { xDomain: domain, xScale: scale, yScale: scale });
 candles satisfies readonly ChartCandlestickMark<'day-1'>[];
+
+const hierarchy = createChartHierarchyController({ nodes: [
+  { id: 'catalog', parentID: null }, { id: 'published', parentID: 'catalog', weight: 5 },
+] as const });
+hierarchy.setRoot('published');
+hierarchy.getDatum('published')?.weight satisfies number | undefined;
+hierarchy.controller.project({ viewport: { width: 640, height: 320 } });
+hierarchy.controller.dispose();

@@ -1,6 +1,7 @@
 import { createChartController } from '@sectile/chart/controller';
+import { createChartHierarchyController } from '@sectile/chart/hierarchy';
 import { createDOMChart } from '@sectile/dom/chart';
-import { ChartCartesian, ChartInterval, ChartPlot, ChartRenderer, ChartRoot, ChartXAxis, ChartYAxis } from '@sectile/vue/chart';
+import { ChartCartesian, ChartInterval, ChartPlot, ChartRenderer, ChartRoot, ChartXAxis, ChartYAxis, createChartComponents } from '@sectile/vue/chart';
 import { createApp, h, nextTick } from 'vue';
 
 export function runChartRefreshScenario() {
@@ -88,5 +89,44 @@ export async function runChartIntervalScenario() {
     return { ok: diagnostics.length === 0 && selected?.[0] === 'long' && batch.rectangles[6] === 1, diagnostics, selected };
   } finally {
     app.unmount(); host.remove();
+  }
+}
+
+export async function runChartHierarchyScenario() {
+  const owner = createChartHierarchyController({ nodes: [
+    { id: 'portfolio', parentID: null }, { id: 'team', parentID: 'portfolio' },
+    { id: 'other', parentID: 'portfolio', weight: 6 }, { id: 'project', parentID: 'team', weight: 4, label: 'Project alpha' },
+    { id: 'empty', parentID: 'team', weight: 0 },
+  ] });
+  const chart = createChartComponents(owner.controller);
+  const host = document.createElement('div');
+  document.body.append(host);
+  const app = createApp({ render: () => h(chart.Provider, null, () => h(chart.Root, {
+    dom: { renderer: 'canvas2d', getAccessibleDatumLabel: (id) => owner.getDatum(id)?.label },
+  }, () => h(chart.Plot, null, () => h(chart.Renderer, { style: 'display:block;width:360px;height:240px' })))) });
+  app.mount(host);
+  try {
+    await nextTick();
+    const afterPaint = () => new Promise((resolve) => requestAnimationFrame(resolve));
+    await afterPaint();
+    const list = host.querySelector('[role="listbox"]');
+    const root = list.parentElement;
+    const project = [...list.children].find((option) => option.textContent === 'Project alpha');
+    root.focus();
+    root.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true }));
+    root.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+    const focused = document.activeElement === project;
+    owner.setRoot('team');
+    await afterPaint();
+    const retained = list.firstElementChild === project && document.activeElement === project;
+    owner.setRoot('other');
+    await afterPaint();
+    const replaced = list.firstElementChild.textContent === 'other' && document.activeElement === list.firstElementChild;
+    owner.setRoot('empty');
+    await afterPaint();
+    const empty = list.children.length === 0 && document.activeElement === root && !list.hasAttribute('aria-activedescendant');
+    return { ok: focused && retained && replaced && empty, focused, retained, replaced, empty };
+  } finally {
+    app.unmount(); owner.controller.dispose(); host.remove();
   }
 }

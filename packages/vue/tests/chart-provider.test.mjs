@@ -44,11 +44,11 @@ test('createChartComponents returns one stable controller-bound namespace', () =
   const second = createChartComponents(controller);
   assert.equal(first, second);
   assert.deepEqual(Object.keys(first).sort(), [
-    'AxisTicks', 'AxisView', 'Bar', 'Bars', 'Canvas', 'Cartesian', 'Donut',
-    'ExternalViewControls', 'Grid', 'GridLines', 'Heatmap', 'Legend', 'Line',
+    'AxisTicks', 'AxisView', 'Band', 'Bar', 'Bars', 'BoxPlot', 'Canvas', 'Cartesian', 'Donut',
+    'ExternalViewControls', 'Grid', 'GridLines', 'Heatmap', 'Interval', 'Legend', 'Line',
     'Navigation', 'PanControl', 'Pie', 'Plot', 'Provider', 'Radial', 'Renderer',
-    'ResetView', 'Root', 'Scatter', 'Ticks', 'ViewControls', 'XAxis', 'YAxis',
-    'ZoomControl',
+    'ResetView', 'Root', 'Scatter', 'Ticks', 'ViewControls', 'Waterfall',
+    'XAxis', 'YAxis', 'ZoomControl',
   ]);
   controller.dispose();
 });

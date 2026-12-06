@@ -35,3 +35,9 @@ Each mark exposes the source record as `datum` and the projected `x`, `open`,
 `high`, `low`, and `close` coordinates. A renderer chooses candle width and can
 clip prices outside the plot. `maximumRepresentatives` bounds the visible result
 and reports a failure if the window contains more candles.
+
+Use `@sectile/chart/hierarchy` for a weighted treemap. Give each leaf a finite
+non-negative weight. Branch sizes follow the sum of their leaves. Pass the
+returned `controller` to the DOM or Vue chart host. Use `getDatum` for labels
+and `getPath` for breadcrumbs. Call `setRoot` from your drill-down or breadcrumb
+controls to change the visible subtree.

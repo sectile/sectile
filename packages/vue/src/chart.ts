@@ -238,13 +238,17 @@ interface DeclarationRecord {
 class ChartDeclarations<ID extends StableID> {
   readonly #records = new Map<number, DeclarationRecord>();
   readonly #publish: (value: AssembledChart<ID>) => void;
+  readonly #allowEmpty: boolean;
   #token = 0;
   #scheduled = false;
   #active = true;
   #publications = 0;
   #readRecords = 0;
 
-  public constructor(publish: (value: AssembledChart<ID>) => void) { this.#publish = publish; }
+  public constructor(publish: (value: AssembledChart<ID>) => void, allowEmpty: boolean) {
+    this.#publish = publish;
+    this.#allowEmpty = allowEmpty;
+  }
 
   public register(kind: DeclarationKind, read: () => unknown): { readonly touch: () => void; readonly dispose: () => void } {
     const token = ++this.#token;
@@ -265,6 +269,7 @@ class ChartDeclarations<ID extends StableID> {
   public publishNow(): void {
     if (!this.#active) return;
     this.#scheduled = false;
+    if (this.#allowEmpty && this.#records.size === 0 && this.#publications === 0) return;
     this.#publish(this.assemble());
     this.#publications += 1;
   }
@@ -579,7 +584,7 @@ const ChartRootRuntime = /* @__PURE__ */ defineComponent({
     };
     const declarations = new ChartDeclarations<StableID>((next) => {
       try { publishDefinition(next); } catch (error) { report(error); }
-    });
+    }, !ownsController);
     const context: InternalChartContext<StableID> = Object.freeze({
       declarations,
       controller,
@@ -640,7 +645,6 @@ const ChartRootRuntime = /* @__PURE__ */ defineComponent({
       mounted = true;
       try {
         declarations.publishNow();
-        const next = assembled as AssembledChart<StableID>;
         const controlledValues = Object.freeze({
           ...(controlled.activeDatum ? { activeDatum: props.activeDatum ?? null } : {}),
           ...(controlled.cursor ? { cursor: props.cursor ?? null } : {}),
@@ -654,6 +658,7 @@ const ChartRootRuntime = /* @__PURE__ */ defineComponent({
           ...(!controlled.view && props.defaultView !== undefined ? { view: props.defaultView } : {}),
         });
         if (ownerContext === undefined) {
+          const next = assembled as AssembledChart<StableID>;
           controller.value = createChartController({
             definition: next.definition,
             viewCapabilities: next.viewCapabilities,
@@ -663,7 +668,7 @@ const ChartRootRuntime = /* @__PURE__ */ defineComponent({
           });
         } else {
           const borrowed = ownerContext.controller.value;
-          if (!definitionAccepted) return;
+          if (assembled !== null && !definitionAccepted) return;
           controller.value = borrowed;
           if (Object.keys(controlledValues).length !== 0) {
             const synced = borrowed.syncControlledValues(controlledValues);

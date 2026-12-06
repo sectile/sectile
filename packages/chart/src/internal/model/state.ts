@@ -37,7 +37,7 @@ import {
 import type { StableID } from '@sectile/core';
 import { validateStableID } from '@sectile/core/identity';
 import { unwrap } from '@sectile/core/result';
-import { applySequencePatch, createSequence, type Sequence } from '@sectile/core/sequence';
+import { applySequencePatch, createSequence, tryCreateSequence, type Sequence } from '@sectile/core/sequence';
 
 class ImmutableChartModel<ID extends StableID> implements ChartModelState<ID> {
   public readonly generation: number;
@@ -145,6 +145,22 @@ export function tryCommitChartDefinitionModel<ID extends StableID>(
   const next = normalizeChartModel(input, previous?.limits ?? limits, previous === undefined ? 0 : previous.generation + 1, previous, columns);
   if (previous !== undefined && next.ok && sameModel(previous, next.value)) return chartOK(previous);
   return next;
+}
+
+export function tryCreateLayoutIdentityModel<ID extends StableID>(
+  ids: readonly ID[], limits: Readonly<Required<ChartLimits>>, previous?: ChartModelState<ID>,
+): ChartResult<ChartModelState<ID>> {
+  if (previous?.generation === Number.MAX_SAFE_INTEGER) {
+    return chartFail('resource-rejection', 'chart-generation-exhausted', 'Chart generation is exhausted.');
+  }
+  const prior = previous === undefined ? undefined : getChartModelData(previous).identities;
+  const identities = prior?.size === ids.length && ids.every((id, index) => prior.at(index) === id)
+    ? chartOK(prior) : tryCreateSequence(ids, { maxItems: limits.maxDatums, maxIDCodeUnits: limits.maxIDCodeUnits });
+  if (!identities.ok) return identities;
+  return chartOK(assembleChartModel(previous === undefined ? 0 : previous.generation + 1, [], identities.value, limits, {
+    normalizedLayers: 0, normalizedDatums: ids.length, reusedLayers: 0, rebuiltLayers: 0, repairedLayers: 0,
+    copiedValueBlocks: 0, repairedIndexEntries: 0, rebuiltIndexEntries: 0,
+  }, new Map()));
 }
 
 export function replaceChartModel<ID extends StableID>(
