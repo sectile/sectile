@@ -81,6 +81,7 @@ const listRecipe = defineRecipe({
 <style scoped>
 .ui-description-list {
   --ui-description-density-height: var(--ui-control-height);
+  --ui-description-density-spacing: var(--ui-space-xs);
   --ui-description-default-divider-width: 0px;
   --ui-description-prop-columns: initial;
   --ui-description-value-align: initial;
@@ -97,7 +98,8 @@ const listRecipe = defineRecipe({
 }
 
 .ui-description-list[data-density="compact"] {
-  --ui-description-density-height: var(--ui-control-height-small);
+  --ui-description-density-height: 1lh;
+  --ui-description-density-spacing: var(--ui-space-2xs);
 }
 
 .ui-description-list[data-dividers] {
@@ -108,11 +110,11 @@ const listRecipe = defineRecipe({
   display: grid;
   grid-template-columns: var(--ui-description-prop-columns, var(--ui-description-label-width, minmax(0, 32%)) minmax(0, 1fr));
   align-items: var(--ui-description-align);
-  gap: var(--ui-description-label-gap, var(--ui-space-xs)) var(--ui-description-label-gap, var(--ui-space-md));
+  gap: var(--ui-description-label-gap, var(--ui-description-density-spacing)) var(--ui-description-label-gap, var(--ui-space-md));
   box-sizing: border-box;
   min-inline-size: 0;
   min-block-size: var(--ui-description-row-height, var(--ui-description-density-height));
-  padding-block: var(--ui-description-row-padding, var(--ui-space-xs));
+  padding-block: var(--ui-description-row-padding, var(--ui-description-density-spacing));
   overflow-wrap: anywhere;
 }
 
@@ -178,6 +180,11 @@ const listRecipe = defineRecipe({
 
 .ui-description-list__text {
   min-block-size: var(--ui-description-row-height, var(--ui-control-size-height));
+}
+
+.ui-description-list[data-density="compact"] > .ui-description-list__row > dd > .ui-description-list__text {
+  min-block-size: var(--ui-description-row-height, 1lh);
+  padding-block: 0;
 }
 
 .ui-description-list[data-layout="stacked"] > .ui-description-list__row > dd > .ui-description-list__text {
