@@ -2,6 +2,7 @@
 import { tryCreateChartHierarchyController, type ChartHierarchyDefinition } from "@sectile/chart/hierarchy";
 import { chartRowLabel, type ChartID, type ChartTooltipSlots, type DataChartProps } from "./chart-data";
 import { useChartDefinition } from "./chart-definition";
+import { withNestedTreemap } from "./chart-treemap";
 import UIChartMarkLabels from "./UIChartMarkLabels.vue";
 import UIDataChartFrame from "./UIDataChartFrame.vue";
 
@@ -15,7 +16,10 @@ defineSlots<ChartTooltipSlots>();
 
 const { chart, components, available } = useChartDefinition(
   () => ({ nodes: props.data, layout: props.layout, rootID: props.rootId, visibleDepth: props.visibleDepth }),
-  tryCreateChartHierarchyController<ChartID>,
+  definition => {
+    const result = tryCreateChartHierarchyController<ChartID>(definition);
+    return result.ok ? { ...result, value: withNestedTreemap(result.value) } : result;
+  },
   (chart, definition) => chart.replace(definition),
 );
 function labelDatum(id: ChartID) {
@@ -23,19 +27,18 @@ function labelDatum(id: ChartID) {
   return node ? chartRowLabel(node.label, node.weight) : String(id);
 }
 const labelMark = (id: ChartID) => chart.value?.getDatum(id)?.label ?? "";
-const parentOf = (id: ChartID) => chart.value?.getDatum(id)?.parentID;
 function tooltipDetails(id: ChartID) {
   const node = chart.value?.getDatum(id);
   if (!node) return;
-  const parent = node.parentID === null ? undefined : chart.value?.getDatum(node.parentID)?.label;
-  return { title: parent ? `${parent} / ${node.label}` : node.label, value: node.weight };
+  const path = chart.value?.getPath(id)?.map(ancestor => chart.value?.getDatum(ancestor)?.label).filter(Boolean);
+  return { title: path?.join(" / ") || node.label, value: node.weight };
 }
 </script>
 
 <template>
   <component :is="components.Provider" v-if="available && components">
     <UIDataChartFrame :root="components.Root" :label :colors :animate :tooltip :datum-label="labelDatum" :tooltip-details="tooltipDetails" kind="hierarchy">
-      <template #overlay="{ projection }"><UIChartMarkLabels :projection layout="hierarchy" :get-label="labelMark" :parent-of="parentOf" /></template>
+      <template #overlay="{ projection }"><UIChartMarkLabels :projection layout="hierarchy" :get-label="labelMark" /></template>
       <template v-if="$slots.tooltip" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
     </UIDataChartFrame>
   </component>

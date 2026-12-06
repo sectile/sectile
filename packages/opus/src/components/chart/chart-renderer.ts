@@ -16,6 +16,7 @@ import { readCssDuration } from "../../style/css-duration";
 import { observeElementIntersection } from "../../utils/element-intersection";
 import { observeReducedMotion, prefersReducedMotion } from "../../utils/reduced-motion";
 import { chartSeriesColor, chartSeriesCount, type ChartColorPresentation } from "./chart-colors";
+import { chartTreemapMarks } from "./chart-treemap";
 import { projectCandlestickMarks, type ChartCandlestickLayers } from "./chart-candlesticks";
 import {
   alignChartTimeTicks,
@@ -862,6 +863,7 @@ export function createUIChartRenderer(
     const candles = progress > 0 && candleLayers ? projectCandlestickMarks(projection, candleLayers) : undefined;
     const appearance = style ??= readChartPaintStyle(canvas, projection, getColors?.());
     const { palette, grid, colors, ramp, histogram, kind, customPalette } = appearance;
+    const treemap = chartTreemapMarks(projection);
     const { width, height } = viewport;
     context.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
     context.clearRect(0, 0, width, height);
@@ -986,10 +988,11 @@ export function createUIChartRenderer(
           const height = rectangles[index + 3];
           if (width <= 0 || (height <= 0 && !waterfall)) continue;
           const mark = index / CHART_RECTANGLE_STRIDE;
+          const node = treemap?.get(identities[batch.identityIndices[mark]]);
           const shortSide = horizontalBars ? height : width;
           const inset = bar ? (histogram ? Math.min(0.75, shortSide / 4) : Math.max(shortSide * 0.17, (shortSide - 48) / 2)) : 0;
-          const insetX = hierarchy ? Math.min(3, width / 5) : waterfall ? Math.max(width * 0.18, (width - 64) / 2) : horizontalBars ? 0 : inset;
-          const insetY = hierarchy ? Math.min(3, height / 5) : interval ? Math.max(height * 0.18, (height - 28) / 2) : horizontalBars ? inset : 0;
+          const insetX = waterfall ? Math.max(width * 0.18, (width - 64) / 2) : horizontalBars ? 0 : inset;
+          const insetY = interval ? Math.max(height * 0.18, (height - 28) / 2) : horizontalBars ? inset : 0;
           let x = rectangles[index] + insetX;
           let y = rectangles[index + 1] + insetY;
           let barWidth = width - insetX * 2;
@@ -1035,12 +1038,13 @@ export function createUIChartRenderer(
           context.beginPath();
           const radius = hierarchy ? 8 : interval ? 6 : bar && histogram ? 2 : 4;
           context.roundRect(x, y, barWidth, barHeight, hierarchy || interval || bar || waterfall ? radius : 0);
-          if (hierarchy) fill = palette[batch.identityIndices[mark] % palette.length];
+          if (hierarchy) fill = (node && appearance.markColors.get(node.branch)) ?? palette[(node?.colorIndex ?? batch.identityIndices[mark]) % palette.length];
           fill = markColor?.(mark) ?? fill;
           if (hierarchy || interval) {
-            context.fillStyle = `color-mix(in oklab, ${fill} ${hierarchy ? 22 : 29}%, ${colors.surface})`;
+            context.fillStyle = `color-mix(in oklab, ${fill} ${node?.group ? 11 : hierarchy ? 24 : 29}%, ${colors.surface})`;
             context.fill();
-            context.strokeStyle = `color-mix(in oklab, ${fill} 48%, ${colors.surface})`;
+            const borderTone = node?.group ? 58 : hierarchy ? 42 : 48;
+            context.strokeStyle = `color-mix(in oklab, ${fill} ${borderTone}%, ${colors.surface})`;
             context.lineWidth = 1;
             context.stroke();
           } else {

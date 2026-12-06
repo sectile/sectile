@@ -2,34 +2,24 @@
 import { CHART_ARC_STRIDE, CHART_RECTANGLE_STRIDE, type ChartProjection } from "@sectile/chart/projection";
 import { computed } from "vue";
 import type { ChartID } from "./chart-data";
+import { chartTreemapMarks, treemapHeader } from "./chart-treemap";
 
 const props = defineProps<{
   projection: ChartProjection | null;
   layout: "hierarchy" | "flow";
   getLabel: (id: ChartID) => string;
-  parentOf?: (id: ChartID) => ChartID | null | undefined;
 }>();
 
 const labels = computed(() => {
   const projection = props.projection;
   if (!projection) return [];
   const { width, height } = projection.viewport;
-  const marks: { id: ChartID; text: string; group?: string; x: number; y: number; width: number; align: "start" | "end" | "center" }[] = [];
-  const parents = new Set<ChartID>();
-  if (props.parentOf) {
-    for (const batch of projection.batches) {
-      if (batch.type !== "rectangle") continue;
-      for (const identity of batch.identityIndices) {
-        const parent = props.parentOf(projection.identities[identity]);
-        if (parent != null) parents.add(parent);
-      }
-    }
-  }
+  const marks: { id: ChartID; text: string; group?: boolean; x: number; y: number; width: number; align: "start" | "end" | "center" }[] = [];
+  const treemap = chartTreemapMarks(projection);
   for (const batch of projection.batches) {
     if (batch.type !== "rectangle" && batch.type !== "arc") continue;
     for (const [mark, identity] of batch.identityIndices.entries()) {
       const id = projection.identities[identity];
-      if (batch.type === "rectangle" && parents.has(id)) continue;
       const text = props.getLabel(id);
       if (!text) continue;
       if (batch.type === "arc") {
@@ -47,10 +37,10 @@ const labels = computed(() => {
       if (props.layout === "flow") {
         const end = x + w / 2 > width / 2;
         marks.push({ id, text, x: end ? x - 6 : x + w + 6, y: y + h / 2, width: Math.min(120, width / 5), align: end ? "end" : "start" });
-      } else if (w >= 48 && h >= 36) {
-        const parent = props.parentOf?.(id);
-        const group = parent != null && h >= 54 ? props.getLabel(parent) : undefined;
-        marks.push({ id, text, group, x: x + 14, y: y + (group ? 27 : 20), width: w - 28, align: "start" });
+      } else if (w >= 35) {
+        const group = treemap?.get(id)?.group;
+        const line = group ? treemapHeader({ width: w, height: h }) : Math.min(h, 28);
+        if (line >= 16) marks.push({ id, text, group, x: x + 9, y: y + line / 2, width: w - 18, align: "start" });
       }
     }
   }
@@ -63,9 +53,6 @@ const labels = computed(() => {
 
 <template>
   <div class="ui-chart-mark-labels" aria-hidden="true">
-    <span v-for="mark in labels" :key="mark.id" :style="mark.style" :data-align="mark.align">
-      <small v-if="mark.group">{{ mark.group }}</small>
-      {{ mark.text }}
-    </span>
+    <span v-for="mark in labels" :key="mark.id" :style="mark.style" :data-align="mark.align" :data-group="mark.group ? '' : undefined">{{ mark.text }}</span>
   </div>
 </template>

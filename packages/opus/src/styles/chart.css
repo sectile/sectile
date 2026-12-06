@@ -146,13 +146,8 @@
     white-space: nowrap;
   }
 
-  :where(.ui-chart-mark-labels > span > small) {
-    display: block;
-    overflow: hidden;
-    color: var(--ui-color-text-muted);
-    font-size: var(--ui-font-size-metadata);
-    font-weight: 500;
-    text-overflow: ellipsis;
+  :where(.ui-chart-mark-labels > [data-group]) {
+    font-weight: 750;
   }
 
   :where([data-ui-chart-kind="hierarchy"] .ui-chart-mark-labels > [data-align="center"]) {
