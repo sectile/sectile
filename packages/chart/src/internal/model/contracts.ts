@@ -1,4 +1,5 @@
 import type { StableID } from '@sectile/core';
+import type { ChartAxisValue, ChartLayerKind } from '../../contract.js';
 
 export type ChartProfile =
   | 'point'
@@ -52,6 +53,16 @@ export type ChartLayer<ID extends StableID = StableID> =
 
 export interface ChartModel<ID extends StableID = StableID> {
   readonly layers: readonly ChartLayer<ID>[];
+}
+
+/** Original normalized values for a datum in a declarative chart. */
+export interface ChartDatumInfo<ID extends StableID = StableID> {
+  readonly id: ID;
+  readonly layerID: ID;
+  readonly kind: ChartLayerKind;
+  readonly x?: ChartAxisValue;
+  readonly y?: ChartAxisValue;
+  readonly value?: number;
 }
 
 export interface ChartLimits {

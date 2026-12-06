@@ -1,10 +1,42 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createChartController } from '../../.verification-dist/controller.js';
-import { createChartDefinition, tryCreateChartDefinition } from '../../.verification-dist/definition.js';
+import { createChartDefinition, tryCreateChartDefinition, tryReplaceChartDefinition } from '../../.verification-dist/definition.js';
+import { createChartModel, getChartDatumInfo } from '../../.verification-dist/model.js';
 import { tryCreateChartPlotLayout } from '../../.verification-dist/layout.js';
 import { tryCreateChartProjection } from '../../.verification-dist/projection.js';
 import { tryCreateLinearScale, tryCreateLogarithmicScale, tryCreateTemporalScale } from '../../.verification-dist/scale.js';
+
+test('definition replacement resolves source values once and retains geometry on metadata-only changes', () => {
+  const reads = { id: 0, x: 0, y: 0 };
+  const definition = (category) => ({
+    coordinate: { kind: 'cartesian', axes: [
+      { id: 'x', orientation: 'x', scale: 'categorical' }, { id: 'y', orientation: 'y', scale: 'linear' },
+    ] },
+    layers: [{
+      id: 'orders', kind: 'bar', xAxis: 'x', yAxis: 'y', data: [{ id: 1, category, total: 4 }],
+      getId: (row) => { reads.id++; return row.id; },
+      getX: (row) => { reads.x++; return row.category; },
+      getY: (row) => { reads.y++; return row.total; },
+    }],
+  });
+  const initial = createChartDefinition(definition('A'));
+  const viewport = { width: 400, height: 240 };
+  const projected = tryCreateChartProjection(initial, { viewport }).value;
+  const next = tryReplaceChartDefinition(initial, definition('B')).value;
+  const updated = tryCreateChartProjection(next, { viewport, previous: projected }).value;
+  assert.deepEqual(reads, { id: 2, x: 2, y: 2 });
+  assert.equal(next.model.diagnostics.reusedLayers, 1);
+  assert.equal(next.model.diagnostics.rebuiltIndexEntries, 0);
+  assert.equal(next.model.identities, initial.model.identities);
+  assert.equal(updated.dataBatches[0].geometry, projected.dataBatches[0].geometry);
+  assert.equal(updated.layerRevisions[0].semantic, projected.layerRevisions[0].semantic + 1);
+  assert.deepEqual(getChartDatumInfo(initial.model, 1), { id: 1, layerID: 'orders', kind: 'bar', x: 'A', y: 4, value: 4 });
+  assert.deepEqual(getChartDatumInfo(next.model, 1), { id: 1, layerID: 'orders', kind: 'bar', x: 'B', y: 4, value: 4 });
+  assert.equal(getChartDatumInfo(next.model, '1'), null);
+  assert.equal(getChartDatumInfo(createChartModel(next.model.toModel()), 1), null);
+  assert.equal(tryReplaceChartDefinition(next, definition('B')).value, next);
+});
 
 test('resolves Date and epoch values into identical Cartesian domains and geometry', () => {
   const create = (observedAt) => createChartDefinition({

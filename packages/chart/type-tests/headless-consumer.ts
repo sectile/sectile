@@ -1,5 +1,6 @@
 import { createChartController } from '@sectile/chart/controller';
 import { createChartDefinition, type ChartDefinition } from '@sectile/chart/definition';
+import { getChartDatumInfo, type ChartDatumInfo } from '@sectile/chart/model';
 import type { StableID } from '@sectile/core';
 import { hitTestChartProjection } from '@sectile/chart/query';
 import { createCandlestickSeries, projectCandlesticks, type ChartCandlestickMark } from '@sectile/chart/candlestick';
@@ -25,6 +26,7 @@ controller.dispatch({ type: 'zoom-axis-view', axisID: 'time', factor: 2 });
 const projection = controller.project({ viewport: { width: 640, height: 320 } });
 if (projection.ok) hitTestChartProjection(projection.value, { x: 10, y: 10 });
 normalized.model.size satisfies number;
+getChartDatumInfo(controller.getModel(), 1) satisfies ChartDatumInfo<StableID> | null;
 controller.dispose();
 
 const series = createCandlestickSeries([{ id: 'day-1' as const, x: 1, open: 8, high: 11, low: 7, close: 10 }]);

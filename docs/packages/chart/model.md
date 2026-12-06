@@ -51,6 +51,8 @@ const layer = {
 
 Axis IDs must be unique within one chart. Layer IDs and record IDs must also be unique across all layers in that chart.
 
+Look up values for a tooltip or detail panel with `getChartDatumInfo(controller.getModel(), id)` from `@sectile/chart/model`. It returns the layer ID, layer kind, and applicable normalized source values, or `null` when the model has no definition metadata for that ID. Temporal values are epoch milliseconds. Bar values retain their original sign.
+
 For radial charts, records with `id`, `value`, and `label` fields work without accessors. Use `valueField` and `labelField` when your property names differ.
 
 ## Compare parts of a whole

@@ -152,6 +152,7 @@ export interface ChartBatchRevision {
 
 export interface ChartProjectionLayerRevision<ID extends StableID = StableID> extends ChartBatchRevision {
   readonly layerID: ID;
+  readonly semantic?: number;
 }
 
 export interface ChartProjectionDelta<ID extends StableID = StableID> {
@@ -477,7 +478,8 @@ function tryCreateDefinitionProjection<ID extends StableID>(
     aggregateRepresentatives += projected.value.aggregateRepresentatives;
     visitedIndexNodes += projected.value.visitedIndexNodes;
     if (demand.reducible) carriedQuota = availableQuota - projected.value.emittedPrimitives;
-    layerRevisions.push(Object.freeze({ layerID: semantics.id, ...projected.value.revision }));
+    const semantic = data.datumSemantics.get(semantics.id)?.revision;
+    layerRevisions.push(Object.freeze({ layerID: semantics.id, ...projected.value.revision, ...(semantic === undefined ? {} : { semantic }) }));
   }
   const frozenBatches = Object.freeze(batches);
   const frozenRevisions = Object.freeze(layerRevisions);

@@ -180,11 +180,11 @@ export function createPackedChartLayerOwner<ID extends StableID>(
   maxIDCodeUnits: number,
   previous?: PackedChartLayerOwner<ID>,
 ): PackedLayerMutation<ID> {
-  const identities = createSequence(input.identities, { maxItems: maxDatums, maxIDCodeUnits });
-  const values = createPackedValueStore(input.values, input.stride);
   if (previous !== undefined && sameOwnerInput(previous, input)) {
     return { owner: previous, changed: false, work: emptyWork(input.identities.length) };
   }
+  const identities = createSequence(input.identities, { maxItems: maxDatums, maxIDCodeUnits });
+  const values = createPackedValueStore(input.values, input.stride);
   const identityChanged = previous === undefined || !sameIdentitySet(previous.identities, identities);
   const orderChanged = previous === undefined || !sameIdentityOrder(previous.identities, identities);
   const valueChanged = previous === undefined || !sameSemanticValues(previous, input);

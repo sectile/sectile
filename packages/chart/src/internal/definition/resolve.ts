@@ -13,7 +13,8 @@ import type { ChartAxisObservations, ResolvedChartAxis } from '../layout/contrac
 import { tryResolveChartAxes } from '../layout/plot.js';
 import type { ChartLayer, ChartLimits, ChartProfile } from '../model/contracts.js';
 import { DEFAULT_CHART_LIMITS, tryNormalizeChartLimits } from '../model/limits.js';
-import { tryCreateChartModel, tryReplaceChartModel } from '../model/state.js';
+import { tryCommitChartDefinitionModel } from '../model/state.js';
+import type { ChartDatumColumns } from '../model/store.js';
 import { chartFail, chartOK } from '../result.js';
 import type { ChartDefinition, ChartDefinitionState, ResolvedChartLayer } from './contracts.js';
 import type { StableID } from '@sectile/core';
@@ -39,6 +40,13 @@ interface PreparedDefinitionLayer<Datum, ID extends StableID> {
   readonly size: number;
 }
 
+interface AxisContributions {
+  readonly categories: Set<ChartAxisValue> | null;
+  readonly heatmapValues: Set<number> | null;
+  minimum: number;
+  maximum: number;
+}
+
 export function createChartDefinition<Datum, ID extends StableID>(
   input: ChartDefinition<Datum, ID>,
   limits: ChartLimits = {},
@@ -49,6 +57,14 @@ export function createChartDefinition<Datum, ID extends StableID>(
 export function tryCreateChartDefinition<Datum, ID extends StableID>(
   input: ChartDefinition<Datum, ID>,
   limits: ChartLimits = {},
+): ChartResult<ChartDefinitionState<ID>> {
+  return prepareChartDefinition(input, limits);
+}
+
+function prepareChartDefinition<Datum, ID extends StableID>(
+  input: ChartDefinition<Datum, ID>,
+  limits: ChartLimits,
+  previous?: ChartDefinitionState<ID>,
 ): ChartResult<ChartDefinitionState<ID>> {
   if (input === null || typeof input !== 'object') {
     return invalidDefinition('Chart definition requires one coordinate and a layer array.');
@@ -64,8 +80,17 @@ export function tryCreateChartDefinition<Datum, ID extends StableID>(
   const normalizedCoordinate = tryNormalizeChartCoordinate(input.coordinate, normalizedLimits.value);
   if (!normalizedCoordinate.ok) return normalizedCoordinate;
   const coordinate = normalizedCoordinate.value as NormalizedChartCoordinateDefinition<unknown, ID>;
-  const observations = new Map<ID, ChartAxisValue[]>();
-  if (coordinate.kind === 'cartesian') for (const axis of coordinate.axes) observations.set(axis.id, []);
+  const axisDefinitions = new Map<ID, NormalizedChartAxisDefinition<unknown, ID>>();
+  const contributions = new Map<ID, AxisContributions>();
+  if (coordinate.kind === 'cartesian') for (const axis of coordinate.axes) {
+    axisDefinitions.set(axis.id, axis);
+    contributions.set(axis.id, {
+      categories: axis.scale === 'categorical' ? new Set() : null,
+      heatmapValues: axis.domain === 'auto' && (axis.scale === 'linear' || axis.scale === 'temporal') ? new Set() : null,
+      minimum: Number.POSITIVE_INFINITY,
+      maximum: Number.NEGATIVE_INFINITY,
+    });
+  }
   const pending: PendingLayer<ID>[] = [];
   let datumCount = 0;
   for (const sourceLayer of preflight.value) {
@@ -77,7 +102,8 @@ export function tryCreateChartDefinition<Datum, ID extends StableID>(
       layer,
       sourceLayer.data as readonly unknown[],
       sourceLayer.size,
-      observations,
+      axisDefinitions,
+      contributions,
       normalizedLimits.value.maxIDCodeUnits,
     );
     if (!collected.ok) return collected;
@@ -87,32 +113,50 @@ export function tryCreateChartDefinition<Datum, ID extends StableID>(
   const axesResult = coordinate.kind === 'cartesian'
     ? tryResolveChartAxes(
       coordinate,
-      [...observations].map(([axisID, values]): ChartAxisObservations<ID> => ({ axisID, values })),
+      [...contributions].map(([axisID, values]): ChartAxisObservations<ID> => ({ axisID, values: contributionValues(values) })),
     )
     : chartOK(Object.freeze([]) as readonly ResolvedChartAxis<ID>[]);
   if (!axesResult.ok) return axesResult;
-  const axes = coordinate.kind === 'cartesian'
-    ? expandHeatmapAutoDomains(coordinate, pending, axesResult.value)
-    : axesResult.value;
+  const expanded = expandHeatmapAutoDomains(contributions, axesResult.value);
+  if (!expanded.ok) return expanded;
+  const axes = expanded.value;
   const axisMap = new Map(axes.map((axis) => [axis.id, axis]));
   const modelLayers: ChartLayer<ID>[] = [];
   const layers: ResolvedChartLayer<ID>[] = [];
+  const semanticColumns = new Map<ID, ChartDatumColumns>();
   for (const layer of pending) {
     const compiled = compileLayer(layer, axisMap);
     if (!compiled.ok) return compiled;
     modelLayers.push(compiled.value.model);
     layers.push(compiled.value.layer);
+    semanticColumns.set(layer.definition.id, datumColumns(layer, axisMap));
   }
-  const modelResult = tryCreateChartModel({ layers: Object.freeze(modelLayers) }, normalizedLimits.value);
+  const modelResult = tryCommitChartDefinitionModel({ layers: Object.freeze(modelLayers) }, normalizedLimits.value, semanticColumns, previous?.model);
   if (!modelResult.ok) return modelResult;
   const model = modelResult.value;
-  return chartOK(Object.freeze({
+  const next = Object.freeze({
     coordinate,
     axes,
     layers: Object.freeze(layers),
     model,
     diagnostics: Object.freeze({ resolvedAxes: axes.length, resolvedLayers: layers.length, resolvedDatums: datumCount }),
-  }));
+  });
+  return chartOK(previous !== undefined && model === previous.model && sameDefinitionMetadata(previous, next) ? previous : next);
+}
+
+function contributionValues(contributions: AxisContributions): readonly ChartAxisValue[] {
+  if (contributions.categories !== null) return [...contributions.categories];
+  return contributions.minimum === Number.POSITIVE_INFINITY ? [] : [contributions.minimum, contributions.maximum];
+}
+
+function observe(contributions: AxisContributions, value: ChartAxisValue, heatmap = false): void {
+  if (contributions.categories !== null) contributions.categories.add(value);
+  else {
+    const number = value as number;
+    contributions.minimum = Math.min(contributions.minimum, number);
+    contributions.maximum = Math.max(contributions.maximum, number);
+    if (heatmap) contributions.heatmapValues?.add(number);
+  }
 }
 
 function preflightDefinitionLayers<Datum, ID extends StableID>(
@@ -161,12 +205,7 @@ export function tryReplaceChartDefinition<Datum, ID extends StableID>(
   input: ChartDefinition<Datum, ID>,
   limits: ChartLimits = previous.model.limits,
 ): ChartResult<ChartDefinitionState<ID>> {
-  const next = tryCreateChartDefinition(input, limits);
-  if (!next.ok) return next;
-  const model = tryReplaceChartModel(previous.model, next.value.model.toModel());
-  if (!model.ok) return model;
-  if (model.value === previous.model && sameDefinitionMetadata(previous, next.value)) return chartOK(previous);
-  return chartOK(Object.freeze({ ...next.value, model: model.value }));
+  return prepareChartDefinition(input, limits, previous);
 }
 
 function collectLayer<ID extends StableID>(
@@ -174,10 +213,12 @@ function collectLayer<ID extends StableID>(
   layer: ChartLayerDefinition<unknown, ID>,
   data: readonly unknown[],
   size: number,
-  observations: Map<ID, ChartAxisValue[]>,
+  axes: ReadonlyMap<ID, NormalizedChartAxisDefinition<unknown, ID>>,
+  observations: ReadonlyMap<ID, AxisContributions>,
   maxIDCodeUnits: number,
 ): ChartResult<readonly PendingDatum<ID>[]> {
   const output: PendingDatum<ID>[] = [];
+  const getId = layer.getId;
   if (coordinate.kind === 'radial') {
     if (layer.kind !== 'pie' && layer.kind !== 'donut') return invalidDefinition('Radial coordinates accept only pie and donut layers.');
     const innerRadius = layer.kind === 'pie' ? 0 : layer.innerRadius ?? 0.5;
@@ -185,50 +226,72 @@ function collectLayer<ID extends StableID>(
     if (!finiteNonNegative(innerRadius) || !finitePositive(outerRadius) || innerRadius >= outerRadius || outerRadius > 1) {
       return invalidDefinition('Pie and donut radii must be finite, normalized, and increasing.');
     }
+    const { getValue, valueField } = layer;
+    const valueSource = { ...(getValue === undefined ? {} : { getValue }), ...(valueField === undefined ? {} : { field: valueField }),
+      canonicalField: 'value', kind: 'numeric' } as const;
+    let total = 0;
     for (let index = 0; index < size; index += 1) {
       const datum = data[index];
-      const id = tryResolveChartIdentity(datum, layer.getId, maxIDCodeUnits);
+      const id = tryResolveChartIdentity(datum, getId, maxIDCodeUnits);
       if (!id.ok) return id;
-      const value = tryResolveChartValue(datum, {
-        ...(layer.getValue === undefined ? {} : { getValue: layer.getValue }),
-        ...(layer.valueField === undefined ? {} : { field: layer.valueField }),
-        canonicalField: 'value', kind: 'numeric',
-      });
+      const value = tryResolveChartValue(datum, valueSource);
       if (!value.ok) return value;
       if (typeof value.value !== 'number' || value.value < 0) return invalidDefinition('Pie and donut values must be finite and non-negative.');
+      total += value.value;
+      if (!Number.isFinite(total)) return invalidDefinition('Pie and donut totals must be finite.');
       output.push(Object.freeze({ id: id.value, value: value.value, innerRadius, outerRadius }));
     }
     return chartOK(Object.freeze(output));
   }
   if (layer.kind === 'pie' || layer.kind === 'donut') return invalidDefinition('Cartesian coordinates do not accept radial layers.');
-  const xAxis = coordinate.axes.find((axis) => axis.id === layer.xAxis);
-  const yAxis = coordinate.axes.find((axis) => axis.id === layer.yAxis);
-  if (xAxis === undefined || yAxis === undefined) return invalidDefinition('Chart layer axes must resolve before data access.');
+  const { getX, getY, kind } = layer;
+  const xAxis = axes.get(layer.xAxis);
+  const yAxis = axes.get(layer.yAxis);
+  const xValues = observations.get(layer.xAxis);
+  const yValues = observations.get(layer.yAxis);
+  if (xAxis === undefined || yAxis === undefined || xValues === undefined || yValues === undefined) {
+    return invalidDefinition('Chart layer axes must resolve before data access.');
+  }
+  let valueSource;
+  if (kind === 'heatmap') {
+    const { getValue, valueField } = layer;
+    valueSource = { ...(getValue === undefined ? {} : { getValue }), ...(valueField === undefined ? {} : { field: valueField }),
+      canonicalField: 'value', kind: 'numeric' } as const;
+  }
   if (layer.kind === 'bar') {
     const vertical = (layer.orientation ?? 'vertical') === 'vertical';
-    observations.get(vertical ? yAxis.id : xAxis.id)?.push(0);
+    observe(vertical ? yValues : xValues, 0);
   }
   for (let index = 0; index < size; index += 1) {
     const datum = data[index];
-    const id = tryResolveChartIdentity(datum, layer.getId, maxIDCodeUnits);
+    const id = tryResolveChartIdentity(datum, getId, maxIDCodeUnits);
     if (!id.ok) return id;
-    const x = resolveAxisValue(datum, layer.getX, xAxis, 'x');
+    const x = resolveAxisValue(datum, getX, xAxis, 'x');
     if (!x.ok) return x;
-    const y = resolveAxisValue(datum, layer.getY, yAxis, 'y');
+    const y = resolveAxisValue(datum, getY, yAxis, 'y');
     if (!y.ok) return y;
-    observations.get(xAxis.id)?.push(x.value);
-    observations.get(yAxis.id)?.push(y.value);
-    if (layer.kind === 'heatmap') {
-      const value = tryResolveChartValue(datum, {
-        ...(layer.getValue === undefined ? {} : { getValue: layer.getValue }),
-        ...(layer.valueField === undefined ? {} : { field: layer.valueField }),
-        canonicalField: 'value', kind: 'numeric',
-      });
+    observe(xValues, x.value, kind === 'heatmap');
+    observe(yValues, y.value, kind === 'heatmap');
+    if (valueSource !== undefined) {
+      const value = tryResolveChartValue(datum, valueSource);
       if (!value.ok) return value;
       output.push(Object.freeze({ id: id.value, x: x.value, y: y.value, value: value.value as number }));
     } else output.push(Object.freeze({ id: id.value, x: x.value, y: y.value }));
   }
   return chartOK(Object.freeze(output));
+}
+
+function datumColumns<ID extends StableID>(layer: PendingLayer<ID>, axes: ReadonlyMap<ID, ResolvedChartAxis<ID>>): ChartDatumColumns {
+  const { kind } = layer.definition;
+  const { datums } = layer;
+  if (kind === 'pie' || kind === 'donut') return { kind, value: Float64Array.from(datums, (datum) => datum.value as number) };
+  const axisColumn = (axis: ID, key: 'x' | 'y'): ArrayLike<ChartAxisValue> => axes.get(axis)?.scale === 'categorical'
+    ? datums.map((datum) => datum[key] as ChartAxisValue) : Float64Array.from(datums, (datum) => datum[key] as number);
+  return {
+    kind, x: axisColumn(layer.definition.xAxis, 'x'), y: axisColumn(layer.definition.yAxis, 'y'),
+    ...(kind === 'heatmap' ? { value: Float64Array.from(datums, (datum) => datum.value as number) } : {}),
+    ...(kind === 'bar' ? { valueAxis: layer.definition.orientation === 'horizontal' ? 'x' : 'y' } : {}),
+  };
 }
 
 function resolveAxisValue<ID extends StableID>(
@@ -320,6 +383,9 @@ function compileHeatmap<ID extends StableID>(
   if (definition.kind !== 'heatmap') return invalidDefinition('Heatmap compilation requires a heatmap layer.');
   const xValues = heatmapSlots(pending.datums.map((datum) => datum.x as ChartAxisValue), xAxis);
   const yValues = heatmapSlots(pending.datums.map((datum) => datum.y as ChartAxisValue), yAxis);
+  if (!xValues.edges.every(Number.isFinite) || !yValues.edges.every(Number.isFinite)) {
+    return invalidDefinition('Heatmap cell edges must be finite.');
+  }
   const xSlots = new Map<ChartAxisValue, number>(xValues.values.map((value, index) => [value, index]));
   const ySlots = new Map<ChartAxisValue, number>(yValues.values.map((value, index) => [value, index]));
   const data = pending.datums.map((datum) => Object.freeze({
@@ -354,36 +420,29 @@ function heatmapSlots<ID extends StableID>(
 }
 
 function expandHeatmapAutoDomains<ID extends StableID>(
-  coordinate: Extract<NormalizedChartCoordinateDefinition<unknown, ID>, { readonly kind: 'cartesian' }>,
-  pending: readonly PendingLayer<ID>[],
+  contributions: ReadonlyMap<ID, AxisContributions>,
   axes: readonly ResolvedChartAxis<ID>[],
-): readonly ResolvedChartAxis<ID>[] {
-  return Object.freeze(axes.map((axis) => {
-    const definition = coordinate.axes.find((candidate) => candidate.id === axis.id);
-    if (definition?.domain !== 'auto' || axis.domain.kind === 'categorical' || axis.scale === 'logarithmic') return axis;
-    const values: number[] = [];
-    for (const layer of pending) {
-      if (layer.definition.kind !== 'heatmap') continue;
-      const useX = layer.definition.xAxis === axis.id;
-      const useY = layer.definition.yAxis === axis.id;
-      if (!useX && !useY) continue;
-      for (const datum of layer.datums) {
-        const value = useX ? datum.x : datum.y;
-        if (typeof value === 'number') values.push(value);
-      }
+): ChartResult<readonly ResolvedChartAxis<ID>[]> {
+  const expanded: ResolvedChartAxis<ID>[] = [];
+  for (const axis of axes) {
+    const values = contributions.get(axis.id)?.heatmapValues;
+    if (values === undefined || values === null || values.size === 0 || axis.domain.kind === 'categorical') {
+      expanded.push(axis);
+      continue;
     }
-    if (values.length === 0) return axis;
-    const unique = [...new Set(values)].sort((left, right) => left - right);
+    const unique = [...values].sort((left, right) => left - right);
     const edges = numericEdges(unique);
-    return Object.freeze({
+    if (!edges.every(Number.isFinite)) return invalidDefinition('Heatmap automatic domain requires finite edges.');
+    expanded.push(Object.freeze({
       ...axis,
       domain: Object.freeze({
         kind: axis.scale === 'temporal' ? 'temporal' as const : 'numeric' as const,
         minimum: Math.min(axis.domain.minimum, edges[0] as number),
         maximum: Math.max(axis.domain.maximum, edges[edges.length - 1] as number),
       }),
-    });
-  }));
+    }));
+  }
+  return chartOK(Object.freeze(expanded));
 }
 
 function numericEdges(values: readonly number[]): Float64Array {
@@ -391,7 +450,12 @@ function numericEdges(values: readonly number[]): Float64Array {
   if (values.length === 1) { edges[0] = (values[0] as number) - 0.5; edges[1] = (values[0] as number) + 0.5; }
   else if (values.length > 1) {
     edges[0] = (values[0] as number) - ((values[1] as number) - (values[0] as number)) / 2;
-    for (let index = 1; index < values.length; index += 1) edges[index] = ((values[index - 1] as number) + (values[index] as number)) / 2;
+    for (let index = 1; index < values.length; index += 1) {
+      const left = values[index - 1] as number;
+      const right = values[index] as number;
+      const sum = left + right;
+      edges[index] = Number.isFinite(sum) ? sum / 2 : left / 2 + right / 2;
+    }
     edges[values.length] = (values.at(-1) as number) + ((values.at(-1) as number) - (values.at(-2) as number)) / 2;
   }
   return edges;

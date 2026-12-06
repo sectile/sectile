@@ -1,4 +1,4 @@
-import type { ChartLimits, ChartProfile } from './contracts.js';
+import type { ChartDatumInfo, ChartLimits, ChartProfile } from './contracts.js';
 import {
   type ChartLayerBounds,
   type ChartProfileIndex,
@@ -33,6 +33,34 @@ export interface ChartModelData<ID extends StableID = StableID> {
   readonly layerIndex: ReadonlyMap<ID, number>;
   readonly layers: readonly PackedChartLayer<ID>[];
   readonly cartesianBounds: ChartCartesianBounds;
+  readonly datumSemantics: ReadonlyMap<ID, ChartLayerDatumSemantics>;
+}
+
+export interface ChartDatumColumns {
+  readonly kind: ChartDatumInfo['kind'];
+  readonly x?: ArrayLike<NonNullable<ChartDatumInfo['x']>>;
+  readonly y?: ArrayLike<NonNullable<ChartDatumInfo['y']>>;
+  readonly value?: Float64Array;
+  readonly valueAxis?: 'x' | 'y';
+}
+
+export interface ChartLayerDatumSemantics {
+  readonly columns: ChartDatumColumns;
+  readonly revision: number;
+}
+
+export function reconcileChartDatumColumns(columns: ChartDatumColumns, previous?: ChartLayerDatumSemantics): ChartLayerDatumSemantics {
+  const before = previous?.columns;
+  if (before?.kind === columns.kind && before.valueAxis === columns.valueAxis && sameColumn(before.x, columns.x)
+    && sameColumn(before.y, columns.y) && sameColumn(before.value, columns.value)) return previous as ChartLayerDatumSemantics;
+  return { columns, revision: previous === undefined ? 0 : previous.revision + 1 };
+}
+
+function sameColumn(a?: ArrayLike<number | string>, b?: ArrayLike<number | string>): boolean {
+  if (a === b) return true;
+  if (a === undefined || b === undefined || a.length !== b.length) return false;
+  for (let index = 0; index < a.length; index += 1) if (!Object.is(a[index], b[index])) return false;
+  return true;
 }
 
 const modelData = new WeakMap<object, ChartModelData>();

@@ -2,6 +2,7 @@ import type { ChartResult } from '../../result.js';
 import { chartFail, chartOK } from '../result.js';
 import type {
   ChartDatum,
+  ChartDatumInfo,
   ChartLayer,
   ChartLayerSummary,
   ChartLimits,
@@ -26,8 +27,11 @@ import {
   bindChartModelData,
   chartCartesianBounds,
   type ChartModelData,
+  type ChartDatumColumns,
+  type ChartLayerDatumSemantics,
   createPackedChartLayerView,
   getChartModelData,
+  reconcileChartDatumColumns,
   type PackedChartLayer,
 } from './store.js';
 import type { StableID } from '@sectile/core';
@@ -92,6 +96,39 @@ export function tryCreateChartModel<ID extends StableID>(
   limits: ChartLimits = {},
 ): ChartResult<ChartModelState<ID>> {
   return normalizeChartModel(input, limits, 0);
+}
+
+export function getChartDatumInfo<ID extends StableID>(model: ChartModelState<ID>, id: ID): ChartDatumInfo<ID> | null {
+  const data = getChartModelData<ID>(model);
+  const index = data.identities.indexOf(id);
+  if (index === null) return null;
+  // Layers form disjoint contiguous spans in the canonical identity sequence.
+  const layer = data.layers.find((candidate) => index >= candidate.identityOffset && index < candidate.identityOffset + candidate.owner.size);
+  if (layer === undefined) return null;
+  const columns = data.datumSemantics.get(layer.id)?.columns;
+  if (columns === undefined) return null;
+  const offset = index - layer.identityOffset;
+  const x = columns.x?.[offset];
+  const y = columns.y?.[offset];
+  const candidate = columns.value?.[offset] ?? (columns.valueAxis === 'x' ? x : columns.valueAxis === 'y' ? y : undefined);
+  return Object.freeze({ id, layerID: layer.id, kind: columns.kind,
+    ...(x === undefined ? {} : { x }), ...(y === undefined ? {} : { y }),
+    ...(typeof candidate === 'number' ? { value: candidate } : {}),
+  });
+}
+
+export function tryCommitChartDefinitionModel<ID extends StableID>(
+  input: ChartModel<ID>,
+  limits: Required<ChartLimits>,
+  columns: ReadonlyMap<ID, ChartDatumColumns>,
+  previous?: ChartModelState<ID>,
+): ChartResult<ChartModelState<ID>> {
+  if (previous?.generation === Number.MAX_SAFE_INTEGER) {
+    return chartFail('resource-rejection', 'chart-generation-exhausted', 'Chart generation is exhausted.');
+  }
+  const next = normalizeChartModel(input, previous?.limits ?? limits, previous === undefined ? 0 : previous.generation + 1, previous, columns);
+  if (previous !== undefined && next.ok && sameModel(previous, next.value)) return chartOK(previous);
+  return next;
 }
 
 export function replaceChartModel<ID extends StableID>(
@@ -188,6 +225,7 @@ export function tryReplaceChartLayer<ID extends StableID>(
     identities,
     state.limits,
     diagnosticsForMutation(owners.length, mutation.work, 'rebuild'),
+    retainDatumSemantics(data, owners),
   ));
 }
 
@@ -314,6 +352,7 @@ export function tryApplyChartPatch<ID extends StableID>(
       repairedIndexEntries,
       rebuiltIndexEntries,
     },
+    retainDatumSemantics(data, owners),
   ));
 }
 
@@ -524,6 +563,7 @@ function normalizeChartModel<ID extends StableID>(
   limitsInput: ChartLimits,
   generation: number,
   previousState?: ChartModelState<ID>,
+  columns?: ReadonlyMap<ID, ChartDatumColumns>,
 ): ChartResult<ChartModelState<ID>> {
   const limits = tryNormalizeChartLimits(limitsInput, DEFAULT_CHART_LIMITS);
   if (!limits.ok) return limits;
@@ -535,9 +575,9 @@ function normalizeChartModel<ID extends StableID>(
 
   const identities: ID[] = [];
   const identitySet = new Set<ID>();
-  const layerIndex = new Map<ID, number>();
   const owners: PackedChartLayerOwner<ID>[] = [];
   const previousData = previousState === undefined ? null : getChartModelData<ID>(previousState);
+  const datumSemantics = new Map<ID, ChartLayerDatumSemantics>();
   let reusedLayers = 0;
   let rebuiltLayers = 0;
   let copiedValueBlocks = 0;
@@ -570,9 +610,14 @@ function normalizeChartModel<ID extends StableID>(
       copiedValueBlocks += mutation.work.copiedValueBlocks;
       rebuiltIndexEntries += mutation.work.rebuiltIndexEntries;
     } else reusedLayers += 1;
-    layerIndex.set(layer.id, layerPosition);
+    const semanticColumns = columns?.get(layer.id);
+    if (semanticColumns !== undefined) {
+      datumSemantics.set(layer.id, reconcileChartDatumColumns(semanticColumns, previousData?.datumSemantics.get(layer.id)));
+    }
   }
-  const sequence = createSequence(identities, { maxItems: limits.value.maxDatums, maxIDCodeUnits: limits.value.maxIDCodeUnits });
+  const previousIdentities = previousData?.identities;
+  const sequence = previousIdentities?.size === identities.length && identities.every((id, index) => id === previousIdentities.at(index))
+    ? previousIdentities : createSequence(identities, { maxItems: limits.value.maxDatums, maxIDCodeUnits: limits.value.maxIDCodeUnits });
   return chartOK(assembleChartModel(generation, owners, sequence, limits.value, {
     normalizedLayers: rebuiltLayers,
     normalizedDatums: prepared.value.datumCount,
@@ -582,7 +627,7 @@ function normalizeChartModel<ID extends StableID>(
     copiedValueBlocks,
     repairedIndexEntries: 0,
     rebuiltIndexEntries,
-  }));
+  }, datumSemantics));
 }
 
 function packLayerInput<ID extends StableID>(
@@ -738,6 +783,7 @@ function assembleChartModel<ID extends StableID>(
   identities: Sequence<ID>,
   limits: Required<ChartLimits>,
   diagnostics: ChartModelDiagnostics,
+  datumSemantics: ReadonlyMap<ID, ChartLayerDatumSemantics>,
 ): ChartModelState<ID> {
   const layers: PackedChartLayer<ID>[] = [];
   const layerIndex = new Map<ID, number>();
@@ -755,8 +801,20 @@ function assembleChartModel<ID extends StableID>(
     layerIndex,
     layers: frozenLayers,
     cartesianBounds: chartCartesianBounds(frozenLayers),
+    datumSemantics,
   };
   return new ImmutableChartModel(generation, data, diagnostics);
+}
+
+function retainDatumSemantics<ID extends StableID>(data: ChartModelData<ID>, owners: readonly PackedChartLayerOwner<ID>[]): ReadonlyMap<ID, ChartLayerDatumSemantics> {
+  if (data.datumSemantics.size === 0) return data.datumSemantics;
+  const retained = new Map<ID, ChartLayerDatumSemantics>();
+  for (const owner of owners) {
+    const position = data.layerIndex.get(owner.id);
+    const metadata = data.datumSemantics.get(owner.id);
+    if (metadata !== undefined && position !== undefined && data.layers[position]?.owner === owner) retained.set(owner.id, metadata);
+  }
+  return retained;
 }
 
 function diagnosticsForMutation(
@@ -821,7 +879,7 @@ function sameModel<ID extends StableID>(left: ChartModelState<ID>, right: ChartM
   for (let index = 0; index < leftData.layers.length; index += 1) {
     const a = leftData.layers[index] as PackedChartLayer<ID>;
     const b = rightData.layers[index] as PackedChartLayer<ID>;
-    if (a.owner !== b.owner) return false;
+    if (a.owner !== b.owner || leftData.datumSemantics.get(a.id) !== rightData.datumSemantics.get(b.id)) return false;
   }
   return true;
 }
