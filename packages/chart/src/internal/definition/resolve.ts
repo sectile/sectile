@@ -1,5 +1,6 @@
 import {
   type ChartAxisValue,
+  type ChartBarPlacement,
   type ChartLayerDefinition,
   type NormalizedChartAxisDefinition,
   type NormalizedChartCoordinateDefinition,
@@ -368,7 +369,7 @@ function compileBar<ID extends StableID>(
   if (definition.kind !== 'bar') return invalidDefinition('Bar compilation requires a bar layer.');
   const vertical = (definition.orientation ?? 'vertical') === 'vertical';
   const categoryAxis = vertical ? xAxis : yAxis;
-  const count = plan?.cohort.size ?? 1;
+  const count = plan?.cohort.slotCount ?? 1;
   const data = pending.datums.map((datum, index) => {
     const category = vertical ? datum.x as ChartAxisValue : datum.y as ChartAxisValue;
     const value = vertical ? datum.y as number : datum.x as number;
@@ -376,8 +377,8 @@ function compileBar<ID extends StableID>(
     const slot = plan?.slot ?? 0;
     const startSlot = categoryPosition === null ? null : categoryPosition + slot / count;
     const endSlot = categoryPosition === null ? null : categoryPosition + (slot + 1) / count;
-    const start = plan?.endpoints[index * 2] ?? 0;
-    const end = plan?.endpoints[index * 2 + 1] ?? value;
+    const start = plan?.endpoints?.[index * 2] ?? 0;
+    const end = plan?.endpoints?.[index * 2 + 1] ?? value;
     return vertical
       ? Object.freeze({ id: datum.id, x1: startSlot, y1: start, x2: endSlot, y2: end })
       : Object.freeze({ id: datum.id, x1: start, y1: startSlot, x2: end, y2: endSlot });
@@ -490,7 +491,8 @@ function resolvedLayer<ID extends StableID>(
     profile,
     ...(definition.label === undefined ? {} : { label: definition.label }),
     ...(cartesian ? { xAxis: definition.xAxis, yAxis: definition.yAxis } : {}),
-    ...(definition.kind === 'bar' && definition.placement !== undefined ? { barPlacement: Object.freeze({ stack: definition.placement.stack }) } : {}),
+    ...(definition.kind === 'bar' && definition.placement !== undefined
+      ? { barPlacement: definition.placement === 'grouped' ? 'grouped' as const : Object.freeze({ stack: definition.placement.stack }) } : {}),
     projection,
   });
 }
@@ -533,10 +535,14 @@ function sameDefinitionMetadata<ID extends StableID>(
     const b = right.layers[index] as ResolvedChartLayer<ID>;
     if (a.id !== b.id || a.kind !== b.kind || a.profile !== b.profile || a.label !== b.label
       || a.xAxis !== b.xAxis || a.yAxis !== b.yAxis || a.projection !== b.projection || a.reduction !== b.reduction
-      || a.barPlacement?.stack !== b.barPlacement?.stack
+      || !sameBarPlacement(a.barPlacement, b.barPlacement)
       || !sameNumbers(a.heatmap?.xEdges, b.heatmap?.xEdges) || !sameNumbers(a.heatmap?.yEdges, b.heatmap?.yEdges)) return false;
   }
   return true;
+}
+
+function sameBarPlacement(left?: ChartBarPlacement, right?: ChartBarPlacement): boolean {
+  return left === right || (typeof left === 'object' && typeof right === 'object' && left.stack === right.stack);
 }
 
 function sameAxisDomain(left: ResolvedChartAxis['domain'], right: ResolvedChartAxis['domain']): boolean {

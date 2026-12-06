@@ -35,6 +35,8 @@ const sales = [
 ] as const;
 const forecast = sales.map((datum) => ({ ...datum, id: datum.id + 10, revenue: datum.revenue * 1.08 }));
 const accounts = sales.map((datum) => ({ ...datum, id: datum.id + 20 }));
+const accountMonths = accounts.map((datum, index) => ({ id: datum.id, month: `Month ${index + 1}`, revenue: datum.revenue }));
+const groupedMonths = accountMonths.map((datum) => ({ ...datum, id: datum.id + 100 }));
 const density = sales.map((datum) => ({ ...datum, id: datum.id + 30, value: datum.revenue }));
 const shares = [
   { id: 101, label: 'Enterprise', value: 72 },
@@ -63,7 +65,6 @@ const view = ref<ChartViewState<ID> | null>(null);
       <ChartGridLines />
       <ChartLine id="sales" :data="sales" x-axis="month" y-axis="revenue" label="Actual" />
       <ChartScatter id="forecast" :data="forecast" x-axis="month" y-axis="revenue" projection="density" />
-      <ChartBar id="accounts" :data="accounts" x-axis="month" y-axis="revenue" :placement="{ stack: 'total' }" />
       <ChartHeatmap id="density" :data="density" x-axis="month" y-axis="revenue" />
       <ChartNavigation :axes="['month']" drag="pan" wheel="zoom" keyboard />
     </ChartCartesian>
@@ -77,6 +78,16 @@ const view = ref<ChartViewState<ID> | null>(null);
       <ChartDonut id="channel-share" :data="channelShares" :inner-radius="0.6" />
     </ChartRadial>
     <ChartLegend />
+    <ChartPlot><ChartRenderer /></ChartPlot>
+  </ChartRoot>
+
+  <ChartRoot>
+    <ChartCartesian>
+      <ChartXAxis id="account-month" scale="categorical" field="month" />
+      <ChartYAxis id="revenue" field="revenue" />
+      <ChartBar id="accounts" :data="accountMonths" x-axis="account-month" y-axis="revenue" :placement="{ stack: 'total' }" />
+      <ChartBar id="grouped-accounts" :data="groupedMonths" x-axis="account-month" y-axis="revenue" placement="grouped" />
+    </ChartCartesian>
     <ChartPlot><ChartRenderer /></ChartPlot>
   </ChartRoot>
 </template>

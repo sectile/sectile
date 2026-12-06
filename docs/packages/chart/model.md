@@ -74,6 +74,8 @@ By default, Sectile finds the minimum and maximum from the plotted records. This
 
 Set `placement: { stack: 'total' }` on bar layers that share categorical and value axes. In Vue, pass `:placement="{ stack: 'total' }"` to each `ChartBar`. For the same category, positive contributions accumulate above zero and negative contributions accumulate below it. Each layer may supply at most one bar per category. The original values and IDs are available for tooltips and selection.
 
+Set `placement: 'grouped'` to give a bar layer its own slot within every category. A stack occupies one slot alongside grouped layers on the same axes. Slots follow layer declaration order, so a missing datum leaves a vacancy and does not move the other bars. In Vue, use `placement="grouped"`.
+
 ## Replace the array when data changes
 
 Sectile watches the array reference, not every property on every record. Replace the array when a request or subscription returns new values.

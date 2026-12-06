@@ -14,6 +14,34 @@ const axes = [
   { id: 'y', orientation: 'y', scale: 'linear' },
 ];
 
+test('grouped bars leave fixed slots next to stacks as categories enter and leave the view', () => {
+  const makeLayer = (id, placement, categories) => ({ id, kind: 'bar', placement, xAxis: 'x', yAxis: 'y',
+    data: categories.map((x) => ({ id: `${id}-${x}`, x, y: 5 })) });
+  const source = createChartDefinition({
+    coordinate: { kind: 'cartesian', axes: [
+      { id: 'x', orientation: 'x', scale: 'categorical' }, { id: 'y', orientation: 'y', scale: 'linear' },
+    ] },
+    layers: [
+      makeLayer('observed', 'grouped', ['A', 'B']), makeLayer('base', { stack: 'total' }, ['A', 'B']),
+      makeLayer('adjusted', { stack: 'total' }, ['A', 'B']), makeLayer('forecast', 'grouped', ['B']),
+    ],
+  });
+  const [observed, base, adjusted, forecast] = source.model.toModel().layers;
+  const categorySpan = ({ x1, x2 }) => [x1, x2];
+  assert.deepEqual(observed.data.map(categorySpan), [[0, 1 / 3], [1, 1 + 1 / 3]]);
+  assert.deepEqual(base.data.map(categorySpan), adjusted.data.map(categorySpan));
+  assert.deepEqual(forecast.data.map(categorySpan), [[1 + 2 / 3, 2]]);
+  const view = createChartAxisViewState(source.axes, [{ axisID: 'x', initial: { kind: 'categorical', start: 1, end: 2 } }]);
+  for (const width of [300, 660]) {
+    const frame = createChartProjection(source, { viewport: { width, height: 240 }, view });
+    assert.deepEqual(frame.layout.axes[0].axis.domain.values, ['B']);
+    const batch = frame.batches.find(({ layerIndex }) => layerIndex === 3);
+    const [x, y, w, h] = batch.rectangles;
+    const point = { x: x + w / 2, y: y + h / 2, maximumHits: 1 };
+    assert.equal(hitTestChartProjection(frame, point)[0].id, 'forecast-B');
+  }
+});
+
 function projectionTypedArrays(projection) {
   const output = new Map();
   for (let index = 0; index < projection.batches.length; index += 1) {

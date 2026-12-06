@@ -135,7 +135,7 @@ export interface ChartBarLayerDefinition<Datum = unknown, ID extends StableID = 
   readonly placement?: ChartBarPlacement;
 }
 
-export type ChartBarPlacement = { readonly stack: StableID };
+export type ChartBarPlacement = 'grouped' | { readonly stack: StableID };
 
 export type ChartHeatmapReduction = 'sum' | 'mean' | 'minimum' | 'maximum';
 

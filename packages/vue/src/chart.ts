@@ -898,7 +898,7 @@ export const ChartScatter = layerComponent('scatter', {
 }) as unknown as ChartScatterComponent;
 export const ChartBar = layerComponent('bar', {
   orientation: { type: String as PropType<'vertical' | 'horizontal'>, default: 'vertical' },
-  placement: { type: Object as PropType<ChartBarPlacement>, default: undefined },
+  placement: { type: [String, Object] as PropType<ChartBarPlacement>, default: undefined },
 }) as unknown as ChartBarComponent;
 export const ChartBars = ChartBar;
 export const ChartHeatmap = layerComponent('heatmap', {
