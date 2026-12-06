@@ -13,10 +13,10 @@ const buildDirectory = new URL("../apps/docs/.output/", import.meta.url);
 const publicDirectory = new URL("public/", buildDirectory);
 const origin = new URL("https://docs.invalid");
 const outputFiles = await readdir(publicDirectory).catch(() => {
-  throw new Error("Static documentation is missing. Run devtools run build:workspace first.");
+  throw new Error("Static documentation is missing. Run devtools run verify build docs-references.");
 });
 const manifestSource = await readFile(new URL(publicApiManifestFile, buildDirectory), "utf8").catch(() => {
-  throw new Error("The static documentation API manifest is missing. Run devtools run build:workspace first.");
+  throw new Error("The static documentation API manifest is missing. Run devtools run verify build docs-references.");
 });
 const manifest: PublicApiManifest = JSON.parse(manifestSource);
 const publicApi = { references: new Map(manifest.references), types: new Map(manifest.types) };

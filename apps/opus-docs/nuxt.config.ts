@@ -42,7 +42,7 @@ export default defineNuxtConfig({
     prerender: {
       autoSubfolderIndex: false,
       crawlLinks: false,
-      concurrency: 4,
+      concurrency: process.env.CONNEXTABLE_LOCAL_VERIFY === "1" ? 1 : 4,
       failOnError: true,
       routes: [
         ...docsPagePaths,

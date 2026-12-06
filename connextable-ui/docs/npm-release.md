@@ -12,17 +12,15 @@ npm의 Trusted Publisher는 GitHub 조직 `connextable`, 저장소 `ui`, 워크�
 
 ```sh
 devtools run install:workspace
-devtools run build:workspace
-devtools run test:ui
-devtools run check:npm-package /tmp/connextable-ui-release
-devtools run check:npm-types /tmp/connextable-ui-release 5.9
+devtools run verify ui-tests npm-package -- /tmp/connextable-ui-release
+devtools run verify npm-types -- /tmp/connextable-ui-release 5.9
 ```
 
 ## 공식 문서 배포
 
 Connextable UI 공식 문서는 `apps/docs`의 Nuxt 앱입니다. 저장소 루트에서 `devtools run dev:docs`로 실행합니다.
 
-초기 스타일과 가이드, 공개 API 링크를 확인하려면 `devtools run build:workspace`로 현재 워크트리의 정적 문서를 생성한 뒤 `devtools run check:docs-references`를 실행합니다.
+`devtools run verify build docs-references`로 현재 워크트리의 정적 문서를 생성하고 가이드와 공개 API 링크를 확인합니다. 타입 검사도 필요하면 `devtools run verify types build docs-references`로 함께 선택할 수 있습니다.
 
 GitHub Actions의 `Deploy documentation`은 `main`에 푸시하거나 수동 실행하면 문서를 빌드해 Cloudflare Pages의 `connextable-ui`에 배포합니다. `main`에서 실행한 빌드의 산출물을 같은 실행의 배포 작업에서 사용합니다.
 

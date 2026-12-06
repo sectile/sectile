@@ -3,6 +3,7 @@ profile = "connextable-ui"
 [tools]
 node = { version = "26.x" }
 pnpm = { version = "12" }
+python3 = {}
 
 [defaults]
 tools = ["node", "pnpm"]
@@ -23,26 +24,9 @@ exec = ["pnpm", "install", "--frozen-lockfile"]
 [commands."resolve:workspace"]
 exec = ["pnpm", "install", "--no-frozen-lockfile", "--lockfile-only"]
 
-[commands."build:workspace"]
-exec = ["pnpm", "build"]
-
-[commands."typecheck:workspace"]
-exec = ["pnpm", "typecheck"]
-
-[commands."check:styles"]
-exec = ["pnpm", "--filter", "@connextable/ui", "check:styles"]
-
-[commands."test:docs-examples"]
-exec = ["pnpm", "--filter", "@connextable/ui-docs", "test:examples"]
-
-[commands."test:ui"]
-exec = ["pnpm", "--filter", "@connextable/ui", "test"]
-
-[commands."check:npm-package"]
-exec = ["node", "scripts/pack-npm-release.mjs"]
-
-[commands."check:npm-types"]
-exec = ["node", "scripts/check-npm-types.mjs"]
+[commands.verify]
+exec = ["python3", "-B", "scripts/verify.py"]
+tools = ["node", "pnpm", "python3"]
 
 [commands."dev:docs"]
 exec = [
@@ -59,6 +43,3 @@ DOCS_URL = { template = "http://127.0.0.1:${bind.DOCS_PORT}" }
 [commands."dev:docs".ready]
 exec = ["node", "scripts/check-docs.ts"]
 timeout = "3s"
-
-[commands."check:docs-references"]
-exec = ["node", "scripts/check-catalog-references.ts"]
