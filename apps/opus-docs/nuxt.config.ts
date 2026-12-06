@@ -6,7 +6,8 @@ import { interactionStyleAssets, interactionStyles } from "./build/interaction-s
 import publicApiModule from "./build/public-api-module";
 
 const docsDev = process.env.CONNEXTABLE_DOCS_DEV === "1";
-const devUi = new URL("../../packages/ui/node_modules/.cache/connextable-docs/", import.meta.url);
+// Vite serves versioned dependencies under node_modules with immutable caching.
+const devUi = new URL("../../packages/ui/.cache/connextable-docs/", import.meta.url);
 const devUiStyles = fileURLToPath(new URL("styles.css", devUi));
 const interactionSource = docsDev ? devUiStyles : undefined;
 
@@ -62,10 +63,12 @@ export default defineNuxtConfig({
     fileURLToPath(new URL("./app/utils/syntax-highlighting.ts", import.meta.url)),
     fileURLToPath(new URL("../../packages/ui/tsconfig.build.json", import.meta.url)),
     fileURLToPath(new URL("../../pnpm-lock.yaml", import.meta.url)),
+    // Regenerate the interaction preview stylesheet when the UI snapshot changes.
+    ...(docsDev ? [devUiStyles] : []),
   ],
   vite: {
-    // Share Vue injection keys and the registry that issues temporal field formats.
-    optimizeDeps: { exclude: ["@sectile/vue", "@sectile/temporal", ...(docsDev ? ["@connextable/ui"] : [])] },
+    // Share Vue injection keys, temporal formats, and chart model registries across package entry points.
+    optimizeDeps: { exclude: ["@sectile/vue", "@sectile/temporal", "@sectile/chart", ...(docsDev ? ["@connextable/ui"] : [])] },
     resolve: docsDev ? {
       // The rendered components and state specimens must use the same compiled CSS scopes.
       alias: [

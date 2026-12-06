@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { dirname, extname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
+import type { VitePlugin } from "nuxt/schema";
 import { catalogGuides } from "../app/data/catalog-guides.ts";
 import type { ExampleSourceFile } from "../app/utils/example-source-file.ts";
 import { preparePlaygroundCodeHighlight, type PlaygroundCodeHighlight } from "../app/utils/playground-code-highlight.ts";
@@ -60,6 +61,15 @@ export function highlightExamples() {
   return {
     name: "playground:highlight-examples",
     enforce: "pre" as const,
+    hotUpdate: {
+      order: "post",
+      handler({ file, modules }) {
+        // Vue filters updates to its compiled blocks. Keep the generated example source in the update too.
+        const sourceModules = [...(this.environment.moduleGraph.getModulesByFile(file) ?? [])]
+          .filter(({ id }) => exampleQuery.test(id ?? ""));
+        if (sourceModules.length) return [...new Set([...modules, ...sourceModules])];
+      },
+    },
     async load(this: { addWatchFile(file: string): void; environment?: { mode: string; config: { consumer: "client" | "server" } } }, id: string) {
       const query = exampleQuery.exec(id);
       if (!query) return;
@@ -85,5 +95,5 @@ export function highlightExamples() {
       const { html } = await readHighlight(filename, true);
       return emitExampleModule(html, compress);
     },
-  };
+  } satisfies VitePlugin;
 }
