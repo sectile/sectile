@@ -1,4 +1,5 @@
 import type { ChartAxisLayout, ChartPlotLayout, ChartPlotRect } from "@sectile/chart/layout";
+import type { ChartController } from "@sectile/chart/controller";
 import {
   CHART_ARC_STRIDE,
   CHART_CELL_STRIDE,
@@ -18,13 +19,18 @@ export interface ChartPaintTick extends ChartTick {
 type ChartPaintAxis = Omit<ChartAxisLayout, "ticks"> & { readonly ticks: readonly ChartPaintTick[] };
 export type ChartPaintLayout = Omit<ChartPlotLayout, "axes"> & { readonly axes: readonly ChartPaintAxis[] };
 type DatumID = ChartProjection["identities"][number];
-type ChartPaintBatch = ChartProjectionBatch & {
+type PaintDefinition = NonNullable<ReturnType<ChartController<DatumID>["getDefinition"]>>;
+export type ChartPaintBatch = ChartProjectionBatch & {
   readonly retainedIDs?: ReadonlyMap<number, DatumID>;
   readonly lineData?: Float64Array;
+  readonly markOpacity?: Float32Array;
+  readonly transitionOpacity?: number;
+  readonly departing?: { readonly key: string; readonly identities: ChartProjection["identities"]; readonly definition?: PaintDefinition };
 };
 export type ChartPaintFrame = Omit<ChartProjection, "layout" | "batches"> & {
   readonly layout?: ChartPaintLayout;
   readonly batches: readonly ChartPaintBatch[];
+  readonly definition?: PaintDefinition;
 };
 const paintOnlyIndex = 0xffffffff;
 const second = 1_000;
@@ -52,7 +58,7 @@ function mix(from: number, to: number, progress: number) {
 }
 
 export function paintDatumID(frame: ChartPaintFrame, batch: ChartPaintBatch, index: number) {
-  return frame.identities[batch.identityIndices[index]] ?? batch.retainedIDs?.get(index);
+  return (batch.departing?.identities ?? frame.identities)[batch.identityIndices[index]] ?? batch.retainedIDs?.get(index);
 }
 
 export function barBaseline(start: number, size: number, zero: number | null | undefined, horizontal: boolean) {
@@ -197,21 +203,131 @@ function sameIndices(before: Uint32Array, after: Uint32Array) {
   return before.length === after.length && after.every((value, index) => value === before[index]);
 }
 
+type BatchPlan = (progress: number) => ChartPaintBatch;
+type Polygon = Extract<ChartPaintBatch, { type: "polygon" }>;
+
 function compoundMarkTween(previous: ChartPaintFrame, before: ChartPaintBatch | undefined, next: ChartProjection, after: ChartProjectionBatch) {
   if (!before || before.identityIndices.length !== after.identityIndices.length
     || !after.identityIndices.every((id, index) => next.identities[id] === paintDatumID(previous, before, index))) return;
   if (after.type === "polygon" && before.type === "polygon" && before.positions.length === after.positions.length
-    && sameIndices(before.triangles, after.triangles)) {
+    && sameIndices(before.triangles, after.triangles)
+    && before.otherIdentityIndices?.length === after.otherIdentityIndices?.length
+    && (!after.otherIdentityIndices || after.otherIdentityIndices.every((id, index) => next.identities[id] === previous.identities[before.otherIdentityIndices![index]]))) {
     const positions = blendGeometry(before.positions, after.positions);
     return (progress: number) => ({ ...after, positions: positions(progress) });
   }
-  if (after.type === "polyline" && after.hit === "radial" && after.draw && before.type === "polyline" && before.hit === "radial" && before.draw
+  if (after.type === "polyline" && after.draw && before.type === "polyline" && before.draw && before.hit === after.hit
     && before.positions.length === after.positions.length && before.draw.segments.length === after.draw.segments.length
     && sameIndices(before.draw.endpoints, after.draw.endpoints) && sameIndices(before.offsets, after.offsets)) {
     const positions = blendGeometry(before.positions, after.positions);
     const segments = blendGeometry(before.draw.segments, after.draw.segments);
     const draw = after.draw;
     return (progress: number) => ({ ...after, positions: positions(progress), draw: { ...draw, segments: segments(progress) } });
+  }
+}
+
+function batchKey(frame: ChartPaintFrame, batch: ChartPaintBatch) {
+  if (batch.departing) return batch.departing.key;
+  const layer = frame.layerRevisions?.[batch.layerIndex]?.layerID;
+  return JSON.stringify([layer ?? null, layer === undefined ? batch.layerIndex : null, batch.part ?? 0, batch.type]);
+}
+
+function fadeBatch(batch: ChartPaintBatch, to: number, departing = batch.departing): BatchPlan {
+  const from = batch.transitionOpacity ?? 1;
+  // A previous animation may reuse its buffers when the next frame is sampled.
+  const stable = batch.markOpacity ? { ...batch, markOpacity: batch.markOpacity.slice() } : batch;
+  return progress => ({ ...stable, departing, transitionOpacity: mix(from, to, progress) });
+}
+
+// Ribbons and other independent meshes can be repacked when their neighbors
+// change. Match each triangle by datum, while validating vertex correspondence.
+function polygonMembershipTween(previous: ChartPaintFrame, before: Polygon, next: ChartProjection, after: Polygon) {
+  if (before.hit || after.hit || before.otherIdentityIndices || after.otherIdentityIndices || before.knotX || after.knotX) return;
+  const oldTriangles = new Map<DatumID, number[]>();
+  for (const [index] of before.identityIndices.entries()) {
+    const id = paintDatumID(previous, before, index);
+    if (id === undefined) return;
+    let triangles = oldTriangles.get(id);
+    if (!triangles) oldTriangles.set(id, triangles = []);
+    triangles.push(index);
+  }
+
+  const triangleCursors = new Map<DatumID, number>();
+  const vertexSources = new Map<number, number>();
+  const origin = after.positions.slice();
+  const opacity = new Float32Array(after.identityIndices.length).fill(1);
+  for (const [index, identity] of after.identityIndices.entries()) {
+    const id = next.identities[identity];
+    const candidates = oldTriangles.get(id);
+    if (!candidates) {
+      opacity[index] = 0;
+      continue;
+    }
+    const cursor = triangleCursors.get(id) ?? 0;
+    const source = candidates[cursor];
+    if (source === undefined) return;
+    triangleCursors.set(id, cursor + 1);
+    opacity[index] = before.markOpacity?.[source] ?? 1;
+    for (let corner = 0; corner < 3; corner++) {
+      const vertex = after.triangles[index * 3 + corner];
+      const oldVertex = before.triangles[source * 3 + corner];
+      const prior = vertexSources.get(vertex);
+      if (prior !== undefined && prior !== oldVertex) return;
+      vertexSources.set(vertex, oldVertex);
+      origin[vertex * 2] = before.positions[oldVertex * 2];
+      origin[vertex * 2 + 1] = before.positions[oldVertex * 2 + 1];
+    }
+  }
+
+  const exiting: number[] = [];
+  for (const [id, triangles] of oldTriangles) {
+    const count = triangleCursors.get(id);
+    if (count === undefined) {
+      for (const index of triangles) exiting.push(index);
+    } else if (count !== triangles.length) return;
+  }
+  const positions = blendGeometry(origin, after.positions);
+  const markOpacity = blendGeometry(opacity, new Float32Array(opacity.length).fill(1));
+  const exit: Polygon | undefined = exiting.length ? {
+    ...before,
+    positions: before.positions.slice(),
+    triangles: Uint32Array.from(exiting.flatMap(index => Array.from(before.triangles.subarray(index * 3, index * 3 + 3)))),
+    identityIndices: Uint32Array.from(exiting, index => before.identityIndices[index]),
+    markOpacity: before.markOpacity && Float32Array.from(exiting, index => before.markOpacity![index]),
+  } : undefined;
+  const paint: BatchPlan = progress => ({ ...after, positions: positions(progress), markOpacity: markOpacity(progress) });
+  return { paint, exit };
+}
+
+function departingMarks(previous: ChartPaintFrame, before: ChartPaintBatch, next: ChartProjection, after: ChartProjectionBatch): ChartPaintBatch | undefined {
+  if (before.type === "polyline" || before.type === "polygon") return;
+  const active = new Set(Array.from(after.identityIndices, index => next.identities[index]));
+  const indices = Array.from(before.identityIndices.keys()).filter(index => !active.has(paintDatumID(previous, before, index)!));
+  if (!indices.length) return;
+  function select(values: Float32Array, stride: number) {
+    const selected = new Float32Array(indices.length * stride);
+    indices.forEach((index, row) => selected.set(values.subarray(index * stride, (index + 1) * stride), row * stride));
+    return selected;
+  }
+  const colors = before.colors && new Uint8Array(indices.length * 4);
+  if (colors && before.colors) {
+    const source = before.colors;
+    indices.forEach((index, row) => colors.set(source.subarray(index * 4, (index + 1) * 4), row * 4));
+  }
+  const metadata = {
+    colors,
+    identityIndices: Uint32Array.from(indices, index => before.identityIndices[index]),
+    markOpacity: before.markOpacity && select(before.markOpacity, 1),
+    retainedIDs: before.retainedIDs && new Map(indices.flatMap((index, row) => {
+      const id = before.retainedIDs?.get(index);
+      return id === undefined ? [] : [[row, id] as const];
+    })),
+  };
+  switch (before.type) {
+    case "point": return { ...before, ...metadata, positions: select(before.positions, CHART_POINT_STRIDE), radii: before.radii && select(before.radii, 1) };
+    case "rectangle": return { ...before, ...metadata, rectangles: select(before.rectangles, CHART_RECTANGLE_STRIDE) };
+    case "cell": return { ...before, ...metadata, cells: select(before.cells, CHART_CELL_STRIDE) };
+    case "arc": return { ...before, ...metadata, arcs: select(before.arcs, CHART_ARC_STRIDE) };
   }
 }
 
@@ -307,7 +423,6 @@ function retainLineEdges(
 export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProjection, navigating = false,
   scrollingAxis?: ChartAxisLayout["axis"]["id"]) {
   if (!sameChartViewport(previous, next) || previous.coordinate !== next.coordinate) return;
-  if ([previous, next].some(frame => frame.batches.some(batch => batch.type === "polyline" && batch.draw && batch.hit !== "radial"))) return;
 
   const oldAxes = new Map(previous.layout?.axes.map(axis => [axis.axis.id, axis]));
   // A distant reset has no shared window to slide through.
@@ -328,36 +443,62 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
     }
     return () => axis;
   });
-  const previousLayerIndices = new Map(previous.layerRevisions?.map(({ layerID }, index) => [layerID, index]));
-  const previousBatches = new Map(previous.batches.map(batch => [`${batch.layerIndex}:${batch.part ?? 0}`, batch]));
-  const fromBatch = (batch: ChartProjectionBatch) => {
-    const layerID = next.layerRevisions?.[batch.layerIndex]?.layerID;
-    const previousLayer = layerID === undefined ? batch.layerIndex : previousLayerIndices.get(layerID);
-    return previousBatches.get(`${previousLayer}:${batch.part ?? 0}`);
-  };
-  const compound = new Map<ChartProjectionBatch, NonNullable<ReturnType<typeof compoundMarkTween>>>();
-  for (const batch of next.batches) {
-    if (batch.type !== "polygon" && !(batch.type === "polyline" && batch.draw)) continue;
-    // Keep the marks together when the renderer changes the packed topology.
-    const tween = compoundMarkTween(previous, fromBatch(batch), next, batch);
-    if (!tween) return;
-    compound.set(batch, tween);
+  const previousBatches = new Map<string, ChartPaintBatch>();
+  const exits = new Map<string, BatchPlan[]>();
+  function keepExit(key: string, plan: BatchPlan) {
+    const plans = exits.get(key) ?? [];
+    plans.push(plan);
+    // A new target can arrive while both paths from the previous fade are still visible.
+    if (plans.length > 2) plans.shift();
+    exits.set(key, plans);
   }
-  let hasAnimatedMarks = compound.size > 0;
-  const plans = next.batches.map(batch => {
-    const tween = compound.get(batch);
-    if (tween) return tween;
+  for (const batch of previous.batches) {
+    const key = batchKey(previous, batch);
+    if (batch.departing) keepExit(key, fadeBatch(batch, 0));
+    else previousBatches.set(key, batch);
+  }
+  const previousBatchCount = previousBatches.size;
+  function retire(key: string, batch: ChartPaintBatch) {
+    if ((batch.transitionOpacity ?? 1) > 0) {
+      keepExit(key, fadeBatch(batch, 0, { key, identities: previous.identities, definition: previous.definition }));
+    }
+  }
+  let hasAnimatedMarks = false;
+  const plans = next.batches.map((batch): BatchPlan => {
+    const batchID = batchKey(next, batch);
+    const previousBatch = previousBatches.get(batchID);
+    previousBatches.delete(batchID);
+    const fadeIn = () => fadeBatch({ ...batch, transitionOpacity: 0 }, 1);
+    const resumeOpacity = (plan: BatchPlan): BatchPlan => {
+      const from = previousBatch?.transitionOpacity;
+      return from === undefined || from === 1 ? plan : progress => ({ ...plan(progress), transitionOpacity: mix(from, 1, progress) });
+    };
+    if (batch.type === "polygon" || (batch.type === "polyline" && (batch.draw || previousBatch?.type === "polyline" && previousBatch.draw))) {
+      hasAnimatedMarks = true;
+      const tween = !previousBatch?.markOpacity && compoundMarkTween(previous, previousBatch, next, batch);
+      if (tween) return resumeOpacity(tween);
+      if (previousBatch?.type === "polygon" && batch.type === "polygon") {
+        const membership = polygonMembershipTween(previous, previousBatch, next, batch);
+        if (membership) {
+          if (membership.exit) retire(batchID, membership.exit);
+          return resumeOpacity(membership.paint);
+        }
+      }
+      // A changing path can crossfade independently of compatible geometry in other parts.
+      if (previousBatch) retire(batchID, previousBatch);
+      return fadeIn();
+    }
     const geometry = batchGeometry(batch);
     if (!geometry) return () => batch;
 
-    const previousBatch = fromBatch(batch);
     const previousGeometry = previousBatch?.type === batch.type ? batchGeometry(previousBatch) : undefined;
-    const oldPositions = new Map<DatumID, { values: Float32Array; offset: number }>();
+    const oldPositions = new Map<DatumID, { values: Float32Array; offset: number; index: number }>();
     if (previousBatch && previousGeometry) {
       const { values, stride } = previousGeometry;
       for (let offset = 0; offset < values.length; offset += stride) {
-        const id = paintDatumID(previous, previousBatch, offset / stride);
-        if (id !== undefined) oldPositions.set(id, { values, offset });
+        const index = offset / stride;
+        const id = paintDatumID(previous, previousBatch, index);
+        if (id !== undefined) oldPositions.set(id, { values, offset, index });
       }
     }
     const data = getChartDataBatch(next, batch);
@@ -388,16 +529,40 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
     const movingLineWindow = batch.type === "polyline" && oldX && x
       && x.axis.scale !== "categorical" && oldX.axis.scale === x.axis.scale
       && (navigating || (shift !== undefined && (shift !== 0 || previousBatch?.lineData !== undefined)));
+    if (batch.type === "polyline" && previousBatch?.type === "polyline" && !movingLineWindow) {
+      const oldIDs = previousBatch.identityIndices;
+      const newIDs = batch.identityIndices;
+      const prefix = oldIDs.length <= newIDs.length
+        && oldIDs.every((_, index) => paintDatumID(previous, previousBatch, index) === next.identities[newIDs[index]]);
+      const appending = prefix && oldIDs.length < newIDs.length && batch.offsets.length === 2 && previousBatch.offsets.length === 2;
+      if (!appending && (!prefix || !sameIndices(previousBatch.offsets, batch.offsets))) {
+        // A removed interior mark rewires the line even when surviving points stay put.
+        retire(batchID, previousBatch);
+        hasAnimatedMarks = true;
+        return fadeIn();
+      }
+    }
     const { key, stride, values: target } = geometry;
     const from = target.slice();
     const values = target.slice();
     const frame = { ...batch, [key]: values };
+    const fadeMarks = batch.type === "point" || batch.type === "cell" || (batch.type === "rectangle" && !bar);
+    const radii = batch.type === "point" && (batch.radii || previousBatch?.type === "point" && previousBatch.radii)
+      ? new Float32Array(batch.identityIndices.length).fill(3.5) : undefined;
+    const opacity = fadeMarks ? new Float32Array(batch.identityIndices.length).fill(1) : undefined;
+    let hasFadingMarks = false;
     const easedBarOffsets: number[] = [];
-    let anchor: { values: Float32Array; offset: number } | undefined;
+    let anchor: { values: Float32Array; offset: number; index: number } | undefined;
     let anchorX: number | undefined;
     for (let index = 0; index < target.length; index += stride) {
       const id = next.identities[batch.identityIndices[index / stride]];
       const known = id !== undefined ? oldPositions.get(id) : undefined;
+      const item = index / stride;
+      if (opacity) {
+        opacity[item] = known ? previousBatch?.markOpacity?.[known.index] ?? 1 : 0;
+        hasFadingMarks ||= opacity[item] !== 1;
+      }
+      if (radii && known && previousBatch?.type === "point") radii[item] = previousBatch.radii?.[known.index] ?? 3.5;
       if (known) {
         hasAnimatedMarks = true;
         anchor = known;
@@ -422,6 +587,7 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
         }
         if (yValue != null) from[index + 1] = oldY?.scale.normalize(yValue) ?? target[index + 1];
       } else if (bar) {
+        hasAnimatedMarks = true;
         const offset = index + valueOffset;
         from[offset] = barBaseline(target[offset], target[offset + 2], zero, horizontal);
         from[offset + 2] = 0;
@@ -430,6 +596,7 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
           easedBarOffsets.push(offset);
         }
       } else if (batch.type === "arc") {
+        hasAnimatedMarks = true;
         from[index + 5] = from[index + 4];
       } else if (batch.type === "cell") {
         from[index] += scrollX;
@@ -449,7 +616,7 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
     if (movingLineWindow && batch.offsets.length === 2 && lineData?.length && y && oldY?.axis.scale === y.axis.scale
       && y.axis.scale !== "categorical") {
       const tween = retainLineEdges(previous, previousBatch, batch, lineData, from, x, y);
-      if (tween) return tween;
+      if (tween) return resumeOpacity(tween);
     }
 
     if (categoricalBars && previous.generation !== next.generation) {
@@ -475,7 +642,7 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
           // Keep exits in the paint frame so a reversal can resume them from their visible geometry.
           const retainedIDs = new Map(departing.map(({ id }, index) => [batch.identityIndices.length + index, id]));
           const painted = { ...batch, rectangles, identityIndices, retainedIDs };
-          return (progress: number) => {
+          return resumeOpacity(progress => {
             interpolate(rectangles, progress);
             const collapse = easeInOutChartProgress(progress);
             for (const [index, { rectangle, baseline }] of departing.entries()) {
@@ -486,7 +653,7 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
               rectangles[offset + valueOffset + 2] = mix(rectangle[valueOffset + 2], 0, collapse);
             }
             return painted;
-          };
+          });
         }
       }
     }
@@ -506,7 +673,8 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
       identityIndices.set(batch.identityIndices);
       const retainedIDs = new Map(exiting.map(({ id }, index) => [batch.identityIndices.length + index, id]));
       const painted = { ...batch, cells, identityIndices, retainedIDs };
-      return (progress: number) => {
+      hasAnimatedMarks = true;
+      return resumeOpacity(progress => {
         interpolate(cells, progress);
         for (const [item, { origin }] of exiting.entries()) {
           const offset = target.length + item * CHART_CELL_STRIDE;
@@ -515,19 +683,35 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
           cells[offset + 1] -= scrollY * progress;
         }
         return painted;
-      };
+      });
     }
-    return (progress: number) => {
+    if (previousBatch && previous.generation !== next.generation) {
+      const departing = departingMarks(previous, previousBatch, next, batch);
+      if (departing) retire(batchID, departing);
+    }
+    if (batch.type === "polyline" && !previousBatch && batch.identityIndices.length) {
+      hasAnimatedMarks = true;
+      return fadeIn();
+    }
+    hasAnimatedMarks ||= hasFadingMarks;
+    const markOpacity = hasFadingMarks && opacity ? blendGeometry(opacity, new Float32Array(opacity.length).fill(1)) : undefined;
+    const radiusTween = radii && batch.type === "point"
+      ? blendGeometry(radii, batch.radii ?? new Float32Array(radii.length).fill(3.5)) : undefined;
+    return resumeOpacity(progress => {
       interpolate(values, progress);
+      if (frame.type === "point" && radiusTween) return { ...frame, radii: radiusTween(progress), markOpacity: markOpacity?.(progress) };
+      if (markOpacity) return { ...frame, markOpacity: markOpacity(progress) };
       return frame;
-    };
+    });
   });
-  if (!hasAnimatedMarks && sameChartAxes(previous, next)) return;
+  for (const [key, batch] of previousBatches) retire(key, batch);
+  if (!hasAnimatedMarks && !exits.size && sameChartAxes(previous, next)) return;
+  const draw = [...Array.from(exits.values()).flat().slice(-2 * Math.max(1, previousBatchCount, plans.length)), ...plans];
 
   // These are drawing buffers. Neither the source projection nor the controller is changed.
   return (progress: number): ChartPaintFrame => ({
     ...next,
     layout: layout && axes ? { ...layout, axes: axes.map(frame => frame(progress)) } : undefined,
-    batches: plans.map(frame => frame(progress)),
+    batches: draw.map(frame => frame(progress)),
   });
 }

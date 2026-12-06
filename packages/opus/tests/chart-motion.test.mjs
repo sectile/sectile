@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createChartController } from "@sectile/chart/controller";
+import { createChartFlowController } from "@sectile/chart/flow";
 import { createChartRadarController } from "@sectile/chart/radar";
 import { projectCandlestickMarks } from "../dist/components/chart/chart-candlesticks.js";
-import { alignChartTimeTicks, createChartFrameTween, easeChartProgress } from "../dist/components/chart/chart-motion.js";
+import { alignChartTimeTicks, createChartFrameTween, easeChartProgress, paintDatumID } from "../dist/components/chart/chart-motion.js";
 import { createUIChartRenderer } from "../dist/components/chart/chart-renderer.js";
 import { chartColorPresentation } from "../dist/components/chart/chart-colors.js";
 import { useCartesianSeries } from "../dist/components/chart/cartesian-series.js";
@@ -97,6 +98,44 @@ test("radar fills, vertices and drawn segments move together after a data update
     batch.positions.forEach((position, vertex) => assertAligned(position, (old.positions[vertex] + latest.positions[vertex]) / 2));
     batch.draw?.segments.forEach((position, vertex) => assertAligned(position, (old.draw.segments[vertex] + latest.draw.segments[vertex]) / 2));
   }
+});
+
+test("repacking a flow moves retained ribbons and nodes while links enter and leave", t => {
+  const stages = [{ id: "origin", nodes: [{ id: "west" }, { id: "east" }] }, { id: "destination", nodes: [{ id: "parcel" }, { id: "direct" }] }];
+  const links = [
+    { id: "west-direct", source: "west", target: "direct", weight: 48 },
+    { id: "east-parcel", source: "east", target: "parcel", weight: 36 },
+  ];
+  const extra = { id: "west-parcel", source: "west", target: "parcel", weight: 54 };
+  const flow = createChartFlowController({ stages, links });
+  t.after(() => flow.controller.dispose());
+  const before = flow.controller.project({ viewport }).value;
+  assert.ok(flow.replace({ stages, links: [extra, ...links] }).ok);
+  const after = flow.controller.project({ viewport }).value;
+
+  function ribbon(frame, id, departing = false) {
+    const batch = frame.batches.find(batch => batch.type === "polygon" && !!batch.departing === departing);
+    const index = batch.identityIndices.findIndex((_, mark) => paintDatumID(frame, batch, mark) === id);
+    assert.ok(index >= 0);
+    return { y: batch.positions[batch.triangles[index * 3] * 2 + 1], opacity: (batch.transitionOpacity ?? 1) * (batch.markOpacity?.[index] ?? 1) };
+  }
+
+  const tween = createChartFrameTween(before, after);
+  const middle = tween(0.5);
+  const oldY = ribbon(before, "east-parcel").y;
+  const newY = ribbon(after, "east-parcel").y;
+  assert.notEqual(oldY, newY);
+  assertAligned(ribbon(middle, "east-parcel").y, (oldY + newY) / 2);
+  assert.equal(ribbon(middle, "west-parcel").opacity, 0.5);
+  const nodeHeight = frame => frame.batches.find(batch => batch.type === "rectangle").rectangles[3];
+  assert.notEqual(nodeHeight(before), nodeHeight(after));
+  assertAligned(nodeHeight(middle), (nodeHeight(before) + nodeHeight(after)) / 2);
+
+  const reverse = createChartFrameTween(middle, before);
+  assert.equal(ribbon(reverse(0), "west-parcel", true).opacity, 0.5);
+  assert.equal(ribbon(reverse(0.5), "west-parcel", true).opacity, 0.25);
+  assert.equal(ribbon(reverse(1), "west-parcel", true).opacity, 0);
+  assertAligned(ribbon(reverse(1), "east-parcel").y, oldY);
 });
 
 const candleLayers = { open: "open", high: "high", low: "low", close: "close" };
@@ -349,6 +388,97 @@ test("a bar row color takes precedence over its series palette and repaints when
   settings = chartColorPresentation({ palette: ["#62509c"] });
   canvas.renderer.refreshAppearance();
   assert.deepEqual(canvas.fills, ["#62509c", "#62509c"]);
+});
+
+test("a combo chart animates its bars and packed secondary-axis line together", t => {
+  const categories = ["Search", "Checkout", "Notifications"];
+  const chart = (requests, errors) => {
+    const input = definition("bar", { scale: "categorical", domain: { kind: "categorical", values: categories } },
+      categories.map((x, index) => ({ id: `requests-${index}`, x, y: requests[index] })));
+    input.coordinate.axes[1].domain.maximum = 200;
+    input.coordinate.axes.push({ id: "errors", orientation: "y", side: "right", scale: "linear", field: "y",
+      domain: { kind: "numeric", minimum: 0, maximum: 3 } });
+    input.layers.push({ id: "error-rate", kind: "line", xAxis: "x", yAxis: "errors", missing: "break",
+      data: categories.map((x, index) => ({ id: `errors-${index}`, x, y: errors[index] })) });
+    return input;
+  };
+  const [before, after] = projections(t, chart([34, 31, 41], [0.2, 0.3, 0.4]), chart([164, 87, 53], [1.4, 0.7, 0.3]));
+  const [bars, line] = after.batches;
+  assert.ok(line.draw?.segments.length > 0);
+  const canvas = canvasRenderer(t);
+  canvas.renderer.render(before);
+  const firstHeight = canvas.bars[0].height;
+  const firstLineY = canvas.lineVertices[0][1];
+  canvas.renderer.render(after);
+  assert.equal(canvas.pendingFrames, 1);
+
+  canvas.frame(110);
+  assert.ok(canvas.bars[0].height > firstHeight && canvas.bars[0].height < bars.rectangles[3]);
+  assert.ok(canvas.lineVertices[0][1] < firstLineY && canvas.lineVertices[0][1] > line.draw.segments[3]);
+
+  canvas.frame(220);
+  assertAligned(canvas.bars[0].height, bars.rectangles[3]);
+  assertAligned(canvas.lineVertices[0][1], line.draw.segments[3]);
+});
+
+test("an incompatible path in a mixed chart does not skip other layers", t => {
+  const chart = values => {
+    const rows = values.map((y, index) => ({ id: `orders-${index}`, x: index, y }));
+    const input = definition("bar", { scale: "categorical", domain: { kind: "categorical", values: [0, 1, 2] } }, rows);
+    input.layers.push({ id: "forecasts", kind: "line", xAxis: "x", yAxis: "y", missing: "break",
+      data: rows.map(({ x, y }) => ({ id: `target-${x}`, x, y })) });
+    return input;
+  };
+  const [before, after] = projections(t, chart([30, 60]), chart([80, 60, 45]));
+  const tween = createChartFrameTween(before, after);
+  assert.ok(tween);
+  const middle = tween(0.5);
+  assertAligned(barHeight({ ...middle, batches: middle.batches.filter(batch => batch.type === "rectangle") }, "orders-0"),
+    (barHeight(before, "orders-0") + barHeight(after, "orders-0")) / 2);
+  const lines = middle.batches.filter(batch => batch.type === "polyline");
+  assert.equal(lines.length, 2);
+  assert.ok(lines.every(batch => batch.transitionOpacity === 0.5));
+  assert.ok(lines[0].departing);
+  assert.equal(paintDatumID(middle, lines[0], 0), "target-0");
+  assert.equal(tween(1).batches.find(batch => batch.departing).transitionOpacity, 0);
+  assert.deepEqual(tween(1).batches.find(batch => batch.type === "polyline" && !batch.departing).draw.segments,
+    after.batches.find(batch => batch.type === "polyline").draw.segments);
+  const reversed = createChartFrameTween(tween(0.5), before)(0);
+  assert.deepEqual(reversed.batches.filter(batch => batch.type === "polyline").map(batch => batch.transitionOpacity), [0.5, 0.5, 0]);
+});
+
+test("removing an interior observation transitions the line on fixed axes", t => {
+  const rows = [{ id: "first", x: 0, y: 25 }, { id: "invalid", x: 1, y: 90 }, { id: "last", x: 2, y: 35 }];
+  const axis = { scale: "linear", domain: { kind: "numeric", minimum: 0, maximum: 2 } };
+  const [before, after] = projections(t, definition("line", axis, rows), definition("line", axis, [rows[0], rows[2]]));
+  assert.equal(before.batches[0].draw, undefined);
+  const tween = createChartFrameTween(before, after);
+  const middle = tween(0.5);
+  const [oldPath, newPath] = middle.batches;
+  assert.equal(oldPath.transitionOpacity, 0.5);
+  assert.equal(newPath.transitionOpacity, 0.5);
+  assert.equal(paintDatumID(middle, oldPath, 1), "invalid");
+  assert.equal(paintDatumID(middle, newPath, 1), "last");
+});
+
+test("point radius and membership animate even when the axes stay fixed", t => {
+  const chart = (x, size, ids) => {
+    const input = definition("scatter", { scale: "linear", domain: { kind: "numeric", minimum: 0, maximum: 10 } },
+      ids.map((id, index) => ({ id, x: x + index, y: 20, size: size + index })));
+    input.layers[0].size = { getValue: row => row.size, maximumRadius: 20, domainMaximum: 20 };
+    return input;
+  };
+  const [before, after] = projections(t, chart(2, 4, ["kept", "removed"]), chart(5, 12, ["kept", "added"]));
+  const tween = createChartFrameTween(before, after);
+  const [leaving, entering] = tween(0.5).batches;
+  assert.equal(paintDatumID(tween(0.5), leaving, 0), "removed");
+  assert.equal(leaving.transitionOpacity, 0.5);
+  assert.equal(entering.markOpacity[1], 0.5);
+  const [first] = before.batches;
+  const [last] = after.batches;
+  assert.notEqual(first.radii[0], last.radii[0]);
+  assertAligned(entering.radii[0], (first.radii[0] + last.radii[0]) / 2);
+  assert.deepEqual(tween(1).batches.find(batch => !batch.departing).radii, last.radii);
 });
 
 test("chart frames reuse the axis font until the bitmap resets its drawing state", t => {

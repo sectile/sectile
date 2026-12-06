@@ -32,6 +32,7 @@ import {
   sameChartAxes,
   sameChartViewport,
   type ChartPaintFrame,
+  type ChartPaintBatch,
   type ChartPaintLayout,
 } from "./chart-motion";
 
@@ -389,7 +390,7 @@ function fillLineArea(context: CanvasRenderingContext2D) {
   gradient.addColorStop(0, context.fillStyle as string);
   gradient.addColorStop(1, "transparent");
   context.fillStyle = gradient;
-  context.globalAlpha = 0.23;
+  context.globalAlpha *= 0.23;
   context.fill();
   context.restore();
 }
@@ -478,7 +479,7 @@ function chartMarkColor(colors: Uint8Array | undefined, index: number) {
 
 function paintPolygon(
   context: CanvasRenderingContext2D,
-  batch: Extract<ChartProjectionBatch, { type: "polygon" }>,
+  batch: Extract<ChartPaintBatch, { type: "polygon" }>,
   color: string,
   emphasisColor: string,
   progress: number,
@@ -500,29 +501,34 @@ function paintPolygon(
     path.closePath();
   }
   const count = triangles.length / 3;
-  if (kind === "sankey") {
-    context.globalAlpha = 0.62 * progress;
-    const paths = new Map<string, Path2D>();
+  const baseColor = (usePalette || kind === "radar" || kind === "band" ? undefined : chartMarkColor(batch.colors, 0)) ?? color;
+  const baseOpacity = kind === "sankey" ? 0.62 : kind === "radar" ? 0.14 : batch.opacity ?? 1;
+  if (kind === "sankey" || batch.markOpacity) {
+    const paths = new Map<string, { color: string; opacity: number; path: Path2D }>();
     for (let index = 0; index < count; index++) {
-      const fill = markColor?.(index) ?? palette[batch.identityIndices[index] % palette.length];
-      let path = paths.get(fill);
-      if (!path) paths.set(fill, path = new Path2D());
-      appendTriangle(index, path);
+      const fill = kind === "sankey" ? markColor?.(index) ?? palette[batch.identityIndices[index] % palette.length] : baseColor;
+      const opacity = batch.markOpacity?.[index] ?? 1;
+      if (opacity <= 0) continue;
+      const key = batch.markOpacity ? `${opacity}:${fill}` : fill;
+      let group = paths.get(key);
+      if (!group) paths.set(key, group = { color: fill, opacity, path: new Path2D() });
+      appendTriangle(index, group.path);
     }
-    paths.forEach((path, fill) => {
-      context.fillStyle = fill;
+    paths.forEach(({ path, color, opacity }) => {
+      context.globalAlpha = baseOpacity * progress * opacity;
+      context.fillStyle = color;
       context.fill(path);
     });
   } else {
-    context.globalAlpha = (kind === "radar" ? 0.14 : batch.opacity ?? 1) * progress;
-    context.fillStyle = (usePalette || kind === "radar" || kind === "band" ? undefined : chartMarkColor(batch.colors, 0)) ?? color;
+    context.globalAlpha = baseOpacity * progress;
+    context.fillStyle = baseColor;
     context.beginPath();
     for (let index = 0; index < count; index++) appendTriangle(index);
     context.fill();
   }
   if (highlight) {
     context.beginPath();
-    for (let index = 0; index < count; index++) if (highlight(index)) appendTriangle(index);
+    for (let index = 0; index < count; index++) if (highlight(index) && (batch.markOpacity?.[index] ?? 1) > 0) appendTriangle(index);
     context.globalAlpha = progress * 0.25;
     context.fillStyle = emphasisColor;
     context.fill();
@@ -571,12 +577,13 @@ function paintLineMarkers(
 
 function paintCells(
   context: CanvasRenderingContext2D,
-  { cells, reduction }: Extract<ChartProjectionBatch, { type: "cell" }>,
+  { cells, reduction, markOpacity }: Extract<ChartPaintBatch, { type: "cell" }>,
   ramp: readonly string[],
   colors: MarkColors,
   plot: ChartPlotRect | undefined,
   highlight?: MarkHighlighter,
 ) {
+  const opacity = context.globalAlpha;
   let minimum = Infinity;
   let maximum = -Infinity;
   for (let index = 4; index < cells.length; index += CHART_CELL_STRIDE) {
@@ -584,6 +591,7 @@ function paintCells(
     maximum = Math.max(maximum, cells[index]);
   }
   for (let index = 0; index < cells.length; index += CHART_CELL_STRIDE) {
+    if (markOpacity) context.globalAlpha = opacity * markOpacity[index / CHART_CELL_STRIDE];
     const x = cells[index];
     const y = cells[index + 1];
     const width = Math.max(2, cells[index + 2]);
@@ -651,7 +659,8 @@ function paintCandles(
   plot: ChartPlotRect | undefined,
   emphasisFor: (id: ChartProjectionBatchID | undefined) => MarkEmphasis,
 ) {
-  for (const [index, { x, open, high, low, close, ids }] of marks.entries()) {
+  for (const [index, { x, open, high, low, close, ids, opacity }] of marks.entries()) {
+    if (opacity <= 0) continue;
     const previous = marks[index - 1];
     const next = marks[index + 1];
     const spacing = Math.min(previous ? x - previous.x : Infinity, next ? next.x - x : Infinity);
@@ -660,6 +669,7 @@ function paintCandles(
     const bottom = Math.max(open, high, close, low);
     if (!intersectsChartPlot(plot, x - width / 2, top, width, Math.max(1.25, bottom - top))) continue;
     const color = close <= open ? rise : fall;
+    context.globalAlpha = opacity;
     context.strokeStyle = color;
     context.lineWidth = 1;
     context.beginPath();
@@ -731,6 +741,7 @@ export function createUIChartRenderer(
   let drawCalls = 0;
   let shown: ChartPaintFrame | undefined;
   let target: ChartProjection | undefined;
+  let targetDefinition: ChartPaintFrame["definition"];
   let shownGrid: GridOpacity | undefined;
   let targetGrid: GridOpacity | undefined;
   let lastView: ChartState["view"] | undefined;
@@ -824,6 +835,7 @@ export function createUIChartRenderer(
     root?.addEventListener("focusin", settleForChartFocus, true);
     shown = undefined;
     target = undefined;
+    targetDefinition = undefined;
     shownGrid = undefined;
     targetGrid = undefined;
     lastView = undefined;
@@ -846,7 +858,6 @@ export function createUIChartRenderer(
     shownGrid = visibility;
     const controller = getController();
     const state = controller?.getSnapshot().state;
-    const definition = controller?.getDefinition();
     const selection = state?.selection;
     const selected = selection?.type === "points" && selection.ids.length ? new Set(selection.ids) : undefined;
     const active = root?.hasAttribute("data-ui-chart-shared-tooltip") ? undefined : state?.activeDatum ?? undefined;
@@ -883,8 +894,10 @@ export function createUIChartRenderer(
     drawCalls = 0;
     for (const batch of progress > 0 ? batches : []) {
       if (candles?.layerIndices.has(batch.layerIndex)) continue;
+      const batchOpacity = batch.transitionOpacity ?? 1;
+      if (batchOpacity <= 0) continue;
       drawCalls++;
-      const highlight = hasEmphasis
+      const highlight = hasEmphasis && !batch.departing
         ? (index: number) => emphasisFor(identities[batch.identityIndices[index]])
           ?? (batch.type === "polygon" && batch.otherIdentityIndices ? emphasisFor(identities[batch.otherIdentityIndices[index]]) : undefined)
         : undefined;
@@ -895,11 +908,13 @@ export function createUIChartRenderer(
           return id === undefined ? undefined : appearance.markColors.get(id) || undefined;
         }
         : undefined;
+      const definition = batch.departing ? batch.departing.definition : projection.definition;
       const layer = definition?.layers[batch.layerIndex];
       context.fillStyle = color;
       context.save();
       if (plotClip) context.clip(plotClip);
       context.strokeStyle = color;
+      context.globalAlpha = batchOpacity;
       if (batch.type === "polyline") {
         if (lineReveal) context.clip(lineReveal);
         context.lineWidth = 2.5;
@@ -916,8 +931,10 @@ export function createUIChartRenderer(
         paintLine(context, batch, plot, baseline, lineColors);
       } else if (batch.type === "point") {
         const pointColors = customPalette ? undefined : batch.colors;
-        const accentedPoints = !pointColors && markColor ? new Map<string, Path2D>() : undefined;
-        if (progress < 1) context.globalAlpha = progress;
+        const accentedPoints = !pointColors && (markColor || batch.markOpacity)
+          ? new Map<string, { path: Path2D; fill: string; opacity: number }>() : undefined;
+        const opacity = progress * batchOpacity;
+        context.globalAlpha = opacity;
         if (batch.clip) {
           context.beginPath();
           context.rect(batch.clip.x, batch.clip.y, batch.clip.width, batch.clip.height);
@@ -929,17 +946,22 @@ export function createUIChartRenderer(
           const x = batch.positions[index];
           const y = batch.positions[index + 1];
           const radius = batch.radii?.[mark] ?? 3.5;
+          const strength = batch.markOpacity?.[mark] ?? 1;
+          if (strength <= 0) continue;
           if (!intersectsChartPlot(plot, x - radius, y - radius, radius * 2, radius * 2)) continue;
+          const accent = markColor?.(mark);
           if (pointColors) {
             context.beginPath();
-            context.fillStyle = markColor?.(mark) ?? chartMarkColor(pointColors, mark) ?? color;
+            context.globalAlpha = opacity * strength;
+            context.fillStyle = accent ?? chartMarkColor(pointColors, mark) ?? color;
           }
-          const accent = accentedPoints && markColor?.(mark);
           let path: CanvasRenderingContext2D | Path2D = context;
-          if (accent && accentedPoints) {
-            let marked = accentedPoints.get(accent);
-            if (!marked) accentedPoints.set(accent, marked = new Path2D());
-            path = marked;
+          if (accentedPoints && (accent || strength < 1)) {
+            const fill = accent ?? color;
+            const key = `${strength}:${fill}`;
+            let marked = accentedPoints.get(key);
+            if (!marked) accentedPoints.set(key, marked = { path: new Path2D(), fill, opacity: strength });
+            path = marked.path;
           }
           path.moveTo(x + radius, y);
           path.arc(x, y, radius, 0, Math.PI * 2);
@@ -947,15 +969,18 @@ export function createUIChartRenderer(
         }
         if (!pointColors) context.fill();
         if (accentedPoints) {
-          for (const [fill, path] of accentedPoints) {
+          for (const { fill, path, opacity: strength } of accentedPoints.values()) {
+            context.globalAlpha = opacity * strength;
             context.fillStyle = fill;
             context.fill(path);
           }
         }
         if (highlight) {
           for (let index = 0; index < batch.positions.length; index += CHART_POINT_STRIDE) {
-            const emphasis = highlight(index / CHART_POINT_STRIDE);
+            const mark = index / CHART_POINT_STRIDE;
+            const emphasis = highlight(mark);
             if (!emphasis) continue;
+            context.globalAlpha = opacity * (batch.markOpacity?.[mark] ?? 1);
             const x = batch.positions[index];
             const y = batch.positions[index + 1];
             const radius = batch.radii?.[index / CHART_POINT_STRIDE] ?? 3.5;
@@ -973,7 +998,8 @@ export function createUIChartRenderer(
         const markColors = customPalette || hierarchy || interval || kind === "distribution" || layer?.kind === "bar" ? undefined : batch.colors;
         const bar = plot !== undefined && (layer ? layer.kind === "bar" : batch.hit !== "exact");
         const horizontalBars = batch.hit ? batch.hit === "category-y" : verticalAxis?.axis.scale === "categorical";
-        if (!bar) context.globalAlpha = progress * (layer?.kind === "box" && !batch.colors ? 0.25 : 1);
+        const opacity = batchOpacity * (bar ? 1 : progress * (layer?.kind === "box" && !batch.colors ? 0.25 : 1));
+        context.globalAlpha = opacity;
         let barZero: number | null | undefined;
         if (bar && progress < 1) {
           const data = getChartDataBatch(projection, batch);
@@ -988,6 +1014,7 @@ export function createUIChartRenderer(
           const height = rectangles[index + 3];
           if (width <= 0 || (height <= 0 && !waterfall)) continue;
           const mark = index / CHART_RECTANGLE_STRIDE;
+          if (batch.markOpacity) context.globalAlpha = opacity * batch.markOpacity[mark];
           const node = treemap?.get(identities[batch.identityIndices[mark]]);
           const shortSide = horizontalBars ? height : width;
           const inset = bar ? (histogram ? Math.min(0.75, shortSide / 4) : Math.max(shortSide * 0.17, (shortSide - 48) / 2)) : 0;
@@ -1054,28 +1081,30 @@ export function createUIChartRenderer(
           emphasizeMark(context, highlight?.(mark), colors);
         }
       } else if (batch.type === "cell") {
-        if (progress < 1) context.globalAlpha = progress;
+        context.globalAlpha = progress * batchOpacity;
         paintCells(context, batch, ramp, colors, plot, highlight);
       } else if (batch.type === "polygon") {
-        paintPolygon(context, batch, color, colors.focus, progress, kind, palette, customPalette, markColor, highlight);
+        paintPolygon(context, batch, color, colors.focus, progress * batchOpacity, kind, palette, customPalette, markColor, highlight);
       } else {
         const arcColors = customPalette || kind === "hierarchy" || layer?.kind === "pie" || layer?.kind === "donut" ? undefined : batch.colors;
         paintArcs(context, batch, palette, colors, arcColors, markColor, highlight, progress);
       }
       context.restore();
       if (batch.type === "polyline" && batch.offsets.length > 1) {
+        context.save();
+        context.globalAlpha = batchOpacity;
         if (lineReveal) {
-          context.save();
           context.clip(lineReveal);
         }
         paintLineMarkers(context, batch.positions, colors, highlight, layout?.plot, markColor);
-        if (lineReveal) context.restore();
+        context.restore();
       }
     }
     if (candles) {
       context.save();
       if (plotClip) context.clip(plotClip);
       if (lineReveal) context.clip(lineReveal);
+      paintCandles(context, candles.departingMarks, appearance, plot, () => undefined);
       paintCandles(context, candles.marks, appearance, plot, emphasisFor);
       context.restore();
     }
@@ -1107,8 +1136,9 @@ export function createUIChartRenderer(
     }
   }
 
-  function alignFrame(projection: ChartProjection) {
-    return shouldAnimate() ? alignChartTimeTicks(projection) : projection;
+  function alignFrame(projection: ChartProjection, definition = targetDefinition): ChartPaintFrame {
+    const frame = shouldAnimate() ? alignChartTimeTicks(projection) : projection;
+    return definition ? { ...frame, definition } : frame;
   }
 
   function hideMarks() {
@@ -1213,18 +1243,21 @@ export function createUIChartRenderer(
     observeViewport();
 
     const previousTarget = target;
+    const previousDefinition = targetDefinition;
     const previousGrid = targetGrid;
     const nextGrid = gridOpacity(projection.layout, getGrid());
     const gridChanged = !targetGrid || targetGrid.x !== nextGrid.x || targetGrid.y !== nextGrid.y
       || targetGrid.categorical !== nextGrid.categorical;
     targetGrid = nextGrid;
-    const currentView = getController()?.getSnapshot().state.view;
+    const controller = getController();
+    const currentView = controller?.getSnapshot().state.view;
     const viewChanged = lastView !== currentView;
     const directViewChange = viewChanged && viewPhase !== undefined && viewPhase !== "settled";
     const settledViewChange = viewChanged && viewPhase === "settled";
     lastView = currentView;
     viewPhase = undefined;
     target = projection;
+    targetDefinition = controller?.getDefinition() ?? undefined;
     if (!visible) {
       needsPaint = true;
       return;
@@ -1248,12 +1281,12 @@ export function createUIChartRenderer(
 
     style = undefined;
     if (animate && shown && shownGrid && (geometryChanged || gridChanged)) {
-      const next = alignChartTimeTicks(projection);
+      const next = alignFrame(projection);
       const start = view.performance.now();
       const running = animation?.kind === "update" && start < animation.end ? animation : undefined;
       // Sample the prior transition at the update time, including time since the last paint.
       const current = running?.at(start) ?? (animation && previousTarget && previousGrid
-        ? { frame: alignChartTimeTicks(previousTarget), grid: previousGrid }
+        ? { frame: alignFrame(previousTarget, previousDefinition), grid: previousGrid }
         : { frame: shown, grid: shownGrid });
       const newScroll = chartScrollingAxis(previousTarget, next);
       const previousScroll = running?.scrollingAxis;
