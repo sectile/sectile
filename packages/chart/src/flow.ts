@@ -1,15 +1,14 @@
 import { validateStableID, type StableID } from '@sectile/core/identity';
 import { unwrap } from '@sectile/core/result';
 import type { RevisionSnapshot } from '@sectile/core/revision';
-import type { ChartController } from './controller.js';
-import type { ChartControlledValues, ChartState } from './interaction.js';
-import type { ChartPlotRect } from './layout.js';
-import type { ChartLimits } from './model.js';
-import type { ChartProjection, ChartRectangleBatch } from './projection.js';
 import type { ChartResult } from './result.js';
-import { tryCreatePreparedChartController, type PreparedChartLayout } from './internal/interaction/controller.js';
+import { tryCreatePreparedChartController, type ChartController, type PreparedChartLayout } from './internal/interaction/controller.js';
+import type { ChartControlledValues, ChartState } from './internal/interaction/state.js';
+import type { ChartPlotRect } from './internal/layout/contracts.js';
+import type { ChartLimits } from './internal/model/contracts.js';
 import { DEFAULT_CHART_LIMITS, tryNormalizeChartLimits } from './internal/model/limits.js';
 import { FilledPathWriter, filledVertexLimit } from './internal/projection/filled-path.js';
+import type { ChartProjection, ChartRectangleBatch } from './internal/projection/project.js';
 import { chartFail, chartOK } from './internal/result.js';
 
 export interface ChartFlowNode<ID extends StableID = StableID> {
@@ -108,9 +107,10 @@ export function tryCreateChartFlowController<ID extends StableID>(options: Chart
     controller: owner.value.controller,
     getDatum: (id: ID) => current?.records.get(id) ?? null,
     replace(definition: ChartFlowDefinition<ID>, expectedRevision?: number) {
-      if (current === null) return chartFail('transition-rejection', 'chart-controller-disposed', 'Chart flow is disposed.');
-      const next = prepareFlow(definition, limits.value);
-      return next.ok ? owner.value.replace(layout(next.value), expectedRevision) : next;
+      return owner.value.replace(() => {
+        const next = prepareFlow(definition, limits.value);
+        return next.ok ? chartOK(layout(next.value)) : next;
+      }, expectedRevision);
     },
   }));
 }

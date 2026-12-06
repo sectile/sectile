@@ -1,5 +1,9 @@
 import type { StableID } from '@sectile/core';
-import type { ChartAxisValue, ChartBoxSummary, ChartLayerKind, ChartWaterfallRole } from '../../contract.js';
+
+export type ChartLayerKind = 'line' | 'scatter' | 'band' | 'bar' | 'interval' | 'box' | 'waterfall' | 'heatmap' | 'pie' | 'donut';
+export type ChartAxisValue = number | string;
+export type ChartWaterfallRole = 'change' | 'subtotal' | 'total';
+export type ChartBoxSummary = readonly [lowerWhisker: number, q1: number, median: number, q3: number, upperWhisker: number];
 
 export type ChartProfile =
   | 'point'
@@ -72,6 +76,21 @@ export interface ChartDatumInfo<ID extends StableID = StableID> {
   readonly upper?: number;
   readonly summary?: ChartBoxSummary;
   readonly size?: number;
+}
+
+export interface ChartDatumColumns {
+  readonly kind: ChartDatumInfo['kind'];
+  readonly x?: ArrayLike<NonNullable<ChartDatumInfo['x']>>;
+  readonly y?: ArrayLike<NonNullable<ChartDatumInfo['y']>>;
+  readonly value?: Float64Array;
+  readonly valueAxis?: 'x' | 'y';
+  readonly end?: Float64Array;
+  readonly start?: Float64Array;
+  readonly role?: readonly NonNullable<ChartDatumInfo['role']>[];
+  readonly delta?: Float64Array;
+  readonly upper?: Float64Array;
+  readonly summaries?: Float64Array;
+  readonly size?: Float64Array;
 }
 
 export interface ChartLimits {

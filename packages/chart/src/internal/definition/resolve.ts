@@ -16,10 +16,9 @@ import {
 import type { ChartResult } from '../../result.js';
 import type { ChartAxisObservations, ResolvedChartAxis } from '../layout/contracts.js';
 import { tryResolveChartAxes } from '../layout/plot.js';
-import type { ChartLayer, ChartLimits, ChartProfile } from '../model/contracts.js';
+import type { ChartDatumColumns, ChartLayer, ChartLimits, ChartProfile } from '../model/contracts.js';
 import { DEFAULT_CHART_LIMITS, tryNormalizeChartLimits } from '../model/limits.js';
 import { tryCommitChartDefinitionModel } from '../model/state.js';
-import type { ChartDatumColumns } from '../model/store.js';
 import { chartFail, chartOK } from '../result.js';
 import type { ChartDefinition, ChartDefinitionState, ResolvedChartLayer } from './contracts.js';
 import type { StableID } from '@sectile/core';

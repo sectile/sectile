@@ -2,14 +2,14 @@ import type { StableID } from '@sectile/core';
 import { unwrap } from '@sectile/core/result';
 import { tryCreateTree, type Tree, type TreeNodeInput } from '@sectile/core/tree';
 import type { RevisionSnapshot } from '@sectile/core/revision';
-import type { ChartController } from './controller.js';
-import type { ChartControlledValues, ChartState } from './interaction.js';
-import type { ChartLimits } from './model.js';
 import type { ChartResult } from './result.js';
-import { tryCreatePreparedChartController, type PreparedChartLayout } from './internal/interaction/controller.js';
+import { tryCreatePreparedChartController, type ChartController, type PreparedChartLayout } from './internal/interaction/controller.js';
+import type { ChartControlledValues, ChartState } from './internal/interaction/state.js';
+import type { ChartLimits } from './internal/model/contracts.js';
 import { DEFAULT_CHART_LIMITS, tryNormalizeChartLimits } from './internal/model/limits.js';
+import { MAXIMUM_CHART_REPRESENTATIVES } from './internal/projection/input.js';
+import type { ChartArcBatch, ChartRectangleBatch } from './internal/projection/project.js';
 import { chartFail, chartOK } from './internal/result.js';
-import { MAXIMUM_CHART_REPRESENTATIVES, type ChartArcBatch, type ChartRectangleBatch } from './projection.js';
 
 export interface ChartHierarchyNode<ID extends StableID = StableID> extends TreeNodeInput<ID> {
   readonly weight?: number;
@@ -85,11 +85,6 @@ export function tryCreateChartHierarchyController<ID extends StableID>(options: 
   const result = tryCreatePreparedChartController(first.value, limits.value, options.initialValues, options.controlled, () => { current = null; });
   if (!result.ok) return result;
   const owner = result.value;
-  const update = (next: ChartResult<HierarchyView<ID>>, expectedRevision?: number) => {
-    if (!next.ok) return next;
-    const source = layout(next.value);
-    return source.ok ? owner.replace(source.value, expectedRevision) : source;
-  };
   return chartOK(Object.freeze({
     controller: owner.controller,
     getRoot: () => current?.root ?? null,
@@ -103,17 +98,27 @@ export function tryCreateChartHierarchyController<ID extends StableID>(options: 
       if (id === current.root && (expectedRevision === undefined || expectedRevision === owner.controller.getSnapshot().revision)) {
         return chartOK(owner.controller.getSnapshot());
       }
-      return update(createHierarchyView(current.hierarchy, id, current.limit, current.layout), expectedRevision);
+      const prior = current;
+      return owner.replace(() => {
+        const next = createHierarchyView(prior.hierarchy, id, prior.limit, prior.layout);
+        return next.ok ? layout(next.value) : next;
+      }, expectedRevision);
     },
     replace: (definition: ChartHierarchyDefinition<ID>, expectedRevision?: number): ChartResult<RevisionSnapshot<ChartState<ID>>> => {
       if (current === null) return disposedHierarchy();
-      if (definition === null || typeof definition !== 'object') return invalidHierarchy('A chart hierarchy requires one rooted tree.');
-      const next = prepareHierarchy(definition.nodes, limits.value);
-      if (!next.ok) return next;
-      const root = definition.rootID === undefined ? (next.value.tree.has(current.root) ? current.root : next.value.root) : definition.rootID;
-      const view = createHierarchyView(next.value, root, definition.visibleDepth === undefined ? current.limit : definition.visibleDepth,
-        definition.layout === undefined ? current.layout : definition.layout);
-      return update(view, expectedRevision);
+      const prior = current;
+      return owner.replace(() => {
+        if (definition === null || typeof definition !== 'object') return invalidHierarchy('A chart hierarchy requires one rooted tree.');
+        try {
+          const { nodes, rootID, visibleDepth, layout: nextLayout } = definition;
+          const next = prepareHierarchy(nodes, limits.value);
+          if (!next.ok) return next;
+          const root = rootID === undefined ? (next.value.tree.has(prior.root) ? prior.root : next.value.root) : rootID;
+          const view = createHierarchyView(next.value, root, visibleDepth === undefined ? prior.limit : visibleDepth,
+            nextLayout === undefined ? prior.layout : nextLayout);
+          return view.ok ? layout(view.value) : view;
+        } catch { return invalidHierarchy('Hierarchy definition fields must be readable.'); }
+      }, expectedRevision);
     },
   }));
 }

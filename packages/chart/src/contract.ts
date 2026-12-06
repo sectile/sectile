@@ -3,18 +3,17 @@ import { DEFAULT_MAX_ID_CODE_UNITS, validateStableID } from '@sectile/core/ident
 import { unwrap } from '@sectile/core/result';
 import type { UnitID } from '@sectile/core/units';
 import { chartFail, chartOK } from './internal/result.js';
-import type { ChartLimits } from './internal/model/contracts.js';
+import type { ChartAxisValue, ChartBoxSummary, ChartLayerKind, ChartLimits, ChartWaterfallRole } from './internal/model/contracts.js';
 import type { ChartResult } from './result.js';
 import type { ChartScaleKind } from './scale.js';
 
 export type ChartCoordinateKind = 'cartesian' | 'radial';
 export type ChartAxisOrientation = 'x' | 'y';
-export type ChartLayerKind = 'line' | 'scatter' | 'band' | 'bar' | 'interval' | 'box' | 'waterfall' | 'heatmap' | 'pie' | 'donut';
+export type { ChartAxisValue, ChartBoxSummary, ChartLayerKind, ChartWaterfallRole } from './internal/model/contracts.js';
 export type ChartCategory = string | number;
 export type ChartTemporalValue = number | Date;
 export type ChartAxisInputValue = number | string | Date;
 export type ChartAxisSide = 'left' | 'right';
-export type ChartAxisValue = number | string;
 export type ChartAccessor<Datum, Value> = (datum: Datum) => Value;
 export type ChartInferredIdentity<Datum> = Datum extends { readonly id: infer ID extends StableID } ? ID : StableID;
 
@@ -163,10 +162,6 @@ export interface ChartIntervalLayerDefinition<Datum = unknown, ID extends Stable
   readonly getEnd?: ChartAccessor<Datum, ChartTemporalValue>;
   readonly getLane?: ChartAccessor<Datum, ChartCategory>;
 }
-
-export type ChartWaterfallRole = 'change' | 'subtotal' | 'total';
-
-export type ChartBoxSummary = readonly [lowerWhisker: number, q1: number, median: number, q3: number, upperWhisker: number];
 
 export interface ChartBoxLayerDefinition<Datum = unknown, ID extends StableID = StableID>
   extends Omit<ChartCartesianLayerDefinitionBase<Datum, ID>, 'getY'> {

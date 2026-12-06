@@ -92,7 +92,7 @@ export interface PreparedChartLayout<ID extends StableID> {
 
 export interface PreparedChartController<ID extends StableID> {
   readonly controller: ChartController<ID>;
-  replace(layout: PreparedChartLayout<ID>, expectedRevision?: number): ChartResult<RevisionSnapshot<ChartState<ID>>>;
+  replace(prepare: () => ChartResult<PreparedChartLayout<ID>>, expectedRevision?: number): ChartResult<RevisionSnapshot<ChartState<ID>>>;
 }
 
 export function tryCreatePreparedChartController<ID extends StableID>(
@@ -198,10 +198,17 @@ class ImmutableChartController<ID extends StableID> implements ChartController<I
   public getDefinition(): ChartDefinitionState<ID> | null { return this.#definition; }
   public getSnapshot(): RevisionSnapshot<ChartState<ID>> { return this.#snapshot; }
 
-  public replacePreparedLayout(layout: PreparedChartLayout<ID>, expectedRevision = this.#snapshot.revision): ChartResult<RevisionSnapshot<ChartState<ID>>> {
+  public replacePreparedLayout(prepare: () => ChartResult<PreparedChartLayout<ID>>,
+    expectedRevision = this.#snapshot.revision,
+  ): ChartResult<RevisionSnapshot<ChartState<ID>>> {
     const ready = this.#ready(expectedRevision);
     if (!ready.ok) return ready;
     if (this.#layout === undefined) return invalidController('Chart controller does not own a prepared layout.');
+    const prepared = prepare();
+    if (!prepared.ok) return prepared;
+    const current = this.#ready(expectedRevision);
+    if (!current.ok) return current;
+    const layout = prepared.value;
     const model = tryCreateLayoutIdentityModel(layout.identities, this.#model.limits, this.#model);
     if (!model.ok) return model;
     return this.#commitModel(model.value, null, null, [], layout);
@@ -768,7 +775,7 @@ function projectPreparedLayout<ID extends StableID>(
   const { width, height, devicePixelRatio } = input.viewport;
   const { top, right, bottom, left } = input.insets ?? { top: 0, right: 0, bottom: 0, left: 0 };
   const plot = { x: left, y: top, width: width - left - right, height: height - top - bottom };
-  if (![width, height, devicePixelRatio ?? 1, plot.width, plot.height].every((value) => Number.isFinite(Math.fround(value)) && value > 0)
+  if (![width, height, devicePixelRatio ?? 1, plot.width, plot.height].every((value) => Number.isFinite(Math.fround(value)) && Math.fround(value) > 0)
     || ![top, right, bottom, left].every((value) => Number.isFinite(value) && value >= 0)) {
     return chartFail('construction', 'chart-layout-invalid', 'Prepared chart insets must leave a finite positive plot.');
   }

@@ -614,6 +614,19 @@
             "scale"
           ]
         },
+        "layout-family": {
+          "reason": "Hierarchy, flow, and radar own source-specific layout and use the common Chart controller for publication and interaction.",
+          "allows": [
+            "foundation",
+            "scale",
+            "model-contracts",
+            "limits",
+            "layout-contracts",
+            "projection",
+            "interaction",
+            "controller"
+          ]
+        },
         "model-contracts": {
           "reason": "Renderer-neutral datum, layer, model and limit contracts without model assembly.",
           "allows": [
@@ -815,6 +828,14 @@
           "role": "exports",
           "kind": "facade"
         },
+        "src/flow.ts": {
+          "role": "layout-family",
+          "kind": "owner"
+        },
+        "src/hierarchy.ts": {
+          "role": "layout-family",
+          "kind": "owner"
+        },
         "src/index.ts": {
           "role": "exports",
           "kind": "facade"
@@ -825,6 +846,10 @@
         },
         "src/internal/definition/contracts.ts": {
           "role": "definition-contracts",
+          "kind": "owner"
+        },
+        "src/internal/definition/bar-planner.ts": {
+          "role": "definition",
           "kind": "owner"
         },
         "src/internal/definition/resolve.ts": {
@@ -875,6 +900,18 @@
           "role": "projection",
           "kind": "owner"
         },
+        "src/internal/projection/box-parts.ts": {
+          "role": "projection",
+          "kind": "owner"
+        },
+        "src/internal/projection/filled-path.ts": {
+          "role": "projection",
+          "kind": "owner"
+        },
+        "src/internal/projection/line-segments.ts": {
+          "role": "projection",
+          "kind": "owner"
+        },
         "src/internal/projection/project.ts": {
           "role": "projection",
           "kind": "owner"
@@ -885,6 +922,10 @@
         },
         "src/internal/projection/query.ts": {
           "role": "query",
+          "kind": "owner"
+        },
+        "src/internal/projection/sized-points.ts": {
+          "role": "projection",
           "kind": "owner"
         },
         "src/internal/reference/model.ts": {
@@ -910,6 +951,10 @@
         "src/query.ts": {
           "role": "exports",
           "kind": "facade"
+        },
+        "src/radar.ts": {
+          "role": "layout-family",
+          "kind": "owner"
         },
         "src/result.ts": {
           "role": "foundation",
@@ -2739,6 +2784,10 @@
           "role": "chart-overlay",
           "kind": "owner"
         },
+        "src/internal/chart/renderers/batches.ts": {
+          "role": "chart-renderers",
+          "kind": "owner"
+        },
         "src/internal/chart/renderers/canvas2d.ts": {
           "role": "chart-renderers",
           "kind": "owner"
@@ -3753,7 +3802,8 @@
           "reason": "Stateless field target, native fallback, path and attribute projection over canonical Form/DOM contracts.",
           "allows": [
             "form-native",
-            "form-control"
+            "form-control",
+            "form-contracts"
           ]
         },
         "form-part": {

@@ -2,6 +2,7 @@ import type { ChartResult } from '../../result.js';
 import { chartFail, chartOK } from '../result.js';
 import type {
   ChartDatum,
+  ChartDatumColumns,
   ChartDatumInfo,
   ChartLayer,
   ChartLayerSummary,
@@ -27,7 +28,6 @@ import {
   bindChartModelData,
   chartCartesianBounds,
   type ChartModelData,
-  type ChartDatumColumns,
   type ChartLayerDatumSemantics,
   createPackedChartLayerView,
   getChartModelData,

@@ -74,6 +74,21 @@ test('hierarchy rejects missing weights, invalid topology and a non-finite branc
   tree.controller.dispose();
 });
 
+test('prepared replacements reject stale or superseded work before changing the active source', () => {
+  const tree = createChartHierarchyController({ nodes });
+  let reads = 0;
+  const before = tree.controller.getSnapshot().revision;
+  tree.setRoot('b');
+  const stale = tree.replace({ get nodes() { reads++; return nodes; } }, before);
+  assert.equal(stale.error.code, 'stale-revision');
+  assert.equal(reads, 0);
+  const superseded = tree.replace({ get nodes() { tree.setRoot('a'); return nodes; }, rootID: 'b' });
+  assert.equal(superseded.error.code, 'stale-revision');
+  assert.equal(tree.getRoot(), 'a');
+  assert.equal(tree.controller.project({ viewport: { width: Number.MIN_VALUE, height: 200 } }).ok, false);
+  tree.controller.dispose();
+});
+
 test('sunburst uses the same ancestry and apportions adjacent rings by sibling weight', () => {
   const tree = createChartHierarchyController({ nodes, layout: 'sunburst' });
   const frame = tree.controller.project({ viewport, insets: { top: 10, right: 30, bottom: 10, left: 0 } }).value;

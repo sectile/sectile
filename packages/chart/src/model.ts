@@ -1,4 +1,22 @@
-export type * from './internal/model/contracts.js';
+export type {
+  CartesianSegmentDatum,
+  ChartDatum,
+  ChartDatumInfo,
+  ChartGeneration,
+  ChartLayer,
+  ChartLayerSummary,
+  ChartLimits,
+  ChartModel,
+  ChartModelDiagnostics,
+  ChartModelState,
+  ChartPatch,
+  ChartPatchOperation,
+  ChartProfile,
+  GridCellDatum,
+  OrderedSeriesDatum,
+  PointChartDatum,
+  RadialSegmentDatum,
+} from './internal/model/contracts.js';
 export { DEFAULT_CHART_LIMITS } from './internal/model/limits.js';
 export {
   applyChartPatch,

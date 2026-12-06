@@ -1,4 +1,4 @@
-import type { ChartDatumInfo, ChartLimits, ChartProfile } from './contracts.js';
+import type { ChartDatumColumns, ChartLimits, ChartProfile } from './contracts.js';
 import {
   type ChartLayerBounds,
   type ChartProfileIndex,
@@ -34,21 +34,6 @@ export interface ChartModelData<ID extends StableID = StableID> {
   readonly layers: readonly PackedChartLayer<ID>[];
   readonly cartesianBounds: ChartCartesianBounds;
   readonly datumSemantics: ReadonlyMap<ID, ChartLayerDatumSemantics>;
-}
-
-export interface ChartDatumColumns {
-  readonly kind: ChartDatumInfo['kind'];
-  readonly x?: ArrayLike<NonNullable<ChartDatumInfo['x']>>;
-  readonly y?: ArrayLike<NonNullable<ChartDatumInfo['y']>>;
-  readonly value?: Float64Array;
-  readonly valueAxis?: 'x' | 'y';
-  readonly end?: Float64Array;
-  readonly start?: Float64Array;
-  readonly role?: readonly NonNullable<ChartDatumInfo['role']>[];
-  readonly delta?: Float64Array;
-  readonly upper?: Float64Array;
-  readonly summaries?: Float64Array;
-  readonly size?: Float64Array;
 }
 
 export interface ChartLayerDatumSemantics {
