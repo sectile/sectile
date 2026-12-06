@@ -151,6 +151,49 @@ test('explicit null breaks preserve disconnected runs, singleton identities and 
   assert.deepEqual(createChartProjection(empty, { viewport }).batches, []);
 });
 
+test('step-after clips both legs independently and maps generated corners to source endpoints', () => {
+  const definition = { coordinate: { kind: 'cartesian', axes }, layers: [{ id: 'steps', kind: 'line', xAxis: 'x', yAxis: 'y',
+    interpolation: 'step-after', missing: 'break', data: [
+      { id: 'a', x: 0, y: 2 }, { id: 'b', x: 10, y: 8 }, { id: 'equal', x: 10, y: 6 },
+      { id: 'gap', x: 11, y: null }, { id: 'c', x: 12, y: 4 },
+    ] }] };
+  const chart = createChartDefinition(definition);
+  const viewport = { width: 440, height: 236 };
+  const full = createChartProjection(chart, { viewport });
+  const line = full.batches[0];
+  assert.deepEqual(line.representatives.map(({ id }) => id), ['a', 'b', 'equal']);
+  assert.deepEqual([...line.draw.endpoints], [0, 1, 0, 1, 1, 2]);
+  const segments = line.draw.segments;
+  assert.equal(segments[1], segments[3]);
+  assert.equal(segments[4], segments[6]);
+  assert.equal(segments[8], segments[10]);
+  assert.deepEqual([segments[2], segments[3]], [segments[4], segments[5]]);
+  const cloned = cloneChartProjection(full).batches[0];
+  assert.notEqual(cloned.draw.segments.buffer, line.draw.segments.buffer);
+  assert.notEqual(cloned.draw.endpoints.buffer, line.draw.endpoints.buffer);
+  assert.notEqual(cloned.draw.colors.buffer, line.draw.colors.buffer);
+
+  const clippedView = createChartAxisViewState(chart.axes, [{ axisID: 'x', initial: { kind: 'continuous', minimum: 4, maximum: 6 } }]);
+  const clipped = createChartProjection(chart, { viewport, view: clippedView });
+  const { plot, axes: layouts } = clipped.layout;
+  assert.deepEqual([...clipped.batches[0].draw.segments], [plot.x, plot.y + plot.height, plot.x + plot.width, plot.y + plot.height]);
+  assert.equal(hitTestChartProjection(clipped, { x: layouts[0].scale.normalize(4.25), y: layouts[1].scale.normalize(2), radius: 0 })[0].id, 'a');
+  assert.equal(tryCreateChartProjection(chart, { viewport, view: clippedView, maximumRepresentatives: 1 }).ok, false);
+  const verticalView = createChartAxisViewState(chart.axes, [
+    { axisID: 'x', initial: { kind: 'continuous', minimum: 9, maximum: 11 } },
+    { axisID: 'y', initial: { kind: 'continuous', minimum: 3, maximum: 6 } },
+  ]);
+  const vertical = createChartProjection(chart, { viewport, view: verticalView });
+  const [left, bottom, right, top] = vertical.batches[0].draw.segments;
+  assert.equal(left, right);
+  assert.equal(bottom, vertical.layout.plot.y + vertical.layout.plot.height);
+  assert.equal(top, vertical.layout.plot.y);
+  assert.ok(['a', 'b', 'equal'].includes(hitTestChartProjection(vertical, { x: left, y: (top + bottom) / 2, radius: 0 })[0].id));
+  const ordinary = createChartDefinition({ ...definition, layers: [{ ...definition.layers[0], missing: undefined, interpolation: undefined,
+    data: definition.layers[0].data.slice(0, 3) }] });
+  assert.equal(createChartProjection(ordinary, { viewport }).batches[0].draw, undefined);
+});
+
 function projectionTypedArrays(projection) {
   const output = new Map();
   for (let index = 0; index < projection.batches.length; index += 1) {

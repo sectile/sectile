@@ -813,6 +813,7 @@ export interface ChartScatterProps<Datum = unknown, ID extends StableID = Stable
 export interface ChartLineProps<Datum = unknown, ID extends StableID = StableID> extends Omit<ChartCartesianLayerProps<Datum, ID>, 'getY'> {
   readonly getY?: ChartAccessor<Datum, ChartAxisInputValue | null>;
   readonly missing?: 'break';
+  readonly interpolation?: 'linear' | 'step-after';
 }
 
 export interface ChartBarProps<Datum = unknown, ID extends StableID = StableID> extends ChartCartesianLayerProps<Datum, ID> {
@@ -934,6 +935,7 @@ function layerComponent(kind: ChartLayerDefinition['kind'], extraProps: Record<s
 
 export const ChartLine = layerComponent('line', {
   missing: { type: String as PropType<'break'>, default: undefined },
+  interpolation: { type: String as PropType<ChartLineProps['interpolation']>, default: undefined },
 }) as unknown as ChartLineComponent;
 export const ChartScatter = layerComponent('scatter', {
   projection: { type: String as PropType<'raw' | 'density'>, default: 'raw' },
@@ -978,6 +980,7 @@ function layerDefinition(props: Record<string, unknown>, kind: ChartLayerDefinit
   return defined({
     kind, id: props['id'], data: props['data'], getId: props['getId'], label: props['label'],
     xAxis: props['xAxis'], yAxis: props['yAxis'], getX: props['getX'], getY: props['getY'], missing: props['missing'],
+    interpolation: props['interpolation'],
     projection: props['projection'], orientation: props['orientation'], placement: props['placement'], getValue: props['getValue'],
     getStart: props['getStart'], getEnd: props['getEnd'], getLane: props['getLane'],
     openingValue: props['openingValue'], getCategory: props['getCategory'], getRole: props['getRole'], getDelta: props['getDelta'],

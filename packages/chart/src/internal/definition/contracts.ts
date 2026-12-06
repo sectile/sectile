@@ -31,6 +31,7 @@ export interface ResolvedChartLayer<ID extends StableID = StableID> {
   readonly barPlacement?: ChartBarPlacement;
   /** Compact boundaries between connected observations in an explicitly gapped line. */
   readonly lineRuns?: Uint32Array;
+  readonly interpolation?: 'step-after';
   readonly heatmap?: ChartHeatmapGeometry;
 }
 

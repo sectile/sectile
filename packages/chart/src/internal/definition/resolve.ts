@@ -366,6 +366,9 @@ function collectLayer<ID extends StableID>(
   if (kind === 'line' && layer.missing !== undefined && layer.missing !== 'break') {
     return invalidDefinition('Line missing values must use break mode.');
   }
+  if (kind === 'line' && layer.interpolation !== undefined && layer.interpolation !== 'linear' && layer.interpolation !== 'step-after') {
+    return invalidDefinition('Line interpolation must be linear or step-after.');
+  }
   const allowGap = kind === 'line' && layer.missing === 'break';
   const xSource = axisValueSource(getX, xAxis, 'x');
   const ySource = axisValueSource(getY, yAxis, 'y');
@@ -466,7 +469,9 @@ function compileLayer<ID extends StableID>(
   if (definition.kind === 'interval') return compileCategoricalRanges(pending, yAxis, false, (datum) => [datum.x as number, datum.end as number]);
   if (definition.kind === 'waterfall') return compileCategoricalRanges(pending, xAxis, true, (datum) => [datum.start as number, datum.end as number]);
   if (definition.kind === 'heatmap') return compileHeatmap(pending, xAxis, yAxis);
-  if (definition.kind === 'line' && definition.missing === 'break') return compileLineRuns(pending, xAxis, yAxis);
+  if (definition.kind === 'line' && (definition.missing === 'break' || definition.interpolation === 'step-after')) {
+    return compileLineRuns(pending, xAxis, yAxis);
+  }
   const data = pending.datums.map((datum) => Object.freeze({
     id: datum.id,
     x: geometryValue(datum.x as ChartAxisValue, xAxis),
@@ -646,6 +651,7 @@ function resolvedLayer<ID extends StableID>(
     profile,
     ...(definition.label === undefined ? {} : { label: definition.label }),
     ...(cartesian ? { xAxis: definition.xAxis, yAxis: definition.yAxis } : {}),
+    ...(definition.kind === 'line' && definition.interpolation === 'step-after' ? { interpolation: 'step-after' as const } : {}),
     ...(definition.kind === 'bar' && definition.placement !== undefined
       ? { barPlacement: definition.placement === 'grouped' ? 'grouped' as const : Object.freeze({ stack: definition.placement.stack }) } : {}),
     projection,
@@ -692,6 +698,7 @@ function sameDefinitionMetadata<ID extends StableID>(
       || a.xAxis !== b.xAxis || a.yAxis !== b.yAxis || a.projection !== b.projection || a.reduction !== b.reduction
       || !sameBarPlacement(a.barPlacement, b.barPlacement)
       || !sameNumbers(a.lineRuns, b.lineRuns)
+      || a.interpolation !== b.interpolation
       || !sameNumbers(a.heatmap?.xEdges, b.heatmap?.xEdges) || !sameNumbers(a.heatmap?.yEdges, b.heatmap?.yEdges)) return false;
   }
   return true;

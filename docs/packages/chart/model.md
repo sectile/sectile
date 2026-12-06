@@ -84,6 +84,8 @@ Use a `waterfall` layer or Vue `ChartWaterfall` to show how a balance changes. S
 
 Use `missing: 'break'` on a line, or `missing="break"` on `ChartLine`, to show gaps for explicit `null` Y values. Keep those records in X order. Their X values contribute to the axis, while the drawn segments and keyboard navigation use the available observations.
 
+Use `interpolation: 'step-after'` to hold each value until the following X position. In Vue, set `interpolation="step-after"`. Combine it with break mode to keep steps within observed runs. The projection returns an error when the visible steps exceed its representative limit.
+
 ## Replace the array when data changes
 
 Sectile watches the array reference, not every property on every record. Replace the array when a request or subscription returns new values.

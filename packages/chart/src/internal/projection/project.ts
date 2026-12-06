@@ -632,7 +632,7 @@ function measureDefinitionLayerDemand<ID extends StableID>(
   axes: ReadonlyMap<ID, ChartAxisLayout<ID>>,
   maximum: number,
 ): ChartResult<DefinitionLayerDemand> {
-  const reducible = semantics.kind === 'line' || semantics.projection !== 'exact';
+  const reducible = (semantics.kind === 'line' && semantics.interpolation !== 'step-after') || semantics.projection !== 'exact';
   if (semantics.kind === 'pie' || semantics.kind === 'donut') {
     if (layer.index.kind !== 'radial') return invalidProjection('Radial layer index is unavailable.');
     return chartOK(Object.freeze({
@@ -711,7 +711,7 @@ function projectDefinitionLayer<ID extends StableID>(
     if (demand.lineRuns !== undefined) return projectLineRuns(model, layer, layerIndex, demand.lineRuns, quota, xScale, yScale, transform, {
       x: xAxis.descriptor.range.start, y: yAxis.descriptor.range.end,
       width: xAxis.descriptor.range.end - xAxis.descriptor.range.start, height: yAxis.descriptor.range.start - yAxis.descriptor.range.end,
-    });
+    }, semantics.interpolation === 'step-after');
     const domain = geometryDomain(xAxis);
     const selected = selectPackedOrderedEnvelope(layer.owner, domain.minimum, domain.maximum, Math.max(1, Math.floor(xAxis.descriptor.range.end - xAxis.descriptor.range.start)), quota);
     if (selected.indices.length === 0 && visibleDemand > 0) return exactCeiling(semantics.id, visibleDemand, quota);
@@ -773,6 +773,7 @@ function projectLineRuns<ID extends StableID>(
   model: ChartModelState<ID>, layer: PackedChartLayer<ID>, layerIndex: number, planned: ReturnType<typeof measurePackedLineRuns>, quota: number,
   xScale: ChartScale<number>, yScale: ChartScale<number>, transform: ChartViewTransform,
   plot: { readonly x: number; readonly y: number; readonly width: number; readonly height: number },
+  stepAfter: boolean,
 ): ChartResult<DefinitionLayerProjection> {
   if (planned.minimumDatums > quota) return exactCeiling(layer.id, planned.minimumDatums, quota);
   const extras = Uint32Array.from(planned.runs, ({ start, end }) => Math.max(0, end - start - 2));
@@ -802,7 +803,7 @@ function projectLineRuns<ID extends StableID>(
     const positions = points.value.positions;
     const runs = Uint32Array.from(offsets);
     const line = decorateExactBatch(model, { ...points.value, type: 'polyline', hit: 'segment', positions, offsets: runs }, revision, positions);
-    const draw = packClippedLineSegments(positions, runs, plot, line.colors);
+    const draw = packClippedLineSegments(positions, runs, plot, line.colors, stepAfter);
     if (draw.segments.length > 0 && line.type === 'polyline') parts.push(Object.freeze({ ...line, draw }));
   }
   if (singles.length > 0) {

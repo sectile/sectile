@@ -11,6 +11,7 @@ type Shape =
   | { kind: 'arc'; path: string };
 const mode = ref<Mode>('line');
 const revised = ref(false);
+const stepped = ref(false);
 const clipID = useId();
 const day = 86_400_000;
 const monday = Date.UTC(2026, 10, 30);
@@ -81,6 +82,7 @@ const definition = computed<ChartDefinition<(typeof deliveries.value)[number], s
         data: deliveries.value,
         xAxis: 'day',
         yAxis: 'count',
+        ...(mode.value === 'line' && stepped.value ? { interpolation: 'step-after' as const } : {}),
         ...(mode.value === 'heatmap' ? { valueField: 'count' } : {}),
       },
     ],
@@ -119,6 +121,13 @@ const shapes = computed(() => {
   if (!projection.value.ok) return [];
   return projection.value.value.batches.flatMap<Shape>((batch) => {
     if (batch.type === 'polyline') {
+      if (batch.draw !== undefined) {
+        const segments = batch.draw.segments;
+        return Array.from({ length: segments.length / 4 }, (_, index) => {
+          const at = index * 4;
+          return { kind: 'line' as const, points: `${segments[at]},${segments[at + 1]} ${segments[at + 2]},${segments[at + 3]}` };
+        });
+      }
       return Array.from(batch.offsets.slice(0, -1), (start, index) => ({
         kind: 'line' as const,
         points: Array.from({ length: (batch.offsets[index + 1] ?? start) - start }, (_, offset) => {
@@ -195,6 +204,7 @@ const shapes = computed(() => {
         {{ revised ? 'Restore Wednesday' : 'Update Wednesday' }}
       </button>
       <template v-if="mode === 'line'">
+        <label><input v-model="stepped" type="checkbox" /> Stepped line</label>
         <button type="button" @click="chart.dispatch({ type: 'zoom-axis-view', axisID: 'day', factor: 4, anchor: 0.5 })">Zoom around Wednesday</button>
         <button type="button" @click="chart.dispatch({ type: 'pan-axis-view', axisID: 'day', fraction: -1 })">Pan earlier</button>
         <button type="button" @click="chart.dispatch({ type: 'reset-axis-view', axisID: 'day' })">Reset dates</button>

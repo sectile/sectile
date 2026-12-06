@@ -123,6 +123,7 @@ export interface ChartLineLayerDefinition<Datum = unknown, ID extends StableID =
   extends Omit<ChartCartesianLayerDefinitionBase<Datum, ID>, 'getY'> {
   readonly kind: 'line';
   readonly missing?: 'break';
+  readonly interpolation?: 'linear' | 'step-after';
   readonly getY?: ChartAccessor<Datum, ChartAxisInputValue | null>;
 }
 

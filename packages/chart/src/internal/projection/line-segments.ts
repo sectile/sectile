@@ -3,12 +3,20 @@ import type { ChartPolylineDraw } from './project.js';
 
 export function packClippedLineSegments(
   positions: Float32Array, offsets: Uint32Array, plot: ChartPlotRect, colors: Uint8Array | undefined,
+  stepAfter: boolean,
 ): ChartPolylineDraw {
-  const maximum = Math.max(0, positions.length / 2 - (offsets.length - 1));
+  const maximum = Math.max(0, positions.length / 2 - (offsets.length - 1)) * (stepAfter ? 2 : 1);
   const segments = new Float32Array(maximum * 4);
   const endpoints = new Uint32Array(maximum * 2);
   const paint = colors === undefined ? undefined : new Uint8Array(maximum * 4);
   let count = 0;
+  const append = (first: number, second: number, x1: number, y1: number, x2: number, y2: number, color?: Uint8Array): void => {
+    if (!writeClippedSegment(segments, count * 4, plot, x1, y1, x2, y2)) return;
+    endpoints[count * 2] = first;
+    endpoints[count * 2 + 1] = second;
+    if (paint !== undefined && color !== undefined) paint.set(color, count * 4);
+    count++;
+  };
   for (let run = 0; run + 1 < offsets.length; run++) {
     const start = offsets[run] as number;
     const end = (offsets[run + 1] as number) - 1;
@@ -19,11 +27,10 @@ export function packClippedLineSegments(
       const y1 = positions[first * 2 + 1] as number;
       const x2 = positions[second * 2] as number;
       const y2 = positions[second * 2 + 1] as number;
-      if (!writeClippedSegment(segments, count * 4, plot, x1, y1, x2, y2)) continue;
-      endpoints[count * 2] = first;
-      endpoints[count * 2 + 1] = second;
-      if (paint !== undefined && color !== undefined) paint.set(color, count * 4);
-      count++;
+      if (stepAfter) {
+        if (x1 !== x2 || y1 === y2) append(first, second, x1, y1, x2, y1, color);
+        if (y1 !== y2) append(first, second, x2, y1, x2, y2, color);
+      } else append(first, second, x1, y1, x2, y2, color);
     }
   }
   return Object.freeze({ segments: segments.subarray(0, count * 4), endpoints: endpoints.subarray(0, count * 2),
