@@ -940,22 +940,76 @@ test('interaction overlay follows primitive geometry and projected colors', () =
   connection.disconnect();
 });
 
-test('model generations rebuild accessibility within the declared ceiling', () => {
+test('model generations update retained accessibility options within the declared ceiling', () => {
   const value = fixture();
   const connection = createDOMChart({
     root: value.root, canvas: value.canvas, controller: value.controller,
     renderer: value.renderer, accessibilityLimit: 1,
   });
   assert.equal(value.root.querySelectorAll('[role="option"]').length, 1);
+  const retained = value.root.querySelector('[role="option"]');
   value.controller.applyPatch({ operations: [{
     type: 'insert', layerID: 'points', index: 2, data: [{ id: 2, x: 2, y: 2 }],
   }] });
   connection.flush();
   assert.equal(value.root.querySelectorAll('[role="option"]').length, 1);
+  assert.equal(value.root.querySelector('[role="option"]'), retained);
   assert.equal(value.root.querySelector('[role="listbox"]').getAttribute('aria-label'), 'Chart');
   assert.equal(value.root.querySelector('[role="listbox"]').hasAttribute('aria-setsize'), false);
   assert.equal(value.root.querySelector('[role="option"]').getAttribute('aria-setsize'), '3');
   connection.disconnect();
+});
+
+test('accessibility labels refresh atomically and preserve focused options by stable ID', () => {
+  const rows = [{ id: 'a', x: 0, y: 1 }, { id: 'b', x: 1, y: 1 }, { id: 'c', x: 2, y: 1 }];
+  const value = fixture('point', rows);
+  const label = new Map(rows.map(({ id }) => [id, id.toUpperCase()]));
+  let failing = false, reads = 0;
+  const connection = createDOMChart({ root: value.root, canvas: value.canvas, controller: value.controller, renderer: value.renderer,
+    getAccessibleDatumLabel(id) {
+      reads++;
+      if (failing && id === 'b') throw Error('unavailable label');
+      return label.get(id);
+    } });
+  const list = value.root.querySelector('[role="listbox"]');
+  const [a, b, c] = [...list.children];
+  const observer = new value.window.MutationObserver(() => {});
+  observer.observe(list, { subtree: true, childList: true, attributes: true, characterData: true });
+  try {
+    assert.equal(reads, 3);
+    assert.equal(value.controller.applyPatch({ operations: [
+      { type: 'replace', layerID: 'points', index: 0, data: [{ id: 'a', x: 0, y: 9 }] },
+    ] }).ok, true);
+    connection.flush();
+    assert.deepEqual(observer.takeRecords(), []);
+    assert.deepEqual([...list.children], [a, b, c]);
+    label.set('a', 'New A');
+    failing = true;
+    assert.throws(() => connection.refresh(), /unavailable label/);
+    assert.equal(a.textContent, 'A');
+    assert.deepEqual(observer.takeRecords(), []);
+    failing = false;
+    connection.flush();
+    assert.equal(a.textContent, 'New A');
+    const changes = observer.takeRecords();
+    assert.ok(changes.length > 0 && changes.every(({ target }) => target === a || target.parentNode === a));
+    value.controller.dispatch({ type: 'set-cursor', id: 'b' });
+    connection.flush();
+    assert.equal(value.window.document.activeElement, b);
+    value.controller.replaceModel({ layers: [{ id: 'points', profile: 'point', data: [rows[1], rows[0], rows[2]] }] });
+    connection.flush();
+    assert.deepEqual([...list.children], [b, a, c]);
+    assert.equal(value.window.document.activeElement, b);
+    assert.equal(list.getAttribute('aria-activedescendant'), b.id);
+    value.controller.replaceModel({ layers: [{ id: 'points', profile: 'point', data: [rows[0], rows[2]] }] });
+    connection.flush();
+    const current = list.querySelector('[aria-current="true"]');
+    assert.equal(value.window.document.activeElement, current ?? value.root);
+    assert.equal(list.getAttribute('aria-activedescendant'), current?.id ?? null);
+    assert.deepEqual([...list.children], [a, c]);
+  } finally {
+    observer.disconnect(); connection.disconnect(); value.controller.dispose(); value.window.happyDOM.abort();
+  }
 });
 
 test('large accessibility windows retain the cursor with global positions at every boundary', () => {

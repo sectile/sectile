@@ -8,6 +8,7 @@ import { runDocumentVirtualScenarios } from './document-virtual-fixture.mjs?wi=1
 import { runHighLevelDocumentVirtualScenarios } from './high-level-document-virtual-fixture.mjs?wi=112';
 import { runPopupPresenceFocusScenarios } from './popup-presence-focus-fixture.mjs';
 import { runTabularVirtualScenarios } from './tabular-virtual-fixture.mjs?wi=15e';
+import { runChartRefreshScenario } from './chart-refresh-fixture.mjs';
 
 const warnings = [];
 const app = createSSRApp(createHydrationFixture());
@@ -261,6 +262,14 @@ try {
   tabularVirtual = Object.freeze({});
 }
 
+let chartRefresh;
+try {
+  chartRefresh = runChartRefreshScenario();
+  if (!chartRefresh.ok) failures.push('chart refresh and focus reconciliation');
+} catch (error) {
+  failures.push(`chart refresh exception: ${error instanceof Error ? error.message : String(error)}`);
+}
+
 const result = Object.freeze({
   ok: failures.length === 0,
   failures: Object.freeze(failures),
@@ -293,6 +302,7 @@ const result = Object.freeze({
   documentVirtual,
   highLevelDocumentVirtual,
   tabularVirtual,
+  chartRefresh,
 });
 window.__SECTILE_BROWSER_RESULT__ = result;
 console.info('Sectile browser verification:', JSON.stringify({ ok: result.ok, failures, warnings }));

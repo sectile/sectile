@@ -61,9 +61,10 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
   #projection: ChartProjection<ID> | null = null;
   #projectionBasis: ChartProjectionBasis<ID> | null = null;
   #paintPending = false;
-  #accessibilityGeneration = -1;
+  #accessibilityModel: ChartProjectionBasis<ID>['model'] | null = null;
   #accessibilityStart = 0;
   #accessibilityCount = 0;
+  #accessibilityPending = false;
   #accessibilityActive: ID | null = null;
   #accessibilityCursor: ID | null = null;
   #accessibilitySelection: ChartSelection<ID> | null = null;
@@ -193,10 +194,10 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
       this.#view.cancelAnimationFrame(this.#frame);
       this.#frame = 0;
     }
-    this.#refresh(this.#readGeometry(), true);
+    this.#refresh(this.#readGeometry(), true, true);
   }
 
-  #refresh(geometry: ChartElementGeometry, explicit: boolean): void {
+  #refresh(geometry: ChartElementGeometry, explicit: boolean, refreshLabels = false): void {
     const ratio = Math.max(0.25, Math.min(8, this.#view.devicePixelRatio || 1)) * this.#renderScale;
     const { width, height } = geometry;
     this.#viewport = Object.freeze({ width, height, devicePixelRatio: ratio });
@@ -251,7 +252,7 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
     catch (error) { failure ??= [error]; }
     try { this.#navigation.refreshCapabilities(projected.value); }
     catch (error) { failure ??= [error]; }
-    try { this.#refreshAccessibility(); }
+    try { this.#refreshAccessibility(undefined, refreshLabels); }
     catch (error) { failure ??= [error]; }
     try {
       const elapsed = this.#view.performance.now() - startedAt;
@@ -288,6 +289,8 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
     this.#options.root.removeEventListener('keydown', this.#handleKeyDown);
     if (this.#ownsRenderer) this.#renderer.disconnect();
     this.#nodes.clear();
+    this.#accessibilityModel = null;
+    this.#accessibilitySelection = null;
     this.#projection = null;
     this.#projectionBasis = null;
     this.#list.remove();
@@ -414,41 +417,72 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
     return Math.abs(this.#renderScale - before) > 0.001;
   }
 
-  #refreshAccessibility(anchorID?: ID): void {
+  #refreshAccessibility(anchorID?: ID, refreshLabels = false): void {
+    if (this.#accessibilityLimit === 0) return;
     const model = this.controller.getModel();
     const state = this.controller.getSnapshot().state;
     const anchor = anchorID ?? state.cursor;
     const anchorIndex = anchor === null ? -1 : model.indexOf(anchor);
     const anchorOutsideWindow = anchorIndex >= 0
       && (anchorIndex < this.#accessibilityStart || anchorIndex >= this.#accessibilityStart + this.#accessibilityCount);
-    if (model.generation !== this.#accessibilityGeneration || anchorOutsideWindow) {
-      this.#accessibilityGeneration = model.generation;
-      this.#nodes.clear();
-      this.#list.replaceChildren();
+    const windowChanged = model !== this.#accessibilityModel || anchorOutsideWindow;
+    if (windowChanged || refreshLabels || this.#accessibilityPending) {
       const count = Math.min(model.size, this.#accessibilityLimit);
-      const start = anchorIndex < 0 || count === 0
-        ? 0
+      const start = !windowChanged ? this.#accessibilityStart : anchorIndex < 0 || count === 0 ? 0
         : Math.min(Math.max(0, anchorIndex - Math.floor(count / 2)), model.size - count);
-      this.#accessibilityStart = start;
-      this.#accessibilityCount = count;
-      const fragment = this.#options.root.ownerDocument.createDocumentFragment();
+      const desired: Array<{ readonly id: ID; readonly index: number; readonly text: string }> = [];
+      this.#accessibilityPending = true;
       for (let index = start; index < start + count; index += 1) {
         const id = model.identityAt(index);
-        if (id === null) continue;
-        const option = this.#options.root.ownerDocument.createElement('div');
-        option.id = `${this.#prefix}-${stableIDElementToken(id)}`;
-        option.setAttribute('role', 'option');
-        option.setAttribute('tabindex', '-1');
-        option.setAttribute('aria-posinset', String(index + 1));
-        option.setAttribute('aria-setsize', String(model.size));
-        option.textContent = this.#label(id, index);
-        fragment.append(option);
-        this.#nodes.set(id, option);
+        if (id !== null) desired.push({ id, index, text: this.#label(id, index) });
       }
-      this.#list.append(fragment);
-      this.#accessibilityActive = null;
-      this.#accessibilityCursor = null;
-      this.#accessibilitySelection = null;
+      if (!this.#active || this.controller.getModel() !== model || this.controller.getSnapshot().state !== state) return;
+
+      const document = this.#options.root.ownerDocument;
+      const tree = this.#list.getRootNode();
+      const focusRoot = tree instanceof this.#view.ShadowRoot ? tree : document;
+      const focused = focusRoot.activeElement;
+      const focusedOption = focused instanceof this.#view.HTMLElement && focused.parentNode === this.#list ? focused : null;
+      for (const [id, node] of this.#nodes) {
+        const index = model.indexOf(id);
+        if (index >= start && index < start + count) continue;
+        if (this.#list.getAttribute('aria-activedescendant') === node.id) this.#list.removeAttribute('aria-activedescendant');
+        node.remove();
+        this.#nodes.delete(id);
+      }
+      let next = this.#list.firstElementChild;
+      for (const { id, index, text } of desired) {
+        let option = this.#nodes.get(id);
+        if (option === undefined) {
+          option = document.createElement('div');
+          option.id = `${this.#prefix}-${stableIDElementToken(id)}`;
+          option.setAttribute('role', 'option');
+          option.setAttribute('tabindex', '-1');
+          this.#nodes.set(id, option);
+        }
+        syncAttribute(option, 'aria-posinset', String(index + 1));
+        syncAttribute(option, 'aria-setsize', String(model.size));
+        syncAttribute(option, 'data-active', state.activeDatum === id ? '' : null);
+        syncAttribute(option, 'aria-current', state.cursor === id ? 'true' : null);
+        syncAttribute(option, 'aria-selected', String(chartSelectionContains(state.selection, id)));
+        if (option.textContent !== text) option.textContent = text;
+        if (next !== option) this.#list.insertBefore(option, next);
+        next = option.nextElementSibling;
+      }
+      this.#accessibilityStart = start;
+      this.#accessibilityCount = count;
+      this.#accessibilityModel = model;
+      this.#accessibilityActive = state.activeDatum;
+      this.#accessibilityCursor = state.cursor;
+      this.#accessibilitySelection = state.selection;
+      this.#accessibilityPending = false;
+      const current = state.cursor === null ? undefined : this.#nodes.get(state.cursor);
+      syncAttribute(this.#list, 'aria-activedescendant', current?.id ?? null);
+      if (focusedOption !== null && (focusedOption.parentNode !== this.#list || focusRoot.activeElement !== focusedOption)) {
+        const destination = focusedOption.parentNode === this.#list ? focusedOption : current ?? this.#options.root;
+        destination.focus({ preventScroll: true });
+      }
+      return;
     }
     if (state.activeDatum !== this.#accessibilityActive) {
       if (this.#accessibilityActive !== null) this.#nodes.get(this.#accessibilityActive)?.removeAttribute('data-active');
@@ -463,7 +497,7 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
       this.#accessibilityCursor = state.cursor;
     }
     if (state.selection !== this.#accessibilitySelection) {
-      for (const [id, node] of this.#nodes) node.setAttribute('aria-selected', String(chartSelectionContains(state.selection, id)));
+      for (const [id, node] of this.#nodes) syncAttribute(node, 'aria-selected', String(chartSelectionContains(state.selection, id)));
       this.#accessibilitySelection = state.selection;
     }
   }
@@ -486,6 +520,12 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
       ? `${name} items ${view.visible.start + 1} to ${view.visible.end}`
       : `${name} range ${String(categories[0])} to ${String(categories.at(-1))}`;
   }
+}
+
+function syncAttribute(element: Element, name: string, value: string | null): void {
+  if (element.getAttribute(name) === value) return;
+  if (value === null) element.removeAttribute(name);
+  else element.setAttribute(name, value);
 }
 
 function hitAt<ID extends StableID>(projection: ChartProjection<ID>, rect: DOMRect, clientX: number, clientY: number): ID | null {
