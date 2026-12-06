@@ -38,7 +38,7 @@ export const standaloneExampleTitles: Readonly<Record<string, Readonly<Record<st
   "select": {"select-example":"항목 선택과 해제","usage":"기본 사용법","settings-and-behavior":"설정과 동작","composition-and-extension":"조합과 확장","select-disabled-option":"비활성 옵션","select-typeahead":"입력한 글자로 항목 탐색","select-icons":"선택지와 선택값의 아이콘","select-content-scroll":"긴 옵션 목록","select-form":"선택값 제출","select-trigger-variant":"선택 버튼 스타일","select-content-width":"목록 너비","select-portal":"포털에 선택 목록 배치","select-item-marker":"옵션 앞에 상태 표시하기","select-option-description":"옵션 보조 설명","select-value":"선택값 직접 표시"},
   "spinner": {"usage":"기본 사용법","examples":"실전 예제","spinner-example":"진행 표시 모양 바꾸기","spinner-status":"상태 메시지와 함께 표시","spinner-async":"목록을 새로 고칠 때 로딩 표시하기"},
   "status-bar": {"usage":"기본 사용법","settings-and-behavior":"설정과 동작","composition-and-extension":"조합과 확장","StatusBarText":"값과 상태 표시하기","StatusBarButton":"명령 버튼과 팝오버 트리거","StatusBarToggle":"토글 상태 연결하기","StatusBarProgress":"진행 상태 표시하기","status-bar-zoom":"값과 조작 버튼 묶기"},
-  "switch": {"switch-example":"불리언 상태 전환","usage":"기본 사용법","settings-and-behavior":"설정과 동작","composition-and-extension":"조합과 확장","switch-default":"초기값","switch-icon":"스위치 라벨 아이콘","switch-form":"켜짐 값 제출","switch-thumb":"손잡이에 상태 표시하기"},
+  "switch": {"switch-example":"불리언 상태 전환","usage":"기본 사용법","settings-and-behavior":"설정과 동작","composition-and-extension":"조합과 확장","switch-card":"넓은 카드형 스위치","switch-default":"초기값","switch-icon":"스위치 라벨 아이콘","switch-form":"켜짐 값 제출","switch-thumb":"손잡이에 상태 표시하기"},
   "toggle-button": {"ToggleButton":"토글 상태 연결","usage":"기본 사용법","settings-and-behavior":"설정과 동작","button-toggle-icon":"토글 상태에 따라 아이콘 바꾸기"},
   "workspace": {"usage":"기본 사용법","examples":"실전 예제"}
 };
@@ -335,7 +335,7 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     readonly: note("현재 상태를 읽을 수 있고 클릭과 <kbd>Space</kbd>로 전환되지 않습니다.", "switch-example", "false"),
     disabled: note("조작과 <kbd>Tab</kbd> 포커스를 비활성화합니다.", "switch-example", "false"),
     size: note("트랙과 손잡이 크기를 함께 변경합니다.", "switch-example", "md"),
-    variant: note("`outline`은 테두리와 손잡이 색으로 상태를 구분합니다. `card`는 라벨과 설명까지 하나의 카드로 묶습니다.", switchExample, "plain"),
+    variant: note("모든 스타일에서 네모난 트랙과 손잡이를 사용합니다. `outline`은 테두리와 손잡이 색으로 상태를 구분하고, `card`는 라벨과 설명까지 하나의 카드로 묶습니다.", "switch-card", "plain"),
     icon: note("스위치 라벨 앞에 아이콘을 표시합니다.", "switch-icon"),
     "#thumb": note("checked를 읽어 손잡이 안의 표시를 바꿉니다.", "switch-thumb"),
   },

@@ -15,7 +15,6 @@ const disabled = defineModel<boolean>("disabled", { default: false });
 
 const attributes = computed(() => ({
   label: "댓글 알림",
-  variant: "outline" as const,
   size: sizes.find(value => value === size.value),
   readonly: readonly.value || undefined,
   disabled: disabled.value || undefined,

@@ -21,8 +21,8 @@ const disabled = ref(false);
       <PlaygroundExampleControl v-slot="{ labelId }" label="size">
         <UISelect v-model="size" :options="options" size="sm" :aria-labelledby="labelId" />
       </PlaygroundExampleControl>
-      <UISwitch variant="outline" v-model="readonly" size="sm" label="readonly" />
-      <UISwitch variant="outline" v-model="disabled" size="sm" label="disabled" />
+      <UISwitch v-model="readonly" size="sm" label="readonly" />
+      <UISwitch v-model="disabled" size="sm" label="disabled" />
     </template>
     <Example v-model:size="size" v-model:readonly="readonly" v-model:disabled="disabled" v-model:receive-comment-notifications="receiveCommentNotifications" />
     <template #footer>

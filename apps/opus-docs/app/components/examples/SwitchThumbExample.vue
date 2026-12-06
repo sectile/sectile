@@ -6,7 +6,7 @@ const enabled = ref(true);
 </script>
 
 <template>
-  <UISwitch variant="outline" label="미리보기 활성화" v-model="enabled">
+  <UISwitch label="미리보기 활성화" v-model="enabled">
     <template #thumb="{ checked }">
       <Check v-if="checked" aria-hidden="true" />
     </template>

@@ -6,5 +6,5 @@ const alerts = ref(true);
 </script>
 
 <template>
-  <UISwitch variant="outline" v-model="alerts" :icon="Bell" label="배포 알림" />
+  <UISwitch v-model="alerts" :icon="Bell" label="배포 알림" />
 </template>

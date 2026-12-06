@@ -114,7 +114,6 @@ const state = useInputState({ get disabled() { return disabled; }, get readonly(
 }
 
 .ui-switch[data-variant="outline"] .ui-switch__track {
-  --ui-switch-track-radius: calc(var(--ui-switch-thumb-size) / 2 + var(--ui-switch-track-padding) + 1px);
   --ui-switch-checked-fill: var(--ui-color-surface);
   --ui-switch-thumb-fill: var(--ui-color-text-muted);
   --ui-switch-checked-thumb-fill: var(--ui-color-accent);

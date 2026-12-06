@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import SwitchCardExample from "~/components/examples/SwitchCardExample.vue";
+import cardSource from "~/components/examples/SwitchCardExample.vue?example-code&raw";
 import SwitchIconExample from "~/components/examples/SwitchIconExample.vue";
 import iconSource from "~/components/examples/SwitchIconExample.vue?example-code&raw";
 import SwitchThumbExample from "~/components/examples/SwitchThumbExample.vue";
@@ -21,6 +23,10 @@ definePageMeta({
       <SwitchExample />
     </PlaygroundExampleSection>
     <PlaygroundExampleSection id="settings-and-behavior" title="설정과 동작">
+      <PlaygroundExample id="switch-card" title="넓은 카드형 스위치"
+        description="카드 전체를 눌러 설정을 켜고 끌 수 있습니다. 여러 설정을 배치하면 손잡이가 오른쪽에 나란히 정렬됩니다." :source="cardSource">
+        <SwitchCardExample />
+      </PlaygroundExample>
       <PlaygroundExample id="switch-default" title="초기값"
         description="`default-value`를 지정하면 스위치 자체가 관리하는 상태를 켜진 채로 시작합니다." :source="SwitchDefaultExampleSource">
         <SwitchDefaultExample />

@@ -13,7 +13,7 @@ const { bindings: form } = defineFormHandlers({
 <template>
   <UIForm v-bind="form">
     <UIFormField name="description">
-      <UISwitch variant="outline" label="설명 표시" />
+      <UISwitch label="설명 표시" />
     </UIFormField>
     <UIButton style="justify-self: end" type="submit" size="sm">제출</UIButton>
   </UIForm>
