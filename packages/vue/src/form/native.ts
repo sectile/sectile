@@ -16,7 +16,7 @@ import {
   type FormMetadataAttribute,
 } from './control.js';
 import type { FormSubmissionElement } from '@sectile/dom/form';
-import type { FormCompositionDiagnostic } from './contracts.js';
+import type { FormCompositionDiagnostic } from './diagnostics.js';
 
 export type NativeFallbackProblem = Pick<FormCompositionDiagnostic, 'code' | 'message'>;
 

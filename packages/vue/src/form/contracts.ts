@@ -20,6 +20,9 @@ import type {
 } from 'vue';
 import type { PrimitiveAs } from '../primitive.js';
 import type { ConditionalPresenceProps } from '../presence/conditional-presence.js';
+import type { FormCompositionDiagnostic } from './diagnostics.js';
+
+export type { FormCompositionDiagnostic, FormCompositionDiagnosticCode } from './diagnostics.js';
 
 export interface FormState extends DomainFormState<string> {}
 
@@ -160,21 +163,6 @@ export type FormReplaceIssuesAction = (
 export type FormResetAction = () => void;
 
 export type FormReinitializeAction = (options?: FormReinitializeOptions) => void;
-
-export type FormCompositionDiagnosticCode =
-  | 'invalid-field-path'
-  | 'multiple-controls'
-  | 'unmounted-control'
-  | 'missing-native-target'
-  | 'multiple-native-controls'
-  | 'invalid-submission-path';
-
-/** Developer-facing details for a mounted FormField that could not compose its control. */
-export interface FormCompositionDiagnostic {
-  readonly code: FormCompositionDiagnosticCode;
-  readonly fieldId: string;
-  readonly message: string;
-}
 
 export interface FormRootProps<
   Input extends object = Record<string, unknown>,

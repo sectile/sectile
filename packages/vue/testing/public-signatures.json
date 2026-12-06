@@ -375,7 +375,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "c124dfc6bef123cc17f02f3fd2f0dc377a41ba03623c20e354f6429113a8221b",
+  "fingerprint": "6fcc0d9747dab192a04454371b6206784b02eb2dec23d17f64076c55ff3f296a",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -451,11 +451,15 @@
     },
     {
       "path": "dist/form/contracts.d.ts",
-      "sha256": "5c565c4a3c0565f8f724a61eefb56f8812de668bbb100a9653b363913e4fb0bd"
+      "sha256": "533310d362e904b254d77fad5edf4ddfa5d29a1751d72ccbf0492d5cc75dd4e4"
     },
     {
       "path": "dist/form/control.d.ts",
       "sha256": "1d61e0b08dd6b667a7fd846510ccf78f8ea67480dbf9c769fd7a8a181af2db2e"
+    },
+    {
+      "path": "dist/form/diagnostics.d.ts",
+      "sha256": "ef1af3473dfd22bd12ae4fb6f95c49970f09d26a8eac4f5ab36ba59d04d65beb"
     },
     {
       "path": "dist/form/field.d.ts",

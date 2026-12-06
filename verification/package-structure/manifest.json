@@ -3779,9 +3779,14 @@
           "reason": "Public Form types and submission definition below contexts and components.",
           "allows": [
             "form-contracts",
+            "form-diagnostics",
             "foundation",
             "presence-conditional"
           ]
+        },
+        "form-diagnostics": {
+          "reason": "Composition diagnostic codes and payload are shared by native fallback detection and public Form types.",
+          "allows": []
         },
         "form-control": {
           "reason": "Optional Form participation, capability constants and its single provide/inject authority; independent of Form state and root.",
@@ -3803,7 +3808,7 @@
           "allows": [
             "form-native",
             "form-control",
-            "form-contracts"
+            "form-diagnostics"
           ]
         },
         "form-part": {
@@ -4704,6 +4709,10 @@
         },
         "src/form/contracts.ts": {
           "role": "form-contracts",
+          "kind": "owner"
+        },
+        "src/form/diagnostics.ts": {
+          "role": "form-diagnostics",
           "kind": "owner"
         },
         "src/form/root.ts": {

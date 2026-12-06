@@ -182,9 +182,10 @@ test('Vue Form contracts and participation stay below mounted components', async
   for (const [entry, allowed] of [
     ['control', ['form-control']],
     ['control-inventory', ['form-control']],
-    ['contracts', ['form-contracts', 'foundation', 'presence-conditional', 'presence-core']],
-    ['context', ['form-context', 'form-contracts', 'form-control', 'foundation', 'presence-conditional', 'presence-core']],
-    ['native', ['form-native', 'form-control']],
+    ['contracts', ['form-contracts', 'form-diagnostics', 'foundation', 'presence-conditional', 'presence-core']],
+    ['context', ['form-context', 'form-contracts', 'form-control', 'form-diagnostics', 'foundation', 'presence-conditional', 'presence-core']],
+    ['native', ['form-native', 'form-control', 'form-diagnostics']],
+    ['diagnostics', ['form-diagnostics']],
   ]) {
     const source = `packages/vue/src/form/${entry}.ts`;
     const pending = [source];
