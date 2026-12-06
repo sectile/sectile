@@ -62,6 +62,7 @@ export interface ChartPolylineBatch extends ChartProjectionPart {
 
 export interface ChartRectangleBatch extends ChartProjectionPart {
   readonly type: 'rectangle';
+  readonly hit?: 'exact' | 'category-x' | 'category-y';
   readonly rectangles: Float32Array;
   readonly identityIndices: Uint32Array;
   readonly colors?: Uint8Array;
@@ -718,10 +719,14 @@ function projectDefinitionLayer<ID extends StableID>(
   if (visible.overflow) return exactCeiling(semantics.id, visible.visibleDatums, quota);
   const selected = visible.indices;
   let batch: ChartResult<ChartProjectionBatch>;
-  const clip = semantics.barPlacement !== undefined && selected.some((index) => rectangleExceedsBounds(layer, index, cartesianBounds))
+  const interval = semantics.kind === 'interval';
+  const rectangle = semantics.kind === 'bar' || interval;
+  const clip = (semantics.barPlacement !== undefined || interval) && selected.some((index) =>
+    rectangleExceedsBounds(layer, index, cartesianBounds) || (interval && readPackedLayerValue(layer.owner, index, 0) === readPackedLayerValue(layer.owner, index, 2)))
     ? cartesianBounds : undefined;
   if (semantics.kind === 'scatter') batch = projectPoints(layer, layerIndex, selected, xScale, yScale, transform);
-  else if (semantics.kind === 'bar') batch = projectRectangles(layer, layerIndex, selected, xScale, yScale, transform, clip);
+  else if (rectangle) batch = projectRectangles(layer, layerIndex, selected, xScale, yScale, transform, clip,
+    interval ? 'exact' : xAxis.axis.scale === 'categorical' ? 'category-x' : 'category-y');
   else batch = projectDefinitionCells(layer, semantics, layerIndex, selected, xScale, yScale, transform);
   if (!batch.ok) return batch;
   const exact = clip === undefined ? createExactProjectionBatch(model, layer, semantics, batch.value, revision)
@@ -1372,6 +1377,7 @@ function projectRectangles<ID extends StableID>(
   layer: PackedChartLayer<ID>, layerIndex: number, selected: Uint32Array,
   xScale: ChartScale<number>, yScale: ChartScale<number>, transform: ChartViewTransform,
   clip?: PackedSelectionBounds,
+  hit?: ChartRectangleBatch['hit'],
 ): ChartResult<ChartRectangleBatch> {
   const rectangles = new Float32Array(selected.length * CHART_RECTANGLE_STRIDE);
   const identities = new Uint32Array(selected.length);
@@ -1387,12 +1393,20 @@ function projectRectangles<ID extends StableID>(
     const y2 = projectY(readPackedLayerValue(layer.owner, source, 3));
     if (x1 === null || y1 === null || x2 === null || y2 === null) return invalidProjection('Rectangle cannot be represented by the selected scales.');
     const target = output * 4;
-    rectangles[target] = Math.min(x1, x2); rectangles[target + 1] = Math.min(y1, y2);
-    rectangles[target + 2] = Math.abs(x2 - x1); rectangles[target + 3] = Math.abs(y2 - y1);
+    let left = Math.min(x1, x2);
+    let width = Math.abs(x2 - x1);
+    if (clip !== undefined && hit === 'exact' && readPackedLayerValue(layer.owner, source, 0) === readPackedLayerValue(layer.owner, source, 2)) {
+      const minimum = projectX(clip.minimumX) as number;
+      const maximum = projectX(clip.maximumX) as number;
+      width = Math.min(1, maximum - minimum);
+      left = Math.max(minimum, Math.min(maximum - width, left - width / 2));
+    }
+    rectangles[target] = left; rectangles[target + 1] = Math.min(y1, y2);
+    rectangles[target + 2] = width; rectangles[target + 3] = Math.abs(y2 - y1);
     if (!finitePackedScalars(rectangles, target + 2, 2)) return invalidProjection('Rectangle exceeds finite packed geometry.');
     identities[output] = layer.identityOffset + (layer.identityIndices[source] as number);
   }
-  return chartOK({ type: 'rectangle', layerIndex, rectangles, identityIndices: identities });
+  return chartOK({ type: 'rectangle', layerIndex, rectangles, identityIndices: identities, ...(hit === undefined ? {} : { hit }) });
 }
 
 function rectangleExceedsBounds(layer: PackedChartLayer, source: number, bounds: PackedSelectionBounds): boolean {

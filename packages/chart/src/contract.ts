@@ -9,7 +9,7 @@ import type { ChartScaleKind } from './scale.js';
 
 export type ChartCoordinateKind = 'cartesian' | 'radial';
 export type ChartAxisOrientation = 'x' | 'y';
-export type ChartLayerKind = 'line' | 'scatter' | 'bar' | 'heatmap' | 'pie' | 'donut';
+export type ChartLayerKind = 'line' | 'scatter' | 'bar' | 'interval' | 'heatmap' | 'pie' | 'donut';
 export type ChartCategory = string | number;
 export type ChartTemporalValue = number | Date;
 export type ChartAxisInputValue = number | string | Date;
@@ -139,6 +139,14 @@ export interface ChartBarLayerDefinition<Datum = unknown, ID extends StableID = 
 
 export type ChartBarPlacement = 'grouped' | { readonly stack: StableID };
 
+export interface ChartIntervalLayerDefinition<Datum = unknown, ID extends StableID = StableID>
+  extends Omit<ChartCartesianLayerDefinitionBase<Datum, ID>, 'getX' | 'getY'> {
+  readonly kind: 'interval';
+  readonly getStart?: ChartAccessor<Datum, ChartTemporalValue>;
+  readonly getEnd?: ChartAccessor<Datum, ChartTemporalValue>;
+  readonly getLane?: ChartAccessor<Datum, ChartCategory>;
+}
+
 export type ChartHeatmapReduction = 'sum' | 'mean' | 'minimum' | 'maximum';
 
 export interface ChartHeatmapLayerDefinition<Datum = unknown, ID extends StableID = StableID>
@@ -173,6 +181,7 @@ export type ChartCartesianLayerDefinition<Datum = unknown, ID extends StableID =
   | ChartLineLayerDefinition<Datum, ID>
   | ChartScatterLayerDefinition<Datum, ID>
   | ChartBarLayerDefinition<Datum, ID>
+  | ChartIntervalLayerDefinition<Datum, ID>
   | ChartHeatmapLayerDefinition<Datum, ID>;
 
 export type ChartRadialLayerDefinition<Datum = unknown, ID extends StableID = StableID> =

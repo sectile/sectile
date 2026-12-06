@@ -78,6 +78,8 @@ Set `placement: 'grouped'` to give a bar layer its own slot within every categor
 
 Use `side: 'right'` on a secondary Y axis when series share an X axis and use different units. Set `yAxis` on each layer to the ID of its value axis. In Vue, pass `side="right"` to `ChartYAxis`. When plot insets are omitted, the layout reserves 48 CSS pixels on the right for that axis.
 
+Use an `interval` layer with a temporal X axis and a categorical Y axis for a timeline. Each record supplies `id`, `start`, `end`, and `lane`, or you can supply `getStart`, `getEnd`, and `getLane` accessors. A record with matching start and end is a one-pixel milestone. In Vue, declare the same layer with `ChartInterval`.
+
 ## Replace the array when data changes
 
 Sectile watches the array reference, not every property on every record. Replace the array when a request or subscription returns new values.

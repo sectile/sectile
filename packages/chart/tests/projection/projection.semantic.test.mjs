@@ -42,6 +42,44 @@ test('grouped bars leave fixed slots next to stacks as categories enter and leav
   }
 });
 
+test('temporal intervals retain a crossing range, overlap order and one-pixel milestones', () => {
+  const definition = {
+    coordinate: { kind: 'cartesian', axes: [
+      { id: 'time', orientation: 'x', scale: 'temporal' }, { id: 'lane', orientation: 'y', scale: 'categorical' },
+    ] },
+    layers: [{ id: 'builds', kind: 'interval', xAxis: 'time', yAxis: 'lane', data: [
+      { id: 'crossing', start: new Date(0), end: 100, lane: 'Build' },
+      { id: 'front', start: 40, end: new Date(55), lane: 'Build' },
+      { id: 'milestone', start: 45, end: 45, lane: 'Review' },
+      { id: 'offscreen', start: 90, end: 99, lane: 'Review' },
+    ] }],
+  };
+  const chart = createChartDefinition(definition);
+  assert.deepEqual(chart.axes[0].domain, { kind: 'temporal', minimum: 0, maximum: 100 });
+  const view = createChartAxisViewState(chart.axes, [{ axisID: 'time', initial: { kind: 'continuous', minimum: 44, maximum: 63 } }]);
+  const viewport = { width: 400, height: 240 };
+  const projection = createChartProjection(chart, { viewport, view });
+  const { plot, axes } = projection.layout;
+  const batch = projection.batches[0];
+  assert.equal(batch.hit, 'exact');
+  assert.deepEqual(batch.representatives.map(({ id }) => id), ['crossing', 'front', 'milestone']);
+  assert.equal(batch.rectangles[0], plot.x);
+  assert.equal(batch.rectangles[2], plot.width);
+  assert.equal(batch.rectangles[10], 1);
+  const query = (time, lane, radius) => hitTestChartProjection(projection, { x: axes[0].scale.normalize(time),
+    y: axes[1].scale.normalize(lane), ...(radius === undefined ? {} : { radius }), maximumHits: 1 })[0]?.id;
+  assert.equal(query(50, 'Build'), 'front');
+  assert.equal(query(60, 'Build'), 'crossing');
+  assert.equal(query(45, 'Review'), 'milestone');
+  assert.equal(query(46, 'Review', 40), undefined);
+  assert.equal(tryCreateChartProjection(chart, { viewport, view, maximumRepresentatives: 2 }).ok, false);
+  for (const end of [-1, new Date(NaN)]) {
+    assert.throws(() => createChartDefinition({ ...definition, layers: [{ ...definition.layers[0], data: [
+      { ...definition.layers[0].data[0], end },
+    ] }] }));
+  }
+});
+
 function projectionTypedArrays(projection) {
   const output = new Map();
   for (let index = 0; index < projection.batches.length; index += 1) {

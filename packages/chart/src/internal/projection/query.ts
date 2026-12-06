@@ -135,6 +135,7 @@ interface HitCandidate {
   primaryDistance: number;
   secondaryDistance: number;
   layerIndex: number;
+  primitiveOrder: number;
   sequence: number;
 }
 
@@ -313,18 +314,20 @@ function retainHit<ID extends StableID>(
   distanceSquared: number, primaryDistance: number, secondaryDistance: number,
 ): void {
   if (!hasPublicHit(collector.projection, batchIndex, primitiveIndex, endpoint)) return;
-  const layerIndex = (collector.projection.batches[batchIndex] as ChartProjectionBatch).layerIndex;
+  const batch = collector.projection.batches[batchIndex] as ChartProjectionBatch;
+  const layerIndex = batch.layerIndex;
+  const primitiveOrder = batch.type === 'rectangle' && batch.hit === 'exact' ? -primitiveIndex : primitiveIndex;
   const sequence = collector.sequence;
   collector.sequence += 1;
   const heap = collector.candidates;
   if (heap.length < collector.maximumHits) {
-    heap.push({ batchIndex, primitiveIndex, endpoint, distanceSquared, primaryDistance, secondaryDistance, layerIndex, sequence });
+    heap.push({ batchIndex, primitiveIndex, endpoint, distanceSquared, primaryDistance, secondaryDistance, layerIndex, primitiveOrder, sequence });
     if (collector.diagnostics !== null) collector.diagnostics.retainedCandidates = Math.max(collector.diagnostics.retainedCandidates, heap.length);
     siftHitUp(heap, heap.length - 1);
     return;
   }
   const worst = heap[0] as HitCandidate;
-  if (compareHitValues(primaryDistance, secondaryDistance, layerIndex, primitiveIndex, sequence, worst) >= 0) return;
+  if (compareHitValues(primaryDistance, secondaryDistance, layerIndex, primitiveOrder, sequence, worst) >= 0) return;
   worst.batchIndex = batchIndex;
   worst.primitiveIndex = primitiveIndex;
   worst.endpoint = endpoint;
@@ -332,6 +335,7 @@ function retainHit<ID extends StableID>(
   worst.primaryDistance = primaryDistance;
   worst.secondaryDistance = secondaryDistance;
   worst.layerIndex = layerIndex;
+  worst.primitiveOrder = primitiveOrder;
   worst.sequence = sequence;
   siftHitDown(heap, 0);
 }
@@ -380,7 +384,7 @@ function compareHitCandidates(left: HitCandidate, right: HitCandidate): number {
     left.primaryDistance,
     left.secondaryDistance,
     left.layerIndex,
-    left.primitiveIndex,
+    left.primitiveOrder,
     left.sequence,
     right,
   );
@@ -388,12 +392,12 @@ function compareHitCandidates(left: HitCandidate, right: HitCandidate): number {
 
 function compareHitValues(
   primaryDistance: number, secondaryDistance: number, layerIndex: number,
-  primitiveIndex: number, sequence: number, right: HitCandidate,
+  primitiveOrder: number, sequence: number, right: HitCandidate,
 ): number {
   return primaryDistance - right.primaryDistance
     || secondaryDistance - right.secondaryDistance
     || right.layerIndex - layerIndex
-    || primitiveIndex - right.primitiveIndex
+    || primitiveOrder - right.primitiveOrder
     || sequence - right.sequence;
 }
 
@@ -509,7 +513,7 @@ function exactHit(
       maximumDistance,
     );
   }
-  if (batch.type === 'rectangle') return rectangleDistance(batch.rectangles, primitive * 4, x, y, maximumDistance);
+  if (batch.type === 'rectangle') return rectangleDistance(batch.rectangles, primitive * 4, x, y, batch.hit === 'exact' ? 0 : maximumDistance);
   if (batch.type === 'cell') return rectangleDistance(batch.cells, primitive * 5, x, y, maximumDistance);
   const offset = primitive * 6;
   const dx = x - (batch.arcs[offset] as number);

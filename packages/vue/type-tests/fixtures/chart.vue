@@ -9,6 +9,7 @@ import {
   ChartDonut,
   ChartGridLines,
   ChartHeatmap,
+  ChartInterval,
   ChartLegend,
   ChartLine,
   ChartNavigation,
@@ -37,6 +38,7 @@ const forecast = sales.map((datum) => ({ ...datum, id: datum.id + 10, revenue: d
 const accounts = sales.map((datum) => ({ ...datum, id: datum.id + 20 }));
 const accountMonths = accounts.map((datum, index) => ({ id: datum.id, month: `Month ${index + 1}`, revenue: datum.revenue }));
 const groupedMonths = accountMonths.map((datum) => ({ ...datum, id: datum.id + 100 }));
+const deployments = [{ id: 'canary', start: new Date(0), end: 3_600_000, lane: 'Deployment' }];
 const density = sales.map((datum) => ({ ...datum, id: datum.id + 30, value: datum.revenue }));
 const shares = [
   { id: 101, label: 'Enterprise', value: 72 },
@@ -74,6 +76,14 @@ const view = ref<ChartViewState<ID> | null>(null);
     <ChartPlot><ChartRenderer /></ChartPlot>
   </ChartRoot>
 
+  <ChartRoot>
+    <ChartCartesian>
+      <ChartXAxis id="date" scale="temporal" />
+      <ChartYAxis id="lane" scale="categorical" />
+      <ChartInterval id="deployments" :data="deployments" x-axis="date" y-axis="lane" :get-start="row => row.start" />
+    </ChartCartesian>
+    <ChartPlot><ChartRenderer /></ChartPlot>
+  </ChartRoot>
   <ChartRoot>
     <ChartRadial>
       <ChartPie id="region-share" :data="shares" />

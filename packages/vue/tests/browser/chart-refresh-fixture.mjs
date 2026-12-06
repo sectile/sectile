@@ -1,5 +1,7 @@
 import { createChartController } from '@sectile/chart/controller';
 import { createDOMChart } from '@sectile/dom/chart';
+import { ChartCartesian, ChartInterval, ChartPlot, ChartRenderer, ChartRoot, ChartXAxis, ChartYAxis } from '@sectile/vue/chart';
+import { createApp, h, nextTick } from 'vue';
 
 export function runChartRefreshScenario() {
   const root = document.createElement('section');
@@ -49,5 +51,42 @@ export function runChartRefreshScenario() {
       markOnlyMutations, identityRetained, oneLabelChanged, focusedByKeyboard, focusReconciled };
   } finally {
     observer.disconnect(); connection.disconnect(); controller.dispose(); root.remove();
+  }
+}
+
+export async function runChartIntervalScenario() {
+  const host = document.createElement('div');
+  document.body.append(host);
+  let projection;
+  let controller;
+  const diagnostics = [];
+  const data = [{ id: 'long', start: new Date(0), end: 90, lane: 'Build' }, { id: 'review', start: 50, end: 50, lane: 'Review' }];
+  const app = createApp({ render: () => h(ChartRoot, {
+    dom: { renderer: 'canvas2d', onProjectionChange: (value) => { projection = value; } },
+    onError: (error) => diagnostics.push(String(error)),
+  }, ({ controller: owner }) => {
+    controller = owner;
+    return [
+      h(ChartCartesian, null, () => [
+        h(ChartXAxis, { id: 'time', scale: 'temporal' }),
+        h(ChartYAxis, { id: 'lane', scale: 'categorical' }),
+        h(ChartInterval, { id: 'jobs', data, xAxis: 'time', yAxis: 'lane' }),
+      ]),
+      h(ChartPlot, null, () => h(ChartRenderer, { style: 'display:block;width:360px;height:240px' })),
+    ];
+  }) });
+  app.mount(host);
+  try {
+    await nextTick();
+    const batch = projection?.batches[0];
+    if (batch?.type !== 'rectangle') return { ok: false, diagnostics };
+    const canvas = host.querySelector('canvas');
+    const { left, top } = canvas.getBoundingClientRect();
+    const [x, y, width, height] = batch.rectangles;
+    canvas.dispatchEvent(new MouseEvent('click', { clientX: left + x + width / 2, clientY: top + y + height / 2, bubbles: true }));
+    const selected = controller.getSnapshot().state.selection.ids;
+    return { ok: diagnostics.length === 0 && selected?.[0] === 'long' && batch.rectangles[6] === 1, diagnostics, selected };
+  } finally {
+    app.unmount(); host.remove();
   }
 }

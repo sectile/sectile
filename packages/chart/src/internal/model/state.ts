@@ -111,9 +111,11 @@ export function getChartDatumInfo<ID extends StableID>(model: ChartModelState<ID
   const x = columns.x?.[offset];
   const y = columns.y?.[offset];
   const candidate = columns.value?.[offset] ?? (columns.valueAxis === 'x' ? x : columns.valueAxis === 'y' ? y : undefined);
+  const end = columns.end?.[offset];
   return Object.freeze({ id, layerID: layer.id, kind: columns.kind,
     ...(x === undefined ? {} : { x }), ...(y === undefined ? {} : { y }),
     ...(typeof candidate === 'number' ? { value: candidate } : {}),
+    ...(columns.kind === 'interval' && typeof x === 'number' && end !== undefined ? { start: x, end } : {}),
   });
 }
 

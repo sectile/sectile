@@ -63,6 +63,8 @@ export interface ChartDatumInfo<ID extends StableID = StableID> {
   readonly x?: ChartAxisValue;
   readonly y?: ChartAxisValue;
   readonly value?: number;
+  readonly start?: number;
+  readonly end?: number;
 }
 
 export interface ChartLimits {

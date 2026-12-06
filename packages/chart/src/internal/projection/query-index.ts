@@ -44,19 +44,18 @@ function buildProjectionQueryIndex(projection: ChartProjection): ProjectionQuery
   const kinds = new Uint8Array(count);
   const verticalBars: number[] = [];
   const horizontalBars: number[] = [];
-  const barAxes = categoricalBarAxes(projection);
   let cursor = 0;
   for (let batchIndex = 0; batchIndex < projection.batches.length; batchIndex += 1) {
     const batch = projection.batches[batchIndex] as ChartProjectionBatch;
     const batchCount = batchPrimitiveCount(batch);
-    const barAxis = batch.type === 'rectangle' ? barAxes.get(batch.layerIndex) : undefined;
+    const barAxis = batch.type === 'rectangle' ? batch.hit : undefined;
     for (let primitiveIndex = 0; primitiveIndex < batchCount; primitiveIndex += 1) {
       writePrimitiveBounds(batch, primitiveIndex, bounds, cursor * 4);
       batchIndices[cursor] = batchIndex;
       primitiveIndices[cursor] = primitiveIndex;
       kinds[cursor] = kindOf(batch);
-      if (barAxis === 'x') verticalBars.push(cursor);
-      else if (barAxis === 'y') horizontalBars.push(cursor);
+      if (barAxis === 'category-x') verticalBars.push(cursor);
+      else if (barAxis === 'category-y') horizontalBars.push(cursor);
       cursor += 1;
     }
   }
@@ -75,20 +74,6 @@ function buildProjectionQueryIndex(projection: ChartProjection): ProjectionQuery
     horizontalBarOrder: Uint32Array.from(horizontalBars),
     nodes: Object.freeze(nodes), root,
   };
-}
-
-function categoricalBarAxes(projection: ChartProjection): ReadonlyMap<number, 'x' | 'y'> {
-  if (projection.dataBatches === undefined || projection.layout === undefined) return new Map();
-  const axisKinds = new Map(projection.layout.axes.map(({ axis, descriptor }) => [axis.id, descriptor.kind]));
-  const result = new Map<number, 'x' | 'y'>();
-  for (const batch of projection.dataBatches) {
-    if (batch.type !== 'rectangle' || batch.xAxisID === undefined || batch.yAxisID === undefined) continue;
-    const xKind = axisKinds.get(batch.xAxisID);
-    const yKind = axisKinds.get(batch.yAxisID);
-    if (xKind === 'categorical' && yKind !== undefined && yKind !== 'categorical') result.set(batch.layerIndex, 'x');
-    else if (yKind === 'categorical' && xKind !== undefined && xKind !== 'categorical') result.set(batch.layerIndex, 'y');
-  }
-  return result;
 }
 
 function center(bounds: Float32Array, record: number, axisOffset: 0 | 1): number {

@@ -29,6 +29,7 @@ interface PendingDatum<ID extends StableID> {
   readonly value?: number;
   readonly innerRadius?: number;
   readonly outerRadius?: number;
+  readonly end?: number;
 }
 
 interface PendingLayer<ID extends StableID> {
@@ -252,7 +253,7 @@ function collectLayer<ID extends StableID>(
     return chartOK(Object.freeze(output));
   }
   if (layer.kind === 'pie' || layer.kind === 'donut') return invalidDefinition('Cartesian coordinates do not accept radial layers.');
-  const { getX, getY, kind } = layer;
+  const { kind } = layer;
   const xAxis = axes.get(layer.xAxis);
   const yAxis = axes.get(layer.yAxis);
   const xValues = observations.get(layer.xAxis);
@@ -260,6 +261,34 @@ function collectLayer<ID extends StableID>(
   if (xAxis === undefined || yAxis === undefined || xValues === undefined || yValues === undefined) {
     return invalidDefinition('Chart layer axes must resolve before data access.');
   }
+  if (kind === 'interval') {
+    if (xAxis.scale !== 'temporal' || yAxis.scale !== 'categorical') {
+      return invalidDefinition('Intervals require a temporal X axis and a categorical lane axis.');
+    }
+    const { getStart, getEnd, getLane } = layer;
+    const startSource = { ...(getStart === undefined ? { field: 'start' } : { getValue: getStart }), canonicalField: 'x', kind: 'temporal' } as const;
+    const endSource = { ...(getEnd === undefined ? { field: 'end' } : { getValue: getEnd }), canonicalField: 'x', kind: 'temporal' } as const;
+    const laneSource = { ...(getLane === undefined ? {} : { getValue: getLane }),
+      ...(getLane !== undefined ? {} : { field: yAxis.field ?? 'lane' }), canonicalField: 'y', kind: 'categorical' } as const;
+    for (let index = 0; index < size; index += 1) {
+      const datum = data[index];
+      const id = tryResolveChartIdentity(datum, getId, maxIDCodeUnits);
+      if (!id.ok) return id;
+      const start = tryResolveChartValue(datum, startSource);
+      if (!start.ok) return start;
+      const end = tryResolveChartValue(datum, endSource);
+      if (!end.ok) return end;
+      const lane = tryResolveChartValue(datum, laneSource);
+      if (!lane.ok) return lane;
+      if ((start.value as number) > (end.value as number)) return invalidDefinition('Interval end must be at or after its start.');
+      observe(xValues, start.value);
+      observe(xValues, end.value);
+      observe(yValues, lane.value);
+      output.push(Object.freeze({ id: id.value, x: start.value, y: lane.value, end: end.value as number }));
+    }
+    return chartOK(Object.freeze(output));
+  }
+  const { getX, getY } = layer;
   let valueSource;
   if (kind === 'heatmap') {
     const { getValue, valueField } = layer;
@@ -304,6 +333,7 @@ function datumColumns<ID extends StableID>(layer: PendingLayer<ID>, axes: Readon
   return {
     kind, x: axisColumn(layer.definition.xAxis, 'x'), y: axisColumn(layer.definition.yAxis, 'y'),
     ...(kind === 'heatmap' ? { value: Float64Array.from(datums, (datum) => datum.value as number) } : {}),
+    ...(kind === 'interval' ? { end: Float64Array.from(datums, (datum) => datum.end as number) } : {}),
     ...(kind === 'bar' ? { valueAxis: layer.definition.orientation === 'horizontal' ? 'x' : 'y' } : {}),
   };
 }
@@ -345,6 +375,7 @@ function compileLayer<ID extends StableID>(
   const yAxis = axes.get(definition.yAxis);
   if (xAxis === undefined || yAxis === undefined) return invalidDefinition('Resolved Chart axes are missing.');
   if (definition.kind === 'bar') return compileBar(pending, xAxis, yAxis, barPlan);
+  if (definition.kind === 'interval') return compileCategoricalRanges(pending, yAxis, false, (datum) => [datum.x as number, datum.end as number]);
   if (definition.kind === 'heatmap') return compileHeatmap(pending, xAxis, yAxis);
   const data = pending.datums.map((datum) => Object.freeze({
     id: datum.id,
@@ -369,22 +400,33 @@ function compileBar<ID extends StableID>(
   if (definition.kind !== 'bar') return invalidDefinition('Bar compilation requires a bar layer.');
   const vertical = (definition.orientation ?? 'vertical') === 'vertical';
   const categoryAxis = vertical ? xAxis : yAxis;
+  return compileCategoricalRanges(pending, categoryAxis, vertical, (datum, index) => [
+    plan?.endpoints?.[index * 2] ?? 0, plan?.endpoints?.[index * 2 + 1] ?? (vertical ? datum.y as number : datum.x as number),
+  ], plan);
+}
+
+function compileCategoricalRanges<ID extends StableID>(
+  pending: PendingLayer<ID>,
+  categoryAxis: ResolvedChartAxis<ID>,
+  vertical: boolean,
+  endpoints: (datum: PendingDatum<ID>, index: number) => readonly [start: number, end: number],
+  plan?: PlannedBarLayer,
+): ChartResult<{ readonly model: ChartLayer<ID>; readonly layer: ResolvedChartLayer<ID> }> {
+  const { definition } = pending;
   const count = plan?.cohort.slotCount ?? 1;
   const data = pending.datums.map((datum, index) => {
     const category = vertical ? datum.x as ChartAxisValue : datum.y as ChartAxisValue;
-    const value = vertical ? datum.y as number : datum.x as number;
     const categoryPosition = categorySlot(category, categoryAxis);
     const slot = plan?.slot ?? 0;
     const startSlot = categoryPosition === null ? null : categoryPosition + slot / count;
     const endSlot = categoryPosition === null ? null : categoryPosition + (slot + 1) / count;
-    const start = plan?.endpoints?.[index * 2] ?? 0;
-    const end = plan?.endpoints?.[index * 2 + 1] ?? value;
+    const [start, end] = endpoints(datum, index);
     return vertical
       ? Object.freeze({ id: datum.id, x1: startSlot, y1: start, x2: endSlot, y2: end })
       : Object.freeze({ id: datum.id, x1: start, y1: startSlot, x2: end, y2: endSlot });
   });
   if (data.some((datum) => datum.x1 === null || datum.y1 === null || datum.x2 === null || datum.y2 === null)) {
-    return invalidDefinition('Bar categories fall outside their declared domain.');
+    return invalidDefinition('Range categories fall outside their declared domain.');
   }
   return chartOK({
     model: Object.freeze({ id: definition.id, profile: 'cartesian-segment', data: Object.freeze(data) }) as ChartLayer<ID>,
