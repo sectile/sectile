@@ -3,10 +3,17 @@ packages:
   - packages/*
 
 catalog:
-  '@lucide/vue': 1.87.0
+  '@lucide/vue': 1.88.0
   typescript: 6.0.3
   vue: 3.5.47
-  vue-tsc: 3.3.14
+  vue-tsc: 3.4.0
 
 allowBuilds:
   esbuild@0.28.2: true
+
+minimumReleaseAgeExclude:
+  - '@sectile/chart@0.18.0'
+  - '@sectile/dom@0.27.0'
+  - '@sectile/form@0.15.5'
+  - '@sectile/temporal@0.17.1'
+  - '@sectile/vue@0.29.0'

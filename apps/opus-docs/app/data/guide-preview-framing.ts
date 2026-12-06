@@ -6,7 +6,7 @@ const fullWidthPreviews = new Set([
 ]);
 
 export function componentGuidePreviewFraming(slug: string): "wide" | "chart" | "calendar" | undefined {
-  if (slug === "chart") return "chart";
+  if (slug === "chart" || slug === "line-chart" || slug === "bar-chart") return "chart";
   if (slug === "calendar" || slug === "range-calendar") return "calendar";
   if (fullWidthPreviews.has(slug)) return "wide";
 }

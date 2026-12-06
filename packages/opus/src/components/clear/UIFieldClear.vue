@@ -7,6 +7,7 @@ import { resolveClearFocus } from "./clear-focus";
 
 defineProps<{ label?: string; text?: boolean; footer?: boolean }>();
 const context = useFieldClear();
+const enabled = context?.enabled;
 const visible = context?.visible;
 const label = context?.label;
 const clearHandlers = defineComponentHandlers(UIClearButton, {
@@ -24,5 +25,5 @@ const clearHandlers = defineComponentHandlers(UIClearButton, {
   <div v-if="visible && footer" class="ui-clearable-footer">
     <UIClearButton :label="$props.label ?? label" v-bind="clearHandlers" />
   </div>
-  <UIClearButton v-else-if="visible" :label="$props.label ?? label" :text="text" v-bind="clearHandlers" />
+  <UIClearButton v-else-if="enabled && !footer" :visible="visible" :label="$props.label ?? label" :text="text" v-bind="clearHandlers" />
 </template>

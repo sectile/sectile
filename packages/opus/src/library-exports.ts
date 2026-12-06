@@ -1,12 +1,18 @@
 // Source implementations and public types. The package root binds each component to its definition.
 export {
+  UIBarChart as BarChart,
+  UILineChart as LineChart,
   UIChartCartesian as ChartCartesian,
   UIChartRadial as ChartRadial,
   UIChartXAxis as ChartXAxis,
   UIChartYAxis as ChartYAxis,
   UIChartLine as ChartLine,
   UIChartScatter as ChartScatter,
+  UIChartBand as ChartBand,
+  UIChartBoxPlot as ChartBoxPlot,
   UIChartBar as ChartBar,
+  UIChartInterval as ChartInterval,
+  UIChartWaterfall as ChartWaterfall,
   UIChartHeatmap as ChartHeatmap,
   UIChartPie as ChartPie,
   UIChartAxisView as ChartAxisView,
@@ -32,6 +38,9 @@ export {
   UIChartLegend as ChartLegend,
   UIChartScaleLegend as ChartScaleLegend,
 } from "./components/chart";
+export { createChartFlowController, tryCreateChartFlowController } from "@sectile/chart/flow";
+export { createChartHierarchyController, tryCreateChartHierarchyController } from "@sectile/chart/hierarchy";
+export { createChartRadarController, tryCreateChartRadarController } from "@sectile/chart/radar";
 export {
   UIGrid as Grid,
   UITreeGrid as TreeGrid,
@@ -233,7 +242,7 @@ export {
   type FormControlRegistration,
   type FormSubmissionRegistration,
 } from "./components/form/form-control";
-export type { FormSubmitEvent } from "@sectile/vue/form";
+export type { FormCompositionDiagnostic, FormCompositionDiagnosticCode, FormSubmitEvent } from "@sectile/vue/form";
 export type { FormSubmitContext, FormSubmissionHandler } from "./components/form/form-events";
 export { defineFormHandlers } from "./components/form/form-handlers";
 export { default as FormField } from "./components/form/UIFormField.vue";

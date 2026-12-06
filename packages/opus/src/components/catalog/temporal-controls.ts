@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronLeft, ChevronRight } from "@lucide/vue";
+import { CalendarDays, ChevronLeft, ChevronRight, Clock } from "@lucide/vue";
 import {
   DatePickerTrigger, DatePickerPreviousWeek, DatePickerNextWeek,
   DatePickerPreviousMonth, DatePickerNextMonth, DatePickerPreviousYear,
@@ -9,10 +9,14 @@ import {
   DateRangePickerPreviousMonth, DateRangePickerNextMonth, DateRangePickerPreviousYear,
   DateRangePickerNextYear,
 } from "@sectile/vue/temporal/date-range-picker";
-import { defineComponent, h, type Component } from "vue";
+import { defineComponent, h, mergeProps, type Component } from "vue";
+import { isCompositionKey } from "../../utils/composition-key";
 import { hasCustomControlContent } from "../control-attrs";
 import { resolveLabelLanguage } from "../control-labels";
+import { controlSizeProp } from "../control-recipes";
+import { withClearableControl } from "../clear/with-clearable";
 import { useTemporalDisplay } from "./temporal-display";
+import { temporalFrameStyle, temporalTriggerIconStyle, temporalTriggerStyle } from "./temporal-field-recipe";
 
 type Labels = readonly [korean: string, english: string];
 type WithLabel<Part> = Part extends abstract new (...args: never[]) => infer Instance
@@ -21,7 +25,7 @@ type WithLabel<Part> = Part extends abstract new (...args: never[]) => infer Ins
     : Part
   : Part;
 
-function temporalButton<Part extends Component>(part: Part, icon: Component, labels: Labels): WithLabel<Part> {
+function temporalButton<Part extends Component>(part: Part, icon: Component, labels: Labels, pickerTrigger = false): WithLabel<Part> {
   return defineComponent({
     inheritAttrs: false,
     props: { label: String },
@@ -30,8 +34,10 @@ function temporalButton<Part extends Component>(part: Part, icon: Component, lab
       return () => {
         const custom = hasCustomControlContent(attrs, slots);
         const label = props.label ?? (custom ? undefined : labels[resolveLabelLanguage(locale.value, "ko") === "ko" ? 0 : 1]);
-        return h(part, { ...(label === undefined ? {} : { "aria-label": label }), ...attrs },
-          custom ? slots : () => h(icon, { "aria-hidden": true, focusable: false }));
+        const style = pickerTrigger ? { ...temporalTriggerStyle, class: [temporalTriggerStyle.class, "ui-temporal-trigger"] } : {};
+        const glyph = () => h(icon, { "aria-hidden": true, focusable: false });
+        return h(part, mergeProps(style, label === undefined ? {} : { "aria-label": label }, attrs),
+          custom ? slots : () => pickerTrigger ? h("span", temporalTriggerIconStyle, glyph()) : glyph());
       };
     },
   }) as unknown as WithLabel<Part>;
@@ -47,17 +53,41 @@ function moveButton<Part extends Component>(part: Part, direction: "previous" | 
   return temporalButton(part, direction === "previous" ? ChevronLeft : ChevronRight, moveLabels[period][direction]);
 }
 
-export const UIDatePickerTrigger: WithLabel<typeof DatePickerTrigger> = temporalButton(DatePickerTrigger, CalendarDays, ["날짜 선택 열기", "Open date picker"]);
+export const UIDatePickerTrigger: WithLabel<typeof DatePickerTrigger> = temporalButton(DatePickerTrigger, CalendarDays, ["날짜 선택 열기", "Open date picker"], true);
 export const UIDatePickerPreviousWeek: WithLabel<typeof DatePickerPreviousWeek> = moveButton(DatePickerPreviousWeek, "previous", "week");
 export const UIDatePickerNextWeek: WithLabel<typeof DatePickerNextWeek> = moveButton(DatePickerNextWeek, "next", "week");
 export const UIDatePickerPreviousMonth: WithLabel<typeof DatePickerPreviousMonth> = moveButton(DatePickerPreviousMonth, "previous", "month");
 export const UIDatePickerNextMonth: WithLabel<typeof DatePickerNextMonth> = moveButton(DatePickerNextMonth, "next", "month");
 export const UIDatePickerPreviousYear: WithLabel<typeof DatePickerPreviousYear> = moveButton(DatePickerPreviousYear, "previous", "year");
 export const UIDatePickerNextYear: WithLabel<typeof DatePickerNextYear> = moveButton(DatePickerNextYear, "next", "year");
-export const UIDateRangePickerTrigger: WithLabel<typeof DateRangePickerTrigger> = temporalButton(DateRangePickerTrigger, CalendarDays, ["날짜 범위 선택 열기", "Open date range picker"]);
+export const UIDateRangePickerTrigger: WithLabel<typeof DateRangePickerTrigger> = temporalButton(DateRangePickerTrigger, CalendarDays, ["날짜 범위 선택 열기", "Open date range picker"], true);
 export const UIDateRangePickerPreviousWeek: WithLabel<typeof DateRangePickerPreviousWeek> = moveButton(DateRangePickerPreviousWeek, "previous", "week");
 export const UIDateRangePickerNextWeek: WithLabel<typeof DateRangePickerNextWeek> = moveButton(DateRangePickerNextWeek, "next", "week");
 export const UIDateRangePickerPreviousMonth: WithLabel<typeof DateRangePickerPreviousMonth> = moveButton(DateRangePickerPreviousMonth, "previous", "month");
 export const UIDateRangePickerNextMonth: WithLabel<typeof DateRangePickerNextMonth> = moveButton(DateRangePickerNextMonth, "next", "month");
 export const UIDateRangePickerPreviousYear: WithLabel<typeof DateRangePickerPreviousYear> = moveButton(DateRangePickerPreviousYear, "previous", "year");
 export const UIDateRangePickerNextYear: WithLabel<typeof DateRangePickerNextYear> = moveButton(DateRangePickerNextYear, "next", "year");
+
+export function withTimePickerTrigger<Part extends Component>(part: Part, range = false) {
+  return temporalButton(part, Clock, range ? ["시간 범위 선택 열기", "Open time range picker"] : ["시간 선택 열기", "Open time picker"], true);
+}
+
+export function withTemporalPickerAnchor<Part extends Component>(part: Part): Part {
+  const anchor = withClearableControl(part, "anchor");
+  return defineComponent({
+    inheritAttrs: false,
+    props: { size: controlSizeProp },
+    setup(props, { attrs, slots }) {
+      return () => h(anchor, mergeProps(temporalFrameStyle(props.size), attrs), slots);
+    },
+  }) as unknown as Part;
+}
+
+export function closeOnTimeChoiceEscape(event: KeyboardEvent, close: () => void) {
+  if (event.key !== "Escape" || event.defaultPrevented || isCompositionKey(event)) return;
+  if (!(event.target instanceof Element) || !event.target.closest('.ui-time-picker-column [role="listbox"]')) return;
+  // The column's listbox handles Escape first unless the picker intercepts it.
+  event.preventDefault();
+  event.stopPropagation();
+  close();
+}

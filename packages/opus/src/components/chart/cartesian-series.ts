@@ -1,0 +1,87 @@
+import type { ChartAxisInputValue } from "@sectile/chart/contract";
+import type { ChartAxisProps, ChartRootProps } from "@sectile/vue/chart";
+import { computed } from "vue";
+import type { ChartGrid, ChartTickFormatter } from "./chart-renderer";
+import type { ChartTooltipGroup } from "./chart-tooltip";
+import type { ChartAppearanceProps } from "./chart";
+
+type FieldOf<Datum, Value> = {
+  [Key in keyof Datum]-?: Datum[Key] extends Value ? Key : never;
+}[keyof Datum] & string;
+
+export type ChartField<Datum> = FieldOf<Datum, ChartAxisInputValue>;
+export type ChartCategoryField<Datum> = FieldOf<Datum, string | number>;
+export type ChartValueField<Datum> = FieldOf<Datum, number | null | undefined>;
+export type ChartAxisOptions = Pick<ChartAxisProps, "domain" | "ticks" | "label" | "unit">;
+
+export interface ChartFieldSeries<Datum> {
+  readonly field: ChartValueField<Datum>;
+  readonly label?: string;
+}
+
+export interface CartesianSeriesChartProps<Datum extends object> {
+  readonly data: readonly Datum[];
+  readonly series: readonly ChartFieldSeries<NoInfer<Datum>>[];
+  readonly getId?: (row: NoInfer<Datum>) => string | number;
+  readonly label: string;
+  readonly legend?: boolean;
+  readonly animate?: ChartAppearanceProps["animate"];
+  readonly grid?: ChartGrid;
+  readonly formatTick?: ChartTickFormatter;
+  readonly tooltip?: boolean | "shared";
+  readonly tooltipGroup?: ChartTooltipGroup;
+}
+
+interface SeriesLayer {
+  id: string;
+  label: string;
+  data: { id: string; axis: ChartAxisInputValue; value: number | null }[];
+}
+
+function chartAxisValue(value: unknown): value is ChartAxisInputValue {
+  return typeof value === "string" || (typeof value === "number" && Number.isFinite(value))
+    || (value instanceof Date && Number.isFinite(value.getTime()));
+}
+
+function chartRowId(row: object, index: number) {
+  const id = "id" in row ? row.id : undefined;
+  return typeof id === "string" || typeof id === "number" ? id : index;
+}
+
+export function useCartesianSeries<Datum extends object>(
+  props: CartesianSeriesChartProps<Datum>,
+  getAxisField: () => ChartField<Datum> | ChartCategoryField<Datum>,
+) {
+  const rows = computed(() => {
+    const field = getAxisField();
+    return props.data.flatMap((row, index) => {
+      const axis = row[field];
+      if (!chartAxisValue(axis)) return [];
+      return [{ row, axis, id: props.getId?.(row) ?? chartRowId(row, index) }];
+    });
+  });
+
+  const layers = computed<SeriesLayer[]>(() => props.series.map(({ field, label = field }) => ({
+    id: field,
+    label,
+    data: rows.value.map(({ row, axis, id }) => {
+      const value = row[field];
+      return { id: JSON.stringify([field, id]), axis, value: typeof value === "number" && Number.isFinite(value) ? value : null };
+    }),
+  })));
+
+  const labels = computed(() => {
+    const dates = new Intl.DateTimeFormat(undefined, { timeZone: "UTC" });
+    const numbers = new Intl.NumberFormat();
+    return new Map(layers.value.flatMap(layer => layer.data.flatMap(({ id, axis, value }) => value === null ? [] : [
+      [id, `${axis instanceof Date ? dates.format(axis) : axis}, ${layer.label} ${numbers.format(value)}`] as const,
+    ])));
+  });
+  const dom = computed(() => ({
+    accessibilityLabel: props.label,
+    getAccessibleDatumLabel: (id: string | number) => labels.value.get(String(id)) ?? String(id),
+  } satisfies NonNullable<ChartRootProps["dom"]>));
+  const legend = computed(() => props.series.map(({ field, label }) => ({ label: label ?? field })));
+
+  return { rows, layers, dom, legend };
+}

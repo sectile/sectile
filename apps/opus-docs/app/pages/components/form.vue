@@ -108,6 +108,11 @@ const customControl = detail("CustomFormControlExample", {
   description: "get-value로 현재 값을 읽고 reset으로 초기값을 복원합니다. 입력 상태는 부모 필드에서 받습니다.", framed: true,
 });
 
+const diagnostics = detail("FormDiagnosticsExample", {
+  id: "form-composition-diagnostics", title: "연결되지 않은 필드 찾기",
+  description: "제목 입력 연결을 끄면 diagnostics-change로 해당 필드의 진단 코드가 전달됩니다. 연결을 켜면 진단이 사라집니다.",
+});
+
 const selectors = [
   detail("FormFieldSelectorExample", {
     id: "FormFieldSelector", title: "개별 필드 상태 구독하기",
@@ -135,6 +140,7 @@ const selectors = [
       </PlaygroundExampleSection>
       <PlaygroundExampleSection id="composition-and-extension" title="조합과 확장">
         <PlaygroundDeferredExample v-bind="customControl" />
+        <PlaygroundDeferredExample v-bind="diagnostics" />
         <p id="custom-component-handlers">
           <UIAnchor :to="{ path: docsTopics.componentEvents.path, hash: '#local-events' }">사용자 정의 컴포넌트의 이벤트 타입 가져오기</UIAnchor>
         </p>

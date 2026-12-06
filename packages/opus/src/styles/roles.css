@@ -120,9 +120,9 @@
   display: grid;
   flex: none;
   place-items: center;
-  inline-size: var(--ui-control-size-icon);
-  block-size: var(--ui-control-size-icon);
-  font-size: var(--ui-control-size-icon);
+  inline-size: var(--ui-field-action-icon-size, var(--ui-control-size-icon));
+  block-size: var(--ui-field-action-icon-size, var(--ui-control-size-icon));
+  font-size: var(--ui-field-action-icon-size, var(--ui-control-size-icon));
   line-height: 1;
 }
 
@@ -179,6 +179,23 @@
 
 [data-ui-style-role="button"][data-ui-style-slot="root"][data-ui-button-layout="neutral-icon"] {
   --ui-button-icon-radius: var(--ui-control-size-radius);
+}
+
+[data-ui-style-role="button"][data-ui-style-slot="root"][data-ui-button-layout="field-action"] {
+  --ui-button-icon-radius: var(--ui-inset-radius, var(--ui-control-size-radius));
+  --ui-button-ink: var(--ui-color-text-muted);
+
+  inline-size: var(--ui-inset-size, var(--ui-control-size-height));
+  min-inline-size: 0;
+  min-block-size: var(--ui-inset-size, var(--ui-control-size-height));
+  padding: 0;
+
+  &[aria-expanded="true"]:not(:--ui-feedback-suppressed) {
+    --ui-button-fill: var(--ui-color-accent-soft);
+    --ui-button-ink: var(--ui-color-accent);
+    --ui-button-hover: var(--ui-color-selected-hover);
+    --ui-button-pressed: var(--ui-color-selected-active);
+  }
 }
 
 [data-ui-style-role="button"][data-ui-style-slot="root"][data-ui-button-layout="sidebar-toggle"] {

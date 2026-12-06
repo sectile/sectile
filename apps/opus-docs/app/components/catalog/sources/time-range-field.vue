@@ -17,6 +17,7 @@ const hours = ref<{ start: TimeValue; end: TimeValue } | null>({
     aria-label="운영 시간"
     start-label="운영 시작"
     end-label="운영 종료"
+    picker
     clearable
     :readonly="readonly"
   />

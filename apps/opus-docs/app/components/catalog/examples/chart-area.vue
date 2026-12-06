@@ -8,13 +8,7 @@ const traffic = [24, 32, 29, 46, 38, 56, 51, 68, 61, 77, 73, 88].map((visits, in
 </script>
 
 <template>
-  <UIChart fill="area" :dom="{ accessibilityLabel: '월별 방문자 추이' }">
-    <UIChartLegend :items="[{ label: '방문자 (천 명)' }]" />
-    <UIChartCartesian>
-      <UIChartXAxis id="month" scale="categorical" field="month" :ticks="traffic.length" />
-      <UIChartYAxis id="visits" scale="linear" field="visits" :domain="{ kind: 'numeric', minimum: 0, maximum: 100 }" :ticks="5" />
-      <UIChartLine id="traffic" :data="traffic" x-axis="month" y-axis="visits" />
-    </UIChartCartesian>
-    <UIChartPlot><UIChartRenderer /></UIChartPlot>
-  </UIChart>
+  <UILineChart label="월별 방문자 추이" :data="traffic" :series="[{ field: 'visits', label: '방문자 (천 명)' }]" fill="area"
+    :x="{ field: 'month', scale: 'categorical', ticks: traffic.length }"
+    :y="{ domain: { kind: 'numeric', minimum: 0, maximum: 100 }, ticks: 5 }" />
 </template>

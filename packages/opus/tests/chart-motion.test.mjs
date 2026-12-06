@@ -200,10 +200,11 @@ test("continuous heatmap playback releases cells and ticks once they leave the p
   }
 });
 
-function canvasRenderer(t, { observe = false, enterDelay, threshold, leave = false, animateUpdates = true } = {}) {
+function canvasRenderer(t, { observe = false, enterDelay, threshold, leave = false, animateUpdates = true, fillArea = false } = {}) {
   const labels = new Map();
   const lineVertices = [];
   const bars = [];
+  const radii = [];
   const frames = new Map();
   const timers = new Map();
   const motionListeners = new Set();
@@ -216,17 +217,22 @@ function canvasRenderer(t, { observe = false, enterDelay, threshold, leave = fal
   let requests = 0;
   let lastTimer = 0;
   let paints = 0;
+  let closedPaths = 0;
   let font = "10px sans-serif";
   let fontWrites = 0;
   let notify;
   let observerThreshold;
   const noop = () => {};
   const context = {
+    canvas: { clientHeight: viewport.height },
     get font() { return font; },
     set font(value) { font = value; fontWrites++; },
-    arc: noop, beginPath: noop, clip: noop, moveTo: noop, rect: noop, restore: noop, fill: noop,
+    arc(_x, _y, radius) { radii.push(radius); },
+    closePath() { closedPaths++; },
+    beginPath: noop, clip: noop, moveTo: noop, rect: noop, restore: noop, fill: noop,
     save: noop, setLineDash: noop, setTransform: noop, stroke: noop,
-    clearRect() { paints++; labels.clear(); lineVertices.length = 0; bars.length = 0; },
+    createLinearGradient: () => ({ addColorStop: noop }),
+    clearRect() { paints++; labels.clear(); lineVertices.length = 0; bars.length = 0; radii.length = 0; closedPaths = 0; },
     fillText(label, x) { labels.set(label, x); },
     measureText(text) { return { width: text.length * 6 }; },
     lineTo(x, y) { if (this.lineWidth === 2.5) lineVertices.push([x, y]); },
@@ -264,12 +270,13 @@ function canvasRenderer(t, { observe = false, enterDelay, threshold, leave = fal
       else delete globalThis[name];
     });
   }
-  const renderer = createUIChartRenderer(() => canvas, () => false, () => undefined, () => undefined,
+  const renderer = createUIChartRenderer(() => canvas, () => fillArea, () => undefined, () => undefined,
     () => animateUpdates, () => "auto", () => undefined,
     { enterDelay: () => enterDelay, threshold: () => threshold ?? 0, leave: () => leave });
   t.after(() => renderer.disconnect());
   return {
-    renderer, labels, lineVertices, bars, preference,
+    renderer, labels, lineVertices, bars, radii, preference,
+    get closedPaths() { return closedPaths; },
     get requests() { return requests; },
     get paints() { return paints; },
     get fontWrites() { return fontWrites; },
@@ -510,4 +517,51 @@ test("line painting keeps boundary crossings and skips segments outside the plot
   const canvas = canvasRenderer(t);
   canvas.renderer.render({ ...projection, batches: [{ ...batch, positions, offsets: Uint32Array.of(0, 5) }] });
   assert.deepEqual(canvas.lineVertices, [[x + 20, row], [x + width + 15, row]]);
+});
+
+test("the themed renderer paints native step segments without bridging a missing value", t => {
+  const input = definition("line", { scale: "linear" }, [
+    { id: 1, x: 1, y: 20 }, { id: 2, x: 2, y: 40 }, { id: 3, x: 3, y: null },
+    { id: 4, x: 4, y: 30 }, { id: 5, x: 5, y: 60 },
+  ]);
+  Object.assign(input.layers[0], { interpolation: "step-after", missing: "break" });
+  const [projection] = projections(t, input);
+  const [series] = projection.batches;
+  const canvas = canvasRenderer(t);
+  canvas.renderer.render(projection);
+  assert.equal(series.draw.segments.length, 16);
+  assert.deepEqual(canvas.lineVertices, [[series.positions[2], series.positions[1]], [series.positions[2], series.positions[3]],
+    [series.positions[6], series.positions[5]], [series.positions[6], series.positions[7]]]);
+});
+
+test("a filled line uses the zero of its own Y axis", t => {
+  const input = definition("line", { scale: "linear" }, [{ id: 1, x: 1, y: 20 }, { id: 2, x: 2, y: 40 }]);
+  input.coordinate.axes.push({ id: "secondary", orientation: "y", side: "right", scale: "linear", field: "y",
+    domain: { kind: "numeric", minimum: -100, maximum: 100 } });
+  input.layers[0].yAxis = "secondary";
+  const [projection] = projections(t, input);
+  const zero = projection.layout.axes.find(({ axis }) => axis.id === "secondary").scale.normalize(0);
+  const canvas = canvasRenderer(t, { fillArea: true });
+  canvas.renderer.render(projection);
+  const areaEdge = canvas.lineVertices.slice(-2);
+  assert.equal(areaEdge.length, 2);
+  for (const [, y] of areaEdge) assertAligned(y, zero);
+});
+
+test("native range bands and bubble sizes reach the themed renderer", t => {
+  const input = definition("band", { scale: "linear" }, [
+    { id: "first", x: 1, lower: 20, upper: 50 }, { id: "next", x: 2, lower: 35, upper: 75 },
+  ]);
+  input.layers.push({
+    kind: "scatter", id: "bubble", xAxis: "x", yAxis: "y",
+    size: { getValue: row => row.size, maximumRadius: 24 },
+    data: [{ id: "small", x: 1, y: 40, size: 1 }, { id: "large", x: 2, y: 60, size: 4 }],
+  });
+  const [projection] = projections(t, input);
+  const [band] = projection.batches;
+  const canvas = canvasRenderer(t);
+  canvas.renderer.render(projection);
+  assert.ok(band.triangles.length > 0);
+  assert.equal(canvas.closedPaths, band.triangles.length / 3);
+  assert.deepEqual(canvas.radii, [12, 24]);
 });

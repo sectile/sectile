@@ -1,28 +1,20 @@
 <script setup lang="ts">
 const { tooltip = "shared" } = defineProps<{ tooltip?: boolean | "shared" }>();
 
-const week = ["월", "화", "수", "목", "금", "토", "일"];
-const desktop = [80, 74, 92, 88, 96, 63, 58].map((visits, index) => ({
-  id: `desktop-${index}`,
-  day: week[index],
-  visits,
-}));
-const mobile = [58, 68, 71, 76, 88, 93, 78].map((visits, index) => ({
-  id: `mobile-${index}`,
-  day: week[index],
-  visits,
-}));
+const traffic = [
+  { day: "월", desktop: 80, mobile: 58 },
+  { day: "화", desktop: 74, mobile: 68 },
+  { day: "수", desktop: 92, mobile: 71 },
+  { day: "목", desktop: 88, mobile: 76 },
+  { day: "금", desktop: 96, mobile: 88 },
+  { day: "토", desktop: 63, mobile: 93 },
+  { day: "일", desktop: 58, mobile: 78 },
+];
+const series = [{ field: "desktop", label: "데스크톱" }, { field: "mobile", label: "모바일" }] as const;
 </script>
 
 <template>
-  <UIChart :tooltip :dom="{ accessibilityLabel: '기기별 주간 방문 수' }">
-    <UIChartLegend :items="[{ label: '데스크톱' }, { label: '모바일' }]" />
-    <UIChartCartesian>
-      <UIChartXAxis id="day" scale="categorical" field="day" />
-      <UIChartYAxis id="visits" scale="linear" field="visits" :domain="{ kind: 'numeric', minimum: 40, maximum: 100 }" :ticks="4" label="방문 (천 회)" />
-      <UIChartLine id="desktop" :data="desktop" x-axis="day" y-axis="visits" label="데스크톱" />
-      <UIChartLine id="mobile" :data="mobile" x-axis="day" y-axis="visits" label="모바일" />
-    </UIChartCartesian>
-    <UIChartPlot><UIChartRenderer /></UIChartPlot>
-  </UIChart>
+  <UILineChart label="기기별 주간 방문 수" :data="traffic" :series :tooltip
+    :x="{ field: 'day', scale: 'categorical' }"
+    :y="{ label: '방문 (천 회)', domain: { kind: 'numeric', minimum: 40, maximum: 100 }, ticks: 4 }" />
 </template>

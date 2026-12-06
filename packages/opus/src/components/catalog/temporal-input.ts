@@ -6,15 +6,26 @@ import { useTemporalEditingFormatter } from "@sectile/vue/temporal/temporal-prov
 import { computed, defineComponent, h, inject, mergeProps, provide, shallowRef, type Component, type ComputedRef, type InjectionKey, type PropType } from "vue";
 import { isCompositionKey } from "../../utils/composition-key";
 import { useFieldClear } from "../clear/clearable";
-import { controlRecipe, controlSizeProp, fieldRecipe, type WithControlSize } from "../control-recipes";
+import { controlRecipe, controlSizeProp, type WithControlSize } from "../control-recipes";
+import { temporalEditorStyle } from "./temporal-field-recipe";
 
 type TemporalInputKind = "date" | "date-time-date" | "time" | "date-time-time" | "date-time";
 type Formatter = ReturnType<typeof useTemporalEditingFormatter>;
 type EditingFormat = DateFieldFormat | TimeFieldFormat | DateTimeFieldFormat;
 const editingFormatKey: InjectionKey<ComputedRef<EditingFormat | undefined>> = Symbol("UITemporalEditingFormat");
+const editingPrecisionKey: InjectionKey<() => TimeFieldPrecision | undefined> = Symbol("UITemporalEditingPrecision");
 
-export function provideTemporalEditingFormat(format: () => EditingFormat | undefined) {
+export function provideTemporalEditingFormat(format: () => EditingFormat | undefined, precision?: () => TimeFieldPrecision | undefined) {
   provide(editingFormatKey, computed(format));
+  if (precision) provideTemporalEditingPrecision(precision);
+}
+
+export function provideTemporalEditingPrecision(precision: () => TimeFieldPrecision | undefined) {
+  provide(editingPrecisionKey, precision);
+}
+
+export function useTemporalEditingFormat() {
+  return inject(editingFormatKey, undefined);
 }
 
 function editingFormats(explicit: EditingFormat | undefined) {
@@ -23,7 +34,44 @@ function editingFormats(explicit: EditingFormat | undefined) {
   return "precision" in explicit ? { time: explicit } : { date: explicit };
 }
 
-const fieldAppearance = fieldRecipe({ layout: "temporal" }).root;
+function literalWidth(text: string) {
+  return Array.from(text).reduce((width, character) => {
+    if (/[\p{Mark}\p{Format}]/u.test(character)) return width;
+    if (/[\s.,:/-]/u.test(character)) return width + 0.36;
+    if (/[A-Z@%]/.test(character)) return width + 0.8;
+    if (/[\x20-\x7e]/.test(character)) return width + 0.65;
+    return width + 1;
+  }, 0);
+}
+
+function dateTextWidth(format?: DateFieldFormat) {
+  return `calc(max(8ch, 5.2em) + ${literalWidth(format?.literals.join("") ?? "--")}em)`;
+}
+
+function timeTextWidth(precision: TimeFieldPrecision, format: TimeFieldFormat | undefined) {
+  const digits = { minute: 4, second: 6, millisecond: 9 }[(format?.precision ?? precision)];
+  const separators = format?.literals.join("") ?? { minute: ":", second: "::", millisecond: "::." }[precision];
+  const periods = format?.dayPeriods;
+  const periodWidth = periods ? literalWidth(periods.join("/")) : 0;
+  const digitWidth = `max(${digits}ch, ${1.12 + digits * 0.54}em)`;
+  return `calc(${digitWidth} + ${literalWidth(separators) + periodWidth}em)`;
+}
+
+function editorTextWidth(kind: TemporalInputKind, precision: TimeFieldPrecision, formatter: Formatter, explicit?: EditingFormat) {
+  const formats = editingFormats(explicit);
+  if (kind === "date") return dateTextWidth(formats.date ?? formatter.dateFieldFormat());
+  if (kind === "time") return timeTextWidth(precision, formats.time ?? formatter.timeFieldFormat(precision));
+
+  const explicitDateTime = formats.dateTime ?? formatter.dateTimeFieldFormat(precision, false);
+  const dateTime = explicitDateTime ?? formatter.dateTimeFieldFormat(precision);
+  if (kind === "date-time-date") {
+    return dateTextWidth(explicitDateTime?.date ?? formatter.dateFieldFormat(false) ?? dateTime?.date);
+  }
+  if (kind === "date-time-time") {
+    return timeTextWidth(precision, explicitDateTime?.time ?? formatter.timeFieldFormat(precision, false) ?? dateTime?.time);
+  }
+  return `calc(${dateTextWidth(dateTime?.date)} + ${timeTextWidth(precision, dateTime?.time)} + ${literalWidth(dateTime?.separator ?? "T")}em)`;
+}
 
 export function withTemporalInputAppearance<T extends Component>(part: T, placeholder?: string): T {
   const metadata = part as T & { __sectileSubmissionPart?: number };
@@ -31,7 +79,7 @@ export function withTemporalInputAppearance<T extends Component>(part: T, placeh
     inheritAttrs: false,
     __sectileSubmissionPart: metadata.__sectileSubmissionPart,
     setup(_, { attrs, slots }) {
-      return () => h(part, mergeProps(fieldAppearance, { placeholder }, attrs), slots);
+      return () => h(part, mergeProps(temporalEditorStyle, { placeholder }, attrs), slots);
     },
   }) as unknown as T;
 }
@@ -102,7 +150,7 @@ export function withTemporalEditingFormat<T extends Component>(part: T): WithCon
     __sectileFormLabelMode: metadata.__sectileFormLabelMode,
     props: { format: Object as PropType<EditingFormat>, size: controlSizeProp },
     setup(props, { attrs, slots }) {
-      provideTemporalEditingFormat(() => props.format);
+      provideTemporalEditingFormat(() => props.format, () => attrs.precision as TimeFieldPrecision | undefined);
       return () => h(part, { ...attrs, ...(props.size && controlRecipe({ size: props.size }).root), format: props.format }, slots);
     },
   }) as unknown as WithControlSize<T>;
@@ -111,7 +159,9 @@ export function withTemporalEditingFormat<T extends Component>(part: T): WithCon
 export function withTemporalEditing<T extends Component>(
   part: T,
   kind: TemporalInputKind,
-  { reconnectFormReset, formatFromParent, ...defaults }: { precision?: TimeFieldPrecision; reconnectFormReset?: boolean; formatFromParent?: boolean } = {},
+  { reconnectFormReset, formatFromParent, fitPrecision = "minute", ...defaults }: {
+    precision?: TimeFieldPrecision; reconnectFormReset?: boolean; formatFromParent?: boolean; fitPrecision?: TimeFieldPrecision;
+  } = {},
 ): T {
   const metadata = part as T & { __sectileFormLabelMode?: "labelledby"; __sectileSubmissionPart?: number };
   return defineComponent({
@@ -125,6 +175,21 @@ export function withTemporalEditing<T extends Component>(
       }
       const formatter = useTemporalEditingFormatter();
       const parentFormat = formatFromParent ? inject(editingFormatKey, undefined) : undefined;
+      const parentPrecision = formatFromParent ? inject(editingPrecisionKey, undefined) : undefined;
+      const fit = computed(() => {
+        const hidden = attrs.hidden === "" || attrs.hidden === true || attrs.type === "hidden";
+        const asChild = attrs.asChild ?? attrs["as-child"];
+        if (attrs.native || hidden || attrs.as || asChild === true || asChild === "") return;
+        const precision = (attrs.precision as TimeFieldPrecision | undefined) ?? parentPrecision?.() ?? fitPrecision;
+        const format = (attrs.format as EditingFormat | undefined) ?? parentFormat?.value;
+        // Keep the width tied to the format while the user edits or clears the value.
+        const width = editorTextWidth(kind, precision, formatter, format);
+        const hint = typeof attrs.placeholder === "string" ? attrs.placeholder : undefined;
+        return {
+          class: "ui-temporal-input--fit",
+          style: { "--ui-temporal-text-width": hint ? `max(${width}, ${literalWidth(hint)}em)` : width },
+        };
+      });
       const control = shallowRef<{ element?: HTMLInputElement; $el?: unknown }>();
       const element = () => control.value?.element ?? (control.value?.$el instanceof HTMLInputElement ? control.value.$el : null);
       expose({
@@ -173,7 +238,7 @@ export function withTemporalEditing<T extends Component>(
       }
 
       let composing = false;
-      return () => h(part, mergeProps(fieldAppearance, defaults, attrs, {
+      return () => h(part, mergeProps(temporalEditorStyle, defaults, fit.value ?? {}, attrs, {
         ref: control,
         onCompositionstart: () => { composing = true; },
         onCompositionend: () => { composing = false; },

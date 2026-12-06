@@ -21,7 +21,7 @@ type LocalStyle = Readonly<{
 type Settings = {
   size?: "sm" | "md" | "lg";
   appearance?: "solid" | "soft" | "outline" | "ghost";
-  layout?: "popup" | "input" | "inset";
+  layout?: "popup" | "input" | "inset" | "temporal";
   buttonLayout?: ButtonLayout;
   width?: "fit" | "trigger" | "block";
   shape?: "square";

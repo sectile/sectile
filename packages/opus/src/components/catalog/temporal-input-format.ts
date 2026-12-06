@@ -6,6 +6,7 @@ import type { DateTimeRangePickerRoot } from "@sectile/vue/temporal/date-time-ra
 import { TemporalProvider, useTemporalEditingFormatter, useTemporalFormatter, type TemporalEditingFormats, type TemporalFormatter } from "@sectile/vue/temporal/temporal-provider";
 import { computed, defineComponent, h, inject, type Component, type ComputedRef, type InjectionKey, type PropType } from "vue";
 import { defaultTemporalFormatting } from "./temporal-display";
+import { provideTemporalEditingPrecision } from "./temporal-input";
 
 export interface TemporalInputFormats {
   date?: {
@@ -120,17 +121,40 @@ function pickerInputPrecision(value: DateTimeValue | DateTimeRange | null | unde
   return times.some(time => time.second !== 0) ? "second" : requested;
 }
 
+export function timeChoiceFormats(format: TimeFieldFormat): TemporalEditingFormats["time"] {
+  const formats: Partial<Record<TimeFieldPrecision, TimeFieldFormat>> = { [format.precision]: format };
+  const order = [...format.order];
+  const literals = [...format.literals];
+  // A picker can require finer choices to honor a bound even with a coarser editor format.
+  for (const [part, after, separator] of [["second", "minute", ":"], ["millisecond", "second", "."]] as const) {
+    if (order.includes(part)) continue;
+    const index = order.indexOf(after) + 1;
+    order.splice(index, 0, part);
+    literals.splice(index, 0, separator);
+    formats[part] = createTimeFieldFormat({
+      precision: part, hourCycle: format.hourCycle, digits: format.digits,
+      ...(format.dayPeriods ? { dayPeriods: format.dayPeriods } : {}),
+      order, literals,
+    });
+  }
+  return formats;
+}
+
 export function withPickerInputPrecision<Root extends DateTimeRoot>(root: Root): Root {
   return defineComponent({
     inheritAttrs: false,
     props: { precision: { type: String as PropType<TimeFieldPrecision>, default: "minute" } },
     setup(props, { attrs, slots }) {
       const formatter = useTemporalFormatter();
-      function renderPicker() {
+      const precision = computed((previous?: { requested: TimeFieldPrecision; effective: TimeFieldPrecision }) => {
         const value = (attrs.modelValue === undefined ? attrs.defaultValue ?? attrs["default-value"] : attrs.modelValue) as DateTimeValue | DateTimeRange | null | undefined;
-        return h(root as Component, { ...attrs, precision: pickerInputPrecision(value, props.precision) }, slots);
-      }
+        const requested = props.precision;
+        return { requested, effective: !value && previous?.requested === requested ? previous.effective : pickerInputPrecision(value, requested) };
+      });
+      const inputPrecision = () => precision.value.effective;
 
+      provideTemporalEditingPrecision(inputPrecision);
+      const renderPicker = () => h(root as Component, { ...attrs, precision: inputPrecision() }, slots);
       const renderWithDateFormat = () => h(SplitDateFormatProvider, null, { default: renderPicker });
       return () => formatter.value ? renderWithDateFormat() : h(TemporalProvider, {
         formatting: defaultTemporalFormatting,

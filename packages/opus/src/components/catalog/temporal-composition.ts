@@ -16,7 +16,7 @@ import type { DateTimeRangePickerPolicies } from "@sectile/temporal/date-time-ra
 import type { TimeFieldPrecision, TimeValue } from "@sectile/temporal/time-field";
 import { computed, defineComponent, h, nextTick, provide, shallowRef, Transition, watch, type Component, type InjectionKey, type PropType } from "vue";
 import { controlFlag, definedControlAttrs, hasCustomControlContent, inputStateAttrs } from "../control-attrs";
-import { controlRecipe, controlSizeProp, type ControlSize } from "../control-recipes";
+import { controlSizeProp, type ControlSize } from "../control-recipes";
 import UIOpeningIcon from "../UIOpeningIcon.vue";
 import { provideCalendarDayLabel, withCalendarDayLabel } from "./calendar-day";
 import { calendarStyles, calendarTimeRecipe } from "./calendar-recipe";
@@ -26,7 +26,7 @@ import UICalendarPeriodHeader from "./UICalendarPeriodHeader.vue";
 import UIInlineCalendarPeriod from "./UIInlineCalendarPeriod.vue";
 import UIDateRangePickerValue from "./UIDateRangePickerValue.vue";
 import UIDateTimeRangePickerValue from "./UIDateTimeRangePickerValue.vue";
-import { UIDatePickerTrigger } from "./temporal-controls";
+import { closeOnTimeChoiceEscape, UIDatePickerTrigger } from "./temporal-controls";
 import { useTemporalDisplay } from "./temporal-display";
 import { withAnimatedOverlayPart } from "./overlay-motion-part";
 
@@ -189,12 +189,20 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
       const datePolicies = computed(() => dateTimePicker
         ? (policies.value as DateTimePolicies | undefined)?.date : policies.value as CalendarPolicies | undefined);
       provideCalendarDayLabel(display.locale);
+      const trigger = shallowRef<{ $el?: HTMLElement }>();
       const highlight = shallowRef<DateValue>();
       const localOpen = shallowRef(props.picker && controlFlag(attrs.defaultOpen ?? attrs["default-open"]));
       const isOpen = () => attrs.open === undefined ? localOpen.value : controlFlag(attrs.open);
       function updateOpen(open: boolean) {
         localOpen.value = open;
         emit("update:open", open);
+      }
+
+      function closeFromTimeChoice() {
+        updateOpen(false);
+        void nextTick(() => {
+          if (!isOpen()) trigger.value?.$el?.focus({ preventScroll: true });
+        });
       }
 
       watch(() => props.picker, enabled => {
@@ -300,11 +308,9 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
         const canOpen = props.picker && !state.readonly;
         const startLabel = props.startLabel ?? `${labels.start} ${kind === "date-time-range" ? labels.dateTime : labels[granularity]}`;
         const endLabel = props.endLabel ?? `${labels.end} ${kind === "date-time-range" ? labels.dateTime : labels[granularity]}`;
-        const sizeAttrs = props.size && controlRecipe({ size: props.size }).root;
         function renderInput(input: Component, label: string, path: string[] = [], id?: string, date?: DateValue) {
           const name = props.name && path.length ? encodeFormFieldPath(appendFormFieldPath(props.name, path)) : props.name;
           const control = h(input, {
-            ...sizeAttrs,
             ...definedControlAttrs({ name, form: props.form }),
             id,
             hidden: summary || !anchor || undefined,
@@ -373,7 +379,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
             ? h("div", calendarTimeRecipe({ endpoint: endpoint ?? "end" }).root, [
               h("span", { class: "ui-field-label", "aria-hidden": true }, label),
               h(timeChoices, {
-                label, endpoint, precision: dateTimeFormat?.time.precision ?? attrs.precision ?? "minute",
+                label, endpoint, format: dateTimeFormat?.time, precision: dateTimeFormat?.time.precision ?? attrs.precision ?? "minute",
                 hourOnly: props.timeChoices === "hour",
               }),
             ])
@@ -384,12 +390,13 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
           "aria-label": groupLabel,
           unmountOnExit: props.unmountOnExit,
           contentOpen: state.open,
+          onKeydownCapture: hasTimePanes ? (event: KeyboardEvent) => closeOnTimeChoiceEscape(event, closeFromTimeChoice) : undefined,
         }, () => [range ? renderTime("start") : undefined, calendar(state, labels), renderTime(range ? "end" : undefined)]);
         return [
-          h(anchor, { ...sizeAttrs, ...inputStateAttrs(state.disabled, state.readonly) }, () => [
+          h(anchor, { size: props.size, ...inputStateAttrs(state.disabled, state.readonly) }, () => [
             renderPickerInputs(),
             value,
-            canOpen && h(UIDatePickerTrigger, { label: triggerLabel }),
+            canOpen && h(UIDatePickerTrigger, { ref: trigger, label: triggerLabel }),
           ]),
           canOpen && (props.portal ? h(DatePickerPortal, null, popup) : popup()),
         ];

@@ -5,7 +5,11 @@ export {
   ChartYAxis as UIChartYAxis,
   ChartLine as UIChartLine,
   ChartScatter as UIChartScatter,
+  ChartBand as UIChartBand,
+  ChartBoxPlot as UIChartBoxPlot,
   ChartBar as UIChartBar,
+  ChartInterval as UIChartInterval,
+  ChartWaterfall as UIChartWaterfall,
   ChartHeatmap as UIChartHeatmap,
   ChartAxisView as UIChartAxisView,
   ChartViewControls as UIChartViewControls,
@@ -28,3 +32,5 @@ export { default as UIChartViewToolbar } from "./UIChartViewToolbar.vue";
 export { default as UIChartCenter } from "./UIChartCenter.vue";
 export { default as UIChartLegend } from "./UIChartLegend.vue";
 export { default as UIChartScaleLegend } from "./UIChartScaleLegend.vue";
+export { default as UIBarChart } from "./UIBarChart.vue";
+export { default as UILineChart } from "./UILineChart.vue";

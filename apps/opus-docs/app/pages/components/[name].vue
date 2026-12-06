@@ -18,6 +18,24 @@ const sources = import.meta.glob<{ default?: string }>(
 const route = useRoute();
 const entry = catalogBySlug.get(String(route.params.name))!;
 const guide = catalogGuides[entry.slug];
+const chartGuides = entry.slug === "chart" ? ["line-chart", "bar-chart"].map(slug => {
+  const { title, description } = catalogBySlug.get(slug)!;
+  return { slug, path: `/components/${slug}`, title, description };
+}) : [];
+if (chartGuides.length) {
+  onMounted(() => watch(() => route.hash, hash => {
+    const id = hash.slice(1);
+    const destination = id === "chart-bar" ? chartGuides[1] : chartGuides.find(({ slug }) =>
+      catalogGuides[slug]?.examples?.some(example => example.id === id)
+      || (id !== "composition" && catalogGuides[slug]?.sections?.some(section => section.section === id)),
+    );
+    if (destination) void navigateTo({
+      path: destination.path,
+      hash: id === "chart-bar" ? "#basic-example" : hash,
+      query: route.query,
+    }, { replace: true });
+  }, { immediate: true }));
+}
 const exampleSections = arrangeCatalogExamples(guide?.examples ?? [], guide?.sections);
 const exampleIndex = exampleSections.flatMap(({ id, title, indexDescription }) => indexDescription
   ? [{ path: "#" + id, title, description: indexDescription }]
@@ -51,6 +69,7 @@ for (const name of entry.parts ?? []) {
 <template>
   <div class="catalog-document">
     <PlaygroundExampleSection id="usage" title="기본 사용법">
+      <DocsGuideLinks v-if="chartGuides.length" :items="chartGuides" class="catalog-example-index" />
       <nav v-if="guide?.exampleIndexTitle && exampleIndex.length" class="catalog-example-index" aria-labelledby="example-index">
         <PlaygroundExampleHeading id="example-index" :title="guide.exampleIndexTitle" />
         <DocsGuideLinks :items="exampleIndex" />

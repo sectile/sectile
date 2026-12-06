@@ -1,10 +1,11 @@
 import { computed, defineComponent, h, inject, mergeProps, provide, shallowRef, watch, type Component, type PropType } from "vue";
-import type { ReplaceEventListeners } from "../../component-events";
+import { omitComponentListeners, type ComponentEventListeners, type ReplaceEventListeners } from "../../component-events";
 import { forwardOverlayEvents, type OverlayRootListeners, type OverlayEvents } from "./overlay-events";
-import { Clock } from "@lucide/vue";
 import { withCalendarDayLabel } from "./calendar-day";
 import { TemporalProvider, useTemporalEditingFormatter, useTemporalFormatter, type TemporalFormatterOptions } from "@sectile/vue/temporal/temporal-provider";
 import { DateField } from "@sectile/vue/temporal/date-field";
+import { provideFormBoundary } from "@sectile/vue/form-boundary";
+import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger, type PopoverRootSlotProps } from "@sectile/vue/popover";
 import { CalendarContent, CalendarInput, CalendarRoot } from "@sectile/vue/temporal/calendar";
 import { DatePickerRoot, DatePickerAnchor, DatePickerContent, DatePickerInput } from "@sectile/vue/temporal/date-picker";
 import {
@@ -18,14 +19,14 @@ import {
   DateTimeRangePickerStartDateTimeInput, DateTimeRangePickerEndDateTimeInput,
   DateTimeRangePickerContent, DateTimeRangePickerGrid, DateTimeRangePickerCell, DateTimeRangePickerMonthCell, DateTimeRangePickerTimeChoices,
 } from "@sectile/vue/temporal/date-time-range-picker";
-import { TimeRangeFieldRoot, TimeRangeFieldStartInput, TimeRangeFieldEndInput } from "@sectile/vue/temporal/time-range-field";
+import { TimeRangeFieldRoot, TimeRangeFieldStartInput, TimeRangeFieldEndInput, type TimeRangeFieldRootSlotProps } from "@sectile/vue/temporal/time-range-field";
 import { DateRangePickerRoot, DateRangePickerAnchor, DateRangePickerStartInput, DateRangePickerEndInput, DateRangePickerContent, DateRangePickerGrid, DateRangePickerCell, DateRangePickerMonthCell } from "@sectile/vue/temporal/date-range-picker";
 import { MonthPickerRoot, MonthPickerAnchor, MonthPickerInput } from "@sectile/vue/temporal/month-picker";
 import { MonthRangePickerRoot, MonthRangePickerAnchor, MonthRangePickerStartInput, MonthRangePickerEndInput, MonthRangePickerContent, MonthRangePickerGrid, MonthRangePickerCell } from "@sectile/vue/temporal/month-range-picker";
 import { RangeCalendarContent, RangeCalendarRoot, RangeCalendarGrid, RangeCalendarCell, RangeCalendarMonthCell, RangeCalendarStartInput, RangeCalendarEndInput } from "@sectile/vue/temporal/range-calendar";
 import {
   TimePickerRoot, TimePickerColumn, TimePickerContent, TimePickerInput,
-  TimePickerItem, TimePickerPortal, TimePickerTrigger,
+  TimePickerItem, TimePickerPortal, TimePickerTrigger, provideTimePickerColumns,
   type TimePickerColumnProps, type TimePickerColumnSlotProps, type TimePickerContentSlotProps, type TimePickerExpose, type TimePickerRootSlotProps,
 } from "@sectile/vue/temporal/time-picker";
 import { YearPickerRoot, YearPickerAnchor, YearPickerInput } from "@sectile/vue/temporal/year-picker";
@@ -35,13 +36,15 @@ import { useFieldClear } from "../clear/clearable";
 import UIFieldClear from "../clear/UIFieldClear.vue";
 import { withAnimatedOverlayPart } from "./overlay-motion-part";
 import { controlFlag, definedControlAttrs } from "../control-attrs";
-import { controlRecipe, controlSizeProp, type WithControlSize } from "../control-recipes";
+import { controlSizeProp, type WithControlSize } from "../control-recipes";
 import { useCompositeValueForm } from "../form/composite-value";
 import { withPolicyProps, type ClearablePolicyComponent, type WithPolicyProps } from "../policy-props";
 import { timeColumnRecipe } from "./calendar-recipe";
 import UIScrollFade from "../scroll/UIScrollFade.vue";
 import { useScrollArea } from "../scroll/scroll-area-controller";
-import { provideTemporalEditingFormat, withTemporalEditing, withTemporalEditingFormat, withTemporalInputAppearance } from "./temporal-input";
+import { provideTemporalEditingFormat, useTemporalEditingFormat, withTemporalEditing, withTemporalEditingFormat, withTemporalInputAppearance } from "./temporal-input";
+import { closeOnTimeChoiceEscape, withTemporalPickerAnchor, withTimePickerTrigger } from "./temporal-controls";
+import { nativeTemporalStyle, temporalFrameStyle } from "./temporal-field-recipe";
 import {
   datePickerUnmountOnExit, withCalendarDefaults, type CalendarFormComponent, type CalendarPickerOptions, type CalendarTimeModels,
   type ComposedCalendarComponent, type RangeCalendarTimeModels, type TimeChoiceMode,
@@ -50,11 +53,13 @@ import {
   calendarPolicyProps, dateTimePickerPolicyProps,
   dateTimeRangePickerPolicyProps, timePolicyProps,
 } from "./temporal-policy-props";
-import { TemporalInputFormatProvider, temporalInputFormatsKey, withPickerInputPrecision, type TemporalInputFormats } from "./temporal-input-format";
+import { TemporalInputFormatProvider, temporalInputFormatsKey, timeChoiceFormats, withPickerInputPrecision, type TemporalInputFormats } from "./temporal-input-format";
 import { withRangeGridPresentation, withRangeCellPresentation, withRangeContentPresentation } from "./temporal-range-presentation";
 import { defaultTemporalFormatting, temporalDisplayFormatsKey, useTemporalDisplay, type TemporalDisplayFormats } from "./temporal-display";
 import type { DateFieldGranularity, DateValue } from "@sectile/temporal/date-field";
-import { createTimeFieldFormat, formatTimeFieldValue, type TimeFieldFormat, type TimeFieldPrecision, type TimeValue } from "@sectile/temporal/time-field";
+import { compareTimeValues, createTimeFieldFormat, formatTimeFieldValue, parseTimeFieldValue, type TimeFieldFormat, type TimeFieldPolicies, type TimeFieldPrecision, type TimeValue } from "@sectile/temporal/time-field";
+import { timeChoicePrecision, tryCreateTimePicker, type TimePickerState } from "@sectile/temporal/time-picker";
+import { tryCreateTimeRange, type TimeRange } from "@sectile/temporal/time-range-field";
 
 export { useTemporalDisplay, type TemporalDisplayFormats } from "./temporal-display";
 export * from "./temporal-controls";
@@ -65,8 +70,6 @@ export { createTimeFieldFormat as createUITimeFieldFormat, type TimeFieldFormat 
 export { default as UIDatePickerValue } from "./UIDatePickerValue.vue";
 export { default as UIDateRangePickerValue } from "./UIDateRangePickerValue.vue";
 export { UIDatePickerCell } from "./temporal-composition";
-
-const rangeOptions = { placement: "end", label: "범위 지우기" } as const;
 
 const inheritedFormat = { formatFromParent: true } as const;
 export const UIDatePickerInput = withTemporalEditing(DatePickerInput, "date", inheritedFormat);
@@ -79,8 +82,9 @@ const UIDateTimeRangePickerStartTimeInput = withTemporalEditing(DateTimeRangePic
 const UIDateTimeRangePickerEndTimeInput = withTemporalEditing(DateTimeRangePickerEndTimeInput, "date-time-time", inheritedFormat);
 // TimePicker installs a reset owner of its own. The input connects the UI model's reset to that field.
 const UITimePickerInput = withTemporalEditing(TimePickerInput, "time", { ...inheritedFormat, reconnectFormReset: true });
-export const UITimeRangeFieldStartInput = withTemporalEditing(TimeRangeFieldStartInput, "time", inheritedFormat);
-export const UITimeRangeFieldEndInput = withTemporalEditing(TimeRangeFieldEndInput, "time", inheritedFormat);
+const timeRangeEditing = { ...inheritedFormat, fitPrecision: "millisecond" } as const;
+export const UITimeRangeFieldStartInput = withTemporalEditing(TimeRangeFieldStartInput, "time", timeRangeEditing);
+export const UITimeRangeFieldEndInput = withTemporalEditing(TimeRangeFieldEndInput, "time", timeRangeEditing);
 
 const InlineRangeGrid = withRangeGridPresentation(RangeCalendarGrid);
 const InlineRangeCell = withCalendarDayLabel(withRangeCellPresentation(RangeCalendarCell));
@@ -109,38 +113,7 @@ const UIYearPickerInput = withTemporalInputAppearance(YearPickerInput, "YYYY");
 const UIYearRangePickerStartInput = withTemporalInputAppearance(YearRangePickerStartInput, "YYYY");
 const UIYearRangePickerEndInput = withTemporalInputAppearance(YearRangePickerEndInput, "YYYY");
 
-const RangeFieldDefaultParts = defineComponent({
-  props: {
-    start: { type: [Object, Function] as PropType<Component>, required: true },
-    end: { type: [Object, Function] as PropType<Component>, required: true },
-    startLabel: String,
-    endLabel: String,
-  },
-  setup(props) {
-    const { locale } = useTemporalDisplay();
-    return () => {
-      const korean = locale.value.startsWith("ko");
-      return [
-        h(props.start, { "aria-label": props.startLabel ?? (korean ? "시작" : "Start") }),
-        h(props.end, { "aria-label": props.endLabel ?? (korean ? "종료" : "End") }),
-      ];
-    };
-  },
-});
-
-function rangeFieldParts(start: Component, end: Component) {
-  return (attrs: Record<string, unknown>) => [h(RangeFieldDefaultParts, {
-    start, end,
-    startLabel: (attrs.startLabel ?? attrs["start-label"]) as string | undefined,
-    endLabel: (attrs.endLabel ?? attrs["end-label"]) as string | undefined,
-  })];
-}
-
-export const UITimeRangeField: ClearablePolicyComponent<WithControlSize<typeof TimeRangeFieldRoot>, typeof timePolicyProps> = withClearableModel(withPolicyProps(withTemporalEditingFormat(TimeRangeFieldRoot), timePolicyProps), null, {
-  ...rangeOptions,
-  defaultParts: rangeFieldParts(UITimeRangeFieldStartInput, UITimeRangeFieldEndInput),
-});
-export const UIDatePickerAnchor: typeof DatePickerAnchor = withClearableControl(DatePickerAnchor, "anchor");
+export const UIDatePickerAnchor: typeof DatePickerAnchor = withTemporalPickerAnchor(DatePickerAnchor);
 type DateFieldOptions = CalendarPickerOptions & { granularity?: DateFieldGranularity; native?: boolean };
 type DateRangeFieldOptions = CalendarPickerOptions & {
   granularity?: DateFieldGranularity; inputLayout?: "summary"; startLabel?: string; endLabel?: string;
@@ -148,13 +121,13 @@ type DateRangeFieldOptions = CalendarPickerOptions & {
 const DayField: CalendarFormComponent<typeof DatePickerRoot, DateFieldOptions> = withCalendarDefaults(withTemporalEditingFormat(DatePickerRoot), {
   anchor: UIDatePickerAnchor, inputs: [UIDatePickerInput],
 });
-export const UIDateRangePickerAnchor: typeof DateRangePickerAnchor = withClearableControl(DateRangePickerAnchor, "anchor");
+export const UIDateRangePickerAnchor: typeof DateRangePickerAnchor = withTemporalPickerAnchor(DateRangePickerAnchor);
 export const UIDateRangePickerContent: typeof DateRangePickerContent = withAnimatedOverlayPart(withRangeContentPresentation(DateRangePickerContent));
 const DayRangeField: CalendarFormComponent<typeof DateRangePickerRoot, DateRangeFieldOptions> = withCalendarDefaults(withTemporalEditingFormat(DateRangePickerRoot), {
   anchor: UIDateRangePickerAnchor, content: withRangeContentPresentation(DateRangePickerContent), inputs: [UIDateRangeFieldStartInput, UIDateRangeFieldEndInput],
   grid: UIDateRangePickerGrid, cell: UIDateRangePickerCell, monthCell: UIDateRangePickerMonthCell,
 });
-const UIDateTimePickerAnchor: typeof DateTimePickerAnchor = withClearableControl(DateTimePickerAnchor, "anchor");
+const UIDateTimePickerAnchor: typeof DateTimePickerAnchor = withTemporalPickerAnchor(DateTimePickerAnchor);
 const DateTimePicker: typeof DateTimePickerRoot = withTemporalEditingFormat(withPickerInputPrecision(DateTimePickerRoot));
 type DateTimePickerOptions<Layout extends string> = CalendarPickerOptions & { timeChoices?: TimeChoiceMode; inputLayout?: Layout };
 type SingleDateTimePickerOptions = DateTimePickerOptions<"split" | "combined">;
@@ -170,48 +143,76 @@ export const UIDateTimeField: ClearablePolicyComponent<CalendarFormComponent<typ
 }), dateTimePickerPolicyProps), null);
 const DateTimeRangePicker: typeof DateTimeRangePickerRoot = withTemporalEditingFormat(withPickerInputPrecision(DateTimeRangePickerRoot));
 
-const UIDateTimeRangePickerAnchor: typeof DateTimeRangePickerAnchor = withClearableControl(DateTimeRangePickerAnchor, "anchor");
+const UIDateTimeRangePickerAnchor: typeof DateTimeRangePickerAnchor = withTemporalPickerAnchor(DateTimeRangePickerAnchor);
 const UIDateTimeRangePickerContent: typeof DateTimeRangePickerContent = withRangeContentPresentation(DateTimeRangePickerContent);
 
 function renderTimeItems(state: TimePickerColumnSlotProps) {
   return state.choices.map(choice => h(TimePickerItem, { key: choice.id, value: choice.id }, () => choice.label));
 }
 
+function renderTimeColumn(part: TimePickerColumnProps["part"], { disabled, readonly }: { disabled?: boolean; readonly?: boolean } = {}) {
+  return h(UITimePickerColumn, {
+    key: part, part,
+    "aria-disabled": disabled || undefined,
+    "aria-readonly": readonly && !disabled || undefined,
+  }, { default: renderTimeItems });
+}
+
+function timePickerOverlayEvents(requestClose: () => void) {
+  let closingFromEscape = false;
+  return {
+    forward: forwardOverlayEvents(reason => closingFromEscape ? "escape" : reason),
+    closeFromTimeChoice(event: KeyboardEvent) {
+      closeOnTimeChoiceEscape(event, () => {
+        closingFromEscape = true;
+        try { requestClose(); } finally { closingFromEscape = false; }
+      });
+    },
+  };
+}
+
 function withStyledTimeChoices<Part extends Component>(part: Part): Part {
   return defineComponent({
     inheritAttrs: false,
-    props: { hourOnly: Boolean },
+    props: { hourOnly: Boolean, format: Object as PropType<TimeFieldFormat> },
     setup(props, { attrs, slots }) {
       const { locale } = useTemporalDisplay();
-      return () => h(part, attrs, {
+      const formats = computed(() => props.format ? { time: timeChoiceFormats(props.format) } : undefined);
+      const renderChoices = () => h(part, mergeProps({ class: "ui-temporal-time-choices" }, attrs), {
         default: (state: DateTimeTimeChoicesSlotProps) => slots.default?.(state) ?? (state.empty
           ? h("p", { role: "status" }, locale.value.startsWith("ko") ? "선택할 수 있는 시간이 없습니다." : "No available times.")
           : state.columns
             .filter(({ part }) => !props.hourOnly || part === "hour" || part === "dayPeriod")
-            .map(column => h(UITimePickerColumn, { key: column.part, part: column.part }, { default: renderTimeItems }))),
+            .map(column => renderTimeColumn(column.part, state))),
       });
+      return () => formats.value ? h(TemporalProvider, { editingFormats: formats.value }, { default: renderChoices }) : renderChoices();
     },
   }) as unknown as Part;
 }
 
+const TimeFieldTrigger = withTimePickerTrigger(TimePickerTrigger);
+const TimeRangeFieldTrigger = withTimePickerTrigger(PopoverTrigger, true);
+
 const TimePickerDefaultParts = defineComponent({
   props: { id: String, label: String, picker: Boolean, portal: Boolean, readonly: Boolean, open: Boolean, unmountOnExit: Boolean,
-    requestClose: Function as PropType<() => void> },
+    closeFromTimeChoice: Function as PropType<(event: KeyboardEvent) => void>, requestClose: { type: Function as PropType<() => void>, required: true } },
   setup(props) {
     const { locale } = useTemporalDisplay();
     const canOpen = computed(() => props.picker && !props.readonly);
-    watch(canOpen, enabled => { if (!enabled) props.requestClose?.(); }, { flush: "post" });
+    watch(canOpen, enabled => { if (!enabled && props.open) props.requestClose(); }, { flush: "post" });
     return () => {
       const korean = locale.value.startsWith("ko");
       const label = props.label ?? (korean ? "시간" : "Time");
-      const popup = () => h(UITimePickerContent, { "aria-label": label, unmountOnExit: props.unmountOnExit, contentOpen: props.open }, {
-        default: (state: TimePickerContentSlotProps) => state.columns.map(column =>
-          h(UITimePickerColumn, { key: column.part, part: column.part }, { default: renderTimeItems })),
+      const popup = () => h(UITimePickerContent, {
+        "aria-label": label, unmountOnExit: props.unmountOnExit, contentOpen: props.open,
+        class: "ui-time-picker__content",
+        onKeydownCapture: props.closeFromTimeChoice,
+      }, {
+        default: (state: TimePickerContentSlotProps) => state.columns.map(column => renderTimeColumn(column.part, state)),
       });
       return [
         h(UITimePickerInput, { id: props.id, label }),
-        canOpen.value && h(TimePickerTrigger, { "aria-label": korean ? "시간 선택 열기" : "Open time picker" }, () =>
-          h(Clock, { "aria-hidden": true })),
+        canOpen.value && h(TimeFieldTrigger),
         canOpen.value && (props.portal ? h(TimePickerPortal, null, popup) : popup()),
       ];
     };
@@ -254,10 +255,11 @@ const TimePickerComposition = defineComponent({
   inheritAttrs: false,
   props: { id: String, inline: Boolean, picker: Boolean, portal: Boolean, unmountOnExit: Boolean, size: controlSizeProp, format: Object as PropType<TimeFieldFormat> },
   setup(props, { attrs, expose }) {
-    const forward = forwardOverlayEvents();
-    provideTemporalEditingFormat(() => props.format);
+    provideTemporalEditingFormat(() => props.format, () => attrs.precision as TimeFieldPrecision | undefined);
     const clear = useFieldClear();
     const picker = shallowRef<TimePickerInstance>();
+    const requestClose = () => picker.value?.requestClose();
+    const { forward, closeFromTimeChoice } = timePickerOverlayEvents(requestClose);
     expose({
       get element() { return picker.value?.element ?? null; },
       focus(options?: FocusOptions) {
@@ -266,23 +268,20 @@ const TimePickerComposition = defineComponent({
         if (root instanceof HTMLElement) root.querySelector<HTMLElement>('[role="listbox"]')?.focus(options);
       },
       select: () => picker.value?.select(),
-      requestClose: () => picker.value?.requestClose(),
+      requestClose,
       selectChoice: (...args: Parameters<TimePickerExpose["selectChoice"]>) => picker.value?.selectChoice(...args) ?? false,
     } satisfies TimePickerExpose);
 
     function renderPicker(bindings: Record<string, unknown>) {
-      return h(TimePickerRoot, {
+      return h(TimePickerRoot, mergeProps(props.inline ? {} : temporalFrameStyle(props.size), {
         ...forward(bindings),
-        ...(!props.inline && props.size && controlRecipe({ size: props.size }).root),
         asChild: false,
         id: props.inline ? props.id : undefined,
         format: props.format,
         ref: picker,
-      }, {
+      }), {
         default: (state: TimePickerRootSlotProps) => [
-          props.inline ? state.parts.map(part => h(UITimePickerColumn, { part, key: part }, {
-            default: renderTimeItems,
-          })) : h(TimePickerDefaultParts, {
+          props.inline ? state.parts.map(part => renderTimeColumn(part, state)) : h(TimePickerDefaultParts, {
             id: props.id,
             label: attrs.label as string | undefined,
             picker: props.picker,
@@ -290,7 +289,8 @@ const TimePickerComposition = defineComponent({
             readonly: state.readonly,
             open: state.open,
             unmountOnExit: props.unmountOnExit,
-            requestClose: () => picker.value?.requestClose(),
+            closeFromTimeChoice: controlFlag(attrs.closeOnEscape ?? attrs["close-on-escape"]) === false ? undefined : closeFromTimeChoice,
+            requestClose,
           }),
           !props.inline && clear?.enabled.value ? h(UIFieldClear) : null,
         ],
@@ -312,6 +312,187 @@ const TimePickerComposition = defineComponent({
 const timePickerExpose = ["element", "focus", "select", "requestClose", "selectChoice"];
 export const UITimeField: ClearablePolicyComponent<TimePickerWithInline, typeof timePolicyProps> = withClearableModel(withPolicyProps(TimePickerComposition, timePolicyProps, timePickerExpose), null, { expose: timePickerExpose });
 
+type TimeRangeEndpoint = "start" | "end";
+type TimeRangeDraft = Record<TimeRangeEndpoint, TimeValue | null>;
+
+function timeInBounds(value: TimeValue | null, { min, max }: TimeFieldPolicies): TimeValue | null {
+  if (value && (!min || compareTimeValues(value, min) >= 0) && (!max || compareTimeValues(value, max) <= 0)) return value;
+  return null;
+}
+
+const emptyTimeChoices: TimePickerState = { value: null, columns: [] };
+const TimeRangeEndpointChoices = defineComponent({
+  props: {
+    label: { type: String, required: true },
+    value: Object as PropType<TimeValue | null>,
+    format: { type: Object as PropType<TimeFieldFormat>, required: true },
+    bounds: { type: Object as PropType<Pick<TimeFieldPolicies, "min" | "max">>, required: true },
+  },
+  emits: { select: (_value: TimeValue) => true },
+  setup(props, { emit }) {
+    const { locale } = useTemporalDisplay();
+    const model = computed(() => {
+      const result = tryCreateTimePicker({ ...props.bounds, format: props.format });
+      return result.ok ? result.value : null;
+    });
+    const value = computed(() => timeInBounds(props.value ?? null, props.bounds));
+    const state = computed(() => {
+      const result = model.value?.resolve(value.value);
+      return result?.ok ? result.value : emptyTimeChoices;
+    });
+    provideTimePickerColumns({
+      model, state, disabled: computed(() => model.value === null),
+      readonly: computed(() => false), composing: computed(() => false),
+      selectChoice(part, choice) {
+        const result = model.value?.select(value.value, part, choice);
+        if (!result?.ok) return false;
+        emit("select", result.value);
+        return true;
+      },
+    });
+    return () => h("div", { class: "ui-temporal-picker__time", role: "group", "aria-label": props.label }, [
+      h("span", { class: "ui-field-label", "aria-hidden": true }, props.label),
+      state.value.columns.length
+        ? h("div", { class: "ui-temporal-time-choices" }, state.value.columns.map(({ part }) => renderTimeColumn(part)))
+        : h("p", { role: "status" }, locale.value.startsWith("ko") ? "선택할 수 있는 시간이 없습니다." : "No available times."),
+    ]);
+  },
+});
+
+const TimeRangePickerChoices = defineComponent({
+  props: {
+    startText: { type: String, required: true }, endText: { type: String, required: true },
+    startLabel: { type: String, required: true }, endLabel: { type: String, required: true },
+    format: Object as PropType<TimeFieldFormat>,
+    policies: Object as PropType<TimeFieldPolicies>,
+  },
+  emits: { select: (_value: TimeRange) => true },
+  setup(props, { emit }) {
+    provideFormBoundary();
+    const draft = shallowRef<TimeRangeDraft>();
+    watch(() => [props.startText, props.endText, props.format, props.policies], () => { draft.value = undefined; });
+
+    function readTime(text: string) {
+      const result = parseTimeFieldValue(text, props.format);
+      return result.ok ? timeInBounds(result.value, props.policies ?? {}) : null;
+    }
+
+    const values = computed(() => draft.value ?? { start: readTime(props.startText), end: readTime(props.endText) });
+    const choiceFormat = computed(() => props.format ?? createTimeFieldFormat({
+      precision: timeChoicePrecision("minute", values.value.start, values.value.end, props.policies?.min, props.policies?.max),
+    }));
+    function select(endpoint: TimeRangeEndpoint, value: TimeValue | null) {
+      if (!value) return;
+      const next = { ...values.value, [endpoint]: value };
+      if (next.start && next.end) {
+        const result = tryCreateTimeRange(next.start, next.end);
+        if (result.ok) {
+          draft.value = undefined;
+          emit("select", result.value);
+        }
+      } else draft.value = next;
+    }
+
+    function renderEndpoint(endpoint: TimeRangeEndpoint, label: string) {
+      const { start, end } = values.value;
+      return h(TimeRangeEndpointChoices, {
+        label, value: values.value[endpoint], format: choiceFormat.value,
+        bounds: { min: endpoint === "end" && start ? start : props.policies?.min, max: endpoint === "start" && end ? end : props.policies?.max },
+        onSelect: value => select(endpoint, value),
+      });
+    }
+
+    return () => h("div", { class: "ui-time-range-picker__choices" }, [
+      renderEndpoint("start", props.startLabel), renderEndpoint("end", props.endLabel),
+    ]);
+  },
+});
+
+const TimeRangeEditor = withTemporalEditingFormat(TimeRangeFieldRoot);
+const TimeRangePickerContent = withAnimatedOverlayPart(PopoverContent);
+type TimeRangePickerOptions = CalendarPickerOptions & {
+  open?: boolean; defaultOpen?: boolean; "onUpdate:open"?: (value: boolean) => void; closeOnEscape?: boolean;
+} & ComponentEventListeners<OverlayEvents>;
+type TimeRangeWithPicker = CalendarFormComponent<typeof TimeRangeFieldRoot, TimeRangePickerOptions>;
+
+const TimeRangeFieldComposition = defineComponent({
+  inheritAttrs: false,
+  __sectileFormLabelMode: "labelledby",
+  props: {
+    picker: Boolean, portal: Boolean, unmountOnExit: { type: Boolean, default: true }, size: controlSizeProp,
+    open: { type: Boolean, default: undefined }, defaultOpen: Boolean,
+    closeOnEscape: { type: Boolean, default: true },
+  },
+  emits: { "update:modelValue": (_value: TimeRange | null) => true, "update:open": (_open: boolean) => true },
+  setup(props, { attrs, emit, slots }) {
+    const { locale } = useTemporalDisplay();
+    const formatter = useTemporalEditingFormatter();
+    const clear = useFieldClear();
+    const editor = shallowRef<{ $el?: unknown }>();
+    const picker = shallowRef<InstanceType<typeof PopoverRoot>>();
+    const { forward, closeFromTimeChoice } = timePickerOverlayEvents(() => picker.value?.requestClose());
+    const format = computed(() => {
+      const precision = attrs.precision as TimeFieldPrecision | undefined;
+      return (attrs.format as TimeFieldFormat | undefined) ?? formatter.timeFieldFormat(precision ?? "millisecond")
+        ?? (precision && createTimeFieldFormat({ precision }));
+    });
+
+    function renderPicker(state: TimeRangeFieldRootSlotProps, startLabel: string, endLabel: string) {
+      const element = editor.value?.$el;
+      const label = locale.value.startsWith("ko") ? "시간 범위 선택" : "Choose a time range";
+      const popup = (open: boolean) => h(TimeRangePickerContent, {
+        class: "ui-time-picker__content",
+        contentOpen: open, unmountOnExit: props.unmountOnExit,
+        onKeydownCapture: props.closeOnEscape ? closeFromTimeChoice : undefined,
+      }, () => h(TimeRangePickerChoices, {
+        startText: state.startText, endText: state.endText, startLabel, endLabel,
+        format: format.value, policies: attrs.policies as TimeFieldPolicies | undefined,
+        onSelect: value => emit("update:modelValue", value),
+      }));
+
+      return h(PopoverRoot, {
+        ...forward({ onCloseRequest: attrs.onCloseRequest, onCloseRequestOnce: attrs.onCloseRequestOnce,
+          onAfterClose: attrs.onAfterClose, onAfterCloseOnce: attrs.onAfterCloseOnce,
+          onInteractOutside: attrs.onInteractOutside, onInteractOutsideOnce: attrs.onInteractOutsideOnce }),
+        anchor: typeof HTMLElement !== "undefined" && element instanceof HTMLElement ? element : undefined,
+        ref: picker, label, describedBy: null,
+        open: props.open, defaultOpen: props.defaultOpen, disabled: state.disabled,
+        closeOnEscape: props.closeOnEscape,
+        "onUpdate:open": value => emit("update:open", value),
+      }, {
+        default: ({ open }: PopoverRootSlotProps) => [
+          h(TimeRangeFieldTrigger),
+          props.portal ? h(PopoverPortal, null, () => popup(open)) : popup(open),
+        ],
+      });
+    }
+
+    return () => h(TimeRangeEditor, mergeProps(temporalFrameStyle(props.size), {
+      class: "ui-temporal-field--with-output",
+    }, {
+      ...omitComponentListeners(attrs, "onCloseRequest", "onAfterClose", "onInteractOutside"),
+      format: format.value, ref: editor,
+      "onUpdate:modelValue": (value: TimeRange | null) => emit("update:modelValue", value),
+    }), {
+      default: (state: TimeRangeFieldRootSlotProps) => {
+        const custom = slots.default?.(state);
+        if (controlFlag(attrs.asChild ?? attrs["as-child"])) return custom;
+        const korean = locale.value.startsWith("ko");
+        const start = ((attrs.startLabel ?? attrs["start-label"]) as string | undefined) ?? (korean ? "시작" : "Start");
+        const end = ((attrs.endLabel ?? attrs["end-label"]) as string | undefined) ?? (korean ? "종료" : "End");
+        return [
+          custom ?? [h(UITimeRangeFieldStartInput, { "aria-label": start }), h(UITimeRangeFieldEndInput, { "aria-label": end })],
+          props.picker && !state.readonly && renderPicker(state, start, end),
+          clear?.enabled.value && h(UIFieldClear),
+        ];
+      },
+    });
+  },
+}) as unknown as TimeRangeWithPicker;
+
+export const UITimeRangeField: ClearablePolicyComponent<TimeRangeWithPicker, typeof timePolicyProps> =
+  withClearableModel(withPolicyProps(TimeRangeFieldComposition, timePolicyProps), null, { label: "범위 지우기" });
+
 export const UICalendar: WithPolicyProps<ComposedCalendarComponent<typeof CalendarRoot, CalendarTimeModels>, typeof calendarPolicyProps> = withControlModel(withPolicyProps(withCalendarDefaults<typeof CalendarRoot, CalendarTimeModels>(CalendarRoot, {
   content: CalendarContent, inputs: [CalendarInput], timePicker: UITimeField, inlineTime: "single",
 }) as ComposedCalendarComponent<typeof CalendarRoot, CalendarTimeModels>, calendarPolicyProps), null);
@@ -323,21 +504,21 @@ export const UIDateTimeRangeField: ClearablePolicyComponent<CalendarFormComponen
   grid: UIDateTimeRangePickerGrid, cell: UIDateTimeRangePickerCell, monthCell: UIDateTimeRangePickerMonthCell,
   timeChoices: UIDateTimeRangePickerTimeChoices,
 }), dateTimeRangePickerPolicyProps), null, { label: "범위 지우기" });
-const UIMonthPickerAnchor: typeof MonthPickerAnchor = withClearableControl(MonthPickerAnchor, "anchor");
+const UIMonthPickerAnchor: typeof MonthPickerAnchor = withTemporalPickerAnchor(MonthPickerAnchor);
 const MonthField = withCalendarDefaults(MonthPickerRoot, {
   kind: "month", anchor: UIMonthPickerAnchor, inputs: [UIMonthPickerInput],
 });
-const UIMonthRangePickerAnchor: typeof MonthRangePickerAnchor = withClearableControl(MonthRangePickerAnchor, "anchor");
+const UIMonthRangePickerAnchor: typeof MonthRangePickerAnchor = withTemporalPickerAnchor(MonthRangePickerAnchor);
 const UIMonthRangePickerContent: typeof MonthRangePickerContent = withRangeContentPresentation(MonthRangePickerContent);
 const MonthRangeField = withCalendarDefaults(MonthRangePickerRoot, {
   kind: "month", anchor: UIMonthRangePickerAnchor, content: UIMonthRangePickerContent, inputs: [UIMonthRangePickerStartInput, UIMonthRangePickerEndInput],
   grid: UIMonthRangePickerGrid, monthCell: UIMonthRangePickerCell,
 });
-const UIYearPickerAnchor: typeof YearPickerAnchor = withClearableControl(YearPickerAnchor, "anchor");
+const UIYearPickerAnchor: typeof YearPickerAnchor = withTemporalPickerAnchor(YearPickerAnchor);
 const YearField = withCalendarDefaults(YearPickerRoot, {
   kind: "year", anchor: UIYearPickerAnchor, inputs: [UIYearPickerInput],
 });
-const UIYearRangePickerAnchor: typeof YearRangePickerAnchor = withClearableControl(YearRangePickerAnchor, "anchor");
+const UIYearRangePickerAnchor: typeof YearRangePickerAnchor = withTemporalPickerAnchor(YearRangePickerAnchor);
 const UIYearRangePickerContent: typeof YearRangePickerContent = withRangeContentPresentation(YearRangePickerContent);
 const YearRangeField = withCalendarDefaults(YearRangePickerRoot, {
   kind: "year", anchor: UIYearRangePickerAnchor, content: UIYearRangePickerContent, inputs: [UIYearRangePickerStartInput, UIYearRangePickerEndInput],
@@ -354,7 +535,7 @@ function withDateGranularity<Day extends Component>(
     setup(props, { attrs, slots }) {
       const fields = { day, month, year };
       return () => props.native && native
-        ? h(native, { ...attrs, ...(props.size && controlRecipe({ size: props.size }).root), native: true, granularity: props.granularity }, slots)
+        ? h(native, mergeProps(nativeTemporalStyle(props.size), attrs, { native: true, granularity: props.granularity }), slots)
         : h(fields[props.granularity ?? "day"], { ...attrs, size: props.size }, slots);
     },
   }) as unknown as Day;
@@ -483,6 +664,7 @@ const UITimePickerColumn = defineComponent({
   setup(props, { attrs, slots }) {
     const { locale } = useTemporalDisplay();
     const formatter = useTemporalEditingFormatter();
+    const explicitFormat = useTemporalEditingFormat();
     const listbox = shallowRef<HTMLElement>();
     const { state: scrollState, scrollToElement } = useScrollArea(listbox);
     const centerSelection = () => {
@@ -506,7 +688,9 @@ const UITimePickerColumn = defineComponent({
       if (props.label !== undefined) return props.label;
       const { part } = props;
       if (part === "dayPeriod") {
-        const format = formatter.timeFieldFormat("minute");
+        const explicit = explicitFormat?.value;
+        const format = explicit && "time" in explicit ? explicit.time
+          : explicit && "precision" in explicit ? explicit : formatter.timeFieldFormat("minute");
         return format?.dayPeriods?.join(" / ") || "AM / PM";
       }
       const korean = { hour: "시", minute: "분", second: "초", millisecond: "밀리초" };
@@ -514,8 +698,11 @@ const UITimePickerColumn = defineComponent({
       return new Intl.NumberFormat(locale.value, { style: "unit", unit: part })
         .formatToParts(1).find(part => part.type === "unit")?.value ?? part;
     });
+    const heading = computed(() => props.label === undefined && props.part === "dayPeriod" && locale.value.startsWith("ko")
+      ? "구분"
+      : label.value);
     return () => h("div", timeColumnRecipe({ part: props.part }).root, [
-      label.value ? h("span", { class: "ui-time-picker-column__label", "aria-hidden": "true" }, label.value) : null,
+      heading.value ? h("span", { class: "ui-time-picker-column__label", "aria-hidden": "true" }, heading.value) : null,
       h(UIScrollFade, {
         class: "ui-time-picker-column__viewport",
         state: scrollState.value,

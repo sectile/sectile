@@ -11,18 +11,11 @@ const signed = new Intl.NumberFormat("ko-KR", { signDisplay: "exceptZero" });
 </script>
 
 <template>
-  <UIChart :dom="{ accessibilityLabel: '서비스별 비용 증감' }">
-    <template #default>
-      <UIChartCartesian>
-        <UIChartXAxis id="area" scale="categorical" field="area" />
-        <UIChartYAxis id="change" scale="linear" field="change" :domain="{ kind: 'numeric', minimum: -30, maximum: 30 }" :ticks="7" label="전월 대비 (만 원)" />
-        <UIChartBar id="delta" :data="changes" x-axis="area" y-axis="change" label="비용 증감" />
-      </UIChartCartesian>
-      <UIChartPlot><UIChartRenderer /></UIChartPlot>
-    </template>
+  <UIBarChart label="서비스별 비용 증감" :data="changes" category="area" :series="[{ field: 'change', label: '비용 증감' }]"
+    :legend="false" :value-axis="{ label: '전월 대비 (만 원)', domain: { kind: 'numeric', minimum: -30, maximum: 30 }, ticks: 7 }">
     <template #tooltip="{ title, value }">
       <strong>{{ title }}</strong>
       <span>{{ signed.format(Number(value)) }}만 원</span>
     </template>
-  </UIChart>
+  </UIBarChart>
 </template>

@@ -143,7 +143,7 @@ function checkGuidePreviews(path: string, html: string, destinations: readonly s
     const scene = /class="docs-guide-thumbnail__scene"[^>]*>(?:\s|<!--[\s\S]*?-->)*(?:<[a-zA-Z]|[^<\s])/.test(preview);
     if (!scene || preview.includes("미리 보기를 불러오지 못했습니다.")) {
       failures.push(`${path} ${destination} preview is missing from the initial HTML`);
-    } else if (path === "/components" && destination === `${componentPath}chart`
+    } else if (path === "/components" && componentGuidePreviewFraming(destination.slice(componentPath.length)) === "chart"
       && !/<canvas\b[^>]*\bdata-scope="chart"[^>]*>/.test(preview)) {
       failures.push(`${path} ${destination} preview has no Chart canvas in the initial HTML`);
     } else {

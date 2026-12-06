@@ -99,6 +99,6 @@ const clearHandlers = defineComponentHandlers(UIClearButton, {
       @change="syncText"
     />
     <span v-if="unit" :id="unitId" class="ui-numeric-unit">{{ unit }}</span>
-    <UIClearButton v-if="canClear" :label="clearLabel ?? '수량 지우기'" v-bind="clearHandlers" />
+    <UIClearButton v-if="clearable" :visible="canClear" :label="clearLabel ?? '수량 지우기'" v-bind="clearHandlers" />
   </span>
 </template>

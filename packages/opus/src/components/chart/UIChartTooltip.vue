@@ -49,12 +49,13 @@ const currentId = computed(() => {
   if (mode.value === "pointer") return state?.activeDatum;
   if (mode.value === "touch" || mode.value === "focus") return focusedCursor.value;
 });
-const hoveredAggregate = computed(() => {
+const hoveredHit = computed(() => {
   const projection = props.scope.projection;
   if (mode.value !== "pointer" && mode.value !== "touch") return;
-  if (!pointer.value || !projection?.diagnostics.aggregateRepresentatives) return;
+  if (!pointer.value || !projection || (!projection.diagnostics.aggregateRepresentatives
+    && !projection.batches.some(batch => batch.type === "polygon" || batch.part !== undefined))) return;
   const hit = hitTestChartProjection(projection, { ...pointer.value, maximumHits: 1 })[0];
-  return hit?.kind === "aggregate" ? hit : undefined;
+  return hit?.kind === "aggregate" || hit?.id === currentId.value ? hit : undefined;
 });
 const projection = computed(() => props.scope.projection);
 const definition = computed(() => props.scope.definition);
@@ -71,8 +72,8 @@ const sharedTarget = computed(() => {
 });
 const targetKey = computed(() => {
   if (sharedTarget.value) return sharedTarget.value.key;
-  const hit = hoveredAggregate.value;
-  if (hit) return `aggregate:${hit.batchIndex}:${hit.primitiveIndex}`;
+  const hit = hoveredHit.value;
+  if (hit?.kind === "aggregate") return `aggregate:${hit.batchIndex}:${hit.primitiveIndex}`;
   const id = currentId.value;
   if (id != null) return `${typeof id}:${id}`;
 });
@@ -84,7 +85,7 @@ const target = computed(() => {
   if (key == null || key === dismissed.value) return;
   if (key !== presentedKey.value) return active.value?.value;
   if (sharedTarget.value) return sharedTarget.value;
-  const candidate = hoveredAggregate.value ?? currentId.value;
+  const candidate = hoveredHit.value ?? currentId.value;
   return candidate == null ? undefined : resolveChartTooltip(props.scope, candidate, props.getLabel);
 });
 const shown = computed(() => target.value ?? active.value?.value);

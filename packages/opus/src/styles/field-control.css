@@ -3,9 +3,7 @@
 }
 
 :is(.ui-field-control, :where(
-  [data-part="anchor"]:is([data-scope^="date"], [data-scope^="month-"][data-scope$="-picker"], [data-scope^="year-"][data-scope$="-picker"]),
-  [data-scope="time-picker"][data-part="root"],
-  [data-scope$="-range-field"][data-part="root"]:has(> input.ui-temporal-input[data-part="start-input"] ~ input.ui-temporal-input[data-part="end-input"]),
+  input.ui-temporal-input:not(.ui-temporal-field input),
   input[data-scope="combobox"][data-part="input"],
   input[data-scope="tree-select"][data-part="input"],
   input:is([data-scope="number-field"], [data-scope="quantity-field"], [data-scope="spin-button"])[data-part="input"]:not(
@@ -25,8 +23,8 @@
   font: 500 var(--ui-control-size-font, var(--ui-font-size-body))/1.35 var(--ui-font-sans);
 
   /* A range row paints its first grid row so slotted output sits outside the field. */
-  &:not(:where([data-scope$="-range-field"][data-part="root"])),
-  &:where([data-scope$="-range-field"][data-part="root"])::before {
+  &:not(:where(.ui-temporal-field--with-output:has(> output))),
+  &:where(.ui-temporal-field--with-output:has(> output))::before {
     border: var(--ui-frame-border-width) solid var(--ui-field-border);
     border-radius: var(--ui-control-size-radius, var(--ui-control-radius));
     background: var(--ui-field-surface);
@@ -101,11 +99,7 @@
 
 :is(
   .ui-input__control,
-  :where(
-    [data-part="anchor"]:is([data-scope^="date"], [data-scope^="month-"][data-scope$="-picker"], [data-scope^="year-"][data-scope$="-picker"]),
-    [data-scope="time-picker"][data-part="root"]
-  ) .ui-temporal-input,
-  :where([data-scope$="-range-field"][data-part="root"]:has(> input.ui-temporal-input[data-part="start-input"] ~ input.ui-temporal-input[data-part="end-input"])) > .ui-temporal-input
+  :where(.ui-temporal-field) .ui-temporal-input
 ) {
   flex: 1 1 0;
   min-inline-size: 0;
@@ -120,6 +114,49 @@
 
   &:where(input) {
     min-block-size: var(--ui-field-inner-height, 0);
+  }
+}
+
+input.ui-temporal-input {
+  inline-size: min(100%, var(--ui-temporal-input-width, 16rem));
+  min-inline-size: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+input.ui-temporal-input:where(:not(.ui-temporal-field input, .ui-field-control)) {
+  padding-inline: var(--ui-control-padding-inline);
+  text-align: center;
+}
+
+.ui-clearable-control--temporal {
+  inline-size: min(100%, var(--ui-temporal-input-width, 16rem));
+
+  > input.ui-temporal-input { inline-size: 100%; }
+
+  &:has(> .ui-clear-button--hidden) > input.ui-temporal-input {
+    padding-inline-end: var(--ui-control-size-padding-inline, var(--ui-control-padding-inline));
+  }
+}
+
+.ui-field-control.ui-temporal-field {
+  padding: var(--ui-frame-padding);
+
+  &.ui-temporal-field--with-output:has(> output) { padding: 0 var(--ui-inset-distance); }
+
+  & .ui-temporal-input {
+    --ui-field-inner-padding: 0 var(--ui-temporal-text-padding);
+    --ui-field-inner-height: var(--ui-inset-size);
+    --ui-field-inner-radius: var(--ui-inset-radius);
+    text-align: center;
+
+    &:focus-visible {
+      --ui-field-segment-shadow: var(--ui-focus-ring);
+
+      &[aria-invalid="true"] { --ui-field-segment-shadow: var(--ui-focus-ring-danger); }
+      @media (forced-colors: active) {
+        --ui-field-inner-outline: 1px solid Highlight;
+      }
+    }
   }
 }
 

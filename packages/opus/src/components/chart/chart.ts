@@ -5,7 +5,7 @@ import { errorEvent, forwardComponentEvents, valueEvent,
 import { bindFactoryParts } from "../../component-registration";
 import { publicFactories } from "../../public-registry";
 import { defineRecipe } from "../recipe-variants";
-import { createUIChartRenderer, type ChartGrid, type ChartTickFormatter } from "./chart-renderer";
+import { chartOverlayDefaults, createUIChartRenderer, type ChartGrid, type ChartTickFormatter } from "./chart-renderer";
 import type { ChartCandlestickLayers } from "./chart-candlesticks";
 import UIChartLegend from "./UIChartLegend.vue";
 import UIChartPlot from "./UIChartPlot.vue";
@@ -32,7 +32,7 @@ type ChartSeries = {
   readonly x: Omit<ChartAxisProps, "id"> & { readonly field: string };
   readonly y: Omit<ChartAxisProps, "id"> & { readonly field: string };
 };
-interface ChartAppearanceProps {
+export interface ChartAppearanceProps {
   readonly series?: ChartSeries;
   readonly fill?: "area";
   readonly candlesticks?: ChartCandlestickLayers;
@@ -49,12 +49,13 @@ interface ChartAppearanceProps {
 }
 
 function renderSeries(series: ChartSeries) {
+  const layer = { id: "series", data: series.data, xAxis: "x", yAxis: "y", label: series.label };
   return [
     series.label && h(UIChartLegend, { items: [{ label: series.label }] }),
     h(ChartCartesian, null, () => [
       h(ChartXAxis, { scale: series.type === "bar" ? "categorical" : "linear", ...series.x, id: "x" }),
       h(ChartYAxis, { scale: "linear", ...series.y, id: "y" }),
-      h(series.type === "bar" ? ChartBar : ChartLine, { id: "series", data: series.data, xAxis: "x", yAxis: "y", label: series.label }),
+      series.type === "bar" ? h(ChartBar, layer) : h(ChartLine, layer),
     ]),
     h(UIChartPlot, null, () => h(ChartRenderer)),
   ];
@@ -116,6 +117,7 @@ function themedRoot(
       }
       const theme = useThemeScope();
       const useTheme = props.dom?.renderer === undefined && props.dom?.renderStyle === undefined;
+      const overlay = { ...chartOverlayDefaults, ...props.dom?.overlay };
       const animateUpdates = () => props.animate?.update === true;
       const animateLeave = () => props.animate?.leave === true;
       function animationThreshold() {
@@ -133,12 +135,13 @@ function themedRoot(
         ? createUIChartRenderer(
           getCanvas,
           () => props.fill === "area",
-          () => (boundController ?? unref(root.value?.controller))?.getSnapshot().state,
+          () => boundController ?? unref(root.value?.controller),
           () => props.candlesticks,
           animateUpdates,
           () => props.grid,
           () => props.formatTick,
           { enterDelay, leave: animateLeave, threshold: animationThreshold },
+          overlay,
         )
         : undefined;
 
@@ -183,6 +186,7 @@ function themedRoot(
           dom: renderer ? {
             ...props.dom,
             renderer,
+            overlay,
             onCommand: (command: Parameters<typeof renderer.handleCommand>[0]) => {
               renderer.handleCommand(command);
               props.dom?.onCommand?.(command);

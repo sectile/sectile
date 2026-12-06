@@ -38,6 +38,11 @@
     block-size: var(--ui-chart-plot-height, 17rem);
   }
 
+  :where(.ui-chart-plot__titles) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
   :where(.ui-chart-plot__title) {
     padding-inline: var(--ui-space-xs);
     color: var(--ui-chart-label);
@@ -48,6 +53,11 @@
 
   :where(.ui-chart-plot__title--x) {
     text-align: center;
+  }
+
+  :where(.ui-chart-plot__title--right) {
+    grid-column: 2;
+    text-align: right;
   }
 
   :where([data-scope="chart"][data-part="root"] > .ui-button) {
@@ -187,12 +197,6 @@
   :where(.ui-chart-view-toolbar svg) {
     inline-size: 1rem;
     block-size: 1rem;
-  }
-
-  :where([data-ui-chart-themed] > svg > [data-chart-overlay="axes"],
-    [data-ui-chart-themed] > svg > [data-chart-overlay="grid"],
-    [data-ui-chart-themed] > svg > [data-chart-overlay="legend"]) {
-    display: none;
   }
 
   :where([data-scope="chart"][data-part="root"]:has(.ui-chart-plot) > svg [data-chart-overlay="axis-label"]) {

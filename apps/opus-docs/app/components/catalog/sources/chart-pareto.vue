@@ -21,43 +21,32 @@ export const number = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 1 
 </script>
 
 <script setup lang="ts">
-const share = incidents.map(row => ({ ...row, id: `share-${row.reason}`, percent: 100 * row.count / total }));
+const counts = incidents.map(row => ({ ...row, id: `count-${row.reason}` }));
 
-const labels = new Map([...share, ...trend].map(row => [row.id, row]));
+const labels = new Map([
+  ...counts.map(row => [row.id, `${row.reason} ${number.format(row.count)}건`] as const),
+  ...trend.map(row => [row.id, `${row.reason} 누적 비중 ${number.format(row.percent)}%`] as const),
+]);
 
 const dom = {
-  accessibilityLabel: "원인별 장애 비중과 누적 비중",
-  getAccessibleDatumLabel(id: string | number) {
-    const row = labels.get(String(id));
-    if (!row) return String(id);
-    const series = String(id).startsWith("trend-") ? "누적 비중" : "개별 비중";
-    return `${row.reason} ${series} ${number.format(row.percent)}%`;
-  },
+  accessibilityLabel: "원인별 장애 건수와 누적 비중",
+  getAccessibleDatumLabel: (id: string | number) => labels.get(String(id)) ?? String(id),
 };
 </script>
 
 <template>
   <UIChart tooltip="shared" :dom="dom" :format-tick="(value, axis) => axis.id === 'percent' ? `${value}%` : undefined">
     <template #default>
-      <UIChartLegend :items="[{ label: '개별 비중' }, { label: '누적 비중' }]" />
+      <UIChartLegend :items="[{ label: '장애 건수' }, { label: '누적 비중' }]" />
       <UIChartCartesian>
         <UIChartXAxis id="reason" scale="categorical" field="reason" :ticks="incidents.length" />
-        <UIChartYAxis id="percent" scale="linear" field="percent" :ticks="6" :domain="{ kind: 'numeric', minimum: 0, maximum: 100 }" />
-        <UIChartBar id="share" :data="share" label="개별 비중" x-axis="reason" y-axis="percent" />
+        <UIChartYAxis id="count" scale="linear" field="count" :ticks="5" label="장애" unit="건" />
+        <UIChartYAxis id="percent" scale="linear" field="percent" :ticks="5" side="right" label="누적 비중" unit="%"
+          :domain="{ kind: 'numeric', minimum: 0, maximum: 100 }" />
+        <UIChartBar id="incidents" :data="counts" label="장애 건수" x-axis="reason" y-axis="count" />
         <UIChartLine id="cumulative" :data="trend" label="누적 비중" x-axis="reason" y-axis="percent" />
       </UIChartCartesian>
       <UIChartPlot><UIChartRenderer /></UIChartPlot>
-    </template>
-    <template #tooltip="{ id, title, items, series, value }">
-      <strong class="ui-chart-tooltip__title">{{ title }} {{ labels.get(String(id))?.count }}건</strong>
-      <div v-for="item in items ?? [{ series, value, colorIndex: null }]" :key="item.series" class="ui-chart-tooltip__value">
-        <span class="ui-chart-tooltip__series">
-          <span v-if="item.colorIndex !== null" class="ui-chart-legend__swatch" aria-hidden="true"
-            :style="{ backgroundColor: `var(--ui-chart-series-${item.colorIndex + 1})` }" />
-          {{ item.series }}
-        </span>
-        <strong>{{ typeof item.value === "number" ? number.format(item.value) : item.value }}%</strong>
-      </div>
     </template>
   </UIChart>
 </template>

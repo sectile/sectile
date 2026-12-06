@@ -4,6 +4,7 @@ import {
   CHART_CELL_STRIDE,
   CHART_POINT_STRIDE,
   CHART_RECTANGLE_STRIDE,
+  getChartDataBatch,
   type ChartPolylineBatch,
   type ChartProjection,
   type ChartProjectionBatch,
@@ -149,7 +150,7 @@ export function sameChartAxes(previous: ChartProjection, next: ChartProjection) 
 
 export function sameChartAxis(before: ChartAxisLayout["axis"], axis: ChartAxisLayout["axis"]) {
   if (before.id !== axis.id || before.orientation !== axis.orientation
-    || before.scale !== axis.scale || before.ticks !== axis.ticks) return false;
+    || before.side !== axis.side || before.scale !== axis.scale || before.ticks !== axis.ticks) return false;
   const oldDomain = before.domain;
   const domain = axis.domain;
   if (oldDomain === domain) return true;
@@ -217,7 +218,7 @@ function retainLineEdges(
   y: ChartAxisLayout,
 ) {
   if (before?.type !== "polyline" || before.offsets.length !== 2) return;
-  const geometry = previous.dataBatches?.find(item => item.layerIndex === before.layerIndex)?.geometry;
+  const geometry = getChartDataBatch(previous, before)?.geometry;
   const beforeData = before?.lineData ?? (geometry?.type === "polyline" ? geometry.positions : undefined);
   const plot = previous.layout?.plot;
   if (!plot || !beforeData?.length) return;
@@ -276,6 +277,9 @@ function retainLineEdges(
 export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProjection, navigating = false,
   scrollingAxis?: ChartAxisLayout["axis"]["id"]) {
   if (!sameChartViewport(previous, next) || previous.coordinate !== next.coordinate) return;
+  // Keep compound marks together when their packed topology changes.
+  if ([previous, next].some(frame => frame.batches.some(batch => batch.type === "polygon"
+    || (batch.type === "polyline" && batch.draw)))) return;
 
   const oldAxes = new Map(previous.layout?.axes.map(axis => [axis.axis.id, axis]));
   // A distant reset has no shared window to slide through.
@@ -296,34 +300,38 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
     }
     return () => axis;
   });
-  const oldPositions = new Map<DatumID, { type: ChartProjectionBatch["type"]; values: Float32Array; offset: number }>();
-  for (const batch of previous.batches) {
-    const { values, stride } = batchGeometry(batch);
-    for (let offset = 0; offset < values.length; offset += stride) {
-      const id = paintDatumID(previous, batch, offset / stride);
-      if (id !== undefined) oldPositions.set(id, { type: batch.type, values, offset });
-    }
-  }
-
   const previousLayerIndices = new Map(previous.layerRevisions?.map(({ layerID }, index) => [layerID, index]));
-  const previousBatches = new Map(previous.batches.map(batch => [batch.layerIndex, batch]));
+  const previousBatches = new Map(previous.batches.map(batch => [`${batch.layerIndex}:${batch.part ?? 0}`, batch]));
   let hasAnimatedMarks = false;
   const plans = next.batches.map(batch => {
+    const geometry = batchGeometry(batch);
+    if (!geometry) return () => batch;
+
     const layerID = next.layerRevisions?.[batch.layerIndex]?.layerID;
     const previousLayer = layerID === undefined ? batch.layerIndex : previousLayerIndices.get(layerID);
-    const previousBatch = previousLayer === undefined ? undefined : previousBatches.get(previousLayer);
-    const data = next.dataBatches?.find(({ layerIndex }) => layerIndex === batch.layerIndex);
+    const previousBatch = previousBatches.get(`${previousLayer}:${batch.part ?? 0}`);
+    const previousGeometry = previousBatch?.type === batch.type ? batchGeometry(previousBatch) : undefined;
+    const oldPositions = new Map<DatumID, { values: Float32Array; offset: number }>();
+    if (previousBatch && previousGeometry) {
+      const { values, stride } = previousGeometry;
+      for (let offset = 0; offset < values.length; offset += stride) {
+        const id = paintDatumID(previous, previousBatch, offset / stride);
+        if (id !== undefined) oldPositions.set(id, { values, offset });
+      }
+    }
+    const data = getChartDataBatch(next, batch);
     const x = layout?.axes.find(({ axis }) => axis.id === data?.xAxisID)
       ?? layout?.axes.find(({ axis }) => axis.orientation === "x");
     const y = layout?.axes.find(({ axis }) => axis.id === data?.yAxisID)
       ?? layout?.axes.find(({ axis }) => axis.orientation === "y");
-    const horizontal = y?.axis.scale === "categorical";
+    const bar = batch.type === "rectangle" && batch.hit !== "exact";
+    const horizontal = batch.type === "rectangle" && batch.hit ? batch.hit === "category-y" : y?.axis.scale === "categorical";
     const categoryAxis = horizontal ? y : x;
     const valueAxis = horizontal ? x : y;
-    const categoricalBars = batch.type === "rectangle" && categoryAxis?.axis.scale === "categorical";
+    const categoricalBars = bar && categoryAxis?.axis.scale === "categorical";
     const categoryOffset = horizontal ? 1 : 0;
     const valueOffset = horizontal ? 0 : 1;
-    const zero = batch.type === "rectangle" ? valueAxis?.geometryScale.normalize(0) : undefined;
+    const zero = bar ? valueAxis?.geometryScale.normalize(0) : undefined;
     const oldValueAxis = categoricalBars && valueAxis ? oldAxes.get(valueAxis.axis.id) : undefined;
     const easeExistingBars = oldValueAxis && valueAxis && sameChartAxis(oldValueAxis.axis, valueAxis.axis);
     const barTravel = categoricalBars && categoryAxis
@@ -339,7 +347,7 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
     const movingLineWindow = batch.type === "polyline" && oldX && x
       && x.axis.scale !== "categorical" && oldX.axis.scale === x.axis.scale
       && (navigating || (shift !== undefined && (shift !== 0 || previousBatch?.lineData !== undefined)));
-    const { key, stride, values: target } = batchGeometry(batch);
+    const { key, stride, values: target } = geometry;
     const from = target.slice();
     const values = target.slice();
     const frame = { ...batch, [key]: values };
@@ -349,7 +357,7 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
     for (let index = 0; index < target.length; index += stride) {
       const id = next.identities[batch.identityIndices[index / stride]];
       const known = id !== undefined ? oldPositions.get(id) : undefined;
-      if (known?.type === batch.type) {
+      if (known) {
         hasAnimatedMarks = true;
         anchor = known;
         anchorX = movingLineWindow && lineData ? oldX.scale.normalize(lineData[index]) ?? undefined : undefined;
@@ -372,7 +380,7 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
           from[index] = origin + offset;
         }
         if (yValue != null) from[index + 1] = oldY?.scale.normalize(yValue) ?? target[index + 1];
-      } else if (batch.type === "rectangle") {
+      } else if (bar) {
         const offset = index + valueOffset;
         from[offset] = barBaseline(target[offset], target[offset + 2], zero, horizontal);
         from[offset + 2] = 0;

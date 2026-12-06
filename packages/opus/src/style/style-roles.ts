@@ -11,6 +11,7 @@ export const styleRoles = {
   },
   field: {
     root: { class: "ui-field-control", manages: controlProperties },
+    editor: { class: "ui-temporal-input", manages: controlProperties },
   },
   "selection-panel": {
     root: { class: "ui-select-content", manages: [...surfaceProperties, "padding", "max-width", "max-height"] },
@@ -30,7 +31,7 @@ export const styleRoles = {
 } as const;
 
 export type StyleRole = keyof typeof styleRoles;
-export type ButtonLayout = "navigation" | "inline" | "neutral-icon" | "sidebar-toggle" | "status-bar" | "surface";
+export type ButtonLayout = "navigation" | "inline" | "neutral-icon" | "field-action" | "sidebar-toggle" | "status-bar" | "surface";
 export type StyleRoleSlot<Role extends StyleRole> = keyof typeof styleRoles[Role] & string;
 export type StyleRoleTarget = { [Role in StyleRole]: { readonly role: Role; readonly slot: StyleRoleSlot<Role> } }[StyleRole];
 
@@ -39,7 +40,7 @@ export const fieldLayoutClasses = {
   inset: "ui-inset-frame ui-input ui-input--with-slots",
   popup: "ui-popup-trigger",
   tags: "ui-tags-input ui-inset-frame",
-  temporal: "ui-temporal-input",
+  temporal: "ui-inset-frame ui-temporal-field",
 } as const;
 
 export const styleColorPairs = {

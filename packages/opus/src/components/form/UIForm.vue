@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="Input extends object = Record<string, unknown>, Output extends object = Input">
-import { FormRoot, type FormRootProps, type FormRootSlotProps, type FormState, type FormSubmitHandler } from "@sectile/vue/form";
+import { FormRoot, type FormCompositionDiagnostic, type FormRootProps, type FormRootSlotProps, type FormState, type FormSubmitHandler } from "@sectile/vue/form";
 import { useTemplateRef } from "vue";
 import { omitComponentListeners } from "../../component-events";
 import { createTransitionReporter, observeTransitionChange, type StateTransitionContext, type TransitionHandler } from "../../component-transitions";
@@ -15,6 +15,7 @@ const { layout = "vertical", submit, transition, ...formProps } = defineProps<Om
 const emit = defineEmits<{
   submit: [event: SubmitEvent];
   reset: [context: Record<string, never>];
+  diagnosticsChange: [diagnostics: readonly FormCompositionDiagnostic[]];
 }>();
 const submitValues: FormSubmitHandler<Output> = event => submit?.({ value: event.values, detail: { event } });
 const report = createTransitionReporter<Transitions>(() => transition);
@@ -33,7 +34,8 @@ defineSlots<{
 <template>
   <FormRoot v-bind="{ ...omitComponentListeners($attrs, 'onReset', 'onStateChange'), ...formProps }"
     ref="root" v-slot="state" class="ui-form" :data-layout="layout" :on-submit="submit ? submitValues : undefined"
-    @submit.capture.self="emit('submit', $event)" @reset="emit('reset', {})" @state-change="reportState">
+    @submit.capture.self="emit('submit', $event)" @reset="emit('reset', {})" @state-change="reportState"
+    @diagnostics-change="emit('diagnosticsChange', $event)">
     <slot v-bind="state" />
   </FormRoot>
 </template>
@@ -48,5 +50,11 @@ defineSlots<{
   max-inline-size: 100%;
   min-inline-size: 0;
   margin: 0;
+}
+
+.ui-form > :deep([data-scope="form"][data-part="configuration-message"]) {
+  color: var(--ui-color-danger);
+  font-size: var(--ui-font-size-body-sm);
+  overflow-wrap: anywhere;
 }
 </style>

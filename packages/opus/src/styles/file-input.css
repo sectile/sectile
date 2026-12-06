@@ -1,8 +1,12 @@
 .ui-file-input {
+  --ui-file-input-width: 22rem;
+
   position: relative;
   display: grid;
   inline-size: 100%;
   min-inline-size: 0;
+  contain: inline-size;
+  contain-intrinsic-inline-size: var(--ui-file-input-width);
 }
 
 .ui-file-input > .ui-file-input__hint,
@@ -11,7 +15,7 @@
 }
 
 .ui-file-input[data-inline-file] {
-  inline-size: 22rem;
+  inline-size: var(--ui-file-input-width);
   max-inline-size: 100%;
 }
 

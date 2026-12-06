@@ -1,10 +1,34 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createChartController } from "@sectile/chart/controller";
 import { effectScope, shallowRef } from "vue";
 import { useOverlayLayoutMotion } from "../dist/components/catalog/overlay-layout-motion.js";
-import { placeChartTooltipHorizontally, useChartTooltipHoverKey } from "../dist/components/chart/chart-tooltip.js";
+import { createSharedChartTooltip, placeChartTooltipHorizontally, resolveChartTooltip, useChartTooltipHoverKey } from "../dist/components/chart/chart-tooltip.js";
 
 const bounds = { start: 8, end: 392, gap: 8 };
+
+test("stacked tooltips show the signed contribution instead of the projected stack endpoint", t => {
+  const controller = createChartController({ definition: {
+    coordinate: { kind: "cartesian", axes: [
+      { id: "x", orientation: "x", scale: "categorical", field: "category" },
+      { id: "y", orientation: "y", scale: "linear", field: "amount" },
+    ] },
+    layers: [
+      { id: "base", kind: "bar", label: "Base", xAxis: "x", yAxis: "y", placement: { stack: "net" },
+        data: [{ id: "base-a", category: "A", amount: 30 }, { id: "base-b", category: "B", amount: -20 }] },
+      { id: "extra", kind: "bar", label: "Extra", xAxis: "x", yAxis: "y", placement: { stack: "net" },
+        data: [{ id: "extra-a", category: "A", amount: 12 }, { id: "extra-b", category: "B", amount: -5 }] },
+    ],
+  } });
+  t.after(() => controller.dispose());
+  const result = controller.project({ viewport: { width: 400, height: 260 } });
+  assert.ok(result.ok);
+  const scope = { controller, projection: result.value, definition: controller.getDefinition() };
+  assert.equal(resolveChartTooltip(scope, "extra-a").datum.value, 12);
+  assert.equal(resolveChartTooltip(scope, "extra-b").datum.value, -5);
+  const shared = createSharedChartTooltip(scope);
+  assert.deepEqual(shared.byId.get("extra-b").datum.items.map(({ value }) => value), [-20, -5]);
+});
 
 test("a chart tooltip keeps its side as its content changes near the canvas edge", () => {
   const wide = placeChartTooltipHorizontally(300, 100, bounds, "right");

@@ -115,7 +115,7 @@ function focusFromFrame(event: MouseEvent) {
       <slot name="leading"><UIItemIcon :icon="icon" /></slot>
     </div>
     <TextField ref="control" v-bind="inputBindings($attrs)" class="ui-input__control" @input="syncText" @change="syncText" />
-    <UIClearButton v-if="canClear" :label="clearLabel" v-bind="clearHandlers" />
+    <UIClearButton v-if="clearable" :visible="canClear" :label="clearLabel" v-bind="clearHandlers" />
     <div v-if="$slots.trailing" class="ui-input__slot ui-input__slot--trailing"><slot name="trailing" /></div>
   </div>
   <TextField
