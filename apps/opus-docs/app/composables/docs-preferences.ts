@@ -1,4 +1,5 @@
 import { providePreferences, type PreferenceDefinition, type PreferenceStorage } from "@connextable/ui";
+import { computed, ref } from "vue";
 
 const sidebarPreference = {
   key: "sidebar-collapsed",
@@ -33,6 +34,17 @@ export function useDocsPreferences(path: string) {
     },
   };
   const preferences = providePreferences({ namespace: "connextable-ui-docs", storage });
-  const { value: sidebarCollapsed } = preferences.usePreference<boolean>(sidebarPreference);
+  const { value: savedSidebarCollapsed } = preferences.usePreference(sidebarPreference);
+  // Prerendered pages hydrate with the sidebar state used to generate their portal markup.
+  const initialSidebarCollapsed = useState("docs-sidebar-collapsed", () => savedSidebarCollapsed.value);
+  const useSavedSidebar = ref(false);
+  onNuxtReady(() => { useSavedSidebar.value = true; });
+  const sidebarCollapsed = computed({
+    get: () => useSavedSidebar.value ? savedSidebarCollapsed.value : initialSidebarCollapsed.value,
+    set(value) {
+      savedSidebarCollapsed.value = value;
+      useSavedSidebar.value = true;
+    },
+  });
   return { sidebarCollapsed };
 }

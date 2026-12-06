@@ -88,7 +88,8 @@ watch(navigation, (element, _, onCleanup) => {
   onCleanup(() => observer.disconnect());
 }, { flush: "post" });
 
-watch([currentDestination, () => navigationScroll.value?.state.height], ([item, height]) => {
+// Compare the destination and viewport height even when scrolling replaces the state snapshot.
+watch([() => currentDestination.value, () => navigationScroll.value?.state.height], ([item, height]) => {
   if (item && height) navigationScroll.value?.scrollToElement(item, { axis: "vertical" });
 }, { flush: "post" });
 

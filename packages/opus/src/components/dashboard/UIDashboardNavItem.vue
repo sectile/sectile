@@ -237,8 +237,6 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
   place-items: center;
   inline-size: var(--ui-dashboard-nav-media-size);
   aspect-ratio: 1;
-  overflow: hidden;
-  border-radius: var(--ui-radius-sm);
   color: var(--ui-color-text-muted);
   transition: color var(--ui-motion-fast) var(--ui-ease-out);
 }
@@ -255,6 +253,7 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
   display: block;
   inline-size: 100%;
   block-size: 100%;
+  border-radius: var(--ui-radius-sm);
   object-fit: cover;
 }
 
