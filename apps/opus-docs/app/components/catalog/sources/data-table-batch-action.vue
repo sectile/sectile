@@ -1,15 +1,14 @@
-<script lang="ts">
-export const initialRows = ["오류 추적", "검색 리뉴얼", "분석 이벤트", "접근성 점검"].map((name, index) => ({
-  id: String(index + 1), kind: "leaf" as const, cells: { select: null, name },
-}));
-</script>
-
 <script setup lang="ts">
 import { computed, watch } from "vue";
 import { Archive } from "@lucide/vue";
 import { defineComponentHandlers, createDataTableComponents, useDataTable } from "@connextable/ui";
 
 const removedIDs = defineModel<readonly string[]>("removedIDs", { default: () => [] });
+const selectedCount = defineModel<number>("selectedCount", { default: 0 });
+
+const initialRows = ["오류 추적", "검색 리뉴얼", "분석 이벤트", "접근성 점검"].map((name, index) => ({
+  id: String(index + 1), kind: "leaf" as const, cells: { select: null, name },
+}));
 
 const rows = computed(() => initialRows.filter(row => !removedIDs.value.includes(row.id)));
 
@@ -33,6 +32,8 @@ const selected = computed(() => {
     ? !selection.excludedRowIDs.includes(row.id)
     : selection.rowIDs.includes(row.id));
 });
+
+watch(() => selected.value.length, count => { selectedCount.value = count; });
 
 const archiveHandlers = defineComponentHandlers("Button", {
   click() {

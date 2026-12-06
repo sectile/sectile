@@ -2,14 +2,14 @@
 import { ref } from "vue";
 import Example from "../sources/data-table-selection.vue";
 
-const selected = ref(false);
+const selectedCount = ref(0);
 </script>
 
 <template>
   <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
-    <Example v-model:selected="selected" />
+    <Example v-model:selected-count="selectedCount" />
     <template #footer>
-      <output>{{ selected ? '선택된 행이 있습니다.' : '선택된 행이 없습니다.' }}</output>
+      <output aria-live="polite">{{ selectedCount }}개 선택</output>
     </template>
   </PlaygroundExample>
 </template>

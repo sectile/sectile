@@ -1,15 +1,20 @@
 <script setup lang="ts">
 import { createDataTableComponents, useDataTable } from "@connextable/ui";
 
-const selected = defineModel<boolean>("selected", { default: false });
+const selectedCount = defineModel<number>("selectedCount", { default: 0 });
 
 const users = [
   { kind: "leaf", id: "1", cells: { selected: null, name: "민지", team: "디자인" } },
   { kind: "leaf", id: "2", cells: { selected: null, name: "서준", team: "개발" } },
+  { kind: "leaf", id: "3", cells: { selected: null, name: "지우", team: "운영" } },
 ] as const;
 
 const table = useDataTable({
-  onRowSelectionChange: (value) => { selected.value = value.kind === "all-matching" || value.rowIDs.length > 0; },
+  onRowSelectionChange(selection) {
+    selectedCount.value = selection.kind === "all-matching"
+      ? users.length - selection.excludedRowIDs.length
+      : selection.rowIDs.length;
+  },
   source: (request) => ({
     ...request,
     rows: users,
