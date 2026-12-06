@@ -330,7 +330,8 @@
 
   :where(.ui-chart-tooltip) {
     position: absolute;
-    z-index: 2;
+    /* Keep chart details readable over the plot controls. */
+    z-index: 4;
     inset: 0 auto auto 0;
     width: 0;
     height: 0;
