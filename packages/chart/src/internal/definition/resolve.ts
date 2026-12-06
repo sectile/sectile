@@ -1,7 +1,9 @@
 import {
   type ChartAxisValue,
+  type ChartAxisDomain,
   type ChartBarPlacement,
   type ChartLayerDefinition,
+  type ChartWaterfallRole,
   type NormalizedChartAxisDefinition,
   type NormalizedChartCoordinateDefinition,
   tryNormalizeChartCoordinate,
@@ -30,6 +32,9 @@ interface PendingDatum<ID extends StableID> {
   readonly innerRadius?: number;
   readonly outerRadius?: number;
   readonly end?: number;
+  readonly start?: number;
+  readonly role?: ChartWaterfallRole;
+  readonly delta?: number;
 }
 
 interface PendingLayer<ID extends StableID> {
@@ -288,6 +293,54 @@ function collectLayer<ID extends StableID>(
     }
     return chartOK(Object.freeze(output));
   }
+  if (kind === 'waterfall') {
+    if (xAxis.scale !== 'categorical' || yAxis.scale !== 'linear') {
+      return invalidDefinition('Waterfalls require a categorical X axis and a linear Y axis.');
+    }
+    const { getCategory, getRole, getDelta, openingValue } = layer;
+    if (typeof openingValue !== 'number' || !Number.isFinite(openingValue)) return invalidDefinition('Waterfall opening value must be finite.');
+    const readCategory = getCategory ?? xAxis.getValue;
+    const categorySource = { ...(readCategory === undefined ? { field: xAxis.field ?? 'category' } : { getValue: readCategory }),
+      canonicalField: 'x', kind: 'categorical' } as const;
+    const roleSource = { ...(getRole === undefined ? { field: 'role' } : { getValue: getRole }), canonicalField: 'value', kind: 'categorical' } as const;
+    const deltaSource = { ...(getDelta === undefined ? { field: 'delta' } : { getValue: getDelta }), canonicalField: 'value', kind: 'numeric' } as const;
+    const seen = new Set<ChartAxisValue>();
+    let priorSlot = -1;
+    let balance = openingValue;
+    for (let index = 0; index < size; index += 1) {
+      const datum = data[index];
+      const id = tryResolveChartIdentity(datum, getId, maxIDCodeUnits);
+      if (!id.ok) return id;
+      const category = tryResolveChartValue(datum, categorySource);
+      if (!category.ok) return category;
+      if (seen.has(category.value)) return invalidDefinition('A waterfall requires one datum per category.');
+      seen.add(category.value);
+      if (xAxis.domain !== 'auto') {
+        const slot = categorySlot(category.value, xAxis);
+        if (slot === null || slot <= priorSlot) return invalidDefinition('Waterfall category order must follow its declared X axis.');
+        priorSlot = slot;
+      }
+      const resolvedRole = tryResolveChartValue(datum, roleSource);
+      if (!resolvedRole.ok) return resolvedRole;
+      const role = resolvedRole.value;
+      if (role !== 'change' && role !== 'subtotal' && role !== 'total') return invalidDefinition('Waterfall role must be change, subtotal, or total.');
+      const start = role === 'change' ? balance : 0;
+      let delta: number | undefined;
+      if (role === 'change') {
+        const resolved = tryResolveChartValue(datum, deltaSource);
+        if (!resolved.ok) return resolved;
+        delta = resolved.value as number;
+        balance += delta;
+        if (!Number.isFinite(balance)) return invalidDefinition('Waterfall balances must be finite.');
+      }
+      observe(xValues, category.value);
+      observe(yValues, start);
+      observe(yValues, balance);
+      output.push(Object.freeze({ id: id.value, x: category.value, y: balance, start, end: balance, role,
+        ...(delta === undefined ? {} : { delta }) }));
+    }
+    return chartOK(Object.freeze(output));
+  }
   const { getX, getY } = layer;
   let valueSource;
   if (kind === 'heatmap') {
@@ -334,6 +387,11 @@ function datumColumns<ID extends StableID>(layer: PendingLayer<ID>, axes: Readon
     kind, x: axisColumn(layer.definition.xAxis, 'x'), y: axisColumn(layer.definition.yAxis, 'y'),
     ...(kind === 'heatmap' ? { value: Float64Array.from(datums, (datum) => datum.value as number) } : {}),
     ...(kind === 'interval' ? { end: Float64Array.from(datums, (datum) => datum.end as number) } : {}),
+    ...(kind === 'waterfall' ? {
+      start: Float64Array.from(datums, (datum) => datum.start as number),
+      role: datums.map((datum) => datum.role as ChartWaterfallRole),
+      delta: Float64Array.from(datums, (datum) => datum.delta ?? 0),
+    } : {}),
     ...(kind === 'bar' ? { valueAxis: layer.definition.orientation === 'horizontal' ? 'x' : 'y' } : {}),
   };
 }
@@ -376,6 +434,7 @@ function compileLayer<ID extends StableID>(
   if (xAxis === undefined || yAxis === undefined) return invalidDefinition('Resolved Chart axes are missing.');
   if (definition.kind === 'bar') return compileBar(pending, xAxis, yAxis, barPlan);
   if (definition.kind === 'interval') return compileCategoricalRanges(pending, yAxis, false, (datum) => [datum.x as number, datum.end as number]);
+  if (definition.kind === 'waterfall') return compileCategoricalRanges(pending, xAxis, true, (datum) => [datum.start as number, datum.end as number]);
   if (definition.kind === 'heatmap') return compileHeatmap(pending, xAxis, yAxis);
   const data = pending.datums.map((datum) => Object.freeze({
     id: datum.id,
@@ -545,12 +604,12 @@ function geometryValue<ID extends StableID>(value: ChartAxisValue, axis: Resolve
   return slot === null ? null : slot + 0.5;
 }
 
-function categorySlot<ID extends StableID>(value: ChartAxisValue, axis: ResolvedChartAxis<ID>): number | null {
-  if (axis.domain.kind !== 'categorical') return null;
-  let slots = categoricalSlots.get(axis);
+function categorySlot(value: ChartAxisValue, axis: { readonly domain: ChartAxisDomain }): number | null {
+  if (axis.domain === 'auto' || axis.domain.kind !== 'categorical') return null;
+  let slots = categoricalSlots.get(axis.domain);
   if (slots === undefined) {
     slots = new Map(axis.domain.values.map((category, index) => [category, index]));
-    categoricalSlots.set(axis, slots);
+    categoricalSlots.set(axis.domain, slots);
   }
   return slots.get(value) ?? null;
 }

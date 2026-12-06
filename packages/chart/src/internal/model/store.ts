@@ -43,6 +43,9 @@ export interface ChartDatumColumns {
   readonly value?: Float64Array;
   readonly valueAxis?: 'x' | 'y';
   readonly end?: Float64Array;
+  readonly start?: Float64Array;
+  readonly role?: readonly NonNullable<ChartDatumInfo['role']>[];
+  readonly delta?: Float64Array;
 }
 
 export interface ChartLayerDatumSemantics {
@@ -53,7 +56,10 @@ export interface ChartLayerDatumSemantics {
 export function reconcileChartDatumColumns(columns: ChartDatumColumns, previous?: ChartLayerDatumSemantics): ChartLayerDatumSemantics {
   const before = previous?.columns;
   if (before?.kind === columns.kind && before.valueAxis === columns.valueAxis && sameColumn(before.x, columns.x)
-    && sameColumn(before.y, columns.y) && sameColumn(before.value, columns.value) && sameColumn(before.end, columns.end)) return previous as ChartLayerDatumSemantics;
+    && sameColumn(before.y, columns.y) && sameColumn(before.value, columns.value) && sameColumn(before.end, columns.end)
+    && sameColumn(before.start, columns.start) && sameColumn(before.role, columns.role) && sameColumn(before.delta, columns.delta)) {
+    return previous as ChartLayerDatumSemantics;
+  }
   return { columns, revision: previous === undefined ? 0 : previous.revision + 1 };
 }
 

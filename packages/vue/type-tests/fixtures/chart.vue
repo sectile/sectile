@@ -23,6 +23,7 @@ import {
   ChartScatter,
   ChartTicks,
   ChartViewControls,
+  ChartWaterfall,
   ChartXAxis,
   ChartYAxis,
   ChartZoomControl,
@@ -39,6 +40,7 @@ const accounts = sales.map((datum) => ({ ...datum, id: datum.id + 20 }));
 const accountMonths = accounts.map((datum, index) => ({ id: datum.id, month: `Month ${index + 1}`, revenue: datum.revenue }));
 const groupedMonths = accountMonths.map((datum) => ({ ...datum, id: datum.id + 100 }));
 const deployments = [{ id: 'canary', start: new Date(0), end: 3_600_000, lane: 'Deployment' }];
+const balances = [{ id: 'change', month: 'Month 1', role: 'change', delta: -15 }, { id: 'total', month: 'Month 2', role: 'total' }] as const;
 const density = sales.map((datum) => ({ ...datum, id: datum.id + 30, value: datum.revenue }));
 const shares = [
   { id: 101, label: 'Enterprise', value: 72 },
@@ -99,6 +101,7 @@ const view = ref<ChartViewState<ID> | null>(null);
       <ChartYAxis id="revenue" field="revenue" />
       <ChartBar id="accounts" :data="accountMonths" x-axis="account-month" y-axis="revenue" :placement="{ stack: 'total' }" />
       <ChartBar id="grouped-accounts" :data="groupedMonths" x-axis="account-month" y-axis="revenue" placement="grouped" />
+      <ChartWaterfall id="balances" :data="balances" x-axis="account-month" y-axis="revenue" :opening-value="100" />
     </ChartCartesian>
     <ChartPlot><ChartRenderer /></ChartPlot>
   </ChartRoot>

@@ -18,6 +18,7 @@ import type {
   ChartHeatmapReduction,
   ChartLayerDefinition,
   ChartTemporalValue,
+  ChartWaterfallRole,
   ChartViewState,
 } from '@sectile/chart/contract';
 import type { ChartDefinition, ChartDefinitionState, ResolvedChartLayer } from '@sectile/chart/definition';
@@ -821,6 +822,14 @@ export interface ChartIntervalProps<Datum = unknown, ID extends StableID = Stabl
   readonly getLane?: ChartAccessor<Datum, ChartCategory>;
 }
 
+export interface ChartWaterfallProps<Datum = unknown, ID extends StableID = StableID>
+  extends Omit<ChartCartesianLayerProps<Datum, ID>, 'getX' | 'getY'> {
+  readonly openingValue: number;
+  readonly getCategory?: ChartAccessor<Datum, ChartCategory>;
+  readonly getRole?: ChartAccessor<Datum, ChartWaterfallRole>;
+  readonly getDelta?: ChartAccessor<Datum, number>;
+}
+
 export interface ChartHeatmapProps<Datum = unknown, ID extends StableID = StableID> extends ChartCartesianLayerProps<Datum, ID> {
   readonly getValue?: ChartAccessor<Datum, number>;
   readonly valueField?: string;
@@ -862,6 +871,12 @@ export interface ChartBarComponent {
 export interface ChartIntervalComponent {
   new <Datum = unknown, ID extends StableID = StableID>(props: ChartSemanticPublicProps<ChartIntervalProps<Datum, ID>>): {
     $props: ChartIntervalProps<Datum, ID>;
+  };
+}
+
+export interface ChartWaterfallComponent {
+  new <Datum = unknown, ID extends StableID = StableID>(props: ChartSemanticPublicProps<ChartWaterfallProps<Datum, ID>>): {
+    $props: ChartWaterfallProps<Datum, ID>;
   };
 }
 
@@ -926,6 +941,12 @@ export const ChartInterval = layerComponent('interval', {
   getEnd: { type: Function as PropType<ChartIntervalProps['getEnd']>, default: undefined },
   getLane: { type: Function as PropType<ChartIntervalProps['getLane']>, default: undefined },
 }) as unknown as ChartIntervalComponent;
+export const ChartWaterfall = layerComponent('waterfall', {
+  openingValue: { type: Number, required: true },
+  getCategory: { type: Function as PropType<ChartWaterfallProps['getCategory']>, default: undefined },
+  getRole: { type: Function as PropType<ChartWaterfallProps['getRole']>, default: undefined },
+  getDelta: { type: Function as PropType<ChartWaterfallProps['getDelta']>, default: undefined },
+}) as unknown as ChartWaterfallComponent;
 export const ChartHeatmap = layerComponent('heatmap', {
   getValue: { type: Function as PropType<ChartAccessor<unknown, number>>, default: undefined },
   valueField: { type: String, default: undefined },
@@ -952,6 +973,7 @@ function layerDefinition(props: Record<string, unknown>, kind: ChartLayerDefinit
     xAxis: props['xAxis'], yAxis: props['yAxis'], getX: props['getX'], getY: props['getY'],
     projection: props['projection'], orientation: props['orientation'], placement: props['placement'], getValue: props['getValue'],
     getStart: props['getStart'], getEnd: props['getEnd'], getLane: props['getLane'],
+    openingValue: props['openingValue'], getCategory: props['getCategory'], getRole: props['getRole'], getDelta: props['getDelta'],
     valueField: props['valueField'], getLabel: props['getLabel'], labelField: props['labelField'],
     innerRadius: props['innerRadius'], outerRadius: props['outerRadius'],
   });
@@ -1199,6 +1221,7 @@ export interface ChartComponents<ID extends StableID = StableID> {
   readonly Bar: typeof ChartBar;
   readonly Bars: typeof ChartBars;
   readonly Interval: typeof ChartInterval;
+  readonly Waterfall: typeof ChartWaterfall;
   readonly Heatmap: typeof ChartHeatmap;
   readonly Pie: typeof ChartPie;
   readonly Donut: typeof ChartDonut;
@@ -1239,6 +1262,7 @@ export function createChartComponents<ID extends StableID>(controller: ChartCont
     Bar: ChartBar,
     Bars: ChartBars,
     Interval: ChartInterval,
+    Waterfall: ChartWaterfall,
     Heatmap: ChartHeatmap,
     Pie: ChartPie,
     Donut: ChartDonut,

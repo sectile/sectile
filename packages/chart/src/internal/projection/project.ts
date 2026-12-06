@@ -720,8 +720,9 @@ function projectDefinitionLayer<ID extends StableID>(
   const selected = visible.indices;
   let batch: ChartResult<ChartProjectionBatch>;
   const interval = semantics.kind === 'interval';
-  const rectangle = semantics.kind === 'bar' || interval;
-  const clip = (semantics.barPlacement !== undefined || interval) && selected.some((index) =>
+  const waterfall = semantics.kind === 'waterfall';
+  const rectangle = semantics.kind === 'bar' || interval || waterfall;
+  const clip = (semantics.barPlacement !== undefined || interval || waterfall) && selected.some((index) =>
     rectangleExceedsBounds(layer, index, cartesianBounds) || (interval && readPackedLayerValue(layer.owner, index, 0) === readPackedLayerValue(layer.owner, index, 2)))
     ? cartesianBounds : undefined;
   if (semantics.kind === 'scatter') batch = projectPoints(layer, layerIndex, selected, xScale, yScale, transform);

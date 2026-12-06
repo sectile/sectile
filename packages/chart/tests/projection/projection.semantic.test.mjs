@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createChartDefinition, replaceChartDefinition } from '../../.verification-dist/definition.js';
+import { getChartDatumInfo } from '../../.verification-dist/model.js';
 import {
   cloneChartProjection,
   createChartProjection,
@@ -78,6 +79,37 @@ test('temporal intervals retain a crossing range, overlap order and one-pixel mi
       { ...definition.layers[0].data[0], end },
     ] }] }));
   }
+});
+
+test('waterfalls compute signed prefix balances and retain them in a narrowed viewport', () => {
+  const data = [{ id: 'down', category: 'A', role: 'change', delta: -15 }, { id: 'up', category: 'B', role: 'change', delta: 5 },
+    { id: 'total', category: 'C', role: 'total' }, { id: 'zero', category: 'D', role: 'change', delta: 0 }];
+  const definition = { coordinate: { kind: 'cartesian', axes: [
+    { id: 'x', orientation: 'x', scale: 'categorical', domain: { kind: 'categorical', values: ['A', 'B', 'C', 'D'] } },
+    { id: 'y', orientation: 'y', scale: 'linear' },
+  ] }, layers: [{ id: 'balance', kind: 'waterfall', xAxis: 'x', yAxis: 'y', openingValue: 100, data }] };
+  const source = createChartDefinition(definition);
+  const ranges = ({ model }) => model.toModel().layers[0].data.map(({ y1, y2 }) => [y1, y2]);
+  assert.deepEqual(ranges(source), [[100, 85], [85, 90], [0, 90], [90, 90]]);
+  assert.deepEqual(source.axes[1].domain, { kind: 'numeric', minimum: 0, maximum: 100 });
+  assert.deepEqual(getChartDatumInfo(source.model, 'down'), { id: 'down', layerID: 'balance', kind: 'waterfall', x: 'A', y: 85,
+    start: 100, end: 85, role: 'change', balance: 85, delta: -15 });
+  const view = createChartAxisViewState(source.axes, [{ axisID: 'x', initial: { kind: 'categorical', start: 1, end: 3 } }]);
+  const frame = createChartProjection(source, { viewport: { width: 400, height: 240 }, view });
+  const visible = frame.batches[0];
+  const at = visible.representatives.findIndex(({ id }) => id === 'up') * 4;
+  const [x, y, width, height] = visible.rectangles.subarray(at, at + 4);
+  assert.equal(hitTestChartProjection(frame, { x: x + width / 2, y: y + height / 2 })[0].id, 'up');
+  assert.ok(Math.abs(frame.layout.axes[1].scale.invert(y) - 90) < 0.0001);
+  const update = (rows) => replaceChartDefinition(source, { ...definition, layers: [{ ...definition.layers[0], data: rows }] });
+  const changed = update([{ ...data[0], delta: -35 }, ...data.slice(1)]);
+  assert.deepEqual(ranges(changed), [[100, 65], [65, 70], [0, 70], [70, 70]]);
+  const subtotal = update([data[0], data[1], { ...data[2], role: 'subtotal' }, data[3]]);
+  assert.deepEqual(ranges(subtotal), ranges(source));
+  assert.equal(getChartDatumInfo(subtotal.model, 'total').role, 'subtotal');
+  assert.throws(() => update([data[1], data[0]]), /order/u);
+  assert.throws(() => update([data[0], { ...data[0], id: 'duplicate' }]), /one datum/u);
+  assert.throws(() => update(data.slice(0, 2).map((row) => ({ ...row, delta: Number.MAX_VALUE }))), /finite/u);
 });
 
 function projectionTypedArrays(projection) {

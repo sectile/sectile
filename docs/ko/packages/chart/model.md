@@ -42,6 +42,8 @@ const definition = {
 
 타임라인은 시간 X축과 범주 Y축을 연결한 `interval` 레이어로 그립니다. 데이터에는 `id`, `start`, `end`, `lane`을 넣거나 `getStart`, `getEnd`, `getLane`을 전달하세요. 시작과 끝이 같은 이벤트는 1픽셀 너비의 이정표로 그립니다. Vue에서는 `ChartInterval`을 사용합니다.
 
+잔액의 증감을 보려면 `waterfall` 레이어나 Vue의 `ChartWaterfall`을 쓰세요. `openingValue`를 지정하고 행을 범주 순서대로 나열합니다. `change` 행에는 부호가 있는 `delta`를 넣고, `subtotal`과 `total` 행은 그 시점의 잔액을 0부터 그립니다. 중간 범주로 이동해도 앞선 행의 증감이 잔액에 반영됩니다.
+
 화면에 그리는 데이터마다 문자열 또는 안전한 정수 ID가 필요합니다. 객체에 `id` 필드가 있으면 Sectile이 자동으로 사용합니다. 같은 실제 항목을 나타내는 동안 ID를 바꾸지 않으면 데이터를 새로 받아도 선택과 가리키기 상태를 유지할 수 있습니다.
 
 필요한 값이 객체 안쪽에 있거나 계산해야 할 때만 `getId`, `getX`, `getY` 같은 함수를 전달합니다.

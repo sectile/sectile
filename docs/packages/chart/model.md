@@ -80,6 +80,8 @@ Use `side: 'right'` on a secondary Y axis when series share an X axis and use di
 
 Use an `interval` layer with a temporal X axis and a categorical Y axis for a timeline. Each record supplies `id`, `start`, `end`, and `lane`, or you can supply `getStart`, `getEnd`, and `getLane` accessors. A record with matching start and end is a one-pixel milestone. In Vue, declare the same layer with `ChartInterval`.
 
+Use a `waterfall` layer or Vue `ChartWaterfall` to show how a balance changes. Supply `openingValue` and list the records in category order. Each `change` row supplies a signed `delta`. A `subtotal` or `total` row draws the running balance from zero. Panning into the middle of the chart preserves balances from the earlier rows.
+
 ## Replace the array when data changes
 
 Sectile watches the array reference, not every property on every record. Replace the array when a request or subscription returns new values.
