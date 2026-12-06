@@ -12,6 +12,7 @@ import type {
   ChartAxisInputValue,
   ChartAxisViewUpdateMode,
   ChartAxisViewWindow,
+  ChartBarPlacement,
   ChartHeatmapReduction,
   ChartLayerDefinition,
   ChartViewState,
@@ -803,6 +804,7 @@ export interface ChartScatterProps<Datum = unknown, ID extends StableID = Stable
 
 export interface ChartBarProps<Datum = unknown, ID extends StableID = StableID> extends ChartCartesianLayerProps<Datum, ID> {
   readonly orientation?: 'vertical' | 'horizontal';
+  readonly placement?: ChartBarPlacement;
 }
 
 export interface ChartHeatmapProps<Datum = unknown, ID extends StableID = StableID> extends ChartCartesianLayerProps<Datum, ID> {
@@ -896,6 +898,7 @@ export const ChartScatter = layerComponent('scatter', {
 }) as unknown as ChartScatterComponent;
 export const ChartBar = layerComponent('bar', {
   orientation: { type: String as PropType<'vertical' | 'horizontal'>, default: 'vertical' },
+  placement: { type: Object as PropType<ChartBarPlacement>, default: undefined },
 }) as unknown as ChartBarComponent;
 export const ChartBars = ChartBar;
 export const ChartHeatmap = layerComponent('heatmap', {
@@ -922,7 +925,7 @@ function layerDefinition(props: Record<string, unknown>, kind: ChartLayerDefinit
   return defined({
     kind, id: props['id'], data: props['data'], getId: props['getId'], label: props['label'],
     xAxis: props['xAxis'], yAxis: props['yAxis'], getX: props['getX'], getY: props['getY'],
-    projection: props['projection'], orientation: props['orientation'], getValue: props['getValue'],
+    projection: props['projection'], orientation: props['orientation'], placement: props['placement'], getValue: props['getValue'],
     valueField: props['valueField'], getLabel: props['getLabel'], labelField: props['labelField'],
     innerRadius: props['innerRadius'], outerRadius: props['outerRadius'],
   });

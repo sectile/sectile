@@ -718,11 +718,14 @@ function projectDefinitionLayer<ID extends StableID>(
   if (visible.overflow) return exactCeiling(semantics.id, visible.visibleDatums, quota);
   const selected = visible.indices;
   let batch: ChartResult<ChartProjectionBatch>;
+  const clip = semantics.barPlacement !== undefined && selected.some((index) => rectangleExceedsBounds(layer, index, cartesianBounds))
+    ? cartesianBounds : undefined;
   if (semantics.kind === 'scatter') batch = projectPoints(layer, layerIndex, selected, xScale, yScale, transform);
-  else if (semantics.kind === 'bar') batch = projectRectangles(layer, layerIndex, selected, xScale, yScale, transform);
+  else if (semantics.kind === 'bar') batch = projectRectangles(layer, layerIndex, selected, xScale, yScale, transform, clip);
   else batch = projectDefinitionCells(layer, semantics, layerIndex, selected, xScale, yScale, transform);
   if (!batch.ok) return batch;
-  const exact = createExactProjectionBatch(model, layer, semantics, batch.value, revision);
+  const exact = clip === undefined ? createExactProjectionBatch(model, layer, semantics, batch.value, revision)
+    : { batch: decorateExactBatch(model, batch.value, revision, selected), dataBatch: null };
   return chartOK({ batch: exact.batch, dataBatch: exact.dataBatch, representedDatums: selected.length, emittedPrimitives: selected.length, aggregateRepresentatives: 0, visitedIndexNodes: visible.visitedNodes, revision });
 }
 
@@ -1368,15 +1371,20 @@ function projectPolyline<ID extends StableID>(
 function projectRectangles<ID extends StableID>(
   layer: PackedChartLayer<ID>, layerIndex: number, selected: Uint32Array,
   xScale: ChartScale<number>, yScale: ChartScale<number>, transform: ChartViewTransform,
+  clip?: PackedSelectionBounds,
 ): ChartResult<ChartRectangleBatch> {
   const rectangles = new Float32Array(selected.length * CHART_RECTANGLE_STRIDE);
   const identities = new Uint32Array(selected.length);
+  const projectX = (value: number): number | null => projectedAxis(clip === undefined ? value
+    : Math.max(clip.minimumX, Math.min(clip.maximumX, value)), xScale, transform.xScale, transform.xOffset);
+  const projectY = (value: number): number | null => projectedAxis(clip === undefined ? value
+    : Math.max(clip.minimumY, Math.min(clip.maximumY, value)), yScale, transform.yScale, transform.yOffset);
   for (let output = 0; output < selected.length; output += 1) {
     const source = selected[output] as number;
-    const x1 = projectedAxis(readPackedLayerValue(layer.owner, source, 0), xScale, transform.xScale, transform.xOffset);
-    const y1 = projectedAxis(readPackedLayerValue(layer.owner, source, 1), yScale, transform.yScale, transform.yOffset);
-    const x2 = projectedAxis(readPackedLayerValue(layer.owner, source, 2), xScale, transform.xScale, transform.xOffset);
-    const y2 = projectedAxis(readPackedLayerValue(layer.owner, source, 3), yScale, transform.yScale, transform.yOffset);
+    const x1 = projectX(readPackedLayerValue(layer.owner, source, 0));
+    const y1 = projectY(readPackedLayerValue(layer.owner, source, 1));
+    const x2 = projectX(readPackedLayerValue(layer.owner, source, 2));
+    const y2 = projectY(readPackedLayerValue(layer.owner, source, 3));
     if (x1 === null || y1 === null || x2 === null || y2 === null) return invalidProjection('Rectangle cannot be represented by the selected scales.');
     const target = output * 4;
     rectangles[target] = Math.min(x1, x2); rectangles[target + 1] = Math.min(y1, y2);
@@ -1385,6 +1393,15 @@ function projectRectangles<ID extends StableID>(
     identities[output] = layer.identityOffset + (layer.identityIndices[source] as number);
   }
   return chartOK({ type: 'rectangle', layerIndex, rectangles, identityIndices: identities });
+}
+
+function rectangleExceedsBounds(layer: PackedChartLayer, source: number, bounds: PackedSelectionBounds): boolean {
+  const x1 = readPackedLayerValue(layer.owner, source, 0);
+  const y1 = readPackedLayerValue(layer.owner, source, 1);
+  const x2 = readPackedLayerValue(layer.owner, source, 2);
+  const y2 = readPackedLayerValue(layer.owner, source, 3);
+  return Math.min(x1, x2) < bounds.minimumX || Math.max(x1, x2) > bounds.maximumX
+    || Math.min(y1, y2) < bounds.minimumY || Math.max(y1, y2) > bounds.maximumY;
 }
 
 function projectCells<ID extends StableID>(

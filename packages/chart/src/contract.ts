@@ -132,7 +132,10 @@ export interface ChartBarLayerDefinition<Datum = unknown, ID extends StableID = 
   extends ChartCartesianLayerDefinitionBase<Datum, ID> {
   readonly kind: 'bar';
   readonly orientation?: 'vertical' | 'horizontal';
+  readonly placement?: ChartBarPlacement;
 }
+
+export type ChartBarPlacement = { readonly stack: StableID };
 
 export type ChartHeatmapReduction = 'sum' | 'mean' | 'minimum' | 'maximum';
 

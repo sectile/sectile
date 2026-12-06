@@ -19,6 +19,7 @@ import { chartFail, chartOK } from '../result.js';
 import type { ChartDefinition, ChartDefinitionState, ResolvedChartLayer } from './contracts.js';
 import type { StableID } from '@sectile/core';
 import { unwrap } from '@sectile/core/result';
+import { planBarLayers, type PlannedBarLayer } from './bar-planner.js';
 
 interface PendingDatum<ID extends StableID> {
   readonly id: ID;
@@ -110,6 +111,12 @@ function prepareChartDefinition<Datum, ID extends StableID>(
     pending.push(Object.freeze({ definition: layer, datums: collected.value }));
     datumCount += collected.value.length;
   }
+  const bars = planBarLayers(pending.flatMap(({ definition, datums }) => definition.kind === 'bar' ? [{ definition, datums }] : []),
+    normalizedLimits.value.maxIDCodeUnits, (axis, value) => {
+      const contributors = contributions.get(axis);
+      if (contributors !== undefined) observe(contributors, value);
+    });
+  if (!bars.ok) return bars;
   const axesResult = coordinate.kind === 'cartesian'
     ? tryResolveChartAxes(
       coordinate,
@@ -125,7 +132,7 @@ function prepareChartDefinition<Datum, ID extends StableID>(
   const layers: ResolvedChartLayer<ID>[] = [];
   const semanticColumns = new Map<ID, ChartDatumColumns>();
   for (const layer of pending) {
-    const compiled = compileLayer(layer, axisMap);
+    const compiled = compileLayer(layer, axisMap, bars.value.get(layer.definition.id));
     if (!compiled.ok) return compiled;
     modelLayers.push(compiled.value.model);
     layers.push(compiled.value.layer);
@@ -259,7 +266,13 @@ function collectLayer<ID extends StableID>(
       canonicalField: 'value', kind: 'numeric' } as const;
   }
   if (layer.kind === 'bar') {
+    if (layer.orientation !== undefined && layer.orientation !== 'vertical' && layer.orientation !== 'horizontal') {
+      return invalidDefinition('Bar orientation must be vertical or horizontal.');
+    }
     const vertical = (layer.orientation ?? 'vertical') === 'vertical';
+    if ((vertical ? xAxis.scale : yAxis.scale) !== 'categorical' || (vertical ? yAxis.scale : xAxis.scale) !== 'linear') {
+      return invalidDefinition('Vertical bars require categorical X and linear Y axes; horizontal bars require linear X and categorical Y axes.');
+    }
     observe(vertical ? yValues : xValues, 0);
   }
   for (let index = 0; index < size; index += 1) {
@@ -312,6 +325,7 @@ function resolveAxisValue<ID extends StableID>(
 function compileLayer<ID extends StableID>(
   pending: PendingLayer<ID>,
   axes: ReadonlyMap<ID, ResolvedChartAxis<ID>>,
+  barPlan?: PlannedBarLayer,
 ): ChartResult<{ readonly model: ChartLayer<ID>; readonly layer: ResolvedChartLayer<ID> }> {
   const definition = pending.definition;
   if (definition.kind === 'pie' || definition.kind === 'donut') {
@@ -329,7 +343,7 @@ function compileLayer<ID extends StableID>(
   const xAxis = axes.get(definition.xAxis);
   const yAxis = axes.get(definition.yAxis);
   if (xAxis === undefined || yAxis === undefined) return invalidDefinition('Resolved Chart axes are missing.');
-  if (definition.kind === 'bar') return compileBar(pending, xAxis, yAxis);
+  if (definition.kind === 'bar') return compileBar(pending, xAxis, yAxis, barPlan);
   if (definition.kind === 'heatmap') return compileHeatmap(pending, xAxis, yAxis);
   const data = pending.datums.map((datum) => Object.freeze({
     id: datum.id,
@@ -348,22 +362,25 @@ function compileBar<ID extends StableID>(
   pending: PendingLayer<ID>,
   xAxis: ResolvedChartAxis<ID>,
   yAxis: ResolvedChartAxis<ID>,
+  plan?: PlannedBarLayer,
 ): ChartResult<{ readonly model: ChartLayer<ID>; readonly layer: ResolvedChartLayer<ID> }> {
   const definition = pending.definition;
   if (definition.kind !== 'bar') return invalidDefinition('Bar compilation requires a bar layer.');
   const vertical = (definition.orientation ?? 'vertical') === 'vertical';
   const categoryAxis = vertical ? xAxis : yAxis;
-  const valueAxis = vertical ? yAxis : xAxis;
-  if (categoryAxis.scale !== 'categorical' || valueAxis.scale !== 'linear') {
-    return invalidDefinition('Vertical bars require categorical X and linear Y axes; horizontal bars require linear X and categorical Y axes.');
-  }
-  const data = pending.datums.map((datum) => {
+  const count = plan?.cohort.size ?? 1;
+  const data = pending.datums.map((datum, index) => {
     const category = vertical ? datum.x as ChartAxisValue : datum.y as ChartAxisValue;
     const value = vertical ? datum.y as number : datum.x as number;
-    const slot = categorySlot(category, categoryAxis);
+    const categoryPosition = categorySlot(category, categoryAxis);
+    const slot = plan?.slot ?? 0;
+    const startSlot = categoryPosition === null ? null : categoryPosition + slot / count;
+    const endSlot = categoryPosition === null ? null : categoryPosition + (slot + 1) / count;
+    const start = plan?.endpoints[index * 2] ?? 0;
+    const end = plan?.endpoints[index * 2 + 1] ?? value;
     return vertical
-      ? Object.freeze({ id: datum.id, x1: slot, y1: 0, x2: slot === null ? null : slot + 1, y2: value })
-      : Object.freeze({ id: datum.id, x1: 0, y1: slot, x2: value, y2: slot === null ? null : slot + 1 });
+      ? Object.freeze({ id: datum.id, x1: startSlot, y1: start, x2: endSlot, y2: end })
+      : Object.freeze({ id: datum.id, x1: start, y1: startSlot, x2: end, y2: endSlot });
   });
   if (data.some((datum) => datum.x1 === null || datum.y1 === null || datum.x2 === null || datum.y2 === null)) {
     return invalidDefinition('Bar categories fall outside their declared domain.');
@@ -473,6 +490,7 @@ function resolvedLayer<ID extends StableID>(
     profile,
     ...(definition.label === undefined ? {} : { label: definition.label }),
     ...(cartesian ? { xAxis: definition.xAxis, yAxis: definition.yAxis } : {}),
+    ...(definition.kind === 'bar' && definition.placement !== undefined ? { barPlacement: Object.freeze({ stack: definition.placement.stack }) } : {}),
     projection,
   });
 }
@@ -515,6 +533,7 @@ function sameDefinitionMetadata<ID extends StableID>(
     const b = right.layers[index] as ResolvedChartLayer<ID>;
     if (a.id !== b.id || a.kind !== b.kind || a.profile !== b.profile || a.label !== b.label
       || a.xAxis !== b.xAxis || a.yAxis !== b.yAxis || a.projection !== b.projection || a.reduction !== b.reduction
+      || a.barPlacement?.stack !== b.barPlacement?.stack
       || !sameNumbers(a.heatmap?.xEdges, b.heatmap?.xEdges) || !sameNumbers(a.heatmap?.yEdges, b.heatmap?.yEdges)) return false;
   }
   return true;

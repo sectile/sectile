@@ -72,6 +72,8 @@ Use a donut when the same part-to-whole comparison benefits from a quieter cente
 
 By default, Sectile finds the minimum and maximum from the plotted records. This range is called the axis domain. Bar charts also include zero on the value axis. Set a domain yourself when several charts must use the same range for a fair comparison.
 
+Set `placement: { stack: 'total' }` on bar layers that share categorical and value axes. In Vue, pass `:placement="{ stack: 'total' }"` to each `ChartBar`. For the same category, positive contributions accumulate above zero and negative contributions accumulate below it. Each layer may supply at most one bar per category. The original values and IDs are available for tooltips and selection.
+
 ## Replace the array when data changes
 
 Sectile watches the array reference, not every property on every record. Replace the array when a request or subscription returns new values.

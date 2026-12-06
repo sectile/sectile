@@ -5,6 +5,7 @@ import { createChartDefinition, tryCreateChartDefinition, tryReplaceChartDefinit
 import { createChartModel, getChartDatumInfo } from '../../.verification-dist/model.js';
 import { tryCreateChartPlotLayout } from '../../.verification-dist/layout.js';
 import { tryCreateChartProjection } from '../../.verification-dist/projection.js';
+import { hitTestChartProjection } from '../../.verification-dist/query.js';
 import { tryCreateLinearScale, tryCreateLogarithmicScale, tryCreateTemporalScale } from '../../.verification-dist/scale.js';
 
 test('definition replacement resolves source values once and retains geometry on metadata-only changes', () => {
@@ -36,6 +37,52 @@ test('definition replacement resolves source values once and retains geometry on
   assert.equal(getChartDatumInfo(next.model, '1'), null);
   assert.equal(getChartDatumInfo(createChartModel(next.model.toModel()), 1), null);
   assert.equal(tryReplaceChartDefinition(next, definition('B')).value, next);
+});
+
+test('stacked bars share signed accumulators and reserve independent category slots', () => {
+  for (const orientation of ['vertical', 'horizontal']) {
+    const horizontal = orientation === 'horizontal';
+    const axes = [
+      { id: 'x', orientation: 'x', scale: horizontal ? 'linear' : 'categorical' },
+      { id: 'y', orientation: 'y', scale: horizontal ? 'categorical' : 'linear' },
+    ];
+    const bar = (id, stack, amounts) => ({ id, kind: 'bar', xAxis: 'x', yAxis: 'y', orientation,
+      ...(stack === undefined ? {} : { placement: { stack } }),
+      data: amounts.map(([category, value], index) => horizontal ? { id: `${id}-${index}`, x: value, y: category }
+        : { id: `${id}-${index}`, x: category, y: value }) });
+    const input = { coordinate: { kind: 'cartesian', axes }, layers: [
+      bar('one', 'left', [['A', 40], ['B', -10]]), bar('two', 'left', [['A', 25], ['B', -20]]),
+      bar('three', 'left', [['A', -12], ['B', 0]]), bar('other', 'right', [['A', 5]]), bar('default', undefined, [['A', 3]]),
+    ] };
+    const chart = createChartDefinition(input);
+    assert.deepEqual(chart.axes[horizontal ? 0 : 1].domain, { kind: 'numeric', minimum: -30, maximum: 65 });
+    const [one, two, three, other, ordinary] = chart.model.toModel().layers;
+    const values = ({ x1, y1, x2, y2 }) => horizontal ? [x1, x2, y1, y2] : [y1, y2, x1, x2];
+    assert.deepEqual(one.data.map(values), [[0, 40, 0, .5], [0, -10, 1, 1.5]]);
+    assert.deepEqual(two.data.map(values), [[40, 65, 0, .5], [-10, -30, 1, 1.5]]);
+    assert.deepEqual(three.data.map(values), [[0, -12, 0, .5], [0, 0, 1, 1.5]]);
+    assert.deepEqual(values(other.data[0]), [0, 5, .5, 1]);
+    assert.deepEqual(values(ordinary.data[0]), [0, 3, 0, 1]);
+    assert.equal(getChartDatumInfo(chart.model, 'two-1').value, -20);
+    const clipped = createChartDefinition({ ...input, coordinate: { kind: 'cartesian', axes: axes.map((axis) =>
+      axis.scale === 'linear' ? { ...axis, domain: { kind: 'numeric', minimum: 0, maximum: 50 } } : axis) } });
+    const projection = tryCreateChartProjection(clipped, { viewport: { width: 400, height: 240 } }).value;
+    const segment = projection.batches.find((batch) => batch.layerIndex === 1);
+    const [x, y, width, height] = segment.rectangles;
+    const { plot } = projection.layout;
+    assert.ok(Math.abs((horizontal ? x + width : y) - (horizontal ? plot.x + plot.width : plot.y)) < 0.0001);
+    assert.equal(hitTestChartProjection(projection, { x: x + width / 2, y: y + height / 2, maximumHits: 1 })[0].id, 'two-0');
+
+    const changed = { ...input, layers: [bar('one', 'left', [['A', 10], ['B', -10]]), ...input.layers.slice(1)] };
+    const next = tryReplaceChartDefinition(chart, changed).value;
+    assert.deepEqual(values(next.model.toModel().layers[1].data[0]), [10, 35, 0, .5]);
+    assert.equal(next.model.diagnostics.reusedLayers, 3);
+    const duplicate = { ...input, layers: [bar('one', 'left', [['A', 1], ['A', 2]])] };
+    assert.equal(tryReplaceChartDefinition(chart, duplicate).ok, false);
+    const overflow = { ...input, layers: [bar('one', 'left', [['A', Number.MAX_VALUE]]), bar('two', 'left', [['A', Number.MAX_VALUE]])] };
+    assert.equal(tryReplaceChartDefinition(chart, overflow).ok, false);
+    assert.deepEqual(values(chart.model.toModel().layers[1].data[0]), [40, 65, 0, .5]);
+  }
 });
 
 test('resolves Date and epoch values into identical Cartesian domains and geometry', () => {

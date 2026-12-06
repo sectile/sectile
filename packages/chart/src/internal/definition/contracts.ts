@@ -1,5 +1,6 @@
 import type {
   ChartCoordinateDefinition,
+  ChartBarPlacement,
   ChartHeatmapReduction,
   ChartLayerDefinition,
   NormalizedChartCoordinateDefinition,
@@ -27,6 +28,7 @@ export interface ResolvedChartLayer<ID extends StableID = StableID> {
   readonly yAxis?: ID;
   readonly projection: 'exact' | 'density' | 'heatmap-aggregate';
   readonly reduction?: ChartHeatmapReduction;
+  readonly barPlacement?: ChartBarPlacement;
   readonly heatmap?: ChartHeatmapGeometry;
 }
 

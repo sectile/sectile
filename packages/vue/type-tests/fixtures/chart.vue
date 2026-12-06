@@ -63,7 +63,7 @@ const view = ref<ChartViewState<ID> | null>(null);
       <ChartGridLines />
       <ChartLine id="sales" :data="sales" x-axis="month" y-axis="revenue" label="Actual" />
       <ChartScatter id="forecast" :data="forecast" x-axis="month" y-axis="revenue" projection="density" />
-      <ChartBar id="accounts" :data="accounts" x-axis="month" y-axis="revenue" />
+      <ChartBar id="accounts" :data="accounts" x-axis="month" y-axis="revenue" :placement="{ stack: 'total' }" />
       <ChartHeatmap id="density" :data="density" x-axis="month" y-axis="revenue" />
       <ChartNavigation :axes="['month']" drag="pan" wheel="zoom" keyboard />
     </ChartCartesian>
