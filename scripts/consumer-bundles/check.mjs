@@ -72,6 +72,12 @@ export function validateGranularClosures(results) {
     spatial: 'layout/spatial',
   });
   for (const result of results.filter(({ mode }) => mode === 'named')) {
+    const chart = /^chart:\.\/(controller|flow|hierarchy|radar):named$/u.exec(result.id);
+    if (chart !== null) {
+      const layouts = result.modules.filter((path) => /^@sectile\/chart\/dist\/(flow|hierarchy|radar)\.js$/u.test(path));
+      assert.deepEqual(layouts, chart[1] === 'controller' ? [] : [`@sectile/chart/dist/${chart[1]}.js`],
+        `${result.bundler}:${result.id}: unexpected Chart layout closure`);
+    }
     if (/^(?:dom:\.\/temporal\/(?:date|date-range)-picker|temporal:\.\/calendar):named$/u.test(result.id)) {
       assert.deepEqual(
         result.modules.filter((path) => /^(?:@sectile\/dom\/dist\/temporal\/internal\/period-picker\.js|@sectile\/temporal\/dist\/pickers\/period\/navigation\.js)$/u.test(path)),

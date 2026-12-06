@@ -23,6 +23,14 @@
       "types": "dist/definition.d.ts"
     },
     {
+      "subpath": "./flow",
+      "types": "dist/flow.d.ts"
+    },
+    {
+      "subpath": "./hierarchy",
+      "types": "dist/hierarchy.d.ts"
+    },
+    {
       "subpath": "./interaction",
       "types": "dist/interaction.d.ts"
     },
@@ -43,6 +51,10 @@
       "types": "dist/query.d.ts"
     },
     {
+      "subpath": "./radar",
+      "types": "dist/radar.d.ts"
+    },
+    {
       "subpath": "./result",
       "types": "dist/result.d.ts"
     },
@@ -55,7 +67,7 @@
       "types": "dist/view.d.ts"
     }
   ],
-  "fingerprint": "73714649d28b4126306471064d811610586c02515b1d30eb3b731119079dd89f",
+  "fingerprint": "7b183980f829d548e22352d7d73d387a7eb7f57e078584ef22169350546a06f5",
   "files": [
     {
       "path": "dist/candlestick.d.ts",
@@ -63,15 +75,23 @@
     },
     {
       "path": "dist/contract.d.ts",
-      "sha256": "e25020b9f677a7ff16201852ae49730301147f9e9064bda341eb9aa6928e3eff"
+      "sha256": "64a43f2d9ef062c8fbf21908346eb0734f62469876ac4a24c0045a5fa5f4315f"
     },
     {
       "path": "dist/controller.d.ts",
-      "sha256": "f3bb0f2a72bcf1b1a77189b0b0c3e1a8a459f41864f4f2b3e4ba80ed4d3a5266"
+      "sha256": "5a90f518d6b2746911352e3d378c5a0845701db8494707bde4e3801dd4b6387b"
     },
     {
       "path": "dist/definition.d.ts",
       "sha256": "5d4ea610b8a635386ad2c6ba27da2775cb2a2f58adee25a214ba697769f4017a"
+    },
+    {
+      "path": "dist/flow.d.ts",
+      "sha256": "4a5b1ddcd780ddf02988f11abe27d75d8829432b115bf627f866b8b778d12fb3"
+    },
+    {
+      "path": "dist/hierarchy.d.ts",
+      "sha256": "17c27ef381959748e8067f4d89f726376275e910b2c331e094c7735b210b850b"
     },
     {
       "path": "dist/index.d.ts",
@@ -83,7 +103,7 @@
     },
     {
       "path": "dist/internal/definition/contracts.d.ts",
-      "sha256": "d21725566f5c4f6fc0995b9bd1d1804653633b4abe8dd0ce00809efe3df2a378"
+      "sha256": "83aecbba68a6c875e559b88c0c090f504f5118ccda1a3f6321e279d1ee6abc68"
     },
     {
       "path": "dist/internal/definition/resolve.d.ts",
@@ -91,7 +111,7 @@
     },
     {
       "path": "dist/internal/interaction/controller.d.ts",
-      "sha256": "2683ccdd6ca13b545ea57e9b932007eeffb66d1405539e1f8defb21df1b1078f"
+      "sha256": "d965fe0894c42c425b9c56efaaec263166ec3ff33371010451960fec6cc848fa"
     },
     {
       "path": "dist/internal/interaction/state.d.ts",
@@ -103,7 +123,7 @@
     },
     {
       "path": "dist/internal/layout/contracts.d.ts",
-      "sha256": "8ab0a123c24d15134dddf346f0ceb64fd50e7b270401eb3c5965dc6aeeb6efb0"
+      "sha256": "92144568e2b1f11d9d36115b538c1b43872a4ccc6f8434d48e95203a60d4003d"
     },
     {
       "path": "dist/internal/layout/plot.d.ts",
@@ -111,7 +131,7 @@
     },
     {
       "path": "dist/internal/model/contracts.d.ts",
-      "sha256": "0b5bfb805987a1511ebc0091e4aa732f180665503b7bb4aa7b68ec13d4621598"
+      "sha256": "4222003b5e975216f3dfa2cf52ff70ceef4951432c436f88bb09efa5d5cd5e43"
     },
     {
       "path": "dist/internal/model/limits.d.ts",
@@ -119,7 +139,7 @@
     },
     {
       "path": "dist/internal/model/state.d.ts",
-      "sha256": "de0fe2a8ba1f5ac20f074c9d4d23304d88e7d19c09a9e2beff6e447e8898e78c"
+      "sha256": "32a0bb5067543bb693006e0ab0db68f1627afcd8f70440f18dd7dca9056e1a91"
     },
     {
       "path": "dist/internal/projection/input.d.ts",
@@ -127,7 +147,7 @@
     },
     {
       "path": "dist/internal/projection/project.d.ts",
-      "sha256": "e2ea6e7d5f051e7846f9a0ba3391cf56ca771f97153dd8bd3dbdb3bac8f885df"
+      "sha256": "c8c928dd7aebea9fb6bfd9242b63fb65b1fedc2e1235f34f75df8e1efeeb8e95"
     },
     {
       "path": "dist/internal/projection/query.d.ts",
@@ -139,7 +159,7 @@
     },
     {
       "path": "dist/model.d.ts",
-      "sha256": "4e406af6a16823ea9ba1d169c24379be60a0a3f9071af177ca995f0573106e93"
+      "sha256": "6361fdc89d93585a8da33f7eed9026f179cb880ab1dbd658f3051f68ee1d011e"
     },
     {
       "path": "dist/projection.d.ts",
@@ -148,6 +168,10 @@
     {
       "path": "dist/query.d.ts",
       "sha256": "bcf4f99b646b716da6804858c7f9cfcb9fb38ce26e695621a53d4b38891a2a9a"
+    },
+    {
+      "path": "dist/radar.d.ts",
+      "sha256": "bbc1e7f0831643efbdb3c60646608eb764cbef084d6686a0cb764896cc32def5"
     },
     {
       "path": "dist/result.d.ts",

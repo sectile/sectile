@@ -28,3 +28,17 @@ The measured category file counts move from 16 to 17. No runtime dependency is a
 Consumers that install `@sectile/chart` receive 10,715 additional bytes of uncompressed runtime JavaScript and 7,878 additional bytes of source maps relative to the previous baseline. Source maps are publication/debugging artifacts rather than executed code. The clone path allocates only when explicitly requested; ordinary controller projections retain their existing cached, borrowed-buffer path. The preflight path replaces late rejection and an uncontained large-insert `RangeError` with bounded validation.
 
 The existing Chart tarball budget remains unchanged because the measured tarball stayed within its prior gate. Bundle fixtures separately cover the focused projection-clone surface, and no unrelated install baseline is changed.
+
+## Chart families and Form configuration diagnostics, 2026-12-06
+
+The new Chart families add packed fills and strokes, shared renderer paths, and three focused layout entries. The table records the packed payload categories that exceeded the previous gates. npm and pnpm both installed the ordinary Vue consumer without adding optional Chart or Form peers. Independent Vite and esbuild fixtures verify that a Cartesian controller import excludes the hierarchy, flow, and radar engines and that each focused entry retains only its own engine.
+
+| Package and category | Previous baseline | Measured and recorded |
+| --- | ---: | ---: |
+| Chart runtime JavaScript | 228,314 B | 317,631 B |
+| Chart declarations | 57,171 B | 79,419 B |
+| Chart source maps | 173,458 B | 245,202 B |
+| DOM runtime JavaScript | 1,052,017 B | 1,106,310 B |
+| DOM source maps | 797,536 B | 840,204 B |
+
+The package-local Chart JavaScript cap is 320,000 bytes. The Form state adds one reserved configuration issue and checks the submit generation before replay. Its incumbent runtime measures 74,961 bytes, so the package-local cap is 75,284 bytes. The Form packed-install categories pass their existing budgets. The existing five-percent category tolerance and optional-peer rules apply to the measured baselines.

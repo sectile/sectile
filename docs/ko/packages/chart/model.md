@@ -81,6 +81,29 @@ const layer = {
 
 같은 비중 비교에서 가운데를 비워 외곽 구간을 더 분명하게 보여 주려면 도넛을 사용할 수 있습니다. 방사형 데이터에는 축이 없으므로 이동·확대 기능을 붙이지 않고, 각 구간을 가리키거나 선택해 값을 확인하는 데 집중합니다.
 
+## 계층 구조, 흐름, 레이더 그리기
+
+트리맵과 선버스트는 같은 가중치 트리를 사용합니다. `@sectile/chart/hierarchy`를 가져오고 말단 노드마다 가중치를 지정하세요. 기본 트리맵은 계층을 중첩 사각형으로, `layout: 'sunburst'`는 깊이별 고리로 표시합니다. `setRoot(id)`로 하위 트리를 열고 `getPath(id)`로 경로에 있는 ID를 확인할 수 있습니다.
+
+```ts
+import { createChartHierarchyController } from '@sectile/chart/hierarchy'
+
+const hierarchy = createChartHierarchyController({
+  layout: 'sunburst',
+  nodes: [
+    { id: 'budget', parentID: null },
+    { id: 'research', parentID: 'budget', weight: 45 },
+    { id: 'operations', parentID: 'budget', weight: 55 },
+  ],
+})
+```
+
+Sankey는 `@sectile/chart/flow`에서 만듭니다. `stages`는 화면에 배치할 순서로 선언하고 각 단계에 `nodes`를 지정하세요. 링크마다 고유 ID, 출발 노드 `source`, 이후 단계에 있는 도착 노드 `target`, 가중치 `weight`를 전달합니다. `getDatum(id)`는 링크의 양 끝이나 노드에 드나드는 합계를 반환합니다.
+
+같은 척도로 여러 지표를 비교할 때는 `@sectile/chart/radar`를 사용합니다. 레이블이 있는 축과 공통 `domain`을 지정하고, 시리즈마다 모든 축의 관측값을 `values`에 넣으세요. 관측값에는 고유 `id`, 축 ID인 `spokeID`, 숫자 `value`가 필요합니다. `fill: true`로 시리즈 내부를 채울 수 있습니다.
+
+세 팩터리가 반환하는 `controller`는 `createDOMChart`나 Vue의 `createChartComponents`에 전달할 수 있습니다. 접근성 레이블을 지정할 때는 `getDatum(id)?.label`을 `getAccessibleDatumLabel`에서 반환하세요. 원본 데이터 갱신은 각 팩터리의 `replace`로 처리합니다.
+
 ## 필드에 맞는 스케일 고르기
 
 | 스케일 | 받을 수 있는 값 | 알맞은 데이터 |

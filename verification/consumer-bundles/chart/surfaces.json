@@ -49,6 +49,7 @@
         "tryNormalizeChartCoordinate",
         "tryNormalizeChartRepresentative",
         "tryNormalizeChartTemporalValue",
+        "tryResolveChartBoxSummary",
         "tryResolveChartIdentity",
         "tryResolveChartValue",
         "tryValidateChartLayerCoordinate",
@@ -73,7 +74,8 @@
       "optionalPeer": null,
       "rootEquivalentExport": null,
       "fixtureModes": [
-        "side-effect"
+        "side-effect",
+        "named"
       ]
     },
     {
@@ -91,6 +93,38 @@
       "rootEquivalentExport": null,
       "fixtureModes": [
         "side-effect"
+      ]
+    },
+    {
+      "subpath": "./flow",
+      "classification": "named-subpath",
+      "platform": "browser",
+      "runtimeExports": [
+        "createChartFlowController",
+        "tryCreateChartFlowController"
+      ],
+      "typeBearing": true,
+      "optionalPeer": null,
+      "rootEquivalentExport": null,
+      "fixtureModes": [
+        "side-effect",
+        "named"
+      ]
+    },
+    {
+      "subpath": "./hierarchy",
+      "classification": "named-subpath",
+      "platform": "browser",
+      "runtimeExports": [
+        "createChartHierarchyController",
+        "tryCreateChartHierarchyController"
+      ],
+      "typeBearing": true,
+      "optionalPeer": null,
+      "rootEquivalentExport": null,
+      "fixtureModes": [
+        "side-effect",
+        "named"
       ]
     },
     {
@@ -137,6 +171,7 @@
         "DEFAULT_CHART_LIMITS",
         "applyChartPatch",
         "createChartModel",
+        "getChartDatumInfo",
         "replaceChartLayer",
         "replaceChartModel",
         "tryApplyChartPatch",
@@ -172,6 +207,7 @@
         "MAXIMUM_CHART_REPRESENTATIVES",
         "cloneChartProjection",
         "createChartProjection",
+        "getChartDataBatch",
         "tryCreateChartProjection"
       ],
       "typeBearing": true,
@@ -199,6 +235,22 @@
       "rootEquivalentExport": null,
       "fixtureModes": [
         "side-effect"
+      ]
+    },
+    {
+      "subpath": "./radar",
+      "classification": "named-subpath",
+      "platform": "browser",
+      "runtimeExports": [
+        "createChartRadarController",
+        "tryCreateChartRadarController"
+      ],
+      "typeBearing": true,
+      "optionalPeer": null,
+      "rootEquivalentExport": null,
+      "fixtureModes": [
+        "side-effect",
+        "named"
       ]
     },
     {

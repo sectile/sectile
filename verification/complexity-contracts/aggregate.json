@@ -4206,6 +4206,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "chart:./contract:tryResolveChartBoxSummary",
+      "package": "chart",
+      "subpath": "./contract",
+      "exportName": "tryResolveChartBoxSummary",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "chart:./contract:tryResolveChartIdentity",
       "package": "chart",
       "subpath": "./contract",
@@ -4291,6 +4300,42 @@
       "package": "chart",
       "subpath": "./definition",
       "exportName": "tryReplaceChartDefinition",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "chart:./flow:createChartFlowController",
+      "package": "chart",
+      "subpath": "./flow",
+      "exportName": "createChartFlowController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "chart:./flow:tryCreateChartFlowController",
+      "package": "chart",
+      "subpath": "./flow",
+      "exportName": "tryCreateChartFlowController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "chart:./hierarchy:createChartHierarchyController",
+      "package": "chart",
+      "subpath": "./hierarchy",
+      "exportName": "createChartHierarchyController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "chart:./hierarchy:tryCreateChartHierarchyController",
+      "package": "chart",
+      "subpath": "./hierarchy",
+      "exportName": "tryCreateChartHierarchyController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -4408,6 +4453,15 @@
       "package": "chart",
       "subpath": "./model",
       "exportName": "createChartModel",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "chart:./model:getChartDatumInfo",
+      "package": "chart",
+      "subpath": "./model",
+      "exportName": "getChartDatumInfo",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -4539,6 +4593,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "chart:./projection:getChartDataBatch",
+      "package": "chart",
+      "subpath": "./projection",
+      "exportName": "getChartDataBatch",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "chart:./projection:tryCreateChartProjection",
       "package": "chart",
       "subpath": "./projection",
@@ -4597,6 +4660,24 @@
       "package": "chart",
       "subpath": "./query",
       "exportName": "tryHitTestChartProjection",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "chart:./radar:createChartRadarController",
+      "package": "chart",
+      "subpath": "./radar",
+      "exportName": "createChartRadarController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "chart:./radar:tryCreateChartRadarController",
+      "package": "chart",
+      "subpath": "./radar",
+      "exportName": "tryCreateChartRadarController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -9376,6 +9457,15 @@
       "package": "form",
       "subpath": "./state",
       "exportName": "getFormIssuesBySource",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "form:./state:isFormSubmissionRequested",
+      "package": "form",
+      "subpath": "./state",
+      "exportName": "isFormSubmissionRequested",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -15537,6 +15627,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./chart:ChartBand",
+      "package": "vue",
+      "subpath": "./chart",
+      "exportName": "ChartBand",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./chart:ChartBar",
       "package": "vue",
       "subpath": "./chart",
@@ -15552,6 +15651,15 @@
       "exportName": "ChartBars",
       "kind": "object",
       "aliasOf": "vue:./chart:ChartBar",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./chart:ChartBoxPlot",
+      "package": "vue",
+      "subpath": "./chart",
+      "exportName": "ChartBoxPlot",
+      "kind": "object",
+      "aliasOf": null,
       "inherits": "public-callable-v1"
     },
     {
@@ -15613,6 +15721,15 @@
       "package": "vue",
       "subpath": "./chart",
       "exportName": "ChartHeatmap",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./chart:ChartInterval",
+      "package": "vue",
+      "subpath": "./chart",
+      "exportName": "ChartInterval",
       "kind": "object",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -15739,6 +15856,15 @@
       "package": "vue",
       "subpath": "./chart",
       "exportName": "ChartViewControls",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./chart:ChartWaterfall",
+      "package": "vue",
+      "subpath": "./chart",
+      "exportName": "ChartWaterfall",
       "kind": "object",
       "aliasOf": null,
       "inherits": "public-callable-v1"

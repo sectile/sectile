@@ -2,7 +2,7 @@
 
 > Generated from `verification/algorithm-reuse/manifest.json` and all 9 package source trees.
 
-Findings: 534; migration owners: WI-020, WI-027, WI-040.
+Findings: 530; migration owners: WI-020, WI-027, WI-040.
 
 ## Classifications
 
@@ -10,18 +10,18 @@ Findings: 534; migration owners: WI-020, WI-027, WI-040.
 |---|---:|
 | bounded-small | 39 |
 | migration-required | 64 |
-| result-proportional | 187 |
-| reuse | 244 |
+| result-proportional | 186 |
+| reuse | 241 |
 
 ## Categories
 
 | Category | Count |
 |---|---:|
 | controller-connection-rebuild | 36 |
-| discarded-canonical-index | 63 |
-| measurement-authority | 52 |
+| discarded-canonical-index | 61 |
+| measurement-authority | 46 |
 | private-algorithm-bypass | 4 |
-| raw-full-domain-scan | 328 |
+| raw-full-domain-scan | 332 |
 | repeated-immutable-view | 13 |
 | whole-domain-validation | 38 |
 
@@ -42,8 +42,8 @@ Findings: 534; migration owners: WI-020, WI-027, WI-040.
 | WI-027 | form-indexed-field-state | `packages/form/src/internal/state/create.ts:226` | raw-identity-lookup |
 | WI-027 | form-indexed-field-state | `packages/form/src/internal/state/projection.ts:12` | derived-index-construction |
 | WI-027 | form-indexed-field-state | `packages/form/src/internal/state/projection.ts:39` | derived-index-construction |
-| WI-027 | form-indexed-field-state | `packages/form/src/internal/state/query.ts:20` | raw-identity-lookup |
-| WI-027 | form-indexed-field-state | `packages/form/src/internal/state/query.ts:114` | raw-identity-lookup |
+| WI-027 | form-indexed-field-state | `packages/form/src/internal/state/query.ts:26` | raw-identity-lookup |
+| WI-027 | form-indexed-field-state | `packages/form/src/internal/state/query.ts:120` | raw-identity-lookup |
 | WI-027 | form-indexed-field-state | `packages/form/src/internal/state/storage/fields.ts:187` | raw-identity-lookup |
 | WI-027 | form-indexed-field-state | `packages/form/src/internal/state/storage/fields.ts:188` | raw-identity-lookup |
 | WI-027 | form-indexed-field-state | `packages/form/src/internal/state/storage/issues.ts:111` | derived-index-construction |
@@ -54,9 +54,9 @@ Findings: 534; migration owners: WI-020, WI-027, WI-040.
 | WI-027 | form-indexed-field-state | `packages/form/src/internal/state/transitions.ts:271` | raw-identity-lookup |
 | WI-027 | form-indexed-field-state | `packages/form/src/internal/state/transitions.ts:296` | raw-identity-lookup |
 | WI-027 | form-indexed-field-state | `packages/form/src/internal/state/transitions.ts:327` | raw-identity-lookup |
-| WI-027 | form-indexed-field-state | `packages/form/src/internal/state/transitions.ts:413` | raw-identity-lookup |
-| WI-027 | form-indexed-field-state | `packages/form/src/internal/state/transitions.ts:678` | raw-identity-lookup |
-| WI-027 | form-indexed-field-state | `packages/form/src/internal/state/transitions.ts:861` | raw-identity-lookup |
+| WI-027 | form-indexed-field-state | `packages/form/src/internal/state/transitions.ts:415` | raw-identity-lookup |
+| WI-027 | form-indexed-field-state | `packages/form/src/internal/state/transitions.ts:697` | raw-identity-lookup |
+| WI-027 | form-indexed-field-state | `packages/form/src/internal/state/transitions.ts:882` | raw-identity-lookup |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/accordion.ts:178` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/carousel.ts:143` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/cascade-list.ts:231` | controller-rebuild |

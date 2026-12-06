@@ -92,6 +92,7 @@
         "getFormFieldIDByPath",
         "getFormFieldIDsByIssueSource",
         "getFormIssuesBySource",
+        "isFormSubmissionRequested",
         "removeFormFieldIssue",
         "replaceFormFieldIssues",
         "setFormFieldMeta",

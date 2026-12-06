@@ -371,7 +371,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "854b481653dceed54ad0d6de4487ddef9c9d56431c5b909450c0ec2cfe4db37f",
+  "fingerprint": "edc64ed6887c76d02719340a7b17ff84300c8c106827c387d4b2352685cc5e76",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -403,7 +403,7 @@
     },
     {
       "path": "dist/chart.d.ts",
-      "sha256": "0d561a01a0bc1fb75ef9d2b69997bec13a6e0b3d036e2d0ad19a2a52b3f3ce59"
+      "sha256": "0f0bff66e562968f5766a007f19f848543192468cdd488fa27636327b8a69f47"
     },
     {
       "path": "dist/checkbox-group.d.ts",
@@ -471,7 +471,7 @@
     },
     {
       "path": "dist/form/contracts.d.ts",
-      "sha256": "bd08ae7f5482ca6e6d6747a52fb8e35c9d59ec966541328851dd013230d6a7d2"
+      "sha256": "a6aa208635b811ffe584ae4d81c7dd5f948429c60fb91cf71b6b0b9351f069a4"
     },
     {
       "path": "dist/form/file-input/connection.d.ts",
@@ -523,7 +523,7 @@
     },
     {
       "path": "dist/internal/chart/contracts.d.ts",
-      "sha256": "a63b826880267cc0e38daad74c87471585caeda3c2d10e610749db0348c7479b"
+      "sha256": "9d3720c7ce4d347ea466bb9e927e4c01dd1401ddde026eca5d07d815c518956b"
     },
     {
       "path": "dist/internal/chart/create.d.ts",

@@ -30,16 +30,16 @@
       "unpackedFiles": 90,
       "categories": {
         "runtimeJS": {
-          "files": 29,
-          "bytes": 228314
+          "files": 38,
+          "bytes": 317631
         },
         "declarations": {
-          "files": 29,
-          "bytes": 57171
+          "files": 38,
+          "bytes": 79419
         },
         "sourceMaps": {
-          "files": 29,
-          "bytes": 173458
+          "files": 38,
+          "bytes": 245202
         },
         "other": {
           "files": 3,
@@ -145,16 +145,16 @@
       "unpackedFiles": 531,
       "categories": {
         "runtimeJS": {
-          "files": 176,
-          "bytes": 1052017
+          "files": 179,
+          "bytes": 1106310
         },
         "declarations": {
           "files": 176,
           "bytes": 396179
         },
         "sourceMaps": {
-          "files": 176,
-          "bytes": 797536
+          "files": 179,
+          "bytes": 840204
         },
         "other": {
           "files": 3,

@@ -35,7 +35,7 @@
       "types": "dist/values.d.ts"
     }
   ],
-  "fingerprint": "903a5356fb6e0ffe3ab9168815013490f9437b352039427fae0d5986d3d6ee26",
+  "fingerprint": "d553cda87788ecd6801bff33368399b04f1ef6b1615a11ce02b405fef7a2ffdd",
   "files": [
     {
       "path": "dist/error.d.ts",
@@ -63,7 +63,7 @@
     },
     {
       "path": "dist/internal/state/contracts.d.ts",
-      "sha256": "4f7c737c5a0d41fb1b4fc9919d5fe6a06caac7c69510cec305b5e438fc1f4943"
+      "sha256": "b65c04d5fe857881fe16b1fa59c09a9e26b6adc23054634c601502fc9211768a"
     },
     {
       "path": "dist/internal/state/create.d.ts",
@@ -71,7 +71,7 @@
     },
     {
       "path": "dist/internal/state/query.d.ts",
-      "sha256": "ce4d9ac8edee4f32f6ab63561794f1293864df849a8d13699b8be656f5cf01dc"
+      "sha256": "9a865493f179ad7a6d7196cc723852a58595469b14cd347c3a732ea16780b793"
     },
     {
       "path": "dist/internal/state/storage/delta.d.ts",
@@ -95,7 +95,7 @@
     },
     {
       "path": "dist/state.d.ts",
-      "sha256": "f42104c53fc7123ea701522e722c8c7fe61bc13b5da1c9288291c6face20f0ef"
+      "sha256": "9726f70effd04094ef657ea60184d136b0adfd897744364f00b11ad7683b8591"
     },
     {
       "path": "dist/uploads.d.ts",

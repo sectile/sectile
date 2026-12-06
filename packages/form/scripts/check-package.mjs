@@ -41,8 +41,8 @@ for (const path of await files('dist')) {
     if (path === join('dist', 'uploads.js')) uploadStateBytes += size;
   }
 }
-// Approved state-owner split adds 3,236 bytes while preserving the prior headroom.
-assert.ok(javascriptBytes - filePolicyBytes - uploadStateBytes < 73_236, `Incumbent JavaScript footprint ${javascriptBytes - filePolicyBytes - uploadStateBytes} exceeds ceiling`);
+// The Form state includes the owner-managed configuration issue and submit generation check.
+assert.ok(javascriptBytes - filePolicyBytes - uploadStateBytes < 75_284, `Incumbent JavaScript footprint ${javascriptBytes - filePolicyBytes - uploadStateBytes} exceeds ceiling`);
 // E5 adds an isolated file-field policy leaf; unchanged consumers keep their incumbent bound.
 assert.ok(filePolicyBytes > 0 && filePolicyBytes <= 8192, `File policy footprint ${filePolicyBytes} exceeds its 8KiB ceiling`);
 // The separately imported upload owner uses the same isolated file-leaf bound.

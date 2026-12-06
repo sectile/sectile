@@ -61,6 +61,29 @@ Use a pie chart when the slices are the primary comparison. This quarterly budge
 
 Use a donut when the same part-to-whole comparison benefits from a quieter center and a stronger outer ring. The interaction remains focused on inspecting or selecting one segment rather than adding axis controls that do not apply to radial data.
 
+## Draw hierarchies, flows, and radar series
+
+Treemaps and sunbursts share a weighted tree. Use `@sectile/chart/hierarchy` and assign a weight to each leaf. Choose `layout: 'sunburst'` to display depth as rings, or use the default treemap to display it as nested rectangles. `setRoot(id)` drills down from the current tree, and `getPath(id)` provides the breadcrumb IDs.
+
+```ts
+import { createChartHierarchyController } from '@sectile/chart/hierarchy'
+
+const hierarchy = createChartHierarchyController({
+  layout: 'sunburst',
+  nodes: [
+    { id: 'budget', parentID: null },
+    { id: 'research', parentID: 'budget', weight: 45 },
+    { id: 'operations', parentID: 'budget', weight: 55 },
+  ],
+})
+```
+
+Use `@sectile/chart/flow` for a Sankey diagram. Declare `stages` in display order, with a `nodes` array for each stage. Give each link a distinct ID, a `source` node, a `target` node in a later stage, and a `weight`. `getDatum(id)` returns the link endpoints or the node totals.
+
+Use `@sectile/chart/radar` to compare measurements along labeled spokes. Set the shared `domain` and supply a complete `values` array for each series. Each value has its own `id`, a `spokeID`, and a numeric `value`. Set `fill: true` to shade a series.
+
+Pass the factory's `controller` to `createDOMChart` or `createChartComponents` in Vue. Supply `getAccessibleDatumLabel` using the factory's `getDatum(id)?.label`. Use the factory's `replace` method to refresh its source.
+
 ## Choose a scale for the field
 
 | Scale | Accepted values | Use it for |
