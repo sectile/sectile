@@ -116,6 +116,10 @@ export function getChartDatumInfo<ID extends StableID>(model: ChartModelState<ID
   const role = columns.role?.[offset];
   const delta = role === 'change' ? columns.delta?.[offset] : undefined;
   const upper = columns.upper?.[offset];
+  const values = columns.summaries;
+  const at = offset * 5;
+  const summary = values === undefined ? undefined : Object.freeze([values[at] as number, values[at + 1] as number,
+    values[at + 2] as number, values[at + 3] as number, values[at + 4] as number] as const);
   return Object.freeze({ id, layerID: layer.id, kind: columns.kind,
     ...(x === undefined ? {} : { x }), ...(y === undefined ? {} : { y }),
     ...(typeof candidate === 'number' ? { value: candidate } : {}),
@@ -123,6 +127,7 @@ export function getChartDatumInfo<ID extends StableID>(model: ChartModelState<ID
     ...(role === undefined ? {} : { role, ...(end === undefined ? {} : { balance: end }) }),
     ...(delta === undefined ? {} : { delta }),
     ...(upper === undefined || typeof y !== 'number' ? {} : { lower: y, upper }),
+    ...(summary === undefined ? {} : { summary }),
   });
 }
 

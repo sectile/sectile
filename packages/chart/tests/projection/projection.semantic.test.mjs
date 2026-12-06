@@ -236,6 +236,36 @@ test('rectangular band runs reject a projection-wide filled vertex overflow', ()
   assert.match(projected.error.message, /filled geometry/u);
 });
 
+test('each box keeps one source identity across its body, median and clipped whiskers', () => {
+  const definition = { coordinate: { kind: 'cartesian', axes: [{ id: 'x', orientation: 'x', scale: 'categorical' }, axes[1]] }, layers: [
+    { id: 'distribution', kind: 'box', xAxis: 'x', yAxis: 'y', data: [
+      { id: 'sample', x: 'A', summary: [0, 2, 3, 6, 8] }, { id: 'coincident', x: 'B', summary: [4, 4, 4, 4, 4] },
+    ] },
+    { id: 'outliers', kind: 'scatter', xAxis: 'x', yAxis: 'y', data: [{ id: 'outlier', x: 'A', y: 9 }] },
+  ] };
+  const chart = createChartDefinition(definition);
+  const viewport = { width: 500, height: 450 };
+  const frame = createChartProjection(chart, { viewport });
+  assert.deepEqual(frame.batches.map(({ type, layerIndex, part }) => [type, layerIndex, part]), [
+    ['rectangle', 0, undefined], ['polyline', 0, 1], ['point', 1, undefined],
+  ]);
+  assert.equal(frame.diagnostics.representedDatums, 3);
+  assert.deepEqual(chart.axes[1].domain, { kind: 'numeric', minimum: 0, maximum: 9 });
+  assert.deepEqual(getChartDatumInfo(chart.model, 'sample').summary, [0, 2, 3, 6, 8]);
+  const [x, y] = frame.layout.axes;
+  for (const value of [0, 1, 3, 5, 7, 8]) {
+    const hits = hitTestChartProjection(frame, { x: x.scale.normalize('A'), y: y.scale.normalize(value), radius: .001, maximumHits: 8 });
+    assert.deepEqual(hits.map(({ id }) => id), ['sample']);
+  }
+  assert.equal(hitTestChartProjection(frame, { x: x.scale.normalize('B'), y: y.scale.normalize(4), radius: .001 })[0].id, 'coincident');
+  const clone = cloneChartProjection(frame);
+  assert.notEqual(clone.batches[1].draw.segments.buffer, frame.batches[1].draw.segments.buffer);
+  assert.equal(tryCreateChartProjection(chart, { viewport, maximumRepresentatives: 2 }).ok, false);
+  assert.throws(() => replaceChartDefinition(chart, { ...definition, layers: [{ ...definition.layers[0], data: [
+    { id: 'sample', x: 'A', summary: [0, 4, 3, 5, 9] },
+  ] }] }), /nondecreasing/u);
+});
+
 function projectionTypedArrays(projection) {
   const output = new Map();
   for (let index = 0; index < projection.batches.length; index += 1) {

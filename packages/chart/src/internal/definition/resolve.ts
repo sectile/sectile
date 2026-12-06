@@ -2,12 +2,14 @@ import {
   type ChartAxisValue,
   type ChartAxisDomain,
   type ChartBarPlacement,
+  type ChartBoxSummary,
   type ChartLayerDefinition,
   type ChartWaterfallRole,
   type NormalizedChartAxisDefinition,
   type NormalizedChartCoordinateDefinition,
   tryNormalizeChartCoordinate,
   tryResolveChartIdentity,
+  tryResolveChartBoxSummary,
   tryResolveChartValue,
   tryValidateChartLayerCoordinate,
 } from '../../contract.js';
@@ -36,6 +38,7 @@ interface PendingDatum<ID extends StableID> {
   readonly role?: ChartWaterfallRole;
   readonly delta?: number;
   readonly upper?: number;
+  readonly summary?: ChartBoxSummary;
 }
 
 interface PendingLayer<ID extends StableID> {
@@ -397,6 +400,30 @@ function collectLayer<ID extends StableID>(
     }
     return chartOK(Object.freeze(output));
   }
+  if (kind === 'box') {
+    if (xAxis.scale !== 'categorical' || yAxis.scale !== 'linear') {
+      return invalidDefinition('Boxes require a categorical X axis and a linear Y axis.');
+    }
+    const { getX, getSummary } = layer;
+    const source = axisValueSource(getX, xAxis, 'x');
+    const categories = new Set<ChartAxisValue>();
+    for (let index = 0; index < size; index++) {
+      const datum = data[index];
+      const id = tryResolveChartIdentity(datum, getId, maxIDCodeUnits);
+      if (!id.ok) return id;
+      const category = tryResolveChartValue(datum, source);
+      if (!category.ok) return category;
+      if (categories.has(category.value)) return invalidDefinition('A box layer requires one summary per category.');
+      categories.add(category.value);
+      const summary = tryResolveChartBoxSummary(datum, getSummary);
+      if (!summary.ok) return summary;
+      observe(xValues, category.value);
+      observe(yValues, summary.value[0]);
+      observe(yValues, summary.value[4]);
+      output.push(Object.freeze({ id: id.value, x: category.value, y: summary.value[2], summary: summary.value }));
+    }
+    return chartOK(Object.freeze(output));
+  }
   const { getX, getY } = layer;
   if (kind === 'line' && layer.missing !== undefined && layer.missing !== 'break') {
     return invalidDefinition('Line missing values must use break mode.');
@@ -452,11 +479,14 @@ function datumColumns<ID extends StableID>(layer: PendingLayer<ID>, axes: Readon
   if (kind === 'pie' || kind === 'donut') return { kind, value: Float64Array.from(datums, (datum) => datum.value as number) };
   const axisColumn = (axis: ID, key: 'x' | 'y'): ArrayLike<ChartAxisValue> => axes.get(axis)?.scale === 'categorical'
     ? datums.map((datum) => datum[key] as ChartAxisValue) : Float64Array.from(datums, (datum) => datum[key] as number);
+  const summaries = kind === 'box' ? new Float64Array(datums.length * 5) : undefined;
+  if (summaries !== undefined) datums.forEach((datum, index) => { summaries.set(datum.summary as ChartBoxSummary, index * 5); });
   return {
     kind, x: axisColumn(layer.definition.xAxis, 'x'), y: axisColumn(layer.definition.yAxis, 'y'),
     ...(kind === 'heatmap' ? { value: Float64Array.from(datums, (datum) => datum.value as number) } : {}),
     ...(kind === 'interval' ? { end: Float64Array.from(datums, (datum) => datum.end as number) } : {}),
     ...(kind === 'band' ? { upper: Float64Array.from(datums, (datum) => datum.upper as number) } : {}),
+    ...(summaries === undefined ? {} : { summaries }),
     ...(kind === 'waterfall' ? {
       start: Float64Array.from(datums, (datum) => datum.start as number),
       role: datums.map((datum) => datum.role as ChartWaterfallRole),
@@ -504,6 +534,7 @@ function compileLayer<ID extends StableID>(
   if (definition.kind === 'bar') return compileBar(pending, xAxis, yAxis, barPlan);
   if (definition.kind === 'interval') return compileCategoricalRanges(pending, yAxis, false, (datum) => [datum.x as number, datum.end as number]);
   if (definition.kind === 'waterfall') return compileCategoricalRanges(pending, xAxis, true, (datum) => [datum.start as number, datum.end as number]);
+  if (definition.kind === 'box') return compileCategoricalRanges(pending, xAxis, true, (datum) => [datum.summary?.[0] as number, datum.summary?.[4] as number]);
   if (definition.kind === 'heatmap') return compileHeatmap(pending, xAxis, yAxis);
   if (definition.kind === 'band' || (definition.kind === 'line' && (definition.missing === 'break' || definition.interpolation === 'step-after'))) {
     return compileLineRuns(pending, xAxis, yAxis);

@@ -88,6 +88,8 @@ Use `interpolation: 'step-after'` to hold each value until the following X posit
 
 Use a `band` layer to show a range along a continuous or temporal X axis and a linear Y axis. Each knot supplies `lower` and `upper` values. A `null` bound breaks the band. `ChartBand` is the Vue declaration, and `getChartDatumInfo` exposes the bounds of the original knot returned by a hit.
 
+Use a `box` layer or Vue `ChartBoxPlot` to display precomputed five-number summaries. Supply `[lowerWhisker, q1, median, q3, upperWhisker]` as each record's `summary`. The box, median and whiskers share one ID. For outliers, add a scatter layer on the same axes with separate IDs.
+
 ## Replace the array when data changes
 
 Sectile watches the array reference, not every property on every record. Replace the array when a request or subscription returns new values.

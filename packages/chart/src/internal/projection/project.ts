@@ -36,6 +36,7 @@ import type { StableID } from '@sectile/core';
 import { unwrap } from '@sectile/core/result';
 import { packClippedLineSegments } from './line-segments.js';
 import { clipFilledQuadrilateral, FilledPathWriter, filledVertexLimit } from './filled-path.js';
+import { projectBoxParts } from './box-parts.js';
 
 export { DEFAULT_MAXIMUM_CHART_REPRESENTATIVES, MAXIMUM_CHART_REPRESENTATIVES } from './input.js';
 
@@ -816,6 +817,27 @@ function projectDefinitionLayer<ID extends StableID>(
   const visible = selectPackedVisibleIndices(layer.owner, selectionBounds, quota);
   if (visible.overflow) return exactCeiling(semantics.id, visible.visibleDatums, quota);
   const selected = visible.indices;
+  if (semantics.kind === 'box') {
+    const summaries = getChartModelData<ID>(model).datumSemantics.get(layer.id)?.columns.summaries;
+    if (summaries === undefined) return invalidProjection('Box summaries must be available before projection.');
+    const geometry = projectBoxParts(layer, summaries, layerIndex, selected, xAxis, yAxis);
+    if (!geometry.ok) return geometry;
+    const body = decorateExactBatch(model, geometry.value.body, revision, geometry.value.body.identityIndices);
+    const faint = body.colors?.slice();
+    if (faint !== undefined) for (let offset = 3; offset < faint.length; offset += 4) faint[offset] = 64;
+    const strokes = decorateExactBatch(model, geometry.value.strokes, revision, geometry.value.strokes.identityIndices);
+    const parts: ChartProjectionBatch[] = [];
+    if (body.identityIndices.length > 0) parts.push(Object.freeze({ ...body, ...(faint === undefined ? {} : { colors: faint }) }));
+    if (strokes.draw !== undefined && strokes.draw.segments.length > 0) {
+      const { draw } = strokes;
+      const color = strokes.colors?.subarray(0, 4);
+      const colors = color === undefined ? undefined : new Uint8Array(draw.segments.length);
+      if (colors !== undefined && color !== undefined) for (let offset = 0; offset < colors.length; offset += 4) colors.set(color, offset);
+      parts.push(Object.freeze({ ...strokes, draw: Object.freeze({ ...draw, ...(colors === undefined ? {} : { colors }) }) }));
+    }
+    return chartOK({ batch: null, dataBatch: null, parts, representedDatums: selected.length,
+      emittedPrimitives: selected.length, aggregateRepresentatives: 0, visitedIndexNodes: visible.visitedNodes, revision });
+  }
   let batch: ChartResult<ChartScreenDataBatch>;
   const interval = semantics.kind === 'interval';
   const waterfall = semantics.kind === 'waterfall';

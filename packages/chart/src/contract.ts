@@ -9,7 +9,7 @@ import type { ChartScaleKind } from './scale.js';
 
 export type ChartCoordinateKind = 'cartesian' | 'radial';
 export type ChartAxisOrientation = 'x' | 'y';
-export type ChartLayerKind = 'line' | 'scatter' | 'band' | 'bar' | 'interval' | 'waterfall' | 'heatmap' | 'pie' | 'donut';
+export type ChartLayerKind = 'line' | 'scatter' | 'band' | 'bar' | 'interval' | 'box' | 'waterfall' | 'heatmap' | 'pie' | 'donut';
 export type ChartCategory = string | number;
 export type ChartTemporalValue = number | Date;
 export type ChartAxisInputValue = number | string | Date;
@@ -159,6 +159,14 @@ export interface ChartIntervalLayerDefinition<Datum = unknown, ID extends Stable
 
 export type ChartWaterfallRole = 'change' | 'subtotal' | 'total';
 
+export type ChartBoxSummary = readonly [lowerWhisker: number, q1: number, median: number, q3: number, upperWhisker: number];
+
+export interface ChartBoxLayerDefinition<Datum = unknown, ID extends StableID = StableID>
+  extends Omit<ChartCartesianLayerDefinitionBase<Datum, ID>, 'getY'> {
+  readonly kind: 'box';
+  readonly getSummary?: ChartAccessor<Datum, ChartBoxSummary>;
+}
+
 export interface ChartWaterfallLayerDefinition<Datum = unknown, ID extends StableID = StableID>
   extends Omit<ChartCartesianLayerDefinitionBase<Datum, ID>, 'getX' | 'getY'> {
   readonly kind: 'waterfall';
@@ -204,6 +212,7 @@ export type ChartCartesianLayerDefinition<Datum = unknown, ID extends StableID =
   | ChartBandLayerDefinition<Datum, ID>
   | ChartBarLayerDefinition<Datum, ID>
   | ChartIntervalLayerDefinition<Datum, ID>
+  | ChartBoxLayerDefinition<Datum, ID>
   | ChartWaterfallLayerDefinition<Datum, ID>
   | ChartHeatmapLayerDefinition<Datum, ID>;
 
@@ -364,6 +373,22 @@ export function tryResolveChartValue<Datum>(
       : invalidAccessor('Categorical chart values must be finite numbers or non-empty strings.');
   }
   return invalidAccessor('Chart value resolution kind is invalid.');
+}
+
+export function tryResolveChartBoxSummary<Datum>(datum: Datum, accessor?: ChartAccessor<Datum, ChartBoxSummary>): ChartResult<ChartBoxSummary> {
+  if (accessor !== undefined && typeof accessor !== 'function') return invalidAccessor('Box summary accessor must be a function.');
+  const resolved = accessor === undefined ? readField(datum, 'summary') : callAccessor(datum, accessor, 'Box summary accessor failed.');
+  if (!resolved.ok) return resolved;
+  try {
+    const summary = resolved.value;
+    if (Array.isArray(summary) && summary.length === 5) {
+      const [low, q1, median, q3, high] = summary as unknown as ChartBoxSummary;
+      if ([low, q1, median, q3, high].every(Number.isFinite) && low <= q1 && q1 <= median && median <= q3 && q3 <= high) {
+        return chartOK(Object.freeze([low, q1, median, q3, high] as const));
+      }
+    }
+  } catch { return invalidAccessor('Box summary values must be readable.'); }
+  return invalidAccessor('Box summaries require five finite nondecreasing values.');
 }
 
 export function normalizeChartRepresentative<ID extends StableID>(

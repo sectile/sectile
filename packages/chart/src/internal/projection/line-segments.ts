@@ -37,7 +37,7 @@ export function packClippedLineSegments(
     ...(paint === undefined ? {} : { colors: paint.subarray(0, count * 4) }) });
 }
 
-function writeClippedSegment(
+export function writeClippedSegment(
   output: Float32Array, at: number, plot: ChartPlotRect, x1: number, y1: number, x2: number, y2: number,
 ): boolean {
   const dx = x2 - x1;

@@ -14,6 +14,7 @@ import type {
   ChartAxisViewUpdateMode,
   ChartAxisViewWindow,
   ChartBarPlacement,
+  ChartBoxSummary,
   ChartCategory,
   ChartHeatmapReduction,
   ChartLayerDefinition,
@@ -815,6 +816,10 @@ export interface ChartBandProps<Datum = unknown, ID extends StableID = StableID>
   readonly getUpper?: ChartAccessor<Datum, number | null>;
 }
 
+export interface ChartBoxPlotProps<Datum = unknown, ID extends StableID = StableID> extends Omit<ChartCartesianLayerProps<Datum, ID>, 'getY'> {
+  readonly getSummary?: ChartAccessor<Datum, ChartBoxSummary>;
+}
+
 export interface ChartLineProps<Datum = unknown, ID extends StableID = StableID> extends Omit<ChartCartesianLayerProps<Datum, ID>, 'getY'> {
   readonly getY?: ChartAccessor<Datum, ChartAxisInputValue | null>;
   readonly missing?: 'break';
@@ -876,6 +881,12 @@ export interface ChartScatterComponent {
 export interface ChartBandComponent {
   new <Datum = unknown, ID extends StableID = StableID>(props: ChartSemanticPublicProps<ChartBandProps<Datum, ID>>): {
     $props: ChartBandProps<Datum, ID>;
+  };
+}
+
+export interface ChartBoxPlotComponent {
+  new <Datum = unknown, ID extends StableID = StableID>(props: ChartSemanticPublicProps<ChartBoxPlotProps<Datum, ID>>): {
+    $props: ChartBoxPlotProps<Datum, ID>;
   };
 }
 
@@ -955,6 +966,9 @@ export const ChartBand = layerComponent('band', {
   getLower: { type: Function as PropType<ChartBandProps['getLower']>, default: undefined },
   getUpper: { type: Function as PropType<ChartBandProps['getUpper']>, default: undefined },
 }) as unknown as ChartBandComponent;
+export const ChartBoxPlot = layerComponent('box', {
+  getSummary: { type: Function as PropType<ChartBoxPlotProps['getSummary']>, default: undefined },
+}) as unknown as ChartBoxPlotComponent;
 export const ChartBar = layerComponent('bar', {
   orientation: { type: String as PropType<'vertical' | 'horizontal'>, default: 'vertical' },
   placement: { type: [String, Object] as PropType<ChartBarPlacement>, default: undefined },
@@ -997,6 +1011,7 @@ function layerDefinition(props: Record<string, unknown>, kind: ChartLayerDefinit
     xAxis: props['xAxis'], yAxis: props['yAxis'], getX: props['getX'], getY: props['getY'], missing: props['missing'],
     interpolation: props['interpolation'],
     getLower: props['getLower'], getUpper: props['getUpper'],
+    getSummary: props['getSummary'],
     projection: props['projection'], orientation: props['orientation'], placement: props['placement'], getValue: props['getValue'],
     getStart: props['getStart'], getEnd: props['getEnd'], getLane: props['getLane'],
     openingValue: props['openingValue'], getCategory: props['getCategory'], getRole: props['getRole'], getDelta: props['getDelta'],
@@ -1245,6 +1260,7 @@ export interface ChartComponents<ID extends StableID = StableID> {
   readonly Line: typeof ChartLine;
   readonly Scatter: typeof ChartScatter;
   readonly Band: typeof ChartBand;
+  readonly BoxPlot: typeof ChartBoxPlot;
   readonly Bar: typeof ChartBar;
   readonly Bars: typeof ChartBars;
   readonly Interval: typeof ChartInterval;
@@ -1287,6 +1303,7 @@ export function createChartComponents<ID extends StableID>(controller: ChartCont
     Line: ChartLine,
     Scatter: ChartScatter,
     Band: ChartBand,
+    BoxPlot: ChartBoxPlot,
     Bar: ChartBar,
     Bars: ChartBars,
     Interval: ChartInterval,

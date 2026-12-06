@@ -6,6 +6,7 @@ import {
   ChartAxisView,
   ChartBand,
   ChartBar,
+  ChartBoxPlot,
   ChartCartesian,
   ChartDonut,
   ChartGridLines,
@@ -43,6 +44,7 @@ const accountMonths = accounts.map((datum, index) => ({ id: datum.id, month: `Mo
 const groupedMonths = accountMonths.map((datum) => ({ ...datum, id: datum.id + 100 }));
 const deployments = [{ id: 'canary', start: new Date(0), end: 3_600_000, lane: 'Deployment' }];
 const balances = [{ id: 'change', month: 'Month 1', role: 'change', delta: -15 }, { id: 'total', month: 'Month 2', role: 'total' }] as const;
+const summaries = [{ id: 'summary', month: 'Month 1', summary: [0, 2, 3, 6, 8] }] as const;
 const density = sales.map((datum) => ({ ...datum, id: datum.id + 30, value: datum.revenue }));
 const shares = [
   { id: 101, label: 'Enterprise', value: 72 },
@@ -105,6 +107,7 @@ const view = ref<ChartViewState<ID> | null>(null);
       <ChartBar id="accounts" :data="accountMonths" x-axis="account-month" y-axis="revenue" :placement="{ stack: 'total' }" />
       <ChartBar id="grouped-accounts" :data="groupedMonths" x-axis="account-month" y-axis="revenue" placement="grouped" />
       <ChartWaterfall id="balances" :data="balances" x-axis="account-month" y-axis="revenue" :opening-value="100" />
+      <ChartBoxPlot id="distribution" :data="summaries" x-axis="account-month" y-axis="revenue" :get-summary="row => row.summary" />
     </ChartCartesian>
     <ChartPlot><ChartRenderer /></ChartPlot>
   </ChartRoot>
