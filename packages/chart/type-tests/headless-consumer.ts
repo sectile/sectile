@@ -2,6 +2,7 @@ import { createChartController } from '@sectile/chart/controller';
 import { createChartDefinition, type ChartDefinition } from '@sectile/chart/definition';
 import { getChartDatumInfo, type ChartDatumInfo } from '@sectile/chart/model';
 import { createChartHierarchyController } from '@sectile/chart/hierarchy';
+import { createChartFlowController } from '@sectile/chart/flow';
 import type { StableID } from '@sectile/core';
 import { hitTestChartProjection } from '@sectile/chart/query';
 import { createCandlestickSeries, projectCandlesticks, type ChartCandlestickMark } from '@sectile/chart/candlestick';
@@ -43,3 +44,11 @@ hierarchy.setRoot('published');
 hierarchy.getDatum('published')?.weight satisfies number | undefined;
 hierarchy.controller.project({ viewport: { width: 640, height: 320 } });
 hierarchy.controller.dispose();
+
+const flow = createChartFlowController<StableID>({
+  stages: [{ id: 'input', nodes: [{ id: 1 }] }, { id: 'output', nodes: [{ id: 2 }] }],
+  links: [{ id: 'throughput', source: 1, target: 2, weight: 8 }],
+});
+const throughput = flow.getDatum('throughput');
+if (throughput?.kind === 'link') throughput.source satisfies StableID;
+flow.controller.dispose();

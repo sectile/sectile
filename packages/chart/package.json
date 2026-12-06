@@ -31,6 +31,11 @@
       "import": "./dist/candlestick.js",
       "default": "./dist/candlestick.js"
     },
+    "./flow": {
+      "types": "./dist/flow.d.ts",
+      "import": "./dist/flow.js",
+      "default": "./dist/flow.js"
+    },
     "./hierarchy": {
       "types": "./dist/hierarchy.d.ts",
       "import": "./dist/hierarchy.js",

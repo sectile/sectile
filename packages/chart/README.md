@@ -45,3 +45,8 @@ controls to change the visible subtree.
 Pass `layout: 'sunburst'` to display the same hierarchy in rings. Each ring
 shows another level of descendants. The tree, navigation, and labels use the
 same source IDs in both layouts.
+
+Use `@sectile/chart/flow` for a staged Sankey diagram. Declare stages and nodes
+in display order. A link has its own ID, `source` and `target` node IDs, and a
+non-negative `weight`. Targets must belong to later stages. Use `getDatum` to
+read node totals or link endpoints and provide accessible labels to your host.
