@@ -195,6 +195,49 @@ test('Canvas2D consumes all six semantic profiles in data space with per-primiti
   assert.equal(calls.some(([name, value]) => name === 'set:fillStyle' && String(value).includes('255, 0, 0')), true);
 });
 
+test('renderers share mixed screen and data order and retain parts within a layer', () => {
+  const frame = projection();
+  const screen = { type: 'rectangle', layerIndex: 0, part: 0, rectangles: new Float32Array([3, 4, 20, 10]),
+    identityIndices: new Uint32Array([0]), colors: blue };
+  const accelerated = { type: 'point', layerIndex: 0, part: 1, positions: new Float32Array([200, 300]),
+    identityIndices: new Uint32Array([0]) };
+  const last = { type: 'rectangle', layerIndex: 1, rectangles: new Float32Array([9, 8, 7, 6]), identityIndices: new Uint32Array([1]) };
+  frame.batches = [screen, accelerated, last];
+  frame.dataBatches = [{ ...frame.dataBatches[0], screenBatchIndex: 1, part: 1 }];
+  const canvas = fixture();
+  const canvas2d = createChartRenderer(canvas.canvas, { mode: 'canvas2d' });
+  canvas2d.render(frame);
+  const draw = (calls) => calls.filter(([name]) => name === 'arc' || name === 'fillRect');
+  const expected = [['fillRect', 3, 4, 20, 10], ['arc', 10, 64, 3, 0, Math.PI * 2], ['fillRect', 9, 8, 7, 6]];
+  assert.deepEqual(draw(canvas.calls), expected);
+  canvas.calls.length = 0;
+  canvas2d.render(frame, [accelerated]);
+  assert.deepEqual(draw(canvas.calls), [expected[1]]);
+  canvas2d.disconnect();
+
+  const webgl = webglFixture();
+  const webgl2 = createChartRenderer(webgl.canvas, { mode: 'webgl2' });
+  const commands = () => webgl.calls.filter(([name]) => name.startsWith('draw')).map(([name]) => name);
+  webgl2.render(frame);
+  assert.deepEqual(commands(), ['drawArraysInstanced', 'drawArrays', 'drawArraysInstanced']);
+  const { liveResources } = webgl2.getDiagnostics();
+  webgl2.render(frame);
+  assert.equal(webgl2.getDiagnostics().uploadedBytes, 0);
+  assert.equal(webgl2.getDiagnostics().liveResources, liveResources);
+  webgl.calls.splice(0, webgl.calls.length, ...webgl.calls.filter(([name]) => name === 'addEventListener'));
+  webgl2.render(frame, [accelerated]);
+  assert.deepEqual(commands(), ['drawArrays']);
+  assert.ok(webgl2.getDiagnostics().liveResources < liveResources);
+  const lost = webgl.calls.find(([, name]) => name === 'webglcontextlost')[2];
+  const restored = webgl.calls.find(([, name]) => name === 'webglcontextrestored')[2];
+  lost({ preventDefault() {} });
+  webgl.calls.length = 0;
+  restored();
+  assert.deepEqual(commands(), ['drawArrays']);
+  webgl2.disconnect();
+  assert.equal(webgl2.getDiagnostics().liveResources, 0);
+});
+
 test('renderer style updates preserve immutable fallback paint and retained geometry', () => {
   for (const [mode, make] of [['canvas2d', fixture], ['webgl2', webglFixture]]) {
     const { calls, canvas } = make(), renderer = createChartRenderer(canvas, { mode }), frame = projection();

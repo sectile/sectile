@@ -2,6 +2,7 @@ import type { ChartAxisLayout } from '@sectile/chart/layout';
 import type { Result } from '@sectile/core/result';
 import { invalidRenderer } from '../result.js';
 import { normalizeRenderStyle } from '../style.js';
+import { chartPaintBatches } from './batches.js';
 import type {
   ChartDataBatch,
   ChartProjection,
@@ -160,6 +161,7 @@ interface RetainedLayer {
 }
 
 type AxisUniforms = readonly [minimum: number, maximum: number, start: number, end: number, logarithmic: boolean];
+type LayerPart = number | string;
 
 type WebGLBaseResources = readonly [
   pointProgram: WebGLProgram, lineProgram: WebGLProgram, rectangleProgram: WebGLProgram,
@@ -171,7 +173,7 @@ export class WebGL2ChartRenderer implements ChartRenderer {
   readonly #canvas: HTMLCanvasElement;
   readonly #gl: WebGL2RenderingContext;
   #style: NormalizedChartRenderStyle;
-  readonly #layers = new Map<number, RetainedLayer>();
+  readonly #layers = new Map<LayerPart, RetainedLayer>();
   #pointProgram!: WebGLProgram;
   #lineProgram!: WebGLProgram;
   #rectangleProgram!: WebGLProgram;
@@ -180,7 +182,7 @@ export class WebGL2ChartRenderer implements ChartRenderer {
   #diagnostics: ChartRendererDiagnostics = Object.freeze({ mode: 'webgl2', uploadedBytes: 0, drawCalls: 0, liveResources: 0 });
   #active = true;
   #lost = false;
-  #lastProjection: ChartProjection | null = null;
+  #lastFrame: { readonly projection: ChartProjection; readonly subset: readonly ChartProjectionBatch[] | undefined } | null = null;
 
   readonly #onContextLost = (event: Event): void => {
     event.preventDefault();
@@ -197,7 +199,7 @@ export class WebGL2ChartRenderer implements ChartRenderer {
       throw error;
     }
     this.#lost = false;
-    if (this.#lastProjection !== null) this.render(this.#lastProjection);
+    if (this.#lastFrame !== null) this.render(this.#lastFrame.projection, this.#lastFrame.subset);
   };
 
   public constructor(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext, style: NormalizedChartRenderStyle) {
@@ -232,9 +234,9 @@ export class WebGL2ChartRenderer implements ChartRenderer {
     return { ok: true, value: changed };
   }
 
-  public render(projection: ChartProjection, batches: readonly ChartProjectionBatch[] = projection.batches): void {
+  public render(projection: ChartProjection, batches?: readonly ChartProjectionBatch[]): void {
     if (!this.#active) return;
-    this.#lastProjection = projection;
+    this.#lastFrame = { projection, subset: batches === undefined ? undefined : [...batches] };
     if (this.#lost) return;
     const gl = this.#gl;
     gl.viewport(0, 0, this.#canvas.width, this.#canvas.height);
@@ -242,34 +244,27 @@ export class WebGL2ChartRenderer implements ChartRenderer {
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    const activeLayers = new Set<number>();
+    const activeLayers = new Set<LayerPart>();
     let uploadedBytes = 0;
     let drawCalls = 0;
     let fullUploads = 0;
     let partialUploads = 0;
     let reusedGeometryBuffers = 0;
-    const dataBatches = projection.dataBatches;
-    if (dataBatches !== undefined) {
-      const axes = new Map(projection.layout?.axes.map((axis) => [axis.axis.id, axis]) ?? []);
-      for (const batch of dataBatches) {
-        activeLayers.add(batch.layerIndex);
-        const retained = this.#retain(batch.layerIndex, batch.geometry, () => toFloat32(batch), batch.colors);
-        uploadedBytes += retained.uploadedBytes;
-        fullUploads += retained.fullUploads;
-        partialUploads += retained.partialUploads;
-        reusedGeometryBuffers += retained.reusedGeometryBuffer ? 1 : 0;
-        drawCalls += this.#drawDataBatch(batch, retained.layer, axes, projection);
-      }
-    } else {
-      for (const batch of batches) {
-        activeLayers.add(batch.layerIndex);
-        const retained = this.#retain(batch.layerIndex, batch, () => convertScreenBatch(batch, projection), batch.colors);
-        uploadedBytes += retained.uploadedBytes;
-        fullUploads += retained.fullUploads;
-        partialUploads += retained.partialUploads;
-        reusedGeometryBuffers += retained.reusedGeometryBuffer ? 1 : 0;
-        drawCalls += this.#drawScreenBatch(batch, retained.layer, projection);
-      }
+    const axes = new Map(projection.layout?.axes.map((axis) => [axis.axis.id, axis]) ?? []);
+    for (const entry of chartPaintBatches(projection, batches)) {
+      const batch = entry.batch;
+      const part = entry.kind === 'data' ? entry.part : batch.part ?? 0;
+      const key = part === 0 ? batch.layerIndex : `${batch.layerIndex}:${part}`;
+      activeLayers.add(key);
+      const retained = entry.kind === 'data'
+        ? this.#retain(key, entry.batch.geometry, () => toFloat32(entry.batch), batch.colors)
+        : this.#retain(key, entry.batch, () => convertScreenBatch(entry.batch, projection), batch.colors);
+      uploadedBytes += retained.uploadedBytes;
+      fullUploads += retained.fullUploads;
+      partialUploads += retained.partialUploads;
+      reusedGeometryBuffers += retained.reusedGeometryBuffer ? 1 : 0;
+      drawCalls += entry.kind === 'data' ? this.#drawDataBatch(entry.batch, retained.layer, axes, projection)
+        : this.#drawScreenBatch(entry.batch, retained.layer, projection);
     }
     for (const [layerIndex, layer] of this.#layers) {
       if (activeLayers.has(layerIndex)) continue;
@@ -292,7 +287,7 @@ export class WebGL2ChartRenderer implements ChartRenderer {
     this.#canvas.removeEventListener('webglcontextrestored', this.#onContextRestored);
     if (!this.#lost) this.#deleteResources();
     this.#layers.clear();
-    this.#lastProjection = null;
+    this.#lastFrame = null;
     this.#diagnostics = Object.freeze({ ...this.#diagnostics, liveResources: 0 });
   }
 
@@ -302,7 +297,7 @@ export class WebGL2ChartRenderer implements ChartRenderer {
   }
 
   #retain(
-    layerIndex: number,
+    layerIndex: LayerPart,
     source: object,
     convert: () => Float32Array,
     colors: Uint8Array | undefined,
@@ -677,7 +672,7 @@ function bindCorners(gl: WebGL2RenderingContext, program: WebGLProgram, buffer: 
   bindFloatAttribute(gl, program, 'aCorner', 2, 0);
 }
 
-function resourceCount(layers: ReadonlyMap<number, RetainedLayer>): number {
+function resourceCount(layers: ReadonlyMap<LayerPart, RetainedLayer>): number {
   let count = 0;
   for (const layer of layers.values()) count += layer.colorBuffer === undefined ? 1 : 2;
   return count;

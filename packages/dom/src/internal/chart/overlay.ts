@@ -1,7 +1,7 @@
 import type { StableID } from '@sectile/core';
 import type { ChartState } from '@sectile/chart/interaction';
 import type { ChartAxisLayout, ChartPlotLayout } from '@sectile/chart/layout';
-import type { ChartProjection } from '@sectile/chart/projection';
+import { getChartDataBatch, type ChartProjection } from '@sectile/chart/projection';
 import type { DOMChartOverlayOptions } from './contracts.js';
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
@@ -239,8 +239,7 @@ function interactionMarks<ID extends StableID>(
   const limit = marks.length + MAXIMUM_INTERACTION_MARKS;
   for (const [[batchIndex, primitive], kind] of candidates) {
     const batch = projection.batches[batchIndex] as ChartProjection['batches'][number];
-    const dataBatch = projection.dataBatches?.[batchIndex];
-    const colors = batch.colors ?? (dataBatch?.layerIndex === batch.layerIndex ? dataBatch.colors : undefined);
+    const colors = batch.colors ?? getChartDataBatch(projection, batch)?.colors;
     const mark = interactionMarker(batch, primitive, kind, colors);
     if (mark !== null) marks.push(mark);
     if (marks.length >= limit) break;

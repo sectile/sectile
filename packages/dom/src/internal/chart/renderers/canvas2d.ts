@@ -2,6 +2,7 @@ import type { ChartAxisLayout } from '@sectile/chart/layout';
 import type { Result } from '@sectile/core/result';
 import { invalidRenderer } from '../result.js';
 import { normalizeRenderStyle } from '../style.js';
+import { chartPaintBatches } from './batches.js';
 import type {
   ChartDataBatch,
   ChartDataGeometry,
@@ -39,7 +40,7 @@ export class Canvas2DChartRenderer implements ChartRenderer {
     return { ok: true, value: changed };
   }
 
-  public render(projection: ChartProjection, batches: readonly ChartProjectionBatch[] = projection.batches): void {
+  public render(projection: ChartProjection, batches?: readonly ChartProjectionBatch[]): void {
     if (!this.#active) return;
     const context = this.#context;
     const ratio = projection.viewport.devicePixelRatio ?? 1;
@@ -48,24 +49,19 @@ export class Canvas2DChartRenderer implements ChartRenderer {
     context.fillStyle = rgba(this.#style.color);
     context.strokeStyle = context.fillStyle;
     context.lineWidth = this.#style.lineWidth;
-    const dataBatches = projection.dataBatches;
-    if (dataBatches !== undefined) {
-      const axes = new Map(projection.layout?.axes.map((axis) => [axis.axis.id, axis]) ?? []);
-      for (const batch of dataBatches) drawDataBatch(context, batch, axes, projection, this.#style);
-      this.#diagnostics = Object.freeze({
-        mode: 'canvas2d',
-        uploadedBytes: dataBatches.reduce((total, batch) => total + dataBatchBytes(batch), 0),
-        drawCalls: dataBatches.length,
-        liveResources: 1,
-      });
-      return;
-    }
+    const ordered = chartPaintBatches(projection, batches);
+    const axes = new Map(projection.layout?.axes.map((axis) => [axis.axis.id, axis]) ?? []);
     let uploadedBytes = 0;
-    for (const batch of batches) {
-      uploadedBytes += batchBytes(batch);
-      drawScreenBatch(context, batch, this.#style.pointRadius, this.#style.color);
+    for (const entry of ordered) {
+      if (entry.kind === 'data') {
+        uploadedBytes += dataBatchBytes(entry.batch);
+        drawDataBatch(context, entry.batch, axes, projection, this.#style);
+      } else {
+        uploadedBytes += batchBytes(entry.batch);
+        drawScreenBatch(context, entry.batch, this.#style.pointRadius, this.#style.color);
+      }
     }
-    this.#diagnostics = Object.freeze({ mode: 'canvas2d', uploadedBytes, drawCalls: batches.length, liveResources: 1 });
+    this.#diagnostics = Object.freeze({ mode: 'canvas2d', uploadedBytes, drawCalls: ordered.length, liveResources: 1 });
   }
 
   public getDiagnostics(): ChartRendererDiagnostics { return this.#diagnostics; }

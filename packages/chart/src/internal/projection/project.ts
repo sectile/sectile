@@ -35,9 +35,14 @@ import { unwrap } from '@sectile/core/result';
 
 export { DEFAULT_MAXIMUM_CHART_REPRESENTATIVES, MAXIMUM_CHART_REPRESENTATIVES } from './input.js';
 
-export interface ChartPointBatch {
-  readonly type: 'point';
+interface ChartProjectionPart {
   readonly layerIndex: number;
+  /** Stable drawing part within the layer, defaulting to zero. */
+  readonly part?: number;
+}
+
+export interface ChartPointBatch extends ChartProjectionPart {
+  readonly type: 'point';
   readonly positions: Float32Array;
   readonly identityIndices: Uint32Array;
   readonly colors?: Uint8Array;
@@ -45,9 +50,8 @@ export interface ChartPointBatch {
   readonly revision?: ChartBatchRevision;
 }
 
-export interface ChartPolylineBatch {
+export interface ChartPolylineBatch extends ChartProjectionPart {
   readonly type: 'polyline';
-  readonly layerIndex: number;
   readonly positions: Float32Array;
   readonly offsets: Uint32Array;
   readonly identityIndices: Uint32Array;
@@ -56,9 +60,8 @@ export interface ChartPolylineBatch {
   readonly revision?: ChartBatchRevision;
 }
 
-export interface ChartRectangleBatch {
+export interface ChartRectangleBatch extends ChartProjectionPart {
   readonly type: 'rectangle';
-  readonly layerIndex: number;
   readonly rectangles: Float32Array;
   readonly identityIndices: Uint32Array;
   readonly colors?: Uint8Array;
@@ -66,9 +69,8 @@ export interface ChartRectangleBatch {
   readonly revision?: ChartBatchRevision;
 }
 
-export interface ChartCellBatch {
+export interface ChartCellBatch extends ChartProjectionPart {
   readonly type: 'cell';
-  readonly layerIndex: number;
   readonly cells: Float32Array;
   readonly identityIndices: Uint32Array;
   readonly colors?: Uint8Array;
@@ -77,9 +79,8 @@ export interface ChartCellBatch {
   readonly revision?: ChartBatchRevision;
 }
 
-export interface ChartArcBatch {
+export interface ChartArcBatch extends ChartProjectionPart {
   readonly type: 'arc';
-  readonly layerIndex: number;
   readonly arcs: Float32Array;
   readonly identityIndices: Uint32Array;
   readonly colors?: Uint8Array;
@@ -117,9 +118,10 @@ export interface ChartDataArcGeometry {
 
 export type ChartDataGeometry = ChartDataPointGeometry | ChartDataRectangleGeometry | ChartDataCellGeometry | ChartDataArcGeometry;
 
-export interface ChartDataBatch {
+export interface ChartDataBatch extends ChartProjectionPart {
   readonly type: ChartProjectionBatch['type'];
-  readonly layerIndex: number;
+  /** Screen batch slot when accelerated geometry covers only part of a projection. */
+  readonly screenBatchIndex?: number;
   readonly xAxisID?: StableID;
   readonly yAxisID?: StableID;
   readonly geometry: ChartDataGeometry;
@@ -178,6 +180,38 @@ export interface ChartProjection<ID extends StableID = StableID> {
   readonly layout?: ChartPlotLayout<ID>;
   readonly layerRevisions?: readonly ChartProjectionLayerRevision<ID>[];
   readonly delta?: ChartProjectionDelta<ID>;
+}
+
+const chartDataBatchAssociations = new WeakMap<ChartProjection, ReadonlyMap<ChartProjectionBatch, ChartDataBatch>>();
+
+/** Retrieves the accelerated geometry for a screen batch from the same projection. */
+export function getChartDataBatch(projection: ChartProjection, screen: ChartProjectionBatch): ChartDataBatch | undefined {
+  if (projection.dataBatches === undefined || projection.dataBatches.length === 0) return undefined;
+  let associations = chartDataBatchAssociations.get(projection);
+  if (associations === undefined) {
+    const associated = new Map<ChartProjectionBatch, ChartDataBatch>();
+    associateDataBatches(projection.batches, projection.dataBatches, (batch, data) => { associated.set(batch, data); });
+    chartDataBatchAssociations.set(projection, associated);
+    associations = associated;
+  }
+  return associations.get(screen);
+}
+
+function associateDataBatches(
+  screens: readonly ChartProjectionBatch[],
+  dataBatches: readonly ChartDataBatch[],
+  add: (screen: ChartProjectionBatch, data: ChartDataBatch) => void,
+): void {
+  const claimed = new Set<number>();
+  const associate = (slot: number, data: ChartDataBatch): void => {
+    const screen = screens[slot];
+    if (screen?.type !== data.type || screen.layerIndex !== data.layerIndex || claimed.has(slot)
+      || (data.part !== undefined && data.part !== (screen.part ?? 0))) return;
+    claimed.add(slot);
+    add(screen, data);
+  };
+  for (const data of dataBatches) if (data.screenBatchIndex !== undefined) associate(data.screenBatchIndex, data);
+  dataBatches.forEach((data, index) => { if (data.screenBatchIndex === undefined) associate(index, data); });
 }
 
 export interface ChartProjectionInput {
@@ -471,8 +505,11 @@ function tryCreateDefinitionProjection<ID extends StableID>(
       model, layer, semantics, index, quota, demand.visibleDatums, axisLayouts, input.viewport, transform,
     );
     if (!projected.ok) return projected;
+    if (projected.value.dataBatch !== null) {
+      const batch = projected.value.dataBatch;
+      dataBatches.push(batches.length === dataBatches.length ? batch : Object.freeze({ ...batch, screenBatchIndex: batches.length }));
+    }
     if (projected.value.batch !== null) batches.push(projected.value.batch);
-    if (projected.value.dataBatch !== null) dataBatches.push(projected.value.dataBatch);
     representedDatums += projected.value.representedDatums;
     emittedPrimitives += projected.value.emittedPrimitives;
     aggregateRepresentatives += projected.value.aggregateRepresentatives;
@@ -484,9 +521,9 @@ function tryCreateDefinitionProjection<ID extends StableID>(
   const frozenBatches = Object.freeze(batches);
   const frozenRevisions = Object.freeze(layerRevisions);
   const previous = input.previous as ChartProjection<ID> | undefined;
-  const previousGeometry = new Map(previous?.dataBatches?.map((batch) => [batch.layerIndex, batch.geometry]) ?? []);
+  const previousGeometry = new Map(previous?.dataBatches?.map((batch) => [dataPartKey(batch), batch.geometry]) ?? []);
   const reusedBatches = dataBatches.reduce((count, batch) => (
-    previousGeometry.get(batch.layerIndex) === batch.geometry ? count + 1 : count
+    previousGeometry.get(dataPartKey(batch)) === batch.geometry ? count + 1 : count
   ), 0);
   const projection: ChartProjection<ID> = Object.freeze({
     generation: model.generation,
@@ -510,6 +547,10 @@ function tryCreateDefinitionProjection<ID extends StableID>(
     }),
   });
   return chartOK(projection);
+}
+
+function dataPartKey(batch: ChartDataBatch): string {
+  return `${batch.layerIndex}:${batch.part ?? 0}`;
 }
 
 interface DefinitionLayerDemand {
@@ -819,6 +860,7 @@ function createDataBatch<ID extends StableID>(
   return Object.freeze({
     type: batch.type,
     layerIndex: batch.layerIndex,
+    ...(batch.part === undefined ? {} : { part: batch.part }),
     ...(semantics.xAxis === undefined ? {} : { xAxisID: semantics.xAxis }),
     ...(semantics.yAxis === undefined ? {} : { yAxisID: semantics.yAxis }),
     geometry: geometryEntry.geometry,
@@ -988,7 +1030,7 @@ function dataGeometryKey(batch: ChartProjectionBatch, revision: ChartBatchRevisi
       for (let index = 0; index < text.length; index += 1) { hash ^= text.charCodeAt(index); hash = Math.imul(hash, 16_777_619); }
     }
   }
-  return `${batch.type}:${revision.level}:${batch.identityIndices.length}:${hash >>> 0}`;
+  return `${batch.type}:${batch.part ?? 0}:${revision.level}:${batch.identityIndices.length}:${hash >>> 0}`;
 }
 
 interface OrdinalColorCacheEntry {
@@ -1136,16 +1178,16 @@ function projectionDelta<ID extends StableID>(
 }
 
 function representativeIDs<ID extends StableID>(batches: readonly ChartProjectionBatch[]): ID[] {
-  const ids: ID[] = [];
+  const ids = new Set<ID>();
   for (let batchIndex = 0; batchIndex < batches.length; batchIndex += 1) {
     const representatives = batches[batchIndex]?.representatives;
     if (representatives === undefined) continue;
     for (let index = 0; index < representatives.length; index += 1) {
       const representative = representatives[index];
-      if (representative?.kind === 'datum') ids.push(representative.id as ID);
+      if (representative?.kind === 'datum') ids.add(representative.id as ID);
     }
   }
-  return ids;
+  return [...ids];
 }
 
 function representativeLayers<ID extends StableID>(
@@ -1154,23 +1196,33 @@ function representativeLayers<ID extends StableID>(
   revisions: readonly ChartProjectionLayerRevision<ID>[],
 ): Map<ID, { readonly revision: ChartBatchRevision; readonly fingerprint: string }> {
   const output = new Map<ID, { readonly revision: ChartBatchRevision; readonly fingerprint: string }>();
-  const dataByLayer = new Map(dataBatches.map((batch) => [batch.layerIndex, batch]));
+  const dataByBatch = new Map<ChartProjectionBatch, ChartDataBatch>();
+  associateDataBatches(batches, dataBatches, (screen, data) => { dataByBatch.set(screen, data); });
   for (const batch of batches) {
     const revision = revisions[batch.layerIndex];
     if (revision === undefined) continue;
-    const dataBatch = dataByLayer.get(batch.layerIndex);
+    const dataBatch = dataByBatch.get(batch);
     for (let index = 0; index < (batch.representatives?.length ?? 0); index += 1) {
       const representative = batch.representatives?.[index];
       if (representative?.kind !== 'datum') continue;
-      output.set(representative.id as ID, { revision, fingerprint: dataFingerprint(dataBatch, batch, index) });
+      const id = representative.id as ID;
+      const fingerprint = dataFingerprint(dataBatch, batch, index);
+      const previous = output.get(id);
+      output.set(id, { revision, fingerprint: previous === undefined ? fingerprint : `${previous.fingerprint}|${fingerprint}` });
     }
   }
   return output;
 }
 
 function dataFingerprint(dataBatch: ChartDataBatch | undefined, batch: ChartProjectionBatch, index: number): string {
-  if (dataBatch === undefined) return `${batch.type}:${index}:${batch.identityIndices[index]}`;
   const color = batch.colors === undefined ? '' : `:${[...batch.colors.subarray(index * 4, index * 4 + 4)].join(',')}`;
+  if (dataBatch === undefined) {
+    const values = batch.type === 'rectangle' ? batch.rectangles : batch.type === 'arc' ? batch.arcs
+      : batch.type === 'cell' ? batch.cells : batch.positions;
+    const stride = batch.type === 'rectangle' ? CHART_RECTANGLE_STRIDE : batch.type === 'arc' ? CHART_ARC_STRIDE
+      : batch.type === 'cell' ? CHART_CELL_STRIDE : CHART_POINT_STRIDE;
+    return `${batch.type}:${values.subarray(index * stride, (index + 1) * stride).join(',')}${color}`;
+  }
   const geometry = dataBatch.geometry;
   if (geometry.type === 'point' || geometry.type === 'polyline') {
     return `${geometry.type}:${geometry.positions[index * 2]},${geometry.positions[index * 2 + 1]}${color}`;
