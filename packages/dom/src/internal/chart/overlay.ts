@@ -375,7 +375,7 @@ function sameGuideLayout(previous: ChartPlotLayout | undefined, next: ChartPlotL
   return previous.axes.every((axis, index) => {
     const other = next.axes[index];
     if (other === undefined || axis.axis.orientation !== other.axis.orientation) return false;
-    if (labels && (axis.axis.scale !== other.axis.scale || axisLabel(axis) !== axisLabel(other))) return false;
+    if (labels && (axis.axis.side !== other.axis.side || axis.axis.scale !== other.axis.scale || axisLabel(axis) !== axisLabel(other))) return false;
     if (axis.ticks === other.ticks) return true;
     const ticks = sampledTicks(axis.ticks, MAXIMUM_OVERLAY_TICKS);
     const otherTicks = sampledTicks(other.ticks, MAXIMUM_OVERLAY_TICKS);
@@ -394,9 +394,12 @@ function appendAxis(
   plot: { readonly x: number; readonly y: number; readonly width: number; readonly height: number },
 ): void {
   const horizontal = axis.axis.orientation === 'x';
+  const right = axis.axis.side === 'right';
+  const edge = right ? plot.x + plot.width : plot.x;
+  const direction = right ? 1 : -1;
   if (name === 'axes') {
-    fragment.append(svgLine(document, plot.x, horizontal ? plot.y + plot.height : plot.y,
-      horizontal ? plot.x + plot.width : plot.x, plot.y + plot.height, 'axis-baseline'));
+    fragment.append(svgLine(document, horizontal ? plot.x : edge, horizontal ? plot.y + plot.height : plot.y,
+      horizontal ? plot.x + plot.width : edge, plot.y + plot.height, 'axis-baseline'));
   }
   const ticks = sampledTicks(axis.ticks, MAXIMUM_OVERLAY_TICKS);
   const fractionDigits = name === 'axes' ? axisFractionDigits(axis, ticks) : null;
@@ -410,18 +413,18 @@ function appendAxis(
       continue;
     }
     fragment.append(svgLine(document,
-      horizontal ? position : plot.x - 4,
+      horizontal ? position : edge + direction * 4,
       horizontal ? plot.y + plot.height : position,
-      horizontal ? position : plot.x,
+      horizontal ? position : edge,
       horizontal ? plot.y + plot.height + 4 : position,
       'axis-tick',
     ));
     const value = svgText(document, formatAxisTickValue(axis, tick.value, fractionDigits), 'axis-value');
-    value.setAttribute('x', String(horizontal ? position : plot.x - 8));
+    value.setAttribute('x', String(horizontal ? position : edge + direction * 8));
     value.setAttribute('y', String(horizontal ? plot.y + plot.height + 16 : position + 4));
     value.setAttribute('text-anchor', horizontal
       ? tickIndex === 0 ? 'start' : tickIndex === ticks.length - 1 ? 'end' : 'middle'
-      : 'end');
+      : right ? 'start' : 'end');
     fragment.append(value);
   }
   if (name === 'grid') return;
@@ -432,11 +435,11 @@ function appendAxis(
     label.setAttribute('x', String(plot.x + plot.width / 2));
     label.setAttribute('y', String(plot.y + plot.height + 34));
   } else {
-    const x = Math.max(12, plot.x - 36);
+    const x = right ? edge + 36 : Math.max(12, edge - 36);
     const y = plot.y + plot.height / 2;
     label.setAttribute('x', String(x));
     label.setAttribute('y', String(y));
-    label.setAttribute('transform', `rotate(-90 ${x} ${y})`);
+    label.setAttribute('transform', `rotate(${right ? 90 : -90} ${x} ${y})`);
   }
   label.setAttribute('text-anchor', 'middle');
   fragment.append(label);

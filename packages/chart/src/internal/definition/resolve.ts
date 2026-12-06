@@ -527,7 +527,7 @@ function sameDefinitionMetadata<ID extends StableID>(
   for (let index = 0; index < left.axes.length; index += 1) {
     const a = left.axes[index] as ResolvedChartAxis<ID>;
     const b = right.axes[index] as ResolvedChartAxis<ID>;
-    if (a.id !== b.id || a.orientation !== b.orientation || a.scale !== b.scale || a.ticks !== b.ticks
+    if (a.id !== b.id || a.orientation !== b.orientation || a.side !== b.side || a.scale !== b.scale || a.ticks !== b.ticks
       || a.label !== b.label || a.unit !== b.unit || !sameAxisDomain(a.domain, b.domain)) return false;
   }
   for (let index = 0; index < left.layers.length; index += 1) {

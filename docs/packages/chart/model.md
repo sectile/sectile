@@ -76,6 +76,8 @@ Set `placement: { stack: 'total' }` on bar layers that share categorical and val
 
 Set `placement: 'grouped'` to give a bar layer its own slot within every category. A stack occupies one slot alongside grouped layers on the same axes. Slots follow layer declaration order, so a missing datum leaves a vacancy and does not move the other bars. In Vue, use `placement="grouped"`.
 
+Use `side: 'right'` on a secondary Y axis when series share an X axis and use different units. Set `yAxis` on each layer to the ID of its value axis. In Vue, pass `side="right"` to `ChartYAxis`. When plot insets are omitted, the layout reserves 48 CSS pixels on the right for that axis.
+
 ## Replace the array when data changes
 
 Sectile watches the array reference, not every property on every record. Replace the array when a request or subscription returns new values.

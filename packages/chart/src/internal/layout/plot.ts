@@ -37,6 +37,8 @@ export const DEFAULT_CHART_PLOT_INSETS: ChartPlotInsets = Object.freeze({
   left: 48,
 });
 
+const RIGHT_AXIS_PLOT_INSETS: ChartPlotInsets = Object.freeze({ ...DEFAULT_CHART_PLOT_INSETS, right: 48 });
+
 export function resolveChartAxes<Datum, ID extends StableID>(
   coordinate: NormalizedChartCartesianCoordinateDefinition<Datum, ID>,
   observations: readonly ChartAxisObservations<ID>[],
@@ -66,6 +68,7 @@ export function tryResolveChartAxes<Datum, ID extends StableID>(
     resolved.push(Object.freeze({
       id: axis.id,
       orientation: axis.orientation,
+      ...(axis.side === undefined ? {} : { side: axis.side }),
       scale: axis.scale,
       domain: domain.value,
       ticks: axis.ticks ?? 0,
@@ -79,7 +82,7 @@ export function tryResolveChartAxes<Datum, ID extends StableID>(
 export function createChartPlotLayout<ID extends StableID>(
   axes: readonly ResolvedChartAxis<ID>[],
   viewport: ChartViewport,
-  insets: ChartPlotInsets = DEFAULT_CHART_PLOT_INSETS,
+  insets?: ChartPlotInsets,
   view?: ChartViewState<ID>,
 ): ChartPlotLayout<ID> {
   return unwrap(tryCreateChartPlotLayout(axes, viewport, insets, view));
@@ -88,9 +91,10 @@ export function createChartPlotLayout<ID extends StableID>(
 export function tryCreateChartPlotLayout<ID extends StableID>(
   axes: readonly ResolvedChartAxis<ID>[],
   viewport: ChartViewport,
-  insets: ChartPlotInsets = DEFAULT_CHART_PLOT_INSETS,
+  insets?: ChartPlotInsets,
   view?: ChartViewState<ID>,
 ): ChartResult<ChartPlotLayout<ID>> {
+  if (insets === undefined) insets = axes.some((axis) => axis.side === 'right') ? RIGHT_AXIS_PLOT_INSETS : DEFAULT_CHART_PLOT_INSETS;
   if (!validViewport(viewport) || !validInsets(insets)) return invalidLayout('Chart layout viewport and insets must be finite and non-negative.');
   const width = viewport.width - insets.left - insets.right;
   const height = viewport.height - insets.top - insets.bottom;

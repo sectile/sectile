@@ -13,6 +13,7 @@ export type ChartLayerKind = 'line' | 'scatter' | 'bar' | 'heatmap' | 'pie' | 'd
 export type ChartCategory = string | number;
 export type ChartTemporalValue = number | Date;
 export type ChartAxisInputValue = number | string | Date;
+export type ChartAxisSide = 'left' | 'right';
 export type ChartAxisValue = number | string;
 export type ChartAccessor<Datum, Value> = (datum: Datum) => Value;
 export type ChartInferredIdentity<Datum> = Datum extends { readonly id: infer ID extends StableID } ? ID : StableID;
@@ -66,6 +67,7 @@ export type ChartAxisDomain =
 export interface ChartAxisDefinition<Datum = unknown, ID extends StableID = StableID> {
   readonly id: ID;
   readonly orientation: ChartAxisOrientation;
+  readonly side?: ChartAxisSide;
   readonly scale: ChartScaleKind;
   readonly domain?: ChartAxisDomainInput;
   readonly field?: string;
@@ -391,9 +393,14 @@ export function tryNormalizeChartCoordinate<Datum, ID extends StableID>(
   const identities = new Set<ID>();
   let xAxes = 0;
   let yAxes = 0;
+  let rightAxis = false;
   for (const axis of input.axes) {
     const normalized = tryNormalizeChartAxis<Datum, ID>(axis, maxIDCodeUnits);
     if (!normalized.ok) return normalized;
+    if (normalized.value.side === 'right') {
+      if (rightAxis) return invalidAxis('A Cartesian coordinate supports one right Y axis.');
+      rightAxis = true;
+    }
     if (identities.has(normalized.value.id)) {
       return chartFail('construction', 'chart-axis-duplicate', 'Chart axis identities must be unique.', { id: normalized.value.id });
     }
@@ -489,6 +496,9 @@ function tryNormalizeChartAxis<Datum, ID extends StableID>(
   const idError = validateStableID(axis.id, maxIDCodeUnits);
   if (idError !== null) return { ok: false, error: idError };
   if (axis.orientation !== 'x' && axis.orientation !== 'y') return invalidAxis('Chart axis orientation must be x or y.');
+  if (axis.side !== undefined && (axis.orientation !== 'y' || (axis.side !== 'left' && axis.side !== 'right'))) {
+    return invalidAxis('Chart axis side must be left or right and applies to Y axes.');
+  }
   if (!validScaleKind(axis.scale)) return invalidAxis('Chart axis scale kind is invalid.');
   if (axis.field !== undefined && !nonEmptyString(axis.field)) return invalidAxis('Chart axis field must be a non-empty string.');
   if (axis.getValue !== undefined && typeof axis.getValue !== 'function') return invalidAxis('Chart axis accessor must be a function.');

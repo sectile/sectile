@@ -85,6 +85,44 @@ test('stacked bars share signed accumulators and reserve independent category sl
   }
 });
 
+test('right axes use an independent scale and distinguish default insets from explicit legacy insets', () => {
+  const input = (side) => ({
+    coordinate: { kind: 'cartesian', axes: [
+      { id: 'day', orientation: 'x', scale: 'categorical' },
+      { id: 'count', orientation: 'y', scale: 'linear', domain: { kind: 'numeric', minimum: 0, maximum: 400 } },
+      { id: 'rate', orientation: 'y', scale: 'linear', side, label: 'Conversion', unit: 'percent', domain: { kind: 'numeric', minimum: 0, maximum: 100 } },
+    ] },
+    layers: [
+      { id: 'orders', kind: 'bar', xAxis: 'day', yAxis: 'count', data: [{ id: 1, x: 'A', y: 100 }, { id: 2, x: 'B', y: 200 }] },
+      { id: 'conversion', kind: 'line', xAxis: 'day', yAxis: 'rate', data: [{ id: 3, x: 'A', y: 25 }, { id: 4, x: 'B', y: 50 }] },
+    ],
+  });
+  const controller = createChartController({ definition: input('left') });
+  const viewport = { width: 420, height: 240 };
+  const left = controller.project({ viewport }).value;
+  const model = controller.getModel();
+  assert.equal(controller.replaceDefinition(input('right')).ok, true);
+  assert.equal(controller.getModel(), model);
+  const right = controller.project({ viewport }).value;
+  assert.equal(right.layout.insets.right, 48);
+  assert.equal(right.layout.axes[2].axis.side, 'right');
+  assert.equal(right.layout.axes[2].axis.unit, 'percent');
+  assert.equal(right.layout.axes[1].geometryScale.normalize(200), right.layout.axes[2].geometryScale.normalize(50));
+  assert.equal(right.dataBatches[1].geometry, left.dataBatches[1].geometry);
+  const explicit = controller.project({ viewport, insets: { top: 16, right: 16, bottom: 40, left: 48 } }).value;
+  assert.equal(explicit.layout.insets.right, 16);
+  assert.equal(controller.project({ viewport }).value.layout.insets.right, 48);
+  assert.equal(controller.project({ viewport: { width: 90, height: 240 } }).ok, false);
+  const duplicate = input('right');
+  duplicate.coordinate.axes[1].side = 'right';
+  assert.equal(controller.replaceDefinition(duplicate).ok, false);
+  const horizontal = input('right');
+  horizontal.coordinate.axes[0].side = 'right';
+  assert.equal(controller.replaceDefinition(horizontal).ok, false);
+  assert.equal(controller.getDefinition().axes[2].side, 'right');
+  controller.dispose();
+});
+
 test('resolves Date and epoch values into identical Cartesian domains and geometry', () => {
   const create = (observedAt) => createChartDefinition({
     coordinate: { kind: 'cartesian', axes: [

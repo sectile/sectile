@@ -10,6 +10,7 @@ import type {
   ChartAccessor,
   ChartAxisDomainInput,
   ChartAxisInputValue,
+  ChartAxisSide,
   ChartAxisViewUpdateMode,
   ChartAxisViewWindow,
   ChartBarPlacement,
@@ -739,6 +740,10 @@ export interface ChartAxisProps<ID extends StableID = StableID> {
   readonly unit?: UnitID;
 }
 
+export interface ChartYAxisProps<ID extends StableID = StableID> extends ChartAxisProps<ID> {
+  readonly side?: ChartAxisSide;
+}
+
 const axisProps = {
   id: { type: [String, Number] as PropType<StableID>, required: true },
   scale: { type: String as PropType<ChartScaleKind>, default: 'linear' },
@@ -753,14 +758,14 @@ const axisProps = {
 function axisComponent(orientation: 'x' | 'y') {
   return defineComponent({
     name: orientation === 'x' ? 'SectileChartXAxis' : 'SectileChartYAxis',
-    props: axisProps,
+    props: { ...axisProps, ...(orientation === 'y' ? { side: { type: String as PropType<ChartAxisSide>, default: undefined } } : {}) },
     setup(props, { slots }) {
       const context = useInternalChart();
       const axis = shallowRef(props.id as StableID);
       provide(chartAxisKey, axis);
       const value = shallowRef(axisDefinition(props, orientation));
       const record = context.declarations.register('axis', () => value.value);
-      watch(() => [props.id, props.scale, props.domain, props.field, props.getValue, props.ticks, props.label, props.unit] as const, () => {
+      watch(() => [props.id, props.scale, props.domain, props.field, props.getValue, props.ticks, props.label, props.unit, props.side] as const, () => {
         axis.value = props.id as StableID;
         value.value = axisDefinition(props, orientation); record.touch();
       }, { deep: false, flush: 'post' });
@@ -771,12 +776,12 @@ function axisComponent(orientation: 'x' | 'y') {
 }
 
 export const ChartXAxis = axisComponent('x') as unknown as GenericSemanticComponent<ChartAxisProps>;
-export const ChartYAxis = axisComponent('y') as unknown as GenericSemanticComponent<ChartAxisProps>;
+export const ChartYAxis = axisComponent('y') as unknown as GenericSemanticComponent<ChartYAxisProps>;
 
 function axisDefinition(props: Record<string, unknown>, orientation: 'x' | 'y'): object {
   return defined({
     id: props['id'], orientation, scale: props['scale'], domain: props['domain'], field: props['field'],
-    getValue: props['getValue'], ticks: props['ticks'], label: props['label'], unit: props['unit'],
+    getValue: props['getValue'], ticks: props['ticks'], label: props['label'], unit: props['unit'], side: props['side'],
   });
 }
 

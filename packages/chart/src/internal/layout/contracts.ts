@@ -1,4 +1,4 @@
-import type { ChartAxisDomain, ChartAxisOrientation, ChartAxisValue } from '../../contract.js';
+import type { ChartAxisDomain, ChartAxisOrientation, ChartAxisSide, ChartAxisValue } from '../../contract.js';
 import type { ChartRange, ChartScale, ChartScaleKind, ChartTick } from '../../scale.js';
 import type { StableID } from '@sectile/core';
 import type { UnitID } from '@sectile/core/units';
@@ -13,6 +13,7 @@ export interface ChartAxisObservations<ID extends StableID = StableID> {
 export interface ResolvedChartAxis<ID extends StableID = StableID> {
   readonly id: ID;
   readonly orientation: ChartAxisOrientation;
+  readonly side?: ChartAxisSide;
   readonly scale: ChartScaleKind;
   readonly domain: ResolvedChartAxisDomain;
   readonly ticks: number;

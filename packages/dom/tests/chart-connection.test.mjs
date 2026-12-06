@@ -333,6 +333,31 @@ test('datum indicators reuse the visible identity index on pointer-only frames',
   }
 });
 
+test('Chart paints right-axis ticks and the unit at the right plot edge', () => {
+  const value = fixture();
+  const controller = createChartController({ definition: {
+    coordinate: { kind: 'cartesian', axes: [
+      { id: 'x', orientation: 'x', scale: 'linear' },
+      { id: 'y', orientation: 'y', scale: 'linear', side: 'right', label: 'Rate', unit: 'percent' },
+    ] },
+    layers: [{ id: 'series', kind: 'scatter', data: [{ id: 1, x: 0, y: 0 }, { id: 2, x: 1, y: 1 }], xAxis: 'x', yAxis: 'y' }],
+  } });
+  value.canvas.getBoundingClientRect = () => ({ width: 300, height: 240, left: 0, top: 0 });
+  const connection = createDOMChart({ root: value.root, canvas: value.canvas, controller, renderer: value.renderer });
+  try {
+    const lines = value.root.querySelectorAll('[data-chart-overlay="axis-baseline"]');
+    assert.equal(lines[1].getAttribute('x1'), '252');
+    assert.equal(lines[1].getAttribute('x2'), '252');
+    const label = value.root.querySelector('[data-chart-overlay="axis-label"]');
+    assert.equal(label.textContent, 'Rate (percent)');
+    assert.match(label.getAttribute('transform'), /^rotate\(90 288 /u);
+    assert.ok([...value.root.querySelectorAll('[data-chart-overlay="axis-value"]')].some((node) =>
+      node.getAttribute('x') === '260' && node.getAttribute('text-anchor') === 'start'));
+  } finally {
+    connection.disconnect(); controller.dispose(); value.controller.dispose(); value.window.happyDOM.abort();
+  }
+});
+
 test('DOM Chart completes required command effects before callback errors escape', () => {
   const value = fixture();
   const callbackErrors = {

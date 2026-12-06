@@ -650,6 +650,7 @@ interface ProjectionCache<ID extends StableID> {
   readonly insetRight: number;
   readonly insetBottom: number;
   readonly insetLeft: number;
+  readonly explicitInsets: boolean;
   readonly view: ChartProjectionInput['view'];
   readonly result: Readonly<{ ok: true; value: ChartProjection<ID> }>;
 }
@@ -674,6 +675,7 @@ function projectionCache<ID extends StableID>(
     insetRight: insets.right,
     insetBottom: insets.bottom,
     insetLeft: insets.left,
+    explicitInsets: input.insets !== undefined,
     view,
     result: Object.freeze(result),
   };
@@ -691,6 +693,7 @@ function sameProjectionRequest<ID extends StableID>(
     && cache.yScale === transform.yScale && cache.yOffset === transform.yOffset
     && cache.insetTop === insets.top && cache.insetRight === insets.right
     && cache.insetBottom === insets.bottom && cache.insetLeft === insets.left
+    && cache.explicitInsets === (input.insets !== undefined)
     && cache.view === view;
 }
 
