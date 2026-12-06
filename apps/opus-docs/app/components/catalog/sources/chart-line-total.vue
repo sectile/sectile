@@ -29,5 +29,5 @@ const series = computed(() => {
 </script>
 
 <template>
-  <UIChart animate-updates :series :dom="{ accessibilityLabel: '주간 지원 요청 추이' }" />
+  <UIChart :animate="{ update: true }" :series :dom="{ accessibilityLabel: '주간 지원 요청 추이' }" />
 </template>

@@ -33,7 +33,7 @@ const ComparisonLegend = defineComponent({
 </script>
 
 <template>
-  <UIChart animate-updates tooltip="shared" :dom="{ accessibilityLabel: '요일별 문의 건수 비교' }">
+  <UIChart :animate="{ update: true }" tooltip="shared" :dom="{ accessibilityLabel: '요일별 문의 건수 비교' }">
     <ComparisonLegend />
     <UIChartCartesian>
       <UIChartXAxis id="day" field="day" scale="categorical" />

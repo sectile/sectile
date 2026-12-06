@@ -36,7 +36,12 @@ interface ChartAppearanceProps {
   readonly series?: ChartSeries;
   readonly fill?: "area";
   readonly candlesticks?: ChartCandlestickLayers;
-  readonly animateUpdates?: boolean;
+  readonly animate?: {
+    readonly enter?: boolean | { readonly delay?: number };
+    readonly update?: boolean;
+    readonly leave?: boolean;
+    readonly threshold?: number;
+  };
   readonly grid?: ChartGrid;
   readonly formatTick?: ChartTickFormatter;
   readonly tooltip?: boolean | "shared";
@@ -87,7 +92,7 @@ function themedRoot(
       series: Object as PropType<ChartSeries>,
       fill: String as PropType<ChartAppearanceProps["fill"]>,
       candlesticks: Object as PropType<ChartCandlestickLayers>,
-      animateUpdates: Boolean,
+      animate: Object as PropType<ChartAppearanceProps["animate"]>,
       grid: { type: String as PropType<ChartGrid>, default: "auto" },
       formatTick: Function as PropType<ChartTickFormatter>,
       tooltip: { type: [Boolean, String] as PropType<ChartAppearanceProps["tooltip"]>, default: true },
@@ -111,15 +116,29 @@ function themedRoot(
       }
       const theme = useThemeScope();
       const useTheme = props.dom?.renderer === undefined && props.dom?.renderStyle === undefined;
+      const animateUpdates = () => props.animate?.update === true;
+      const animateLeave = () => props.animate?.leave === true;
+      function animationThreshold() {
+        const threshold = props.animate?.threshold ?? 0;
+        return (props.animate?.enter || animateLeave()) && Number.isFinite(threshold)
+          ? Math.max(0, Math.min(threshold, 1)) : 0;
+      }
+      function enterDelay() {
+        const enter = props.animate?.enter;
+        if (!enter) return;
+        const delay = enter === true ? 0 : enter.delay ?? 0;
+        return Number.isFinite(delay) ? Math.max(0, Math.min(delay, 2_147_483_647)) : 0;
+      }
       const renderer = useTheme
         ? createUIChartRenderer(
           getCanvas,
           () => props.fill === "area",
           () => (boundController ?? unref(root.value?.controller))?.getSnapshot().state,
           () => props.candlesticks,
-          () => props.animateUpdates,
+          animateUpdates,
           () => props.grid,
           () => props.formatTick,
+          { enterDelay, leave: animateLeave, threshold: animationThreshold },
         )
         : undefined;
 
@@ -136,8 +155,8 @@ function themedRoot(
         if (renderer?.getDiagnostics().liveResources === 0) root.value?.refresh?.();
       });
       watch(
-        [() => props.fill, () => props.candlesticks, () => props.animateUpdates, () => props.grid, () => props.formatTick, () => props.tooltip,
-          () => theme?.style.value],
+        [() => props.fill, () => props.candlesticks, animateUpdates, enterDelay, animateLeave, animationThreshold,
+          () => props.grid, () => props.formatTick, () => props.tooltip, () => theme?.style.value],
         () => renderer?.refreshAppearance(),
         { flush: "post" },
       );

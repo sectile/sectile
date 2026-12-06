@@ -58,7 +58,7 @@ const ReportResult = defineComponent(
 </script>
 
 <template>
-  <UIChart v-slot="{ projection }" animate-updates :grid="grid" :dom="dom">
+  <UIChart v-slot="{ projection }" :animate="{ update: true }" :grid="grid" :dom="dom">
       <UIChartCartesian>
           <UIChartXAxis id="load" scale="linear" field="load" :domain="loadDomain" :ticks="ticks" label="동시 요청 (건)" />
           <UIChartYAxis id="latency" scale="linear" field="latency" :domain="latencyDomain" :ticks="ticks" label="응답 시간 (ms)" />

@@ -63,7 +63,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <UIChart animate-updates :dom="{ accessibilityLabel: '동시 요청 수와 응답 시간의 실시간 분포' }">
+  <UIChart :animate="{ update: true }" :dom="{ accessibilityLabel: '동시 요청 수와 응답 시간의 실시간 분포' }">
     <UIChartLegend :items="routes" />
     <UIChartCartesian>
       <UIChartXAxis id="load" scale="linear" field="load" :domain="loadDomain" :ticks="6" label="동시 요청 (건)" />

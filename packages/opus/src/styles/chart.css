@@ -76,6 +76,10 @@
     cursor: grabbing;
   }
 
+  :where([data-ui-chart-marks-hidden]) {
+    pointer-events: none;
+  }
+
   :where(.ui-chart-view-hint) {
     margin: 0;
     color: var(--ui-chart-label);

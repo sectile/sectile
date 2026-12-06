@@ -38,7 +38,7 @@ const dom = {
 </script>
 
 <template>
-  <UIChart animate-updates tooltip="shared" :candlesticks="layers" :dom>
+  <UIChart :animate="{ update: true }" tooltip="shared" :candlesticks="layers" :dom>
     <template #default>
       <UIChartLegend :items="[{ label: '상승', color: 'var(--ui-chart-rise)' }, { label: '하락', color: 'var(--ui-chart-fall)' }]" />
       <UIChartCartesian>

@@ -85,7 +85,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <UIChart animate-updates :dom="{ accessibilityLabel: '실시간 요청 수 시뮬레이션' }">
+  <UIChart :animate="{ update: true }" :dom="{ accessibilityLabel: '실시간 요청 수 시뮬레이션' }">
     <UIChartLegend :items="[{ label: '초당 요청 수', value: `최근 ${windowSize}초` }]" />
     <UIChartCartesian>
       <UIChartXAxis id="time" scale="temporal" field="time" :ticks="6" :domain="timeDomain" />

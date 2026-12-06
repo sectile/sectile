@@ -53,7 +53,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <UIChart animate-updates :dom="dom">
+  <UIChart :animate="{ update: true }" :dom="dom">
     <UIChartCartesian>
       <UIChartXAxis id="users" scale="linear" field="users" :domain="countDomain" :ticks="6" label="동시 접속자 (명)" />
       <UIChartYAxis id="region" scale="categorical" field="name" :ticks="rank.length" :domain="{ kind: 'categorical', values: rank.map(row => row.name) }" />

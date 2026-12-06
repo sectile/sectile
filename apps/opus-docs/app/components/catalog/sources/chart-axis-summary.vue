@@ -49,7 +49,7 @@ const ReportAxis = defineComponent(() => {
 </script>
 
 <template>
-  <UIChart animate-updates tooltip="shared" :dom="dom">
+  <UIChart :animate="{ update: true }" tooltip="shared" :dom="dom">
     <UIChartLegend :items="series" />
     <UIChartCartesian>
       <UIChartXAxis id="hour" scale="categorical" field="hour" :ticks="hours.length" />

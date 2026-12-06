@@ -11,15 +11,17 @@ import {
 import type { ChartRootProps } from "@sectile/vue/chart";
 import { readCssDuration } from "../../style/css-duration";
 import { observeElementIntersection } from "../../utils/element-intersection";
-import { prefersReducedMotion } from "../../utils/reduced-motion";
+import { observeReducedMotion, prefersReducedMotion } from "../../utils/reduced-motion";
 import { chartSeriesColor, chartSeriesCount } from "./chart-colors";
 import { projectCandlestickMarks, type ChartCandlestickLayers } from "./chart-candlesticks";
 import {
   alignChartTimeTicks,
+  barBaseline,
   chartScrollingAxis,
   chartTransitionDurationToken,
   createChartFrameTween,
   easeChartProgress,
+  easeInOutChartProgress,
   intersectsChartPlot,
   sameChartAxis,
   sameChartAxes,
@@ -64,6 +66,7 @@ function readChartPaintStyle(canvas: HTMLCanvasElement, projection: ChartPaintFr
     grid: read("--ui-chart-grid"),
     label: read("--ui-chart-label"),
     font: `500 ${css.fontSize} ${css.fontFamily}`,
+    direction: css.direction === "rtl" ? "rtl" as const : "ltr" as const,
     textHeight: Number.parseFloat(css.fontSize),
     colors: { surface: read("--ui-color-surface"), focus: read("--ui-color-focus") },
     ramp: heatmap ? Array.from({ length: 17 }, (_, index) => `color-mix(in srgb, ${high} ${index * 6.25}%, ${low})`) : [],
@@ -71,6 +74,7 @@ function readChartPaintStyle(canvas: HTMLCanvasElement, projection: ChartPaintFr
     rise: read("--ui-chart-rise"),
     fall: read("--ui-chart-fall"),
     duration: {
+      "--ui-motion-fast": readCssDuration(css, "--ui-motion-fast"),
       "--ui-motion-standard": readCssDuration(css, "--ui-motion-standard"),
       "--ui-chart-category-duration": readCssDuration(css, "--ui-chart-category-duration"),
     },
@@ -78,16 +82,18 @@ function readChartPaintStyle(canvas: HTMLCanvasElement, projection: ChartPaintFr
 }
 
 type ChartPaintStyle = ReturnType<typeof readChartPaintStyle>;
+type AxisContext = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
 function emphasizeMark(context: CanvasRenderingContext2D, emphasis: MarkEmphasis, colors: MarkColors) {
   if (!emphasis) return;
+  const opacity = context.globalAlpha;
   context.save();
   context.clip();
   if (emphasis === "hover") {
     context.fillStyle = colors.surface;
-    context.globalAlpha = 0.22;
+    context.globalAlpha = opacity * 0.22;
     context.fill();
-    context.globalAlpha = 0.65;
+    context.globalAlpha = opacity * 0.65;
     context.strokeStyle = colors.focus;
     context.lineWidth = 1.5;
     context.stroke();
@@ -108,7 +114,7 @@ function tickLabel(axis: ChartAxisLayout["axis"], value: number | string, format
   return numberFormatter.format(value);
 }
 
-function fitAxisText(context: CanvasRenderingContext2D, text: string, limit: number) {
+function fitAxisText(context: AxisContext, text: string, limit: number) {
   const width = context.measureText(text).width;
   if (width <= limit) return { text, width };
   const ellipsis = "…";
@@ -125,7 +131,7 @@ function fitAxisText(context: CanvasRenderingContext2D, text: string, limit: num
   return { text: fitted, width: context.measureText(fitted).width };
 }
 
-function wrapAxisText(context: CanvasRenderingContext2D, text: string, limit: number) {
+function wrapAxisText(context: AxisContext, text: string, limit: number) {
   if (context.measureText(text).width <= limit) return [text];
   const lines: string[] = [];
   let line = "";
@@ -192,7 +198,7 @@ function paintGrid(
 }
 
 function paintAxes(
-  context: CanvasRenderingContext2D,
+  context: AxisContext,
   layout: ChartPaintLayout,
   style: ChartPaintStyle,
   hasExternalTitles: boolean,
@@ -202,7 +208,6 @@ function paintAxes(
   const plotEndY = plot.y + plot.height;
   context.save();
   context.fillStyle = style.label;
-  context.font = style.font;
   const lineHeight = Math.ceil(style.textHeight * 1.15);
   const edge = 4;
   const tickGap = 8;
@@ -431,12 +436,15 @@ function paintArcs(
   palette: readonly string[],
   colors: MarkColors,
   highlight?: MarkHighlighter,
+  progress = 1,
 ) {
   const { arcs, identityIndices } = batch;
+  const sweep = progress === 1 ? Infinity : arcs[4] + (arcs[arcs.length - 1] - arcs[4]) * progress;
   context.lineWidth = 2;
   context.strokeStyle = colors.surface;
   for (let index = 0; index < arcs.length; index += CHART_ARC_STRIDE) {
-    const [x, y, inner, outer, start, end] = arcs.subarray(index, index + CHART_ARC_STRIDE);
+    const [x, y, inner, outer, start, endAngle] = arcs.subarray(index, index + CHART_ARC_STRIDE);
+    const end = Math.min(endAngle, sweep);
     if (outer <= 0 || end <= start) continue;
     const fullCircle = end - start >= 2 * Math.PI - 1e-6;
     context.fillStyle = palette[identityIndices[index / CHART_ARC_STRIDE] % chartSeriesCount];
@@ -488,10 +496,32 @@ function paintCandles(
 
 type ChartProjectionBatchID = ChartCandlestickLayers["open"];
 
-interface ChartAnimation {
+interface ChartUpdateAnimation {
+  kind: "update";
   end: number;
   scrollingAxis?: ChartAxisLayout["axis"];
   at(now: number): { frame: ChartPaintFrame; grid: GridOpacity };
+}
+
+interface ChartMarkAnimation {
+  kind: "marks";
+  projection: ChartProjection;
+  frame: ChartPaintFrame;
+  grid: GridOpacity | undefined;
+  from: number;
+  to: 0 | 1;
+  start: number;
+  end: number;
+}
+
+interface ChartViewportMotion {
+  enterDelay?: () => number | undefined;
+  leave?: () => boolean;
+  threshold?: () => number;
+}
+
+function hasChartMarks(projection: ChartProjection) {
+  return projection.batches.some(batch => batch.identityIndices.length > 0);
 }
 
 export function createUIChartRenderer(
@@ -502,14 +532,19 @@ export function createUIChartRenderer(
   shouldAnimate: () => boolean,
   getGrid: () => ChartGrid,
   getTickFormatter: () => ChartTickFormatter | undefined,
+  motion: ChartViewportMotion = {},
 ): Renderer & { handleCommand(command: ChartCommand): void; refreshAppearance(): void; paintPending(): void } {
   let canvas: HTMLCanvasElement | null = null;
   let context: CanvasRenderingContext2D | null = null;
   let root: HTMLElement | null = null;
   let stopObserving: (() => void) | undefined;
+  let observedThreshold: number | undefined;
   let visible = true;
+  let inRange = true;
   let needsPaint = false;
   let style: ChartPaintStyle | undefined;
+  let paintFont: { requested: string; applied: string } | undefined;
+  let axisLayer: OffscreenCanvasRenderingContext2D | null | undefined;
   let drawCalls = 0;
   let shown: ChartPaintFrame | undefined;
   let target: ChartProjection | undefined;
@@ -518,12 +553,20 @@ export function createUIChartRenderer(
   let lastView: ChartState["view"] | undefined;
   let viewPhase: ViewPhase | undefined;
   let frameId: number | undefined;
-  let animation: ChartAnimation | undefined;
+  let delayId: number | undefined;
+  let animation: ChartMarkAnimation | ChartUpdateAnimation | undefined;
+  let stopMotionPreference: (() => void) | undefined;
+  let entered = false;
+  let markProgress = 0;
 
   function stopAnimation() {
+    const view = canvas?.ownerDocument.defaultView;
     animation = undefined;
-    if (frameId === undefined) return;
-    canvas?.ownerDocument.defaultView?.cancelAnimationFrame(frameId);
+    stopMotionPreference?.();
+    stopMotionPreference = undefined;
+    if (delayId !== undefined) view?.clearTimeout(delayId);
+    if (frameId !== undefined) view?.cancelAnimationFrame(frameId);
+    delayId = undefined;
     frameId = undefined;
   }
 
@@ -533,24 +576,69 @@ export function createUIChartRenderer(
     if (target) paintFinal(target);
   }
 
+  function settleEnter() {
+    if (inRange && animation?.kind === "marks" && animation.to === 1) settle();
+  }
+
+  function isChartTarget(node: EventTarget | null) {
+    return node === root || (node instanceof HTMLElement && node.matches('[role="option"]')
+      && node.closest('[data-scope="chart"][data-part="root"]') === root);
+  }
+
   function settleForChartKey(event: KeyboardEvent) {
     if (event.shiftKey || !/^(Arrow(Up|Down|Left|Right)|Home|End|Enter| )$/.test(event.key)) return;
-    const node = event.target;
-    if (node === root || (node instanceof HTMLElement && node.matches('[role="option"]')
-      && node.closest('[data-scope="chart"][data-part="root"]') === root)) settle();
+    if (isChartTarget(event.target)) settle();
+  }
+
+  function settleForChartFocus(event: FocusEvent) {
+    if (isChartTarget(event.target)) settleEnter();
+  }
+
+  function observeViewport() {
+    const threshold = motion.threshold?.() ?? 0;
+    if (!canvas || threshold === observedThreshold) return;
+    stopObserving?.();
+    observedThreshold = threshold;
+    stopObserving = observeElementIntersection(canvas, entries => {
+      for (const entry of entries) {
+        const nextVisible = entry.isIntersecting;
+        const nextInRange = nextVisible && entry.intersectionRatio >= threshold;
+        if (visible === nextVisible && inRange === nextInRange) continue;
+        visible = nextVisible;
+        inRange = nextInRange;
+        if (!visible) {
+          needsPaint ||= animation !== undefined || motion.leave?.() === true;
+          if (motion.leave?.()) {
+            entered = false;
+            markProgress = 0;
+          }
+          stopAnimation();
+          style = undefined;
+          axisLayer = undefined;
+        } else if (target && !paintMarkMotion(target) && needsPaint) {
+          paintFinal(target);
+        }
+      }
+    }, threshold > 0 ? { threshold: [0, threshold] } : undefined);
+    if (!stopObserving) visible = inRange = true;
   }
 
   function attach(element: HTMLCanvasElement | null) {
     stopAnimation();
     stopObserving?.();
     stopObserving = undefined;
+    observedThreshold = undefined;
     canvas?.removeEventListener("pointerdown", settle, true);
+    canvas?.removeEventListener("pointermove", settleEnter, true);
     root?.removeEventListener("keydown", settleForChartKey, true);
+    root?.removeEventListener("focusin", settleForChartFocus, true);
     canvas = element;
     root = canvas?.closest<HTMLElement>("[data-ui-chart-themed]") ?? null;
     context = canvas?.getContext("2d") ?? null;
     canvas?.addEventListener("pointerdown", settle, true);
+    canvas?.addEventListener("pointermove", settleEnter, true);
     root?.addEventListener("keydown", settleForChartKey, true);
+    root?.addEventListener("focusin", settleForChartFocus, true);
     shown = undefined;
     target = undefined;
     shownGrid = undefined;
@@ -558,29 +646,19 @@ export function createUIChartRenderer(
     lastView = undefined;
     viewPhase = undefined;
     style = undefined;
+    paintFont = undefined;
+    axisLayer = undefined;
     needsPaint = false;
-    if (canvas) {
-      stopObserving = observeElementIntersection(canvas, entries => {
-        for (const entry of entries) {
-          if (visible === entry.isIntersecting) continue;
-          visible = entry.isIntersecting;
-          if (!visible) {
-            needsPaint ||= animation !== undefined;
-            stopAnimation();
-            style = undefined;
-          } else if (needsPaint && target) {
-            paintFinal(target);
-          }
-        }
-      });
-    }
-    visible = !stopObserving;
+    visible = inRange = false;
+    markProgress = 0;
   }
 
-  function paint(projection: ChartPaintFrame, visibility = gridOpacity(projection.layout, getGrid())) {
+  function paint(projection: ChartPaintFrame, visibility = gridOpacity(projection.layout, getGrid()), progress = 1) {
     const { viewport, layout, batches, identities } = projection;
     if (!canvas || !context) return;
     needsPaint = false;
+    markProgress = progress;
+    canvas.toggleAttribute("data-ui-chart-marks-hidden", progress === 0 && !inRange);
     shown = projection;
     shownGrid = visibility;
     const state = getState();
@@ -595,9 +673,9 @@ export function createUIChartRenderer(
       if (id === active) return "active";
       if (id === cursor) return "hover";
     };
-    root?.toggleAttribute("data-ui-chart-region", !!selection && selection.type !== "points");
+    root?.toggleAttribute("data-ui-chart-region", progress > 0 && !!selection && selection.type !== "points");
     const candleLayers = getCandlesticks();
-    const candles = candleLayers && projectCandlestickMarks(projection, candleLayers);
+    const candles = progress > 0 && candleLayers ? projectCandlestickMarks(projection, candleLayers) : undefined;
     const appearance = style ??= readChartPaintStyle(canvas, projection);
     const { palette, grid, colors, ramp, histogram } = appearance;
     const { width, height } = viewport;
@@ -609,6 +687,8 @@ export function createUIChartRenderer(
       paintGrid(context, layout, grid, visibility);
       plotClip.rect(plot.x, plot.y, plot.width, plot.height);
     }
+    const lineReveal = progress > 0 && progress < 1 ? new Path2D() : undefined;
+    lineReveal?.rect(plot?.x ?? 0, plot?.y ?? 0, (plot?.width ?? width) * progress, plot?.height ?? height);
 
     const verticalAxis = layout?.axes.find(({ axis }) => axis.orientation === "y");
     const horizontalBars = verticalAxis?.axis.scale === "categorical";
@@ -616,7 +696,7 @@ export function createUIChartRenderer(
     const zero = verticalAxis?.geometryScale.normalize(0) ?? bottom;
     const baseline = hasAreaFill() ? Math.max(layout?.plot.y ?? 0, Math.min(bottom, zero)) : undefined;
     drawCalls = 0;
-    for (const batch of batches) {
+    for (const batch of progress > 0 ? batches : []) {
       if (candles?.layerIndices.has(batch.layerIndex)) continue;
       drawCalls++;
       const highlight = hasEmphasis
@@ -628,12 +708,14 @@ export function createUIChartRenderer(
       if (plotClip) context.clip(plotClip);
       context.strokeStyle = color;
       if (batch.type === "polyline") {
+        if (lineReveal) context.clip(lineReveal);
         context.lineWidth = 2.5;
         context.lineJoin = "round";
         context.lineCap = "round";
         context.setLineDash(batch.layerIndex === 0 ? [] : [5, 4]);
         paintLine(context, batch, plot, baseline);
       } else if (batch.type === "point") {
+        if (progress < 1) context.globalAlpha = progress;
         context.beginPath();
         for (let index = 0; index < batch.positions.length; index += CHART_POINT_STRIDE) {
           const x = batch.positions[index];
@@ -657,16 +739,37 @@ export function createUIChartRenderer(
         }
       } else if (batch.type === "rectangle") {
         const { rectangles } = batch;
+        let barZero: number | null | undefined;
+        if (progress < 1) {
+          const data = projection.dataBatches?.find(item => item.layerIndex === batch.layerIndex);
+          const axisId = horizontalBars ? data?.xAxisID : data?.yAxisID;
+          const valueAxis = layout?.axes.find(({ axis }) => axis.id === axisId)
+            ?? (horizontalBars ? layout?.axes.find(({ axis }) => axis.orientation === "x") : verticalAxis);
+          barZero = valueAxis?.geometryScale.normalize(0);
+        }
         for (let index = 0; index < rectangles.length; index += CHART_RECTANGLE_STRIDE) {
           const width = rectangles[index + 2];
           const height = rectangles[index + 3];
           if (width <= 0 || height <= 0) continue;
           const shortSide = horizontalBars ? height : width;
           const inset = histogram ? Math.min(0.5, shortSide / 4) : Math.max(shortSide * 0.17, (shortSide - 48) / 2);
-          const x = rectangles[index] + (horizontalBars ? 0 : inset);
-          const y = rectangles[index + 1] + (horizontalBars ? inset : 0);
-          const barWidth = width - (horizontalBars ? 0 : inset * 2);
-          const barHeight = height - (horizontalBars ? inset * 2 : 0);
+          let x = rectangles[index] + (horizontalBars ? 0 : inset);
+          let y = rectangles[index + 1] + (horizontalBars ? inset : 0);
+          let barWidth = width - (horizontalBars ? 0 : inset * 2);
+          let barHeight = height - (horizontalBars ? inset * 2 : 0);
+          if (progress < 1) {
+            const start = horizontalBars ? x : y;
+            const size = horizontalBars ? barWidth : barHeight;
+            const origin = barBaseline(start, size, barZero, horizontalBars);
+            const offset = (origin - start) * (1 - progress);
+            if (horizontalBars) {
+              x += offset;
+              barWidth *= progress;
+            } else {
+              y += offset;
+              barHeight *= progress;
+            }
+          }
           if (!intersectsChartPlot(plot, x, y, barWidth, barHeight)) continue;
           context.beginPath();
           context.roundRect(x, y, barWidth, barHeight, histogram ? 0 : 4);
@@ -674,39 +777,151 @@ export function createUIChartRenderer(
           emphasizeMark(context, highlight?.(index / CHART_RECTANGLE_STRIDE), colors);
         }
       } else if (batch.type === "cell") {
+        if (progress < 1) context.globalAlpha = progress;
         paintCells(context, batch, ramp, colors, plot, highlight);
       } else {
-        paintArcs(context, batch, palette, colors, highlight);
+        paintArcs(context, batch, palette, colors, highlight, progress);
       }
       context.restore();
       if (batch.type === "polyline") {
+        if (lineReveal) {
+          context.save();
+          context.clip(lineReveal);
+        }
         paintLineMarkers(context, batch.positions, colors, highlight, layout?.plot);
+        if (lineReveal) context.restore();
       }
     }
     if (candles) {
       context.save();
       if (plotClip) context.clip(plotClip);
+      if (lineReveal) context.clip(lineReveal);
       paintCandles(context, candles.marks, appearance, plot, emphasisFor);
       context.restore();
     }
     if (layout) {
-      paintAxes(context, layout, appearance, canvas.parentElement?.classList.contains("ui-chart-plot__stage") === true, getTickFormatter());
+      // Measuring text on the display canvas can force document layout whenever
+      // the chart DOM or adjacent content changes during a transition.
+      if (axisLayer === undefined && animation) {
+        const Offscreen = canvas.ownerDocument.defaultView?.OffscreenCanvas;
+        axisLayer = Offscreen ? new Offscreen(canvas.width, canvas.height).getContext("2d") : null;
+      }
+      const axes = axisLayer ?? context;
+      if (axisLayer) {
+        const layer = axisLayer.canvas;
+        if (layer.width !== canvas.width) layer.width = canvas.width;
+        if (layer.height !== canvas.height) layer.height = canvas.height;
+        axes.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
+        axes.clearRect(0, 0, width, height);
+        axes.direction = appearance.direction;
+      }
+      // Setting a Canvas font can force layout. Keep it across paints and
+      // restore it when resizing the bitmap has reset the context state.
+      if (paintFont?.requested !== appearance.font || axes.font !== paintFont.applied) {
+        axes.font = appearance.font;
+        paintFont = { requested: appearance.font, applied: axes.font };
+      }
+      paintAxes(axes, layout, appearance, canvas.parentElement?.classList.contains("ui-chart-plot__stage") === true, getTickFormatter());
+      if (axisLayer) context.drawImage(axisLayer.canvas, 0, 0, width, height);
     }
   }
 
+  function alignFrame(projection: ChartProjection) {
+    return shouldAnimate() ? alignChartTimeTicks(projection) : projection;
+  }
+
+  function hideMarks() {
+    return !inRange && (motion.leave?.() === true || (!entered && motion.enterDelay?.() !== undefined));
+  }
+
   function paintFinal(projection: ChartProjection) {
-    paint(shouldAnimate() ? alignChartTimeTicks(projection) : projection);
+    const hidden = hideMarks();
+    const hasMarks = !hidden && hasChartMarks(projection);
+    entered = !hidden && (entered || hasMarks);
+    paint(alignFrame(projection), undefined, hasMarks ? 1 : 0);
+  }
+
+  function progressAt(transition: ChartMarkAnimation, now: number) {
+    const elapsed = delayId === undefined ? now - transition.start : 0;
+    const fraction = Math.min(1, Math.max(0, elapsed / (transition.end - transition.start)));
+    const progress = transition.to === 1 ? 1 - (1 - fraction) ** 3 : easeInOutChartProgress(fraction);
+    return transition.from + (transition.to - transition.from) * progress;
+  }
+
+  function paintMarkFrame(transition: ChartMarkAnimation, now: number) {
+    const progress = progressAt(transition, now);
+    if (progress > 0) entered = true;
+    paint(transition.frame, transition.grid, progress);
+  }
+
+  function paintMarkMotion(projection: ChartProjection, appearanceChanged = false) {
+    const hidden = hideMarks();
+    const previous = animation?.kind === "marks" ? animation : undefined;
+    const enterDelay = motion.enterDelay?.();
+    const leave = motion.leave?.() === true;
+    if (!hidden && !previous && (entered || (enterDelay === undefined && !leave))) return false;
+
+    const view = canvas?.ownerDocument.defaultView;
+    const enabled = hidden ? leave : enterDelay !== undefined;
+    if (!enabled || !canvas || !view || !hasChartMarks(projection) || prefersReducedMotion(canvas.ownerDocument)) {
+      stopAnimation();
+      paintFinal(projection);
+      return true;
+    }
+    const now = view.performance.now();
+    const to = hidden ? 0 : 1;
+    if (previous?.to === to) {
+      if (previous.projection !== projection || appearanceChanged) {
+        previous.projection = projection;
+        previous.frame = alignFrame(projection);
+        previous.grid = targetGrid;
+      }
+      paintMarkFrame(previous, now);
+      return true;
+    }
+    const from = previous ? progressAt(previous, now) : markProgress;
+    const durationToken = to === 1 ? "--ui-motion-standard" : "--ui-motion-fast";
+    const duration = (style ??= readChartPaintStyle(canvas, projection)).duration[durationToken] * Math.abs(to - from);
+    const current = animation?.kind === "update" ? animation.at(now) : previous;
+    stopAnimation();
+    if (!Number.isFinite(duration) || duration <= 0) {
+      paintFinal(projection);
+      return true;
+    }
+    const transition: ChartMarkAnimation = {
+      kind: "marks", projection, frame: current?.frame ?? alignFrame(projection), grid: current?.grid ?? targetGrid,
+      from, to, start: now, end: now + duration,
+    };
+    animation = transition;
+    stopMotionPreference = observeReducedMotion(canvas.ownerDocument, reduced => { if (reduced) settle(); });
+    paintMarkFrame(transition, now);
+    const delay = to === 1 && from === 0 ? enterDelay ?? 0 : 0;
+    if (delay === 0) frameId = view.requestAnimationFrame(drawAnimation);
+    else {
+      delayId = view.setTimeout(() => {
+        delayId = undefined;
+        transition.start = view.performance.now();
+        transition.end = transition.start + duration;
+        frameId = view.requestAnimationFrame(drawAnimation);
+      }, delay);
+    }
+    return true;
   }
 
   function drawAnimation(now: number) {
     frameId = undefined;
     if (!animation || !target) return;
-    if (now >= animation.end || prefersReducedMotion(canvas?.ownerDocument) || !shouldAnimate()) {
+    const enabled = animation.kind === "marks"
+      ? (animation.to === 1 ? motion.enterDelay?.() !== undefined : motion.leave?.()) : shouldAnimate();
+    if (now >= animation.end || prefersReducedMotion(canvas?.ownerDocument) || !enabled) {
       settle();
       return;
     }
-    const { frame, grid } = animation.at(now);
-    paint(frame, grid);
+    if (animation.kind === "marks") paintMarkFrame(animation, now);
+    else {
+      const { frame, grid } = animation.at(now);
+      paint(frame, grid);
+    }
     frameId = canvas?.ownerDocument.defaultView?.requestAnimationFrame(drawAnimation);
   }
 
@@ -714,6 +929,7 @@ export function createUIChartRenderer(
     const element = getCanvas();
     if (element !== canvas) attach(element);
     if (!canvas || !context) return;
+    observeViewport();
 
     const previousTarget = target;
     const previousGrid = targetGrid;
@@ -732,13 +948,15 @@ export function createUIChartRenderer(
       needsPaint = true;
       return;
     }
+    if (appearanceChanged) style = undefined;
+    if (paintMarkMotion(projection, appearanceChanged)) return;
     const view = canvas.ownerDocument.defaultView;
     const animate = shouldAnimate() && view && !prefersReducedMotion(canvas.ownerDocument);
 
     // An axis-only change can keep Sectile's data generation unchanged.
     const geometryChanged = animate && !directViewChange && (previousTarget?.generation !== projection.generation
       || (!!previousTarget && !sameChartAxes(previousTarget, projection)));
-    if (animate && animation && previousTarget && !geometryChanged && !gridChanged
+    if (animate && animation?.kind === "update" && previousTarget && !geometryChanged && !gridChanged
       && !viewChanged && sameChartViewport(previousTarget, projection)) {
       if (appearanceChanged && shown) {
         style = undefined;
@@ -751,7 +969,7 @@ export function createUIChartRenderer(
     if (animate && shown && shownGrid && (geometryChanged || gridChanged)) {
       const next = alignChartTimeTicks(projection);
       const start = view.performance.now();
-      const running = animation && start < animation.end ? animation : undefined;
+      const running = animation?.kind === "update" && start < animation.end ? animation : undefined;
       // Sample the prior transition at the update time, including time since the last paint.
       const current = running?.at(start) ?? (animation && previousTarget && previousGrid
         ? { frame: alignChartTimeTicks(previousTarget), grid: previousGrid }
@@ -770,6 +988,7 @@ export function createUIChartRenderer(
         : undefined;
       if (duration > 0 && (tween || gridChanged)) {
         animation = {
+          kind: "update",
           end,
           scrollingAxis: newScroll ?? (continuesScroll ? previousScroll : undefined),
           at(now) {
@@ -802,7 +1021,7 @@ export function createUIChartRenderer(
       render(projection);
     },
     paintPending() {
-      if (needsPaint) settle();
+      if (needsPaint || animation?.kind === "marks") settle();
     },
     flush: settle,
     disconnect: () => attach(null),

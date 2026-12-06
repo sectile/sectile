@@ -34,7 +34,7 @@ const dom = {
 </script>
 
 <template>
-  <UIChart animate-updates :dom="dom">
+  <UIChart :animate="{ update: true }" :dom="dom">
     <UIChartCartesian>
       <UIChartXAxis id="month" scale="categorical" field="month" :ticks="orders.length" />
       <UIChartYAxis id="orders" scale="linear" field="count" :domain="domain" :ticks="4" label="주문 수" unit="건" />

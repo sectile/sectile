@@ -47,7 +47,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <UIChart animate-updates :dom="dom">
+  <UIChart :animate="{ update: true }" :dom="dom">
     <UIChartScaleLegend label="재시도 (건)" :minimum="Math.min(...retryCounts)" :maximum="Math.max(...retryCounts)" />
     <UIChartCartesian>
       <UIChartXAxis id="time" scale="categorical" field="label" :ticks="windowSize" />

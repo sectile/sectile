@@ -42,7 +42,7 @@ export function easeChartProgress(progress: number) {
   return progress * (2 - progress);
 }
 
-function easeBarSize(progress: number) {
+export function easeInOutChartProgress(progress: number) {
   return progress * progress * (3 - 2 * progress);
 }
 
@@ -54,7 +54,7 @@ function paintDatumID(frame: ChartPaintFrame, batch: ChartPaintBatch, index: num
   return frame.identities[batch.identityIndices[index]] ?? batch.retainedIDs?.get(index);
 }
 
-function barBaseline(start: number, size: number, zero: number | null | undefined, horizontal: boolean) {
+export function barBaseline(start: number, size: number, zero: number | null | undefined, horizontal: boolean) {
   return Math.min(start + size, Math.max(start, zero ?? (horizontal ? start : start + size)));
 }
 
@@ -390,7 +390,7 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
 
     function interpolate(output: Float32Array, progress: number) {
       for (let index = 0; index < target.length; index++) output[index] = mix(from[index], target[index], progress);
-      const sizeProgress = easeBarSize(progress);
+      const sizeProgress = easeInOutChartProgress(progress);
       for (const offset of easedBarOffsets) {
         output[offset] = mix(from[offset], target[offset], sizeProgress);
         output[offset + 2] = mix(from[offset + 2], target[offset + 2], sizeProgress);
@@ -428,7 +428,7 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
           const painted = { ...batch, rectangles, identityIndices, retainedIDs };
           return (progress: number) => {
             interpolate(rectangles, progress);
-            const collapse = easeBarSize(progress);
+            const collapse = easeInOutChartProgress(progress);
             for (const [index, { rectangle, baseline }] of departing.entries()) {
               const offset = target.length + index * CHART_RECTANGLE_STRIDE;
               rectangles.set(rectangle, offset);

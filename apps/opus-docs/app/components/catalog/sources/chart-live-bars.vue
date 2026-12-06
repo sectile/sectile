@@ -49,7 +49,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <UIChart animate-updates :dom="dom">
+  <UIChart :animate="{ update: true }" :dom="dom">
     <UIChartLegend :items="[{ label: '시간대별 주문' }]" />
     <UIChartCartesian>
       <UIChartXAxis id="hour" scale="categorical" field="hour" :ticks="windowSize" />

@@ -21,7 +21,7 @@ const orders = computed(() => months.map((month, index) => ({
 </script>
 
 <template>
-  <UIChart animate-updates tooltip="shared" :dom="{ accessibilityLabel: '주문 실적 집계와 목표' }">
+  <UIChart :animate="{ update: true }" tooltip="shared" :dom="{ accessibilityLabel: '주문 실적 집계와 목표' }">
     <UIChartLegend :items="[{ label: '주문 실적' }, { label: '목표' }]" />
     <UIChartCartesian>
       <UIChartXAxis id="month" scale="categorical" field="month" :ticks="months.length" />

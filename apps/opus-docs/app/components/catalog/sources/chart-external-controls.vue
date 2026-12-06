@@ -29,7 +29,7 @@ const ReportResult = defineComponent(
 </script>
 
 <template>
-  <UIChart v-slot="{ state }" animate-updates :dom="{ accessibilityLabel: '주간 작업량' }">
+  <UIChart v-slot="{ state }" :animate="{ update: true }" :dom="{ accessibilityLabel: '주간 작업량' }">
       <UIChartCartesian>
           <UIChartXAxis id="date" field="date" scale="temporal" label="집계일 (UTC)" :ticks="6">
             <UIChartAxisView :minimum-span="14 * day" />

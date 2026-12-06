@@ -124,7 +124,7 @@ function accessiblePriceLabel(id: string | number) {
 </script>
 
 <template>
-  <UIChart animate-updates tooltip="shared" :candlesticks="layers" :dom="{
+  <UIChart :animate="{ update: true }" tooltip="shared" :candlesticks="layers" :dom="{
     accessibilityLabel: '가상 종목 일봉',
     getAccessibleDatumLabel: accessiblePriceLabel,
   }">

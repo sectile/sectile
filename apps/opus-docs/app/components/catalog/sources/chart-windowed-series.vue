@@ -147,7 +147,7 @@ const ReportResult = defineComponent(
   <UIChart
       v-slot="{ projection, state }"
       ref="chart"
-      animate-updates
+      :animate="{ update: true }"
       :dom="dom"
       :format-tick="formatTimeTick"
       v-bind="chartHandlers"

@@ -31,7 +31,7 @@ const domain = computed(() => ({
 </script>
 
 <template>
-  <UIChart animate-updates :dom="{ accessibilityLabel: '응답 시간 구간별 빈도' }">
+  <UIChart :animate="{ update: true }" :dom="{ accessibilityLabel: '응답 시간 구간별 빈도' }">
     <UIChartCartesian>
       <UIChartXAxis id="time" scale="categorical" field="range" label="응답 시간 (초)" />
       <UIChartYAxis id="frequency" scale="linear" field="count" :domain :ticks="6" label="빈도 (건)" />

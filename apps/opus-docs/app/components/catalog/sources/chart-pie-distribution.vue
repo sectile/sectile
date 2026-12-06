@@ -39,7 +39,7 @@ const dom = {
 </script>
 
 <template>
-  <UIChart animate-updates :dom="dom">
+  <UIChart :animate="{ update: true }" :dom="dom">
     <template #default>
       <UIChartLegend :items="legend" />
       <UIChartRadial>

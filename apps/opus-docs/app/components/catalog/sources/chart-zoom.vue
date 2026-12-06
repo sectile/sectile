@@ -45,7 +45,7 @@ const ReportResult = defineComponent(
 <template>
   <UIChart
       v-slot="{ state }"
-      animate-updates
+      :animate="{ update: true }"
       :dom="{ accessibilityLabel: '동시 요청 수와 응답 시간 탐색' }"
       :aria-describedby="instructionsId"
     >

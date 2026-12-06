@@ -27,7 +27,7 @@ const percentage = new Intl.NumberFormat("ko-KR", { style: "percent", maximumFra
 </script>
 
 <template>
-  <UIChart animate-updates :dom="{ accessibilityLabel: '유입 경로별 방문 비중' }">
+  <UIChart :animate="{ update: true }" :dom="{ accessibilityLabel: '유입 경로별 방문 비중' }">
     <UIChartLegend :items="groups.map(group => ({ label: group.name, value: percentage.format(group.count / totalVisits) }))" />
     <UIChartRadial>
       <UIChartPie id="channels" :data="groups" value-field="count" label-field="name" :inner-radius="0.6" />

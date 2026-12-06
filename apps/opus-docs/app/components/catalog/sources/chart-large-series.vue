@@ -45,7 +45,7 @@ const ReportResult = defineComponent(
 </script>
 
 <template>
-  <UIChart v-slot="{ projection }" animate-updates :dom="{
+  <UIChart v-slot="{ projection }" :animate="{ update: true }" :dom="{
       accessibilityLabel: '10만 건의 요청 추이',
       accessibilityLimit: 48,
       renderPolicy,

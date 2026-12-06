@@ -200,42 +200,61 @@ test("continuous heatmap playback releases cells and ticks once they leave the p
   }
 });
 
-function canvasRenderer(t, { observe = false } = {}) {
+function canvasRenderer(t, { observe = false, enterDelay, threshold, leave = false, animateUpdates = true } = {}) {
   const labels = new Map();
   const lineVertices = [];
+  const bars = [];
   const frames = new Map();
-  const preference = { matches: false };
+  const timers = new Map();
+  const motionListeners = new Set();
+  const preference = {
+    matches: false,
+    addEventListener(_type, listener) { motionListeners.add(listener); },
+    removeEventListener(_type, listener) { motionListeners.delete(listener); },
+  };
   let time = 0;
   let requests = 0;
+  let lastTimer = 0;
   let paints = 0;
+  let font = "10px sans-serif";
+  let fontWrites = 0;
   let notify;
+  let observerThreshold;
   const noop = () => {};
   const context = {
+    get font() { return font; },
+    set font(value) { font = value; fontWrites++; },
     arc: noop, beginPath: noop, clip: noop, moveTo: noop, rect: noop, restore: noop, fill: noop,
     save: noop, setLineDash: noop, setTransform: noop, stroke: noop,
-    clearRect() { paints++; labels.clear(); lineVertices.length = 0; },
+    clearRect() { paints++; labels.clear(); lineVertices.length = 0; bars.length = 0; },
     fillText(label, x) { labels.set(label, x); },
     measureText(text) { return { width: text.length * 6 }; },
     lineTo(x, y) { if (this.lineWidth === 2.5) lineVertices.push([x, y]); },
+    roundRect(x, y, width, height) { bars.push({ x, y, width, height }); },
   };
   const view = {
     performance: { now: () => time },
     matchMedia: () => preference,
     requestAnimationFrame(callback) { frames.set(++requests, callback); return requests; },
     cancelAnimationFrame(id) { frames.delete(id); },
+    setTimeout(callback, delay) { timers.set(++lastTimer, { callback, due: time + delay }); return lastTimer; },
+    clearTimeout(id) { timers.delete(id); },
     IntersectionObserver: observe ? class {
-      constructor(callback) { notify = callback; }
+      constructor(callback, options) { notify = callback; observerThreshold = options?.threshold; }
       observe() {}
       disconnect() { notify = undefined; }
     } : undefined,
   };
   const canvas = {
     ...viewport, ownerDocument: { defaultView: view }, addEventListener: noop, removeEventListener: noop,
-    closest: () => null, getContext: () => context,
+    closest: () => null, getContext: () => context, toggleAttribute: noop,
   };
   const globals = {
     Path2D: class { rect() {} },
-    getComputedStyle: () => ({ fontSize: "12px", fontFamily: "sans-serif", getPropertyValue: () => "220ms" }),
+    getComputedStyle: () => ({
+      fontSize: "12px", fontFamily: "sans-serif",
+      getPropertyValue: name => name === "--ui-motion-fast" ? "140ms" : "220ms",
+    }),
   };
   for (const [name, value] of Object.entries(globals)) {
     const original = Object.getOwnPropertyDescriptor(globalThis, name);
@@ -246,23 +265,53 @@ function canvasRenderer(t, { observe = false } = {}) {
     });
   }
   const renderer = createUIChartRenderer(() => canvas, () => false, () => undefined, () => undefined,
-    () => true, () => "auto", () => undefined);
+    () => animateUpdates, () => "auto", () => undefined,
+    { enterDelay: () => enterDelay, threshold: () => threshold ?? 0, leave: () => leave });
   t.after(() => renderer.disconnect());
   return {
-    renderer, labels, lineVertices, preference,
+    renderer, labels, lineVertices, bars, preference,
     get requests() { return requests; },
     get paints() { return paints; },
+    get fontWrites() { return fontWrites; },
     get pendingFrames() { return frames.size; },
+    get pendingTimers() { return timers.size; },
+    get observerThreshold() { return observerThreshold; },
+    resetFont() { font = "10px sans-serif"; },
     setTime(now) { time = now; },
     frame(now) {
       time = now;
+      for (const [id, timer] of timers) {
+        if (timer.due > now) continue;
+        timers.delete(id);
+        timer.callback();
+      }
       const callbacks = [...frames.values()];
       frames.clear();
       for (const callback of callbacks) callback(now);
     },
-    setVisible(isIntersecting) { notify?.([{ target: canvas, isIntersecting }]); },
+    setVisible(isIntersecting, intersectionRatio = isIntersecting ? 1 : 0) {
+      notify?.([{ target: canvas, isIntersecting, intersectionRatio }]);
+    },
+    setReducedMotion(matches) {
+      preference.matches = matches;
+      for (const listener of motionListeners) listener();
+    },
   };
 }
+
+test("chart frames reuse the axis font until the bitmap resets its drawing state", t => {
+  const [before, after] = projections(t, timeSeries(119), timeSeries(120));
+  const canvas = canvasRenderer(t);
+  canvas.renderer.render(before);
+  canvas.renderer.render(after);
+  canvas.frame(100);
+  assert.equal(canvas.fontWrites, 1);
+  assert.ok(canvas.labels.size > 0);
+
+  canvas.resetFont();
+  canvas.frame(200);
+  assert.equal(canvas.fontWrites, 2);
+});
 
 test("a value revision during a rolling window preserves its frame and scroll deadline", t => {
   const [before, after, revised] = projections(t, timeSeries(119), timeSeries(120), timeSeries(120, 8))
@@ -312,6 +361,144 @@ test("offscreen charts defer painting and use the latest projection for bitmap r
   canvas.renderer.render(after);
   assert.equal(canvas.pendingFrames, 0);
   assertAligned(canvas.labels.get("00:01:40"), axisTick(after, seconds(100)).position);
+});
+
+test("first visible marks wait for the enter delay while axes stay visible", t => {
+  const chart = hourlyBars(18);
+  const x = { scale: "categorical", domain: { kind: "categorical", values: chart.layers[0].data.map(row => row.x) } };
+  const [empty, projection] = projections(t, definition("bar", x, []), chart);
+  const canvas = canvasRenderer(t, { observe: true, enterDelay: 120, animateUpdates: false });
+  canvas.renderer.render(empty);
+  canvas.setVisible(true);
+  assert.equal(canvas.pendingTimers, 0);
+  canvas.setVisible(false);
+  canvas.renderer.render(projection);
+  assert.equal(canvas.pendingTimers, 0);
+  canvas.setVisible(true);
+  assert.ok(canvas.labels.has("18:00"));
+  assert.equal(canvas.bars.length, 0);
+
+  canvas.frame(80);
+  canvas.setVisible(false);
+  assert.equal(canvas.pendingTimers, 0);
+  canvas.frame(150);
+  canvas.setVisible(true);
+  canvas.frame(269);
+  assert.equal(canvas.bars.length, 0);
+  canvas.frame(270);
+  canvas.frame(325);
+  const starting = canvas.bars.at(-1);
+  canvas.frame(380);
+  const partial = canvas.bars.at(-1);
+  canvas.frame(435);
+  const finishing = canvas.bars.at(-1);
+  canvas.frame(490);
+  const final = canvas.bars.at(-1);
+  assertAligned(starting.height, final.height * 0.578125);
+  assertAligned(partial.height, final.height * 0.875);
+  assertAligned(finishing.height, final.height * 0.984375);
+  assertAligned(partial.y + partial.height, final.y + final.height);
+
+  canvas.setVisible(false);
+  canvas.renderer.render(projection);
+  canvas.setVisible(true);
+  assert.deepEqual(canvas.bars.at(-1), final);
+  assert.equal(canvas.pendingTimers, 0);
+  assert.equal(canvas.pendingFrames, 0);
+});
+
+test("enabling reduced motion during the enter delay paints the marks immediately", t => {
+  const [projection] = projections(t, hourlyBars(18));
+  const canvas = canvasRenderer(t, { enterDelay: 120 });
+  canvas.renderer.render(projection);
+  assert.equal(canvas.bars.length, 0);
+  assert.equal(canvas.pendingTimers, 1);
+
+  canvas.setReducedMotion(true);
+  assert.ok(canvas.bars.length > 0);
+  assert.equal(canvas.pendingTimers, 0);
+  assert.equal(canvas.pendingFrames, 0);
+});
+
+test("crossing the mark threshold runs enter and leave without changing axes or remounting", t => {
+  const [projection, revised] = projections(t, hourlyBars(18), hourlyBars(18, 32));
+  const canvas = canvasRenderer(t, { observe: true, threshold: 0.2, enterDelay: 80, leave: true });
+  canvas.renderer.render(projection);
+  assert.deepEqual(canvas.observerThreshold, [0, 0.2]);
+  assert.equal(canvas.paints, 0);
+  canvas.setVisible(true, 0.19);
+  const axes = new Map(canvas.labels);
+  assert.ok(axes.has("18:00"));
+  assert.equal(canvas.pendingTimers, 0);
+  assert.equal(canvas.bars.length, 0);
+
+  canvas.setVisible(true, 0.2);
+  assert.equal(canvas.pendingTimers, 1);
+  canvas.frame(80);
+  canvas.frame(300);
+  const full = canvas.bars.at(-1);
+  assert.ok(full.height > 0);
+  assert.deepEqual(canvas.labels, axes);
+
+  canvas.setVisible(true, 0.19);
+  canvas.frame(335);
+  assert.ok(canvas.bars.at(-1).height > full.height * 0.75);
+  canvas.frame(370);
+  const leaving = canvas.bars.at(-1);
+  assertAligned(leaving.height, full.height / 2);
+  assertAligned(leaving.y + leaving.height, full.y + full.height);
+  canvas.setVisible(true, 0.25);
+  assert.deepEqual(canvas.bars.at(-1), leaving);
+  assert.equal(canvas.pendingTimers, 0);
+  canvas.frame(630);
+  assert.deepEqual(canvas.bars.at(-1), full);
+
+  canvas.setVisible(true, 0.19);
+  canvas.frame(770);
+  assert.deepEqual(canvas.labels, axes);
+  assert.equal(canvas.bars.length, 0);
+  assert.equal(canvas.pendingFrames, 0);
+  canvas.setVisible(true, 0.25);
+  assert.equal(canvas.pendingTimers, 1);
+  assert.equal(canvas.bars.length, 0);
+  canvas.frame(850);
+  canvas.frame(1070);
+  assert.deepEqual(canvas.bars.at(-1), full);
+
+  canvas.renderer.render(revised);
+  assert.equal(canvas.pendingFrames, 1);
+  canvas.frame(1180);
+  assert.ok(canvas.bars.at(-1).height > full.height);
+  canvas.frame(1290);
+  assert.equal(canvas.pendingFrames, 0);
+  assert.deepEqual(canvas.labels, axes);
+});
+
+test("leaving the viewport cancels drawing and reduced motion settles the current marks", t => {
+  const [projection] = projections(t, hourlyBars(18));
+  const canvas = canvasRenderer(t, { observe: true, threshold: 0.2, enterDelay: 80, leave: true });
+  canvas.renderer.render(projection);
+  canvas.setVisible(true, 0.5);
+  canvas.frame(80);
+  canvas.frame(190);
+  assert.ok(canvas.bars.length > 0);
+  const paints = canvas.paints;
+  canvas.setVisible(false);
+  canvas.frame(300);
+  assert.equal(canvas.paints, paints);
+  assert.equal(canvas.pendingFrames, 0);
+
+  canvas.setVisible(true, 0.5);
+  canvas.setReducedMotion(true);
+  assert.ok(canvas.bars.length > 0);
+  assert.equal(canvas.pendingTimers, 0);
+  canvas.setReducedMotion(false);
+  canvas.setVisible(true, 0.1);
+  assert.equal(canvas.pendingFrames, 1);
+  canvas.setReducedMotion(true);
+  assert.equal(canvas.pendingFrames, 0);
+  assert.equal(canvas.bars.length, 0);
+  assert.ok(canvas.labels.has("18:00"));
 });
 
 test("line painting keeps boundary crossings and skips segments outside the plot", t => {
