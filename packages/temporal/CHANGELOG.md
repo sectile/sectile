@@ -1,5 +1,12 @@
 # @sectile/temporal
 
+## 0.17.1
+
+### Changes
+
+- test(verification): align checks with the released public APIs (8b3d34a01)
+- test(temporal): account for calendar browsing in the package budget (db2c97acb)
+
 ## 0.17.0
 
 ### Changes

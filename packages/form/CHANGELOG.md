@@ -1,5 +1,12 @@
 # @sectile/form
 
+## 0.15.5
+
+### Changes
+
+- test(verification): certify expanded chart and form package surfaces (a60812857)
+- fix(form): separate composition diagnostics from validation (a1c4f503d)
+
 ## 0.15.4
 
 ### Changes

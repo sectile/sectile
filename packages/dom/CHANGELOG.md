@@ -1,5 +1,23 @@
 # @sectile/dom
 
+## 0.27.0
+
+### Changes
+
+- test(verification): certify expanded chart and form package surfaces (a60812857)
+- feat(chart): add radar geometry and shared radial guides (3ee8734bb)
+- feat(chart): project weighted hierarchy as sunburst rings (6678b6d11)
+- feat(chart): encode exact scatter size as bubble area (17cbe3da3)
+- feat(chart): fill and query clipped range bands (30339d560)
+- feat(chart): preserve explicit gaps in ordered line runs (0e681991f)
+- feat(chart): place a secondary y axis on the right (303e06c09)
+- refactor(chart): share ordered mixed renderer batches (8fe178460)
+- perf(dom): reconcile chart assistive options by identity (71d900b38)
+- perf(chart): synchronize only changed overlay outputs (1330c4025)
+- feat(dom): let chart renderers own visual overlays (bb6646a69)
+- fix(form): separate composition diagnostics from validation (a1c4f503d)
+- test(verification): align checks with the released public APIs (8b3d34a01)
+
 ## 0.26.0
 
 ### Changes

@@ -1,5 +1,29 @@
 # @sectile/vue
 
+## 0.29.0
+
+### Changes
+
+- fix(vue): keep composition diagnostics below Form hosts (4c5df6656)
+- test(verification): certify expanded chart and form package surfaces (a60812857)
+- feat(chart): add radar geometry and shared radial guides (3ee8734bb)
+- feat(chart): add weighted treemap layout and subtree navigation (3953c2043)
+- feat(chart): encode exact scatter size as bubble area (17cbe3da3)
+- feat(chart): render one composite mark per box summary (0ba96c24d)
+- feat(chart): fill and query clipped range bands (30339d560)
+- feat(chart): project step-after lines within each run (07159c055)
+- feat(chart): preserve explicit gaps in ordered line runs (0e681991f)
+- feat(chart): prepare waterfall balances before clipping (6ee96cc48)
+- feat(chart): project and query temporal lane intervals (51c21e4ef)
+- feat(chart): place a secondary y axis on the right (303e06c09)
+- feat(chart): place grouped bars alongside stacks (bef51e084)
+- feat(chart): stack signed bars by category and axis pair (ef29b11ec)
+- perf(dom): reconcile chart assistive options by identity (71d900b38)
+- perf(chart): synchronize only changed overlay outputs (1330c4025)
+- feat(dom): let chart renderers own visual overlays (bb6646a69)
+- fix(form): separate composition diagnostics from validation (a1c4f503d)
+- test(verification): align checks with the released public APIs (8b3d34a01)
+
 ## 0.28.0
 
 ### Changes

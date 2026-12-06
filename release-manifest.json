@@ -1,56 +1,54 @@
 {
   "schemaVersion": 1,
-  "releaseTag": "release-2026-12-03.2",
+  "releaseTag": "release-2026-12-06.1",
   "packages": [
     {
       "name": "@sectile/chart",
       "directory": "chart",
-      "previousVersion": "0.16.3",
-      "version": "0.17.0",
+      "previousVersion": "0.17.0",
+      "version": "0.18.0",
       "bump": "minor",
-      "tag": "@sectile/chart@0.17.0",
+      "tag": "@sectile/chart@0.18.0",
+      "direct": true,
+      "dependencies": []
+    },
+    {
+      "name": "@sectile/form",
+      "directory": "form",
+      "previousVersion": "0.15.4",
+      "version": "0.15.5",
+      "bump": "patch",
+      "tag": "@sectile/form@0.15.5",
       "direct": true,
       "dependencies": []
     },
     {
       "name": "@sectile/temporal",
       "directory": "temporal",
-      "previousVersion": "0.16.2",
-      "version": "0.17.0",
-      "bump": "minor",
-      "tag": "@sectile/temporal@0.17.0",
+      "previousVersion": "0.17.0",
+      "version": "0.17.1",
+      "bump": "patch",
+      "tag": "@sectile/temporal@0.17.1",
       "direct": true,
       "dependencies": []
     },
     {
-      "name": "@sectile/terminal",
-      "directory": "terminal",
-      "previousVersion": "0.15.5",
-      "version": "0.15.6",
-      "bump": "patch",
-      "tag": "@sectile/terminal@0.15.6",
-      "direct": false,
-      "dependencies": [
-        "@sectile/temporal"
-      ]
-    },
-    {
       "name": "@sectile/dom",
       "directory": "dom",
-      "previousVersion": "0.25.0",
-      "version": "0.26.0",
+      "previousVersion": "0.26.0",
+      "version": "0.27.0",
       "bump": "minor",
-      "tag": "@sectile/dom@0.26.0",
+      "tag": "@sectile/dom@0.27.0",
       "direct": true,
       "dependencies": []
     },
     {
       "name": "@sectile/vue",
       "directory": "vue",
-      "previousVersion": "0.27.0",
-      "version": "0.28.0",
+      "previousVersion": "0.28.0",
+      "version": "0.29.0",
       "bump": "minor",
-      "tag": "@sectile/vue@0.28.0",
+      "tag": "@sectile/vue@0.29.0",
       "direct": true,
       "dependencies": []
     }

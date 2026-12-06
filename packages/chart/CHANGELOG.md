@@ -1,5 +1,29 @@
 # @sectile/chart
 
+## 0.18.0
+
+### Changes
+
+- test(verification): certify expanded chart and form package surfaces (a60812857)
+- fix(chart): guard prepared replacements and enforce source ownership (71ff9ab13)
+- feat(chart): add radar geometry and shared radial guides (3ee8734bb)
+- feat(chart): add staged Sankey diagrams with packed ribbons (0320231a6)
+- feat(chart): project weighted hierarchy as sunburst rings (6678b6d11)
+- feat(chart): add weighted treemap layout and subtree navigation (3953c2043)
+- feat(chart): encode exact scatter size as bubble area (17cbe3da3)
+- feat(chart): render one composite mark per box summary (0ba96c24d)
+- feat(chart): fill and query clipped range bands (30339d560)
+- feat(chart): project step-after lines within each run (07159c055)
+- feat(chart): preserve explicit gaps in ordered line runs (0e681991f)
+- feat(chart): prepare waterfall balances before clipping (6ee96cc48)
+- feat(chart): project and query temporal lane intervals (51c21e4ef)
+- feat(chart): place a secondary y axis on the right (303e06c09)
+- feat(chart): place grouped bars alongside stacks (bef51e084)
+- feat(chart): stack signed bars by category and axis pair (ef29b11ec)
+- refactor(chart): share ordered mixed renderer batches (8fe178460)
+- refactor(chart): prepare definition data once before packing (f6c3ce343)
+- test(verification): align checks with the released public APIs (8b3d34a01)
+
 ## 0.17.0
 
 ### Changes
