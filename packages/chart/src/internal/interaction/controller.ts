@@ -86,7 +86,7 @@ export interface ChartController<ID extends StableID = StableID> {
 export interface PreparedChartLayout<ID extends StableID> {
   readonly identities: readonly ID[];
   project(viewport: ChartViewport, plot: ChartPlotRect, maximum: number):
-    ChartResult<Pick<ChartProjection<ID>, 'profile' | 'coordinate' | 'batches' | 'diagnostics'>>;
+    ChartResult<Pick<ChartProjection<ID>, 'profile' | 'coordinate' | 'radialGuides' | 'batches' | 'diagnostics'>>;
   accept?(): void;
 }
 

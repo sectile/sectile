@@ -124,6 +124,7 @@ const POINT_KIND_MASK = 1 << 0;
 const BUBBLE_KIND_MASK = 1 << 7;
 const AREA_KIND_MASK = (1 << 2) | (1 << 3) | (1 << 4) | (1 << 6) | BUBBLE_KIND_MASK;
 const SEGMENT_KIND_MASK = 1 << 5;
+const RADIAL_SEGMENT_KIND_MASK = 1 << 8;
 
 interface MutableDiagnostics {
   visitedIndexNodes: number;
@@ -157,14 +158,14 @@ interface HitCollector<ID extends StableID> {
 function queryNode<ID extends StableID>(
   projection: ChartProjection<ID>, index: ProjectionQueryIndex, nodeIndex: number,
   x: number, y: number, radius: number, acceptedKinds: number,
-  hits: HitCollector<ID>, diagnostics: MutableDiagnostics | null,
+  hits: HitCollector<ID>, diagnostics: MutableDiagnostics | null, radialKnotsOnly = false,
 ): void {
   const node = index.nodes[nodeIndex] as QueryNode;
   if (diagnostics !== null) diagnostics.visitedIndexNodes += 1;
   if ((node.kindMask & acceptedKinds) === 0 || !intersects(node, x, y, radius)) return;
   if (node.left >= 0) {
-    queryNode(projection, index, node.left, x, y, radius, acceptedKinds, hits, diagnostics);
-    queryNode(projection, index, node.right, x, y, radius, acceptedKinds, hits, diagnostics);
+    queryNode(projection, index, node.left, x, y, radius, acceptedKinds, hits, diagnostics, radialKnotsOnly);
+    queryNode(projection, index, node.right, x, y, radius, acceptedKinds, hits, diagnostics, radialKnotsOnly);
     return;
   }
   for (let position = node.start; position < node.start + node.count; position += 1) {
@@ -176,7 +177,7 @@ function queryNode<ID extends StableID>(
     const batchIndex = index.batchIndices[record] as number;
     const primitiveIndex = index.primitiveIndices[record] as number;
     const batch = projection.batches[batchIndex] as ChartProjectionBatch;
-    const exact = exactHit(batch, primitiveIndex, x, y, radius);
+    const exact = exactHit(batch, primitiveIndex, x, y, radius, radialKnotsOnly);
     if (exact === null) continue;
     const ringOrder = batch.type === 'arc' && batch.hit === 'outer-first' ? -(batch.arcs[primitiveIndex * 6 + 2] as number) : 0;
     retainHit(hits, batchIndex, primitiveIndex, exact.endpoint, exact.distanceSquared, exact.distanceSquared, ringOrder);
@@ -192,10 +193,16 @@ function automaticHits<ID extends StableID>(
   if (!insidePlot(projection, x, y)) return Object.freeze([]);
 
   const hits = createHitCollector(projection, maximumHits, diagnostics);
+  const kindMask = index.nodes[index.root]?.kindMask ?? 0;
+  if ((kindMask & RADIAL_SEGMENT_KIND_MASK) !== 0) {
+    queryNode(projection, index, index.root, Math.fround(x), Math.fround(y), 0, RADIAL_SEGMENT_KIND_MASK, hits, diagnostics, true);
+    if (hits.candidates.length > 0) return finalizeHits(hits);
+  }
   if (index.root >= 0) queryNode(projection, index, index.root, x, y, 0, AREA_KIND_MASK, hits, diagnostics);
   if (hits.candidates.length > 0) return finalizeHits(hits);
-  if (((index.nodes[index.root]?.kindMask ?? 0) & SEGMENT_KIND_MASK) !== 0) {
-    queryNode(projection, index, index.root, x, y, nearestRadius, SEGMENT_KIND_MASK, hits, diagnostics);
+  const segments = SEGMENT_KIND_MASK | RADIAL_SEGMENT_KIND_MASK;
+  if ((kindMask & segments) !== 0) {
+    queryNode(projection, index, index.root, x, y, nearestRadius, segments, hits, diagnostics);
   }
   if (hits.candidates.length > 0) return finalizeHits(hits);
 
@@ -217,7 +224,7 @@ function nearestPolylineHits<ID extends StableID>(
 ): void {
   for (let batchIndex = 0; batchIndex < projection.batches.length; batchIndex += 1) {
     const batch = projection.batches[batchIndex] as ChartProjectionBatch;
-    if (batch.type !== 'polyline' || batch.hit === 'segment' || batch.identityIndices.length === 0) continue;
+    if (batch.type !== 'polyline' || batch.hit !== undefined || batch.identityIndices.length === 0) continue;
     if (diagnostics !== null) diagnostics.searchedPartitions += 1;
     const count = batch.identityIndices.length;
     const insertion = lowerBoundPosition(batch.positions, count, x);
@@ -330,7 +337,8 @@ function retainHit<ID extends StableID>(
   const batch = collector.projection.batches[batchIndex] as ChartProjectionBatch;
   const layerIndex = batch.layerIndex;
   const reverseOrder = (batch.type === 'rectangle' && batch.hit === 'exact') || (batch.type === 'arc' && batch.hit === 'outer-first');
-  const primitiveOrder = reverseOrder ? -primitiveIndex : primitiveIndex;
+  const primitiveOrder = batch.type === 'polyline' && batch.hit === 'radial'
+    ? hitRepresentativeIndex(batch, primitiveIndex, endpoint) : reverseOrder ? -primitiveIndex : primitiveIndex;
   const dedupeID = batch.type === 'polygon' || (batch.type === 'polyline' && batch.draw !== undefined)
     ? collector.projection.identities[identityFor(batch, primitiveIndex, endpoint)] : undefined;
   const sequence = collector.sequence;
@@ -513,7 +521,7 @@ function distanceToInterval(value: number, minimum: number, maximum: number): nu
 }
 
 function exactHit(
-  batch: ChartProjectionBatch, primitive: number, x: number, y: number, radius: number,
+  batch: ChartProjectionBatch, primitive: number, x: number, y: number, radius: number, radialKnotsOnly: boolean,
 ): { readonly distanceSquared: number; readonly endpoint: 0 | 1 } | null {
   const maximumDistance = radius * radius;
   if (batch.type === 'point') {
@@ -527,12 +535,13 @@ function exactHit(
     const positions = batch.draw?.segments ?? batch.positions;
     const offset = primitive * (batch.draw === undefined ? 2 : 4);
     const next = Math.min(offset + 2, positions.length - 2);
-    return segmentDistance(
-      x, y,
-      positions[offset] as number, positions[offset + 1] as number,
-      positions[next] as number, positions[next + 1] as number,
-      maximumDistance,
-    );
+    const x1 = positions[offset] as number, y1 = positions[offset + 1] as number;
+    const x2 = positions[next] as number, y2 = positions[next + 1] as number;
+    if (radialKnotsOnly) {
+      if (x === x1 && y === y1) return { distanceSquared: 0, endpoint: 0 };
+      return x === x2 && y === y2 ? { distanceSquared: 0, endpoint: 1 } : null;
+    }
+    return segmentDistance(x, y, x1, y1, x2, y2, maximumDistance);
   }
   if (batch.type === 'rectangle') return rectangleDistance(batch.rectangles, primitive * 4, x, y, batch.hit === 'exact' ? 0 : maximumDistance);
   if (batch.type === 'cell') return rectangleDistance(batch.cells, primitive * 5, x, y, maximumDistance);
@@ -546,6 +555,11 @@ function exactHit(
     const area = triangleSide(x1, y1, x2, y2, x3, y3);
     if (area === 0 || triangleSide(x1, y1, x2, y2, x, y) * area < 0
       || triangleSide(x2, y2, x3, y3, x, y) * area < 0 || triangleSide(x3, y3, x1, y1, x, y) * area < 0) return null;
+    if (batch.hit === 'radial') {
+      const first = directionAlignment(x - x1, y - y1, x2 - x1, y2 - y1);
+      const second = directionAlignment(x - x1, y - y1, x3 - x1, y3 - y1);
+      return { distanceSquared: 0, endpoint: second > first ? 1 : 0 };
+    }
     const firstX = batch.knotX?.[primitive * 2];
     const secondX = batch.knotX?.[primitive * 2 + 1];
     const endpoint = firstX !== undefined && secondX !== undefined && Math.abs(x - secondX) < Math.abs(x - firstX) ? 1 : 0;
@@ -575,6 +589,10 @@ function exactHit(
   if (!inAngle || distance < inner - radius || distance > outer + radius) return null;
   const radialDistance = distance < inner ? inner - distance : distance > outer ? distance - outer : 0;
   return { distanceSquared: radialDistance * radialDistance, endpoint: 0 };
+}
+
+function directionAlignment(x: number, y: number, directionX: number, directionY: number): number {
+  return (x * directionX + y * directionY) / Math.hypot(directionX, directionY);
 }
 
 function triangleSide(x1: number, y1: number, x2: number, y2: number, x: number, y: number): number {

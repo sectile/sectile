@@ -14,14 +14,12 @@ export class FilledPathWriter {
   #vertex = 0;
   #triangle = 0;
 
-  public constructor(vertices: number, triangles: number, nearestKnot = false) {
+  public constructor(vertices: number, triangles: number, provenance: 'single' | 'nearest-x' | 'radial' = 'single') {
     this.#positions = new Float32Array(vertices * 2);
     this.#indices = new Uint32Array(triangles * 3);
     this.#identities = new Uint32Array(triangles);
-    if (nearestKnot) {
-      this.#otherIdentities = new Uint32Array(triangles);
-      this.#knotX = new Float32Array(triangles * 2);
-    }
+    if (provenance !== 'single') this.#otherIdentities = new Uint32Array(triangles);
+    if (provenance === 'nearest-x') this.#knotX = new Float32Array(triangles * 2);
   }
 
   public append(points: ArrayLike<number>, count: number, identity: number, other: number = identity, firstX = 0, secondX = 0): void {
@@ -38,8 +36,8 @@ export class FilledPathWriter {
       this.#indices[target * 3 + 1] = base + index;
       this.#indices[target * 3 + 2] = base + index + 1;
       this.#identities[target] = identity;
-      if (this.#otherIdentities !== undefined && this.#knotX !== undefined) {
-        this.#otherIdentities[target] = other;
+      if (this.#otherIdentities !== undefined) this.#otherIdentities[target] = other;
+      if (this.#knotX !== undefined) {
         this.#knotX[target * 2] = firstX;
         this.#knotX[target * 2 + 1] = secondX;
       }
@@ -50,9 +48,10 @@ export class FilledPathWriter {
     return Object.freeze({ type: 'polygon', layerIndex, positions: this.#positions.subarray(0, this.#vertex * 2),
       triangles: this.#indices.subarray(0, this.#triangle * 3), identityIndices: this.#identities.subarray(0, this.#triangle),
       ...(part === undefined ? {} : { part }),
-      ...(this.#otherIdentities === undefined || this.#knotX === undefined ? {} : {
-        otherIdentityIndices: this.#otherIdentities.subarray(0, this.#triangle), knotX: this.#knotX.subarray(0, this.#triangle * 2),
-      }),
+      ...(this.#otherIdentities === undefined ? {} : { otherIdentityIndices: this.#otherIdentities.subarray(0, this.#triangle) }),
+      ...(this.#knotX === undefined
+        ? (this.#otherIdentities === undefined ? {} : { hit: 'radial' as const })
+        : { knotX: this.#knotX.subarray(0, this.#triangle * 2) }),
     });
   }
 }

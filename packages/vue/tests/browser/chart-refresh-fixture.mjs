@@ -1,5 +1,6 @@
 import { createChartController } from '@sectile/chart/controller';
 import { createChartHierarchyController } from '@sectile/chart/hierarchy';
+import { createChartRadarController } from '@sectile/chart/radar';
 import { createDOMChart } from '@sectile/dom/chart';
 import { ChartCartesian, ChartInterval, ChartPlot, ChartRenderer, ChartRoot, ChartXAxis, ChartYAxis, createChartComponents } from '@sectile/vue/chart';
 import { createApp, h, nextTick } from 'vue';
@@ -128,5 +129,51 @@ export async function runChartHierarchyScenario() {
     return { ok: focused && retained && replaced && empty, focused, retained, replaced, empty };
   } finally {
     app.unmount(); owner.controller.dispose(); host.remove();
+  }
+}
+
+export function runChartRadarScenario() {
+  const spokes = [{ id: 'quality', label: 'Quality' }, { id: 'speed', label: 'Speed' }, { id: 'reach', label: 'Reach' }];
+  const domain = { minimum: 0, maximum: 100 };
+  const definition = (speed) => ({ spokes, domain, series: [{ id: 'team', label: 'Team', fill: true, values: [
+    { id: 'q', spokeID: 'quality', value: 100 }, { id: 's', spokeID: 'speed', value: speed }, { id: 'r', spokeID: 'reach', value: 75 },
+  ] }] });
+  const radar = createChartRadarController(definition(50));
+  const root = document.createElement('section');
+  const canvas = document.createElement('canvas');
+  canvas.style.cssText = 'display:block;width:300px;height:200px';
+  root.append(canvas);
+  document.body.append(root);
+  const accessibleLabel = (id) => radar.getDatum(id).label;
+  let connection;
+  const observer = new MutationObserver(() => {});
+  try {
+    connection = createDOMChart({ root, canvas, renderer: 'canvas2d', controller: radar.controller, getAccessibleDatumLabel: accessibleLabel });
+    const guide = (name) => root.querySelector(`[data-chart-overlay="${name}"]`);
+    const axes = guide('axes');
+    const grid = guide('grid');
+    const labels = [...axes.querySelectorAll('[data-chart-overlay="radial-spoke-label"]')].map((node) => node.textContent);
+    const rings = grid.querySelectorAll('circle').length;
+    const [x, y] = connection.getProjection().batches[1].positions;
+    const bounds = canvas.getBoundingClientRect();
+    canvas.dispatchEvent(new MouseEvent('click', { clientX: bounds.left + x, clientY: bounds.top + y, bubbles: true }));
+    const selected = radar.controller.getSnapshot().state.selection.ids?.[0] === 'q';
+    const accessible = [...root.querySelectorAll('[role="option"]')].some((option) => option.textContent === 'Team, Quality: 100');
+
+    for (const group of [axes, grid]) observer.observe(group, { attributes: true, characterData: true, childList: true, subtree: true });
+    radar.replace(definition(65));
+    connection.flush();
+    const unchanged = axes === guide('axes') && grid === guide('grid') && observer.takeRecords().length === 0;
+    canvas.style.height = '240px';
+    connection.flush();
+    const resized = grid === guide('grid') && Number(grid.lastElementChild.getAttribute('r')) === 100;
+
+    connection.disconnect();
+    connection = createDOMChart({ root, canvas, renderer: 'canvas2d', controller: radar.controller, overlay: { axes: 'renderer' } });
+    const delegated = guide('axes') === null && guide('grid') !== null && connection.getProjection().radialGuides.spokes.length === 3;
+    return { ok: labels.join(',') === 'Quality,Speed,Reach' && rings === 4 && selected && accessible && unchanged && resized && delegated,
+      labels, rings, selected, accessible, unchanged, resized, delegated };
+  } finally {
+    observer.disconnect(); connection?.disconnect(); radar.controller.dispose(); root.remove();
   }
 }

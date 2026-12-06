@@ -3,6 +3,7 @@ import { createChartDefinition, type ChartDefinition } from '@sectile/chart/defi
 import { getChartDatumInfo, type ChartDatumInfo } from '@sectile/chart/model';
 import { createChartHierarchyController } from '@sectile/chart/hierarchy';
 import { createChartFlowController } from '@sectile/chart/flow';
+import { createChartRadarController } from '@sectile/chart/radar';
 import type { StableID } from '@sectile/core';
 import { hitTestChartProjection } from '@sectile/chart/query';
 import { createCandlestickSeries, projectCandlesticks, type ChartCandlestickMark } from '@sectile/chart/candlestick';
@@ -52,3 +53,12 @@ const flow = createChartFlowController<StableID>({
 const throughput = flow.getDatum('throughput');
 if (throughput?.kind === 'link') throughput.source satisfies StableID;
 flow.controller.dispose();
+
+const radar = createChartRadarController<StableID>({
+  spokes: [{ id: 'focus', label: 'Focus' }, { id: 'range', label: 'Range' }, { id: 'speed', label: 'Speed' }],
+  domain: { minimum: 0, maximum: 100 },
+  series: [{ id: 'team', fill: true, values: [{ id: 1, spokeID: 'focus', value: 50 },
+    { id: 2, spokeID: 'range', value: 60 }, { id: 3, spokeID: 'speed', value: 70 }] }],
+});
+radar.getDatum(1)?.spokeID satisfies StableID | undefined;
+radar.controller.dispose();

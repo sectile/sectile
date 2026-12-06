@@ -41,6 +41,11 @@
       "import": "./dist/hierarchy.js",
       "default": "./dist/hierarchy.js"
     },
+    "./radar": {
+      "types": "./dist/radar.d.ts",
+      "import": "./dist/radar.js",
+      "default": "./dist/radar.js"
+    },
     "./model": {
       "types": "./dist/model.d.ts",
       "import": "./dist/model.js",

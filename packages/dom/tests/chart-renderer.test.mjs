@@ -92,7 +92,7 @@ function webglFixture() {
       calls.push(['bufferData', data.byteLength]);
     },
     bufferSubData: (_target, offset, data) => calls.push(['bufferSubData', offset, data.byteLength]),
-    viewport() {}, clearColor() {}, clear() {}, enable() {}, blendFunc() {},
+    viewport() {}, clearColor() {}, clear() {}, enable() {}, blendFuncSeparate() {},
     useProgram() {}, getUniformLocation: (_program, name) => name,
     uniform1f: (...args) => calls.push(['uniform1f', ...args]), uniform2f() {},
     uniform4f: (...args) => calls.push(['uniform4f', ...args]),

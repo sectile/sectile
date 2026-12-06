@@ -3,6 +3,7 @@ import { captureChartProjectionInput, DEFAULT_MAXIMUM_CHART_REPRESENTATIVES, MAX
 import type { ChartResult } from '../../result.js';
 import {
   type ChartScale,
+  type ChartTick,
   type ChartViewTransform,
   createContinuousColorScale,
   createLinearScale,
@@ -61,7 +62,7 @@ export interface ChartPointBatch extends ChartProjectionPart {
 
 export interface ChartPolylineBatch extends ChartProjectionPart {
   readonly type: 'polyline';
-  readonly hit?: 'segment';
+  readonly hit?: 'segment' | 'radial';
   readonly positions: Float32Array;
   readonly offsets: Uint32Array;
   readonly draw?: ChartPolylineDraw;
@@ -111,6 +112,8 @@ export interface ChartArcBatch extends ChartProjectionPart {
 
 export interface ChartPolygonBatch extends ChartProjectionPart {
   readonly type: 'polygon';
+  /** Fan triangles ordered center, first spoke, second spoke. */
+  readonly hit?: 'radial';
   readonly positions: Float32Array;
   readonly triangles: Uint32Array;
   /** One source identity per triangle. */
@@ -204,6 +207,13 @@ export interface ChartProjectionDelta<ID extends StableID = StableID> {
   readonly exit: readonly ID[];
 }
 
+export interface ChartRadialGuideLayout<ID extends StableID = StableID> {
+  readonly center: Readonly<{ x: number; y: number }>;
+  readonly radius: number;
+  readonly spokes: readonly Readonly<{ id: ID; label: string; x: number; y: number }>[];
+  readonly ticks: readonly ChartTick<number>[];
+}
+
 /**
  * A structurally immutable projection whose typed arrays are borrowed from
  * Chart-owned caches. Consumers must not mutate, transfer, or detach those
@@ -219,6 +229,7 @@ export interface ChartProjection<ID extends StableID = StableID> {
   readonly diagnostics: ChartProjectionDiagnostics;
   readonly coordinate?: 'cartesian' | 'radial';
   readonly layout?: ChartPlotLayout<ID>;
+  readonly radialGuides?: ChartRadialGuideLayout<ID>;
   readonly layerRevisions?: readonly ChartProjectionLayerRevision<ID>[];
   readonly delta?: ChartProjectionDelta<ID>;
 }
@@ -782,7 +793,7 @@ function projectDefinitionLayer<ID extends StableID>(
   }
   if (semantics.kind === 'band' && demand.lineRuns !== undefined && filled !== undefined) {
     const upper = getChartModelData<ID>(model).datumSemantics.get(layer.id)?.columns.upper;
-    const builder = new FilledPathWriter(filled.vertices, filled.triangles, true);
+    const builder = new FilledPathWriter(filled.vertices, filled.triangles, 'nearest-x');
     const result = visitBandPolygons(layer, upper, demand.lineRuns.runs, axes, semantics, (points, count, first, second, firstX, secondX) => {
       builder.append(points, count, layer.identityOffset + first, layer.identityOffset + second, firstX, secondX);
     });

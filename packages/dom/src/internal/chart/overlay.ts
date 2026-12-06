@@ -1,7 +1,7 @@
 import type { StableID } from '@sectile/core';
 import type { ChartState } from '@sectile/chart/interaction';
 import type { ChartAxisLayout, ChartPlotLayout } from '@sectile/chart/layout';
-import { getChartDataBatch, type ChartProjection } from '@sectile/chart/projection';
+import { getChartDataBatch, type ChartProjection, type ChartRadialGuideLayout } from '@sectile/chart/projection';
 import type { DOMChartOverlayOptions } from './contracts.js';
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
@@ -33,6 +33,8 @@ export class ChartOverlay<ID extends StableID> {
   #height = 0;
   #gridLayout: ChartPlotLayout<ID> | undefined;
   #axesLayout: ChartPlotLayout<ID> | undefined;
+  #radialGrid: ChartRadialGuideLayout<ID> | undefined;
+  #radialAxes: ChartRadialGuideLayout<ID> | undefined;
   #legend: readonly LegendItem[] = [];
   #legendWidth = 0;
   #markers: readonly InteractionMark[] = [];
@@ -83,18 +85,20 @@ export class ChartOverlay<ID extends StableID> {
       this.#width = width;
       this.#height = height;
     }
-    const { layout } = projection;
+    const { layout, radialGuides } = projection;
     if (this.#owners.grid === 'dom') {
-      if (!sameGuideLayout(this.#gridLayout, layout, false)) {
-        this.#replaceGroup('grid', layout === undefined ? null : this.#buildGuides(layout, 'grid'));
+      if (!sameGuideLayout(this.#gridLayout, layout, false) || !sameRadialGuideLayout(this.#radialGrid, radialGuides, false)) {
+        this.#replaceGroup('grid', this.#buildGuides(layout, radialGuides, 'grid'));
       }
       this.#gridLayout = layout;
+      this.#radialGrid = radialGuides;
     }
     if (this.#owners.axes === 'dom') {
-      if (!sameGuideLayout(this.#axesLayout, layout, true)) {
-        this.#replaceGroup('axes', layout === undefined ? null : this.#buildGuides(layout, 'axes'));
+      if (!sameGuideLayout(this.#axesLayout, layout, true) || !sameRadialGuideLayout(this.#radialAxes, radialGuides, true)) {
+        this.#replaceGroup('axes', this.#buildGuides(layout, radialGuides, 'axes'));
       }
       this.#axesLayout = layout;
+      this.#radialAxes = radialGuides;
     }
     if (this.#owners.legend === 'dom') {
       const legend = legendItems(projection);
@@ -115,10 +119,14 @@ export class ChartOverlay<ID extends StableID> {
     }
   }
 
-  #buildGuides(layout: ChartPlotLayout<ID>, name: 'grid' | 'axes'): DocumentFragment {
+  #buildGuides(layout: ChartPlotLayout<ID> | undefined, radial: ChartRadialGuideLayout<ID> | undefined,
+    name: 'grid' | 'axes',
+  ): DocumentFragment | null {
+    if (radial === undefined && layout === undefined) return null;
     const document = this.#root.ownerDocument;
     const fragment = document.createDocumentFragment();
-    for (const axis of layout.axes) appendAxis(document, fragment, name, axis, layout.plot);
+    if (radial !== undefined) appendRadialGuides(document, fragment, name, radial);
+    else if (layout !== undefined) for (const axis of layout.axes) appendAxis(document, fragment, name, axis, layout.plot);
     return fragment;
   }
 
@@ -148,6 +156,8 @@ export class ChartOverlay<ID extends StableID> {
     this.#markerIndex.clear();
     this.#gridLayout = undefined;
     this.#axesLayout = undefined;
+    this.#radialGrid = undefined;
+    this.#radialAxes = undefined;
     this.#legend = [];
     this.#markers = [];
   }
@@ -166,7 +176,7 @@ class MarkerIndex<ID extends StableID> {
       || !previous.batches.every((batch, index) => {
         const next = projection.batches[index];
         return batch.identityIndices === next?.identityIndices && batch.representatives === next.representatives
-          && (batch.type !== 'polygon' || (next.type === 'polygon' && batch.otherIdentityIndices === next.otherIdentityIndices));
+          && (batch.type !== 'polygon' || (next.type === 'polygon' && batch.hit === next.hit && batch.otherIdentityIndices === next.otherIdentityIndices));
       })) this.#locations = null;
     this.#projection = projection;
   }
@@ -176,6 +186,7 @@ class MarkerIndex<ID extends StableID> {
       const locations = new Map<ID, Location[]>();
       const projection = this.#projection;
       projection?.batches.forEach((batch, batchIndex) => {
+        if (batch.type === 'polygon' && batch.hit === 'radial') return;
         for (let index = 0; index < batch.identityIndices.length; index += 1) {
           const representative = batch.representatives?.[index];
           const datum = representative?.kind === 'datum' ? representative.id as ID
@@ -402,6 +413,48 @@ function sameGuideLayout(previous: ChartPlotLayout | undefined, next: ChartPlotL
       return candidate !== undefined && tick.position === candidate.position && (!labels || tick.value === candidate.value);
     });
   });
+}
+
+function sameRadialGuideLayout(previous: ChartRadialGuideLayout | undefined, next: ChartRadialGuideLayout | undefined, labels: boolean): boolean {
+  if (previous === next) return true;
+  if (previous === undefined || next === undefined || previous.center.x !== next.center.x || previous.center.y !== next.center.y
+    || previous.ticks.length !== next.ticks.length) return false;
+  if (!previous.ticks.every((tick, index) => tick.position === next.ticks[index]!.position && (!labels || tick.value === next.ticks[index]!.value))) return false;
+  if (!labels) return true;
+  return previous.radius === next.radius && previous.spokes.length === next.spokes.length && previous.spokes.every((spoke, index) => {
+    const other = next.spokes[index]!;
+    return spoke.label === other.label && spoke.x === other.x && spoke.y === other.y;
+  });
+}
+
+function appendRadialGuides(document: Document, fragment: DocumentFragment, name: 'grid' | 'axes', radial: ChartRadialGuideLayout): void {
+  const { center: { x, y }, radius, spokes, ticks } = radial;
+  if (name === 'grid') {
+    for (const tick of ticks) {
+      if (tick.position <= 0) continue;
+      const ring = document.createElementNS(SVG_NAMESPACE, 'circle');
+      ring.setAttribute('cx', String(x)); ring.setAttribute('cy', String(y)); ring.setAttribute('r', String(tick.position));
+      ring.setAttribute('fill', 'none'); ring.setAttribute('stroke', 'currentColor'); ring.setAttribute('stroke-opacity', '0.12');
+      ring.setAttribute('data-chart-overlay', 'radial-grid-ring');
+      fragment.append(ring);
+    }
+    return;
+  }
+  for (const spoke of spokes) {
+    fragment.append(svgLine(document, x, y, x + spoke.x * radius, y + spoke.y * radius, 'radial-spoke'));
+    const text = svgText(document, spoke.label, 'radial-spoke-label');
+    text.setAttribute('x', String(x + spoke.x * (radius + 10)));
+    text.setAttribute('y', String(y + spoke.y * (radius + 10)));
+    text.setAttribute('dominant-baseline', 'central');
+    text.setAttribute('text-anchor', spoke.x < -0.15 ? 'end' : spoke.x > 0.15 ? 'start' : 'middle');
+    fragment.append(text);
+  }
+  for (const tick of ticks) {
+    const text = svgText(document, String(Number(tick.value.toPrecision(7))), 'radial-tick-label');
+    text.setAttribute('x', String(x + 5));
+    text.setAttribute('y', String(y - tick.position + 4));
+    fragment.append(text);
+  }
 }
 
 function appendAxis(

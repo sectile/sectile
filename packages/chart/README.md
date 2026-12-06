@@ -50,3 +50,13 @@ Use `@sectile/chart/flow` for a staged Sankey diagram. Declare stages and nodes
 in display order. A link has its own ID, `source` and `target` node IDs, and a
 non-negative `weight`. Targets must belong to later stages. Use `getDatum` to
 read node totals or link endpoints and provide accessible labels to your host.
+
+Use `@sectile/chart/radar` for a radar chart. Declare three to 64 labeled
+spokes and one shared numeric `domain`. Each series provides a stable observation
+ID and an in-domain value for each `spokeID`. Set `fill: true` on a series to
+shade its outline. `getDatum` returns the series, dimension, and original value.
+
+Renderer integrations that switch on `ChartProjectionBatch.type` can receive
+`polygon` batches for range bands, Sankey ribbons, and filled radar series. Draw
+their indexed triangles from `positions` and `triangles`. A radar projection
+also exposes `radialGuides` for hosts that render the axes or grid themselves.

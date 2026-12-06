@@ -58,7 +58,7 @@ function buildProjectionQueryIndex(projection: ChartProjection): ProjectionQuery
       else if (barAxis === 'category-y') horizontalBars.push(cursor);
       cursor += 1;
     };
-    if (batch.type === 'polyline' && batch.draw === undefined && (batch.hit === 'segment' || batch.offsets.length > 2)) {
+    if (batch.type === 'polyline' && batch.draw === undefined && (batch.hit !== undefined || batch.offsets.length > 2)) {
       for (let run = 0; run + 1 < batch.offsets.length; run++) {
         const end = (batch.offsets[run + 1] as number) - 1;
         for (let primitive = batch.offsets[run] as number; primitive < end; primitive++) append(primitive);
@@ -128,7 +128,7 @@ function batchPrimitiveCount(batch: ChartProjectionBatch): number {
   if (batch.type === 'point') return batch.identityIndices.length;
   if (batch.type === 'polyline') {
     if (batch.draw !== undefined) return batch.draw.segments.length / 4;
-    if (batch.hit !== 'segment' && batch.offsets.length <= 2) return Math.max(1, batch.identityIndices.length - 1);
+    if (batch.hit === undefined && batch.offsets.length <= 2) return Math.max(1, batch.identityIndices.length - 1);
     let count = 0;
     for (let run = 1; run < batch.offsets.length; run++) count += Math.max(0, (batch.offsets[run] as number) - (batch.offsets[run - 1] as number) - 1);
     return count;
@@ -138,7 +138,7 @@ function batchPrimitiveCount(batch: ChartProjectionBatch): number {
 
 function kindOf(batch: ChartProjectionBatch): number {
   if (batch.type === 'point') return batch.radii === undefined ? 0 : 7;
-  if (batch.type === 'polyline') return batch.hit === 'segment' ? 5 : 1;
+  if (batch.type === 'polyline') return batch.hit === 'radial' ? 8 : batch.hit === 'segment' ? 5 : 1;
   if (batch.type === 'rectangle') return 2;
   if (batch.type === 'cell') return 3;
   if (batch.type === 'polygon') return 6;
