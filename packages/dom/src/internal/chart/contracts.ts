@@ -81,6 +81,12 @@ export interface NormalizedChartRenderStyle {
   readonly lineWidth: number;
 }
 
+export interface DOMChartOverlayOptions {
+  readonly axes?: 'dom' | 'renderer';
+  readonly grid?: 'dom' | 'renderer';
+  readonly legend?: 'dom' | 'renderer';
+}
+
 export interface DOMChartOptions<ID extends StableID = StableID> {
   readonly root: HTMLElement;
   readonly canvas: HTMLCanvasElement;
@@ -89,6 +95,8 @@ export interface DOMChartOptions<ID extends StableID = StableID> {
   /** Initial fallback paint; borrowed renderers must support setStyle. */
   readonly renderStyle?: ChartRenderStyle;
   readonly renderPolicy?: ChartRenderPolicy;
+  /** Visual layer ownership for this connection. Each layer defaults to DOM. */
+  readonly overlay?: DOMChartOverlayOptions;
   readonly accessibilityLimit?: number;
   readonly accessibilityLabel?: string;
   readonly getAccessibleDatumLabel?: (id: ID, index: number) => string;

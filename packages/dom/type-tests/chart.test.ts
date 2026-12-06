@@ -5,7 +5,7 @@ import {
   tryNormalizeDOMChartNavigation,
 } from '@sectile/dom/chart';
 import type { ChartError, ChartErrorCode } from '@sectile/chart/result';
-import type { DOMChartConnection, DOMChartNavigation, DOMChartOptions } from '@sectile/dom/chart';
+import type { DOMChartConnection, DOMChartNavigation, DOMChartOptions, DOMChartOverlayOptions } from '@sectile/dom/chart';
 
 declare const options: DOMChartOptions<1 | '1'>;
 declare const connection: DOMChartConnection<1 | '1'>;
@@ -25,6 +25,10 @@ const navigation: DOMChartNavigation<1 | '1'> = {
 normalizeDOMChartNavigation(navigation);
 tryNormalizeDOMChartNavigation(navigation);
 connection.setNavigation(navigation);
+const overlay: DOMChartOverlayOptions = { axes: 'renderer', grid: 'dom', legend: 'renderer' };
+createDOMChart({ ...options, overlay });
+// @ts-expect-error Overlay owners are DOM or the renderer.
+createDOMChart({ ...options, overlay: { axes: 'external' } });
 const changed = connection.setRenderStyle({ color: [0.1, 0.2, 0.3, 1], pointRadius: 3, lineWidth: 2 });
 if (changed.ok) changed.value satisfies boolean;
 // @ts-expect-error RGBA paint requires four channels.

@@ -77,6 +77,48 @@ test('DOM Chart applies initial paint before the first owned or explicitly borro
   } finally { value.controller.dispose(); value.window.happyDOM.abort(); }
 });
 
+test('DOM Chart captures separate visual overlay owners and retains interaction', () => {
+  for (const [initial, expected] of [
+    [{ axes: 'renderer' }, ['grid', 'legend']],
+    [{ grid: 'renderer', legend: 'renderer' }, ['axes']],
+    [{ axes: 'renderer', grid: 'renderer', legend: 'renderer' }, []],
+  ]) {
+    const value = fixture();
+    const options = { root: value.root, canvas: value.canvas, controller: value.controller, renderer: value.renderer };
+    assert.equal(tryCreateDOMChart({ ...options, overlay: { grid: 'external' } }).ok, false);
+    assert.equal(value.root.querySelector('svg'), null);
+    const controller = createChartController({ definition: {
+      coordinate: { kind: 'cartesian', axes: [
+        { id: 'x', orientation: 'x', scale: 'linear', field: 'x' },
+        { id: 'y', orientation: 'y', scale: 'linear', field: 'y' },
+      ] },
+      layers: [{ id: 'series', kind: 'scatter', xAxis: 'x', yAxis: 'y', data: [{ id: 1, x: 0, y: 0 }, { id: 2, x: 1, y: 1 }] }],
+    } });
+    const overlay = { ...initial };
+    const connection = createDOMChart({ ...options, controller, overlay });
+    try {
+      Object.assign(overlay, { axes: 'dom', grid: 'dom', legend: 'dom' });
+      controller.dispatch({ type: 'set-active', id: 1 });
+      controller.dispatch({ type: 'set-cursor', id: 2 });
+      controller.dispatch({ type: 'set-selection', selection: { type: 'points', ids: [2] } });
+      connection.flush();
+      const svg = value.root.querySelector('svg');
+      assert.deepEqual([...svg.children].map((group) => group.getAttribute('data-chart-overlay')), [...expected, 'interaction']);
+      assert.equal(value.root.querySelectorAll('[data-chart-overlay="interaction-active"]').length, 1);
+      assert.equal(value.root.querySelectorAll('[data-chart-overlay="interaction-selection"]').length, 1);
+      assert.equal(value.root.querySelectorAll('[role="option"]').length, 2);
+      assert.equal(value.renders.at(-1).layout.axes.length, 2);
+    } finally {
+      connection.disconnect();
+      controller.dispose();
+      value.controller.dispose();
+      value.window.happyDOM.abort();
+    }
+    assert.equal(value.disconnected(), 0);
+    assert.equal(value.root.querySelector('svg'), null);
+  }
+});
+
 test('DOM Chart paint updates reuse the canonical projection and recover failed draws without queries', () => {
   const value = fixture(); let queries = 0, measures = 0, publications = 0, draws = 0, fail = false;
   const originalProject = value.controller.project.bind(value.controller);
@@ -443,7 +485,7 @@ test('failed DOM Chart construction rolls back every acquired host resource', ()
     render() { throw new Error('initial render failed'); },
   };
 
-  const result = tryCreateDOMChart({ root: value.root, canvas: value.canvas, controller, renderer });
+  const result = tryCreateDOMChart({ root: value.root, canvas: value.canvas, controller, renderer, overlay: { axes: 'renderer' } });
   assert.equal(result.ok, false);
   assert.equal(result.error.code, 'invalid-boundary');
   assert.equal(listeners, 0);

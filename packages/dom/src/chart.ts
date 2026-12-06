@@ -13,6 +13,7 @@ export type {
   ChartRendererOptions,
   ChartRenderer,
   NormalizedChartRenderStyle,
+  DOMChartOverlayOptions,
   DOMChartOptions,
   DOMChartLifecycleDiagnostics,
   DOMChartConnection,

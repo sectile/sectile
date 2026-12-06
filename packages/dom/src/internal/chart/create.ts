@@ -6,6 +6,7 @@ import type {
   ChartRendererOptions,
   ChartRenderer,
   DOMChartOptions,
+  DOMChartOverlayOptions,
   DOMChartConnection,
   ChartRenderPolicy,
   NormalizedChartRenderPolicy,
@@ -88,6 +89,8 @@ export function tryCreateDOMChart<ID extends StableID>(options: DOMChartOptions<
     if (borrowedRenderer && !isChartRenderer(options.renderer)) return invalidRenderer('Borrowed Chart renderer has an invalid method contract.');
     const navigation = tryNormalizeDOMChartNavigation(options.navigation);
     if (!navigation.ok) return navigation;
+    const overlay = normalizeOverlay(options.overlay);
+    if (!overlay.ok) return overlay;
     const rendererResult = borrowedRenderer
       ? { ok: true as const, value: options.renderer as ChartRenderer }
       : tryCreateChartRenderer(options.canvas, { mode: options.renderer ?? 'auto',
@@ -101,7 +104,7 @@ export function tryCreateDOMChart<ID extends StableID>(options: DOMChartOptions<
       const styled = setter.call(renderer, options.renderStyle);
       if (!styled.ok) return invalidRenderer(styled.error.message);
     }
-    return { ok: true, value: new DOMChart(options, renderer, ownsRenderer, policy.value, accessibilityLimit, view, navigation.value) };
+    return { ok: true, value: new DOMChart(options, renderer, ownsRenderer, policy.value, accessibilityLimit, view, navigation.value, overlay.value) };
   } catch (error) {
     if (ownsRenderer && renderer !== undefined) {
       try { renderer.disconnect(); }
@@ -120,6 +123,15 @@ export function tryCreateDOMChart<ID extends StableID>(options: DOMChartOptions<
     }
     return invalidRenderer('DOM Chart construction failed.');
   }
+}
+
+function normalizeOverlay(overlay: DOMChartOverlayOptions = {}): Result<Required<DOMChartOverlayOptions>> {
+  if (overlay === null || typeof overlay !== 'object') return invalidRenderer('DOM Chart overlay options must be an object.');
+  const { axes = 'dom', grid = 'dom', legend = 'dom' } = overlay;
+  if ([axes, grid, legend].some((owner) => owner !== 'dom' && owner !== 'renderer')) {
+    return invalidRenderer('DOM Chart overlay owners must be DOM or renderer.');
+  }
+  return { ok: true, value: { axes, grid, legend } };
 }
 
 function isDOMChartOptionsShape<ID extends StableID>(options: DOMChartOptions<ID>): boolean {

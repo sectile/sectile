@@ -2,6 +2,7 @@ import type { StableID } from '@sectile/core';
 import type { ChartState } from '@sectile/chart/interaction';
 import type { ChartAxisLayout } from '@sectile/chart/layout';
 import type { ChartProjection } from '@sectile/chart/projection';
+import type { DOMChartOverlayOptions } from './contracts.js';
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 const MAXIMUM_OVERLAY_TICKS = 512;
@@ -15,12 +16,14 @@ export class ChartOverlay<ID extends StableID> {
   readonly #canvas: HTMLCanvasElement;
   readonly #svg: SVGSVGElement;
   readonly #position: string;
+  readonly #owners: Required<DOMChartOverlayOptions>;
   #active = true;
 
-  public constructor(root: HTMLElement, canvas: HTMLCanvasElement) {
+  public constructor(root: HTMLElement, canvas: HTMLCanvasElement, owners: Required<DOMChartOverlayOptions>) {
     this.#root = root;
     this.#canvas = canvas;
     this.#position = root.style.position;
+    this.#owners = owners;
     let svg: SVGSVGElement | undefined;
     try {
       if (root.ownerDocument.defaultView?.getComputedStyle(root).position === 'static') root.style.position = 'relative';
@@ -64,13 +67,15 @@ export class ChartOverlay<ID extends StableID> {
     this.#svg.setAttribute('height', String(height));
     const fragment = this.#root.ownerDocument.createDocumentFragment();
     const layout = projection.layout;
-    if (layout !== undefined) {
-      const grid = svgGroup(this.#root.ownerDocument, 'grid');
-      const axes = svgGroup(this.#root.ownerDocument, 'axes');
-      for (const axis of layout.axes) appendAxis(grid, axes, axis, layout.plot);
-      fragment.append(grid, axes);
+    if (layout !== undefined && (this.#owners.grid === 'dom' || this.#owners.axes === 'dom')) {
+      const document = this.#root.ownerDocument;
+      const grid = this.#owners.grid === 'dom' ? svgGroup(document, 'grid') : null;
+      const axes = this.#owners.axes === 'dom' ? svgGroup(document, 'axes') : null;
+      for (const axis of layout.axes) appendAxis(document, grid, axes, axis, layout.plot);
+      if (grid !== null) fragment.append(grid);
+      if (axes !== null) fragment.append(axes);
     }
-    appendLegend(fragment, projection, this.#root.ownerDocument, width);
+    if (this.#owners.legend === 'dom') appendLegend(fragment, projection, this.#root.ownerDocument, width);
     if (state !== undefined) appendInteraction(fragment, projection, state, this.#root.ownerDocument);
     this.#svg.replaceChildren(fragment);
   }
@@ -280,34 +285,31 @@ function primitiveCenter(batch: ChartProjection['batches'][number], index: numbe
 }
 
 function appendAxis(
-  grid: SVGGElement,
-  axes: SVGGElement,
+  document: Document,
+  grid: SVGGElement | null,
+  axes: SVGGElement | null,
   axis: ChartAxisLayout,
   plot: { readonly x: number; readonly y: number; readonly width: number; readonly height: number },
 ): void {
-  const document = axes.ownerDocument;
   const horizontal = axis.axis.orientation === 'x';
-  const baseline = svgLine(document,
-    horizontal ? plot.x : plot.x,
-    horizontal ? plot.y + plot.height : plot.y,
-    horizontal ? plot.x + plot.width : plot.x,
-    horizontal ? plot.y + plot.height : plot.y + plot.height,
-    'axis-baseline',
-  );
-  axes.append(baseline);
+  if (axes !== null) {
+    axes.append(svgLine(document, plot.x, horizontal ? plot.y + plot.height : plot.y,
+      horizontal ? plot.x + plot.width : plot.x, plot.y + plot.height, 'axis-baseline'));
+  }
   const ticks = sampledTicks(axis.ticks, MAXIMUM_OVERLAY_TICKS);
-  const fractionDigits = axisFractionDigits(axis, ticks);
+  const fractionDigits = axes === null ? null : axisFractionDigits(axis, ticks);
   for (let tickIndex = 0; tickIndex < ticks.length; tickIndex += 1) {
     const tick = ticks[tickIndex];
     if (tick === undefined) continue;
     const position = tick.position;
-    grid.append(svgLine(document,
+    grid?.append(svgLine(document,
       horizontal ? position : plot.x,
       horizontal ? plot.y : position,
       horizontal ? position : plot.x + plot.width,
       horizontal ? plot.y + plot.height : position,
       'grid-line',
     ));
+    if (axes === null) continue;
     axes.append(svgLine(document,
       horizontal ? position : plot.x - 4,
       horizontal ? plot.y + plot.height : position,
@@ -323,6 +325,7 @@ function appendAxis(
       : 'end');
     axes.append(value);
   }
+  if (axes === null) return;
   const labelText = axisLabel(axis);
   if (labelText === '') return;
   const label = svgText(document, labelText, 'axis-label');

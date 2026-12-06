@@ -94,6 +94,8 @@ The `field` props tell the chart where to read the date and amount, and the `id`
 
 Replace `revenue.value` when new records arrive. Keep the same ID for the same week so selection can survive the update. `ChartRoot` releases its controller, event listeners, observers, and graphics resources when Vue unmounts it.
 
+If your renderer draws any of the axes, grid, or legend, set that layer to `'renderer'` in `dom.overlay` on `ChartRoot`. See [DOM Chart renderer options](./dom.md#choose-a-renderer).
+
 ## Build a pie or donut chart
 
 ```vue

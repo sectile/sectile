@@ -12,6 +12,7 @@ import type {
   ChartRendererDiagnostics,
   DOMChartConnection,
   DOMChartOptions,
+  DOMChartOverlayOptions,
   NormalizedDOMChartNavigation,
   NormalizedChartRenderPolicy,
 } from './contracts.js';
@@ -65,6 +66,7 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
     accessibilityLimit: number,
     view: ChartWindow,
     navigation: NormalizedDOMChartNavigation<ID>,
+    overlay: Required<DOMChartOverlayOptions>,
   ) {
     const cleanup: Array<() => void> = [];
     this.#options = options;
@@ -91,7 +93,7 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
       this.#live.setAttribute('aria-live', 'polite');
       cleanup.push(() => { this.#list.remove(); this.#live.remove(); });
       options.root.append(this.#list, this.#live);
-      this.#overlay = new ChartOverlay(options.root, options.canvas);
+      this.#overlay = new ChartOverlay(options.root, options.canvas, overlay);
       cleanup.push(() => this.#overlay.disconnect());
       this.#viewport = this.#measureViewport();
       this.#navigation = new ChartNavigationAdapter(

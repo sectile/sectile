@@ -95,6 +95,8 @@ const renderer = createChartRenderer(canvas, {
 
 직접 만든 렌더러는 `createDOMChart`의 `renderer` 옵션으로 전달하고, 더 이상 쓰지 않을 때 `renderer.disconnect()`도 직접 호출합니다. 대신 `'auto'`, `'canvas2d'`, `'webgl2'` 문자열을 전달하면 차트 연결이 렌더러 생성과 정리를 맡습니다.
 
+차트는 기본적으로 축(`axes`), 그리드(`grid`), 범례(`legend`)를 SVG로 그립니다. 렌더러에서 그리드와 범례를 그린다면 연결할 때 `overlay: { grid: 'renderer', legend: 'renderer' }`를 전달하세요. 렌더러는 전체 투영을 받고, 차트는 포인터와 선택 표시 및 접근성 데이터 목록을 계속 관리합니다.
+
 ## 페이지 입력을 예측 가능하게 두기
 
 기본값에서는 휠 입력을 페이지 스크롤에 남겨 두고 드래그, 두 손가락 확대·축소, 키보드 탐색을 끕니다. 차트에 필요한 입력만 켜세요. 드래그나 두 손가락 조작을 켤 때는 `controlAlternative: 'built-in'` 또는 `'external'`로 같은 동작을 수행할 수 있는 버튼도 제공해야 합니다.

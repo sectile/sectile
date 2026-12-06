@@ -97,6 +97,8 @@ const renderer = createChartRenderer(canvas, {
 
 Pass this renderer object as the `renderer` option of `createDOMChart`. Because your code created it, your code must also call `renderer.disconnect()`. When you pass the string `'auto'`, `'canvas2d'`, or `'webgl2'` instead, the chart connection creates and cleans up the renderer.
 
+The chart draws `axes`, `grid`, and `legend` as SVG by default. If your renderer draws the grid and legend, pass `overlay: { grid: 'renderer', legend: 'renderer' }` when connecting. Your renderer receives the full projection, and the chart still owns hover and selection indicators and the accessible data list.
+
 ## Keep page input predictable
 
 By default, the chart leaves wheel scrolling to the page and disables drag, pinch, and keyboard navigation. Enable only the inputs the chart needs. Drag or pinch also requires `controlAlternative: 'built-in'` or `'external'`, which ensures the same action is available through visible controls.

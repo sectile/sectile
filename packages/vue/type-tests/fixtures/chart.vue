@@ -46,7 +46,7 @@ const view = ref<ChartViewState<ID> | null>(null);
 </script>
 
 <template>
-  <ChartRoot v-model="selection" v-model:view="view">
+  <ChartRoot v-model="selection" v-model:view="view" :dom="{ overlay: { axes: 'renderer', grid: 'dom' } }">
     <ChartCartesian>
       <ChartXAxis id="month" scale="temporal" field="month" label="Month">
         <ChartTicks />
