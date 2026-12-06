@@ -51,7 +51,7 @@ const directPorts = {
   CheckboxTree: { collection: ["prop:nodes", "prop:expandedValues", "prop:highlightedValue"], form: model, presence },
   ColorPicker: { form: [...model, "prop:draft", "prop:onUpdate:format"] },
   Combobox: { collection: ["prop:items", "prop:itemId", "prop:transition"], overlay: popup, form: model, presence },
-  CommandPalette: { data: ["prop:groups", "prop:onSelect", "slot:item"] },
+  CommandPalette: { data: ["prop:groups", "prop:onSelect", "slot:item"], overlay: [...popup, "prop:mode", "slot:trigger"] },
   ConfirmProvider: { action: ["slot:dialog"] },
   ContextMenu: { action: commands, overlay: popup, presence },
   CopyToClipboard: { action: ["prop:value", "prop:writeText", "slot:default"] },

@@ -9,9 +9,9 @@ export type OverlayEvents = {
 };
 export type OverlayRootListeners = "onCloseRequest" | "onAfterClose" | "onInteractOutside";
 
-export function forwardOverlayEvents() {
+export function forwardOverlayEvents(resolveCloseReason?: (reason: PopupCloseReason) => PopupCloseReason) {
   return forwardComponentEvents({
-    onCloseRequest: ["onCloseRequest", (reason: PopupCloseReason) => ({ reason })],
+    onCloseRequest: ["onCloseRequest", (reason: PopupCloseReason) => ({ reason: resolveCloseReason?.(reason) ?? reason })],
     onAfterClose: ["onAfterClose", () => ({})],
     onInteractOutside: ["onInteractOutside", valueEvent<OutsideEvent>],
   });

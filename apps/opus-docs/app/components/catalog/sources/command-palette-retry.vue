@@ -34,10 +34,6 @@ const groups: readonly CommandPaletteGroup<Result>[] = [
 </script>
 
 <template>
-  <UICommandPalette v-model="query" class="report-palette" :groups="groups" label="바로가기 및 보고서 검색"
+  <UICommandPalette v-model="query" :groups="groups" label="바로가기 및 보고서 검색"
     placeholder="바로가기 또는 보고서 이름 검색" @select="summary = $event.value.summary" />
 </template>
-
-<style scoped>
-.report-palette { inline-size: min(100%, 46rem); }
-</style>

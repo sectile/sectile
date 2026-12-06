@@ -22,10 +22,6 @@ const groups: readonly CommandPaletteGroup<CommandPaletteItem>[] = [
 </script>
 
 <template>
-  <UICommandPalette v-model="query" class="command-palette" :groups="groups" label="명령 검색"
+  <UICommandPalette v-model="query" :groups="groups" label="명령 검색"
     placeholder="명령 이름 검색" @select="({ value }) => selected = value.label" />
 </template>
-
-<style scoped>
-.command-palette { inline-size: min(100%, 30rem); }
-</style>

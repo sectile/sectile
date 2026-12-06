@@ -7,7 +7,9 @@ export interface CommandPaletteItem {
   readonly id: string;
   readonly label: string;
   readonly description?: string;
+  readonly detail?: string;
   readonly icon?: Component;
+  readonly href?: string;
 }
 
 export interface CommandPaletteExpose {

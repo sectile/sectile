@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { BookOpen, Braces, FileText, LayoutDashboard, MonitorPlay, Search } from "@lucide/vue";
-import { useShortcuts, type CommandPaletteExpose, type CommandPaletteGroup } from "@connextable/ui";
-import { computed, ref, useTemplateRef, watch } from "vue";
+import type { CommandPaletteGroup, CommandPaletteItem } from "@connextable/ui";
+import { computed, ref } from "vue";
 import { createDocsSearch, type DocsSearchEntry, type DocsSearchKind } from "~/data/docs-search";
 import { docsSection, docsSections, docsTopicPages } from "~/data/docs-navigation";
 import { docsHeaderButton } from "~/data/docs-appearance";
@@ -36,142 +36,30 @@ const candidates: DocsSearchEntry[] = [
 ];
 const search = createDocsSearch(candidates);
 
-const open = ref(false);
 const query = ref("");
-const palette = useTemplateRef<CommandPaletteExpose>("palette");
-const router = useRouter();
-type SearchItem = DocsSearchEntry & { id: string; label: string };
-const paletteGroups = computed((): readonly CommandPaletteGroup<SearchItem>[] => {
-  const makeItems = (entries: readonly DocsSearchEntry[]) => entries.map(entry => ({ ...entry, id: entry.path, label: entry.title }));
+const paletteGroups = computed((): readonly CommandPaletteGroup<CommandPaletteItem>[] => {
+  const makeItems = (entries: readonly DocsSearchEntry[]) => entries.map(entry => ({
+    id: entry.path, href: entry.path, label: entry.title, detail: entry.detail, icon: categories[entry.kind].icon,
+  }));
   if (!query.value.trim()) return [{ id: "shortcuts", label: "바로가기", items: makeItems(shortcuts) }];
   return Array.from(search(query.value), ([kind, entries]) => ({
     id: kind, label: categories[kind].title, items: makeItems(entries), filter: (_term, items) => items,
   }));
 });
-useShortcuts({ "Mod+K": { allowInEditable: true, handler: () => { open.value = true; } } });
-watch(open, value => {
-  if (!value) query.value = "";
-});
-
-function openResult(item: SearchItem) {
-  void router.push(item.path);
-  open.value = false;
-}
 </script>
 
 <template>
-  <UIDialog v-model:open="open" title="문서 검색" :show-close="false"
-    :initial-focus="palette?.inputElement">
+  <UICommandPalette v-model="query" mode="dialog" title="문서 검색" :groups="paletteGroups" role="search" aria-label="문서"
+    label="검색어" placeholder="컴포넌트, 가이드, API 검색" clear-label="검색어 지우기">
     <template #trigger>
       <UIButton v-bind="docsHeaderButton" :icon="Search" label="문서 검색" title="문서 검색 (Ctrl/⌘ K)" aria-keyshortcuts="Control+K Meta+K">
         <span class="docs-search-label">검색</span>
       </UIButton>
     </template>
-    <template #body="{ close }">
-      <UICommandPalette ref="palette" v-model="query" :groups="paletteGroups" :active="open" size="lg"
-        role="search" aria-label="문서" label="검색어" placeholder="컴포넌트, 가이드, API 검색"
-        clearable clear-label="검색어 지우기" @select="({ value }) => openResult(value)">
-        <template #option="{ item, bindings }">
-          <NuxtLink v-bind="bindings" :to="item.path" class="docs-search__option" @click="open = false">
-            <span class="docs-search__option-content">
-              <component :is="categories[item.kind].icon" class="docs-search__result-icon" aria-hidden="true" />
-              <span>{{ item.title }}</span>
-              <small v-if="item.detail">{{ item.detail }}</small>
-            </span>
-          </NuxtLink>
-        </template>
-        <template #footer="{ selected, select }">
-          <div class="docs-search__island">
-            <span class="docs-search__hint">
-              <kbd data-symbol>↑</kbd>
-              <kbd data-symbol>↓</kbd>
-              이동
-            </span>
-            <UIButton size="sm" variant="ghost" :disabled="!selected" @click="select()">
-              열기 <kbd data-symbol aria-hidden="true">↵</kbd>
-            </UIButton>
-            <UIButton size="sm" variant="ghost" label="검색 닫기" @click="close">
-              닫기 <kbd aria-hidden="true">Esc</kbd>
-            </UIButton>
-          </div>
-        </template>
-      </UICommandPalette>
-    </template>
-  </UIDialog>
+  </UICommandPalette>
 </template>
 
 <style scoped>
-.docs-search__option {
-  color: inherit;
-  text-decoration: none;
-}
-
-.docs-search__option-content {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--ui-space-sm);
-  inline-size: 100%;
-  overflow-wrap: anywhere;
-}
-.docs-search__result-icon {
-  inline-size: 1.25rem;
-  block-size: 1.25rem;
-  color: var(--ui-color-accent);
-}
-.docs-search__option-content > small {
-  max-inline-size: 13ch;
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-metadata);
-  text-align: end;
-}
-.docs-search__island {
-  --docs-search-key-size: calc(var(--ui-space-lg) + var(--ui-space-xs));
-
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  align-items: center;
-  justify-self: end;
-  gap: var(--ui-space-2xs);
-  box-sizing: border-box;
-  max-inline-size: 100%;
-  padding: var(--ui-space-2xs) var(--ui-space-xs);
-  border: var(--ui-frame-border-width) solid var(--ui-color-border);
-  border-radius: var(--ui-radius-full);
-  background: var(--ui-color-surface-floating);
-  backdrop-filter: var(--ui-floating-surface-filter);
-  box-shadow: var(--ui-shadow-elevated);
-}
-.docs-search__hint {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ui-space-xs);
-  padding-inline: var(--ui-space-sm);
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-metadata);
-}
-.docs-search__island kbd {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  box-sizing: border-box;
-  min-inline-size: calc(var(--docs-search-key-size) + var(--ui-space-sm));
-  block-size: var(--docs-search-key-size);
-  padding-inline: var(--ui-space-2xs);
-  border: var(--ui-frame-border-width) solid var(--ui-color-divider);
-  border-radius: var(--ui-radius-xs);
-  color: var(--ui-color-text-muted);
-  font: var(--ui-font-size-caption) / 1 var(--ui-font-mono);
-}
-
-.docs-search__island kbd[data-symbol] {
-  min-inline-size: 0;
-  inline-size: var(--docs-search-key-size);
-  padding-inline: 0;
-  font: 400 var(--ui-font-size-body) / 1 var(--ui-font-sans);
-}
-
 @media (width <= 36rem) {
   .docs-search-label { display: none; }
 }

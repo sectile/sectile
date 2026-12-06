@@ -90,6 +90,18 @@ test("the command input handles navigation and selection outside IME composition
   assert.deepEqual(selected, ["save"]);
 });
 
+test("command links keep their destination and listbox selection semantics", async () => {
+  const html = await renderToString(createSSRApp({
+    render: () => h(CommandPalette, {
+      groups: [{ id: "docs", label: "Docs", items: [{ id: "guide", label: "Guide", href: "/guide" }] }],
+    }),
+  }));
+  const link = /<a\b[^>]*\bhref="\/guide"[^>]*>/.exec(html)?.[0] ?? "";
+  assert.match(link, /\brole="option"/);
+  assert.match(link, /\baria-selected="true"/);
+  assert.match(link, /\btabindex="-1"/);
+});
+
 test("transition callbacks follow the bound instance and preserve reentrant delivery order", async (t) => {
   const renderer = createTestRenderer();
   const target = shallowRef("first");

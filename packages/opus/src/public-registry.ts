@@ -69,7 +69,7 @@ export const publicComponents = {
   ColorPickerTextInput: { kind: "part", owner: "ColorPicker", style: "local" },
   ColorPickerValueText: { kind: "part", owner: "ColorPicker", style: "local" },
   Combobox: { kind: "component", owner: "Combobox", style: "local", features: ["collection", "overlay", "form", "presence"] },
-  CommandPalette: { kind: "component", owner: "CommandPalette", style: "local", features: ["data"] },
+  CommandPalette: { kind: "component", owner: "CommandPalette", style: "local", features: ["data", "overlay"] },
   ConfirmProvider: { kind: "provider", owner: "ConfirmProvider", style: "none", features: ["action"] },
   ContextMenu: { kind: "component", owner: "ContextMenu", style: "local", features: ["action", "overlay", "presence"] },
   ContextMenuContent: { kind: "part", owner: "ContextMenu", style: "local", features: ["overlay"] },
