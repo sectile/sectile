@@ -7,7 +7,7 @@ import { parseHTML } from "linkedom";
 import ts from "typescript";
 import { parse, type SFCDescriptor } from "vue/compiler-sfc";
 import { catalog } from "../app/data/catalog.ts";
-import { catalogExampleSourcePath, catalogGuides } from "../app/data/catalog-guides.ts";
+import { catalogExampleSourcePath, catalogGuides, catalogPrimaryPreview } from "../app/data/catalog-guides.ts";
 import { createDocsSearch } from "../app/data/docs-search.ts";
 import type { ExampleSourceFile } from "../app/utils/example-source-file.ts";
 import { highlightExampleCode } from "../app/utils/syntax-highlighting.ts";
@@ -336,7 +336,7 @@ test("published example sources follow the copy and preview frame rules", async 
     const guide = catalogGuides[entry.slug];
     assert.ok(guide, entry.slug);
     for (const { preview, sourceFile } of [
-      { preview: `${entry.slug}.vue`, sourceFile: guide.sourceFile },
+      { preview: catalogPrimaryPreview(entry.slug, guide), sourceFile: guide.sourceFile },
       ...(guide.examples ?? []).map(example => ({ preview: `examples/${example.id}.vue`, sourceFile: example.sourceFile })),
     ]) {
       const path = fileURLToPath(new URL(catalogExampleSourcePath(preview, sourceFile), directory));

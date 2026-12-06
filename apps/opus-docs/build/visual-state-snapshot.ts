@@ -3,7 +3,6 @@ import {
   fillCard, findVisualStateSpecimen, markVisualInteraction, measurement, roomyControl,
   visualStyleScopes, visualVariants, type VisualStateSnapshot,
 } from "../app/utils/playground-visual-states";
-import { renderLineChartSnapshot } from "./visual-state-chart";
 
 export function snapshotVisualStates(html: string): VisualStateSnapshot | undefined {
   const { document } = parseHTML(html);
@@ -13,8 +12,6 @@ export function snapshotVisualStates(html: string): VisualStateSnapshot | undefi
 
   const { root, target, pointer, keyboardScroll, states } = specimen;
   const isMeasurement = root.matches(measurement);
-  const chart = root.getAttribute("data-example-line-chart");
-  const drawing = chart && renderLineChartSnapshot(chart);
   const originals = [root, ...root.querySelectorAll("*")];
   const samples = visualVariants.filter(variant => states.includes(variant.key)).map(({ key, label }) => {
     const clone = root.cloneNode(true) as Element;
@@ -22,13 +19,6 @@ export function snapshotVisualStates(html: string): VisualStateSnapshot | undefi
     const original = key === "hover" || key === "active" ? pointer ?? target : target;
     const marker = original && nodes[originals.indexOf(original)];
     if (marker) markVisualInteraction(marker, clone, key);
-    const canvas = drawing && clone.querySelector("canvas[data-part=renderer]");
-    if (canvas && drawing) {
-      (canvas.parentElement as HTMLElement | null)?.style.setProperty("block-size", "auto");
-      canvas.insertAdjacentHTML("beforebegin", drawing);
-      canvas.remove();
-      clone.removeAttribute("data-example-line-chart");
-    }
     for (const element of nodes) {
       if (element.matches("script, iframe, object, embed, link")) {
         element.remove();

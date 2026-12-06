@@ -14,7 +14,8 @@ const restoreBindings = useExampleRestore(props.restore);
 </script>
 
 <template>
-  <component v-if="framed && preview" :is="preview" v-bind="{ ...example, ...restoreBindings }" />
+  <PlaygroundChartTimeline v-if="example.timeline && preview" :example :preview />
+  <component v-else-if="framed && preview" :is="preview" v-bind="{ ...example, ...restoreBindings }" />
   <PlaygroundExample v-else v-bind="example">
     <slot>
       <component :is="preview" v-bind="restoreBindings" />

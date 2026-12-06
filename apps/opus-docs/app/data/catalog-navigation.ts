@@ -1,3 +1,5 @@
+import { chartGuideSlugs } from "./chart-catalog.ts";
+
 export const catalogNavigation = [
   { title: "동작", slugs: ["button", "interval-action-button", "toggle-button", "toolbar", "copy-to-clipboard", "async-action", "command-palette"] },
   { title: "입력 폼", slugs: [
@@ -20,18 +22,21 @@ export const catalogNavigation = [
   { title: "메뉴", slugs: ["menu-button", "menu", "context-menu", "menubar"] },
   { title: "오버레이", slugs: ["dialog", "alert-dialog", "confirm-provider", "drawer", "sheet", "popover", "tooltip"] },
   { title: "레이아웃", slugs: ["dashboard", "workspace", "description-list", "ruler", "window-splitter", "scroll-area", "infinite-scroll", "disclosure", "accordion"] },
+  { title: "순서 변경", slugs: ["reorder", "tree-reorder"] },
   { title: "콘텐츠와 미디어", slugs: ["overflow-text", "file-list", "image", "carousel", "lightbox", "fullscreen", "media-gesture", "feed"] },
   { title: "상태 표시", slugs: ["badge", "toast", "spinner", "progress", "meter", "meter-group", "timer", "status-bar"] },
   { title: "표와 그리드", slugs: ["data-table", "grid", "data-grid", "tree-grid", "data-tree-grid"] },
-  { title: "데이터", slugs: ["chart", "line-chart", "bar-chart", "reorder", "tree-reorder"] },
+  { title: "차트", slugs: ["chart", ...chartGuideSlugs] },
   { title: "가상화", slugs: ["virtual-list", "virtual-spatial", "virtualizer"] },
   { title: "기반", slugs: ["primitive", "app-provider", "host-provider", "theme-provider", "in-view"] },
 ] as const;
 
 export const relatedComponents: Readonly<Record<string, readonly string[]>> = {
-  chart: ["line-chart", "bar-chart"],
+  ...Object.fromEntries(chartGuideSlugs.map(slug => [slug, ["chart"]])),
   "line-chart": ["bar-chart", "chart"],
   "bar-chart": ["line-chart", "chart"],
+  "heatmap-chart": ["calendar-heatmap", "chart"],
+  "calendar-heatmap": ["heatmap-chart", "chart"],
   "app-provider": ["host-provider", "theme-provider", "temporal-provider", "toast", "confirm-provider"],
   "alert-dialog": ["confirm-provider"],
   toast: ["app-provider"],

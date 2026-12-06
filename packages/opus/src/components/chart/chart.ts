@@ -1,5 +1,5 @@
 import { ChartBar, ChartCartesian, ChartLine, ChartNavigation, ChartRenderer, ChartRoot, ChartXAxis, ChartYAxis, createChartComponents, type ChartAxisProps, type ChartNavigationProps, type ChartRootProps, type ChartRootPublicProps, type ChartRootSlotProps } from "@sectile/vue/chart";
-import { defineComponent, h, inject, onBeforeUnmount, onMounted, provide, shallowRef, unref, watch, type Component, type InjectionKey, type PropType, type ShallowRef, type VNodeChild } from "vue";
+import { computed, defineComponent, h, inject, onBeforeUnmount, onMounted, provide, shallowRef, unref, watch, type Component, type InjectionKey, type PropType, type ShallowRef, type VNodeChild } from "vue";
 import { errorEvent, forwardComponentEvents, valueEvent,
   type ErrorEventContext, type ReplaceEventListeners, type ValueEventContext } from "../../component-events";
 import { bindFactoryParts } from "../../component-registration";
@@ -13,6 +13,7 @@ import UIChartSelectionPreview from "./UIChartSelectionPreview.vue";
 import UIChartTooltip from "./UIChartTooltip.vue";
 import type { ChartTooltipDatum, ChartTooltipGroup } from "./chart-tooltip";
 import { useThemeScope } from "../../style/theme";
+import { chartColorPresentation, chartColorsKey, type ChartColors } from "./chart-colors";
 
 const chartRecipe = defineRecipe({
   slots: { root: {} },
@@ -33,6 +34,7 @@ type ChartSeries = {
   readonly y: Omit<ChartAxisProps, "id"> & { readonly field: string };
 };
 export interface ChartAppearanceProps {
+  readonly colors?: ChartColors;
   readonly series?: ChartSeries;
   readonly fill?: "area";
   readonly candlesticks?: ChartCandlestickLayers;
@@ -90,6 +92,7 @@ function themedRoot(
     inheritAttrs: false,
     props: {
       dom: Object as PropType<ChartDOM>,
+      colors: Object as PropType<ChartColors>,
       series: Object as PropType<ChartSeries>,
       fill: String as PropType<ChartAppearanceProps["fill"]>,
       candlesticks: Object as PropType<ChartCandlestickLayers>,
@@ -107,6 +110,8 @@ function themedRoot(
       const root = shallowRef<(ChartInstance & { $el: HTMLElement }) | null>(null);
       const navigation = shallowRef<ChartNavigationProps>();
       provide(chartNavigationKey, navigation);
+      const colors = computed(() => chartColorPresentation(props.colors));
+      provide(chartColorsKey, colors);
       function getCanvas() {
         const element = root.value?.$el;
         if (!element) return null;
@@ -142,6 +147,7 @@ function themedRoot(
           () => props.formatTick,
           { enterDelay, leave: animateLeave, threshold: animationThreshold },
           overlay,
+          () => colors.value,
         )
         : undefined;
 
@@ -159,7 +165,7 @@ function themedRoot(
       });
       watch(
         [() => props.fill, () => props.candlesticks, animateUpdates, enterDelay, animateLeave, animationThreshold,
-          () => props.grid, () => props.formatTick, () => props.tooltip, () => theme?.style.value],
+          () => props.grid, () => props.formatTick, () => props.tooltip, colors, () => theme?.style.value],
         () => renderer?.refreshAppearance(),
         { flush: "post" },
       );
@@ -175,6 +181,7 @@ function themedRoot(
             props.tooltip && h(UIChartTooltip, {
               scope,
               getLabel: props.dom?.getAccessibleDatumLabel,
+              formatTick: props.formatTick,
               shared,
               groupValue: props.tooltipGroup,
             }, { default: slots.tooltip }),
@@ -182,6 +189,7 @@ function themedRoot(
         } : slots;
         return h(rootComponent as unknown as Component, {
           ...forward(attrs),
+          style: [attrs.style, colors.value.style],
           ref: root,
           dom: renderer ? {
             ...props.dom,

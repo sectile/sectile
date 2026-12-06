@@ -1,3 +1,5 @@
+import { chartCatalog } from "./chart-catalog.ts";
+
 interface CatalogEntry {
   slug: string;
   title: string;
@@ -567,6 +569,7 @@ export const catalog: readonly CatalogEntry[] = [
     title: "Chart",
     description: "축과 마크를 조합해 차트의 구조와 탐색 방식을 구성합니다.",
     wide: true,
+    visualStates: false,
     parts: [
       "ChartCartesian",
       "ChartRadial",
@@ -598,6 +601,7 @@ export const catalog: readonly CatalogEntry[] = [
       "Chart.Root",
       "useChart",
       "createChartComponents",
+      "createChartData",
       "createChartHierarchyController",
       "createChartFlowController",
       "createChartRadarController",
@@ -624,6 +628,7 @@ export const catalog: readonly CatalogEntry[] = [
     wide: true,
     visualStates: false,
   },
+  ...chartCatalog.map(({ slug, title, description }) => ({ slug, title, description, wide: true, visualStates: false })),
   {
     slug: "reorder",
     title: "SequenceReorder",

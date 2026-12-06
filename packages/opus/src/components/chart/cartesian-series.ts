@@ -5,7 +5,7 @@ import type { ChartGrid, ChartTickFormatter } from "./chart-renderer";
 import type { ChartTooltipGroup } from "./chart-tooltip";
 import type { ChartAppearanceProps } from "./chart";
 
-type FieldOf<Datum, Value> = {
+export type FieldOf<Datum, Value> = {
   [Key in keyof Datum]-?: Datum[Key] extends Value ? Key : never;
 }[keyof Datum] & string;
 
@@ -24,6 +24,7 @@ export interface CartesianSeriesChartProps<Datum extends object> {
   readonly series: readonly ChartFieldSeries<NoInfer<Datum>>[];
   readonly getId?: (row: NoInfer<Datum>) => string | number;
   readonly label: string;
+  readonly colors?: ChartAppearanceProps["colors"];
   readonly legend?: boolean;
   readonly animate?: ChartAppearanceProps["animate"];
   readonly grid?: ChartGrid;
@@ -38,24 +39,28 @@ interface SeriesLayer {
   data: { id: string; axis: ChartAxisInputValue; value: number | null }[];
 }
 
-function chartAxisValue(value: unknown): value is ChartAxisInputValue {
+export function chartAxisValue(value: unknown): value is ChartAxisInputValue {
   return typeof value === "string" || (typeof value === "number" && Number.isFinite(value))
     || (value instanceof Date && Number.isFinite(value.getTime()));
 }
 
-function chartRowId(row: object, index: number) {
+export function chartRowId(row: object, index: number) {
   const id = "id" in row ? row.id : undefined;
   return typeof id === "string" || typeof id === "number" ? id : index;
 }
 
+function seriesDatumId(field: string, rowId: string | number) {
+  return JSON.stringify([field, rowId]);
+}
+
 export function useCartesianSeries<Datum extends object>(
   props: CartesianSeriesChartProps<Datum>,
-  getAxisField: () => ChartField<Datum> | ChartCategoryField<Datum>,
+  getAxisField: () => ChartField<Datum> | ChartCategoryField<Datum> | undefined,
 ) {
   const rows = computed(() => {
     const field = getAxisField();
     return props.data.flatMap((row, index) => {
-      const axis = row[field];
+      const axis = field === undefined ? (row as { x?: unknown }).x : row[field];
       if (!chartAxisValue(axis)) return [];
       return [{ row, axis, id: props.getId?.(row) ?? chartRowId(row, index) }];
     });
@@ -66,7 +71,7 @@ export function useCartesianSeries<Datum extends object>(
     label,
     data: rows.value.map(({ row, axis, id }) => {
       const value = row[field];
-      return { id: JSON.stringify([field, id]), axis, value: typeof value === "number" && Number.isFinite(value) ? value : null };
+      return { id: seriesDatumId(field, id), axis, value: typeof value === "number" && Number.isFinite(value) ? value : null };
     }),
   })));
 
@@ -82,6 +87,15 @@ export function useCartesianSeries<Datum extends object>(
     getAccessibleDatumLabel: (id: string | number) => labels.value.get(String(id)) ?? String(id),
   } satisfies NonNullable<ChartRootProps["dom"]>));
   const legend = computed(() => props.series.map(({ field, label }) => ({ label: label ?? field })));
+  const colors = computed(() => {
+    const options = props.colors;
+    if (!options?.byId?.size) return options;
+    const byId = new Map<string, string>();
+    for (const { field } of props.series) {
+      for (const [id, color] of options.byId) byId.set(seriesDatumId(field, id), color);
+    }
+    return { ...options, byId };
+  });
 
-  return { rows, layers, dom, legend };
+  return { rows, layers, dom, legend, colors };
 }

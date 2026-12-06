@@ -1,29 +1,21 @@
 <script setup lang="ts">
+import { computed, ref } from "vue";
+import Example, { tooltipModes } from "../sources/chart-tooltip.vue";
 
-const requests = [
-  { id: "web", team: "웹", count: 18 },
-  { id: "platform", team: "플랫폼", count: 28 },
-  { id: "design", team: "디자인", count: 12 },
+const selected = ref<string | null>("default");
+const mode = computed(() => tooltipModes.find(value => value === selected.value) ?? "default");
+const options = [
+  { value: "default", label: "기본 툴팁" },
+  { value: "custom", label: "맞춤 툴팁" },
+  { value: "hidden", label: "툴팁 끄기" },
 ];
-const notes = new Map<string | number, string>([
-  ["platform", "신규 연동 요청 8건이 포함됩니다."],
-]);
 </script>
 
 <template>
-  <UIChart :dom="{ accessibilityLabel: '팀별 요청 수와 상세 정보' }">
-    <template #default>
-      <UIChartCartesian>
-        <UIChartXAxis id="team" scale="categorical" field="team" />
-        <UIChartYAxis id="count" scale="linear" field="count" :domain="{ kind: 'numeric', minimum: 0, maximum: 30 }" :ticks="4" />
-        <UIChartBar id="requests" :data="requests" x-axis="team" y-axis="count" label="요청 수" />
-      </UIChartCartesian>
-      <UIChartPlot><UIChartRenderer /></UIChartPlot>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <template #header>
+      <UISelect v-model="selected" label="툴팁 표시 방식" size="sm" variant="outline" :options />
     </template>
-    <template #tooltip="{ id, title, value }">
-      <strong>{{ title }}</strong>
-      <span>요청 {{ value }}건</span>
-      <small v-if="id !== null && notes.has(id)">{{ notes.get(id) }}</small>
-    </template>
-  </UIChart>
+    <Example :mode />
+  </PlaygroundExample>
 </template>

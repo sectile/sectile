@@ -6,12 +6,14 @@
     --ui-chart-series-4: var(--ui-color-chart-series-4);
     --ui-chart-series-5: var(--ui-color-chart-series-5);
     --ui-chart-series-6: var(--ui-color-chart-series-6);
-    --ui-chart-heatmap-low: var(--ui-color-accent-soft);
-    --ui-chart-heatmap-high: var(--ui-color-accent);
+    --ui-chart-heatmap-low: color-mix(in oklab, var(--ui-color-surface), var(--ui-color-chart-series-2) 11%);
+    --ui-chart-heatmap-mid: var(--ui-color-chart-series-5);
+    --ui-chart-heatmap-high: var(--ui-color-chart-series-4);
     --ui-chart-rise: var(--ui-color-chart-rise);
     --ui-chart-fall: var(--ui-color-danger);
+    --ui-chart-total: var(--ui-chart-series-1);
     --ui-chart-label: var(--ui-color-text-muted);
-    --ui-chart-grid: color-mix(in srgb, var(--ui-chart-label) 25%, var(--ui-color-divider));
+    --ui-chart-grid: color-mix(in srgb, var(--ui-chart-label) 10%, var(--ui-color-divider));
     --ui-chart-tick-size: var(--ui-font-size-caption);
     --ui-chart-category-duration: 340ms;
 
@@ -21,6 +23,37 @@
     gap: var(--ui-space-md);
     min-inline-size: 0;
     color: var(--ui-color-text);
+  }
+
+  :where([data-ui-chart-kind="distribution"]) {
+    --ui-chart-series-1: var(--ui-color-chart-series-2);
+  }
+
+  :where([data-ui-chart-kind="band"]) {
+    --ui-chart-series-1: var(--ui-color-chart-series-4);
+  }
+
+  :where([data-ui-chart-kind="interval"]) {
+    --ui-chart-series-1: var(--ui-color-chart-series-5);
+  }
+
+  :where([data-ui-chart-kind="radar"]) {
+    --ui-chart-series-1: var(--ui-color-chart-series-4);
+  }
+
+  :where([data-scope="chart"][data-part="root"]):focus-visible {
+    outline: none;
+  }
+
+  :where([data-scope="chart"][data-part="root"]):is(:focus-visible, :has(> [role="listbox"] > [role="option"]:focus-visible))::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    inline-size: var(--ui-space-xl);
+    border-block-start: var(--ui-focus-ring-width) solid var(--ui-color-focus);
+    border-radius: var(--ui-radius-sm);
+    pointer-events: none;
   }
 
   :where([data-scope="chart"][data-part="plot"]) {
@@ -88,6 +121,52 @@
 
   :where([data-ui-chart-marks-hidden]) {
     pointer-events: none;
+  }
+
+  :where(.ui-chart-mark-labels) {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  :where([data-ui-chart-marks-hidden] ~ .ui-chart-mark-labels) {
+    visibility: hidden;
+  }
+
+  :where(.ui-chart-mark-labels > span) {
+    position: absolute;
+    box-sizing: border-box;
+    translate: 0 -50%;
+    overflow: hidden;
+    color: var(--ui-color-text);
+    font-size: var(--ui-chart-tick-size);
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :where(.ui-chart-mark-labels > span > small) {
+    display: block;
+    overflow: hidden;
+    color: var(--ui-color-text-muted);
+    font-size: var(--ui-font-size-metadata);
+    font-weight: 500;
+    text-overflow: ellipsis;
+  }
+
+  :where([data-ui-chart-kind="hierarchy"] .ui-chart-mark-labels > [data-align="center"]) {
+    padding: var(--ui-space-2xs) var(--ui-space-xs);
+    border-radius: var(--ui-radius-xs);
+    background: color-mix(in oklab, var(--ui-color-surface) 90%, transparent);
+  }
+
+  :where(.ui-chart-mark-labels > [data-align="center"]) {
+    translate: -50% -50%;
+  }
+
+  :where(.ui-chart-mark-labels > [data-align="end"]) {
+    translate: -100% -50%;
   }
 
   :where(.ui-chart-view-hint) {
@@ -329,7 +408,7 @@
     min-inline-size: 3rem;
     block-size: var(--ui-space-sm);
     border-radius: var(--ui-radius-full);
-    background: linear-gradient(to right, var(--ui-chart-heatmap-low), var(--ui-chart-heatmap-high));
+    background: linear-gradient(to right in oklab, var(--ui-chart-heatmap-low), var(--ui-chart-heatmap-mid), var(--ui-chart-heatmap-high));
   }
 
   :where(.ui-chart-tooltip) {
@@ -391,12 +470,18 @@
     max-inline-size: min(18rem, var(--ui-chart-tooltip-width-limit, 18rem));
     max-block-size: var(--ui-chart-tooltip-height-limit, none);
     padding: var(--ui-space-sm) var(--ui-space-md);
+    font-size: var(--ui-font-size-caption);
+    font-variant-numeric: tabular-nums;
     line-height: var(--ui-line-height-body);
     overflow-wrap: anywhere;
   }
 
   :where(.ui-chart-tooltip__title, .ui-chart-tooltip__value strong) {
     font-weight: 650;
+  }
+
+  :where(.ui-chart-tooltip__title) {
+    font-size: var(--ui-font-size-body);
   }
 
   :where(.ui-chart-tooltip__value) {

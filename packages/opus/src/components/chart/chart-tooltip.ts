@@ -12,15 +12,20 @@ import {
 } from "@sectile/chart/projection";
 import type { ChartHit } from "@sectile/chart/query";
 import type { ChartRootProps, ChartRootSlotProps } from "@sectile/vue/chart";
-import { onScopeDispose, shallowRef, watch, type Ref } from "vue";
+import { onScopeDispose, shallowRef, watch, type InjectionKey, type Ref } from "vue";
+import type { ChartTickFormatter } from "./chart-renderer";
 
 export type ChartTooltipID = ChartProjection["identities"][number];
 type AxisValue = string | number | null;
 export type ChartTooltipGroup = (value: NonNullable<AxisValue>) => NonNullable<AxisValue>;
 export type ChartTooltipSide = "left" | "right";
+type ChartTooltipDetails = Pick<ChartTooltipDatum, "title" | "value"> & { series?: string };
+export type ChartTooltipDetailsGetter = (id: ChartTooltipID) => ChartTooltipDetails | undefined;
+export const chartTooltipDetailsKey: InjectionKey<ChartTooltipDetailsGetter> = Symbol("chartTooltipDetails");
 
 interface ChartTooltipItem {
   readonly colorIndex: number;
+  readonly colorMark?: ChartTooltipID;
   readonly series: string;
   readonly description: string;
   readonly value: AxisValue;
@@ -32,6 +37,8 @@ export interface ChartTooltipDatum<ID extends ChartTooltipID = ChartTooltipID> {
   readonly info?: ChartDatumInfo<ID>;
   readonly label: string;
   readonly series: string;
+  readonly colorIndex?: number;
+  readonly colorMark?: ID;
   readonly x: AxisValue;
   readonly y: AxisValue;
   readonly value: AxisValue;
@@ -97,6 +104,7 @@ export function placeChartTooltipHorizontally(
 const date = new Intl.DateTimeFormat(undefined, { month: "numeric", day: "numeric", timeZone: "UTC" });
 const time = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "UTC" });
 const number = new Intl.NumberFormat(undefined, { maximumSignificantDigits: 6 });
+const signedNumber = new Intl.NumberFormat(undefined, { maximumSignificantDigits: 6, signDisplay: "exceptZero" });
 const percent = new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: 1 });
 
 function displayValue(value: AxisValue, axis?: ChartAxisLayout) {
@@ -164,6 +172,8 @@ function tooltipMark(
   id: ChartTooltipID | null,
   label: string,
   aggregate?: ChartAggregateRepresentative,
+  details?: ChartTooltipDetails,
+  formatTick?: ChartTickFormatter,
 ): ChartTooltipTarget | undefined {
   const anchor = markAnchor(batch, index);
   const plot = projection.layout?.plot;
@@ -175,7 +185,9 @@ function tooltipMark(
   let value: AxisValue = null;
   let description: string | null = null;
   const info = model && id !== null ? getChartDatumInfo(model, id) ?? undefined : undefined;
-  if (batch.type === "arc") {
+  if (details) {
+    value = details.value;
+  } else if (batch.type === "arc") {
     const offset = index * CHART_ARC_STRIDE;
     value = Math.max(0, Math.min(1, (batch.arcs[offset + 5] - batch.arcs[offset + 4]) / (2 * Math.PI)));
     description = percent.format(value);
@@ -189,8 +201,16 @@ function tooltipMark(
       description = `${displayValue(info.lower, yAxis)} – ${displayValue(info.upper, yAxis)}`;
     } else if (info.summary) {
       description = `중앙값 ${displayValue(info.summary[2], yAxis)}`;
-    } else if (info.delta !== undefined && info.balance !== undefined) {
-      description = `${displayValue(info.delta, yAxis)}, 누계 ${displayValue(info.balance, yAxis)}`;
+    } else if (info.balance !== undefined) {
+      const balance = displayValue(info.balance, yAxis);
+      if (info.role === "change" && info.delta !== undefined) {
+        const unit = yAxis?.axis.unit;
+        const change = `${signedNumber.format(info.delta)}${unit ? ` ${unit}` : ""}`;
+        description = `${change}, 누계 ${balance}`;
+      } else {
+        value = info.balance;
+        description = balance;
+      }
     }
   } else if (geometry?.type === "point" || geometry?.type === "polyline") {
     x = axisValue(xAxis, geometry.positions[index * CHART_POINT_STRIDE]);
@@ -206,14 +226,16 @@ function tooltipMark(
     value = batch.cells[index * CHART_CELL_STRIDE + 4];
   }
 
-  const xLabel = displayValue(x, xAxis);
-  const yLabel = displayValue(y, yAxis);
-  const title = info?.kind === "interval" ? yLabel ?? label : batch.type === "cell"
+  const xLabel = x !== null && xAxis?.axis.scale === "categorical" ? formatTick?.(x, xAxis.axis) || displayValue(x, xAxis) : displayValue(x, xAxis);
+  const yLabel = y !== null && yAxis?.axis.scale === "categorical" ? formatTick?.(y, yAxis.axis) || displayValue(y, yAxis) : displayValue(y, yAxis);
+  const title = details?.title ?? (info?.kind === "interval" ? yLabel ?? label : batch.type === "cell"
     ? [xLabel, yLabel].filter(Boolean).join(", ") || label
-    : (horizontalBar ? yLabel : xLabel) ?? label;
+    : (horizontalBar ? yLabel : xLabel) ?? label);
   description ??= batch.type === "cell" ? displayValue(value) : displayValue(value, horizontalBar ? xAxis : yAxis) ?? (horizontalBar ? xLabel : yLabel);
   const datum: ChartTooltipDatum = {
-    id, label, series, x, y, title, description,
+    id, label, series: details?.series ?? series, x, y, title, description,
+    colorIndex: (details?.series || series) && info?.kind !== "waterfall" && batch.type !== "cell" ? batch.layerIndex : undefined,
+    colorMark: batch.type === "point" || batch.type === "rectangle" || batch.type === "polyline" ? id ?? undefined : undefined,
     value: value ?? (horizontalBar ? x : y),
     aggregate, ...(info && { info }),
   };
@@ -224,6 +246,8 @@ export function resolveChartTooltip(
   scope: ChartRootSlotProps,
   candidate: ChartTooltipID | ChartHit,
   getLabel?: NonNullable<ChartRootProps["dom"]>["getAccessibleDatumLabel"],
+  getDetails?: ChartTooltipDetailsGetter,
+  formatTick?: ChartTickFormatter,
 ): ChartTooltipTarget | undefined {
   const { controller, projection } = scope;
   if (!projection) return;
@@ -239,7 +263,8 @@ export function resolveChartTooltip(
     if (index < 0) continue;
     const layer = tooltipLayer(scope, batch);
     const label = id === null ? layer.series : (getLabel?.(id, identityIndex) ?? String(id));
-    return tooltipMark(projection, batch, layer, index, id, label, hit?.kind === "aggregate" ? hit.representative : undefined);
+    return tooltipMark(projection, batch, layer, index, id, label,
+      hit?.kind === "aggregate" ? hit.representative : undefined, id === null ? undefined : getDetails?.(id), formatTick);
   }
 }
 
@@ -290,6 +315,7 @@ export function createSharedChartTooltip(
       if (!group.items.has(batch.layerIndex)) {
         group.items.set(batch.layerIndex, {
           colorIndex: batch.layerIndex,
+          colorMark: mark.datum.colorMark,
           series: mark.datum.series,
           value: mark.datum.value,
           description: mark.datum.description,

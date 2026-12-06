@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { chartSeriesColor } from "./chart-colors";
+import { inject } from "vue";
+import { chartColorsKey, chartSwatch } from "./chart-colors";
+import type { ChartID } from "./chart-data";
 import { attributeVariants, defineRecipe } from "../recipe-variants";
 
 const legendRecipe = defineRecipe({
@@ -8,18 +10,19 @@ const legendRecipe = defineRecipe({
 });
 
 defineProps<{
-  items?: readonly { label: string; value?: string | number; colorIndex?: number; color?: string }[];
+  items?: readonly { id?: ChartID; label: string; value?: string | number; colorIndex?: number; color?: string }[];
   align?: "start" | "center";
   label?: string;
 }>();
+const colors = inject(chartColorsKey, undefined);
 </script>
 
 <template>
   <ul v-if="items?.length" v-bind="legendRecipe({ align }).root" :aria-label="label">
-    <li v-for="(item, index) in items" :key="item.label">
+    <li v-for="(item, index) in items" :key="item.id ?? item.label">
       <span
         class="ui-chart-legend__swatch"
-        :style="{ backgroundColor: item.color ?? `var(${chartSeriesColor(item.colorIndex ?? index)})` }"
+        :style="{ backgroundColor: item.color ?? chartSwatch(item.colorIndex ?? index, colors, item.id) }"
         aria-hidden="true"
       />
       <span>{{ item.label }}</span>

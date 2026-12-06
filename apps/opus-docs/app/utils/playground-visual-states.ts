@@ -34,7 +34,6 @@ const calendarContent = ':is([data-scope="calendar"], [data-scope="range-calenda
 const inlineFileInput = ".ui-file-input[data-inline-file]";
 const collection = '[role="listbox"], [role="tree"], [role="grid"], [role="treegrid"]';
 const collectionItem = ':is([role="option"], [role="treeitem"], [role="gridcell"]):not([aria-selected="true"], [aria-disabled="true"], [hidden])';
-const chartRoot = '[data-scope="chart"][data-part="root"]';
 const groupedControl = [
   ".ui-number-control", ".ui-quantity-control", ".ui-input--with-slots",
   ".ui-choice", ".ui-checkbox", ".ui-file-input__picker", ".ui-file-row", ".ui-navigation-rail", "[role=tablist]",
@@ -44,7 +43,7 @@ const groupedControl = [
 ].join(",");
 
 export const measurement = ':is([data-scope="meter"], [data-scope="meter-group"])[data-part="root"]';
-export const fillCard = ':is([data-scope="chart"], [data-scope="grid"], [data-scope="tree-grid"], [data-scope="tree-reorder"], [data-scope^="data-"], [data-scope="virtualizer"], [data-scope="window-splitter"])[data-part="root"]';
+export const fillCard = ':is([data-scope="grid"], [data-scope="tree-grid"], [data-scope="tree-reorder"], [data-scope^="data-"], [data-scope="virtualizer"], [data-scope="window-splitter"])[data-part="root"]';
 export const roomyControl = [
   fillCard, calendarContent, inlineFileInput, ".ui-file-row[data-pickable]", ".ui-navigation-rail", ".ui-switch:has(.ui-choice__description)",
   '[data-scope="toggle-group"][data-part="root"]',
@@ -87,12 +86,11 @@ export function findVisualStateSpecimen(source: HTMLElement, browser: boolean): 
     || targets.find(element => element.matches(".ui-navigation-rail button[aria-controls]"))
     || targets.find(element => element.matches('[data-scope="window-splitter"][data-part="handle"]'))
     || targets.find(canTab) || targets[0]
-    // Sectile adds the chart's focusability when the live renderer connects.
-    || (!browser ? source.querySelector(`${collection}, ${chartRoot}`) : undefined);
+    || (!browser ? source.querySelector(collection) : undefined);
   if (target) {
     const frame = target.closest(inlineFileInput) ?? target.closest(groupedControl) ?? target.closest("svg");
     const root = frame && source.contains(frame) ? frame : target;
-    if (target.matches(`${chartRoot}, [data-scope="feed"][data-part="item"]`)) {
+    if (target.matches('[data-scope="feed"][data-part="item"]')) {
       return { root, target, states: ["default", "focus"] };
     }
     const pointer = target.matches(collection) ? target.querySelector(collectionItem) ?? target : target;

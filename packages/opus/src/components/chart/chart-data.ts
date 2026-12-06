@@ -1,0 +1,59 @@
+import type { ChartAxisProps } from "@sectile/vue/chart";
+import { computed } from "vue";
+import type { ChartAppearanceProps } from "./chart";
+import { chartRowId, type ChartAxisOptions, type FieldOf } from "./cartesian-series";
+import type { ChartTooltipDatum } from "./chart-tooltip";
+
+export type ChartID = number | string;
+export type ChartTooltipSlots = { tooltip?(datum: ChartTooltipDatum): unknown };
+export type ChartAxisSettings = ChartAxisOptions & { readonly scale?: ChartAxisProps["scale"] };
+export type ChartFieldAxis<Datum, Value> = ChartAxisSettings & { readonly field?: FieldOf<Datum, Value> };
+
+export interface DataChartProps {
+  readonly label: string;
+  readonly colors?: ChartAppearanceProps["colors"];
+  readonly animate?: ChartAppearanceProps["animate"];
+  readonly tooltip?: boolean;
+}
+
+export interface ChartRowsProps<Datum extends object> extends DataChartProps {
+  readonly data: readonly Datum[];
+  readonly getId?: (row: NoInfer<Datum>) => ChartID;
+}
+
+const number = new Intl.NumberFormat();
+const date = new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
+
+export function chartRowLabel(...values: (ChartID | Date)[]) {
+  return values.map(value => value instanceof Date ? date.format(value) : typeof value === "number" ? number.format(value) : value).join(", ");
+}
+
+export function chartNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+export function chartCategory(value: unknown): value is ChartID {
+  return typeof value === "string" || chartNumber(value);
+}
+
+export function chartFieldValue(row: object, field: string): unknown {
+  return (row as Record<string, unknown>)[field];
+}
+
+export function chartTime(value: unknown) {
+  const time = value instanceof Date ? value.getTime() : value;
+  return chartNumber(time) && Math.abs(time) <= 8_640_000_000_000_000 ? time : undefined;
+}
+
+export function useChartRows<Datum extends object, Mark extends object>(
+  props: ChartRowsProps<Datum>,
+  resolve: (row: Datum) => Mark | undefined,
+  label: (mark: Mark) => string,
+) {
+  const rows = computed(() => props.data.flatMap((row, index) => {
+    const mark = resolve(row);
+    return mark ? [{ ...mark, id: props.getId?.(row) ?? chartRowId(row, index) }] : [];
+  }));
+  const labels = computed(() => new Map(rows.value.map(row => [row.id, label(row)])));
+  return { rows, datumLabel: (id: ChartID) => labels.value.get(id) ?? String(id) };
+}

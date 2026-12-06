@@ -1,0 +1,47 @@
+<script setup lang="ts" generic="Datum extends object">
+import type { ChartAxisInputValue } from "@sectile/chart/contract";
+import { ChartBar, ChartCartesian, ChartLine, ChartScatter, ChartXAxis, ChartYAxis } from "@sectile/vue/chart";
+import { computed } from "vue";
+import { useCartesianSeries, type CartesianSeriesChartProps, type ChartFieldSeries } from "./cartesian-series";
+import type { ChartAxisSettings, ChartFieldAxis, ChartTooltipSlots } from "./chart-data";
+import UIChartLegend from "./UIChartLegend.vue";
+import UIDataChartFrame from "./UIDataChartFrame.vue";
+
+const props = withDefaults(defineProps<Omit<CartesianSeriesChartProps<Datum>, "series"> & {
+  x?: ChartFieldAxis<NoInfer<Datum>, ChartAxisInputValue>;
+  y?: ChartAxisSettings;
+  secondaryY?: ChartAxisSettings;
+  series: readonly (ChartFieldSeries<NoInfer<Datum>> & {
+    kind: "line" | "bar" | "scatter";
+    axis?: "primary" | "secondary";
+  })[];
+}>(), { legend: true, tooltip: undefined });
+defineSlots<ChartTooltipSlots>();
+
+const { layers, dom, legend: legendItems, colors: plotColors } = useCartesianSeries<Datum>(props, () => props.x?.field);
+const plotted = computed(() => layers.value.map((layer, index) => {
+  const { kind, axis = "primary" } = props.series[index];
+  return { ...layer, kind, axis, points: layer.data.flatMap(({ value, ...row }) => value === null ? [] : [{ ...row, value }]) };
+}));
+const needsSecondary = computed(() => props.series.some(series => series.axis === "secondary"));
+const xScale = computed(() => props.series.some(series => series.kind === "bar") ? "categorical" : "linear");
+</script>
+
+<template>
+  <UIDataChartFrame :label :datum-label="dom.getAccessibleDatumLabel" :colors="plotColors" :animate :grid :format-tick="formatTick"
+    :tooltip="tooltip ?? (series.length > 1 ? 'shared' : true)" :tooltip-group="tooltipGroup">
+    <UIChartLegend v-if="legend" :items="legendItems" />
+    <ChartCartesian>
+      <ChartXAxis :scale="xScale" v-bind="x" id="x" field="axis" />
+      <ChartYAxis scale="linear" v-bind="y" id="primary" field="value" />
+      <ChartYAxis v-if="needsSecondary" scale="linear" v-bind="secondaryY" side="right" id="secondary" field="value" />
+      <template v-for="layer in plotted" :key="layer.id">
+        <ChartLine v-if="layer.kind === 'line'" :id="layer.id" :data="layer.data" x-axis="x" :y-axis="layer.axis" :label="layer.label"
+          :get-y="row => row.value" missing="break" />
+        <ChartBar v-else-if="layer.kind === 'bar'" :id="layer.id" :data="layer.points" x-axis="x" :y-axis="layer.axis" :label="layer.label" placement="grouped" />
+        <ChartScatter v-else :id="layer.id" :data="layer.points" x-axis="x" :y-axis="layer.axis" :label="layer.label" />
+      </template>
+    </ChartCartesian>
+    <template v-if="$slots.tooltip" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
+  </UIDataChartFrame>
+</template>

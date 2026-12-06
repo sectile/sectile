@@ -3,7 +3,7 @@ import { dirname, extname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import type { VitePlugin } from "nuxt/schema";
-import { catalogGuides } from "../app/data/catalog-guides.ts";
+import { catalogGuides, catalogPrimaryPreview } from "../app/data/catalog-guides.ts";
 import type { ExampleSourceFile } from "../app/utils/example-source-file.ts";
 import { preparePlaygroundCodeHighlight, type PlaygroundCodeHighlight } from "../app/utils/playground-code-highlight.ts";
 import type { CodeLanguage } from "../app/utils/syntax-highlighting.ts";
@@ -22,7 +22,7 @@ const sourceLanguages = new Map<string, CodeLanguage>([
 ]);
 
 const previewFiles = new Set(Object.entries(catalogGuides).flatMap(([slug, guide]) => [
-  ...(guide.framed || guide.sourceFile ? [`${catalogRoot}/${slug}.vue`] : []),
+  ...(guide.framed || guide.sourceFile ? [`${catalogRoot}/${catalogPrimaryPreview(slug, guide)}`] : []),
   ...(guide.examples ?? []).filter(example => example.framed || example.sourceFile).map(example => `${catalogRoot}/examples/${example.id}.vue`),
 ]));
 

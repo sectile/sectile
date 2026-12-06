@@ -5,17 +5,12 @@ const services = [
   { id: "알림", latency: 95, availability: 99.5, requests: 5420 },
   { id: "인증", latency: 71, availability: 99.8, requests: 12100 },
 ];
-const size = { getValue: (service: typeof services[number]) => service.requests, maximumRadius: 24 };
 </script>
 
 <template>
-  <UIChart :dom="{ accessibilityLabel: '서비스별 응답 시간, 가용성과 요청량' }">
-    <UIChartCartesian>
-      <UIChartXAxis id="latency" field="latency" scale="linear" label="응답 시간" unit="ms" />
-      <UIChartYAxis id="availability" field="availability" scale="linear" label="가용성" unit="%" />
-      <UIChartScatter id="services" :data="services" :size x-axis="latency" y-axis="availability" />
-    </UIChartCartesian>
-    <UIChartPlot><UIChartRenderer /></UIChartPlot>
-    <template #tooltip="{ label, info }"><strong>{{ label }}</strong> 요청 {{ info?.size }}건</template>
-  </UIChart>
+  <UIScatterChart label="서비스별 응답 시간, 가용성과 요청량" :data="services"
+    :x="{ field: 'latency', label: '응답 시간', unit: 'ms' }" :y="{ field: 'availability', label: '가용성', unit: '%' }"
+    :size="{ field: 'requests', maximumRadius: 24 }">
+    <template #tooltip="{ id, info }"><strong>{{ id }}</strong> 요청 {{ info?.size }}건</template>
+  </UIScatterChart>
 </template>

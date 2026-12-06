@@ -1,22 +1,26 @@
 <script setup lang="ts">
 import { hitTestChartProjection } from "@sectile/chart/query";
 import type { ChartRootProps, ChartRootSlotProps } from "@sectile/vue/chart";
-import { computed, onMounted, onUnmounted, ref, shallowRef, useId, useTemplateRef, watch } from "vue";
+import { computed, inject, onMounted, onUnmounted, ref, shallowRef, useId, useTemplateRef, watch } from "vue";
 import { clientPointToLocal, clientRectToLocal, elementPositioningFrame, viewportClientFrame } from "../../utils/element-geometry";
 import { createResizeTargets } from "../../utils/element-resize";
-import { chartSeriesColor } from "./chart-colors";
+import { chartColorsKey, chartSwatch } from "./chart-colors";
 import { useSharedOverlay } from "../catalog/anchored-overlay";
 import UIOverlayMotionSurface from "../catalog/UIOverlayMotionSurface.vue";
-import { createSharedChartTooltip, placeChartTooltipHorizontally, resolveChartTooltip, useChartTooltipHoverKey,
+import { chartTooltipDetailsKey, createSharedChartTooltip, placeChartTooltipHorizontally, resolveChartTooltip, useChartTooltipHoverKey,
   type ChartTooltipDatum, type ChartTooltipGroup, type ChartTooltipSide, type ChartTooltipTarget } from "./chart-tooltip";
+import type { ChartTickFormatter } from "./chart-renderer";
 
 const props = defineProps<{
   scope: ChartRootSlotProps;
   getLabel?: NonNullable<ChartRootProps["dom"]>["getAccessibleDatumLabel"];
   shared?: boolean;
   groupValue?: ChartTooltipGroup;
+  formatTick?: ChartTickFormatter;
 }>();
 defineSlots<{ default?(datum: ChartTooltipDatum): unknown }>();
+const getDetails = inject(chartTooltipDetailsKey, undefined);
+const colors = inject(chartColorsKey, undefined);
 
 type TooltipMode = "pointer" | "focus" | "touch";
 const id = useId();
@@ -86,7 +90,7 @@ const target = computed(() => {
   if (key !== presentedKey.value) return active.value?.value;
   if (sharedTarget.value) return sharedTarget.value;
   const candidate = hoveredHit.value ?? currentId.value;
-  return candidate == null ? undefined : resolveChartTooltip(props.scope, candidate, props.getLabel);
+  return candidate == null ? undefined : resolveChartTooltip(props.scope, candidate, props.getLabel, getDetails, props.formatTick);
 });
 const shown = computed(() => target.value ?? active.value?.value);
 
@@ -314,13 +318,17 @@ onUnmounted(() => {
         <strong class="ui-chart-tooltip__title">{{ shown.datum.title }}</strong>
         <div v-for="item in shown.datum.items" :key="item.colorIndex" class="ui-chart-tooltip__value">
           <span class="ui-chart-tooltip__series">
-            <span class="ui-chart-legend__swatch" :style="{ backgroundColor: `var(${chartSeriesColor(item.colorIndex)})` }" aria-hidden="true" />
+            <span class="ui-chart-legend__swatch" :style="{ backgroundColor: chartSwatch(item.colorIndex, colors, item.colorMark) }" aria-hidden="true" />
             {{ item.series }}
           </span>
           <strong>{{ item.description }}</strong>
         </div>
         <div v-if="!shown.datum.items && shown.datum.description !== null" class="ui-chart-tooltip__value">
-          <span v-if="shown.datum.series">{{ shown.datum.series }}</span>
+          <span v-if="shown.datum.series" class="ui-chart-tooltip__series">
+            <span v-if="shown.datum.colorIndex !== undefined" class="ui-chart-legend__swatch"
+              :style="{ backgroundColor: chartSwatch(shown.datum.colorIndex, colors, shown.datum.colorMark) }" aria-hidden="true" />
+            {{ shown.datum.series }}
+          </span>
           <strong>{{ shown.datum.description }}</strong>
         </div>
       </slot>

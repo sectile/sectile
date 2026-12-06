@@ -24,29 +24,10 @@ const period = computed(() => periods[month]!);
 
 const rows = computed(() => channels.map((channel, index) => ({ ...channel, count: period.value.counts[index]! })));
 
-const total = computed(() => rows.value.reduce((sum, row) => sum + row.count, 0));
-
-const share = new Intl.NumberFormat("ko-KR", { style: "percent", maximumFractionDigits: 1 });
-
-const legend = computed(() => rows.value.map(row => ({ label: row.label, value: share.format(row.count / total.value) })));
-
-const dom = {
-  accessibilityLabel: "월별 방문 경로 비중",
-  getAccessibleDatumLabel(id: string | number) {
-    return rows.value.find(row => row.id === id)?.label ?? String(id);
-  },
-};
 </script>
 
 <template>
-  <UIChart :animate="{ update: true }" :dom="dom">
-    <template #default>
-      <UIChartLegend :items="legend" />
-      <UIChartRadial>
-        <UIChartPie id="channels" :data="rows" value-field="count" label-field="label" />
-      </UIChartRadial>
-      <UIChartPlot><UIChartRenderer /></UIChartPlot>
-    </template>
+  <UIPieChart label="월별 방문 경로 비중" :data="rows" category="label" value="count" :animate="{ update: true }">
     <template #tooltip="{ id, title, description }">
       <strong>{{ title }}</strong>
       <div class="ui-chart-tooltip__value">
@@ -54,5 +35,5 @@ const dom = {
         <strong>{{ description }}</strong>
       </div>
     </template>
-  </UIChart>
+  </UIPieChart>
 </template>

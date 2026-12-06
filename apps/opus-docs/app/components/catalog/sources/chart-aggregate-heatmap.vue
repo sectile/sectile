@@ -35,32 +35,12 @@ export function aggregateLatency(latencies: readonly number[], reduction: Reduct
 import { computed } from "vue";
 
 const { reduction = "mean" } = defineProps<{ reduction?: Reduction }>();
-const renderedCells = defineModel<number>("renderedCells");
 const label = computed(() => `${reductionLabels[reduction]} 응답 시간 (ms)`);
-const range = computed(() => {
-  const values = cells.map(cell => aggregateLatency(cell.latencies, reduction));
-  return { minimum: Math.min(...values), maximum: Math.max(...values) };
-});
-const renderPolicy = { type: "fixed", maximumRepresentatives: cells.length } as const;
 </script>
 
 <template>
-  <UIChart :dom="{
-    accessibilityLabel: '지역과 시간대별 응답 시간 집계',
-    renderPolicy,
-    onProjectionChange: ({ diagnostics }) => { renderedCells = diagnostics.emittedPrimitives; },
-  }">
-    <template #default>
-      <UIChartCartesian>
-        <UIChartXAxis id="hour" scale="categorical" field="hour" :ticks="hours.length" />
-        <UIChartYAxis id="region" scale="categorical" field="region" :ticks="regions.length"
-          :domain="{ kind: 'categorical', values: [...regions].reverse() }" />
-        <UIChartHeatmap id="latency" :data="samples" x-axis="hour" y-axis="region" value-field="latency"
-          :projection="{ kind: 'aggregate', reduction }" :label />
-      </UIChartCartesian>
-      <UIChartScaleLegend :label v-bind="range" />
-      <UIChartPlot><UIChartRenderer /></UIChartPlot>
-    </template>
+  <UIHeatmapChart label="지역과 시간대별 응답 시간 집계" :data="samples" :x="{ field: 'hour', ticks: hours.length }"
+    :y="{ field: 'region', ticks: regions.length }" value="latency" :value-label="label" :reduction>
     <template #tooltip="{ title, value, aggregate }">
       <strong>{{ title }}</strong>
       <div class="ui-chart-tooltip__value">
@@ -68,5 +48,5 @@ const renderPolicy = { type: "fixed", maximumRepresentatives: cells.length } as 
       </div>
       <span v-if="aggregate">측정 {{ aggregate.count }}건</span>
     </template>
-  </UIChart>
+  </UIHeatmapChart>
 </template>

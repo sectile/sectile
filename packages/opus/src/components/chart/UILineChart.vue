@@ -14,11 +14,11 @@ const props = withDefaults(defineProps<CartesianSeriesChartProps<Datum> & {
 }>(), { legend: true, tooltip: undefined });
 defineSlots<{ tooltip?(datum: ChartTooltipDatum): unknown }>();
 
-const { layers, dom, legend: legendItems } = useCartesianSeries(props, () => props.x.field);
+const { layers, dom, legend: legendItems, colors: plotColors } = useCartesianSeries(props, () => props.x.field);
 </script>
 
 <template>
-  <UIChart :dom :animate :grid :format-tick="formatTick" :tooltip="tooltip ?? (series.length > 1 ? 'shared' : true)"
+  <UIChart :dom :colors="plotColors" :animate :grid :format-tick="formatTick" :tooltip="tooltip ?? (series.length > 1 ? 'shared' : true)"
     :tooltip-group="tooltipGroup" :fill>
     <UIChartLegend v-if="legend" :items="legendItems" />
     <ChartCartesian>

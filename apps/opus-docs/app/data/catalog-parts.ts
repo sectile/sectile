@@ -187,6 +187,7 @@ const partRoles: Readonly<Record<string, string>> = {
   useDataTreeGridContext: "하위 컴포넌트에서 트리 그리드 Provider의 상태를 읽습니다.",
   useChart: "Vue에서 차트 연결과 차트 상태를 관리합니다.",
   createChartComponents: "컨트롤러를 공유하는 Provider와 Root를 만듭니다. 차트 레이어와 렌더러는 공용 컴포넌트를 사용합니다.",
+  createChartData: "차트 종류를 선택하고 데이터와 필드 연결의 타입을 검사합니다.",
   ChartBand: "연속 축에서 관측값의 상한과 하한 사이를 채웁니다.",
   ChartBoxPlot: "다섯 수치로 상자, 중앙값과 수염을 표시합니다.",
   ChartInterval: "시간축에서 시작과 끝이 있는 항목을 범주별로 표시합니다.",

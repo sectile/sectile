@@ -27,15 +27,6 @@ const readings = computed(() => regions.flatMap((region, index) => columns.value
   return { id: `${region}-${time}`, region, label, retries: Math.round(3 + wave + burst) };
 })));
 
-const retryCounts = computed(() => readings.value.map(row => row.retries));
-
-const dom = {
-  accessibilityLabel: "지역별 재시도 히트맵",
-  getAccessibleDatumLabel(id: string | number) {
-    const row = readings.value.find(reading => reading.id === id);
-    return row ? `${row.label} ${row.region} 재시도 ${row.retries}건` : String(id);
-  },
-};
 
 onMounted(() => {
   watch([() => running, () => playbackRate], ([active, rate], _, onCleanup) => {
@@ -47,13 +38,6 @@ onMounted(() => {
 </script>
 
 <template>
-  <UIChart :animate="{ update: true }" :dom="dom">
-    <UIChartScaleLegend label="재시도 (건)" :minimum="Math.min(...retryCounts)" :maximum="Math.max(...retryCounts)" />
-    <UIChartCartesian>
-      <UIChartXAxis id="time" scale="categorical" field="label" :ticks="windowSize" />
-      <UIChartYAxis id="region" scale="categorical" field="region" :ticks="regions.length" :domain="{ kind: 'categorical', values: [...regions].reverse() }" />
-      <UIChartHeatmap id="retries" label="재시도" :data="readings" value-field="retries" x-axis="time" y-axis="region" />
-    </UIChartCartesian>
-    <UIChartPlot><UIChartRenderer /></UIChartPlot>
-  </UIChart>
+  <UIHeatmapChart label="지역별 재시도 히트맵" :data="readings" :x="{ field: 'label', ticks: windowSize }"
+    :y="{ field: 'region', ticks: regions.length }" value="retries" value-label="재시도 (건)" :animate="{ update: true }" />
 </template>

@@ -1,4 +1,4 @@
-import { Button, actionFeature, createComponentOwner, createTableData, dataFeature, defineComponentContract, defineComponentFeature, defineStyleRecipe, styleFeature, styleTokens, useActionBinding, useDataSource } from "@connextable/ui";
+import { Button, actionFeature, createChartData, createComponentOwner, createTableData, dataFeature, defineComponentContract, defineComponentFeature, defineStyleRecipe, styleFeature, styleTokens, useActionBinding, useDataSource } from "@connextable/ui";
 import type { DescriptionList, Drawer, DrawerContent, Sheet, SheetContent } from "@connextable/ui";
 import "@connextable/ui/vue";
 import type { GlobalComponents } from "vue";
@@ -8,6 +8,28 @@ const data = createTableData({ rows, columns: [{ id: "amount", label: "Amount" }
 
 // @ts-expect-error Column IDs are checked against the row model.
 createTableData({ rows, columns: [{ id: "amout", label: "Amount" }] });
+
+const chartRows = [{ month: "April", revenue: 120 }];
+const sales = createChartData("line", { data: chartRows, x: { field: "month" }, series: [{ field: "revenue" }] });
+sales.data[0]?.revenue satisfies number | undefined;
+// @ts-expect-error Axis fields must exist on the row.
+createChartData("line", { data: chartRows, x: { field: "period" }, series: [{ field: "revenue" }] });
+// @ts-expect-error A text field cannot be used as a numeric series.
+createChartData("line", { data: chartRows, x: { field: "month" }, series: [{ field: "month" }] });
+// @ts-expect-error Rows without default pie keys need field mappings.
+createChartData("pie", { data: chartRows });
+// @ts-expect-error A box summary requires five numbers.
+createChartData("box-plot", { data: [{ category: "Orders", summary: [1, 2, 3, 4] }] });
+createChartData("waterfall", { data: [{ category: "Sales", delta: 20 }, { category: "Balance", role: "total" }] });
+// @ts-expect-error A hierarchy parent must be an existing node ID.
+createChartData("hierarchy", { data: [{ id: "root", parentID: null }, { id: "child", parentID: "missing", weight: 1 }] });
+const stages = [{ id: "first", nodes: [{ id: "search" }] }, { id: "last", nodes: [{ id: "order" }] }] as const;
+const routes = createChartData("sankey", { data: { stages, links: [{ id: "sale", source: "search", target: "order", weight: 1 }] } });
+routes.data.links[0]?.source satisfies "search" | undefined;
+// @ts-expect-error The link target is not present in the stages.
+createChartData("sankey", { data: { stages, links: [{ id: "sale", source: "search", target: "missing", weight: 1 }] } });
+// @ts-expect-error A radar value must reference a declared spoke.
+createChartData("radar", { data: { domain: { minimum: 0, maximum: 10 }, spokes: [{ id: "speed", label: "Speed" }], series: [{ id: "score", values: [{ id: "value", spokeID: "missing", value: 1 }] }] } });
 
 type RemoteDescription = { id: string; label: string; source: string };
 type StatusDescription = { id: "status"; label: string; tone: "accent" };

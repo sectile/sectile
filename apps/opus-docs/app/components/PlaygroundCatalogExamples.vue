@@ -24,6 +24,7 @@ const chapters = computed(() => sections.map(section => ({
       description: example.description,
       source: sources[sourcePath]!,
       wide,
+      timeline: example.timeline,
     } };
   }),
 })));

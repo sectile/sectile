@@ -1,0 +1,37 @@
+<script setup lang="ts">
+import { tryCreateChartFlowController, type ChartFlowDefinition } from "@sectile/chart/flow";
+import { chartRowLabel, type ChartID, type ChartTooltipSlots, type DataChartProps } from "./chart-data";
+import { useChartDefinition } from "./chart-definition";
+import UIChartMarkLabels from "./UIChartMarkLabels.vue";
+import UIDataChartFrame from "./UIDataChartFrame.vue";
+
+const props = withDefaults(defineProps<DataChartProps & { data: ChartFlowDefinition }>(), { tooltip: true });
+defineSlots<ChartTooltipSlots>();
+
+const { chart, components, available } = useChartDefinition(
+  () => props.data,
+  tryCreateChartFlowController<ChartID>,
+  (chart, definition) => chart.replace(definition),
+);
+function labelDatum(id: ChartID) {
+  const flow = chart.value?.getDatum(id);
+  return flow ? chartRowLabel(flow.label, flow.weight) : String(id);
+}
+const labelMark = (id: ChartID) => chart.value?.getDatum(id)?.label ?? "";
+function tooltipDetails(id: ChartID) {
+  const datum = chart.value?.getDatum(id);
+  if (!datum) return;
+  const title = datum.kind === "link" ? `${labelMark(datum.source)} → ${labelMark(datum.target)}` : datum.label;
+  return { title, value: datum.weight };
+}
+</script>
+
+<template>
+  <component :is="components.Provider" v-if="available && components">
+    <UIDataChartFrame :root="components.Root" :label :colors :animate :tooltip :datum-label="labelDatum" :tooltip-details="tooltipDetails" kind="sankey">
+      <template #overlay="{ projection }"><UIChartMarkLabels :projection layout="flow" :get-label="labelMark" /></template>
+      <template v-if="$slots.tooltip" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
+    </UIDataChartFrame>
+  </component>
+  <div v-else role="img" :aria-label="label" />
+</template>

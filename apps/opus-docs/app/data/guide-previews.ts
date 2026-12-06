@@ -1,4 +1,5 @@
 import type { Component } from "vue";
+import { catalogExampleSourcePath, catalogGuides, catalogPrimaryPreview } from "./catalog-guides";
 import { componentGuidePreviewFraming, type GuidePreviewFraming } from "./guide-preview-framing";
 import { layoutExamples, type LayoutExample } from "./layout-examples";
 
@@ -8,7 +9,9 @@ export type GuidePreview = { load: PreviewLoader } & (
   | { framing?: Exclude<GuidePreviewFraming, "layout">; previewProps?: { slug: string } }
 );
 
-const catalogExamplePreviews = import.meta.glob<{ default: Component }>("../components/catalog/*.vue");
+const catalogExamplePreviews = import.meta.glob<{ default: Component }>([
+  "../components/catalog/*.vue", "../components/catalog/examples/*.vue", "../components/catalog/sources/*.vue",
+]);
 const guidePreviewGroups: readonly { slugs: readonly string[]; load: PreviewLoader }[] = [
   {
     slugs: ["button", "interval-action-button", "toggle-button", "anchor", "copy-to-clipboard", "async-action", "primitive"],
@@ -53,7 +56,6 @@ const guidePreviewGroups: readonly { slugs: readonly string[]; load: PreviewLoad
   },
 ];
 const guideExampleOverrides: Readonly<Partial<Record<string, PreviewLoader>>> = {
-  chart: () => import("../components/catalog/sources/chart.vue"),
   disclosure: () => import("../components/examples/DisclosureExample.vue"),
   "radio-group": () => import("../components/examples/RadioGroupExample.vue"),
   ruler: () => import("../components/examples/RulerExample.vue"),
@@ -69,7 +71,7 @@ export function layoutGuidePreview({ load, previewProps }: LayoutExample): Guide
 
 export function catalogExamplePreview(slug: string): PreviewLoader {
   if (slug === "window-splitter") return () => import("../components/examples/WindowSplitterCodeExample.vue");
-  const load = catalogExamplePreviews[`../components/catalog/${slug}.vue`];
+  const load = catalogExamplePreviews[`../components/catalog/${catalogPrimaryPreview(slug)}`];
   if (!load) throw new Error(`Missing catalog example: ${slug}`);
   return load;
 }
@@ -79,6 +81,10 @@ export function guidePreview(slug: string): GuidePreview {
   if (layout) return layoutGuidePreview(layout);
 
   const framing = componentGuidePreviewFraming(slug);
+  if (framing === "chart") {
+    const source = catalogExampleSourcePath(catalogPrimaryPreview(slug), catalogGuides[slug]?.sourceFile);
+    return { load: catalogExamplePreviews[`../components/catalog/${source}`]!, framing };
+  }
   const group = guidePreviewGroups.find(previews => previews.slugs.includes(slug));
   if (group) return { load: group.load, framing, previewProps: { slug } };
 

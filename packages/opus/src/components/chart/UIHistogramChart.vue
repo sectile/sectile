@@ -1,0 +1,63 @@
+<script setup lang="ts">
+import { ChartBar, ChartCartesian, ChartXAxis, ChartYAxis } from "@sectile/vue/chart";
+import { computed } from "vue";
+import type { ChartAxisOptions } from "./cartesian-series";
+import { chartNumber, chartRowLabel, type ChartID, type ChartTooltipSlots, type DataChartProps } from "./chart-data";
+import type { ChartTickFormatter } from "./chart-renderer";
+import UIDataChartFrame from "./UIDataChartFrame.vue";
+
+const props = withDefaults(defineProps<DataChartProps & {
+  data: readonly number[];
+  binWidth?: number;
+  xAxis?: ChartAxisOptions;
+  yAxis?: ChartAxisOptions;
+}>(), { tooltip: true });
+defineSlots<ChartTooltipSlots>();
+
+const limit = 512;
+const format = new Intl.NumberFormat(undefined, { maximumSignificantDigits: 12 });
+const rows = computed(() => {
+  let min = Infinity;
+  let max = -Infinity;
+  const values = props.data.filter(chartNumber);
+  for (const value of values) {
+    min = Math.min(min, value);
+    max = Math.max(max, value);
+  }
+  if (!values.length) return [];
+  const binCount = Math.max(1, Math.ceil(Math.sqrt(values.length)));
+  const automaticWidth = max / binCount - min / binCount;
+  const width = Math.max(
+    chartNumber(props.binWidth) && props.binWidth > 0 ? props.binWidth : automaticWidth || 1,
+    max / (limit - 2) - min / (limit - 2),
+    Math.max(Math.abs(min), Math.abs(max)) * Number.EPSILON,
+  );
+  function bin(value: number) {
+    const quotient = value / width;
+    const boundary = Math.round(quotient);
+    return Math.abs(quotient - boundary) <= Math.abs(quotient) * Number.EPSILON ? boundary : Math.floor(quotient);
+  }
+  const first = bin(min);
+  const buckets = Array.from({ length: bin(max) - first + 1 }, (_, index) => {
+    const lower = (first + index) * width;
+    return { id: lower, range: `${format.format(lower)}–${format.format(lower + width)}`, count: 0 };
+  });
+  for (const value of values) buckets[bin(value) - first].count++;
+  return buckets;
+});
+const labels = computed(() => new Map(rows.value.map(row => [row.id, chartRowLabel(row.range, row.count)])));
+const ranges = computed(() => new Map(rows.value.map(row => [row.id, row.range])));
+const datumLabel = (id: ChartID) => typeof id === "number" ? labels.value.get(id) ?? String(id) : id;
+const formatTick: ChartTickFormatter = (value, axis) => axis.id === "bins" && typeof value === "number" ? ranges.value.get(value) : undefined;
+</script>
+
+<template>
+  <UIDataChartFrame :label :datum-label="datumLabel" :colors :animate :tooltip :format-tick="formatTick" kind="distribution" adjoining-bars>
+    <ChartCartesian>
+      <ChartXAxis v-bind="xAxis" id="bins" field="id" scale="categorical" />
+      <ChartYAxis v-bind="yAxis" id="frequency" field="count" scale="linear" />
+      <ChartBar id="bins" :data="rows" x-axis="bins" y-axis="frequency" :label="yAxis?.label" />
+    </ChartCartesian>
+    <template v-if="$slots.tooltip" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
+  </UIDataChartFrame>
+</template>

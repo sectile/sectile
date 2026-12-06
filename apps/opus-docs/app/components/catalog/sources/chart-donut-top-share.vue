@@ -23,18 +23,9 @@ import { computed } from "vue";
 
 const { limit = 3 } = defineProps<{ limit?: number }>();
 const groups = computed(() => groupChannels(limit));
-const percentage = new Intl.NumberFormat("ko-KR", { style: "percent", maximumFractionDigits: 1 });
 </script>
 
 <template>
-  <UIChart :animate="{ update: true }" :dom="{ accessibilityLabel: '유입 경로별 방문 비중' }">
-    <UIChartLegend :items="groups.map(group => ({ label: group.name, value: percentage.format(group.count / totalVisits) }))" />
-    <UIChartRadial>
-      <UIChartPie id="channels" :data="groups" value-field="count" label-field="name" :inner-radius="0.6" />
-    </UIChartRadial>
-    <UIChartPlot>
-      <UIChartRenderer />
-      <UIChartCenter label="전체 방문" :value="`${totalVisits.toLocaleString('ko-KR')}건`" />
-    </UIChartPlot>
-  </UIChart>
+  <UIPieChart label="유입 경로별 방문 비중" :data="groups" category="name" value="count" :inner-radius="0.6" :animate="{ update: true }"
+    :center="{ label: '전체 방문', value: `${totalVisits.toLocaleString('ko-KR')}건` }" />
 </template>

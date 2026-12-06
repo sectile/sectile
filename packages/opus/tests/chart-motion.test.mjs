@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createChartController } from "@sectile/chart/controller";
+import { createChartRadarController } from "@sectile/chart/radar";
 import { projectCandlestickMarks } from "../dist/components/chart/chart-candlesticks.js";
 import { alignChartTimeTicks, createChartFrameTween, easeChartProgress } from "../dist/components/chart/chart-motion.js";
 import { createUIChartRenderer } from "../dist/components/chart/chart-renderer.js";
+import { chartColorPresentation } from "../dist/components/chart/chart-colors.js";
+import { useCartesianSeries } from "../dist/components/chart/cartesian-series.js";
 
 const viewport = { width: 800, height: 250 };
 const startTime = Date.UTC(2026, 0, 1);
@@ -74,6 +77,27 @@ function barHeight(frame, id) {
 function assertAligned(first, second) {
   assert.ok(Math.abs(first - second) < 0.001, `Expected ${first} to align with ${second}`);
 }
+
+test("radar fills, vertices and drawn segments move together after a data update", t => {
+  const spokes = ["speed", "accuracy", "stability"].map(id => ({ id, label: id }));
+  const definition = value => ({
+    spokes, domain: { minimum: 0, maximum: 100 },
+    series: [{ id: "score", fill: true, values: spokes.map(({ id: spokeID }, index) => ({ id: index, spokeID, value: value + index })) }],
+  });
+  const radar = createChartRadarController(definition(35));
+  t.after(() => radar.controller.dispose());
+  const before = radar.controller.project({ viewport }).value;
+  assert.ok(radar.replace(definition(80)).ok);
+  const after = radar.controller.project({ viewport }).value;
+  const frame = createChartFrameTween(before, after)(0.5);
+  for (const [index, batch] of frame.batches.entries()) {
+    const old = before.batches[index];
+    const latest = after.batches[index];
+    assert.ok(old.positions.some((position, vertex) => position !== latest.positions[vertex]));
+    batch.positions.forEach((position, vertex) => assertAligned(position, (old.positions[vertex] + latest.positions[vertex]) / 2));
+    batch.draw?.segments.forEach((position, vertex) => assertAligned(position, (old.draw.segments[vertex] + latest.draw.segments[vertex]) / 2));
+  }
+});
 
 const candleLayers = { open: "open", high: "high", low: "low", close: "close" };
 
@@ -200,7 +224,7 @@ test("continuous heatmap playback releases cells and ticks once they leave the p
   }
 });
 
-function canvasRenderer(t, { observe = false, enterDelay, threshold, leave = false, animateUpdates = true, fillArea = false } = {}) {
+function canvasRenderer(t, { observe = false, enterDelay, threshold, leave = false, animateUpdates = true, fillArea = false, chartColors } = {}) {
   const labels = new Map();
   const lineVertices = [];
   const bars = [];
@@ -222,6 +246,7 @@ function canvasRenderer(t, { observe = false, enterDelay, threshold, leave = fal
   let fontWrites = 0;
   let notify;
   let observerThreshold;
+  const fills = [];
   const noop = () => {};
   const context = {
     canvas: { clientHeight: viewport.height },
@@ -229,10 +254,11 @@ function canvasRenderer(t, { observe = false, enterDelay, threshold, leave = fal
     set font(value) { font = value; fontWrites++; },
     arc(_x, _y, radius) { radii.push(radius); },
     closePath() { closedPaths++; },
-    beginPath: noop, clip: noop, moveTo: noop, rect: noop, restore: noop, fill: noop,
+    beginPath: noop, clip: noop, moveTo: noop, rect: noop, restore: noop,
+    fill() { fills.push(this.fillStyle); },
     save: noop, setLineDash: noop, setTransform: noop, stroke: noop,
     createLinearGradient: () => ({ addColorStop: noop }),
-    clearRect() { paints++; labels.clear(); lineVertices.length = 0; bars.length = 0; radii.length = 0; closedPaths = 0; },
+    clearRect() { paints++; labels.clear(); lineVertices.length = 0; bars.length = 0; radii.length = 0; fills.length = 0; closedPaths = 0; },
     fillText(label, x) { labels.set(label, x); },
     measureText(text) { return { width: text.length * 6 }; },
     lineTo(x, y) { if (this.lineWidth === 2.5) lineVertices.push([x, y]); },
@@ -259,7 +285,7 @@ function canvasRenderer(t, { observe = false, enterDelay, threshold, leave = fal
     Path2D: class { rect() {} },
     getComputedStyle: () => ({
       fontSize: "12px", fontFamily: "sans-serif",
-      getPropertyValue: name => name === "--ui-motion-fast" ? "140ms" : "220ms",
+      getPropertyValue: name => chartColors?.().style[name] ?? (name === "--ui-motion-fast" ? "140ms" : "220ms"),
     }),
   };
   for (const [name, value] of Object.entries(globals)) {
@@ -272,10 +298,10 @@ function canvasRenderer(t, { observe = false, enterDelay, threshold, leave = fal
   }
   const renderer = createUIChartRenderer(() => canvas, () => fillArea, () => undefined, () => undefined,
     () => animateUpdates, () => "auto", () => undefined,
-    { enterDelay: () => enterDelay, threshold: () => threshold ?? 0, leave: () => leave });
+    { enterDelay: () => enterDelay, threshold: () => threshold ?? 0, leave: () => leave }, undefined, chartColors);
   t.after(() => renderer.disconnect());
   return {
-    renderer, labels, lineVertices, bars, radii, preference,
+    renderer, labels, lineVertices, bars, radii, preference, fills,
     get closedPaths() { return closedPaths; },
     get requests() { return requests; },
     get paints() { return paints; },
@@ -305,6 +331,25 @@ function canvasRenderer(t, { observe = false, enterDelay, threshold, leave = fal
     },
   };
 }
+
+test("a bar row color takes precedence over its series palette and repaints when the palette changes", t => {
+  const series = useCartesianSeries({
+    label: "Requests",
+    data: [{ id: 1, category: "A", count: 30 }, { id: 2, category: "B", count: 70 }],
+    series: [{ field: "count" }],
+    colors: { palette: ["#385999"], byId: new Map([[2, "#b66629"]]) },
+  }, () => "category");
+  const points = series.layers.value[0].data.map(({ id, axis, value }) => ({ id, x: axis, y: value }));
+  const [frame] = projections(t, definition("bar", { scale: "categorical" }, points));
+  let settings = chartColorPresentation(series.colors.value);
+  const canvas = canvasRenderer(t, { chartColors: () => settings });
+  canvas.renderer.render(frame);
+  assert.deepEqual(canvas.fills, ["#385999", "#b66629"]);
+
+  settings = chartColorPresentation({ palette: ["#62509c"] });
+  canvas.renderer.refreshAppearance();
+  assert.deepEqual(canvas.fills, ["#62509c", "#62509c"]);
+});
 
 test("chart frames reuse the axis font until the bitmap resets its drawing state", t => {
   const [before, after] = projections(t, timeSeries(119), timeSeries(120));

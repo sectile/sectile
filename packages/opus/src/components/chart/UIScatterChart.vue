@@ -1,0 +1,41 @@
+<script setup lang="ts" generic="Datum extends object">
+import { ChartCartesian, ChartScatter, ChartXAxis, ChartYAxis } from "@sectile/vue/chart";
+import type { ChartAxisInputValue } from "@sectile/chart/contract";
+import { computed } from "vue";
+import { chartAxisValue, type ChartValueField } from "./cartesian-series";
+import { chartFieldValue, chartNumber, chartRowLabel, useChartRows, type ChartFieldAxis, type ChartRowsProps, type ChartTooltipSlots } from "./chart-data";
+import UIDataChartFrame from "./UIDataChartFrame.vue";
+
+const props = withDefaults(defineProps<ChartRowsProps<Datum> & {
+  x?: ChartFieldAxis<NoInfer<Datum>, ChartAxisInputValue | null | undefined>;
+  y?: ChartFieldAxis<NoInfer<Datum>, ChartAxisInputValue | null | undefined>;
+  size?: { field: ChartValueField<NoInfer<Datum>>; maximumRadius: number; domainMaximum?: number };
+  density?: boolean;
+}>(), { tooltip: true });
+defineSlots<ChartTooltipSlots>();
+
+const { rows, datumLabel } = useChartRows(props, row => {
+  const x = chartFieldValue(row, props.x?.field ?? "x");
+  const y = chartFieldValue(row, props.y?.field ?? "y");
+  const size = props.size ? row[props.size.field] : undefined;
+  if (chartAxisValue(x) && chartAxisValue(y) && (!props.size || (chartNumber(size) && size >= 0))) {
+    return { x, y, size: chartNumber(size) ? size : 0 };
+  }
+}, ({ x, y, size }) => props.size ? chartRowLabel(x, y, size) : chartRowLabel(x, y));
+const sizeOptions = computed(() => props.size && {
+  getValue: (row: (typeof rows.value)[number]) => row.size,
+  maximumRadius: props.size.maximumRadius,
+  domainMaximum: props.size.domainMaximum,
+});
+</script>
+
+<template>
+  <UIDataChartFrame :label :datum-label="datumLabel" :colors :animate :tooltip>
+    <ChartCartesian>
+      <ChartXAxis scale="linear" v-bind="x" field="x" id="x" />
+      <ChartYAxis scale="linear" v-bind="y" field="y" id="y" />
+      <ChartScatter id="points" :data="rows" x-axis="x" y-axis="y" :projection="density ? 'density' : 'raw'" :size="sizeOptions" />
+    </ChartCartesian>
+    <template v-if="$slots.tooltip" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
+  </UIDataChartFrame>
+</template>

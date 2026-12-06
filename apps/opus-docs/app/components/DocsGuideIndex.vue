@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { getIslandHash, serializeIslandProps, type NuxtIslandResponse } from "#app";
-import { computed, onScopeDispose, useTemplateRef } from "vue";
+import { computed, defineAsyncComponent, hydrateOnVisible, onScopeDispose, useTemplateRef } from "vue";
+import { chartGuideSlugs } from "~/data/chart-catalog";
 import { componentGuidePreviewFraming } from "~/data/guide-preview-framing";
+import { guidePreview } from "~/data/guide-previews";
 import DocsGuideCard from "./guide-index/DocsGuideCard.vue";
 import DocsGuideThumbnail from "./guide-index/DocsGuideThumbnail.vue";
 
-const ChartThumbnail = defineLazyHydrationComponent("visible", () => import("./catalog/sources/chart.vue"));
-const LineChartThumbnail = defineLazyHydrationComponent("visible", () => import("./catalog/sources/line-chart.vue"));
-const BarChartThumbnail = defineLazyHydrationComponent("visible", () => import("./catalog/sources/bar-chart.vue"));
+const chartThumbnails = new Map(["chart", ...chartGuideSlugs].map(slug => [slug, defineAsyncComponent({
+  loader: async () => (await guidePreview(slug).load()).default,
+  hydrate: hydrateOnVisible(),
+})]));
 const { section } = defineProps<{ section: "layouts" | "components" }>();
 const guides = useDocsGuides();
 const nuxt = useNuxtApp();
@@ -66,9 +69,7 @@ if (import.meta.hot) {
             <template #thumbnail>
               <DocsGuideThumbnail :framing="section === 'layouts' ? 'layout' : componentGuidePreviewFraming(item.slug)"
                 :data-guide-preview="item.slug" :fit="false">
-                <ChartThumbnail v-if="section === 'components' && item.slug === 'chart'" />
-                <LineChartThumbnail v-else-if="section === 'components' && item.slug === 'line-chart'" />
-                <BarChartThumbnail v-else-if="section === 'components' && item.slug === 'bar-chart'" />
+                <component v-if="section === 'components' && chartThumbnails.has(item.slug)" :is="chartThumbnails.get(item.slug)" />
                 <div v-else-if="thumbnails?.previews[item.slug]" class="docs-guide-thumbnail__body"
                   v-html="thumbnails.previews[item.slug]"></div>
               </DocsGuideThumbnail>

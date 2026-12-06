@@ -63,6 +63,20 @@ export const publicComponents = {
   ChartYAxis: { kind: "part", owner: "Chart", style: "local", features: ["overlay"] },
   ChartZoomControl: { kind: "part", owner: "Chart", style: "local", features: ["overlay"] },
   LineChart: { kind: "component", owner: "LineChart", style: "local", features: ["collection", "overlay"] },
+  BandChart: { kind: "component", owner: "BandChart", style: "local", features: ["collection", "overlay"] },
+  BoxPlotChart: { kind: "component", owner: "BoxPlotChart", style: "local", features: ["collection", "overlay"] },
+  CalendarHeatmap: { kind: "component", owner: "CalendarHeatmap", style: "local", features: ["collection", "overlay"] },
+  CandlestickChart: { kind: "component", owner: "CandlestickChart", style: "local", features: ["collection", "overlay"] },
+  ComboChart: { kind: "component", owner: "ComboChart", style: "local", features: ["collection", "overlay"] },
+  HeatmapChart: { kind: "component", owner: "HeatmapChart", style: "local", features: ["collection", "overlay"] },
+  HierarchyChart: { kind: "component", owner: "HierarchyChart", style: "local", features: ["collection", "overlay"] },
+  HistogramChart: { kind: "component", owner: "HistogramChart", style: "local", features: ["collection", "overlay"] },
+  IntervalChart: { kind: "component", owner: "IntervalChart", style: "local", features: ["collection", "overlay"] },
+  PieChart: { kind: "component", owner: "PieChart", style: "local", features: ["collection", "overlay"] },
+  RadarChart: { kind: "component", owner: "RadarChart", style: "local", features: ["collection", "overlay"] },
+  SankeyChart: { kind: "component", owner: "SankeyChart", style: "local", features: ["collection", "overlay"] },
+  ScatterChart: { kind: "component", owner: "ScatterChart", style: "local", features: ["collection", "overlay"] },
+  WaterfallChart: { kind: "component", owner: "WaterfallChart", style: "local", features: ["collection", "overlay"] },
   Checkbox: { kind: "component", owner: "Checkbox", style: "local", features: ["form"] },
   CheckboxGroup: { kind: "component", owner: "CheckboxGroup", style: "local", features: ["form"] },
   CheckboxTree: { kind: "component", owner: "CheckboxTree", style: "local", features: ["collection", "form", "presence"] },
@@ -363,6 +377,7 @@ export const composableNames = [
 
 export const utilityNames = [
   "actionFeature",
+  "createChartData",
   "createChartFlowController",
   "createChartHierarchyController",
   "createChartRadarController",
@@ -410,6 +425,7 @@ export const publicFactories = {
 
 export const autoImportedUtilityNames = [
   "createChartComponents",
+  "createChartData",
   "createDataGridComponents",
   "createDataTableComponents",
   "createDataTreeGridComponents",

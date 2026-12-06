@@ -1,7 +1,7 @@
 import { readdir, readFile, stat } from "node:fs/promises";
 import { catalog } from "../apps/docs/app/data/catalog.ts";
 import { arrangeCatalogExamples } from "../apps/docs/app/data/catalog-example-sections.ts";
-import { catalogExampleSourcePath, catalogGuides } from "../apps/docs/app/data/catalog-guides.ts";
+import { catalogExampleSourcePath, catalogGuides, catalogPrimaryPreview } from "../apps/docs/app/data/catalog-guides.ts";
 import { catalogNavigation, relatedComponents } from "../apps/docs/app/data/catalog-navigation.ts";
 import { componentNavigation, docsPagePaths, docsSection, docsSections, docsTopicNavigation, docsTopicPages, layoutNavigation } from "../apps/docs/app/data/docs-navigation.ts";
 import { componentGuidePreviewFraming } from "../apps/docs/app/data/guide-preview-framing.ts";
@@ -63,14 +63,16 @@ for (const [slug, related] of Object.entries(relatedComponents)) {
 
 const exampleDirectory = new URL("../apps/docs/app/components/catalog/examples/", import.meta.url);
 const exampleFiles = new Set((await readdir(exampleDirectory)).filter(file => file.endsWith(".vue")).map(file => file.slice(0, -4)));
-const exampleIDs = new Set(Object.values(catalogGuides).flatMap(guide => guide.examples?.map(example => example.id) ?? []));
+const exampleIDs = new Set(Object.values(catalogGuides).flatMap(guide => [
+  ...(guide.primaryExample ? [guide.primaryExample] : []), ...(guide.examples?.map(example => example.id) ?? []),
+]));
 for (const id of exampleFiles) if (!exampleIDs.has(id)) failures.push(`Unlisted example file ${id}.vue`);
 for (const id of exampleIDs) if (!exampleFiles.has(id)) failures.push(`Missing example file ${id}.vue`);
 
 const sourceExamples = new Map<string, string>();
 for (const { slug } of catalog) {
   const guide = catalogGuides[slug];
-  const basic = { id: "basic-example", sourceFile: guide?.sourceFile, preview: `${slug}.vue` };
+  const basic = { id: "basic-example", sourceFile: guide?.sourceFile, preview: catalogPrimaryPreview(slug, guide) };
   const detailed = (guide?.examples ?? []).map(example => ({ ...example, preview: `examples/${example.id}.vue` }));
   for (const { id, preview, sourceFile } of [basic, ...detailed]) {
     const source = catalogExampleSourcePath(preview, sourceFile);
@@ -292,10 +294,6 @@ function checkInitialVisualStates(path: string, html: string, samples: string[],
     || !samples[3]?.includes("pg-focus-visible") || !samples[3]?.includes('data-highlighted=""'))) {
     failures.push(`${path} omits the styled Menu item states from its initial HTML`);
   }
-  if (path === "/components/chart" && (states.join(" ") !== "default focus" || !samples[1]?.includes("pg-focus-visible")
-    || samples.some(markup => !/<svg\b[^>]*\bdata-example-chart-drawing\b/.test(markup) || !/<polyline\b[^>]*\spoints="[\d., ]+"/.test(markup)))) {
-    failures.push(`${path} omits the drawn Chart samples from its initial HTML`);
-  }
 }
 
 async function checkVisualStatePayload(path: string) {
@@ -359,7 +357,7 @@ async function check(slug: string) {
 
     const guide = catalogGuides[slug];
     const exampleSections = arrangeCatalogExamples(guide?.examples ?? [], guide?.sections);
-    const sectionOrder = exampleSections.some(section => section.compactOutline)
+    const sectionOrder = guide?.sections?.some(section => section.heading)
       ? ["usage", ...exampleSections.map(section => section.id), "parts", "api"]
       : mainSectionOrder;
     const sections = headings.filter(heading => heading.level === 2).map(heading => heading.id);
@@ -411,8 +409,6 @@ async function check(slug: string) {
       const source = code?.replace(/<[^>]*>/g, "").replace(/&(?:#x3c|#60|lt);/gi, "<");
       if (!source || !/<template\b/.test(source)) {
         failures.push(`${path} first example has no complete Vue source`);
-      } else if (slug === "chart" && source.includes("data-example-line-chart")) {
-        failures.push(`${path} first example source includes its preview data attribute`);
       } else {
         checkedInitialExamples++;
       }

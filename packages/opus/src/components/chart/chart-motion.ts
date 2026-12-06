@@ -51,7 +51,7 @@ function mix(from: number, to: number, progress: number) {
   return from + (to - from) * progress;
 }
 
-function paintDatumID(frame: ChartPaintFrame, batch: ChartPaintBatch, index: number) {
+export function paintDatumID(frame: ChartPaintFrame, batch: ChartPaintBatch, index: number) {
   return frame.identities[batch.identityIndices[index]] ?? batch.retainedIDs?.get(index);
 }
 
@@ -185,6 +185,36 @@ function batchGeometry(batch: ChartProjectionBatch) {
   }
 }
 
+function blendGeometry(from: Float32Array, to: Float32Array) {
+  const output = new Float32Array(to.length);
+  return (progress: number) => {
+    for (let index = 0; index < to.length; index++) output[index] = mix(from[index], to[index], progress);
+    return output;
+  };
+}
+
+function sameIndices(before: Uint32Array, after: Uint32Array) {
+  return before.length === after.length && after.every((value, index) => value === before[index]);
+}
+
+function compoundMarkTween(previous: ChartPaintFrame, before: ChartPaintBatch | undefined, next: ChartProjection, after: ChartProjectionBatch) {
+  if (!before || before.identityIndices.length !== after.identityIndices.length
+    || !after.identityIndices.every((id, index) => next.identities[id] === paintDatumID(previous, before, index))) return;
+  if (after.type === "polygon" && before.type === "polygon" && before.positions.length === after.positions.length
+    && sameIndices(before.triangles, after.triangles)) {
+    const positions = blendGeometry(before.positions, after.positions);
+    return (progress: number) => ({ ...after, positions: positions(progress) });
+  }
+  if (after.type === "polyline" && after.hit === "radial" && after.draw && before.type === "polyline" && before.hit === "radial" && before.draw
+    && before.positions.length === after.positions.length && before.draw.segments.length === after.draw.segments.length
+    && sameIndices(before.draw.endpoints, after.draw.endpoints) && sameIndices(before.offsets, after.offsets)) {
+    const positions = blendGeometry(before.positions, after.positions);
+    const segments = blendGeometry(before.draw.segments, after.draw.segments);
+    const draw = after.draw;
+    return (progress: number) => ({ ...after, positions: positions(progress), draw: { ...draw, segments: segments(progress) } });
+  }
+}
+
 function categoryTravel(previous?: ChartPaintAxis, next?: ChartAxisLayout, carryScroll = false) {
   if (!previous || !next) return 0;
   const from = previous.axis.domain;
@@ -277,9 +307,7 @@ function retainLineEdges(
 export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProjection, navigating = false,
   scrollingAxis?: ChartAxisLayout["axis"]["id"]) {
   if (!sameChartViewport(previous, next) || previous.coordinate !== next.coordinate) return;
-  // Keep compound marks together when their packed topology changes.
-  if ([previous, next].some(frame => frame.batches.some(batch => batch.type === "polygon"
-    || (batch.type === "polyline" && batch.draw)))) return;
+  if ([previous, next].some(frame => frame.batches.some(batch => batch.type === "polyline" && batch.draw && batch.hit !== "radial"))) return;
 
   const oldAxes = new Map(previous.layout?.axes.map(axis => [axis.axis.id, axis]));
   // A distant reset has no shared window to slide through.
@@ -302,14 +330,27 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
   });
   const previousLayerIndices = new Map(previous.layerRevisions?.map(({ layerID }, index) => [layerID, index]));
   const previousBatches = new Map(previous.batches.map(batch => [`${batch.layerIndex}:${batch.part ?? 0}`, batch]));
-  let hasAnimatedMarks = false;
+  const fromBatch = (batch: ChartProjectionBatch) => {
+    const layerID = next.layerRevisions?.[batch.layerIndex]?.layerID;
+    const previousLayer = layerID === undefined ? batch.layerIndex : previousLayerIndices.get(layerID);
+    return previousBatches.get(`${previousLayer}:${batch.part ?? 0}`);
+  };
+  const compound = new Map<ChartProjectionBatch, NonNullable<ReturnType<typeof compoundMarkTween>>>();
+  for (const batch of next.batches) {
+    if (batch.type !== "polygon" && !(batch.type === "polyline" && batch.draw)) continue;
+    // Keep the marks together when the renderer changes the packed topology.
+    const tween = compoundMarkTween(previous, fromBatch(batch), next, batch);
+    if (!tween) return;
+    compound.set(batch, tween);
+  }
+  let hasAnimatedMarks = compound.size > 0;
   const plans = next.batches.map(batch => {
+    const tween = compound.get(batch);
+    if (tween) return tween;
     const geometry = batchGeometry(batch);
     if (!geometry) return () => batch;
 
-    const layerID = next.layerRevisions?.[batch.layerIndex]?.layerID;
-    const previousLayer = layerID === undefined ? batch.layerIndex : previousLayerIndices.get(layerID);
-    const previousBatch = previousBatches.get(`${previousLayer}:${batch.part ?? 0}`);
+    const previousBatch = fromBatch(batch);
     const previousGeometry = previousBatch?.type === batch.type ? batchGeometry(previousBatch) : undefined;
     const oldPositions = new Map<DatumID, { values: Float32Array; offset: number }>();
     if (previousBatch && previousGeometry) {

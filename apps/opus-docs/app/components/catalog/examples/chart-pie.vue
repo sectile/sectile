@@ -1,17 +1,15 @@
 <script setup lang="ts">
-const rows = [
-  { id: "기획", value: 30, label: "기획" },
-  { id: "디자인", value: 45, label: "디자인" },
-  { id: "개발", value: 25, label: "개발" },
-];
+import { createChartData } from "@connextable/ui";
+
+const chart = createChartData("pie", {
+  data: [
+    { id: "기획", value: 30, label: "기획" },
+    { id: "디자인", value: 45, label: "디자인" },
+    { id: "개발", value: 25, label: "개발" },
+  ],
+});
 </script>
 
 <template>
-  <UIChart :dom="{ accessibilityLabel: '분야별 작업 비중' }">
-    <UIChartRadial>
-      <UIChartPie id="tasks" :data="rows" value-field="value" label-field="label" label="작업" />
-    </UIChartRadial>
-    <UIChartLegend :items="rows.map(({ label, value }) => ({ label, value: `${value}%` }))" />
-    <UIChartPlot><UIChartRenderer /></UIChartPlot>
-  </UIChart>
+  <UIPieChart v-bind="chart" label="분야별 작업 비중" />
 </template>

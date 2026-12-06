@@ -1,11 +1,37 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createChartController } from "@sectile/chart/controller";
+import { createChartRadarController } from "@sectile/chart/radar";
 import { effectScope, shallowRef } from "vue";
 import { useOverlayLayoutMotion } from "../dist/components/catalog/overlay-layout-motion.js";
 import { createSharedChartTooltip, placeChartTooltipHorizontally, resolveChartTooltip, useChartTooltipHoverKey } from "../dist/components/chart/chart-tooltip.js";
 
 const bounds = { start: 8, end: 392, gap: 8 };
+
+test("radar tooltip exposes the spoke and series as well as the observation value", t => {
+  const radar = createChartRadarController({
+    domain: { kind: "numeric", minimum: 0, maximum: 100 },
+    spokes: [{ id: "speed", label: "Speed" }, { id: "quality", label: "Quality" }, { id: "stability", label: "Stability" }],
+    series: [{ id: "current", label: "Current", values: [
+      { id: "speed-value", spokeID: "speed", value: 82 },
+      { id: "quality-value", spokeID: "quality", value: 65 },
+      { id: "stability-value", spokeID: "stability", value: 77 },
+    ] }],
+  });
+  const { controller } = radar;
+  t.after(() => controller.dispose());
+  const result = controller.project({ viewport: { width: 400, height: 260 } });
+  assert.ok(result.ok);
+  const scope = { controller, projection: result.value, definition: controller.getDefinition() };
+  const { datum } = resolveChartTooltip(scope, "speed-value", () => "Current, Speed, 82", id => {
+    const value = radar.getDatum(id);
+    return { title: value.spokeLabel, series: value.seriesLabel, value: value.value };
+  });
+  assert.equal(datum.title, "Speed");
+  assert.equal(datum.series, "Current");
+  assert.equal(datum.value, 82);
+  assert.equal(datum.description, "82");
+});
 
 test("stacked tooltips show the signed contribution instead of the projected stack endpoint", t => {
   const controller = createChartController({ definition: {

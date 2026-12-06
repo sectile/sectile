@@ -1,0 +1,44 @@
+<script setup lang="ts" generic="Datum extends object">
+import type { ChartTemporalValue } from "@sectile/chart/contract";
+import { ChartCartesian, ChartInterval, ChartXAxis, ChartYAxis } from "@sectile/vue/chart";
+import { computed } from "vue";
+import type { ChartAxisOptions, ChartCategoryField, FieldOf } from "./cartesian-series";
+import { chartCategory, chartFieldValue, chartRowLabel, chartTime, useChartRows, type ChartRowsProps, type ChartTooltipSlots } from "./chart-data";
+import type { ChartGrid } from "./chart-renderer";
+import UIDataChartFrame from "./UIDataChartFrame.vue";
+
+const props = withDefaults(defineProps<ChartRowsProps<Datum> & {
+  lane?: ChartCategoryField<NoInfer<Datum>>;
+  start?: FieldOf<NoInfer<Datum>, ChartTemporalValue>;
+  end?: FieldOf<NoInfer<Datum>, ChartTemporalValue>;
+  timeAxis?: ChartAxisOptions;
+  laneAxis?: ChartAxisOptions;
+  grid?: ChartGrid;
+}>(), { tooltip: true });
+defineSlots<ChartTooltipSlots>();
+
+const { rows, datumLabel } = useChartRows(props, row => {
+  const lane = chartFieldValue(row, props.lane ?? "lane");
+  const start = chartTime(chartFieldValue(row, props.start ?? "start"));
+  const end = chartTime(chartFieldValue(row, props.end ?? "end"));
+  if (chartCategory(lane) && start !== undefined && end !== undefined && end >= start) return { lane, start, end };
+}, ({ lane, start, end }) => chartRowLabel(lane, new Date(start), new Date(end)));
+const domain = computed(() => ({ kind: "categorical" as const, values: [...new Set(rows.value.map(row => row.lane))].reverse() }));
+const laneTicks = computed(() => {
+  const configured = props.laneAxis?.domain;
+  const lanes = typeof configured === "object" && configured.kind === "categorical" ? configured.values : domain.value.values;
+  return Math.max(1, lanes.length);
+});
+</script>
+
+<template>
+  <UIDataChartFrame :label :datum-label="datumLabel" :colors :animate :tooltip :grid kind="interval">
+    <ChartCartesian>
+      <ChartXAxis v-bind="timeAxis" id="time" scale="temporal" />
+      <ChartYAxis :domain :ticks="laneTicks" v-bind="laneAxis" id="lane" scale="categorical" />
+      <ChartInterval id="intervals" :data="rows" x-axis="time" y-axis="lane"
+        :get-start="row => row.start" :get-end="row => row.end" :get-lane="row => row.lane" />
+    </ChartCartesian>
+    <template v-if="$slots.tooltip" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
+  </UIDataChartFrame>
+</template>

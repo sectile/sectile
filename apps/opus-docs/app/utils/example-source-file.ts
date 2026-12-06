@@ -8,6 +8,7 @@ export interface ExamplePresentation {
   description?: string;
   source?: ExampleSource;
   wide?: boolean;
+  timeline?: readonly string[];
 }
 
 export interface ExampleSourceFile extends Readonly<PlaygroundCodeHighlight> {

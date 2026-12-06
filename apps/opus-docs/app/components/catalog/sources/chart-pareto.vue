@@ -14,39 +14,22 @@ let cumulative = 0;
 
 export const trend = incidents.map(row => {
   cumulative += row.count;
-  return { ...row, id: `trend-${row.reason}`, percent: 100 * cumulative / total };
+  return { ...row, id: row.reason, percent: 100 * cumulative / total };
 });
 
 export const number = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 1 });
 </script>
 
 <script setup lang="ts">
-const counts = incidents.map(row => ({ ...row, id: `count-${row.reason}` }));
-
-const labels = new Map([
-  ...counts.map(row => [row.id, `${row.reason} ${number.format(row.count)}건`] as const),
-  ...trend.map(row => [row.id, `${row.reason} 누적 비중 ${number.format(row.percent)}%`] as const),
-]);
-
-const dom = {
-  accessibilityLabel: "원인별 장애 건수와 누적 비중",
-  getAccessibleDatumLabel: (id: string | number) => labels.get(String(id)) ?? String(id),
-};
+const series = [
+  { field: "count", kind: "bar", label: "장애 건수" },
+  { field: "percent", kind: "line", label: "누적 비중", axis: "secondary" },
+] as const;
 </script>
 
 <template>
-  <UIChart tooltip="shared" :dom="dom" :format-tick="(value, axis) => axis.id === 'percent' ? `${value}%` : undefined">
-    <template #default>
-      <UIChartLegend :items="[{ label: '장애 건수' }, { label: '누적 비중' }]" />
-      <UIChartCartesian>
-        <UIChartXAxis id="reason" scale="categorical" field="reason" :ticks="incidents.length" />
-        <UIChartYAxis id="count" scale="linear" field="count" :ticks="5" label="장애" unit="건" />
-        <UIChartYAxis id="percent" scale="linear" field="percent" :ticks="5" side="right" label="누적 비중" unit="%"
-          :domain="{ kind: 'numeric', minimum: 0, maximum: 100 }" />
-        <UIChartBar id="incidents" :data="counts" label="장애 건수" x-axis="reason" y-axis="count" />
-        <UIChartLine id="cumulative" :data="trend" label="누적 비중" x-axis="reason" y-axis="percent" />
-      </UIChartCartesian>
-      <UIChartPlot><UIChartRenderer /></UIChartPlot>
-    </template>
-  </UIChart>
+  <UIComboChart label="원인별 장애 건수와 누적 비중" :data="trend" :series :x="{ field: 'reason', ticks: trend.length }"
+    :y="{ label: '장애', unit: '건', ticks: 5 }"
+    :secondary-y="{ label: '누적 비중', unit: '%', ticks: 5, domain: { kind: 'numeric', minimum: 0, maximum: 100 } }"
+    :format-tick="(value, axis) => axis.id === 'secondary' ? `${value}%` : undefined" />
 </template>

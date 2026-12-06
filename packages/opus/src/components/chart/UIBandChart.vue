@@ -1,0 +1,35 @@
+<script setup lang="ts" generic="Datum extends object">
+import type { ChartAxisInputValue } from "@sectile/chart/contract";
+import { ChartBand, ChartCartesian, ChartXAxis, ChartYAxis } from "@sectile/vue/chart";
+import { chartAxisValue, type ChartValueField } from "./cartesian-series";
+import { chartFieldValue, chartNumber, chartRowLabel, useChartRows, type ChartAxisSettings, type ChartFieldAxis, type ChartRowsProps, type ChartTooltipSlots } from "./chart-data";
+import UIDataChartFrame from "./UIDataChartFrame.vue";
+
+const props = withDefaults(defineProps<ChartRowsProps<Datum> & {
+  x?: ChartFieldAxis<NoInfer<Datum>, ChartAxisInputValue>;
+  y?: ChartAxisSettings;
+  lower?: ChartValueField<NoInfer<Datum>>;
+  upper?: ChartValueField<NoInfer<Datum>>;
+}>(), { tooltip: true });
+defineSlots<ChartTooltipSlots>();
+
+const { rows, datumLabel } = useChartRows(props, row => {
+  const x = chartFieldValue(row, props.x?.field ?? "x");
+  const lower = chartFieldValue(row, props.lower ?? "lower");
+  const upper = chartFieldValue(row, props.upper ?? "upper");
+  if (!chartAxisValue(x)) return;
+  if (chartNumber(lower) && chartNumber(upper) && lower <= upper) return { x, lower, upper };
+  return { x, lower: null, upper: null };
+}, ({ x, lower, upper }) => lower === null || upper === null ? chartRowLabel(x) : chartRowLabel(x, lower, upper));
+</script>
+
+<template>
+  <UIDataChartFrame :label :datum-label="datumLabel" :colors :animate :tooltip kind="band">
+    <ChartCartesian>
+      <ChartXAxis scale="linear" v-bind="x" id="x" field="x" />
+      <ChartYAxis scale="linear" v-bind="y" id="y" />
+      <ChartBand id="range" :data="rows" x-axis="x" y-axis="y" :get-lower="row => row.lower" :get-upper="row => row.upper" :label="y?.label" />
+    </ChartCartesian>
+    <template v-if="$slots.tooltip" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
+  </UIDataChartFrame>
+</template>
