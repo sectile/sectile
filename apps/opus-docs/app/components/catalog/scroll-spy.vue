@@ -17,14 +17,16 @@ const sections = computed(() => chapters.flatMap(chapter => {
 <template>
   <UIScrollSpy :root="viewport" :sections="sections" v-slot="{ activeId, scrollToSection }">
     <div class="review-guide">
-      <nav class="example-actions" aria-label="변경 절차 목차">
+      <nav class="review-guide__outline" aria-label="변경 절차 목차">
+        <span>이 문서에서</span>
         <UIButton v-for="chapter in chapters" :key="chapter.id" size="sm"
-          :variant="activeId === chapter.id ? 'soft' : 'ghost'" :aria-current="activeId === chapter.id ? 'location' : undefined"
+          :variant="(activeId ?? chapters[0]?.id) === chapter.id ? 'soft' : 'ghost'"
+          :aria-current="(activeId ?? chapters[0]?.id) === chapter.id ? 'location' : undefined"
           @click="scrollToSection(chapter.id, { focus: true })">{{ chapter.title }}</UIButton>
       </nav>
       <div ref="viewport" class="review-guide__content" role="region" aria-label="변경 절차" tabindex="0">
         <section v-for="chapter in chapters" :key="chapter.id">
-          <strong ref="heading" :data-chapter="chapter.id" tabindex="-1">{{ chapter.title }}</strong>
+          <h4 ref="heading" :data-chapter="chapter.id" tabindex="-1">{{ chapter.title }}</h4>
           <p>{{ chapter.text }}</p>
         </section>
       </div>
@@ -33,17 +35,44 @@ const sections = computed(() => chapters.flatMap(chapter => {
 </template>
 
 <style scoped>
-.review-guide { inline-size: min(100%, 30rem); }
-.review-guide__content { block-size: 12rem; overflow: auto; scroll-padding-top: 1rem; }
-.review-guide__content section { min-block-size: 9rem; padding: var(--ui-space-md); }
-</style>
-
-<style scoped>
-.example-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--ui-space-sm);
+.review-guide {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  inline-size: min(100%, 30rem);
+  overflow: clip;
+  border: var(--ui-frame-border-width) solid var(--ui-color-divider);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-color-surface);
 }
+
+.review-guide__outline {
+  display: grid;
+  align-content: start;
+  gap: var(--ui-space-2xs);
+  padding: var(--ui-space-sm);
+  border-inline-end: var(--ui-frame-border-width) solid var(--ui-color-divider);
+}
+
+.review-guide__outline > span {
+  margin-block-end: var(--ui-space-xs);
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-font-size-body-sm);
+}
+
+.review-guide__outline > * { min-inline-size: 0; }
+
+.review-guide__content {
+  block-size: 12rem;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+
+.review-guide__content section {
+  min-block-size: 7.5rem;
+  padding: var(--ui-space-sm);
+  border-block-end: var(--ui-frame-border-width) solid var(--ui-color-divider);
+}
+.review-guide__content h4,
+.review-guide__content p { margin: 0; }
+.review-guide__content p { margin-block-start: var(--ui-space-xs); }
 </style>

@@ -1,16 +1,19 @@
 <script setup lang="ts">
-import { FileUp, Pencil } from "@lucide/vue";
+import { CircleAlert, FileUp, Pencil } from "@lucide/vue";
 import FileUploadExample from "../catalog/file-upload.vue";
+import { sampleFile } from "../catalog/sources/file-input.vue";
 import GuidePreviewExamples from "./GuidePreviewExamples.vue";
 
 defineProps<{ slug: string }>();
 
 const priceThumbs = ["최소 가격", "최대 가격"];
 const ratingThumbs = ["최소 평점", "최대 평점"];
+const fittedPreviews = new Set(["pin-input", "number-field", "spin-button", "quantity-field", "multi-thumb-slider"]);
 </script>
 
 <template>
-  <GuidePreviewExamples>
+  <GuidePreviewExamples :fit="fittedPreviews.has(slug)"
+    :class="{ 'guide-spin-preview': slug === 'spin-button', 'guide-attachments-preview': slug === 'file-input' }">
     <template v-if="slug === 'input'">
       <div class="guide-preview-example">
         <span class="guide-preview-label">프로젝트 이름</span>
@@ -29,14 +32,14 @@ const ratingThumbs = ["최소 평점", "최대 평점"];
     <template v-else-if="slug === 'editable'">
       <div class="guide-preview-example">
         <span class="guide-preview-label">문서 제목</span>
-        <div class="guide-preview-row guide-editable-row">
+        <div class="guide-preview-row guide-preview-panel guide-editable-row">
           <UIEditable label="문서 제목" model-value="11월 정산 배포" />
           <Pencil aria-hidden="true" />
         </div>
       </div>
       <div class="guide-preview-example">
         <span class="guide-preview-label">메모</span>
-        <div class="guide-preview-row guide-editable-row">
+        <div class="guide-preview-row guide-preview-panel guide-editable-row">
           <UIEditable label="메모" placeholder="메모를 입력하세요" />
           <Pencil aria-hidden="true" />
         </div>
@@ -73,13 +76,15 @@ const ratingThumbs = ["최소 평점", "최대 평점"];
       </div>
     </template>
     <template v-else-if="slug === 'spin-button'">
-      <div class="guide-preview-example">
+      <div class="guide-preview-example guide-spin-example">
         <span class="guide-preview-label">주문 수량</span>
         <UISpinButton size="sm" label="주문 수량" model-value="5" min="0" max="100" step="1" unit="개" layout="stepper" />
       </div>
-      <div class="guide-preview-example">
+      <div class="guide-preview-example guide-spin-example">
         <span class="guide-preview-label">최소 재고</span>
-        <UISpinButton size="sm" label="최소 재고" model-value="20" min="0" max="100" step="5" unit="개" layout="field" />
+        <div class="guide-spin-field">
+          <UISpinButton size="sm" label="최소 재고" model-value="20" min="0" max="100" step="5" unit="개" layout="field" />
+        </div>
       </div>
     </template>
     <template v-else-if="slug === 'quantity-field'">
@@ -114,6 +119,14 @@ const ratingThumbs = ["최소 평점", "최대 평점"];
           :model-value="['3', '5']" min="1" max="5" step="1" :format-value="value => `${value}점`" />
       </div>
     </template>
+    <template v-else-if="slug === 'file-input'">
+      <UIFileInput label="첨부 파일 선택" size="sm" />
+      <UIFileInput label="선택한 첨부 파일" size="sm" :model-value="[sampleFile]" />
+      <div class="guide-preview-example guide-file-input-invalid">
+        <UIFileInput label="용량 제한이 있는 첨부 파일" size="sm" picker-label="파일 다시 선택" :max-file-size="1024" />
+        <small><CircleAlert aria-hidden="true" /> 파일 하나가 허용 용량을 초과했습니다.</small>
+      </div>
+    </template>
     <template v-else-if="slug === 'file-upload'">
       <div class="guide-upload">
         <FileUp aria-hidden="true" />
@@ -121,7 +134,7 @@ const ratingThumbs = ["최소 평점", "최대 평점"];
         <FileUploadExample />
       </div>
     </template>
-    <UIForm v-else-if="slug === 'form'" class="guide-form">
+    <UIForm v-else-if="slug === 'form'">
       <UIFormField name="title" label="문서 제목" required><UIInput size="sm" model-value="12월 정산" /></UIFormField>
       <UIFormField name="reviewer" label="검토 담당자"><UIInput size="sm" model-value="김민지" /></UIFormField>
       <div class="guide-preview-row guide-form__actions">
@@ -135,17 +148,37 @@ const ratingThumbs = ["최소 평점", "최대 평점"];
 <style scoped>
 .guide-input-error { color: var(--ui-color-danger); }
 
-.guide-editable-row {
+.guide-spin-preview { --guide-preview-inline-size: 14rem; }
+.guide-attachments-preview { --guide-preview-inline-size: 22rem; }
+.guide-spin-example { justify-items: start; }
+.guide-spin-field { inline-size: min(100%, 14rem); }
+
+.guide-file-input-invalid {
+  inline-size: min(100%, 22rem);
+}
+
+.guide-file-input-invalid small {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ui-space-xs);
   padding: var(--ui-space-xs) var(--ui-space-sm);
-  border: var(--ui-frame-border-width) solid var(--ui-color-divider);
   border-radius: var(--ui-radius-md);
-  background: var(--ui-color-surface);
+  background: color-mix(in srgb, var(--ui-color-danger) 8%, var(--ui-color-surface));
+  color: var(--ui-color-danger);
+  font-size: var(--ui-font-size-metadata);
+}
+
+.guide-file-input-invalid svg {
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
 }
 
 .guide-editable-row svg { inline-size: 1rem; block-size: 1rem; color: var(--ui-color-text-muted); }
 
 .guide-upload {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: var(--ui-space-sm);
   padding: var(--ui-space-md);
@@ -156,6 +189,5 @@ const ratingThumbs = ["최소 평점", "최대 평점"];
 
 .guide-upload > svg { color: var(--ui-color-accent); }
 
-.guide-form.ui-form { row-gap: var(--ui-space-sm); }
 .guide-form__actions { --guide-preview-row-align: flex-end; }
 </style>

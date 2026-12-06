@@ -3,5 +3,15 @@ const source = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABACAIAAABqVu
 </script>
 
 <template>
-  <UIImage :src="source" alt="호수 위로 해가 뜨는 풍경" style="inline-size: 12rem" />
+  <div class="image-example">
+    <UIImage :src="source" alt="호수 위로 해가 뜨는 풍경" />
+  </div>
 </template>
+
+<style scoped>
+.image-example {
+  display: grid;
+  justify-items: center;
+  inline-size: min(100%, 12rem);
+}
+</style>

@@ -5,7 +5,7 @@ import DocsGuideThumbnailContent from "./guide-index/DocsGuideThumbnailContent.v
 
 const { section, initial } = defineProps<{ section: "layouts" | "components"; initial?: boolean }>();
 const navigation = section === "layouts" ? layoutNavigation : componentNavigation;
-const slugs = navigation.flatMap(group => group.slugs);
+const slugs = navigation.flatMap(group => group.slugs).filter(slug => slug !== "chart");
 const previews = (initial ? slugs.slice(0, 4) : slugs).map(slug => ({ slug, preview: guidePreview(slug) }));
 </script>
 

@@ -4,6 +4,7 @@ import { arrangeCatalogExamples } from "../apps/docs/app/data/catalog-example-se
 import { catalogExampleSourcePath, catalogGuides } from "../apps/docs/app/data/catalog-guides.ts";
 import { catalogNavigation, relatedComponents } from "../apps/docs/app/data/catalog-navigation.ts";
 import { componentNavigation, docsPagePaths, docsSection, docsSections, docsTopicNavigation, docsTopicPages, layoutNavigation } from "../apps/docs/app/data/docs-navigation.ts";
+import { componentGuidePreviewFraming } from "../apps/docs/app/data/guide-preview-framing.ts";
 import { layoutExamples } from "../apps/docs/app/data/layout-examples.ts";
 import { bunnyExcerpt, flowering } from "../apps/docs/app/data/lightbox-media.ts";
 import { apiGroups, publicApiManifestFile, publicApiPath, publicApiSlug, type PublicApiDetail, type PublicApiItem, type PublicApiManifest } from "../apps/docs/app/data/public-api.ts";
@@ -87,6 +88,7 @@ let checkedGuidePreviews = 0;
 let checkedDetailedExamples = 0;
 let checkedDeclaredMembers = 0;
 const componentOrder = componentNavigation.flatMap(group => [...group.slugs]);
+const componentBatchOrder = componentOrder.filter(slug => componentGuidePreviewFraming(slug) !== "chart");
 const layoutOrder = layoutNavigation.flatMap(group => [...group.slugs]);
 
 function hasDescriptionText(html: string) {
@@ -140,6 +142,9 @@ function checkGuidePreviews(path: string, html: string, destinations: readonly s
     const scene = /class="docs-guide-thumbnail__scene"[^>]*>(?:\s|<!--[\s\S]*?-->)*(?:<[a-zA-Z]|[^<\s])/.test(preview);
     if (!scene || preview.includes("미리 보기를 불러오지 못했습니다.")) {
       failures.push(`${path} ${destination} preview is missing from the initial HTML`);
+    } else if (path === "/components" && destination === `${componentPath}chart`
+      && !/<canvas\b[^>]*\bdata-scope="chart"[^>]*>/.test(preview)) {
+      failures.push(`${path} ${destination} preview has no Chart canvas in the initial HTML`);
     } else {
       checkedGuidePreviews++;
     }
@@ -170,7 +175,7 @@ async function checkGuideIndexThumbnails() {
     const { html } = JSON.parse(await readFile(new URL(file, directory), "utf8")) as { html: string };
     return [...html.matchAll(/data-guide-thumbnail="([^"]+)"/g)].map(([, slug]) => slug).join(" ");
   }));
-  for (const expected of [componentOrder, layoutOrder]) {
+  for (const expected of [componentBatchOrder, layoutOrder]) {
     if (!batches.includes(expected.join(" "))) failures.push(`Guide index thumbnail batch omits previews for ${expected[0]}`);
   }
 }
@@ -516,7 +521,7 @@ async function checkIndexes() {
         failures.push(`${section.path} rendered cards differ from the guide index`);
       }
       checkGuidePreviews(path, html, expected.map(slug => `${componentPath}${slug}`));
-      await checkGuideIndexPayload(path, expected);
+      await checkGuideIndexPayload(path, section.id === "components" ? componentBatchOrder : layoutOrder);
     }
     if (section.id === "showcase") checkGuidePreviews(path, html, showcaseApps.map(app => `/showcase/${app.id}`));
     if (section.id === "api") {

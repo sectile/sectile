@@ -5,10 +5,18 @@ defineProps<{ slug: string }>();
 
 const date = (day: number) => ({ year: 2026, month: 12, day });
 const time = (hour: number, minute = 0) => ({ hour, minute, second: 0, millisecond: 0 });
+
+const previewWidths: Readonly<Record<string, string>> = {
+  "date-field": "15rem",
+  "date-range-field": "21rem",
+  "time-range-field": "17.5rem",
+  "date-time-field": "18.5rem",
+  "date-time-range-field": "18.5rem",
+};
 </script>
 
 <template>
-  <GuidePreviewExamples>
+  <GuidePreviewExamples :style="{ '--guide-preview-inline-size': previewWidths[slug] }">
     <template v-if="slug === 'date-field'">
       <div class="guide-preview-example">
         <span class="guide-preview-label">배포 날짜</span>
@@ -54,7 +62,7 @@ const time = (hour: number, minute = 0) => ({ hour, minute, second: 0, milliseco
     <div v-else-if="slug === 'date-time-range-field'" class="guide-preview-example">
       <span class="guide-preview-label">자정을 넘기는 점검 일정</span>
       <UIDateTimeRangeField :model-value="{ start: { date: date(8), time: time(23, 30) }, end: { date: date(9), time: time(1) } }"
-        precision="minute" start-label="점검 시작" end-label="점검 종료" clearable />
+        input-layout="summary" summary-layout="stacked" precision="minute" start-label="점검 시작" end-label="점검 종료" picker clearable />
     </div>
   </GuidePreviewExamples>
 </template>

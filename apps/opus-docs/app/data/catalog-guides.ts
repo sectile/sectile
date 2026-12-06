@@ -444,7 +444,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     exampleLinks: {
       "as": "primitive-element-ref", "as-child": "primitive-as-child",
     },
-    description: "as로 렌더링할 HTML 요소를 지정합니다. title 같은 HTML 속성은 선택한 요소에 전달됩니다.",
+    description: '`as="a"`로 링크를 렌더링합니다. `href`는 실제 링크 요소에 전달됩니다.',
     api: { as: "렌더링할 HTML 요소 이름 또는 Vue 컴포넌트입니다.", "as-child": "슬롯에 전달한 단일 자식에 루트의 속성을 적용합니다." },
   },
   anchor: {
@@ -1156,12 +1156,12 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: "file-input-dropzone", title: "클릭, 드롭 또는 붙여넣기로 파일 선택", description: "클릭, 드롭, 붙여넣기로 파일을 선택하고 드래그 중에는 놓을 영역을 강조합니다.", section: "picking" },
       { id: "file-input-custom-picker", title: "파일 선택 버튼 꾸미기", description: "#picker에 버튼을 하나 전달하고, 파일을 끌어올 때 안내 문구를 바꿉니다.", section: "picking" },
       { id: "file-input-events", framed: true, sourceFile: "file-input-events", title: "파일 입력의 이벤트 전이 따라가기", description: "파일 선택과 샘플 드래그를 실행하면 전이도에 각 이벤트의 발생 순서와 인자가 표시됩니다.", section: "picking" },
-      { id: "file-input-multiple", title: "파일 여러 개 선택과 제거", description: "다중 선택을 켜면 파일을 한 번에 추가할 수 있습니다. 선택한 파일은 개별로 제거하거나 한꺼번에 비울 수 있습니다.", section: "picking" },
+      { id: "file-input-multiple", title: "파일 여러 개 선택과 제거", description: "샘플 파일 두 개를 첨부해 두었습니다. 파일을 개별로 제거하거나 목록을 한꺼번에 비운 뒤 여러 파일을 다시 선택할 수 있습니다.", section: "picking" },
       { id: "file-input-preview", title: "이미지 미리 보기", description: "이미지를 선택하거나 붙여넣으면 파일 이름 옆에서 썸네일을 확인할 수 있습니다.", section: "picking" },
       { id: "file-input-clear", sourceFile: "file-input-clear", framed: true, title: "비운 뒤 같은 파일 다시 선택", description: "선택 목록에서 파일을 제거하면 같은 파일을 다시 선택할 수 있습니다.", section: "picking" },
       { id: "file-input-readonly", sourceFile: "file-input-readonly", framed: true, title: "읽기 전용 파일 목록", description: "readonly를 지정하면 현재 파일의 이름과 용량을 볼 수 있고, 파일을 추가하거나 제거할 수 없습니다.", section: "picking" },
       { id: "file-input-accept", sourceFile: "file-input-accept", framed: true, title: "허용 파일 형식 정하기", description: "accept에 허용할 형식을 지정합니다. 조건에 맞지 않는 파일을 선택하면 거절 사유를 표시합니다.", section: "restrictions" },
-      { id: "file-input-reject", sourceFile: "file-input-reject", framed: true, title: "파일 하나의 용량 제한하기", description: "파일 하나에 허용하는 최대 용량을 지정합니다. 제한을 넘는 파일은 선택할 수 없습니다.", section: "restrictions" },
+      { id: "file-input-reject", sourceFile: "file-input-reject", framed: true, title: "파일 하나의 용량 제한하기", description: "샘플 파일을 선택해 보세요. 600 B는 목록에 추가되고, 2 KB는 1 KB 제한을 넘어서 오류가 표시됩니다.", section: "restrictions" },
       { id: "file-input-count", sourceFile: "file-input-count", framed: true, title: "첨부 파일 개수 제한하기", description: "선택할 수 있는 최대 파일 수를 넘으면 파일 선택을 거절합니다.", section: "restrictions" },
       { id: "file-input-total", sourceFile: "file-input-total", framed: true, title: "첨부 파일 전체 용량 제한하기", description: "파일별 용량과 별도로 선택한 모든 파일의 총 용량을 제한할 수 있습니다.", section: "restrictions" },
       { id: "file-input-submit", framed: true, sourceFile: "file-input-submit", title: "선택한 파일 제출하기", description: "폼을 제출하면 해당 필드의 이름으로 선택한 File 값을 읽을 수 있습니다.", section: "form" },

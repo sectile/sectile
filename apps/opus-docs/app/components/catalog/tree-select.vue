@@ -1,12 +1,15 @@
-<script setup lang="ts">
-import { ref } from "vue";
-
-const nodes = [
+<script lang="ts">
+export const teams = [
   { id: "design", parentID: null, label: "디자인" },
   { id: "ui", parentID: "design", label: "제품 디자인" },
   { id: "brand", parentID: "design", label: "브랜드" },
 ];
+</script>
 
+<script setup lang="ts">
+import { ref } from "vue";
+
+const nodes = teams;
 const team = ref<readonly string[]>(["ui"]);
 </script>
 

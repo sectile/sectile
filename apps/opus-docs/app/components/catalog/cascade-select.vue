@@ -1,7 +1,5 @@
-<script setup lang="ts">
-import { ref } from "vue";
-
-const nodes = [
+<script lang="ts">
+export const regions = [
   { id: "아시아", parentID: null },
   { id: "대한민국", parentID: "아시아" },
   { id: "서울", parentID: "대한민국" },
@@ -12,6 +10,12 @@ const nodes = [
   { id: "프랑스", parentID: "유럽" },
   { id: "파리", parentID: "프랑스" },
 ];
+</script>
+
+<script setup lang="ts">
+import { ref } from "vue";
+
+const nodes = regions;
 const region = ref<string | null>("서울");
 const open = ref(false);
 </script>

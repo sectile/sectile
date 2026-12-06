@@ -1,3 +1,11 @@
 <template>
-  <UIPrimitive as="abbr" title="사용자 인터페이스">UI</UIPrimitive>
+  <UIPrimitive as="a" href="/installation" class="primitive-link">설치 가이드</UIPrimitive>
 </template>
+
+<style scoped>
+.primitive-link {
+  color: var(--ui-color-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+</style>

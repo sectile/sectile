@@ -5,6 +5,7 @@ import { componentGuidePreviewFraming } from "~/data/guide-preview-framing";
 import DocsGuideCard from "./guide-index/DocsGuideCard.vue";
 import DocsGuideThumbnail from "./guide-index/DocsGuideThumbnail.vue";
 
+const ChartThumbnail = defineLazyHydrationComponent("visible", () => import("./catalog/sources/chart.vue"));
 const { section } = defineProps<{ section: "layouts" | "components" }>();
 const guides = useDocsGuides();
 const nuxt = useNuxtApp();
@@ -63,7 +64,8 @@ if (import.meta.hot) {
             <template #thumbnail>
               <DocsGuideThumbnail :framing="section === 'layouts' ? 'layout' : componentGuidePreviewFraming(item.slug)"
                 :data-guide-preview="item.slug" :fit="false">
-                <div v-if="thumbnails?.previews[item.slug]" class="docs-guide-thumbnail__body"
+                <ChartThumbnail v-if="section === 'components' && item.slug === 'chart'" />
+                <div v-else-if="thumbnails?.previews[item.slug]" class="docs-guide-thumbnail__body"
                   v-html="thumbnails.previews[item.slug]"></div>
               </DocsGuideThumbnail>
             </template>

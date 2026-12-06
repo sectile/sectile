@@ -13,27 +13,23 @@ const items = ref<readonly string[]>(Object.keys(durations));
 <template>
   <UISequenceReorder
     v-model:items="items"
-    class="session-order"
     label="행사 프로그램 순서"
     keyboard-mode="preview"
     v-slot="{ interaction, getPreviewState }"
   >
-    <UIReorderGroup
-      as="ol"
-      class="session-order__list"
-      framed
-      :interaction="interaction"
-      :get-preview-state="getPreviewState"
-    >
-      <UISequenceReorderItem v-for="id in items" :key="id" :value="id" as="li">
-        <strong>{{ id }}</strong>
-        <span class="session-order__duration">{{ durations[id] }}분</span>
-      </UISequenceReorderItem>
-      <template #preview="{ id }">
-        <strong>{{ id }}</strong>
-        <span class="session-order__duration">{{ durations[id] }}분</span>
-      </template>
-    </UIReorderGroup>
+    <div class="session-order">
+      <UIReorderGroup as="ol" framed :interaction="interaction" :get-preview-state="getPreviewState">
+        <UISequenceReorderItem v-for="(id, index) in items" :key="id" :value="id" as="li">
+          <span class="session-order__position" aria-hidden="true">{{ index + 1 }}</span>
+          <strong>{{ id }}</strong>
+          <span class="session-order__duration">{{ durations[id] }}분</span>
+        </UISequenceReorderItem>
+        <template #preview="{ id }">
+          <strong>{{ id }}</strong>
+          <span class="session-order__duration">{{ durations[id] }}분</span>
+        </template>
+      </UIReorderGroup>
+    </div>
     <UIReorderFeedback :interaction="interaction">
       <template #lift="{ id }">
         <strong>{{ id }}</strong>
@@ -49,13 +45,7 @@ const items = ref<readonly string[]>(Object.keys(durations));
   margin-inline: auto;
 }
 
-.session-order :deep(.session-order__list) {
-  counter-reset: session;
-}
-
-.session-order :deep(.session-order__list > li)::before {
-  counter-increment: session;
-  content: counter(session) / "";
+.session-order__position {
   display: grid;
   flex: none;
   place-items: center;

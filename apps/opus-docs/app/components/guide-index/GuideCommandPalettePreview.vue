@@ -25,9 +25,6 @@ const groups: readonly CommandPaletteGroup<CommandPaletteItem>[] = [{
 
 <style scoped>
 .guide-command-palette {
-  --ui-command-palette-gap: var(--ui-space-xs);
-  --ui-command-palette-min-height: 0;
-
   box-sizing: border-box;
   inline-size: min(100%, 24rem);
   min-inline-size: 0;

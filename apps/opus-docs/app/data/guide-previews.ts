@@ -16,11 +16,11 @@ const guidePreviewGroups: readonly { slugs: readonly string[]; load: PreviewLoad
   },
   {
     slugs: ["input", "editable", "pin-input", "tags-input", "number-field", "spin-button", "quantity-field",
-      "slider", "multi-thumb-slider", "file-upload", "form"],
+      "slider", "multi-thumb-slider", "file-input", "file-upload", "form"],
     load: () => import("../components/guide-index/GuideInputPreviews.vue"),
   },
   {
-    slugs: ["checkbox", "switch", "select", "rating"],
+    slugs: ["checkbox", "switch", "select", "rating", "combobox", "cascade-select", "tree-select"],
     load: () => import("../components/guide-index/GuideSelectionPreviews.vue"),
   },
   {
@@ -28,7 +28,7 @@ const guidePreviewGroups: readonly { slugs: readonly string[]; load: PreviewLoad
     load: () => import("../components/guide-index/GuideDateTimePreviews.vue"),
   },
   {
-    slugs: ["menu", "menu-button", "menubar", "context-menu", "dialog", "alert-dialog", "drawer", "sheet"],
+    slugs: ["menu", "menu-button", "menubar", "context-menu", "dialog", "alert-dialog", "drawer", "sheet", "confirm-provider"],
     load: () => import("../components/guide-index/GuideOverlayPreviews.vue"),
   },
   {
@@ -43,9 +43,17 @@ const guidePreviewGroups: readonly { slugs: readonly string[]; load: PreviewLoad
     slugs: ["app-provider", "host-provider", "theme-provider"],
     load: () => import("../components/guide-index/GuideProviderPreviews.vue"),
   },
+  {
+    slugs: ["file-list", "lightbox"],
+    load: () => import("../components/guide-index/GuideMediaPreviews.vue"),
+  },
+  {
+    slugs: ["toolbar", "description-list"],
+    load: () => import("../components/guide-index/GuideContentPreviews.vue"),
+  },
 ];
 const guideExampleOverrides: Readonly<Partial<Record<string, PreviewLoader>>> = {
-  "description-list": () => import("../components/examples/DescriptionListExample.vue"),
+  chart: () => import("../components/catalog/sources/chart.vue"),
   disclosure: () => import("../components/examples/DisclosureExample.vue"),
   "radio-group": () => import("../components/examples/RadioGroupExample.vue"),
   ruler: () => import("../components/examples/RulerExample.vue"),

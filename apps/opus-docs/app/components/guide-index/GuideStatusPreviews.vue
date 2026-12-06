@@ -11,7 +11,7 @@ const progressExamples = [
 </script>
 
 <template>
-  <GuidePreviewExamples>
+  <GuidePreviewExamples :class="{ 'guide-meter-preview': slug === 'meter' }">
     <div v-if="slug === 'spinner'" class="guide-spinner-examples">
       <div><UISpinner variant="spoke" />파일 열기</div>
       <div><UISpinner variant="arc" />동기화</div>
@@ -46,6 +46,8 @@ const progressExamples = [
 </template>
 
 <style scoped>
+.guide-meter-preview { --guide-preview-inline-size: 26rem; }
+
 .guide-spinner-examples {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.25rem), 1fr));

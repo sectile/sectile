@@ -69,15 +69,9 @@ if (fit) useGuideThumbnailFit(thumbnail);
 
 .docs-guide-thumbnail__scene > :deep(*) { max-inline-size: 100%; }
 
-.docs-guide-thumbnail[data-framing="wide"] .docs-guide-thumbnail__scene { justify-items: stretch; }
+.docs-guide-thumbnail:is([data-framing="wide"], [data-framing="chart"]) .docs-guide-thumbnail__scene { justify-items: stretch; }
 
 .docs-guide-thumbnail[data-framing="calendar"] .docs-guide-thumbnail__scene { --initial-scene-scale: 0.6; }
-
-.docs-guide-thumbnail[data-framing="chart"] .docs-guide-thumbnail__scene {
-  --ui-chart-plot-height: 7.5rem;
-
-  justify-items: stretch;
-}
 
 .docs-guide-thumbnail:is([data-framing="layout"], [data-framing="showcase"]) .docs-guide-thumbnail__scene {
   --layout-preview-height: 480px;

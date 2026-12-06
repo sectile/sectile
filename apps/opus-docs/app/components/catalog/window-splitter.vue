@@ -28,9 +28,9 @@ const selected = ref<keyof typeof sources>("App.vue");
         <UIToggleButton
           v-for="(_, file) in sources"
           :key="file"
-          class="split-example__file"
           size="sm"
           variant="ghost"
+          layout="navigation"
           :model-value="selected === file"
           @update:model-value="selected = file"
         >{{ file }}</UIToggleButton>
@@ -47,7 +47,6 @@ const selected = ref<keyof typeof sources>("App.vue");
 
 <style scoped>
 .split-example {
-  --ui-window-splitter-pane-padding: 0;
   inline-size: 100%;
   min-block-size: 13rem;
 }
@@ -76,33 +75,11 @@ const selected = ref<keyof typeof sources>("App.vue");
   padding: var(--ui-space-sm);
 }
 
-.split-example__folder,
-.split-example__file {
+.split-example__folder {
   padding: var(--ui-space-xs);
-  border: 0;
-  border-radius: var(--ui-radius-sm);
-  background: transparent;
-  font: inherit;
   font-size: var(--ui-font-size-body-sm);
   text-align: start;
   overflow-wrap: anywhere;
-}
-
-.split-example__file {
-  justify-content: flex-start;
-  min-block-size: 0;
-  padding-inline-start: var(--ui-space-sm);
-  color: var(--ui-color-text);
-  cursor: pointer;
-}
-
-.split-example__file[aria-pressed="true"] {
-  background: var(--ui-color-accent-soft);
-  color: var(--ui-color-accent);
-}
-
-.split-example__file:hover {
-  background: var(--ui-color-surface-active);
 }
 
 .split-example pre {
