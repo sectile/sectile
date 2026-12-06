@@ -3,14 +3,10 @@ import { createChartData } from "@connextable/ui";
 import { computed } from "vue";
 
 const { step = 0 } = defineProps<{ step?: number }>();
-const prices = [[100, 108, 96, 106], [106, 122, 104, 120], [120, 123, 108, 111],
-  [111, 116, 97, 99], [99, 110, 95, 108], [108, 126, 106, 123], [123, 132, 119, 129]] as const;
-const trades = prices.map(([open, high, low, close], index) => ({ date: Date.UTC(2026, 7, 10 + index), open, high, low, close }));
-const ranges = [[0, 3], [0, 5], [2, 6], [3, 7], [4, 7]] as const;
-const chart = computed(() => {
-  const [first, end] = ranges[step]!;
-  return createChartData("candlestick", { data: trades.slice(first, end) });
-});
+const chart = computed(() => createChartData("candlestick", {
+  data: ([[100, 108, 96, 106], [106, 122, 104, 120], [120, 123, 108, 111], [111, 116, 97, 99], [99, 130, 95, 125]] as const)
+    .slice(0, step + 3).map(([open, high, low, close], index) => ({ date: Date.UTC(2026, 7, 10 + index), open, high, low, close })),
+}));
 </script>
 
 <template>

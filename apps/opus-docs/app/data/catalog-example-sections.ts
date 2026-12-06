@@ -39,7 +39,8 @@ export function arrangeCatalogExamples(
     if (!heading) return [];
     if (!section) throw new Error("A named example section needs an anchor");
     const entries = grouped.get(section)!;
-    return entries.length ? [{ id: section, ...heading, examples: entries, compactOutline: entries.length > 1 }] : [];
+    const { inlineLinks = true, ...title } = heading;
+    return entries.length ? [{ id: section, ...title, examples: entries, compactOutline: inlineLinks && entries.length > 1 }] : [];
   });
   const standard = phases.flatMap(phase => {
     const entries = sections

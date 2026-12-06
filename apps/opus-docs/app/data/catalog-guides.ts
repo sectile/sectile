@@ -25,7 +25,7 @@ export interface CatalogExample {
 export interface CatalogExampleSection {
   section?: string;
   phase?: "configuration" | "examples" | "composition";
-  heading?: { title: string; indexDescription?: string };
+  heading?: { title: string; indexDescription?: string; inlineLinks?: boolean };
 }
 
 interface CatalogGuide {
@@ -57,7 +57,7 @@ const triggerIconDescription = "기본 열기 버튼의 텍스트 앞에 표시�
 const listTypeaheadDescription = "목록에 포커스를 두고 항목의 영문 이름을 입력하면 해당 항목으로 이동합니다.";
 
 const chartColorApi = {
-  description: "색을 생략하면 테마 기본값을 사용합니다. `palette`는 계열과 조각 순서대로 반복 적용됩니다. `byId`는 조각, 점, 막대, 계층 노드와 흐름에 관측 ID별 색을 지정합니다. `rise`, `fall`, `total`은 증감과 합계의 색을, `scale.low`, `scale.mid`, `scale.high`는 히트맵의 값 범위를 설정합니다. 차트에 전달하거나 `createChartData`에 포함할 수 있습니다.",
+  description: "색을 생략하면 테마 기본값을 사용합니다. `palette`는 계열과 조각 순서대로 반복 적용됩니다. 트리맵에서는 최상위 그룹에 색을 배정합니다. `byId`는 조각, 점, 막대, 계층 노드와 흐름에 관측 ID별 색을 지정합니다. `rise`, `fall`, `total`은 증감과 합계의 색을, `scale.low`, `scale.mid`, `scale.high`는 히트맵의 값 범위를 설정합니다. 차트에 전달하거나 `createChartData`에 포함할 수 있습니다.",
   example: "chart#chart-colors",
 } satisfies ApiNote;
 const searchPlaceholderDescription = "검색어와 선택값이 비어 있을 때 입력에 표시합니다.";
@@ -99,8 +99,8 @@ function separateChartGuides(guide: CatalogGuide): Record<string, CatalogGuide> 
       member, typeof note === "object" && note.example ? { ...note, example: reference(note.example) } : note,
     ])),
     exampleLinks: Object.fromEntries(Object.entries(guide.exampleLinks ?? {}).map(([member, id]) => [member, reference(id)])),
-    sections: [chartMembershipSection, ...(guide.sections ?? [])],
-    examples: [chartTimeExample("chart"), ...(guide.examples ?? []).filter(({ id }) => !relocatedChartExample(id))],
+    sections: [chartTimeSection, ...(guide.sections ?? [])],
+    examples: [chartTimeExample("chart"), ...chartMembershipExamples("chart"), ...(guide.examples ?? []).filter(({ id }) => !relocatedChartExample(id))],
   };
   const typedGuides = chartCatalog.map(({ slug, primary, examples = [], api }) => {
     const first = example(primary);
@@ -112,7 +112,7 @@ function separateChartGuides(guide: CatalogGuide): Record<string, CatalogGuide> 
       sourceFile: first.sourceFile,
       framed: first.framed,
       restore: first.restore,
-      sections: [chartTimeSection, chartMembershipSection, { phase: "examples" }],
+      sections: [chartTimeSection, { phase: "examples" }],
       examples: [chartTimeExample(slug), ...chartMembershipExamples(slug), ...detailed],
       api: {
         label: cartesianChartApi.label,
@@ -2240,7 +2240,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: "chart-box-plot", section: "chart-distribution-examples", title: "상자수염 그림으로 분포 비교하기", description: "기능별 응답 시간의 사분위수와 양끝 수염을 표시합니다. 상자를 가리키면 중앙값을 읽을 수 있습니다.", parts: ["ChartBoxPlot"] },
       { id: "chart-scatter", section: "chart-scatter-examples", title: "산점도", description: "관측값을 두 수치 축에 점으로 표시해 두 값의 관계를 볼 수 있습니다.", parts: ["ChartScatter"] },
       { id: "chart-bubble", section: "chart-scatter-examples", title: "산점도의 원 넓이로 요청량 표시하기", description: "원 넓이는 요청량에 비례합니다. 원을 가리켜 서비스의 요청 건수를 읽습니다." },
-      { id: "chart-hierarchy", sourceFile: "chart-hierarchy", framed: true, section: "chart-structure-examples", title: "같은 계층을 트리맵과 선버스트로 보기", description: "보기 방식을 바꿔 부문별 예산을 사각형과 고리로 비교합니다.", parts: ["createChartHierarchyController"] },
+      { id: "chart-hierarchy", sourceFile: "chart-hierarchy", framed: true, section: "chart-structure-examples", title: "부문과 세부 예산 살펴보기", description: "트리맵은 운영과 제품 개발을 각각 큰 상자로 묶습니다. 선버스트로 바꾸면 안쪽 고리에서 부문을, 바깥쪽 고리에서 세부 항목을 읽을 수 있습니다.", parts: ["createChartHierarchyController"] },
       { id: "chart-sankey", section: "chart-structure-examples", title: "방문 경로와 가입 결과의 흐름 보기", description: "연결선의 두께가 경로별 인원에 비례합니다. 연결선을 가리켜 인원을 읽습니다.", parts: ["createChartFlowController"] },
       { id: "chart-radar", section: "chart-structure-examples", title: "여러 지표를 같은 범위에서 비교하기", description: "0부터 100까지의 공통 척도에서 지표별 평가 점수를 비교합니다.", parts: ["createChartRadarController"] },
       { id: "chart-log-scatter", section: "chart-scatter-examples", title: "로그-로그 산점도", description: "두 축에 로그 스케일을 적용해 규모 차이가 큰 값을 비교합니다. 같은 X값에서 두 계열의 Y값을 함께 읽습니다." },
@@ -2295,6 +2295,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     ],
     examples: [
       chartTimeExample("line-chart"),
+      ...chartMembershipExamples("line-chart"),
       { id: "chart-multiple-lines", sourceFile: "chart-multiple-lines", framed: true, section: "practical-examples", title: "다중 선 차트", description: "같은 X값에 있는 여러 선의 값을 한 툴팁에서 비교합니다. 상단에서 툴팁 표시 방식을 바꿀 수 있습니다." },
       { id: "chart-area", section: "practical-examples", title: "영역형 선 차트", description: "선 아래를 채워 값의 크기와 추이를 함께 표시합니다." },
       { id: "chart-line-gap", section: "practical-examples", title: "결측 구간에서 선 끊기", description: "Y값이 null인 위치에서는 선을 끊어 관측값이 없는 구간을 표시합니다." },
@@ -2328,6 +2329,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     ],
     examples: [
       chartTimeExample("bar-chart"),
+      ...chartMembershipExamples("bar-chart"),
       { id: "chart-horizontal-bar", section: "chart-bar-examples", title: "가로 막대 차트", description: "범주별 값을 가로 막대로 표시해 길이를 비교합니다." },
       { id: "chart-bars", section: "chart-bar-examples", title: "그룹 막대 차트", description: "같은 범주의 여러 계열을 막대 묶음으로 표시합니다. 하나의 툴팁에서 계열별 값을 읽습니다." },
       { id: "chart-stacked-bars", section: "chart-bar-examples", title: "부호에 따라 막대 쌓기", description: "같은 범주에서 양수는 0 위에, 음수는 0 아래에 쌓입니다." },
