@@ -569,7 +569,6 @@ const ChartRootRuntime = /* @__PURE__ */ defineComponent({
       publishSnapshot();
       const navigation = connection.value?.setNavigation(next.navigation);
       if (navigation !== undefined && !navigation.ok) report(new TypeError(`${navigation.error.code}: ${navigation.error.message}`));
-      connection.value?.refresh();
     };
     const declarations = new ChartDeclarations<StableID>((next) => {
       try { publishDefinition(next); } catch (error) { report(error); }

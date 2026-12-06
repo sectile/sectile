@@ -25,6 +25,20 @@ let connectionID = 0;
 
 type ChartWindow = Window & typeof globalThis;
 
+interface ChartElementGeometry {
+  readonly width: number;
+  readonly height: number;
+  readonly left: number;
+  readonly top: number;
+  readonly canvasRect: DOMRect;
+}
+
+interface ChartProjectionBasis<ID extends StableID> {
+  readonly model: ReturnType<ChartController<ID>['getModel']>;
+  readonly definition: ReturnType<ChartController<ID>['getDefinition']> | undefined;
+  readonly view: ReturnType<ChartController<ID>['getSnapshot']>['state']['view'];
+}
+
 export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
   public readonly controller: ChartController<ID>;
   readonly #options: DOMChartOptions<ID>;
@@ -43,8 +57,9 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
   readonly #canvasAttributes: AttributeSnapshot;
   readonly #unsubscribe: () => void;
   readonly #resizeObserver: ResizeObserver | null;
-  #viewport: ChartViewport;
+  #viewport: ChartViewport = { width: 1, height: 1, devicePixelRatio: 1 };
   #projection: ChartProjection<ID> | null = null;
+  #projectionBasis: ChartProjectionBasis<ID> | null = null;
   #paintPending = false;
   #accessibilityGeneration = -1;
   #accessibilityStart = 0;
@@ -56,7 +71,7 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
   #renderScale: number;
   #pendingPointer: { readonly clientX: number; readonly clientY: number } | null = null;
   #active = true;
-  #inFrame = false;
+  #handlingPointer = false;
 
   public constructor(
     options: DOMChartOptions<ID>,
@@ -93,9 +108,8 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
       this.#live.setAttribute('aria-live', 'polite');
       cleanup.push(() => { this.#list.remove(); this.#live.remove(); });
       options.root.append(this.#list, this.#live);
-      this.#overlay = new ChartOverlay(options.root, options.canvas, overlay);
+      this.#overlay = new ChartOverlay(options.root, overlay);
       cleanup.push(() => this.#overlay.disconnect());
-      this.#viewport = this.#measureViewport();
       this.#navigation = new ChartNavigationAdapter(
         options.root, options.canvas, this.controller, view, navigation, () => this.#projection,
       );
@@ -179,8 +193,15 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
       this.#view.cancelAnimationFrame(this.#frame);
       this.#frame = 0;
     }
-    this.#viewport = this.#measureViewport();
+    this.#refresh(this.#readGeometry(), true);
+  }
+
+  #refresh(geometry: ChartElementGeometry, explicit: boolean): void {
+    const ratio = Math.max(0.25, Math.min(8, this.#view.devicePixelRatio || 1)) * this.#renderScale;
+    const { width, height } = geometry;
+    this.#viewport = Object.freeze({ width, height, devicePixelRatio: ratio });
     const startedAt = this.#view.performance.now();
+    const basis = this.#readProjectionBasis();
     const projected = this.controller.project({
       viewport: this.#viewport,
       ...(this.#policy.maximumRepresentatives === undefined ? {} : {
@@ -194,11 +215,39 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
       this.#options.onProjectionError(projected.error);
       return;
     }
+    const previous = this.#projection;
     this.#projection = projected.value;
+    this.#projectionBasis = basis;
     let failure: readonly [unknown] | undefined;
-    try { this.#renderer.render(projected.value); this.#paintPending = false; }
-    catch (error) { failure ??= [error]; }
-    try { this.#overlay.render(projected.value, this.controller.getSnapshot().state); }
+    const pointer = this.#pendingPointer;
+    this.#pendingPointer = null;
+    if (pointer !== null) {
+      this.#handlingPointer = true;
+      try {
+        this.controller.dispatch({ type: 'pointer-candidate', id: hitAt(projected.value, geometry.canvasRect, pointer.clientX, pointer.clientY) });
+      } catch (error) { failure ??= [error]; }
+      finally { this.#handlingPointer = false; }
+    }
+    if (!this.#active) {
+      if (failure !== undefined) throw failure[0];
+      return;
+    }
+    this.#paintPending ||= previous !== projected.value || (!this.#ownsRenderer && explicit);
+    try {
+      const canvas = this.#options.canvas;
+      const pixelWidth = Math.max(1, Math.round(width * ratio));
+      const pixelHeight = Math.max(1, Math.round(height * ratio));
+      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+        this.#paintPending = true;
+        if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+        if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
+      }
+      if (this.#paintPending) {
+        this.#renderer.render(projected.value);
+        this.#paintPending = false;
+      }
+    } catch (error) { failure ??= [error]; }
+    try { this.#overlay.render(projected.value, this.controller.getSnapshot().state, geometry); }
     catch (error) { failure ??= [error]; }
     try { this.#navigation.refreshCapabilities(projected.value); }
     catch (error) { failure ??= [error]; }
@@ -217,7 +266,7 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
     if (!this.#active) return;
     if (this.#frame !== 0) { this.#view.cancelAnimationFrame(this.#frame); this.#frame = 0; }
     let failure: readonly [unknown] | undefined;
-    try { this.#runFrame(); }
+    try { this.#refresh(this.#readGeometry(), true); }
     catch (error) { failure ??= [error]; }
     try { this.#renderer.flush(); }
     catch (error) { failure ??= [error]; }
@@ -240,6 +289,7 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
     if (this.#ownsRenderer) this.#renderer.disconnect();
     this.#nodes.clear();
     this.#projection = null;
+    this.#projectionBasis = null;
     this.#list.remove();
     this.#live.remove();
     this.#overlay.disconnect();
@@ -251,7 +301,7 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
     if (!this.#active) return;
     let failure: readonly [unknown] | undefined;
     if (command.type === 'render-requested') {
-      try { if (!this.#inFrame) this.#schedule(); }
+      try { if (!this.#handlingPointer || command.generation !== this.#projection?.generation) this.#schedule(); }
       catch (error) { failure ??= [error]; }
     } else if (command.type === 'focus-datum' && this.#accessibilityLimit !== 0) {
       try { this.#refreshAccessibility(command.id); }
@@ -273,7 +323,7 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
   readonly #handleResize = (): void => {
     if (!this.#active) return;
     this.#schedule();
-    this.#overlay.synchronizeViewport();
+    this.#overlay.synchronizeViewport(this.#readGeometry());
   };
   readonly #handlePointerMove = (event: PointerEvent): void => {
     if (this.#navigation.isPointerGestureActive()) return;
@@ -315,57 +365,46 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
   readonly #runFrame = (): void => {
     if (!this.#active) return;
     this.#frame = 0;
-    this.#inFrame = true;
-    let failure: readonly [unknown] | undefined;
-    try {
-      if (this.#pendingPointer !== null) {
-        const pointer = this.#pendingPointer;
-        this.#pendingPointer = null;
-        try {
-          this.controller.dispatch({ type: 'pointer-candidate', id: this.#hitAt(pointer.clientX, pointer.clientY) });
-        } catch (error) { failure ??= [error]; }
-      }
-      try { this.refresh(); }
-      catch (error) { failure ??= [error]; }
-    } finally {
-      this.#inFrame = false;
-    }
-    if (failure !== undefined) throw failure[0];
+    this.#refresh(this.#readGeometry(), false);
   };
 
   #hitAt(clientX: number, clientY: number): ID | null {
     let projection = this.#projection;
     if (projection === null) return null;
-    let rect = this.#options.canvas.getBoundingClientRect();
-    if (!this.#projectionMatchesRect(projection, rect)) {
-      this.refresh();
+    let geometry = this.#readGeometry();
+    if (!this.#matchesProjection(projection, geometry)) {
+      if (this.#frame !== 0) { this.#view.cancelAnimationFrame(this.#frame); this.#frame = 0; }
+      this.#refresh(geometry, true);
       projection = this.#projection;
       if (projection === null) return null;
-      rect = this.#options.canvas.getBoundingClientRect();
-      if (!this.#projectionMatchesRect(projection, rect)) return null;
+      geometry = this.#readGeometry();
+      if (!this.#matchesProjection(projection, geometry)) return null;
     }
-    const hit = hitTestChartProjection(projection, { x: clientX - rect.left, y: clientY - rect.top, maximumHits: 1 })[0];
-    return hit?.kind === 'datum' ? hit.id : null;
+    return hitAt(projection, geometry.canvasRect, clientX, clientY);
   }
 
-  #projectionMatchesRect(projection: ChartProjection<ID>, rect: DOMRect): boolean {
-    let rootRect: DOMRect | undefined;
-    const width = Math.max(1, rect.width || this.#options.canvas.clientWidth || (rootRect ??= this.#options.root.getBoundingClientRect()).width || 1);
-    const height = Math.max(1, rect.height || this.#options.canvas.clientHeight || (rootRect ??= this.#options.root.getBoundingClientRect()).height || 1);
-    return projection.viewport.width === width && projection.viewport.height === height;
+  #readProjectionBasis(): ChartProjectionBasis<ID> {
+    return { model: this.controller.getModel(), definition: this.controller.getDefinition?.(), view: this.controller.getSnapshot().state.view };
   }
 
-  #measureViewport(): ChartViewport {
-    const rect = this.#options.canvas.getBoundingClientRect();
-    const rootRect = this.#options.root.getBoundingClientRect();
-    const width = Math.max(1, rect.width || this.#options.canvas.clientWidth || rootRect.width || 1);
-    const height = Math.max(1, rect.height || this.#options.canvas.clientHeight || rootRect.height || 1);
-    const ratio = Math.max(0.25, Math.min(8, this.#view.devicePixelRatio || 1)) * this.#renderScale;
-    const pixelWidth = Math.max(1, Math.round(width * ratio));
-    const pixelHeight = Math.max(1, Math.round(height * ratio));
-    if (this.#options.canvas.width !== pixelWidth) this.#options.canvas.width = pixelWidth;
-    if (this.#options.canvas.height !== pixelHeight) this.#options.canvas.height = pixelHeight;
-    return Object.freeze({ width, height, devicePixelRatio: ratio });
+  #matchesProjection(projection: ChartProjection<ID>, geometry: ChartElementGeometry): boolean {
+    if (projection.viewport.width !== geometry.width || projection.viewport.height !== geometry.height) return false;
+    const basis = this.#projectionBasis;
+    const current = this.#readProjectionBasis();
+    return basis?.model === current.model && basis.definition === current.definition && basis.view === current.view;
+  }
+
+  #readGeometry(): ChartElementGeometry {
+    const { root, canvas } = this.#options;
+    const canvasRect = canvas.getBoundingClientRect();
+    const rootRect = root.getBoundingClientRect();
+    return {
+      canvasRect,
+      width: Math.max(1, canvasRect.width || canvas.clientWidth || rootRect.width || 1),
+      height: Math.max(1, canvasRect.height || canvas.clientHeight || rootRect.height || 1),
+      left: canvasRect.left - rootRect.left - root.clientLeft + root.scrollLeft,
+      top: canvasRect.top - rootRect.top - root.clientTop + root.scrollTop,
+    };
   }
 
   #adaptScale(elapsed: number): boolean {
@@ -447,6 +486,11 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
       ? `${name} items ${view.visible.start + 1} to ${view.visible.end}`
       : `${name} range ${String(categories[0])} to ${String(categories.at(-1))}`;
   }
+}
+
+function hitAt<ID extends StableID>(projection: ChartProjection<ID>, rect: DOMRect, clientX: number, clientY: number): ID | null {
+  const hit = hitTestChartProjection(projection, { x: clientX - rect.left, y: clientY - rect.top, maximumHits: 1 })[0];
+  return hit?.kind === 'datum' ? hit.id : null;
 }
 
 type AttributeSnapshot = ReadonlyMap<string, string | null>;

@@ -1,6 +1,6 @@
 import type { StableID } from '@sectile/core';
 import type { ChartState } from '@sectile/chart/interaction';
-import type { ChartAxisLayout } from '@sectile/chart/layout';
+import type { ChartAxisLayout, ChartPlotLayout } from '@sectile/chart/layout';
 import type { ChartProjection } from '@sectile/chart/projection';
 import type { DOMChartOverlayOptions } from './contracts.js';
 
@@ -11,17 +11,35 @@ const MAXIMUM_INTERACTION_MARKS = 512;
 const MAXIMUM_AXIS_FRACTION_DIGITS = 12;
 const FALLBACK_AXIS_SIGNIFICANT_DIGITS = 6;
 
+interface OverlayPlacement {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+type OverlayGroup = 'grid' | 'axes' | 'legend' | 'interaction';
+const GROUP_ORDER: readonly OverlayGroup[] = ['grid', 'axes', 'legend', 'interaction'];
+
 export class ChartOverlay<ID extends StableID> {
   readonly #root: HTMLElement;
-  readonly #canvas: HTMLCanvasElement;
   readonly #svg: SVGSVGElement;
   readonly #position: string;
   readonly #owners: Required<DOMChartOverlayOptions>;
+  readonly #groups = new Map<OverlayGroup, SVGGElement>();
+  readonly #markerIndex = new MarkerIndex<ID>();
+  #placement: OverlayPlacement | undefined;
+  #width = 0;
+  #height = 0;
+  #gridLayout: ChartPlotLayout<ID> | undefined;
+  #axesLayout: ChartPlotLayout<ID> | undefined;
+  #legend: readonly LegendItem[] = [];
+  #legendWidth = 0;
+  #markers: readonly InteractionMark[] = [];
   #active = true;
 
-  public constructor(root: HTMLElement, canvas: HTMLCanvasElement, owners: Required<DOMChartOverlayOptions>) {
+  public constructor(root: HTMLElement, owners: Required<DOMChartOverlayOptions>) {
     this.#root = root;
-    this.#canvas = canvas;
     this.#position = root.style.position;
     this.#owners = owners;
     let svg: SVGSVGElement | undefined;
@@ -46,38 +64,78 @@ export class ChartOverlay<ID extends StableID> {
     }
   }
 
-  public synchronizeViewport(): void {
+  public synchronizeViewport(placement: OverlayPlacement): void {
     if (!this.#active) return;
-    const rootRect = this.#root.getBoundingClientRect();
-    const canvasRect = this.#canvas.getBoundingClientRect();
-    const left = canvasRect.left - rootRect.left - this.#root.clientLeft + this.#root.scrollLeft;
-    const top = canvasRect.top - rootRect.top - this.#root.clientTop + this.#root.scrollTop;
-    this.#svg.style.left = `${left}px`;
-    this.#svg.style.top = `${top}px`;
-    this.#svg.style.width = `${Math.max(1, canvasRect.width || this.#canvas.clientWidth || rootRect.width || 1)}px`;
-    this.#svg.style.height = `${Math.max(1, canvasRect.height || this.#canvas.clientHeight || rootRect.height || 1)}px`;
+    for (const property of ['left', 'top', 'width', 'height'] as const) {
+      if (this.#placement?.[property] !== placement[property]) this.#svg.style[property] = `${placement[property]}px`;
+    }
+    this.#placement = placement;
   }
 
-  public render(projection: ChartProjection<ID>, state?: ChartState<ID>): void {
+  public render(projection: ChartProjection<ID>, state: ChartState<ID>, placement: OverlayPlacement): void {
     if (!this.#active) return;
     const { width, height } = projection.viewport;
-    this.synchronizeViewport();
-    this.#svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
-    this.#svg.setAttribute('width', String(width));
-    this.#svg.setAttribute('height', String(height));
-    const fragment = this.#root.ownerDocument.createDocumentFragment();
-    const layout = projection.layout;
-    if (layout !== undefined && (this.#owners.grid === 'dom' || this.#owners.axes === 'dom')) {
-      const document = this.#root.ownerDocument;
-      const grid = this.#owners.grid === 'dom' ? svgGroup(document, 'grid') : null;
-      const axes = this.#owners.axes === 'dom' ? svgGroup(document, 'axes') : null;
-      for (const axis of layout.axes) appendAxis(document, grid, axes, axis, layout.plot);
-      if (grid !== null) fragment.append(grid);
-      if (axes !== null) fragment.append(axes);
+    this.synchronizeViewport(placement);
+    if (this.#width !== width || this.#height !== height) {
+      this.#svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+      if (this.#width !== width) this.#svg.setAttribute('width', String(width));
+      if (this.#height !== height) this.#svg.setAttribute('height', String(height));
+      this.#width = width;
+      this.#height = height;
     }
-    if (this.#owners.legend === 'dom') appendLegend(fragment, projection, this.#root.ownerDocument, width);
-    if (state !== undefined) appendInteraction(fragment, projection, state, this.#root.ownerDocument);
-    this.#svg.replaceChildren(fragment);
+    const { layout } = projection;
+    if (this.#owners.grid === 'dom') {
+      if (!sameGuideLayout(this.#gridLayout, layout, false)) {
+        this.#replaceGroup('grid', layout === undefined ? null : this.#buildGuides(layout, 'grid'));
+      }
+      this.#gridLayout = layout;
+    }
+    if (this.#owners.axes === 'dom') {
+      if (!sameGuideLayout(this.#axesLayout, layout, true)) {
+        this.#replaceGroup('axes', layout === undefined ? null : this.#buildGuides(layout, 'axes'));
+      }
+      this.#axesLayout = layout;
+    }
+    if (this.#owners.legend === 'dom') {
+      const legend = legendItems(projection);
+      if ((legend.length > 0 && width !== this.#legendWidth) || !sameTuples(this.#legend, legend)) {
+        this.#replaceGroup('legend', legend.length === 0 ? null : buildLegend(this.#root.ownerDocument, legend, width));
+        this.#legend = legend;
+        this.#legendWidth = width;
+      }
+    }
+    this.#markerIndex.update(projection);
+    const markers = interactionMarks(projection, state, this.#markerIndex);
+    if (!sameTuples(this.#markers, markers)) {
+      const document = this.#root.ownerDocument;
+      const next = markers.length === 0 ? null : document.createDocumentFragment();
+      if (next !== null) for (const mark of markers) next.append(interactionElement(document, mark));
+      this.#replaceGroup('interaction', next);
+      this.#markers = markers;
+    }
+  }
+
+  #buildGuides(layout: ChartPlotLayout<ID>, name: 'grid' | 'axes'): DocumentFragment {
+    const document = this.#root.ownerDocument;
+    const fragment = document.createDocumentFragment();
+    for (const axis of layout.axes) appendAxis(document, fragment, name, axis, layout.plot);
+    return fragment;
+  }
+
+  #replaceGroup(name: OverlayGroup, children: DocumentFragment | null): void {
+    const group = this.#groups.get(name);
+    if (children === null) {
+      group?.remove();
+      this.#groups.delete(name);
+    } else if (group !== undefined) {
+      group.replaceChildren(children);
+    } else {
+      const next = svgGroup(this.#root.ownerDocument, name);
+      next.append(children);
+      const successor = GROUP_ORDER.slice(GROUP_ORDER.indexOf(name) + 1).find((candidate) => this.#groups.has(candidate));
+      this.#svg.insertBefore(next, successor === undefined ? null : this.#groups.get(successor) ?? null);
+      this.#groups.set(name, next);
+    }
   }
 
   public disconnect(): void {
@@ -85,98 +143,160 @@ export class ChartOverlay<ID extends StableID> {
     this.#active = false;
     this.#svg.remove();
     this.#root.style.position = this.#position;
+    this.#svg.replaceChildren();
+    this.#groups.clear();
+    this.#markerIndex.clear();
+    this.#gridLayout = undefined;
+    this.#axesLayout = undefined;
+    this.#legend = [];
+    this.#markers = [];
   }
 }
 
-function appendInteraction<ID extends StableID>(
-  fragment: DocumentFragment,
+type Location = readonly [batch: number, index: number];
+
+class MarkerIndex<ID extends StableID> {
+  #projection: ChartProjection<ID> | null = null;
+  #locations: Map<ID, Location[]> | null = null;
+
+  public update(projection: ChartProjection<ID>): void {
+    const previous = this.#projection;
+    if (previous === projection) return;
+    if (previous?.identities !== projection.identities || previous.batches.length !== projection.batches.length
+      || !previous.batches.every((batch, index) => {
+        const next = projection.batches[index];
+        return batch.identityIndices === next?.identityIndices && batch.representatives === next.representatives;
+      })) this.#locations = null;
+    this.#projection = projection;
+  }
+
+  public get(id: ID): readonly Location[] {
+    if (this.#locations === null) {
+      const locations = new Map<ID, Location[]>();
+      const projection = this.#projection;
+      projection?.batches.forEach((batch, batchIndex) => {
+        for (let index = 0; index < batch.identityIndices.length; index += 1) {
+          const representative = batch.representatives?.[index];
+          const datum = representative?.kind === 'datum' ? representative.id as ID
+            : projection.identities[batch.identityIndices[index] as number];
+          if (datum === undefined) continue;
+          const prior = locations.get(datum);
+          if (prior === undefined) locations.set(datum, [[batchIndex, index]]);
+          else prior.push([batchIndex, index]);
+        }
+      });
+      this.#locations = locations;
+    }
+    return this.#locations.get(id) ?? [];
+  }
+
+  public clear(): void {
+    this.#projection = null;
+    this.#locations = null;
+  }
+}
+
+function interactionMarks<ID extends StableID>(
   projection: ChartProjection<ID>,
   state: ChartState<ID>,
-  document: Document,
-): void {
-  const group = svgGroup(document, 'interaction');
+  index: MarkerIndex<ID>,
+): InteractionMark[] {
+  const marks: InteractionMark[] = [];
   const selection = state.selection;
   if (selection.type === 'axis-interval') {
     const axis = projection.layout?.axes.find((candidate) => candidate.axis.id === selection.axisID);
-    if (axis !== undefined && projection.layout !== undefined) appendInterval(group, axis, selection.start, selection.end, projection.layout.plot, document);
+    if (axis !== undefined && projection.layout !== undefined) {
+      const { plot } = projection.layout;
+      const first = axis.geometryScale.normalize(selection.start);
+      const second = axis.geometryScale.normalize(selection.end);
+      if (first !== null && second !== null) {
+        const start = Math.min(first, second);
+        const length = Math.abs(second - first);
+        marks.push(axis.axis.orientation === 'x' ? ['region', start, plot.y, length, plot.height]
+          : ['region', plot.x, start, plot.width, length]);
+      }
+    }
   } else if (selection.type === 'domain-region') {
     const x = projection.layout?.axes.find((axis) => axis.axis.id === selection.xAxisID);
     const y = projection.layout?.axes.find((axis) => axis.axis.id === selection.yAxisID);
     if (x !== undefined && y !== undefined) {
       const x1 = x.geometryScale.normalize(selection.xStart); const x2 = x.geometryScale.normalize(selection.xEnd);
       const y1 = y.geometryScale.normalize(selection.yStart); const y2 = y.geometryScale.normalize(selection.yEnd);
-      if (x1 !== null && x2 !== null && y1 !== null && y2 !== null) group.append(interactionRect(document, Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1), 'selection'));
+      if (x1 !== null && x2 !== null && y1 !== null && y2 !== null) marks.push(['region', Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1)]);
     }
   }
   const selected = selection.type === 'points'
     ? new Set(selection.ids.slice(0, MAXIMUM_INTERACTION_MARKS))
     : new Set<ID>();
-  if (selected.size === 0 && state.activeDatum === null && state.cursor === null) {
-    if (group.childNodes.length > 0) fragment.append(group);
-    return;
-  }
-  let emitted = 0;
-  for (let batchIndex = 0; batchIndex < projection.batches.length; batchIndex += 1) {
-    const batch = projection.batches[batchIndex];
-    if (batch === undefined) continue;
+  const candidates: Array<readonly [Location, InteractionKind]> = [];
+  const add = (id: ID, kind: InteractionKind): void => {
+    for (const location of index.get(id)) candidates.push([location, kind]);
+  };
+  for (const id of selected) add(id, 'selection');
+  if (state.activeDatum !== null && !selected.has(state.activeDatum)) add(state.activeDatum, 'active');
+  if (state.cursor !== null && state.cursor !== state.activeDatum && !selected.has(state.cursor)) add(state.cursor, 'cursor');
+  candidates.sort(([a], [b]) => a[0] - b[0] || a[1] - b[1]);
+  const limit = marks.length + MAXIMUM_INTERACTION_MARKS;
+  for (const [[batchIndex, primitive], kind] of candidates) {
+    const batch = projection.batches[batchIndex] as ChartProjection['batches'][number];
     const dataBatch = projection.dataBatches?.[batchIndex];
     const colors = batch.colors ?? (dataBatch?.layerIndex === batch.layerIndex ? dataBatch.colors : undefined);
-    for (let index = 0; index < batch.identityIndices.length && emitted < MAXIMUM_INTERACTION_MARKS; index += 1) {
-      const representative = batch.representatives?.[index];
-      const id = representative?.kind === 'datum'
-        ? representative.id as ID
-        : projection.identities[batch.identityIndices[index] as number];
-      if (id === undefined) continue;
-      const kind = selected.has(id) ? 'selection' : id === state.activeDatum ? 'active' : id === state.cursor ? 'cursor' : null;
-      if (kind === null) continue;
-      const marker = interactionMarker(document, batch, index, kind, colors);
-      if (marker === null) continue;
-      group.append(marker);
-      emitted += 1;
-    }
-    if (emitted >= MAXIMUM_INTERACTION_MARKS) break;
+    const mark = interactionMarker(batch, primitive, kind, colors);
+    if (mark !== null) marks.push(mark);
+    if (marks.length >= limit) break;
   }
-  if (group.childNodes.length > 0) fragment.append(group);
+  return marks;
 }
 
 type InteractionKind = 'active' | 'cursor' | 'selection';
+type InteractionMark = readonly ['region', number, number, number, number]
+  | readonly ['point', InteractionKind, string, number, number]
+  | readonly ['rectangle', InteractionKind, string, number, number, number, number]
+  | readonly ['arc', InteractionKind, string, string];
 
 function interactionMarker(
-  document: Document,
   batch: ChartProjection['batches'][number],
   index: number,
   kind: InteractionKind,
   colors: Uint8Array | undefined,
-): SVGElement | null {
+): InteractionMark | null {
   const color = interactionColor(colors, index);
+  if (batch.type === 'point' || batch.type === 'polyline') {
+    return ['point', kind, color, batch.positions[index * 2] as number, batch.positions[index * 2 + 1] as number];
+  }
+  if (batch.type === 'rectangle' || batch.type === 'cell') {
+    const values = batch.type === 'rectangle' ? batch.rectangles : batch.cells;
+    const offset = index * (batch.type === 'rectangle' ? 4 : 5);
+    return ['rectangle', kind, color, values[offset] as number, values[offset + 1] as number,
+      values[offset + 2] as number, values[offset + 3] as number];
+  }
+  const path = interactionArcPath(batch.arcs, index);
+  return path === null ? null : ['arc', kind, color, path];
+}
+
+function interactionElement(document: Document, mark: InteractionMark): SVGElement {
+  if (mark[0] === 'region') return interactionRect(document, mark[1], mark[2], mark[3], mark[4], 'selection');
+  const [type, kind, color] = mark;
   let marker: SVGElement;
-  const pointLike = batch.type === 'point' || batch.type === 'polyline';
-  if (pointLike) {
-    const point = primitiveCenter(batch, index);
-    if (point === null) return null;
+  if (type === 'point') {
     const circle = document.createElementNS(SVG_NAMESPACE, 'circle');
-    circle.setAttribute('cx', String(point.x));
-    circle.setAttribute('cy', String(point.y));
+    circle.setAttribute('cx', String(mark[3]));
+    circle.setAttribute('cy', String(mark[4]));
     circle.setAttribute('r', kind === 'selection' ? '5.5' : '3.5');
     marker = circle;
-  } else if (batch.type === 'rectangle' || batch.type === 'cell') {
-    const values = batch.type === 'rectangle' ? batch.rectangles : batch.cells;
-    const stride = batch.type === 'rectangle' ? 4 : 5;
-    const offset = index * stride;
+  } else if (type === 'rectangle') {
     const rect = document.createElementNS(SVG_NAMESPACE, 'rect');
-    rect.setAttribute('x', String(values[offset] as number));
-    rect.setAttribute('y', String(values[offset + 1] as number));
-    rect.setAttribute('width', String(values[offset + 2] as number));
-    rect.setAttribute('height', String(values[offset + 3] as number));
+    rect.setAttribute('x', String(mark[3]));
+    rect.setAttribute('y', String(mark[4]));
+    rect.setAttribute('width', String(mark[5]));
+    rect.setAttribute('height', String(mark[6]));
     marker = rect;
   } else {
-    const pathData = interactionArcPath(batch.arcs, index);
-    if (pathData === null) return null;
     const path = document.createElementNS(SVG_NAMESPACE, 'path');
-    path.setAttribute('d', pathData);
+    path.setAttribute('d', mark[3]);
     marker = path;
   }
-  if (pointLike) {
+  if (type === 'point') {
     marker.setAttribute('fill', color);
     marker.setAttribute('stroke', kind === 'selection' ? 'currentColor' : color);
     marker.setAttribute('stroke-width', kind === 'selection' ? '2.5' : '1');
@@ -237,21 +357,6 @@ function interactionArcPath(arcs: Float32Array, index: number): string | null {
   return `M ${outerStart[0]} ${outerStart[1]} A ${outer} ${outer} 0 ${largeArc} ${sweepFlag} ${outerEnd[0]} ${outerEnd[1]} L ${innerEnd[0]} ${innerEnd[1]} A ${inner} ${inner} 0 ${largeArc} ${reverseSweepFlag} ${innerStart[0]} ${innerStart[1]} Z`;
 }
 
-function appendInterval(
-  group: SVGGElement,
-  axis: ChartAxisLayout,
-  start: number,
-  end: number,
-  plot: { readonly x: number; readonly y: number; readonly width: number; readonly height: number },
-  document: Document,
-): void {
-  const first = axis.geometryScale.normalize(start);
-  const second = axis.geometryScale.normalize(end);
-  if (first === null || second === null) return;
-  if (axis.axis.orientation === 'x') group.append(interactionRect(document, Math.min(first, second), plot.y, Math.abs(second - first), plot.height, 'selection'));
-  else group.append(interactionRect(document, plot.x, Math.min(first, second), plot.width, Math.abs(second - first), 'selection'));
-}
-
 function interactionRect(document: Document, x: number, y: number, width: number, height: number, kind: string): SVGRectElement {
   const rect = document.createElementNS(SVG_NAMESPACE, 'rect');
   rect.setAttribute('x', String(x)); rect.setAttribute('y', String(y));
@@ -262,55 +367,50 @@ function interactionRect(document: Document, x: number, y: number, width: number
   return rect;
 }
 
-function primitiveCenter(batch: ChartProjection['batches'][number], index: number): { readonly x: number; readonly y: number } | null {
-  if (batch.type === 'point' || batch.type === 'polyline') return {
-    x: batch.positions[index * 2] as number,
-    y: batch.positions[index * 2 + 1] as number,
-  };
-  if (batch.type === 'rectangle') return {
-    x: (batch.rectangles[index * 4] as number) + (batch.rectangles[index * 4 + 2] as number) / 2,
-    y: (batch.rectangles[index * 4 + 1] as number) + (batch.rectangles[index * 4 + 3] as number) / 2,
-  };
-  if (batch.type === 'cell') return {
-    x: (batch.cells[index * 5] as number) + (batch.cells[index * 5 + 2] as number) / 2,
-    y: (batch.cells[index * 5 + 1] as number) + (batch.cells[index * 5 + 3] as number) / 2,
-  };
-  const offset = index * 6;
-  const angle = ((batch.arcs[offset + 4] as number) + (batch.arcs[offset + 5] as number)) / 2;
-  const radius = ((batch.arcs[offset + 2] as number) + (batch.arcs[offset + 3] as number)) / 2;
-  return {
-    x: (batch.arcs[offset] as number) + Math.cos(angle) * radius,
-    y: (batch.arcs[offset + 1] as number) + Math.sin(angle) * radius,
-  };
+function sameGuideLayout(previous: ChartPlotLayout | undefined, next: ChartPlotLayout | undefined, labels: boolean): boolean {
+  if (previous === next) return true;
+  if (previous === undefined || next === undefined || previous.axes.length !== next.axes.length) return false;
+  const { plot: a } = previous;
+  const { plot: b } = next;
+  if (a.x !== b.x || a.y !== b.y || a.width !== b.width || a.height !== b.height) return false;
+  return previous.axes.every((axis, index) => {
+    const other = next.axes[index];
+    if (other === undefined || axis.axis.orientation !== other.axis.orientation) return false;
+    if (labels && (axis.axis.scale !== other.axis.scale || axisLabel(axis) !== axisLabel(other))) return false;
+    if (axis.ticks === other.ticks) return true;
+    const ticks = sampledTicks(axis.ticks, MAXIMUM_OVERLAY_TICKS);
+    const otherTicks = sampledTicks(other.ticks, MAXIMUM_OVERLAY_TICKS);
+    return ticks.length === otherTicks.length && ticks.every((tick, index) => {
+      const candidate = otherTicks[index];
+      return candidate !== undefined && tick.position === candidate.position && (!labels || tick.value === candidate.value);
+    });
+  });
 }
 
 function appendAxis(
   document: Document,
-  grid: SVGGElement | null,
-  axes: SVGGElement | null,
+  fragment: DocumentFragment,
+  name: 'grid' | 'axes',
   axis: ChartAxisLayout,
   plot: { readonly x: number; readonly y: number; readonly width: number; readonly height: number },
 ): void {
   const horizontal = axis.axis.orientation === 'x';
-  if (axes !== null) {
-    axes.append(svgLine(document, plot.x, horizontal ? plot.y + plot.height : plot.y,
+  if (name === 'axes') {
+    fragment.append(svgLine(document, plot.x, horizontal ? plot.y + plot.height : plot.y,
       horizontal ? plot.x + plot.width : plot.x, plot.y + plot.height, 'axis-baseline'));
   }
   const ticks = sampledTicks(axis.ticks, MAXIMUM_OVERLAY_TICKS);
-  const fractionDigits = axes === null ? null : axisFractionDigits(axis, ticks);
+  const fractionDigits = name === 'axes' ? axisFractionDigits(axis, ticks) : null;
   for (let tickIndex = 0; tickIndex < ticks.length; tickIndex += 1) {
     const tick = ticks[tickIndex];
     if (tick === undefined) continue;
     const position = tick.position;
-    grid?.append(svgLine(document,
-      horizontal ? position : plot.x,
-      horizontal ? plot.y : position,
-      horizontal ? position : plot.x + plot.width,
-      horizontal ? plot.y + plot.height : position,
-      'grid-line',
-    ));
-    if (axes === null) continue;
-    axes.append(svgLine(document,
+    if (name === 'grid') {
+      fragment.append(svgLine(document, horizontal ? position : plot.x, horizontal ? plot.y : position,
+        horizontal ? position : plot.x + plot.width, horizontal ? plot.y + plot.height : position, 'grid-line'));
+      continue;
+    }
+    fragment.append(svgLine(document,
       horizontal ? position : plot.x - 4,
       horizontal ? plot.y + plot.height : position,
       horizontal ? position : plot.x,
@@ -323,9 +423,9 @@ function appendAxis(
     value.setAttribute('text-anchor', horizontal
       ? tickIndex === 0 ? 'start' : tickIndex === ticks.length - 1 ? 'end' : 'middle'
       : 'end');
-    axes.append(value);
+    fragment.append(value);
   }
-  if (axes === null) return;
+  if (name === 'grid') return;
   const labelText = axisLabel(axis);
   if (labelText === '') return;
   const label = svgText(document, labelText, 'axis-label');
@@ -340,7 +440,7 @@ function appendAxis(
     label.setAttribute('transform', `rotate(-90 ${x} ${y})`);
   }
   label.setAttribute('text-anchor', 'middle');
-  axes.append(label);
+  fragment.append(label);
 }
 
 function formatAxisTickValue(axis: ChartAxisLayout, value: number | string, fractionDigits: number | null): string {
@@ -372,33 +472,45 @@ function axisFractionDigits(
   return fractionDigits <= MAXIMUM_AXIS_FRACTION_DIGITS ? fractionDigits : null;
 }
 
-function appendLegend<ID extends StableID>(
-  fragment: DocumentFragment,
-  projection: ChartProjection<ID>,
-  document: Document,
-  width: number,
-): void {
+type LegendItem = readonly [label: string, color: string];
+
+function legendItems(projection: ChartProjection): LegendItem[] {
   const revisions = projection.layerRevisions;
-  if (revisions === undefined || revisions.length === 0) return;
-  const legend = svgGroup(document, 'legend');
+  if (revisions === undefined || revisions.length === 0) return [];
+  const items: LegendItem[] = [];
   const count = Math.min(revisions.length, MAXIMUM_LEGEND_ITEMS);
   for (let index = 0; index < count; index += 1) {
     const revision = revisions[index];
     if (revision === undefined) continue;
     const batch = projection.batches.find((candidate) => candidate.layerIndex === index);
     const color = batch?.colors;
+    items.push([String(revision.layerID), color === undefined ? 'currentColor' : rgbaBytes(color)]);
+  }
+  return items;
+}
+
+function buildLegend(document: Document, items: readonly LegendItem[], width: number): DocumentFragment {
+  const fragment = document.createDocumentFragment();
+  items.forEach(([name, color], index) => {
     const swatch = document.createElementNS(SVG_NAMESPACE, 'rect');
     swatch.setAttribute('x', String(Math.max(0, width - 136)));
     swatch.setAttribute('y', String(8 + index * 18));
     swatch.setAttribute('width', '10');
     swatch.setAttribute('height', '10');
-    swatch.setAttribute('fill', color === undefined ? 'currentColor' : rgbaBytes(color));
-    const label = svgText(document, String(revision.layerID), 'legend-label');
+    swatch.setAttribute('fill', color);
+    const label = svgText(document, name, 'legend-label');
     label.setAttribute('x', String(Math.max(14, width - 120)));
     label.setAttribute('y', String(17 + index * 18));
-    legend.append(swatch, label);
-  }
-  fragment.append(legend);
+    fragment.append(swatch, label);
+  });
+  return fragment;
+}
+
+function sameTuples<T extends readonly unknown[]>(previous: readonly T[], next: readonly T[]): boolean {
+  return previous.length === next.length && previous.every((a, index) => {
+    const b = next[index];
+    return b !== undefined && a.length === b.length && a.every((value, part) => value === b[part]);
+  });
 }
 
 function sampledTicks(ticks: readonly unknown[], maximum: number): readonly { readonly value: number | string; readonly position: number }[] {

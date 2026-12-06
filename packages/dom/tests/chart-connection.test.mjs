@@ -245,6 +245,94 @@ test('DOM Chart accessibility IDs preserve exact stable identity and linkage', (
   connection.disconnect();
 });
 
+test('fixed Chart guides keep their nodes and attributes across mark updates', () => {
+  const value = fixture();
+  const definition = (y, label, maximum) => ({
+    coordinate: { kind: 'cartesian', axes: [
+      { id: 'x', orientation: 'x', scale: 'categorical' },
+      { id: 'y', orientation: 'y', scale: 'linear', label, domain: { kind: 'numeric', minimum: 0, maximum } },
+    ] },
+    layers: [{ id: 'sales', kind: 'bar', xAxis: 'x', yAxis: 'y', data: [{ id: 1, x: 'Mon', y }] }],
+  });
+  const controller = createChartController({ definition: definition(2, 'Sales', 10) });
+  const connection = createDOMChart({ root: value.root, canvas: value.canvas, controller, renderer: value.renderer });
+  const svg = value.root.querySelector('svg');
+  const grid = svg.querySelector('[data-chart-overlay="grid"]');
+  const axes = svg.querySelector('[data-chart-overlay="axes"]');
+  const legend = svg.querySelector('[data-chart-overlay="legend"]');
+  const observer = new value.window.MutationObserver(() => {});
+  let canvasReads = 0, rootReads = 0;
+  const rect = value.canvas.getBoundingClientRect;
+  value.canvas.getBoundingClientRect = () => { canvasReads++; return rect(); };
+  value.root.getBoundingClientRect = () => { rootReads++; return rect(); };
+  observer.observe(svg, { childList: true, subtree: true, attributes: true, characterData: true });
+  try {
+    const before = value.renders.at(-1);
+    assert.equal(controller.replaceDefinition(definition(5, 'Sales', 10)).ok, true);
+    connection.flush();
+    assert.deepEqual([canvasReads, rootReads], [1, 1]);
+    assert.notDeepEqual(value.renders.at(-1).batches[0].rectangles, before.batches[0].rectangles);
+    assert.deepEqual(observer.takeRecords(), []);
+
+    controller.dispatch({ type: 'set-active', id: 1 });
+    connection.flush();
+    const active = svg.querySelector('[data-chart-overlay="interaction-active"]');
+    observer.takeRecords();
+    assert.equal(controller.replaceDefinition(definition(7, 'Sales', 10)).ok, true);
+    connection.flush();
+    const moved = svg.querySelector('[data-chart-overlay="interaction-active"]');
+    assert.notEqual(moved.getAttribute('height'), active.getAttribute('height'));
+    assert.ok(observer.takeRecords().every(({ target }) => target.getAttribute('data-chart-overlay') === 'interaction'));
+
+    const firstGridLine = grid.firstChild;
+    assert.equal(controller.replaceDefinition(definition(7, 'Units', 10)).ok, true);
+    connection.flush();
+    assert.equal(grid.firstChild, firstGridLine);
+    assert.equal(axes.querySelector('[data-chart-overlay="axis-label"]').textContent, 'Units');
+    assert.ok(observer.takeRecords().some(({ target }) => target === axes));
+    assert.equal(controller.replaceDefinition(definition(7, 'Units', 20)).ok, true);
+    connection.flush();
+    assert.equal(grid.firstChild, firstGridLine, 'the new tick labels retain the same grid positions');
+    assert.ok([...axes.querySelectorAll('[data-chart-overlay="axis-value"]')].some((node) => node.textContent === '20'));
+    assert.equal(svg.querySelector('[data-chart-overlay="grid"]'), grid);
+    assert.equal(svg.querySelector('[data-chart-overlay="axes"]'), axes);
+    assert.equal(svg.querySelector('[data-chart-overlay="legend"]'), legend);
+  } finally {
+    observer.disconnect();
+    connection.disconnect();
+    controller.dispose(); value.controller.dispose(); value.window.happyDOM.abort();
+  }
+});
+
+test('datum indicators reuse the visible identity index on pointer-only frames', () => {
+  const length = 2_000;
+  const data = Array.from({ length }, (_, id) => ({ id, x: id, y: id }));
+  const value = fixture('point', data);
+  const projection = value.controller.project({ viewport: { width: 100, height: 100, devicePixelRatio: 1 } }).value;
+  let identityReads = 0;
+  const identities = new Proxy(projection.identities, {
+    get(target, key, receiver) {
+      if (typeof key === 'string' && /^\d+$/u.test(key)) identityReads++;
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  value.controller.project = () => ({ ok: true, value: { ...projection, identities } });
+  const connection = createDOMChart({ root: value.root, canvas: value.canvas, controller: value.controller,
+    renderer: value.renderer, accessibilityLimit: 0 });
+  try {
+    assert.equal(identityReads, 0);
+    value.controller.dispatch({ type: 'set-active', id: length - 1 });
+    connection.flush();
+    assert.equal(identityReads, length);
+    assert.equal(value.root.querySelector('[data-chart-overlay="interaction-active"]').getAttribute('cx'), '100');
+    value.controller.dispatch({ type: 'set-active', id: length - 2 });
+    connection.flush();
+    assert.equal(identityReads, length);
+  } finally {
+    connection.disconnect(); value.controller.dispose(); value.window.happyDOM.abort();
+  }
+});
+
 test('DOM Chart completes required command effects before callback errors escape', () => {
   const value = fixture();
   const callbackErrors = {
@@ -643,7 +731,7 @@ test('DOM Chart hit testing synchronizes resized canvas geometry only on viewpor
   connection.flush();
   assert.equal(value.controller.getSnapshot().state.activeDatum, 'b');
   assert.equal(connection.getProjection().viewport.width, 200);
-  assert.equal(projectCalls, 4, 'viewport mismatch adds exactly one coherence refresh');
+  assert.equal(projectCalls, 3, 'resizing and pointer hit testing share one projection');
 
   width = 300;
   const clicked = pointAt(value.controller.project({ viewport: { width: 300, height: 100, devicePixelRatio: 1 } }).value, 1);

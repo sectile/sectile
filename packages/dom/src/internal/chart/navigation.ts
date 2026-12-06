@@ -79,6 +79,7 @@ export class ChartNavigationAdapter<ID extends StableID> {
         message: 'DOM Chart navigation cannot be reconfigured during an active pointer sequence.',
       },
     };
+    if (sameNavigation(this.#navigation, normalized.value)) return { ok: true, value: undefined };
     this.#uninstall();
     this.#navigation = normalized.value;
     this.#install();
@@ -90,7 +91,9 @@ export class ChartNavigationAdapter<ID extends StableID> {
     if (!this.#active) return;
     const axes = this.#axes(projection);
     const next = touchAction(this.#navigation, axes) ?? this.#touchAction;
-    if (this.#gesture === null) this.#canvas.style.touchAction = next;
+    if (this.#gesture === null) {
+      if (this.#canvas.style.touchAction !== next) this.#canvas.style.touchAction = next;
+    }
     else this.#pendingTouchAction = next;
   }
 
@@ -374,6 +377,13 @@ export class ChartNavigationAdapter<ID extends StableID> {
     const rect = this.#canvas.getBoundingClientRect();
     return { x: event.clientX - rect.left, y: event.clientY - rect.top };
   }
+}
+
+function sameNavigation<ID extends StableID>(a: NormalizedDOMChartNavigation<ID>, b: NormalizedDOMChartNavigation<ID>): boolean {
+  return a.drag === b.drag && a.wheel === b.wheel && a.wheelModifier === b.wheelModifier && a.pinch === b.pinch
+    && a.keyboard === b.keyboard && a.controlAlternative === b.controlAlternative
+    && (a.axes === b.axes || (a.axes !== undefined && b.axes !== undefined && a.axes.length === b.axes.length
+      && a.axes.every((axis, index) => axis === b.axes?.[index])));
 }
 
 function axisDelta(axis: ChartAxisLayout, delta: PointerPosition): number {

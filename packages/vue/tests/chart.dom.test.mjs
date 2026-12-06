@@ -129,7 +129,9 @@ test('declarative ChartRoot batches layer replacement and inherits axis scope fo
   const nextDiagnostics = rootComponent.getDeclarationDiagnostics();
   assert.equal(nextDiagnostics.publications, priorDiagnostics.publications + 1);
   assert.equal(nextDiagnostics.readRecords, 7);
-  assert.ok(projections.length >= 1);
+  assert.equal(projections.length, 1, 'declaration publication leaves painting to the requested frame');
+  await new Promise((resolve) => browserWindow.requestAnimationFrame(resolve));
+  assert.equal(projections.length, 2);
   accessibilityLabel.value = 'Quarterly revenue chart';
   await nextTick();
   assert.equal(host.querySelector('[data-part="root"]').getAttribute('aria-label'), 'Quarterly revenue chart');
@@ -373,6 +375,7 @@ test('ChartRoot surfaces later DOM projection failures through its existing onEr
 
   data.value = Object.freeze([{ id: 1, x: 0, y: 0 }, { id: 2, x: 1, y: 1 }]);
   await nextTick(); await nextTick();
+  await new Promise((resolve) => browserWindow.requestAnimationFrame(resolve));
   assert.equal(errors.length, 1);
   assert.equal(errors[0].code, 'chart-projection-ceiling-exceeded');
   assert.equal(projections.length, 1, 'the last successful visual projection is preserved');
