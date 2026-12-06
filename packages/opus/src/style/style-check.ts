@@ -18,6 +18,8 @@ export interface StyleCheckOptions {
   readonly roleOwner?: boolean | ((selector: string, property: string, roles: readonly StyleRole[]) => boolean);
   readonly requireHoverMedia?: boolean;
   readonly requireSharedFeedbackState?: boolean;
+  /** Classes whose default appearance belongs to the library. */
+  readonly componentAppearanceClasses?: ReadonlySet<string>;
   readonly runtimeInputs?: readonly string[];
 }
 
@@ -28,6 +30,26 @@ const roleSlots = (Object.keys(styleRoles) as StyleRole[]).flatMap(role => {
 });
 const protectedProperties = new Set<string>(roleSlots.flatMap(slot => [...slot.manages]));
 const roleClass = new Map(roleSlots.flatMap(slot => slot.class.split(" ").filter(Boolean).map((name: string) => [name, slot] as const)));
+const appearanceProperty = /^(?:background|border|box-shadow|color|fill|filter|font|letter-spacing|line-height|opacity|outline|stroke|text-decoration)(?:-|$)/;
+const appearanceVariable = /^--ui-(?:color-|radius-|shadow-|font-|control-size-|[\w-]+-(?:background|border|divider|ink|radius|shadow|color|font)(?:-|$))/;
+
+function selectorSubject(selector: string) {
+  const source = selector.replace(/:deep\(([^()]*)\)/g, " $1").trim();
+  let depth = 0;
+  let start = 0;
+  let quote = "";
+  for (let index = 0; index < source.length; index++) {
+    const character = source[index];
+    if (character === "\\") { index++; continue; }
+    if (quote) {
+      if (character === quote) quote = "";
+    } else if (character === "'" || character === '"') quote = character;
+    else if (character === "[" || character === "(") depth++;
+    else if (character === "]" || character === ")") depth--;
+    else if (!depth && /[\s>+~]/.test(character)) start = index + 1;
+  }
+  return source.slice(start).replace(/:(?:has|not)\((?:[^()]|\([^()]*\))*\)/gi, "");
+}
 
 function matchesProperty(property: string, managed: Iterable<string>) {
   const physical = property.replace(/(^|-)inline-size/g, "$1width").replace(/(^|-)block-size/g, "$1height");
@@ -56,6 +78,9 @@ function ownership(selector: string) {
 export function checkStyleSource(source: string, file: string, options: StyleCheckOptions = {}): StyleDiagnostic[] {
   const diagnostics: StyleDiagnostic[] = [];
   const report = (rule: string, message: string, line = 1, column = 1) => diagnostics.push({ file, line, column, rule, message });
+  const appearanceClasses = options.componentAppearanceClasses;
+  const reportAppearance = (prop: string, line: number, column?: number) =>
+    report("component-appearance", `${prop} changes component appearance. Use the library default, a public variant or an authored slot.`, line, column);
 
   function stylesheet(css: string, offset: number) {
     try {
@@ -76,8 +101,21 @@ export function checkStyleSource(source: string, file: string, options: StyleChe
         const loc = declaration.source?.start;
         const at = (rule: string, message: string) => report(rule, message, offset + (loc?.line ?? 1), loc?.column);
         const rules: string[] = [];
+        let inspectSubject = Boolean(appearanceClasses) && appearanceProperty.test(prop);
+        let appearanceOverride = false;
         for (let next = declaration.parent; next; next = next.type === "root" ? undefined : next.parent as typeof next) {
-          if (next.type === "rule") rules.unshift((next as Rule).selector);
+          if (next.type !== "rule") continue;
+          const rule = next as Rule;
+          rules.unshift(rule.selector);
+          if (!inspectSubject) continue;
+          const subjects = rule.selectors.map(selectorSubject);
+          appearanceOverride = subjects.some(subject =>
+            /\[data-(?:ui-style-role|scope|part)\b/i.test(subject) ||
+            [...subject.matchAll(/\.([\w-]+)/g)].some(([, name]) => appearanceClasses?.has(name)));
+          inspectSubject = !appearanceOverride && subjects.some(subject => subject.startsWith("&"));
+        }
+        if (appearanceClasses && (appearanceOverride || appearanceVariable.test(prop))) {
+          reportAppearance(prop, offset + (loc?.line ?? 1), loc?.column);
         }
         const selector = rules.join(" ");
         if (options.requireSharedFeedbackState && /:(?:hover|active)\b/.test(selector)
@@ -146,6 +184,16 @@ export function checkStyleSource(source: string, file: string, options: StyleChe
         for (const prop of node.props) {
           const line = prop.loc.start.line;
           const column = prop.loc.start.column;
+          if (appearanceClasses && options.library && prop.type === 6 && prop.name === "style" && prop.value) {
+            stylesheet(`* { ${prop.value.content} }`, line - 1);
+          }
+          if (appearanceClasses && prop.type === 7 && prop.name === "bind" && prop.arg?.content === "style"
+            && prop.exp?.type === 4 && prop.exp.ast?.type === "ObjectExpression") {
+            for (const entry of prop.exp.ast.properties) {
+              if (entry.type === "SpreadElement" || entry.key.type !== "StringLiteral") continue;
+              if (appearanceVariable.test(entry.key.value)) reportAppearance(entry.key.value, line, column);
+            }
+          }
           if (options.library || prop.type === 7 && prop.name !== "bind") continue;
           const names = [prop.type === 6 ? prop.name : prop.arg?.content];
           const binding = prop.type === 7 && !prop.arg && prop.exp?.type === 4 ? prop.exp.ast : undefined;

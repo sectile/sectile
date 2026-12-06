@@ -138,7 +138,7 @@ watch(activeId, () => {
     <nav :key="route.path" aria-label="이 페이지" :data-playground-outline-empty="renderedHeadings.length ? undefined : ''">
       <h2 id="playground-outline-title" class="playground-outline__title">이 페이지</h2>
       <div class="playground-outline__disclosure">
-        <UIButton class="playground-outline__toggle ui-opening-trigger" size="sm" variant="ghost"
+        <UIButton class="playground-outline__toggle ui-opening-trigger" size="sm" variant="ghost" block
           :aria-expanded="expanded" :aria-controls="contentId" @click="expanded = !expanded">
           이 페이지
           <template #trailing><span class="ui-inset-icon" aria-hidden="true"><ChevronDown class="ui-opening-chevron" /></span></template>
@@ -263,16 +263,7 @@ watch(activeId, () => {
   }
 
   .playground-outline .playground-outline__toggle {
-    display: flex;
-    inline-size: 100%;
-    padding-inline-start: var(--ui-space-md);
-    font-size: var(--ui-font-size-body-sm);
-    font-weight: 650;
-  }
-
-  .playground-outline__toggle :deep(.ui-button__content) {
-    justify-content: space-between;
-    inline-size: 100%;
+    display: inline-flex;
   }
 
   .playground-outline__scroller {

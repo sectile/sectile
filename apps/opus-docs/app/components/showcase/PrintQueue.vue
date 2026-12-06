@@ -88,7 +88,7 @@ const togglePrintingHandlers = defineComponentHandlers("Button", {
         <section aria-label="대기 작업">
           <h2>대기 중 <span>{{ queue.length }}건</span></h2>
           <UISequenceReorder v-if="queue.length" v-model:items="queue" label="대기 작업 순서" keyboard-mode="preview"
-            class="print-reorder" v-slot="{ interaction, getPreviewState }">
+            v-slot="{ interaction, getPreviewState }">
             <UIReorderGroup as="ol" :interaction="interaction" :get-preview-state="getPreviewState">
               <UISequenceReorderItem v-for="id in queue" :key="id" :value="id" as="li" :aria-label="jobsById.get(id)?.title">
                 <span class="print-log__row">
@@ -155,7 +155,6 @@ const togglePrintingHandlers = defineComponentHandlers("Button", {
 .print-log h2 span { font-weight: 450; }
 .print-log__row { inline-size: 100%; min-inline-size: 0; justify-content: space-between; }
 .print-log__row > span { white-space: nowrap; }
-.print-reorder :deep(.ui-reorder-group) { --ui-reorder-group-padding: 0px; }
 .print-done { margin: 0; padding: 0; list-style: none; }
 .print-done li { padding: var(--ui-space-sm); border-block-end: 1px solid var(--ui-color-divider); }
 .print-empty { margin: 0; }

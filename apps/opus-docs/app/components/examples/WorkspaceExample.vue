@@ -112,7 +112,7 @@ function editDimension(field: Dimension, text: string) {
 </script>
 
 <template>
-  <WorkspaceLayout class="workspace-example" label="작업 캔버스" :properties="showProperties && selected ? fields : undefined"
+  <WorkspaceLayout label="작업 캔버스" :properties="showProperties && selected ? fields : undefined"
     :inspector-id="`${layoutId}-inspector`">
     <template #header>
       <strong class="workspace-title">레이아웃 초안</strong>
@@ -172,10 +172,6 @@ function editDimension(field: Dimension, text: string) {
 </template>
 
 <style scoped>
-.workspace-example {
-  --ui-workspace-inspector-width: min(14rem, 31cqi);
-}
-
 .workspace-tabs { block-size: 100%; }
 
 .workspace-empty {

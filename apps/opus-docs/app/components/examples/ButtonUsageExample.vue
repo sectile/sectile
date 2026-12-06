@@ -12,8 +12,8 @@ const topics = {
   },
   appearance: {
     id: "button-variant",
-    title: "모양과 색상",
-    description: "variant로 강조 수준을 바꾸고, CSS 변수로 버튼의 강조색을 조정합니다.",
+    title: "강조 수준 바꾸기",
+    description: "variant로 버튼의 채움, 테두리, 배경을 비교합니다.",
   },
   size: {
     id: "button-size",
@@ -43,11 +43,6 @@ const sizes = ["sm", "md", "lg"] as const;
 const variants = ["solid", "soft", "outline", "ghost"] as const;
 const sizeOptions = sizes.map(value => ({ value, label: value }));
 const variantOptions = variants.map(value => ({ value, label: value }));
-const colorOptions = [
-  { value: "accent", label: "기본 강조색" },
-  { value: "neutral", label: "중립색" },
-  { value: "danger", label: "위험색" },
-];
 const icons = { Plus, ArrowRight, Check, Search, UserRound };
 const iconOptions = [
   { value: "none", label: "없음" },
@@ -61,7 +56,6 @@ const iconOptions = [
 const label = ref("문서 저장");
 const size = ref<string | null>("md");
 const variant = ref<string | null>("solid");
-const color = ref<string | null>("accent");
 const leading = ref<string | null>("Plus");
 const trailing = ref<string | null>("none");
 const loading = ref(true);
@@ -78,26 +72,8 @@ const buttonLabel = computed(() => {
   if (props.topic === "icons") return "새 문서";
   return "저장";
 });
-const accentStyle = computed((): Record<string, string> | undefined => {
-  const token = color.value === "neutral" ? "--ui-color-text" : color.value === "danger" ? "--ui-color-danger" : undefined;
-  if (!token) return;
-  const accent = `var(${token})`;
-  if (variant.value === "outline" || variant.value === "ghost") {
-    return {
-      "--ui-button-ink": accent,
-      ...(variant.value === "outline" ? { "--ui-button-border": accent } : {}),
-    };
-  }
-  return {
-    "--ui-color-accent": accent,
-    "--ui-color-accent-hover": `color-mix(in srgb, ${accent} 90%, black)`,
-    "--ui-color-accent-active": `color-mix(in srgb, ${accent} 80%, black)`,
-    "--ui-color-accent-soft": `color-mix(in srgb, ${accent} 10%, var(--ui-color-surface))`,
-  };
-});
 const attributes = computed(() => ({
   variant: props.topic === "appearance" ? variants.find(value => value === variant.value) : undefined,
-  style: props.topic === "appearance" ? accentStyle.value : undefined,
   size: props.topic === "size" ? sizes.find(value => value === size.value) : undefined,
   loading: (props.topic === "loading" && loading.value) || undefined,
   disabled: (props.topic === "disabled" && disabled.value) || undefined,
@@ -115,14 +91,9 @@ const options = computed(() => ({
       <PlaygroundExampleControl v-if="props.topic === 'label'" v-slot="{ labelId }" label="라벨">
         <UIInput v-model="label" size="sm" placeholder="문서 저장" :aria-labelledby="labelId" />
       </PlaygroundExampleControl>
-      <template v-if="props.topic === 'appearance'">
-        <PlaygroundExampleControl v-slot="{ labelId }" label="variant">
-          <UISelect v-model="variant" :options="variantOptions" size="sm" :aria-labelledby="labelId" />
-        </PlaygroundExampleControl>
-        <PlaygroundExampleControl v-slot="{ labelId }" label="강조색">
-          <UISelect v-model="color" :options="colorOptions" size="sm" :aria-labelledby="labelId" />
-        </PlaygroundExampleControl>
-      </template>
+      <PlaygroundExampleControl v-if="props.topic === 'appearance'" v-slot="{ labelId }" label="variant">
+        <UISelect v-model="variant" :options="variantOptions" size="sm" :aria-labelledby="labelId" />
+      </PlaygroundExampleControl>
       <PlaygroundExampleControl v-if="props.topic === 'size'" v-slot="{ labelId }" label="size">
         <UISelect v-model="size" :options="sizeOptions" size="sm" :aria-labelledby="labelId" />
       </PlaygroundExampleControl>

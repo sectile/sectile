@@ -17,7 +17,7 @@ export const standaloneExampleTitles: Readonly<Record<string, Readonly<Record<st
     "interval-action-retry": "연결 실패 후 자동으로 재시도하기",
     "interval-action-shared": "두 버튼에서 실행과 로딩 상태 공유하기",
   },
-  "button": {"button-async":"비동기 요청과 재시도","button-example":"버튼으로 참석 인원 추가하기","button-submit":"입력 폼 밖에서 제출하고 초기화하기","button-full-width":"너비 채우기","button-link":"이동과 다운로드에 버튼 사용하기","button-pending":"요청 중 중복 실행 방지","button-prefetch":"내부 링크 프리패치 제어하기","button-label":"라벨","button-variant":"모양과 색상","button-size":"크기","button-leading-icon":"앞과 뒤에 아이콘 배치","button-loading":"로딩","button-disabled":"비활성","button-icon-only":"아이콘 전용 버튼","usage":"기본 사용법","settings-and-behavior":"설정과 동작","examples":"실전 예제"},
+  "button": {"button-async":"비동기 요청과 재시도","button-example":"버튼으로 참석 인원 추가하기","button-submit":"입력 폼 밖에서 제출하고 초기화하기","button-full-width":"너비 채우기","button-link":"이동과 다운로드에 버튼 사용하기","button-pending":"요청 중 중복 실행 방지","button-prefetch":"내부 링크 프리패치 제어하기","button-label":"라벨","button-variant":"강조 수준 바꾸기","button-size":"크기","button-leading-icon":"앞과 뒤에 아이콘 배치","button-loading":"로딩","button-disabled":"비활성","button-icon-only":"아이콘 전용 버튼","usage":"기본 사용법","settings-and-behavior":"설정과 동작","examples":"실전 예제"},
   "checkbox": {"checkbox-example":"체크 상태 바꾸기","usage":"기본 사용법","settings-and-behavior":"설정과 동작","practical-examples":"실전 예제","composition-and-extension":"조합과 확장","checkbox-indeterminate":"혼합 상태","checkbox-icon":"체크박스 라벨 아이콘","checkbox-form":"선택값 제출","checkbox-select-all":"전체 선택","checkbox-indicator":"체크 표시 바꾸기"},
   "dashboard": {"usage":"기본 사용법","examples":"실전 예제","composition-and-extension":"조합과 확장","dashboard-layout":"사이드바 링크를 본문에 연결하기","dashboard-panel-slots":"헤더와 툴바에 조작 배치하기","dashboard-parts-title":"구성도"},
   "description-list": {

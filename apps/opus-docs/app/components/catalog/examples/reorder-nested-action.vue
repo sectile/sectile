@@ -40,7 +40,4 @@ function toggleFavorite(item: string) {
   margin-inline-start: auto;
 }
 
-.favorite[aria-pressed="true"] {
-  color: var(--ui-color-accent);
-}
 </style>

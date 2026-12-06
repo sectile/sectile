@@ -49,6 +49,10 @@
       }
     }
 
+    &[data-part="item"]:active:not(:--ui-feedback-suppressed) {
+      background: var(--ui-color-surface-active);
+    }
+
     &[data-part="item"]:focus-visible {
       outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
       outline-offset: var(--ui-focus-ring-offset);

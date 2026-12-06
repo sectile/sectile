@@ -26,7 +26,7 @@ defineSlots<{
     <template v-if="properties?.length" #inspector>
       <div :id="inspectorId">
         <slot name="inspector-heading" />
-        <UIDescriptionList :items="properties" density="compact" class="workspace-properties">
+        <UIDescriptionList :items="properties" density="compact">
           <template v-if="$slots.property" #value="{ item }"><slot name="property" :item="item" /></template>
         </UIDescriptionList>
       </div>
@@ -34,7 +34,3 @@ defineSlots<{
     <template v-if="$slots.status" #status><slot name="status" /></template>
   </UIWorkspace>
 </template>
-
-<style scoped>
-.workspace-properties { --ui-description-divider-width: 0px; }
-</style>

@@ -4,7 +4,7 @@ import { layoutExamples, type LayoutExample } from "./layout-examples";
 
 type PreviewLoader = () => Promise<{ default: Component }>;
 export type GuidePreview = { load: PreviewLoader } & (
-  | { framing: "layout"; panels?: boolean; previewProps?: LayoutExample["previewProps"] }
+  | { framing: "layout"; previewProps?: LayoutExample["previewProps"] }
   | { framing?: Exclude<GuidePreviewFraming, "layout">; previewProps?: { slug: string } }
 );
 
@@ -63,8 +63,8 @@ const guideExampleOverrides: Readonly<Partial<Record<string, PreviewLoader>>> = 
   toast: () => import("../components/guide-index/GuideToastPreview.vue"),
 };
 
-export function layoutGuidePreview({ load, panels, previewProps }: LayoutExample): GuidePreview {
-  return { load, framing: "layout", panels, previewProps };
+export function layoutGuidePreview({ load, previewProps }: LayoutExample): GuidePreview {
+  return { load, framing: "layout", previewProps };
 }
 
 export function catalogExamplePreview(slug: string): PreviewLoader {

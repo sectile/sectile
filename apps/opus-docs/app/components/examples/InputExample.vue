@@ -44,6 +44,7 @@ const presentation = computed(() => ({
       ? 'multiline을 켜면 여러 줄을 입력할 수 있습니다. rows로 처음 표시할 줄 수를 지정합니다.'
       : 'v-model로 한 줄 입력의 현재 값을 읽고 바꿉니다. clearable을 켜면 입력값을 지우는 버튼을 표시합니다.'"
     :source
+    preview-inline-size="26rem"
   >
     <template #header>
       <PlaygroundExampleControl v-slot="{ labelId }" label="size">

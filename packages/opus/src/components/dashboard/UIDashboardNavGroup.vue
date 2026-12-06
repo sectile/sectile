@@ -26,9 +26,9 @@ const collapsed = computed(() => sidebar?.collapsed.value ?? false);
 .ui-dashboard-nav-group__label {
   margin: 0 0 0.375rem;
   padding-inline: var(--ui-control-padding-inline);
-  color: color-mix(in srgb, var(--ui-color-text) 72%, var(--ui-color-surface));
-  font-size: var(--ui-font-size-metadata);
-  font-weight: 600;
+  color: var(--ui-color-accent);
+  font-size: var(--ui-font-size-body-sm);
+  font-weight: 650;
   overflow-wrap: anywhere;
 }
 
@@ -43,10 +43,6 @@ const collapsed = computed(() => sidebar?.collapsed.value ?? false);
   .ui-dashboard-nav-group__clip {
     min-block-size: 0;
     overflow: hidden;
-  }
-
-  .ui-dashboard-nav-group__label {
-    white-space: nowrap;
   }
 
   .ui-dashboard-nav-group__heading[data-collapsed] {

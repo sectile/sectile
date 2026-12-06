@@ -84,14 +84,6 @@ const typeDisclosureHandlers = defineComponentHandlers("Disclosure", {
 .docs-reference-type__trigger {
   flex: 1;
   min-inline-size: 0;
-  min-block-size: calc(var(--ui-control-size-height) + 2 * var(--ui-space-2xs));
-  padding-inline: var(--ui-space-md);
-  text-align: start;
-}
-
-.docs-reference-type__trigger :deep(.ui-button__content) {
-  inline-size: 100%;
-  justify-content: space-between;
 }
 
 .docs-reference-type__trigger code { overflow-wrap: anywhere; }
@@ -122,8 +114,6 @@ const typeDisclosureHandlers = defineComponentHandlers("Disclosure", {
 
 .docs-reference-type__related-trigger {
   inline-size: 100%;
-  font-size: var(--ui-font-size-metadata);
-  color: var(--ui-color-text-muted);
 }
 
 .docs-reference-type__nested {

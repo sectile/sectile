@@ -5,7 +5,7 @@ import { defaultDocsAppearance, docsAppearanceOptions, docsHeaderButton, type Do
 
 const appearance = defineModel<DocsAppearance>({ required: true });
 const appearanceGroups = ([
-  { title: "Dashboard", fields: [{ key: "dashboard", label: "프레임" }, { key: "sidebar", label: "사이드바 폭" }] },
+  { title: "Dashboard", fields: [{ key: "dashboard", label: "프레임" }] },
   { title: "전역 스타일", fields: [
     { key: "theme", label: "테마" },
     { key: "accent", label: "강조색" },
@@ -56,7 +56,6 @@ const appearanceGroups = ([
 .docs-appearance-panel {
   inline-size: min(22rem, calc(100vi - 2rem));
   max-block-size: min(36rem, 75dvh, var(--sectile-position-available-height, 75dvh));
-  padding: var(--ui-space-lg);
   overscroll-behavior: contain;
 }
 

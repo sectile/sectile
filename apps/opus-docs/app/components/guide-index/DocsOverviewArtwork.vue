@@ -56,7 +56,6 @@ const sortOptions = [{ value: "updated", label: "최근 수정순" }, { value: "
 .docs-overview-artwork__controls > .docs-overview-artwork__switch {
   flex: none;
   inline-size: max-content;
-  padding-block: 0;
   white-space: nowrap;
 }
 

@@ -79,9 +79,6 @@ watch(latest, change => {
 .example-surface {
   --example-surface-padding: var(--ui-space-sm);
   --example-surface-radius: var(--ui-radius-lg);
-  --example-inner-radius: max(0px, calc(var(--example-surface-radius) - 1px - var(--example-surface-padding)));
-  --ui-tabular-radius: var(--example-inner-radius);
-  --ui-virtual-radius: var(--example-inner-radius);
 
   display: grid;
   grid-template-columns: minmax(0, 1fr);

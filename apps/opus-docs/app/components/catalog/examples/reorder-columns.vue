@@ -30,7 +30,7 @@ const nodes = ref<readonly { id: string; parentID: string | null }[]>([
           <strong>{{ column }}</strong>
           <span class="reorder-board__count">{{ getChildren(column).length }}건</span>
         </header>
-        <UIReorderGroup class="reorder-board__cards" :parent-id="column" framed :interaction="interaction" :get-preview-state="getPreviewState">
+        <UIReorderGroup :parent-id="column" framed :interaction="interaction" :get-preview-state="getPreviewState">
           <UITreeReorderItem v-for="id in getChildren(column)" :key="id" :value="id" v-slot="item">
             <UITreeReorderHandle :label="`${id} 이동`"><GripVertical aria-hidden="true" /></UITreeReorderHandle>
             <UICheckbox
@@ -46,6 +46,7 @@ const nodes = ref<readonly { id: string; parentID: string | null }[]>([
             <UICheckbox size="sm" :label="id" :model-value="selected.includes(id)" />
           </template>
         </UIReorderGroup>
+        <p v-if="!getChildren(column).length" class="reorder-board__hint">카드를 여기에 놓으세요.</p>
       </UITreeReorderDropTarget>
     </div>
     <UIReorderFeedback :interaction="interaction" :focus="reorder?.focus">
@@ -88,16 +89,10 @@ const nodes = ref<readonly { id: string; parentID: string | null }[]>([
   color: var(--ui-color-accent);
 }
 
-.reorder-board :deep(.reorder-board__cards:empty) {
-  place-content: center;
-  border-style: dashed;
-}
-
-.reorder-board :deep(.reorder-board__cards:empty)::after {
-  padding: var(--ui-space-xs);
+.reorder-board__hint {
+  margin: var(--ui-space-xs) 0 0;
   color: var(--ui-color-text-muted);
   font-size: var(--ui-font-size-body-sm);
   text-align: center;
-  content: "카드를 여기에 놓으세요";
 }
 </style>

@@ -124,7 +124,7 @@ onMounted(() => { mounted.value = true; });
   <template v-else>
   <a class="playground-skip" href="#playground-content">본문으로 건너뛰기</a>
   <UIDashboard v-model:sidebar-collapsed="sidebarCollapsed" collapsible-sidebar :variant="appearance.dashboard"
-    class="playground-dashboard" :data-docs-sidebar="appearance.sidebar"
+    class="playground-dashboard"
     :style="sidebarHeight === undefined ? undefined : { '--playground-sidebar-height': `${sidebarHeight}px` }">
     <template #sidebar>
       <UIDashboardSidebar id="docs-section-sidebar" ref="sidebar" label="문서 탐색" class="docs-section-sidebar"
@@ -188,23 +188,25 @@ onMounted(() => { mounted.value = true; });
           </UIDashboardNavGroup>
         </UIDashboardSidebar>
       </template>
-      <div id="playground-content" class="playground-document" tabindex="-1">
-        <header v-if="title" class="playground-document__header">
-          <h1>{{ title }}</h1>
-          <p v-if="description" class="playground-intro">{{ description }}</p>
-          <nav v-if="related.length" class="playground-related" aria-label="관련 컴포넌트">
-            <span>관련 컴포넌트</span>
-            <UIAnchor v-for="entry in related" :key="entry.path" :to="entry.path">{{ entry.title }}</UIAnchor>
-          </nav>
-        </header>
-        <PlaygroundOutline :content="documentContent" class="playground-document__outline" />
-        <article ref="documentContent" class="playground-document__content">
-          <NuxtPage v-slot="{ Component, route: pageRoute }">
-            <PlaygroundComponentExamples :key="pageRoute.path">
-              <component :is="Component" />
-            </PlaygroundComponentExamples>
-          </NuxtPage>
-        </article>
+      <div class="playground-document-region">
+        <div id="playground-content" class="playground-document" tabindex="-1">
+          <header v-if="title" class="playground-document__header">
+            <h1>{{ title }}</h1>
+            <p v-if="description" class="playground-intro">{{ description }}</p>
+            <nav v-if="related.length" class="playground-related" aria-label="관련 컴포넌트">
+              <span>관련 컴포넌트</span>
+              <UIAnchor v-for="entry in related" :key="entry.path" :to="entry.path">{{ entry.title }}</UIAnchor>
+            </nav>
+          </header>
+          <PlaygroundOutline :content="documentContent" class="playground-document__outline" />
+          <article ref="documentContent" class="playground-document__content">
+            <NuxtPage v-slot="{ Component, route: pageRoute }">
+              <PlaygroundComponentExamples :key="pageRoute.path">
+                <component :is="Component" />
+              </PlaygroundComponentExamples>
+            </NuxtPage>
+          </article>
+        </div>
       </div>
     </UIDashboardPanel>
   </UIDashboard>
@@ -225,7 +227,6 @@ html {
   --playground-section-title-weight: 750;
   --playground-section-title-tracking: -0.025em;
   --playground-example-title-size: var(--ui-font-size-lg);
-  --playground-content-padding-inline: clamp(var(--ui-space-xl), 4vw, 3rem);
   --playground-scroll-padding: var(--playground-header-size);
   scroll-padding-block-start: var(--playground-scroll-padding);
   scroll-padding-block-end: var(--ui-space-sm);
@@ -278,25 +279,9 @@ body {
   inline-size: var(--ui-control-height);
 }
 
-.playground-brand:focus-visible,
 .playground-skip:focus-visible {
   outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
   outline-offset: var(--ui-focus-ring-offset);
-}
-
-.playground-dashboard {
-  --ui-dashboard-background: var(--playground-shell-surface);
-  --ui-dashboard-sidebar-width: 14rem;
-  --ui-dashboard-panel-sidebar-width: clamp(14rem, 19vw, 16rem);
-}
-
-.playground-dashboard[data-variant="flush"] {
-  --ui-dashboard-background: var(--playground-navigation-surface);
-}
-
-.playground-dashboard[data-docs-sidebar="narrow"] {
-  --ui-dashboard-sidebar-width: 12rem;
-  --ui-dashboard-panel-sidebar-width: 12rem;
 }
 
 @container ui-dashboard (inline-size <= 42rem) {
@@ -311,27 +296,12 @@ body {
 
 .playground-main {
   --playground-sticky-height: calc(var(--ui-dashboard-panel-sticky-offset, var(--ui-dashboard-frame-offset, 0px)) + var(--playground-header-size));
-  --ui-dashboard-panel-background: var(--playground-document-surface);
-  --ui-dashboard-panel-padding: var(--playground-content-padding-inline);
 
   min-block-size: 100%;
 }
 
-.playground-main > .ui-dashboard-panel__header[data-sticky] {
-  border-block-end-width: var(--ui-frame-border-width);
-  border-block-end-color: color-mix(in srgb, var(--ui-color-divider) 65%, transparent);
-}
-
-.playground-main > .ui-dashboard-panel__body {
-  --ui-dashboard-background: initial;
-  --ui-dashboard-panel-background: initial;
-
+.playground-document-region {
   container: playground-document / inline-size;
-}
-
-.docs-section-sidebar,
-.docs-panel-navigation {
-  --ui-dashboard-sidebar-divider: transparent;
 }
 
 .ui-dashboard__sidebar > .docs-section-sidebar .ui-dashboard-sidebar__collapse {
@@ -342,45 +312,6 @@ body {
   display: inline-grid;
   place-items: center;
   min-inline-size: var(--ui-control-height-small);
-}
-
-.docs-section-sidebar {
-  --ui-dashboard-sidebar-background: var(--playground-shell-surface);
-}
-
-.playground-dashboard[data-variant="flush"] .docs-section-sidebar {
-  --ui-dashboard-sidebar-divider: color-mix(in srgb, var(--ui-color-divider) 72%, transparent);
-}
-
-.docs-section-sidebar .ui-dashboard-nav-item__action {
-  .ui-dashboard-nav-item__media {
-    color: var(--ui-color-text-muted);
-    transition: color var(--ui-motion-fast) var(--ui-ease-out);
-  }
-
-  &:is([data-ui-button-active], :focus-visible, :active) .ui-dashboard-nav-item__media {
-    color: inherit;
-  }
-
-  @media (hover: hover) {
-    &:hover .ui-dashboard-nav-item__media { color: inherit; }
-  }
-}
-
-.playground-main > .ui-dashboard-panel__sidebar {
-  background: var(--playground-navigation-surface);
-}
-
-.docs-panel-navigation {
-  --ui-dashboard-sidebar-background: var(--playground-navigation-surface);
-}
-
-.playground-main .docs-panel-navigation .ui-dashboard-nav-group__label {
-  padding-inline: var(--ui-space-xs);
-  color: var(--ui-color-accent);
-  font-size: var(--ui-font-size-body-sm);
-  font-weight: 750;
-  white-space: normal;
 }
 
 @container ui-dashboard-panel (inline-size > 42rem) {
@@ -397,19 +328,6 @@ body {
   }
 }
 
-.playground-navbar {
-  --ui-dashboard-navbar-height: var(--playground-navbar-size);
-  --ui-dashboard-bar-padding-inline: var(--ui-space-sm);
-}
-
-.playground-navbar > .ui-dashboard-navbar__content {
-  flex-basis: 0;
-}
-
-.playground-navbar > .ui-dashboard-navbar__trailing {
-  justify-content: flex-end;
-}
-
 .playground-document:focus {
   outline: none;
 }
@@ -420,10 +338,6 @@ body {
   margin: 0;
   color: var(--ui-color-text-muted);
   font-weight: 650;
-}
-
-.playground-location a {
-  color: inherit;
 }
 
 .playground-location span[aria-hidden] {
@@ -485,8 +399,8 @@ body {
 }
 
 .playground-document__outline {
-  --playground-outline-top: calc(var(--playground-sticky-height) + var(--ui-dashboard-panel-padding));
-  --playground-outline-height: calc(100dvh - var(--playground-outline-top) - var(--ui-dashboard-panel-padding));
+  --playground-outline-top: calc(var(--playground-sticky-height) + var(--ui-space-xl));
+  --playground-outline-height: calc(100dvh - var(--playground-outline-top) - var(--ui-space-xl));
   position: sticky;
   grid-area: outline;
   inset-block-start: var(--playground-outline-top);

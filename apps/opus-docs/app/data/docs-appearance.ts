@@ -4,7 +4,6 @@ export const docsHeaderButton = { size: "sm", variant: "ghost" } as const;
 
 export const docsAppearanceOptions = {
   dashboard: [{ value: "inset", label: "인셋" }, { value: "flush", label: "전체 너비" }],
-  sidebar: [{ value: "regular", label: "기본" }, { value: "narrow", label: "좁게" }],
   theme: [{ value: "light", label: "밝게" }, { value: "dark", label: "어둡게" }],
   accent: [{ value: "default", label: "기본" }, { value: "blue", label: "파랑" }, { value: "violet", label: "보라" }],
   corners: [{ value: "default", label: "기본" }, { value: "square", label: "각지게" }, { value: "rounded", label: "둥글게" }],
@@ -17,7 +16,6 @@ export type DocsAppearance = {
 
 export const defaultDocsAppearance: Readonly<DocsAppearance> = {
   dashboard: "flush",
-  sidebar: "regular",
   theme: "light",
   accent: "default",
   corners: "default",

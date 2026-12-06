@@ -67,6 +67,7 @@ try {
     import { checkStyleFiles } from "@connextable/ui/style-check";
     import vitePlugin from "@connextable/ui/vite";
     import vuePlugin from "@connextable/ui/vue";
+    import { parse } from "postcss";
     import { createSSRApp, h } from "vue";
     import { renderToString } from "vue/server-renderer";
     assert(ui.Button);
@@ -116,6 +117,45 @@ try {
     const stylesheet = await readFile(new URL(import.meta.resolve("@connextable/ui/styles.css")), "utf8");
     assert.match(stylesheet, /@layer\\s+ui\\.base\\s*\\{/, "styles.css must include the app-wide browser baseline");
     assert((await readFile(new URL(import.meta.resolve("@connextable/ui/base.css")))).length > 0);
+
+    const dashboard = await renderToString(createSSRApp({
+      render: () => h(ui.Dashboard, null, {
+        sidebar: () => h(ui.DashboardSidebar, { label: "Service" }, () =>
+          h(ui.DashboardNavItem, { label: "Home", href: "/" })),
+        default: () => h(ui.DashboardPanel, null, {
+          sidebar: () => h(ui.DashboardSidebar, { label: "Section" }, () =>
+            h(ui.DashboardNavItem, null, () => h(ui.Anchor, { href: "/guide", current: "page" }, () => "Guide"))),
+          default: () => h(ui.NavigationMenu, {
+            items: [{ id: "topics", label: "Topics", href: "/topics" }],
+          }),
+        }),
+      }),
+    }));
+    assert.match(dashboard, /<a\\b[^>]*\\saria-current="page"/, "Custom navigation links announce the current page");
+    const navItem = /<div\\b[^>]*\\bui-dashboard-nav-item__entry\\b[^>]*>/.exec(dashboard)?.[0] ?? "";
+    const scopes = navItem.match(/\\bdata-v-[a-f\\d]{8}\\b/g) ?? [];
+    assert(scopes.some(scope => stylesheet.includes(".ui-dashboard-nav-item__entry[" + scope + "]")),
+      "Installed navigation markup must match its scoped package styles");
+
+    const css = parse(stylesheet);
+    function sidebarSurface(selector) {
+      let value;
+      css.walkDecls("--ui-dashboard-sidebar-default-background", declaration => {
+        if (declaration.parent?.selector?.startsWith(selector)) value ??= declaration.value;
+      });
+      return value;
+    }
+    const serviceSurface = sidebarSurface(".ui-dashboard__sidebar[");
+    const sectionSurface = sidebarSurface(".ui-dashboard-panel__sidebar[");
+    assert(serviceSurface && sectionSurface && serviceSurface !== sectionSurface, "Dashboard navigation surfaces are distinct by default");
+
+    let navigationPress = false;
+    css.walkDecls(/^background(?:-color)?$/, declaration => {
+      const selector = declaration.parent?.selector ?? "";
+      if (selector.startsWith(":where([data-scope=navigation-menu])[data-part=item]:active")
+        && declaration.value === "var(--ui-color-surface-active)") navigationPress = true;
+    });
+    assert(navigationPress, "NavigationMenu provides pressed feedback in the installed stylesheet");
   `, ...styleFixtures], { cwd: consumer, stdio: "inherit" });
 } finally {
   rmSync(consumer, { recursive: true, force: true });

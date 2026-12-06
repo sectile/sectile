@@ -63,7 +63,6 @@ const widthHandlers = defineComponentHandlers("NumberField", {
 .poster-workspace {
   --ui-workspace-height: auto;
   --ui-workspace-mobile-stage-height: 21rem;
-  --ui-workspace-inspector-width: min(15rem, 32cqi);
 }
 
 .poster-stage {

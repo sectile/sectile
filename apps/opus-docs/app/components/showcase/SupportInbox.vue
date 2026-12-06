@@ -102,7 +102,8 @@ const closeThreadHandlers = defineComponentHandlers("Button", { click: closeThre
         </div>
         <ul v-if="visibleThreads.length" class="inbox-threads">
           <li v-for="thread in visibleThreads" :key="thread.id">
-            <UIButton block layout="navigation" variant="ghost" class="inbox-thread" :aria-current="active?.id === thread.id ? 'true' : undefined"
+            <UIButton block layout="navigation" :variant="active?.id === thread.id ? 'soft' : 'ghost'"
+              :aria-current="active?.id === thread.id ? 'true' : undefined"
               v-bind="threadHandlers.get(thread.id) ?? {}">
               <span class="inbox-thread__summary">
                 <span class="inbox-thread__meta">{{ thread.customer }} <span>{{ thread.id }}</span></span>
@@ -164,8 +165,6 @@ const closeThreadHandlers = defineComponentHandlers("Button", { click: closeThre
 .inbox-list { overflow: auto; min-inline-size: 0; border-inline-end: 1px solid var(--ui-color-divider); background: var(--ui-color-surface-muted); }
 .inbox-filters { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--ui-space-xs); padding: var(--ui-space-sm); }
 .inbox-threads { list-style: none; margin: 0; padding: 0 var(--ui-space-sm) var(--ui-space-sm); }
-.inbox-threads .inbox-thread { padding: var(--ui-space-sm); text-align: start; }
-.inbox-thread[aria-current="true"] { background: var(--ui-color-accent-soft); }
 .inbox-thread__summary { display: grid; flex: 1 1 auto; gap: var(--ui-space-2xs); min-inline-size: 0; overflow-wrap: anywhere; }
 .inbox-thread__meta, .inbox-detail__title > span, .inbox-empty, .inbox-closed { font-size: var(--ui-font-size-body-sm); color: var(--ui-color-text-muted); }
 .inbox-thread__meta span, .inbox-case-id { margin-inline-start: var(--ui-space-xs); }
@@ -174,7 +173,7 @@ const closeThreadHandlers = defineComponentHandlers("Button", { click: closeThre
 .inbox-detail__header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-sm); }
 .inbox-detail__title { flex: 1 1 auto; min-inline-size: 0; }
 .inbox-detail__header .inbox-back { display: none; }
-.inbox-messages { --ui-scroll-area-max-height: none; --ui-scroll-area-border: 0; --ui-scroll-area-radius: 0; }
+.inbox-messages { --ui-scroll-area-max-height: none; }
 .inbox-transcript { display: grid; gap: var(--ui-space-md); margin: 0; padding: var(--ui-space-lg); list-style: none; }
 .inbox-transcript li { inline-size: fit-content; max-inline-size: min(100%, 48ch); }
 .inbox-transcript li[data-reply] { justify-self: end; }

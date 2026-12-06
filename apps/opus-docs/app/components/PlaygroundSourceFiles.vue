@@ -36,24 +36,25 @@ const fileSelectionHandlers = defineComponentHandlers("TreeView", {
 
 <template>
   <div v-if="selectedFile" class="playground-source-files">
-    <UITreeView
-      class="playground-source-files__tree"
-      label="예제 파일"
-      selection-mode="single"
-      :nodes="tree.nodes"
-      :default-expanded-values="tree.folders"
-      :model-value="[selectedFile.path]"
-      v-bind="fileSelectionHandlers"
-    >
-      <template #item="{ id, label }">
-        <OverflowText
-          class="playground-source-files__label"
-          :text="label"
-          :preserve-extension="filesByPath.has(id)"
-          trigger="parent"
-        />
-      </template>
-    </UITreeView>
+    <div class="playground-source-files__tree">
+      <UITreeView
+        label="예제 파일"
+        selection-mode="single"
+        :nodes="tree.nodes"
+        :default-expanded-values="tree.folders"
+        :model-value="[selectedFile.path]"
+        v-bind="fileSelectionHandlers"
+      >
+        <template #item="{ id, label }">
+          <OverflowText
+            class="playground-source-files__label"
+            :text="label"
+            :preserve-extension="filesByPath.has(id)"
+            trigger="parent"
+          />
+        </template>
+      </UITreeView>
+    </div>
     <PlaygroundCodeBlock
       :filename="selectedFile.path"
       :prepared="selectedFile"
@@ -71,13 +72,10 @@ const fileSelectionHandlers = defineComponentHandlers("TreeView", {
 }
 
 .playground-source-files__tree {
-  inline-size: 100%;
+  min-inline-size: 0;
   max-block-size: 16rem;
-  align-content: start;
   overflow: auto;
-  border: 0;
   border-block-end: 1px solid var(--ui-color-divider);
-  border-radius: 0;
 }
 
 .playground-source-files__label {

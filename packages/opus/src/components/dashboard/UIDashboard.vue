@@ -95,6 +95,8 @@ const dashboardRecipe = defineRecipe({
 
 <style scoped>
 .ui-dashboard {
+  --ui-dashboard-rail-surface: color-mix(in srgb, var(--ui-color-surface-muted) 94%, var(--ui-color-text));
+
   container: ui-dashboard / inline-size;
   isolation: isolate;
   min-inline-size: 0;
@@ -128,7 +130,7 @@ const dashboardRecipe = defineRecipe({
 }
 
 .ui-dashboard__sidebar {
-  --ui-dashboard-sidebar-default-background: var(--ui-color-surface-muted);
+  --ui-dashboard-sidebar-default-background: var(--ui-dashboard-rail-surface);
   --ui-dashboard-sidebar-default-divider: var(--ui-color-divider);
 
   position: sticky;
@@ -157,12 +159,12 @@ const dashboardRecipe = defineRecipe({
 .ui-dashboard__primary { grid-area: primary; }
 
 .ui-dashboard[data-variant="inset"] {
-  background: var(--ui-dashboard-background, var(--ui-color-surface-muted));
+  background: var(--ui-dashboard-background, var(--ui-dashboard-rail-surface));
 
   > .ui-dashboard__layout {
     --ui-dashboard-available-height: calc(var(--ui-dashboard-height, 100dvh) - 2 * var(--ui-space-sm));
     --ui-dashboard-frame-offset: var(--ui-dashboard-frame-top, var(--ui-space-sm));
-    --ui-dashboard-frame-canvas: var(--ui-dashboard-background, var(--ui-color-surface-muted));
+    --ui-dashboard-frame-canvas: var(--ui-dashboard-background, var(--ui-dashboard-rail-surface));
 
     box-sizing: border-box;
     gap: var(--ui-space-sm);
@@ -252,7 +254,7 @@ const dashboardRecipe = defineRecipe({
   }
 
   .ui-dashboard[data-variant="inset"] > .ui-dashboard__layout > .ui-dashboard__sidebar {
-    --ui-dashboard-sidebar-default-background: var(--ui-color-surface-muted);
+    --ui-dashboard-sidebar-default-background: var(--ui-dashboard-rail-surface);
     --ui-dashboard-sidebar-default-divider: var(--ui-color-divider);
     box-shadow: 0 calc(-1 * var(--ui-space-sm)) var(--ui-dashboard-frame-canvas);
   }

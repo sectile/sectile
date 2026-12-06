@@ -180,7 +180,7 @@ const resetSearchHandlers = defineComponentHandlers("Button", {
             <output aria-live="polite">{{ table.rows.length }}건</output>
           </div>
           <div class="order-filters">
-            <UIInput :id="searchId" v-model="query" label="주문 검색" placeholder="주문 번호, 주문처 또는 품목" clearable>
+            <UIInput :id="searchId" v-model="query" class="order-query" label="주문 검색" placeholder="주문 번호, 주문처 또는 품목" clearable>
               <template #leading><Search aria-hidden="true" /></template>
             </UIInput>
             <div class="order-mobile-filter">
@@ -191,7 +191,7 @@ const resetSearchHandlers = defineComponentHandlers("Button", {
           <div v-if="table.rows.length" data-ui-tabular-scroll tabindex="0" role="region" aria-label="주문 표 스크롤 영역">
             <UIDataTable :data="table" class="order-table" label="주문 목록">
               <template #cell="{ columnID, row, value }">
-                <UIButton v-if="columnID === 'customer'" :action="detailActions.get(row.id)" class="order-customer-action"
+                <UIButton v-if="columnID === 'customer'" :action="detailActions.get(row.id)"
                   size="sm" variant="ghost" :label="`${row.id} 주문 상세`" aria-haspopup="dialog">
                   <span class="order-customer">
                     <strong>{{ value }}</strong>
@@ -266,9 +266,6 @@ const resetSearchHandlers = defineComponentHandlers("Button", {
 <style scoped>
 .order-desk {
   --ui-dashboard-height: 100%;
-  --ui-dashboard-sidebar-width: 13.5rem;
-  --ui-dashboard-sidebar-background: var(--ui-color-surface);
-  --ui-dashboard-panel-background: var(--ui-color-surface-muted);
 
   block-size: 100%;
 }
@@ -338,11 +335,10 @@ const resetSearchHandlers = defineComponentHandlers("Button", {
 .order-list__header h2 { margin: 0; font-size: var(--ui-font-size-lg); }
 .order-list__header output { color: var(--ui-color-text-muted); font-size: var(--ui-font-size-body-sm); }
 .order-filters { justify-content: space-between; align-items: end; padding: var(--ui-space-sm) var(--ui-space-lg) var(--ui-space-md); }
-.order-filters :deep(.ui-input) { flex: 1 1 14rem; max-inline-size: 23rem; }
+.order-query { flex: 1 1 14rem; max-inline-size: 23rem; }
 .order-filters .order-mobile-filter { display: none; }
 .order-table { min-inline-size: 40rem; }
-.order-customer-action { text-align: start; }
-.order-customer { display: grid; gap: var(--ui-space-2xs); white-space: nowrap; }
+.order-customer { display: grid; gap: var(--ui-space-2xs); text-align: start; white-space: nowrap; }
 .order-customer small { display: flex; gap: var(--ui-space-sm); color: var(--ui-color-text-muted); }
 .order-empty { display: grid; justify-items: center; gap: var(--ui-space-md); padding: var(--ui-space-xl); border-block-start: 1px solid var(--ui-color-divider); }
 

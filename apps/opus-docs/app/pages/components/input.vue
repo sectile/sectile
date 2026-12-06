@@ -14,7 +14,7 @@ definePageMeta({
 </script>
 
 <template>
-  <div class="input-document">
+  <div>
     <PlaygroundExampleSection id="usage" title="기본 사용법">
       <InputExample />
     </PlaygroundExampleSection>
@@ -25,6 +25,7 @@ definePageMeta({
         title="입력 앞뒤에 고정 텍스트 붙이기"
         description="leading과 trailing에 고정 텍스트를 두고, v-model에는 입력값만 담습니다."
         :source="inputLeadingSource"
+        preview-inline-size="26rem"
       >
         <InputLeadingExample />
       </PlaygroundExample>
@@ -33,6 +34,7 @@ definePageMeta({
         title="오류 상태"
         description="검증 결과에 따라 aria-invalid를 설정해 오류 상태를 표시합니다."
         :source="inputStatesExampleSource"
+        preview-inline-size="26rem"
       >
         <InputStatesExample />
       </PlaygroundExample>
@@ -43,9 +45,3 @@ definePageMeta({
     </PlaygroundExampleSection>
   </div>
 </template>
-
-<style scoped>
-.input-document :deep(.playground-example__preview > :is(.ui-input, .ui-field)) {
-  inline-size: min(100%, 26rem);
-}
-</style>

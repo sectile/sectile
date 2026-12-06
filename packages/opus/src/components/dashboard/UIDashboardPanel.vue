@@ -114,10 +114,13 @@ const styles = computed(() => panelRecipe({
 .ui-dashboard-panel__sidebar {
   --ui-dashboard-sidebar-default-background: var(--ui-color-surface-muted);
   --ui-dashboard-sidebar-default-divider: var(--ui-color-divider);
+  --ui-dashboard-nav-hover-background: var(--ui-color-hover-shade);
+  --ui-dashboard-nav-press-background: var(--ui-color-press-shade);
 
   grid-area: 3 / 1 / 4 / 2;
   min-inline-size: 0;
   min-block-size: 0;
+  background: var(--ui-dashboard-sidebar-background, var(--ui-dashboard-sidebar-default-background));
 }
 
 @container ui-dashboard-panel (inline-size <= 42rem) {

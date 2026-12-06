@@ -24,7 +24,7 @@ useSeoMeta({ title: `${example.title} | Connextable UI`, description: example.su
       <UIAnchor :to="{ path: guide, query: { code: example.id }, hash: `#${example.id}` }" :icon="Code2">예제 코드</UIAnchor>
     </header>
     <DocsAppWindow :label="example.title">
-      <LayoutExamplePreview class="layout-preview-page__example" :panels="example.panels">
+      <LayoutExamplePreview class="layout-preview-page__example">
         <Preview v-bind="example.previewProps" />
       </LayoutExamplePreview>
     </DocsAppWindow>
@@ -57,12 +57,6 @@ useSeoMeta({ title: `${example.title} | Connextable UI`, description: example.su
   --poster-max-width: min(44rem, 100cqb);
 }
 
-.layout-preview-page__example > :deep(:is(.ui-workspace, .ui-dashboard, .dashboard-project-layout)) {
-  border-color: transparent;
-  border-radius: 0;
-}
-
-.layout-preview-page__example > :deep(.ui-workspace) { block-size: var(--layout-preview-height); }
 .layout-preview-page__example :deep(.poster-stage) { min-block-size: 100%; }
 
 @media (width <= 30rem) {

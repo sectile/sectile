@@ -64,6 +64,29 @@ test("CSS casing preserves managed-property and token checks", () => {
   ]);
 });
 
+test("documentation keeps library appearance and styles its own layout and content", () => {
+  const issues = checkStyleSource(`<template>
+    <UIDashboardSidebar style="--ui-dashboard-sidebar-background: white">
+      <h2 class="docs-heading">Navigation</h2>
+    </UIDashboardSidebar>
+  </template>
+  <style>
+    .docs-shell { --ui-dashboard-sidebar-divider: transparent; }
+    .docs-shell :deep(.ui-dashboard-nav-item__media) {
+      &:hover { color: var(--ui-color-accent); }
+    }
+    .ui-dashboard-sidebar > .docs-heading { color: var(--ui-color-text); }
+    .docs-shell .ui-dashboard-sidebar { position: sticky; }
+    .docs-shell:has(.ui-dashboard-sidebar) { background: var(--ui-color-surface); }
+  </style>`, "Docs.vue", {
+    library: true,
+    componentAppearanceClasses: new Set(["ui-dashboard-sidebar", "ui-dashboard-nav-item__media"]),
+  });
+  assert.deepEqual(issues.map(({ rule, line }) => [rule, line]), [
+    ["component-appearance", 7], ["component-appearance", 9], ["component-appearance", 2],
+  ]);
+});
+
 test("template style and role checks use attribute names and literal v-bind keys", () => {
   const issues = checkStyleSource(`<template>
     <div STYLE="color: red" DATA-UI-STYLE-ROLE="button"></div>

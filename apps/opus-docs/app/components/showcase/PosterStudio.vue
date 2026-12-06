@@ -178,7 +178,6 @@ function moveHistory(from: "undo" | "redo", to: "undo" | "redo") {
 <style scoped>
 .poster-studio {
   --ui-workspace-height: 100%;
-  --ui-workspace-inspector-width: min(17rem, 28cqi);
   --ui-workspace-mobile-stage-height: max(19rem, 56dvh);
 
   block-size: 100%;

@@ -5,7 +5,6 @@ export type LayoutExample = {
   layout: "dashboard" | "workspace";
   title: string;
   summary: string;
-  panels?: boolean;
   previewProps?: Readonly<Record<string, unknown>>;
   load: () => Promise<{ default: Component }>;
 };
@@ -14,7 +13,6 @@ export const layoutExamples: readonly LayoutExample[] = [
   {
     id: "dashboard-example", layout: "dashboard", title: "목록 선택을 상세 패널에 연결하기",
     summary: "목록 보기와 선택 상태를 연결해 선택한 항목을 옆 패널에 표시합니다.",
-    panels: true,
     load: () => import("../components/examples/DashboardProjectsExample.vue"),
   },
   {
@@ -30,7 +28,6 @@ export const layoutExamples: readonly LayoutExample[] = [
   {
     id: "workspace-example", layout: "workspace", title: "작업 탭을 전환하고 캔버스 탐색하기",
     summary: "작업 탭을 재정렬하고 캔버스마다 단위, 위치, 배율을 설정합니다.",
-    panels: true,
     previewProps: { fitOnOpen: true },
     load: () => import("../components/examples/WorkspaceExample.vue"),
   },

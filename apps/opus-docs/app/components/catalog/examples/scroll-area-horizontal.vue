@@ -33,7 +33,7 @@ const reservations = [
 </template>
 
 <style scoped>
-.reservation-scroll { --ui-scroll-fade-size: 1.5rem; inline-size: 100%; }
+.reservation-scroll { inline-size: 100%; }
 .reservation-scroll__list { display: flex; gap: var(--ui-space-md); margin: 0; padding: var(--ui-space-md); list-style: none; }
 .reservation-scroll__list li {
   display: grid;

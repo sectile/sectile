@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { PanelLeftClose, PanelLeftOpen } from "@lucide/vue";
 import { DisclosureRoot, DisclosureTrigger } from "@sectile/vue/disclosure";
-import { computed, nextTick, ref, useId, useTemplateRef, watch } from "vue";
+import { computed, nextTick, ref, shallowRef, useId, useTemplateRef, watch } from "vue";
 import UIOpeningIcon from "../UIOpeningIcon.vue";
 import UIButton from "../button/UIButton.vue";
 import UIDisclosureContent from "../disclosure/UIDisclosureContent.vue";
@@ -33,7 +33,9 @@ const narrow = ref<boolean>();
 const root = useTemplateRef<InstanceType<typeof DisclosureRoot>>("root");
 const toggle = useTemplateRef<InstanceType<typeof UIButton>>("toggle");
 const collapseToggle = useTemplateRef<InstanceType<typeof UIButton>>("collapseToggle");
+const navigation = useTemplateRef<HTMLElement>("navigation");
 const navigationScroll = useTemplateRef<InstanceType<typeof UIScrollArea>>("navigationScroll");
+const currentDestination = shallowRef<HTMLElement>();
 
 watch(root, (component, _, onCleanup) => {
   const element = component?.$el;
@@ -65,6 +67,30 @@ watch([collapsed, () => toggleTarget], ([compact, target], [wasCompact, previous
     void nextTick(() => button.focus({ preventScroll: true }));
   }
 });
+
+watch(navigation, (element, _, onCleanup) => {
+  currentDestination.value = undefined;
+  if (!element) return;
+
+  const updateCurrent = () => {
+    const destinations = [...element.querySelectorAll<HTMLElement>(':is(a[href], button)[aria-current]:not([aria-current="false"], [aria-current=""])')]
+      .filter(item => !item.closest('[hidden], [inert], [aria-hidden="true"]'));
+    currentDestination.value = destinations.find(item => item.getAttribute("aria-current") === "page") ?? destinations[0];
+  };
+
+  const observer = new MutationObserver(updateCurrent);
+  observer.observe(element, {
+    childList: true,
+    subtree: true,
+    attributeFilter: ["aria-current", "aria-hidden", "hidden", "inert"],
+  });
+  updateCurrent();
+  onCleanup(() => observer.disconnect());
+}, { flush: "post" });
+
+watch([currentDestination, () => navigationScroll.value?.state.height], ([item, height]) => {
+  if (item && height) navigationScroll.value?.scrollToElement(item, { axis: "vertical" });
+}, { flush: "post" });
 
 defineExpose({
   scrollNavigationToTop() {
@@ -114,7 +140,7 @@ function onNavigationClick(event: MouseEvent) {
       </DisclosureTrigger>
     </div>
     <UIDisclosureContent v-bind="sidebarRecipe({ header: $slots['navigation-header'] ? 'present' : undefined }).content" flush>
-      <nav :id="navigationId" class="ui-dashboard-sidebar__navigation" :aria-label="label" @click="onNavigationClick">
+      <nav :id="navigationId" ref="navigation" class="ui-dashboard-sidebar__navigation" :aria-label="label" @click="onNavigationClick">
         <UIScrollArea ref="navigationScroll" class="ui-dashboard-sidebar__navigation-scroll" :fade="fade" :tabindex="-1">
           <template v-if="$slots['navigation-header']" #header>
             <div class="ui-dashboard-sidebar__navigation-header"><slot name="navigation-header" /></div>

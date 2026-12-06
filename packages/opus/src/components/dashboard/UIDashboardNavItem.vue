@@ -209,13 +209,13 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
 
 @media (hover: hover) {
   :is(.ui-dashboard-nav-item__entry, .ui-dashboard-nav-item__row):hover:not(:--ui-feedback-suppressed) {
-    background-color: var(--ui-color-surface-hover);
+    background-color: var(--ui-dashboard-nav-hover-background, var(--ui-color-surface-hover));
   }
 }
 
 .ui-dashboard-nav-item__entry:not(:--ui-feedback-suppressed):has(> :is(.ui-dashboard-nav-item__action, .ui-dashboard-nav-item__expander):active),
-.ui-dashboard-nav-item__row:has(> .ui-dashboard-nav-item__toggle:active) {
-  background-color: var(--ui-color-surface-active);
+.ui-dashboard-nav-item__row:has(> :is(a, button):active:not(:--ui-feedback-suppressed)) {
+  background-color: var(--ui-dashboard-nav-press-background, var(--ui-color-surface-active));
 }
 
 .ui-dashboard-nav-item[data-active] > .ui-dashboard-nav-item__entry,
@@ -239,6 +239,16 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
   aspect-ratio: 1;
   overflow: hidden;
   border-radius: var(--ui-radius-sm);
+  color: var(--ui-color-text-muted);
+  transition: color var(--ui-motion-fast) var(--ui-ease-out);
+}
+
+.ui-dashboard-nav-item__action:is([data-ui-button-active], :focus-visible, :active) .ui-dashboard-nav-item__media {
+  color: inherit;
+}
+
+@media (hover: hover) {
+  .ui-dashboard-nav-item__action:hover .ui-dashboard-nav-item__media { color: inherit; }
 }
 
 .ui-dashboard-nav-item__media :deep(:is(img, video)) {
@@ -382,8 +392,12 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
 
 @media (hover: hover) {
   :slotted(:is(a, button):where(:hover:not(:--ui-feedback-suppressed))) {
-    background: var(--ui-color-surface-hover);
+    background: var(--ui-dashboard-nav-hover-background, var(--ui-color-surface-hover));
   }
+}
+
+:slotted(:is(a, button):where(:active:not(:--ui-feedback-suppressed))) {
+  background: var(--ui-dashboard-nav-press-background, var(--ui-color-surface-active));
 }
 
 :slotted(:is(a, button):where([aria-current]:not([aria-current="false"]))) {

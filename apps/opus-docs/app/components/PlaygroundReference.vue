@@ -218,7 +218,6 @@ function loadDeclarations() {
   gap: var(--ui-space-xs);
   max-inline-size: 100%;
   margin-block-start: var(--ui-space-xs);
-  font-size: var(--ui-font-size-body-sm);
 }
 
 :is(.playground-reference__example, .playground-reference__api-link) svg {

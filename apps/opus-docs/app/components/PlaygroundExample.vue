@@ -109,8 +109,10 @@ onMounted(() => watch(() => route.query.code, id => {
           {{ codeLabel }}
         </UIDisclosureTrigger>
         <UIDisclosureContent divided flush lazy-mount role="region" :aria-label="`${title} Vue 코드`">
-          <PlaygroundSourceFiles v-if="sources?.length" :files="sources" />
-          <PlaygroundCodeBlock v-else :source="resolvedSource" gutter resizable />
+          <div class="playground-example__source">
+            <PlaygroundSourceFiles v-if="sources?.length" :files="sources" />
+            <PlaygroundCodeBlock v-else :source="resolvedSource" gutter resizable />
+          </div>
         </UIDisclosureContent>
       </div>
     </UIDisclosure>
@@ -127,12 +129,9 @@ onMounted(() => watch(() => route.query.code, id => {
 
 .playground-example__frame {
   margin-block-start: var(--ui-space-lg);
-  background: var(--playground-document-surface);
 }
 
 .playground-example__preview {
-  --ui-form-max-inline-size: 26rem;
-
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   row-gap: var(--ui-space-md);
@@ -158,14 +157,8 @@ onMounted(() => watch(() => route.query.code, id => {
   gap: var(--ui-space-sm);
 }
 
-.playground-example__preview:has(:deep([data-scope="editable"]:is([data-part="submit-trigger"], [data-part="cancel-trigger"]))) {
-  padding-block: calc(var(--ui-space-md) + 2 * var(--ui-space-sm));
-}
-
 .playground-example__header,
 .playground-example__footer {
-  --ui-form-max-inline-size: 26rem;
-
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -233,6 +226,9 @@ onMounted(() => watch(() => route.query.code, id => {
 
 .playground-example__code {
   display: grid;
+}
+
+.playground-example__source {
   overflow: clip;
   border-end-start-radius: calc(var(--ui-expandable-radius) - var(--ui-frame-border-width));
   border-end-end-radius: calc(var(--ui-expandable-radius) - var(--ui-frame-border-width));
@@ -240,17 +236,6 @@ onMounted(() => watch(() => route.query.code, id => {
 
 :is(.playground-example__header, .playground-example__preview, .playground-example__footer:not(:empty)) ~ .playground-example__code {
   border-block-start: var(--ui-frame-border-width) solid var(--ui-color-divider);
-}
-
-.playground-example__toggle {
-  --ui-control-size-height: 1.75rem;
-  --ui-control-size-padding-block: var(--ui-space-2xs);
-  --ui-control-size-font: var(--ui-font-size-metadata);
-  --ui-control-size-radius: 0;
-  --ui-focus-ring-offset: calc(-1 * (var(--ui-focus-ring-width) + var(--ui-space-xs)));
-
-  inline-size: 100%;
-  white-space: nowrap;
 }
 
 </style>

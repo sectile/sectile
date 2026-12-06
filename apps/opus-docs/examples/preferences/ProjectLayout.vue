@@ -46,7 +46,6 @@ const projectsId = useId()
 <style scoped>
 .project-preference {
   --ui-dashboard-height: 14rem;
-  --ui-dashboard-sidebar-width: 11rem;
 
   inline-size: 100%;
   min-inline-size: 0;

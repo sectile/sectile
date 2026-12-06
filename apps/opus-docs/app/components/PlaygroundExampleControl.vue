@@ -29,8 +29,8 @@ const labelId = useId();
   font-weight: 600;
 }
 
-.playground-example-control :deep(.ui-input) {
-  inline-size: min(12rem, 100%);
+.playground-example-control :slotted(*) {
+  max-inline-size: 100%;
   min-inline-size: 0;
 }
 </style>

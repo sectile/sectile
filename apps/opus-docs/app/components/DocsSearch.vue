@@ -60,7 +60,7 @@ function openResult(item: SearchItem) {
 </script>
 
 <template>
-  <UIDialog v-model:open="open" title="문서 검색" panel-class="docs-search-panel" :show-close="false"
+  <UIDialog v-model:open="open" title="문서 검색" :show-close="false"
     :initial-focus="palette?.inputElement">
     <template #trigger>
       <UIButton v-bind="docsHeaderButton" :icon="Search" label="문서 검색" title="문서 검색 (Ctrl/⌘ K)" aria-keyshortcuts="Control+K Meta+K">
@@ -69,13 +69,15 @@ function openResult(item: SearchItem) {
     </template>
     <template #body="{ close }">
       <UICommandPalette ref="palette" v-model="query" :groups="paletteGroups" :active="open" size="lg"
-        class="docs-search" role="search" aria-label="문서" label="검색어" placeholder="컴포넌트, 가이드, API 검색"
+        role="search" aria-label="문서" label="검색어" placeholder="컴포넌트, 가이드, API 검색"
         clearable clear-label="검색어 지우기" @select="({ value }) => openResult(value)">
         <template #option="{ item, bindings }">
           <NuxtLink v-bind="bindings" :to="item.path" class="docs-search__option" @click="open = false">
-            <component :is="categories[item.kind].icon" class="docs-search__result-icon" aria-hidden="true" />
-            <span>{{ item.title }}</span>
-            <small v-if="item.detail">{{ item.detail }}</small>
+            <span class="docs-search__option-content">
+              <component :is="categories[item.kind].icon" class="docs-search__result-icon" aria-hidden="true" />
+              <span>{{ item.title }}</span>
+              <small v-if="item.detail">{{ item.detail }}</small>
+            </span>
           </NuxtLink>
         </template>
         <template #footer="{ selected, select }">
@@ -85,10 +87,10 @@ function openResult(item: SearchItem) {
               <kbd data-symbol>↓</kbd>
               이동
             </span>
-            <UIButton class="docs-search__action" size="sm" variant="ghost" :disabled="!selected" @click="select()">
+            <UIButton size="sm" variant="ghost" :disabled="!selected" @click="select()">
               열기 <kbd data-symbol aria-hidden="true">↵</kbd>
             </UIButton>
-            <UIButton class="docs-search__action" size="sm" variant="ghost" label="검색 닫기" @click="close">
+            <UIButton size="sm" variant="ghost" label="검색 닫기" @click="close">
               닫기 <kbd aria-hidden="true">Esc</kbd>
             </UIButton>
           </div>
@@ -98,57 +100,26 @@ function openResult(item: SearchItem) {
   </UIDialog>
 </template>
 
-<style>
-.docs-search-panel.ui-dialog-panel:not([hidden]) {
-  --docs-search-top: clamp(var(--ui-space-lg), 10dvh, 6rem);
-  --ui-dialog-padding: var(--ui-space-lg);
-
-  inset: var(--docs-search-top) auto auto 50%;
-  translate: -50% 0;
-  inline-size: min(44rem, calc(100vi - 2 * var(--ui-space-lg)));
-  max-block-size: calc(100dvh - var(--docs-search-top) - var(--ui-space-lg));
-}
-
-.docs-search-panel .ui-overlay-panel-sections__header {
-  position: absolute;
-  clip-path: inset(50%);
-}
-</style>
-
 <style scoped>
-.docs-search {
-  --docs-search-item-inset: var(--ui-space-md);
-  --docs-search-icon-size: 1.25rem;
-  --ui-control-size-padding-inline: var(--docs-search-item-inset);
-  --ui-control-size-icon: var(--docs-search-icon-size);
-  --ui-command-palette-gap: var(--ui-space-md);
-  --ui-command-palette-padding-inline: var(--docs-search-item-inset);
-  --ui-command-palette-min-height: min(6rem, 20dvh);
-  --ui-command-palette-max-height: min(26rem, 52dvh);
+.docs-search__option {
+  color: inherit;
+  text-decoration: none;
 }
 
-.docs-search__option {
+.docs-search__option-content {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--ui-space-sm);
-  box-sizing: border-box;
-  min-block-size: var(--ui-control-height);
-  padding: var(--ui-space-sm) var(--docs-search-item-inset);
-  border: var(--ui-frame-border-width) solid transparent;
-  border-radius: var(--ui-control-radius);
-  color: var(--ui-color-text);
-  text-decoration: none;
+  inline-size: 100%;
   overflow-wrap: anywhere;
 }
-.docs-search__option[aria-selected="true"] { background: var(--ui-color-selected); }
-.docs-search__option:focus-visible { outline-offset: calc(-1 * var(--ui-focus-ring-width)); }
-.docs-search__option > .docs-search__result-icon {
-  inline-size: var(--docs-search-icon-size);
-  block-size: var(--docs-search-icon-size);
+.docs-search__result-icon {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
   color: var(--ui-color-accent);
 }
-.docs-search small {
+.docs-search__option-content > small {
   max-inline-size: 13ch;
   color: var(--ui-color-text-muted);
   font-size: var(--ui-font-size-metadata);
@@ -171,14 +142,6 @@ function openResult(item: SearchItem) {
   background: var(--ui-color-surface-floating);
   backdrop-filter: var(--ui-floating-surface-filter);
   box-shadow: var(--ui-shadow-elevated);
-}
-.docs-search__island .docs-search__action {
-  --ui-control-size-height: calc(var(--ui-control-height-small) - 3 * var(--ui-space-2xs));
-  --ui-control-size-radius: var(--ui-radius-full);
-  --ui-control-size-padding-block: 0;
-  --ui-control-size-padding-inline: var(--ui-space-sm);
-
-  font-weight: 500;
 }
 .docs-search__hint {
   display: inline-flex;

@@ -84,8 +84,10 @@ const addProjectHandlers = defineComponentHandlers("Button", {
           {{ projectLabel(project.number) }}
         </UIToggleButton>
         <div class="project-actions">
-          <UIToggleButton v-if="!project.archived" v-model="project.favorite" class="project-favorite" :icon="Star"
-            :label="`${projectLabel(project.number)} 즐겨찾기`" size="sm" variant="ghost" />
+          <UIToggleButton v-if="!project.archived" v-model="project.favorite"
+            :label="`${projectLabel(project.number)} 즐겨찾기`" size="sm" variant="ghost">
+            <template #leading><Star :fill="project.favorite ? 'currentColor' : 'none'" /></template>
+          </UIToggleButton>
           <UIButton :icon="project.archived ? ArchiveRestore : Archive" size="sm" variant="ghost"
             :label="`${projectLabel(project.number)} ${project.archived ? '복원' : '보관'}`" @click="project.archived = !project.archived" />
         </div>
@@ -128,7 +130,6 @@ const addProjectHandlers = defineComponentHandlers("Button", {
 }
 
 .project-card {
-  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
@@ -150,47 +151,16 @@ const addProjectHandlers = defineComponentHandlers("Button", {
 }
 
 .project-select {
-  display: grid;
-  align-content: center;
-  gap: var(--ui-space-xs);
   min-inline-size: 0;
-  min-block-size: var(--ui-control-height-small);
-  padding: 0;
-  border: 0;
-  border-radius: inherit;
-  background: transparent;
-  color: var(--ui-color-text);
-  font: inherit;
-  font-size: var(--ui-font-size-body-sm);
-  text-align: start;
-  overflow-wrap: anywhere;
-  cursor: pointer;
-}
-
-/* Extend card selection across the thumbnail and padding while leaving the actions independently clickable. */
-.project-select::after {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  content: "";
 }
 
 .project-card:hover { background: var(--ui-color-surface-hover); }
 .project-card:has(> .project-select[aria-pressed="true"]) { border-color: var(--ui-color-accent); }
-.project-select:focus-visible { outline: none; }
-.project-select:focus-visible::after {
-  outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
-  outline-offset: var(--ui-focus-ring-offset);
-}
-
 .project-actions {
-  position: relative;
-  z-index: 1;
   display: flex;
   align-items: center;
   gap: var(--ui-space-2xs);
 }
-.project-favorite[aria-pressed="true"] :deep(svg) { fill: currentColor; }
 .project-collection[data-layout="list"] { grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-sm); }
 .project-collection[data-layout="list"] .project-card {
   grid-template-columns: var(--ui-control-height-small) minmax(0, 1fr) auto;
