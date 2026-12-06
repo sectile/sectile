@@ -4,18 +4,18 @@ import { docsPagePaths } from "./app/data/docs-navigation";
 import { highlightExamples } from "./build/example-source-plugin";
 import { interactionStyleAssets, interactionStyles } from "./build/interaction-style-plugin";
 import publicApiModule from "./build/public-api-module";
-import { styleTokenPlugin } from "../../packages/ui/postcss-style-tokens";
 
 const docsDev = process.env.CONNEXTABLE_DOCS_DEV === "1";
 const devUi = new URL("../../packages/ui/node_modules/.cache/connextable-docs/", import.meta.url);
-const interactionSource = docsDev ? fileURLToPath(new URL("styles.css", devUi)) : undefined;
+const devUiStyles = fileURLToPath(new URL("styles.css", devUi));
+const interactionSource = docsDev ? devUiStyles : undefined;
 
 export default defineNuxtConfig({
   compatibilityDate: "2026-11-20",
   // Keep the files a running Nuxt server reads away from workspace builds and typechecks.
   buildDir: docsDev ? "node_modules/.cache/connextable-docs/nuxt" : undefined,
   modules: [
-    docsDev ? [fileURLToPath(new URL("nuxt.js", devUi)), { css: false }] : "@connextable/ui/nuxt",
+    docsDev ? fileURLToPath(new URL("nuxt.js", devUi)) : "@connextable/ui/nuxt",
     () => addComponent({
       name: "WireframePlaceholder",
       filePath: fileURLToPath(new URL("./app/components/examples/WireframePlaceholder.vue", import.meta.url)),
@@ -61,16 +61,17 @@ export default defineNuxtConfig({
       fileURLToPath(new URL(`./app/data/${file}.ts`, import.meta.url))),
     fileURLToPath(new URL("./app/utils/syntax-highlighting.ts", import.meta.url)),
     fileURLToPath(new URL("../../packages/ui/tsconfig.build.json", import.meta.url)),
-    fileURLToPath(new URL("../../packages/ui/postcss-style-tokens.ts", import.meta.url)),
-    fileURLToPath(new URL("../../packages/ui/src/style/interaction-state.ts", import.meta.url)),
     fileURLToPath(new URL("../../pnpm-lock.yaml", import.meta.url)),
   ],
   vite: {
-    css: docsDev ? { postcss: { plugins: [styleTokenPlugin()] } } : undefined,
     // Share Vue injection keys and the registry that issues temporal field formats.
     optimizeDeps: { exclude: ["@sectile/vue", "@sectile/temporal", ...(docsDev ? ["@connextable/ui"] : [])] },
     resolve: docsDev ? {
-      alias: [{ find: /^@connextable\/ui$/, replacement: fileURLToPath(new URL("../../packages/ui/src/build.ts", import.meta.url)) }],
+      // The rendered components and state specimens must use the same compiled CSS scopes.
+      alias: [
+        { find: /^@connextable\/ui$/, replacement: fileURLToPath(new URL("index.js", devUi)) },
+        { find: /^@connextable\/ui\/styles\.css$/, replacement: devUiStyles },
+      ],
     } : undefined,
     plugins: [
       {

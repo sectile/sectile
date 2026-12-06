@@ -9,6 +9,7 @@ import { layoutExamples } from "../apps/docs/app/data/layout-examples.ts";
 import { bunnyExcerpt, flowering } from "../apps/docs/app/data/lightbox-media.ts";
 import { apiGroups, publicApiManifestFile, publicApiPath, publicApiSlug, type PublicApiDetail, type PublicApiItem, type PublicApiManifest } from "../apps/docs/app/data/public-api.ts";
 import { showcaseApps } from "../apps/docs/app/data/showcase-apps.ts";
+import { navigationStylesMatch } from "./docs-interaction-styles.ts";
 
 const buildDirectory = new URL("../apps/docs/.output/", import.meta.url);
 const publicDirectory = new URL("public/", buildDirectory);
@@ -191,6 +192,11 @@ async function checkExportedFile(file: URL, context: string) {
 }
 
 async function checkStaticAssets() {
+  const interactionStyles = await readFile(exportedFile("/_docs-interactions/styles.css"), "utf8");
+  if (!navigationStylesMatch(await readPage("/"), interactionStyles)) {
+    failures.push("The document shell and interaction stylesheet use different component builds");
+  }
+
   const previewPaths = [
     ...layoutExamples.map(example => `/layout-preview/${example.id}.html`),
     ...showcaseApps.map(app => `/showcase/${app.id}.html`),
