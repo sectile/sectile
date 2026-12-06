@@ -2,6 +2,8 @@ import {
   applyFormEvent,
   getFormField,
   getFormFieldIDsByIssueSource,
+  getFormIssuesBySource,
+  isFormSubmissionRequested,
   tryCreateFormState,
   type FormCommand,
   type FormEvent,
@@ -157,7 +159,7 @@ export function tryCreateForm<
   let invalidBatchGeneration = 0;
   let validationSequence = 0;
   let validationController: AbortController | null = null;
-  let nativeResume: { readonly token: number; readonly submitter: HTMLElement | null } | null = null;
+  let nativeResume: { readonly token: number; readonly submitter: HTMLElement | null; readonly generation: number } | null = null;
   let nativeResumeToken = 0;
   let summary: HTMLElement | undefined = options.summary;
   let renderSummaryContent = options.renderSummaryContent ?? true;
@@ -576,17 +578,18 @@ export function tryCreateForm<
     if (commands === null) return;
     execute(commands);
     if (intent !== 'submission') return;
-    if (!state.valid) {
+    const request = commands.find((command) => command.type === 'submit-requested');
+    if (request === undefined || !canStartSubmission(request.generation)) {
       event?.preventDefault();
       return;
     }
     if (event === null) return;
     if (submitHandler === undefined) {
-      if (resumeNative) resumeNativeSubmission(submitter);
+      if (resumeNative) resumeNativeSubmission(submitter, request.generation);
       return;
     }
     event.preventDefault();
-    const submissionGeneration = state.submission.generation;
+    const submissionGeneration = request.generation;
     if (transition({ type: 'submit-started', generation: submissionGeneration }) === null) return;
     const payload: FormSubmitPayload<ID, Output> = Object.freeze({
       event,
@@ -800,10 +803,13 @@ export function tryCreateForm<
       false,
     );
   };
-  const resumeNativeSubmission = (submitter: HTMLElement | null): void => {
+  const canStartSubmission = (generation: number): boolean => (
+    active && observing && isFormSubmissionRequested(state, generation)
+  );
+  const resumeNativeSubmission = (submitter: HTMLElement | null, generation: number): void => {
     if (!active) return;
     const token = ++nativeResumeToken;
-    nativeResume = { token, submitter };
+    nativeResume = { token, submitter, generation };
     try {
       const associatedForm = submitter === null
         ? null
@@ -828,7 +834,9 @@ export function tryCreateForm<
       ? event.submitter
       : null;
     if (nativeResume !== null && nativeResume.submitter === submitter) {
+      const generation = nativeResume.generation;
       nativeResume = null;
+      if (!canStartSubmission(generation)) event.preventDefault();
       return;
     }
     if (event.defaultPrevented) return;
@@ -1220,6 +1228,10 @@ export function tryCreateForm<
       ...(source === undefined ? {} : { source }),
     }) !== null,
     replaceIssues: (source, issues) => transition({ type: 'replace-issues', source, issues }) !== null,
+    setConfigurationBlocked: blocked => {
+      if ((getFormIssuesBySource(state, 'configuration').length > 0) === blocked) return active;
+      return transition({ type: 'set-configuration-blocked', blocked }, true) !== null;
+    },
     submitStarted: () => {
       const generation = state.submission.generation;
       return transition({ type: 'submit-started', generation }) === null ? null : generation;

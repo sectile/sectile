@@ -40,6 +40,33 @@ test('DOM Form honors earlier submit cancellation and later reset cancellation',
   }
 });
 
+test('a configuration blocker set during native replay cancels the authorized submission', async () => {
+  const dom = installDOM();
+  const { document } = dom.window;
+  const root = document.createElement('form');
+  document.body.append(root);
+  let resolveValidation;
+  const form = createForm({ form: root, validate: () => new Promise(resolve => { resolveValidation = resolve; }) });
+  const native = root.requestSubmit.bind(root);
+  const observed = [];
+  root.addEventListener('submit', event => observed.push(event.defaultPrevented));
+  try {
+    native();
+    root.requestSubmit = () => {
+      form.setConfigurationBlocked(true);
+      native();
+    };
+    resolveValidation({});
+    for (let turn = 0; turn < 8; turn += 1) await Promise.resolve();
+    assert.deepEqual(observed, [true, true]);
+    assert.equal(form.state.valid, false);
+    assert.equal(form.submitStarted(), null);
+  } finally {
+    form.destroy();
+    dom.restore();
+  }
+});
+
 test('value and baseline participant refresh stay field-local while default refresh preserves target/order discovery', () => {
   const dom = installDOM(); let form;
   try {

@@ -5,6 +5,12 @@ import { emptyIssues, type IssueStore } from './storage/issues.js';
 import { states } from './storage/snapshot.js';
 import type { StableID } from '@sectile/core';
 
+/** Whether the requested generation can still start a submission. */
+export function isFormSubmissionRequested<ID extends StableID>(state: State<ID>, generation: number): boolean {
+  return state.valid && state.submission.status === 'idle' && state.submission.generation === generation
+    && state.validation.status === 'valid' && state.validation.intent === 'submission';
+}
+
 function ownsIssuePath(fieldName: string, issueName: string): boolean {
   return issueName === fieldName
     || issueName.startsWith(`${fieldName}.`)

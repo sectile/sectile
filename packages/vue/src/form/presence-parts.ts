@@ -3,6 +3,7 @@ import {
   defineComponent,
   h,
   mergeProps,
+  onScopeDispose,
   type PropType,
   type SlotsType,
   type VNodeChild,
@@ -62,6 +63,7 @@ export const FormSummary = defineComponent({
   slots: Object as SlotsType<{ default: (props: FormSummarySlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) {
     const form = useFormContext('FormSummary');
+    onScopeDispose(form.registerSummary());
     const valid = useFormSelectorFromContext(form, () => (state) => state.valid);
     const validation = useFormSelectorFromContext(form, () => (state) => state.validation);
     const submission = useFormSelectorFromContext(form, () => (state) => state.submission);

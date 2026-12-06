@@ -29,6 +29,7 @@ import type {
   FormState,
   FormRootSlotProps,
   FormIssue,
+  FormCompositionDiagnostic,
   FormSubmitResult,
   FormRootComponent,
   FormSubmitEvent,
@@ -69,6 +70,7 @@ const FormRootImpl = defineComponent({
   emits: {
     reset: (): boolean => true,
     stateChange: (_state: FormState): boolean => true,
+    diagnosticsChange: (_diagnostics: readonly FormCompositionDiagnostic[]): boolean => true,
   },
   slots: Object as SlotsType<{ default: (props: FormRootSlotProps) => VNodeChild }>,
   setup(props, { attrs, emit, expose, slots }) {
@@ -93,32 +95,53 @@ const FormRootImpl = defineComponent({
           target.refreshParticipant(id, 'baseline');
       }
     });
-    const fieldDiagnostics = new Map<string, FormIssue>();
+    const fieldDiagnostics = new Map<object, FormCompositionDiagnostic>();
+    const fallbackMessage = shallowRef<string | null>(null);
+    let summaryOwners = 0;
+    let diagnosticRevision = 0;
+    let publishedDiagnostics: readonly FormCompositionDiagnostic[] = [];
     let syncConfiguredIssues = (): void => {};
-    let syncFieldDiagnostics = (): void => {};
+    const diagnosticsTask = useNextTickTask(() => {
+      const target = connection.value;
+      if (target === null) return;
+      const revision = diagnosticRevision;
+      const diagnostics = active.value ? [...fieldDiagnostics.values()] : [];
+      if (diagnostics.length === 0) fallbackMessage.value = null;
+      if (active.value && !target.setConfigurationBlocked(diagnostics.length > 0)) return;
+      if (connection.value !== target || revision !== diagnosticRevision) return;
+      if (diagnostics.length === publishedDiagnostics.length && diagnostics.every((value, index) => (
+        sameDiagnostic(value, publishedDiagnostics[index])
+      ))) return;
+      publishedDiagnostics = Object.freeze(diagnostics);
+      emit('diagnosticsChange', publishedDiagnostics);
+    });
 
     const register = (participant: FormParticipant<string>): (() => void) => {
       const registered: RegisteredParticipant = { participant };
       participants.set(participant.id, registered);
       if (connection.value !== null) registered.unregister = connection.value.registerParticipant(participant);
-      void nextTick(() => {
-        syncConfiguredIssues();
-        syncFieldDiagnostics();
-      });
+      void nextTick(syncConfiguredIssues);
       return (): void => {
         if (participants.get(participant.id) !== registered) return;
         registered.unregister?.();
         participants.delete(participant.id);
-        void nextTick(() => {
-          syncConfiguredIssues();
-          syncFieldDiagnostics();
-        });
+        void nextTick(syncConfiguredIssues);
       };
     };
-    const setFieldDiagnostic = (id: string, issue: FormIssue | null): void => {
-      if (issue === null) fieldDiagnostics.delete(id);
-      else fieldDiagnostics.set(id, issue);
-      void nextTick(syncFieldDiagnostics);
+    const setFieldDiagnostic = (owner: object, diagnostic: FormCompositionDiagnostic | null): void => {
+      if (diagnostic === null) {
+        if (!fieldDiagnostics.delete(owner)) return;
+      } else {
+        if (sameDiagnostic(diagnostic, fieldDiagnostics.get(owner))) return;
+        fieldDiagnostics.set(owner, diagnostic);
+      }
+      diagnosticRevision += 1;
+      diagnosticsTask.schedule();
+    };
+    const registerSummary = (): (() => void) => {
+      summaryOwners += 1;
+      fallbackMessage.value = null;
+      return () => { summaryOwners -= 1; };
     };
     const submit = (
       payload: DOMFormSubmitPayload<string>,
@@ -180,7 +203,11 @@ const FormRootImpl = defineComponent({
           resetConnection = target;
           resetValuesTask.schedule();
         });
-        void nextTick(syncFieldDiagnostics);
+      },
+      onAnnounceSummary: (issues: readonly FormIssue[]) => {
+        if (summaryOwners === 0) {
+          fallbackMessage.value = issues.find(issue => issue.source === 'configuration')?.message ?? null;
+        }
       },
       onStateChange: (next: FormState) => {
         emit('stateChange', next);
@@ -190,9 +217,6 @@ const FormRootImpl = defineComponent({
       const target = connection.value;
       if (target === null) return;
       target.replaceIssues('form', resolveIssueInputs(target, 'form', props.issues));
-    };
-    syncFieldDiagnostics = (): void => {
-      connection.value?.replaceIssues('field', [...fieldDiagnostics.values()]);
     };
     const mount = (): void => {
       if (root.value === null || !availability.value) return;
@@ -205,7 +229,7 @@ const FormRootImpl = defineComponent({
         registered.unregister = connection.value.registerParticipant(registered.participant);
       }
       syncConfiguredIssues();
-      syncFieldDiagnostics();
+      diagnosticsTask.schedule();
       emit('stateChange', connection.value.state);
       active.value = connection.value.getActive();
     };
@@ -214,6 +238,7 @@ const FormRootImpl = defineComponent({
     onMounted(mountTask.schedule);
     onBeforeUnmount(() => {
       resetGeneration++; resetConnection = null; resetValuesTask.cancel();
+      diagnosticsTask.cancel(); fieldDiagnostics.clear();
       mountTask.cancel();
       connection.value?.destroy();
       connection.value = null;
@@ -222,6 +247,7 @@ const FormRootImpl = defineComponent({
       if (!next) {
         resetGeneration++; resetConnection = null; resetValuesTask.cancel();
         active.value = false; mountTask.cancel(); connection.value?.suspend();
+        diagnosticsTask.schedule();
       }
     }, { flush: 'sync' });
     watch(availability, next => {
@@ -232,6 +258,7 @@ const FormRootImpl = defineComponent({
           connection.value.reconfigure(configuration());
           connection.value.resume();
           active.value = connection.value.getActive();
+          diagnosticsTask.schedule();
         } catch (error) {
           active.value = false;
           try { connection.value.suspend(); } catch { /* Preserve the initiating resumption failure. */ }
@@ -268,6 +295,7 @@ const FormRootImpl = defineComponent({
       summary,
       summaryId,
       register,
+      registerSummary,
       setFieldDiagnostic,
       connection,
     };
@@ -297,18 +325,34 @@ const FormRootImpl = defineComponent({
     });
     expose(actions);
 
-    return (): VNodeChild => h('form', mergeProps(attrs, {
-      ref: (element: unknown) => { root.value = element as HTMLFormElement | null; },
-      'data-scope': 'form',
-      'data-part': 'root',
-      ...(!active.value ? { inert: true, 'aria-hidden': 'true' } : {}),
-      'data-validation-status': validation.value.status,
-      'data-submission-status': submission.value.status,
-    }), slots['default']?.(slotProps) ?? []);
+    return (): VNodeChild => {
+      const content = slots['default']?.(slotProps) ?? [];
+      let children = content;
+      if (fallbackMessage.value !== null) {
+        const fallback = h('div', {
+          role: 'alert',
+          'data-scope': 'form',
+          'data-part': 'configuration-message',
+        }, fallbackMessage.value);
+        children = Array.isArray(content) ? [...content, fallback] : [content, fallback];
+      }
+      return h('form', mergeProps(attrs, {
+        ref: (element: unknown) => { root.value = element as HTMLFormElement | null; },
+        'data-scope': 'form',
+        'data-part': 'root',
+        ...(!active.value ? { inert: true, 'aria-hidden': 'true' } : {}),
+        'data-validation-status': validation.value.status,
+        'data-submission-status': submission.value.status,
+      }), children);
+    };
   },
 });
 
 export const FormRoot = FormRootImpl as unknown as FormRootComponent;
+
+function sameDiagnostic(value: FormCompositionDiagnostic, previous: FormCompositionDiagnostic | undefined): boolean {
+  return previous !== undefined && value.fieldId === previous.fieldId && value.code === previous.code && value.message === previous.message;
+}
 
 function toFormSubmitEvent(
   payload: DOMFormSubmitPayload<string>,

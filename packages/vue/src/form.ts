@@ -6,6 +6,8 @@ export {
   type FormSelectorFunction,
   type FormFieldSelectorFunction,
   type FormIssue,
+  type FormCompositionDiagnostic,
+  type FormCompositionDiagnosticCode,
   type FormValues,
   type FormSchema,
   type FormSchemaInput,

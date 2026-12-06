@@ -1,6 +1,6 @@
 import type { StableID } from '@sectile/core';
 
-export type IssueSource = 'native' | 'field' | 'form' | 'validate' | 'schema' | 'server';
+export type IssueSource = 'native' | 'field' | 'form' | 'validate' | 'schema' | 'server' | 'configuration';
 
 export type ValidationStatus = 'idle' | 'validating' | 'valid' | 'invalid';
 
@@ -118,6 +118,7 @@ export type Event<ID extends StableID = StableID> =
       readonly generation?: number;
     }
   | { readonly type: 'field-value-changed'; readonly id: ID }
+  | { readonly type: 'set-configuration-blocked'; readonly blocked: boolean }
   | { readonly type: 'validation-invalidated' }
   | {
       readonly type: 'validation-started';

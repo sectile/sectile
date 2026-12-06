@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { FormRoot, defineFormSubmission } from '@sectile/vue/form';
+import { FormRoot, defineFormSubmission, type FormCompositionDiagnostic } from '@sectile/vue/form';
+
+function acceptDiagnostics(diagnostics: readonly FormCompositionDiagnostic[]): void {
+  const field: string | undefined = diagnostics[0]?.fieldId;
+  void field;
+}
 
 const schema = {
   '~standard': {
@@ -45,7 +50,7 @@ defineFormSubmission({
 </script>
 
 <template>
-  <FormRoot v-bind="submission">
+  <FormRoot v-bind="submission" @diagnostics-change="acceptDiagnostics">
     <button type="submit">Save</button>
   </FormRoot>
 </template>

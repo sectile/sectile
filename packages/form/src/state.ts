@@ -15,6 +15,7 @@ export {
   getFormFieldIDByPath,
   getFormFieldIDsByIssueSource,
   getFormIssuesBySource,
+  isFormSubmissionRequested,
 } from './internal/state/query.js';
 export {
   type Command as FormCommand,

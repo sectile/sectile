@@ -1837,9 +1837,11 @@ test('unrelated native controls produce a field diagnostic instead of choosing o
   const host = document.createElement('div');
   document.body.append(host);
   let state;
+  let diagnostics = [];
   const app = createApp({
     render: () => h(FormRoot, {
       onStateChange: (next) => { state = next; },
+      onDiagnosticsChange: (next) => { diagnostics = next; },
     }, {
       default: () => [
         h(FormSummary),
@@ -1858,11 +1860,15 @@ test('unrelated native controls produce a field diagnostic instead of choosing o
   await nextTick();
   await nextTick();
   await nextTick();
+  await nextTick();
 
   const inputs = [...host.querySelectorAll('input, select')];
-  assert.equal(state.fields[0].valid, false);
-  assert.equal(state.fields[0].issues[0].source, 'field');
-  assert.match(state.fields[0].issues[0].message, /multiple unrelated native controls/);
+  assert.equal(state.valid, false);
+  assert.equal(state.fields[0].valid, true);
+  assert.equal(state.issues[0].source, 'configuration');
+  assert.equal(diagnostics[0].code, 'multiple-native-controls');
+  assert.equal(diagnostics[0].fieldId, 'ambiguous');
+  assert.match(host.querySelector('[data-part="summary"]').textContent, /form is unavailable/);
   assert.deepEqual(inputs.map((input) => input.id), ['', '']);
 
   host.querySelector('form').requestSubmit();
@@ -1877,9 +1883,7 @@ test('multiple custom registrations and invalid paths become recoverable field d
   const host = document.createElement('div');
   document.body.append(host);
   let state;
-  const warnings = [];
-  const previousWarn = console.warn;
-  console.warn = (message) => { warnings.push(message); };
+  let diagnostics = [];
   const AtomicInput = defineComponent({
     name: 'DiagnosticAtomicInput',
     setup() {
@@ -1898,6 +1902,7 @@ test('multiple custom registrations and invalid paths become recoverable field d
   const app = createApp({
     render: () => h(FormRoot, {
       onStateChange: (next) => { state = next; },
+      onDiagnosticsChange: (next) => { diagnostics = next; },
     }, {
       default: () => [
         h(FormField, { id: 'custom-ambiguous', name: 'custom' }, {
@@ -1915,18 +1920,79 @@ test('multiple custom registrations and invalid paths become recoverable field d
     await nextTick();
     await nextTick();
     await nextTick();
+    await nextTick();
 
-    const custom = state.fields.find((field) => field.id === 'custom-ambiguous');
-    const invalidPath = state.fields.find((field) => field.id === 'invalid-path');
-    assert.match(custom.issues[0].message, /multiple active controls/);
-    assert.match(invalidPath.issues[0].message, /invalid field path/);
+    assert.deepEqual(diagnostics.map(({ fieldId, code }) => [fieldId, code]), [
+      ['custom-ambiguous', 'multiple-controls'], ['invalid-path', 'invalid-field-path'],
+    ]);
+    assert.equal(state.issues.length, 1);
+    assert.deepEqual(state.fields.flatMap((field) => field.issues), []);
     assert.equal(host.querySelectorAll('[data-part="field"]')[1].querySelector('input').name, '');
-    assert.equal(warnings.length, 1);
   } finally {
-    console.warn = previousWarn;
     app.unmount();
     host.remove();
   }
+});
+
+test('an unregistered picker blocks submitting and the root supplies a safe fallback without FormSummary', async () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const picker = shallowRef('unregistered');
+  const diagnostics = [];
+  const submissions = [];
+  const RegisteredPicker = defineComponent({
+    setup() {
+      const button = shallowRef(null);
+      const hidden = shallowRef(null);
+      const participation = useCompositeFormControl({ root: button, submissions: [{ element: hidden }] });
+      return () => [
+        h('button', { ...participation.controlProps.value, ref: button, type: 'button' }, 'Find order'),
+        h('input', { ref: hidden, name: 'orderID', type: 'hidden', value: 'A1' }),
+      ];
+    },
+  });
+  const app = createApp({ render: () => h(FormRoot, {
+    onDiagnosticsChange: (next) => diagnostics.push(next),
+    onSubmit: ({ values }) => { submissions.push(values.orderID); },
+  }, { default: () => picker.value === 'absent' ? [] : [h(FormField, { id: 'picker', name: 'orderID' }, {
+    default: () => [
+      h(FormLabel, {}, () => 'Order'),
+      ...(picker.value === 'registered' ? [h(RegisteredPicker)] : [
+        h('button', { type: 'button' }, 'Find order'),
+        h('input', { name: 'orderID', type: 'hidden', value: 'A1' }),
+      ]),
+      h(FormMessage),
+    ],
+  })] }) });
+  const settle = async () => { for (let tick = 0; tick < 8; tick += 1) await nextTick(); };
+  const fallback = () => host.querySelector('[data-part="configuration-message"]');
+  try {
+    app.mount(host);
+    await settle();
+    const form = host.querySelector('form');
+    assert.equal(diagnostics.length, 1);
+    assert.equal(diagnostics[0][0].code, 'missing-native-target');
+    assert.equal(fallback(), null);
+    form.requestSubmit();
+    await settle();
+    assert.deepEqual(submissions, []);
+    assert.equal(fallback().getAttribute('role'), 'alert');
+    assert.equal(fallback().textContent, 'This form is unavailable. Please contact support.');
+    assert.doesNotMatch(host.textContent, /no visible native/);
+    picker.value = 'registered';
+    await settle();
+    assert.deepEqual(diagnostics.at(-1), []);
+    assert.equal(fallback(), null);
+    form.requestSubmit();
+    await settle();
+    assert.deepEqual(submissions, ['A1']);
+    picker.value = 'unregistered';
+    await settle();
+    assert.equal(diagnostics.at(-1)[0].code, 'missing-native-target');
+    picker.value = 'absent';
+    await settle();
+    assert.deepEqual(diagnostics.at(-1), []);
+  } finally { app.unmount(); host.remove(); }
 });
 
 test('configured descendant issues use the longest FormField path and summary fallback', async () => {

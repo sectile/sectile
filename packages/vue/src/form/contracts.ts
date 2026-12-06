@@ -161,6 +161,21 @@ export type FormResetAction = () => void;
 
 export type FormReinitializeAction = (options?: FormReinitializeOptions) => void;
 
+export type FormCompositionDiagnosticCode =
+  | 'invalid-field-path'
+  | 'multiple-controls'
+  | 'unmounted-control'
+  | 'missing-native-target'
+  | 'multiple-native-controls'
+  | 'invalid-submission-path';
+
+/** Developer-facing details for a mounted FormField that could not compose its control. */
+export interface FormCompositionDiagnostic {
+  readonly code: FormCompositionDiagnosticCode;
+  readonly fieldId: string;
+  readonly message: string;
+}
+
 export interface FormRootProps<
   Input extends object = Record<string, unknown>,
   Output extends object = Input,
@@ -201,6 +216,7 @@ export type FormRootPublicProps<
   & {
     readonly onReset?: () => unknown;
     readonly onStateChange?: (state: FormState) => unknown;
+    readonly onDiagnosticsChange?: (diagnostics: readonly FormCompositionDiagnostic[]) => unknown;
   };
 
 export interface FormRootComponent {

@@ -4,7 +4,7 @@ import { fail, ok } from '../result.js';
 import type { Command, Event, Field, FieldInput, FieldMeta, Issue, IssueSource, ReinitializeOptions, State, SubmissionFailure, Update, ValidationIntent, ValidationTrigger } from './contracts.js';
 import { tryCreateFormState } from './create.js';
 import { collectIssueFieldIDs, deriveWithIncrementalIssueProjection, deriveWithIssueProjection, projectRelatedIssues } from './projection.js';
-import { firstIssueFocusField, orderedIssues } from './query.js';
+import { firstIssueFocusField, isFormSubmissionRequested, orderedIssues } from './query.js';
 import { fieldWithIssues, issueOutputNodes, normalizeField, normalizeIssues, reserveIssueRelations, sameField, sameIssues, snapshotFieldInput, snapshotIssueInputs } from './records.js';
 import { createSubmissionState, createValidationState, normalizeSubmissionFailure, requireSubmissionGeneration, requireValidationGeneration } from './status.js';
 import { createFieldStore, getStoredField, materializeFields, replaceStoredFields } from './storage/fields.js';
@@ -82,7 +82,11 @@ export function applyFormEvent<ID extends StableID>(
     if (event.type === 'clear-field-issues') return clearFieldIssues(state, event.id, event.source);
     if (event.type === 'reorder-fields') return reorderFields(state, event.ids);
     if (event.type === 'field-value-changed') return fieldValueChanged(state, event.id);
+    if (event.type === 'set-configuration-blocked') return setConfigurationBlocked(state, event.blocked);
     if (event.type === 'replace-issues') {
+      if (event.source === 'configuration') {
+        return fail('transition-rejection', 'form-issue-source-mismatch', 'Use the configuration transition to change the configuration issue.');
+      }
       if (event.generation !== undefined) {
         const currentGeneration = requireValidationGeneration(state, event.generation);
         if (!currentGeneration.ok) return currentGeneration;
@@ -108,11 +112,7 @@ export function applyFormEvent<ID extends StableID>(
     if (event.type === 'submit-started') {
       const currentGeneration = requireSubmissionGeneration(state, event.generation);
       if (!currentGeneration.ok) return currentGeneration;
-      if (
-        state.submission.status !== 'idle'
-        || state.validation.status !== 'valid'
-        || state.validation.intent !== 'submission'
-      ) {
+      if (!isFormSubmissionRequested(state, event.generation)) {
         return fail(
           'transition-rejection',
           'form-submit-not-requested',
@@ -408,8 +408,10 @@ function replaceIssuesCaptured<ID extends StableID>(
   source: IssueSource,
   issueInput: readonly Issue<ID>[],
 ): Result<Update<ID>> {
-  const budget = reserveIssueReplacement(state, issueInput, issueOutputNodes(issueStoreOf(state).allBySource.get(source) ?? []));
-  if (!budget.ok) return budget;
+  if (source !== 'configuration') {
+    const budget = reserveIssueReplacement(state, issueInput, issueOutputNodes(issueStoreOf(state).allBySource.get(source) ?? []));
+    if (!budget.ok) return budget;
+  }
   if (issueInput.some((issue) => issue.source !== source)) {
     return fail(
       'transition-rejection',
@@ -480,6 +482,23 @@ function replaceIssuesCaptured<ID extends StableID>(
     relationAffected,
   );
   return update(afterIssueMutation(state, next));
+}
+
+function setConfigurationBlocked<ID extends StableID>(state: State<ID>, blocked: boolean): Result<Update<ID>> {
+  if (typeof blocked !== 'boolean') {
+    return fail('transition-rejection', 'form-state-input-invalid', 'The configuration blocker must be a boolean.');
+  }
+  const issues = issueStoreOf(state);
+  if (issues.bySource.has('configuration') === blocked) return update(state);
+  const replacement: Issue<ID>[] = [];
+  if (blocked) {
+    const prefix = 'sectile-form-configuration';
+    let id = prefix;
+    for (let suffix = 1; issues.allByID.get(id) !== undefined; suffix += 1) id = `${prefix}-${suffix}`;
+    replacement.push({ id, message: 'This form is unavailable. Please contact support.', source: 'configuration' });
+  }
+  const next = replaceIssuesCaptured(state, 'configuration', replacement);
+  return next.ok ? invalidateValidation(next.value.state) : next;
 }
 
 function invalidateValidation<ID extends StableID>(
@@ -740,7 +759,7 @@ function reset<ID extends StableID>(state: State<ID>): Result<Update<ID>> {
     deriveState(state, {
       validation: createValidationState(state.validation.generation, 'idle', null, null),
       submission: createSubmissionState(state.submission.generation, 'idle', 0, null),
-    }, fieldStore, createIssueStore([], fieldStore)),
+    }, fieldStore, createIssueStore(issueStoreOf(state).bySource.get('configuration') ?? [], fieldStore)),
     fields.map((field) => ({ type: 'reset-field', id: field.id })),
   );
 }
@@ -753,7 +772,7 @@ function reinitialize<ID extends StableID>(
   const preserveValidation = options.preserve?.validation === true;
   const preserveSubmission = options.preserve?.submission === true;
   const keepIssue = (issue: Issue<ID>): boolean => (
-    issue.source === 'form' || issue.source === 'field'
+    issue.source === 'form' || issue.source === 'field' || issue.source === 'configuration'
       ? true
       : issue.source === 'server' ? preserveSubmission : preserveValidation
   );
@@ -780,7 +799,9 @@ function reinitialize<ID extends StableID>(
 function reserveIssueReplacement<ID extends StableID>(state: State<ID>, input: readonly Issue<ID>[], removedNodes: number, addedFields = 0): Result<number> {
   if (!Array.isArray(input)) return fail('transition-rejection', 'form-state-input-invalid', 'Form issues must be an array.');
   const current = states.get(state)!;
-  const retained = current.fields.size + current.issues.outputNodes - removedNodes + addedFields;
+  // The owner-managed configuration issue has one slot outside the application issue budget.
+  const configurationNodes = current.issues.bySource.get('configuration')?.length ?? 0;
+  const retained = current.fields.size + current.issues.outputNodes - configurationNodes - removedNodes + addedFields;
   if (input.length > current.maxOutputNodes - retained) return exceeded('form-output-node-ceiling-exceeded', retained + input.length, current.maxOutputNodes);
   const result = reserveIssueRelations(input, retained + input.length, current.maxOutputNodes);
   return !result.ok && result.error.class !== 'resource-rejection' ? transitionError(result) : result;

@@ -27,6 +27,33 @@ import {
   tryCreateFormValues,
 } from '../../.verification-dist/values.js';
 
+test('a configuration issue revokes a submit request and remains through reset and reinitialize', () => {
+  const initial = createFormState({ fields: [{ id: 'email', name: 'email' }] }, { maxOutputNodes: 1 });
+  const apply = (state, event) => {
+    const result = applyFormEvent(state, event);
+    assert.equal(result.ok, true);
+    return result.value.state;
+  };
+  const start = (state) => apply(state, { type: 'validation-started', trigger: 'submit', intent: 'submission' });
+  const finish = (state) => apply(state, {
+    type: 'validation-completed', trigger: 'submit', intent: 'submission', generation: state.validation.generation,
+  });
+  const requested = finish(start(initial));
+  let state = apply(requested, { type: 'set-configuration-blocked', blocked: true });
+  assert.equal(state.valid, false);
+  assert.equal(state.fields[0].valid, true);
+  assert.equal(applyFormEvent(state, { type: 'submit-started', generation: requested.submission.generation }).ok, false);
+  assert.strictEqual(apply(state, { type: 'set-configuration-blocked', blocked: true }), state);
+  for (const event of ['reset', { type: 'reinitialize' }, { type: 'replace-issues', source: 'form', issues: [] }]) {
+    state = apply(state, event);
+    assert.equal(getFormIssuesBySource(state, 'configuration').length, 1);
+  }
+  state = apply(state, { type: 'set-configuration-blocked', blocked: false });
+  assert.equal(state.valid, true);
+  state = finish(start(state));
+  assert.equal(apply(state, { type: 'submit-started', generation: state.submission.generation }).submission.status, 'submitting');
+});
+
 // FRM-05
 test('array-backed paths use bounded slots without invoking custom iterators', () => {
   const path = ['root', 'leaf'];

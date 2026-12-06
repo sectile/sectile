@@ -33,6 +33,7 @@ import {
   nativeCandidates,
   createNativeFallbackRegistration,
   sameSubmissionElements,
+  type NativeFallbackProblem,
 } from './native.js';
 import {
   type FormControlRegistration,
@@ -84,7 +85,8 @@ export const FormField = defineComponent({
     const controls = shallowRef<readonly FormControlRegistration[]>([]);
     const declaredLabelMode = shallowRef<FormLabelMode>();
     const fallback = shallowRef<FormControlRegistration | null>(null);
-    const nativeFallbackProblem = shallowRef<string | null>(null);
+    const nativeFallbackProblem = shallowRef<NativeFallbackProblem | null>(null);
+    const diagnosticOwner = {};
     const appliedAttributes = new Map<HTMLElement, Map<string, string | null>>();
     let observer: MutationObserver | undefined;
     let unregister: (() => void) | undefined;
@@ -92,9 +94,7 @@ export const FormField = defineComponent({
     let remountPending = false;
     let disposed = false;
     let activityGeneration = 0;
-    let diagnosticId: string | undefined;
     let observedTargets: readonly HTMLElement[] = [];
-    let warnedMultipleControls = false;
 
     const activeRegistrations = computed(() => controls.value.filter(
       (registration) => resolveElement(registration.element) !== null,
@@ -278,20 +278,15 @@ export const FormField = defineComponent({
 
     const syncDiagnostic = (): void => {
       if (!active.value || disposed) return;
-      const currentId = id.value;
-      if (diagnosticId !== undefined && diagnosticId !== currentId) {
-        formContext.setFieldDiagnostic(diagnosticId, null);
-      }
-      diagnosticId = currentId;
-      let message: string | null = null;
+      let problem: NativeFallbackProblem | null = null;
       if (props.name !== undefined && nameKey.value === undefined) {
-        message = 'FormField received an invalid field path.';
+        problem = { code: 'invalid-field-path', message: 'FormField received an invalid field path.' };
       } else if (activeRegistrations.value.length > 1) {
-        message = 'FormField received multiple active controls. Register one composite control with explicit targets.';
+        problem = { code: 'multiple-controls', message: 'FormField received multiple active controls. Register one composite control with explicit targets.' };
       } else if (controls.value.length > 0 && activeRegistrations.value.length === 0) {
-        message = 'FormField has no mounted control target.';
+        problem = { code: 'unmounted-control', message: 'FormField has no mounted control target.' };
       } else if (nativeFallbackProblem.value !== null) {
-        message = nativeFallbackProblem.value;
+        problem = nativeFallbackProblem.value;
       } else {
         const registration = activeControl.value;
         if (registration !== null && registration !== undefined) {
@@ -300,15 +295,12 @@ export const FormField = defineComponent({
               && nameKey.value !== undefined
               && safeEncodeSubmissionName(nameKey.value, submission.relativeName) === null,
           );
-          if (invalidRelativeName) message = 'FormField received an invalid relative submission path.';
+          if (invalidRelativeName) {
+            problem = { code: 'invalid-submission-path', message: 'FormField received an invalid relative submission path.' };
+          }
         }
       }
-      formContext.setFieldDiagnostic(currentId, message === null ? null : Object.freeze({
-        id: `${currentId}:composition`,
-        fieldId: currentId,
-        message,
-        source: 'field',
-      }));
+      formContext.setFieldDiagnostic(diagnosticOwner, problem === null ? null : Object.freeze({ ...problem, fieldId: id.value }));
     };
 
     const refreshParticipantTargets = (): void => {
@@ -337,12 +329,6 @@ export const FormField = defineComponent({
       controls.value = [...controls.value, registration];
       fallback.value = null;
       void nextTick(() => {
-        if (!warnedMultipleControls && activeRegistrations.value.length > 1) {
-          warnedMultipleControls = true;
-          console.warn(
-            '[Sectile] FormField received multiple active control registrations. Register one composite control with explicit semantic, focus, and submission targets.',
-          );
-        }
         applyControlAttributes();
         syncDiagnostic();
         refreshParticipantTargets();
@@ -439,7 +425,7 @@ export const FormField = defineComponent({
       observer?.disconnect();
       observer = undefined;
       restoreControlAttributes();
-      if (diagnosticId !== undefined) formContext.setFieldDiagnostic(diagnosticId, null);
+      formContext.setFieldDiagnostic(diagnosticOwner, null);
       unregister?.();
       unregister = undefined;
       registeredId = undefined;
@@ -448,6 +434,7 @@ export const FormField = defineComponent({
       if (next || disposed) return;
       observing.value = false; activityGeneration += 1;
       mountTask.cancel(); observer?.disconnect();
+      formContext.setFieldDiagnostic(diagnosticOwner, null);
       if (registeredId !== undefined) formContext.connection.value?.refreshParticipantActivity(registeredId);
     }, { flush: 'sync' });
     watch(availability, next => {

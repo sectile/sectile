@@ -7,6 +7,10 @@ description: Combine browser constraints, application checks, schemas, and serve
 
 Form can present errors from the browser, application code, a Standard Schema, or a server response. Every source uses the same `FormMessage` and `FormSummary` UI.
 
+Listen to `FormRoot`'s `@diagnostics-change` event to check that custom controls register correctly. It emits the current diagnostics with a stable `code`, a `fieldId`, and developer-facing `message` after the controls settle. A render test can assert on the code and field ID. Registering the missing control or removing its field clears the diagnostic.
+
+A persistent configuration issue blocks submission. The summary displays a plain form-level message. If the form has no summary, the root shows that message after a submit attempt. Field messages continue to show validation feedback.
+
 ## Start with browser constraints
 
 Use native attributes whenever they express the rule:

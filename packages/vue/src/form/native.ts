@@ -16,6 +16,9 @@ import {
   type FormMetadataAttribute,
 } from './control.js';
 import type { FormSubmissionElement } from '@sectile/dom/form';
+import type { FormCompositionDiagnostic } from './contracts.js';
+
+export type NativeFallbackProblem = Pick<FormCompositionDiagnostic, 'code' | 'message'>;
 
 export function safeEncodeFormFieldPath(path: FormFieldPath): string | null {
   const result = tryCreateFormFieldPath(path);
@@ -68,12 +71,12 @@ export function nativeCandidates(root: HTMLElement): readonly HTMLElement[] {
 export function createNativeFallbackRegistration(
   root: HTMLElement,
   candidates: readonly HTMLElement[],
-): { readonly registration: FormControlRegistration | null; readonly problem: string | null } {
+): { readonly registration: FormControlRegistration | null; readonly problem: NativeFallbackProblem | null } {
   const semantic = nativeSemanticControl(candidates);
   if (semantic === undefined || isHiddenInput(semantic)) {
     return {
       registration: null,
-      problem: 'FormField has no visible native semantic or focus target.',
+      problem: { code: 'missing-native-target', message: 'FormField has no visible native semantic or focus target.' },
     };
   }
   const submissions = candidates.filter(isFormSubmissionElement);
@@ -116,7 +119,10 @@ export function createNativeFallbackRegistration(
   }
   return {
     registration: null,
-    problem: 'FormField contains multiple unrelated native controls. Use a fieldset or one composite registration.',
+    problem: {
+      code: 'multiple-native-controls',
+      message: 'FormField contains multiple unrelated native controls. Use a fieldset or one composite registration.',
+    },
   };
 }
 

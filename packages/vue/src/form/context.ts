@@ -12,6 +12,7 @@ import type {
   FormFieldSelectorFunction,
   FormFieldSlotProps,
   FormIssue,
+  FormCompositionDiagnostic,
   FormSelectorFunction,
   FormState,
   FormSubscribeOptions,
@@ -28,7 +29,8 @@ export interface FormContext {
   readonly summary: ShallowRef<HTMLElement | null>;
   readonly summaryId: string;
   readonly register: (participant: FormParticipant<string>) => () => void;
-  readonly setFieldDiagnostic: (id: string, issue: FormIssue | null) => void;
+  readonly setFieldDiagnostic: (owner: object, diagnostic: FormCompositionDiagnostic | null) => void;
+  readonly registerSummary: () => () => void;
   readonly connection: ShallowRef<FormConnection<string> | null>;
 }
 

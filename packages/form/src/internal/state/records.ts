@@ -103,6 +103,7 @@ export function normalizeIssues<ID extends StableID>(
       );
   }
   const issues: Issue<ID>[] = [];
+  let hasConfigurationIssue = false;
   for (const issue of issueInput) {
     if (
       typeof issue.message !== 'string'
@@ -137,6 +138,12 @@ export function normalizeIssues<ID extends StableID>(
       );
     }
     const relatedFieldIds = Object.freeze(related.value.filter((id) => id !== owner));
+    if (issue.source === 'configuration') {
+      if (hasConfigurationIssue || owner !== undefined || relatedFieldIds.length !== 0) {
+        return fail('construction', 'form-issue-invalid', 'A form may have one global configuration issue.');
+      }
+      hasConfigurationIssue = true;
+    }
     issues.push(Object.freeze({
       id: issue.id,
       message: issue.message.trim(),
@@ -286,5 +293,6 @@ function isIssueSource(value: string): value is IssueSource {
     || value === 'form'
     || value === 'validate'
     || value === 'schema'
-    || value === 'server';
+    || value === 'server'
+    || value === 'configuration';
 }

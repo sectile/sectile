@@ -229,6 +229,7 @@ export interface FormConnection<
   removeFieldIssue(id: ID, issueId: StableID): boolean;
   clearFieldIssues(id: ID, source?: FormIssueSource): boolean;
   replaceIssues(source: FormIssueSource, issues: readonly FormIssue<ID>[]): boolean;
+  setConfigurationBlocked(blocked: boolean): boolean;
   submitStarted(): number | null;
   submitSucceeded(generation: number): boolean;
   submitFailed(generation: number, result: FormSubmitFailureResult<ID>): boolean;
