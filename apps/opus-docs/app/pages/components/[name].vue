@@ -73,7 +73,6 @@ for (const name of entry.parts ?? []) {
         v-if="exampleSections.length"
         :sections="exampleSections"
         :wide="entry.wide"
-        :viewport-margin="entry.slug === 'chart' ? '1200px 0px' : undefined"
       />
       <PlaygroundReference :component="entry.title" :api-name="entry.primaryApi" :parts="parts" :api="api" />
     </PlaygroundAdditionalSections>

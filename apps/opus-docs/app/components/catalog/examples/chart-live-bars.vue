@@ -1,12 +1,23 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import Example, { hourlyRequests } from "../sources/chart-live-bars.vue";
 
 const step = ref(0);
 const running = ref(false);
 const playbackRate = ref(1);
 
-const latest = computed(() => hourlyRequests(step.value).at(-1)!);
+const resultStep = ref(step.value);
+const latest = computed(() => hourlyRequests(resultStep.value).at(-1)!);
+
+watch([step, running], ([value, playing], _, onCleanup) => {
+  if (!playing) {
+    resultStep.value = value;
+    return;
+  }
+  // Let the chart measure its viewport before the result text changes the layout.
+  const frame = requestAnimationFrame(() => { resultStep.value = value; });
+  onCleanup(() => cancelAnimationFrame(frame));
+}, { flush: "post" });
 </script>
 
 <template>

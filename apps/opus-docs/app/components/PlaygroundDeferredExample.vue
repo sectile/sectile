@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineAsyncComponent, hydrateOnVisible, provide, type Component } from "vue";
+import { defineAsyncComponent, provide, watch, type Component } from "vue";
 import type { ExampleRestore } from "~/composables/example-restoration";
 import type { ExamplePresentation } from "~/utils/example-source-file";
 import { playgroundExampleHeadingKey } from "~/utils/playground-primary-example";
@@ -11,28 +11,34 @@ const props = defineProps<{
   framed?: boolean;
   restore?: ExampleRestore;
   omitFromOutline?: boolean;
-  viewportMargin?: string;
 }>();
 
 const route = useRoute();
-const hydrateNearViewport = hydrateOnVisible({ rootMargin: props.viewportMargin ?? "360px 0px" });
+const nuxt = useNuxtApp();
+const defer = import.meta.client && nuxt.isHydrating && nuxt.payload.serverRendered;
+let activate = () => {};
+const ready = defer ? new Promise<void>(resolve => { activate = () => resolve(); }) : Promise.resolve();
+
+// Gate the loader itself so an early Vue update cannot load the preview before it is near the viewport.
 const Content = defineAsyncComponent({
-  loader: () => Promise.resolve(PlaygroundDeferredExampleContent),
-  hydrate(hydrate, forEachElement) {
-    if (route.hash === "#" + props.example.id || route.query.code === props.example.id) {
-      hydrate();
-      return;
-    }
-    return hydrateNearViewport(hydrate, forEachElement);
+  loader: async () => {
+    await ready;
+    return PlaygroundDeferredExampleContent;
   },
+  suspensible: !defer,
 });
+
+if (defer) watch(() => route.hash === `#${props.example.id}` || route.query.code === props.example.id, requested => {
+  if (requested) activate();
+}, { immediate: true });
 
 provide(playgroundExampleHeadingKey, props.example.id);
 </script>
 
 <template>
-  <div class="playground-deferred-example">
+  <UIInView class="playground-deferred-example" :disabled="!defer" root-margin="360px 0px" once fallback
+    @enter="activate" @focusin="activate">
     <PlaygroundExampleHeading :id="example.id" :title="example.title" :description="example.description" :omit-from-outline />
     <Content :example :load :framed :restore />
-  </div>
+  </UIInView>
 </template>

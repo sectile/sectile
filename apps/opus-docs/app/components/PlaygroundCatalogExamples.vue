@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import type { Component } from "vue";
+import { computed, type Component } from "vue";
 import type { ArrangedCatalogSection } from "~/data/catalog-example-sections";
 import { catalogExampleSourcePath } from "~/data/catalog-guides";
 
-const { sections, wide, viewportMargin } = defineProps<{
+const { sections, wide } = defineProps<{
   sections: readonly ArrangedCatalogSection[];
   wide?: boolean;
-  viewportMargin?: string;
 }>();
 
 const previews = import.meta.glob<Component>("./catalog/examples/*.vue", { import: "default" });
@@ -14,14 +13,20 @@ const sources = import.meta.glob<string | undefined>(["./catalog/examples/*.vue"
   import: "default", query: "?example-code&raw",
 });
 
-const chapters = sections.map(section => ({
+const chapters = computed(() => sections.map(section => ({
   ...section,
   examples: section.examples.map(example => {
     const path = `./catalog/examples/${example.id}.vue`;
     const sourcePath = `./catalog/${catalogExampleSourcePath(`examples/${example.id}.vue`, example.sourceFile)}`;
-    return { ...example, load: previews[path]!, source: sources[sourcePath]! };
+    return { ...example, load: previews[path]!, presentation: {
+      id: example.id,
+      title: example.title,
+      description: example.description,
+      source: sources[sourcePath]!,
+      wide,
+    } };
   }),
-}));
+})));
 </script>
 
 <template>
@@ -36,12 +41,11 @@ const chapters = sections.map(section => ({
     <PlaygroundDeferredExample
       v-for="example in chapter.examples"
       :key="example.id"
-      :example="{ id: example.id, title: example.title, description: example.description, source: example.source, wide }"
+      :example="example.presentation"
       :framed="example.framed"
       :load="example.load"
       :restore="example.restore"
       :omit-from-outline="chapter.compactOutline"
-      :viewport-margin="viewportMargin"
     />
   </PlaygroundExampleSection>
 </template>
