@@ -116,6 +116,7 @@ export function getChartDatumInfo<ID extends StableID>(model: ChartModelState<ID
   const role = columns.role?.[offset];
   const delta = role === 'change' ? columns.delta?.[offset] : undefined;
   const upper = columns.upper?.[offset];
+  const size = columns.size?.[offset];
   const values = columns.summaries;
   const at = offset * 5;
   const summary = values === undefined ? undefined : Object.freeze([values[at] as number, values[at + 1] as number,
@@ -128,6 +129,7 @@ export function getChartDatumInfo<ID extends StableID>(model: ChartModelState<ID
     ...(delta === undefined ? {} : { delta }),
     ...(upper === undefined || typeof y !== 'number' ? {} : { lower: y, upper }),
     ...(summary === undefined ? {} : { summary }),
+    ...(size === undefined ? {} : { size }),
   });
 }
 

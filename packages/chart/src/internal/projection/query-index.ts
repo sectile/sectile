@@ -137,7 +137,7 @@ function batchPrimitiveCount(batch: ChartProjectionBatch): number {
 }
 
 function kindOf(batch: ChartProjectionBatch): number {
-  if (batch.type === 'point') return 0;
+  if (batch.type === 'point') return batch.radii === undefined ? 0 : 7;
   if (batch.type === 'polyline') return batch.hit === 'segment' ? 5 : 1;
   if (batch.type === 'rectangle') return 2;
   if (batch.type === 'cell') return 3;
@@ -150,7 +150,8 @@ function writePrimitiveBounds(batch: ChartProjectionBatch, primitive: number, ou
     const source = primitive * 2;
     const x = batch.positions[source] as number;
     const y = batch.positions[source + 1] as number;
-    writeBounds(output, target, x, y, x, y);
+    const radius = batch.radii?.[primitive] ?? 0;
+    writeBounds(output, target, x - radius, y - radius, x + radius, y + radius);
   } else if (batch.type === 'polyline') {
     const positions = batch.draw?.segments ?? batch.positions;
     const source = primitive * (batch.draw === undefined ? 2 : 4);

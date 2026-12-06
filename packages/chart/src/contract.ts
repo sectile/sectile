@@ -131,6 +131,13 @@ export interface ChartScatterLayerDefinition<Datum = unknown, ID extends StableI
   extends ChartCartesianLayerDefinitionBase<Datum, ID> {
   readonly kind: 'scatter';
   readonly projection?: 'raw' | 'density';
+  readonly size?: ChartScatterSize<Datum>;
+}
+
+export interface ChartScatterSize<Datum = unknown> {
+  readonly getValue: ChartAccessor<Datum, number>;
+  readonly maximumRadius?: number;
+  readonly domainMaximum?: number;
 }
 
 export interface ChartBandLayerDefinition<Datum = unknown, ID extends StableID = StableID>

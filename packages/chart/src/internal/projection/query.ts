@@ -95,11 +95,14 @@ function tryHitTestChartProjectionWithDiagnostics<ID extends StableID>(
   let x: number;
   let y: number;
   let radius: number;
+  let explicitRadius: boolean;
   let maximumHits: number;
   try {
     x = input.x;
     y = input.y;
-    radius = input.radius ?? DEFAULT_CHART_NEAREST_RADIUS;
+    const requested = input.radius;
+    explicitRadius = requested !== undefined;
+    radius = requested ?? DEFAULT_CHART_NEAREST_RADIUS;
     maximumHits = input.maximumHits ?? 1;
   } catch {
     return invalidQuery('Chart hit coordinates must be readable.');
@@ -111,14 +114,15 @@ function tryHitTestChartProjectionWithDiagnostics<ID extends StableID>(
   }
   if (maximumHits === 0) return chartOK(Object.freeze([]));
   const index = projectionQueryIndex(projection);
-  return chartOK(automaticHits(projection, index, x, y, radius, maximumHits, diagnostics));
+  return chartOK(automaticHits(projection, index, x, y, radius, maximumHits, diagnostics, explicitRadius));
 }
 
 type MutableHit<ID extends StableID> = ChartHit<ID>;
 
 const POINT_KIND_MASK = 1 << 0;
 
-const AREA_KIND_MASK = (1 << 2) | (1 << 3) | (1 << 4) | (1 << 6);
+const BUBBLE_KIND_MASK = 1 << 7;
+const AREA_KIND_MASK = (1 << 2) | (1 << 3) | (1 << 4) | (1 << 6) | BUBBLE_KIND_MASK;
 const SEGMENT_KIND_MASK = 1 << 5;
 
 interface MutableDiagnostics {
@@ -182,6 +186,7 @@ function automaticHits<ID extends StableID>(
   projection: ChartProjection<ID>, index: ProjectionQueryIndex,
   x: number, y: number, nearestRadius: number, maximumHits: number,
   diagnostics: MutableDiagnostics | null,
+  explicitRadius: boolean,
 ): readonly ChartHit<ID>[] {
   if (!insidePlot(projection, x, y)) return Object.freeze([]);
 
@@ -200,7 +205,7 @@ function automaticHits<ID extends StableID>(
   if (hits.candidates.length > 0) return finalizeHits(hits);
 
   if (index.root >= 0) queryNode(
-    projection, index, index.root, x, y, nearestRadius, POINT_KIND_MASK, hits, diagnostics,
+    projection, index, index.root, x, y, nearestRadius, POINT_KIND_MASK | (explicitRadius ? BUBBLE_KIND_MASK : 0), hits, diagnostics,
   );
   return finalizeHits(hits);
 }
@@ -511,7 +516,9 @@ function exactHit(
   const maximumDistance = radius * radius;
   if (batch.type === 'point') {
     const offset = primitive * 2;
-    const distanceSquared = squared(x - (batch.positions[offset] as number)) + squared(y - (batch.positions[offset + 1] as number));
+    const dx = x - (batch.positions[offset] as number), dy = y - (batch.positions[offset + 1] as number);
+    const size = batch.radii?.[primitive];
+    const distanceSquared = size === undefined ? squared(dx) + squared(dy) : squared(Math.max(0, Math.hypot(dx, dy) - size));
     return distanceSquared <= maximumDistance ? { distanceSquared, endpoint: 0 } : null;
   }
   if (batch.type === 'polyline') {

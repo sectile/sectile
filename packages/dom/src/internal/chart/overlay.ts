@@ -258,7 +258,7 @@ function interactionMarks<ID extends StableID>(
 
 type InteractionKind = 'active' | 'cursor' | 'selection';
 type InteractionMark = readonly ['region', number, number, number, number]
-  | readonly ['point', InteractionKind, string, number, number]
+  | readonly ['point', InteractionKind, string, number, number, number?]
   | readonly ['rectangle', InteractionKind, string, number, number, number, number]
   | readonly ['arc', InteractionKind, string, string];
 
@@ -270,7 +270,9 @@ function interactionMarker(
 ): InteractionMark | null {
   const color = interactionColor(colors, index);
   if (batch.type === 'point' || batch.type === 'polyline') {
-    return ['point', kind, color, batch.positions[index * 2] as number, batch.positions[index * 2 + 1] as number];
+    const x = batch.positions[index * 2] as number, y = batch.positions[index * 2 + 1] as number;
+    const radius = batch.type === 'point' ? batch.radii?.[index] : undefined;
+    return radius === undefined ? ['point', kind, color, x, y] : ['point', kind, color, x, y, radius];
   }
   if (batch.type === 'rectangle' || batch.type === 'cell') {
     const values = batch.type === 'rectangle' ? batch.rectangles : batch.cells;
@@ -297,7 +299,7 @@ function interactionElement(document: Document, mark: InteractionMark): SVGEleme
     const circle = document.createElementNS(SVG_NAMESPACE, 'circle');
     circle.setAttribute('cx', String(mark[3]));
     circle.setAttribute('cy', String(mark[4]));
-    circle.setAttribute('r', kind === 'selection' ? '5.5' : '3.5');
+    circle.setAttribute('r', String(mark[5] ?? (kind === 'selection' ? 5.5 : 3.5)));
     marker = circle;
   } else if (type === 'rectangle') {
     const rect = document.createElementNS(SVG_NAMESPACE, 'rect');

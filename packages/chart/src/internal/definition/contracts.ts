@@ -32,6 +32,7 @@ export interface ResolvedChartLayer<ID extends StableID = StableID> {
   /** Compact boundaries between connected observations in an explicitly gapped line. */
   readonly lineRuns?: Uint32Array;
   readonly interpolation?: 'step-after';
+  readonly sizing?: Readonly<{ readonly maximumRadius: number; readonly domainMaximum: number; readonly largestRadius: number }>;
   readonly heatmap?: ChartHeatmapGeometry;
 }
 

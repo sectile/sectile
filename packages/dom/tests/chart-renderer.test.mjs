@@ -15,6 +15,10 @@ function fixture() {
     lineTo: (...args) => calls.push(['lineTo', ...args]),
     fillRect: (...args) => calls.push(['fillRect', ...args]),
     closePath: () => calls.push(['closePath']),
+    save: () => calls.push(['save']),
+    restore: () => calls.push(['restore']),
+    rect: (...args) => calls.push(['rect', ...args]),
+    clip: () => calls.push(['clip']),
   }, { set(target, key, value) { calls.push([`set:${String(key)}`, value]); target[key] = value; return true; } });
   const canvas = {
     ownerDocument: { createElement: () => ({ getContext: () => null }) },
@@ -278,6 +282,30 @@ test('Canvas2D and WebGL2 draw one filled screen batch before the accelerated li
   assert.equal(webgl2.getDiagnostics().uploadedBytes, 0);
   canvas2d.disconnect(); webgl2.disconnect();
   assertBalancedResources(webgl.resourceCounts(), 'polygon resources');
+});
+
+test('sized points use clipped CSS radii on Canvas2D and instanced WebGL2 circles', () => {
+  const frame = projection();
+  frame.batches = [{ type: 'point', layerIndex: 0, positions: new Float32Array([5, 10, 40, 35]),
+    radii: new Float32Array([12, 24]), clip: { x: 8, y: 4, width: 70, height: 70 }, identityIndices: new Uint32Array([0, 1]) }];
+  frame.dataBatches = [];
+  const canvas = fixture(), webgl = webglFixture();
+  const canvas2d = createChartRenderer(canvas.canvas, { mode: 'canvas2d' });
+  const webgl2 = createChartRenderer(webgl.canvas, { mode: 'webgl2' });
+  for (const ratio of [1, 2]) {
+    const next = { ...frame, viewport: { ...frame.viewport, devicePixelRatio: ratio } };
+    canvas.calls.length = 0;
+    webgl.calls.length = 0;
+    canvas2d.render(next);
+    webgl2.render(next);
+    assert.deepEqual(canvas.calls.filter(([name]) => name === 'arc').map((call) => call[3]), [12, 24]);
+    assert.deepEqual(canvas.calls.find(([name]) => name === 'rect'), ['rect', 8, 4, 70, 70]);
+    assert.deepEqual(webgl.calls.find(([name]) => name === 'uniform4f'), ['uniform4f', 'uPlot', 8, 4, 78, 74]);
+    assert.deepEqual(webgl.calls.filter(([name]) => name.startsWith('draw')), [['drawArraysInstanced', 16, 0, 6, 2]]);
+  }
+  assert.equal(webgl2.getDiagnostics().uploadedBytes, 0);
+  canvas2d.disconnect(); webgl2.disconnect();
+  assertBalancedResources(webgl.resourceCounts(), 'bubble resources');
 });
 
 test('renderer style updates preserve immutable fallback paint and retained geometry', () => {

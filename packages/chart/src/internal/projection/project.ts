@@ -14,6 +14,7 @@ import type { ChartDefinitionState, ResolvedChartLayer } from '../definition/con
 import type {
   ChartAxisLayout,
   ChartPlotInsets,
+  ChartPlotRect,
   ChartPlotLayout,
   ChartViewport,
 } from '../layout/contracts.js';
@@ -37,6 +38,7 @@ import { unwrap } from '@sectile/core/result';
 import { packClippedLineSegments } from './line-segments.js';
 import { clipFilledQuadrilateral, FilledPathWriter, filledVertexLimit } from './filled-path.js';
 import { projectBoxParts } from './box-parts.js';
+import { projectSizedPoints, selectSizedPoints } from './sized-points.js';
 
 export { DEFAULT_MAXIMUM_CHART_REPRESENTATIVES, MAXIMUM_CHART_REPRESENTATIVES } from './input.js';
 
@@ -49,6 +51,8 @@ interface ChartProjectionPart {
 export interface ChartPointBatch extends ChartProjectionPart {
   readonly type: 'point';
   readonly positions: Float32Array;
+  readonly radii?: Float32Array;
+  readonly clip?: ChartPlotRect;
   readonly identityIndices: Uint32Array;
   readonly colors?: Uint8Array;
   readonly representatives?: readonly ChartRepresentative[];
@@ -318,6 +322,7 @@ function cloneProjectionBatch(
     return Object.freeze({
       ...batch,
       positions: cloneFloat32Array(batch.positions, state),
+      ...(batch.radii === undefined ? {} : { radii: cloneFloat32Array(batch.radii, state) }),
       identityIndices: cloneUint32Array(batch.identityIndices, state),
       ...(batch.colors === undefined ? {} : { colors: cloneUint8Array(batch.colors, state) }),
     });
@@ -531,7 +536,7 @@ function tryCreateDefinitionProjection<ID extends StableID>(
   const data = getChartModelData<ID>(model);
   const axisLayouts = new Map<ID, ChartAxisLayout<ID>>();
   if (layoutResult.value !== undefined) for (const axis of layoutResult.value.axes) axisLayouts.set(axis.axis.id, axis);
-  const quotaPlan = planDefinitionRepresentativeQuotas(source.layers, data.layers, axisLayouts, maximum);
+  const quotaPlan = planDefinitionRepresentativeQuotas(source.layers, data.layers, axisLayouts, data.datumSemantics, maximum);
   if (!quotaPlan.ok) return quotaPlan;
   const bandCounts: Array<{ vertices: number; triangles: number } | undefined> = [];
   let filledVertices = 0;
@@ -631,6 +636,7 @@ interface DefinitionLayerDemand {
   readonly visitedIndexNodes: number;
   readonly reducible: boolean;
   readonly lineRuns?: ReturnType<typeof measurePackedLineRuns>;
+  readonly sizedPoints?: ReturnType<typeof selectSizedPoints>;
 }
 
 interface DefinitionRepresentativeQuotaPlan {
@@ -643,6 +649,7 @@ function planDefinitionRepresentativeQuotas<ID extends StableID>(
   semanticsLayers: readonly ResolvedChartLayer<ID>[],
   layers: readonly PackedChartLayer<ID>[],
   axes: ReadonlyMap<ID, ChartAxisLayout<ID>>,
+  metadata: ChartModelData<ID>['datumSemantics'],
   maximum: number,
 ): ChartResult<DefinitionRepresentativeQuotaPlan> {
   const demands: DefinitionLayerDemand[] = [];
@@ -653,7 +660,7 @@ function planDefinitionRepresentativeQuotas<ID extends StableID>(
   for (let index = 0; index < layers.length; index += 1) {
     const semantics = semanticsLayers[index] as ResolvedChartLayer<ID>;
     const layer = layers[index] as PackedChartLayer<ID>;
-    const measured = measureDefinitionLayerDemand(layer, semantics, axes, maximum);
+    const measured = measureDefinitionLayerDemand(layer, semantics, axes, maximum, metadata.get(layer.id)?.columns.size);
     if (!measured.ok) return measured;
     demands.push(measured.value);
     visitedIndexNodes += measured.value.visitedIndexNodes;
@@ -685,6 +692,7 @@ function measureDefinitionLayerDemand<ID extends StableID>(
   semantics: ResolvedChartLayer<ID>,
   axes: ReadonlyMap<ID, ChartAxisLayout<ID>>,
   maximum: number,
+  sizes: Float64Array | undefined,
 ): ChartResult<DefinitionLayerDemand> {
   const reducible = (semantics.kind === 'line' && semantics.interpolation !== 'step-after') || semantics.projection !== 'exact';
   if (semantics.kind === 'pie' || semantics.kind === 'donut') {
@@ -698,6 +706,10 @@ function measureDefinitionLayerDemand<ID extends StableID>(
   const xAxis = semantics.xAxis === undefined ? undefined : axes.get(semantics.xAxis);
   const yAxis = semantics.yAxis === undefined ? undefined : axes.get(semantics.yAxis);
   if (xAxis === undefined || yAxis === undefined) return invalidProjection('Cartesian layer axes are unavailable in the plot layout.');
+  if (semantics.sizing !== undefined && sizes !== undefined) {
+    const sizedPoints = selectSizedPoints(layer, sizes, semantics.sizing, xAxis, yAxis, maximum);
+    return chartOK({ visibleDatums: sizedPoints.visibleDatums, visitedIndexNodes: sizedPoints.visitedNodes, sizedPoints, reducible: false });
+  }
   if (semantics.kind === 'line' || semantics.kind === 'band') {
     const domain = geometryDomain(xAxis);
     if (semantics.lineRuns !== undefined) {
@@ -759,6 +771,14 @@ function projectDefinitionLayer<ID extends StableID>(
   const xAxis = semantics.xAxis === undefined ? undefined : axes.get(semantics.xAxis);
   const yAxis = semantics.yAxis === undefined ? undefined : axes.get(semantics.yAxis);
   if (xAxis === undefined || yAxis === undefined) return invalidProjection('Cartesian layer axes are unavailable in the plot layout.');
+  if (demand.sizedPoints !== undefined && semantics.sizing !== undefined) {
+    const sizes = getChartModelData<ID>(model).datumSemantics.get(layer.id)?.columns.size;
+    if (sizes === undefined) return invalidProjection('Scatter size data is unavailable.');
+    const { indices } = demand.sizedPoints;
+    const points = projectSizedPoints(layer, sizes, semantics.sizing, layerIndex, indices, xAxis, yAxis);
+    return chartOK({ batch: indices.length === 0 ? null : decorateExactBatch(model, points, revision, points.positions), dataBatch: null,
+      representedDatums: indices.length, emittedPrimitives: indices.length, aggregateRepresentatives: 0, visitedIndexNodes: 0, revision });
+  }
   if (semantics.kind === 'band' && demand.lineRuns !== undefined && filled !== undefined) {
     const upper = getChartModelData<ID>(model).datumSemantics.get(layer.id)?.columns.upper;
     const builder = new FilledPathWriter(filled.vertices, filled.triangles, true);
@@ -1465,7 +1485,8 @@ function dataFingerprint(dataBatch: ChartDataBatch | undefined, batch: ChartProj
       : batch.type === 'cell' ? batch.cells : batch.positions;
     const stride = batch.type === 'rectangle' ? CHART_RECTANGLE_STRIDE : batch.type === 'arc' ? CHART_ARC_STRIDE
       : batch.type === 'cell' ? CHART_CELL_STRIDE : CHART_POINT_STRIDE;
-    return `${batch.type}:${values.subarray(index * stride, (index + 1) * stride).join(',')}${color}`;
+    const radius = batch.type === 'point' && batch.radii !== undefined ? `:${batch.radii[index]}` : '';
+    return `${batch.type}:${values.subarray(index * stride, (index + 1) * stride).join(',')}${radius}${color}`;
   }
   const geometry = dataBatch.geometry;
   if (geometry.type === 'point' || geometry.type === 'polyline') {

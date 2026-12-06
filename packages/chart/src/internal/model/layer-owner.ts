@@ -510,6 +510,7 @@ export function selectPackedVisibleIndices(
   owner: PackedChartLayerOwner,
   bounds: PackedSelectionBounds,
   maximumRepresentatives: number,
+  accept?: (index: number) => boolean,
 ): PackedVisibleSelection {
   if (owner.size === 0 || maximumRepresentatives < 0) {
     return Object.freeze({ indices: new Uint32Array(0), visitedNodes: 0, visibleDatums: 0, overflow: false });
@@ -527,13 +528,14 @@ export function selectPackedVisibleIndices(
     visitedNodes += 1;
     const count = values[7] as number;
     if (count === 0 || !intersectsSelection(owner.profile, values, bounds)) continue;
-    if (containedBySelection(owner.profile, values, bounds)) {
+    if (accept === undefined && containedBySelection(owner.profile, values, bounds)) {
       visibleDatums += count;
       if (indices.length + count > maximumRepresentatives) { overflow = true; continue; }
       visitedNodes += appendHierarchyLeaves(hierarchy, lookup, node, indices);
       continue;
     }
     if (node >= hierarchy.leafCount) {
+      if (accept !== undefined && !accept(values[8] as number)) continue;
       visibleDatums += 1;
       if (indices.length < maximumRepresentatives) indices.push(values[8] as number);
       else overflow = true;

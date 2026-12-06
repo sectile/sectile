@@ -39,6 +39,7 @@ interface PendingDatum<ID extends StableID> {
   readonly delta?: number;
   readonly upper?: number;
   readonly summary?: ChartBoxSummary;
+  readonly size?: number;
 }
 
 interface PendingLayer<ID extends StableID> {
@@ -434,6 +435,13 @@ function collectLayer<ID extends StableID>(
   const allowGap = kind === 'line' && layer.missing === 'break';
   const xSource = axisValueSource(getX, xAxis, 'x');
   const ySource = axisValueSource(getY, yAxis, 'y');
+  const sizing = kind === 'scatter' ? layer.size : undefined;
+  if (sizing !== undefined && (sizing === null || typeof sizing !== 'object' || typeof sizing.getValue !== 'function'
+    || (sizing.maximumRadius !== undefined && (!finitePositive(sizing.maximumRadius) || sizing.maximumRadius > 64))
+    || (sizing.domainMaximum !== undefined && !finitePositive(sizing.domainMaximum)) || (kind === 'scatter' && layer.projection === 'density'))) {
+    return invalidDefinition('Scatter sizes require exact points, an accessor, a positive radius up to 64 CSS pixels and a positive optional domain maximum.');
+  }
+  const sizeSource = sizing === undefined ? undefined : { getValue: sizing.getValue, canonicalField: 'value', kind: 'numeric' } as const;
   let valueSource;
   if (kind === 'heatmap') {
     const { getValue, valueField } = layer;
@@ -468,6 +476,11 @@ function collectLayer<ID extends StableID>(
       const value = tryResolveChartValue(datum, valueSource);
       if (!value.ok) return value;
       output.push(Object.freeze({ id: id.value, x: x.value, y: y.value, value: value.value as number }));
+    } else if (sizeSource !== undefined) {
+      const value = tryResolveChartValue(datum, sizeSource);
+      if (!value.ok) return value;
+      if ((value.value as number) < 0) return invalidDefinition('Scatter size values must be non-negative.');
+      output.push(Object.freeze({ id: id.value, x: x.value, y: y.value, size: value.value as number }));
     } else output.push(Object.freeze({ id: id.value, x: x.value, y: y.value }));
   }
   return chartOK(Object.freeze(output));
@@ -487,6 +500,7 @@ function datumColumns<ID extends StableID>(layer: PendingLayer<ID>, axes: Readon
     ...(kind === 'interval' ? { end: Float64Array.from(datums, (datum) => datum.end as number) } : {}),
     ...(kind === 'band' ? { upper: Float64Array.from(datums, (datum) => datum.upper as number) } : {}),
     ...(summaries === undefined ? {} : { summaries }),
+    ...(kind === 'scatter' && layer.definition.size !== undefined ? { size: Float64Array.from(datums, (datum) => datum.size as number) } : {}),
     ...(kind === 'waterfall' ? {
       start: Float64Array.from(datums, (datum) => datum.start as number),
       role: datums.map((datum) => datum.role as ChartWaterfallRole),
@@ -546,9 +560,19 @@ function compileLayer<ID extends StableID>(
   }));
   if (data.some((datum) => datum.x === null || datum.y === null)) return invalidDefinition('Chart values fall outside a declared categorical domain.');
   const profile = definition.kind === 'line' ? 'ordered-series' as const : 'point' as const;
+  const base = resolvedLayer(definition, profile, definition.kind === 'scatter' && definition.projection === 'density' ? 'density' : 'exact');
+  let sizing: ResolvedChartLayer<ID>['sizing'];
+  if (definition.kind === 'scatter' && definition.size !== undefined) {
+    let largest = 0;
+    for (const datum of pending.datums) largest = Math.max(largest, datum.size as number);
+    const maximumRadius = definition.size.maximumRadius ?? 24;
+    const domainMaximum = definition.size.domainMaximum ?? largest;
+    sizing = Object.freeze({ maximumRadius, domainMaximum,
+      largestRadius: domainMaximum === 0 ? 0 : maximumRadius * Math.sqrt(Math.min(1, largest / domainMaximum)) });
+  }
   return chartOK({
     model: Object.freeze({ id: definition.id, profile, data: Object.freeze(data) }) as ChartLayer<ID>,
-    layer: resolvedLayer(definition, profile, definition.kind === 'scatter' && definition.projection === 'density' ? 'density' : 'exact'),
+    layer: sizing === undefined ? base : Object.freeze({ ...base, sizing }),
   });
 }
 
@@ -771,6 +795,7 @@ function sameDefinitionMetadata<ID extends StableID>(
       || !sameBarPlacement(a.barPlacement, b.barPlacement)
       || !sameNumbers(a.lineRuns, b.lineRuns)
       || a.interpolation !== b.interpolation
+      || a.sizing?.maximumRadius !== b.sizing?.maximumRadius || a.sizing?.domainMaximum !== b.sizing?.domainMaximum
       || !sameNumbers(a.heatmap?.xEdges, b.heatmap?.xEdges) || !sameNumbers(a.heatmap?.yEdges, b.heatmap?.yEdges)) return false;
   }
   return true;

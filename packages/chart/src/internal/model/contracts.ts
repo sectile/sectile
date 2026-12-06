@@ -71,6 +71,7 @@ export interface ChartDatumInfo<ID extends StableID = StableID> {
   readonly lower?: number;
   readonly upper?: number;
   readonly summary?: ChartBoxSummary;
+  readonly size?: number;
 }
 
 export interface ChartLimits {

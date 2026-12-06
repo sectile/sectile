@@ -166,11 +166,22 @@ function drawScreenBatch(
   fallback: readonly number[],
 ): void {
   if (batch.type === 'point') {
-    for (let offset = 0, primitive = 0; offset < batch.positions.length; offset += 2, primitive += 1) {
-      setFill(context, batch.colors, primitive, fallback);
-      context.beginPath();
-      context.arc(batch.positions[offset] as number, batch.positions[offset + 1] as number, pointRadius, 0, Math.PI * 2);
-      context.fill();
+    const clip = batch.clip;
+    if (clip !== undefined) context.save();
+    try {
+      if (clip !== undefined) {
+        context.beginPath();
+        context.rect(clip.x, clip.y, clip.width, clip.height);
+        context.clip();
+      }
+      for (let offset = 0, primitive = 0; offset < batch.positions.length; offset += 2, primitive += 1) {
+        setFill(context, batch.colors, primitive, fallback);
+        context.beginPath();
+        context.arc(batch.positions[offset] as number, batch.positions[offset + 1] as number, batch.radii?.[primitive] ?? pointRadius, 0, Math.PI * 2);
+        context.fill();
+      }
+    } finally {
+      if (clip !== undefined) context.restore();
     }
   } else if (batch.type === 'polyline') {
     if (batch.draw !== undefined) {
@@ -276,7 +287,7 @@ function geometryBytes(geometry: ChartDataGeometry): number {
 
 function batchBytes(batch: ChartProjectionBatch): number {
   const colors = batch.colors?.byteLength ?? 0;
-  if (batch.type === 'point') return batch.positions.byteLength + colors;
+  if (batch.type === 'point') return batch.positions.byteLength + (batch.radii?.byteLength ?? 0) + colors;
   if (batch.type === 'polyline') return batch.positions.byteLength + batch.offsets.byteLength + colors
     + (batch.draw === undefined ? 0 : batch.draw.segments.byteLength + batch.draw.endpoints.byteLength + (batch.draw.colors?.byteLength ?? 0));
   if (batch.type === 'rectangle') return batch.rectangles.byteLength + colors;

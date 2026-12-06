@@ -124,6 +124,34 @@ ${CLIP_POSITION}
   vColor = uPaint;
 }`;
 
+const VERTEX_BUBBLE = `#version 300 es
+in vec2 aCorner;
+in vec3 aPosition;
+in vec4 aColor;
+uniform vec2 uViewport;
+out vec2 vCorner;
+out vec2 vPosition;
+out vec4 vColor;
+void main() {
+  vCorner = aCorner * 2.0 - 1.0;
+  vec2 position = aPosition.xy + vCorner * aPosition.z;
+${CLIP_POSITION}
+  vPosition = position;
+  vColor = aColor;
+}`;
+
+const FRAGMENT_BUBBLE = `#version 300 es
+precision highp float;
+in vec2 vCorner;
+in vec2 vPosition;
+in vec4 vColor;
+uniform vec4 uPlot;
+out vec4 outputColor;
+void main() {
+  if (dot(vCorner, vCorner) > 1.0 || any(lessThan(vPosition, uPlot.xy)) || any(greaterThan(vPosition, uPlot.zw))) discard;
+  outputColor = vColor;
+}`;
+
 const FRAGMENT_COLOR = `#version 300 es
 precision mediump float;
 in vec4 vColor;
@@ -193,6 +221,7 @@ export class WebGL2ChartRenderer implements ChartRenderer {
   #arcProgram!: WebGLProgram;
   #quadBuffer!: WebGLBuffer;
   #polygonProgram: WebGLProgram | undefined;
+  #bubbleProgram: WebGLProgram | undefined;
   #diagnostics: ChartRendererDiagnostics = Object.freeze({ mode: 'webgl2', uploadedBytes: 0, drawCalls: 0, liveResources: 0 });
   #active = true;
   #lost = false;
@@ -203,6 +232,7 @@ export class WebGL2ChartRenderer implements ChartRenderer {
     this.#lost = true;
     this.#layers.clear();
     this.#polygonProgram = undefined;
+    this.#bubbleProgram = undefined;
     this.#diagnostics = Object.freeze({ ...this.#diagnostics, liveResources: 0 });
   };
   readonly #onContextRestored = (): void => {
@@ -408,6 +438,20 @@ export class WebGL2ChartRenderer implements ChartRenderer {
   #drawScreenBatch(batch: ChartProjectionBatch, layer: RetainedLayer, projection: ChartProjection): number {
     const x = identityAxis(projection.viewport.width);
     const y = identityAxis(projection.viewport.height);
+    if (batch.type === 'point' && batch.radii !== undefined) {
+      const gl = this.#gl;
+      const program = this.#bubbleProgram ??= createProgram(gl, VERTEX_BUBBLE, FRAGMENT_BUBBLE);
+      const plot = batch.clip ?? { x: 0, y: 0, width: projection.viewport.width, height: projection.viewport.height };
+      gl.useProgram(program);
+      bindViewport(gl, program, projection);
+      gl.uniform4f(gl.getUniformLocation(program, 'uPlot'), plot.x, plot.y, plot.x + plot.width, plot.y + plot.height);
+      bindCorners(gl, program, this.#quadBuffer);
+      gl.bindBuffer(gl.ARRAY_BUFFER, layer.buffer);
+      bindFloatAttribute(gl, program, 'aPosition', 3, 1);
+      bindColors(gl, program, layer, this.#style.color, 1);
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, batch.radii.length);
+      return batch.radii.length === 0 ? 0 : 1;
+    }
     if (batch.type === 'point') return this.#drawPoints(layer, layer.data.length / 2, projection, x, y);
     if (batch.type === 'polygon') {
       const gl = this.#gl;
@@ -508,6 +552,7 @@ export class WebGL2ChartRenderer implements ChartRenderer {
     gl.deleteProgram(this.#rectangleProgram);
     gl.deleteProgram(this.#arcProgram);
     if (this.#polygonProgram !== undefined) gl.deleteProgram(this.#polygonProgram);
+    if (this.#bubbleProgram !== undefined) gl.deleteProgram(this.#bubbleProgram);
     gl.deleteBuffer(this.#quadBuffer);
   }
 
@@ -517,7 +562,7 @@ export class WebGL2ChartRenderer implements ChartRenderer {
     if (layer.indexBuffer !== undefined) this.#gl.deleteBuffer(layer.indexBuffer);
   }
 
-  #baseResourceCount(): number { return this.#polygonProgram === undefined ? 5 : 6; }
+  #baseResourceCount(): number { return 5 + Number(this.#polygonProgram !== undefined) + Number(this.#bubbleProgram !== undefined); }
 }
 
 function toFloat32(batch: ChartDataBatch): Float32Array {
@@ -529,6 +574,15 @@ function toFloat32(batch: ChartDataBatch): Float32Array {
 }
 
 function convertScreenBatch(batch: ChartProjectionBatch, projection: ChartProjection): Float32Array {
+  if (batch.type === 'point' && batch.radii !== undefined) {
+    const data = new Float32Array(batch.radii.length * 3);
+    for (let index = 0; index < batch.radii.length; index++) {
+      data[index * 3] = batch.positions[index * 2] as number;
+      data[index * 3 + 1] = batch.positions[index * 2 + 1] as number;
+      data[index * 3 + 2] = batch.radii[index] as number;
+    }
+    return data;
+  }
   if (batch.type === 'point' || batch.type === 'polygon') return batch.positions;
   if (batch.type === 'polyline') return batch.draw?.segments ?? batch.positions;
   if (batch.type === 'rectangle' || batch.type === 'cell') {

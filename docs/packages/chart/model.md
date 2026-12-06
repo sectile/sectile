@@ -90,6 +90,8 @@ Use a `band` layer to show a range along a continuous or temporal X axis and a l
 
 Use a `box` layer or Vue `ChartBoxPlot` to display precomputed five-number summaries. Supply `[lowerWhisker, q1, median, q3, upperWhisker]` as each record's `summary`. The box, median and whiskers share one ID. For outliers, add a scatter layer on the same axes with separate IDs.
 
+Set `size` on an exact scatter layer or `ChartScatter` to draw bubbles. Pass `getValue` and optionally `maximumRadius` (24 CSS pixels by default) and `domainMaximum`. Radius grows with the square root of the normalized value, so bubble area tracks size. Values above the domain maximum saturate, and zero values produce no visible circle.
+
 ## Replace the array when data changes
 
 Sectile watches the array reference, not every property on every record. Replace the array when a request or subscription returns new values.

@@ -18,6 +18,7 @@ import type {
   ChartCategory,
   ChartHeatmapReduction,
   ChartLayerDefinition,
+  ChartScatterSize,
   ChartTemporalValue,
   ChartWaterfallRole,
   ChartViewState,
@@ -809,6 +810,7 @@ export interface ChartCartesianLayerProps<Datum = unknown, ID extends StableID =
 
 export interface ChartScatterProps<Datum = unknown, ID extends StableID = StableID> extends ChartCartesianLayerProps<Datum, ID> {
   readonly projection?: 'raw' | 'density';
+  readonly size?: ChartScatterSize<Datum>;
 }
 
 export interface ChartBandProps<Datum = unknown, ID extends StableID = StableID> extends Omit<ChartCartesianLayerProps<Datum, ID>, 'getY'> {
@@ -961,6 +963,7 @@ export const ChartLine = layerComponent('line', {
 }) as unknown as ChartLineComponent;
 export const ChartScatter = layerComponent('scatter', {
   projection: { type: String as PropType<'raw' | 'density'>, default: 'raw' },
+  size: { type: Object as PropType<ChartScatterSize>, default: undefined },
 }) as unknown as ChartScatterComponent;
 export const ChartBand = layerComponent('band', {
   getLower: { type: Function as PropType<ChartBandProps['getLower']>, default: undefined },
@@ -1012,7 +1015,7 @@ function layerDefinition(props: Record<string, unknown>, kind: ChartLayerDefinit
     interpolation: props['interpolation'],
     getLower: props['getLower'], getUpper: props['getUpper'],
     getSummary: props['getSummary'],
-    projection: props['projection'], orientation: props['orientation'], placement: props['placement'], getValue: props['getValue'],
+    projection: props['projection'], orientation: props['orientation'], placement: props['placement'], getValue: props['getValue'], size: props['size'],
     getStart: props['getStart'], getEnd: props['getEnd'], getLane: props['getLane'],
     openingValue: props['openingValue'], getCategory: props['getCategory'], getRole: props['getRole'], getDelta: props['getDelta'],
     valueField: props['valueField'], getLabel: props['getLabel'], labelField: props['labelField'],

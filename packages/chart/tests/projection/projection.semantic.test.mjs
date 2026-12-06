@@ -266,6 +266,38 @@ test('each box keeps one source identity across its body, median and clipped whi
   ] }] }), /nondecreasing/u);
 });
 
+test('sized scatter uses CSS area, saturates, retains zero IDs and hits a disk across the plot edge', () => {
+  const data = [{ id: 'small', x: 3, y: 2, v: 1 }, { id: 'large', x: 6, y: 5, v: 4 },
+    { id: 'zero', x: 5, y: 4, v: 0 }, { id: 'partial', x: -.25, y: 8, v: 16 }];
+  const definition = (rows = data, mode = 'raw') => ({ coordinate: { kind: 'cartesian', axes: axes.map((axis) => ({
+    ...axis, domain: { kind: 'numeric', minimum: 0, maximum: 10 },
+  })) }, layers: [{ id: 'sizes', kind: 'scatter', xAxis: 'x', yAxis: 'y', projection: mode,
+    size: { getValue: ({ v }) => v, domainMaximum: 4, maximumRadius: 24 }, data: rows }] });
+  const chart = createChartDefinition(definition());
+  const viewport = { width: 420, height: 300 };
+  const frame = createChartProjection(chart, { viewport: { ...viewport, devicePixelRatio: 2 } });
+  const batch = frame.batches[0];
+  const index = (id) => batch.representatives.findIndex((record) => record.id === id);
+  assert.equal(batch.radii[index('small')], 12);
+  assert.equal(batch.radii[index('large')], 24);
+  assert.equal(batch.radii[index('partial')], 24);
+  assert.equal(index('zero'), -1);
+  assert.equal(chart.model.indexOf('zero') >= 0, true);
+  assert.equal(getChartDatumInfo(chart.model, 'partial').size, 16);
+  assert.equal(frame.dataBatches.length, 0);
+  const cx = batch.positions[index('partial') * 2], cy = batch.positions[index('partial') * 2 + 1];
+  assert.ok(cx < frame.layout.plot.x);
+  assert.equal(hitTestChartProjection(frame, { x: cx + 23, y: cy })[0].id, 'partial');
+  assert.deepEqual(hitTestChartProjection(frame, { x: cx + 25, y: cy }), []);
+  assert.equal(hitTestChartProjection(frame, { x: cx + 25, y: cy, radius: 2 })[0].id, 'partial');
+  assert.deepEqual(hitTestChartProjection(frame, { x: cx, y: cy }), []);
+  const clone = cloneChartProjection(frame).batches[0];
+  assert.notEqual(clone.radii.buffer, batch.radii.buffer);
+  assert.throws(() => createChartDefinition(definition([{ ...data[0], v: -1 }])), /non-negative/u);
+  assert.throws(() => createChartDefinition(definition(data, 'density')), /exact/u);
+  assert.deepEqual(createChartProjection(createChartDefinition(definition([data[2]])), { viewport }).batches, []);
+});
+
 function projectionTypedArrays(projection) {
   const output = new Map();
   for (let index = 0; index < projection.batches.length; index += 1) {

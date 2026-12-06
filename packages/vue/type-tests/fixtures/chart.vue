@@ -76,6 +76,7 @@ const view = ref<ChartViewState<ID> | null>(null);
       <ChartLine id="sales" :data="sales" x-axis="month" y-axis="revenue" label="Actual" />
       <ChartLine id="conversion" :data="accountMonths" x-axis="month" y-axis="rate" missing="break" interpolation="step-after" :get-x="() => 1_000" :get-y="row => row.revenue > 130 ? row.revenue / 2 : null" />
       <ChartScatter id="forecast" :data="forecast" x-axis="month" y-axis="revenue" projection="density" />
+      <ChartScatter id="sized" :data="forecast.map(row => ({ ...row, id: row.id + 2000 }))" x-axis="month" y-axis="revenue" :size="{ getValue: row => row.revenue, maximumRadius: 20 }" />
       <ChartHeatmap id="density" :data="density" x-axis="month" y-axis="revenue" />
       <ChartNavigation :axes="['month']" drag="pan" wheel="zoom" keyboard />
     </ChartCartesian>
