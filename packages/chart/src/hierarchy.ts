@@ -9,7 +9,7 @@ import type { ChartResult } from './result.js';
 import { tryCreatePreparedChartController, type PreparedChartLayout } from './internal/interaction/controller.js';
 import { DEFAULT_CHART_LIMITS, tryNormalizeChartLimits } from './internal/model/limits.js';
 import { chartFail, chartOK } from './internal/result.js';
-import type { ChartRectangleBatch } from './projection.js';
+import { MAXIMUM_CHART_REPRESENTATIVES, type ChartArcBatch, type ChartRectangleBatch } from './projection.js';
 
 export interface ChartHierarchyNode<ID extends StableID = StableID> extends TreeNodeInput<ID> {
   readonly weight?: number;
@@ -20,6 +20,7 @@ export interface ChartHierarchyDefinition<ID extends StableID = StableID> {
   readonly nodes: readonly ChartHierarchyNode<ID>[];
   readonly rootID?: ID;
   readonly visibleDepth?: number;
+  readonly layout?: 'treemap' | 'sunburst';
 }
 
 export interface ChartHierarchyOptions<ID extends StableID = StableID> extends ChartHierarchyDefinition<ID> {
@@ -56,6 +57,7 @@ interface HierarchyView<ID extends StableID> {
   readonly hierarchy: Hierarchy<ID>;
   readonly root: ID;
   readonly limit: number;
+  readonly layout: 'treemap' | 'sunburst';
 }
 
 const MAXIMUM_DEPTH = 64;
@@ -74,13 +76,20 @@ export function tryCreateChartHierarchyController<ID extends StableID>(options: 
   const prepared = prepareHierarchy(options.nodes, limits.value);
   if (!prepared.ok) return prepared;
   const initial = createHierarchyView(prepared.value, options.rootID === undefined ? prepared.value.root : options.rootID,
-    options.visibleDepth === undefined ? 2 : options.visibleDepth);
+    options.visibleDepth === undefined ? 2 : options.visibleDepth, options.layout === undefined ? 'treemap' : options.layout);
   if (!initial.ok) return initial;
   let current: HierarchyView<ID> | null = initial.value;
-  const layout = (view: HierarchyView<ID>): PreparedChartLayout<ID> => prepareTreemap(view, () => { current = view; });
-  const result = tryCreatePreparedChartController(layout(initial.value), limits.value, options.initialValues, options.controlled, () => { current = null; });
+  const layout = (view: HierarchyView<ID>) => prepareLayout(view, () => { current = view; });
+  const first = layout(initial.value);
+  if (!first.ok) return first;
+  const result = tryCreatePreparedChartController(first.value, limits.value, options.initialValues, options.controlled, () => { current = null; });
   if (!result.ok) return result;
   const owner = result.value;
+  const update = (next: ChartResult<HierarchyView<ID>>, expectedRevision?: number) => {
+    if (!next.ok) return next;
+    const source = layout(next.value);
+    return source.ok ? owner.replace(source.value, expectedRevision) : source;
+  };
   return chartOK(Object.freeze({
     controller: owner.controller,
     getRoot: () => current?.root ?? null,
@@ -94,8 +103,7 @@ export function tryCreateChartHierarchyController<ID extends StableID>(options: 
       if (id === current.root && (expectedRevision === undefined || expectedRevision === owner.controller.getSnapshot().revision)) {
         return chartOK(owner.controller.getSnapshot());
       }
-      const next = createHierarchyView(current.hierarchy, id, current.limit);
-      return next.ok ? owner.replace(layout(next.value), expectedRevision) : next;
+      return update(createHierarchyView(current.hierarchy, id, current.limit, current.layout), expectedRevision);
     },
     replace: (definition: ChartHierarchyDefinition<ID>, expectedRevision?: number): ChartResult<RevisionSnapshot<ChartState<ID>>> => {
       if (current === null) return disposedHierarchy();
@@ -103,8 +111,9 @@ export function tryCreateChartHierarchyController<ID extends StableID>(options: 
       const next = prepareHierarchy(definition.nodes, limits.value);
       if (!next.ok) return next;
       const root = definition.rootID === undefined ? (next.value.tree.has(current.root) ? current.root : next.value.root) : definition.rootID;
-      const view = createHierarchyView(next.value, root, definition.visibleDepth === undefined ? current.limit : definition.visibleDepth);
-      return view.ok ? owner.replace(layout(view.value), expectedRevision) : view;
+      const view = createHierarchyView(next.value, root, definition.visibleDepth === undefined ? current.limit : definition.visibleDepth,
+        definition.layout === undefined ? current.layout : definition.layout);
+      return update(view, expectedRevision);
     },
   }));
 }
@@ -153,70 +162,123 @@ function prepareHierarchy<ID extends StableID>(nodes: readonly ChartHierarchyNod
   return chartOK({ tree: tree.value, root, records, positiveChildren });
 }
 
-function createHierarchyView<ID extends StableID>(hierarchy: Hierarchy<ID>, root: ID, limit: number): ChartResult<HierarchyView<ID>> {
+function createHierarchyView<ID extends StableID>(hierarchy: Hierarchy<ID>, root: ID, limit: number, layout: HierarchyView<ID>['layout']): ChartResult<HierarchyView<ID>> {
   if (!hierarchy.tree.has(root)) return invalidHierarchy('The visible hierarchy root must be an existing node.');
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > MAXIMUM_DEPTH) return invalidHierarchy('Hierarchy visible depth must be from one through 64.');
-  return chartOK({ hierarchy, root, limit });
+  if (layout !== 'treemap' && layout !== 'sunburst') return invalidHierarchy('Hierarchy layout must be treemap or sunburst.');
+  return chartOK({ hierarchy, root, limit, layout });
 }
 
-interface VisibleNode<ID extends StableID> {
+interface VisibleNode<ID extends StableID, Shape> {
   readonly id: ID;
   readonly depth: number;
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
+  readonly shape: Shape;
 }
 
-function prepareTreemap<ID extends StableID>(view: HierarchyView<ID>, accept: () => void): PreparedChartLayout<ID> {
+function prepareLayout<ID extends StableID>(view: HierarchyView<ID>, accept: () => void): ChartResult<PreparedChartLayout<ID>> {
+  return view.layout === 'treemap' ? prepareTreemap(view, accept) : prepareSunburst(view, accept);
+}
+
+function collectVisible<ID extends StableID, Shape>(view: HierarchyView<ID>, initial: Shape,
+  split: (shape: Shape, depth: number) => { readonly start: number; readonly end: number; child(start: number, end: number): Shape },
+): ChartResult<readonly VisibleNode<ID, Shape>[]> {
   const { hierarchy, root, limit } = view;
-  const initial = { id: root, depth: 0, x: 0, y: 0, width: 1, height: 1 };
-  const visible: VisibleNode<ID>[] = [];
-  const stack: VisibleNode<ID>[] = [];
-  if ((hierarchy.records.get(root)?.weight ?? 0) > 0) stack.push(initial);
+  const visible: VisibleNode<ID, Shape>[] = [];
+  const stack: VisibleNode<ID, Shape>[] = [];
+  if ((hierarchy.records.get(root)?.weight ?? 0) > 0) stack.push({ id: root, depth: 0, shape: initial });
   while (stack.length > 0) {
-    const node = stack.pop() as VisibleNode<ID>;
+    const node = stack.pop() as VisibleNode<ID, Shape>;
     const children = hierarchy.positiveChildren.get(node.id);
     if (node.depth !== 0 || children === undefined) visible.push(node);
     if (children === undefined || node.depth === limit) continue;
+    const count = visible.length + stack.length + children.length;
+    if (count > MAXIMUM_CHART_REPRESENTATIVES) return visibleCeiling(count, MAXIMUM_CHART_REPRESENTATIVES);
     const weight = hierarchy.records.get(node.id)?.weight as number;
-    const vertical = node.depth % 2 === 1;
-    const size = vertical ? node.height : node.width;
-    const start = vertical ? node.y : node.x;
-    let edge = start + size;
+    const { start, end, child } = split(node.shape, node.depth);
+    let edge = end;
     for (let index = children.length - 1; index >= 0; index--) {
       const id = children[index] as ID;
-      const boundary = index === 0 ? start : Math.max(start, edge - size * ((hierarchy.records.get(id)?.weight as number) / weight));
-      stack.push(vertical ? { ...node, id, depth: node.depth + 1, y: boundary, height: edge - boundary }
-        : { ...node, id, depth: node.depth + 1, x: boundary, width: edge - boundary });
+      const boundary = index === 0 ? start : Math.max(start, edge - (end - start) * ((hierarchy.records.get(id)?.weight as number) / weight));
+      stack.push({ id, depth: node.depth + 1, shape: child(boundary, edge) });
       edge = boundary;
     }
   }
-  const identities = Object.freeze(visible.map((node) => node.id));
-  return {
-    identities,
+  return chartOK(visible);
+}
+
+function prepareTreemap<ID extends StableID>(view: HierarchyView<ID>, accept: () => void): ChartResult<PreparedChartLayout<ID>> {
+  const result = collectVisible(view, { left: 0, top: 0, right: 1, bottom: 1 }, (bounds, depth) => depth % 2 === 1
+    ? { start: bounds.top, end: bounds.bottom, child: (top, bottom) => ({ ...bounds, top, bottom }) }
+    : { start: bounds.left, end: bounds.right, child: (left, right) => ({ ...bounds, left, right }) });
+  if (!result.ok) return result;
+  const visible = result.value;
+  return chartOK({
+    identities: Object.freeze(visible.map((node) => node.id)),
     accept,
     project(_viewport, plot, maximum) {
-      if (visible.length > maximum) return chartFail('resource-rejection', 'chart-projection-ceiling-exceeded', 'Visible hierarchy nodes exceed the representative limit.',
-        { actual: visible.length, ceiling: maximum });
+      if (visible.length > maximum) return visibleCeiling(visible.length, maximum);
       const rectangles = new Float32Array(visible.length * 4);
-      const colors = new Uint8Array(visible.length * 4);
       for (let index = 0; index < visible.length; index++) {
-        const node = visible[index] as VisibleNode<ID>;
-        rectangles[index * 4] = plot.x + node.x * plot.width;
-        rectangles[index * 4 + 1] = plot.y + node.y * plot.height;
-        rectangles[index * 4 + 2] = node.width * plot.width;
-        rectangles[index * 4 + 3] = node.height * plot.height;
-        colors.set(NODE_PALETTE[index % NODE_PALETTE.length] as readonly number[], index * 4);
-        colors[index * 4 + 3] = 255;
+        const { left, top, right, bottom } = visible[index]!.shape;
+        rectangles[index * 4] = plot.x + left * plot.width;
+        rectangles[index * 4 + 1] = plot.y + top * plot.height;
+        rectangles[index * 4 + 2] = (right - left) * plot.width;
+        rectangles[index * 4 + 3] = (bottom - top) * plot.height;
       }
-      const batch: ChartRectangleBatch = Object.freeze({ type: 'rectangle', layerIndex: 0, hit: 'exact', rectangles, colors,
-        identityIndices: Uint32Array.from({ length: visible.length }, (_, index) => index) });
-      return chartOK({ profile: 'cartesian-segment', batches: Object.freeze(visible.length === 0 ? [] : [batch]), diagnostics: Object.freeze({
-        sourceDatums: hierarchy.tree.size, emittedPrimitives: visible.length, representedDatums: visible.length, fullSourceScans: 0,
-      }) });
+      const batch: ChartRectangleBatch = Object.freeze({ type: 'rectangle', layerIndex: 0, hit: 'exact', rectangles, ...hierarchyMarks(visible.length) });
+      return chartOK({ profile: 'cartesian-segment', batches: Object.freeze(visible.length === 0 ? [] : [batch]),
+        diagnostics: hierarchyDiagnostics(view, visible.length) });
     },
-  };
+  });
+}
+
+function prepareSunburst<ID extends StableID>(view: HierarchyView<ID>, accept: () => void): ChartResult<PreparedChartLayout<ID>> {
+  const result = collectVisible(view, { start: 0, end: Math.PI * 2 }, (span) => ({ ...span, child: (start, end) => ({ start, end }) }));
+  if (!result.ok) return result;
+  const visible = result.value;
+  const rings = visible.reduce((deepest, node) => Math.max(deepest, node.depth), 1);
+  return chartOK({
+    identities: Object.freeze(visible.map((node) => node.id)),
+    accept,
+    project(_viewport, plot, maximum) {
+      if (visible.length > maximum) return visibleCeiling(visible.length, maximum);
+      const arcs = new Float32Array(visible.length * 6);
+      const centerX = plot.x + plot.width / 2;
+      const centerY = plot.y + plot.height / 2;
+      const thickness = Math.min(plot.width, plot.height) / (2 * rings);
+      for (let index = 0; index < visible.length; index++) {
+        const node = visible[index]!;
+        const ring = Math.max(0, node.depth - 1);
+        const offset = index * 6;
+        arcs[offset] = centerX;
+        arcs[offset + 1] = centerY;
+        arcs[offset + 2] = ring * thickness;
+        arcs[offset + 3] = (ring + 1) * thickness;
+        arcs[offset + 4] = node.shape.start;
+        arcs[offset + 5] = node.shape.end;
+      }
+      const batch: ChartArcBatch = Object.freeze({ type: 'arc', layerIndex: 0, hit: 'outer-first', arcs, ...hierarchyMarks(visible.length) });
+      return chartOK({ profile: 'radial-segment', coordinate: 'radial', batches: Object.freeze(visible.length === 0 ? [] : [batch]),
+        diagnostics: hierarchyDiagnostics(view, visible.length) });
+    },
+  });
+}
+
+function hierarchyMarks(count: number) {
+  const colors = new Uint8Array(count * 4);
+  for (let index = 0; index < count; index++) {
+    colors.set(NODE_PALETTE[index % NODE_PALETTE.length]!, index * 4);
+    colors[index * 4 + 3] = 255;
+  }
+  return { colors, identityIndices: Uint32Array.from({ length: count }, (_, index) => index) };
+}
+
+function hierarchyDiagnostics(view: HierarchyView<StableID>, count: number) {
+  return Object.freeze({ sourceDatums: view.hierarchy.tree.size, emittedPrimitives: count, representedDatums: count, fullSourceScans: 0 });
+}
+
+function visibleCeiling<T>(actual: number, ceiling: number): ChartResult<T> {
+  return chartFail('resource-rejection', 'chart-projection-ceiling-exceeded', 'Visible hierarchy nodes exceed the representative limit.', { actual, ceiling });
 }
 
 function invalidHierarchy<T>(message: string): ChartResult<T> { return chartFail('construction', 'chart-definition-invalid', message); }

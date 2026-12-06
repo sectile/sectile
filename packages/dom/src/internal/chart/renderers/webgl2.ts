@@ -100,15 +100,15 @@ in vec2 aCorner;
 in vec4 aArc;
 in vec4 aColor;
 uniform vec2 uViewport;
+uniform vec2 uCenter;
 out vec2 vPosition;
 flat out vec4 vArc;
 flat out vec4 vColor;
 void main() {
   float radius = min(uViewport.x, uViewport.y) * 0.5;
-  vec2 center = uViewport * 0.5;
-  vec2 position = center + (aCorner * 2.0 - 1.0) * aArc.y * radius;
+  vec2 position = uCenter + (aCorner * 2.0 - 1.0) * aArc.y * radius;
 ${CLIP_POSITION}
-  vPosition = position - center;
+  vPosition = position - uCenter;
   vArc = vec4(aArc.xy * radius, aArc.zw);
   vColor = aColor;
 }`;
@@ -467,7 +467,7 @@ export class WebGL2ChartRenderer implements ChartRenderer {
     }
     if (batch.type === 'polyline') return this.#drawLines(layer, batch.offsets, projection, x, y, batch.draw !== undefined);
     if (batch.type === 'rectangle' || batch.type === 'cell') return this.#drawRectangles(layer, layer.data.length / 4, projection, x, y);
-    return this.#drawArcs(layer, projection);
+    return this.#drawArcs(layer, projection, batch.arcs[0], batch.arcs[1]);
   }
 
   #drawPoints(layer: RetainedLayer, count: number, projection: ChartProjection, x: AxisUniforms, y: AxisUniforms): number {
@@ -531,10 +531,13 @@ export class WebGL2ChartRenderer implements ChartRenderer {
     return count === 0 ? 0 : 1;
   }
 
-  #drawArcs(layer: RetainedLayer, projection: ChartProjection): number {
+  #drawArcs(layer: RetainedLayer, projection: ChartProjection,
+    centerX = projection.viewport.width / 2, centerY = projection.viewport.height / 2,
+  ): number {
     const gl = this.#gl;
     gl.useProgram(this.#arcProgram);
     bindViewport(gl, this.#arcProgram, projection);
+    gl.uniform2f(gl.getUniformLocation(this.#arcProgram, 'uCenter'), centerX, centerY);
     bindCorners(gl, this.#arcProgram, this.#quadBuffer);
     gl.bindBuffer(gl.ARRAY_BUFFER, layer.buffer);
     bindFloatAttribute(gl, this.#arcProgram, 'aArc', 4, 1);

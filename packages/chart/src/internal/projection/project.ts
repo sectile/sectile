@@ -101,6 +101,7 @@ export interface ChartCellBatch extends ChartProjectionPart {
 
 export interface ChartArcBatch extends ChartProjectionPart {
   readonly type: 'arc';
+  readonly hit?: 'outer-first';
   readonly arcs: Float32Array;
   readonly identityIndices: Uint32Array;
   readonly colors?: Uint8Array;

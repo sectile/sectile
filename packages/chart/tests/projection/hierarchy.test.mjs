@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createChartHierarchyController, tryCreateChartHierarchyController } from '../../.verification-dist/hierarchy.js';
+import { cloneChartProjection } from '../../.verification-dist/projection.js';
 import { hitTestChartProjection } from '../../.verification-dist/query.js';
 
 const nodes = [
@@ -70,5 +71,46 @@ test('hierarchy rejects missing weights, invalid topology and a non-finite branc
     assert.equal(tree.controller.getSnapshot(), basis);
   }
   assert.equal(tryCreateChartHierarchyController({ nodes, limits: { maxDatums: 2 } }).ok, false);
+  tree.controller.dispose();
+});
+
+test('sunburst uses the same ancestry and apportions adjacent rings by sibling weight', () => {
+  const tree = createChartHierarchyController({ nodes, layout: 'sunburst' });
+  const frame = tree.controller.project({ viewport, insets: { top: 10, right: 30, bottom: 10, left: 0 } }).value;
+  const [batch] = frame.batches;
+  const arc = (index) => Array.from(batch.arcs.slice(index * 6, index * 6 + 6));
+  const a = arc(0), first = arc(1), second = arc(2), b = arc(3);
+  assert.deepEqual(frame.identities, ['a', 'a1', 'a2', 'b']);
+  assert.deepEqual(a.slice(0, 4), [235, 100, 0, 45]);
+  assert.deepEqual(first.slice(0, 4), [235, 100, 45, 90]);
+  assert.equal(a[4], first[4]);
+  assert.equal(first[5], second[4]);
+  assert.equal(second[5], a[5]);
+  assert.equal(a[5], b[4]);
+  assert.equal(b[5], Math.fround(Math.PI * 2));
+  assert.ok(Math.abs(first[5] / a[5] - 0.25) < 1e-7);
+
+  const hit = (radius, angle, projection = frame) => hitTestChartProjection(projection, {
+    x: 235 + radius * Math.cos(angle), y: 100 + radius * Math.sin(angle),
+  })[0]?.id;
+  assert.equal(hit(25, 1.2), 'a');
+  assert.equal(hit(45, 1.2), 'a2');
+  assert.equal(hit(60, first[5]), 'a2');
+  assert.equal(hit(25, 0), 'b');
+  assert.equal(hit(95, 1.2), undefined);
+  const clone = cloneChartProjection(frame);
+  assert.equal(hit(60, 1.2, clone), 'a2');
+  assert.notEqual(clone.batches[0].arcs.buffer, batch.arcs.buffer);
+
+  tree.controller.dispatch({ type: 'set-cursor', id: 'a2' });
+  assert.ok(tree.setRoot('a').ok);
+  const focused = tree.controller.project({ viewport }).value;
+  assert.deepEqual(focused.identities, ['a1', 'a2']);
+  assert.deepEqual(Array.from(focused.batches[0].arcs.slice(2, 4)), [0, 100]);
+  assert.equal(tree.controller.getSnapshot().state.cursor, 'a2');
+  assert.equal(tree.getRoot(), 'a');
+  assert.deepEqual(tree.getPath('a2'), ['root', 'a', 'a2']);
+  assert.ok(tree.setRoot('zero').ok);
+  assert.deepEqual(tree.controller.project({ viewport }).value.batches, []);
   tree.controller.dispose();
 });

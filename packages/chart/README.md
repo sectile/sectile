@@ -41,3 +41,7 @@ non-negative weight. Branch sizes follow the sum of their leaves. Pass the
 returned `controller` to the DOM or Vue chart host. Use `getDatum` for labels
 and `getPath` for breadcrumbs. Call `setRoot` from your drill-down or breadcrumb
 controls to change the visible subtree.
+
+Pass `layout: 'sunburst'` to display the same hierarchy in rings. Each ring
+shows another level of descendants. The tree, navigation, and labels use the
+same source IDs in both layouts.

@@ -178,7 +178,8 @@ function queryNode<ID extends StableID>(
     const batch = projection.batches[batchIndex] as ChartProjectionBatch;
     const exact = exactHit(batch, primitiveIndex, x, y, radius);
     if (exact === null) continue;
-    retainHit(hits, batchIndex, primitiveIndex, exact.endpoint, exact.distanceSquared, exact.distanceSquared, 0);
+    const ringOrder = batch.type === 'arc' && batch.hit === 'outer-first' ? -(batch.arcs[primitiveIndex * 6 + 2] as number) : 0;
+    retainHit(hits, batchIndex, primitiveIndex, exact.endpoint, exact.distanceSquared, exact.distanceSquared, ringOrder);
   }
 }
 
@@ -328,7 +329,8 @@ function retainHit<ID extends StableID>(
   if (!hasPublicHit(collector.projection, batchIndex, primitiveIndex, endpoint)) return;
   const batch = collector.projection.batches[batchIndex] as ChartProjectionBatch;
   const layerIndex = batch.layerIndex;
-  const primitiveOrder = batch.type === 'rectangle' && batch.hit === 'exact' ? -primitiveIndex : primitiveIndex;
+  const reverseOrder = (batch.type === 'rectangle' && batch.hit === 'exact') || (batch.type === 'arc' && batch.hit === 'outer-first');
+  const primitiveOrder = reverseOrder ? -primitiveIndex : primitiveIndex;
   const dedupeID = batch.type === 'polygon' || (batch.type === 'polyline' && batch.draw !== undefined)
     ? collector.projection.identities[identityFor(batch, primitiveIndex, endpoint)] : undefined;
   const sequence = collector.sequence;
@@ -558,6 +560,14 @@ function exactHit(
   const angle = normalizedAngle(Math.atan2(dy, dx));
   const rawStart = batch.arcs[offset + 4] as number;
   const rawEnd = batch.arcs[offset + 5] as number;
+  if (batch.hit === 'outer-first') {
+    const packedAngle = Math.fround(angle);
+    const onSeam = packedAngle === 0 && rawEnd === Math.fround(Math.PI * 2);
+    const edgeTolerance = Math.max(distance, outer) * Number.EPSILON * 4;
+    if (outer <= inner || rawEnd <= rawStart || distance < inner - edgeTolerance || distance > outer + edgeTolerance
+      || (!onSeam && (packedAngle < rawStart || packedAngle > rawEnd))) return null;
+    return { distanceSquared: 0, endpoint: 0 };
+  }
   const start = normalizedAngle(rawStart);
   const end = normalizedAngle(rawEnd);
   const inAngle = rawEnd - rawStart >= Math.PI * 2 - 1e-6
