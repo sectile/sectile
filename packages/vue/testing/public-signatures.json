@@ -375,7 +375,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "6fcc0d9747dab192a04454371b6206784b02eb2dec23d17f64076c55ff3f296a",
+  "fingerprint": "308d043d2f33352795576118d0853c603cef93fdbc6485971af02e6d1180b52b",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -827,11 +827,11 @@
     },
     {
       "path": "dist/virtual/virtual-collection.d.ts",
-      "sha256": "4bf28bf0fd909f82a1e8f6bcce71e10267069980189d5449c7c4ce3a44cdcbcc"
+      "sha256": "d1f8e6326fb7761453f2c9283b185a71c305d0deeae53e38a97637fae8b29caa"
     },
     {
       "path": "dist/virtual/virtual-core.d.ts",
-      "sha256": "deba78c611fd6288b4746886d01dab57f8462d6eaa771e4a362f1b5582c5b8e0"
+      "sha256": "9fd3be95674710551a9b7fa7bcbd5a735da5efed743e7f42c6595aefbc6f5ed0"
     },
     {
       "path": "dist/virtual/virtual-grid.d.ts",
@@ -843,7 +843,7 @@
     },
     {
       "path": "dist/virtual/virtual-masonry.d.ts",
-      "sha256": "3d916a6b115e4dbd078e35af0ddb282b4bc859ed35cdf4135e3db50e29d1019d"
+      "sha256": "fb8d1cf48339a2074093963c86137ae2f966226d0ec2e8fee40d2da14256f30b"
     },
     {
       "path": "dist/virtual/virtual-spatial.d.ts",

@@ -2,7 +2,7 @@
 
 > Generated from `verification/algorithm-reuse/manifest.json` and all 9 package source trees.
 
-Findings: 530; migration owners: WI-020, WI-027, WI-040.
+Findings: 531; migration owners: WI-020, WI-027, WI-040.
 
 ## Classifications
 
@@ -11,7 +11,7 @@ Findings: 530; migration owners: WI-020, WI-027, WI-040.
 | bounded-small | 39 |
 | migration-required | 64 |
 | result-proportional | 186 |
-| reuse | 241 |
+| reuse | 242 |
 
 ## Categories
 
@@ -21,7 +21,7 @@ Findings: 530; migration owners: WI-020, WI-027, WI-040.
 | discarded-canonical-index | 61 |
 | measurement-authority | 46 |
 | private-algorithm-bypass | 4 |
-| raw-full-domain-scan | 332 |
+| raw-full-domain-scan | 333 |
 | repeated-immutable-view | 13 |
 | whole-domain-validation | 38 |
 
@@ -92,4 +92,4 @@ Findings: 530; migration owners: WI-020, WI-027, WI-040.
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/toolbar.ts:62` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/tree-grid.ts:260` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/tree-view.ts:150` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/virtual/virtual-core.ts:299` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/virtual/virtual-core.ts:319` | controller-rebuild |

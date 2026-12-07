@@ -53,6 +53,7 @@
       "runtimeExports": [
         "createExtentIndex",
         "createUniformExtentIndex",
+        "invalidateExactExtents",
         "tryCreateExtentIndex",
         "tryCreateUniformExtentIndex"
       ],

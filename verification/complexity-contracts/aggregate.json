@@ -14439,6 +14439,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "virtual:./extent-index:invalidateExactExtents",
+      "package": "virtual",
+      "subpath": "./extent-index",
+      "exportName": "invalidateExactExtents",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "virtual:./extent-index:tryCreateExtentIndex",
       "package": "virtual",
       "subpath": "./extent-index",

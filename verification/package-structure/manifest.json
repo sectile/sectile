@@ -1972,6 +1972,10 @@
           "role": "masonry",
           "kind": "owner"
         },
+        "src/layout/masonry/lanes.ts": {
+          "role": "masonry",
+          "kind": "owner"
+        },
         "src/layout/masonry/layout.ts": {
           "role": "masonry",
           "kind": "owner"

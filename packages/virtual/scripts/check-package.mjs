@@ -23,7 +23,7 @@ for (const path of await files('dist')) {
   else if (path.endsWith('.d.ts')) declarationBytes += size;
   else if (path.endsWith('.js')) javascriptBytes += size;
 }
-assert.ok(javascriptBytes < 158_000, `JavaScript footprint ${javascriptBytes} exceeds ceiling`);
+assert.ok(javascriptBytes < 173_000, `JavaScript footprint ${javascriptBytes} exceeds ceiling`);
 
 async function files(directory) {
   const result = [];

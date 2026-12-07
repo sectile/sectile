@@ -43,7 +43,7 @@
       "types": "dist/layout/grid/layout.d.ts"
     }
   ],
-  "fingerprint": "55f8af6b07575c994c6d8c68ec1c87eebf1a8a51938fd98f5bba4b0e12a9ba72",
+  "fingerprint": "6146160ec23041d6c75cb10e057f3a1d086aedf09544db9bcd61d3a1c593e767",
   "files": [
     {
       "path": "dist/collection.d.ts",
@@ -67,11 +67,11 @@
     },
     {
       "path": "dist/indexes/extent.d.ts",
-      "sha256": "a7a92bf9bf0a2a8902948275d68223144a4994a86f60e930a7de8979218ed0d7"
+      "sha256": "b886bf9b3f23d349965731425494ce575b45964b5c612302c79e8baa1c5763f4"
     },
     {
       "path": "dist/layout/grid/layout.d.ts",
-      "sha256": "bdf5bc9c859068ebc379bf28eed55bf431b6846fdc2cfd2bed2b326d91503b86"
+      "sha256": "93f9c1c0eff31801df5a2c1d783395240106423baa107b25c3e08226050f9536"
     },
     {
       "path": "dist/layout/grid/partitioned.d.ts",
@@ -79,11 +79,11 @@
     },
     {
       "path": "dist/layout/linear.d.ts",
-      "sha256": "afa65656dda0333baafd3153782ae774c1d578c6bc86006bc49c0610eace13fc"
+      "sha256": "78105d12d92aa074199d37c0057ce7847a5d6cff9db863b32033f83761fa1e99"
     },
     {
       "path": "dist/layout/masonry/layout.d.ts",
-      "sha256": "6dbd697332c021477ee49d3de9c7928896f6dbdc1ac07e9910f274e3d5775634"
+      "sha256": "bf857952930dd84eccdeddf11150142ce975710a5260d9492d3e209bf355668c"
     },
     {
       "path": "dist/layout/plan.d.ts",
