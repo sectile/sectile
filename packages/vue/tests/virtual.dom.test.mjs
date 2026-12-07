@@ -1201,12 +1201,14 @@ test('VirtualGrid derives responsive columns and reconciles declarative items', 
   const stateChanges = [];
   const planChanges = [];
   const items = ref(Array.from({ length: 12 }, (_, index) => ({ id: `grid-${index}` })));
+  let estimateCalls = 0;
+  const sizePolicy = { kind: 'estimated', estimate: () => { estimateCalls += 1; return 20; } };
   const app = createApp({
     render: () => h(VirtualGrid, {
       ref: grid,
       items: items.value,
       getID: (value) => value.id,
-      sizePolicy: { kind: 'estimated', estimate: 20 },
+      sizePolicy,
       lanePolicy: { kind: 'responsive', minExtent: 50, maxCount: 6, gap: 10 },
       initialViewport: { x: 0, y: 0, width: 120, height: 100 },
       overscan: 0,
@@ -1229,22 +1231,31 @@ test('VirtualGrid derives responsive columns and reconciles declarative items', 
     const first = host.querySelector('[data-virtual-layout="virtual-grid"][data-part="item"]');
     const second = host.querySelectorAll('[data-virtual-layout="virtual-grid"][data-part="item"]')[1];
     first.getBoundingClientRect = () => ({
-      x: 0, y: 0, top: 0, right: 55, bottom: 35, left: 0,
-      width: 55, height: 35, toJSON() {},
+      x: 0, y: 0, top: 0, right: 55, bottom: 45, left: 0,
+      width: 55, height: 45, toJSON() {},
     });
     second.getBoundingClientRect = () => ({
       x: 55, y: 0, top: 0, right: 110, bottom: 45, left: 55,
       width: 55, height: 45, toJSON() {},
     });
+    estimateCalls = 0;
+    FakeResizeObserver.notify(first);
+    grid.value.flush();
+    await settle();
+    assert.deepEqual(grid.value.state.rows.extentAt(0), { kind: 'estimated', value: 45 });
+    assert.equal(estimateCalls, 1);
+
     const generation = grid.value.state.generation;
     stateChanges.length = 0;
     planChanges.length = 0;
+    estimateCalls = 0;
     FakeResizeObserver.notify(first);
     FakeResizeObserver.notify(second);
     grid.value.flush();
     await settle();
     assert.deepEqual(grid.value.state.rows.extentAt(0), { kind: 'exact', value: 45 });
     assert.equal(grid.value.state.generation, generation + 1);
+    assert.equal(estimateCalls, 0);
     assert.equal(stateChanges.length, 1);
     assert.equal(planChanges.length, 1);
 

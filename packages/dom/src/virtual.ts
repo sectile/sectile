@@ -2,6 +2,7 @@ export type {
   VirtualizerEnvironment,
   VirtualMeasurementContext,
   VirtualMeasurementResolver,
+  VirtualMeasurementBatchResolver,
   VirtualScrollport,
   VirtualViewportReader,
   VirtualScrollWriter,

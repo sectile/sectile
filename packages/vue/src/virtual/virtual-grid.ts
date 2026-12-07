@@ -12,7 +12,7 @@ import {
 } from '@sectile/virtual/collection';
 import { createExtentIndex, createUniformExtentIndex, type Extent, type ExtentIndex } from '@sectile/virtual/extent-index';
 import { createDenseTrackGridLayout, trackGridLayoutStrategy, type GridTrackMeasurement, type TrackGridLayoutState, type TrackGridMutation } from '@sectile/virtual/track-grid-layout';
-import { type VirtualInsets, type VirtualLayoutPlan, type VirtualLayoutStrategy, type VirtualMeasurementResolver, type VirtualRect, type VirtualizerErrorHandler } from '@sectile/dom/virtual';
+import { type VirtualInsets, type VirtualLayoutPlan, type VirtualLayoutStrategy, type VirtualMeasurementBatchResolver, type VirtualRect, type VirtualizerErrorHandler } from '@sectile/dom/virtual';
 import { asHTMLElement, VirtualizerFooter, VirtualizerHeader, VirtualizerRoot, VirtualizerSurface, type VirtualizerRootExpose, type VirtualizerRootSlotProps } from './virtual-core.js';
 import { createVirtualCollectionExpose, nearlyEqual, prepareVirtualCollection, renderCollectionBootstrapItems, renderHighLevelItems, updatePreparedVirtualCollection, useVirtualCollectionInitialization, virtualCollectionRootStyle, type PreparedVirtualCollection, type VirtualCollectionBaseProps, type VirtualCollectionIDResolver, type VirtualCollectionItemAttributes, type VirtualCollectionItemSlotProps } from './virtual-collection.js';
 
@@ -162,34 +162,30 @@ const VirtualGridRuntime = /* @__PURE__ */ defineComponent({
       disposed = true;
       bootstrapElements.clear();
     });
-    const measure = props.sizePolicy.kind === 'fixed'
+    const measureBatch = props.sizePolicy.kind === 'fixed'
       ? undefined
-      : (({ element, placement, state }) => {
-          const bounds = element.getBoundingClientRect();
-          if (bounds.height <= 0) return null;
-          measuredHeights.set(placement.id, bounds.height);
-          const grid = state as TrackGridLayoutState<StableID>;
-          const region = grid.regions.at(placement.index);
-          if (region === undefined) return null;
-          const height = gridMeasuredRowHeight(
-            region.row,
-            grid.columns.size,
-            prepared.value,
-            props.items,
-            props.sizePolicy,
-            measuredHeights,
-            automaticEstimate.value,
-          );
-          const current = grid.rows.extentAt(region.row);
-          if (current?.kind === 'exact' && nearlyEqual(current.value, height)) {
-            return null;
+      : ((grid, entries) => {
+          const incoming = new Map<StableID, number>();
+          const rows = new Set<number>();
+          for (const { element, placement } of entries) {
+            const region = grid.regions.at(placement.index);
+            const height = element.getBoundingClientRect().height;
+            if (region === undefined || !Number.isFinite(height) || height <= 0) continue;
+            incoming.set(placement.id, height);
+            rows.add(region.row);
           }
-          return Object.freeze({
-            axis: 'row' as const,
-            index: region.row,
-            extent: createExactVirtualExtent(height),
-          });
-        }) satisfies VirtualMeasurementResolver<TrackGridLayoutState<StableID>, StableID, GridTrackMeasurement>;
+          const updates: GridTrackMeasurement[] = [];
+          for (const row of rows) {
+            const extent = gridMeasuredRowExtent(row, grid.columns.size, prepared.value,
+              props.items, props.sizePolicy, measuredHeights, automaticEstimate.value, incoming);
+            const current = grid.rows.extentAt(row);
+            if (current?.kind !== extent.kind || !nearlyEqual(extentValue(current), extentValue(extent))) {
+              updates.push({ axis: 'row', index: row, extent });
+            }
+          }
+          for (const [id, height] of incoming) measuredHeights.set(id, height);
+          return updates;
+        }) satisfies VirtualMeasurementBatchResolver<TrackGridLayoutState<StableID>, StableID, GridTrackMeasurement>;
 
     const sync = (): void => {
       if (pending.value) return;
@@ -256,8 +252,8 @@ const VirtualGridRuntime = /* @__PURE__ */ defineComponent({
       overscan: props.overscan,
       ...(props.viewportInsets === undefined ? {} : { viewportInsets: props.viewportInsets }),
       ...(initialViewport === undefined ? {} : { initialViewport }),
-      ...(measure === undefined ? {} : {
-        measure: measure as unknown as VirtualMeasurementResolver<object, StableID, unknown>,
+      ...(measureBatch === undefined ? {} : {
+        measureBatch: measureBatch as unknown as VirtualMeasurementBatchResolver<object, StableID, unknown>,
       }),
       as: props.as,
       'data-virtual-layout': 'virtual-grid',
@@ -437,7 +433,7 @@ function createGridRowExtents(
   }));
 }
 
-function gridMeasuredRowHeight(
+function gridMeasuredRowExtent(
   row: number,
   columnCount: number,
   prepared: PreparedVirtualCollection<unknown, StableID>,
@@ -445,21 +441,21 @@ function gridMeasuredRowHeight(
   sizePolicy: VirtualSizePolicy<unknown>,
   measured: ReadonlyMap<StableID, number>,
   automaticEstimate?: number,
-): number {
+  pending?: ReadonlyMap<StableID, number>,
+): Extent {
   const start = row * columnCount;
   const end = Math.min(prepared.domain.size, start + columnCount);
   let maximum = 0;
+  let exact = true;
   for (let index = start; index < end; index += 1) {
     const id = prepared.domain.at(index)!;
-    const fallback = extentValue(createVirtualExtent(
-      sizePolicy,
-      items[index],
-      index,
-      automaticEstimate,
-    ));
-    maximum = Math.max(maximum, measured.get(id) ?? fallback);
+    const height = pending?.get(id) ?? measured.get(id);
+    if (height === undefined) {
+      exact = false;
+      maximum = Math.max(maximum, extentValue(createVirtualExtent(sizePolicy, items[index], index, automaticEstimate)));
+    } else maximum = Math.max(maximum, height);
   }
-  return maximum;
+  return exact ? createExactVirtualExtent(maximum) : Object.freeze({ kind: 'estimated', value: maximum });
 }
 
 function extentValue(extent: Extent): number {
@@ -476,30 +472,10 @@ function createResolvedGridRowExtents(
   automaticEstimate?: number,
   startRow = 0,
 ): readonly Extent[] {
-  const extents = createGridRowExtents(
-    rowCount,
-    columnCount,
-    items,
-    props,
-    automaticEstimate,
-    startRow,
-  );
-  if (props.sizePolicy.kind === 'fixed') return extents;
-  return Object.freeze(extents.map((extent, localRow) => {
-    const row = startRow + localRow;
-    const measuredHeight = gridMeasuredRowHeight(
-      row,
-      columnCount,
-      prepared,
-      items,
-      props.sizePolicy,
-      measured,
-      automaticEstimate,
-    );
-    return measuredHeight > extentValue(extent)
-      ? createExactVirtualExtent(measuredHeight)
-      : extent;
-  }));
+  if (props.sizePolicy.kind === 'fixed') return createGridRowExtents(rowCount, columnCount, items, props, automaticEstimate, startRow);
+  return Object.freeze(Array.from({ length: rowCount }, (_, row) => gridMeasuredRowExtent(
+    startRow + row, columnCount, prepared, items, props.sizePolicy, measured, automaticEstimate,
+  )));
 }
 
 function syncVirtualGrid(

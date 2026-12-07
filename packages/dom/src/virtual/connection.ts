@@ -15,6 +15,8 @@ import type {
   VirtualizerOptions,
   VirtualizerConnection,
   VirtualMeasurementResolver,
+  VirtualMeasurementBatchResolver,
+  VirtualMeasurementContext,
   VirtualViewportReader,
   VirtualScrollWriter,
   VirtualizerEnvironment,
@@ -91,6 +93,7 @@ class DOMVirtualizer<
   readonly #strategy: VirtualLayoutStrategy<State, ID, Measurement, Mutation>;
   readonly #measure:
     VirtualMeasurementResolver<State, ID, Measurement> | undefined;
+  readonly #measureBatch: VirtualMeasurementBatchResolver<State, ID, Measurement> | undefined;
   readonly #readViewport: VirtualViewportReader | undefined;
   readonly #writeScroll: VirtualScrollWriter | undefined;
   readonly #environment: VirtualizerEnvironment;
@@ -136,6 +139,7 @@ class DOMVirtualizer<
     this.#strategy = options.strategy;
     this.#overscan = options.overscan;
     this.#measure = options.measure;
+    this.#measureBatch = options.measureBatch;
     this.#readViewport = options.readViewport;
     this.#writeScroll = options.writeScroll;
     this.#environment = options.environment
@@ -330,7 +334,7 @@ class DOMVirtualizer<
     const registration: ItemRegistration<ID> = [id, element, token];
     this.#items.set(id, registration);
     this.#itemIDs.set(element, registration);
-    if (this.#measure !== undefined && existing === undefined) {
+    if (this.#observesItems() && existing === undefined) {
       this.#itemObserver.observe(element);
     }
     return (): void => {
@@ -450,7 +454,7 @@ class DOMVirtualizer<
     if (!scrolled.ok) return scrolled;
     const [plan, finalViewport] = scrolled.value;
     this.#correction = null;
-    this.#scrollTarget = this.#measure === undefined ? null : {
+    this.#scrollTarget = !this.#observesItems() ? null : {
       id, alignment, x: finalViewport.x, y: finalViewport.y,
     };
     this.#commitFrame(
@@ -619,8 +623,9 @@ class DOMVirtualizer<
     const entries = [...this.#pendingEntries.values()];
     this.#pendingEntries.clear();
     let measurements: readonly Measurement[] = explicit;
-    if (this.#measure !== undefined && entries.length > 0) {
+    if (this.#observesItems() && entries.length > 0) {
       const resolved: Measurement[] = [...explicit];
+      const batch: Omit<VirtualMeasurementContext<State, ID>, 'state'>[] = [];
       for (const entry of entries) {
         const registration = this.#itemIDs.get(entry.target);
         if (registration === undefined) continue;
@@ -630,18 +635,21 @@ class DOMVirtualizer<
           current?.[2] !== registration[2]
           || placement === undefined
         ) continue;
-        const value = this.#measure({
-          element: registration[1],
-          entry,
-          placement,
-          state,
-        });
+        const observation = { element: registration[1], entry, placement };
+        if (this.#measureBatch !== undefined) {
+          batch.push(observation);
+          continue;
+        }
+        const value = this.#measure!({ ...observation, state });
         if (value === null) continue;
         if (Array.isArray(value)) {
           resolved.push(...(value as readonly Measurement[]));
         } else {
           resolved.push(value as Measurement);
         }
+      }
+      if (batch.length > 0) {
+        for (const measurement of this.#measureBatch!(state, batch)) resolved.push(measurement);
       }
       measurements = resolved;
     }
@@ -889,9 +897,13 @@ class DOMVirtualizer<
       this.#itemIDs.delete(registration[1]);
     }
     this.#pendingEntries.delete(registration[1]);
-    if (!this.#disconnected && this.#measure !== undefined) {
+    if (!this.#disconnected && this.#observesItems()) {
       this.#itemObserver.unobserve(registration[1]);
     }
+  }
+
+  #observesItems(): boolean {
+    return this.#measure !== undefined || this.#measureBatch !== undefined;
   }
 
   #tryAddPoints(

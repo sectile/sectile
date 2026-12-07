@@ -32,6 +32,7 @@ import {
   type VirtualLayoutPlan,
   type VirtualLayoutStrategy,
   type VirtualMeasurementResolver,
+  type VirtualMeasurementBatchResolver,
   type VirtualPlacement,
   type VirtualPoint,
   type VirtualRect,
@@ -69,6 +70,7 @@ export interface UseVirtualizerOptions<
   >;
   readonly initialViewport?: VirtualRect;
   readonly measure?: VirtualMeasurementResolver<State, ID, Measurement>;
+  readonly measureBatch?: VirtualMeasurementBatchResolver<State, ID, Measurement>;
   readonly readViewport?: VirtualViewportReader;
   readonly writeScroll?: VirtualScrollWriter;
   readonly environment?: VirtualizerEnvironment;
@@ -120,6 +122,7 @@ export interface VirtualizerRootProps {
   readonly viewportInsets?: number | Partial<VirtualInsets>;
   readonly initialViewport?: VirtualRect;
   readonly measure?: VirtualMeasurementResolver<object, StableID, unknown>;
+  readonly measureBatch?: VirtualMeasurementBatchResolver<object, StableID, unknown>;
   readonly as?: PrimitiveAs;
   readonly asChild?: boolean;
 }
@@ -258,6 +261,7 @@ export function useVirtualizer<State, ID extends StableID, Measurement, Mutation
       ...(overscan === undefined ? {} : { overscan }),
       ...(viewportInsets === undefined ? {} : { viewportInsets }),
       ...(options.measure === undefined ? {} : { measure: options.measure }),
+      ...(options.measureBatch === undefined ? {} : { measureBatch: options.measureBatch }),
       ...(options.readViewport === undefined
         ? {}
         : { readViewport: options.readViewport }),
@@ -433,6 +437,10 @@ export const VirtualizerRoot = /* @__PURE__ */ defineComponent({
       >,
       default: undefined,
     },
+    measureBatch: {
+      type: Function as PropType<VirtualMeasurementBatchResolver<object, StableID, unknown>>,
+      default: undefined,
+    },
     as: {
       type: [String, Object, Function] as PropType<PrimitiveAs>,
       default: 'div',
@@ -459,6 +467,7 @@ export const VirtualizerRoot = /* @__PURE__ */ defineComponent({
         ? {}
         : { initialViewport: props.initialViewport }),
       ...(props.measure === undefined ? {} : { measure: props.measure }),
+      ...(props.measureBatch === undefined ? {} : { measureBatch: props.measureBatch }),
       onStateChange: (value) => {
         emit('stateChange', value);
       },
@@ -490,11 +499,11 @@ export const VirtualizerRoot = /* @__PURE__ */ defineComponent({
     );
     let constructionWarningShown = false;
     watch(
-      () => [props.strategy, props.measure, props.initialViewport] as const,
+      () => [props.strategy, props.measure, props.measureBatch, props.initialViewport] as const,
       (value, previous) => {
         if (
           constructionWarningShown
-          || (value[0] === previous[0] && value[1] === previous[1] && value[2] === previous[2])
+          || value.every((entry, index) => entry === previous[index])
         ) return;
         constructionWarningShown = true;
         console.warn(

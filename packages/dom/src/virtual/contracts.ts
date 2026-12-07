@@ -34,6 +34,11 @@ export type VirtualMeasurementResolver<
   context: VirtualMeasurementContext<State, ID>,
 ) => Measurement | readonly Measurement[] | null;
 
+export type VirtualMeasurementBatchResolver<State, ID extends StableID, Measurement> = (
+  state: State,
+  entries: readonly Omit<VirtualMeasurementContext<State, ID>, 'state'>[],
+) => readonly Measurement[];
+
 export type VirtualScrollport = HTMLElement | Document;
 
 export type VirtualViewportReader = (scrollport: VirtualScrollport) => VirtualRect;
@@ -56,6 +61,8 @@ export interface VirtualizerOptions<
   readonly overscan?: number | Partial<VirtualInsets>;
   readonly viewportInsets?: number | Partial<VirtualInsets>;
   readonly measure?: VirtualMeasurementResolver<State, ID, Measurement>;
+  /** Resolves current observer entries together instead of calling measure per item. */
+  readonly measureBatch?: VirtualMeasurementBatchResolver<State, ID, Measurement>;
   readonly readViewport?: VirtualViewportReader;
   readonly writeScroll?: VirtualScrollWriter;
   readonly environment?: VirtualizerEnvironment;
