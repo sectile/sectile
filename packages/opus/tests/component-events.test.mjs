@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  AsyncAction, Chart, ChartPie, ChartRadial, CommandPalette, FileUpload, Tabs, Virtualizer, createDenseTrackGridLayout, createUniformExtentIndex,
+  AsyncAction, Chart, ChartPie, ChartRadial, CommandPalette, FileUpload, Tabs, VirtualMasonry, Virtualizer, createDenseTrackGridLayout, createUniformExtentIndex,
   defineComponentHandlers, defineFormHandlers, trackGridLayoutStrategy, useComponentEvent, useComponentTransition,
 } from "@connextable/ui";
+import { applyMasonryMeasurements, masonryRectAt } from "@sectile/virtual/masonry-layout";
 import { createRenderer, createSSRApp, defineComponent, h, isReadonly, isRef, mergeProps, nextTick, shallowRef, watch } from "vue";
 import { renderToString } from "vue/server-renderer";
 
@@ -273,6 +274,29 @@ test("Virtualizer's transition prop observes the initial layout on a wrapper", a
   assert.equal(latest.value?.previous, planned.at(-2)?.current);
   assert.equal(latest.value?.reason, "layout");
   assert.deepEqual(latest.value?.current.placements.map(item => item.id), ["only-cell"]);
+});
+
+test("VirtualMasonry keeps its default lanes during measurement and exposes explicit repacking", t => {
+  const items = Array.from({ length: 20 }, (_, index) => index);
+  const masonry = shallowRef();
+  const app = createTestRenderer().createApp({
+    render: () => h(VirtualMasonry, {
+      ref: masonry, items, getID: id => id, lanes: 4, estimateItemSize: () => 100,
+      initialViewport: { x: 0, y: 0, width: 800, height: 400 },
+    }),
+  });
+  app.mount(createNode());
+  t.after(() => app.unmount());
+
+  const { state: before } = masonry.value;
+  const { state: measured } = applyMasonryMeasurements(before, {
+    generation: before.generation,
+    measurements: [{ index: 4, extent: { kind: "exact", value: 160 } }],
+    anchor: null,
+  });
+  assert.deepEqual(items.map(id => masonryRectAt(measured, id).x), items.map(id => masonryRectAt(before, id).x));
+  assert.equal(masonryRectAt(measured, 8).y - masonryRectAt(before, 8).y, 60);
+  assert.equal(typeof masonry.value.repack().ok, "boolean");
 });
 
 test("tab highlight transitions start from the focused choice after initialization and reconciliation", async (t) => {

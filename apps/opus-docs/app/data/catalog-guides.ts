@@ -2409,11 +2409,11 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: "virtual-grid-jump", sourceFile: "virtual-grid-jump", section: "virtual-grid-examples", framed: true, title: "열 수를 바꾼 후 특정 항목으로 이동", description: "열 수를 바꾼 뒤 scrollToID에 항목 ID를 전달해 새 위치로 이동합니다." },
       { id: "virtual-grid-selection", sourceFile: "virtual-grid-selection", section: "virtual-grid-examples", framed: true, title: "화면 밖에서도 선택 유지", description: "선택 상태를 항목 ID에 연결합니다. 다시 렌더링된 항목에도 선택 상태가 표시됩니다." },
       { id: "virtual-grid-live-stock", sourceFile: "virtual-grid-live-stock", framed: true, section: "virtual-grid-examples", title: "데이터 갱신 후 정렬과 재배치", description: "값을 바꾸고 다시 정렬하면 같은 항목이 새 그리드 위치에 표시됩니다." },
-      { id: "virtual-masonry-basic", sourceFile: "virtual-masonry", framed: true, section: "virtual-masonry-examples", title: "높이가 다른 항목을 열로 배치하기", description: "카드마다 높이를 측정합니다. 열 너비나 카드 높이가 바뀌면 배치를 다시 계산합니다.", parts: ["VirtualMasonry"] },
+      { id: "virtual-masonry-basic", sourceFile: "virtual-masonry", framed: true, section: "virtual-masonry-examples", title: "높이가 다른 항목을 열로 배치하기", description: "스크롤하며 새로 보이는 카드의 높이를 측정합니다. 높이를 보정하는 동안 각 카드는 배정된 열에 머뭅니다.", parts: ["VirtualMasonry"] },
       { id: "virtual-masonry-fixed-lanes", section: "virtual-masonry-examples", title: "고정된 세 열", description: "가변 높이의 카드를 고정 세 열에 배치합니다." },
       { id: "virtual-masonry-placement", sourceFile: "virtual-masonry-placement", section: "virtual-masonry-examples", framed: true, title: "카드 배치 정책 바꾸기", description: "짧은 열부터 채우다가 버튼을 누르면 각 열을 순서대로 사용합니다." },
       { id: "virtual-masonry-relayout", sourceFile: "virtual-masonry-relayout", section: "virtual-masonry-examples", framed: true, title: "너비에 맞춰 열 다시 배치", description: "컨테이너 너비가 바뀌면 열 수와 항목의 위치를 다시 계산합니다." },
-      { id: "virtual-masonry-expand", sourceFile: "virtual-masonry-expand", section: "virtual-masonry-examples", framed: true, title: "항목 높이가 바뀔 때 재측정", description: "항목을 펼치거나 접으면 높이를 다시 측정하고 아래 항목의 위치를 갱신합니다." },
+      { id: "virtual-masonry-expand", sourceFile: "virtual-masonry-expand", section: "virtual-masonry-examples", framed: true, title: "항목 높이가 바뀔 때 재측정", description: "항목을 펼치거나 접으면 높이를 다시 측정하고 같은 열의 아래 항목을 옮깁니다." },
       { id: "virtual-masonry-filter", sourceFile: "virtual-masonry-filter", framed: true, section: "virtual-masonry-examples", title: "필터링한 항목 다시 배치", description: "필터에 맞는 항목만 전달하면 남은 항목의 열과 위치를 다시 계산합니다." },
     ],
     exampleLinks: {
@@ -2451,6 +2451,8 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       "Masonry item-size": partApiNote("VirtualMasonry", "item-size", "항목의 고정 높이입니다."),
       "Masonry estimate-item-size": partApiNote("VirtualMasonry", "estimate-item-size", { description: "각 항목의 높이를 추정하는 함수입니다. 두 크기 prop을 생략하면 실제 콘텐츠를 측정합니다.", example: "virtual-masonry-fixed-lanes" }),
       "Masonry placement": partApiNote("VirtualMasonry", "placement", { description: "가장 짧은 열부터 채우거나 정해진 열 순서대로 배치합니다.", example: "virtual-masonry-placement" }),
+      "Masonry measurement-policy": partApiNote("VirtualMasonry", "measurement-policy", { default: "preserve-lanes", description: "기본값은 높이가 달라져도 각 항목의 열을 유지합니다. `repack`을 지정하면 높이를 보정할 때 열 배치를 다시 계산합니다. 이 설정은 마운트할 때 정합니다.", example: "virtual-masonry-expand" }),
+      "Masonry repack()": partApiNote("VirtualMasonry", "repack()", "현재 높이와 배치 정책으로 항목의 열을 다시 정합니다."),
     },
   },
   "virtual-spatial": {

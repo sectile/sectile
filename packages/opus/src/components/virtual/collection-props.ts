@@ -45,7 +45,9 @@ function withCollectionProps(root: Component, hasLanes: boolean, masonry = false
       const forward = bindVirtualTransitions(() => props.transition);
       const instance = shallowRef<Record<string, unknown>>();
       const exposed = {};
-      for (const key of ["scrollport", "surface", "state", "plan", "phase", "scrollToID", "refresh", "flush"]) {
+      const exposedKeys = ["scrollport", "surface", "state", "plan", "phase", "scrollToID", "refresh", "flush"];
+      if (masonry) exposedKeys.push("repack");
+      for (const key of exposedKeys) {
         Object.defineProperty(exposed, key, { enumerable: true, get: () => instance.value?.[key] });
       }
       expose(exposed);
