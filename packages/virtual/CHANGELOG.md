@@ -1,5 +1,11 @@
 # @sectile/virtual
 
+## 0.16.6
+
+### Changes
+
+- fix(virtual): keep fast scroll and measurement recovery bounded (1d2ad8968)
+
 ## 0.16.5
 
 ### Changes

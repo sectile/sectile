@@ -1,5 +1,11 @@
 # @sectile/vue
 
+## 0.29.2
+
+### Changes
+
+- fix(virtual): keep fast scroll and measurement recovery bounded (1d2ad8968)
+
 ## 0.29.1
 
 ### Changes
