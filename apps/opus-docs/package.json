@@ -19,11 +19,11 @@
   },
   "devDependencies": {
     "@types/node": "26.6.11",
-    "@volar/typescript": "2.4.32",
-    "@vue/language-core": "3.4.0",
+    "@volar/typescript": "2.4.33",
+    "@vue/language-core": "3.4.1",
     "lightningcss": "1.33.0",
     "prettier": "3.10.2",
-    "shiki": "4.6.0",
+    "shiki": "4.6.1",
     "typescript": "catalog:",
     "vue-tsc": "catalog:"
   }

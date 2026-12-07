@@ -100,6 +100,8 @@ const tabular: Readonly<Record<string, string>> = {
   "commit-on-change": "편집 입력의 변경 시점에 셀 값을 확정합니다.",
 };
 
+export const virtualOverscanDescription = "뷰포트 바깥에서 미리 렌더링할 기본 범위를 지정합니다. 빠르게 스크롤하면 이를 지원하는 배치 전략이 스크롤 방향으로 범위를 일시적으로 넓힐 수 있습니다.";
+
 const virtual: Readonly<Record<string, string>> = {
   items: "가상화 레이아웃이 배치할 항목 목록을 전달합니다.",
   scrollport: "뷰포트 크기와 스크롤 위치를 읽을 스크롤 컨테이너를 지정합니다.",
@@ -108,7 +110,7 @@ const virtual: Readonly<Record<string, string>> = {
   "item-gap": "같은 열 안에서 항목과 항목 사이의 간격을 지정합니다.",
   gap: "목록의 인접한 항목 사이 간격을 지정합니다.",
   axis: "목록 항목을 배치할 스크롤 축을 지정합니다.",
-  overscan: "뷰포트 밖에서도 미리 렌더링할 범위를 지정합니다.",
+  overscan: virtualOverscanDescription,
   "viewport-insets": "뷰포트 가장자리에서 고정 영역이 차지하는 공간을 가상화 계산에 반영합니다.",
   "max-items": "한 번의 렌더링 계획에 포함할 수 있는 항목 수의 상한을 지정합니다.",
   "initial-viewport": "실제 스크롤 영역을 측정하기 전 계산에 사용할 뷰포트를 지정합니다.",

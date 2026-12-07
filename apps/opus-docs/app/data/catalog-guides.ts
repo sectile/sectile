@@ -1,6 +1,7 @@
 import { guideTopic, type ApiNote, type ApiNotes } from "./catalog-reference.ts";
 import type { ExampleRestore } from "../composables/example-restoration";
 import { chartCatalog, chartMembershipExamples, chartMembershipSection, chartTimeSection, chartTimeExample, relocatedChartExample } from "./chart-catalog.ts";
+import { virtualOverscanDescription } from "./api-member-families.ts";
 
 export function catalogExampleSourcePath(preview: string, sourceFile?: string) {
   return sourceFile ? `sources/${sourceFile}.vue` : preview;
@@ -463,9 +464,10 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       "useVirtualizer": "virtualizer-plan", "createUniformExtentIndex": "virtualizer-frames",
       "createDenseTrackGridLayout": "virtualizer-frames", "default-state": "virtualizer-frames",
       "strategy": "virtualizer-frames",
+      overscan: "virtualizer-overscan",
     },
     description: "행과 열의 크기와 배치 전략을 루트에 전달합니다. 스크롤에 따라 슬롯의 placements가 바뀌고, 그 위치만 그립니다.",
-    api: { "default-state": "처음 사용할 레이아웃 상태입니다.", strategy: "뷰포트에 어떤 항목을 어떤 위치에 배치할지 결정하는 Sectile 전략입니다." },
+    api: { "default-state": "처음 사용할 레이아웃 상태입니다.", strategy: "뷰포트에 어떤 항목을 어떤 위치에 배치할지 결정하는 Sectile 전략입니다.", overscan: virtualOverscanDescription },
   },
   "temporal-provider": {
     sections: [
@@ -2429,7 +2431,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       "estimate-item-size": "각 항목의 크기를 추정하는 함수입니다. 두 크기 prop을 생략하면 실제 콘텐츠를 측정합니다.",
       "defer-initial-layout": { default: "false", description: "항목 ID와 첫 레이아웃을 마운트 후 계산합니다. initial-viewport를 주면 그 영역으로 먼저 배치합니다.", example: "virtual-list-range-source" },
       scrollport: { description: "뷰포트와 스크롤 위치를 읽을 외부 요소입니다. 외부 요소에 data-ui-virtual-scrollport를 붙여 목록과 주변 콘텐츠가 같은 영역에서 스크롤되게 합니다.", example: "virtual-list-scrollport" },
-      overscan: "뷰포트 바깥에서 미리 준비할 범위입니다.",
+      overscan: virtualOverscanDescription,
       transition: "`plan`이 갱신되면 `current.placements`에서 표시 범위와 마운트된 항목을 읽습니다.",
       "#item": "현재 항목의 `value`와 위치를 받아 항목을 렌더링합니다.",
       "#empty": "표시할 항목이 없을 때의 콘텐츠를 구성합니다.",
