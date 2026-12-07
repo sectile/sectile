@@ -13,6 +13,7 @@ import { docsSection, docsSections, docsTopicNavigation, docsTopicPages } from "
 import { apiGroups } from "~/data/public-api";
 import "~/styles/docs-appearance.css";
 import "~/styles/docs-guide.css";
+import documentLayout from "~/styles/docs-document-layout.css?raw";
 import { sitePageUrl } from "#shared/utils/site-url";
 import { items as publicApiItems } from "#build/docs-public-api.js";
 
@@ -101,6 +102,7 @@ useSeoMeta({
 });
 useHead(() => ({
   title: title.value ? `${title.value} | Connextable UI` : "Connextable UI",
+  style: [{ id: "docs-document-layout", textContent: documentLayout }],
   link: [
     { rel: "icon", type: "image/svg+xml", sizes: "any", href: brandMark },
     ...(canonical.value ? [{ rel: "canonical" as const, href: canonical.value }] : []),
@@ -300,10 +302,6 @@ body {
   min-block-size: 100%;
 }
 
-.playground-document-region {
-  container: playground-document / inline-size;
-}
-
 .ui-dashboard__sidebar > .docs-section-sidebar .ui-dashboard-sidebar__collapse {
   display: none;
 }
@@ -344,27 +342,9 @@ body {
   color: var(--ui-color-border-strong);
 }
 
-.playground-document {
-  display: grid;
-  grid-template:
-    "header outline" auto
-    "content outline" 1fr
-    / minmax(0, 1fr) 11rem;
-  align-items: start;
-  gap: var(--ui-space-3xl) clamp(var(--ui-space-2xl), 4vw, 3rem);
-  max-inline-size: 76rem;
-  margin-inline: auto;
-}
-
 .playground-document__header {
-  grid-area: header;
   padding-block-end: 1.75rem;
   border-block-end: 1px solid var(--ui-color-divider);
-}
-
-.playground-document__content {
-  grid-area: content;
-  min-inline-size: 0;
 }
 
 .playground-document__content :where(p > code, p > a > code, li > code) {
@@ -396,17 +376,6 @@ body {
   margin: var(--ui-space-2xs) 0 0;
   color: var(--ui-color-text-muted);
   font-size: var(--ui-font-size-body-sm);
-}
-
-.playground-document__outline {
-  --playground-outline-top: calc(var(--playground-sticky-height) + var(--ui-space-xl));
-  --playground-outline-height: calc(100dvh - var(--playground-outline-top) - var(--ui-space-xl));
-  position: sticky;
-  grid-area: outline;
-  inset-block-start: var(--playground-outline-top);
-  box-sizing: border-box;
-  max-block-size: var(--playground-outline-height);
-  padding-block: 0.375rem;
 }
 
 .playground-document h1 {
@@ -443,23 +412,6 @@ body {
 .playground-document [data-playground-heading]:focus-visible {
   outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
   outline-offset: var(--ui-space-2xs);
-}
-
-/* Leave room for split previews, the outline, and their gutters. */
-@container playground-document (inline-size < 65rem) {
-  .playground-document {
-    grid-template:
-      "header"
-      "outline"
-      "content"
-      / minmax(0, 1fr);
-    gap: var(--ui-space-xl);
-  }
-
-  .playground-document__outline {
-    position: static;
-    max-block-size: none;
-  }
 }
 
 @container ui-dashboard (inline-size <= 42rem) {

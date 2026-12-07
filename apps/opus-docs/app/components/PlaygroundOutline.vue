@@ -138,11 +138,13 @@ watch(activeId, () => {
     <nav :key="route.path" aria-label="이 페이지" :data-playground-outline-empty="renderedHeadings.length ? undefined : ''">
       <h2 id="playground-outline-title" class="playground-outline__title">이 페이지</h2>
       <div class="playground-outline__disclosure">
-        <UIButton class="playground-outline__toggle ui-opening-trigger" size="sm" variant="ghost" block
-          :aria-expanded="expanded" :aria-controls="contentId" @click="expanded = !expanded">
-          이 페이지
-          <template #trailing><span class="ui-inset-icon" aria-hidden="true"><ChevronDown class="ui-opening-chevron" /></span></template>
-        </UIButton>
+        <div class="playground-outline__toggle">
+          <UIButton class="ui-opening-trigger" size="sm" variant="ghost" block
+            :aria-expanded="expanded" :aria-controls="contentId" @click="expanded = !expanded">
+            이 페이지
+            <template #trailing><span class="ui-inset-icon" aria-hidden="true"><ChevronDown class="ui-opening-chevron" /></span></template>
+          </UIButton>
+        </div>
         <div :id="contentId" class="playground-outline__content" :data-expanded="expanded || undefined">
           <div class="playground-outline__clip">
             <div ref="scroller" class="playground-outline__scroller">
@@ -174,10 +176,6 @@ watch(activeId, () => {
   min-inline-size: 0;
 }
 
-.playground-outline nav[data-playground-outline-empty] {
-  display: none;
-}
-
 .playground-outline__title {
   margin: 0 0 var(--ui-space-sm);
   font-size: var(--ui-font-size-metadata);
@@ -186,10 +184,6 @@ watch(activeId, () => {
 
 .playground-outline__disclosure {
   min-block-size: 0;
-}
-
-.playground-outline .playground-outline__toggle {
-  display: none;
 }
 
 .playground-outline__scroller {
@@ -253,37 +247,13 @@ watch(activeId, () => {
 }
 
 @container playground-document (inline-size < 65rem) {
-  .playground-outline__title {
-    display: none;
-  }
-
   .playground-outline__disclosure {
     border: 1px solid var(--ui-color-divider);
     border-radius: var(--ui-radius-md);
   }
 
-  .playground-outline .playground-outline__toggle {
-    display: inline-flex;
-  }
-
   .playground-outline__scroller {
     max-block-size: min(40dvh, 16rem);
-  }
-
-  .playground-outline__content {
-    display: grid;
-    grid-template-rows: 1fr;
-    transition: grid-template-rows var(--ui-motion-standard) var(--ui-ease-out);
-  }
-
-  .playground-outline__content:not([data-expanded]) {
-    visibility: hidden;
-    grid-template-rows: 0fr;
-  }
-
-  .playground-outline__clip {
-    min-block-size: 0;
-    overflow: hidden;
   }
 }
 </style>
