@@ -287,21 +287,25 @@ const VirtualMasonryRuntime = /* @__PURE__ */ defineComponent({
         if (exposed === undefined) return;
         scheduleBootstrap();
         const state = exposed.state as MasonryLayoutState<StableID>;
+        const widthChanged = !nearlyEqual(state.laneExtent, geometry.extent);
         if (
           state.laneCount === geometry.count
-          && nearlyEqual(state.laneExtent, geometry.extent)
+          && !widthChanged
           && state.laneGap === geometry.gap
           && state.itemGap === props.itemGap
           && state.placementPolicy === props.placementPolicy
         ) return;
-        exposed.mutate(Object.freeze({
+        const invalidateMeasurements = props.sizePolicy.kind !== 'fixed' && widthChanged;
+        const result = exposed.mutate(Object.freeze({
           type: 'geometry',
           laneCount: geometry.count,
           laneExtent: geometry.extent,
           laneGap: geometry.gap,
           itemGap: props.itemGap,
           placementPolicy: props.placementPolicy,
+          invalidateMeasurements,
         }) satisfies MasonryMutation<StableID>);
+        if (result.ok && invalidateMeasurements) exposed.refreshItemMeasurements();
       },
       { flush: 'post' },
     );

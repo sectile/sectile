@@ -5,7 +5,7 @@ import type { VirtualResult } from '../error.js';
 import { canRequestCollectionWindow, type CollectionWindowEvent, type CollectionWindowState } from '@sectile/core/collection-window';
 import { tryApplySequencePatch, tryCreateSequence, type Sequence, type SequencePatch } from '@sectile/core/sequence';
 import { unwrap } from '@sectile/core/result';
-import { tryCreateExtentIndex, type Extent, type ExtentIndex, type ExtentUpdate } from '../indexes/extent.js';
+import { invalidateExactExtents, tryCreateExtentIndex, type Extent, type ExtentIndex, type ExtentUpdate } from '../indexes/extent.js';
 import { fail, noOp, ok } from '../foundation.js';
 import { isFiniteTrackContentExtent, trackContentExtent, trackRange, trackSpan } from './track.js';
 import {
@@ -93,13 +93,15 @@ export function tryCreateLinearLayout<ID extends StableID>(domain: Sequence<ID>,
 export function setLinearCrossExtent<ID extends StableID>(
   state: LinearLayoutState<ID>,
   crossExtent: number,
+  invalidateMeasurements = false,
 ): LinearLayoutState<ID> {
-  return unwrap(trySetLinearCrossExtent(state, crossExtent));
+  return unwrap(trySetLinearCrossExtent(state, crossExtent, invalidateMeasurements));
 }
 
 export function trySetLinearCrossExtent<ID extends StableID>(
   state: LinearLayoutState<ID>,
   crossExtent: number,
+  invalidateMeasurements = false,
 ): VirtualResult<LinearLayoutState<ID>> {
   if (!finiteNonNegative(crossExtent)) {
     return geometryFailure('Linear cross extent must be finite and non-negative.');
@@ -110,6 +112,7 @@ export function trySetLinearCrossExtent<ID extends StableID>(
   return ok(freezeState({
     ...state,
     crossExtent,
+    extents: invalidateMeasurements ? invalidateExactExtents(state.extents) : state.extents,
     generation: generation.value,
   }));
 }

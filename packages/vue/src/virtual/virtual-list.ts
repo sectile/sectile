@@ -327,9 +327,11 @@ const VirtualListRuntime = /* @__PURE__ */ defineComponent({
         ? plan.viewport.width
         : plan.viewport.height;
       const state = currentState();
-      const next = setLinearCrossExtent(state, crossExtent);
+      const invalidate = sizePolicy.kind !== 'fixed';
+      const next = setLinearCrossExtent(state, crossExtent, invalidate);
       if (Object.is(next, state)) return false;
       activeState.value = next;
+      if (invalidate) root.value?.refreshItemMeasurements();
       return true;
     };
 

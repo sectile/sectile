@@ -7,7 +7,7 @@ import {
   type Sequence,
   type SequencePatch,
 } from '@sectile/core/sequence';
-import { tryCreateExtentIndex, type Extent, type ExtentIndex, type ExtentUpdate } from '../../indexes/extent.js';
+import { invalidateExactExtents, tryCreateExtentIndex, tryCreateUniformExtentIndex, type Extent, type ExtentIndex, type ExtentUpdate } from '../../indexes/extent.js';
 import { fail, noOp, ok } from '../../foundation.js';
 import { findRegionOverlap } from './region-overlap.js';
 import { recordRepairDiagnostics } from '../repair-diagnostics.js';
@@ -88,7 +88,11 @@ export type TrackGridMutation<ID extends StableID = StableID> =
       readonly type: 'reconfigure-dense';
       readonly rowPatch?: TrackGridExtentPatch;
       readonly columnPatch?: TrackGridExtentPatch;
+      readonly columnExtent?: Extent;
       readonly regionPatch?: SequencePatch<ID>;
+      readonly rowGap?: number;
+      readonly columnGap?: number;
+      readonly invalidateMeasurements?: boolean;
     };
 
 export interface TrackGridLayoutPlan<ID extends StableID = StableID> extends VirtualLayoutPlan<ID> {
@@ -370,9 +374,15 @@ export function tryApplyTrackGridMutation<ID extends StableID>(state: TrackGridL
   const dense = current.value.dense;
   if (mutation.type === 'reconfigure-dense') {
     if (dense === null) return invalidGridMutation('Dense grid reconfiguration requires a dense grid state.');
-    const rows = applyTrackPatch(state.rows, mutation.rowPatch);
+    const previousRows = mutation.invalidateMeasurements ? invalidateExactExtents(state.rows) : state.rows;
+    const rows = applyTrackPatch(previousRows, mutation.rowPatch);
     if (!rows.ok) return rows;
-    const columns = applyTrackPatch(state.columns, mutation.columnPatch);
+    if (mutation.columnExtent !== undefined && mutation.columnPatch !== undefined) {
+      return invalidGridMutation('Dense grid column patches and uniform extents are mutually exclusive.');
+    }
+    const columns = mutation.columnExtent === undefined
+      ? applyTrackPatch(state.columns, mutation.columnPatch)
+      : tryCreateUniformExtentIndex(state.columns.size, mutation.columnExtent, { maxItems: state.columns.maxItems });
     if (!columns.ok) return columns;
     const domain = mutation.regionPatch === undefined
       ? ok(dense.domain)
@@ -381,12 +391,20 @@ export function tryApplyTrackGridMutation<ID extends StableID>(state: TrackGridL
         });
     if (!domain.ok) return domain;
     if (!denseGridFits(rows.value, columns.value, domain.value.size)) return denseGridTracksInvalid();
+    const rowGap = mutation.rowGap ?? state.rowGap;
+    const columnGap = mutation.columnGap ?? state.columnGap;
+    if (!finiteNonNegative(rowGap) || !finiteNonNegative(columnGap)
+      || !isFiniteTrackContentExtent(rows.value, rowGap) || !isFiniteTrackContentExtent(columns.value, columnGap)) {
+      return gridTransitionFailure('virtual-layout-geometry-invalid', 'Grid track and gap geometry must compose to finite content extents.');
+    }
     if (
       rows.value === state.rows
       && columns.value === state.columns
       && domain.value === dense.domain
+      && rowGap === state.rowGap
+      && columnGap === state.columnGap
     ) return noOp(state);
-    return denseGridMutationResult(state, domain.value, rows.value, columns.value, before, anchor);
+    return denseGridMutationResult({ ...state, rowGap, columnGap }, domain.value, rows.value, columns.value, before, anchor);
   }
   if (mutation.type === 'patch-dense-regions') {
     if (dense === null) return invalidGridMutation('Dense region patches require a dense grid state.');

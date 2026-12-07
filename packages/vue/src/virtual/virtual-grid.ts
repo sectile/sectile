@@ -107,7 +107,7 @@ const VirtualGridRuntime = /* @__PURE__ */ defineComponent({
       && prepared.value.domain.size > 0;
     const root = shallowRef<VirtualizerRootExpose>();
     const viewportWidth = shallowRef(initialViewport?.width ?? 0);
-    const measuredHeights = new Map<StableID, number>();
+    let measuredHeights = new Map<StableID, number>();
     const bootstrapElements = new Map<number, HTMLElement>();
     let bootstrapScheduled = false;
     let disposed = false;
@@ -198,6 +198,11 @@ const VirtualGridRuntime = /* @__PURE__ */ defineComponent({
       if (exposed === undefined) return;
       const next = updatePreparedVirtualCollection(prepared.value, props.items, props.getID);
       const geometry = resolveVirtualLaneGeometry(viewportWidth.value, props.lanePolicy);
+      const state = exposed.state as TrackGridLayoutState<StableID>;
+      const previousColumn = state.columns.extentAt(0);
+      const invalidateMeasurements = props.sizePolicy.kind !== 'fixed'
+        && (previousColumn?.kind !== 'exact' || !nearlyEqual(previousColumn.value, geometry.extent));
+      const measurements = invalidateMeasurements ? new Map<StableID, number>() : measuredHeights;
       if (next.valueChange !== null && props.sizePolicy.kind !== 'fixed') {
         const end = next.valueChange.index + next.valueChange.count;
         for (let index = next.valueChange.index; index < end; index += 1) {
@@ -217,10 +222,15 @@ const VirtualGridRuntime = /* @__PURE__ */ defineComponent({
         props.items,
         props,
         geometry,
-        measuredHeights,
+        measurements,
         automaticEstimate.value,
+        invalidateMeasurements,
       )) {
         prepared.value = next;
+        if (invalidateMeasurements) {
+          measuredHeights = measurements;
+          exposed.refreshItemMeasurements();
+        }
       }
     };
     watch(
@@ -491,6 +501,7 @@ function syncVirtualGrid(
   geometry: VirtualLaneGeometry,
   measured: ReadonlyMap<StableID, number>,
   automaticEstimate?: number,
+  invalidateMeasurements = false,
 ): boolean {
   const state = exposed.state as TrackGridLayoutState<StableID>;
   const rowCount = Math.ceil(prepared.domain.size / geometry.count);
@@ -505,6 +516,16 @@ function syncVirtualGrid(
 
   if (geometryUnchanged && prepared.change === null && prepared.valueChange === null) {
     return state.regions.size === prepared.domain.size && state.rows.size === rowCount;
+  }
+
+  if (state.columns.size === geometry.count && prepared.change === null && prepared.valueChange === null) {
+    return exposed.mutate({
+      type: 'reconfigure-dense',
+      rowGap: props.rowGap,
+      columnGap: geometry.gap,
+      invalidateMeasurements,
+      columnExtent: createExactVirtualExtent(geometry.extent),
+    } satisfies TrackGridMutation<StableID>).ok;
   }
 
   if (geometryUnchanged && prepared.change === null && prepared.valueChange !== null) {
@@ -600,6 +621,8 @@ function syncVirtualGrid(
   );
   const result = exposed.mutate(Object.freeze({
     type: 'reconfigure-dense',
+    rowGap: props.rowGap,
+    columnGap: geometry.gap,
     rowPatch: Object.freeze({
       index: 0,
       deleteCount: state.rows.size,

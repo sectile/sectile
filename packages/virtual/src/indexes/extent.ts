@@ -1,7 +1,7 @@
 import { unwrap } from '@sectile/core/result';
 import type { VirtualResult } from '../error.js';
 import { fail, ok, validateMaxItems } from '../foundation.js';
-import { gapExtentLocation, uniformExtentMetadata } from './extent-metadata.js';
+import { gapExtentLocation, invalidateExtentMetadata, uniformExtentMetadata } from './extent-metadata.js';
 
 export type Extent =
   | { readonly kind: 'exact'; readonly value: number }
@@ -45,6 +45,7 @@ interface Leaf {
   readonly size: number;
   readonly sum: number;
   readonly height: 1;
+  readonly hasExact: boolean;
 }
 interface Run {
   readonly kind: 'run';
@@ -52,6 +53,7 @@ interface Run {
   readonly size: number;
   readonly sum: number;
   readonly height: 1;
+  readonly hasExact: boolean;
 }
 interface Branch {
   readonly kind: 'branch';
@@ -60,6 +62,8 @@ interface Branch {
   readonly size: number;
   readonly sum: number;
   readonly height: number;
+  readonly hasExact: boolean;
+  readonly provisional?: true;
 }
 
 const LEAF_SIZE = 64;
@@ -126,6 +130,15 @@ export function tryCreateUniformExtentIndex(
   return createCheckedIndex(size === 0 ? null : run(validated.value, size), maxItems);
 }
 
+/** Retains numeric sizes while invalidating the context of exact measurements. */
+export function invalidateExactExtents(index: ExtentIndex): ExtentIndex {
+  const invalidate = (index as ExtentIndex & {
+    readonly [invalidateExtentMetadata]?: () => ExtentIndex;
+  })[invalidateExtentMetadata];
+  if (invalidate !== undefined) return invalidate();
+  return createExtentIndex(index.slice(0, index.size)!.map(asEstimate), { maxItems: index.maxItems });
+}
+
 function createCheckedIndex(root: Node | null, maxItems: number): VirtualResult<ExtentIndex> {
   if (!Number.isFinite(root?.sum ?? 0)) {
     return fail('construction', 'extent-invalid', 'Extent index aggregate must remain finite.');
@@ -138,6 +151,8 @@ function createIndex(root: Node | null, maxItems: number): ExtentIndex {
     [uniformExtentMetadata]: root?.kind === 'run' ? valueOf(root.entry) : null,
     [gapExtentLocation]: (offset: number, gap: number): number | null =>
       locateOffset(root, offset, gap)?.index ?? null,
+    [invalidateExtentMetadata]: (): ExtentIndex =>
+      root?.hasExact ? createIndex(provisionalNode(root), maxItems) : index,
     size: root?.size ?? 0,
     totalExtent: root?.sum ?? 0,
     maxItems,
@@ -273,14 +288,17 @@ function extentAt(root: Node | null, index: number): Extent | null {
   if (root === null || !Number.isSafeInteger(index) || index < 0 || index >= root.size) return null;
   let node = root;
   let local = index;
+  let provisional = false;
   while (node.kind === 'branch') {
+    provisional ||= node.provisional === true;
     if (local < node.left.size) node = node.left;
     else {
       local -= node.left.size;
       node = node.right;
     }
   }
-  return node.kind === 'run' ? node.entry : node.entries[local] ?? null;
+  const extent = node.kind === 'run' ? node.entry : node.entries[local]!;
+  return provisional ? asEstimate(extent) : extent;
 }
 
 function sliceExtents(root: Node | null, start: number, end: number): readonly Extent[] | null {
@@ -292,20 +310,23 @@ function sliceExtents(root: Node | null, start: number, end: number): readonly E
   return Object.freeze(output);
 }
 
-function collectExtents(node: Node, nodeStart: number, start: number, end: number, output: Extent[]): void {
+function collectExtents(node: Node, nodeStart: number, start: number, end: number, output: Extent[], provisional = false): void {
   const nodeEnd = nodeStart + node.size;
   if (end <= nodeStart || start >= nodeEnd) return;
   if (node.kind === 'run') {
     const count = Math.min(node.size, end - nodeStart) - Math.max(0, start - nodeStart);
-    for (let index = 0; index < count; index += 1) output.push(node.entry);
+    const entry = provisional ? asEstimate(node.entry) : node.entry;
+    for (let index = 0; index < count; index += 1) output.push(entry);
     return;
   }
   if (node.kind === 'leaf') {
-    output.push(...node.entries.slice(Math.max(0, start - nodeStart), Math.min(node.size, end - nodeStart)));
+    const entries = node.entries.slice(Math.max(0, start - nodeStart), Math.min(node.size, end - nodeStart));
+    output.push(...(provisional ? entries.map(asEstimate) : entries));
     return;
   }
-  collectExtents(node.left, nodeStart, start, end, output);
-  collectExtents(node.right, nodeStart + node.left.size, start, end, output);
+  const downgraded = provisional || node.provisional === true;
+  collectExtents(node.left, nodeStart, start, end, output, downgraded);
+  collectExtents(node.right, nodeStart + node.left.size, start, end, output, downgraded);
 }
 
 function offsetAt(root: Node | null, index: number): number | null {
@@ -334,7 +355,9 @@ function locateOffset(root: Node | null, offset: number, gap = 0): ExtentLocatio
   let node = root;
   let localOffset = offset;
   let base = 0;
+  let provisional = false;
   while (node.kind === 'branch') {
+    provisional ||= node.provisional === true;
     const end = node.left.sum + node.left.size * gap;
     if (localOffset < end) node = node.left;
     else {
@@ -347,12 +370,12 @@ function locateOffset(root: Node | null, offset: number, gap = 0): ExtentLocatio
     const extent = valueOf(node.entry) + gap;
     const index = Math.floor(localOffset / extent);
     const offsetWithin = localOffset - (index * extent);
-    return Object.freeze({ index: base + index, itemOffset: offset - offsetWithin, offsetWithin, extent: node.entry });
+    return Object.freeze({ index: base + index, itemOffset: offset - offsetWithin, offsetWithin, extent: provisional ? asEstimate(node.entry) : node.entry });
   }
   for (let index = 0; index < node.entries.length; index += 1) {
     const entry = node.entries[index]!;
     const extent = valueOf(entry) + gap;
-    if (localOffset < extent) return Object.freeze({ index: base + index, itemOffset: offset - localOffset, offsetWithin: localOffset, extent: entry });
+    if (localOffset < extent) return Object.freeze({ index: base + index, itemOffset: offset - localOffset, offsetWithin: localOffset, extent: provisional ? asEstimate(entry) : entry });
     localOffset -= extent;
   }
   return null;
@@ -367,12 +390,13 @@ function updateNode(
 ): Node {
   if (from === to) return node;
   if (node.kind === 'branch') {
+    const current = pushProvisional(node);
     const boundary = start + node.left.size;
     let middle = from;
     while (middle < to && changes[middle]![0] < boundary) middle += 1;
-    const left = updateNode(node.left, start, changes, from, middle);
-    const right = updateNode(node.right, boundary, changes, middle, to);
-    return left === node.left && right === node.right ? node : branch(left, right);
+    const left = updateNode(current.left, start, changes, from, middle);
+    const right = updateNode(current.right, boundary, changes, middle, to);
+    return left === current.left && right === current.right ? node : branch(left, right);
   }
   if (node.kind === 'leaf') {
     const entries = [...node.entries];
@@ -407,12 +431,13 @@ function split(node: Node | null, index: number): readonly [Node | null, Node | 
   if (index === node.size) return [node, null];
   if (node.kind === 'run') return [run(node.entry, index), run(node.entry, node.size - index)];
   if (node.kind === 'leaf') return [leaf(node.entries.slice(0, index)), leaf(node.entries.slice(index))];
-  if (index < node.left.size) {
-    const [before, remainder] = split(node.left, index);
-    return [before, join(remainder, node.right)];
+  const current = pushProvisional(node);
+  if (index < current.left.size) {
+    const [before, remainder] = split(current.left, index);
+    return [before, join(remainder, current.right)];
   }
-  const [remainder, after] = split(node.right, index - node.left.size);
-  return [join(node.left, remainder), after];
+  const [remainder, after] = split(current.right, index - current.left.size);
+  return [join(current.left, remainder), after];
 }
 
 function join(left: Node | null, right: Node | null): Node | null {
@@ -425,28 +450,49 @@ function join(left: Node | null, right: Node | null): Node | null {
     return leaf([...left.entries, ...right.entries]);
   }
   if (left.height > right.height + 1 && left.kind === 'branch') {
-    return balance(left.left, join(left.right, right)!);
+    const current = pushProvisional(left);
+    return balance(current.left, join(current.right, right)!);
   }
   if (right.height > left.height + 1 && right.kind === 'branch') {
-    return balance(join(left, right.left)!, right.right);
+    const current = pushProvisional(right);
+    return balance(join(left, current.left)!, current.right);
   }
   return branch(left, right);
 }
 
 function balance(left: Node, right: Node): Node {
   if (left.height > right.height + 1 && left.kind === 'branch') {
-    if (left.right.height > left.left.height && left.right.kind === 'branch') {
-      return branch(branch(left.left, left.right.left), branch(left.right.right, right));
+    const current = pushProvisional(left);
+    if (current.right.height > current.left.height && current.right.kind === 'branch') {
+      const swing = pushProvisional(current.right);
+      return branch(branch(current.left, swing.left), branch(swing.right, right));
     }
-    return branch(left.left, branch(left.right, right));
+    return branch(current.left, branch(current.right, right));
   }
   if (right.height > left.height + 1 && right.kind === 'branch') {
-    if (right.left.height > right.right.height && right.left.kind === 'branch') {
-      return branch(branch(left, right.left.left), branch(right.left.right, right.right));
+    const current = pushProvisional(right);
+    if (current.left.height > current.right.height && current.left.kind === 'branch') {
+      const swing = pushProvisional(current.left);
+      return branch(branch(left, swing.left), branch(swing.right, current.right));
     }
-    return branch(branch(left, right.left), right.right);
+    return branch(branch(left, current.left), current.right);
   }
   return branch(left, right);
+}
+
+function provisionalNode(node: Node): Node {
+  if (!node.hasExact) return node;
+  if (node.kind === 'run') return run(asEstimate(node.entry), node.size);
+  if (node.kind === 'leaf') return leaf(node.entries.map(asEstimate));
+  return Object.freeze({ ...node, provisional: true, hasExact: false });
+}
+
+function pushProvisional(node: Branch): Branch {
+  return node.provisional ? branch(provisionalNode(node.left), provisionalNode(node.right)) : node;
+}
+
+function asEstimate(extent: Extent): Extent {
+  return extent.kind === 'exact' ? Object.freeze({ kind: 'estimated', value: extent.value }) : extent;
 }
 
 function build(entries: readonly Extent[]): Node | null {
@@ -476,11 +522,12 @@ function leaf(entries: readonly Extent[]): Leaf {
     size: frozen.length,
     sum: frozen.reduce((sum, extent) => sum + valueOf(extent), 0),
     height: 1,
+    hasExact: frozen.some((extent) => extent.kind === 'exact'),
   });
 }
 
 function run(entry: Extent, size: number): Run {
-  return Object.freeze({ kind: 'run', entry, size, sum: valueOf(entry) * size, height: 1 });
+  return Object.freeze({ kind: 'run', entry, size, sum: valueOf(entry) * size, height: 1, hasExact: entry.kind === 'exact' });
 }
 
 function branch(left: Node, right: Node): Branch {
@@ -491,6 +538,7 @@ function branch(left: Node, right: Node): Branch {
     size: left.size + right.size,
     sum: left.sum + right.sum,
     height: Math.max(left.height, right.height) + 1,
+    hasExact: left.hasExact || right.hasExact,
   });
 }
 

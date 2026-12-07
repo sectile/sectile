@@ -1369,6 +1369,10 @@ test('VirtualMasonry measures natural item heights and preserves declarative ord
     await settle();
     assert.equal(masonry.value.state.domain.at(0), 'card-new');
     assert.equal(masonry.value.state.domain.size, 13);
+    assert.deepEqual(masonry.value.state.extents.extentAt(1), { kind: 'estimated', value: 35 });
+    FakeResizeObserver.notify(root.querySelector('[data-part="item"][data-index="1"]'));
+    masonry.value.flush();
+    await settle();
     assert.deepEqual(masonry.value.state.extents.extentAt(1), { kind: 'exact', value: 35 });
 
     const surface = root.querySelector('[data-part="surface"]');

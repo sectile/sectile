@@ -486,6 +486,15 @@ class DOMVirtualizer<
     if (this.#correction === null && this.#dirty === 0) this.#cancelScheduled();
   }
 
+  public refreshItemMeasurements(): void {
+    if (this.#disconnected || !this.#observesItems()) return;
+    this.#pendingEntries.clear();
+    for (const [, element] of this.#items.values()) {
+      this.#itemObserver.unobserve(element);
+      this.#itemObserver.observe(element);
+    }
+  }
+
   public flush(): DOMVirtualResult<VirtualLayoutPlan<ID>> {
     this.#requireConnected();
     this.#cancelScheduled();

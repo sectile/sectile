@@ -119,6 +119,8 @@ export interface VirtualizerConnection<
   refresh(): void;
   /** Lets a renderer settle a deferred correction after it applies the plan's size. */
   settleSurface(): void;
+  /** Refreshes native observations after a measurement context changes. */
+  refreshItemMeasurements(): void;
   flush(): DOMVirtualResult<VirtualLayoutPlan<ID>>;
   disconnect(): void;
 }

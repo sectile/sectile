@@ -104,6 +104,7 @@ export interface UseVirtualizerReturn<
     alignment?: VirtualScrollAlignment,
   ): VirtualizerOperationResult<VirtualPoint>;
   refresh(): void;
+  refreshItemMeasurements(): void;
   flush(): VirtualizerOperationResult<VirtualLayoutPlan<ID>>;
 }
 
@@ -142,6 +143,7 @@ export interface VirtualizerRootSlotProps {
     mutation: unknown,
   ): VirtualizerOperationResult<VirtualLayoutMutation<object>>;
   refresh(): void;
+  refreshItemMeasurements(): void;
   flush(): VirtualizerOperationResult<VirtualLayoutPlan<StableID>>;
 }
 
@@ -338,6 +340,7 @@ export function useVirtualizer<State, ID extends StableID, Measurement, Mutation
     items.clear();
   });
 
+  let measurementRefresh: typeof connection.value;
   return Object.freeze({
     scrollport,
     surface,
@@ -397,6 +400,16 @@ export function useVirtualizer<State, ID extends StableID, Measurement, Mutation
     },
     refresh: (): void => {
       connection.value?.refresh();
+    },
+    refreshItemMeasurements: (): void => {
+      const host = connection.value;
+      if (host === undefined || measurementRefresh === host) return;
+      measurementRefresh = host;
+      void nextTick(() => {
+        if (measurementRefresh !== host) return;
+        measurementRefresh = undefined;
+        if (connection.value === host) host.refreshItemMeasurements();
+      });
     },
     flush: (): VirtualizerOperationResult<VirtualLayoutPlan<ID>> => {
       return connection.value?.flush() ?? virtualizerNotConnected();
@@ -521,6 +534,7 @@ export const VirtualizerRoot = /* @__PURE__ */ defineComponent({
         measure: virtualizer.measure,
         mutate: virtualizer.mutate,
         refresh: virtualizer.refresh,
+        refreshItemMeasurements: virtualizer.refreshItemMeasurements,
         flush: virtualizer.flush,
       }),
     );
@@ -551,6 +565,7 @@ export const VirtualizerRoot = /* @__PURE__ */ defineComponent({
         measure: virtualizer.measure,
         mutate: virtualizer.mutate,
         refresh: virtualizer.refresh,
+        refreshItemMeasurements: virtualizer.refreshItemMeasurements,
         flush: virtualizer.flush,
       }) satisfies VirtualizerRootExpose,
     );

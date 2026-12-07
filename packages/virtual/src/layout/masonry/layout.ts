@@ -2,7 +2,7 @@ import type { StableID } from '@sectile/core';
 import type { VirtualResult } from '../../error.js';
 import { tryApplySequencePatch, tryCreateSequence, type Sequence, type SequencePatch } from '@sectile/core/sequence';
 import { unwrap } from '@sectile/core/result';
-import { tryCreateExtentIndex, tryCreateUniformExtentIndex, type Extent, type ExtentIndex, type ExtentUpdate } from '../../indexes/extent.js';
+import { invalidateExactExtents, tryCreateExtentIndex, tryCreateUniformExtentIndex, type Extent, type ExtentIndex, type ExtentUpdate } from '../../indexes/extent.js';
 import { fail, noOp, ok } from '../../foundation.js';
 import { uniformExtentMetadata } from '../../indexes/extent-metadata.js';
 import { masonryInternals, registerMasonryInternals } from './internals.js';
@@ -90,7 +90,17 @@ export interface MasonryMeasurement { readonly index: number; readonly extent: E
 export type MasonryMutation<ID extends StableID = StableID> =
   | { readonly type: 'items'; readonly patch: SequencePatch<ID>; readonly insertedExtents?: readonly Extent[] }
   | { readonly type: 'repack' }
-  | { readonly type: 'geometry'; readonly laneCount?: number; readonly laneExtent?: number; readonly laneGap?: number; readonly itemGap?: number; readonly axis?: LinearAxis; readonly flow?: LinearFlow; readonly placementPolicy?: MasonryPlacementPolicy };
+  | {
+    readonly type: 'geometry';
+    readonly laneCount?: number;
+    readonly laneExtent?: number;
+    readonly laneGap?: number;
+    readonly itemGap?: number;
+    readonly axis?: LinearAxis;
+    readonly flow?: LinearFlow;
+    readonly placementPolicy?: MasonryPlacementPolicy;
+    readonly invalidateMeasurements?: boolean;
+  };
 
 export interface MasonryPlacement<ID extends StableID = StableID> extends VirtualPlacement<ID> { readonly lane: number; }
 export interface MasonryLayoutPlan<ID extends StableID = StableID> extends VirtualLayoutPlan<ID> { readonly placements: readonly MasonryPlacement<ID>[]; }
@@ -361,9 +371,11 @@ export function tryApplyMasonryMutation<ID extends StableID>(state: MasonryLayou
     const geometry = normalizeGeometry(mutation, state);
     if (!geometry.ok) return { ok: false, error: { ...geometry.error, class: 'transition-rejection' } };
     const value = geometry.value;
+    const extents = mutation.invalidateMeasurements ? invalidateExactExtents(state.extents) : state.extents;
     const packingChanged = value.laneCount !== state.laneCount
       || value.placementPolicy !== state.placementPolicy;
     if (!packingChanged
+      && extents === state.extents
       && value.itemGap === state.itemGap
       && value.axis === state.axis
       && value.flow === state.flow
@@ -371,7 +383,7 @@ export function tryApplyMasonryMutation<ID extends StableID>(state: MasonryLayou
       && value.laneGap === state.laneGap) {
       return noOp(state);
     }
-    partial = { domain: state.domain, extents: state.extents, ...value };
+    partial = { domain: state.domain, extents, ...value };
     if (!packingChanged && value.itemGap === state.itemGap) recomputeStart = -1;
     preserveAssignments = !packingChanged && state.measurementPolicy === 'preserve-lanes';
   } else {

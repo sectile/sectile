@@ -3,12 +3,33 @@ import test from 'node:test';
 import {
   createExtentIndex,
   createUniformExtentIndex,
+  invalidateExactExtents,
   tryCreateExtentIndex,
   tryCreateUniformExtentIndex,
 } from '../../.verification-dist/indexes/extent.js';
 
 const exact = (value) => ({ kind: 'exact', value });
 const estimated = (value) => ({ kind: 'estimated', value });
+
+test('width invalidation keeps offsets while exactness follows subsequent edits', () => {
+  const initial = createExtentIndex(Array.from({ length: 100_000 }, (_, index) => exact(index % 31 + 1)));
+  const provisional = invalidateExactExtents(initial);
+  assert.equal(invalidateExactExtents(provisional), provisional);
+  assert.equal(provisional.totalExtent, initial.totalExtent);
+  assert.deepEqual(provisional.extentAt(81), estimated(20));
+  assert.deepEqual(provisional.locateOffset(provisional.offsetAt(81)).extent, estimated(20));
+  assert.deepEqual(initial.extentAt(81), exact(20));
+
+  const confirmed = provisional.update([{ index: 81, extent: exact(20) }]).value;
+  assert.deepEqual(confirmed.slice(80, 83), [estimated(19), exact(20), estimated(21)]);
+  const moved = confirmed.move(81, 90_000, 1).value;
+  assert.deepEqual(moved.extentAt(90_000), exact(20));
+  assert.deepEqual(moved.extentAt(81), estimated(21));
+  const spliced = moved.splice(0, 70, [exact(40)]).value;
+  assert.deepEqual(spliced.extentAt(0), exact(40));
+  assert.deepEqual(spliced.extentAt(1), estimated(9));
+  assert.deepEqual(invalidateExactExtents(spliced).extentAt(89_931), estimated(20));
+});
 
 test('EXT-01, EXT-02: extent offsets are searchable prefix sums', () => {
   const index = createExtentIndex([exact(10), exact(20), exact(30)]);
