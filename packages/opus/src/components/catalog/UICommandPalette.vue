@@ -156,39 +156,41 @@ function retrySearch(retry?: () => unknown) {
 <template>
   <CommandPaletteFrame :dialog :open :title="title ?? label" :input-element="dialog ? inputElement : undefined" @update:open="setOpen">
     <template v-if="$slots.trigger" #trigger><slot name="trigger" :open /></template>
-    <div ref="palette" v-bind="$attrs" class="ui-command-palette" :data-size="size">
+    <div ref="palette" v-bind="$attrs" class="ui-command-palette" :class="{ 'ui-command-palette--dialog': dialog }" :data-size="size">
       <UIInput ref="search" v-model="query" class="ui-command-palette__input" :label="label" :placeholder="placeholder"
         :icon="Search" variant="soft" :size="size" :clearable="clearable" :clear-label="clearLabel"
         role="combobox" aria-autocomplete="list"
         :aria-controls="list" :aria-expanded="active" :aria-activedescendant="selected?.id"
         autocomplete="off" @keydown.down="move($event, 1)" @keydown.up="move($event, -1)" @keydown.enter="choose" />
-      <div ref="viewport" class="ui-command-palette__viewport ui-scrollbar" :data-empty="!options.length || undefined">
-        <div :id="list" role="listbox" :aria-label="label" :aria-busy="pending" class="ui-command-palette__results">
-          <div v-for="group in results" :key="group.id" v-show="group.items.length" class="ui-command-palette__group"
-            role="group" :aria-label="group.label">
-            <div class="ui-command-palette__label" aria-hidden="true">{{ group.label }}</div>
-            <template v-for="item in group.items" :key="item.id">
-              <slot name="option" :item :bindings="optionBindings(group.id, item)" :select="() => selectItem(item)">
-                <component :is="item.href ? CommandPaletteLink : 'div'" v-bind="optionBindings(group.id, item)" :href="item.href || undefined"
-                  @click="onOptionClick($event, item)">
-                  <slot name="item" :item :highlighted="optionId(group.id, item) === selected?.id">
-                    <UIItemIcon v-if="item.icon" :icon="item.icon" class="ui-command-palette__icon" />
-                    <span class="ui-command-palette__item-text">
-                      <span>{{ item.label }}</span>
-                      <small v-if="item.description" class="ui-command-palette__item-description">{{ item.description }}</small>
-                    </span>
-                    <small v-if="item.detail" class="ui-command-palette__detail">{{ item.detail }}</small>
-                  </slot>
-                </component>
-              </slot>
-            </template>
+      <div ref="viewport" class="ui-command-palette__viewport ui-scrollbar">
+        <div class="ui-command-palette__viewport-content" :data-empty="!options.length || undefined">
+          <div :id="list" role="listbox" :aria-label="label" :aria-busy="pending" class="ui-command-palette__results">
+            <div v-for="group in results" :key="group.id" v-show="group.items.length" class="ui-command-palette__group"
+              role="group" :aria-label="group.label">
+              <div class="ui-command-palette__label" aria-hidden="true">{{ group.label }}</div>
+              <template v-for="item in group.items" :key="item.id">
+                <slot name="option" :item :bindings="optionBindings(group.id, item)" :select="() => selectItem(item)">
+                  <component :is="item.href ? CommandPaletteLink : 'div'" v-bind="optionBindings(group.id, item)" :href="item.href || undefined"
+                    @click="onOptionClick($event, item)">
+                    <slot name="item" :item :highlighted="optionId(group.id, item) === selected?.id">
+                      <UIItemIcon v-if="item.icon" :icon="item.icon" class="ui-command-palette__icon" />
+                      <span class="ui-command-palette__item-text">
+                        <span>{{ item.label }}</span>
+                        <small v-if="item.description" class="ui-command-palette__item-description">{{ item.description }}</small>
+                      </span>
+                      <small v-if="item.detail" class="ui-command-palette__detail">{{ item.detail }}</small>
+                    </slot>
+                  </component>
+                </slot>
+              </template>
+            </div>
           </div>
-        </div>
-        <div v-if="pending" class="ui-command-palette__status" role="status"><UISpinner /> 검색 중…</div>
-        <div v-else-if="!options.length && !failures.length" class="ui-command-palette__status" role="status">검색 결과가 없습니다.</div>
-        <div v-for="group in failures" :key="group.id" class="ui-command-palette__status ui-command-palette__status--error">
-          <span role="status">{{ group.label }} 검색에 실패했습니다.</span>
-          <UIButton size="sm" variant="outline" @click="retrySearch(group.retry)">다시 시도</UIButton>
+          <div v-if="pending" class="ui-command-palette__status" role="status"><UISpinner /> 검색 중…</div>
+          <div v-else-if="!options.length && !failures.length" class="ui-command-palette__status" role="status">검색 결과가 없습니다.</div>
+          <div v-for="group in failures" :key="group.id" class="ui-command-palette__status ui-command-palette__status--error">
+            <span role="status">{{ group.label }} 검색에 실패했습니다.</span>
+            <UIButton size="sm" variant="outline" @click="retrySearch(group.retry)">다시 시도</UIButton>
+          </div>
         </div>
       </div>
       <slot name="footer" :selected="selected?.item" :select="selectActive" :close="dialog ? close : undefined">
@@ -217,6 +219,13 @@ function retrySearch(retry?: () => unknown) {
   min-inline-size: 0;
 }
 
+.ui-command-palette--dialog {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, auto);
+  gap: var(--ui-command-palette-gap, var(--ui-command-palette-dialog-gap, var(--ui-space-md)));
+  min-block-size: 0;
+}
+
 .ui-command-palette[data-size="sm"] {
   --ui-command-palette-icon-size: 1rem;
   --ui-command-palette-row-height: var(--ui-control-height-small);
@@ -237,8 +246,14 @@ function retrySearch(retry?: () => unknown) {
   overscroll-behavior: contain;
 }
 
-.ui-command-palette__viewport[data-empty] { display: grid; align-content: safe center; }
-.ui-command-palette__viewport[data-empty] > .ui-command-palette__status:not(.ui-command-palette__status--error) {
+.ui-command-palette--dialog > .ui-command-palette__viewport { min-block-size: 0; }
+
+.ui-command-palette__viewport-content {
+  min-block-size: var(--ui-command-palette-min-height, min(6rem, 20dvh));
+}
+
+.ui-command-palette__viewport-content[data-empty] { display: grid; align-content: safe center; }
+.ui-command-palette__viewport-content[data-empty] > .ui-command-palette__status:not(.ui-command-palette__status--error) {
   justify-content: center;
   text-align: center;
 }
@@ -352,6 +367,20 @@ function retrySearch(retry?: () => unknown) {
   padding-inline: var(--ui-space-sm);
   color: var(--ui-color-text-muted);
   font-size: var(--ui-font-size-metadata);
+}
+
+@media (width <= 36rem), (height <= 36rem) and (pointer: coarse) {
+  .ui-command-palette--dialog {
+    flex: 1 1 auto;
+    grid-template-rows: auto minmax(0, 1fr);
+    inline-size: min(100%, var(--ui-command-palette-width, 100%));
+  }
+
+  .ui-command-palette--dialog > .ui-command-palette__viewport {
+    max-block-size: var(--ui-command-palette-max-height, none);
+  }
+
+  .ui-command-palette__hint { display: none; }
 }
 
 .ui-command-palette__footer kbd {
