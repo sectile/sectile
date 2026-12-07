@@ -141,7 +141,7 @@ jobs:
   macos-ime:
     needs: prepare
     if: needs.prepare.outputs.browser == 'true'
-    runs-on: macos-15
+    runs-on: macos-26
     strategy:
       fail-fast: false
       # Keep the full IME partition within two hosted macOS runner requests.
