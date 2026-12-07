@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { createSequence } from '@sectile/core/sequence';
+import { createUniformExtentIndex } from '@sectile/virtual/extent-index';
+import { createLinearLayout, linearLayoutStrategy } from '@sectile/virtual/linear-layout';
 import {
   createAxisMeasurementResolver,
   createVirtualizer,
@@ -108,6 +111,55 @@ test('ordinary scroll reuses the cached surface frame without element geometry r
   assert.equal(counters.plan, 1);
   assert.equal(connection.getPlan().viewport.y, 40);
   connection.disconnect();
+});
+
+test('measurement anchors the current viewport and applies consecutive corrections after surface growth', () => {
+  const state = createLinearLayout(createSequence(Array.from({ length: 10 }, (_, index) => index + 1)),
+    createUniformExtentIndex(10, { kind: 'exact', value: 100 }), { crossExtent: 100 });
+  const first = { index: 0, extent: { kind: 'exact', value: 160 } };
+  const second = { index: 1, extent: { kind: 'exact', value: 120 } };
+  const setup = (scrollTop) => {
+    const fixture = createFixture({ scrollTop, scrollHeight: 1_000, clientHeight: 300 });
+    const notifications = [];
+    const connection = createVirtualizer({
+      ...fixture.options, state, strategy: linearLayoutStrategy,
+      onStateChange: (value) => notifications.push(value.generation),
+    });
+    return { fixture, connection, notifications };
+  };
+
+  const moved = setup(0);
+  moved.fixture.scrollport.scrollTop = 250;
+  moved.fixture.scrollport.dispatch('scroll');
+  assert.equal(moved.connection.measure([first]).ok, true);
+  assert.deepEqual(moved.fixture.scrollport.writes, []);
+  moved.fixture.scrollport.scrollHeight = 1_060;
+  moved.fixture.runFrame();
+  assert.equal(moved.connection.getPlan().anchor.viewportOffset.y, -50);
+  assert.deepEqual(moved.fixture.scrollport.writes, [{ x: 0, y: 310 }]);
+  moved.connection.disconnect();
+
+  const end = setup(700);
+  assert.equal(end.connection.measure([first]).ok, true);
+  assert.equal(end.connection.measure([second]).ok, true);
+  assert.equal(end.fixture.pendingFrames(), 1);
+  assert.deepEqual(end.fixture.scrollport.writes, []);
+  end.fixture.scrollport.scrollHeight = 1_080;
+  end.fixture.runFrame();
+  assert.deepEqual(end.fixture.scrollport.writes, [{ x: 0, y: 780 }]);
+  assert.deepEqual(end.notifications, [1, 2]);
+  assert.equal(end.connection.getPlan().viewport.y, 780);
+  end.connection.disconnect();
+
+  const interrupted = setup(700);
+  assert.equal(interrupted.connection.measure([first]).ok, true);
+  interrupted.fixture.scrollport.scrollTop = 650;
+  interrupted.fixture.scrollport.dispatch('scroll');
+  interrupted.fixture.scrollport.scrollHeight = 1_060;
+  interrupted.fixture.runFrame();
+  assert.deepEqual(interrupted.fixture.scrollport.writes, []);
+  assert.equal(interrupted.connection.getPlan().viewport.y, 650);
+  interrupted.connection.disconnect();
 });
 
 test('signed scroll direction changes rebase the surface once without overriding native scroll', () => {
@@ -393,7 +445,7 @@ test('document measurement correction and rejected settlement share one rollback
     pageY: 200,
     surfaceY: 200,
     placementIDs: ['item'],
-    tryQuery: (state, input) => reject
+    tryQuery: (state, input) => reject && fixture.view.scrollY !== 205
       ? failure('virtual-layout-window-mismatch')
       : success(plan(state, input.viewport, ['item'])),
     tryMeasure: (state, batch) => {
@@ -634,7 +686,7 @@ test('frame movement before surface entry preserves the physical scroll position
 });
 
 // Existing WI-040 evidence: one mutation and publication.
-test('frame and item invalidation compose into one write, query, and publication', () => {
+test('frame and item invalidation compose into one write and publication after preflight', () => {
   const counters = {
     resolve: 0,
     measure: 0,
@@ -688,7 +740,7 @@ test('frame and item invalidation compose into one write, query, and publication
   assert.deepEqual(counters, {
     resolve: 1,
     measure: 1,
-    query: 1,
+    query: 2,
     state: 1,
     plan: 1,
   });
@@ -933,7 +985,8 @@ for (const [operation, target, stateChanged] of [
       originY: 100, scrollLeft: 10, scrollTop: 110,
       tryQuery: (state, input) => {
         queries += 1;
-        return reject ? rejected : success(plan(state, input.viewport));
+        return reject && fixture.scrollport.scrollTop !== 110
+          ? rejected : success(plan(state, input.viewport));
       },
       tryMutate: () => mutation(nextState, { x: 25, y: 30 }),
       tryMeasure: (_state, batch) => {
@@ -995,7 +1048,7 @@ for (const [operation, target, stateChanged] of [
       assert.equal(connection.getPlan(), beforePlan);
       assert.deepEqual(fixture.scrollport.writes, [target, { x: 10, y: 110 }]);
       assert.deepEqual(trace, ['error']);
-      assert.equal(queries, 1);
+      assert.equal(queries, stateChanged ? 2 : 1);
       assert.equal(fixture.pendingFrames(), 0);
     }
 
@@ -1011,7 +1064,7 @@ for (const [operation, target, stateChanged] of [
     assert.notEqual(connection.getPlan(), beforePlan);
     assert.equal(connection.getPlan().generation, stateChanged ? 1 : 0);
     assert.deepEqual(trace, stateChanged ? ['state', 'plan'] : ['plan']);
-    assert.equal(queries, 1);
+    assert.equal(queries, stateChanged ? 2 : 1);
     connection.disconnect();
     assert.equal(fixture.pendingFrames(), 0);
     assert.equal(fixture.scrollport.listeners.size, 0);
@@ -1032,8 +1085,8 @@ for (const phase of ['query rejection', 'invalid viewport', 'query throw', 'read
         originY: 100, scrollLeft: -10, scrollTop: 110,
         scrollWidth: 45, clientWidth: 20,
         tryQuery: (state, input) => {
-          if (broken && phase === 'query throw') throw original;
-          if (broken && phase === 'query rejection') return failure('virtual-layout-window-mismatch');
+          if (broken && fixture.scrollport.scrollLeft !== -10 && phase === 'query throw') throw original;
+          if (broken && fixture.scrollport.scrollLeft !== -10 && phase === 'query rejection') return failure('virtual-layout-window-mismatch');
           return success(plan(state, input.viewport));
         },
         tryMutate: () => mutation(Object.freeze({ generation: 1 }), { x: 25, y: 30 }),

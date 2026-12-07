@@ -4,6 +4,7 @@ import {
   h,
   inject,
   mergeProps,
+  nextTick,
   onBeforeUnmount,
   onScopeDispose,
   provide,
@@ -266,9 +267,15 @@ export function useVirtualizer<State, ID extends StableID, Measurement, Mutation
       ...(options.environment === undefined
         ? {}
         : { environment: options.environment }),
-      onPlanChange: (value) => {
+      onPlanChange: (value, host) => {
+        const previous = plan.value?.contentSize;
         plan.value = value;
         options.onPlanChange?.(value);
+        if (previous?.width !== value.contentSize.width || previous.height !== value.contentSize.height) {
+          void nextTick(() => {
+            if (connection.value === host && plan.value === value) host.settleSurface();
+          });
+        }
       },
       onStateChange: (value) => {
         options.state.value = value;

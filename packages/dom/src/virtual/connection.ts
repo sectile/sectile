@@ -1,4 +1,5 @@
 import type {
+  VirtualAnchor,
   VirtualPoint,
   VirtualRect,
   VirtualLayoutStrategy,
@@ -41,12 +42,18 @@ import {
 
 const ZERO_POINT: VirtualPoint = /* @__PURE__ */ Object.freeze({ x: 0, y: 0 });
 
-type FramePreparation = readonly [
+type FramePreparation<ID extends StableID> = readonly [
   previousFrame: VirtualSurfaceFrame,
   nextFrame: VirtualSurfaceFrame,
   scrollportViewport: VirtualRect,
   dirty: boolean,
+  selection: { anchor?: VirtualAnchor<ID> | null },
 ];
+
+interface ScrollCorrection<ID extends StableID> {
+  readonly anchor: VirtualAnchor<ID> | null;
+  readonly target: VirtualPoint;
+}
 
 type ItemRegistration<ID extends StableID> = readonly [
   id: ID,
@@ -111,6 +118,9 @@ class DOMVirtualizer<
   #overscan: number | Partial<VirtualInsets> | undefined;
   #viewportInsets: VirtualInsets;
   #surfaceFrame: VirtualSurfaceFrame;
+  #physicalViewport: VirtualRect;
+  #correction: ScrollCorrection<ID> | null = null;
+  #restoreAnchorStyle: (() => void) | undefined;
   #scheduledFrame: number | null = null;
   #scheduleGeneration = 0;
   #dirty = 0;
@@ -137,11 +147,12 @@ class DOMVirtualizer<
     this.#leftwardScroll = hasLeftwardScroll(host);
     this.#surfaceLeftward = this.#leftwardScroll;
     this.#surfaceFrame = readHostSurfaceFrame(host, this.#viewportInsets);
+    this.#physicalViewport = this.#readPhysicalViewport();
     this.#plan = unwrap(this.#query(
       this.#state,
       this.#overscan,
       this.#surfaceFrame,
-      this.#readPhysicalViewport(),
+      this.#physicalViewport,
     ));
     this.#handleScroll = (): void => {
       if (this.#disconnected) return;
@@ -186,6 +197,7 @@ class DOMVirtualizer<
         this.#geometryObserver.observe(this.#host[2]);
       }
       this.#geometryObserver.observe(this.#host[6]);
+      this.#restoreAnchorStyle = suppressNativeAnchor(this.#host[6]);
       this.#indexPlacements(this.#plan);
       this.#onPlanChange?.(this.#plan, this);
     } catch (error) {
@@ -235,7 +247,7 @@ class DOMVirtualizer<
     this.#cancelScheduled();
     const prepared = this.#prepareFrame(this.#viewportInsets);
     if (!prepared.ok) return prepared;
-    const measured = this.#resolveMeasurements(this.#state, [], false);
+    const measured = this.#resolveMeasurements(prepared.value, this.#state, [], false);
     if (!measured.ok) return measured;
     const state = measured.value?.state ?? this.#state;
     const scrollDelta = measured.value?.scrollDelta ?? ZERO_POINT;
@@ -264,7 +276,7 @@ class DOMVirtualizer<
     this.#cancelScheduled();
     const prepared = this.#prepareFrame(normalized.value);
     if (!prepared.ok) return prepared;
-    const measured = this.#resolveMeasurements(this.#state, [], false);
+    const measured = this.#resolveMeasurements(prepared.value, this.#state, [], false);
     if (!measured.ok) return measured;
     const state = measured.value?.state ?? this.#state;
     const scrollDelta = measured.value?.scrollDelta ?? ZERO_POINT;
@@ -335,6 +347,7 @@ class DOMVirtualizer<
     const prepared = this.#prepareFrame(this.#viewportInsets);
     if (!prepared.ok) return prepared;
     const measured = this.#resolveMeasurements(
+      prepared.value,
       this.#state,
       measurements,
       true,
@@ -363,13 +376,15 @@ class DOMVirtualizer<
     this.#cancelScheduled();
     const prepared = this.#prepareFrame(this.#viewportInsets);
     if (!prepared.ok) return prepared;
-    const measured = this.#resolveMeasurements(this.#state, [], false);
+    const measured = this.#resolveMeasurements(prepared.value, this.#state, [], false);
     if (!measured.ok) return measured;
     const measuredState = measured.value?.state ?? this.#state;
     const measuredDelta = measured.value?.scrollDelta ?? ZERO_POINT;
+    const anchor = this.#selectAnchor(prepared.value);
+    if (!anchor.ok) return anchor;
     const mutated = this.#strategy.tryMutate(measuredState, {
       mutation,
-      anchor: this.#plan.anchor,
+      anchor: anchor.value,
     });
     if (!mutated.ok) return this.#report(mutated);
     const combined = this.#tryAddPoints(
@@ -398,7 +413,7 @@ class DOMVirtualizer<
     this.#cancelScheduled();
     const prepared = this.#prepareFrame(this.#viewportInsets, true);
     if (!prepared.ok) return prepared;
-    const measured = this.#resolveMeasurements(this.#state, [], false);
+    const measured = this.#resolveMeasurements(prepared.value, this.#state, [], false);
     if (!measured.ok) return measured;
     const state = measured.value?.state ?? this.#state;
     const viewport = this.#tryVirtual(() =>
@@ -414,6 +429,17 @@ class DOMVirtualizer<
     const physicalTarget = this.#tryVirtual(() =>
       toScrollportPoint(target.value, prepared.value[1]));
     if (!physicalTarget.ok) return physicalTarget;
+    if (!Object.is(state, this.#state)) {
+      const current = prepared.value[2];
+      const candidate = this.#query(state, this.#overscan, prepared.value[1], current);
+      if (!candidate.ok) return candidate;
+      if (hasDifferentContentSize(candidate.value, this.#plan)) {
+        this.#scrollTarget = { id, alignment, x: current.x, y: current.y };
+        this.#correction = { anchor: null, target: physicalTarget.value };
+        this.#publishFrame(state, true, this.#overscan, this.#viewportInsets, prepared.value[1], candidate.value, current);
+        return { ok: true, value: { x: current.x, y: current.y } };
+      }
+    }
     const scrolled = this.#queryAfterScroll(
       state,
       this.#overscan,
@@ -423,6 +449,7 @@ class DOMVirtualizer<
     );
     if (!scrolled.ok) return scrolled;
     const [plan, finalViewport] = scrolled.value;
+    this.#correction = null;
     this.#scrollTarget = this.#measure === undefined ? null : {
       id, alignment, x: finalViewport.x, y: finalViewport.y,
     };
@@ -433,6 +460,7 @@ class DOMVirtualizer<
       this.#viewportInsets,
       prepared.value[1],
       plan,
+      finalViewport,
     );
     return {
       ok: true,
@@ -448,6 +476,12 @@ class DOMVirtualizer<
     this.#invalidateGeometry();
   }
 
+  public settleSurface(): void {
+    if (this.#disconnected || this.#correction === null) return;
+    this.#flushFrame(false, true);
+    if (this.#correction === null && this.#dirty === 0) this.#cancelScheduled();
+  }
+
   public flush(): DOMVirtualResult<VirtualLayoutPlan<ID>> {
     this.#requireConnected();
     this.#cancelScheduled();
@@ -457,12 +491,15 @@ class DOMVirtualizer<
   public disconnect(): void {
     if (this.#disconnected) return;
     this.#disconnected = true;
+    this.#correction = null;
     this.#cancelScheduled();
     this.#host[1].removeEventListener('scroll', this.#handleScroll);
     this.#host[3]?.removeEventListener('resize', this.#handleResize);
     this.#geometryObserver.disconnect();
     this.#itemObserver.disconnect();
     this.#frameRegistrations.clear();
+    this.#restoreAnchorStyle?.();
+    this.#restoreAnchorStyle = undefined;
     this.#items.clear();
     this.#itemIDs.clear();
     this.#pendingEntries.clear();
@@ -473,7 +510,10 @@ class DOMVirtualizer<
 
   #readPhysicalViewport(scrollLeft?: number): VirtualRect {
     const readViewport = this.#readViewport;
-    if (readViewport !== undefined) return readViewport(this.#host[1]);
+    if (readViewport !== undefined) {
+      const { x, y, width, height } = readViewport(this.#host[1]);
+      return { x, y, width, height };
+    }
     const scroll = this.#host[4];
     const viewport = this.#host[5];
     const x = scrollLeft ?? scroll.scrollLeft;
@@ -510,21 +550,22 @@ class DOMVirtualizer<
         || generation !== this.#scheduleGeneration
       ) return;
       this.#scheduledFrame = null;
-      this.#flushFrame(false);
+      this.#flushFrame(false, true);
     });
   }
 
   #cancelScheduled(): void {
+    if (this.#correction !== null) return;
     this.#scheduleGeneration += 1;
     if (this.#scheduledFrame === null) return;
     this.#environment.cancelFrame(this.#scheduledFrame);
     this.#scheduledFrame = null;
   }
 
-  #flushFrame(forceQuery: boolean): DOMVirtualResult<VirtualLayoutPlan<ID>> {
+  #flushFrame(forceQuery: boolean, settleCorrection = false): DOMVirtualResult<VirtualLayoutPlan<ID>> {
     const prepared = this.#prepareFrame(this.#viewportInsets);
     if (!prepared.ok) return prepared;
-    const measured = this.#resolveMeasurements(this.#state, [], false);
+    const measured = this.#resolveMeasurements(prepared.value, this.#state, [], false);
     if (!measured.ok) return measured;
     const state = measured.value?.state ?? this.#state;
     const scrollDelta = measured.value?.scrollDelta ?? ZERO_POINT;
@@ -536,13 +577,15 @@ class DOMVirtualizer<
       this.#overscan,
       this.#viewportInsets,
       forceQuery,
+      false,
+      settleCorrection,
     );
   }
 
   #prepareFrame(
     viewportInsets: VirtualInsets,
     readDirection = false,
-  ): DOMVirtualResult<FramePreparation> {
+  ): DOMVirtualResult<FramePreparation<ID>> {
     return this.#tryVirtual(() => {
       const frameDirty = (this.#dirty & 2) !== 0;
       const scrollLeft = this.#readViewport === undefined ? this.#host[4].scrollLeft : 0;
@@ -562,11 +605,13 @@ class DOMVirtualizer<
         nextFrame,
         this.#readPhysicalViewport(scrollLeft),
         this.#dirty !== 0 || directionChanged,
+        {},
       ] as const;
     });
   }
 
   #resolveMeasurements(
+    prepared: FramePreparation<ID>,
     state: State,
     explicit: readonly Measurement[],
     forceCall: boolean,
@@ -603,16 +648,31 @@ class DOMVirtualizer<
     if (measurements.length === 0 && !forceCall) {
       return { ok: true, value: null };
     }
+    const anchor = this.#selectAnchor(prepared);
+    if (!anchor.ok) return anchor;
     const measured = this.#strategy.tryMeasure(state, {
       generation: this.#plan.generation,
       measurements,
-      anchor: this.#plan.anchor,
+      anchor: anchor.value,
     });
     return measured.ok ? measured : this.#report(measured);
   }
 
+  #selectAnchor(prepared: FramePreparation<ID>): DOMVirtualResult<VirtualAnchor<ID> | null> {
+    const selection = prepared[4];
+    if (selection.anchor !== undefined) return { ok: true, value: selection.anchor };
+    if (sameScrollPoint(this.#physicalViewport, prepared[2])) {
+      selection.anchor = this.#correction?.anchor ?? this.#plan.anchor;
+    } else {
+      const current = this.#query(this.#state, undefined, prepared[0], prepared[2]);
+      if (!current.ok) return current;
+      selection.anchor = current.value.anchor;
+    }
+    return { ok: true, value: selection.anchor };
+  }
+
   #finishFrame(
-    prepared: FramePreparation,
+    prepared: FramePreparation<ID>,
     state: State,
     stateChanged: boolean,
     scrollDelta: VirtualPoint,
@@ -620,7 +680,12 @@ class DOMVirtualizer<
     viewportInsets: VirtualInsets,
     forceQuery: boolean,
     replaceTarget = false,
+    settleCorrection = false,
   ): DOMVirtualResult<VirtualLayoutPlan<ID>> {
+    const physical = prepared[2];
+    let pending = replaceTarget || !sameScrollPoint(this.#physicalViewport, physical)
+      ? null
+      : this.#correction;
     const retainedTarget = this.#scrollTarget;
     let target = replaceTarget ? null : retainedTarget;
     let targetDelta: VirtualPoint | undefined;
@@ -643,30 +708,47 @@ class DOMVirtualizer<
         }
       }
     }
-    const frameDelta = targetDelta !== undefined || this.#plan.anchor === null
+    if (pending?.anchor != null && stateChanged) {
+      const viewport = this.#tryVirtual(() => toVirtualViewport(physical, prepared[1]));
+      if (!viewport.ok) return viewport;
+      const requested = this.#strategy.tryScrollTarget(state, pending.anchor.id, viewport.value);
+      if (!requested.ok) {
+        if (requested.error.code !== 'virtual-layout-scroll-target-invalid') return this.#report(requested);
+        pending = null;
+      }
+    }
+    const anchor = prepared[4].anchor === undefined ? this.#plan.anchor : prepared[4].anchor;
+    const frameDelta = targetDelta !== undefined || anchor === null
       ? { ok: true as const, value: ZERO_POINT }
       : this.#tryVirtual(() => surfaceFrameScrollDelta(prepared[0], prepared[1]));
     if (!frameDelta.ok) return frameDelta;
     const combined = this.#tryAddPoints(targetDelta ?? scrollDelta, frameDelta.value);
     if (!combined.ok) return combined;
     let plan: DOMVirtualResult<VirtualLayoutPlan<ID>>;
-    let settledViewport = prepared[2];
-    if (combined.value.x !== 0 || combined.value.y !== 0) {
-      const target = this.#tryAddPoints(
-        { x: prepared[2].x, y: prepared[2].y },
-        combined.value,
-      );
-      if (!target.ok) return target;
-      const scrolled = this.#queryAfterScroll(
-        state,
-        overscan,
-        prepared[1],
-        prepared[2],
-        target.value,
-      );
-      if (!scrolled.ok) return scrolled;
-      plan = { ok: true, value: scrolled.value[0] };
-      settledViewport = scrolled.value[1];
+    let settledViewport = physical;
+    let correction: ScrollCorrection<ID> | null = null;
+    const destination = this.#tryAddPoints(
+      targetDelta === undefined ? pending?.target ?? physical : physical,
+      combined.value,
+    );
+    if (!destination.ok) return destination;
+    if (!sameScrollPoint(destination.value, physical)) {
+      const candidate = stateChanged ? this.#query(state, overscan, prepared[1], physical) : null;
+      if (candidate !== null && !candidate.ok) return candidate;
+      const sizeChanged = candidate !== null && hasDifferentContentSize(candidate.value, this.#plan);
+      if (sizeChanged || (pending !== null && !settleCorrection)) {
+        plan = candidate ?? this.#query(state, overscan, prepared[1], physical);
+        if (!plan.ok) return plan;
+        correction = { anchor: pending?.anchor ?? anchor, target: destination.value };
+      } else {
+        const scrolled = this.#queryAfterScroll(state, overscan, prepared[1], physical, destination.value);
+        if (!scrolled.ok) {
+          this.#correction = null;
+          return scrolled;
+        }
+        plan = { ok: true, value: scrolled.value[0] };
+        settledViewport = scrolled.value[1];
+      }
     } else {
       const viewport = this.#tryVirtual(() =>
         toVirtualViewport(prepared[2], prepared[1]));
@@ -678,6 +760,7 @@ class DOMVirtualizer<
         || !sameInsets(this.#viewportInsets, viewportInsets)
         || !sameRect(this.#plan.viewport, viewport.value);
       if (!shouldQuery) {
+        this.#correction = null;
         this.#dirty = 0;
         return { ok: true, value: this.#plan };
       }
@@ -693,15 +776,33 @@ class DOMVirtualizer<
     } else if (this.#scrollTarget === retainedTarget) {
       this.#scrollTarget = null;
     }
-    this.#commitFrame(
+    this.#correction = correction;
+    this.#publishFrame(
       state,
       stateChanged,
       overscan,
       viewportInsets,
       prepared[1],
       plan.value,
+      settledViewport,
     );
     return plan;
+  }
+
+  #publishFrame(
+    state: State,
+    stateChanged: boolean,
+    overscan: number | Partial<VirtualInsets> | undefined,
+    insets: VirtualInsets,
+    frame: VirtualSurfaceFrame,
+    plan: VirtualLayoutPlan<ID>,
+    physical: VirtualRect,
+  ): void {
+    try {
+      this.#commitFrame(state, stateChanged, overscan, insets, frame, plan, physical);
+    } finally {
+      if (this.#correction !== null) this.#schedule();
+    }
   }
 
   #queryAfterScroll(
@@ -742,6 +843,7 @@ class DOMVirtualizer<
     viewportInsets: VirtualInsets,
     surfaceFrame: VirtualSurfaceFrame,
     plan: VirtualLayoutPlan<ID>,
+    physical: VirtualRect,
   ): void {
     this.#state = state;
     this.#overscan = overscan;
@@ -750,6 +852,7 @@ class DOMVirtualizer<
     this.#surfaceLeftward = this.#leftwardScroll;
     this.#dirty = 0;
     this.#plan = plan;
+    this.#physicalViewport = physical;
     this.#indexPlacements(plan);
     if (stateChanged) this.#onStateChange?.(state);
     if (!this.#disconnected && this.#plan === plan) this.#onPlanChange?.(plan, this);
@@ -836,4 +939,26 @@ class DOMVirtualizer<
       throw new TypeError('disconnected');
     }
   }
+}
+
+function sameScrollPoint(left: VirtualPoint, right: VirtualPoint): boolean {
+  return left.x === right.x && left.y === right.y;
+}
+
+function hasDifferentContentSize<ID extends StableID>(left: VirtualLayoutPlan<ID>, right: VirtualLayoutPlan<ID>): boolean {
+  return left.contentSize.width !== right.contentSize.width || left.contentSize.height !== right.contentSize.height;
+}
+
+function suppressNativeAnchor(surface: HTMLElement): (() => void) | undefined {
+  const style = surface.style;
+  if (style?.setProperty === undefined || style.getPropertyValue === undefined) return undefined;
+  const property = 'overflow-anchor';
+  const previous = style.getPropertyValue(property);
+  const priority = style.getPropertyPriority?.(property) ?? '';
+  style.setProperty(property, 'none', 'important');
+  return (): void => {
+    if (style.getPropertyValue(property) !== 'none' || style.getPropertyPriority(property) !== 'important') return;
+    if (previous === '') style.removeProperty(property);
+    else style.setProperty(property, previous, priority);
+  };
 }

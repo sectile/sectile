@@ -101,13 +101,17 @@ export interface VirtualizerConnection<
     measurements: readonly Measurement[],
   ): DOMVirtualResult<VirtualLayoutMutation<State>>;
   mutate(mutation: Mutation): DOMVirtualResult<VirtualLayoutMutation<State>>;
-  /** Returns the accepted physical point. Measured targets retain alignment until
-   * independent scrolling, state replacement, target removal, or disconnection. */
+  /** Returns the accepted physical point. If pending measurements change the
+   * physical range, settlement follows the plan's surface-size commit.
+   * Measured targets retain alignment until independent scrolling, state
+   * replacement, target removal, or disconnection. */
   scrollTo(
     id: ID,
     alignment?: VirtualScrollAlignment,
   ): DOMVirtualResult<VirtualPoint>;
   refresh(): void;
+  /** Lets a renderer settle a deferred correction after it applies the plan's size. */
+  settleSurface(): void;
   flush(): DOMVirtualResult<VirtualLayoutPlan<ID>>;
   disconnect(): void;
 }
