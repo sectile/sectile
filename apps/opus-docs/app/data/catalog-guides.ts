@@ -195,6 +195,31 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       "#default": "파일 형식, 분류, 상태 등 사용자가 읽을 텍스트를 표시합니다.",
     },
   },
+  card: {
+    title: "카드에 본문 담기",
+    description: "카드 안에 표시할 콘텐츠를 기본 슬롯에 넣습니다.",
+    sections: [{ phase: "configuration" }, { section: "slots", phase: "composition" }],
+    examples: [
+      { id: "card-heading", title: "제목과 설명 표시하기", description: "title로 제목을 지정하고, description으로 제목 아래에 설명을 덧붙입니다." },
+      { id: "card-actions", section: "slots", title: "헤더에 액션 배치하기", description: "#actions에 버튼을 넣으면 헤더 끝에 표시됩니다. 코드 복사 버튼으로 본문의 프로젝트 코드를 복사합니다." },
+      { id: "card-footer", section: "slots", title: "본문 아래에 푸터 표시하기", description: "#footer에 업데이트 날짜를 넣으면 본문 아래에 표시됩니다." },
+    ],
+    exampleLinks: {
+      as: "card-heading", title: "card-heading", description: "card-heading", "heading-level": "card-heading",
+      "#actions": "card-actions", "#default": "basic-example", "#footer": "card-footer",
+    },
+    api: {
+      as: { default: "div", description: "문서 구조에 맞춰 카드의 바깥 HTML 요소를 지정합니다." },
+      title: "카드 헤더의 인라인 시작 쪽에 표시할 제목입니다.",
+      description: "제목 아래에 표시할 선택 설명입니다. 제목을 생략하면 설명만 표시합니다.",
+      "heading-level": { default: "3", description: "제목의 HTML 제목 레벨을 지정합니다." },
+      "#actions": "헤더의 인라인 끝 쪽에 동작이나 상태를 배치합니다. 공간이 좁으면 제목과 설명 아래로 줄을 바꿉니다.",
+      "#default": "카드 본문에 필요한 콘텐츠를 배치합니다.",
+      "#footer": "본문 아래에 보조 정보나 동작을 배치합니다.",
+      "카드 여백": guideTopic("상하 안쪽 여백은 `--ui-card-padding-block`, 좌우 안쪽 여백은 `--ui-card-padding-inline`, 표시된 영역 사이 간격은 `--ui-card-gap`으로 조절합니다. 기본값은 모두 `--ui-space-md`입니다."),
+      "카드 모서리": guideTopic("바깥 모서리는 `--ui-card-outer-radius`로 조절합니다. 기본값은 `--ui-panel-radius`입니다. 넣은 콘텐츠에는 테두리 두께와 방향별 안쪽 여백을 뺀 `--ui-card-inner-radius`를 `border-radius`에 사용할 수 있습니다."),
+    },
+  },
   "copy-to-clipboard": {
     sourceFile: "copy-to-clipboard",
     framed: true,

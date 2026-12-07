@@ -226,6 +226,7 @@ export { default as Spinner } from "./components/progress/UISpinner.vue";
 export { default as Button } from "./components/button/UIButton.vue";
 export { default as IntervalActionButton, type IntervalActionTrigger } from "./components/button/UIIntervalActionButton.vue";
 export { default as Badge } from "./components/UIBadge.vue";
+export { default as Card } from "./components/UICard.vue";
 export { default as Checkbox, type CheckboxValue } from "./components/selection/UICheckbox.vue";
 export { default as Dashboard } from "./components/dashboard/UIDashboard.vue";
 export { default as DashboardNavbar } from "./components/dashboard/UIDashboardNavbar.vue";

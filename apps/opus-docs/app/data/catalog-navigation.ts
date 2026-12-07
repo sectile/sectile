@@ -21,7 +21,7 @@ export const catalogNavigation = [
   { title: "탐색", slugs: ["anchor", "tabs", "navigation-menu", "pagination", "stepper", "tree-view", "scroll-spy"] },
   { title: "메뉴", slugs: ["menu-button", "menu", "context-menu", "menubar"] },
   { title: "오버레이", slugs: ["dialog", "alert-dialog", "confirm-provider", "drawer", "sheet", "popover", "tooltip"] },
-  { title: "레이아웃", slugs: ["dashboard", "workspace", "description-list", "ruler", "window-splitter", "scroll-area", "infinite-scroll", "disclosure", "accordion"] },
+  { title: "레이아웃", slugs: ["dashboard", "workspace", "card", "description-list", "ruler", "window-splitter", "scroll-area", "infinite-scroll", "disclosure", "accordion"] },
   { title: "순서 변경", slugs: ["reorder", "tree-reorder"] },
   { title: "콘텐츠와 미디어", slugs: ["overflow-text", "file-list", "image", "carousel", "lightbox", "fullscreen", "media-gesture", "feed"] },
   { title: "상태 표시", slugs: ["badge", "toast", "spinner", "progress", "meter", "meter-group", "timer", "status-bar"] },

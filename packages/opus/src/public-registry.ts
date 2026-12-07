@@ -28,6 +28,7 @@ export const publicComponents = {
   Button: { kind: "component", owner: "Button", style: "button", features: ["action"] },
   IntervalActionButton: { kind: "component", owner: "IntervalActionButton", style: "button", features: ["action"] },
   Calendar: { kind: "component", owner: "Calendar", style: "local", features: ["form"] },
+  Card: { kind: "component", owner: "Card", style: "local" },
   Carousel: { kind: "component", owner: "Carousel", style: "local", features: ["collection", "presence"] },
   CarouselIndicator: { kind: "part", owner: "Carousel", style: "local", features: ["collection"] },
   CarouselIndicatorGroup: { kind: "part", owner: "Carousel", style: "local", features: ["collection"] },

@@ -24,6 +24,7 @@ export const catalog: readonly CatalogEntry[] = [
   { slug: "media-gesture", title: "MediaGesture", description: "미디어에 적용할 드래그와 핀치 입력을 읽습니다.", visualStates: false },
   { slug: "fullscreen", title: "Fullscreen", description: "선택한 요소를 브라우저 전체 화면으로 전환합니다.", visualStates: false },
   { slug: "badge", title: "Badge", description: "짧은 분류명이나 상태를 색과 함께 표시합니다." },
+  { slug: "card", title: "Card", description: "본문과 선택적인 헤더, 푸터를 일정한 여백과 모서리를 가진 표면에 배치합니다.", visualStates: false },
   {
     slug: "lightbox",
     title: "Lightbox",
