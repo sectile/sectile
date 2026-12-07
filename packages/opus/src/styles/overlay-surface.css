@@ -78,6 +78,8 @@
 [data-ui-overlay-positioner][data-scope="tooltip"] {
   --ui-overlay-frame-padding: var(--ui-space-xs) var(--ui-space-sm);
   --ui-overlay-frame-radius: var(--ui-radius-sm);
+
+  overflow-wrap: anywhere;
 }
 
 [data-ui-overlay-positioner].ui-sheet-panel {
@@ -642,6 +644,11 @@
     opacity: 0;
     --ui-overlay-offset: var(--ui-overlay-exit-distance);
     pointer-events: none;
+  }
+
+  &:where([data-scope="tooltip"][data-state="closed"][data-ui-tooltip-replaced]) {
+    visibility: hidden;
+    transition: none;
   }
 
   @starting-style {

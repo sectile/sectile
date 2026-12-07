@@ -8,8 +8,8 @@ import { useOverlayOwnerStyle } from "./overlay-layer-style";
 
 export function withAnimatedOverlayPart<Part extends Component>(
   part: Part,
-  { frame = true, trackAnchor = true, compress = false, panel = false, unmountKey, isOpen }: {
-    frame?: boolean; trackAnchor?: boolean; compress?: boolean; panel?: boolean; unmountKey?: InjectionKey<() => boolean>;
+  { frame = true, animateSize = frame, trackAnchor = true, compress = false, panel = false, unmountKey, isOpen }: {
+    frame?: boolean; animateSize?: boolean; trackAnchor?: boolean; compress?: boolean; panel?: boolean; unmountKey?: InjectionKey<() => boolean>;
     isOpen?: (state: unknown, attrs: Record<string, unknown>) => boolean;
   } = {},
 ): Part {
@@ -30,7 +30,7 @@ export function withAnimatedOverlayPart<Part extends Component>(
         beforeUnmount(element) { if (positioner.value === element) positioner.value = undefined; },
       };
       useOverlayLayoutMotion(() => positioner.value, () => frame ? display.value : positioner.value, {
-        trackAnchor, animateSize: frame, compress,
+        trackAnchor, animateSize, compress,
       });
       return () => {
         const styled = frame ? mergeProps({ style: ownerStyle.value }, attrs) : attrs;

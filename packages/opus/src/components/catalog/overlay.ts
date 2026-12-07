@@ -13,7 +13,7 @@ import DialogContent from "./UIDialogContent.vue"
 import DrawerContent from "./UIDrawerContent.vue"
 import SheetContent from "./UISheetContent.vue"
 import { UIAlertDialog as AlertDialog, UIDialog as Dialog, UIDrawer as Drawer, UIPopover as Popover, UISheet as Sheet } from "./panel-composition"
-import { UITooltip as Tooltip } from "./tooltip"
+import { TooltipHoverTrigger, TooltipSurface, UITooltip as Tooltip } from "./tooltip"
 import { withOverlayAnchor, withOverlayTrigger } from "./overlay-trigger";
 import { withAnimatedOverlayPart } from "./overlay-motion-part";
 import { withOverlayLayerPart } from "./overlay-layer-style";
@@ -110,6 +110,6 @@ export {
 } from "@sectile/vue/toast";
 export { createTooltipGroup as createUITooltipGroup } from "@sectile/vue/tooltip";
 export const UITooltip: typeof Tooltip = /* @__PURE__ */ scopeOverlayComponent(Tooltip, publicComponents.Tooltip)
-export const UITooltipTrigger = /* @__PURE__ */ scopeOverlayComponent(popupButton(tooltip.TooltipTrigger), publicComponents.TooltipTrigger)
-export const UITooltipContent = /* @__PURE__ */ scopeOverlayComponent(popupPart(withAnimatedOverlayPart(tooltip.TooltipContent, { frame: true })), publicComponents.TooltipContent)
+export const UITooltipTrigger = /* @__PURE__ */ scopeOverlayComponent(popupButton(TooltipHoverTrigger), publicComponents.TooltipTrigger)
+export const UITooltipContent = /* @__PURE__ */ scopeOverlayComponent(popupPart(TooltipSurface), publicComponents.TooltipContent)
 export const UITooltipArrow = /* @__PURE__ */ scopeOverlayComponent(popupPart(tooltip.TooltipArrow), publicComponents.TooltipArrow)
