@@ -21,7 +21,7 @@ defineSlots<{
 <template>
   <component :is="as" class="ui-card">
     <div v-if="titleText || descriptionText || $slots.actions" class="ui-card__header">
-      <div v-if="titleText || descriptionText" class="ui-card__heading ui-control-text" data-ui-control-size="sm">
+      <div v-if="titleText || descriptionText" class="ui-card__heading">
         <component :is="`h${headingLevel}`" v-if="titleText" class="ui-card__title">{{ titleText }}</component>
         <p v-if="descriptionText" class="ui-card__description">{{ descriptionText }}</p>
       </div>
@@ -60,16 +60,18 @@ defineSlots<{
 }
 
 .ui-card__header {
-  align-items: flex-start;
+  align-items: center;
   gap: var(--ui-space-sm) var(--ui-space-md);
 }
 
 .ui-card__heading {
+  display: flex;
   flex: 1 1 min(100%, 8rem);
   flex-direction: column;
-  align-items: stretch;
-  justify-content: center;
   gap: var(--ui-space-2xs);
+  min-inline-size: 0;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
   word-break: keep-all;
 }
 
