@@ -117,7 +117,7 @@ export const chartCatalog: readonly ChartCatalogEntry[] = [
 
 export const chartGuideSlugs = ["line-chart", "bar-chart", ...chartCatalog.map(({ slug }) => slug)];
 
-export const chartTimeSection = { section: "over-time", heading: { title: "데이터 갱신", inlineLinks: false } } as const;
+export const chartTimeSection = { section: "over-time", heading: { title: "데이터 갱신" } } as const;
 export const chartMembershipSection = { section: "data-membership", heading: { title: "항목 추가와 제거" } } as const;
 
 const timelineExamples: Readonly<Record<string, readonly [string, string, readonly string[]]>> = {

@@ -39,9 +39,6 @@ if (chartGuides.length) {
   }, { immediate: true }));
 }
 const exampleSections = arrangeCatalogExamples(guide?.examples ?? [], guide?.sections);
-const exampleIndex = exampleSections.flatMap(({ id, title, indexDescription }) => indexDescription
-  ? [{ path: "#" + id, title, description: indexDescription }]
-  : []);
 const sourcePath = `../../components/catalog/${catalogExampleSourcePath(catalogPrimaryPreview(entry.slug), guide?.sourceFile)}`;
 const [{ default: Preview }, sourceModule] = await Promise.all([catalogExamplePreview(entry.slug)(), sources[sourcePath]!()]);
 const { default: source } = sourceModule;
@@ -71,11 +68,7 @@ for (const name of entry.parts ?? []) {
 <template>
   <div class="catalog-document">
     <PlaygroundExampleSection id="usage" title="기본 사용법">
-      <DocsGuideLinks v-if="chartGuides.length" :items="chartGuides" class="catalog-example-index" />
-      <nav v-if="guide?.exampleIndexTitle && exampleIndex.length" class="catalog-example-index" aria-labelledby="example-index">
-        <PlaygroundExampleHeading id="example-index" :title="guide.exampleIndexTitle" />
-        <DocsGuideLinks :items="exampleIndex" />
-      </nav>
+      <DocsGuideLinks v-if="chartGuides.length" :items="chartGuides" />
       <PlaygroundCatalogExample
         :example="{
           id: 'basic-example',
@@ -105,9 +98,4 @@ for (const name of entry.parts ?? []) {
   container: catalog-document / inline-size;
   min-inline-size: 0;
 }
-
-.catalog-example-index {
-  margin-block-end: calc(var(--ui-space-lg) * 2);
-}
-
 </style>

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-defineProps<{ id: string; title: string; description?: string; omitFromOutline?: boolean }>();
+defineProps<{ id: string; title: string; description?: string }>();
 </script>
 
 <template>
-  <h3 :id="id" :data-playground-heading="omitFromOutline ? 'example' : ''" tabindex="-1">{{ title }}</h3>
+  <h3 :id="id" data-playground-heading tabindex="-1">{{ title }}</h3>
   <p v-if="description"><DocsInlineText :text="description" /></p>
 </template>
 

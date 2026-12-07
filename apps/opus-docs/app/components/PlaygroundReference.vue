@@ -96,7 +96,7 @@ function loadDeclarations() {
           </dl>
         </section>
       </div>
-      <p v-if="section.id === 'api' && publicNames.has(primaryApi)" id="declared-api" class="playground-reference__full-api">
+      <p v-if="section.id === 'api' && publicNames.has(primaryApi)" id="declared-api">
         <UIAnchor :to="publicApiPath(publicApiSlug(primaryApi))">{{ primaryApi }} 전체 API</UIAnchor>
       </p>
     </PlaygroundExampleSection>
@@ -107,12 +107,6 @@ function loadDeclarations() {
 .playground-reference {
   container: playground-reference / inline-size;
   min-inline-size: 0;
-}
-
-.playground-reference__full-api { margin-block: var(--ui-space-lg) 0; }
-
-.playground-reference__block + .playground-reference__block {
-  margin-block-start: 2.5rem;
 }
 
 .playground-reference__group {

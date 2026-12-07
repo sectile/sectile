@@ -11,11 +11,20 @@ defineProps<{ id: string; title: string }>();
 
 <style scoped>
 .playground-example-section {
+  --playground-example-trailing-space: 0px;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: clamp(2rem, 4vw, 3rem);
   margin-block-end: clamp(3rem, 6vw, 5rem);
 }
 
+.playground-example-section > :deep(:is(p, .docs-guide-links)) {
+  margin-block: 0;
+}
+
 .playground-example-section__heading {
-  margin: 0 0 calc(var(--ui-space-md) * 2);
+  margin: 0;
   font-size: var(--playground-section-title-size);
   font-weight: var(--playground-section-title-weight);
   letter-spacing: var(--playground-section-title-tracking);

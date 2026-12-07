@@ -184,7 +184,6 @@ const variant = ref<string | null>("soft");
 
 <style scoped>
 .interval-guide-copy {
-  margin: 0 0 var(--ui-space-lg);
   color: var(--ui-color-text-muted);
   word-break: keep-all;
 }

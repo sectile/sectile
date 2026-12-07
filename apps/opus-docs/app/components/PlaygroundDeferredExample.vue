@@ -10,7 +10,6 @@ const props = defineProps<{
   load: () => Promise<Component>;
   framed?: boolean;
   restore?: ExampleRestore;
-  omitFromOutline?: boolean;
 }>();
 
 const route = useRoute();
@@ -38,7 +37,7 @@ provide(playgroundExampleHeadingKey, props.example.id);
 <template>
   <UIInView class="playground-deferred-example" :disabled="!defer" root-margin="360px 0px" once fallback
     @enter="activate" @focusin="activate">
-    <PlaygroundExampleHeading :id="example.id" :title="example.title" :description="example.description" :omit-from-outline />
+    <PlaygroundExampleHeading :id="example.id" :title="example.title" :description="example.description" />
     <Content :example :load :framed :restore />
   </UIInView>
 </template>

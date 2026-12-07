@@ -235,7 +235,7 @@ function checkDocumentShell(path: string, html: string) {
     failures.push(`${path} has no initial sidebar toggle with a navigation target`);
   }
 
-  const headings = [...html.matchAll(/<h[1-6]\b(?=[^>]*\bdata-playground-heading\b)(?![^>]*\bdata-playground-heading="example")[^>]*\sid="([^"]+)"/g)]
+  const headings = [...html.matchAll(/<h[1-6]\b(?=[^>]*\bdata-playground-heading\b)[^>]*\sid="([^"]+)"/g)]
     .map(([, id]) => id);
   if (!headings.length) return;
   const outline = /<nav\b([^>]*\saria-label="이 페이지"[^>]*)>([\s\S]*?)<\/nav>/.exec(html);
@@ -243,6 +243,19 @@ function checkDocumentShell(path: string, html: string) {
   if (!outline || outline[1]?.includes("data-playground-outline-empty") || links.length !== headings.length
     || headings.some((id, index) => links[index] !== id)) {
     failures.push(`${path} has no initial outline matching its document headings`);
+  }
+
+  const headingIDs = new Set(headings);
+  const page = new URL(path, origin);
+  const article = /<article\b[^>]*\bclass="playground-document__content"[^>]*>([\s\S]*)<\/article>/.exec(html)?.[1] ?? "";
+  for (const [, content = ""] of article.matchAll(/<nav\b[^>]*>([\s\S]*?)<\/nav>/g)) {
+    for (const [, href = ""] of content.matchAll(/<a\b[^>]*\shref="([^"]*#[^"]+)"/g)) {
+      const target = new URL(href, page);
+      const id = decodeURIComponent(target.hash.slice(1));
+      if (target.origin === page.origin && target.pathname === page.pathname && headingIDs.has(id)) {
+        failures.push(`${path} repeats #${id} in an in-body navigation list`);
+      }
+    }
   }
 }
 
@@ -370,15 +383,7 @@ async function check(slug: string) {
     const [firstToggle, ...otherExampleToggles] = html.matchAll(/<button\s[^>]*\bplayground-example__toggle\b[^>]*>/g);
     const renderedExampleControls = new Set(otherExampleToggles.map(([tag]) => /\saria-controls="([^"]+)"/.exec(tag)?.[1]));
     if (guide) {
-      const expected = [{ id: "usage", level: 2 }];
-      if (guide.exampleIndexTitle) {
-        expected.push({ id: "example-index", level: 3 });
-        const index = /<nav\b[^>]*\saria-labelledby="example-index"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? "";
-        const targets = [...index.matchAll(/<a\b[^>]*\shref="[^"]*#([^"]+)"/g)].map(([, id]) => id);
-        const expectedTargets = exampleSections.filter(section => section.indexDescription).map(section => section.id);
-        if (targets.join(" ") !== expectedTargets.join(" ")) failures.push(`${path} example index links differ from its sections`);
-      }
-      expected.push({ id: "basic-example", level: 3 });
+      const expected = [{ id: "usage", level: 2 }, { id: "basic-example", level: 3 }];
       if (entry && entry.visualStates !== false) expected.push({ id: "visual-states", level: 3 });
       for (const section of exampleSections) {
         expected.push({ id: section.id, level: 2 });

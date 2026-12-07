@@ -25,7 +25,7 @@ export interface CatalogExample {
 export interface CatalogExampleSection {
   section?: string;
   phase?: "configuration" | "examples" | "composition";
-  heading?: { title: string; indexDescription?: string; inlineLinks?: boolean };
+  heading?: { title: string };
 }
 
 interface CatalogGuide {
@@ -35,7 +35,6 @@ interface CatalogGuide {
   framed?: boolean;
   api?: ApiNotes;
   sections?: readonly CatalogExampleSection[];
-  exampleIndexTitle?: string;
   examples?: readonly CatalogExample[];
   restore?: ExampleRestore;
   sourceFile?: string;
@@ -2388,11 +2387,10 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     sourceFile: "virtual-list",
     title: "화면에 보이는 범위만 렌더링",
     description: "전체 항목을 전달하면 스크롤 위치에 필요한 행만 렌더링합니다.",
-    exampleIndexTitle: "배치 방식 고르기",
     sections: [
-      { section: "virtual-list-examples", heading: { title: "한 방향으로 이어지는 목록", indexDescription: "VirtualList는 한 줄로 이어지는 항목을 배치합니다. 가로나 세로로 스크롤할 수 있습니다." } },
-      { section: "virtual-grid-examples", heading: { title: "행과 열을 맞춘 그리드", indexDescription: "VirtualGrid는 같은 행에 있는 카드의 시작 위치를 맞춥니다." } },
-      { section: "virtual-masonry-examples", heading: { title: "높이가 다른 카드를 배치하는 열", indexDescription: "VirtualMasonry는 카드의 실제 높이에 따라 열마다 배치를 이어갑니다." } },
+      { section: "virtual-list-examples", heading: { title: "한 방향으로 이어지는 목록" } },
+      { section: "virtual-grid-examples", heading: { title: "행과 열을 맞춘 그리드" } },
+      { section: "virtual-masonry-examples", heading: { title: "높이가 다른 카드를 배치하는 열" } },
     ],
     examples: [
       { id: "virtual-list-horizontal", section: "virtual-list-examples", title: "가로 목록 스크롤", description: "가로로 스크롤하며 현재 범위에 있는 항목을 표시합니다." },

@@ -8,7 +8,7 @@ const props = defineProps<{ content: HTMLElement | null }>();
 const route = useRoute();
 const initial = usePlaygroundOutline();
 if (import.meta.server) initial.value = { path: route.path, headings: [] };
-const headingSelector = '[data-playground-heading][id]:not([data-playground-heading="example"])';
+const headingSelector = "[data-playground-heading][id]";
 const headings = shallowRef<(PlaygroundOutlineHeading & { element: HTMLElement })[]>();
 const renderedHeadings = computed(() => headings.value ?? (initial.value?.path === route.path ? initial.value.headings : []));
 const scroller = useTemplateRef<HTMLDivElement>("scroller");

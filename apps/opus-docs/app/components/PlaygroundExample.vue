@@ -124,7 +124,7 @@ onMounted(() => watch(() => route.query.code, id => {
 .playground-example {
   container: playground-example / inline-size;
   min-inline-size: 0;
-  margin-block-end: 3rem;
+  margin-block-end: var(--playground-example-trailing-space, 3rem);
 }
 
 .playground-example__frame {
