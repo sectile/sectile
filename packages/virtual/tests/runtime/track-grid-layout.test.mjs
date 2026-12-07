@@ -18,6 +18,29 @@ import {
 
 const exact = (value) => ({ kind: 'exact', value });
 
+test('sparse grid prefetch bounds candidate work in the next row beyond the visible columns', () => {
+  const columns = createExtentIndex(Array.from({ length: 4096 }, () => exact(20)));
+  const state = createTrackGridLayout(createExtentIndex([exact(20), exact(20)]), columns, [
+    { id: -1, row: 0, column: 0 },
+    ...Array.from({ length: columns.size }, (_, column) => ({ id: column, row: 1, column })),
+  ]);
+  const viewport = { x: 0, y: 0, width: 20, height: 20 };
+  const prefetch = { overscan: { bottom: 20 }, maxItems: 8 };
+  assert.deepEqual(queryTrackGridLayout(state, { viewport, prefetch }), queryTrackGridLayout(state, { viewport }));
+  const nextViewport = { ...viewport, y: 20 };
+  assert.deepEqual(queryTrackGridLayout(state, { viewport: nextViewport }).placements.map(({ id }) => id), [0]);
+});
+
+test('dense grid prefetch checks the placement budget at fractional track boundaries', () => {
+  const rowExtents = [0.5, 0.2, 0.2, 0, 0.3, 0.1, 0.4, 0.4, 0.1, 0.4, 0.1, 0.2, 0.3, 0.1, 0.4, 0, 0.4, 0.3, 0.2, 0.3];
+  const state = createDenseTrackGridLayout(createExtentIndex(rowExtents.map(exact)),
+    createExtentIndex([0.3, 0.45, 0.15].map(exact)), Array.from({ length: rowExtents.length * 3 }, (_, id) => id),
+    { rowGap: 0.1, columnGap: 0.1 });
+  const viewport = { x: 0, y: 5.1, width: 0.8, height: 0.8 };
+  const prefetch = { overscan: { top: 0.5, left: 0.4, bottom: 0.2, right: 0.2 }, maxItems: 4 };
+  assert.deepEqual(queryTrackGridLayout(state, { viewport, prefetch }), queryTrackGridLayout(state, { viewport }));
+});
+
 function intersects(left, right) {
   return left.x < right.x + right.width && right.x < left.x + left.width
     && left.y < right.y + right.height && right.y < left.y + left.height;

@@ -2378,12 +2378,14 @@
           "zero getBoundingClientRect calls on ordinary element or document scroll",
           "document ordinary scroll performs zero physical scroll-range reads",
           "one physical viewport read and one owning query per accepted scheduled frame",
+          "ordinary scroll computes a trailing reservation from two scalar deltas, requests at most 128 additional placements, and drops speculative work on a jump",
+          "uncovered element jumps activate one temporary paint property on their scrollport; only a gutter pointer-down reads element bounds and scroll range",
           "one placement-index insertion per emitted placement",
           "event bursts schedule at most one frame per connection"
         ],
-        "resourceRationale": "Ordinary scroll reuses the connection frame and replaces only the current emitted placement index. Element mode retains one scroll listener; document mode retains one scroll listener plus one constant viewport-resize listener outside the scroll loop.",
+        "resourceRationale": "Ordinary scroll reuses the connection frame and replaces only the current emitted placement index. Each element scrollport shares one gutter listener and at most one paint timer. Drag release listeners exist only during capture and all paint resources are released with the last owner. Document mode retains its scroll and viewport-resize listeners.",
         "proof": "Construction resolves stable host operations once. The stable scroll listener marks only the viewport dirty, one coalesced frame reads scalar offsets/extents, projects through the cached surface frame, delegates one query, and indexes each returned placement once. Document mode neither rereads the surface rectangle nor reads document scroll range on this path.",
-        "adversarialWitness": "At 1, 8, and 32 same-document connections, a burst of page-scroll events schedules at most one frame per connection; each accepted frame performs no surface geometry/range read and one query, then disconnect releases every listener and pending frame.",
+        "adversarialWitness": "At 1, 8, and 32 same-document connections, a burst of page-scroll events schedules at most one frame per connection and does no geometry/range read. A 50,000-row scroll test checks one query per moving frame, reserve on both directions, destination-only output for a disjoint jump, and no query for the already acknowledged offset. Disconnect releases listeners and pending frames.",
         "evidence": [
           "packages/dom/tests/virtual.test.mjs"
         ],

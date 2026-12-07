@@ -1960,6 +1960,10 @@
           "role": "partitioned",
           "kind": "owner"
         },
+        "src/layout/grid/region-index.ts": {
+          "role": "grid",
+          "kind": "owner"
+        },
         "src/layout/grid/region-overlap.ts": {
           "role": "grid",
           "kind": "owner"
@@ -1981,6 +1985,10 @@
           "kind": "owner"
         },
         "src/layout/plan.ts": {
+          "role": "contracts",
+          "kind": "owner"
+        },
+        "src/layout/prefetch.ts": {
           "role": "contracts",
           "kind": "owner"
         },

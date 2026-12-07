@@ -7,7 +7,7 @@ import { tryApplySequencePatch, tryCreateSequence, type Sequence, type SequenceP
 import { unwrap } from '@sectile/core/result';
 import { invalidateExactExtents, tryCreateExtentIndex, type Extent, type ExtentIndex, type ExtentUpdate } from '../indexes/extent.js';
 import { fail, noOp, ok } from '../foundation.js';
-import { isFiniteTrackContentExtent, trackContentExtent, trackRange, trackSpan } from './track.js';
+import { extentValue, isFiniteTrackContentExtent, trackContentExtent, trackRange, trackSpan } from './track.js';
 import {
   alignedScrollOffset, anchorForPlan, normalizeQuery, pointDelta, rectanglesIntersect, ZERO_POINT,
   type VirtualAnchor, type VirtualLayoutMutation, type VirtualLayoutPlan, type VirtualLayoutStrategy,
@@ -57,9 +57,18 @@ export interface LinearLayoutWindow {
   readonly visibleEnd: number;
 }
 
+interface LinearWindowBase {
+  start: number;
+  end: number;
+  bounds: VirtualRect;
+  maxExtra?: number;
+}
+
 export const linearLayoutStrategy: VirtualLayoutStrategy<LinearLayoutState, StableID, LinearMeasurement, LinearPatch> = Object.freeze({
   kind: 'linear',
+  supportsPrefetch: true,
   tryQuery: (state: LinearLayoutState, input: VirtualQueryInput) => tryQueryLinearLayout(state, input),
+  tryAnchor: (state: LinearLayoutState, viewport: VirtualRect) => tryLinearAnchor(state, viewport),
   tryMeasure: (state: LinearLayoutState, batch: VirtualMeasurementBatch<LinearMeasurement>) => tryApplyLinearMeasurements(state, batch),
   tryMutate: (state: LinearLayoutState, input: { readonly mutation: LinearPatch; readonly anchor?: VirtualAnchor | null }) => tryApplyLinearPatch(state, input.mutation, input.anchor),
   tryScrollTarget: (state: LinearLayoutState, id: StableID, viewport: VirtualRect, alignment?: VirtualScrollAlignment) => tryLinearScrollTarget(state, id, viewport, alignment),
@@ -169,25 +178,33 @@ export function queryLinearLayout<ID extends StableID>(state: LinearLayoutState<
 }
 
 export function tryQueryLinearLayout<ID extends StableID>(state: LinearLayoutState<ID>, input: VirtualQueryInput): VirtualResult<VirtualLayoutPlan<ID>> {
-  const window = tryQueryLinearWindow(state, input);
+  const base: LinearWindowBase | undefined = input.prefetch === undefined && input.measurementRepair === undefined
+    ? undefined : { start: 0, end: 0, bounds: input.viewport };
+  const window = resolveLinearWindow(state, input, base);
   if (!window.ok) return window;
   const { viewport, renderBounds } = window.value;
   const placements: VirtualPlacement<ID>[] = [];
   const extents = state.extents.slice(window.value.renderStart, window.value.renderEnd);
   if (extents === null) return fail('construction', 'virtual-layout-domain-mismatch', 'Linear render range must belong to the extent domain.');
   let logicalStart = (state.extents.offsetAt(window.value.renderStart) ?? 0) + state.gap * window.value.renderStart;
+  let extra = 0;
   for (let local = 0; local < extents.length; local += 1) {
     const index = window.value.renderStart + local;
+    if (local > 0 && index === base?.start) {
+      logicalStart = (state.extents.offsetAt(index) ?? 0) + state.gap * index;
+    }
     const id = state.domain.at(index);
     const extent = extents[local]!;
-    const value = extent.kind === 'unknown' ? extent.fallback : extent.value;
-    const visualStart = state.flow === 'forward' ? logicalStart : mainContentExtent(state) - logicalStart - value;
-    const rect = state.axis === 'vertical'
-      ? Object.freeze({ x: state.crossOffset, y: visualStart, width: state.crossExtent, height: value })
-      : Object.freeze({ x: visualStart, y: state.crossOffset, width: value, height: state.crossExtent });
+    const value = extentValue(extent);
+    const rect = linearPlacementRect(state, logicalStart, value);
     logicalStart += value + state.gap;
     if (id === null || !rectanglesIntersect(rect, renderBounds)) continue;
-    placements.push(Object.freeze({ id, index, rect, visible: rectanglesIntersect(rect, viewport) }));
+    const inBase = base === undefined || (index >= base.start && index < base.end && rectanglesIntersect(rect, base.bounds));
+    if (!inBase && base?.maxExtra !== undefined && ++extra > base.maxExtra) {
+      return tryQueryLinearLayout(state, { viewport, ...(input.overscan === undefined ? {} : { overscan: input.overscan }),
+        ...(input.measurementRepair === undefined ? {} : { measurementRepair: input.measurementRepair }) });
+    }
+    placements.push(Object.freeze({ id, index, rect: Object.freeze(rect), visible: inBase && rectanglesIntersect(rect, viewport) }));
   }
   const frozen = Object.freeze(placements);
   return ok(Object.freeze({ generation: state.generation, contentSize: window.value.contentSize, viewport, renderBounds, placements: frozen, anchor: anchorForPlan(viewport, frozen) }));
@@ -198,24 +215,104 @@ export function queryLinearWindow<ID extends StableID>(state: LinearLayoutState<
 }
 
 export function tryQueryLinearWindow<ID extends StableID>(state: LinearLayoutState<ID>, input: VirtualQueryInput): VirtualResult<LinearLayoutWindow> {
+  return resolveLinearWindow(state, input);
+}
+
+function resolveLinearWindow<ID extends StableID>(
+  state: LinearLayoutState<ID>, input: VirtualQueryInput, ordinary?: LinearWindowBase,
+): VirtualResult<LinearLayoutWindow> {
   const normalized = normalizeQuery(input);
   if (!normalized.ok) return normalized;
   const range = (bounds: VirtualRect): { readonly start: number; readonly end: number } => {
     const start = mainStart(state.axis, bounds);
     return trackRange(state.extents, state.gap, state.flow, start, start + mainExtent(state.axis, bounds));
   };
-  const render = range(normalized.value.renderBounds);
+  let renderBounds = normalized.value.renderBounds;
+  let render = range(renderBounds);
+  const prefetch = normalized.value.prefetch;
+  const baseBounds = prefetch?.baseBounds ?? renderBounds;
+  const base = prefetch === undefined ? render : range(baseBounds);
+  if (ordinary !== undefined) {
+    ordinary.start = base.start;
+    ordinary.end = base.end;
+    ordinary.bounds = baseBounds;
+    if (prefetch !== undefined) ordinary.maxExtra = prefetch.maxItems;
+  }
+  if (prefetch !== undefined) {
+    const crossAxis = state.axis === 'vertical' ? 'horizontal' : 'vertical';
+    const crossStart = mainStart(crossAxis, prefetch.baseBounds);
+    const sharesCrossAxis = crossStart < state.crossOffset + state.crossExtent
+      && state.crossOffset < crossStart + mainExtent(crossAxis, prefetch.baseBounds);
+    const baseCount = sharesCrossAxis ? base.end - base.start : 0;
+    if (render.end - render.start - baseCount > prefetch.maxItems) {
+      render = base;
+      renderBounds = prefetch.baseBounds;
+    }
+  }
   const visible = range(normalized.value.viewport);
+  const measuredExtent = (state.axis === 'vertical' ? input.measurementRepair?.y : input.measurementRepair?.x)?.measured;
+  const viewportExtent = mainExtent(state.axis, normalized.value.viewport);
+  if (measuredExtent !== undefined && Number.isFinite(measuredExtent) && measuredExtent > 0
+    && viewportExtent > 0 && visible.start < visible.end) {
+    const count = Math.min(64, Math.ceil(2 * viewportExtent / measuredExtent) + 2);
+    const start = state.flow === 'forward' ? visible.start : Math.max(0, visible.end - count);
+    const end = state.flow === 'forward' ? Math.min(state.extents.size, visible.start + count) : visible.end;
+    if (start < render.start || end > render.end) {
+      const span = trackSpan(state.extents, state.gap, state.flow, start, end - start);
+      if (span !== null) {
+        const first = Math.min(mainStart(state.axis, renderBounds), span.start);
+        const last = Math.max(mainStart(state.axis, renderBounds) + mainExtent(state.axis, renderBounds), span.start + span.extent);
+        renderBounds = Object.freeze(state.axis === 'vertical'
+          ? { ...renderBounds, y: first, height: last - first }
+          : { ...renderBounds, x: first, width: last - first });
+        render = { start: Math.min(start, render.start), end: Math.max(end, render.end) };
+        if (ordinary?.maxExtra !== undefined) ordinary.maxExtra += count;
+      }
+    }
+  }
   return ok(Object.freeze({
     generation: state.generation,
     contentSize: sizeOf(state),
     viewport: normalized.value.viewport,
-    renderBounds: normalized.value.renderBounds,
+    renderBounds,
     renderStart: render.start,
     renderEnd: render.end,
     visibleStart: visible.start,
     visibleEnd: visible.end,
   }));
+}
+
+function tryLinearAnchor<ID extends StableID>(
+  state: LinearLayoutState<ID>, viewport: VirtualRect,
+): VirtualResult<VirtualAnchor<ID> | null> {
+  const window = tryQueryLinearWindow(state, { viewport });
+  if (!window.ok) return window;
+  const { renderBounds, renderStart: start, renderEnd: end } = window.value;
+  if (start >= end) return ok(null);
+  let logicalStart = (state.extents.offsetAt(start) ?? 0) + state.gap * start;
+  const forward = state.flow === 'forward';
+  const first = extentValue(state.extents.extentAt(start)!);
+  const firstRect = linearPlacementRect(state, logicalStart, first);
+  let index = rectanglesIntersect(firstRect, viewport) && rectanglesIntersect(firstRect, renderBounds) ? start : -1;
+  let anchor = index === -1 ? null : firstRect;
+  if (anchor === null || !forward) {
+    logicalStart += first + state.gap;
+    const extents = state.extents.slice(start + 1, end)!;
+    for (let local = 0; local < extents.length; local++) {
+      const value = extentValue(extents[local]!);
+      const rect = linearPlacementRect(state, logicalStart, value);
+      logicalStart += value + state.gap;
+      if (!rectanglesIntersect(rect, viewport) || !rectanglesIntersect(rect, renderBounds)
+        || (anchor !== null && mainStart(state.axis, anchor) <= mainStart(state.axis, rect))) continue;
+      anchor = rect;
+      index = start + 1 + local;
+      if (forward) break;
+    }
+  }
+  if (anchor === null) return ok(null);
+  const id = state.domain.at(index);
+  return ok(id === null ? null : Object.freeze({ id,
+    viewportOffset: Object.freeze({ x: anchor.x - viewport.x, y: anchor.y - viewport.y }) }));
 }
 
 export function applyLinearMeasurements<ID extends StableID>(state: LinearLayoutState<ID>, batch: VirtualMeasurementBatch<LinearMeasurement, ID>): VirtualLayoutMutation<LinearLayoutState<ID>> {
@@ -233,7 +330,24 @@ export function tryApplyLinearMeasurements<ID extends StableID>(state: LinearLay
   if (!generation.ok) return generation;
   const before = anchorRect(state, anchor);
   const next = freezeState({ ...state, extents: updated.value, generation: generation.value });
-  return ok(Object.freeze({ state: next, scrollDelta: anchorDelta(before, anchorRect(next, anchor)) }));
+  const after = anchorRect(next, anchor);
+  let measuredExtent: number | undefined;
+  let previous = 0;
+  if (before !== null && after !== null) {
+    previous = mainExtent(state.axis, before);
+    const current = mainExtent(state.axis, after);
+    const shrink = state.extents.totalExtent - next.extents.totalExtent;
+    // Prefer the actual anchor size. A large shrink in neighbouring rows can
+    // also leave the window short even when the anchor's own size is unchanged.
+    if (current > 0 && previous >= 2 * current) measuredExtent = current;
+    else if (previous > 0 && shrink >= previous / 2) {
+      measuredExtent = Math.max(1, previous - shrink / batch.measurements.length);
+    }
+  }
+  const measurementRepair = measuredExtent === undefined ? undefined
+    : Object.freeze({ [state.axis === 'vertical' ? 'y' : 'x']: Object.freeze({ previous, measured: measuredExtent }) });
+  return ok(Object.freeze({ state: next, scrollDelta: anchorDelta(before, after),
+    ...(measurementRepair === undefined ? {} : { measurementRepair }) }));
 }
 
 export function applyLinearPatch<ID extends StableID>(state: LinearLayoutState<ID>, input: LinearPatch<ID>, anchor: VirtualAnchor<ID> | null = null): VirtualLayoutMutation<LinearLayoutState<ID>> {
@@ -306,6 +420,13 @@ export function collectionWindowEventForLinearPlan<ID extends StableID>(
   if (direction === null || !canRequestCollectionWindow(collection, direction)) return ok(null);
   const anchor = direction === 'before' ? loadedDomain.at(0) : loadedDomain.at(loadedDomain.size - 1);
   return ok({ type: 'request-window', direction, anchor });
+}
+
+function linearPlacementRect<ID extends StableID>(state: LinearLayoutState<ID>, logicalStart: number, value: number): VirtualRect {
+  const start = state.flow === 'forward' ? logicalStart : mainContentExtent(state) - logicalStart - value;
+  return state.axis === 'vertical'
+    ? { x: state.crossOffset, y: start, width: state.crossExtent, height: value }
+    : { x: start, y: state.crossOffset, width: value, height: state.crossExtent };
 }
 
 function rectAt<ID extends StableID>(state: LinearLayoutState<ID>, index: number): VirtualRect | null {

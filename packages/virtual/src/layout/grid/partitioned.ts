@@ -19,12 +19,16 @@ import {
   type VirtualLayoutStrategy,
   type VirtualIndexedView,
   type VirtualMeasurementBatch,
+  type VirtualMeasurementShrink,
   type VirtualPlacement,
   type VirtualPoint,
   type VirtualQueryInput,
   type VirtualRect,
   type VirtualScrollAlignment,
 } from '../plan.js';
+import { largestMeasurementShrink, measurementPrefetch, prepareVirtualPrefetch } from '../prefetch.js';
+import { extentValue, trackRange } from '../track.js';
+import { trackGridPrefetchFits } from './region-index.js';
 import {
   trackGridRegionRect,
   tryApplyGridMeasurements,
@@ -174,6 +178,7 @@ export const partitionedTrackGridLayoutStrategy: VirtualLayoutStrategy<
   PartitionedTrackGridMutation
 > = Object.freeze({
   kind: 'partitioned-track-grid',
+  supportsPrefetch: true,
   tryQuery: (state: PartitionedTrackGridLayoutState, input: VirtualQueryInput) => tryQueryPartitionedTrackGridLayout(state, input),
   tryMeasure: (state: PartitionedTrackGridLayoutState, batch: VirtualMeasurementBatch<PartitionedTrackGridMeasurement>) => tryApplyPartitionedTrackGridMeasurements(state, batch),
   tryMutate: (state: PartitionedTrackGridLayoutState, input: { readonly mutation: PartitionedTrackGridMutation; readonly anchor?: VirtualAnchor | null }) => tryApplyPartitionedTrackGridMutation(state, input.mutation, input.anchor),
@@ -296,8 +301,37 @@ export function tryQueryPartitionedTrackGridLayout<
   if (!normalized.ok) return normalized;
   const data = getInternals(state);
   if (!data.ok) return data;
-  const rowSegments = querySegments(data.value.rowRanges, normalized.value.renderBounds.y, normalized.value.renderBounds.height);
-  const columnSegments = querySegments(data.value.columnRanges, normalized.value.renderBounds.x, normalized.value.renderBounds.width);
+  const { grid, rowRanges, columnRanges } = data.value;
+  const { viewport, renderBounds, prefetch: budget } = normalized.value;
+  if (input.measurementRepair !== undefined) {
+    const { overscan } = normalized.value;
+    const rows = centerTracks(grid.rows, state.rowGap, rowRanges.center, renderBounds.y, renderBounds.height);
+    const columns = centerTracks(grid.columns, state.columnGap, columnRanges.center, renderBounds.x, renderBounds.width);
+    const repair = measurementPrefetch(input.measurementRepair, viewport, overscan,
+      rows.end - rows.start + grid.rows.size - (rowRanges.center.endIndex - rowRanges.center.startIndex),
+      columns.end - columns.start + grid.columns.size - (columnRanges.center.endIndex - columnRanges.center.startIndex));
+    if (repair !== undefined) return tryQueryPartitionedTrackGridLayout(state, { viewport, overscan, prefetch: repair });
+  }
+  if (budget !== undefined) {
+    const base = budget.baseBounds;
+    const baseRows = centerTracks(grid.rows, state.rowGap, rowRanges.center, base.y, base.height);
+    const rows = centerTracks(grid.rows, state.rowGap, rowRanges.center, renderBounds.y, renderBounds.height);
+    const baseColumns = centerTracks(grid.columns, state.columnGap, columnRanges.center, base.x, base.width);
+    const columns = centerTracks(grid.columns, state.columnGap, columnRanges.center, renderBounds.x, renderBounds.width);
+    const pinnedColumns = grid.columns.size - (columnRanges.center.endIndex - columnRanges.center.startIndex);
+    const pinnedRows = grid.rows.size - (rowRanges.center.endIndex - rowRanges.center.startIndex);
+    const baseColumnCount = baseColumns.end - baseColumns.start + pinnedColumns;
+    const columnCount = columns.end - columns.start + pinnedColumns;
+    // Entering the first column segment starts a whole row-index query, even
+    // when the ordinary viewport would fetch no candidates along that axis.
+    if ((baseColumnCount === 0 && columnCount > 0)
+      || !trackGridPrefetchFits(grid, baseRows, rows, baseColumnCount, columnCount, budget.maxItems, pinnedRows)) {
+      return tryQueryPartitionedTrackGridLayout(state, { viewport, overscan: normalized.value.overscan });
+    }
+  }
+  const prefetch = prepareVirtualPrefetch(normalized.value);
+  const rowSegments = querySegments(rowRanges, renderBounds.y, renderBounds.height);
+  const columnSegments = querySegments(columnRanges, renderBounds.x, renderBounds.width);
   const candidates = new Map<ID, VirtualPlacement<ID>>();
   for (const row of rowSegments) {
     for (const column of columnSegments) {
@@ -326,6 +360,7 @@ export function tryQueryPartitionedTrackGridLayout<
       normalized.value.viewport,
     );
     if (!rectanglesIntersect(rect, normalized.value.renderBounds)) continue;
+    if (prefetch?.(rect) === false) return tryQueryPartitionedTrackGridLayout(state, { viewport: normalized.value.viewport, overscan: normalized.value.overscan });
     const zIndex = (rowPartition === 'center' ? 0 : 1) + (columnPartition === 'center' ? 0 : 1);
     placements.push(Object.freeze({
       id: placement.id,
@@ -381,6 +416,8 @@ export function tryApplyPartitionedTrackGridMeasurements<
   const rowChanges: (readonly [number, PartitionedTrack<RowID>])[] = [];
   const columnChanges: (readonly [number, PartitionedTrack<ColumnID>])[] = [];
   const gridMeasurements: { readonly axis: 'row' | 'column'; readonly index: number; readonly extent: Extent }[] = [];
+  let x: VirtualMeasurementShrink | undefined;
+  let y: VirtualMeasurementShrink | undefined;
   for (const measurement of batch.measurements) {
     const axis = measurement.axis;
     if (axis !== 'row' && axis !== 'column') return measurementFailure('Measurements require a row or column axis.', measurement);
@@ -400,6 +437,10 @@ export function tryApplyPartitionedTrackGridMeasurements<
     const source = axis === 'row' ? data.value.rows.at(index) : data.value.columns.at(index);
     if (source === undefined) return domainMismatch('Measurement track index is stale.');
     if (sameExtent(source.extent, extent)) continue;
+    if (source.partition === 'center') {
+      if (axis === 'row') y = largestMeasurementShrink(y, extentValue(source.extent), extentValue(extent));
+      else x = largestMeasurementShrink(x, extentValue(source.extent), extentValue(extent));
+    }
     const updated = Object.freeze({ ...source, extent });
     if (axis === 'row') rowChanges.push([index, updated as PartitionedTrack<RowID>]);
     else columnChanges.push([index, updated as PartitionedTrack<ColumnID>]);
@@ -471,7 +512,10 @@ export function tryApplyPartitionedTrackGridMeasurements<
     });
   }
   if (!next.ok) return transitionResult(next);
-  return ok(Object.freeze({ state: next.value, scrollDelta: anchorDelta(before, baseAnchorRect(next.value, anchor)) }));
+  const measurementRepair = x === undefined && y === undefined ? undefined
+    : Object.freeze({ ...(x === undefined ? {} : { x: Object.freeze(x) }), ...(y === undefined ? {} : { y: Object.freeze(y) }) });
+  return ok(Object.freeze({ state: next.value, scrollDelta: anchorDelta(before, baseAnchorRect(next.value, anchor)),
+    ...(measurementRepair === undefined ? {} : { measurementRepair }) }));
 }
 
 export function applyPartitionedTrackGridMutation<
@@ -807,6 +851,13 @@ function querySegments(ranges: PartitionRanges, renderStart: number, renderExten
   }
   if (ranges.end.endIndex > ranges.end.startIndex) result.push(ranges.end);
   return Object.freeze(result);
+}
+
+function centerTracks(index: ExtentIndex, gap: number, center: PartitionRange, renderStart: number, renderExtent: number) {
+  const start = Math.max(center.offset, renderStart);
+  const end = Math.min(center.offset + center.extent, renderStart + renderExtent);
+  if (start >= end) return { start: center.startIndex, end: center.startIndex };
+  return trackRange(index, gap, 'forward', start, end);
 }
 
 function projectRect(

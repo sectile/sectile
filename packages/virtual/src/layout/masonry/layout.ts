@@ -15,9 +15,10 @@ import type { LinearAxis, LinearFlow } from '../track.js';
 import {
   alignedScrollOffset, anchorForPlan, normalizeQuery, pointDelta, rectanglesIntersect, ZERO_POINT,
   type VirtualAnchor, type VirtualLayoutMutation, type VirtualLayoutPlan, type VirtualLayoutStrategy,
-  type VirtualMeasurementBatch, type VirtualPlacement, type VirtualPoint, type VirtualQueryInput,
+  type VirtualMeasurementBatch, type VirtualMeasurementShrink, type VirtualPlacement, type VirtualPoint, type VirtualQueryInput,
   type VirtualRect, type VirtualScrollAlignment,
 } from '../plan.js';
+import { largestMeasurementShrink, measurementPrefetch, prepareVirtualPrefetch } from '../prefetch.js';
 
 export type MasonryPlacementPolicy = 'shortest' | 'round-robin';
 export type MasonryMeasurementPolicy = 'repack' | 'preserve-lanes';
@@ -139,6 +140,7 @@ interface MasonryReuse<ID extends StableID> {
 
 export const masonryLayoutStrategy: VirtualLayoutStrategy<MasonryLayoutState, StableID, MasonryMeasurement, MasonryMutation> = Object.freeze({
   kind: 'masonry',
+  supportsPrefetch: true,
   tryQuery: (state: MasonryLayoutState, input: VirtualQueryInput) => tryQueryMasonryLayout(state, input),
   tryMeasure: (state: MasonryLayoutState, batch: VirtualMeasurementBatch<MasonryMeasurement>) => tryApplyMasonryMeasurements(state, batch),
   tryMutate: (state: MasonryLayoutState, input: { readonly mutation: MasonryMutation; readonly anchor?: VirtualAnchor | null }) => tryApplyMasonryMutation(state, input.mutation, input.anchor),
@@ -251,22 +253,39 @@ export function tryQueryMasonryLayout<ID extends StableID>(state: MasonryLayoutS
   if (!normalized.ok) return normalized;
   const data = getInternals(state);
   if (!data.ok) return data;
+  const prefetch = prepareVirtualPrefetch(normalized.value);
   const renderMain = mainBounds(state, normalized.value.renderBounds, data.value.contentMain);
   const laneRange = visibleLanes(state, normalized.value.renderBounds);
+  const { viewport, overscan } = normalized.value;
+  if (input.measurementRepair !== undefined) {
+    const lanes = laneRange.end - laneRange.start;
+    const repair = measurementPrefetch(input.measurementRepair, viewport, overscan,
+      state.axis === 'horizontal' ? lanes : 0, state.axis === 'vertical' ? lanes : 0);
+    if (repair !== undefined) return tryQueryMasonryLayout(state, { viewport, overscan, prefetch: repair });
+  }
+  const base = normalized.value.prefetch?.baseBounds;
+  const baseLanes = base === undefined ? null : visibleLanes(state, base);
+  const baseMain = base === undefined ? null : mainBounds(state, base, data.value.contentMain);
   const placements: MasonryPlacement<ID>[] = [];
-  const append = (logical: LogicalPlacement<ID>): void => {
+  const append = (logical: LogicalPlacement<ID>, outsideBase = false): boolean => {
     const rect = placementRect(state, data.value.contentMain, logical);
-    if (!rectanglesIntersect(rect, normalized.value.renderBounds)) return;
+    if (!rectanglesIntersect(rect, normalized.value.renderBounds)) return true;
+    if (prefetch?.(rect, outsideBase) === false) return false;
     placements.push(Object.freeze({
       id: logical.id, index: logical.index, lane: logical.lane, rect,
-      visible: rectanglesIntersect(rect, normalized.value.viewport),
+      visible: !outsideBase && rectanglesIntersect(rect, normalized.value.viewport),
     }));
+    return true;
   };
   for (let laneIndex = laneRange.start; laneIndex < laneRange.end; laneIndex += 1) {
     if (data.value.kind === 'indexed') {
-      visitMasonryLane(data.value, laneIndex, renderMain.start, renderMain.end, (placement) => {
-        append({ ...placement, id: state.domain.at(placement.index)! });
-      });
+      const complete = visitMasonryLane(data.value, laneIndex, renderMain.start, renderMain.end,
+        (placement, outsideBase) => append({ ...placement, id: state.domain.at(placement.index)! }, outsideBase),
+        baseLanes === null ? undefined : {
+          base: laneIndex >= baseLanes.start && laneIndex < baseLanes.end ? baseMain : null,
+          maxItems: normalized.value.prefetch!.maxItems,
+        });
+      if (!complete) return tryQueryMasonryLayout(state, { viewport, overscan });
       continue;
     }
     if (data.value.extent !== null) {
@@ -278,7 +297,7 @@ export function tryQueryMasonryLayout<ID extends StableID>(state: MasonryLayoutS
       for (let row = start; row < length && row * stride < renderMain.end; row += 1) {
         const logical = uniformPlacement(state, data.value, row * state.laneCount + laneIndex);
         if (logical === undefined) continue;
-        append(logical);
+        if (!append(logical)) return tryQueryMasonryLayout(state, { viewport, overscan });
       }
       continue;
     }
@@ -286,7 +305,7 @@ export function tryQueryMasonryLayout<ID extends StableID>(state: MasonryLayoutS
     const start = firstEndingAfter(lane, renderMain.start);
     for (let index = start; index < lane.length && lane[index]!.start < renderMain.end; index += 1) {
       const logical = lane[index]!;
-      append(logical);
+      if (!append(logical)) return tryQueryMasonryLayout(state, { viewport, overscan });
     }
   }
   placements.sort((left, right) => left.index - right.index);
@@ -327,7 +346,7 @@ export function tryApplyMasonryMeasurements<ID extends StableID>(state: MasonryL
   const data = getInternals(state);
   if (!data.ok) return data;
   const nextState = { ...state, extents: updated.value, generation: generation.value };
-  const changes = changedSizes(state.extents, updated.value, measurements);
+  const { changes, shrink } = changedSizes(state.extents, updated.value, measurements);
   let next: MasonryLayoutState<ID>;
   if (changes.size === 0) {
     next = createState(nextState, undefined, data.value);
@@ -341,7 +360,10 @@ export function tryApplyMasonryMeasurements<ID extends StableID>(state: MasonryL
     for (const index of changes.keys()) first = Math.min(first, index);
     next = createState(nextState, { previous: data.value, recomputeStart: first });
   }
-  return ok(Object.freeze({ state: next, scrollDelta: anchorDelta(before, anchorRect(next, anchor)) }));
+  const measurementRepair = shrink === undefined ? undefined
+    : Object.freeze({ [state.axis === 'vertical' ? 'y' : 'x']: Object.freeze(shrink) });
+  return ok(Object.freeze({ state: next, scrollDelta: anchorDelta(before, anchorRect(next, anchor)),
+    ...(measurementRepair === undefined ? {} : { measurementRepair }) }));
 }
 
 export function applyMasonryMutation<ID extends StableID>(state: MasonryLayoutState<ID>, mutation: MasonryMutation<ID>, anchor: VirtualAnchor<ID> | null = null): VirtualLayoutMutation<MasonryLayoutState<ID>> {
@@ -642,16 +664,20 @@ function changedSizes(
   previousIndex: ExtentIndex,
   nextIndex: ExtentIndex,
   measurements: readonly MasonryMeasurement[],
-): ReadonlyMap<number, number> {
+): { readonly changes: ReadonlyMap<number, number>; readonly shrink: VirtualMeasurementShrink | undefined } {
   const changes = new Map<number, number>();
+  let shrink: VirtualMeasurementShrink | undefined;
   for (const measurement of measurements) {
     const previous = previousIndex.extentAt(measurement.index);
     const next = nextIndex.extentAt(measurement.index);
-    if (previous !== null && next !== null && extentValue(previous) !== extentValue(next)) {
-      changes.set(measurement.index, extentValue(next));
-    }
+    if (previous === null || next === null) continue;
+    const before = extentValue(previous);
+    const after = extentValue(next);
+    if (before === after) continue;
+    changes.set(measurement.index, after);
+    shrink = largestMeasurementShrink(shrink, before, after);
   }
-  return changes;
+  return { changes, shrink };
 }
 
 function normalizeGeometry(

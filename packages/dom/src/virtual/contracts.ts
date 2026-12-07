@@ -58,6 +58,7 @@ export interface VirtualizerOptions<
   readonly surface: HTMLElement;
   readonly state: State;
   readonly strategy: VirtualLayoutStrategy<State, ID, Measurement, Mutation>;
+  /** Base distance outside the viewport. Participating strategies can reserve more in the direction of native scroll. A zero side disables its reservation. */
   readonly overscan?: number | Partial<VirtualInsets>;
   readonly viewportInsets?: number | Partial<VirtualInsets>;
   readonly measure?: VirtualMeasurementResolver<State, ID, Measurement>;

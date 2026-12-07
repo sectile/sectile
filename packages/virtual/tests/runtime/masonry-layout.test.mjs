@@ -27,6 +27,22 @@ function intersects(left, right) {
     && left.y < right.y + right.height && right.y < left.y + left.height;
 }
 
+test('indexed Masonry prefetch preserves the base anchor and budget at fractional track boundaries', () => {
+  const extents = Array.from({ length: 40 }, (_, index) => exact(index % 4 === 0 ? 0 : index % 3 === 0 ? 0.3 : 0.4));
+  const prefetch = { overscan: { top: 0.5, left: 0.4, bottom: 0.2, right: 0.2 }, maxItems: 4 };
+  for (const [flow, y] of [['forward', 3.5], ['reverse', 0.8999999999999994]]) {
+    const state = createMasonryLayout(domain(extents.length), createExtentIndex(extents), {
+      flow, laneExtent: 0.7, laneGap: 0.05, itemGap: 0.1, laneCount: 3, measurementPolicy: 'preserve-lanes',
+    });
+    const viewport = { x: 0, y, width: 0.8, height: 0.8 };
+    const base = queryMasonryLayout(state, { viewport });
+    const expanded = queryMasonryLayout(state, { viewport, prefetch });
+    assert.deepEqual(expanded.placements.filter(item => item.visible), base.placements.filter(item => item.visible));
+    assert.deepEqual(expanded.anchor, base.anchor);
+    assert.ok(expanded.placements.length <= base.placements.length + prefetch.maxItems);
+  }
+});
+
 function referenceShortestLanes(extents, laneCount, itemGap) {
   const laneEnds = Array(laneCount).fill(0);
   return extents.map((extent) => {

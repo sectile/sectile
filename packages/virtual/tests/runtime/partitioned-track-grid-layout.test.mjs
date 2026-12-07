@@ -43,6 +43,68 @@ function fixture() {
   );
 }
 
+test('partitioned grid prefetch bounds nested placements before a dense center segment', ({ mock }) => {
+  const rows = Array.from({ length: 4097 }, (_, id) => ({
+    id, partition: id === 0 ? 'start' : 'center', extent: exact(id < 3 ? 24 : 0.125),
+  }));
+  const state = createPartitionedTrackGridLayout(
+    rows, [{ id: 'column', partition: 'center', extent: exact(80) }],
+    rows.map(({ id }) => ({ id, row: id, column: 'column' })),
+  );
+  const viewport = { x: 0, y: 24, width: 80, height: 48 };
+  const ordinary = queryPartitionedTrackGridLayout(state, { viewport });
+  const freeze = Object.freeze;
+  let placements = 0;
+  const counter = mock.method(Object, 'freeze', (value) => {
+    if (value && typeof value === 'object' && 'visible' in value && 'rect' in value) placements++;
+    return freeze(value);
+  });
+  let expanded;
+  try {
+    expanded = queryPartitionedTrackGridLayout(state, { viewport, prefetch: { overscan: { bottom: 384 }, maxItems: 8 } });
+  } finally {
+    counter.mock.restore();
+  }
+  assert.deepEqual(expanded, ordinary);
+  assert.ok(placements <= 2 * ordinary.placements.length + 8, `materialized ${placements} placements`);
+  const nearby = queryPartitionedTrackGridLayout(state, { viewport, prefetch: { overscan: { bottom: 0.25 }, maxItems: 8 } });
+  assert.deepEqual(nearby.anchor, ordinary.anchor);
+  assert.deepEqual(nearby.placements.map(({ id }) => id), [...ordinary.placements.filter(({ id }) => id !== 0).map(({ id }) => id), 3, 4, 0]);
+});
+
+test('horizontal prefetch from outside a partitioned grid defers the first row query to viewport entry', () => {
+  const columns = Array.from({ length: 4096 }, (_, id) => ({ id, partition: 'center', extent: exact(20) }));
+  const state = createPartitionedTrackGridLayout(
+    [{ id: 'row', partition: 'start', extent: exact(20) }], columns,
+    columns.map(({ id }) => ({ id, row: 'row', column: id })),
+  );
+  const viewport = { x: columns.length * 20 + 5, y: 0, width: 20, height: 20 };
+  const prefetch = { overscan: { left: 20 }, maxItems: 8 };
+  assert.deepEqual(queryPartitionedTrackGridLayout(state, { viewport, prefetch }), queryPartitionedTrackGridLayout(state, { viewport }));
+  assert.deepEqual(queryPartitionedTrackGridLayout(state, { viewport: { ...viewport, x: viewport.x - 20 } })
+    .placements.map(({ id }) => id), [columns.length - 1]);
+});
+
+test('a measured center-track shrink reserves nearby tracks while preserving pinned placements', () => {
+  const columns = Array.from({ length: 300 }, (_, id) => ({
+    id, partition: id === 0 ? 'start' : 'center', extent: id === 0 ? exact(12) : estimated(450),
+  }));
+  const state = createPartitionedTrackGridLayout(
+    [{ id: 'row', partition: 'center', extent: exact(20) }], columns,
+    columns.map(({ id }) => ({ id, row: 'row', column: id })),
+  );
+  const measured = applyPartitionedTrackGridMeasurements(state, {
+    generation: state.generation, measurements: [{ axis: 'column', id: 100, extent: exact(20) }],
+  });
+  const viewport = { x: 12 + 99 * 450, y: 0, width: 286, height: 20 };
+  const ordinary = queryPartitionedTrackGridLayout(measured.state, { viewport });
+  const repaired = queryPartitionedTrackGridLayout(measured.state, { viewport, measurementRepair: measured.measurementRepair });
+  assert.deepEqual(measured.measurementRepair, { x: { previous: 450, measured: 20 } });
+  assert.deepEqual(repaired.anchor, ordinary.anchor);
+  assert.deepEqual(repaired.placements.at(-1), ordinary.placements.at(-1));
+  assert.ok(repaired.placements.length >= 15 && repaired.placements.length - ordinary.placements.length <= 128);
+});
+
 test('partitioned measurement batches keep typed track identities local to each axis', () => {
   const state = createPartitionedTrackGridLayout(
     [{ id: 1, partition: 'start', extent: estimated(100) }, { id: '1', partition: 'center', extent: estimated(100) }],

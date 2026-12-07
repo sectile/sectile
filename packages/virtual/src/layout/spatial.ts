@@ -17,6 +17,7 @@ import {
   type VirtualMeasurementBatch, type VirtualPlacement, type VirtualPoint, type VirtualQueryInput,
   type VirtualIndexedView, type VirtualRect, type VirtualScrollAlignment,
 } from './plan.js';
+import { prepareVirtualPrefetch } from './prefetch.js';
 
 export interface SpatialItem<ID extends StableID = StableID> {
   readonly id: ID;
@@ -94,6 +95,7 @@ const internals = new WeakMap<SpatialLayoutState, SpatialInternals<StableID>>();
 
 export const spatialLayoutStrategy: VirtualLayoutStrategy<SpatialLayoutState, StableID, SpatialMeasurement, SpatialMutation> = Object.freeze({
   kind: 'spatial',
+  supportsPrefetch: true,
   tryQuery: (state: SpatialLayoutState, input: VirtualQueryInput) => tryQuerySpatialLayout(state, input),
   tryMeasure: (state: SpatialLayoutState, batch: VirtualMeasurementBatch<SpatialMeasurement>) => tryApplySpatialMeasurements(state, batch),
   tryMutate: (state: SpatialLayoutState, input: { readonly mutation: SpatialMutation; readonly anchor?: VirtualAnchor | null }) => tryApplySpatialMutation(state, input.mutation, input.anchor),
@@ -161,18 +163,22 @@ export function tryQuerySpatialLayout<ID extends StableID>(state: SpatialLayoutS
   if (!normalized.ok) return normalized;
   const data = getInternals(state);
   if (!data.ok) return data;
+  const prefetch = prepareVirtualPrefetch(normalized.value);
   const treeCandidates: SpatialTreeItem<ID>[] = [];
-  queryNode(data.value.root, normalized.value.renderBounds, treeCandidates);
-  let placements: readonly SpatialPlacement<ID>[];
+  const { viewport, overscan } = normalized.value;
+  if (!queryNode(data.value.root, normalized.value.renderBounds, treeCandidates, prefetch, data.value.overlay)) {
+    return tryQuerySpatialLayout(state, { viewport, overscan });
+  }
+  let placements: SpatialPlacement<ID>[];
   if (state.domain === data.value.baseIDs && data.value.overlay.size === 0) {
     treeCandidates.sort((left, right) => left.zIndex - right.zIndex || left.baseIndex - right.baseIndex);
-    placements = Object.freeze(treeCandidates.map((candidate): SpatialPlacement<ID> => Object.freeze({
+    placements = treeCandidates.map((candidate): SpatialPlacement<ID> => Object.freeze({
       id: candidate.value.id,
       index: candidate.baseIndex,
       zIndex: candidate.zIndex,
       rect: candidate.value.rect,
       visible: rectanglesIntersect(candidate.value.rect, normalized.value.viewport),
-    })));
+    }));
   } else {
     const candidates: IndexedSpatialItem<ID>[] = [];
     for (const candidate of treeCandidates) {
@@ -185,23 +191,24 @@ export function tryQuerySpatialLayout<ID extends StableID>(state: SpatialLayoutS
       if (item === null || !rectanglesIntersect(item.rect, normalized.value.renderBounds)) continue;
       const index = state.domain.indexOf(item.id);
       if (index === null) continue;
+      if (prefetch?.(item.rect) === false) return tryQuerySpatialLayout(state, { viewport, overscan });
       candidates.push({ value: item, index, zIndex: item.zIndex ?? 0 });
     }
     candidates.sort((left, right) => left.zIndex - right.zIndex || left.index - right.index);
-    placements = Object.freeze(candidates.map((candidate): SpatialPlacement<ID> => Object.freeze({
+    placements = candidates.map((candidate): SpatialPlacement<ID> => Object.freeze({
       id: candidate.value.id,
       index: candidate.index,
       zIndex: candidate.zIndex,
       rect: candidate.value.rect,
       visible: rectanglesIntersect(candidate.value.rect, normalized.value.viewport),
-    })));
+    }));
   }
   return ok(Object.freeze({
     generation: state.generation,
     contentSize: data.value.extent,
     viewport: normalized.value.viewport,
     renderBounds: normalized.value.renderBounds,
-    placements,
+    placements: Object.freeze(placements),
     anchor: anchorForPlan(normalized.value.viewport, placements),
   }));
 }
@@ -947,13 +954,22 @@ function contentSize<ID extends StableID>(root: SpatialNode<ID> | null): { reado
     : Object.freeze({ width: root.bounds.x + root.bounds.width, height: root.bounds.y + root.bounds.height });
 }
 
-function queryNode<ID extends StableID>(node: SpatialNode<ID> | null, bounds: VirtualRect, output: SpatialTreeItem<ID>[]): void {
-  if (node === null || !rectanglesIntersect(node.bounds, bounds)) return;
+function queryNode<ID extends StableID>(node: SpatialNode<ID> | null, bounds: VirtualRect, output: SpatialTreeItem<ID>[],
+  prefetch: ReturnType<typeof prepareVirtualPrefetch>, overlay: ReadonlyMap<ID, unknown>): boolean {
+  if (node === null || !rectanglesIntersect(node.bounds, bounds)) return true;
   if (node.items !== null) {
-    for (const item of node.items) if (rectanglesIntersect(item.value.rect, bounds)) output.push(item);
-    return;
+    for (const item of node.items) {
+      if (!rectanglesIntersect(item.value.rect, bounds)) continue;
+      if (prefetch !== undefined) {
+        if (overlay.has(item.value.id)) continue;
+        if (!prefetch(item.value.rect)) return false;
+      }
+      output.push(item);
+    }
+    return true;
   }
-  for (const child of node.children ?? []) queryNode(child, bounds, output);
+  for (const child of node.children ?? []) if (!queryNode(child, bounds, output, prefetch, overlay)) return false;
+  return true;
 }
 
 function packedGroups<T>(values: readonly T[], rectOf: (value: T) => VirtualRect): T[][] {

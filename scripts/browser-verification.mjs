@@ -665,12 +665,26 @@ async function runPlaywright(url) {
     report.results.push({ reorderPreview: 'passed' });
   }
   if (!nativeIME) {
+    const { scrollCoverage, settlement } = await page.evaluate(async () => {
+      const { runVirtualScrollCoverageScenarios, runVirtualElementScrollSettlementScenarios } =
+        await import('/high-level-document-virtual-fixture.mjs');
+      return { scrollCoverage: await runVirtualScrollCoverageScenarios(),
+        settlement: await runVirtualElementScrollSettlementScenarios() };
+    });
+    report.results.push({ id: 'virtual-scroll-coverage', ...scrollCoverage });
+    assert.equal(scrollCoverage.ok, true, JSON.stringify(scrollCoverage));
+    report.results.push({ id: 'virtual-element-scroll-settlement', ...settlement });
+    assert.equal(settlement.ok, true, JSON.stringify(settlement));
     const virtualSizing = await page.evaluate(async () => {
       const { runLiveVirtualSizePolicyScenarios } = await import('/high-level-document-virtual-fixture.mjs');
       return runLiveVirtualSizePolicyScenarios();
     });
     report.results.push({ id: 'virtual-size-policy-transitions', ...virtualSizing });
     assert.equal(virtualSizing.ok, true, JSON.stringify(virtualSizing));
+    if (engine === 'chromium') {
+      const { verifyNativeVirtualScrollbar } = await import('./browser/virtual-scrollbar.mjs');
+      report.results.push(await verifyNativeVirtualScrollbar(chromium, url));
+    }
   }
   assert.deepEqual(warnings, []);
   assert.deepEqual(errors, []);

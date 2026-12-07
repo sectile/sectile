@@ -371,7 +371,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "1957d44426d20931ee51034c775d3dfc900a6db0fd6d4e1b8e59520d4c31ac9a",
+  "fingerprint": "8a9798a9cc374272f9643272256698cba17b4b453a5cc47b213d0e9d32bf092e",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -879,7 +879,7 @@
     },
     {
       "path": "dist/virtual/contracts.d.ts",
-      "sha256": "36e35a53f0ef91362af469cb7927c7c77182f2917d2ccc3e9a8bc21dcb5428f4"
+      "sha256": "e07c3a2472efd176005dc4feaee2ac863022299129003a2aeb2ca615a2ab1820"
     },
     {
       "path": "dist/virtual/measurement.d.ts",

@@ -167,20 +167,36 @@ export function visitMasonryLane(
   lane: number,
   start: number,
   end: number,
-  visit: (placement: LanePlacement) => void,
-): void {
+  visit: (placement: LanePlacement, outsideBase: boolean) => boolean,
+  prefetch?: { readonly base: { readonly start: number; readonly end: number } | null; readonly maxItems: number },
+): boolean {
   const { extents, indexes } = laneAt(data, lane);
   const locate = (extents as ExtentIndex & { [gapExtentLocation](offset: number, gap: number): number | null })[gapExtentLocation];
   const from = start < 0 ? 0 : locate(start, data.gap) ?? extents.size;
   const to = end < 0 ? 0 : Math.min(extents.size, (locate(end, data.gap) ?? extents.size) + 1);
-  if (from >= to) return;
+  if (from >= to) return true;
+  const base = prefetch?.base;
+  let baseFrom = to;
+  let baseTo = to;
+  if (base != null) {
+    baseFrom = base.start < 0 ? 0 : locate(base.start, data.gap) ?? extents.size;
+    baseTo = base.end < 0 ? 0 : Math.min(extents.size, (locate(base.end, data.gap) ?? extents.size) + 1);
+  }
+  if (prefetch !== undefined) {
+    // Index ranges may include an edge track that the exact rectangle test drops.
+    if (to - from - Math.max(0, baseTo - baseFrom) > prefetch.maxItems + 2) return false;
+  }
   let offset = extents.offsetAt(from)! + from * data.gap;
   const values = extents.slice(from, to)!;
   for (let rank = from; rank < to && offset < end; rank += 1) {
+    // Match the ordinary lane's accumulation origin across fractional tracks.
+    if (rank === baseFrom && rank !== from) offset = extents.offsetAt(rank)! + rank * data.gap;
     const extent = extentValue(values[rank - from]!);
-    if (offset + extent > start) {
-      visit({ index: indexes?.[rank] ?? rank * data.count + lane, lane, start: offset, extent });
-    }
+    const outsideBase = prefetch !== undefined && (base == null || rank < baseFrom || rank >= baseTo
+      || offset >= base.end || offset + extent <= base.start);
+    if (offset + extent > start && !visit({ index: indexes?.[rank] ?? rank * data.count + lane,
+      lane, start: offset, extent }, outsideBase)) return false;
     offset += extent + data.gap;
   }
+  return true;
 }

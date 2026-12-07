@@ -9,24 +9,29 @@ import {
 } from '@sectile/core/sequence';
 import { invalidateExactExtents, tryCreateExtentIndex, tryCreateUniformExtentIndex, type Extent, type ExtentIndex, type ExtentUpdate } from '../../indexes/extent.js';
 import { fail, noOp, ok } from '../../foundation.js';
+import {
+  buildRegionTree, gridInternals as internals, queryRows, trackGridPrefetchFits,
+  type DenseGridInternals, type GridInternals, type GridRegion, type IndexedRegion,
+} from './region-index.js';
 import { findRegionOverlap } from './region-overlap.js';
 import { recordRepairDiagnostics } from '../repair-diagnostics.js';
-import { isFiniteTrackContentExtent, trackContentExtent, trackRange, trackSpan, type TrackRange } from '../track.js';
+import { extentValue, isFiniteTrackContentExtent, trackContentExtent, trackRange, trackSpan, type TrackRange } from '../track.js';
 import type { LinearFlow } from '../track.js';
 import {
   alignedScrollOffset, anchorForPlan, normalizeQuery, pointDelta, rectanglesIntersect, ZERO_POINT,
   type VirtualAnchor, type VirtualLayoutMutation, type VirtualLayoutPlan, type VirtualLayoutStrategy,
   type VirtualMeasurementBatch, type VirtualPlacement, type VirtualPoint, type VirtualQueryInput,
-  type VirtualIndexedView, type VirtualRect, type VirtualScrollAlignment,
+  type VirtualIndexedView, type VirtualMeasurementShrink, type VirtualRect, type VirtualScrollAlignment,
 } from '../plan.js';
+import { largestMeasurementShrink, measurementPrefetch, prepareVirtualPrefetch } from '../prefetch.js';
 
-export interface GridRegion<ID extends StableID = StableID> {
-  readonly id: ID;
-  readonly row: number;
-  readonly column: number;
-  readonly rowSpan?: number;
-  readonly columnSpan?: number;
+interface GridPrefetch {
+  readonly rows: TrackRange;
+  readonly columns: TrackRange;
+  readonly admit: NonNullable<ReturnType<typeof prepareVirtualPrefetch>>;
 }
+
+export type { GridRegion } from './region-index.js';
 
 const trackGridLayoutStateBrand: unique symbol = Symbol('SectileTrackGridLayoutState');
 
@@ -101,35 +106,9 @@ export interface TrackGridLayoutPlan<ID extends StableID = StableID> extends Vir
   readonly columnRange: TrackRange;
 }
 
-interface IndexedRegion<ID extends StableID> {
-  readonly value: GridRegion<ID>;
-  readonly index: number;
-  readonly rowEnd: number;
-  readonly columnEnd: number;
-}
-
-interface RegionNode<ID extends StableID> {
-  readonly region: IndexedRegion<ID>;
-  readonly maxRowEnd: number;
-  readonly left: RegionNode<ID> | null;
-  readonly right: RegionNode<ID> | null;
-}
-
-interface GridInternals<ID extends StableID> {
-  readonly root: RegionNode<ID> | null;
-  readonly byID: ReadonlyMap<ID, IndexedRegion<ID>> | null;
-  readonly dense: DenseGridInternals<ID> | null;
-}
-
-interface DenseGridInternals<ID extends StableID> {
-  readonly domain: Sequence<ID>;
-  readonly columnCount: number;
-}
-
-const internals = new WeakMap<TrackGridLayoutState, GridInternals<StableID>>();
-
 export const trackGridLayoutStrategy: VirtualLayoutStrategy<TrackGridLayoutState, StableID, GridTrackMeasurement, TrackGridMutation> = Object.freeze({
   kind: 'track-grid',
+  supportsPrefetch: true,
   tryQuery: (state: TrackGridLayoutState, input: VirtualQueryInput) => tryQueryTrackGridLayout(state, input),
   tryMeasure: (state: TrackGridLayoutState, batch: VirtualMeasurementBatch<GridTrackMeasurement>) => tryApplyGridMeasurements(state, batch),
   tryMutate: (state: TrackGridLayoutState, input: { readonly mutation: TrackGridMutation; readonly anchor?: VirtualAnchor | null }) => tryApplyTrackGridMutation(state, input.mutation, input.anchor),
@@ -255,10 +234,34 @@ export function tryQueryTrackGridLayout<ID extends StableID>(state: TrackGridLay
   if (!normalized.ok) return normalized;
   const grid = getInternals(state);
   if (!grid.ok) return grid;
-  const rowRange = trackRange(state.rows, state.rowGap, state.rowFlow, normalized.value.renderBounds.y, normalized.value.renderBounds.y + normalized.value.renderBounds.height);
-  const columnRange = trackRange(state.columns, state.columnGap, state.columnFlow, normalized.value.renderBounds.x, normalized.value.renderBounds.x + normalized.value.renderBounds.width);
+  const { viewport } = normalized.value;
+  let renderBounds = normalized.value.renderBounds;
+  let rowRange = trackRange(state.rows, state.rowGap, state.rowFlow, renderBounds.y, renderBounds.y + renderBounds.height);
+  let columnRange = trackRange(state.columns, state.columnGap, state.columnFlow, renderBounds.x, renderBounds.x + renderBounds.width);
+  if (input.measurementRepair !== undefined) {
+    const { overscan } = normalized.value;
+    const repair = measurementPrefetch(input.measurementRepair, viewport, overscan,
+      rowRange.end - rowRange.start, columnRange.end - columnRange.start);
+    if (repair !== undefined) return tryQueryTrackGridLayout(state, { viewport, overscan, prefetch: repair });
+  }
+  const budget = normalized.value.prefetch;
+  let prefetch: GridPrefetch | undefined;
+  if (budget !== undefined) {
+    const base = budget.baseBounds;
+    const baseRows = trackRange(state.rows, state.rowGap, state.rowFlow, base.y, base.y + base.height);
+    const baseColumns = trackRange(state.columns, state.columnGap, state.columnFlow, base.x, base.x + base.width);
+    if (!trackGridPrefetchFits(state, baseRows, rowRange, baseColumns.end - baseColumns.start, columnRange.end - columnRange.start,
+      budget.maxItems)) {
+      renderBounds = base;
+      rowRange = baseRows;
+      columnRange = baseColumns;
+    } else {
+      prefetch = { rows: baseRows, columns: baseColumns, admit: prepareVirtualPrefetch(normalized.value)! };
+    }
+  }
   if (grid.value.dense !== null) {
-    return queryDenseGrid(state, grid.value.dense, normalized.value, rowRange, columnRange);
+    return queryDenseGrid(state, grid.value.dense, viewport, renderBounds, rowRange, columnRange, prefetch)
+      ?? tryQueryTrackGridLayout(state, { viewport, overscan: normalized.value.overscan });
   }
   const candidates: IndexedRegion<ID>[] = [];
   queryRows(grid.value.root, rowRange.start, rowRange.end, candidates);
@@ -266,18 +269,21 @@ export function tryQueryTrackGridLayout<ID extends StableID>(state: TrackGridLay
   for (const candidate of candidates) {
     if (candidate.value.column >= columnRange.end || candidate.columnEnd <= columnRange.start) continue;
     const rect = regionRect(state, candidate.value);
-    if (rect === null || !rectanglesIntersect(rect, normalized.value.renderBounds)) continue;
-    placements.push(Object.freeze({ id: candidate.value.id, index: candidate.index, rect, visible: rectanglesIntersect(rect, normalized.value.viewport) }));
+    if (rect === null || !rectanglesIntersect(rect, renderBounds)) continue;
+    const outsideBase = prefetch !== undefined && (candidate.value.row >= prefetch.rows.end || candidate.rowEnd <= prefetch.rows.start
+      || candidate.value.column >= prefetch.columns.end || candidate.columnEnd <= prefetch.columns.start);
+    if (prefetch?.admit(rect, outsideBase) === false) return tryQueryTrackGridLayout(state, { viewport, overscan: normalized.value.overscan });
+    placements.push(Object.freeze({ id: candidate.value.id, index: candidate.index, rect, visible: !outsideBase && rectanglesIntersect(rect, viewport) }));
   }
   placements.sort((left, right) => left.index - right.index);
   const frozen = Object.freeze(placements);
   return ok(Object.freeze({
     generation: state.generation,
     contentSize: contentSize(state),
-    viewport: normalized.value.viewport,
-    renderBounds: normalized.value.renderBounds,
+    viewport,
+    renderBounds,
     placements: frozen,
-    anchor: anchorForPlan(normalized.value.viewport, frozen),
+    anchor: anchorForPlan(viewport, frozen),
     rowRange,
     columnRange,
   }));
@@ -293,8 +299,13 @@ export function tryApplyGridMeasurements<ID extends StableID>(state: TrackGridLa
   const rowUpdates: ExtentUpdate[] = [];
   const columnUpdates: ExtentUpdate[] = [];
   for (const measurement of batch.measurements) {
-    if (measurement.axis !== 'row' && measurement.axis !== 'column') return gridTransitionFailure('virtual-layout-measurement-invalid', 'Grid measurements require a row or column axis.', { measurement });
-    (measurement.axis === 'row' ? rowUpdates : columnUpdates).push(measurement);
+    try {
+      const { axis, index, extent } = measurement;
+      if (axis !== 'row' && axis !== 'column') return gridTransitionFailure('virtual-layout-measurement-invalid', 'Grid measurements require a row or column axis.', { measurement });
+      (axis === 'row' ? rowUpdates : columnUpdates).push({ index, extent });
+    } catch {
+      return gridTransitionFailure('extent-index-update-invalid', 'Grid measurement properties must be readable.');
+    }
   }
   const rows = state.rows.update(rowUpdates);
   if (!rows.ok) return rows;
@@ -308,7 +319,23 @@ export function tryApplyGridMeasurements<ID extends StableID>(state: TrackGridLa
   const grid = getInternals(state);
   if (!grid.ok) return grid;
   const next = createState({ ...state, rows: rows.value, columns: columns.value, generation: generation.value }, null, grid.value);
-  return gridMutationResult(next, before, anchor);
+  const x = measuredTrackShrink(state.columns, columns.value, columnUpdates);
+  const y = measuredTrackShrink(state.rows, rows.value, rowUpdates);
+  const measurementRepair = x === undefined && y === undefined ? undefined
+    : Object.freeze({ ...(x === undefined ? {} : { x }), ...(y === undefined ? {} : { y }) });
+  return ok(Object.freeze({ state: next, scrollDelta: anchorDelta(before, anchorRect(next, anchor)),
+    ...(measurementRepair === undefined ? {} : { measurementRepair }) }));
+}
+
+function measuredTrackShrink(previous: ExtentIndex, next: ExtentIndex, updates: readonly ExtentUpdate[]): VirtualMeasurementShrink | undefined {
+  if (previous === next) return undefined;
+  let shrink: VirtualMeasurementShrink | undefined;
+  for (const { index } of updates) {
+    const before = extentValue(previous.extentAt(index)!);
+    const after = extentValue(next.extentAt(index)!);
+    shrink = largestMeasurementShrink(shrink, before, after);
+  }
+  return shrink === undefined ? undefined : Object.freeze(shrink);
 }
 
 export function applyTrackGridMutation<ID extends StableID>(state: TrackGridLayoutState<ID>, mutation: TrackGridMutation<ID>, anchor: VirtualAnchor<ID> | null = null): VirtualLayoutMutation<TrackGridLayoutState<ID>> {
@@ -587,10 +614,12 @@ function createIndexedView<T>(size: number, read: (index: number) => T | undefin
 function queryDenseGrid<ID extends StableID>(
   state: TrackGridLayoutState<ID>,
   dense: DenseGridInternals<ID>,
-  input: Readonly<{ readonly viewport: VirtualRect; readonly renderBounds: VirtualRect }>,
+  viewport: VirtualRect,
+  renderBounds: VirtualRect,
   rowRange: TrackRange,
   columnRange: TrackRange,
-): VirtualResult<TrackGridLayoutPlan<ID>> {
+  prefetch: GridPrefetch | undefined,
+): VirtualResult<TrackGridLayoutPlan<ID>> | null {
   const placements: VirtualPlacement<ID>[] = [];
   for (let row = rowRange.start; row < rowRange.end; row += 1) {
     for (let column = columnRange.start; column < columnRange.end; column += 1) {
@@ -598,12 +627,15 @@ function queryDenseGrid<ID extends StableID>(
       const id = dense.domain.at(index);
       if (id === null) continue;
       const rect = denseRegionRect(state, index, dense.columnCount);
-      if (rect === null || !rectanglesIntersect(rect, input.renderBounds)) continue;
+      if (rect === null || !rectanglesIntersect(rect, renderBounds)) continue;
+      const outsideBase = prefetch !== undefined && (row < prefetch.rows.start || row >= prefetch.rows.end
+        || column < prefetch.columns.start || column >= prefetch.columns.end);
+      if (prefetch?.admit(rect, outsideBase) === false) return null;
       placements.push(Object.freeze({
         id,
         index,
         rect,
-        visible: rectanglesIntersect(rect, input.viewport),
+        visible: !outsideBase && rectanglesIntersect(rect, viewport),
       }));
     }
   }
@@ -611,10 +643,10 @@ function queryDenseGrid<ID extends StableID>(
   return ok(Object.freeze({
     generation: state.generation,
     contentSize: contentSize(state),
-    viewport: input.viewport,
-    renderBounds: input.renderBounds,
+    viewport,
+    renderBounds,
     placements: frozen,
-    anchor: anchorForPlan(input.viewport, frozen),
+    anchor: anchorForPlan(viewport, frozen),
     rowRange,
     columnRange,
   }));
@@ -680,22 +712,6 @@ function transformRegions<ID extends StableID>(regions: readonly GridRegion<ID>[
     result.push(Object.freeze(axis === 'row' ? { ...region, row: nextStart } : { ...region, column: nextStart }));
   }
   return ok(Object.freeze(result));
-}
-
-function queryRows<ID extends StableID>(node: RegionNode<ID> | null, start: number, end: number, output: IndexedRegion<ID>[]): void {
-  if (node === null || node.maxRowEnd <= start) return;
-  if (node.left !== null) queryRows(node.left, start, end, output);
-  if (node.region.value.row < end && node.region.rowEnd > start) output.push(node.region);
-  if (node.region.value.row < end) queryRows(node.right, start, end, output);
-}
-
-function buildRegionTree<ID extends StableID>(regions: readonly IndexedRegion<ID>[], from: number, to: number): RegionNode<ID> | null {
-  if (from >= to) return null;
-  const middle = (from + to) >>> 1;
-  const left = buildRegionTree(regions, from, middle);
-  const right = buildRegionTree(regions, middle + 1, to);
-  const region = regions[middle]!;
-  return Object.freeze({ region, left, right, maxRowEnd: Math.max(region.rowEnd, left?.maxRowEnd ?? 0, right?.maxRowEnd ?? 0) });
 }
 
 function regionRect<ID extends StableID>(state: TrackGridLayoutState<ID>, region: GridRegion<ID>): VirtualRect | null {

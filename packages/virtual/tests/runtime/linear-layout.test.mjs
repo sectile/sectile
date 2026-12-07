@@ -24,6 +24,7 @@ import {
 import {
   applyGridMeasurements,
   applyTrackGridMutation,
+  createDenseTrackGridLayout,
   createTrackGridLayout,
   queryTrackGridLayout,
   restoreTrackGridLayout,
@@ -92,6 +93,101 @@ test('linear layouts preserve mixed primitive identities through the shared stra
   const plan = queryLinearLayout(mixed, { viewport: { x: 0, y: 0, width: 20, height: 40 } });
   assert.deepEqual(plan.placements.map(({ id }) => id), [1, '1', -1, '-1']);
   assert.equal(linearLayoutStrategyFor(), linearLayoutStrategyFor());
+});
+
+test('prefetch keeps the complete base window when speculative rows exceed their budget', () => {
+  const state = createLinearLayout(domain(100_000), createUniformExtentIndex(100_000, exact(1)), { crossExtent: 100 });
+  const input = { viewport: { x: 0, y: 1000, width: 100, height: 50 }, overscan: 20 };
+  const base = queryLinearLayout(state, input);
+  const within = queryLinearLayout(state, { ...input, prefetch: { overscan: { bottom: 40 }, maxItems: 20 } });
+  const exceeds = queryLinearLayout(state, { ...input, prefetch: { overscan: { bottom: 800 }, maxItems: 20 } });
+  assert.equal(within.placements.length, base.placements.length + 20);
+  assert.deepEqual(within.anchor, base.anchor);
+  assert.deepEqual(exceeds, base);
+});
+
+test('grid, masonry and spatial fall back to their full base plan at a dense speculative edge', () => {
+  const size = 2_000;
+  const rows = createUniformExtentIndex(size, exact(1));
+  const columns = createUniformExtentIndex(1, exact(100));
+  const grid = createDenseTrackGridLayout(rows, columns, domain(size).ids);
+  const masonry = createMasonryLayout(domain(size), createExtentIndex(Array.from({ length: size }, (_, index) => exact(1 + index % 2))), {
+    laneCount: 1, laneExtent: 100, measurementPolicy: 'preserve-lanes',
+  });
+  const spatial = createSpatialLayout(Array.from({ length: size }, (_, id) => ({
+    id, rect: { x: 0, y: id === 0 ? 0 : 100, width: 100, height: 1 },
+  })));
+  const viewport = { x: 0, y: 0, width: 100, height: 50 };
+  const prefetch = { overscan: { bottom: 300 }, maxItems: 8 };
+  for (const [state, query] of [[grid, queryTrackGridLayout], [masonry, queryMasonryLayout], [spatial, querySpatialLayout]]) {
+    assert.deepEqual(query(state, { viewport, prefetch }), query(state, { viewport }));
+  }
+});
+
+test('a large observed shrink requests a bounded contiguous range for the next measurement batch', () => {
+  const strategy = linearLayoutStrategyFor();
+  for (const flow of ['forward', 'reverse']) {
+    const state = createLinearLayout(domain(2000), createUniformExtentIndex(2000, estimated(450)), { crossExtent: 100, flow });
+    const viewport = { x: 0, y: 450_030, width: 100, height: 286 };
+    const existing = queryLinearLayout(state, { viewport });
+    const moved = { ...viewport, y: viewport.y + 800 };
+    assert.deepEqual(strategy.tryAnchor(state, moved), { ok: true, value: queryLinearLayout(state, { viewport: moved }).anchor });
+    let reads = 0;
+    const measurement = applyLinearMeasurements(state, {
+      generation: state.generation,
+      measurements: [{ index: existing.placements[0].index, get extent() { reads++; return exact(20); } }],
+      anchor: existing.anchor,
+    });
+    assert.equal(reads, 1);
+    const repairedViewport = { ...viewport, y: viewport.y + measurement.scrollDelta.y };
+    const next = queryLinearLayout(measurement.state, { viewport: repairedViewport, measurementRepair: measurement.measurementRepair });
+    const ordinary = queryLinearLayout(measurement.state, { viewport: repairedViewport });
+    assert.deepEqual(next.anchor, ordinary.anchor);
+    assert.ok(next.placements.length >= 15 && next.placements.length <= 64);
+    assert.equal(next.placements.at(-1).index - next.placements[0].index + 1, next.placements.length);
+    const covered = { ...viewport, y: viewport.y + 40, height: 80 };
+    assert.deepEqual(strategy.tryAnchor(state, covered), { ok: true, value: queryLinearLayout(state, { viewport: covered }).anchor });
+  }
+});
+
+test('anchor-only queries preserve fractional track boundaries in both axes and flows', () => {
+  const strategy = linearLayoutStrategyFor();
+  const extents = createExtentIndex([0.1, 0.2, 0.3, 0.4, 0.5].map(exact));
+  for (const flow of ['forward', 'reverse']) {
+    for (const axis of ['vertical', 'horizontal']) {
+      const state = createLinearLayout(domain(5), extents, { flow, axis, gap: 0.1, crossExtent: 10 });
+      for (const offset of [0, 0.3, 0.9, 1.3, 1.4]) {
+        const viewport = axis === 'vertical' ? { x: 0, y: offset, width: 10, height: 0.2 }
+          : { x: offset, y: 0, width: 0.2, height: 10 };
+        assert.deepEqual(strategy.tryAnchor(state, viewport), { ok: true, value: queryLinearLayout(state, { viewport }).anchor });
+      }
+    }
+  }
+});
+
+test('linear prefetch budgets every placement when entering from outside the cross axis', () => {
+  const extents = createUniformExtentIndex(1000, exact(20));
+  for (const axis of ['vertical', 'horizontal']) {
+    const state = createLinearLayout(domain(1000), extents, { axis, crossExtent: 100 });
+    const viewport = axis === 'vertical' ? { x: 100, y: 20, width: 50, height: 600 }
+      : { x: 20, y: 100, width: 600, height: 50 };
+    const overscan = axis === 'vertical' ? { left: 20 } : { top: 20 };
+    const base = queryLinearLayout(state, { viewport });
+    assert.equal(base.placements.length, 0);
+    assert.deepEqual(queryLinearLayout(state, { viewport, prefetch: { overscan, maxItems: 4 } }), base);
+    const entered = queryLinearLayout(state, { viewport, prefetch: { overscan, maxItems: 30 } });
+    assert.equal(entered.placements.length, 30);
+  }
+});
+
+test('linear prefetch preserves ordinary placement arithmetic at fractional boundaries', () => {
+  const state = createLinearLayout(domain(6), createExtentIndex([0, 0.4, 0.3, 0, 0.5, 0.5].map(exact)), { gap: 0.1, crossExtent: 4 });
+  const viewport = { x: 0, y: 0.8999999999999999, width: 0.8, height: 0.8 };
+  const base = queryLinearLayout(state, { viewport });
+  const expanded = queryLinearLayout(state, { viewport, prefetch: { overscan: { top: 0.5 }, maxItems: 4 } });
+  assert.ok(expanded.placements.length > base.placements.length);
+  assert.deepEqual(expanded.anchor, base.anchor);
+  assert.deepEqual(expanded.placements.filter(item => item.visible), base.placements);
 });
 
 test('linear cross extent changes are constant-time state transitions with stable no-ops', () => {

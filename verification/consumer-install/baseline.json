@@ -117,21 +117,21 @@
       }
     },
     "virtual": {
-      "tarballBytes": 76273,
-      "unpackedBytes": 361810,
-      "unpackedFiles": 66,
+      "tarballBytes": 81881,
+      "unpackedBytes": 382177,
+      "unpackedFiles": 72,
       "categories": {
         "runtimeJS": {
-          "files": 21,
-          "bytes": 172139
+          "files": 23,
+          "bytes": 181617
         },
         "declarations": {
-          "files": 21,
-          "bytes": 54275
+          "files": 23,
+          "bytes": 57195
         },
         "sourceMaps": {
-          "files": 21,
-          "bytes": 130843
+          "files": 23,
+          "bytes": 138812
         },
         "other": {
           "files": 3,

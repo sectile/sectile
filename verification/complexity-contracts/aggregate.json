@@ -34674,12 +34674,14 @@
           "zero getBoundingClientRect calls on ordinary element or document scroll",
           "document ordinary scroll performs zero physical scroll-range reads",
           "one physical viewport read and one owning query per accepted scheduled frame",
+          "ordinary scroll computes a trailing reservation from two scalar deltas, requests at most 128 additional placements, and drops speculative work on a jump",
+          "uncovered element jumps activate one temporary paint property on their scrollport; only a gutter pointer-down reads element bounds and scroll range",
           "one placement-index insertion per emitted placement",
           "event bursts schedule at most one frame per connection"
         ],
-        "resourceRationale": "Ordinary scroll reuses the connection frame and replaces only the current emitted placement index. Element mode retains one scroll listener; document mode retains one scroll listener plus one constant viewport-resize listener outside the scroll loop.",
+        "resourceRationale": "Ordinary scroll reuses the connection frame and replaces only the current emitted placement index. Each element scrollport shares one gutter listener and at most one paint timer. Drag release listeners exist only during capture and all paint resources are released with the last owner. Document mode retains its scroll and viewport-resize listeners.",
         "proof": "Construction resolves stable host operations once. The stable scroll listener marks only the viewport dirty, one coalesced frame reads scalar offsets/extents, projects through the cached surface frame, delegates one query, and indexes each returned placement once. Document mode neither rereads the surface rectangle nor reads document scroll range on this path.",
-        "adversarialWitness": "At 1, 8, and 32 same-document connections, a burst of page-scroll events schedules at most one frame per connection; each accepted frame performs no surface geometry/range read and one query, then disconnect releases every listener and pending frame.",
+        "adversarialWitness": "At 1, 8, and 32 same-document connections, a burst of page-scroll events schedules at most one frame per connection and does no geometry/range read. A 50,000-row scroll test checks one query per moving frame, reserve on both directions, destination-only output for a disjoint jump, and no query for the already acknowledged offset. Disconnect releases listeners and pending frames.",
         "evidence": [
           "packages/dom/tests/virtual.test.mjs"
         ],
@@ -38162,7 +38164,7 @@
           "packages/virtual/tests/runtime/linear-layout.test.mjs ISSUE-099"
         ],
         "resourceRationale": "Linear construction/projection may allocate one bounded entry per visited or emitted item.",
-        "proof": "ExtentIndex canonicalizes the measurement batch and path-copies only effective changes. If the canonical root is unchanged, Linear returns the existing layout state before generation publication; changed extent paths and anchor reads remain logarithmic.",
+        "proof": "ExtentIndex canonicalizes the measurement batch and path-copies only effective changes. Linear returns immediately when the extent root is unchanged. It derives the main-axis contraction sample from retained anchor rectangles and total extents without rereading the submitted entries.",
         "adversarialWitness": "ISSUE-099 submits a non-empty same-kind/same-value batch and proves state/generation identity is retained, then mixes one unchanged and one changed extent and proves exactly one new generation; estimated-to-exact equal geometry remains a real change.",
         "evidence": [
           "packages/virtual/tests/runtime/linear-layout.test.mjs"
@@ -38227,12 +38229,11 @@
           "VAL-017:linear-work"
         ],
         "deterministicWork": [
-          "visited entries do not exceed the declared input/state cardinality",
-          "emitted and retained entries do not exceed the declared output cardinality"
+          "packages/virtual/tests/runtime/linear-layout.test.mjs"
         ],
         "resourceRationale": "Linear construction/projection may allocate one bounded entry per visited or emitted item.",
-        "proof": "Gap-aware range search performs bounded logarithmic prefix lookups, then emits each render-window placement once.",
-        "adversarialWitness": "Non-zero gaps force the nested range search and the viewport emits kPlacement items.",
+        "proof": "Gap-aware range search performs bounded logarithmic prefix lookups. Linear compares speculative index cardinality against the budget before reading any extents, charging all candidate tracks when prefetch first reaches the cross axis. Its placement loop matches the ordinary window's accumulation origin and checks the actual extra placements at fractional boundaries. A measurement sample may reserve a contiguous run of at most 64 indices from the first visually intersecting track. An anchor-only query uses the same range and placement arithmetic, returns from a visible first forward track in constant work after range lookup, and scans at most the ordinary window in other cases.",
+        "adversarialWitness": "Non-zero gaps force the nested range search. A 100,000-item domain with one-pixel tracks proves that the speculative range can overflow without expanding the output or losing the base placement set. A severe measured shrink verifies the bounded contiguous run in both flows. Fractional boundary probes verify anchor identity and offset in both axes and flows.",
         "evidence": [
           "scripts/complexity-contracts.test.mjs",
           "scripts/complexity-witnesses.test.mjs"
@@ -38451,7 +38452,7 @@
           "packages/virtual/tests/runtime/linear-layout.test.mjs ISSUE-099"
         ],
         "resourceRationale": "Linear construction/projection may allocate one bounded entry per visited or emitted item.",
-        "proof": "ExtentIndex canonicalizes the measurement batch first. An unchanged canonical owner returns the existing Masonry state. Metadata-only transitions reuse the placement owner. Legacy shortest may cascade lane placement recomputation after a numeric change; the indexed modes use the narrower masonry.measure.indexed bound.",
+        "proof": "ExtentIndex canonicalizes the measurement batch first. An unchanged canonical owner returns the existing Masonry state. The existing comparison of changed numeric sizes also selects one contraction sample. Metadata-only transitions reuse the placement owner. Legacy shortest may cascade lane placement recomputation after a numeric change; the indexed modes use the narrower masonry.measure.indexed bound.",
         "adversarialWitness": "ISSUE-099 proves a non-empty same-kind/same-value batch retains state/generation, while an estimated-to-exact transition remains a real change; changing the first effective item under balanced shortest-lane placement can still reflow every later item.",
         "evidence": [
           "packages/virtual/tests/runtime/linear-layout.test.mjs"
@@ -38735,15 +38736,15 @@
           "VAL-017:linear-work"
         ],
         "deterministicWork": [
-          "visited entries do not exceed the declared input/state cardinality",
-          "emitted and retained entries do not exceed the declared output cardinality"
+          "packages/virtual/tests/runtime/masonry-layout.test.mjs"
         ],
         "resourceRationale": "Linear construction/projection may allocate one bounded entry per visited or emitted item.",
-        "proof": "Each visible lane finds the first overlap via a packed binary search or gap-aware extent descent. The latter first reads its directory path. Candidates are emitted in lane order and sorted by domain index.",
-        "adversarialWitness": "Every visible lane contributes interleaved placements requiring the output sort.",
+        "proof": "Each visible lane finds the first overlap via a packed binary search or gap-aware extent descent. The latter first reads its directory path. Indexed prefetch bounds the speculative slice and resets accumulation at the ordinary lane's indexed start. Items outside that lane's ordinary query count against the budget even if fractional rounding places them within the base rectangle. A measurement contraction turns into one gated speculative query with at most 128 extra items. Candidates are emitted in lane order and sorted by domain index.",
+        "adversarialWitness": "Interleaved lanes require the output sort. Fractional tracks and zero extents cover the forward and reverse budget and anchor boundaries. Two visible lanes jump into 450px estimates that measure 20px and cover the viewport within eight frames.",
         "evidence": [
           "scripts/complexity-contracts.test.mjs",
-          "scripts/complexity-witnesses.test.mjs"
+          "scripts/complexity-witnesses.test.mjs",
+          "packages/vue/tests/browser/high-level-document-virtual-fixture.mjs"
         ],
         "fullScan": {
           "allowed": false,
@@ -38950,12 +38951,11 @@
           "VAL-017:linear-work"
         ],
         "deterministicWork": [
-          "visited entries do not exceed the declared input/state cardinality",
-          "emitted and retained entries do not exceed the declared output cardinality"
+          "packages/virtual/tests/runtime/partitioned-track-grid-layout.test.mjs"
         ],
         "resourceRationale": "Linear construction/projection may allocate one bounded entry per visited or emitted item.",
-        "proof": "A bounded 3x3 partition set queries nested indexes, deduplicates candidates by ID, projects them, and sorts emitted placements.",
-        "adversarialWitness": "Regions span pinned and center partitions so every partition query returns duplicate/interleaved candidates.",
+        "proof": "A bounded 3x3 partition set queries nested indexes, deduplicates candidates by ID, projects them, and sorts emitted placements. The ordinary prefetch gate also admits contraction samples from center tracks. Bounded track-range lookups count added cells including pinned-axis intersections and defer speculative entry into the first column segment. A budget-limited interval-tree walk preflights sparse center row candidates without adding allocations proportional to speculative density.",
+        "adversarialWitness": "Regions span pinned and center partitions so every partition query returns duplicate/interleaved candidates. A 4,097-row grid goes from oversize tracks to subpixel center tracks, counting nested placement allocations at fallback and checking that a smaller expansion still preserves the pinned row and anchor. A separate viewport beyond 4,096 columns enters the last column without collecting the row's candidates speculatively.",
         "evidence": [
           "scripts/complexity-contracts.test.mjs",
           "scripts/complexity-witnesses.test.mjs"
@@ -39673,7 +39673,7 @@
           "packages/virtual/tests/runtime/linear-layout.test.mjs ISSUE-099"
         ],
         "resourceRationale": "Linear construction/projection may allocate one bounded entry per visited or emitted item.",
-        "proof": "Measurements partition by axis and each ExtentIndex path-copies only effective changes. If both resulting extent owners are unchanged, Track Grid returns the existing state before generation publication while retaining the region index.",
+        "proof": "Measurements partition by axis and each ExtentIndex path-copies only effective changes. If both resulting extent owners are unchanged, Track Grid returns the existing state before generation publication while retaining the region index. One pass over the measured indices compares the canonical old and final extents, selecting at most one contraction sample per axis.",
         "adversarialWitness": "ISSUE-099 proves a non-empty unchanged row measurement preserves state/generation, a mixed unchanged-row/changed-column batch publishes exactly once, and an estimated-to-exact row transition remains a real change.",
         "evidence": [
           "packages/virtual/tests/runtime/linear-layout.test.mjs"
@@ -39888,11 +39888,12 @@
           "VAL-017:linear-work"
         ],
         "deterministicWork": [
-          "packages/virtual/tests/runtime/linear-layout.test.mjs ISSUE-080"
+          "packages/virtual/tests/runtime/linear-layout.test.mjs ISSUE-080",
+          "packages/virtual/tests/runtime/track-grid-layout.test.mjs"
         ],
         "resourceRationale": "Linear construction/projection may allocate one bounded entry per visited or emitted item.",
-        "proof": "Row and column range lookup each binary-search the retained ExtentIndex over its full safe-integer cardinality; the region interval index then prunes non-overlapping rows, filters candidates by columns, emits intersections, and restores domain order.",
-        "adversarialWitness": "ISSUE-080 queries compact uniform track indexes across and above the 32-bit boundary and counts production range-kernel offset/extent reads on a 2^40-scale logical domain; range work remains logarithmic. Many row-spanning regions separately exercise candidate filtering with interleaved column intersections.",
+        "proof": "Row and column range lookup each binary-search the retained ExtentIndex over its full safe-integer cardinality; the region interval index then prunes non-overlapping rows, filters candidates by columns, emits intersections, and restores domain order. Native prefetch and contraction repair share admission. It checks added cell capacity, bounds newly intersected sparse row regions before collecting them, and counts actual extra placements even at fractional track edges.",
+        "adversarialWitness": "ISSUE-080 queries compact uniform track indexes across and above the 32-bit boundary and counts production range-kernel offset/extent reads on a 2^40-scale logical domain; range work remains logarithmic. A sparse query with one visible column falls back before adding a row of 4,096 candidates and still reads that row when it enters the viewport.",
         "evidence": [
           "scripts/complexity-contracts.test.mjs",
           "scripts/complexity-witnesses.test.mjs"

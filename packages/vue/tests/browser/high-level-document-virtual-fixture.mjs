@@ -1,7 +1,158 @@
 import { masonryRectAt } from '@sectile/virtual/masonry-layout';
 import { VirtualGrid } from '@sectile/vue/virtual/grid';
+import { VirtualList } from '@sectile/vue/virtual/list';
 import { VirtualMasonry } from '@sectile/vue/virtual/masonry';
+import { VirtualSpatial } from '@sectile/vue/virtual/spatial';
 import { createApp, h, nextTick, ref, shallowRef } from 'vue';
+
+export async function mountVirtualScrollbarProbe() {
+  const host = document.createElement('div');
+  const style = document.createElement('style');
+  style.textContent = `
+    body { margin: 0 }
+    #native-virtual-scroll { background-color: white }
+    #native-virtual-scroll::-webkit-scrollbar { width: 18px }
+    #native-virtual-scroll::-webkit-scrollbar-track { background: #ddd }
+    #native-virtual-scroll::-webkit-scrollbar-thumb { background: #444; min-height: 18px }
+  `;
+  document.head.append(style);
+  document.body.replaceChildren(host);
+  const rows = Array.from({ length: 50_000 }, (_, id) => id);
+  createApp({ render: () => h(VirtualList, {
+    id: 'native-virtual-scroll', items: rows, getID: id => id,
+    sizePolicy: { kind: 'fixed', extent: 48 }, overscan: 84,
+    style: { width: '760px', height: '286px' },
+    itemAttributes: id => ({ 'data-scrollbar-row': id }),
+  }, { item: ({ id }) => h('div', { style: { height: '48px', background: '#275ac2' } }, `Item ${id}`) }) }).mount(host);
+  await settleVueAndFrames(4);
+  const root = host.querySelector('#native-virtual-scroll');
+  const bounds = root.getBoundingClientRect();
+  return { x: bounds.right - 9, y: bounds.top + 8, gutter: root.offsetWidth - root.clientWidth };
+}
+
+export async function runVirtualScrollCoverageScenarios() {
+  const evidence = {};
+  for (const name of ['root', 'external', 'estimated', 'grid', 'masonry']) {
+    const host = document.createElement('div');
+    const mount = document.createElement('div');
+    host.append(mount);
+    document.body.append(host);
+    const lanes = name === 'grid' || name === 'masonry' ? 2 : 1;
+    const estimated = name === 'estimated' || lanes === 2;
+    const component = name === 'grid' ? VirtualGrid : name === 'masonry' ? VirtualMasonry : VirtualList;
+    const external = name === 'external';
+    const viewportStyle = { width: '760px', height: '286px', overflow: 'auto' };
+    if (external) Object.assign(host.style, viewportStyle);
+    const items = Array.from({ length: estimated ? 5_000 : 50_000 }, (_, id) => id);
+    const list = shallowRef();
+    const app = createApp({ render: () => h(component, {
+      ref: list, items, getID: id => id, overscan: 84,
+      ...(lanes === 1 ? {} : { lanePolicy: { kind: 'fixed', count: lanes } }),
+      sizePolicy: estimated ? { kind: 'estimated', estimate: 450 } : { kind: 'fixed', extent: 48 },
+      ...(external ? { scrollport: host } : { style: viewportStyle }),
+      itemAttributes: id => ({ 'data-scroll-coverage-row': id }),
+    }, { item: ({ id }) => h('div', { style: { height: `${estimated ? id < 15 * lanes ? 450 : 20 : 48}px` } }, `Item ${id}`) }) });
+    try {
+      app.mount(mount);
+      await settleVueAndFrames(5);
+      const scroller = external ? host : mount.querySelector('[data-part="root"]');
+      const rows = () => [...mount.querySelectorAll('[data-scroll-coverage-row]')];
+      const coverage = (delta, lane = 0) => {
+        const port = scroller.getBoundingClientRect();
+        const start = port.top + scroller.clientTop + delta;
+        const end = start + scroller.clientHeight;
+        const x = port.left + scroller.clientLeft + scroller.clientWidth * (lane + 0.5) / lanes;
+        let cursor = start;
+        for (const row of rows()) {
+          const rect = row.getBoundingClientRect();
+          if (rect.left > x || rect.right <= x) continue;
+          if (rect.bottom <= cursor) continue;
+          if (rect.top > cursor + 1) break;
+          cursor = rect.bottom;
+          if (cursor >= end) break;
+        }
+        return Math.min(cursor, end) - start;
+      };
+      const scroll = async (top, frames = 2) => {
+        scroller.scrollTop = top;
+        await settleVueAndFrames(frames);
+      };
+      if (estimated) {
+        scroller.scrollTop = 900_000 / lanes + 70;
+        let covered = 0;
+        let peakMounted = 0;
+        let framesToCover = null;
+        for (let frame = 1; frame <= 8; frame++) {
+          await settleVueAndFrames(1);
+          covered = Math.min(...Array.from({ length: lanes }, (_, lane) => coverage(0, lane)));
+          peakMounted = Math.max(peakMounted, rows().length);
+          if (framesToCover === null && covered >= 285) framesToCover = frame;
+        }
+        evidence[name] = { ok: scroller.scrollTop > 800_000 / lanes && covered >= 285 && peakMounted <= 176,
+          covered, peakMounted, framesToCover, scrollTop: scroller.scrollTop };
+      } else {
+        await scroll(950);
+        const forward = coverage(950);
+        await scroll(1900);
+        await scroll(950);
+        const backward = coverage(-950);
+        await scroll(90_950);
+        const destination = coverage(0);
+        const mounted = rows().length;
+        const anchor = list.value.plan.anchor?.id;
+        const duringJump = scroller.style.backgroundImage.startsWith('linear-gradient(');
+        await new Promise(resolve => setTimeout(resolve, 180));
+        const restored = scroller.style.backgroundImage === '';
+        scroller.style.backgroundImage = 'linear-gradient(red, blue)';
+        const authored = scroller.style.backgroundImage;
+        await scroll(170_950);
+        const preservesBackground = scroller.style.backgroundImage === authored;
+        evidence[name] = { ok: forward >= 285 && backward >= 285 && destination >= 285 && mounted <= 11
+            && anchor === 1894 && duringJump && restored && preservesBackground,
+          forward, backward, destination, mounted, anchor, duringJump, restored, preservesBackground };
+      }
+    } finally {
+      app.unmount();
+      host.remove();
+    }
+  }
+  return { ok: Object.values(evidence).every(result => result.ok), ...evidence };
+}
+
+export async function runVirtualElementScrollSettlementScenarios() {
+  const evidence = {};
+  for (const [name, component, lanes] of [
+    ['list', VirtualList, 1], ['grid', VirtualGrid, 2], ['masonry', VirtualMasonry, 2], ['spatial', VirtualSpatial, 1],
+  ]) {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const items = Array.from({ length: 650 }, (_, id) => id);
+    const layout = shallowRef();
+    const options = name === 'spatial'
+      ? { sizeOwnership: 'declared', getRect: id => ({ x: 0, y: id * 48, width: 500, height: 48 }) }
+      : { sizePolicy: { kind: 'fixed', extent: 48 }, ...(lanes === 1 ? {} : { lanePolicy: { kind: 'fixed', count: lanes } }) };
+    const app = createApp({ render: () => h(component, {
+      ...options, ref: layout, items, getID: id => id,
+      style: { width: '520px', height: '286px', scrollBehavior: 'smooth' },
+    }, { item: ({ id }) => h('div', { style: { height: '48px' } }, `Item ${id}`) }) });
+    try {
+      app.mount(host);
+      await settleVueAndFrames(4);
+      const root = host.firstElementChild;
+      const target = 500 * 48 / lanes;
+      const result = layout.value.scrollToID(500, 'start');
+      const physical = root.scrollTop;
+      const viewport = layout.value.plan.viewport.y;
+      const visible = layout.value.plan.placements.some(item => item.id === 500 && item.visible);
+      evidence[name] = { ok: result.ok && result.value.y === target && physical === target && viewport === target && visible,
+        target, physical, viewport, visible };
+    } finally {
+      app.unmount();
+      host.remove();
+    }
+  }
+  return { ok: Object.values(evidence).every(result => result.ok), ...evidence };
+}
 
 export async function runLiveVirtualSizePolicyScenarios() {
   const evidence = {};

@@ -8,6 +8,7 @@ import {
   createVirtualizer,
   virtualSurfaceStyle,
 } from '../.verification-dist/virtual.js';
+import { connectVirtualScrollPaint } from '../.verification-dist/virtual/scroll-host.js';
 
 test('ISSUE-191: nested frame mutation publishes the latest coherent state and plan', () => {
   const fixture = createFixture();
@@ -111,6 +112,132 @@ test('ordinary scroll reuses the cached surface frame without element geometry r
   assert.equal(counters.plan, 1);
   assert.equal(connection.getPlan().viewport.y, 40);
   connection.disconnect();
+});
+
+test('continuous native scroll reserves the leading edge and a large jump publishes only its destination', () => {
+  const count = 50_000;
+  const state = createLinearLayout(createSequence(Array.from({ length: count }, (_, index) => index)),
+    createUniformExtentIndex(count, { kind: 'exact', value: 48 }), { crossExtent: 100 });
+  const fixture = createFixture({ clientHeight: 286, scrollHeight: 2_400_000 });
+  let queries = 0;
+  const strategy = { ...linearLayoutStrategy, tryQuery(value, input) {
+    queries++;
+    return linearLayoutStrategy.tryQuery(value, input);
+  } };
+  const connection = createVirtualizer({ ...fixture.options, strategy, state, overscan: 84 });
+  try {
+    const step = (offset) => {
+      fixture.resetEvidence();
+      const previousQueries = queries;
+      fixture.scrollport.scrollTop = offset;
+      fixture.scrollport.dispatch('scroll');
+      fixture.scrollport.dispatch('scroll');
+      assert.equal(fixture.pendingFrames(), 1);
+      fixture.runFrame();
+      assert.equal(queries - previousQueries, 1);
+      assert.equal(fixture.surface.geometryReads, 0);
+      assert.deepEqual(fixture.scrollport.writes, []);
+      return connection.getPlan();
+    };
+    const down = step(950);
+    assert.equal(down.viewport.y, 950);
+    assert.equal(down.renderBounds.y, 950 - 84);
+    assert.ok(down.renderBounds.y + down.renderBounds.height >= 1900 + 286);
+    step(1900);
+    const up = step(950);
+    assert.equal(up.renderBounds.y, 0);
+    assert.equal(up.renderBounds.y + up.renderBounds.height, 950 + 286 + 84);
+    const jump = step(90_950);
+    assert.equal(jump.viewport.y, 90_950);
+    assert.ok(jump.placements.length <= 11);
+    assert.equal(jump.anchor.id, Math.floor(90_950 / 48));
+    fixture.scrollport.dispatch('scroll');
+    const previousQueries = queries;
+    fixture.runFrame();
+    assert.equal(queries, previousQueries, 'an acknowledged physical position should not republish');
+  } finally {
+    connection.disconnect();
+  }
+  assert.equal(fixture.pendingFrames(), 0);
+});
+
+test('scrollbar paint starts on the gutter and restores the shared scrollport after release or disconnect', () => {
+  const { scrollport } = createFixture({ clientWidth: 84, clientHeight: 100, scrollHeight: 200_000 });
+  scrollport.rect.width = 100;
+  scrollport.rect.height = 100;
+  scrollport.offsetWidth = 100;
+  scrollport.offsetHeight = 100;
+  const css = new Map([['background-image', 'none']]);
+  scrollport.style = {
+    getPropertyValue: (property) => css.get(property) ?? '',
+    getPropertyPriority: () => '',
+    setProperty: (property, value) => css.set(property, value),
+    removeProperty: (property) => css.delete(property),
+  };
+  const view = new EventTarget();
+  let nextTimer = 0;
+  let reads = 0;
+  let authoredImage;
+  const timers = new Map();
+  Object.assign(view, {
+    getComputedStyle: () => {
+      reads++;
+      return { backgroundImage: authoredImage ?? css.get('background-image'), backgroundAttachment: 'scroll' };
+    },
+    setTimeout: (callback) => { timers.set(++nextTimer, callback); return nextTimer; },
+    clearTimeout: (id) => timers.delete(id),
+  });
+  scrollport.ownerDocument.defaultView = view;
+  const first = connectVirtualScrollPaint(scrollport);
+  const second = connectVirtualScrollPaint(scrollport);
+  const pointerDown = (x) => scrollport.dispatch('pointerdown', {
+    target: scrollport, button: 0, pointerType: 'mouse', clientX: x, clientY: 30, pointerId: 7,
+  });
+  const release = (id) => view.dispatchEvent(Object.assign(new Event('pointerup'), { pointerId: id }));
+  try {
+    pointerDown(40);
+    assert.equal(css.get('background-image'), 'none');
+    pointerDown(95);
+    assert.match(css.get('background-image'), /^linear-gradient/);
+    assert.equal(reads, 2);
+    assert.equal(timers.size, 0);
+    release(8);
+    assert.equal(timers.size, 0, 'another pointer does not release an active drag');
+    release(7);
+    assert.equal(timers.size, 1);
+    const oldTimeout = timers.values().next().value;
+    first.disconnect();
+    first.disconnect();
+    assert.ok(scrollport.listeners.has('pointerdown'));
+    second.jump();
+    assert.equal(timers.size, 1);
+    oldTimeout();
+    assert.match(css.get('background-image'), /^linear-gradient/);
+    timers.values().next().value();
+    assert.equal(css.get('background-image'), 'none');
+    assert.equal(timers.size, 0);
+
+    scrollport.clientLeft = 16;
+    pointerDown(5);
+    assert.match(css.get('background-image'), /^linear-gradient/);
+    release(7);
+    timers.values().next().value();
+    assert.equal(css.get('background-image'), 'none');
+
+    authoredImage = 'linear-gradient(red, blue)';
+    second.jump();
+    assert.equal(css.get('background-image'), 'none');
+    assert.equal(timers.size, 0);
+    authoredImage = undefined;
+    second.jump();
+    css.set('background-image', 'url("new.png")');
+  } finally {
+    first.disconnect();
+    second.disconnect();
+  }
+  assert.equal(css.get('background-image'), 'url("new.png")');
+  assert.equal(timers.size, 0);
+  assert.equal(scrollport.listeners.has('pointerdown'), false);
 });
 
 test('measurement anchors the current viewport and applies consecutive corrections after surface growth', () => {
@@ -647,6 +774,7 @@ test('same-document document hosts scale with one constant listener pair per con
       }));
     }
     queries = 0;
+    shared.document.scrollingElement.scrollTop = 30;
     shared.document.dispatch('scroll');
     shared.document.dispatch('scroll');
     assert.equal(shared.document.listenerCount('scroll'), count);
@@ -1677,8 +1805,8 @@ class FakeScrollport extends FakeElement {
     this.listenerOptions.delete(type);
   }
 
-  dispatch(type) {
-    this.listeners.get(type)?.();
+  dispatch(type, event) {
+    this.listeners.get(type)?.(event);
   }
 
   scrollTo({ left, top }) {

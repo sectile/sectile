@@ -83,7 +83,7 @@ test('root checks preserve the absolute declaration and map ceilings of each pac
   for (const [name, declarations, sourceMaps] of [
     ['core', 200_000, 570_000], ['chart', 120_000, 350_000],
     ['form', 35_000, 80_000], ['tabular', 100_000, 260_000],
-    ['temporal', 65_000, 220_000], ['virtual', 55_000, 175_000],
+    ['temporal', 65_000, 220_000], ['virtual', 59_000, 175_000],
   ]) {
     for (const [category, ceiling] of Object.entries({ declarations, sourceMaps })) {
       const baseline = fixture();

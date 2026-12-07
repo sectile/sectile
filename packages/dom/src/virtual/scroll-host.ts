@@ -13,6 +13,124 @@ export type VirtualScrollHost = readonly [
   surface: HTMLElement,
 ];
 
+export interface VirtualScrollPaint {
+  jump(): void;
+  disconnect(): void;
+}
+
+const scrollPaintHosts = /* @__PURE__ */ new WeakMap<HTMLElement, VirtualScrollPaint & { owners: number }>();
+
+export function connectVirtualScrollPaint(element: HTMLElement | null): VirtualScrollPaint | undefined {
+  const view = element?.ownerDocument.defaultView;
+  if (element === null || !view || typeof view.addEventListener !== 'function' || element.style === undefined) return undefined;
+  let paint = scrollPaintHosts.get(element);
+  if (paint === undefined) {
+    paint = createVirtualScrollPaint(element, view);
+    scrollPaintHosts.set(element, paint);
+  }
+  const shared = paint;
+  shared.owners++;
+  let connected = true;
+  return {
+    jump(): void { if (connected) shared.jump(); },
+    disconnect(): void {
+      if (!connected) return;
+      connected = false;
+      if (--shared.owners !== 0) return;
+      scrollPaintHosts.delete(element);
+      shared.disconnect();
+    },
+  };
+}
+
+function createVirtualScrollPaint(element: HTMLElement, view: Window): VirtualScrollPaint & { owners: number } {
+  const property = 'background-image';
+  const image = 'linear-gradient(transparent, transparent)';
+  let restore: (() => void) | undefined;
+  let quiet: number | undefined;
+  let pointer: number | undefined;
+
+  const start = (computed = view.getComputedStyle(element)): boolean => {
+    if (restore !== undefined) return true;
+    const style = element.style;
+    if (computed.backgroundImage !== 'none' || computed.backgroundAttachment !== 'scroll'
+      || style.getPropertyPriority(property) !== '') return false;
+    const previous = style.getPropertyValue(property);
+    // A painted overflow element keeps the scroll offset and the replacement
+    // rows together on engines that otherwise present a compositor-only scroll.
+    style.setProperty(property, image);
+    const applied = style.getPropertyValue(property);
+    if (applied === previous) return false;
+    restore = () => {
+      if (style.getPropertyValue(property) !== applied || style.getPropertyPriority(property) !== '') return;
+      if (previous === '') style.removeProperty(property);
+      else style.setProperty(property, previous);
+    };
+    return true;
+  };
+  const silence = (): void => {
+    if (quiet !== undefined) view.clearTimeout(quiet);
+    quiet = undefined;
+  };
+  const clearPaint = (): void => {
+    silence();
+    restore?.();
+    restore = undefined;
+  };
+  const waitForQuiet = (): void => {
+    silence();
+    const timeout = view.setTimeout(() => { if (quiet === timeout) clearPaint(); }, 120);
+    quiet = timeout;
+  };
+  const removeReleaseListeners = (): void => {
+    view.removeEventListener('pointerup', onRelease, true);
+    view.removeEventListener('pointercancel', onRelease, true);
+    view.removeEventListener('blur', onRelease);
+  };
+  const onRelease = (event: Event): void => {
+    if ('pointerId' in event && event.pointerId !== pointer) return;
+    pointer = undefined;
+    removeReleaseListeners();
+    waitForQuiet();
+  };
+  const onPointerDown = (event: PointerEvent): void => {
+    if (event.target !== element || event.button !== 0 || event.pointerType === 'touch' || pointer !== undefined) return;
+    const style = view.getComputedStyle(element);
+    const bounds = element.getBoundingClientRect();
+    if (bounds.width === 0 || bounds.height === 0) return;
+    const x = (event.clientX - bounds.left) * element.offsetWidth / bounds.width;
+    const y = (event.clientY - bounds.top) * element.offsetHeight / bounds.height;
+    const left = Number.parseFloat(style.borderLeftWidth) || 0;
+    const right = element.offsetWidth - (Number.parseFloat(style.borderRightWidth) || 0);
+    const top = Number.parseFloat(style.borderTopWidth) || 0;
+    const bottom = element.offsetHeight - (Number.parseFloat(style.borderBottomWidth) || 0);
+    if (x < left || x >= right || y < top || y >= bottom) return;
+    const vertical = (x < element.clientLeft || x >= element.clientLeft + element.clientWidth)
+      && element.scrollHeight > element.clientHeight;
+    const horizontal = (y < element.clientTop || y >= element.clientTop + element.clientHeight)
+      && element.scrollWidth > element.clientWidth;
+    if ((!vertical && !horizontal) || !start(style)) return;
+    pointer = event.pointerId;
+    silence();
+    view.addEventListener('pointerup', onRelease, true);
+    view.addEventListener('pointercancel', onRelease, true);
+    view.addEventListener('blur', onRelease);
+  };
+
+  element.addEventListener('pointerdown', onPointerDown, { passive: true });
+  return {
+    owners: 0,
+    jump(): void {
+      if (pointer === undefined && (restore !== undefined || start())) waitForQuiet();
+    },
+    disconnect(): void {
+      element.removeEventListener('pointerdown', onPointerDown);
+      removeReleaseListeners();
+      clearPaint();
+    },
+  };
+}
+
 export function createScrollHost(
   scrollport: VirtualScrollport,
   surface: HTMLElement,

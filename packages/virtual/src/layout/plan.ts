@@ -17,6 +17,14 @@ export type VirtualPoint = Point;
 export type VirtualSize = Size;
 export type VirtualRect = Rect;
 export type VirtualInsets = Insets;
+export interface VirtualMeasurementShrink {
+  readonly previous: number;
+  readonly measured: number;
+}
+export interface VirtualMeasurementRepair {
+  readonly x?: VirtualMeasurementShrink;
+  readonly y?: VirtualMeasurementShrink;
+}
 export interface VirtualIndexedView<T> {
   /** Constant-time cardinality. */
   readonly size: number;
@@ -29,7 +37,14 @@ export interface VirtualIndexedView<T> {
   /** Explicit immutable snapshot materialization in O(n) time and output space. */
   toArray(): readonly T[];
 }
-export interface VirtualQueryInput { readonly viewport: VirtualRect; readonly overscan?: number | Partial<VirtualInsets>; }
+export interface VirtualQueryInput {
+  readonly viewport: VirtualRect;
+  readonly overscan?: number | Partial<VirtualInsets>;
+  /** Speculative expansion. If it exceeds the item budget, use the ordinary bounds. */
+  readonly prefetch?: { readonly overscan: Partial<VirtualInsets>; readonly maxItems: number };
+  /** Recent contraction samples for a bounded render window repair. */
+  readonly measurementRepair?: VirtualMeasurementRepair;
+}
 export interface VirtualPlacement<ID extends StableID = StableID> { readonly id: ID; readonly index: number; readonly rect: VirtualRect; readonly visible: boolean; readonly zIndex?: number; }
 export interface VirtualAnchor<ID extends StableID = StableID> { readonly id: ID; readonly viewportOffset: VirtualPoint; }
 export interface VirtualLayoutPlan<ID extends StableID = StableID> {
@@ -42,12 +57,20 @@ export interface VirtualLayoutPlan<ID extends StableID = StableID> {
 }
 export interface VirtualMeasurementBatch<Measurement, ID extends StableID = StableID> { readonly generation: number; readonly measurements: readonly Measurement[]; readonly anchor?: VirtualAnchor<ID> | null; }
 export interface VirtualMutationInput<Mutation, ID extends StableID = StableID> { readonly mutation: Mutation; readonly anchor?: VirtualAnchor<ID> | null; }
-export interface VirtualLayoutMutation<State> { readonly state: State; readonly scrollDelta: VirtualPoint; }
+export interface VirtualLayoutMutation<State> {
+  readonly state: State;
+  readonly scrollDelta: VirtualPoint;
+  readonly measurementRepair?: VirtualMeasurementRepair;
+}
 export type VirtualScrollAlignment = 'start' | 'center' | 'end' | 'nearest';
 
 export interface VirtualLayoutStrategy<State, ID extends StableID, Measurement, Mutation> {
   readonly kind: string;
+  /** The strategy accepts a speculative window and enforces its output budget. */
+  readonly supportsPrefetch?: true;
   tryQuery(state: State, input: VirtualQueryInput): VirtualResult<VirtualLayoutPlan<ID>>;
+  /** Resolve the same anchor as an ordinary viewport query without producing a plan. */
+  tryAnchor?(state: State, viewport: VirtualRect): VirtualResult<VirtualAnchor<ID> | null>;
   tryMeasure(state: State, batch: VirtualMeasurementBatch<Measurement, ID>): VirtualResult<VirtualLayoutMutation<State>>;
   tryMutate(state: State, input: VirtualMutationInput<Mutation, ID>): VirtualResult<VirtualLayoutMutation<State>>;
   tryScrollTarget(state: State, id: ID, viewport: VirtualRect, alignment?: VirtualScrollAlignment): VirtualResult<VirtualPoint>;
@@ -55,12 +78,41 @@ export interface VirtualLayoutStrategy<State, ID extends StableID, Measurement, 
 
 export { ZERO_INSETS, ZERO_POINT, pointDelta, rectanglesIntersect };
 
-export function normalizeQuery(input: VirtualQueryInput): VirtualResult<{ readonly viewport: VirtualRect; readonly overscan: VirtualInsets; readonly renderBounds: VirtualRect }> {
+interface NormalizedQuery {
+  readonly viewport: VirtualRect;
+  readonly overscan: VirtualInsets;
+  readonly renderBounds: VirtualRect;
+  readonly prefetch?: { readonly baseBounds: VirtualRect; readonly maxItems: number };
+}
+
+export function normalizeQuery(input: VirtualQueryInput): VirtualResult<NormalizedQuery> {
   const viewportResult = tryCreateRect(input.viewport);
   if (!viewportResult.ok) return invalidGeometry('Viewport coordinates must be finite and extents must be finite and non-negative.', input.viewport);
   const viewport = viewportResult.value;
   const overscan = normalizeInsets(input.overscan);
   if (overscan === null) return invalidGeometry('Overscan must contain finite non-negative extents.', input.overscan);
+  const base = expandViewport(viewport, overscan);
+  if (!base.ok) return base;
+  if (input.prefetch === undefined) {
+    return { ok: true, value: Object.freeze({ viewport, overscan, renderBounds: base.value }) };
+  }
+  if (input.prefetch === null || typeof input.prefetch !== 'object') {
+    return invalidGeometry('Prefetch requires a geometry and item budget object.', input.prefetch);
+  }
+  const { maxItems, overscan: extra } = input.prefetch;
+  const requested = normalizeInsets(extra);
+  if (requested === null || !Number.isSafeInteger(maxItems) || maxItems < 0) {
+    return invalidGeometry('Prefetch requires finite non-negative overscan and an item budget.', input.prefetch);
+  }
+  const expanded = expandViewport(viewport, {
+    top: Math.max(overscan.top, requested.top), right: Math.max(overscan.right, requested.right),
+    bottom: Math.max(overscan.bottom, requested.bottom), left: Math.max(overscan.left, requested.left),
+  });
+  return expanded.ok ? { ok: true, value: Object.freeze({ viewport, overscan, renderBounds: expanded.value,
+    prefetch: Object.freeze({ baseBounds: base.value, maxItems }) }) } : expanded;
+}
+
+function expandViewport(viewport: VirtualRect, overscan: VirtualInsets): VirtualResult<VirtualRect> {
   const renderLeft = Math.max(0, viewport.x - overscan.left);
   const renderTop = Math.max(0, viewport.y - overscan.top);
   const renderRight = Math.max(0, viewport.x + viewport.width + overscan.right);
@@ -72,11 +124,7 @@ export function normalizeQuery(input: VirtualQueryInput): VirtualResult<{ readon
     height: Math.max(0, renderBottom - renderTop),
   });
   if (!renderBounds.ok) return invalidGeometry('Overscan expansion must produce finite non-negative render bounds.', { viewport, overscan });
-  return { ok: true, value: Object.freeze({
-    viewport,
-    overscan,
-    renderBounds: renderBounds.value,
-  }) };
+  return renderBounds;
 }
 
 export function anchorForPlan<ID extends StableID>(viewport: VirtualRect, placements: readonly VirtualPlacement<ID>[]): VirtualAnchor<ID> | null {
