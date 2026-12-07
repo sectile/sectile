@@ -10,7 +10,6 @@ export type VisualVariant = typeof visualVariants[number]["key"];
 export interface VisualStateSnapshot {
   heading: string;
   keyboardScroll: boolean;
-  hasComparison: boolean;
   roomy: boolean;
   fill: boolean;
   styleScopes: string[];
@@ -42,7 +41,6 @@ const groupedControl = [
   "[data-scope][data-part=root]", "[data-ui-tabular-scroll]",
 ].join(",");
 
-export const measurement = ':is([data-scope="meter"], [data-scope="meter-group"])[data-part="root"]';
 export const fillCard = ':is([data-scope="grid"], [data-scope="tree-grid"], [data-scope="tree-reorder"], [data-scope^="data-"], [data-scope="virtualizer"], [data-scope="window-splitter"])[data-part="root"]';
 export const roomyControl = [
   fillCard, calendarContent, inlineFileInput, ".ui-file-row[data-pickable]", ".ui-navigation-rail", ".ui-switch:has(.ui-choice__description)",
@@ -63,13 +61,6 @@ export interface VisualStateSpecimen {
 }
 
 export function findVisualStateSpecimen(source: HTMLElement, browser: boolean): VisualStateSpecimen | undefined {
-  const first = [...source.children].find(element => !element.hasAttribute("hidden") && (!browser || element.getClientRects().length > 0));
-  if (!first) return;
-  const progress = source.querySelector('[role="progressbar"]');
-  if (progress) return { root: progress, states: ["default"] };
-  const meter = source.querySelector(measurement);
-  if (meter) return { root: meter, states: ["default"] };
-
   const targets = Array.from(source.querySelectorAll<HTMLElement | SVGElement>(focusable)).filter(element =>
     !element.closest("[hidden], [inert], [aria-hidden=true], [aria-disabled=true]")
       && !element.matches(":disabled")
@@ -105,8 +96,6 @@ export function findVisualStateSpecimen(source: HTMLElement, browser: boolean): 
   if (scrollport && (!browser || scrollport.scrollHeight > scrollport.clientHeight || scrollport.scrollWidth > scrollport.clientWidth)) {
     return { root: scrollport, keyboardScroll: true, states: [] };
   }
-
-  return { root: first, states: ["default"] };
 }
 
 export function markVisualInteraction(target: Element, root: Element, state: VisualVariant) {

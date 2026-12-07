@@ -27,7 +27,7 @@ function getExampleStyles(root: Element, libraryScopes: Set<string>) {
 import { computed, shallowRef, useTemplateRef, watch } from "vue";
 import PlaygroundStaticVisualStates from "./PlaygroundStaticVisualStates.vue";
 import {
-  fillCard, findVisualStateSpecimen, markVisualInteraction, measurement, roomyControl,
+  fillCard, findVisualStateSpecimen, markVisualInteraction, roomyControl,
   visualStateKey, visualStateStylesheet, visualVariants,
   type VisualStateSnapshot, type VisualStateSpecimen, type VisualVariant,
 } from "~/utils/playground-visual-states";
@@ -36,9 +36,12 @@ const { source } = defineProps<{ source: HTMLElement | null }>();
 const nuxtApp = useNuxtApp();
 const key = visualStateKey(useRoute().path);
 const routeData = nuxtApp.isHydrating ? nuxtApp.payload.data : nuxtApp.static.data;
-const snapshot = routeData[key] as VisualStateSnapshot | undefined;
+// Null records an omitted section. Only a missing payload needs browser detection.
+const snapshot = routeData[key] as VisualStateSnapshot | null | undefined;
 const stylesheetURL = visualStateStylesheet(useRuntimeConfig().app.baseURL);
-useHead({ link: [{ key: "playground-visual-states-css", rel: "preload", as: "style", href: stylesheetURL }] });
+if (snapshot !== null) {
+  useHead({ link: [{ key: "playground-visual-states-css", rel: "preload", as: "style", href: stylesheetURL }] });
+}
 
 const board = useTemplateRef<HTMLElement>("board");
 const requested = shallowRef(false);
@@ -48,8 +51,9 @@ const equivalentStates = shallowRef(new Map<VisualVariant, VisualVariant>());
 
 const displayedVariants = computed(() => {
   const cards = new Map<VisualVariant, string[]>();
+  if (!specimen.value) return [];
   for (const variant of visualVariants) {
-    if (specimen.value && !specimen.value.states.includes(variant.key)) continue;
+    if (!specimen.value.states.includes(variant.key)) continue;
     const key = equivalentStates.value.get(variant.key) ?? variant.key;
     const labels = cards.get(key) ?? [];
     labels.push(variant.label);
@@ -57,6 +61,7 @@ const displayedVariants = computed(() => {
   }
   return Array.from(cards, ([key, labels]) => ({ key, labels }));
 });
+const showsSection = computed(() => specimen.value?.keyboardScroll || displayedVariants.value.length > 1);
 
 function copySpecimen(root: Element, target: Element | undefined, state: VisualVariant) {
   const clone = root.cloneNode(true) as Element;
@@ -110,7 +115,6 @@ function appearance(root: Element) {
 
 function loadStates() {
   requested.value = true;
-  void getStylesheet().then(value => { styles.value = value; });
 }
 
 watch(() => requested.value ? source : null, (element, _, onCleanup) => {
@@ -125,6 +129,7 @@ watch(() => requested.value ? source : null, (element, _, onCleanup) => {
       if (!match) return;
       specimen.value = match;
       observer.disconnect();
+      if (!match.keyboardScroll) void getStylesheet().then(value => { styles.value = value; });
     });
   }
   observer.observe(element, { childList: true, subtree: true });
@@ -175,11 +180,12 @@ watch([board, styles, specimen], ([container, library, sample]) => {
 
 <template>
   <PlaygroundStaticVisualStates v-if="snapshot" :snapshot :stylesheet="stylesheetURL" />
-  <UIInView v-else as="section" class="playground-visual-states" aria-labelledby="visual-states" data-visual-states="pending"
-    :aria-busy="!styles || !specimen" once fallback root-margin="360px 0px" @enter="loadStates">
-    <h3 id="visual-states" data-playground-heading tabindex="-1">{{ specimen?.keyboardScroll ? "키보드 스크롤" : specimen?.root.matches(measurement) ? "표시 스타일" : "인터랙션 스타일" }}</h3>
+  <UIInView v-else-if="snapshot === undefined && (!requested || showsSection)" as="section" class="playground-visual-states"
+    :aria-labelledby="showsSection ? 'visual-states' : undefined" data-visual-states="pending"
+    :aria-busy="!specimen?.keyboardScroll && !styles" once fallback root-margin="360px 0px" @enter="loadStates">
+    <h3 v-if="showsSection" id="visual-states" data-playground-heading tabindex="-1">{{ specimen?.keyboardScroll ? "키보드 스크롤" : "인터랙션 스타일" }}</h3>
     <p v-if="specimen?.keyboardScroll"><kbd>Tab</kbd>으로 위 예제의 스크롤 영역에 들어간 뒤 <kbd>방향키</kbd>로 내용을 탐색할 수 있습니다.</p>
-    <div v-else ref="board" class="playground-visual-states__grid" :data-roomy="specimen?.root.matches(roomyControl) || undefined"
+    <div v-else-if="showsSection" ref="board" class="playground-visual-states__grid" :data-roomy="specimen?.root.matches(roomyControl) || undefined"
       :data-count="displayedVariants.length">
       <figure v-for="variant in displayedVariants" :key="variant.key" class="playground-visual-states__card">
         <div class="playground-visual-states__sample" :data-interaction="variant.key"
@@ -187,7 +193,6 @@ watch([board, styles, specimen], ([container, library, sample]) => {
         <figcaption><span v-for="label in variant.labels" :key="label">{{ label }}</span></figcaption>
       </figure>
     </div>
-    <p v-if="specimen && !specimen.target && !specimen.keyboardScroll && !specimen.root.matches(measurement)">기본 예제에는 비교할 인터랙션 스타일이 없습니다.</p>
   </UIInView>
 </template>
 

@@ -274,22 +274,29 @@ async function checkInitialStyles(path: string, html: string) {
 
 const shadowTemplate = /<template\b[^>]*\bshadowrootmode="open"[^>]*>[\s\S]*?<\/template>/g;
 
-function checkInitialVisualStates(path: string, html: string, samples: string[], expected: boolean) {
+function checkInitialVisualStates(path: string, html: string, samples: string[], enabled: boolean) {
   const section = /<section\b[^>]*\sdata-visual-states="static"[^>]*>([\s\S]*?)<\/section>/.exec(html)?.[1];
-  if (!expected) {
-    if (section || html.includes('data-visual-states="pending"')) failures.push(`${path} unexpectedly has an interaction comparison`);
-    return;
+  if (html.includes('data-visual-states="pending"')) {
+    failures.push(`${path} has an unresolved interaction comparison`);
+  }
+  if ((!enabled || path === "/components/grid") && section) {
+    failures.push(`${path} unexpectedly has an interaction comparison`);
   }
   if (!section) {
-    failures.push(`${path} has no initial interaction comparison`);
-    return;
+    if (html.includes('id="visual-states"') || html.includes('href="#visual-states"')) {
+      failures.push(`${path} links to an absent interaction comparison`);
+    }
+    if (["/components/number-field", "/components/menu", "/components/virtual-list"].includes(path)) {
+      failures.push(`${path} is missing its interaction comparison or keyboard guidance`);
+    }
+    return false;
   }
   if (section.includes("키보드 스크롤") && section.includes("<kbd>방향키</kbd>")) {
-    checkedInitialVisualStates++;
-    return;
+    return true;
   }
+  if (path === "/components/virtual-list") failures.push(`${path} has no keyboard scrolling guidance`);
   const states = [...section.matchAll(/\sdata-interaction="([^"]+)"/g)].map(([, state]) => state);
-  if (states[0] !== "default" || states.length !== samples.length || samples.some(markup =>
+  if (states[0] !== "default" || new Set(states).size < 2 || states.length !== samples.length || samples.some(markup =>
     !/<[a-z][^>]*\sdata-interaction-specimen=""/.test(markup) || !markup.includes('href="/_docs-interactions/styles.css"')
   )) {
     failures.push(`${path} has an incomplete initial interaction sample`);
@@ -307,13 +314,16 @@ function checkInitialVisualStates(path: string, html: string, samples: string[],
     || !samples[3]?.includes("pg-focus-visible") || !samples[3]?.includes('data-highlighted=""'))) {
     failures.push(`${path} omits the styled Menu item states from its initial HTML`);
   }
+  return true;
 }
 
-async function checkVisualStatePayload(path: string) {
+async function checkVisualStatePayload(path: string, hasSection: boolean) {
   const payload: unknown = JSON.parse(await readFile(exportedFile(`${path}/_payload.json`), "utf8"));
   const key = `guide-visual-states:${path}`;
-  if (!Array.isArray(payload) || !payload.some(entry => entry && typeof entry === "object" && Object.hasOwn(entry, key))) {
-    failures.push(`${path} has no interaction samples in its navigation payload`);
+  const record = Array.isArray(payload) && payload.find(entry => entry && typeof entry === "object" && Object.hasOwn(entry, key));
+  const snapshot = record && Array.isArray(payload) ? payload[record[key]] : undefined;
+  if (hasSection ? !snapshot || typeof snapshot !== "object" : snapshot !== null) {
+    failures.push(`${path} has an interaction snapshot that does not match its exported section`);
   }
 }
 
@@ -329,8 +339,8 @@ async function check(slug: string) {
     const html = exported.replace(shadowTemplate, "");
     const samples = (exported.match(shadowTemplate) ?? []).filter(markup => markup.includes("data-interaction-specimen"));
     const visualStates = entry?.visualStates !== false && standalonePage?.visualStates !== false;
-    checkInitialVisualStates(path, html, samples, visualStates);
-    if (visualStates) await checkVisualStatePayload(path);
+    const hasVisualSection = checkInitialVisualStates(path, html, samples, visualStates);
+    if (visualStates) await checkVisualStatePayload(path, hasVisualSection);
     checkDocumentShell(path, html);
     if (slug === "number-field") await checkInitialStyles(path, html);
     const layouts = layoutExamples.filter(example => example.layout === slug);
@@ -384,7 +394,7 @@ async function check(slug: string) {
     const renderedExampleControls = new Set(otherExampleToggles.map(([tag]) => /\saria-controls="([^"]+)"/.exec(tag)?.[1]));
     if (guide) {
       const expected = [{ id: "usage", level: 2 }, { id: "basic-example", level: 3 }];
-      if (entry && entry.visualStates !== false) expected.push({ id: "visual-states", level: 3 });
+      if (hasVisualSection) expected.push({ id: "visual-states", level: 3 });
       for (const section of exampleSections) {
         expected.push({ id: section.id, level: 2 });
         expected.push(...section.examples.map(example => ({ id: example.id, level: 3 })));

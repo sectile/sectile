@@ -1,6 +1,6 @@
 import { parseHTML } from "linkedom";
 import {
-  fillCard, findVisualStateSpecimen, markVisualInteraction, measurement, roomyControl,
+  fillCard, findVisualStateSpecimen, markVisualInteraction, roomyControl,
   visualStyleScopes, visualVariants, type VisualStateSnapshot,
 } from "../app/utils/playground-visual-states";
 
@@ -11,7 +11,6 @@ export function snapshotVisualStates(html: string): VisualStateSnapshot | undefi
   if (!specimen) return;
 
   const { root, target, pointer, keyboardScroll, states } = specimen;
-  const isMeasurement = root.matches(measurement);
   const originals = [root, ...root.querySelectorAll("*")];
   const samples = visualVariants.filter(variant => states.includes(variant.key)).map(({ key, label }) => {
     const clone = root.cloneNode(true) as Element;
@@ -33,9 +32,8 @@ export function snapshotVisualStates(html: string): VisualStateSnapshot | undefi
   });
 
   return {
-    heading: keyboardScroll ? "키보드 스크롤" : isMeasurement ? "표시 스타일" : "인터랙션 스타일",
+    heading: keyboardScroll ? "키보드 스크롤" : "인터랙션 스타일",
     keyboardScroll: Boolean(keyboardScroll),
-    hasComparison: Boolean(target || isMeasurement),
     roomy: root.matches(roomyControl),
     fill: root.matches(fillCard),
     styleScopes: [...visualStyleScopes(root)],

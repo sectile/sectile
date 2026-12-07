@@ -10,6 +10,7 @@ import indeterminateSource from "~/components/examples/ProgressIndeterminateExam
 definePageMeta({
   title: "Progress",
   description: "전체 항목 중 완료된 비율을 진행 바로 표시합니다.",
+  visualStates: false,
 });
 </script>
 

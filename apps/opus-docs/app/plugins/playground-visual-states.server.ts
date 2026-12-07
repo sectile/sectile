@@ -14,12 +14,10 @@ export default defineNuxtPlugin({
 
     nuxtApp.hook("app:rendered", async ({ renderResult }) => {
       if (!renderResult || !pendingSection.test(renderResult.html)) return;
-      const snapshot = snapshotVisualStates(renderResult.html);
-      if (!snapshot) return;
-
+      const snapshot = snapshotVisualStates(renderResult.html) ?? null;
       const path = await nuxtApp.runWithContext(() => useRoute().path);
       nuxtApp.payload.data[visualStateKey(path)] = snapshot;
-      const section = await renderToString(h(PlaygroundStaticVisualStates, { snapshot, stylesheet }));
+      const section = snapshot ? await renderToString(h(PlaygroundStaticVisualStates, { snapshot, stylesheet })) : "<!---->";
       renderResult.html = renderResult.html.replace(pendingSection, () => section);
     });
   },

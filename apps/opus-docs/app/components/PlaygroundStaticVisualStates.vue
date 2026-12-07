@@ -48,6 +48,5 @@ onMounted(() => {
         <figcaption>{{ sample.label }}</figcaption>
       </figure>
     </div>
-    <p v-if="!snapshot.hasComparison && !snapshot.keyboardScroll">기본 예제에는 비교할 인터랙션 스타일이 없습니다.</p>
   </section>
 </template>
