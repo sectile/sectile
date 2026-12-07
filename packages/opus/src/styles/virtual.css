@@ -60,6 +60,14 @@
     border-radius: var(--ui-virtual-item-radius);
   }
 
+  /* Keep Masonry's initial samples measurable before there are lane positions. */
+  :where([data-scope="virtual-masonry"][data-part="item"][data-bootstrap]) {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    visibility: hidden;
+  }
+
   :where([data-ui-virtual-scrollport-title], [data-scope="virtualizer"][data-part="header"], [data-scope="virtualizer"][data-part="footer"]) {
     padding: var(--ui-space-sm) var(--ui-control-padding-inline);
     background: var(--ui-color-surface-readonly);

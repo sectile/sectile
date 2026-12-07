@@ -11,6 +11,7 @@ const rows = Array.from({ length: 1000 }, (_, index) => ({
     :items="rows"
     :get-i-d="(row: typeof rows[number]) => row.id"
     :estimate-item-size="row => row.id.endsWith('0') ? 72 : 40"
+    :overscan="576"
     aria-label="가상 목록"
   >
     <template #item="{ value: row }">

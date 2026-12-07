@@ -14,7 +14,6 @@ const notes = Array.from({ length: 60 }, (_, index) => ({
     :initial-viewport="{ x: 0, y: 0, width: 400, height: 288 }"
     :min-lane-size="128" :max-lanes="3" :lane-gap="8"
     :item-gap="8"
-    data-ui-virtual-layout-motion
     aria-label="검토 메모"
   >
     <template #item="{ value: note }">

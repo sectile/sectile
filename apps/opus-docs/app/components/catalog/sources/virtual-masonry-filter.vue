@@ -36,7 +36,7 @@ watch(shown, notes => { visibleCount.value = notes.length; });
   <UIVirtualMasonry :items="shown" :get-i-d="item => item.id"
     :initial-viewport="{ x: 0, y: 0, width: 400, height: 288 }"
     :min-lane-size="165" :max-lanes="4" :lane-gap="8" :item-gap="8"
-    data-ui-virtual-layout-motion aria-label="분류별 조사 메모">
+    aria-label="분류별 조사 메모">
     <template #item="{ value }">
       <span class="example-label">
         <span class="example-label__icon" aria-hidden="true"><NotebookPen /></span>
