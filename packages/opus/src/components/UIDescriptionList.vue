@@ -180,6 +180,8 @@ const listRecipe = defineRecipe({
 
 .ui-description-list__text {
   min-block-size: var(--ui-description-row-height, var(--ui-control-size-height));
+  padding-inline: 0;
+  border-inline: 0;
 }
 
 .ui-description-list[data-density="compact"] > .ui-description-list__row > dd > .ui-description-list__text {
