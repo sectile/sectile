@@ -899,7 +899,7 @@
         "deterministicWork": [
           "packages/virtual/tests/runtime/linear-layout.test.mjs ISSUE-099"
         ],
-        "proof": "ExtentIndex canonicalizes the measurement batch first. An unchanged canonical owner returns the existing Masonry state before generation or placement publication; an effective change path-copies extent paths and may cascade lane placement recomputation from the first changed item.",
+        "proof": "ExtentIndex canonicalizes the measurement batch first. An unchanged canonical owner returns the existing Masonry state. Metadata-only transitions reuse the placement owner. Legacy shortest may cascade lane placement recomputation after a numeric change; the indexed modes use the narrower masonry.measure.indexed bound.",
         "adversarialWitness": "ISSUE-099 proves a non-empty same-kind/same-value batch retains state/generation, while an estimated-to-exact transition remains a real change; changing the first effective item under balanced shortest-lane placement can still reflow every later item.",
         "evidence": [
           "packages/virtual/tests/runtime/linear-layout.test.mjs"
@@ -908,6 +908,36 @@
           "allowed": true,
           "rationale": "Cascading shortest-lane ownership can make every later placement observably change."
         }
+      }
+    },
+    {
+      "id": "masonry.measure.indexed",
+      "inherits": "linear-v1",
+      "source": "packages/virtual/src/layout/masonry/lanes.ts",
+      "benchmarkIDs": ["VAL-017:masonry-measure-work"],
+      "specificationCeiling": "O(j log j + j log n + q log L)",
+      "contract": {
+        "variables": [
+          { "name": "j", "meaning": "measurement entries in one batch", "ceiling": "batch length" },
+          { "name": "n", "meaning": "card count", "ceiling": "maxItems" },
+          { "name": "q", "meaning": "lanes with numeric changes", "ceiling": "q <= min(j, L)" },
+          { "name": "L", "meaning": "lane count", "ceiling": "maxLanes" }
+        ],
+        "time": { "bound": "O(j log j + j log n + q log L)", "kind": "worst-case", "runtimeState": "trusted" },
+        "space": { "auxiliary": "O(j log n + q log L)", "output": "O(1)", "retained": "O(n + L)" },
+        "resources": {
+          "allocations": "O(j log n + q log L)",
+          "cacheEntries": "O(n + L)",
+          "listeners": "0",
+          "observers": "0",
+          "timers": "0",
+          "subscriptions": "0"
+        },
+        "proof": "Numeric updates come from canonical extents, group by lane and share unaffected extent roots and directory branches. Uniform assignments use arithmetic ranks and implicit directory ranges.",
+        "adversarialWitness": "The first numeric change in a large uniform domain, an equal-value exact confirmation, and a round-robin correction retain unrelated lane owners without building a card-wide placement array.",
+        "deterministicWork": ["packages/virtual/tests/runtime/masonry-layout.test.mjs"],
+        "evidence": ["packages/virtual/tests/runtime/masonry-layout.test.mjs"],
+        "fullScan": { "allowed": false, "rationale": "Size-only mutations retain assignments and touch only measured index paths and affected lanes." }
       }
     },
     {
@@ -1042,7 +1072,7 @@
       "benchmarkIDs": [
         "VAL-017:masonry-query-work"
       ],
-      "specificationCeiling": "O(vLane log nItem + kPlacement log kPlacement)",
+      "specificationCeiling": "O(vLane (log nItem + log lLane) + kPlacement log kPlacement)",
       "contract": {
         "variables": [
           {
@@ -1056,13 +1086,18 @@
             "ceiling": "vLane <= maxLanes"
           },
           {
+            "name": "lLane",
+            "meaning": "total lane count",
+            "ceiling": "maxLanes"
+          },
+          {
             "name": "kPlacement",
             "meaning": "emitted placements",
             "ceiling": "kPlacement <= nItem"
           }
         ],
         "time": {
-          "bound": "O(vLane log nItem + kPlacement log kPlacement)",
+          "bound": "O(vLane (log nItem + log lLane) + kPlacement log kPlacement)",
           "kind": "worst-case",
           "runtimeState": "trusted"
         },
@@ -1079,7 +1114,7 @@
           "timers": "0",
           "subscriptions": "0"
         },
-        "proof": "Each visible lane binary-searches its first overlap, emits candidates, then restores domain order by sorting the output.",
+        "proof": "Each visible lane finds the first overlap via a packed binary search or gap-aware extent descent. The latter first reads its directory path. Candidates are emitted in lane order and sorted by domain index.",
         "adversarialWitness": "Every visible lane contributes interleaved placements requiring the output sort.",
         "fullScan": {
           "allowed": false,

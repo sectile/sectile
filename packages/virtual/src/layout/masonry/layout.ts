@@ -6,6 +6,10 @@ import { tryCreateExtentIndex, tryCreateUniformExtentIndex, type Extent, type Ex
 import { fail, noOp, ok } from '../../foundation.js';
 import { uniformExtentMetadata } from '../../indexes/extent-metadata.js';
 import { masonryInternals, registerMasonryInternals } from './internals.js';
+import {
+  createMasonryLanes, indexedMasonryPlacement, masonryLaneAt, uniformMasonryLanes,
+  updateMasonryLanes, visitMasonryLane, type MasonryLanes,
+} from './lanes.js';
 import { extentValue } from '../track.js';
 import type { LinearAxis, LinearFlow } from '../track.js';
 import {
@@ -16,10 +20,11 @@ import {
 } from '../plan.js';
 
 export type MasonryPlacementPolicy = 'shortest' | 'round-robin';
+export type MasonryMeasurementPolicy = 'repack' | 'preserve-lanes';
 
 const masonryLayoutStateBrand: unique symbol = Symbol('SectileMasonryLayoutState');
 
-export interface MasonryLayoutState<ID extends StableID = StableID> {
+export interface MasonryLayoutState<ID extends StableID = StableID, Policy extends MasonryMeasurementPolicy = MasonryMeasurementPolicy> {
   readonly [masonryLayoutStateBrand]: true;
   readonly domain: Sequence<ID>;
   readonly extents: ExtentIndex;
@@ -30,6 +35,7 @@ export interface MasonryLayoutState<ID extends StableID = StableID> {
   readonly laneGap: number;
   readonly itemGap: number;
   readonly placementPolicy: MasonryPlacementPolicy;
+  readonly measurementPolicy: Policy;
   readonly maxLanes: number;
   readonly generation: number;
 }
@@ -53,6 +59,15 @@ export interface MasonryLayoutSnapshot<ID extends StableID = StableID> {
   readonly generation: number;
 }
 
+export interface MasonryLayoutSnapshotV2<ID extends StableID = StableID> extends Omit<MasonryLayoutSnapshot<ID>, 'schemaVersion'> {
+  readonly schemaVersion: 2;
+  readonly measurementPolicy: 'preserve-lanes';
+  /** null encodes arithmetic lane assignment. */
+  readonly assignments: readonly number[] | null;
+}
+
+export type MasonryLayoutSnapshotData<ID extends StableID = StableID> = MasonryLayoutSnapshot<ID> | MasonryLayoutSnapshotV2<ID>;
+
 type MasonryLayoutStateData<ID extends StableID = StableID> = Omit<
   MasonryLayoutState<ID>,
   typeof masonryLayoutStateBrand
@@ -66,6 +81,7 @@ export interface MasonryLayoutInput {
   readonly laneGap?: number;
   readonly itemGap?: number;
   readonly placementPolicy?: MasonryPlacementPolicy;
+  readonly measurementPolicy?: MasonryMeasurementPolicy;
   readonly maxLanes?: number;
 }
 
@@ -73,6 +89,7 @@ export interface MasonryMeasurement { readonly index: number; readonly extent: E
 
 export type MasonryMutation<ID extends StableID = StableID> =
   | { readonly type: 'items'; readonly patch: SequencePatch<ID>; readonly insertedExtents?: readonly Extent[] }
+  | { readonly type: 'repack' }
   | { readonly type: 'geometry'; readonly laneCount?: number; readonly laneExtent?: number; readonly laneGap?: number; readonly itemGap?: number; readonly axis?: LinearAxis; readonly flow?: LinearFlow; readonly placementPolicy?: MasonryPlacementPolicy };
 
 export interface MasonryPlacement<ID extends StableID = StableID> extends VirtualPlacement<ID> { readonly lane: number; }
@@ -87,6 +104,7 @@ interface LogicalPlacement<ID extends StableID> {
 }
 
 interface MaterializedMasonryInternals<ID extends StableID> {
+  readonly kind: 'packed';
   readonly extent: null;
   readonly placements: readonly LogicalPlacement<ID>[];
   readonly lanes: readonly (readonly LogicalPlacement<ID>[])[];
@@ -95,12 +113,13 @@ interface MaterializedMasonryInternals<ID extends StableID> {
 }
 
 interface UniformMasonryInternals {
+  readonly kind: 'uniform';
   readonly extent: number;
   readonly contentMain: number;
   readonly recomputeStart: 0;
 }
 
-type MasonryInternals<ID extends StableID> = MaterializedMasonryInternals<ID> | UniformMasonryInternals;
+type MasonryInternals<ID extends StableID> = MaterializedMasonryInternals<ID> | UniformMasonryInternals | MasonryLanes;
 
 interface MasonryReuse<ID extends StableID> {
   readonly previous: MasonryInternals<ID>;
@@ -115,10 +134,16 @@ export const masonryLayoutStrategy: VirtualLayoutStrategy<MasonryLayoutState, St
   tryScrollTarget: (state: MasonryLayoutState, id: StableID, viewport: VirtualRect, alignment?: VirtualScrollAlignment) => tryMasonryScrollTarget(state, id, viewport, alignment),
 });
 
+export function createMasonryLayout<ID extends StableID, Policy extends MasonryMeasurementPolicy>(domain: Sequence<ID>, extents: ExtentIndex, input: MasonryLayoutInput & { readonly measurementPolicy: Policy }): MasonryLayoutState<ID, Policy>;
+export function createMasonryLayout<ID extends StableID>(domain: Sequence<ID>, extents: ExtentIndex, input: MasonryLayoutInput & { readonly measurementPolicy?: 'repack' }): MasonryLayoutState<ID, 'repack'>;
+export function createMasonryLayout<ID extends StableID>(domain: Sequence<ID>, extents: ExtentIndex, input: MasonryLayoutInput): MasonryLayoutState<ID>;
 export function createMasonryLayout<ID extends StableID>(domain: Sequence<ID>, extents: ExtentIndex, input: MasonryLayoutInput): MasonryLayoutState<ID> {
   return unwrap(tryCreateMasonryLayout(domain, extents, input));
 }
 
+export function tryCreateMasonryLayout<ID extends StableID, Policy extends MasonryMeasurementPolicy>(domain: Sequence<ID>, extents: ExtentIndex, input: MasonryLayoutInput & { readonly measurementPolicy: Policy }): VirtualResult<MasonryLayoutState<ID, Policy>>;
+export function tryCreateMasonryLayout<ID extends StableID>(domain: Sequence<ID>, extents: ExtentIndex, input: MasonryLayoutInput & { readonly measurementPolicy?: 'repack' }): VirtualResult<MasonryLayoutState<ID, 'repack'>>;
+export function tryCreateMasonryLayout<ID extends StableID>(domain: Sequence<ID>, extents: ExtentIndex, input: MasonryLayoutInput): VirtualResult<MasonryLayoutState<ID>>;
 export function tryCreateMasonryLayout<ID extends StableID>(domain: Sequence<ID>, extents: ExtentIndex, input: MasonryLayoutInput): VirtualResult<MasonryLayoutState<ID>> {
   if (domain.size !== extents.size) return fail('construction', 'virtual-layout-domain-mismatch', 'Masonry domain and extent index must have the same size.', { domainSize: domain.size, extentSize: extents.size });
   const geometry = normalizeGeometry(input);
@@ -126,13 +151,14 @@ export function tryCreateMasonryLayout<ID extends StableID>(domain: Sequence<ID>
   return ok(createState({ domain, extents, ...geometry.value, generation: 0 }));
 }
 
-export function snapshotMasonryLayout<ID extends StableID>(
-  state: MasonryLayoutState<ID>,
-): MasonryLayoutSnapshot<ID> {
+export function snapshotMasonryLayout<ID extends StableID>(state: MasonryLayoutState<ID, 'repack'>): MasonryLayoutSnapshot<ID>;
+export function snapshotMasonryLayout<ID extends StableID>(state: MasonryLayoutState<ID, 'preserve-lanes'>): MasonryLayoutSnapshotV2<ID>;
+export function snapshotMasonryLayout<ID extends StableID>(state: MasonryLayoutState<ID>): MasonryLayoutSnapshotData<ID>;
+export function snapshotMasonryLayout<ID extends StableID>(state: MasonryLayoutState<ID>): MasonryLayoutSnapshotData<ID> {
   const extents = state.extents.slice(0, state.extents.size);
   if (extents === null)
     throw new Error('Internal invariant breach: masonry extent range is invalid.');
-  return Object.freeze({
+  const snapshot = {
     schemaVersion: 1,
     kind: 'masonry',
     ids: Object.freeze([...state.domain.ids]),
@@ -149,17 +175,26 @@ export function snapshotMasonryLayout<ID extends StableID>(
     placementPolicy: state.placementPolicy,
     maxLanes: state.maxLanes,
     generation: state.generation,
-  });
+  } as const;
+  if (state.measurementPolicy === 'repack') return Object.freeze(snapshot);
+  const data = masonryInternals<MasonryInternals<ID>>(state);
+  const assignments = data?.kind === 'indexed' && data.assignments !== null
+    ? Object.freeze(Array.from({ length: state.domain.size }, (_, index) => masonryLaneAt(data, index)))
+    : null;
+  return Object.freeze({ ...snapshot, schemaVersion: 2, measurementPolicy: 'preserve-lanes', assignments });
 }
 
+export function restoreMasonryLayout<ID extends StableID>(snapshot: MasonryLayoutSnapshot<ID>): MasonryLayoutState<ID, 'repack'>;
+export function restoreMasonryLayout<ID extends StableID>(snapshot: MasonryLayoutSnapshotV2<ID>): MasonryLayoutState<ID, 'preserve-lanes'>;
+export function restoreMasonryLayout<ID extends StableID>(snapshot: MasonryLayoutSnapshotData<ID>): MasonryLayoutState<ID>;
 export function restoreMasonryLayout<ID extends StableID>(
-  snapshot: MasonryLayoutSnapshot<ID>,
+  snapshot: MasonryLayoutSnapshotData<ID>,
 ): MasonryLayoutState<ID> {
   return unwrap(tryRestoreMasonryLayout(snapshot));
 }
 
 export function tryRestoreMasonryLayout<ID extends StableID>(
-  snapshot: MasonryLayoutSnapshot<ID>,
+  snapshot: MasonryLayoutSnapshotData<ID>,
 ): VirtualResult<MasonryLayoutState<ID>> {
   if (!validSnapshotHeader(snapshot)) return snapshotFailure();
   const domain = tryCreateSequence(snapshot.ids, {
@@ -172,9 +207,28 @@ export function tryRestoreMasonryLayout<ID extends StableID>(
     ? tryCreateExtentIndex(snapshot.extents, { maxItems: snapshot.extentMaxItems })
     : tryCreateUniformExtentIndex(snapshot.extents.length, uniform, { maxItems: snapshot.extentMaxItems });
   if (!extents.ok) return extents;
-  const restored = tryCreateMasonryLayout(domain.value, extents.value, snapshot);
-  if (!restored.ok) return restored;
-  return ok(createState({ ...restored.value, generation: snapshot.generation }));
+  if (domain.value.size !== extents.value.size) return snapshotFailure();
+  const geometry = normalizeGeometry({
+    ...snapshot, measurementPolicy: snapshot.schemaVersion === 2 ? 'preserve-lanes' : 'repack',
+  });
+  if (!geometry.ok) return geometry;
+  const state = { domain: domain.value, extents: extents.value, ...geometry.value, generation: snapshot.generation };
+  if (snapshot.schemaVersion === 1) return ok(createState(state));
+  if (snapshot.assignments === null) {
+    const uniformValue = uniformNumericExtent(extents.value);
+    return ok(uniformValue === null
+      ? createState(state, undefined, buildIndexed(state, (index) => index % state.laneCount, true))
+      : createState(state, undefined, uniformInternals(state, uniformValue)));
+  }
+  const assignments = snapshot.assignments;
+  if (!Array.isArray(assignments) || assignments.length !== state.domain.size) return snapshotFailure();
+  const canonical = new Array<number>(state.domain.size);
+  for (let index = 0; index < canonical.length; index += 1) {
+    const lane = assignments[index]!;
+    if (!safeAtLeast(lane, 0) || lane >= state.laneCount) return snapshotFailure();
+    canonical[index] = lane;
+  }
+  return ok(createState(state, undefined, buildIndexed(state, (index) => canonical[index]!)));
 }
 
 export function queryMasonryLayout<ID extends StableID>(state: MasonryLayoutState<ID>, input: VirtualQueryInput): MasonryLayoutPlan<ID> {
@@ -189,7 +243,21 @@ export function tryQueryMasonryLayout<ID extends StableID>(state: MasonryLayoutS
   const renderMain = mainBounds(state, normalized.value.renderBounds, data.value.contentMain);
   const laneRange = visibleLanes(state, normalized.value.renderBounds);
   const placements: MasonryPlacement<ID>[] = [];
+  const append = (logical: LogicalPlacement<ID>): void => {
+    const rect = placementRect(state, data.value.contentMain, logical);
+    if (!rectanglesIntersect(rect, normalized.value.renderBounds)) return;
+    placements.push(Object.freeze({
+      id: logical.id, index: logical.index, lane: logical.lane, rect,
+      visible: rectanglesIntersect(rect, normalized.value.viewport),
+    }));
+  };
   for (let laneIndex = laneRange.start; laneIndex < laneRange.end; laneIndex += 1) {
+    if (data.value.kind === 'indexed') {
+      visitMasonryLane(data.value, laneIndex, renderMain.start, renderMain.end, (placement) => {
+        append({ ...placement, id: state.domain.at(placement.index)! });
+      });
+      continue;
+    }
     if (data.value.extent !== null) {
       const stride = data.value.extent + state.itemGap;
       const length = Math.ceil((state.domain.size - laneIndex) / state.laneCount);
@@ -199,9 +267,7 @@ export function tryQueryMasonryLayout<ID extends StableID>(state: MasonryLayoutS
       for (let row = start; row < length && row * stride < renderMain.end; row += 1) {
         const logical = uniformPlacement(state, data.value, row * state.laneCount + laneIndex);
         if (logical === undefined) continue;
-        const rect = placementRect(state, data.value.contentMain, logical);
-        if (!rectanglesIntersect(rect, normalized.value.renderBounds)) continue;
-        placements.push(Object.freeze({ id: logical.id, index: logical.index, lane: logical.lane, rect, visible: rectanglesIntersect(rect, normalized.value.viewport) }));
+        append(logical);
       }
       continue;
     }
@@ -209,9 +275,7 @@ export function tryQueryMasonryLayout<ID extends StableID>(state: MasonryLayoutS
     const start = firstEndingAfter(lane, renderMain.start);
     for (let index = start; index < lane.length && lane[index]!.start < renderMain.end; index += 1) {
       const logical = lane[index]!;
-      const rect = placementRect(state, data.value.contentMain, logical);
-      if (!rectanglesIntersect(rect, normalized.value.renderBounds)) continue;
-      placements.push(Object.freeze({ id: logical.id, index: logical.index, lane: logical.lane, rect, visible: rectanglesIntersect(rect, normalized.value.viewport) }));
+      append(logical);
     }
   }
   placements.sort((left, right) => left.index - right.index);
@@ -251,13 +315,21 @@ export function tryApplyMasonryMeasurements<ID extends StableID>(state: MasonryL
   const before = anchorRect(state, anchor);
   const data = getInternals(state);
   if (!data.ok) return data;
-  const next = createState(
-    { ...state, extents: updated.value, generation: generation.value },
-    {
-      previous: data.value,
-      recomputeStart: firstChangedExtentIndex(state.extents, updated.value, measurements),
-    },
-  );
+  const nextState = { ...state, extents: updated.value, generation: generation.value };
+  const changes = changedSizes(state.extents, updated.value, measurements);
+  let next: MasonryLayoutState<ID>;
+  if (changes.size === 0) {
+    next = createState(nextState, undefined, data.value);
+  } else if (usesLaneIndexes(state)) {
+    const current = data.value.kind === 'uniform'
+      ? uniformMasonryLanes(state.domain.size, state.laneCount, state.itemGap, data.value.extent)
+      : data.value as MasonryLanes;
+    next = createState(nextState, undefined, updateMasonryLanes(current, changes));
+  } else {
+    let first = state.domain.size;
+    for (const index of changes.keys()) first = Math.min(first, index);
+    next = createState(nextState, { previous: data.value, recomputeStart: first });
+  }
   return ok(Object.freeze({ state: next, scrollDelta: anchorDelta(before, anchorRect(next, anchor)) }));
 }
 
@@ -266,9 +338,10 @@ export function applyMasonryMutation<ID extends StableID>(state: MasonryLayoutSt
 }
 
 export function tryApplyMasonryMutation<ID extends StableID>(state: MasonryLayoutState<ID>, mutation: MasonryMutation<ID>, anchor: VirtualAnchor<ID> | null = null): VirtualResult<VirtualLayoutMutation<MasonryLayoutState<ID>>> {
-  if (mutation.type !== 'items' && mutation.type !== 'geometry') return fail('transition-rejection', 'virtual-layout-mutation-invalid', 'Masonry mutation type is unsupported.', { mutation });
+  if (mutation.type !== 'items' && mutation.type !== 'geometry' && mutation.type !== 'repack') return fail('transition-rejection', 'virtual-layout-mutation-invalid', 'Masonry mutation type is unsupported.', { mutation });
   let partial: Omit<MasonryLayoutStateData<ID>, 'generation'>;
   let recomputeStart: number | null = null;
+  let preserveAssignments = false;
   if (mutation.type === 'items') {
     const inserted = mutation.insertedExtents ?? [];
     if (mutation.patch.type === 'splice' && inserted.length !== mutation.patch.inserted.length) return fail('transition-rejection', 'virtual-layout-inserted-extents-mismatch', 'Every inserted identity requires one extent.');
@@ -283,14 +356,15 @@ export function tryApplyMasonryMutation<ID extends StableID>(state: MasonryLayou
     recomputeStart = mutation.patch.type === 'splice'
       ? mutation.patch.index
       : Math.min(mutation.patch.from, mutation.patch.to);
-  } else {
+    preserveAssignments = state.measurementPolicy === 'preserve-lanes';
+  } else if (mutation.type === 'geometry') {
     const geometry = normalizeGeometry(mutation, state);
     if (!geometry.ok) return { ok: false, error: { ...geometry.error, class: 'transition-rejection' } };
     const value = geometry.value;
     const packingChanged = value.laneCount !== state.laneCount
-      || value.itemGap !== state.itemGap
       || value.placementPolicy !== state.placementPolicy;
     if (!packingChanged
+      && value.itemGap === state.itemGap
       && value.axis === state.axis
       && value.flow === state.flow
       && value.laneExtent === state.laneExtent
@@ -298,22 +372,23 @@ export function tryApplyMasonryMutation<ID extends StableID>(state: MasonryLayou
       return noOp(state);
     }
     partial = { domain: state.domain, extents: state.extents, ...value };
-    if (!packingChanged) recomputeStart = -1;
+    if (!packingChanged && value.itemGap === state.itemGap) recomputeStart = -1;
+    preserveAssignments = !packingChanged && state.measurementPolicy === 'preserve-lanes';
+  } else {
+    partial = state;
   }
   const before = anchorRect(state, anchor);
   const generation = nextGeneration(state.generation);
   if (!generation.ok) return generation;
-  const data = recomputeStart === null ? null : getInternals(state);
+  const data = recomputeStart === null && !preserveAssignments ? null : getInternals(state);
   if (data !== null && !data.ok) return data;
-  const next = createState(
-    { ...partial, generation: generation.value },
-    data === null
-      ? undefined
-      : {
-          previous: data.value,
-          recomputeStart: Math.min(recomputeStart ?? 0, partial.domain.size),
-        },
-  );
+  const nextState = { ...partial, generation: generation.value };
+  const next = data !== null && preserveAssignments && recomputeStart !== -1
+    ? createState(nextState, undefined, rebuildAssignedLanes(state, nextState, data.value))
+    : createState(nextState, data === null ? undefined : {
+        previous: data.value,
+        recomputeStart: Math.min(recomputeStart ?? 0, partial.domain.size),
+      });
   return ok(Object.freeze({ state: next, scrollDelta: anchorDelta(before, anchorRect(next, anchor)) }));
 }
 
@@ -328,11 +403,7 @@ export function tryMasonryScrollTarget<ID extends StableID>(state: MasonryLayout
   const data = getInternals(state);
   if (!data.ok) return data;
   const index = state.domain.indexOf(id);
-  const logical = index === null
-    ? undefined
-    : data.value.extent !== null
-      ? uniformPlacement(state, data.value, index)
-      : data.value.placements[index];
+  const logical = index === null ? undefined : logicalAt(state, data.value, index);
   if (logical === undefined) return fail('transition-rejection', 'virtual-layout-scroll-target-invalid', 'Scroll target must exist in the masonry domain.', { id });
   const rect = placementRect(state, data.value.contentMain, logical);
   const size = contentSize(state, data.value.contentMain);
@@ -344,18 +415,20 @@ export function tryMasonryScrollTarget<ID extends StableID>(state: MasonryLayout
 export function masonryRectAt<ID extends StableID>(state: MasonryLayoutState<ID>, id: ID): VirtualRect | null {
   const data = masonryInternals<MasonryInternals<ID>>(state);
   const index = state.domain.indexOf(id);
-  const logical = index === null || data === undefined
-    ? undefined
-    : data.extent !== null
-      ? uniformPlacement(state, data, index)
-      : data.placements[index];
-  return logical === undefined || data === undefined ? null : placementRect(state, data.contentMain, logical as LogicalPlacement<ID>);
+  const logical = index === null || data === undefined ? undefined : logicalAt(state, data, index);
+  return logical === undefined || data === undefined ? null : placementRect(state, data.contentMain, logical);
 }
 
-function createState<ID extends StableID>(state: MasonryLayoutStateData<ID>, reuse?: MasonryReuse<ID>): MasonryLayoutState<ID> {
+function logicalAt<ID extends StableID>(state: MasonryLayoutState<ID>, data: MasonryInternals<ID>, index: number): LogicalPlacement<ID> | undefined {
+  if (data.kind === 'uniform') return uniformPlacement(state, data, index);
+  if (data.kind === 'packed') return data.placements[index];
+  return { ...indexedMasonryPlacement(data, index), id: state.domain.at(index)! };
+}
+
+function createState<ID extends StableID>(state: MasonryLayoutStateData<ID>, reuse?: MasonryReuse<ID>, internals?: MasonryInternals<ID>): MasonryLayoutState<ID> {
   Object.defineProperty(state, masonryLayoutStateBrand, { value: true });
   const frozen = Object.freeze(state) as MasonryLayoutState<ID>;
-  registerMasonryInternals(frozen, buildInternals(frozen, reuse));
+  registerMasonryInternals(frozen, internals ?? buildInternals(frozen, reuse));
   return frozen;
 }
 
@@ -364,17 +437,13 @@ function buildInternals<ID extends StableID>(
   reuse?: MasonryReuse<ID>,
 ): MasonryInternals<ID> {
   if (reuse?.recomputeStart === -1) return reuse.previous;
-  const uniform = (state.extents as ExtentIndex & { readonly [uniformExtentMetadata]?: number | null })[uniformExtentMetadata] ?? null;
-  if (uniform !== null) {
-    const rows = Math.ceil(state.domain.size / state.laneCount);
-    const contentMain = rows === 0 ? 0 : rows * uniform + (rows - 1) * state.itemGap;
-    return Object.freeze({
-      extent: uniform,
-      contentMain,
-      recomputeStart: 0,
-    });
+  const uniform = uniformNumericExtent(state.extents);
+  if (uniform !== null) return uniformInternals(state, uniform);
+  if (usesLaneIndexes(state)) {
+    if (state.placementPolicy === 'round-robin') return buildIndexed(state, (index) => index % state.laneCount, true);
+    return buildGreedyIndexes(state);
   }
-  const reusable = reuse?.previous.extent === null ? reuse.previous : undefined;
+  const reusable = reuse?.previous.kind === 'packed' ? reuse.previous : undefined;
   const laneEnds = Array<number>(state.laneCount).fill(0);
   const lanes = Array.from({ length: state.laneCount }, () => [] as LogicalPlacement<ID>[]);
   const recomputeStart = reusable === undefined
@@ -415,12 +484,89 @@ function buildInternals<ID extends StableID>(
   let contentMain = 0;
   for (const end of laneEnds) contentMain = Math.max(contentMain, end === 0 ? 0 : end - state.itemGap);
   return Object.freeze({
+    kind: 'packed',
     extent: null,
     placements: Object.freeze(placements),
     lanes: Object.freeze(lanes.map((lane) => Object.freeze(lane))),
     contentMain,
     recomputeStart,
   });
+}
+
+function usesLaneIndexes(state: Pick<MasonryLayoutState, 'placementPolicy' | 'measurementPolicy'>): boolean {
+  return state.measurementPolicy === 'preserve-lanes' || state.placementPolicy === 'round-robin';
+}
+
+function uniformNumericExtent(extents: ExtentIndex): number | null {
+  return (extents as ExtentIndex & { readonly [uniformExtentMetadata]?: number | null })[uniformExtentMetadata] ?? null;
+}
+
+function uniformInternals(state: Pick<MasonryLayoutState, 'domain' | 'laneCount' | 'itemGap'>, extent: number): UniformMasonryInternals {
+  const rows = Math.ceil(state.domain.size / state.laneCount);
+  return {
+    kind: 'uniform', extent, recomputeStart: 0,
+    contentMain: rows === 0 ? 0 : rows * extent + (rows - 1) * state.itemGap,
+  };
+}
+
+function buildIndexed(
+  state: Pick<MasonryLayoutState, 'extents' | 'laneCount' | 'itemGap'>,
+  laneFor: (index: number) => number,
+  modulo = false,
+): MasonryLanes {
+  const indexes = Array.from({ length: state.laneCount }, () => [] as number[]);
+  for (let index = 0; index < state.extents.size; index += 1) indexes[laneFor(index)]!.push(index);
+  return createMasonryLanes(indexes, state.extents, state.itemGap, modulo);
+}
+
+function buildGreedyIndexes(state: MasonryLayoutState): MasonryLanes {
+  const chooseLane = shortestIndexes(Array<number>(state.laneCount).fill(0), state.itemGap);
+  const sizes = state.extents.slice(0, state.extents.size)!;
+  return buildIndexed(state, (index) => chooseLane(extentValue(sizes[index]!)));
+}
+
+function rebuildAssignedLanes<ID extends StableID>(
+  previous: MasonryLayoutState<ID>,
+  state: MasonryLayoutStateData<ID>,
+  data: MasonryInternals<ID>,
+): MasonryLanes {
+  const assignments = new Array<number | null>(state.domain.size);
+  const laneEnds = Array<number>(state.laneCount).fill(0);
+  const sizes = state.extents.slice(0, state.extents.size)!;
+  for (let index = 0; index < assignments.length; index += 1) {
+    const prior = previous.domain.indexOf(state.domain.at(index)!);
+    if (prior === null) {
+      assignments[index] = null;
+      continue;
+    }
+    const lane = data.kind === 'indexed' ? masonryLaneAt(data, prior) : prior % previous.laneCount;
+    assignments[index] = lane;
+    laneEnds[lane] = laneEnds[lane]! + extentValue(sizes[index]!) + state.itemGap;
+  }
+  const chooseLane = shortestIndexes(laneEnds, state.itemGap);
+  return buildIndexed(state, (index) => {
+    const lane = assignments[index]!;
+    return lane ?? (state.placementPolicy === 'round-robin'
+      ? index % state.laneCount
+      : chooseLane(extentValue(sizes[index]!)));
+  });
+}
+
+function shortestIndexes(ends: number[], gap: number): (extent: number) => number {
+  if (ends.length <= 16) {
+    return (extent) => {
+      const lane = shortestLane(ends);
+      ends[lane] = ends[lane]! + extent + gap;
+      return lane;
+    };
+  }
+  const heap = ends.map((end, lane) => ({ end, lane })).sort(compareLane);
+  return (extent) => {
+    const first = heap[0]!;
+    first.end = first.end + extent + gap;
+    restoreHeap(heap);
+    return first.lane;
+  };
 }
 
 function uniformPlacement<ID extends StableID>(
@@ -451,20 +597,20 @@ function firstIndexAtOrAfter<ID extends StableID>(lane: readonly LogicalPlacemen
   return low;
 }
 
-function firstChangedExtentIndex(
+function changedSizes(
   previousIndex: ExtentIndex,
   nextIndex: ExtentIndex,
   measurements: readonly MasonryMeasurement[],
-): number {
-  let first = previousIndex.size;
+): ReadonlyMap<number, number> {
+  const changes = new Map<number, number>();
   for (const measurement of measurements) {
     const previous = previousIndex.extentAt(measurement.index);
     const next = nextIndex.extentAt(measurement.index);
-    if (previous === null || next === null || extentValue(previous) !== extentValue(next)) {
-      first = Math.min(first, measurement.index);
+    if (previous !== null && next !== null && extentValue(previous) !== extentValue(next)) {
+      changes.set(measurement.index, extentValue(next));
     }
   }
-  return first;
+  return changes;
 }
 
 function normalizeGeometry(
@@ -478,16 +624,18 @@ function normalizeGeometry(
   const laneGap = input.laneGap ?? fallback?.laneGap ?? 0;
   const itemGap = input.itemGap ?? fallback?.itemGap ?? 0;
   const placementPolicy = input.placementPolicy ?? fallback?.placementPolicy ?? 'shortest';
+  const measurementPolicy = input.measurementPolicy ?? fallback?.measurementPolicy ?? 'repack';
   const maxLanes = input.maxLanes ?? fallback?.maxLanes ?? 4_096;
   if (!safeAtLeast(maxLanes, 1)) return fail('construction', 'invalid-max-items', 'maxLanes must be a positive safe integer.', { maxLanes });
   if (laneCount > maxLanes) return fail('resource-rejection', 'item-ceiling-exceeded', 'Masonry lane count exceeds maxLanes.', { laneCount, maxLanes });
   if ((axis !== 'vertical' && axis !== 'horizontal') || (flow !== 'forward' && flow !== 'reverse')
     || !safeAtLeast(laneCount, 1) || !Number.isFinite(laneExtent) || laneExtent <= 0
     || !finiteNonNegative(laneGap) || !finiteNonNegative(itemGap)
-    || (placementPolicy !== 'shortest' && placementPolicy !== 'round-robin')) {
+    || (placementPolicy !== 'shortest' && placementPolicy !== 'round-robin')
+    || (measurementPolicy !== 'repack' && measurementPolicy !== 'preserve-lanes')) {
     return fail('construction', 'virtual-layout-geometry-invalid', 'Masonry axis, flow, lanes, gaps, and placement policy are invalid.');
   }
-  return ok(Object.freeze({ axis, flow, laneCount, laneExtent, laneGap, itemGap, placementPolicy, maxLanes }));
+  return ok(Object.freeze({ axis, flow, laneCount, laneExtent, laneGap, itemGap, placementPolicy, measurementPolicy, maxLanes }));
 }
 
 function placementRect<ID extends StableID>(state: MasonryLayoutState<ID>, contentMain: number, placement: LogicalPlacement<ID>): VirtualRect {
@@ -560,10 +708,10 @@ function getInternals<ID extends StableID>(state: MasonryLayoutState<ID>): Virtu
   return value === undefined ? fail('construction', 'virtual-layout-domain-mismatch', 'Masonry state must be created by createMasonryLayout().') : ok(value as MasonryInternals<ID>);
 }
 
-function validSnapshotHeader<ID extends StableID>(snapshot: MasonryLayoutSnapshot<ID>): boolean {
+function validSnapshotHeader<ID extends StableID>(snapshot: MasonryLayoutSnapshotData<ID>): boolean {
   return snapshot !== null
     && typeof snapshot === 'object'
-    && snapshot.schemaVersion === 1
+    && (snapshot.schemaVersion === 1 || (snapshot.schemaVersion === 2 && snapshot.measurementPolicy === 'preserve-lanes'))
     && snapshot.kind === 'masonry'
     && Array.isArray(snapshot.ids)
     && Array.isArray(snapshot.extents)

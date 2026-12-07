@@ -239,6 +239,62 @@ test('MRY-05: uniform masonry derives placements without retaining the full layo
   assert.equal(masonryLayoutWork(measured).recomputedPlacements, size);
 });
 
+test('preserved Masonry repairs only changed lanes and round-trips typed placements', () => {
+  const ids = Array.from({ length: 1_000 }, (_, index) => index + 1);
+  const state = createMasonryLayout(
+    createSequence(ids),
+    createUniformExtentIndex(ids.length, { kind: 'estimated', value: 100 }),
+    { laneCount: 4, laneExtent: 224, laneGap: 8, itemGap: 8, measurementPolicy: 'preserve-lanes' },
+  );
+  const exactOnly = applyMasonryMeasurements(state, {
+    generation: state.generation, measurements: [{ index: 0, extent: exact(100) }],
+  }).state;
+  assert.equal(masonryInternals(exactOnly), masonryInternals(state));
+  assert.deepEqual(exactOnly.extents.extentAt(0), exact(100));
+  const measured = applyMasonryMeasurements(exactOnly, {
+    generation: exactOnly.generation,
+    measurements: [{ index: 80, extent: exact(150) }, { index: 80, extent: exact(160) }],
+  }).state;
+  const before = ids.map((id) => masonryRectAt(state, id));
+  const after = ids.map((id) => masonryRectAt(measured, id));
+  assert.equal(after.filter((rect, index) => rect.x !== before[index].x).length, 0);
+  assert.equal(after.filter((rect, index) => rect.y !== before[index].y).length, 229);
+  assert.deepEqual(masonryLayoutWork(measured), {
+    representation: 'indexed', changedLanes: 1,
+    copiedPlacements: 0, recomputedPlacements: 0, retainedPlacements: 0,
+  });
+  const viewport = { x: 0, y: 1_990, width: 920, height: 580 };
+  const plan = queryMasonryLayout(measured, { viewport });
+  assert.equal(plan.contentSize.height, 27_052);
+  const snapshot = snapshotMasonryLayout(measured);
+  assert.equal(snapshot.schemaVersion, 2);
+  assert.equal(snapshot.assignments, null);
+  assert.deepEqual(queryMasonryLayout(restoreMasonryLayout(snapshot), { viewport }), plan);
+  const moved = applyMasonryMutation(measured, { type: 'items', patch: { type: 'move', from: 80, to: 3, count: 1 } }).state;
+  assert.equal(masonryRectAt(moved, 81).x, masonryRectAt(measured, 81).x);
+  const movedSnapshot = snapshotMasonryLayout(moved);
+  assert.equal(movedSnapshot.assignments[3], 0);
+  assert.deepEqual(queryMasonryLayout(restoreMasonryLayout(movedSnapshot), { viewport }), queryMasonryLayout(moved, { viewport }));
+  assert.throws(() => restoreMasonryLayout({ ...movedSnapshot, assignments: [9] }));
+  const repacked = applyMasonryMutation(measured, { type: 'repack' }).state;
+  assert.notDeepEqual(ids.map((id) => masonryRectAt(repacked, id).x), before.map((rect) => rect.x));
+});
+
+test('legacy round-robin size corrections use compact lane indexes at scale', () => {
+  const state = createMasonryLayout(
+    domain(100_000), createUniformExtentIndex(100_000, exact(100)),
+    { laneCount: 4, laneExtent: 120, itemGap: 8, placementPolicy: 'round-robin' },
+  );
+  const measured = applyMasonryMeasurements(state, {
+    generation: state.generation, measurements: [{ index: 80, extent: exact(160) }],
+  }).state;
+  assert.equal(snapshotMasonryLayout(measured).schemaVersion, 1);
+  assert.equal(masonryLayoutWork(measured).changedLanes, 1);
+  assert.equal(masonryLayoutWork(measured).retainedPlacements, 0);
+  assert.equal(masonryRectAt(measured, 'item-84').y, masonryRectAt(state, 'item-84').y + 60);
+  assert.deepEqual(masonryRectAt(measured, 'item-85'), masonryRectAt(state, 'item-85'));
+});
+
 test('ISSUE-097: geometry no-ops and projection-only changes retain logical packing', () => {
   const count = 4_096;
   const values = Array.from({ length: count }, (_, index) => 20 + (index % 17));
@@ -307,7 +363,8 @@ test('ISSUE-097: geometry no-ops and projection-only changes retain logical pack
   ]) {
     const changed = applyMasonryMutation(state, fixture.mutation).state;
     assert.notEqual(masonryInternals(changed), owner);
-    assert.equal(masonryLayoutWork(changed).recomputedPlacements, count);
+    const work = masonryLayoutWork(changed);
+    assert.equal(work.recomputedPlacements + (work.indexedItems ?? 0), count);
     const reference = createMasonryLayout(state.domain, state.extents, fixture.input);
     assert.deepEqual(
       queryMasonryLayout(changed, { viewport }).placements.map(({ id, lane, rect }) => ({ id, lane, rect })),

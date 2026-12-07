@@ -21,6 +21,8 @@ For a product-card grid that only flows vertically, `VirtualGrid` is the smaller
 
 Masonry places variable-height cards across lanes while reducing empty space. This example measures the actual DOM height of 30,000 cards and creates only those around the viewport.
 
+Vue Masonry keeps each card in its assigned lane when measurements refine card heights. Changing the lane count or calling the component's `repack()` method redistributes the cards. Set `measurementPolicy="repack"` at construction for the earlier Vue behavior. The low-level layout retains the `repack` default and accepts `measurementPolicy: 'preserve-lanes'` for stable lanes. Stable snapshots use schema version 2 and include the lane assignment, and the restore API also accepts version 1 snapshots.
+
 <VirtualExample kind="masonry" />
 
 `VirtualMasonry` uses the same `lanePolicy` model as Grid. Pair it with an estimated or measured `sizePolicy` when mounted card heights should refine the layout; fixed-size cards can use a fixed size policy instead.

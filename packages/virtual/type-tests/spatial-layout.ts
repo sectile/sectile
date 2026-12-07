@@ -1,4 +1,6 @@
 import { createSequence, type Sequence } from '@sectile/core/sequence';
+import { createUniformExtentIndex } from '@sectile/virtual/extent-index';
+import { createMasonryLayout, restoreMasonryLayout, snapshotMasonryLayout } from '@sectile/virtual/masonry-layout';
 import {
   createSpatialLayout,
   type SpatialItem,
@@ -21,3 +23,11 @@ state.domain satisfies Sequence<'alpha' | 'beta'>;
 const unrelatedDomain = createSequence<'gamma'>(['gamma'] as const);
 // @ts-expect-error A prepared domain must use the same identity type as the spatial items.
 createSpatialLayout<'alpha' | 'beta'>(items, { domain: unrelatedDomain });
+
+const extents = createUniformExtentIndex(2, { kind: 'estimated', value: 32 });
+const legacy = createMasonryLayout(domain, extents, { laneCount: 2, laneExtent: 75 });
+snapshotMasonryLayout(legacy).schemaVersion satisfies 1;
+const stable = createMasonryLayout(domain, extents, { laneCount: 2, laneExtent: 75, measurementPolicy: 'preserve-lanes' });
+const stableSnapshot = snapshotMasonryLayout(stable);
+stableSnapshot.schemaVersion satisfies 2;
+restoreMasonryLayout(stableSnapshot).measurementPolicy satisfies 'preserve-lanes';

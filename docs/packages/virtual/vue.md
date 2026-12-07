@@ -111,7 +111,7 @@ The accepted target forms are `'root'`, `'document'`, `HTMLElement`, `Document`,
 | --- | --- | --- |
 | `VirtualList` | Vertical or horizontal list | `sizePolicy`, `axis`, `gap` |
 | `VirtualGrid` | Dense vertically flowing grid | `sizePolicy`, `lanePolicy`, `rowGap` |
-| `VirtualMasonry` | Variable-height masonry cards | `sizePolicy`, `lanePolicy`, `itemGap`, `placementPolicy` |
+| `VirtualMasonry` | Variable-height masonry cards | `sizePolicy`, `lanePolicy`, `itemGap`, `placementPolicy`, `measurementPolicy` |
 | `VirtualSpatial` | Application-positioned canvas | `getRect`, `getZIndex`, `sizeOwnership` |
 
 Grid and Masonry accept either a fixed lane policy such as `{ kind: 'fixed', count: 4, gap: 12 }` or a responsive policy such as `{ kind: 'responsive', minExtent: 180, maxCount: 6, gap: 12 }`. Their responsive geometry comes from the projected surface-local viewport, so vertical page movement alone does not repack lanes. Spatial rectangles also remain surface-local when the page or external scrollport moves.

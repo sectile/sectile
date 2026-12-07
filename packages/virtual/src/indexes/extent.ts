@@ -1,7 +1,7 @@
 import { unwrap } from '@sectile/core/result';
 import type { VirtualResult } from '../error.js';
 import { fail, ok, validateMaxItems } from '../foundation.js';
-import { uniformExtentMetadata } from './extent-metadata.js';
+import { gapExtentLocation, uniformExtentMetadata } from './extent-metadata.js';
 
 export type Extent =
   | { readonly kind: 'exact'; readonly value: number }
@@ -136,6 +136,8 @@ function createCheckedIndex(root: Node | null, maxItems: number): VirtualResult<
 function createIndex(root: Node | null, maxItems: number): ExtentIndex {
   const index = Object.freeze({
     [uniformExtentMetadata]: root?.kind === 'run' ? valueOf(root.entry) : null,
+    [gapExtentLocation]: (offset: number, gap: number): number | null =>
+      locateOffset(root, offset, gap)?.index ?? null,
     size: root?.size ?? 0,
     totalExtent: root?.sum ?? 0,
     maxItems,
@@ -327,28 +329,29 @@ function offsetAt(root: Node | null, index: number): number | null {
   return offset;
 }
 
-function locateOffset(root: Node | null, offset: number): ExtentLocation | null {
-  if (root === null || !Number.isFinite(offset) || offset < 0 || offset >= root.sum) return null;
+function locateOffset(root: Node | null, offset: number, gap = 0): ExtentLocation | null {
+  if (root === null || !Number.isFinite(offset) || offset < 0 || offset >= root.sum + root.size * gap) return null;
   let node = root;
   let localOffset = offset;
   let base = 0;
   while (node.kind === 'branch') {
-    if (localOffset < node.left.sum) node = node.left;
+    const end = node.left.sum + node.left.size * gap;
+    if (localOffset < end) node = node.left;
     else {
-      localOffset -= node.left.sum;
+      localOffset -= end;
       base += node.left.size;
       node = node.right;
     }
   }
   if (node.kind === 'run') {
-    const extent = valueOf(node.entry);
+    const extent = valueOf(node.entry) + gap;
     const index = Math.floor(localOffset / extent);
     const offsetWithin = localOffset - (index * extent);
     return Object.freeze({ index: base + index, itemOffset: offset - offsetWithin, offsetWithin, extent: node.entry });
   }
   for (let index = 0; index < node.entries.length; index += 1) {
     const entry = node.entries[index]!;
-    const extent = valueOf(entry);
+    const extent = valueOf(entry) + gap;
     if (localOffset < extent) return Object.freeze({ index: base + index, itemOffset: offset - localOffset, offsetWithin: localOffset, extent: entry });
     localOffset -= extent;
   }
