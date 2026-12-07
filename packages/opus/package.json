@@ -1,6 +1,6 @@
 {
   "name": "@connextable/ui",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "description": "Styled Vue components and composables with Nuxt and Vite integrations.",
   "license": "Apache-2.0",
   "homepage": "https://ui.connextable.com",
