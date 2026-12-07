@@ -1,5 +1,15 @@
 # @sectile/dom
 
+## 0.27.1
+
+### Changes
+
+- test(verification): attest virtualization API and package changes (c1faa2ab4)
+- fix(virtual): apply Grid and Masonry size policies atomically (7df75fd39)
+- fix(virtual): invalidate measurements after cross-size changes (e7dd30384)
+- fix(vue): aggregate virtual grid measurements by row (e07a8a8a5)
+- fix(dom): settle virtual scroll anchors after surface updates (749eb3495)
+
 ## 0.27.0
 
 ### Changes

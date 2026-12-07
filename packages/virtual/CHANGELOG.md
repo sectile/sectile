@@ -1,5 +1,15 @@
 # @sectile/virtual
 
+## 0.16.5
+
+### Changes
+
+- test(verification): attest virtualization API and package changes (c1faa2ab4)
+- fix(virtual): apply Grid and Masonry size policies atomically (7df75fd39)
+- fix(virtual): invalidate measurements after cross-size changes (e7dd30384)
+- fix(virtual): preserve typed partitioned track identities (6ced33ded)
+- fix(virtual): preserve masonry lanes during measurement (60e0457b8)
+
 ## 0.16.4
 
 ### Changes
