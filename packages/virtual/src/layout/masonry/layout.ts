@@ -90,6 +90,7 @@ export interface MasonryMeasurement { readonly index: number; readonly extent: E
 export type MasonryMutation<ID extends StableID = StableID> =
   | { readonly type: 'items'; readonly patch: SequencePatch<ID>; readonly insertedExtents?: readonly Extent[] }
   | { readonly type: 'repack' }
+  | { readonly type: 'replace-extents'; readonly extents: ExtentIndex }
   | {
     readonly type: 'geometry';
     readonly laneCount?: number;
@@ -348,7 +349,10 @@ export function applyMasonryMutation<ID extends StableID>(state: MasonryLayoutSt
 }
 
 export function tryApplyMasonryMutation<ID extends StableID>(state: MasonryLayoutState<ID>, mutation: MasonryMutation<ID>, anchor: VirtualAnchor<ID> | null = null): VirtualResult<VirtualLayoutMutation<MasonryLayoutState<ID>>> {
-  if (mutation.type !== 'items' && mutation.type !== 'geometry' && mutation.type !== 'repack') return fail('transition-rejection', 'virtual-layout-mutation-invalid', 'Masonry mutation type is unsupported.', { mutation });
+  if (mutation.type !== 'items' && mutation.type !== 'geometry'
+    && mutation.type !== 'repack' && mutation.type !== 'replace-extents') {
+    return fail('transition-rejection', 'virtual-layout-mutation-invalid', 'Masonry mutation type is unsupported.', { mutation });
+  }
   let partial: Omit<MasonryLayoutStateData<ID>, 'generation'>;
   let recomputeStart: number | null = null;
   let preserveAssignments = false;
@@ -386,6 +390,14 @@ export function tryApplyMasonryMutation<ID extends StableID>(state: MasonryLayou
     partial = { domain: state.domain, extents, ...value };
     if (!packingChanged && value.itemGap === state.itemGap) recomputeStart = -1;
     preserveAssignments = !packingChanged && state.measurementPolicy === 'preserve-lanes';
+  } else if (mutation.type === 'replace-extents') {
+    const extents = mutation.extents;
+    if (extents.size !== state.domain.size || extents.maxItems !== state.extents.maxItems || !Number.isFinite(extents.totalExtent)) {
+      return fail('transition-rejection', 'virtual-layout-domain-mismatch', 'Replacement Masonry extents must match the domain and have a finite total.');
+    }
+    if (extents === state.extents) return noOp(state);
+    partial = { ...state, extents };
+    preserveAssignments = state.measurementPolicy === 'preserve-lanes';
   } else {
     partial = state;
   }
@@ -395,12 +407,29 @@ export function tryApplyMasonryMutation<ID extends StableID>(state: MasonryLayou
   const data = recomputeStart === null && !preserveAssignments ? null : getInternals(state);
   if (data !== null && !data.ok) return data;
   const nextState = { ...partial, generation: generation.value };
-  const next = data !== null && preserveAssignments && recomputeStart !== -1
-    ? createState(nextState, undefined, rebuildAssignedLanes(state, nextState, data.value))
-    : createState(nextState, data === null ? undefined : {
-        previous: data.value,
-        recomputeStart: Math.min(recomputeStart ?? 0, partial.domain.size),
-      });
+  let next: MasonryLayoutState<ID>;
+  if (data !== null && preserveAssignments && recomputeStart !== -1) {
+    if (mutation.type === 'replace-extents' && (data.value.kind === 'uniform'
+      || (data.value.kind === 'indexed' && data.value.assignments === null))) {
+      // All assignments are still arithmetic, so a uniform replacement needs no lane rebuild.
+      next = uniformNumericExtent(nextState.extents) !== null ? createState(nextState)
+        : createState(nextState, undefined, buildIndexed(nextState, (index) => index % nextState.laneCount, true));
+    } else {
+      next = createState(nextState, undefined, rebuildAssignedLanes(state, nextState, data.value));
+    }
+  } else {
+    next = createState(nextState, data === null ? undefined : {
+      previous: data.value,
+      recomputeStart: Math.min(recomputeStart ?? 0, partial.domain.size),
+    });
+  }
+  if (mutation.type === 'replace-extents') {
+    const layout = getInternals(next);
+    if (!layout.ok) return layout;
+    if (!Number.isFinite(layout.value.contentMain)) {
+      return fail('transition-rejection', 'virtual-layout-geometry-invalid', 'Masonry replacement extents and gaps must compose to a finite main size.');
+    }
+  }
   return ok(Object.freeze({ state: next, scrollDelta: anchorDelta(before, anchorRect(next, anchor)) }));
 }
 

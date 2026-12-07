@@ -63,6 +63,8 @@ export interface VirtualizerOptions<
   readonly measure?: VirtualMeasurementResolver<State, ID, Measurement>;
   /** Resolves current observer entries together instead of calling measure per item. */
   readonly measureBatch?: VirtualMeasurementBatchResolver<State, ID, Measurement>;
+  /** Initially observe registered items when a resolver is available. Defaults to true. */
+  readonly measureItems?: boolean;
   readonly readViewport?: VirtualViewportReader;
   readonly writeScroll?: VirtualScrollWriter;
   readonly environment?: VirtualizerEnvironment;
@@ -107,7 +109,7 @@ export interface VirtualizerConnection<
   measure(
     measurements: readonly Measurement[],
   ): DOMVirtualResult<VirtualLayoutMutation<State>>;
-  mutate(mutation: Mutation): DOMVirtualResult<VirtualLayoutMutation<State>>;
+  mutate(mutation: Mutation, options?: VirtualizerMutationOptions): DOMVirtualResult<VirtualLayoutMutation<State>>;
   /** Returns the accepted physical point. If pending measurements change the
    * physical range, settlement follows the plan's surface-size commit.
    * Measured targets retain alignment until independent scrolling, state
@@ -123,6 +125,11 @@ export interface VirtualizerConnection<
   refreshItemMeasurements(): void;
   flush(): DOMVirtualResult<VirtualLayoutPlan<ID>>;
   disconnect(): void;
+}
+
+export interface VirtualizerMutationOptions {
+  /** Reconfigures native item observations after the new layout is accepted. */
+  readonly measureItems?: boolean;
 }
 
 export interface VirtualItemStyleOptions {

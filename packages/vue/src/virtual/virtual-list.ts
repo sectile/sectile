@@ -17,6 +17,7 @@ import {
   constrainPreparedVirtualCollection,
   createVirtualCollectionExpose,
   renderHighLevelItems,
+  sameVirtualSizePolicy,
   updatePreparedVirtualCollection,
   useVirtualCollectionInitialization,
   virtualCollectionRootStyle,
@@ -648,20 +649,6 @@ function crossExtentForViewport(
 ): number {
   if (viewport === undefined) return 0;
   return axis === 'vertical' ? viewport.width : viewport.height;
-}
-
-function sameVirtualSizePolicy(
-  left: VirtualSizePolicy<unknown>,
-  right: VirtualSizePolicy<unknown>,
-): boolean {
-  if (left.kind !== right.kind) return false;
-  if (left.kind === 'measured' && right.kind === 'measured') return true;
-  if (left.kind === 'fixed' && right.kind === 'fixed') {
-    return left.extent === right.extent;
-  }
-  return left.kind === 'estimated'
-    && right.kind === 'estimated'
-    && Object.is(left.estimate, right.estimate);
 }
 
 function sameVirtualRect(

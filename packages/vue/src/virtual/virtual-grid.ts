@@ -1,5 +1,6 @@
-import { defineComponent, h, nextTick, onBeforeUnmount, onMounted, shallowRef, watch, type AllowedComponentProps, type ComponentCustomProps, type PropType, type ShallowUnwrapRef, type SlotsType, type VNodeChild, type VNodeProps } from 'vue';
+import { defineComponent, h, nextTick, shallowRef, watch, type AllowedComponentProps, type ComponentCustomProps, type PropType, type ShallowUnwrapRef, type SlotsType, type VNodeChild, type VNodeProps } from 'vue';
 import type { StableID } from '@sectile/core';
+import { unwrap } from '@sectile/core/result';
 import type { VirtualCollectionPartAttributes } from './virtual-collection.js';
 import {
   createExactVirtualExtent,
@@ -13,8 +14,8 @@ import {
 import { createExtentIndex, createUniformExtentIndex, type Extent, type ExtentIndex } from '@sectile/virtual/extent-index';
 import { createDenseTrackGridLayout, trackGridLayoutStrategy, type GridTrackMeasurement, type TrackGridLayoutState, type TrackGridMutation } from '@sectile/virtual/track-grid-layout';
 import { type VirtualInsets, type VirtualLayoutPlan, type VirtualLayoutStrategy, type VirtualMeasurementBatchResolver, type VirtualRect, type VirtualizerErrorHandler } from '@sectile/dom/virtual';
-import { asHTMLElement, VirtualizerFooter, VirtualizerHeader, VirtualizerRoot, VirtualizerSurface, type VirtualizerRootExpose, type VirtualizerRootSlotProps } from './virtual-core.js';
-import { createVirtualCollectionExpose, nearlyEqual, prepareVirtualCollection, renderCollectionBootstrapItems, renderHighLevelItems, updatePreparedVirtualCollection, useVirtualCollectionInitialization, virtualCollectionRootStyle, type PreparedVirtualCollection, type VirtualCollectionBaseProps, type VirtualCollectionIDResolver, type VirtualCollectionItemAttributes, type VirtualCollectionItemSlotProps } from './virtual-collection.js';
+import { VirtualizerFooter, VirtualizerHeader, VirtualizerRoot, VirtualizerSurface, type VirtualizerRootExpose, type VirtualizerRootSlotProps } from './virtual-core.js';
+import { createVirtualCollectionExpose, nearlyEqual, prepareVirtualCollection, renderCollectionBootstrapItems, renderHighLevelItems, updatePreparedVirtualCollection, useVirtualCollectionBootstrap, useVirtualCollectionInitialization, useVirtualCollectionSizing, virtualCollectionRootStyle, type PreparedVirtualCollection, type VirtualCollectionBaseProps, type VirtualCollectionIDResolver, type VirtualCollectionItemAttributes, type VirtualCollectionItemSlotProps } from './virtual-collection.js';
 
 export interface VirtualGridProps<Value = unknown, ID extends StableID = StableID>
   extends VirtualCollectionBaseProps<Value, ID> {
@@ -90,7 +91,6 @@ const VirtualGridRuntime = /* @__PURE__ */ defineComponent({
     const initialViewport = props.initialViewport === undefined
       ? undefined
       : Object.freeze({ ...props.initialViewport });
-    const automaticEstimate = shallowRef<number>();
     const measured = virtualSizePolicyRequiresMeasurement(props.sizePolicy);
     const { pending, prepared, initialState, activeState } = useVirtualCollectionInitialization(
       props,
@@ -102,69 +102,70 @@ const VirtualGridRuntime = /* @__PURE__ */ defineComponent({
           : createVirtualGridState(collection, items, props, geometry);
       },
     );
-    const isBootstrapping = (): boolean => virtualSizePolicyRequiresMeasurement(props.sizePolicy)
-      && automaticEstimate.value === undefined
-      && prepared.value.domain.size > 0;
     const root = shallowRef<VirtualizerRootExpose>();
     const viewportWidth = shallowRef(initialViewport?.width ?? 0);
     let measuredHeights = new Map<StableID, number>();
-    const bootstrapElements = new Map<number, HTMLElement>();
-    let bootstrapScheduled = false;
-    let disposed = false;
-    const bootstrapItemRef = (index: number, value: unknown): void => {
-      const element = asHTMLElement(value);
-      if (element === null) bootstrapElements.delete(index);
-      else {
-        bootstrapElements.set(index, element);
-        scheduleBootstrap();
-      }
-    };
-    const completeBootstrap = (): void => {
-      if (!isBootstrapping()) return;
-      const geometry = resolveVirtualLaneGeometry(
-        viewportWidth.value,
-        props.lanePolicy,
-      );
-      const count = Math.min(geometry.count, prepared.value.domain.size);
-      let maximum = 0;
-      for (let index = 0; index < count; index += 1) {
-        const element = bootstrapElements.get(index);
-        if (element === undefined) return;
-        const height = element.getBoundingClientRect().height;
-        if (!Number.isFinite(height) || height <= 0) return;
-        maximum = Math.max(maximum, height);
-      }
-      automaticEstimate.value = maximum;
-      bootstrapElements.clear();
-      activeState.value = createVirtualGridState(
-        prepared.value,
-        props.items,
-        props,
-        geometry,
-        maximum,
-      );
-    };
-    function scheduleBootstrap(): void {
-      if (
-        disposed
-        || bootstrapScheduled
-        || automaticEstimate.value !== undefined
-        || prepared.value.domain.size === 0
-      ) return;
-      bootstrapScheduled = true;
-      void nextTick(() => {
-        bootstrapScheduled = false;
-        if (!disposed) completeBootstrap();
-      });
-    }
-    onMounted(scheduleBootstrap);
-    onBeforeUnmount(() => {
-      disposed = true;
-      bootstrapElements.clear();
-    });
-    const measureBatch = props.sizePolicy.kind === 'fixed'
-      ? undefined
-      : ((grid, entries) => {
+    const hasItems = (): boolean => prepared.value.domain.size > 0;
+    const laneGeometry = (): VirtualLaneGeometry => resolveVirtualLaneGeometry(viewportWidth.value, props.lanePolicy);
+    const { request, policy, automaticEstimate, sampling, publish, syncPolicy, retryPolicy, finishSample } = useVirtualCollectionSizing(
+      () => props.sizePolicy, root, (error) => emit('error', error), (sizePolicy, estimate) => {
+        const state = root.value?.state as TrackGridLayoutState<StableID> | undefined;
+        if (pending.value || state === undefined) return;
+        const sizing = { sizePolicy, maxItems: props.maxItems, rowGap: props.rowGap };
+        if (isBootstrapping()) {
+          const next = createVirtualGridState(prepared.value, props.items, sizing, laneGeometry(), estimate);
+          return { mutation: { type: 'reconfigure-dense' } satisfies TrackGridMutation<StableID>,
+            initialize: () => { activeState.value = next; } };
+        }
+        const samples = policy.value.kind !== 'fixed' && sizePolicy.kind === 'estimated'
+          ? measuredHeights : new Map<StableID, number>();
+        const maxItems = state.rows.maxItems;
+        const rowCount = state.rows.size;
+        const columns = state.columns.size;
+        let rowExtents: ExtentIndex;
+        if (samples.size > 0 && sizePolicy.kind === 'estimated' && typeof sizePolicy.estimate === 'function') {
+          rowExtents = createExtentIndex(createResolvedGridRowExtents(rowCount, columns,
+            prepared.value, props.items, sizing, samples, estimate, 0, true), { maxItems });
+        } else {
+          rowExtents = createGridRowExtentIndex(rowCount, columns, props.items, { sizePolicy, maxItems }, estimate ?? 0);
+          if (samples.size > 0) {
+            const measuredRows = new Set<number>();
+            for (const id of samples.keys()) {
+              const index = prepared.value.domain.indexOf(id);
+              if (index !== null) measuredRows.add(Math.floor(index / columns));
+            }
+            rowExtents = unwrap(rowExtents.update(Array.from(measuredRows, (index) => ({
+              index, extent: gridMeasuredRowExtent(index, columns, prepared.value, props.items, sizePolicy, samples),
+            }))));
+          }
+        }
+        return { mutation: { type: 'reconfigure-dense', rowExtents } satisfies TrackGridMutation<StableID>,
+          commit: () => { measuredHeights = samples; } };
+      },
+    );
+    const isBootstrapping = (): boolean => virtualSizePolicyRequiresMeasurement(policy.value)
+      && automaticEstimate.value === undefined && hasItems();
+    const { itemRef: bootstrapItemRef, schedule: scheduleBootstrap } = useVirtualCollectionBootstrap(
+      () => !pending.value && hasItems() && (isBootstrapping() || sampling.value),
+      (elements) => {
+        const geometry = laneGeometry();
+        if (geometry.extent === 0) return;
+        const count = Math.min(geometry.count, prepared.value.domain.size);
+        let maximum = 0;
+        for (let index = 0; index < count; index += 1) {
+          const height = elements.get(index)?.getBoundingClientRect().height ?? 0;
+          if (!Number.isFinite(height) || height <= 0) return;
+          maximum = Math.max(maximum, height);
+        }
+        if (sampling.value) finishSample(maximum);
+        else {
+          automaticEstimate.value = maximum;
+          activeState.value = createVirtualGridState(prepared.value, props.items,
+            { sizePolicy: policy.value, maxItems: props.maxItems, rowGap: props.rowGap }, geometry, maximum);
+        }
+      },
+    );
+    const measureBatch = ((grid, entries) => {
           const incoming = new Map<StableID, number>();
           const rows = new Set<number>();
           for (const { element, placement } of entries) {
@@ -177,7 +178,7 @@ const VirtualGridRuntime = /* @__PURE__ */ defineComponent({
           const updates: GridTrackMeasurement[] = [];
           for (const row of rows) {
             const extent = gridMeasuredRowExtent(row, grid.columns.size, prepared.value,
-              props.items, props.sizePolicy, measuredHeights, automaticEstimate.value, incoming);
+              props.items, policy.value, measuredHeights, automaticEstimate.value, incoming);
             const current = grid.rows.extentAt(row);
             if (current?.kind !== extent.kind || !nearlyEqual(extentValue(current), extentValue(extent))) {
               updates.push({ axis: 'row', index: row, extent });
@@ -189,7 +190,7 @@ const VirtualGridRuntime = /* @__PURE__ */ defineComponent({
 
     const sync = (): void => {
       if (pending.value) return;
-      if (virtualSizePolicyRequiresMeasurement(props.sizePolicy) && automaticEstimate.value === undefined) {
+      if (virtualSizePolicyRequiresMeasurement(policy.value) && automaticEstimate.value === undefined) {
         prepared.value = updatePreparedVirtualCollection(prepared.value, props.items, props.getID);
         scheduleBootstrap();
         return;
@@ -200,10 +201,10 @@ const VirtualGridRuntime = /* @__PURE__ */ defineComponent({
       const geometry = resolveVirtualLaneGeometry(viewportWidth.value, props.lanePolicy);
       const state = exposed.state as TrackGridLayoutState<StableID>;
       const previousColumn = state.columns.extentAt(0);
-      const invalidateMeasurements = props.sizePolicy.kind !== 'fixed'
+      const invalidateMeasurements = policy.value.kind !== 'fixed'
         && (previousColumn?.kind !== 'exact' || !nearlyEqual(previousColumn.value, geometry.extent));
       const measurements = invalidateMeasurements ? new Map<StableID, number>() : measuredHeights;
-      if (next.valueChange !== null && props.sizePolicy.kind !== 'fixed') {
+      if (next.valueChange !== null && policy.value.kind !== 'fixed') {
         const end = next.valueChange.index + next.valueChange.count;
         for (let index = next.valueChange.index; index < end; index += 1) {
           const id = next.domain.at(index);
@@ -220,7 +221,7 @@ const VirtualGridRuntime = /* @__PURE__ */ defineComponent({
         prepared.value,
         next,
         props.items,
-        props,
+        { sizePolicy: policy.value, maxItems: props.maxItems, rowGap: props.rowGap },
         geometry,
         measurements,
         automaticEstimate.value,
@@ -237,7 +238,6 @@ const VirtualGridRuntime = /* @__PURE__ */ defineComponent({
       () => [
         props.items,
         props.getID,
-        props.sizePolicy,
         props.lanePolicy,
         props.rowGap,
         viewportWidth.value,
@@ -245,6 +245,8 @@ const VirtualGridRuntime = /* @__PURE__ */ defineComponent({
       sync,
       { flush: 'post' },
     );
+    watch(() => [request.value, pending.value, hasItems()] as const,
+      () => { void nextTick(() => syncPolicy(hasItems())); }, { flush: 'post' });
     const phase = () => (pending.value ? props.items.length : prepared.value.domain.size) === 0
       ? 'empty' as const
       : pending.value || isBootstrapping()
@@ -262,15 +264,19 @@ const VirtualGridRuntime = /* @__PURE__ */ defineComponent({
       overscan: props.overscan,
       ...(props.viewportInsets === undefined ? {} : { viewportInsets: props.viewportInsets }),
       ...(initialViewport === undefined ? {} : { initialViewport }),
-      ...(measureBatch === undefined ? {} : {
-        measureBatch: measureBatch as unknown as VirtualMeasurementBatchResolver<object, StableID, unknown>,
-      }),
+      measureBatch: measureBatch as unknown as VirtualMeasurementBatchResolver<object, StableID, unknown>,
+      measureItems: policy.value.kind !== 'fixed',
       as: props.as,
       'data-virtual-layout': 'virtual-grid',
       'data-phase': phase(),
-      onStateChange: (state: object) => emit('stateChange', state as TrackGridLayoutState<StableID>),
+      onStateChange: (state: object) => {
+        publish();
+        emit('stateChange', state as TrackGridLayoutState<StableID>);
+      },
       onPlanChange: (plan: VirtualLayoutPlan<StableID>) => {
         viewportWidth.value = plan.viewport.width;
+        scheduleBootstrap();
+        retryPolicy(hasItems);
         emit('planChange', plan);
       },
       onError: (error: Parameters<VirtualizerErrorHandler>[0]) => emit('error', error),
@@ -282,22 +288,17 @@ const VirtualGridRuntime = /* @__PURE__ */ defineComponent({
         h(VirtualizerSurface, { ...props.partAttributes?.surface, as: props.contentAs }, {
           default: () => {
             if (pending.value) return props.items.length === 0 ? slots['empty']?.() : undefined;
-            return isBootstrapping()
+            const bootstrapping = isBootstrapping();
+            const samples = bootstrapping || sampling.value
               ? renderCollectionBootstrapItems(
                 'virtual-grid',
                 prepared.value,
                 props.items,
                 Math.min(
-                  resolveVirtualLaneGeometry(
-                    viewportWidth.value,
-                    props.lanePolicy,
-                  ).count,
+                  laneGeometry().count,
                   prepared.value.domain.size,
                 ),
-                resolveVirtualLaneGeometry(
-                  viewportWidth.value,
-                  props.lanePolicy,
-                ).extent,
+                laneGeometry().extent,
                 props.itemAs,
                 props.itemAttributes,
                 (value, id, index, placement) => slots['item']?.({
@@ -309,15 +310,17 @@ const VirtualGridRuntime = /* @__PURE__ */ defineComponent({
                   column: index,
                 }),
                 bootstrapItemRef,
-              )
-              : renderHighLevelItems(
+                sampling.value && !bootstrapping,
+              ) : [];
+            if (bootstrapping) return samples;
+            const visible = renderHighLevelItems(
                 'virtual-grid',
                 placements,
                 prepared.value,
                 props.items,
                 props.itemAs,
                 props.itemAttributes,
-                props.sizePolicy.kind === 'fixed' ? 'both' : 'width',
+                policy.value.kind === 'fixed' ? 'both' : 'width',
                 (value, id, index, placement) => {
                   const grid = root.value?.state as TrackGridLayoutState<StableID> | undefined;
                   const region = grid?.regions.at(placement.index);
@@ -332,6 +335,7 @@ const VirtualGridRuntime = /* @__PURE__ */ defineComponent({
                 },
                 slots['empty'],
               );
+            return samples.length === 0 ? visible : [...visible, ...samples];
           },
         }),
         slots['footer'] === undefined
@@ -452,20 +456,29 @@ function gridMeasuredRowExtent(
   measured: ReadonlyMap<StableID, number>,
   automaticEstimate?: number,
   pending?: ReadonlyMap<StableID, number>,
+  validateFallback = false,
 ): Extent {
   const start = row * columnCount;
   const end = Math.min(prepared.domain.size, start + columnCount);
   let maximum = 0;
   let exact = true;
+  let hasSample = false;
   for (let index = start; index < end; index += 1) {
     const id = prepared.domain.at(index)!;
     const height = pending?.get(id) ?? measured.get(id);
+    const fallback = height === undefined || validateFallback
+      ? extentValue(createVirtualExtent(sizePolicy, items[index], index, automaticEstimate)) : 0;
     if (height === undefined) {
       exact = false;
-      maximum = Math.max(maximum, extentValue(createVirtualExtent(sizePolicy, items[index], index, automaticEstimate)));
-    } else maximum = Math.max(maximum, height);
+      maximum = Math.max(maximum, fallback);
+    } else {
+      hasSample = true;
+      maximum = Math.max(maximum, height);
+    }
   }
-  return exact ? createExactVirtualExtent(maximum) : Object.freeze({ kind: 'estimated', value: maximum });
+  if (exact) return createExactVirtualExtent(maximum);
+  return hasSample ? Object.freeze({ kind: 'estimated', value: maximum })
+    : Object.freeze({ kind: 'unknown', fallback: maximum });
 }
 
 function extentValue(extent: Extent): number {
@@ -481,10 +494,11 @@ function createResolvedGridRowExtents(
   measured: ReadonlyMap<StableID, number>,
   automaticEstimate?: number,
   startRow = 0,
+  validateFallback = false,
 ): readonly Extent[] {
   if (props.sizePolicy.kind === 'fixed') return createGridRowExtents(rowCount, columnCount, items, props, automaticEstimate, startRow);
   return Object.freeze(Array.from({ length: rowCount }, (_, row) => gridMeasuredRowExtent(
-    startRow + row, columnCount, prepared, items, props.sizePolicy, measured, automaticEstimate,
+    startRow + row, columnCount, prepared, items, props.sizePolicy, measured, automaticEstimate, undefined, validateFallback,
   )));
 }
 

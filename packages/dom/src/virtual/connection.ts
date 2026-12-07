@@ -14,6 +14,7 @@ import type { StableID, SectileError } from '@sectile/core';
 import type {
   VirtualizerOptions,
   VirtualizerConnection,
+  VirtualizerMutationOptions,
   VirtualMeasurementResolver,
   VirtualMeasurementBatchResolver,
   VirtualMeasurementContext,
@@ -94,6 +95,7 @@ class DOMVirtualizer<
   readonly #measure:
     VirtualMeasurementResolver<State, ID, Measurement> | undefined;
   readonly #measureBatch: VirtualMeasurementBatchResolver<State, ID, Measurement> | undefined;
+  #itemMeasurementEnabled: boolean;
   readonly #readViewport: VirtualViewportReader | undefined;
   readonly #writeScroll: VirtualScrollWriter | undefined;
   readonly #environment: VirtualizerEnvironment;
@@ -140,6 +142,7 @@ class DOMVirtualizer<
     this.#overscan = options.overscan;
     this.#measure = options.measure;
     this.#measureBatch = options.measureBatch;
+    this.#itemMeasurementEnabled = options.measureItems ?? true;
     this.#readViewport = options.readViewport;
     this.#writeScroll = options.writeScroll;
     this.#environment = options.environment
@@ -180,7 +183,7 @@ class DOMVirtualizer<
     this.#geometryObserver = geometryObserver;
     try {
       this.#itemObserver = this.#environment.createResizeObserver((entries): void => {
-        if (this.#disconnected) return;
+        if (this.#disconnected || !this.#observesItems()) return;
         for (const entry of entries) {
           if (this.#itemIDs.has(entry.target)) {
             this.#pendingEntries.set(entry.target, entry);
@@ -375,12 +378,15 @@ class DOMVirtualizer<
 
   public mutate(
     mutation: Mutation,
+    options?: VirtualizerMutationOptions,
   ): DOMVirtualResult<VirtualLayoutMutation<State>> {
     this.#requireConnected();
-    this.#cancelScheduled();
+    if (options?.measureItems === undefined) this.#cancelScheduled();
     const prepared = this.#prepareFrame(this.#viewportInsets);
     if (!prepared.ok) return prepared;
-    const measured = this.#resolveMeasurements(prepared.value, this.#state, [], false);
+    const measured = options?.measureItems === undefined
+      ? this.#resolveMeasurements(prepared.value, this.#state, [], false)
+      : { ok: true as const, value: null };
     if (!measured.ok) return measured;
     const measuredState = measured.value?.state ?? this.#state;
     const measuredDelta = measured.value?.scrollDelta ?? ZERO_POINT;
@@ -404,6 +410,9 @@ class DOMVirtualizer<
       this.#overscan,
       this.#viewportInsets,
       false,
+      false,
+      false,
+      options?.measureItems,
     );
     if (!finished.ok) return finished;
     return mutated;
@@ -698,6 +707,7 @@ class DOMVirtualizer<
     forceQuery: boolean,
     replaceTarget = false,
     settleCorrection = false,
+    measureItems?: boolean,
   ): DOMVirtualResult<VirtualLayoutPlan<ID>> {
     const physical = prepared[2];
     let pending = replaceTarget || !sameScrollPoint(this.#physicalViewport, physical)
@@ -709,7 +719,6 @@ class DOMVirtualizer<
     if (target !== null) {
       if (prepared[2].x !== target.x || prepared[2].y !== target.y) {
         // Native movement supersedes the last imperative target, including focus scrolling.
-        this.#scrollTarget = null;
         target = null;
       } else {
         const viewport = this.#tryVirtual(() => toVirtualViewport(prepared[2], prepared[1]));
@@ -760,7 +769,7 @@ class DOMVirtualizer<
       } else {
         const scrolled = this.#queryAfterScroll(state, overscan, prepared[1], physical, destination.value);
         if (!scrolled.ok) {
-          this.#correction = null;
+          if (measureItems === undefined) this.#correction = null;
           return scrolled;
         }
         plan = { ok: true, value: scrolled.value[0] };
@@ -777,7 +786,12 @@ class DOMVirtualizer<
         || !sameInsets(this.#viewportInsets, viewportInsets)
         || !sameRect(this.#plan.viewport, viewport.value);
       if (!shouldQuery) {
+        if (target === null && this.#scrollTarget === retainedTarget) this.#scrollTarget = null;
         this.#correction = null;
+        if (measureItems !== undefined) {
+          this.#cancelScheduled();
+          this.#configureItemMeasurements(measureItems);
+        }
         this.#dirty = 0;
         return { ok: true, value: this.#plan };
       }
@@ -794,6 +808,10 @@ class DOMVirtualizer<
       this.#scrollTarget = null;
     }
     this.#correction = correction;
+    if (measureItems !== undefined) {
+      this.#cancelScheduled();
+      this.#configureItemMeasurements(measureItems);
+    }
     this.#publishFrame(
       state,
       stateChanged,
@@ -912,7 +930,19 @@ class DOMVirtualizer<
   }
 
   #observesItems(): boolean {
-    return this.#measure !== undefined || this.#measureBatch !== undefined;
+    return this.#itemMeasurementEnabled && (this.#measure !== undefined || this.#measureBatch !== undefined);
+  }
+
+  #configureItemMeasurements(enabled: boolean): void {
+    this.#pendingEntries.clear();
+    const wasObserving = this.#observesItems();
+    this.#itemMeasurementEnabled = enabled;
+    const observing = this.#observesItems();
+    if (observing === wasObserving) return;
+    for (const [, element] of this.#items.values()) {
+      if (observing) this.#itemObserver.observe(element);
+      else this.#itemObserver.unobserve(element);
+    }
   }
 
   #tryAddPoints(

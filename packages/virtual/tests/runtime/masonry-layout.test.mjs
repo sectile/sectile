@@ -275,9 +275,29 @@ test('preserved Masonry repairs only changed lanes and round-trips typed placeme
   const movedSnapshot = snapshotMasonryLayout(moved);
   assert.equal(movedSnapshot.assignments[3], 0);
   assert.deepEqual(queryMasonryLayout(restoreMasonryLayout(movedSnapshot), { viewport }), queryMasonryLayout(moved, { viewport }));
+  const resized = applyMasonryMutation(moved, { type: 'replace-extents', extents: createUniformExtentIndex(ids.length, exact(80)) }).state;
+  assert.deepEqual(snapshotMasonryLayout(resized).assignments, movedSnapshot.assignments);
+  assert.equal(masonryRectAt(resized, 81).height, 80);
   assert.throws(() => restoreMasonryLayout({ ...movedSnapshot, assignments: [9] }));
   const repacked = applyMasonryMutation(measured, { type: 'repack' }).state;
   assert.notDeepEqual(ids.map((id) => masonryRectAt(repacked, id).x), before.map((rect) => rect.x));
+});
+
+test('uniform sizing replacement keeps arithmetic lanes without rebuilding placements', () => {
+  const size = 100_000;
+  const previous = createMasonryLayout(domain(size), createUniformExtentIndex(size, exact(20)),
+    { laneCount: 4, laneExtent: 120, measurementPolicy: 'preserve-lanes' });
+  const extents = createUniformExtentIndex(size, { kind: 'unknown', fallback: 40 });
+  const anchor = { id: 'item-400', viewportOffset: { x: 0, y: 0 } };
+  const changed = applyMasonryMutation(previous, { type: 'replace-extents', extents }, anchor);
+  assert.equal(masonryLayoutWork(changed.state).representation, 'uniform');
+  assert.equal(masonryLayoutWork(changed.state).retainedPlacements, 0);
+  assert.deepEqual(changed.scrollDelta, { x: 0, y: 2_000 });
+  assert.equal(changed.state.domain, previous.domain);
+  assert.equal(changed.state.extents, extents);
+  assert.equal(tryApplyMasonryMutation(previous, { type: 'replace-extents',
+    extents: createUniformExtentIndex(size - 1, exact(40)),
+  }, anchor).ok, false);
 });
 
 test('legacy round-robin size corrections use compact lane indexes at scale', () => {

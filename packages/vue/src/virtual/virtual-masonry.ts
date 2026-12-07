@@ -1,5 +1,6 @@
-import { defineComponent, h, nextTick, onBeforeUnmount, onMounted, shallowRef, watch, type AllowedComponentProps, type ComponentCustomProps, type PropType, type ShallowUnwrapRef, type SlotsType, type VNodeChild, type VNodeProps } from 'vue';
+import { defineComponent, h, nextTick, shallowRef, watch, type AllowedComponentProps, type ComponentCustomProps, type PropType, type ShallowUnwrapRef, type SlotsType, type VNodeChild, type VNodeProps } from 'vue';
 import type { StableID } from '@sectile/core';
+import { unwrap } from '@sectile/core/result';
 import type { VirtualCollectionPartAttributes } from './virtual-collection.js';
 import {
   createExactVirtualExtent,
@@ -12,11 +13,11 @@ import {
   type VirtualLanePolicy,
   type VirtualSizePolicy,
 } from '@sectile/virtual/collection';
-import { createExtentIndex, createUniformExtentIndex } from '@sectile/virtual/extent-index';
+import { createExtentIndex, createUniformExtentIndex, type ExtentIndex } from '@sectile/virtual/extent-index';
 import { createMasonryLayout, masonryLayoutStrategy, type MasonryLayoutState, type MasonryMeasurement, type MasonryMeasurementPolicy, type MasonryMutation, type MasonryPlacement, type MasonryPlacementPolicy } from '@sectile/virtual/masonry-layout';
 import { createAxisMeasurementResolver, type VirtualInsets, type VirtualLayoutPlan, type VirtualLayoutMutation, type VirtualLayoutStrategy, type VirtualMeasurementResolver, type VirtualRect, type VirtualizerErrorHandler } from '@sectile/dom/virtual';
-import { asHTMLElement, virtualizerNotConnected, VirtualizerFooter, VirtualizerHeader, VirtualizerRoot, VirtualizerSurface, type VirtualizerOperationResult, type VirtualizerRootExpose, type VirtualizerRootSlotProps } from './virtual-core.js';
-import { constrainPreparedVirtualCollection, createVirtualCollectionExpose, nearlyEqual, prepareVirtualCollection, renderCollectionBootstrapItems, renderHighLevelItems, updatePreparedVirtualCollection, virtualCollectionRootStyle, type PreparedVirtualCollection, type VirtualCollectionBaseProps, type VirtualCollectionIDResolver, type VirtualCollectionItemAttributes, type VirtualCollectionItemSlotProps } from './virtual-collection.js';
+import { virtualizerNotConnected, VirtualizerFooter, VirtualizerHeader, VirtualizerRoot, VirtualizerSurface, type VirtualizerOperationResult, type VirtualizerRootExpose, type VirtualizerRootSlotProps } from './virtual-core.js';
+import { constrainPreparedVirtualCollection, createVirtualCollectionExpose, nearlyEqual, prepareVirtualCollection, renderCollectionBootstrapItems, renderHighLevelItems, updatePreparedVirtualCollection, useVirtualCollectionBootstrap, useVirtualCollectionSizing, virtualCollectionRootStyle, type PreparedVirtualCollection, type VirtualCollectionBaseProps, type VirtualCollectionIDResolver, type VirtualCollectionItemAttributes, type VirtualCollectionItemSlotProps } from './virtual-collection.js';
 
 export interface VirtualMasonryProps<Value = unknown, ID extends StableID = StableID>
   extends VirtualCollectionBaseProps<Value, ID> {
@@ -111,7 +112,6 @@ const VirtualMasonryRuntime = /* @__PURE__ */ defineComponent({
       props.getID,
       props.maxItems,
     ));
-    const automaticEstimate = shallowRef<number>();
     const initialState = waitingForGeometry.value
       ? createVirtualMasonryState(prepared.value, [], props, measurementPolicy, { count: 1, extent: 1, gap: 0 }, 0)
       : virtualSizePolicyRequiresMeasurement(props.sizePolicy)
@@ -141,78 +141,55 @@ const VirtualMasonryRuntime = /* @__PURE__ */ defineComponent({
       : masonryLayoutStrategy;
     const root = shallowRef<VirtualizerRootExpose>();
     const viewportWidth = shallowRef(initialViewport?.width ?? 0);
-    const bootstrapElements = new Map<number, HTMLElement>();
-    let bootstrapScheduled = false;
-    let disposed = false;
+    const hasItems = (): boolean => prepared.value.domain.size > 0;
+    const laneGeometry = (): VirtualLaneGeometry => resolveVirtualLaneGeometry(viewportWidth.value, props.lanePolicy);
+    const { request, policy, automaticEstimate, sampling, publish, syncPolicy, retryPolicy, finishSample } = useVirtualCollectionSizing(
+      () => props.sizePolicy, root, (error) => emit('error', error), (sizePolicy, estimate) => {
+        const state = root.value?.state as MasonryLayoutState<StableID> | undefined;
+        if (waitingForGeometry.value || state === undefined) return;
+        const sizing = { ...props, sizePolicy };
+        if (isBootstrapping()) {
+          const next = createVirtualMasonryState(prepared.value, props.items, sizing, measurementPolicy, laneGeometry(), estimate);
+          return { mutation: { type: 'replace-extents', extents: state.extents } satisfies MasonryMutation<StableID>,
+            initialize: () => { activeState.value = next; } };
+        }
+        const previous = policy.value.kind !== 'fixed' && sizePolicy.kind === 'estimated' ? state.extents : undefined;
+        const extents = createCollectionExtents(prepared.value, props.items, sizing, estimate, previous);
+        return { mutation: { type: 'replace-extents', extents } satisfies MasonryMutation<StableID> };
+      },
+    );
     const isBootstrapping = (): boolean => !waitingForGeometry.value
-      && virtualSizePolicyRequiresMeasurement(props.sizePolicy)
-      && automaticEstimate.value === undefined
-      && prepared.value.domain.size > 0;
-    const bootstrapItemRef = (index: number, value: unknown): void => {
-      const element = asHTMLElement(value);
-      if (element === null) bootstrapElements.delete(index);
-      else {
-        bootstrapElements.set(index, element);
-        scheduleBootstrap();
-      }
-    };
-    const completeBootstrap = (): void => {
-      if (!isBootstrapping()) return;
-      const geometry = resolveVirtualLaneGeometry(
-        viewportWidth.value,
-        props.lanePolicy,
-      );
-      if (geometry.extent === 0) return;
-      const count = Math.min(geometry.count, prepared.value.domain.size);
-      let total = 0;
-      for (let index = 0; index < count; index += 1) {
-        const element = bootstrapElements.get(index);
-        if (element === undefined) return;
-        const height = element.getBoundingClientRect().height;
-        if (!Number.isFinite(height) || height <= 0) return;
-        total += height;
-      }
-      const estimate = total / count;
-      automaticEstimate.value = estimate;
-      bootstrapElements.clear();
-      activeState.value = createVirtualMasonryState(
-        prepared.value,
-        props.items,
-        props,
-        measurementPolicy,
-        geometry,
-        estimate,
-      );
-    };
-    function scheduleBootstrap(): void {
-      if (
-        disposed
-        || waitingForGeometry.value
-        || bootstrapScheduled
-        || automaticEstimate.value !== undefined
-        || prepared.value.domain.size === 0
-      ) return;
-      bootstrapScheduled = true;
-      void nextTick(() => {
-        bootstrapScheduled = false;
-        if (!disposed) completeBootstrap();
-      });
-    }
-    onMounted(scheduleBootstrap);
-    onBeforeUnmount(() => {
-      disposed = true;
-      bootstrapElements.clear();
-    });
-    const measure = props.sizePolicy.kind === 'fixed'
-      ? undefined
-      : createAxisMeasurementResolver<MasonryLayoutState<StableID>, StableID>('vertical');
+      && virtualSizePolicyRequiresMeasurement(policy.value)
+      && automaticEstimate.value === undefined && hasItems();
+    const { itemRef: bootstrapItemRef, schedule: scheduleBootstrap } = useVirtualCollectionBootstrap(
+      () => !waitingForGeometry.value && hasItems() && (isBootstrapping() || sampling.value),
+      (elements) => {
+        const geometry = laneGeometry();
+        if (geometry.extent === 0) return;
+        const count = Math.min(geometry.count, prepared.value.domain.size);
+        let total = 0;
+        for (let index = 0; index < count; index += 1) {
+          const height = elements.get(index)?.getBoundingClientRect().height ?? 0;
+          if (!Number.isFinite(height) || height <= 0) return;
+          total += height;
+        }
+        const estimate = total / count;
+        if (sampling.value) finishSample(estimate);
+        else {
+          automaticEstimate.value = estimate;
+          activeState.value = createVirtualMasonryState(prepared.value, props.items,
+            { ...props, sizePolicy: policy.value }, measurementPolicy, geometry, estimate);
+        }
+      },
+    );
+    const measure = createAxisMeasurementResolver<MasonryLayoutState<StableID>, StableID>('vertical');
 
     watch(
       () => [props.items, props.getID] as const,
       () => {
         if (waitingForGeometry.value) return;
         if (
-          virtualSizePolicyRequiresMeasurement(props.sizePolicy)
+          virtualSizePolicyRequiresMeasurement(policy.value)
           && automaticEstimate.value === undefined
         ) {
           prepared.value = updatePreparedVirtualCollection(
@@ -234,7 +211,7 @@ const VirtualMasonryRuntime = /* @__PURE__ */ defineComponent({
         const patch = reconcileVirtualCollectionExtents(
           state,
           next,
-          props.sizePolicy,
+          policy.value,
           automaticEstimate.value,
         );
         if (patch !== null) {
@@ -248,7 +225,7 @@ const VirtualMasonryRuntime = /* @__PURE__ */ defineComponent({
         const valueUpdates = reconcileVirtualCollectionValueExtents(
           state,
           next,
-          props.sizePolicy,
+          policy.value,
           automaticEstimate.value,
         );
         if (valueUpdates.length > 0) {
@@ -274,9 +251,10 @@ const VirtualMasonryRuntime = /* @__PURE__ */ defineComponent({
         if (geometry.extent === 0) return;
         if (waitingForGeometry.value) {
           const next = prepareVirtualCollection(props.items, props.getID, props.maxItems);
-          const nextState = virtualSizePolicyRequiresMeasurement(props.sizePolicy)
-            ? createVirtualMasonryState(prepared.value, [], props, measurementPolicy, geometry, 0)
-            : createVirtualMasonryState(next, props.items, props, measurementPolicy, geometry);
+          const sizing = { ...props, sizePolicy: policy.value };
+          const nextState = virtualSizePolicyRequiresMeasurement(policy.value)
+            ? createVirtualMasonryState(prepared.value, [], sizing, measurementPolicy, geometry, 0)
+            : createVirtualMasonryState(next, props.items, sizing, measurementPolicy, geometry);
           prepared.value = next;
           activeState.value = nextState;
           waitingForGeometry.value = false;
@@ -295,7 +273,7 @@ const VirtualMasonryRuntime = /* @__PURE__ */ defineComponent({
           && state.itemGap === props.itemGap
           && state.placementPolicy === props.placementPolicy
         ) return;
-        const invalidateMeasurements = props.sizePolicy.kind !== 'fixed' && widthChanged;
+        const invalidateMeasurements = policy.value.kind !== 'fixed' && widthChanged;
         const result = exposed.mutate(Object.freeze({
           type: 'geometry',
           laneCount: geometry.count,
@@ -309,6 +287,8 @@ const VirtualMasonryRuntime = /* @__PURE__ */ defineComponent({
       },
       { flush: 'post' },
     );
+    watch(() => [request.value, waitingForGeometry.value, hasItems()] as const,
+      () => { void nextTick(() => syncPolicy(hasItems())); }, { flush: 'post' });
     const phase = () => (waitingForGeometry.value ? props.items.length : prepared.value.domain.size) === 0
       ? 'empty' as const
       : waitingForGeometry.value || isBootstrapping()
@@ -329,17 +309,19 @@ const VirtualMasonryRuntime = /* @__PURE__ */ defineComponent({
       overscan: props.overscan,
       ...(props.viewportInsets === undefined ? {} : { viewportInsets: props.viewportInsets }),
       ...(initialViewport === undefined ? {} : { initialViewport }),
-      ...(measure === undefined ? {} : {
-        measure: measure as unknown as VirtualMeasurementResolver<object, StableID, unknown>,
-      }),
+      measure: measure as unknown as VirtualMeasurementResolver<object, StableID, unknown>,
+      measureItems: policy.value.kind !== 'fixed',
       as: props.as,
       'data-virtual-layout': 'virtual-masonry',
       'data-phase': phase(),
       onStateChange: (state: object) => {
+        publish();
         if (!waitingForGeometry.value) emit('stateChange', state as MasonryLayoutState<StableID>);
       },
       onPlanChange: (plan: VirtualLayoutPlan<StableID>) => {
         viewportWidth.value = plan.viewport.width;
+        scheduleBootstrap();
+        retryPolicy(hasItems);
         if (!waitingForGeometry.value) emit('planChange', plan);
       },
       onError: (error: Parameters<VirtualizerErrorHandler>[0]) => emit('error', error),
@@ -351,9 +333,10 @@ const VirtualMasonryRuntime = /* @__PURE__ */ defineComponent({
         h(VirtualizerSurface, { ...props.partAttributes?.surface, as: props.contentAs }, {
           default: () => {
             if (waitingForGeometry.value) return props.items.length === 0 ? slots['empty']?.() : undefined;
-            if (isBootstrapping()) {
-              const { laneCount, laneExtent } = state as MasonryLayoutState<StableID>;
-              return renderCollectionBootstrapItems(
+            const bootstrapping = isBootstrapping();
+            const { laneCount, laneExtent } = state as MasonryLayoutState<StableID>;
+            const samples = bootstrapping || sampling.value
+              ? renderCollectionBootstrapItems(
                 'virtual-masonry',
                 prepared.value,
                 props.items,
@@ -369,16 +352,17 @@ const VirtualMasonryRuntime = /* @__PURE__ */ defineComponent({
                   lane: index,
                 }),
                 bootstrapItemRef,
-              );
-            }
-            return renderHighLevelItems(
+                sampling.value && !bootstrapping,
+              ) : [];
+            if (bootstrapping) return samples;
+            const visible = renderHighLevelItems(
               'virtual-masonry',
               placements,
               prepared.value,
               props.items,
               props.itemAs,
               props.itemAttributes,
-              props.sizePolicy.kind === 'fixed' ? 'both' : 'width',
+              policy.value.kind === 'fixed' ? 'both' : 'width',
               (value, id, index, placement) => {
                 const masonryPlacement = placement as MasonryPlacement<StableID>;
                 return slots['item']?.({
@@ -391,6 +375,7 @@ const VirtualMasonryRuntime = /* @__PURE__ */ defineComponent({
               },
               slots['empty'],
             );
+            return samples.length === 0 ? visible : [...visible, ...samples];
           },
         }),
         slots['footer'] === undefined
@@ -440,6 +425,7 @@ function createCollectionExtents(
     maxItems: number;
   }>,
   automaticEstimate?: number,
+  previous?: ExtentIndex,
 ) {
   if (prepared.domain.size === 0) {
     return createUniformExtentIndex(0, createExactVirtualExtent(0), {
@@ -459,20 +445,21 @@ function createCollectionExtents(
         automaticEstimate,
       )
     : null;
-  return shared === null
-    ? createExtentIndex(
-        Array.from(
-          { length: prepared.domain.size },
-          (_unused, index) => createVirtualExtent(
-            props.sizePolicy,
-            items[index],
-            index,
-            automaticEstimate,
-          ),
-        ),
-        { maxItems: props.maxItems },
-      )
-    : createUniformExtentIndex(prepared.domain.size, shared, {
-        maxItems: props.maxItems,
-      });
+  const samples = previous?.slice(0, previous.size);
+  const options = { maxItems: props.maxItems };
+  if (shared === null) {
+    return createExtentIndex(Array.from({ length: prepared.domain.size }, (_, index) => {
+      const fallback = createVirtualExtent(props.sizePolicy, items[index], index, automaticEstimate);
+      const sample = samples?.[index];
+      return sample?.kind === 'exact' ? sample : fallback;
+    }), options);
+  }
+  const uniform = createUniformExtentIndex(prepared.domain.size, shared, options);
+  if (samples == null) return uniform;
+  const exact = [];
+  for (let index = 0; index < samples.length; index += 1) {
+    const extent = samples[index]!;
+    if (extent.kind === 'exact') exact.push({ index, extent });
+  }
+  return exact.length === 0 ? uniform : unwrap(uniform.update(exact));
 }

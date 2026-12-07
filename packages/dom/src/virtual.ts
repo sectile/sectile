@@ -11,6 +11,7 @@ export type {
   VirtualizerStateChangeHandler,
   VirtualizerErrorHandler,
   VirtualizerConnection,
+  VirtualizerMutationOptions,
   VirtualItemStyleOptions,
 } from './virtual/contracts.js';
 export {

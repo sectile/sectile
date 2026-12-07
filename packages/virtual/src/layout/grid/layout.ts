@@ -87,6 +87,7 @@ export type TrackGridMutation<ID extends StableID = StableID> =
   | {
       readonly type: 'reconfigure-dense';
       readonly rowPatch?: TrackGridExtentPatch;
+      readonly rowExtents?: ExtentIndex;
       readonly columnPatch?: TrackGridExtentPatch;
       readonly columnExtent?: Extent;
       readonly regionPatch?: SequencePatch<ID>;
@@ -375,7 +376,10 @@ export function tryApplyTrackGridMutation<ID extends StableID>(state: TrackGridL
   if (mutation.type === 'reconfigure-dense') {
     if (dense === null) return invalidGridMutation('Dense grid reconfiguration requires a dense grid state.');
     const previousRows = mutation.invalidateMeasurements ? invalidateExactExtents(state.rows) : state.rows;
-    const rows = applyTrackPatch(previousRows, mutation.rowPatch);
+    if (mutation.rowExtents !== undefined && mutation.rowPatch !== undefined) {
+      return invalidGridMutation('Dense grid row patches and replacement extents are mutually exclusive.');
+    }
+    const rows = mutation.rowExtents === undefined ? applyTrackPatch(previousRows, mutation.rowPatch) : ok(mutation.rowExtents);
     if (!rows.ok) return rows;
     if (mutation.columnExtent !== undefined && mutation.columnPatch !== undefined) {
       return invalidGridMutation('Dense grid column patches and uniform extents are mutually exclusive.');
@@ -390,7 +394,7 @@ export function tryApplyTrackGridMutation<ID extends StableID>(state: TrackGridL
           maxItems: state.maxRegions,
         });
     if (!domain.ok) return domain;
-    if (!denseGridFits(rows.value, columns.value, domain.value.size)) return denseGridTracksInvalid();
+    if (rows.value.maxItems !== state.rows.maxItems || !denseGridFits(rows.value, columns.value, domain.value.size)) return denseGridTracksInvalid();
     const rowGap = mutation.rowGap ?? state.rowGap;
     const columnGap = mutation.columnGap ?? state.columnGap;
     if (!finiteNonNegative(rowGap) || !finiteNonNegative(columnGap)

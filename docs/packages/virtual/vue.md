@@ -48,6 +48,8 @@ const rows = Array.from({ length: 50_000 }, (_, index) => ({
 
 `sizePolicy` makes main-axis size ownership explicit. Use `{ kind: 'fixed', extent }` when every item has the same exact size, `{ kind: 'estimated', estimate }` when mounted elements should refine an initial estimate, or `{ kind: 'measured' }` when the first rendered sample must establish the initial estimate. Measured bootstrap uses the effective projected viewport, regardless of which scrollport is selected.
 
+`VirtualGrid` and `VirtualMasonry` accept `sizePolicy` changes while mounted. They preserve the current scroll anchor across an accepted change. Changing the estimate preserves valid measurements at the current item width. Entering measured mode keeps the current layout visible while fresh samples determine the estimate. Invalid policies emit `error` and keep the current layout and sizing active. Choose the `VirtualList` size policy at construction and remount to change it.
+
 ## Use page scrolling
 
 Set `scrollport="document"` when the collection should participate in ordinary page flow instead of creating a nested scroll container.
@@ -164,3 +166,5 @@ Unlike the high-level components, `VirtualizerRoot` leaves scroll-container styl
 - `VirtualizerFooter`: render an optional trailing frame region
 
 Provide a deterministic `initialViewport` when the first visible range is rendered during SSR. `scrollport="document"` does not require a browser global during server rendering; the physical target is resolved after the root mounts during hydration.
+
+Choose the strategy, `measure`, and `measureBatch` when constructing `VirtualizerRoot`. Remount to replace those callbacks. A custom wrapper can set the initial item observation mode with `measureItems` and pass `{ measureItems }` to an accepted `mutate` operation to change the mode with the layout.

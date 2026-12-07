@@ -5,7 +5,7 @@ import { createHydrationFixture } from './hydration-fixture.mjs';
 import { runConditionalPresenceScenarios } from './conditional-presence-fixture.mjs?wi=118';
 import { runTreeGridEditorPresenceScenario } from './tree-grid-editor-presence-fixture.mjs?wi=118';
 import { runDocumentVirtualScenarios } from './document-virtual-fixture.mjs?wi=110';
-import { runHighLevelDocumentVirtualScenarios } from './high-level-document-virtual-fixture.mjs?wi=112';
+import { runHighLevelDocumentVirtualScenarios, runLiveVirtualSizePolicyScenarios } from './high-level-document-virtual-fixture.mjs?wi=112';
 import { runPopupPresenceFocusScenarios } from './popup-presence-focus-fixture.mjs';
 import { runTabularVirtualScenarios } from './tabular-virtual-fixture.mjs?wi=15e';
 import { runChartHierarchyScenario, runChartIntervalScenario, runChartRadarScenario, runChartRefreshScenario } from './chart-refresh-fixture.mjs';
@@ -245,6 +245,16 @@ try {
   failures.push(`document virtual exception: ${error instanceof Error ? error.message : String(error)}`);
   documentVirtual = Object.freeze({ ok: false });
 }
+let liveVirtualSizePolicy;
+try {
+  liveVirtualSizePolicy = await runLiveVirtualSizePolicyScenarios();
+  if (!liveVirtualSizePolicy.ok) failures.push('live virtual size policy');
+} catch (error) {
+  console.error(error);
+  failures.push('live virtual size policy');
+  liveVirtualSizePolicy = { ok: false };
+}
+
 let highLevelDocumentVirtual;
 try {
   highLevelDocumentVirtual = await runHighLevelDocumentVirtualScenarios();
@@ -310,6 +320,7 @@ const result = Object.freeze({
   popupPresenceFocus,
   documentVirtual,
   highLevelDocumentVirtual,
+  liveVirtualSizePolicy,
   tabularVirtual,
   chartRefresh,
   chartIntervals,

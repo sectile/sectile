@@ -37,7 +37,7 @@ Object.assign(globalThis, {
   MutationObserver: browserWindow.MutationObserver,
 });
 
-const { createApp, createSSRApp, effectScope, h, nextTick, ref, shallowRef, watch } = await import('vue');
+const { createApp, createSSRApp, effectScope, h, nextTick, reactive, ref, shallowRef, watch } = await import('vue');
 const { renderToString } = await import('@vue/server-renderer');
 const { VirtualGrid } = await import('../.verification-dist/virtual/virtual-grid.js');
 const { VirtualList } = await import('../.verification-dist/virtual-list.js');
@@ -1189,6 +1189,139 @@ test('VirtualGrid and VirtualMasonry bootstrap unknown sizes from rendered items
     else Object.defineProperty(HTMLElement.prototype, 'getBoundingClientRect', boundsDescriptor);
   }
 });
+
+for (const [name, component] of [['Grid', VirtualGrid], ['Masonry', VirtualMasonry]]) {
+  test(`Virtual${name} hydrates and changes size policy without replacing visible items or observers`, async () => {
+    const host = document.createElement('div');
+    const layout = shallowRef();
+    const sizePolicy = shallowRef({ kind: 'fixed', extent: 20 });
+    const items = Array.from({ length: 24 }, (_, id) => ({ id, height: id % 2 === 0 ? 28 : 36 }));
+    const errors = [];
+    const getID = (value) => value.id;
+    const previousObservers = new Set(FakeResizeObserver.observers);
+    const descriptors = Object.getOwnPropertyDescriptors(HTMLElement.prototype);
+    const readBounds = HTMLElement.prototype.getBoundingClientRect;
+    let sampleReady = false;
+    Object.defineProperties(HTMLElement.prototype, {
+      clientHeight: { configurable: true, get: () => 100 },
+      clientWidth: { configurable: true, get: () => 120 },
+      getBoundingClientRect: { configurable: true, value() {
+        if (this.dataset.policyHeight === undefined) return readBounds.call(this);
+        const height = this.hasAttribute('data-bootstrap') && !sampleReady
+          ? 0 : Number(this.style.height ? this.style.height.replace('px', '') : this.dataset.policyHeight);
+        return { x: 0, y: 0, top: 0, left: 0, right: 60, bottom: height, width: 60, height };
+      } },
+    });
+    const makeApp = () => createSSRApp({ render: () => h(component, {
+      ref: layout, items, getID, sizePolicy: sizePolicy.value,
+      lanePolicy: { kind: 'fixed', count: 2 },
+      initialViewport: { x: 0, y: 0, width: 120, height: 100 },
+      overscan: 0,
+      itemAttributes: ({ height }) => ({ 'data-policy-height': height }),
+      onError: (error) => errors.push(error),
+    }, { item: ({ id }) => String(id) }) });
+    const app = makeApp();
+    let mounted = false;
+    const visible = () => [...host.querySelectorAll('[data-part="item"]:not([data-bootstrap])')];
+    const extent = (index) => (layout.value.state.rows ?? layout.value.state.extents).extentAt(index);
+    const observers = () => [...FakeResizeObserver.observers].filter((observer) => !previousObservers.has(observer));
+    const observeCount = (element) => observers().filter((observer) => observer.elements.has(element)).length;
+    function first() { return host.querySelector('[data-part="item"][data-index="0"]:not([data-bootstrap])'); }
+
+    document.body.append(host);
+    try {
+      host.innerHTML = await renderToString(makeApp());
+      const hydrated = first();
+      app.mount(host);
+      mounted = true;
+      await settle();
+      assert.equal(first(), hydrated);
+      assert.equal(first().style.height, '20px');
+      assert.equal(observeCount(first()), 0);
+
+      sizePolicy.value = { kind: 'estimated', estimate: 45 };
+      await settle();
+      assert.equal(first(), hydrated);
+      assert.equal(first().style.height, '');
+      assert.equal(observeCount(first()), 1);
+      assert.deepEqual(extent(10), { kind: 'unknown', fallback: 45 });
+      const itemObserver = observers().find((observer) => observer.elements.has(first()));
+      for (const element of visible()) FakeResizeObserver.notify(element);
+      assert.equal(layout.value.flush().ok, true);
+      await settle();
+      const exact = { kind: 'exact', value: name === 'Grid' ? 36 : 28 };
+      assert.deepEqual(extent(0), exact);
+
+      sizePolicy.value = { kind: 'estimated', estimate: 55 };
+      await settle();
+      assert.deepEqual(extent(0), exact);
+      assert.deepEqual(extent(10), { kind: 'unknown', fallback: 55 });
+      const previousState = layout.value.state;
+      const previousPlan = layout.value.plan;
+      const observed = [...itemObserver.elements];
+      sizePolicy.value = { kind: 'estimated', estimate: 55 };
+      await settle();
+      assert.equal(layout.value.state, previousState);
+      sizePolicy.value = { kind: 'estimated', estimate: (_value, index) => index === 0 ? NaN : 60 };
+      await settle();
+      assert.equal(errors.at(-1)?.code, 'virtual-size-policy-invalid');
+      assert.equal(layout.value.state, previousState);
+      assert.equal(layout.value.plan, previousPlan);
+      assert.deepEqual([...itemObserver.elements], observed);
+      assert.equal(first().style.height, '');
+
+      sizePolicy.value = { kind: 'measured' };
+      await settle();
+      await settle();
+      const samples = [...host.querySelectorAll('[data-bootstrap]')];
+      assert.equal(samples.length, 2);
+      assert.equal(first(), hydrated);
+      assert.equal(layout.value.state, previousState);
+      assert.equal(observeCount(samples[0]), 1);
+      assert.equal(samples[0].getAttribute('aria-hidden'), 'true');
+      sampleReady = true;
+      FakeResizeObserver.notify(samples[0]);
+      await settle();
+      await settle();
+      assert.equal(host.querySelector('[data-bootstrap]'), null);
+      assert.deepEqual(extent(10), { kind: 'unknown', fallback: name === 'Grid' ? 36 : 32 });
+      assert.equal(observeCount(samples[0]), 0);
+      assert.equal(itemObserver.elements.has(first()), true);
+
+      const fixedPolicy = reactive({ kind: 'fixed', extent: 18 });
+      sizePolicy.value = fixedPolicy;
+      await settle();
+      assert.deepEqual(extent(0), { kind: 'exact', value: 18 });
+      assert.equal(first().style.height, '18px');
+      assert.equal(itemObserver.elements.size, 0);
+      fixedPolicy.extent = NaN;
+      await settle();
+      assert.deepEqual(extent(0), { kind: 'exact', value: 18 });
+      assert.equal(first().style.height, '18px');
+      fixedPolicy.extent = 19;
+      await settle();
+      assert.deepEqual(extent(0), { kind: 'exact', value: 19 });
+      assert.equal(first().style.height, '19px');
+
+      sampleReady = false;
+      sizePolicy.value = { kind: 'measured' };
+      await settle();
+      await settle();
+      assert.equal(host.querySelectorAll('[data-bootstrap]').length, 2);
+      app.unmount();
+      mounted = false;
+      await settle();
+      assert.equal(observers().every((observer) => observer.elements.size === 0), true);
+    } finally {
+      if (mounted) app.unmount();
+      host.remove();
+      for (const name of ['clientHeight', 'clientWidth', 'getBoundingClientRect']) {
+        if (descriptors[name] === undefined) delete HTMLElement.prototype[name];
+        else Object.defineProperty(HTMLElement.prototype, name, descriptors[name]);
+      }
+    }
+  });
+}
 
 test('VirtualGrid derives responsive columns and reconciles declarative items', async () => {
   const heightDescriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientHeight');

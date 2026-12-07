@@ -43,6 +43,7 @@ import {
   type VirtualizerConnection,
   type VirtualizerEnvironment,
   type VirtualizerErrorHandler,
+  type VirtualizerMutationOptions,
 } from '@sectile/dom/virtual';
 import { Primitive, type PrimitiveAs } from '../primitive.js';
 
@@ -71,6 +72,7 @@ export interface UseVirtualizerOptions<
   readonly initialViewport?: VirtualRect;
   readonly measure?: VirtualMeasurementResolver<State, ID, Measurement>;
   readonly measureBatch?: VirtualMeasurementBatchResolver<State, ID, Measurement>;
+  readonly measureItems?: MaybeRefOrGetter<boolean | undefined>;
   readonly readViewport?: VirtualViewportReader;
   readonly writeScroll?: VirtualScrollWriter;
   readonly environment?: VirtualizerEnvironment;
@@ -98,6 +100,7 @@ export interface UseVirtualizerReturn<
   ): VirtualizerOperationResult<VirtualLayoutMutation<State>>;
   mutate(
     mutation: Mutation,
+    options?: VirtualizerMutationOptions,
   ): VirtualizerOperationResult<VirtualLayoutMutation<State>>;
   scrollTo(
     id: ID,
@@ -124,6 +127,7 @@ export interface VirtualizerRootProps {
   readonly initialViewport?: VirtualRect;
   readonly measure?: VirtualMeasurementResolver<object, StableID, unknown>;
   readonly measureBatch?: VirtualMeasurementBatchResolver<object, StableID, unknown>;
+  readonly measureItems?: boolean;
   readonly as?: PrimitiveAs;
   readonly asChild?: boolean;
 }
@@ -141,6 +145,7 @@ export interface VirtualizerRootSlotProps {
   ): VirtualizerOperationResult<VirtualLayoutMutation<object>>;
   mutate(
     mutation: unknown,
+    options?: VirtualizerMutationOptions,
   ): VirtualizerOperationResult<VirtualLayoutMutation<object>>;
   refresh(): void;
   refreshItemMeasurements(): void;
@@ -255,6 +260,7 @@ export function useVirtualizer<State, ID extends StableID, Measurement, Mutation
     }
     const overscan = toValue(options.overscan);
     const viewportInsets = toValue(options.viewportInsets);
+    const measureItems = toValue(options.measureItems);
     const next = createVirtualizer({
       scrollport: currentScrollport,
       surface: currentSurface,
@@ -264,6 +270,7 @@ export function useVirtualizer<State, ID extends StableID, Measurement, Mutation
       ...(viewportInsets === undefined ? {} : { viewportInsets }),
       ...(options.measure === undefined ? {} : { measure: options.measure }),
       ...(options.measureBatch === undefined ? {} : { measureBatch: options.measureBatch }),
+      ...(measureItems === undefined ? {} : { measureItems }),
       ...(options.readViewport === undefined
         ? {}
         : { readViewport: options.readViewport }),
@@ -389,8 +396,9 @@ export function useVirtualizer<State, ID extends StableID, Measurement, Mutation
     },
     mutate: (
       mutation: Mutation,
+      options?: VirtualizerMutationOptions,
     ): VirtualizerOperationResult<VirtualLayoutMutation<State>> => {
-      return connection.value?.mutate(mutation) ?? virtualizerNotConnected();
+      return connection.value?.mutate(mutation, options) ?? virtualizerNotConnected();
     },
     scrollTo: (
       id: ID,
@@ -454,6 +462,7 @@ export const VirtualizerRoot = /* @__PURE__ */ defineComponent({
       type: Function as PropType<VirtualMeasurementBatchResolver<object, StableID, unknown>>,
       default: undefined,
     },
+    measureItems: { type: Boolean, default: undefined },
     as: {
       type: [String, Object, Function] as PropType<PrimitiveAs>,
       default: 'div',
@@ -476,6 +485,7 @@ export const VirtualizerRoot = /* @__PURE__ */ defineComponent({
       strategy: props.strategy,
       overscan: () => props.overscan,
       viewportInsets: () => props.viewportInsets,
+      measureItems: () => props.measureItems,
       ...(props.initialViewport === undefined
         ? {}
         : { initialViewport: props.initialViewport }),

@@ -859,6 +859,45 @@ test('recycled item registrations discard stale entries and stale disposers', ()
   connection.disconnect();
 });
 
+test('a measurement mode change updates one observer only after the frame is accepted', () => {
+  const fixture = createFixture({
+    tryMutate: (state, input) => input.mutation === 'reject'
+      ? failure('virtual-layout-mutation-invalid') : mutation(state),
+  });
+  const reads = [];
+  const connection = createVirtualizer({
+    ...fixture.options,
+    measureItems: false,
+    measure: ({ entry }) => { reads.push(entry.measurement); return entry.measurement; },
+  });
+  const item = new FakeElement();
+  connection.registerItem(item, 'item');
+  const observer = fixture.itemObserver();
+  assert.equal(observer.observed.includes(item), false);
+  assert.equal(connection.mutate('accept', { measureItems: true }).ok, true);
+  assert.deepEqual(observer.observed, [item]);
+
+  observer.emit([{ target: item, measurement: 5 }]);
+  const state = connection.getState();
+  const plan = connection.getPlan();
+  assert.equal(connection.mutate('reject', { measureItems: false }).ok, false);
+  assert.equal(connection.getState(), state);
+  assert.equal(connection.getPlan(), plan);
+  assert.deepEqual(observer.unobserved, []);
+  assert.equal(fixture.pendingFrames(), 1);
+  fixture.runFrame();
+  assert.deepEqual(reads, [5]);
+
+  observer.emit([{ target: item, measurement: 15 }]);
+  assert.equal(connection.mutate('accept', { measureItems: false }).ok, true);
+  assert.deepEqual(observer.unobserved, [item]);
+  observer.emit([{ target: item, measurement: 25 }]);
+  assert.equal(fixture.pendingFrames(), 0);
+  assert.equal(connection.flush().ok, true);
+  assert.deepEqual(reads, [5]);
+  connection.disconnect();
+});
+
 test('automatic measurement failures remain observable from manual flush', () => {
   const fixture = createFixture({
     placementIDs: ['item'],

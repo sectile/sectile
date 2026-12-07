@@ -1,6 +1,8 @@
 import {
+  computed,
   defineComponent,
   h,
+  nextTick,
   onBeforeUnmount,
   onMounted,
   shallowReactive,
@@ -16,6 +18,7 @@ import type { Sequence } from '@sectile/core/sequence';
 import {
   constrainVirtualCollectionDomain,
   createVirtualCollection,
+  createVirtualExtent,
   replaceVirtualCollection,
   type VirtualCollectionIDResolver as OwnerVirtualCollectionIDResolver,
   type VirtualCollectionProjection,
@@ -32,6 +35,7 @@ import {
   type VirtualRect,
   type VirtualScrollAlignment,
   type VirtualScrollport,
+  type VirtualizerErrorHandler,
 } from '@sectile/dom/virtual';
 import {
   asHTMLElement,
@@ -44,6 +48,154 @@ import {
 } from './virtual-core.js';
 
 const rootScrollportStyle = { overflow: 'auto' } as const;
+
+export function sameVirtualSizePolicy(
+  left: VirtualSizePolicy<unknown>,
+  right: VirtualSizePolicy<unknown>,
+): boolean {
+  if (left.kind === 'measured') return right?.kind === 'measured';
+  if (left.kind === 'fixed') return right?.kind === 'fixed' && left.extent === right.extent;
+  return right?.kind === 'estimated' && Object.is(left.estimate, right.estimate);
+}
+
+interface SizePolicyCandidate {
+  readonly mutation: unknown;
+  readonly initialize?: () => void;
+  readonly commit?: () => void;
+}
+
+export function useVirtualCollectionSizing(
+  requested: () => VirtualSizePolicy<unknown>,
+  root: ShallowRef<VirtualizerRootExpose | undefined>,
+  onError: VirtualizerErrorHandler,
+  prepare: (policy: VirtualSizePolicy<unknown>, estimate: number | undefined) => SizePolicyCandidate | undefined,
+) {
+  const request = computed(() => {
+    const next = requested();
+    if (next?.kind === 'fixed') return { kind: 'fixed', extent: next.extent } as const;
+    if (next?.kind === 'estimated') return { kind: 'estimated', estimate: next.estimate } as const;
+    if (next?.kind === 'measured') return { kind: 'measured' } as const;
+    return next;
+  });
+  const policy = shallowRef(request.value);
+  const automaticEstimate = shallowRef<number>();
+  const sampling = shallowRef(false);
+  let disposed = false;
+  let deferred = false;
+  onBeforeUnmount(() => { disposed = true; });
+  let commitCandidate: (() => void) | undefined;
+  const publish = (): void => {
+    const commit = commitCandidate;
+    commitCandidate = undefined;
+    commit?.();
+  };
+  const replace = (next: VirtualSizePolicy<unknown>, estimate?: number): void => {
+    deferred = false;
+    let candidate: SizePolicyCandidate | undefined;
+    try {
+      // Validate numeric policies even when the layout has no items.
+      if (next?.kind !== 'estimated' || typeof next.estimate !== 'function') {
+        createVirtualExtent(next, undefined, 0, estimate ?? 0);
+      }
+      candidate = prepare(next, estimate);
+    } catch (error) {
+      sampling.value = false;
+      onError({ class: 'transition-rejection', code: 'virtual-size-policy-invalid',
+        message: error instanceof Error ? error.message : String(error) });
+      return;
+    }
+    const host = root.value;
+    if (candidate === undefined || host === undefined) {
+      deferred = true;
+      return;
+    }
+    const accept = (): void => {
+      policy.value = next;
+      automaticEstimate.value = estimate;
+      sampling.value = false;
+    };
+    const ready = candidate;
+    const wasMeasuring = policy.value.kind !== 'fixed';
+    commitCandidate = () => {
+      accept();
+      ready.commit?.();
+    };
+    try {
+      const result = host.mutate(candidate.mutation, { measureItems: next.kind !== 'fixed' });
+      if (result.ok) {
+        publish();
+        ready.initialize?.();
+        if (wasMeasuring && next.kind !== 'fixed') host.refreshItemMeasurements();
+      }
+      deferred = !result.ok && result.error.code === 'virtualizer-not-connected';
+      if (!deferred) sampling.value = false;
+    } finally {
+      commitCandidate = undefined;
+    }
+  };
+  const syncPolicy = (hasItems: boolean): void => {
+    if (disposed) return;
+    deferred = false;
+    const next = request.value;
+    if (sameVirtualSizePolicy(policy.value, next)) sampling.value = false;
+    else if (next?.kind === 'measured' && hasItems) sampling.value = true;
+    else {
+      sampling.value = false;
+      replace(next);
+    }
+  };
+  const retryPolicy = (hasItems: () => boolean): void => {
+    if (deferred) void nextTick(() => {
+      if (deferred) syncPolicy(hasItems());
+    });
+  };
+  const finishSample = (estimate: number): void => {
+    const next = request.value;
+    if (!disposed && sampling.value && next?.kind === 'measured') replace(next, estimate);
+  };
+  return { request, policy, automaticEstimate, sampling, publish, syncPolicy, retryPolicy, finishSample };
+}
+
+export function useVirtualCollectionBootstrap(needed: () => boolean, sample: (elements: ReadonlyMap<number, HTMLElement>) => void) {
+  const elements = new Map<number, HTMLElement>();
+  let scheduled = false;
+  let disposed = false;
+  let observer: ResizeObserver | undefined;
+  const schedule = (): void => {
+    if (disposed || scheduled || !needed()) return;
+    scheduled = true;
+    void nextTick(() => {
+      scheduled = false;
+      if (!disposed && needed()) sample(elements);
+    });
+  };
+  const itemRef = (index: number, value: unknown): void => {
+    const element = asHTMLElement(value);
+    const previous = elements.get(index);
+    if (previous === element) return;
+    if (previous !== undefined) {
+      observer?.unobserve(previous);
+      elements.delete(index);
+    }
+    if (element !== null && !disposed) {
+      elements.set(index, element);
+      const Observer = element.ownerDocument.defaultView?.ResizeObserver;
+      if (observer === undefined && Observer !== undefined) observer = new Observer(schedule);
+      observer?.observe(element);
+      schedule();
+    } else if (elements.size === 0) {
+      observer?.disconnect();
+      observer = undefined;
+    }
+  };
+  onMounted(schedule);
+  onBeforeUnmount(() => {
+    disposed = true;
+    observer?.disconnect();
+    elements.clear();
+  });
+  return { itemRef, schedule };
+}
 
 export function virtualCollectionRootStyle({
   scrollport = 'root',
@@ -317,6 +469,7 @@ const VirtualCollectionBootstrapProjectionRuntime = /* @__PURE__ */ defineCompon
       type: Function as PropType<(index: number, value: unknown) => void>,
       required: true,
     },
+    background: Boolean,
   },
   slots: Object as SlotsType<{
     default: (props: VirtualCollectionItemSlotProps<unknown, StableID>) => VNodeArrayChildren;
@@ -357,7 +510,10 @@ const VirtualCollectionBootstrapProjectionRuntime = /* @__PURE__ */ defineCompon
           ...attributes,
           key: id,
           ref: bootstrapRef(index),
-          style: [attributes['style'], { width: `${props.width}px` }],
+          style: [attributes['style'], { width: `${props.width}px` }, props.background ? {
+            position: 'absolute', left: 0, top: 0, visibility: 'hidden', opacity: 0, pointerEvents: 'none',
+          } : undefined],
+          ...(props.background ? { 'aria-hidden': 'true', inert: true } : {}),
           'data-scope': props.scope,
           'data-virtual-layout': props.scope,
           'data-part': 'item',
@@ -424,6 +580,7 @@ export function renderCollectionBootstrapItems(
     placement: VirtualPlacement<StableID>,
   ) => VNodeChild,
   itemRef: (index: number, value: unknown) => void,
+  background = false,
 ): VNodeArrayChildren {
   return [h(VirtualCollectionBootstrapProjectionRuntime, {
     scope,
@@ -434,6 +591,7 @@ export function renderCollectionBootstrapItems(
     itemAs,
     ...(itemAttributes === undefined ? {} : { itemAttributes }),
     itemRef,
+    background,
   }, {
     default: ({ value, id, index, placement }: VirtualCollectionItemSlotProps<unknown, StableID>) =>
       render(value, id, index, placement),

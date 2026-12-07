@@ -1,6 +1,71 @@
 import { masonryRectAt } from '@sectile/virtual/masonry-layout';
-import { createApp, h, nextTick, ref } from 'vue';
+import { createApp, h, nextTick, ref, shallowRef } from 'vue';
+import { VirtualGrid } from '../../.verification-dist/virtual/virtual-grid.js';
 import { VirtualMasonry } from '../../.verification-dist/virtual/virtual-masonry.js';
+
+export async function runLiveVirtualSizePolicyScenarios() {
+  const evidence = {};
+  for (const [name, component] of [['grid', VirtualGrid], ['masonry', VirtualMasonry]]) {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const items = Array.from({ length: 80 }, (_, id) => id);
+    const sizePolicy = shallowRef({ kind: 'fixed', extent: 60 });
+    const layout = shallowRef();
+    const errors = [];
+    const getID = (id) => id;
+    const app = createApp({ render: () => h(component, {
+      ref: layout, items, getID, sizePolicy: sizePolicy.value,
+      lanePolicy: { kind: 'fixed', count: 2 },
+      style: { height: '240px', width: '240px' },
+      overscan: 144,
+      itemAttributes: (id) => ({ 'data-policy-card': id }),
+      onError: (error) => errors.push(error.code),
+    }, { item: ({ id }) => h('div', { style: { height: '72px' } }, String(id)) }) });
+    const element = (id) => host.querySelector(`[data-policy-card="${id}"]:not([data-bootstrap])`);
+    try {
+      app.mount(host);
+      await settleVueAndFrames(4);
+      const root = host.querySelector('[data-part="root"]');
+      root.scrollTop = 211;
+      await settleVueAndFrames(4);
+      const anchorID = layout.value.plan.anchor.id;
+      const anchorTop = element(anchorID)?.getBoundingClientRect().top;
+      sizePolicy.value = { kind: 'estimated', estimate: 90 };
+      await settleVueAndFrames(8);
+      const observed = element(anchorID);
+      const estimatedAnchorTop = observed?.getBoundingClientRect().top;
+      const estimatedHeight = observed?.getBoundingClientRect().height;
+      const estimatePreservedAnchor = closeTo(anchorTop, estimatedAnchorTop) && estimatedHeight === 72;
+
+      const target = layout.value.scrollToID(34, 'start');
+      await settleVueAndFrames(6);
+      const targetTop = () => element(34)?.getBoundingClientRect().top - root.getBoundingClientRect().top;
+      const targetedTop = targetTop();
+      const state = layout.value.state;
+      const plan = layout.value.plan;
+      sizePolicy.value = { kind: 'fixed', extent: NaN };
+      await settleVueAndFrames(4);
+      const rejected = errors.join(',') === 'virtual-size-policy-invalid'
+        && layout.value.state === state && layout.value.plan === plan && closeTo(targetTop(), targetedTop);
+      sizePolicy.value = { kind: 'fixed', extent: 52 };
+      await settleVueAndFrames(6);
+      const fixed = target.ok && closeTo(targetedTop, 0) && closeTo(targetTop(), 0)
+        && element(34)?.getBoundingClientRect().height === 52;
+
+      sizePolicy.value = { kind: 'measured' };
+      await settleVueAndFrames(8);
+      const extent = (layout.value.state.rows ?? layout.value.state.extents).extentAt(name === 'grid' ? 39 : 79);
+      const measured = closeTo(targetTop(), 0) && element(34)?.getBoundingClientRect().height === 72
+        && extent?.kind === 'unknown' && extent.fallback === 72 && host.querySelector('[data-bootstrap]') === null;
+      evidence[name] = { ok: estimatePreservedAnchor && rejected && fixed && measured, estimatePreservedAnchor,
+        rejected, fixed, measured, anchorTop, estimatedAnchorTop, estimatedHeight, targetedTop, finalTop: targetTop(), extent };
+    } finally {
+      app.unmount();
+      host.remove();
+    }
+  }
+  return { ok: Object.values(evidence).every(({ ok }) => ok), ...evidence };
+}
 
 export async function runHighLevelDocumentVirtualScenarios() {
   const previousBehavior = document.documentElement.style.scrollBehavior;
