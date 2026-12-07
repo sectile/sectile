@@ -43,6 +43,25 @@ function fixture() {
   );
 }
 
+test('partitioned measurement batches keep typed track identities local to each axis', () => {
+  const state = createPartitionedTrackGridLayout(
+    [{ id: 1, partition: 'start', extent: estimated(100) }, { id: '1', partition: 'center', extent: estimated(100) }],
+    [{ id: 1, partition: 'center', extent: estimated(200) }],
+    [{ id: 'numeric', row: 1, column: 1 }, { id: 'string', row: '1', column: 1 }],
+  );
+  const row = { axis: 'row', id: 1, extent: exact(120) };
+  const otherRow = { axis: 'row', id: '1', extent: exact(140) };
+  const column = { axis: 'column', id: 1, extent: exact(224) };
+  const result = applyPartitionedTrackGridMeasurements(state, { generation: state.generation, measurements: [row, otherRow, column] });
+  assert.deepEqual(result.state.rows.toArray().map(({ extent }) => extent), [exact(120), exact(140)]);
+  assert.deepEqual(result.state.columns.at(0).extent, exact(224));
+  assert.equal(result.state.generation, state.generation + 1);
+  for (const rejected of [row, { ...column, axis: 'depth' }, { ...column, id: 'missing' }]) {
+    assert.equal(tryApplyPartitionedTrackGridMeasurements(state, { generation: state.generation, measurements: [row, rejected] }).ok, false);
+    assert.deepEqual(state.rows.at(0).extent, estimated(100));
+  }
+});
+
 test('ISSUE-081: partitioned track grids reject non-finite derived gap geometry', () => {
   const rows = [
     { id: 'a', partition: 'center', extent: exact(1) },

@@ -376,21 +376,23 @@ export function tryApplyPartitionedTrackGridMeasurements<
   if (batch.measurements.length === 0) return noOp(state);
   const data = getInternals(state);
   if (!data.ok) return data;
-  const seen = new Set<string>();
+  const seenRows = new Set<StableID>();
+  const seenColumns = new Set<StableID>();
   const rowChanges: (readonly [number, PartitionedTrack<RowID>])[] = [];
   const columnChanges: (readonly [number, PartitionedTrack<ColumnID>])[] = [];
   const gridMeasurements: { readonly axis: 'row' | 'column'; readonly index: number; readonly extent: Extent }[] = [];
   for (const measurement of batch.measurements) {
     const axis = measurement.axis;
+    if (axis !== 'row' && axis !== 'column') return measurementFailure('Measurements require a row or column axis.', measurement);
     const id = measurement.id;
     const extentInput = measurement.extent;
     const extentKind = extentInput.kind;
     const extent = extentKind === 'unknown'
       ? Object.freeze({ kind: extentKind, fallback: extentInput.fallback })
       : Object.freeze({ kind: extentKind, value: extentInput.value });
-    const key = `${axis}:${id}`;
-    if (seen.has(key)) return measurementFailure('Measurements must target each track at most once.', measurement);
-    seen.add(key);
+    const seen = axis === 'row' ? seenRows : seenColumns;
+    if (seen.has(id)) return measurementFailure('Measurements must target each track at most once.', measurement);
+    seen.add(id);
     const index = axis === 'row'
       ? data.value.rowIndex.get(id as RowID)
       : data.value.columnIndex.get(id as ColumnID);
