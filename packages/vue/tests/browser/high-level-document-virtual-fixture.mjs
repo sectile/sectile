@@ -1,7 +1,7 @@
 import { masonryRectAt } from '@sectile/virtual/masonry-layout';
+import { VirtualGrid } from '@sectile/vue/virtual/grid';
+import { VirtualMasonry } from '@sectile/vue/virtual/masonry';
 import { createApp, h, nextTick, ref, shallowRef } from 'vue';
-import { VirtualGrid } from '../../.verification-dist/virtual/virtual-grid.js';
-import { VirtualMasonry } from '../../.verification-dist/virtual/virtual-masonry.js';
 
 export async function runLiveVirtualSizePolicyScenarios() {
   const evidence = {};

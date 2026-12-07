@@ -664,6 +664,14 @@ async function runPlaywright(url) {
     assert.equal(reorder.interaction.sourceID, null); assert.equal(await page.evaluate(() => document.activeElement.id), 'reorder-a');
     report.results.push({ reorderPreview: 'passed' });
   }
+  if (!nativeIME) {
+    const virtualSizing = await page.evaluate(async () => {
+      const { runLiveVirtualSizePolicyScenarios } = await import('/high-level-document-virtual-fixture.mjs');
+      return runLiveVirtualSizePolicyScenarios();
+    });
+    report.results.push({ id: 'virtual-size-policy-transitions', ...virtualSizing });
+    assert.equal(virtualSizing.ok, true, JSON.stringify(virtualSizing));
+  }
   assert.deepEqual(warnings, []);
   assert.deepEqual(errors, []);
   await context.tracing.stop();
