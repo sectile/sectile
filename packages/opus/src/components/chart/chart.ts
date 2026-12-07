@@ -13,7 +13,7 @@ import UIChartSelectionPreview from "./UIChartSelectionPreview.vue";
 import UIChartTooltip from "./UIChartTooltip.vue";
 import type { ChartTooltipDatum, ChartTooltipGroup } from "./chart-tooltip";
 import { useThemeScope } from "../../style/theme";
-import { chartColorPresentation, chartColorsKey, type ChartColors } from "./chart-colors";
+import { chartSeriesIDsKey, chartStylePresentation, chartStylesKey, type ChartStyles } from "./chart-styles";
 
 const chartRecipe = defineRecipe({
   slots: { root: {} },
@@ -34,9 +34,8 @@ type ChartSeries = {
   readonly y: Omit<ChartAxisProps, "id"> & { readonly field: string };
 };
 export interface ChartAppearanceProps {
-  readonly colors?: ChartColors;
+  readonly styles?: ChartStyles;
   readonly series?: ChartSeries;
-  readonly fill?: "area";
   readonly candlesticks?: ChartCandlestickLayers;
   readonly animate?: {
     readonly enter?: boolean | { readonly delay?: number };
@@ -53,7 +52,7 @@ export interface ChartAppearanceProps {
 function renderSeries(series: ChartSeries) {
   const layer = { id: "series", data: series.data, xAxis: "x", yAxis: "y", label: series.label };
   return [
-    series.label && h(UIChartLegend, { items: [{ label: series.label }] }),
+    series.label && h(UIChartLegend, { items: [{ label: series.label, series: layer.id, mark: series.type ?? "line" }] }),
     h(ChartCartesian, null, () => [
       h(ChartXAxis, { scale: series.type === "bar" ? "categorical" : "linear", ...series.x, id: "x" }),
       h(ChartYAxis, { scale: "linear", ...series.y, id: "y" }),
@@ -92,9 +91,8 @@ function themedRoot(
     inheritAttrs: false,
     props: {
       dom: Object as PropType<ChartDOM>,
-      colors: Object as PropType<ChartColors>,
+      styles: Object as PropType<ChartStyles>,
       series: Object as PropType<ChartSeries>,
-      fill: String as PropType<ChartAppearanceProps["fill"]>,
       candlesticks: Object as PropType<ChartCandlestickLayers>,
       animate: Object as PropType<ChartAppearanceProps["animate"]>,
       grid: { type: String as PropType<ChartGrid>, default: "auto" },
@@ -110,8 +108,9 @@ function themedRoot(
       const root = shallowRef<(ChartInstance & { $el: HTMLElement }) | null>(null);
       const navigation = shallowRef<ChartNavigationProps>();
       provide(chartNavigationKey, navigation);
-      const colors = computed(() => chartColorPresentation(props.colors));
-      provide(chartColorsKey, colors);
+      const styles = computed(() => chartStylePresentation(props.styles));
+      provide(chartStylesKey, styles);
+      const seriesIDs = inject(chartSeriesIDsKey, undefined);
       function getCanvas() {
         const element = root.value?.$el;
         if (!element) return null;
@@ -139,7 +138,6 @@ function themedRoot(
       const renderer = useTheme
         ? createUIChartRenderer(
           getCanvas,
-          () => props.fill === "area",
           () => boundController ?? unref(root.value?.controller),
           () => props.candlesticks,
           animateUpdates,
@@ -147,7 +145,8 @@ function themedRoot(
           () => props.formatTick,
           { enterDelay, leave: animateLeave, threshold: animationThreshold },
           overlay,
-          () => colors.value,
+          () => styles.value,
+          () => seriesIDs?.value,
         )
         : undefined;
 
@@ -164,11 +163,12 @@ function themedRoot(
         if (renderer?.getDiagnostics().liveResources === 0) root.value?.refresh?.();
       });
       watch(
-        [() => props.fill, () => props.candlesticks, animateUpdates, enterDelay, animateLeave, animationThreshold,
-          () => props.grid, () => props.formatTick, () => props.tooltip, colors, () => theme?.style.value],
+        [() => props.candlesticks, animateUpdates, enterDelay, animateLeave, animationThreshold,
+          () => props.grid, () => props.formatTick, () => props.tooltip, () => theme?.style.value],
         () => renderer?.refreshAppearance(),
         { flush: "post" },
       );
+      watch(styles, () => renderer?.refreshAppearance(), { deep: true, flush: "post" });
       onBeforeUnmount(() => renderer?.disconnect());
 
       return () => {
@@ -189,7 +189,7 @@ function themedRoot(
         } : slots;
         return h(rootComponent as unknown as Component, {
           ...forward(attrs),
-          style: [attrs.style, colors.value.style],
+          style: [attrs.style, styles.value.style],
           ref: root,
           dom: renderer ? {
             ...props.dom,

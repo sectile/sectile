@@ -5,7 +5,7 @@ import { useChartDefinition } from "./chart-definition";
 import UIChartMarkLabels from "./UIChartMarkLabels.vue";
 import UIDataChartFrame from "./UIDataChartFrame.vue";
 
-const props = withDefaults(defineProps<DataChartProps & { data: ChartFlowDefinition }>(), { tooltip: true });
+const props = withDefaults(defineProps<DataChartProps<"node" | "link"> & { data: ChartFlowDefinition }>(), { tooltip: true });
 defineSlots<ChartTooltipSlots>();
 
 const { chart, components, available } = useChartDefinition(
@@ -28,7 +28,7 @@ function tooltipDetails(id: ChartID) {
 
 <template>
   <component :is="components.Provider" v-if="available && components">
-    <UIDataChartFrame :root="components.Root" :label :colors :animate :tooltip :datum-label="labelDatum" :tooltip-details="tooltipDetails" kind="sankey">
+    <UIDataChartFrame :root="components.Root" :label :styles :animate :tooltip :datum-label="labelDatum" :tooltip-details="tooltipDetails" kind="sankey">
       <template #overlay="{ projection }"><UIChartMarkLabels :projection layout="flow" :get-label="labelMark" /></template>
       <template v-if="$slots.tooltip" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
     </UIDataChartFrame>

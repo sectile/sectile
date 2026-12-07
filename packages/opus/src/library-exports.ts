@@ -45,7 +45,7 @@ export {
   UIChart as Chart,
   createUIChartComponents as createChartComponents,
   createChartData,
-  type ChartColors,
+  type ChartStyles,
   type ChartData,
   type ChartDataKind,
   type ChartTooltipDatum,

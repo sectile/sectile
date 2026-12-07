@@ -8,7 +8,7 @@ import UIChartLegend from "./UIChartLegend.vue";
 import UIDataChartFrame from "./UIDataChartFrame.vue";
 
 type Candle = Readonly<{ date: Date | number; open: number; high: number; low: number; close: number }>;
-const props = withDefaults(defineProps<DataChartProps & {
+const props = withDefaults(defineProps<DataChartProps<"candle"> & {
   data: readonly Candle[];
   xAxis?: ChartAxisOptions;
   yAxis?: ChartAxisOptions;
@@ -46,9 +46,16 @@ const timeDomain = computed(() => {
   return { kind: "temporal" as const, minimum: first.date - left, maximum: last.date + right };
 });
 const legendItems = computed(() => [
-  { label: priceLabels.value.rise, color: "var(--ui-chart-rise)" },
-  { label: priceLabels.value.fall, color: "var(--ui-chart-fall)" },
+  { label: priceLabels.value.rise, color: props.styles?.candle?.fill ?? "var(--ui-chart-rise)" },
+  { label: priceLabels.value.fall, color: props.styles?.candle?.fill ?? "var(--ui-chart-fall)" },
 ]);
+const plotStyles = computed(() => {
+  const options = props.styles;
+  if (!options?.byId?.size) return options;
+  const byId = new Map([...options.byId].flatMap(([date, style]) =>
+    fields.map(field => [`${date}:${field}`, style] as const)));
+  return { ...options, byId };
+});
 const format = new Intl.NumberFormat(undefined, { maximumFractionDigits: 6 });
 const dateFormat = computed(() => new Intl.DateTimeFormat(language.value, { dateStyle: "medium", timeZone: "UTC" }));
 function candleLabel(id: ChartID) {
@@ -59,7 +66,7 @@ function candleLabel(id: ChartID) {
 </script>
 
 <template>
-  <UIDataChartFrame :label :datum-label="candleLabel" :colors :animate :tooltip="tooltip ? 'shared' : false" :candlesticks="layers">
+  <UIDataChartFrame :label :datum-label="candleLabel" :styles="plotStyles" :animate :tooltip="tooltip ? 'shared' : false" :candlesticks="layers">
     <UIChartLegend v-if="legend" :items="legendItems" />
     <ChartCartesian>
       <ChartXAxis :domain="timeDomain" v-bind="xAxis" id="date" field="date" scale="temporal" />

@@ -10,7 +10,7 @@ import type { ChartTickFormatter } from "./chart-renderer";
 import UIChartScaleLegend from "./UIChartScaleLegend.vue";
 import UIDataChartFrame from "./UIDataChartFrame.vue";
 
-const props = withDefaults(defineProps<ChartRowsProps<Datum> & {
+const props = withDefaults(defineProps<ChartRowsProps<Datum, "cell"> & {
   x?: ChartFieldAxis<NoInfer<Datum>, ChartID>;
   y?: ChartFieldAxis<NoInfer<Datum>, ChartID>;
   value?: ChartValueField<NoInfer<Datum>>;
@@ -51,7 +51,7 @@ function range(projection: ChartProjection | null) {
 </script>
 
 <template>
-  <UIDataChartFrame :label :datum-label="datumLabel" :colors :animate :tooltip :format-tick="formatTick" grid="none">
+  <UIDataChartFrame :label :datum-label="datumLabel" :styles :animate :tooltip :format-tick="formatTick" grid="none">
     <template #default="{ projection }">
       <ChartCartesian>
         <ChartXAxis scale="categorical" v-bind="x" id="x" field="x" />
@@ -59,7 +59,7 @@ function range(projection: ChartProjection | null) {
         <ChartHeatmap id="cells" :data="rows" x-axis="x" y-axis="y" value-field="value" :label="seriesLabel"
           :projection="reduction ? { kind: 'aggregate', reduction } : 'raw'" />
       </ChartCartesian>
-      <UIChartScaleLegend v-if="legend && rows.length" :label="seriesLabel" v-bind="range(projection)" />
+      <UIChartScaleLegend v-if="legend && rows.length" :label="seriesLabel" v-bind="range(projection)" series="cells" />
     </template>
     <template v-if="$slots.tooltip" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
   </UIDataChartFrame>

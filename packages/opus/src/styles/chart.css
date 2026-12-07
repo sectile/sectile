@@ -413,7 +413,7 @@
     inset: 0 auto auto 0;
     width: 0;
     height: 0;
-    color: var(--ui-color-text);
+    color: var(--ui-chart-tooltip-color, var(--ui-color-text));
     font-size: var(--ui-font-size-metadata);
     font-variant-numeric: tabular-nums;
     pointer-events: none;
@@ -426,9 +426,9 @@
 
   :where(.ui-chart-tooltip > .ui-overlay-motion-frame) {
     overflow: hidden;
-    border-radius: var(--ui-radius-md);
-    background: var(--ui-color-surface);
-    box-shadow: 0 0 0 1px var(--ui-color-border), var(--ui-shadow-elevated);
+    border-radius: var(--ui-chart-tooltip-radius, var(--ui-radius-md));
+    background: var(--ui-chart-tooltip-background, var(--ui-color-surface));
+    box-shadow: 0 0 0 1px var(--ui-chart-tooltip-border, var(--ui-color-border)), var(--ui-shadow-elevated);
   }
 
   :where(.ui-chart-tooltip__band) {
@@ -465,7 +465,7 @@
     max-inline-size: min(18rem, var(--ui-chart-tooltip-width-limit, 18rem));
     max-block-size: var(--ui-chart-tooltip-height-limit, none);
     padding: var(--ui-space-sm) var(--ui-space-md);
-    font-size: var(--ui-font-size-caption);
+    font-size: var(--ui-chart-tooltip-font-size, var(--ui-font-size-caption));
     font-variant-numeric: tabular-nums;
     line-height: var(--ui-line-height-body);
     overflow-wrap: anywhere;
@@ -486,7 +486,7 @@
   }
 
   :where(.ui-chart-tooltip__value > span) {
-    color: var(--ui-color-text-muted);
+    color: var(--ui-chart-tooltip-color, var(--ui-color-text-muted));
   }
 
   :where(.ui-chart-tooltip__series) {

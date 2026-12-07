@@ -5,7 +5,7 @@ import { chartAxisValue, type ChartValueField } from "./cartesian-series";
 import { chartFieldValue, chartNumber, chartRowLabel, useChartRows, type ChartAxisSettings, type ChartFieldAxis, type ChartRowsProps, type ChartTooltipSlots } from "./chart-data";
 import UIDataChartFrame from "./UIDataChartFrame.vue";
 
-const props = withDefaults(defineProps<ChartRowsProps<Datum> & {
+const props = withDefaults(defineProps<ChartRowsProps<Datum, "area"> & {
   x?: ChartFieldAxis<NoInfer<Datum>, ChartAxisInputValue>;
   y?: ChartAxisSettings;
   lower?: ChartValueField<NoInfer<Datum>>;
@@ -24,7 +24,7 @@ const { rows, datumLabel } = useChartRows(props, row => {
 </script>
 
 <template>
-  <UIDataChartFrame :label :datum-label="datumLabel" :colors :animate :tooltip kind="band">
+  <UIDataChartFrame :label :datum-label="datumLabel" :styles :animate :tooltip kind="band">
     <ChartCartesian>
       <ChartXAxis scale="linear" v-bind="x" id="x" field="x" />
       <ChartYAxis scale="linear" v-bind="y" id="y" />

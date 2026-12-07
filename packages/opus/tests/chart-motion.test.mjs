@@ -6,7 +6,7 @@ import { createChartRadarController } from "@sectile/chart/radar";
 import { projectCandlestickMarks } from "../dist/components/chart/chart-candlesticks.js";
 import { alignChartTimeTicks, createChartFrameTween, easeChartProgress, paintDatumID } from "../dist/components/chart/chart-motion.js";
 import { createUIChartRenderer } from "../dist/components/chart/chart-renderer.js";
-import { chartColorPresentation } from "../dist/components/chart/chart-colors.js";
+import { chartStylePresentation } from "../dist/components/chart/chart-styles.js";
 import { useCartesianSeries } from "../dist/components/chart/cartesian-series.js";
 
 const viewport = { width: 800, height: 250 };
@@ -263,7 +263,7 @@ test("continuous heatmap playback releases cells and ticks once they leave the p
   }
 });
 
-function canvasRenderer(t, { observe = false, enterDelay, threshold, leave = false, animateUpdates = true, fillArea = false, chartColors } = {}) {
+function canvasRenderer(t, { observe = false, enterDelay, threshold, leave = false, animateUpdates = true, chartStyles, controller } = {}) {
   const labels = new Map();
   const lineVertices = [];
   const bars = [];
@@ -286,6 +286,9 @@ function canvasRenderer(t, { observe = false, enterDelay, threshold, leave = fal
   let notify;
   let observerThreshold;
   const fills = [];
+  const strokes = [];
+  const customPoints = [];
+  let dash = [];
   const noop = () => {};
   const context = {
     canvas: { clientHeight: viewport.height },
@@ -295,13 +298,17 @@ function canvasRenderer(t, { observe = false, enterDelay, threshold, leave = fal
     closePath() { closedPaths++; },
     beginPath: noop, clip: noop, moveTo: noop, rect: noop, restore: noop,
     fill() { fills.push(this.fillStyle); },
-    save: noop, setLineDash: noop, setTransform: noop, stroke: noop,
+    save: noop, setLineDash(value) { dash = value; }, setTransform: noop,
+    stroke() { strokes.push({ color: this.strokeStyle, width: this.lineWidth, dash, cap: this.lineCap }); },
     createLinearGradient: () => ({ addColorStop: noop }),
-    clearRect() { paints++; labels.clear(); lineVertices.length = 0; bars.length = 0; radii.length = 0; fills.length = 0; closedPaths = 0; },
+    clearRect() {
+      paints++; labels.clear(); lineVertices.length = 0; bars.length = 0; radii.length = 0;
+      fills.length = 0; strokes.length = 0; customPoints.length = 0; closedPaths = 0;
+    },
     fillText(label, x) { labels.set(label, x); },
     measureText(text) { return { width: text.length * 6 }; },
     lineTo(x, y) { if (this.lineWidth === 2.5) lineVertices.push([x, y]); },
-    roundRect(x, y, width, height) { bars.push({ x, y, width, height }); },
+    roundRect(x, y, width, height, corners) { bars.push({ x, y, width, height, corners }); },
   };
   const view = {
     performance: { now: () => time },
@@ -321,10 +328,14 @@ function canvasRenderer(t, { observe = false, enterDelay, threshold, leave = fal
     closest: () => null, getContext: () => context, toggleAttribute: noop,
   };
   const globals = {
-    Path2D: class { rect() {} },
+    Path2D: class {
+      constructor(path) { this.path = path; }
+      rect() {}
+      addPath(path, transform) { customPoints.push({ path: path.path, transform }); }
+    },
     getComputedStyle: () => ({
       fontSize: "12px", fontFamily: "sans-serif",
-      getPropertyValue: name => chartColors?.().style[name] ?? (name === "--ui-motion-fast" ? "140ms" : "220ms"),
+      getPropertyValue: name => chartStyles?.().style[name] ?? (name === "--ui-motion-fast" ? "140ms" : "220ms"),
     }),
   };
   for (const [name, value] of Object.entries(globals)) {
@@ -335,12 +346,12 @@ function canvasRenderer(t, { observe = false, enterDelay, threshold, leave = fal
       else delete globalThis[name];
     });
   }
-  const renderer = createUIChartRenderer(() => canvas, () => fillArea, () => undefined, () => undefined,
+  const renderer = createUIChartRenderer(() => canvas, () => controller, () => undefined,
     () => animateUpdates, () => "auto", () => undefined,
-    { enterDelay: () => enterDelay, threshold: () => threshold ?? 0, leave: () => leave }, undefined, chartColors);
+    { enterDelay: () => enterDelay, threshold: () => threshold ?? 0, leave: () => leave }, undefined, chartStyles);
   t.after(() => renderer.disconnect());
   return {
-    renderer, labels, lineVertices, bars, radii, preference, fills,
+    renderer, labels, lineVertices, bars, radii, preference, fills, strokes, customPoints,
     get closedPaths() { return closedPaths; },
     get requests() { return requests; },
     get paints() { return paints; },
@@ -376,18 +387,96 @@ test("a bar row color takes precedence over its series palette and repaints when
     label: "Requests",
     data: [{ id: 1, category: "A", count: 30 }, { id: 2, category: "B", count: 70 }],
     series: [{ field: "count" }],
-    colors: { palette: ["#385999"], byId: new Map([[2, "#b66629"]]) },
-  }, () => "category");
+    styles: { palette: ["#385999"], byId: new Map([[2, { bar: { fill: "#b66629" } }]]) },
+  }, () => "category", () => "bar");
   const points = series.layers.value[0].data.map(({ id, axis, value }) => ({ id, x: axis, y: value }));
   const [frame] = projections(t, definition("bar", { scale: "categorical" }, points));
-  let settings = chartColorPresentation(series.colors.value);
-  const canvas = canvasRenderer(t, { chartColors: () => settings });
+  let settings = chartStylePresentation(series.styles.value);
+  const canvas = canvasRenderer(t, { chartStyles: () => settings });
   canvas.renderer.render(frame);
   assert.deepEqual(canvas.fills, ["#385999", "#b66629"]);
 
-  settings = chartColorPresentation({ palette: ["#62509c"] });
+  settings = chartStylePresentation({ palette: ["#62509c"] });
   canvas.renderer.refreshAppearance();
   assert.deepEqual(canvas.fills, ["#62509c", "#62509c"]);
+});
+
+test("mark styles override widths, line dashes and point shapes through one chart configuration", t => {
+  const input = definition("bar", { scale: "categorical" }, [
+    { id: "orders-a", x: "A", y: 40 }, { id: "orders-b", x: "B", y: 50 },
+  ]);
+  input.layers.push({ kind: "line", id: "target", xAxis: "x", yAxis: "y",
+    data: [{ id: "target-a", x: "A", y: 60 }, { id: "target-b", x: "B", y: 65 }] });
+  const controller = createChartController({ definition: input });
+  t.after(() => controller.dispose());
+  const projection = controller.project({ viewport });
+  assert.ok(projection.ok);
+  let settings = chartStylePresentation({
+    bar: { widthRatio: 0.6, maxWidth: 28, cornerRadius: 8 },
+    line: { width: 2, cap: "square" },
+    bySeries: new Map([["target", {
+      line: { stroke: "#8a5426", width: 4, dash: [7, 5] },
+      point: { shape: "diamond" },
+    }]]),
+    byId: new Map([["orders-b", { bar: { cornerRadius: 0 } }]]),
+  });
+  const canvas = canvasRenderer(t, { controller, chartStyles: () => settings });
+  canvas.renderer.render(projection.value);
+  assert.deepEqual(canvas.bars.map(({ width, corners }) => [width, corners]), [[28, 8], [28, 0]]);
+  assert.ok(canvas.strokes.some(({ color, width, dash, cap }) => color === "#8a5426" && width === 4 && dash.join() === "7,5" && cap === "square"));
+  assert.equal(canvas.closedPaths, 2);
+  assert.deepEqual(canvas.radii, []);
+
+  settings = chartStylePresentation({ bar: { maxWidth: 20 }, point: { radius: 7 } });
+  canvas.renderer.refreshAppearance();
+  assert.deepEqual(canvas.bars.map(({ width, corners }) => [width, corners]), [[20, 4], [20, 4]]);
+  assert.deepEqual(canvas.radii, [7, 7]);
+  assert.equal(canvas.pendingFrames, 0);
+
+  const path = "M0 -1 L1 1 L-1 1 Z";
+  settings = chartStylePresentation({ point: { radius: 5, shape: { path } } });
+  canvas.renderer.refreshAppearance();
+  const [line] = projection.value.batches.filter(batch => batch.type === "polyline");
+  assert.deepEqual(canvas.customPoints, [0, 2].map(index => ({
+    path, transform: { a: 5, d: 5, e: line.positions[index], f: line.positions[index + 1] },
+  })));
+});
+
+test("an individual scatter accent keeps runs of points with a shared fill batched", t => {
+  const [projection] = projections(t, definition("scatter", { scale: "linear" },
+    Array.from({ length: 128 }, (_, id) => ({ id, x: id, y: 20 + id % 10 }))));
+  const styles = chartStylePresentation({
+    palette: ["#285f78"],
+    byId: new Map([[64, { point: { fill: "#a75d26" } }]]),
+  });
+  const canvas = canvasRenderer(t, { chartStyles: () => styles });
+  canvas.renderer.render(projection);
+  assert.equal(canvas.radii.length, 128);
+  assert.deepEqual(canvas.fills, ["#285f78", "#a75d26", "#285f78"]);
+});
+
+test("a composed interval uses interval styles without the data-first wrapper", t => {
+  const controller = createChartController({ definition: {
+    coordinate: { kind: "cartesian", axes: [
+      { id: "time", orientation: "x", scale: "temporal" },
+      { id: "lane", orientation: "y", scale: "categorical" },
+    ] },
+    layers: [{
+      id: "schedule", kind: "interval", xAxis: "time", yAxis: "lane",
+      data: [{ id: "review", start: seconds(0), end: seconds(15), lane: "Review" }],
+      getStart: row => row.start, getEnd: row => row.end, getLane: row => row.lane,
+    }],
+  } });
+  t.after(() => controller.dispose());
+  const projection = controller.project({ viewport });
+  assert.ok(projection.ok);
+  const styles = chartStylePresentation({ bySeries: new Map([
+    ["schedule", { interval: { maxWidth: 14, cornerRadius: 2, fill: "#7959ae" } }],
+  ]) });
+  const canvas = canvasRenderer(t, { controller, chartStyles: () => styles });
+  canvas.renderer.render(projection.value);
+  assert.deepEqual(canvas.bars.map(({ height, corners }) => [height, corners]), [[14, 2]]);
+  assert.deepEqual(canvas.fills, ["#7959ae"]);
 });
 
 test("a combo chart animates its bars and packed secondary-axis line together", t => {
@@ -420,6 +509,76 @@ test("a combo chart animates its bars and packed secondary-axis line together", 
   assertAligned(canvas.bars[0].height, bars.rectangles[3]);
   assertAligned(canvas.lineVertices[0][1], line.draw.segments[3]);
 });
+
+for (const orientation of ["vertical", "horizontal"]) {
+  test(`${orientation} stacked bars square only touching corners during updates`, t => {
+    const horizontal = orientation === "horizontal";
+    const categoryAxis = horizontal ? "y" : "x";
+    const valueAxis = horizontal ? "x" : "y";
+    function input(debit, credit, adjustment) {
+      const layers = [
+        { id: "debit", value: debit, placement: { stack: "balance" } },
+        { id: "credit", value: credit, isolatedValue: 0, placement: { stack: "balance" } },
+        { id: "adjustment", value: adjustment, isolatedValue: 12, placement: { stack: "balance" } },
+        { id: "target", value: 8, placement: "grouped" },
+      ];
+      return {
+        coordinate: { kind: "cartesian", axes: [
+          { id: categoryAxis, orientation: categoryAxis, field: categoryAxis, scale: "categorical" },
+          { id: valueAxis, orientation: valueAxis, field: valueAxis, scale: "linear",
+            domain: { kind: "numeric", minimum: -50, maximum: 100 } },
+        ] },
+        layers: layers.map(({ id, value, isolatedValue, placement }) => ({
+          id, kind: "bar", orientation, placement, xAxis: "x", yAxis: "y",
+          data: [
+            { id: `${id}-mixed`, [categoryAxis]: "Mixed", [valueAxis]: value },
+            ...(isolatedValue === undefined ? [] : [{ id: `${id}-isolated`, [categoryAxis]: "Isolated", [valueAxis]: isolatedValue }]),
+          ],
+        })),
+      };
+    }
+
+    const controller = createChartController({ definition: input(-18, 28, 14) });
+    t.after(() => controller.dispose());
+    const styles = chartStylePresentation({
+      bar: { cornerRadius: 7, maxWidth: 30 },
+      bySeries: new Map([["credit", { bar: { maxWidth: 12 } }]]),
+    });
+    const canvas = canvasRenderer(t, { controller, chartStyles: () => styles });
+    function render() {
+      const result = controller.project({ viewport });
+      assert.ok(result.ok);
+      canvas.renderer.render(result.value);
+    }
+
+    function checkCorners() {
+      const crossAxis = horizontal ? "y" : "x";
+      const lengthAxis = horizontal ? "x" : "y";
+      const size = horizontal ? "width" : "height";
+      const stack = canvas.bars.filter(bar => bar[crossAxis] === canvas.bars[0][crossAxis])
+        .sort((a, b) => a[lengthAxis] - b[lengthAxis]);
+      assert.equal(canvas.bars.length, 5);
+      assert.equal(stack.length, 3);
+      assertAligned(stack[0][lengthAxis] + stack[0][size], stack[1][lengthAxis]);
+      assertAligned(stack[1][lengthAxis] + stack[1][size], stack[2][lengthAxis]);
+      assert.deepEqual(stack.map(bar => bar[horizontal ? "height" : "width"]), [30, 30, 30]);
+      assert.deepEqual(stack.map(bar => bar.corners), horizontal
+        ? [[7, 0, 0, 7], [0, 0, 0, 0], [0, 7, 7, 0]]
+        : [[7, 7, 0, 0], [0, 0, 0, 0], [0, 0, 7, 7]]);
+      assert.deepEqual(canvas.bars.filter(bar => !stack.includes(bar)).map(bar => bar.corners), [7, 7]);
+      return stack[1][size];
+    }
+
+    render();
+    const first = checkCorners();
+    assert.ok(controller.replaceDefinition(input(-26, 49, 20)).ok);
+    render();
+    canvas.frame(110);
+    const during = checkCorners();
+    canvas.frame(220);
+    assert.ok(first < during && during < checkCorners());
+  });
+}
 
 test("an incompatible path in a mixed chart does not skip other layers", t => {
   const chart = values => {
@@ -716,7 +875,8 @@ test("a filled line uses the zero of its own Y axis", t => {
   input.layers[0].yAxis = "secondary";
   const [projection] = projections(t, input);
   const zero = projection.layout.axes.find(({ axis }) => axis.id === "secondary").scale.normalize(0);
-  const canvas = canvasRenderer(t, { fillArea: true });
+  const styles = chartStylePresentation({ area: {} });
+  const canvas = canvasRenderer(t, { chartStyles: () => styles });
   canvas.renderer.render(projection);
   const areaEdge = canvas.lineVertices.slice(-2);
   assert.equal(areaEdge.length, 2);

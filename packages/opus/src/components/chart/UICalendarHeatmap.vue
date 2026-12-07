@@ -6,7 +6,7 @@ import { chartFieldValue, chartNumber, chartTime, type ChartRowsProps, type Char
 import type { ChartTickFormatter } from "./chart-renderer";
 import UIHeatmapChart from "./UIHeatmapChart.vue";
 
-const props = withDefaults(defineProps<Omit<ChartRowsProps<Datum>, "getId"> & {
+const props = withDefaults(defineProps<Omit<ChartRowsProps<Datum, "cell">, "getId"> & {
   date?: FieldOf<NoInfer<Datum>, Date | number | string>;
   value?: ChartValueField<NoInfer<Datum>>;
   valueLabel?: string;
@@ -69,7 +69,7 @@ const ticks: ChartTickFormatter = (value, axis) => {
 <template>
   <UIHeatmapChart :label :data="cells" :x="{ field: 'week', domain: weekDomain, ticks: weekDomain.values.length }"
     :y="{ field: 'weekday', domain: weekdayDomain, ticks: 7 }" value="value" :value-label="valueLabel ?? value"
-    :format-tick="ticks" :colors :animate :tooltip :legend>
+    :format-tick="ticks" :styles :animate :tooltip :legend>
     <template #tooltip="datum">
       <slot v-if="$slots.tooltip" name="tooltip" v-bind="{ ...datum, title: dateById.get(Number(datum.id)) ?? datum.title }" />
       <template v-else>

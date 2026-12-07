@@ -6,7 +6,7 @@ import type { ChartID, ChartTooltipSlots } from "./chart-data";
 import { chartTooltipDetailsKey, type ChartTooltipDetailsGetter } from "./chart-tooltip";
 import UIChartPlot from "./UIChartPlot.vue";
 
-const props = withDefaults(defineProps<Pick<ChartAppearanceProps, "colors" | "animate" | "grid" | "formatTick" | "tooltip" | "tooltipGroup" | "candlesticks"> & {
+const props = withDefaults(defineProps<Pick<ChartAppearanceProps, "styles" | "animate" | "grid" | "formatTick" | "tooltip" | "tooltipGroup" | "candlesticks"> & {
   root?: Component;
   label: string;
   datumLabel?: (id: ChartID) => string;
@@ -20,7 +20,7 @@ provide(chartTooltipDetailsKey, id => props.tooltipDetails?.(id));
 </script>
 
 <template>
-  <component :is="root ?? UIChart" :dom :colors :animate :grid :format-tick="formatTick" :tooltip :tooltip-group="tooltipGroup" :candlesticks
+  <component :is="root ?? UIChart" :dom :styles :animate :grid :format-tick="formatTick" :tooltip :tooltip-group="tooltipGroup" :candlesticks
     :data-ui-chart-kind="kind">
     <template #default="scope">
       <slot v-bind="scope" />

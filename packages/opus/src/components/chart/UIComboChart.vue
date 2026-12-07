@@ -7,28 +7,32 @@ import type { ChartAxisSettings, ChartFieldAxis, ChartTooltipSlots } from "./cha
 import UIChartLegend from "./UIChartLegend.vue";
 import UIDataChartFrame from "./UIDataChartFrame.vue";
 
-const props = withDefaults(defineProps<Omit<CartesianSeriesChartProps<Datum>, "series"> & {
+const props = withDefaults(defineProps<Omit<CartesianSeriesChartProps<Datum, "bar" | "line" | "point" | "area">, "series"> & {
   x?: ChartFieldAxis<NoInfer<Datum>, ChartAxisInputValue>;
   y?: ChartAxisSettings;
   secondaryY?: ChartAxisSettings;
   series: readonly (ChartFieldSeries<NoInfer<Datum>> & {
     kind: "line" | "bar" | "scatter";
     axis?: "primary" | "secondary";
+    interpolation?: "linear" | "step-after";
   })[];
 }>(), { legend: true, tooltip: undefined });
 defineSlots<ChartTooltipSlots>();
 
-const { layers, dom, legend: legendItems, colors: plotColors } = useCartesianSeries<Datum>(props, () => props.x?.field);
+const { layers, dom, legend: legendItems, styles: plotStyles } = useCartesianSeries<Datum>(props, () => props.x?.field, index => {
+  const { kind } = props.series[index];
+  return kind === "scatter" ? "point" : kind;
+});
 const plotted = computed(() => layers.value.map((layer, index) => {
-  const { kind, axis = "primary" } = props.series[index];
-  return { ...layer, kind, axis, points: layer.data.flatMap(({ value, ...row }) => value === null ? [] : [{ ...row, value }]) };
+  const { kind, axis = "primary", interpolation } = props.series[index];
+  return { ...layer, kind, axis, interpolation, points: layer.data.flatMap(({ value, ...row }) => value === null ? [] : [{ ...row, value }]) };
 }));
 const needsSecondary = computed(() => props.series.some(series => series.axis === "secondary"));
 const xScale = computed(() => props.series.some(series => series.kind === "bar") ? "categorical" : "linear");
 </script>
 
 <template>
-  <UIDataChartFrame :label :datum-label="dom.getAccessibleDatumLabel" :colors="plotColors" :animate :grid :format-tick="formatTick"
+  <UIDataChartFrame :label :datum-label="dom.getAccessibleDatumLabel" :styles="plotStyles" :animate :grid :format-tick="formatTick"
     :tooltip="tooltip ?? (series.length > 1 ? 'shared' : true)" :tooltip-group="tooltipGroup">
     <UIChartLegend v-if="legend" :items="legendItems" />
     <ChartCartesian>
@@ -37,7 +41,7 @@ const xScale = computed(() => props.series.some(series => series.kind === "bar")
       <ChartYAxis v-if="needsSecondary" scale="linear" v-bind="secondaryY" side="right" id="secondary" field="value" />
       <template v-for="layer in plotted" :key="layer.id">
         <ChartLine v-if="layer.kind === 'line'" :id="layer.id" :data="layer.data" x-axis="x" :y-axis="layer.axis" :label="layer.label"
-          :get-y="row => row.value" missing="break" />
+          :get-y="row => row.value" :interpolation="layer.interpolation" missing="break" />
         <ChartBar v-else-if="layer.kind === 'bar'" :id="layer.id" :data="layer.points" x-axis="x" :y-axis="layer.axis" :label="layer.label" placement="grouped" />
         <ChartScatter v-else :id="layer.id" :data="layer.points" x-axis="x" :y-axis="layer.axis" :label="layer.label" />
       </template>

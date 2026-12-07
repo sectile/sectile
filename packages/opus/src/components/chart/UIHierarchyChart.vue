@@ -6,7 +6,7 @@ import { withNestedTreemap } from "./chart-treemap";
 import UIChartMarkLabels from "./UIChartMarkLabels.vue";
 import UIDataChartFrame from "./UIDataChartFrame.vue";
 
-const props = withDefaults(defineProps<DataChartProps & {
+const props = withDefaults(defineProps<DataChartProps<"tile" | "slice"> & {
   data: ChartHierarchyDefinition["nodes"];
   layout?: ChartHierarchyDefinition["layout"];
   rootId?: ChartID;
@@ -37,7 +37,7 @@ function tooltipDetails(id: ChartID) {
 
 <template>
   <component :is="components.Provider" v-if="available && components">
-    <UIDataChartFrame :root="components.Root" :label :colors :animate :tooltip :datum-label="labelDatum" :tooltip-details="tooltipDetails" kind="hierarchy">
+    <UIDataChartFrame :root="components.Root" :label :styles :animate :tooltip :datum-label="labelDatum" :tooltip-details="tooltipDetails" kind="hierarchy">
       <template #overlay="{ projection }"><UIChartMarkLabels :projection layout="hierarchy" :get-label="labelMark" /></template>
       <template v-if="$slots.tooltip" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
     </UIDataChartFrame>

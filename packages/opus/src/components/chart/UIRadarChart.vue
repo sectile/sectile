@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { tryCreateChartRadarController, type ChartRadarDefinition } from "@sectile/chart/radar";
-import { computed } from "vue";
+import { computed, provide } from "vue";
 import { chartRowLabel, type ChartID, type ChartTooltipSlots, type DataChartProps } from "./chart-data";
 import { useChartDefinition } from "./chart-definition";
 import UIChartLegend from "./UIChartLegend.vue";
+import { chartSeriesIDsKey } from "./chart-styles";
 import UIDataChartFrame from "./UIDataChartFrame.vue";
 
-const props = withDefaults(defineProps<DataChartProps & {
+const props = withDefaults(defineProps<DataChartProps<"line" | "point" | "area"> & {
   data: ChartRadarDefinition;
   legend?: boolean;
 }>(), { tooltip: true, legend: true });
@@ -17,20 +18,21 @@ const { chart, components, available } = useChartDefinition(
   tryCreateChartRadarController<ChartID>,
   (chart, definition) => chart.replace(definition),
 );
-const legendItems = computed(() => props.data.series.map(series => ({ label: series.label ?? String(series.id) })));
+const legendItems = computed(() => props.data.series.map(series => ({ label: series.label ?? String(series.id), series: series.id, mark: "line" as const })));
+provide(chartSeriesIDsKey, computed(() => props.data.series.map(series => series.id)));
 function labelDatum(id: ChartID) {
   const value = chart.value?.getDatum(id);
   return value ? chartRowLabel(value.seriesLabel, value.spokeLabel, value.value) : String(id);
 }
 function tooltipDetails(id: ChartID) {
   const datum = chart.value?.getDatum(id);
-  if (datum) return { title: datum.spokeLabel, series: datum.seriesLabel, value: datum.value };
+  if (datum) return { title: datum.spokeLabel, series: datum.seriesLabel, seriesID: datum.seriesID, value: datum.value };
 }
 </script>
 
 <template>
   <component :is="components.Provider" v-if="available && components">
-    <UIDataChartFrame :root="components.Root" :label :colors :animate :tooltip :datum-label="labelDatum" :tooltip-details="tooltipDetails" kind="radar">
+    <UIDataChartFrame :root="components.Root" :label :styles :animate :tooltip :datum-label="labelDatum" :tooltip-details="tooltipDetails" kind="radar">
       <UIChartLegend v-if="legend" :items="legendItems" />
       <template v-if="$slots.tooltip" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
     </UIDataChartFrame>

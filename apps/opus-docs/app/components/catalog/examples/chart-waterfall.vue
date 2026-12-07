@@ -8,7 +8,7 @@ const chart = createChartData("waterfall", {
     { id: "refunds", category: "환불", role: "change", delta: -8 },
     { id: "balance", category: "기말 잔액", role: "total" },
   ],
-  colors: { rise: "#25816d", fall: "#b85d49", total: "#5b53a7" },
+  styles: { rise: "#25816d", fall: "#b85d49", total: "#5b53a7" },
 });
 </script>
 

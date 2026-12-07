@@ -6,7 +6,7 @@ import { chartNumber, chartRowLabel, type ChartID, type ChartTooltipSlots, type 
 import type { ChartTickFormatter } from "./chart-renderer";
 import UIDataChartFrame from "./UIDataChartFrame.vue";
 
-const props = withDefaults(defineProps<DataChartProps & {
+const props = withDefaults(defineProps<DataChartProps<"bar"> & {
   data: readonly number[];
   binWidth?: number;
   xAxis?: ChartAxisOptions;
@@ -52,7 +52,7 @@ const formatTick: ChartTickFormatter = (value, axis) => axis.id === "bins" && ty
 </script>
 
 <template>
-  <UIDataChartFrame :label :datum-label="datumLabel" :colors :animate :tooltip :format-tick="formatTick" kind="distribution" adjoining-bars>
+  <UIDataChartFrame :label :datum-label="datumLabel" :styles :animate :tooltip :format-tick="formatTick" kind="distribution" adjoining-bars>
     <ChartCartesian>
       <ChartXAxis v-bind="xAxis" id="bins" field="id" scale="categorical" />
       <ChartYAxis v-bind="yAxis" id="frequency" field="count" scale="linear" />

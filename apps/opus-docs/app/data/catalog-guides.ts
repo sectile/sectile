@@ -56,14 +56,14 @@ const itemIconDescription = "이름 앞에 표시할 Vue 아이콘 컴포넌트�
 const triggerIconDescription = "기본 열기 버튼의 텍스트 앞에 표시할 아이콘입니다.";
 const listTypeaheadDescription = "목록에 포커스를 두고 항목의 영문 이름을 입력하면 해당 항목으로 이동합니다.";
 
-const chartColorApi = {
-  description: "색을 생략하면 테마 기본값을 사용합니다. `palette`는 계열과 조각 순서대로 반복 적용됩니다. 트리맵에서는 최상위 그룹에 색을 배정합니다. `byId`는 조각, 점, 막대, 계층 노드와 흐름에 관측 ID별 색을 지정합니다. `rise`, `fall`, `total`은 증감과 합계의 색을, `scale.low`, `scale.mid`, `scale.high`는 히트맵의 값 범위를 설정합니다. 차트에 전달하거나 `createChartData`에 포함할 수 있습니다.",
-  example: "chart#chart-colors",
+const chartStylesApi = {
+  description: "차트가 그리는 요소와 축, 보조선, 범례, 툴팁의 외형을 설정합니다. 팔레트는 계열이나 원형 조각 순서로 반복합니다. 테마 기본값에 요소별 옵션을 적용하고 `bySeries`와 `byId`가 지정한 속성을 차례로 덮어씁니다. 계열은 데이터 필드나 선언한 레이어 ID, 항목은 행이나 마크의 ID로 찾습니다. 차트 prop이나 `createChartData`에 전달할 수 있습니다.",
+  example: "chart#chart-mark-styles",
 } satisfies ApiNote;
 const searchPlaceholderDescription = "검색어와 선택값이 비어 있을 때 입력에 표시합니다.";
 
 const cartesianChartApi = {
-  colors: chartColorApi,
+  styles: chartStylesApi,
   data: "축과 모든 계열의 값을 담은 행 배열입니다. 각 계열은 같은 행에서 값을 읽습니다.",
   series: "각 계열의 숫자 필드와 범례에서 사용할 이름을 지정합니다.",
   label: "보조 기술에 전달하는 차트 이름입니다.",
@@ -116,7 +116,7 @@ function separateChartGuides(guide: CatalogGuide): Record<string, CatalogGuide> 
       examples: [chartTimeExample(slug), ...chartMembershipExamples(slug), ...detailed],
       api: {
         label: cartesianChartApi.label,
-        colors: chartColorApi,
+        styles: chartStylesApi,
         animate: { description: cartesianChartApi.animate, example: `${slug}-timeline` },
         tooltip: { description: slug === "combo-chart" ? cartesianChartApi.tooltip : "기본 툴팁에 마크의 제목과 값을 표시합니다. `false`를 지정하면 숨깁니다.", example: "chart#chart-tooltip" },
         "#tooltip": { description: cartesianChartApi["#tooltip"], example: "chart#chart-tooltip" },
@@ -2193,7 +2193,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       "createChartRadarController": "chart-radar", "tryCreateChartRadarController": "chart-radar",
       "useChartContext": "chart-provider", "useChartSelector": "chart-selection-summary",
       "useChartLayerSelector": "line-chart#chart-layer-summary", "useChartAxisSelector": "chart-axis-summary",
-      "series": "basic-example", "dom": "chart-tooltip", "fill": "line-chart#chart-area",
+      "series": "basic-example", "dom": "chart-tooltip", "styles": "chart-mark-styles",
       "animate": "chart-entrance", "grid": "chart-grid-lines",
       "tooltip": "chart-tooltip", "#tooltip": "chart-tooltip",
       "candlesticks": "chart-candlestick",
@@ -2202,10 +2202,9 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     api: {
       createChartData: { group: "팩토리와 유틸리티", description: "차트 종류와 데이터 연결을 선언합니다. 행 타입을 추론해 필요한 필드와 값 타입을 검사합니다. 반환값을 v-bind로 차트에 전달합니다.", example: "line-chart#line-chart-timeline" },
       series: "한 개의 선 또는 막대 계열의 데이터와 두 축을 설정합니다. `type`은 `line`과 `bar`를 지원하며 기본값은 `line`입니다.",
-      colors: { description: `${chartColorApi.description} 기본 Canvas 렌더러에서 적용됩니다. DOM에 렌더러나 렌더 스타일을 지정하면 직접 지정한 렌더링 설정을 사용합니다.`, example: "chart-colors" },
-      "Root colors": partApiNote("Chart.Root", "colors", { ...chartColorApi, example: "chart-colors" }),
+      styles: { description: `${chartStylesApi.description} 내장 Canvas 렌더러에서 적용됩니다. DOM에 사용자 렌더러를 지정한 경우 마크는 그 렌더러가 그립니다.`, example: "chart-mark-styles" },
+      "Root styles": partApiNote("Chart.Root", "styles", { ...chartStylesApi, example: "chart-mark-styles" }),
       dom: "접근성 이름과 렌더러 등 Sectile의 DOM 설정입니다. renderer로 Canvas2D 또는 WebGL2를 선택하고 overlay로 축, 그리드, 범례를 그릴 주체를 지정합니다.",
-      fill: "`area`를 지정하면 기본 테마가 선 아래를 채웁니다.",
       animate: "기본 Canvas 테마의 애니메이션 설정입니다. `threshold`는 플롯이 화면에 보이는 비율로, 0부터 1까지 지정하며 기본값은 0입니다. `enter: true`는 기준에 도달하고 데이터가 준비되면 마크를 그립니다. `enter: { delay: 200 }`은 시작을 200ms 늦춥니다. `leave: true`는 기준 미만으로 내려가면 축과 범례를 유지하며 마크를 숨깁니다. 다시 기준에 도달하면 `enter`를 재생합니다. `update: true`는 데이터 갱신에 적용됩니다. 모션 감소 설정을 따릅니다.",
       grid: "기본 Canvas 테마의 보조선 방향입니다. `x`는 세로, `y`는 가로, `both`는 두 방향, `none`은 숨김, `auto`는 주 수치축을 따릅니다.",
       "format-tick": "기본 Canvas 테마의 축 눈금 텍스트를 바꿉니다. 빈 문자열은 라벨을 숨기고, `undefined`는 기본 서식을 사용합니다.",
@@ -2224,10 +2223,10 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       "Pie outer-radius": partApiNote("ChartPie", "outer-radius", { description: "사용 가능한 반지름에 대한 바깥쪽 반지름의 비율입니다. 안쪽 반지름보다 커야 하고 최대값은 1입니다.", default: "1", example: "chart-donut" }),
       ChartNavigation: "ChartAxisView로 설정한 축에서 드래그 이동, 휠과 핀치 확대와 축소, 키보드 탐색을 연결합니다.",
       "ChartPlot #controls": partApiNote("ChartPlot", "#controls", "플롯 안쪽에 보조 컨트롤을 배치합니다. 마우스 사용자는 호버할 때, 키보드 사용자는 포커스할 때 접근할 수 있습니다."),
-      "ChartLegend items": partApiNote("ChartLegend", "items", "표시할 계열이나 구간의 이름과 값을 전달합니다. 색은 계열 순서를 따르며 colorIndex 또는 color로 지정할 수 있습니다."),
+      "ChartLegend items": partApiNote("ChartLegend", "items", "표시할 계열이나 구간의 이름과 값을 전달합니다. `series`에 레이어 ID를, `mark`에 `bar`, `line`, `point`처럼 요소 종류를 주면 차트의 계열 색을 사용합니다. 조각처럼 개별 색을 읽는 항목은 `id`와 `mark`를 지정합니다. `colorIndex`는 팔레트 위치를 바꾸고 `color`는 범례 색을 직접 지정합니다."),
     },
     sections: [
-      { section: "chart-color-examples", heading: { title: "차트 색상" } },
+      { section: "chart-color-examples", heading: { title: "차트 스타일" } },
       { section: "chart-interaction-examples", heading: { title: "툴팁과 선택" } },
       { section: "chart-navigation-examples", heading: { title: "확대와 데이터 탐색" } },
       { section: "settings-and-behavior", heading: { title: "축과 렌더링" } },
@@ -2263,6 +2262,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: "chart-pareto", sourceFile: "chart-pareto", framed: true, section: "chart-combination-examples", title: "파레토 차트", description: "왼쪽 축은 원인별 장애 건수를, 오른쪽 축은 누적 비중을 표시합니다. 범주를 가리켜 두 값을 함께 읽습니다." },
       { id: "chart-combination-update", sourceFile: "chart-combination-update", framed: true, section: "chart-combination-examples", title: "조합 차트에서 계열별 갱신", description: "막대 계열의 값을 갱신하면서 별도로 설정한 선 계열을 함께 표시할 수 있습니다." },
       { id: "chart-colors", sourceFile: "chart-colors", framed: true, section: "chart-color-examples", title: "팔레트와 항목별 색 지정하기", description: "맞춤 색을 켜면 도넛 조각과 범례가 함께 바뀝니다. 이메일 조각에는 항목 ID로 지정한 색이 적용됩니다." },
+      { id: "chart-mark-styles", sourceFile: "chart-mark-styles", framed: true, section: "chart-color-examples", title: "막대와 선, 점의 스타일 지정하기", description: "맞춤 스타일을 켜면 막대가 좁고 둥글어집니다. 목표 계열은 점선과 다이아몬드로 표시되고, 6월 막대에는 항목별 색상이 적용됩니다." },
       { id: "chart-tooltip", sourceFile: "chart-tooltip", framed: true, section: "chart-interaction-examples", title: "기본 툴팁과 슬롯 비교", description: "표시 방식을 바꾼 뒤 막대를 가리키거나 방향키로 탐색해 기본 내용과 맞춤 내용을 비교합니다." },
       { id: "chart-selection-summary", section: "chart-interaction-examples", title: "차트 선택을 외부 요약에 연결하기", description: "차트나 외부 컨트롤에서 항목을 선택합니다. 선택 상태에 따라 값을 강조하고 요약 값을 계산합니다.", parts: ["useChartSelector"] },
       { id: "chart-zoom", sourceFile: "chart-zoom", framed: true, section: "chart-navigation-examples", title: "두 축 확대와 드래그 이동", description: "차트를 확대하거나 이동하면 푸터에 표시된 축별 범위가 바뀝니다.", parts: ["ChartNavigation", "ChartAxisView", "ChartViewControls", "ChartViewToolbar"] },
@@ -2282,12 +2282,12 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     framed: true,
     api: {
       ...cartesianChartApi,
+      styles: { description: "`line`으로 선의 색, 두께, 점선을 조절하고 `point`로 관측점의 모양과 크기를 설정합니다. `area`를 지정하면 선 아래를 채우며, 빈 객체를 전달하면 기본색과 투명도를 사용합니다.", example: "chart-area" },
       x: "X축의 필드와 스케일을 지정합니다. 기본 스케일은 `linear`입니다. 날짜는 `temporal`, 범주 이름은 `categorical`을 사용합니다.",
       y: "선형 또는 로그 스케일과 범위, 눈금 수, 라벨, 단위를 지정합니다.",
-      fill: "`area`를 지정하면 선 아래를 채웁니다.",
       interpolation: "`linear`는 좌표를 직선으로 연결합니다. `step-after`는 다음 X값까지 이전 값을 유지합니다.",
     },
-    exampleLinks: { series: "chart-multiple-lines", tooltip: "chart-multiple-lines", fill: "chart-area", interpolation: "chart-cumulative", animate: "line-chart-timeline" },
+    exampleLinks: { series: "chart-multiple-lines", tooltip: "chart-multiple-lines", interpolation: "chart-cumulative", animate: "line-chart-timeline" },
     sections: [
       chartTimeSection,
       { section: "practical-examples", heading: { title: "선과 영역" } },
@@ -2297,7 +2297,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       chartTimeExample("line-chart"),
       ...chartMembershipExamples("line-chart"),
       { id: "chart-multiple-lines", sourceFile: "chart-multiple-lines", framed: true, section: "practical-examples", title: "다중 선 차트", description: "같은 X값에 있는 여러 선의 값을 한 툴팁에서 비교합니다. 상단에서 툴팁 표시 방식을 바꿀 수 있습니다." },
-      { id: "chart-area", section: "practical-examples", title: "영역형 선 차트", description: "선 아래를 채워 값의 크기와 추이를 함께 표시합니다." },
+      { id: "chart-area", section: "practical-examples", title: "영역형 선 차트", description: "styles.area를 지정해 선 아래를 채우면 값의 크기와 추이를 함께 볼 수 있습니다." },
       { id: "chart-line-gap", section: "practical-examples", title: "결측 구간에서 선 끊기", description: "Y값이 null인 위치에서는 선을 끊어 관측값이 없는 구간을 표시합니다." },
       cumulativeExample,
       { id: "chart-line-total", sourceFile: "chart-line-total", framed: true, section: "composition", title: "일별 요청과 누적 합계 전환", description: "누적 합계를 켜면 요일별 요청을 차례로 더한 값으로 선과 Y축 범위가 바뀝니다." },
@@ -2308,19 +2308,20 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     ],
   },
   "bar-chart": {
-    title: "세로 막대 차트",
-    description: "createChartData에서 범주 필드와 비교할 수치 계열을 지정합니다. 행마다 범주에 해당하는 막대가 생깁니다.",
+    title: "누적 막대 차트",
+    description: "같은 달의 온라인, 매장, 제휴 주문을 막대 하나에 쌓습니다. 막대의 전체 높이는 그 달의 주문 합계입니다.",
     sourceFile: "bar-chart",
     framed: true,
     api: {
       ...cartesianChartApi,
+      styles: { ...chartStylesApi, description: "`bar.widthRatio`는 막대 슬롯을 채울 비율(0~1)입니다. `maxWidth`와 `cornerRadius`는 CSS 픽셀로 지정합니다. 누적 막대는 차트의 `bar`에서 폭을 정하며, 조각이 맞닿는 모서리는 직각으로 표시합니다." },
       category: "막대를 묶을 범주 필드입니다. 문자열과 숫자 범주를 지원합니다.",
       "category-axis": "범주축의 순서, 눈금 수와 라벨을 지정합니다. 가로 막대는 기본적으로 데이터 순서대로 위에서 아래로 표시합니다.",
       "value-axis": "값 축의 범위, 눈금 수, 라벨과 단위를 지정합니다.",
       orientation: "기본값 `vertical`은 세로 막대이고, `horizontal`은 가로 막대입니다.",
-      placement: "`grouped`는 같은 범주의 막대를 나란히 배치합니다. `stacked`는 양수와 음수를 0에서 서로 반대쪽에 쌓습니다.",
+      placement: "`grouped`는 같은 범주의 계열을 나란히 배치합니다. `stacked`는 같은 범주의 계열을 한 막대에 쌓습니다. 양수는 0 위에, 음수는 0 아래에 쌓입니다.",
     },
-    exampleLinks: { series: "chart-bars", orientation: "chart-horizontal-bar", placement: "chart-stacked-bars", "#tooltip": "chart-conversion-funnel", animate: "bar-chart-timeline" },
+    exampleLinks: { series: "chart-bars", orientation: "chart-horizontal-bar", placement: "basic-example", "#tooltip": "chart-conversion-funnel", animate: "bar-chart-timeline" },
     sections: [
       chartTimeSection,
       chartMembershipSection,

@@ -1,5 +1,5 @@
 import { Button, actionFeature, createChartData, createComponentOwner, createTableData, dataFeature, defineComponentContract, defineComponentFeature, defineStyleRecipe, styleFeature, styleTokens, useActionBinding, useDataSource } from "@connextable/ui";
-import type { DescriptionList, Drawer, DrawerContent, Sheet, SheetContent } from "@connextable/ui";
+import type { ChartStyles, DescriptionList, Drawer, DrawerContent, Sheet, SheetContent } from "@connextable/ui";
 import "@connextable/ui/vue";
 import type { GlobalComponents } from "vue";
 
@@ -12,6 +12,12 @@ createTableData({ rows, columns: [{ id: "amout", label: "Amount" }] });
 const chartRows = [{ month: "April", revenue: 120 }];
 const sales = createChartData("line", { data: chartRows, x: { field: "month" }, series: [{ field: "revenue" }] });
 sales.data[0]?.revenue satisfies number | undefined;
+const lineStyles = { line: { width: 3 }, bySeries: new Map([["revenue", { point: { shape: "diamond" } }]]) } satisfies ChartStyles<"line" | "point", "revenue">;
+createChartData("line", { data: chartRows, x: { field: "month" }, series: [{ field: "revenue" }], styles: lineStyles });
+// @ts-expect-error Only styles for marks in a bar chart are accepted.
+createChartData("bar", { data: chartRows, category: "month", series: [{ field: "revenue" }], styles: { point: { radius: 7 } } });
+// @ts-expect-error The override must name a declared series, even when the field exists on the row.
+createChartData("line", { data: [{ month: "April", revenue: 120, cost: 60 }], x: { field: "month" }, series: [{ field: "revenue" }], styles: { bySeries: new Map([["cost", { line: { width: 2 } }]]) } });
 // @ts-expect-error Axis fields must exist on the row.
 createChartData("line", { data: chartRows, x: { field: "period" }, series: [{ field: "revenue" }] });
 // @ts-expect-error A text field cannot be used as a numeric series.

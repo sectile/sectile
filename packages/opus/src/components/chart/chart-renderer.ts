@@ -15,7 +15,19 @@ import type { ChartRootProps, ChartRootSlotProps } from "@sectile/vue/chart";
 import { readCssDuration } from "../../style/css-duration";
 import { observeElementIntersection } from "../../utils/element-intersection";
 import { observeReducedMotion, prefersReducedMotion } from "../../utils/reduced-motion";
-import { chartSeriesColor, chartSeriesCount, type ChartColorPresentation } from "./chart-colors";
+import {
+  chartDash,
+  chartMarkStyle,
+  chartSeriesColor,
+  chartSeriesCount,
+  chartStyleNumber,
+  mergeChartMarkStyle,
+  type ChartBarStyle,
+  type ChartMarkStyles,
+  type ChartPointStyle,
+  type ChartStylePresentation,
+  type ChartStyles,
+} from "./chart-styles";
 import { chartTreemapMarks } from "./chart-treemap";
 import { projectCandlestickMarks, type ChartCandlestickLayers } from "./chart-candlesticks";
 import {
@@ -28,6 +40,7 @@ import {
   easeInOutChartProgress,
   intersectsChartPlot,
   paintDatumID,
+  paintSeriesID,
   sameChartAxis,
   sameChartAxes,
   sameChartViewport,
@@ -43,6 +56,89 @@ type ViewPhase = Extract<ChartCommand, { type: "view-phase" }>["phase"];
 export type ChartTickFormatter = (value: string | number, axis: ChartAxisLayout["axis"]) => string | undefined;
 export type ChartGrid = "auto" | "x" | "y" | "both" | "none";
 type GridOpacity = Readonly<{ x: number; y: number; categorical: number }>;
+type PaintLayer = NonNullable<ChartPaintFrame["definition"]>["layers"][number];
+
+const joinBarStart = 1;
+const joinBarEnd = 2;
+
+function barValueZero(frame: ChartPaintFrame, batch: ChartPaintBatch, layer: PaintLayer | undefined, horizontal: boolean) {
+  const data = getChartDataBatch(frame, batch);
+  const axisID = horizontal ? data?.xAxisID ?? layer?.xAxis : data?.yAxisID ?? layer?.yAxis;
+  const axes = frame.layout?.axes;
+  const valueAxis = axes?.find(({ axis }) => axis.id === axisID)
+    ?? axes?.find(({ axis }) => axis.orientation === (horizontal ? "x" : "y"));
+  return valueAxis?.geometryScale.normalize(0);
+}
+
+function revealBarStart(start: number, size: number, zero: number | null | undefined, horizontal: boolean, progress: number) {
+  return start + (barBaseline(start, size, zero, horizontal) - start) * (1 - progress);
+}
+
+function stackedBarJoins(frame: ChartPaintFrame, plot: ChartPlotRect, progress: number, styles?: ChartStyles) {
+  type Segment = { start: number; end: number; joins: Uint8Array; mark: number };
+  let stacks: Map<string, Map<string, Segment[]>> | undefined;
+  let joinsByBatch: Map<ChartPaintBatch, Uint8Array> | undefined;
+
+  for (const batch of frame.batches) {
+    if (batch.type !== "rectangle" || (batch.transitionOpacity ?? 1) <= 0) continue;
+    const definition = batch.departing ? batch.departing.definition : frame.definition;
+    const layer = definition?.layers[batch.layerIndex];
+    if (layer?.kind !== "bar" || typeof layer.barPlacement !== "object") continue;
+
+    const horizontal = batch.hit === "category-y";
+    const stackKey = JSON.stringify([layer.xAxis, layer.yAxis, horizontal, layer.barPlacement.stack]);
+    stacks ??= new Map();
+    let bands = stacks.get(stackKey);
+    if (!bands) stacks.set(stackKey, bands = new Map());
+    const joins = new Uint8Array(batch.rectangles.length / CHART_RECTANGLE_STRIDE);
+    (joinsByBatch ??= new Map()).set(batch, joins);
+    const zero = progress < 1 ? barValueZero(frame, batch, layer, horizontal) : undefined;
+    const barStyle = chartMarkStyle(styles, "bar", layer.id);
+
+    for (let mark = 0; mark < joins.length; mark++) {
+      if ((batch.markOpacity?.[mark] ?? 1) <= 0) continue;
+      const id = styles?.byId?.size ? paintDatumID(frame, batch, mark) : undefined;
+      const opacity = (id === undefined ? undefined : styles?.byId?.get(id)?.bar?.opacity) ?? barStyle?.opacity;
+      if (opacity === 0) continue;
+      const index = mark * CHART_RECTANGLE_STRIDE;
+      const x = batch.rectangles[index];
+      const y = batch.rectangles[index + 1];
+      const width = batch.rectangles[index + 2];
+      const height = batch.rectangles[index + 3];
+      if (width <= 0 || height <= 0 || !intersectsChartPlot(plot, x, y, width, height)) continue;
+
+      const position = horizontal ? x : y;
+      const size = horizontal ? width : height;
+      const start = progress < 1 ? revealBarStart(position, size, zero, horizontal, progress) : position;
+      const bandKey = horizontal ? `${y}:${height}` : `${x}:${width}`;
+      let segments = bands.get(bandKey);
+      if (!segments) bands.set(bandKey, segments = []);
+      segments.push({ start, end: start + size * progress, joins, mark });
+    }
+  }
+
+  for (const bands of stacks?.values() ?? []) {
+    for (const segments of bands.values()) {
+      segments.sort((a, b) => a.start - b.start);
+      for (let index = 1; index < segments.length; index++) {
+        const previous = segments[index - 1];
+        const next = segments[index];
+        // Float32 coordinates and sizes can round separately at a shared edge.
+        if (Math.abs(previous.end - next.start) > 0.001) continue;
+        previous.joins[previous.mark] |= joinBarEnd;
+        next.joins[next.mark] |= joinBarStart;
+      }
+    }
+  }
+
+  return joinsByBatch;
+}
+
+function joinedBarRadii(radius: number, joins: number, horizontal: boolean) {
+  const start = joins & joinBarStart ? 0 : radius;
+  const end = joins & joinBarEnd ? 0 : radius;
+  return horizontal ? [start, end, end, start] : [start, start, end, end];
+}
 
 export function chartAxisTitle(label?: string, unit?: string) {
   return label && unit ? `${label} (${unit})` : label || unit || "";
@@ -57,29 +153,42 @@ const compactNumberFormatter = new Intl.NumberFormat(undefined, { notation: "com
 
 type MarkEmphasis = "hover" | "active" | "selected" | undefined;
 type MarkHighlighter = (index: number) => MarkEmphasis;
-type MarkColor = (index: number) => string | undefined;
+type PaintMarkStyles = (index: number) => ChartMarkStyles | undefined;
 interface MarkColors {
   surface: string;
   focus: string;
 }
 
-function readChartPaintStyle(canvas: HTMLCanvasElement, projection: ChartPaintFrame, configuration?: ChartColorPresentation) {
+function readChartPaintStyle(canvas: HTMLCanvasElement, projection: ChartPaintFrame, configuration?: ChartStylePresentation) {
   const css = getComputedStyle(canvas);
   const read = (name: string) => css.getPropertyValue(name).trim();
   const heatmap = projection.batches.some(batch => batch.type === "cell");
   const low = heatmap ? read("--ui-chart-heatmap-low") : "";
   const middle = heatmap ? read("--ui-chart-heatmap-mid") : "";
   const high = heatmap ? read("--ui-chart-heatmap-high") : "";
+  const palette = Array.from({ length: configuration?.count ?? chartSeriesCount }, (_, index) => read(chartSeriesColor(index, configuration?.count)));
+  const inks = new Map(Array.from(configuration?.colorVariables ?? [], ([value, name]) => [value, read(name)] as const));
+  const ink = (value: string | undefined, fallback: string) => (value && inks.get(value)) || fallback;
+  const options = configuration?.options;
+  const textHeight = chartStyleNumber(options?.axis?.fontSize, Number.parseFloat(css.fontSize));
   return {
     kind: canvas.closest('[data-scope="chart"][data-part="root"]')?.getAttribute("data-ui-chart-kind"),
-    palette: Array.from({ length: configuration?.count ?? chartSeriesCount }, (_, index) => read(chartSeriesColor(index, configuration?.count))),
+    palette,
+    options,
+    ink,
+    datumKinds: configuration?.datumKinds,
+    pointPaths: new Map<string, Path2D>(),
     customPalette: configuration?.customPalette,
-    markColors: new Map(Array.from(configuration?.marks ?? [], ([id, name]) => [id, read(name)] as const)),
-    grid: read("--ui-chart-grid"),
+    grid: ink(options?.grid?.stroke, read("--ui-chart-grid")),
+    gridWidth: chartStyleNumber(options?.grid?.width, 1),
+    gridDash: chartDash(options?.grid?.dash, [3, 4]),
+    gridOpacity: chartStyleNumber(options?.grid?.opacity, 1, 1),
+    gridCap: options?.grid?.cap ?? "butt",
+    gridJoin: options?.grid?.join ?? "miter",
     label: read("--ui-chart-label"),
-    font: `500 ${css.fontSize} ${css.fontFamily}`,
+    font: `500 ${textHeight}px ${css.fontFamily}`,
     direction: css.direction === "rtl" ? "rtl" as const : "ltr" as const,
-    textHeight: Number.parseFloat(css.fontSize),
+    textHeight,
     colors: { surface: read("--ui-color-surface"), focus: read("--ui-color-focus") },
     waterfall: [read("--ui-chart-rise"), read("--ui-chart-fall"), read("--ui-chart-total")],
     ramp: heatmap ? Array.from({ length: 17 }, (_, index) => index <= 8
@@ -99,26 +208,73 @@ function readChartPaintStyle(canvas: HTMLCanvasElement, projection: ChartPaintFr
 type ChartPaintStyle = ReturnType<typeof readChartPaintStyle>;
 type AxisContext = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
-function emphasizeMark(context: CanvasRenderingContext2D, emphasis: MarkEmphasis, colors: MarkColors) {
+function barInset(size: number, defaults: number, style: ChartBarStyle | undefined, defaultRatio: number) {
+  if (style?.widthRatio === undefined && style?.maxWidth === undefined) return defaults;
+  const width = size * chartStyleNumber(style.widthRatio, defaultRatio, 1);
+  return (size - Math.min(width, chartStyleNumber(style.maxWidth, width))) / 2;
+}
+
+function outlineMark(context: CanvasRenderingContext2D, appearance: ChartPaintStyle, stroke: string | undefined,
+  width: number | undefined, defaultWidth: number, color = appearance.colors.surface, path?: Path2D) {
+  const lineWidth = chartStyleNumber(width, defaultWidth);
+  if (!lineWidth) return;
+  context.lineWidth = lineWidth;
+  context.strokeStyle = appearance.ink(stroke, color);
+  if (path) context.stroke(path);
+  else context.stroke();
+}
+
+function pointPath(path: CanvasRenderingContext2D, x: number, y: number, radius: number, shape: ChartPointStyle["shape"], appearance: ChartPaintStyle) {
+  if (shape && typeof shape === "object") {
+    let original = appearance.pointPaths.get(shape.path);
+    if (!original) appearance.pointPaths.set(shape.path, original = new Path2D(shape.path));
+    const transformed = new Path2D();
+    transformed.addPath(original, { a: radius, d: radius, e: x, f: y });
+    return transformed;
+  } else if (shape === "square") {
+    path.rect(x - radius, y - radius, radius * 2, radius * 2);
+  } else if (shape === "diamond") {
+    path.moveTo(x, y - radius);
+    path.lineTo(x + radius, y);
+    path.lineTo(x, y + radius);
+    path.lineTo(x - radius, y);
+    path.closePath();
+  } else if (shape === "triangle") {
+    path.moveTo(x, y - radius);
+    path.lineTo(x + radius, y + radius);
+    path.lineTo(x - radius, y + radius);
+    path.closePath();
+  } else {
+    path.moveTo(x + radius, y);
+    path.arc(x, y, radius, 0, Math.PI * 2);
+  }
+}
+
+function emphasizeMark(context: CanvasRenderingContext2D, emphasis: MarkEmphasis, colors: MarkColors, path?: Path2D) {
   if (!emphasis) return;
   const opacity = context.globalAlpha;
   context.save();
-  context.clip();
+  if (path) context.clip(path);
+  else context.clip();
   if (emphasis === "hover") {
     context.fillStyle = colors.surface;
     context.globalAlpha = opacity * 0.22;
-    context.fill();
+    if (path) context.fill(path);
+    else context.fill();
     context.globalAlpha = opacity * 0.65;
     context.strokeStyle = colors.focus;
     context.lineWidth = 1.5;
-    context.stroke();
+    if (path) context.stroke(path);
+    else context.stroke();
   } else {
     context.strokeStyle = colors.surface;
     context.lineWidth = emphasis === "active" ? 3 : 4.5;
-    context.stroke();
+    if (path) context.stroke(path);
+    else context.stroke();
     context.strokeStyle = colors.focus;
     context.lineWidth = emphasis === "active" ? 1.25 : 2;
-    context.stroke();
+    if (path) context.stroke(path);
+    else context.stroke();
   }
   context.restore();
 }
@@ -183,13 +339,16 @@ function gridOpacity(layout: ChartPaintLayout | undefined, grid: ChartGrid): Gri
 function paintGrid(
   context: CanvasRenderingContext2D,
   layout: ChartPaintLayout,
-  color: string,
+  style: ChartPaintStyle,
   visibility: GridOpacity,
 ) {
   const { plot } = layout;
+  if (!style.gridWidth || !style.gridOpacity) return;
   context.save();
-  context.strokeStyle = color;
-  context.lineWidth = 1;
+  context.strokeStyle = style.grid;
+  context.lineWidth = style.gridWidth;
+  context.lineCap = style.gridCap;
+  context.lineJoin = style.gridJoin;
   for (const { axis, ticks } of layout.axes) {
     const opacityScale = visibility[axis.orientation] * (axis.scale === "categorical" ? visibility.categorical : 1);
     if (!opacityScale) continue;
@@ -197,9 +356,9 @@ function paintGrid(
       const start = axis.orientation === "y" ? plot.y : plot.x;
       const end = start + (axis.orientation === "y" ? plot.height : plot.width);
       if (opacity <= 0 || position < start - 0.5 || position > end + 0.5) continue;
-      context.globalAlpha = opacity * opacityScale;
+      context.globalAlpha = opacity * opacityScale * style.gridOpacity;
       const baseline = position >= end - 0.5 || position <= start + 0.5;
-      context.setLineDash(baseline ? [] : [3, 4]);
+      context.setLineDash(baseline ? [] : style.gridDash);
       context.beginPath();
       if (axis.orientation === "y") {
         context.moveTo(plot.x, position);
@@ -304,10 +463,14 @@ function paintAxes(
 }
 
 function paintRadialGrid(context: CanvasRenderingContext2D, guides: ChartRadialGuideLayout, style: ChartPaintStyle) {
+  if (!style.gridWidth || !style.gridOpacity) return;
   const { center, radius, spokes, ticks } = guides;
   context.save();
   context.strokeStyle = style.grid;
-  context.lineWidth = 1;
+  context.lineWidth = style.gridWidth;
+  context.lineCap = style.gridCap;
+  context.lineJoin = style.gridJoin;
+  context.globalAlpha = style.gridOpacity;
   const ring = (size: number) => {
     context.beginPath();
     if (spokes.length < 3) {
@@ -321,7 +484,7 @@ function paintRadialGrid(context: CanvasRenderingContext2D, guides: ChartRadialG
   context.fillStyle = `color-mix(in oklab, ${style.grid} 22%, transparent)`;
   context.fill();
   context.stroke();
-  context.setLineDash([3, 4]);
+  context.setLineDash(style.gridDash);
   for (const { position } of ticks) {
     if (position > 0 && position < radius - 0.5) {
       ring(position);
@@ -363,34 +526,37 @@ function paintRadialAxes(context: AxisContext, guides: ChartRadialGuideLayout, s
   context.restore();
 }
 
+type LineArea = { baseline: number; fill: string; opacity: number };
+
 function paintLineRange(
   context: CanvasRenderingContext2D,
   positions: Float32Array,
   start: number,
   end: number,
-  baseline?: number,
+  area: LineArea | undefined,
+  stroke: boolean,
 ) {
   context.beginPath();
   context.moveTo(positions[start], positions[start + 1]);
   for (let index = start + CHART_POINT_STRIDE; index < end; index += CHART_POINT_STRIDE) {
     context.lineTo(positions[index], positions[index + 1]);
   }
-  context.stroke();
-  if (baseline === undefined) return;
+  if (stroke) context.stroke();
+  if (!area) return;
 
-  context.lineTo(positions[end - CHART_POINT_STRIDE], baseline);
-  context.lineTo(positions[start], baseline);
+  context.lineTo(positions[end - CHART_POINT_STRIDE], area.baseline);
+  context.lineTo(positions[start], area.baseline);
   context.closePath();
-  fillLineArea(context);
+  fillLineArea(context, area);
 }
 
-function fillLineArea(context: CanvasRenderingContext2D) {
+function fillLineArea(context: CanvasRenderingContext2D, area: LineArea) {
   context.save();
   const gradient = context.createLinearGradient(0, 0, 0, context.canvas.clientHeight);
-  gradient.addColorStop(0, context.fillStyle as string);
+  gradient.addColorStop(0, area.fill);
   gradient.addColorStop(1, "transparent");
   context.fillStyle = gradient;
-  context.globalAlpha *= 0.23;
+  context.globalAlpha = area.opacity;
   context.fill();
   context.restore();
 }
@@ -399,36 +565,43 @@ function paintLine(
   context: CanvasRenderingContext2D,
   batch: Extract<ChartProjectionBatch, { type: "polyline" }>,
   plot: ChartPlotRect | undefined,
-  baseline: number | undefined,
+  area: LineArea | undefined,
   segmentColors: Uint8Array | undefined,
+  stroke: boolean,
+  dashed: boolean,
 ) {
   if (batch.draw) {
     const { segments } = batch.draw;
     const base = context.strokeStyle;
-    let stroke: typeof base | undefined;
-    for (let index = 0; index < segments.length; index += 4) {
-      const color = chartMarkColor(segmentColors, index / 4) ?? base;
-      if (color !== stroke) {
-        if (stroke !== undefined) context.stroke();
-        context.strokeStyle = stroke = color;
-        context.beginPath();
+    if (stroke) {
+      let activeColor: typeof base | undefined;
+      for (let index = 0; index < segments.length; index += 4) {
+        const color = chartMarkColor(segmentColors, index / 4) ?? base;
+        const samePath = color === activeColor;
+        if (!samePath) {
+          if (activeColor !== undefined) context.stroke();
+          context.strokeStyle = activeColor = color;
+          context.beginPath();
+        }
+        if (!samePath || segments[index] !== segments[index - 2] || segments[index + 1] !== segments[index - 1]) {
+          context.moveTo(segments[index], segments[index + 1]);
+        }
+        context.lineTo(segments[index + 2], segments[index + 3]);
       }
-      context.moveTo(segments[index], segments[index + 1]);
-      context.lineTo(segments[index + 2], segments[index + 3]);
+      if (activeColor !== undefined) context.stroke();
     }
-    if (stroke !== undefined) context.stroke();
-    if (baseline !== undefined) {
+    if (area) {
       context.beginPath();
       for (let index = 0; index < segments.length; index += 4) {
         const [x1, y1, x2, y2] = segments.subarray(index, index + 4);
         if (x1 === x2) continue;
-        context.moveTo(x1, baseline);
+        context.moveTo(x1, area.baseline);
         context.lineTo(x1, y1);
         context.lineTo(x2, y2);
-        context.lineTo(x2, baseline);
+        context.lineTo(x2, area.baseline);
         context.closePath();
       }
-      fillLineArea(context);
+      fillLineArea(context, area);
     }
     return;
   }
@@ -438,7 +611,7 @@ function paintLine(
     const end = offsets[segment + 1] * CHART_POINT_STRIDE;
     if (end - start < 2 * CHART_POINT_STRIDE) continue;
     if (!plot) {
-      paintLineRange(context, positions, start, end, baseline);
+      paintLineRange(context, positions, start, end, area, stroke);
       continue;
     }
 
@@ -449,13 +622,14 @@ function paintLine(
       const previous = index - CHART_POINT_STRIDE;
       const x = positions[index], beforeX = positions[previous];
       const y = positions[index + 1], beforeY = positions[previous + 1];
-      const left = Math.min(x, beforeX) - 2;
-      const top = Math.min(y, beforeY, baseline ?? y) - 2;
-      const bottom = Math.max(y, beforeY, baseline ?? y) + 2;
-      if (intersectsChartPlot(plot, left, top, Math.abs(x - beforeX) + 4, bottom - top)) {
+      const padding = Math.max(2, context.lineWidth / 2);
+      const left = Math.min(x, beforeX) - padding;
+      const top = Math.min(y, beforeY, area?.baseline ?? y) - padding;
+      const bottom = Math.max(y, beforeY, area?.baseline ?? y) + padding;
+      if (intersectsChartPlot(plot, left, top, Math.abs(x - beforeX) + 2 * padding, bottom - top)) {
         if (runStart === undefined) {
           runStart = previous;
-          if (batch.layerIndex !== 0) {
+          if (dashed) {
             for (; measuredThrough < previous; measuredThrough += CHART_POINT_STRIDE) {
               const next = measuredThrough + CHART_POINT_STRIDE;
               pathLength += Math.hypot(positions[next] - positions[measuredThrough], positions[next + 1] - positions[measuredThrough + 1]);
@@ -464,11 +638,11 @@ function paintLine(
           }
         }
       } else if (runStart !== undefined) {
-        paintLineRange(context, positions, runStart, index, baseline);
+        paintLineRange(context, positions, runStart, index, area, stroke);
         runStart = undefined;
       }
     }
-    if (runStart !== undefined) paintLineRange(context, positions, runStart, end, baseline);
+    if (runStart !== undefined) paintLineRange(context, positions, runStart, end, area, stroke);
   }
 }
 
@@ -481,14 +655,13 @@ function paintPolygon(
   context: CanvasRenderingContext2D,
   batch: Extract<ChartPaintBatch, { type: "polygon" }>,
   color: string,
-  emphasisColor: string,
+  appearance: ChartPaintStyle,
   progress: number,
-  kind: ChartPaintStyle["kind"],
-  palette: readonly string[],
-  usePalette: boolean | undefined,
-  markColor?: MarkColor,
+  base: ChartMarkStyles["area"],
+  datumStyle?: PaintMarkStyles,
   highlight?: MarkHighlighter,
 ) {
+  const { kind, palette, customPalette, ink, colors } = appearance;
   const { positions, triangles } = batch;
   function appendTriangle(index: number, path: Path2D | CanvasRenderingContext2D = context) {
     const at = index * 3;
@@ -501,21 +674,22 @@ function paintPolygon(
     path.closePath();
   }
   const count = triangles.length / 3;
-  const baseColor = (usePalette || kind === "radar" || kind === "band" ? undefined : chartMarkColor(batch.colors, 0)) ?? color;
-  const baseOpacity = kind === "sankey" ? 0.62 : kind === "radar" ? 0.14 : batch.opacity ?? 1;
+  const baseColor = ink(base?.fill, (customPalette || kind === "radar" || kind === "band" ? undefined : chartMarkColor(batch.colors, 0)) ?? color);
+  const baseOpacity = chartStyleNumber(base?.opacity, kind === "sankey" ? 0.62 : kind === "radar" ? 0.14 : batch.opacity ?? 1, 1);
   if (kind === "sankey" || batch.markOpacity) {
     const paths = new Map<string, { color: string; opacity: number; path: Path2D }>();
     for (let index = 0; index < count; index++) {
-      const fill = kind === "sankey" ? markColor?.(index) ?? palette[batch.identityIndices[index] % palette.length] : baseColor;
-      const opacity = batch.markOpacity?.[index] ?? 1;
+      const datum = kind === "sankey" ? datumStyle?.(index)?.link : undefined;
+      const fill = kind === "sankey" ? ink(datum?.fill ?? base?.fill, palette[batch.identityIndices[index] % palette.length]) : baseColor;
+      const opacity = (batch.markOpacity?.[index] ?? 1) * chartStyleNumber(datum?.opacity, baseOpacity, 1);
       if (opacity <= 0) continue;
-      const key = batch.markOpacity ? `${opacity}:${fill}` : fill;
+      const key = `${opacity}:${fill}`;
       let group = paths.get(key);
       if (!group) paths.set(key, group = { color: fill, opacity, path: new Path2D() });
       appendTriangle(index, group.path);
     }
     paths.forEach(({ path, color, opacity }) => {
-      context.globalAlpha = baseOpacity * progress * opacity;
+      context.globalAlpha = progress * opacity;
       context.fillStyle = color;
       context.fill(path);
     });
@@ -530,7 +704,7 @@ function paintPolygon(
     context.beginPath();
     for (let index = 0; index < count; index++) if (highlight(index) && (batch.markOpacity?.[index] ?? 1) > 0) appendTriangle(index);
     context.globalAlpha = progress * 0.25;
-    context.fillStyle = emphasisColor;
+    context.fillStyle = colors.focus;
     context.fill();
   }
 }
@@ -538,51 +712,125 @@ function paintPolygon(
 function paintLineMarkers(
   context: CanvasRenderingContext2D,
   positions: Float32Array,
-  colors: MarkColors,
+  appearance: ChartPaintStyle,
+  base: ChartPointStyle | undefined,
+  seriesColor: string,
   highlight: MarkHighlighter | undefined,
   plot?: ChartPlotRect,
-  markColor?: MarkColor,
+  datumStyle?: PaintMarkStyles,
 ) {
   const sparse = positions.length / CHART_POINT_STRIDE <= 16;
-  if (!sparse && !highlight && !markColor) return;
+  if (!sparse && base?.visible !== true && !highlight && !datumStyle) return;
+  if (base?.visible === false && !datumStyle) return;
 
   // Projection positions are Float32, so compare against bounds at the same precision.
   const left = plot ? Math.fround(plot.x) : -Infinity;
   const right = plot ? Math.fround(plot.x + plot.width) : Infinity;
   const top = plot ? Math.fround(plot.y) : -Infinity;
   const bottom = plot ? Math.fround(plot.y + plot.height) : Infinity;
-  const radius = 3.3;
-  const seriesColor = context.fillStyle;
+  const opacity = context.globalAlpha;
   context.save();
   context.setLineDash([]);
-  context.lineWidth = 1.5;
-  context.strokeStyle = colors.surface;
   for (let index = 0; index < positions.length; index += CHART_POINT_STRIDE) {
     const x = positions[index];
     const y = positions[index + 1];
-    if (x < left || x > right || y < top || y > bottom) continue;
     const mark = index / CHART_POINT_STRIDE;
     const emphasis = highlight?.(mark);
-    const color = markColor?.(mark);
-    if (!sparse && !emphasis && !color) continue;
-    context.fillStyle = color ?? seriesColor;
+    const override = datumStyle?.(mark)?.point;
+    const options = mergeChartMarkStyle(base, override);
+    if (options?.visible === false || (!sparse && !emphasis && !override && options?.visible !== true)) continue;
+    const radius = chartStyleNumber(options?.radius, 3.3);
+    if (!radius || x < left || x > right || y < top || y > bottom) continue;
+    const alpha = chartStyleNumber(options?.opacity, 1, 1);
+    if (!alpha) continue;
+    context.globalAlpha = opacity * alpha;
+    context.fillStyle = appearance.ink(options?.fill, seriesColor);
     context.beginPath();
-    context.arc(x, y, radius, 0, Math.PI * 2);
-    context.fill();
-    context.stroke();
-    emphasizeMark(context, emphasis, colors);
+    const path = pointPath(context, x, y, radius, options?.shape, appearance);
+    if (path) context.fill(path);
+    else context.fill();
+    outlineMark(context, appearance, options?.stroke, options?.strokeWidth, 1.5, undefined, path);
+    emphasizeMark(context, emphasis, appearance.colors, path);
   }
   context.restore();
+}
+
+function paintPoints(
+  context: CanvasRenderingContext2D,
+  batch: Extract<ChartPaintBatch, { type: "point" }>,
+  appearance: ChartPaintStyle,
+  base: ChartPointStyle | undefined,
+  color: string,
+  plot: ChartPlotRect | undefined,
+  highlight?: MarkHighlighter,
+  datumStyle?: PaintMarkStyles,
+) {
+  if (base?.visible === false && !datumStyle) return;
+  if (batch.clip) {
+    context.beginPath();
+    context.rect(batch.clip.x, batch.clip.y, batch.clip.width, batch.clip.height);
+    context.clip();
+  }
+  const palette = base?.fill || appearance.customPalette ? undefined : batch.colors;
+  const opacity = context.globalAlpha;
+  const baseColor = appearance.ink(base?.fill, color);
+  const emphasized: { x: number; y: number; radius: number; shape: ChartPointStyle["shape"]; alpha: number; emphasis: NonNullable<MarkEmphasis> }[] = [];
+  let bufferedFill: string | undefined;
+  let bufferedOpacity = 0;
+  function flush() {
+    if (bufferedFill === undefined) return;
+    context.fill();
+    bufferedFill = undefined;
+  }
+  for (let index = 0; index < batch.positions.length; index += CHART_POINT_STRIDE) {
+    const mark = index / CHART_POINT_STRIDE;
+    const options = mergeChartMarkStyle(base, datumStyle?.(mark)?.point);
+    const alpha = (batch.markOpacity?.[mark] ?? 1) * chartStyleNumber(options?.opacity, 1, 1);
+    if (options?.visible === false || alpha <= 0) continue;
+    const x = batch.positions[index];
+    const y = batch.positions[index + 1];
+    const radius = batch.radii?.[mark] ?? chartStyleNumber(options?.radius, 3.5);
+    if (!radius || !intersectsChartPlot(plot, x - radius, y - radius, radius * 2, radius * 2)) continue;
+    const fill = options === base && !palette ? baseColor : appearance.ink(options?.fill, chartMarkColor(palette, mark) ?? color);
+    const individual = typeof options?.shape === "object" || !!chartStyleNumber(options?.strokeWidth, options?.stroke ? 1 : 0);
+    if (individual || fill !== bufferedFill || alpha !== bufferedOpacity) {
+      flush();
+      context.beginPath();
+      context.globalAlpha = opacity * alpha;
+      context.fillStyle = fill;
+      if (!individual) {
+        bufferedFill = fill;
+        bufferedOpacity = alpha;
+      }
+    }
+    const path = pointPath(context, x, y, radius, options?.shape, appearance);
+    if (individual) {
+      if (path) context.fill(path);
+      else context.fill();
+      outlineMark(context, appearance, options?.stroke, options?.strokeWidth, options?.stroke ? 1 : 0, undefined, path);
+    }
+    const emphasis = highlight?.(mark);
+    if (emphasis) emphasized.push({ x, y, radius, shape: options?.shape, alpha, emphasis });
+  }
+  flush();
+  for (const { x, y, radius, shape, alpha, emphasis } of emphasized) {
+    context.globalAlpha = opacity * alpha;
+    context.beginPath();
+    const path = pointPath(context, x, y, radius, shape, appearance);
+    emphasizeMark(context, emphasis, appearance.colors, path);
+  }
 }
 
 function paintCells(
   context: CanvasRenderingContext2D,
   { cells, reduction, markOpacity }: Extract<ChartPaintBatch, { type: "cell" }>,
-  ramp: readonly string[],
-  colors: MarkColors,
+  appearance: ChartPaintStyle,
+  base: ChartMarkStyles["cell"],
   plot: ChartPlotRect | undefined,
   highlight?: MarkHighlighter,
+  datumStyle?: PaintMarkStyles,
 ) {
+  const { ramp, colors, ink } = appearance;
   const opacity = context.globalAlpha;
   let minimum = Infinity;
   let maximum = -Infinity;
@@ -591,52 +839,61 @@ function paintCells(
     maximum = Math.max(maximum, cells[index]);
   }
   for (let index = 0; index < cells.length; index += CHART_CELL_STRIDE) {
-    if (markOpacity) context.globalAlpha = opacity * markOpacity[index / CHART_CELL_STRIDE];
+    const mark = index / CHART_CELL_STRIDE;
+    const cell = mergeChartMarkStyle(base, datumStyle?.(mark)?.cell);
+    const strength = (markOpacity?.[mark] ?? 1) * chartStyleNumber(cell?.opacity, 1, 1);
+    if (strength <= 0) continue;
+    context.globalAlpha = opacity * strength;
     const x = cells[index];
     const y = cells[index + 1];
     const width = Math.max(2, cells[index + 2]);
     const height = Math.max(2, cells[index + 3]);
     const radius = reduction === "density" ? Math.min(13, 2 + Math.sqrt(cells[index + 4]) * 1.7) : 0;
-    const inset = Math.min(2, width / 8, height / 8);
+    const inset = chartStyleNumber(cell?.padding, Math.min(2, width / 8, height / 8), Math.min(width, height) / 2);
     const left = x + (radius ? width / 2 - radius : inset);
     const top = y + (radius ? height / 2 - radius : inset);
     const markWidth = radius ? 2 * radius : width - inset * 2;
     const markHeight = radius ? 2 * radius : height - inset * 2;
-    if (!intersectsChartPlot(plot, left, top, markWidth, markHeight)) continue;
+    if (!markWidth || !markHeight || !intersectsChartPlot(plot, left, top, markWidth, markHeight)) continue;
     const fraction = maximum === minimum ? 0.5 : (cells[index + 4] - minimum) / (maximum - minimum);
-    context.fillStyle = ramp[Math.round(fraction * (ramp.length - 1))];
+    context.fillStyle = ink(cell?.fill, ramp[Math.round(fraction * (ramp.length - 1))]);
     context.beginPath();
     if (radius) {
       context.arc(x + width / 2, y + height / 2, radius, 0, Math.PI * 2);
     } else {
-      context.roundRect(left, top, markWidth, markHeight, 3);
+      context.roundRect(left, top, markWidth, markHeight, chartStyleNumber(cell?.cornerRadius, 3));
     }
     context.fill();
-    emphasizeMark(context, highlight?.(index / CHART_CELL_STRIDE), colors);
+    outlineMark(context, appearance, cell?.stroke, cell?.strokeWidth, cell?.stroke ? 1 : 0);
+    emphasizeMark(context, highlight?.(mark), colors);
   }
 }
 
 function paintArcs(
   context: CanvasRenderingContext2D,
-  batch: Extract<ChartProjectionBatch, { type: "arc" }>,
-  palette: readonly string[],
-  colors: MarkColors,
+  batch: Extract<ChartPaintBatch, { type: "arc" }>,
+  appearance: ChartPaintStyle,
   arcColors: Uint8Array | undefined,
-  markColor?: MarkColor,
+  base: ChartMarkStyles["slice"],
+  datumStyle?: PaintMarkStyles,
   highlight?: MarkHighlighter,
   progress = 1,
 ) {
+  const { palette, colors, ink } = appearance;
   const { arcs, identityIndices } = batch;
   const sweep = progress === 1 ? Infinity : arcs[4] + (arcs[arcs.length - 1] - arcs[4]) * progress;
-  context.lineWidth = 2;
-  context.strokeStyle = colors.surface;
+  const opacity = context.globalAlpha;
   for (let index = 0; index < arcs.length; index += CHART_ARC_STRIDE) {
     const [x, y, inner, outer, start, endAngle] = arcs.subarray(index, index + CHART_ARC_STRIDE);
     const end = Math.min(endAngle, sweep);
     if (outer <= 0 || end <= start) continue;
     const fullCircle = end - start >= 2 * Math.PI - 1e-6;
     const mark = index / CHART_ARC_STRIDE;
-    context.fillStyle = markColor?.(mark) ?? chartMarkColor(arcColors, mark) ?? palette[identityIndices[mark] % palette.length];
+    const slice = mergeChartMarkStyle(base, datumStyle?.(mark)?.slice);
+    const strength = (batch.markOpacity?.[mark] ?? 1) * chartStyleNumber(slice?.opacity, 1, 1);
+    if (strength <= 0) continue;
+    context.globalAlpha = opacity * strength;
+    context.fillStyle = ink(slice?.fill, chartMarkColor(arcColors, mark) ?? palette[identityIndices[mark] % palette.length]);
     context.beginPath();
     context.arc(x, y, outer, start, end);
     if (inner > 0) {
@@ -647,7 +904,7 @@ function paintArcs(
     }
     context.closePath();
     context.fill();
-    context.stroke();
+    outlineMark(context, appearance, slice?.stroke, slice?.strokeWidth, 2);
     emphasizeMark(context, highlight?.(mark), colors);
   }
 }
@@ -655,31 +912,43 @@ function paintArcs(
 function paintCandles(
   context: CanvasRenderingContext2D,
   marks: NonNullable<ReturnType<typeof projectCandlestickMarks>>["marks"],
-  { rise, fall, colors }: ChartPaintStyle,
+  appearance: ChartPaintStyle,
   plot: ChartPlotRect | undefined,
   emphasisFor: (id: ChartProjectionBatchID | undefined) => MarkEmphasis,
 ) {
+  const { rise, fall, colors, options, ink } = appearance;
+  const base = chartMarkStyle(options, "candle", "candles");
   for (const [index, { x, open, high, low, close, ids, opacity }] of marks.entries()) {
     if (opacity <= 0) continue;
     const previous = marks[index - 1];
     const next = marks[index + 1];
     const spacing = Math.min(previous ? x - previous.x : Infinity, next ? next.x - x : Infinity);
-    const width = Math.min(14, spacing * 0.64);
+    const datum = ids.map(id => options?.byId?.get(id)?.candle).find(Boolean);
+    const candle = mergeChartMarkStyle(base, datum);
+    const ratio = chartStyleNumber(candle?.widthRatio, 0.64, 1);
+    const width = ratio ? Math.min(chartStyleNumber(candle?.maxWidth, 14), spacing * ratio) : 0;
     const top = Math.min(open, high, close, low);
     const bottom = Math.max(open, high, close, low);
     if (!intersectsChartPlot(plot, x - width / 2, top, width, Math.max(1.25, bottom - top))) continue;
-    const color = close <= open ? rise : fall;
-    context.globalAlpha = opacity;
-    context.strokeStyle = color;
-    context.lineWidth = 1;
-    context.beginPath();
-    context.moveTo(x, high);
-    context.lineTo(x, low);
-    context.stroke();
+    const color = ink(candle?.fill, close <= open ? rise : fall);
+    context.globalAlpha = opacity * chartStyleNumber(candle?.opacity, 1, 1);
+    const wick = chartStyleNumber(candle?.wickWidth, 1);
+    if (wick) {
+      context.beginPath();
+      context.moveTo(x, high);
+      context.lineTo(x, low);
+      outlineMark(context, appearance, candle?.wickStroke, wick, 1, color);
+    }
+    if (!width) continue;
     context.fillStyle = color;
     context.beginPath();
-    context.rect(x - width / 2, Math.min(open, close), width, Math.max(1.25, Math.abs(close - open)));
+    const y = Math.min(open, close);
+    const height = Math.max(1.25, Math.abs(close - open));
+    const radius = chartStyleNumber(candle?.cornerRadius, 0);
+    if (radius) context.roundRect(x - width / 2, y, width, height, radius);
+    else context.rect(x - width / 2, y, width, height);
     context.fill();
+    outlineMark(context, appearance, candle?.stroke, candle?.strokeWidth, candle?.stroke ? 1 : 0);
     const emphasis = ids.map(emphasisFor);
     emphasizeMark(context, emphasis.find(value => value === "selected") ?? emphasis.find(Boolean), colors);
   }
@@ -717,7 +986,6 @@ function hasChartMarks(projection: ChartProjection) {
 
 export function createUIChartRenderer(
   getCanvas: () => HTMLCanvasElement | null,
-  hasAreaFill: () => boolean,
   getController: () => ChartRootSlotProps["controller"] | undefined,
   getCandlesticks: () => ChartCandlestickLayers | undefined,
   shouldAnimate: () => boolean,
@@ -725,7 +993,8 @@ export function createUIChartRenderer(
   getTickFormatter: () => ChartTickFormatter | undefined,
   motion: ChartViewportMotion = {},
   overlay: NonNullable<ChartDOM["overlay"]> = chartOverlayDefaults,
-  getColors?: () => ChartColorPresentation,
+  getStyles?: () => ChartStylePresentation,
+  getSeriesIDs?: () => ChartPaintFrame["seriesIDs"],
 ): Renderer & { handleCommand(command: ChartCommand): void; refreshAppearance(): void; paintPending(): void } {
   let canvas: HTMLCanvasElement | null = null;
   let context: CanvasRenderingContext2D | null = null;
@@ -872,16 +1141,17 @@ export function createUIChartRenderer(
     root?.toggleAttribute("data-ui-chart-region", progress > 0 && !!selection && selection.type !== "points");
     const candleLayers = getCandlesticks();
     const candles = progress > 0 && candleLayers ? projectCandlestickMarks(projection, candleLayers) : undefined;
-    const appearance = style ??= readChartPaintStyle(canvas, projection, getColors?.());
-    const { palette, grid, colors, ramp, histogram, kind, customPalette } = appearance;
+    const appearance = style ??= readChartPaintStyle(canvas, projection, getStyles?.());
+    const { palette, colors, histogram, kind, customPalette, options, ink } = appearance;
     const treemap = chartTreemapMarks(projection);
     const { width, height } = viewport;
     context.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
     context.clearRect(0, 0, width, height);
     const plot = layout?.plot;
+    const stackJoins = plot && progress > 0 ? stackedBarJoins(projection, plot, progress, options) : undefined;
     const plotClip = plot && new Path2D();
     if (layout && plot && plotClip) {
-      if (overlay.grid === "renderer") paintGrid(context, layout, grid, visibility);
+      if (overlay.grid === "renderer") paintGrid(context, layout, appearance, visibility);
       plotClip.rect(plot.x, plot.y, plot.width, plot.height);
     }
     if (radialGuides && overlay.grid === "renderer" && getGrid() !== "none") paintRadialGrid(context, radialGuides, appearance);
@@ -890,7 +1160,6 @@ export function createUIChartRenderer(
 
     const verticalAxis = layout?.axes.find(({ axis }) => axis.orientation === "y");
     const bottom = layout ? layout.plot.y + layout.plot.height : height;
-    const areaFill = hasAreaFill();
     drawCalls = 0;
     for (const batch of progress > 0 ? batches : []) {
       if (candles?.layerIndices.has(batch.layerIndex)) continue;
@@ -902,138 +1171,91 @@ export function createUIChartRenderer(
           ?? (batch.type === "polygon" && batch.otherIdentityIndices ? emphasisFor(identities[batch.otherIdentityIndices[index]]) : undefined)
         : undefined;
       const color = palette[batch.layerIndex % palette.length];
-      const markColor = appearance.markColors.size
+      const datumStyle: PaintMarkStyles | undefined = options?.byId?.size
         ? (index: number) => {
           const id = paintDatumID(projection, batch, index);
-          return id === undefined ? undefined : appearance.markColors.get(id) || undefined;
+          return id === undefined ? undefined : options.byId?.get(id);
         }
         : undefined;
+      const pointDatumStyle = appearance.datumKinds?.has("point") ? datumStyle : undefined;
       const definition = batch.departing ? batch.departing.definition : projection.definition;
       const layer = definition?.layers[batch.layerIndex];
+      const series = paintSeriesID(projection, batch);
       context.fillStyle = color;
       context.save();
       if (plotClip) context.clip(plotClip);
       context.strokeStyle = color;
       context.globalAlpha = batchOpacity;
+      const line = batch.type === "polyline" || layer?.kind === "waterfall" ? chartMarkStyle(options, "line", series) : undefined;
       if (batch.type === "polyline") {
         if (lineReveal) context.clip(lineReveal);
-        context.lineWidth = 2.5;
-        context.lineJoin = "round";
-        context.lineCap = "round";
-        context.setLineDash(batch.draw || batch.layerIndex === 0 ? [] : [5, 4]);
-        let baseline: number | undefined;
-        if (areaFill && (layer === undefined ? batch.hit !== "radial" : layer.kind === "line")) {
+        const lineWidth = chartStyleNumber(line?.width, 2.5);
+        const dash = chartDash(line?.dash, batch.draw || batch.layerIndex === 0 ? [] : [5, 4]);
+        context.lineWidth = lineWidth || 2.5;
+        context.lineJoin = line?.join ?? "round";
+        context.lineCap = line?.cap ?? "round";
+        context.strokeStyle = ink(line?.stroke, color);
+        context.setLineDash(dash);
+        const lineOpacity = chartStyleNumber(line?.opacity, 1, 1);
+        context.globalAlpha = batchOpacity * lineOpacity;
+        let area: LineArea | undefined;
+        const areaStyle = chartMarkStyle(options, "area", series);
+        if (areaStyle && (layer === undefined ? batch.hit !== "radial" : layer.kind === "line")) {
           const axisID = layer?.yAxis ?? getChartDataBatch(projection, batch)?.yAxisID;
           const axis = layout?.axes.find(({ axis }) => axis.id === axisID) ?? verticalAxis;
-          baseline = Math.max(plot?.y ?? 0, Math.min(bottom, axis?.geometryScale.normalize(0) ?? bottom));
+          area = {
+            baseline: Math.max(plot?.y ?? 0, Math.min(bottom, axis?.geometryScale.normalize(0) ?? bottom)),
+            fill: ink(areaStyle.fill, color),
+            opacity: batchOpacity * chartStyleNumber(areaStyle.opacity, 0.23, 1),
+          };
         }
-        const lineColors = customPalette || kind === "radar" || kind === "distribution" || layer?.kind === "line" ? undefined : batch.draw?.colors;
-        paintLine(context, batch, plot, baseline, lineColors);
+        const lineColors = line?.stroke || customPalette || kind === "radar" || kind === "distribution" || layer?.kind === "line" ? undefined : batch.draw?.colors;
+        paintLine(context, batch, plot, area, lineColors, lineWidth > 0 && lineOpacity > 0, dash.length > 0);
       } else if (batch.type === "point") {
-        const pointColors = customPalette ? undefined : batch.colors;
-        const accentedPoints = !pointColors && (markColor || batch.markOpacity)
-          ? new Map<string, { path: Path2D; fill: string; opacity: number }>() : undefined;
-        const opacity = progress * batchOpacity;
-        context.globalAlpha = opacity;
-        if (batch.clip) {
-          context.beginPath();
-          context.rect(batch.clip.x, batch.clip.y, batch.clip.width, batch.clip.height);
-          context.clip();
-        }
-        context.beginPath();
-        for (let index = 0; index < batch.positions.length; index += CHART_POINT_STRIDE) {
-          const mark = index / CHART_POINT_STRIDE;
-          const x = batch.positions[index];
-          const y = batch.positions[index + 1];
-          const radius = batch.radii?.[mark] ?? 3.5;
-          const strength = batch.markOpacity?.[mark] ?? 1;
-          if (strength <= 0) continue;
-          if (!intersectsChartPlot(plot, x - radius, y - radius, radius * 2, radius * 2)) continue;
-          const accent = markColor?.(mark);
-          if (pointColors) {
-            context.beginPath();
-            context.globalAlpha = opacity * strength;
-            context.fillStyle = accent ?? chartMarkColor(pointColors, mark) ?? color;
-          }
-          let path: CanvasRenderingContext2D | Path2D = context;
-          if (accentedPoints && (accent || strength < 1)) {
-            const fill = accent ?? color;
-            const key = `${strength}:${fill}`;
-            let marked = accentedPoints.get(key);
-            if (!marked) accentedPoints.set(key, marked = { path: new Path2D(), fill, opacity: strength });
-            path = marked.path;
-          }
-          path.moveTo(x + radius, y);
-          path.arc(x, y, radius, 0, Math.PI * 2);
-          if (pointColors) context.fill();
-        }
-        if (!pointColors) context.fill();
-        if (accentedPoints) {
-          for (const { fill, path, opacity: strength } of accentedPoints.values()) {
-            context.globalAlpha = opacity * strength;
-            context.fillStyle = fill;
-            context.fill(path);
-          }
-        }
-        if (highlight) {
-          for (let index = 0; index < batch.positions.length; index += CHART_POINT_STRIDE) {
-            const mark = index / CHART_POINT_STRIDE;
-            const emphasis = highlight(mark);
-            if (!emphasis) continue;
-            context.globalAlpha = opacity * (batch.markOpacity?.[mark] ?? 1);
-            const x = batch.positions[index];
-            const y = batch.positions[index + 1];
-            const radius = batch.radii?.[index / CHART_POINT_STRIDE] ?? 3.5;
-            if (!intersectsChartPlot(plot, x - radius, y - radius, radius * 2, radius * 2)) continue;
-            context.beginPath();
-            context.arc(x, y, radius, 0, Math.PI * 2);
-            emphasizeMark(context, emphasis, colors);
-          }
-        }
+        context.globalAlpha = progress * batchOpacity;
+        paintPoints(context, batch, appearance, chartMarkStyle(options, "point", series), color, plot, highlight, pointDatumStyle);
       } else if (batch.type === "rectangle") {
         const { rectangles } = batch;
         const hierarchy = kind === "hierarchy";
-        const interval = kind === "interval";
+        const interval = kind === "interval" || layer?.kind === "interval";
         const waterfall = layer?.kind === "waterfall";
         const markColors = customPalette || hierarchy || interval || kind === "distribution" || layer?.kind === "bar" ? undefined : batch.colors;
         const bar = plot !== undefined && (layer ? layer.kind === "bar" : batch.hit !== "exact");
         const horizontalBars = batch.hit ? batch.hit === "category-y" : verticalAxis?.axis.scale === "categorical";
+        const markKind = hierarchy ? "tile" : interval ? "interval" : bar || waterfall ? "bar" : kind === "sankey" ? "node" : "box";
+        const base = chartMarkStyle(options, markKind, series);
+        const stacked = typeof layer?.barPlacement === "object";
         const opacity = batchOpacity * (bar ? 1 : progress * (layer?.kind === "box" && !batch.colors ? 0.25 : 1));
         context.globalAlpha = opacity;
-        let barZero: number | null | undefined;
-        if (bar && progress < 1) {
-          const data = getChartDataBatch(projection, batch);
-          const axisId = horizontalBars ? data?.xAxisID ?? layer?.xAxis : data?.yAxisID ?? layer?.yAxis;
-          const valueAxis = layout?.axes.find(({ axis }) => axis.id === axisId)
-            ?? (horizontalBars ? layout?.axes.find(({ axis }) => axis.orientation === "x") : verticalAxis);
-          barZero = valueAxis?.geometryScale.normalize(0);
-        }
+        const barZero = bar && progress < 1 ? barValueZero(projection, batch, layer, horizontalBars) : undefined;
+        const joins = stackJoins?.get(batch);
         let previousBalance: { x: number; y: number } | undefined;
         for (let index = 0; index < rectangles.length; index += CHART_RECTANGLE_STRIDE) {
           const width = rectangles[index + 2];
           const height = rectangles[index + 3];
           if (width <= 0 || (height <= 0 && !waterfall)) continue;
           const mark = index / CHART_RECTANGLE_STRIDE;
-          if (batch.markOpacity) context.globalAlpha = opacity * batch.markOpacity[mark];
+          const rectangle = mergeChartMarkStyle(base, datumStyle?.(mark)?.[markKind]);
+          const strength = (batch.markOpacity?.[mark] ?? 1) * chartStyleNumber(rectangle?.opacity, 1, 1);
+          if (strength <= 0) continue;
+          context.globalAlpha = opacity * strength;
           const node = treemap?.get(identities[batch.identityIndices[mark]]);
           const shortSide = horizontalBars ? height : width;
-          const inset = bar ? (histogram ? Math.min(0.75, shortSide / 4) : Math.max(shortSide * 0.17, (shortSide - 48) / 2)) : 0;
-          const insetX = waterfall ? Math.max(width * 0.18, (width - 64) / 2) : horizontalBars ? 0 : inset;
-          const insetY = interval ? Math.max(height * 0.18, (height - 28) / 2) : horizontalBars ? inset : 0;
+          const widthStyle = stacked ? options?.bar : rectangle;
+          const inset = bar ? barInset(shortSide, histogram ? Math.min(0.75, shortSide / 4) : Math.max(shortSide * 0.17, (shortSide - 48) / 2),
+            widthStyle, histogram ? 1 : 0.66) : 0;
+          const insetX = waterfall ? barInset(width, Math.max(width * 0.18, (width - 64) / 2), rectangle, 0.64) : horizontalBars ? 0 : inset;
+          const insetY = interval ? barInset(height, Math.max(height * 0.18, (height - 28) / 2), rectangle, 0.64) : horizontalBars ? inset : 0;
           let x = rectangles[index] + insetX;
           let y = rectangles[index + 1] + insetY;
           let barWidth = width - insetX * 2;
           let barHeight = height - insetY * 2;
           if (bar && progress < 1) {
-            const start = horizontalBars ? x : y;
-            const size = horizontalBars ? barWidth : barHeight;
-            const origin = barBaseline(start, size, barZero, horizontalBars);
-            const offset = (origin - start) * (1 - progress);
             if (horizontalBars) {
-              x += offset;
+              x = revealBarStart(x, barWidth, barZero, true, progress);
               barWidth *= progress;
             } else {
-              y += offset;
+              y = revealBarStart(y, barHeight, barZero, false, progress);
               barHeight *= progress;
             }
           }
@@ -1045,15 +1267,19 @@ export function createUIChartRenderer(
             const endpoint = delta < 0 || (!change && (info?.balance ?? 0) < 0) ? y + barHeight : y;
             const start = change ? (delta < 0 ? y : y + barHeight) : endpoint;
             fill = appearance.waterfall[change ? (delta < 0 ? 1 : 0) : 2];
-            if (previousBalance && Math.abs(previousBalance.y - start) < 1) {
-              context.strokeStyle = appearance.label;
-              context.lineWidth = 1;
-              context.setLineDash([3, 3]);
+            const connectorWidth = chartStyleNumber(line?.width, 1);
+            if (previousBalance && connectorWidth && Math.abs(previousBalance.y - start) < 1) {
+              context.save();
+              context.strokeStyle = ink(line?.stroke, appearance.label);
+              context.lineWidth = connectorWidth;
+              context.globalAlpha *= chartStyleNumber(line?.opacity, 1, 1);
+              context.lineCap = line?.cap ?? "butt";
+              context.setLineDash(chartDash(line?.dash, [3, 3]));
               context.beginPath();
               context.moveTo(previousBalance.x, previousBalance.y);
               context.lineTo(x, previousBalance.y);
               context.stroke();
-              context.setLineDash([]);
+              context.restore();
             }
             previousBalance = { x: x + barWidth, y: endpoint };
             if (barHeight < 2) {
@@ -1061,33 +1287,35 @@ export function createUIChartRenderer(
               barHeight = 2;
             }
           }
-          if (!intersectsChartPlot(plot, x, y, barWidth, barHeight)) continue;
+          if (!barWidth || !barHeight || !intersectsChartPlot(plot, x, y, barWidth, barHeight)) continue;
           context.beginPath();
-          const radius = hierarchy ? 8 : interval ? 6 : bar && histogram ? 2 : 4;
-          context.roundRect(x, y, barWidth, barHeight, hierarchy || interval || bar || waterfall ? radius : 0);
-          if (hierarchy) fill = (node && appearance.markColors.get(node.branch)) ?? palette[(node?.colorIndex ?? batch.identityIndices[mark]) % palette.length];
-          fill = markColor?.(mark) ?? fill;
+          const radius = chartStyleNumber(rectangle?.cornerRadius, hierarchy ? 8 : interval ? 6 : bar ? (histogram ? 2 : 4) : waterfall ? 4 : 0);
+          const joined = joins?.[mark];
+          context.roundRect(x, y, barWidth, barHeight, joined ? joinedBarRadii(radius, joined, horizontalBars) : radius);
+          if (hierarchy) fill = ink(node && options?.byId?.get(node.branch)?.tile?.fill, palette[(node?.colorIndex ?? batch.identityIndices[mark]) % palette.length]);
+          fill = ink(rectangle?.fill, fill);
           if (hierarchy || interval) {
-            context.fillStyle = `color-mix(in oklab, ${fill} ${node?.group ? 11 : hierarchy ? 24 : 29}%, ${colors.surface})`;
+            context.fillStyle = rectangle?.fill ? fill : `color-mix(in oklab, ${fill} ${node?.group ? 11 : hierarchy ? 24 : 29}%, ${colors.surface})`;
             context.fill();
             const borderTone = node?.group ? 58 : hierarchy ? 42 : 48;
-            context.strokeStyle = `color-mix(in oklab, ${fill} ${borderTone}%, ${colors.surface})`;
-            context.lineWidth = 1;
-            context.stroke();
+            outlineMark(context, appearance, rectangle?.stroke, rectangle?.strokeWidth, 1,
+              `color-mix(in oklab, ${fill} ${borderTone}%, ${colors.surface})`);
           } else {
             context.fillStyle = fill;
             context.fill();
+            outlineMark(context, appearance, rectangle?.stroke, rectangle?.strokeWidth, rectangle?.stroke ? 1 : 0);
           }
           emphasizeMark(context, highlight?.(mark), colors);
         }
       } else if (batch.type === "cell") {
         context.globalAlpha = progress * batchOpacity;
-        paintCells(context, batch, ramp, colors, plot, highlight);
+        paintCells(context, batch, appearance, chartMarkStyle(options, "cell", series), plot, highlight, datumStyle);
       } else if (batch.type === "polygon") {
-        paintPolygon(context, batch, color, colors.focus, progress * batchOpacity, kind, palette, customPalette, markColor, highlight);
+        paintPolygon(context, batch, color, appearance, progress * batchOpacity,
+          chartMarkStyle(options, kind === "sankey" ? "link" : "area", series), datumStyle, highlight);
       } else {
         const arcColors = customPalette || kind === "hierarchy" || layer?.kind === "pie" || layer?.kind === "donut" ? undefined : batch.colors;
-        paintArcs(context, batch, palette, colors, arcColors, markColor, highlight, progress);
+        paintArcs(context, batch, appearance, arcColors, chartMarkStyle(options, "slice", series), datumStyle, highlight, progress);
       }
       context.restore();
       if (batch.type === "polyline" && batch.offsets.length > 1) {
@@ -1096,7 +1324,8 @@ export function createUIChartRenderer(
         if (lineReveal) {
           context.clip(lineReveal);
         }
-        paintLineMarkers(context, batch.positions, colors, highlight, layout?.plot, markColor);
+        paintLineMarkers(context, batch.positions, appearance, chartMarkStyle(options, "point", series),
+          ink(line?.stroke, color), highlight, layout?.plot, pointDatumStyle);
         context.restore();
       }
     }
@@ -1138,7 +1367,8 @@ export function createUIChartRenderer(
 
   function alignFrame(projection: ChartProjection, definition = targetDefinition): ChartPaintFrame {
     const frame = shouldAnimate() ? alignChartTimeTicks(projection) : projection;
-    return definition ? { ...frame, definition } : frame;
+    const seriesIDs = getSeriesIDs?.();
+    return definition || seriesIDs ? { ...frame, definition, seriesIDs } : frame;
   }
 
   function hideMarks() {
@@ -1192,7 +1422,7 @@ export function createUIChartRenderer(
     }
     const from = previous ? progressAt(previous, now) : markProgress;
     const durationToken = to === 1 ? "--ui-motion-standard" : "--ui-motion-fast";
-    const duration = (style ??= readChartPaintStyle(canvas, projection, getColors?.())).duration[durationToken] * Math.abs(to - from);
+    const duration = (style ??= readChartPaintStyle(canvas, projection, getStyles?.())).duration[durationToken] * Math.abs(to - from);
     const current = animation?.kind === "update" ? animation.at(now) : previous;
     stopAnimation();
     if (!Number.isFinite(duration) || duration <= 0) {
@@ -1292,7 +1522,7 @@ export function createUIChartRenderer(
       const previousScroll = running?.scrollingAxis;
       const continuesScroll = !newScroll && !settledViewChange && previousScroll
         && next.layout?.axes.some(({ axis }) => sameChartAxis(previousScroll, axis));
-      const appearance = style = readChartPaintStyle(canvas, next, getColors?.());
+      const appearance = style = readChartPaintStyle(canvas, next, getStyles?.());
       const baseDuration = appearance.duration[chartTransitionDurationToken(previousTarget, projection)];
       // A value update in a rolling window keeps the axis on its original easing curve.
       const end = baseDuration > 0 && running && continuesScroll ? running.end : start + baseDuration;

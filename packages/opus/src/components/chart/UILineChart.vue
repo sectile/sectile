@@ -6,20 +6,19 @@ import { useCartesianSeries, type CartesianSeriesChartProps, type ChartAxisOptio
 import UIChartLegend from "./UIChartLegend.vue";
 import UIChartPlot from "./UIChartPlot.vue";
 
-const props = withDefaults(defineProps<CartesianSeriesChartProps<Datum> & {
+const props = withDefaults(defineProps<CartesianSeriesChartProps<Datum, "line" | "point" | "area"> & {
   x: ChartAxisOptions & { field: ChartField<NoInfer<Datum>>; scale?: ChartAxisProps["scale"] };
   y?: ChartAxisOptions & { scale?: "linear" | "logarithmic" };
-  fill?: "area";
   interpolation?: "linear" | "step-after";
 }>(), { legend: true, tooltip: undefined });
 defineSlots<{ tooltip?(datum: ChartTooltipDatum): unknown }>();
 
-const { layers, dom, legend: legendItems, colors: plotColors } = useCartesianSeries(props, () => props.x.field);
+const { layers, dom, legend: legendItems, styles: plotStyles } = useCartesianSeries(props, () => props.x.field, () => "line");
 </script>
 
 <template>
-  <UIChart :dom :colors="plotColors" :animate :grid :format-tick="formatTick" :tooltip="tooltip ?? (series.length > 1 ? 'shared' : true)"
-    :tooltip-group="tooltipGroup" :fill>
+  <UIChart :dom :styles="plotStyles" :animate :grid :format-tick="formatTick" :tooltip="tooltip ?? (series.length > 1 ? 'shared' : true)"
+    :tooltip-group="tooltipGroup">
     <UIChartLegend v-if="legend" :items="legendItems" />
     <ChartCartesian>
       <ChartXAxis scale="linear" v-bind="x" id="x" />

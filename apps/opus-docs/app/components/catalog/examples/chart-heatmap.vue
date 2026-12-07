@@ -9,7 +9,7 @@ const chart = createChartData("heatmap", {
     { label: "15시", counts: [35, 40, 31, 38, 27, 17, 11] },
     { label: "18시", counts: [19, 21, 27, 24, 22, 13, 7] },
   ].flatMap(({ label, counts }) => counts.map((value, index) => ({ id: `${days[index]}-${label}`, x: days[index]!, y: label, value }))),
-  colors: { scale: { low: "#ebe9f7", mid: "#9d8ac8", high: "#4a3983" } },
+  styles: { scale: { low: "#ebe9f7", mid: "#9d8ac8", high: "#4a3983" } },
 });
 </script>
 

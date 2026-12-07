@@ -7,7 +7,7 @@ import { chartCategory, chartFieldValue, chartRowLabel, chartTime, useChartRows,
 import type { ChartGrid } from "./chart-renderer";
 import UIDataChartFrame from "./UIDataChartFrame.vue";
 
-const props = withDefaults(defineProps<ChartRowsProps<Datum> & {
+const props = withDefaults(defineProps<ChartRowsProps<Datum, "interval"> & {
   lane?: ChartCategoryField<NoInfer<Datum>>;
   start?: FieldOf<NoInfer<Datum>, ChartTemporalValue>;
   end?: FieldOf<NoInfer<Datum>, ChartTemporalValue>;
@@ -32,7 +32,7 @@ const laneTicks = computed(() => {
 </script>
 
 <template>
-  <UIDataChartFrame :label :datum-label="datumLabel" :colors :animate :tooltip :grid kind="interval">
+  <UIDataChartFrame :label :datum-label="datumLabel" :styles :animate :tooltip :grid kind="interval">
     <ChartCartesian>
       <ChartXAxis v-bind="timeAxis" id="time" scale="temporal" />
       <ChartYAxis :domain :ticks="laneTicks" v-bind="laneAxis" id="lane" scale="categorical" />

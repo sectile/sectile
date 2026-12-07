@@ -26,7 +26,7 @@ export {
 } from "@sectile/vue/chart";
 export { UIChart, UIChartNavigation, createUIChartComponents } from "./chart";
 export { createChartData, type ChartData, type ChartDataKind } from "./chart-data-builder";
-export type { ChartColors } from "./chart-colors";
+export type { ChartStyles } from "./chart-styles";
 export { UIChartPie } from "./chart-pie";
 export type { ChartTooltipDatum, ChartTooltipGroup } from "./chart-tooltip";
 export { default as UIChartPlot } from "./UIChartPlot.vue";

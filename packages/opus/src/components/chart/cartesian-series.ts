@@ -4,6 +4,7 @@ import { computed } from "vue";
 import type { ChartGrid, ChartTickFormatter } from "./chart-renderer";
 import type { ChartTooltipGroup } from "./chart-tooltip";
 import type { ChartAppearanceProps } from "./chart";
+import type { ChartMarkStyles, ChartStyles } from "./chart-styles";
 
 export type FieldOf<Datum, Value> = {
   [Key in keyof Datum]-?: Datum[Key] extends Value ? Key : never;
@@ -19,12 +20,12 @@ export interface ChartFieldSeries<Datum> {
   readonly label?: string;
 }
 
-export interface CartesianSeriesChartProps<Datum extends object> {
+export interface CartesianSeriesChartProps<Datum extends object, Kind extends keyof ChartMarkStyles = keyof ChartMarkStyles> {
   readonly data: readonly Datum[];
   readonly series: readonly ChartFieldSeries<NoInfer<Datum>>[];
   readonly getId?: (row: NoInfer<Datum>) => string | number;
   readonly label: string;
-  readonly colors?: ChartAppearanceProps["colors"];
+  readonly styles?: ChartStyles<Kind, ChartValueField<NoInfer<Datum>>>;
   readonly legend?: boolean;
   readonly animate?: ChartAppearanceProps["animate"];
   readonly grid?: ChartGrid;
@@ -56,6 +57,7 @@ function seriesDatumId(field: string, rowId: string | number) {
 export function useCartesianSeries<Datum extends object>(
   props: CartesianSeriesChartProps<Datum>,
   getAxisField: () => ChartField<Datum> | ChartCategoryField<Datum> | undefined,
+  getMark: (index: number) => "bar" | "line" | "point",
 ) {
   const rows = computed(() => {
     const field = getAxisField();
@@ -86,16 +88,16 @@ export function useCartesianSeries<Datum extends object>(
     accessibilityLabel: props.label,
     getAccessibleDatumLabel: (id: string | number) => labels.value.get(String(id)) ?? String(id),
   } satisfies NonNullable<ChartRootProps["dom"]>));
-  const legend = computed(() => props.series.map(({ field, label }) => ({ label: label ?? field })));
-  const colors = computed(() => {
-    const options = props.colors;
+  const legend = computed(() => props.series.map(({ field, label }, index) => ({ series: field, label: label ?? field, mark: getMark(index) })));
+  const styles = computed(() => {
+    const options = props.styles;
     if (!options?.byId?.size) return options;
-    const byId = new Map<string, string>();
+    const byId = new Map<string, ChartMarkStyles>();
     for (const { field } of props.series) {
-      for (const [id, color] of options.byId) byId.set(seriesDatumId(field, id), color);
+      for (const [id, mark] of options.byId) byId.set(seriesDatumId(field, id), mark);
     }
     return { ...options, byId };
   });
 
-  return { rows, layers, dom, legend, colors };
+  return { rows, layers, dom, legend, styles };
 }

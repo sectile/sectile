@@ -6,7 +6,7 @@ import { chartAxisValue, type ChartValueField } from "./cartesian-series";
 import { chartFieldValue, chartNumber, chartRowLabel, useChartRows, type ChartFieldAxis, type ChartRowsProps, type ChartTooltipSlots } from "./chart-data";
 import UIDataChartFrame from "./UIDataChartFrame.vue";
 
-const props = withDefaults(defineProps<ChartRowsProps<Datum> & {
+const props = withDefaults(defineProps<ChartRowsProps<Datum, "point" | "cell"> & {
   x?: ChartFieldAxis<NoInfer<Datum>, ChartAxisInputValue | null | undefined>;
   y?: ChartFieldAxis<NoInfer<Datum>, ChartAxisInputValue | null | undefined>;
   size?: { field: ChartValueField<NoInfer<Datum>>; maximumRadius: number; domainMaximum?: number };
@@ -30,7 +30,7 @@ const sizeOptions = computed(() => props.size && {
 </script>
 
 <template>
-  <UIDataChartFrame :label :datum-label="datumLabel" :colors :animate :tooltip>
+  <UIDataChartFrame :label :datum-label="datumLabel" :styles :animate :tooltip>
     <ChartCartesian>
       <ChartXAxis scale="linear" v-bind="x" field="x" id="x" />
       <ChartYAxis scale="linear" v-bind="y" field="y" id="y" />

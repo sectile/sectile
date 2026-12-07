@@ -25,12 +25,13 @@ export type ChartPaintBatch = ChartProjectionBatch & {
   readonly lineData?: Float64Array;
   readonly markOpacity?: Float32Array;
   readonly transitionOpacity?: number;
-  readonly departing?: { readonly key: string; readonly identities: ChartProjection["identities"]; readonly definition?: PaintDefinition };
+  readonly departing?: { readonly key: string; readonly identities: ChartProjection["identities"]; readonly definition?: PaintDefinition; readonly seriesID?: DatumID };
 };
 export type ChartPaintFrame = Omit<ChartProjection, "layout" | "batches"> & {
   readonly layout?: ChartPaintLayout;
   readonly batches: readonly ChartPaintBatch[];
   readonly definition?: PaintDefinition;
+  readonly seriesIDs?: readonly DatumID[];
 };
 const paintOnlyIndex = 0xffffffff;
 const second = 1_000;
@@ -59,6 +60,11 @@ function mix(from: number, to: number, progress: number) {
 
 export function paintDatumID(frame: ChartPaintFrame, batch: ChartPaintBatch, index: number) {
   return (batch.departing?.identities ?? frame.identities)[batch.identityIndices[index]] ?? batch.retainedIDs?.get(index);
+}
+
+export function paintSeriesID(frame: ChartPaintFrame, batch: ChartPaintBatch) {
+  if (batch.departing) return batch.departing.seriesID;
+  return frame.definition?.layers[batch.layerIndex]?.id ?? frame.layerRevisions?.[batch.layerIndex]?.layerID ?? frame.seriesIDs?.[batch.layerIndex];
 }
 
 export function barBaseline(start: number, size: number, zero: number | null | undefined, horizontal: boolean) {
@@ -228,7 +234,7 @@ function compoundMarkTween(previous: ChartPaintFrame, before: ChartPaintBatch | 
 
 function batchKey(frame: ChartPaintFrame, batch: ChartPaintBatch) {
   if (batch.departing) return batch.departing.key;
-  const layer = frame.layerRevisions?.[batch.layerIndex]?.layerID;
+  const layer = paintSeriesID(frame, batch);
   return JSON.stringify([layer ?? null, layer === undefined ? batch.layerIndex : null, batch.part ?? 0, batch.type]);
 }
 
@@ -460,7 +466,9 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
   const previousBatchCount = previousBatches.size;
   function retire(key: string, batch: ChartPaintBatch) {
     if ((batch.transitionOpacity ?? 1) > 0) {
-      keepExit(key, fadeBatch(batch, 0, { key, identities: previous.identities, definition: previous.definition }));
+      keepExit(key, fadeBatch(batch, 0, {
+        key, identities: previous.identities, definition: previous.definition, seriesID: paintSeriesID(previous, batch),
+      }));
     }
   }
   let hasAnimatedMarks = false;

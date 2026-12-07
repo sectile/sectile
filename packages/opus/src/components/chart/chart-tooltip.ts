@@ -14,18 +14,21 @@ import type { ChartHit } from "@sectile/chart/query";
 import type { ChartRootProps, ChartRootSlotProps } from "@sectile/vue/chart";
 import { onScopeDispose, shallowRef, watch, type InjectionKey, type Ref } from "vue";
 import type { ChartTickFormatter } from "./chart-renderer";
+import type { ChartMarkStyles } from "./chart-styles";
 
 export type ChartTooltipID = ChartProjection["identities"][number];
 type AxisValue = string | number | null;
 export type ChartTooltipGroup = (value: NonNullable<AxisValue>) => NonNullable<AxisValue>;
 export type ChartTooltipSide = "left" | "right";
-type ChartTooltipDetails = Pick<ChartTooltipDatum, "title" | "value"> & { series?: string };
+type ChartTooltipDetails = Pick<ChartTooltipDatum, "title" | "value"> & { series?: string; seriesID?: ChartTooltipID };
 export type ChartTooltipDetailsGetter = (id: ChartTooltipID) => ChartTooltipDetails | undefined;
 export const chartTooltipDetailsKey: InjectionKey<ChartTooltipDetailsGetter> = Symbol("chartTooltipDetails");
 
 interface ChartTooltipItem {
   readonly colorIndex: number;
   readonly colorMark?: ChartTooltipID;
+  readonly colorSeries?: ChartTooltipID;
+  readonly markKind?: keyof ChartMarkStyles;
   readonly series: string;
   readonly description: string;
   readonly value: AxisValue;
@@ -39,6 +42,8 @@ export interface ChartTooltipDatum<ID extends ChartTooltipID = ChartTooltipID> {
   readonly series: string;
   readonly colorIndex?: number;
   readonly colorMark?: ID;
+  readonly colorSeries?: ID;
+  readonly markKind?: keyof ChartMarkStyles;
   readonly x: AxisValue;
   readonly y: AxisValue;
   readonly value: AxisValue;
@@ -161,13 +166,22 @@ function tooltipLayer(
   const horizontalBar = batch.type === "rectangle" && (batch.hit ? batch.hit === "category-y" : yAxis?.axis.scale === "categorical");
   const valueAxis = horizontalBar ? xAxis : yAxis;
   const series = layer?.label || (valueAxis?.axis.scale !== "categorical" ? valueAxis?.axis.label : undefined) || "";
-  return { geometry, xAxis, yAxis, horizontalBar, series, model: definition?.model };
+  const seriesID = layer?.id ?? projection?.layerRevisions?.[batch.layerIndex]?.layerID;
+  const markKind: keyof ChartMarkStyles = batch.type === "point" ? "point"
+    : batch.type === "polyline" ? "line"
+    : batch.type === "arc" ? "slice"
+    : batch.type === "cell" ? "cell"
+    : batch.type === "polygon" ? "link"
+    : layer?.kind === "interval" ? "interval"
+    : layer?.kind === "box" ? "box"
+    : layer?.kind === "bar" || layer?.kind === "waterfall" || batch.hit !== "exact" ? "bar" : "node";
+  return { geometry, xAxis, yAxis, horizontalBar, series, seriesID, markKind, model: definition?.model };
 }
 
 function tooltipMark(
   projection: ChartProjection,
   batch: ChartProjectionBatch,
-  { geometry, xAxis, yAxis, horizontalBar, series, model }: ReturnType<typeof tooltipLayer>,
+  { geometry, xAxis, yAxis, horizontalBar, series, seriesID, markKind, model }: ReturnType<typeof tooltipLayer>,
   index: number,
   id: ChartTooltipID | null,
   label: string,
@@ -236,6 +250,7 @@ function tooltipMark(
     id, label, series: details?.series ?? series, x, y, title, description,
     colorIndex: (details?.series || series) && info?.kind !== "waterfall" && batch.type !== "cell" ? batch.layerIndex : undefined,
     colorMark: batch.type === "point" || batch.type === "rectangle" || batch.type === "polyline" ? id ?? undefined : undefined,
+    colorSeries: details?.seriesID ?? seriesID, markKind,
     value: value ?? (horizontalBar ? x : y),
     aggregate, ...(info && { info }),
   };
@@ -316,6 +331,8 @@ export function createSharedChartTooltip(
         group.items.set(batch.layerIndex, {
           colorIndex: batch.layerIndex,
           colorMark: mark.datum.colorMark,
+          colorSeries: mark.datum.colorSeries,
+          markKind: mark.datum.markKind,
           series: mark.datum.series,
           value: mark.datum.value,
           description: mark.datum.description,

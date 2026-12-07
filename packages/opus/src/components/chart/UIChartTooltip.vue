@@ -4,7 +4,7 @@ import type { ChartRootProps, ChartRootSlotProps } from "@sectile/vue/chart";
 import { computed, inject, onMounted, onUnmounted, ref, shallowRef, useId, useTemplateRef, watch } from "vue";
 import { clientPointToLocal, clientRectToLocal, elementPositioningFrame, viewportClientFrame } from "../../utils/element-geometry";
 import { createResizeTargets } from "../../utils/element-resize";
-import { chartColorsKey, chartSwatch } from "./chart-colors";
+import { chartStylesKey, chartSwatch } from "./chart-styles";
 import { useSharedOverlay } from "../catalog/anchored-overlay";
 import UIOverlayMotionSurface from "../catalog/UIOverlayMotionSurface.vue";
 import { chartTooltipDetailsKey, createSharedChartTooltip, placeChartTooltipHorizontally, resolveChartTooltip, useChartTooltipHoverKey,
@@ -20,7 +20,7 @@ const props = defineProps<{
 }>();
 defineSlots<{ default?(datum: ChartTooltipDatum): unknown }>();
 const getDetails = inject(chartTooltipDetailsKey, undefined);
-const colors = inject(chartColorsKey, undefined);
+const styles = inject(chartStylesKey, undefined);
 
 type TooltipMode = "pointer" | "focus" | "touch";
 const id = useId();
@@ -311,14 +311,15 @@ onUnmounted(() => {
     :open="open"
     :aria-hidden="!open"
     :data-open="open"
-    :style="geometry"
+    :style="[geometry, styles?.tooltip]"
   >
     <div ref="content" class="ui-chart-tooltip__content">
       <slot v-if="shown" v-bind="shown.datum">
         <strong class="ui-chart-tooltip__title">{{ shown.datum.title }}</strong>
         <div v-for="item in shown.datum.items" :key="item.colorIndex" class="ui-chart-tooltip__value">
           <span class="ui-chart-tooltip__series">
-            <span class="ui-chart-legend__swatch" :style="{ backgroundColor: chartSwatch(item.colorIndex, colors, item.colorMark) }" aria-hidden="true" />
+            <span class="ui-chart-legend__swatch"
+              :style="{ backgroundColor: chartSwatch(item.colorIndex, styles, item.colorMark, item.colorSeries, item.markKind) }" aria-hidden="true" />
             {{ item.series }}
           </span>
           <strong>{{ item.description }}</strong>
@@ -326,7 +327,7 @@ onUnmounted(() => {
         <div v-if="!shown.datum.items && shown.datum.description !== null" class="ui-chart-tooltip__value">
           <span v-if="shown.datum.series" class="ui-chart-tooltip__series">
             <span v-if="shown.datum.colorIndex !== undefined" class="ui-chart-legend__swatch"
-              :style="{ backgroundColor: chartSwatch(shown.datum.colorIndex, colors, shown.datum.colorMark) }" aria-hidden="true" />
+              :style="{ backgroundColor: chartSwatch(shown.datum.colorIndex, styles, shown.datum.colorMark, shown.datum.colorSeries, shown.datum.markKind) }" aria-hidden="true" />
             {{ shown.datum.series }}
           </span>
           <strong>{{ shown.datum.description }}</strong>

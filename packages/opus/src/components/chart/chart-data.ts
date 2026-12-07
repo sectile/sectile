@@ -1,6 +1,7 @@
 import type { ChartAxisProps } from "@sectile/vue/chart";
 import { computed } from "vue";
 import type { ChartAppearanceProps } from "./chart";
+import type { ChartMarkStyles, ChartStyles } from "./chart-styles";
 import { chartRowId, type ChartAxisOptions, type FieldOf } from "./cartesian-series";
 import type { ChartTooltipDatum } from "./chart-tooltip";
 
@@ -9,14 +10,14 @@ export type ChartTooltipSlots = { tooltip?(datum: ChartTooltipDatum): unknown };
 export type ChartAxisSettings = ChartAxisOptions & { readonly scale?: ChartAxisProps["scale"] };
 export type ChartFieldAxis<Datum, Value> = ChartAxisSettings & { readonly field?: FieldOf<Datum, Value> };
 
-export interface DataChartProps {
+export interface DataChartProps<Kind extends keyof ChartMarkStyles = keyof ChartMarkStyles> {
   readonly label: string;
-  readonly colors?: ChartAppearanceProps["colors"];
+  readonly styles?: ChartStyles<Kind>;
   readonly animate?: ChartAppearanceProps["animate"];
   readonly tooltip?: boolean;
 }
 
-export interface ChartRowsProps<Datum extends object> extends DataChartProps {
+export interface ChartRowsProps<Datum extends object, Kind extends keyof ChartMarkStyles = keyof ChartMarkStyles> extends DataChartProps<Kind> {
   readonly data: readonly Datum[];
   readonly getId?: (row: NoInfer<Datum>) => ChartID;
 }

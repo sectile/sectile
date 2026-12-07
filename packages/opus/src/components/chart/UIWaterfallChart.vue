@@ -11,7 +11,7 @@ import UIDataChartFrame from "./UIDataChartFrame.vue";
 
 type WaterfallDeltaField<Row> = Row extends unknown ? ChartValueField<Row> : never;
 
-const props = withDefaults(defineProps<ChartRowsProps<Datum> & {
+const props = withDefaults(defineProps<ChartRowsProps<Datum, "bar" | "line"> & {
   category?: ChartCategoryField<NoInfer<Datum>>;
   delta?: WaterfallDeltaField<NoInfer<Datum>>;
   role?: FieldOf<NoInfer<Datum>, ChartWaterfallRole | undefined>;
@@ -40,7 +40,7 @@ const { rows, datumLabel } = useChartRows(props, (row): { category: ChartID; rol
 </script>
 
 <template>
-  <UIDataChartFrame :label :datum-label="datumLabel" :colors :animate :tooltip :grid kind="waterfall">
+  <UIDataChartFrame :label :datum-label="datumLabel" :styles :animate :tooltip :grid kind="waterfall">
     <UIChartLegend v-if="legend && rows.length" :items="legendItems" />
     <ChartCartesian>
       <ChartXAxis v-bind="categoryAxis" id="category" scale="categorical" />

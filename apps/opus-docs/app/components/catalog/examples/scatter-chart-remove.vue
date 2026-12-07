@@ -15,7 +15,10 @@ const chart = computed(() => createChartData("scatter", {
   ].slice(0, 7 - step),
   x: { label: "시작 온도", unit: "°C", domain: { kind: "numeric", minimum: 15, maximum: 60 } },
   y: { label: "처리 성공률", unit: "%", domain: { kind: "numeric", minimum: 50, maximum: 100 } },
-  colors: { byId: new Map([["high-heat", "#ad4c42"], ["low-voltage", "#ad4c42"]]) },
+  styles: { byId: new Map([
+    ["high-heat", { point: { fill: "#ad4c42" } }],
+    ["low-voltage", { point: { fill: "#ad4c42" } }],
+  ]) },
 }));
 </script>
 
