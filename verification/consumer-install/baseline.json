@@ -117,25 +117,25 @@
       }
     },
     "virtual": {
-      "tarballBytes": 69308,
-      "unpackedBytes": 331801,
-      "unpackedFiles": 63,
+      "tarballBytes": 76273,
+      "unpackedBytes": 361810,
+      "unpackedFiles": 66,
       "categories": {
         "runtimeJS": {
-          "files": 20,
-          "bytes": 157981
+          "files": 21,
+          "bytes": 172139
         },
         "declarations": {
-          "files": 20,
-          "bytes": 49456
+          "files": 21,
+          "bytes": 54275
         },
         "sourceMaps": {
-          "files": 20,
-          "bytes": 119867
+          "files": 21,
+          "bytes": 130843
         },
         "other": {
           "files": 3,
-          "bytes": 4497
+          "bytes": 4553
         }
       }
     },
@@ -186,25 +186,25 @@
       }
     },
     "vue": {
-      "tarballBytes": 456171,
-      "unpackedBytes": 2413789,
-      "unpackedFiles": 441,
+      "tarballBytes": 479980,
+      "unpackedBytes": 2521338,
+      "unpackedFiles": 450,
       "categories": {
         "runtimeJS": {
-          "files": 146,
-          "bytes": 860525
+          "files": 149,
+          "bytes": 894421
         },
         "declarations": {
-          "files": 146,
-          "bytes": 811615
+          "files": 149,
+          "bytes": 854030
         },
         "sourceMaps": {
-          "files": 146,
-          "bytes": 714456
+          "files": 149,
+          "bytes": 744821
         },
         "other": {
           "files": 3,
-          "bytes": 27193
+          "bytes": 28066
         }
       }
     }

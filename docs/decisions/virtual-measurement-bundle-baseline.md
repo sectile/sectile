@@ -31,3 +31,11 @@ Live sizing policy changes add candidate validation, an observer mode transition
 | Grid | vite | 78666 / 23420 / 21030 | 84880 / 25449 / 22826 |
 | Masonry | esbuild | 78865 / 23810 / 21382 | 84469 / 25580 / 22968 |
 | Masonry | vite | 79173 / 23579 / 21227 | 84869 / 25416 / 22831 |
+
+## Packed package and installed payload
+
+The full workflow reported that Virtual exceeded its prior packed payload budget. A local consumer check using those exact workflow tarballs also found the absolute Virtual declaration limit and the relative Vue declaration limit. Both npm and pnpm resolved the existing dependency names and excluded optional peers.
+
+Virtual declarations grew from 49,456 to 54,275 bytes. The new private Masonry lane module accounts for 1,789 declaration bytes. The snapshot versions and sizing mutations add public types. The absolute declaration ceiling moves from 50,000 to 55,000 bytes. The 175,000-byte source-map ceiling admits the measured 130,843 bytes. Virtual's combined JS, declaration and map payload grew from 327,304 to 357,257 bytes.
+
+Vue 0.29.0 already shipped 850,005 declaration bytes against the historical 811,615-byte reference. The virtualizer options and declarations bring the measured result to 854,030 bytes. Keeping the lane index separate preserves its ownership. The two snapshot versions and sizing mutations require declarations whichever module owns the lane index. The packed references advance for Virtual and Vue. The existing installed-payload allowance admits both package-manager measurements.

@@ -8,7 +8,7 @@ const absoluteCategoryCeilings = Object.freeze({
   form: { declarations: 35_000, sourceMaps: 80_000 },
   tabular: { declarations: 100_000, sourceMaps: 260_000 },
   temporal: { declarations: 65_000, sourceMaps: 220_000 },
-  virtual: { declarations: 50_000, sourceMaps: 175_000 },
+  virtual: { declarations: 55_000, sourceMaps: 175_000 },
 });
 
 const payloadCategories = Object.freeze(['runtimeJS', 'declarations', 'sourceMaps']);
