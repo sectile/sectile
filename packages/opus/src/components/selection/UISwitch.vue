@@ -89,7 +89,6 @@ const state = useInputState({ get disabled() { return disabled; }, get readonly(
   --ui-switch-track-padding: 0.1875rem;
   --ui-switch-track-radius: var(--ui-radius-sm);
   --ui-switch-travel: var(--ui-control-size-icon);
-  --ui-switch-direction: 1;
   --ui-switch-checked-fill: var(--ui-color-accent);
   --ui-switch-thumb-fill: var(--ui-color-surface);
   --ui-switch-checked-thumb-fill: var(--ui-color-on-accent);
@@ -98,13 +97,11 @@ const state = useInputState({ get disabled() { return disabled; }, get readonly(
   display: flex;
   flex: none;
   align-items: center;
-  box-sizing: border-box;
-  inline-size: calc(
-    var(--ui-switch-thumb-size) + var(--ui-switch-travel) + 2 * var(--ui-switch-track-padding) + 2px
-  );
-  block-size: calc(var(--ui-switch-thumb-size) + 2 * var(--ui-switch-track-padding) + 2px);
+  box-sizing: content-box;
+  inline-size: calc(var(--ui-switch-thumb-size) + var(--ui-switch-travel));
+  block-size: var(--ui-switch-thumb-size);
   margin-inline-start: auto;
-  padding-inline: var(--ui-switch-track-padding);
+  padding: var(--ui-switch-track-padding);
   border: 1px solid var(--ui-color-border-strong);
   border-radius: var(--ui-switch-track-radius);
   background: var(--ui-color-surface-muted);
@@ -126,10 +123,6 @@ const state = useInputState({ get disabled() { return disabled; }, get readonly(
   box-shadow: none;
 }
 
-.ui-switch__track:dir(rtl) {
-  --ui-switch-direction: -1;
-}
-
 .ui-switch[aria-checked="true"] .ui-switch__track {
   border-color: var(--ui-color-accent);
   background: var(--ui-switch-checked-fill);
@@ -146,6 +139,8 @@ const state = useInputState({ get disabled() { return disabled; }, get readonly(
 }
 
 .ui-switch__thumb {
+  position: relative;
+  inset-inline-start: 0;
   display: grid;
   flex: none;
   place-items: center;
@@ -154,16 +149,15 @@ const state = useInputState({ get disabled() { return disabled; }, get readonly(
   border-radius: max(0px, calc(var(--ui-switch-track-radius) - var(--ui-switch-track-padding) - 1px));
   background: var(--ui-switch-thumb-fill);
   box-shadow: 0 1px 2px color-mix(in srgb, var(--ui-color-text) 24%, transparent);
-  transform: translateX(0);
   transition:
-    transform var(--ui-motion-standard) var(--ui-ease-out),
+    inset-inline-start var(--ui-motion-standard) var(--ui-ease-out),
     background-color var(--ui-motion-fast) var(--ui-ease-out);
 }
 
 .ui-switch[aria-checked="true"] .ui-switch__thumb {
   background: var(--ui-switch-checked-thumb-fill);
   color: var(--ui-switch-checked-thumb-ink);
-  transform: translateX(calc(var(--ui-switch-direction) * var(--ui-switch-travel)));
+  inset-inline-start: var(--ui-switch-travel);
 }
 
 .ui-switch__thumb :deep(svg) {
