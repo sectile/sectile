@@ -663,6 +663,8 @@ async function runPlaywright(url) {
     assert.deepEqual(reorder.items, ['b','c','a']); assert.equal(reorder.changes.length, 1);
     assert.equal(reorder.interaction.sourceID, null); assert.equal(await page.evaluate(() => document.activeElement.id), 'reorder-a');
     report.results.push({ reorderPreview: 'passed' });
+  }
+  if (!nativeIME) {
     await page.evaluate(() => window.sectileProbe.reorderColumns());
     const todoCard = page.locator('#lane-todo [data-part="handle"]');
     const doneCard = page.locator('#lane-done [data-part="handle"]');
@@ -689,9 +691,11 @@ async function runPlaywright(url) {
     await doneCard.waitFor();
     await todoCard.waitFor({ state: 'detached' });
     assert.equal(await page.evaluate(() => document.activeElement.id), 'outside-board');
+    await page.evaluate(() => window.sectileProbe.setReorderColumnBehavior('accept'));
+    await doneCard.dragTo(page.locator('#lane-todo'));
+    await todoCard.waitFor();
+    await doneCard.waitFor({ state: 'detached' });
     report.results.push({ id: 'reorder-column-focus-handoff', result: 'passed' });
-  }
-  if (!nativeIME) {
     await page.evaluate(async () => {
       const { mountChartNavigationFixture } = await import('/chart-navigation-fixture.mjs');
       window.chartNavigationFixture = await mountChartNavigationFixture();

@@ -529,7 +529,12 @@ export const TreeReorderItem = /* @__PURE__ */ defineComponent({
   slots: Object as SlotsType<{ default: (props: ReorderItemSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) {
     const root = useTreeContext('TreeReorderItem');
-    const elementRef = useReorderItemRef(root, () => props.value);
+    const elementRef = useReorderItemRef(root, () => props.value, element => {
+      if (!root.columns()) return;
+      // A transition can retain the old card after its registration moves to another lane.
+      element.inert = true;
+      element.setAttribute('aria-hidden', 'true');
+    });
     const position = computed(() => root.position(props.value));
     const level = computed(() => root.level(props.value));
     return (): VNodeChild => {
@@ -566,6 +571,7 @@ function reorderLabelOptions(
 function useReorderItemRef(
   root: Pick<ReorderContext, 'register' | 'unregister'>,
   value: () => string,
+  exit?: (element: HTMLElement) => void,
 ): (element: unknown) => void {
   let current: HTMLElement | undefined;
   let registeredID: string | undefined;
@@ -574,7 +580,11 @@ function useReorderItemRef(
     current = undefined;
     registeredID = undefined;
   };
-  onBeforeUnmount(release);
+  onBeforeUnmount(() => {
+    const previous = current;
+    release();
+    if (previous) exit?.(previous);
+  });
   watch(value, () => {
     if (current === undefined) return;
     root.unregister(current, registeredID!);
@@ -621,8 +631,8 @@ export const TreeReorderDropTarget = /* @__PURE__ */ defineComponent({
   },
   setup(props, { attrs, slots }) {
     const root = useTreeContext('TreeReorderDropTarget');
-    const role = computed(() => {
-      if (!root.columns()) return 'group';
+    const defaultRole = computed(() => {
+      if (!root.columns() || props.parentID === null) return 'group';
       if (props.beforeID !== undefined) return undefined;
       return root.getChildren(props.parentID).length === 0 ? 'group' : 'list';
     });
@@ -643,7 +653,8 @@ export const TreeReorderDropTarget = /* @__PURE__ */ defineComponent({
       release(); current = next; register();
     };
     return (): VNodeChild => h(Primitive, mergeProps({
-      ...(role.value === undefined ? {} : { role: role.value }),
+      ...(defaultRole.value !== undefined ? { role: defaultRole.value }
+        : props.label !== undefined || attrs['aria-label'] !== undefined || attrs['aria-labelledby'] !== undefined ? { role: 'group' } : {}),
     }, attrs, {
       as: props.as, asChild: props.asChild, elementRef,
       'aria-label': props.label ?? attrs['aria-label'],
