@@ -1,5 +1,23 @@
 # @sectile/vue
 
+## 0.30.1
+
+### Changes
+
+- fix(vue): preserve accessible fallback names on adopted controls (8e5201a66)
+- fix(reorder): retain handle focus across nested tree moves (15f7e2af6)
+- fix(reorder): retire outgoing card semantics during transitions (e93506e3d)
+- fix(a11y): preserve names on composed editors and buttons (33d6735e3)
+- fix(a11y): complete carousel and tag control names on first render (c6cd4afd8)
+- fix(reorder): expose valid column board and lane roles (9bf2a4698)
+- fix(reorder): restore keyboard focus after a column move (e75208759)
+- fix(pagination): preserve and server-render control names (27a8ec3f6)
+- fix(carousel): preserve indicator names through hydration (ed30e24bf)
+- fix(color-picker): render independent accessible swatches (573caebb0)
+- fix(grid): render accessible roles and state before hydration (2b255e502)
+- fix(checkbox-group): project readonly on checkbox items (2e740a894)
+- fix(chart): guard built-in controls during pointer navigation (6e9979ca1)
+
 ## 0.30.0
 
 ### Changes

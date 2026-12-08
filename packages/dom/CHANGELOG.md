@@ -1,5 +1,22 @@
 # @sectile/dom
 
+## 0.28.1
+
+### Changes
+
+- test(tree-grid): verify authored editor label preservation (5a376942a)
+- fix(reorder): retain handle focus across nested tree moves (15f7e2af6)
+- test(dom): verify shared accessible control contracts (42a4ed458)
+- fix(a11y): preserve names on composed editors and buttons (33d6735e3)
+- fix(a11y): complete carousel and tag control names on first render (c6cd4afd8)
+- fix(dom): project readonly only on supported control roles (bb300daf3)
+- fix(grid): adopt cell semantics without redundant DOM writes (3fd2c0d59)
+- fix(reorder): expose valid column board and lane roles (9bf2a4698)
+- fix(reorder): restore keyboard focus after a column move (e75208759)
+- fix(pagination): preserve and server-render control names (27a8ec3f6)
+- fix(carousel): preserve indicator names through hydration (ed30e24bf)
+- fix(color-picker): render independent accessible swatches (573caebb0)
+
 ## 0.28.0
 
 ### Changes
