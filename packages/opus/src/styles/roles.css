@@ -43,6 +43,11 @@
   --ui-button-pressed: var(--ui-color-surface-active);
 }
 
+[data-ui-style-role="button"][data-ui-style-slot="root"][data-variant="solid"] {
+  /* Change the contrasting foreground and fill together when availability changes. */
+  transition-property: none;
+}
+
 [data-ui-style-role="button"][data-ui-style-slot="root"][data-variant="soft"] {
   --ui-button-ink: var(--ui-color-accent);
   --ui-button-fill: var(--ui-color-accent-soft);

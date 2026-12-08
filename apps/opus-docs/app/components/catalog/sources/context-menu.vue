@@ -25,9 +25,11 @@ function itemHandlers(item: string) {
   <ul class="context-targets" aria-label="컨텍스트 메뉴 대상">
     <li v-for="item in items" :key="item">
       <UIContextMenu :items="commands" :label="`${item} 메뉴`" v-bind="itemHandlers(item)">
-        <UIContextMenuTrigger as="div" tabindex="0" aria-keyshortcuts="Shift+F10" class="context-target">
-          <span>{{ item }}</span>
-          <UIBadge v-if="marked.has(item)" tone="accent">표시됨</UIBadge>
+        <UIContextMenuTrigger as-child>
+          <div tabindex="0" aria-keyshortcuts="Shift+F10" class="context-target">
+            <span>{{ item }}</span>
+            <UIBadge v-if="marked.has(item)" tone="accent">표시됨</UIBadge>
+          </div>
         </UIContextMenuTrigger>
         <UIContextMenuContent>
           <UIMenuItem value="mark" :icon="Star">{{ marked.has(item) ? "표시 해제" : "표시 추가" }}</UIMenuItem>

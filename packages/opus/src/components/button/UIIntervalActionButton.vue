@@ -192,7 +192,7 @@ onBeforeUnmount(() => {
   >
     <template v-if="!countdownOnly && $slots.default" #default><slot v-bind="status" /></template>
     <template v-if="countdownOnly || $slots.leading" #leading>
-      <span v-if="countdownOnly" ref="countFrame" class="ui-interval-count">
+      <span v-if="countdownOnly" ref="countFrame" class="ui-interval-count" aria-hidden="true">
         <span ref="countValue" :style="{ transform: `scale(${countScale})` }">{{ countdownText }}</span>
       </span>
       <slot v-else name="leading" />

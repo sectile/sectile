@@ -55,6 +55,16 @@ test("disclosure lazy mounting and exit unmounting can be enabled independently"
   assert.match(await render(Disclosure, { modelValue: true, unmountOnExit: true }, content({ lazyMount: true })), /Disclosure body/);
 });
 
+test("carousel indicators have their configured accessible names in server markup", async () => {
+  const html = await render(Carousel, {
+    slides: ["intro", "details"],
+    indicators: true,
+    getIndicatorLabel: (id, index, count) => `Show ${id} (${index + 1} of ${count})`,
+  });
+  const indicators = renderedElements(html).filter(({ attrs }) => attrs.get("data-part") === "indicator");
+  assert.deepEqual(indicators.map(({ attrs }) => attrs.get("aria-label")), ["Show intro (1 of 2)", "Show details (2 of 2)"]);
+});
+
 test("navigation menu supports a grouped popover with the same link data", async () => {
   const items = [
     { id: "home", label: "Home", href: "/" },

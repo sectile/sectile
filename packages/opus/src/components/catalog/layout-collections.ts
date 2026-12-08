@@ -1,4 +1,4 @@
-import { CarouselIndicator, CarouselIndicatorGroup, CarouselRoot, CarouselTrack, type CarouselRootSlotProps } from "@sectile/vue/carousel";
+import { CarouselIndicator, CarouselIndicatorGroup, CarouselRoot, CarouselTrack, type CarouselIndicatorLabelResolver, type CarouselRootSlotProps } from "@sectile/vue/carousel";
 import { FeedItem, FeedRoot, type FeedRootSlotProps } from "@sectile/vue/feed";
 import { defineComponent, h, onMounted, onUpdated, shallowRef, type Component, type ComponentPublicInstance, type PropType, type VNodeChild } from "vue";
 import { forwardComponentEvents, omitComponentListeners, valueEvent, type ReplaceEventListeners, type ValueEventContext } from "../../component-events";
@@ -44,7 +44,12 @@ type Collection<
 const CarouselComposition = defineComponent({
   name: "UICarousel",
   inheritAttrs: false,
-  props: { slides: { type: Array as PropType<readonly (string | Slide)[]>, required: true }, indicators: Boolean, unmountOnExit: Boolean },
+  props: {
+    slides: { type: Array as PropType<readonly (string | Slide)[]>, required: true },
+    indicators: Boolean,
+    unmountOnExit: Boolean,
+    getIndicatorLabel: Function as PropType<CarouselIndicatorLabelResolver>,
+  },
   setup(props, { attrs, slots }) {
     const forward = forwardComponentEvents({ onAnnounce: ["onAnnounce", valueEvent<string>] });
     const language = useLabelLanguage("ko");
@@ -52,15 +57,19 @@ const CarouselComposition = defineComponent({
       const slides = props.slides.map(slide => typeof slide === "string" ? { id: slide, title: slide } : slide);
       const ids = slides.map(slide => slide.id);
       const bindings = forward(attrs);
-      if (hasCustomControlContent(attrs, slots)) return h(CarouselRoot as Component, { ...bindings, slides: ids }, slots);
+      if (hasCustomControlContent(attrs, slots)) {
+        return h(CarouselRoot as Component, { ...bindings, slides: ids, getIndicatorLabel: props.getIndicatorLabel }, slots);
+      }
+
+      const getIndicatorLabel: CarouselIndicatorLabelResolver = props.getIndicatorLabel ?? ((id, index) => {
+        const title = slides[index]?.title ?? id;
+        return language.value === "ko" ? `${title} 슬라이드` : `Slide ${title}`;
+      });
 
       return h(CarouselRoot as Component, {
         indicatorGroupLabel: language.value === "ko" ? "슬라이드 선택" : "Choose a slide",
         getSlideLabel: (id: string, index: number) => slides[index]?.title ?? id,
-        getIndicatorLabel: (id: string, index: number) => {
-          const title = slides[index]?.title ?? id;
-          return language.value === "ko" ? `${title} 슬라이드` : `Slide ${title}`;
-        },
+        getIndicatorLabel,
         ...bindings,
         slides: ids,
       }, { default: (state: CarouselRootSlotProps) => [
@@ -70,7 +79,9 @@ const CarouselComposition = defineComponent({
           ])))),
         slots.controls?.(state) ?? [
           h(UICarouselPrevious),
-          props.indicators && h(CarouselIndicatorGroup, null, () => ids.map(id => h(CarouselIndicator, { key: id, value: id }))),
+          props.indicators && h(CarouselIndicatorGroup, null, () => ids.map((id, index) => h(CarouselIndicator, {
+            key: id, value: id, "aria-label": getIndicatorLabel(id, index, ids.length),
+          }))),
           h(UICarouselNext),
           Boolean(attrs.autoplay || attrs.autoplay === "") && h(UICarouselPause),
         ],

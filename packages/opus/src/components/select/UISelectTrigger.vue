@@ -15,18 +15,20 @@ defineSlots<{
 }>();
 
 const { uid, triggerId, readonly, size, aria } = useSelectContext();
+const labelId = `${uid}-label`;
 const valueId = `${uid}-value`;
 
+function triggerLabel(attrs: Record<string, unknown>) {
+  return aria.value.label ?? attrs["aria-label"];
+}
+
 function triggerBindings(attrs: Record<string, unknown>) {
+  const labelledBy = aria.value.labelledby ?? attrs["aria-labelledby"] ?? (triggerLabel(attrs) ? labelId : undefined);
   return definedControlAttrs({
     ...attrs,
     id: triggerId.value ?? attrs.id,
-    "aria-labelledby": aria.value.labelledby ? `${aria.value.labelledby} ${valueId}` : attrs["aria-labelledby"],
-    "aria-describedby": [
-      aria.value.describedby,
-      attrs["aria-describedby"],
-      aria.value.label && !aria.value.labelledby && valueId,
-    ].filter(Boolean).join(" ") || undefined,
+    "aria-labelledby": labelledBy ? `${labelledBy} ${valueId}` : undefined,
+    "aria-describedby": [aria.value.describedby, attrs["aria-describedby"]].filter(Boolean).join(" ") || undefined,
     "aria-invalid": aria.value.invalid ?? attrs["aria-invalid"],
     "aria-errormessage": aria.value.errorMessage ?? attrs["aria-errormessage"],
     "aria-description": attrs["aria-description"] ?? (readonly.value ? "읽기 전용" : undefined),
@@ -41,6 +43,7 @@ function triggerBindings(attrs: Record<string, unknown>) {
       class="ui-select-trigger"
       :data-ui-readonly="readonly || undefined"
     >
+      <span v-if="triggerLabel($attrs)" :id="labelId" hidden>{{ triggerLabel($attrs) }}</span>
       <UIPopupTriggerContent :hide-indicator="readonly">
         <UISelectValue>
           <template v-if="$slots.value" #default="scope">

@@ -264,26 +264,29 @@ defineExpose<FileInputExpose>({
         >
           <slot name="picker" v-bind="{ ...state, dragging: isDragging(state) }" />
         </FileInputTrigger>
-        <FileInputTrigger
-          v-else-if="variant === 'card' && (!state.readonly || state.disabled)"
-          ref="trigger"
-          v-bind="{ ...styles.picker, ...controlRecipe({ size }).root }"
-          :data-dragging="isDragging(state) || undefined"
-          :data-has-files="state.files.length > 0 || undefined"
-          :data-ui-readonly="state.readonly || undefined"
-          :aria-label="pickerLabel ?? (state.files.length ? '다시 선택' : '파일 선택')"
-          :aria-describedby="[`${id}-instructions`, hint && `${id}-hint`, state.error && `${id}-error`].filter(Boolean).join(' ')"
-          :aria-invalid="state.error ? 'true' : undefined"
-        >
-          <ArrowDownToLine v-if="isDragging(state)" class="ui-file-input__mark" aria-hidden="true" />
-          <CircleCheck v-else-if="state.files.length && !state.error" class="ui-file-input__mark" aria-hidden="true" />
-          <Paperclip v-else class="ui-file-input__mark" aria-hidden="true" />
-          <strong>{{ isDragging(state) ? '파일을 놓으세요' : pickerLabel ?? (state.files.length ? '다시 선택' : '파일 선택') }}</strong>
-          <span :id="`${id}-instructions`" class="ui-file-input__hint">
-            {{ state.disabled ? '파일 선택 비활성화' : state.files.length ? `${state.files.length}개 선택됨` : '파일을 끌어 놓거나 붙여넣을 수 있어요.' }}
-          </span>
-          <small v-if="hint" :id="`${id}-hint`" class="ui-file-input__hint">{{ hint }}</small>
-        </FileInputTrigger>
+        <div v-else-if="variant === 'card' && (!state.readonly || state.disabled)"
+          class="ui-file-input__card" v-bind="controlRecipe({ size }).root">
+          <FileInputTrigger
+            ref="trigger"
+            v-bind="{ ...styles.picker, ...controlRecipe({ size }).root }"
+            :data-dragging="isDragging(state) || undefined"
+            :data-has-files="state.files.length > 0 || undefined"
+            :data-ui-readonly="state.readonly || undefined"
+            :aria-labelledby="`${id}-picker-label`"
+            :aria-describedby="[`${id}-instructions`, hint && `${id}-hint`, state.error && `${id}-error`].filter(Boolean).join(' ')"
+            :aria-invalid="state.error ? 'true' : undefined"
+          />
+          <div class="ui-file-input__card-copy">
+            <ArrowDownToLine v-if="isDragging(state)" class="ui-file-input__mark" aria-hidden="true" />
+            <CircleCheck v-else-if="state.files.length && !state.error" class="ui-file-input__mark" aria-hidden="true" />
+            <Paperclip v-else class="ui-file-input__mark" aria-hidden="true" />
+            <strong :id="`${id}-picker-label`">{{ isDragging(state) ? '파일을 놓으세요' : pickerLabel ?? (state.files.length ? '다시 선택' : '파일 선택') }}</strong>
+            <span :id="`${id}-instructions`" class="ui-file-input__hint">
+              {{ state.disabled ? '파일 선택 비활성화' : state.files.length ? `${state.files.length}개 선택됨` : '파일을 끌어 놓거나 붙여넣을 수 있어요.' }}
+            </span>
+            <small v-if="hint" :id="`${id}-hint`" class="ui-file-input__hint">{{ hint }}</small>
+          </div>
+        </div>
         <div
           v-if="hasSeparateSummary(state) || clearable && state.files.length > 1 && !state.disabled"
           v-bind="styles.options"

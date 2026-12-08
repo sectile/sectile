@@ -26,7 +26,7 @@ const rootProps = computed(() => {
   return {
     ...pagination,
     label: pagination.label ?? (currentLanguage === "ko" ? "페이지 탐색" : "Pagination"),
-    getPageLabel: pagination.getPageLabel ?? ((page: number) => currentLanguage === "ko" ? `${page}페이지` : `Page ${page}`),
+    getPageLabel: pagination.getPageLabel ?? ((page: number) => currentLanguage === "ko" ? `${page} 페이지` : `Page ${page}`),
     getControlLabel: pagination.getControlLabel ?? ((control: Parameters<PaginationControlLabelResolver>[0]) =>
       paginationControlLabels[control][currentLanguage]),
   };

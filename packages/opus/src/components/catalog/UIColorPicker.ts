@@ -23,7 +23,7 @@ export const UIColorPicker = defineComponent({
             h(ColorPickerHueSlider, { "aria-label": "색조" }),
             controlFlag(attrs.allowAlpha ?? attrs["allow-alpha"]) && h(ColorPickerAlphaSlider, { "aria-label": "불투명도" }),
             h("div", { class: "ui-color-sample" }, [
-              h(ColorPickerSwatch),
+              h(ColorPickerSwatch, { role: "img" }),
               h(ColorPickerTextInput, { "aria-label": "색상 값", placeholder: example.ok ? `예: ${example.value}` : undefined }),
             ]),
           ];

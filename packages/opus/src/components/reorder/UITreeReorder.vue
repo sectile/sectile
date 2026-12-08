@@ -28,6 +28,31 @@ defineSlots<{
   default?(state: TreeReorderRootSlotProps<ID>): unknown;
 }>();
 const root = useTemplateRef<TreeReorderExpose<ID>>("root");
+const rootSelector = '[data-scope="tree-reorder"][data-part="root"]';
+const itemSelector = '[data-scope="tree-reorder"][data-part="item"]';
+const handleSelector = '[data-scope="tree-reorder"][data-part="handle"]';
+
+function preserveKeyboardFocus(event: KeyboardEvent) {
+  if (!event.altKey && event.key !== " " && event.key !== "Enter") return;
+  const { currentTarget: element, target } = event;
+  if (!(element instanceof HTMLElement) || !(target instanceof HTMLElement)) return;
+  const item = target.closest<HTMLElement>(itemSelector);
+  if (!item || item.closest(rootSelector) !== element) return;
+  const id = item.dataset.value;
+  const fromHandle = Boolean(target.closest(handleSelector));
+
+  // A move between columns replaces the card while the old card is still leaving.
+  requestAnimationFrame(() => {
+    if (!event.defaultPrevented) return;
+    const { activeElement, body } = element.ownerDocument;
+    if (!element.isConnected || (activeElement !== body && !item.contains(activeElement))) return;
+    const replacement = Array.from(element.querySelectorAll<HTMLElement>(itemSelector)).find(candidate =>
+      candidate !== item && candidate.dataset.value === id && candidate.closest(rootSelector) === element,
+    );
+    const handle = fromHandle ? replacement?.querySelector<HTMLElement>(handleSelector) : undefined;
+    (handle ?? replacement)?.focus({ preventScroll: true });
+  });
+}
 
 const selectedSources = useReorderSelection({
   multiple: () => props.multiple ?? false,
@@ -62,6 +87,7 @@ defineExpose({
     :readonly="readonly"
     :role-description="roleDescription"
     :keyboard-mode="keyboardMode ?? (multiple ? 'preview' : undefined)"
+    @keydown.capture="preserveKeyboardFocus"
     @update:nodes="emit('update:nodes', $event)"
     @interaction-change="reportInteraction"
     v-slot="state"

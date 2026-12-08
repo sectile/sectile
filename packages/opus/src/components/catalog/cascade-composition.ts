@@ -8,7 +8,7 @@ import {
   CascadeSelectItemIndicator, CascadeSelectRoot, CascadeSelectValue, type CascadeSelectRootSlotProps,
 } from "@sectile/vue/cascade-select";
 import { provideFormControlReset } from "@sectile/vue/form-boundary";
-import { defineComponent, h, type Component, type PropType } from "vue";
+import { defineComponent, h, useId, type Component, type PropType } from "vue";
 import { omitComponentListeners } from "../../component-events";
 import type { TransitionHandler } from "../../component-transitions";
 import UIFieldClear from "../clear/UIFieldClear.vue";
@@ -68,6 +68,9 @@ export const CascadeSelectComposition = defineComponent({
   __sectileFormLabelMode: "labelledby",
   props: { inline: Boolean, size: controlSizeProp, transition: Function as PropType<TransitionHandler<HighlightTransitions>>, unmountOnExit: Boolean },
   setup(props, { attrs }) {
+    const id = useId();
+    const labelId = `${id}-label`;
+    const valueId = `${id}-value`;
     const { required, editable } = useCascadeRequired(attrs);
     const clear = useFieldClear();
     if (clear?.reset) provideFormControlReset(clear.reset);
@@ -98,15 +101,21 @@ export const CascadeSelectComposition = defineComponent({
         });
       }
 
+      const label = (attrs["aria-label"] ?? attrs.label) as string | undefined;
+      const labelledBy = attrs["aria-labelledby"] ?? (label ? labelId : undefined);
       return h(CascadeSelectRoot as Component, bindings, {
         default: highlight.trackSlot((state: CascadeSelectRootSlotProps) => [
           h(UICascadeSelectTrigger, {
             size: props.size,
-            "aria-label": attrs.label as string | undefined,
+            "aria-label": label,
+            "aria-labelledby": labelledBy ? `${labelledBy} ${valueId}` : undefined,
             "aria-description": state.readonly && !state.disabled ? "읽기 전용" : undefined,
             ...inputStateAttrs(state.disabled, state.readonly),
           },
-            () => h(CascadeSelectValue, { placeholder: (placeholder ?? "항목 선택") as string })),
+            () => [
+              label && h("span", { id: labelId, hidden: true }, String(label)),
+              h(CascadeSelectValue, { id: valueId, placeholder: (placeholder ?? "항목 선택") as string }),
+            ]),
           h(CascadePopup, { unmountOnExit: props.unmountOnExit, contentOpen: state.open }, () => renderCascadeColumns(state, labelFor, labels, nodes, selectParts)),
         ]),
       });

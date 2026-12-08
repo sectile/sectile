@@ -31,6 +31,7 @@ const props = withDefaults(defineProps<{
   >;
 }>(), { as: "div", layout: "list", minRows: 2 });
 const styles = computed(() => reorderGroupRecipe({ layout: props.layout, frame: props.framed ? "outlined" : undefined }));
+const groupRole = computed(() => ["div", "ol", "ul"].includes(props.as) ? "presentation" : undefined);
 
 defineSlots<{
   default?(scope: { items: readonly PreviewItem[] }): unknown;
@@ -125,9 +126,9 @@ const previewItems = computed<PreviewItem[]>((previous) => {
 </script>
 
 <template>
-  <div v-if="getPreviewState" v-bind="styles.shell" :data-preview="showPreview || undefined">
+  <div v-if="getPreviewState" v-bind="styles.shell" role="presentation" :data-preview="showPreview || undefined">
     <TransitionGroup
-      v-bind="mergeProps($attrs, styles.group)"
+      v-bind="mergeProps({ role: groupRole }, $attrs, styles.group)"
       :tag="as"
       name="ui-reorder"
       class="ui-reorder-group--registered"
@@ -170,7 +171,7 @@ const previewItems = computed<PreviewItem[]>((previous) => {
   </div>
   <TransitionGroup
     v-else
-    v-bind="mergeProps($attrs, styles.group)"
+    v-bind="mergeProps({ role: groupRole }, $attrs, styles.group)"
     :tag="as"
     name="ui-reorder"
     :style="{ '--ui-reorder-min-rows': minRows }"

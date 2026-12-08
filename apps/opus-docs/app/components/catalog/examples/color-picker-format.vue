@@ -11,7 +11,7 @@ const selectedColor = ref("#4168be");
       <UIColorPickerFormatTrigger format="hsv">HSV</UIColorPickerFormatTrigger>
     </div>
     <div class="ui-color-sample">
-      <UIColorPickerSwatch />
+      <UIColorPickerSwatch role="img" />
       <UIColorPickerTextInput aria-label="색상 값" :placeholder="format === 'hsv' ? '예: hsv(221 66% 75%)' : '예: #4168be'" />
     </div>
   </UIColorPicker>

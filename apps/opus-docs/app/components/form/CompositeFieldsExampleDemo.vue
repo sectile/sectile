@@ -46,7 +46,7 @@ const { bindings: form } = defineFormHandlers({
     <UIFormField name="day" label="검토 날짜" readonly>
       <UICalendar :default-value="date" />
     </UIFormField>
-    <UIFormField name="notify" label="완료 알림">
+    <UIFormField name="notify" label="완료 알림 받기">
       <UIToggleButton value="yes">완료 알림 받기</UIToggleButton>
     </UIFormField>
     <div class="example-actions example-actions--column-gap-md">

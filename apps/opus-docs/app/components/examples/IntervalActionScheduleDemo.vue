@@ -16,7 +16,6 @@ function lookup(trigger: IntervalActionTrigger) {
 <template>
   <UIIntervalActionButton
     v-slot="{ nextIn, cooldownIn }"
-    label="배송 상태 조회"
     variant="outline"
     :interval="8"
     :cooldown="4"

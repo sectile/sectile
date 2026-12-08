@@ -10,7 +10,7 @@
 }
 
 .ui-file-input > .ui-file-input__hint,
-.ui-file-input > :where([data-scope="file-input"][data-part="trigger"]) + .ui-file-input__options {
+.ui-file-input > :where([data-scope="file-input"][data-part="trigger"], .ui-file-input__card) + .ui-file-input__options {
   margin-block-start: var(--ui-space-sm);
 }
 
@@ -19,7 +19,7 @@
   max-inline-size: 100%;
 }
 
-.ui-file-input[data-dragging]:not(:has(> .ui-file-input__picker)) {
+.ui-file-input[data-dragging]:not(:has(> .ui-file-input__card)) {
   border-radius: var(--ui-radius-md);
   outline: var(--ui-focus-ring-width) dashed var(--ui-color-accent);
   outline-offset: 0;
@@ -80,8 +80,27 @@
 }
 
 .ui-file-input__picker[data-layout="card"] {
+  grid-area: 1 / 1;
   border: 2px dashed var(--ui-field-border);
   background: var(--ui-field-surface);
+}
+
+.ui-file-input__card {
+  display: grid;
+  min-inline-size: 0;
+}
+
+.ui-file-input__card-copy {
+  grid-area: 1 / 1;
+  z-index: 0;
+  display: grid;
+  justify-items: center;
+  gap: var(--ui-space-sm);
+  padding: calc(2 * var(--ui-space-md) + 2px);
+  font: 500 var(--ui-control-size-font)/var(--ui-line-height-body) var(--ui-font-sans);
+  text-align: center;
+  overflow-wrap: anywhere;
+  pointer-events: none;
 }
 
 .ui-file-input__picker:enabled:not([aria-disabled="true"], [data-ui-readonly]) {
@@ -122,18 +141,14 @@
   color: var(--ui-color-text-muted);
 }
 
-.ui-file-input__picker[data-dragging] .ui-file-input__mark,
+.ui-file-input__picker[data-dragging] + .ui-file-input__card-copy .ui-file-input__mark,
 .ui-file-input__drop-feedback > svg {
   color: var(--ui-color-accent);
 }
 
-.ui-file-input__picker[data-has-files]:where(:not([data-dragging], [aria-invalid="true"], :disabled)) .ui-file-input__mark,
+.ui-file-input__picker[data-has-files]:where(:not([data-dragging], [aria-invalid="true"], :disabled)) + .ui-file-input__card-copy .ui-file-input__mark,
 .ui-file-input__status > svg {
   color: var(--ui-color-success);
-}
-
-.ui-file-input__picker:disabled :is(.ui-file-input__mark, .ui-file-input__hint) {
-  color: inherit;
 }
 
 .ui-file-input__controls {

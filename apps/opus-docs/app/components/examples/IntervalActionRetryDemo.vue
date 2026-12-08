@@ -20,7 +20,7 @@ function showError(reason: unknown) {
 
 <template>
   <UIIntervalActionButton v-slot="{ nextIn }" :interval="5" :run="connect" :paused :disabled="Boolean(recoveredBy)"
-    label="서버 다시 연결" variant="solid" @error="showError">
+    variant="solid" @error="showError">
     서버 다시 연결
     <span v-if="nextIn !== null" aria-hidden="true">{{ nextIn }}초 후 자동 재시도</span>
   </UIIntervalActionButton>

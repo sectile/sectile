@@ -320,9 +320,8 @@ input.ui-temporal-input:where(:not(.ui-temporal-field input, .ui-field-control))
 
   &[data-layout="field"]:has(> [data-part="increment"], > [data-part="decrement"]) {
     display: inline-grid;
-    block-size: var(--ui-number-extent);
-    grid-template-columns: minmax(0, 1fr) var(--ui-inset-size);
-    grid-template-rows: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr) max(24px, var(--ui-inset-size));
+    grid-template-rows: repeat(2, minmax(24px, 1fr));
     row-gap: var(--ui-space-2xs);
 
     > :where(input, .ui-numeric-value) {

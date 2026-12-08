@@ -5,7 +5,7 @@ import { VirtualMasonry, type VirtualMasonryPublicProps } from "@sectile/vue/vir
 import type { VirtualLanePolicy, VirtualSizePolicy } from "@sectile/virtual/collection";
 import { computed, defineComponent, h, shallowRef, type Component, type PropType } from "vue";
 import type { TransitionHandler } from "../../component-transitions";
-import { bindVirtualTransitions, type RuntimeVirtualTransitions, type VirtualTransitionProps } from "./virtual-events";
+import { bindVirtualTransitions, namedVirtualScrollport, type RuntimeVirtualTransitions, type VirtualTransitionProps } from "./virtual-events";
 
 type Estimate<Value> = Extract<VirtualSizePolicy<Value>, { kind: "estimated" }>["estimate"];
 type SizeProps<Value> =
@@ -67,7 +67,7 @@ function withCollectionProps(root: Component, hasLanes: boolean, masonry = false
         const { sizePolicy: _size, "size-policy": _sizeKebab, lanePolicy: _lane, "lane-policy": _laneKebab,
           placementPolicy: _placement, "placement-policy": _placementKebab, ...bindings } = attrs;
         return h(root, {
-          ...forward(bindings), sizePolicy: sizePolicy.value,
+          ...forward(bindings), ...namedVirtualScrollport(bindings), sizePolicy: sizePolicy.value,
           ...(hasLanes ? { lanePolicy: lanePolicy.value } : {}),
           ...(masonry ? { placementPolicy: props.placement } : {}),
           ref: instance,

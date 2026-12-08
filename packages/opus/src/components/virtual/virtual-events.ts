@@ -1,6 +1,7 @@
 import { defineComponent, h, shallowRef, type Component, type PropType } from "vue";
 import { errorEvent, forwardComponentEvents, omitComponentListeners, type ErrorEventContext, type ReplaceEventListeners } from "../../component-events";
 import { createTransitionReporter, observeTransitionChange, type StateTransitionContext, type TransitionHandler } from "../../component-transitions";
+import { usesAsChild } from "../control-attrs";
 
 type LayoutChange<Value> = StateTransitionContext<Value | undefined, "layout"> & { readonly current: Value };
 type Argument<Props, Key extends PropertyKey> = Props extends { [Name in Key]?: (value: infer Value) => unknown } ? Value : never;
@@ -18,6 +19,17 @@ export type RuntimeVirtualTransitions = VirtualTransitions<{
   onPlanChange?: (value: unknown) => void;
   onStateChange?: (value: unknown) => void;
 }>;
+
+export function namedVirtualScrollport(attrs: Readonly<Record<string, unknown>>) {
+  const name = attrs["aria-label"] ?? attrs["aria-labelledby"];
+  if (typeof name !== "string" || !name.trim() || (attrs.as !== undefined && attrs.as !== "div") || usesAsChild(attrs)) return {};
+  if (attrs.role !== undefined && attrs.role !== "region") return {};
+  const ownScrollport = attrs.scrollport === undefined || attrs.scrollport === "root";
+  return {
+    role: "region",
+    ...(ownScrollport && attrs.tabindex === undefined && attrs.tabIndex === undefined ? { tabindex: 0 } : {}),
+  };
+}
 
 export function bindVirtualTransitions(getHandler: () => TransitionHandler<RuntimeVirtualTransitions> | undefined) {
   const report = createTransitionReporter<RuntimeVirtualTransitions>(getHandler);
@@ -52,7 +64,7 @@ export function withVirtualTransitions(root: Component, exposedKeys: readonly st
         Object.defineProperty(exposed, key, { enumerable: true, get: () => instance.value?.[key] });
       }
       expose(exposed);
-      return () => h(root, { ...bind(attrs), ref: instance }, slots);
+      return () => h(root, { ...bind(attrs), ...namedVirtualScrollport(attrs), ref: instance }, slots);
     },
   });
 }

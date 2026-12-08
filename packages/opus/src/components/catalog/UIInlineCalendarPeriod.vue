@@ -99,9 +99,11 @@ function focusHighlightedCell(grid: ParentNode | null) {
         </template>
         <template #grid>
           <MonthPickerGrid v-bind="calendarStyles({ disabled, readonly: false }, { view: 'year' }).grid">
-            <MonthPickerCell v-for="month in state.months.flat()" :key="month.month" :value="month" :aria-label="display.yearMonth(month)">
-              {{ display.month(month) }}
-            </MonthPickerCell>
+            <div v-for="(months, index) in state.months" :key="index" role="row">
+              <MonthPickerCell v-for="month in months" :key="month.month" :value="month" :aria-label="display.yearMonth(month)">
+                {{ display.month(month) }}
+              </MonthPickerCell>
+            </div>
           </MonthPickerGrid>
         </template>
       </UICalendarPeriodHeader>
@@ -113,7 +115,7 @@ function focusHighlightedCell(grid: ParentNode | null) {
         :data-scope="scope"
         data-part="year-view-trigger"
         class="ui-opening-trigger"
-        :aria-label="labels.monthYear"
+        :aria-label="`${display.yearMonth(highlighted)}, ${labels.monthYear}`"
         :disabled="disabled"
         @click="openPeriod"
       >

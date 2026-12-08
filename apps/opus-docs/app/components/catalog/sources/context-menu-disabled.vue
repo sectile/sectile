@@ -22,7 +22,9 @@ const menuHandlers = defineComponentHandlers("ContextMenu", {
   <ul aria-label="문서 목록">
     <li>
       <UIContextMenu :items="commands" :disabled-items="['delete']" label="문서 동작" v-bind="menuHandlers">
-        <UIContextMenuTrigger as="div" tabindex="0">{{ title }} <UIBadge>보호됨</UIBadge></UIContextMenuTrigger>
+        <UIContextMenuTrigger as-child>
+          <div tabindex="0" aria-keyshortcuts="Shift+F10">{{ title }} <UIBadge>보호됨</UIBadge></div>
+        </UIContextMenuTrigger>
         <UIContextMenuContent>
           <UIMenuItem value="copy">복제</UIMenuItem>
           <UIMenuItem value="delete">삭제</UIMenuItem>

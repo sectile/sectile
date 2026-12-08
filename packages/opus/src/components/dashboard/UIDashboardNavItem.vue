@@ -288,18 +288,17 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
   color: var(--ui-color-text-muted);
   font-size: var(--ui-font-size-metadata);
   font-weight: 400;
-  opacity: var(--ui-dashboard-nav-detail, 0);
-  transition: opacity var(--ui-motion-fast) var(--ui-ease-out);
+  visibility: var(--ui-dashboard-nav-detail, hidden);
 }
 
 .ui-dashboard-nav-item__action:focus-visible,
 .ui-dashboard-nav-item[data-active] > .ui-dashboard-nav-item__entry {
-  --ui-dashboard-nav-detail: 1;
+  --ui-dashboard-nav-detail: visible;
 }
 
 @media (hover: hover) {
   .ui-dashboard-nav-item:not([data-active]) > .ui-dashboard-nav-item__entry .ui-dashboard-nav-item__action:hover {
-    --ui-dashboard-nav-detail: 1;
+    --ui-dashboard-nav-detail: visible;
   }
 }
 
@@ -332,7 +331,6 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
 
   .ui-dashboard-nav-item__label {
     overflow: clip;
-    transition: opacity var(--ui-motion-fast) var(--ui-ease-out), visibility 0s;
   }
 
   .ui-dashboard-nav-item__label:not([data-described]) > .ui-dashboard-nav-item__name {
@@ -347,8 +345,6 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
 
   .ui-dashboard-nav-item[data-collapsed] > .ui-dashboard-nav-item__entry .ui-dashboard-nav-item__label {
     visibility: hidden;
-    opacity: 0;
-    transition-delay: 0s, var(--ui-motion-fast);
   }
 
   .ui-dashboard-nav-item[data-collapsed] > .ui-dashboard-nav-item__entry :is(.ui-dashboard-nav-item__chevron, .ui-dashboard-nav-item__expander),

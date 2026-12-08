@@ -232,16 +232,20 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
           target: calendarNavigationTarget(state, granularity, direction, datePolicies.value),
           onNavigate: selectHighlight,
         });
+        const row = (key: number, children: ReturnType<typeof h>[]) => h("div", { key, role: "row" }, children);
         const cells = () => h(grid, {
           ...calendarStyles(state, { view: choosingYear || kind === "month" ? undefined : state.viewMode }).grid,
           "aria-readonly": state.readonly && !state.disabled || undefined,
           "aria-disabled": state.disabled || undefined,
           ...inputStateAttrs(state.disabled, state.readonly),
         }, () =>
-          choosingYear ? state.years.flat().map(value => h(yearCell ?? YearPickerCell, { key: value.year, value }, () => display.year(value)))
-            : choosingMonth ? state.months.flat().map(value => h(monthCell ?? (kind === "month" ? MonthPickerCell : DatePickerMonthCell),
-              { key: value.month, value, "aria-label": display.yearMonth(value) }, () => display.month(value)))
-            : state.dates.flat().map(value => h(cell, { key: `${value.year}-${value.month}-${value.day}`, value }, () => display.day(value))));
+          choosingYear ? state.years.map((values, index) => row(index, values.map(value =>
+            h(yearCell ?? YearPickerCell, { key: value.year, value }, () => display.year(value)))))
+            : choosingMonth ? state.months.map((values, index) => row(index, values.map(value =>
+              h(monthCell ?? (kind === "month" ? MonthPickerCell : DatePickerMonthCell),
+                { key: value.month, value, "aria-label": display.yearMonth(value) }, () => display.month(value)))))
+            : state.dates.map((values, index) => row(index, values.map(value =>
+              h(cell, { key: `${value.year}-${value.month}-${value.day}`, value }, () => display.day(value))))));
 
         if (choosingYear) {
           const title = display.yearRange(state.years[0]?.[0], state.years.at(-1)?.at(-1));
@@ -275,7 +279,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
           },
         }, {
           ...slots,
-          default: () => h(DatePickerYearViewTrigger, { class: "ui-opening-trigger", "aria-label": labels.monthYear }, () => [
+          default: () => h(DatePickerYearViewTrigger, { class: "ui-opening-trigger", "aria-label": `${display.yearMonth(state.view)}, ${labels.monthYear}` }, () => [
             display.yearMonth(state.view), h(UIOpeningIcon),
           ]),
         });

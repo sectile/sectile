@@ -12,6 +12,6 @@ const selectedColor = ref("#4168be");
       <label class="ui-color-channel"><span>G</span><UIColorPickerCoordinateInput format="rgb" coordinate="green" aria-label="초록" /></label>
       <label class="ui-color-channel"><span>B</span><UIColorPickerCoordinateInput format="rgb" coordinate="blue" aria-label="파랑" /></label>
     </div>
-    <div class="ui-color-sample"><UIColorPickerSwatch /><UIColorPickerValueText /></div>
+    <div class="ui-color-sample"><UIColorPickerSwatch role="img" /><UIColorPickerValueText /></div>
   </UIColorPicker>
 </template>

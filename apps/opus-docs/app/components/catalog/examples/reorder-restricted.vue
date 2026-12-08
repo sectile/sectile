@@ -25,13 +25,13 @@ const canMove = ({ id, parentID }: { id: string; parentID: string | null }) => p
     keyboard-mode="preview"
     v-slot="{ getChildren, interaction, getPreviewState }"
   >
-    <div class="reorder-board" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr))">
-      <UITreeReorderDropTarget v-for="column in columns" :key="column" :parentID="column" :label="column" class="reorder-board__lane">
+    <div role="presentation" class="reorder-board" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr))">
+      <UITreeReorderDropTarget v-for="column in columns" :key="column" :parentID="column" :label="column" role="listitem" class="reorder-board__lane">
         <header class="reorder-board__heading">
           <strong>{{ column }}</strong>
           <span class="reorder-board__count">{{ getChildren(column).length }}건</span>
         </header>
-        <UIReorderGroup :parent-id="column" framed :interaction="interaction" :get-preview-state="getPreviewState">
+        <UIReorderGroup :parent-id="column" :role="getChildren(column).length ? 'list' : undefined" framed :interaction="interaction" :get-preview-state="getPreviewState">
           <UITreeReorderItem v-for="id in getChildren(column)" :key="id" :value="id">
             <component :is="types[id] === '문서' ? FileText : ImageIcon" class="reorder-file-icon" aria-hidden="true" />
             {{ id }}

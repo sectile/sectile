@@ -93,9 +93,11 @@ watch([yearOpen, () => choosingMonth], async ([showYears], _, onCleanup) => {
               :label="nextYearsLabel" scope="year-picker" unit="page" @navigate="highlightedYear = $event" />
           </header>
           <YearPickerGrid>
-            <YearPickerCell v-for="year in state.years.flat()" :key="year.year" :value="year">
-              {{ display.year(year) }}
-            </YearPickerCell>
+            <div v-for="(years, index) in state.years" :key="index" role="row">
+              <YearPickerCell v-for="year in years" :key="year.year" :value="year">
+                {{ display.year(year) }}
+              </YearPickerCell>
+            </div>
           </YearPickerGrid>
         </YearPickerContent>
       </YearPickerRoot>
@@ -178,7 +180,7 @@ watch([yearOpen, () => choosingMonth], async ([showYears], _, onCleanup) => {
   min-block-size: 0;
 }
 
-.ui-calendar-period[data-year-first] > :slotted([data-part="grid"]:has(> [data-part="cell"])) {
+.ui-calendar-period[data-year-first] > :slotted([data-part="grid"]:has([data-part="cell"])) {
   grid-auto-rows: auto;
   align-content: start;
 }

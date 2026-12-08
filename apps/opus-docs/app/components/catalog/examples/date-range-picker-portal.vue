@@ -27,9 +27,11 @@ const display = useTemporalDisplay();
               <UIDateRangeFieldNextMonth aria-label="다음 달"><ChevronRight aria-hidden="true" /></UIDateRangeFieldNextMonth>
             </header>
             <UIDateRangeFieldGrid>
-              <UIDateRangeFieldCell v-for="day in dates.flat()" :key="[day.year, day.month, day.day].join('-')" :value="day">
-                {{ display.day(day) }}
-              </UIDateRangeFieldCell>
+              <div v-for="(week, index) in dates" :key="index" role="row">
+                <UIDateRangeFieldCell v-for="day in week" :key="[day.year, day.month, day.day].join('-')" :value="day">
+                  {{ display.day(day) }}
+                </UIDateRangeFieldCell>
+              </div>
             </UIDateRangeFieldGrid>
           </UIDateRangeFieldContent>
         </UIDateRangeFieldPortal>

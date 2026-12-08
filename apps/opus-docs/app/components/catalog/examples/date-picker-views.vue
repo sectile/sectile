@@ -33,22 +33,18 @@ const display = useTemporalDisplay();
       </div>
 
       <UIDateFieldGrid v-if="viewMode !== 'year'" :data-view="viewMode">
-        <UIDateFieldCell
-          v-for="day in dates.flat()"
-          :key="[day.year, day.month, day.day].join('-')"
-          :value="day"
-        >
-          {{ display.day(day) }}
-        </UIDateFieldCell>
+        <div v-for="(week, index) in dates" :key="index" role="row">
+          <UIDateFieldCell v-for="day in week" :key="[day.year, day.month, day.day].join('-')" :value="day">
+            {{ display.day(day) }}
+          </UIDateFieldCell>
+        </div>
       </UIDateFieldGrid>
       <UIDateFieldGrid v-else data-view="year">
-        <UIDateFieldMonthCell
-          v-for="month in months.flat()"
-          :key="[month.year, month.month].join('-')"
-          :value="month"
-        >
-          {{ display.month(month) }}
-        </UIDateFieldMonthCell>
+        <div v-for="(row, index) in months" :key="index" role="row">
+          <UIDateFieldMonthCell v-for="month in row" :key="[month.year, month.month].join('-')" :value="month">
+            {{ display.month(month) }}
+          </UIDateFieldMonthCell>
+        </div>
       </UIDateFieldGrid>
     </UIDateFieldContent>
   </UIDateField>
