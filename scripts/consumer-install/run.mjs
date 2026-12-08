@@ -4,11 +4,13 @@ import { mkdtemp, mkdir, readFile, readdir, realpath, rm, stat, writeFile } from
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { createRequire } from 'node:module';
 import { validateInstallBaseline } from './check.mjs';
 import { inspectPackedPackageDirectory, packageMetadataFiles } from '../lib/packed-package-contract.mjs';
 import { execFilePortable } from '../../tools/tooling/portable-process.mjs';
 import { publishedPackageDirectories } from '../lib/published-packages.mjs';
 import { loadWorkspacePackageVersions } from '../lib/workspace-graph.mjs';
+import { explicitWorkspaceCaretFloor } from '../lib/release-set.mjs';
 
 const repoRoot = resolve('.');
 const vueConsumerTypeScript = '5.7.3';
@@ -66,17 +68,30 @@ try {
   for (const packageName of packageNames) packages[packageName] = await inspectTarball(
     temporaryRoot, packageName, tarballs[packageName], sourceManifests[packageName], workspaceVersions,
   );
+  const vuePackages = Object.fromEntries(['core', 'dom', 'vue'].map(name => [`@sectile/${name}`, `file:${tarballs[name]}`]));
   if (mode === 'compat') {
-    const versions = [];
-    for (const [label, spec] of [['minimum', minimumVue], ['latest', vueRange]]) {
-      versions.push(await verifyVueCompatibility(temporaryRoot, label, spec, tarballs));
+    const floors = Object.fromEntries(Object.entries(sourceManifests.vue.dependencies).map(([name, range]) => {
+      const floor = explicitWorkspaceCaretFloor(range);
+      assert.ok(floor, `${name} must declare a minimum workspace version`);
+      return [name, floor];
+    }));
+    const minimumPackages = { ...vuePackages };
+    for (const [name, floor] of Object.entries(floors)) {
+      // Test the candidate bytes at their own version and fetch older supported floors from npm.
+      if (floor !== workspaceVersions.get(name)) minimumPackages[name] = floor;
     }
+    const versions = [
+      await verifyVueCompatibility(temporaryRoot, 'minimum', minimumVue, minimumPackages, floors),
+      await verifyVueCompatibility(temporaryRoot, 'latest', vueRange, vuePackages),
+    ];
     assert.equal(versions[0].vue, minimumVue, 'minimum Vue fixture installed a different version');
     console.log(JSON.stringify({ status: 'passed', mode, versions }));
   } else {
     // Keep the two real package-manager witnesses without overlapping install heaps.
     const installs = [];
-    for (const packageManager of ['npm', 'pnpm']) installs.push(await inspectVueInstall(temporaryRoot, packageManager, tarballs, minimumVue));
+    for (const packageManager of ['npm', 'pnpm']) {
+      installs.push(await inspectVueInstall(temporaryRoot, packageManager, tarballs, vuePackages, minimumVue));
+    }
     const report = Object.freeze({ schemaVersion: 2, packages, installs });
     // Preserve complete observations even when admission against historical budgets fails.
     if (reportPath !== undefined) await writeFile(reportPath, `${JSON.stringify(report, null, 2)}\n`, { flag: 'wx' });
@@ -88,24 +103,18 @@ try {
   if (process.env['SECTILE_KEEP_INSTALL'] !== '1') await rm(temporaryRoot, { recursive: true, force: true });
 }
 
-async function installVue(root, label, packageManager, tarballs, vueVersion, compilerVersion) {
+async function installVue(root, label, packageManager, packageSpecs, vueVersion, compilerVersion) {
   const directory = join(root, `install-${label}`);
   await mkdir(directory);
-  const dependencies = {
-    '@sectile/core': `file:${tarballs.core}`,
-    '@sectile/dom': `file:${tarballs.dom}`,
-    '@sectile/vue': `file:${tarballs.vue}`,
-    vue: vueVersion,
-  };
   await writeFile(join(directory, 'package.json'), `${JSON.stringify({
     private: true,
     type: 'module',
-    dependencies,
+    dependencies: { ...packageSpecs, vue: vueVersion },
     ...(compilerVersion === undefined ? {} : { devDependencies: { typescript: compilerVersion } }),
     pnpm: {
       overrides: {
-        '@sectile/core': `file:${tarballs.core}`,
-        '@sectile/dom': `file:${tarballs.dom}`,
+        '@sectile/core': packageSpecs['@sectile/core'],
+        '@sectile/dom': packageSpecs['@sectile/dom'],
       },
     },
   }, null, 2)}\n`);
@@ -116,8 +125,8 @@ async function installVue(root, label, packageManager, tarballs, vueVersion, com
       "packages: ['.']",
       'autoInstallPeers: false',
       'overrides:',
-      `  '@sectile/core': ${JSON.stringify(`file:${tarballs.core}`)}`,
-      `  '@sectile/dom': ${JSON.stringify(`file:${tarballs.dom}`)}`,
+      `  '@sectile/core': ${JSON.stringify(packageSpecs['@sectile/core'])}`,
+      `  '@sectile/dom': ${JSON.stringify(packageSpecs['@sectile/dom'])}`,
       '',
     ].join('\n'));
     await run('pnpm', ['--store-dir', resolve(repoRoot, '.pnpm-store'), 'install', '--ignore-scripts', '--no-frozen-lockfile', '--config.optional=false', '--config.auto-install-peers=false'], directory);
@@ -125,8 +134,15 @@ async function installVue(root, label, packageManager, tarballs, vueVersion, com
   return directory;
 }
 
-async function verifyVueCompatibility(root, label, spec, tarballs) {
-  const directory = await installVue(root, label, 'npm', tarballs, spec, vueConsumerTypeScript);
+async function verifyVueCompatibility(root, label, spec, packageSpecs, floors = {}) {
+  const directory = await installVue(root, label, 'npm', packageSpecs, spec, vueConsumerTypeScript);
+  const requireFromVue = createRequire(join(directory, 'node_modules/@sectile/vue/package.json'));
+  const requiredPackages = {};
+  for (const name of Object.keys(packageSpecs).filter(name => name !== '@sectile/vue')) {
+    const { version } = requireFromVue(`${name}/package.json`);
+    if (Object.hasOwn(floors, name)) assert.equal(version, floors[name], `${label}: Vue resolved a different ${name} version`);
+    requiredPackages[name] = version;
+  }
   const manifest = JSON.parse(await readFile(join(directory, 'node_modules/vue/package.json'), 'utf8'));
   const renderer = JSON.parse(await readFile(join(directory, 'node_modules/@vue/server-renderer/package.json'), 'utf8'));
   assert.equal(renderer.version, manifest.version, `${label}: Vue and its SSR renderer must match`);
@@ -142,6 +158,8 @@ async function verifyVueCompatibility(root, label, spec, tarballs) {
     const { createSSRApp, h, nextTick } = await import('vue');
     const { renderToString } = await import('vue/server-renderer');
     const { CheckboxRoot } = await import('@sectile/vue/checkbox');
+    await import('@sectile/vue/pagination');
+    await import('@sectile/vue/tags-input');
     const root = { render: () => h(CheckboxRoot, { defaultValue: true }, () => 'Packed checkbox') };
     const container = document.createElement('div');
     document.body.append(container);
@@ -170,11 +188,11 @@ async function verifyVueCompatibility(root, label, spec, tarballs) {
   `);
   await run(process.execPath, [join(directory, 'node_modules/typescript/bin/tsc'),
     '--strict', '--noEmit', '--target', 'ES2022', '--module', 'NodeNext', 'public-type.mts'], directory);
-  return { label, vue: manifest.version, renderer: renderer.version, typescript: vueConsumerTypeScript };
+  return { label, vue: manifest.version, renderer: renderer.version, typescript: vueConsumerTypeScript, requiredPackages };
 }
 
-async function inspectVueInstall(root, packageManager, tarballs, vueVersion) {
-  const directory = await installVue(root, packageManager, packageManager, tarballs, vueVersion);
+async function inspectVueInstall(root, packageManager, tarballs, packageSpecs, vueVersion) {
+  const directory = await installVue(root, packageManager, packageManager, packageSpecs, vueVersion);
   await run(process.execPath, ['--input-type=module', '-e', "await import('@sectile/vue');"], directory);
   await run(process.execPath, ['--input-type=module', '-e', [
     "import assert from 'node:assert/strict';",
