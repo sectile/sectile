@@ -12,12 +12,12 @@ allowBuilds:
   esbuild@0.28.2: true
 
 minimumReleaseAgeExclude:
-  - '@sectile/chart@0.18.0'
-  - '@sectile/dom@0.27.2'
+  - '@sectile/chart@0.18.0 || 0.19.0'
+  - '@sectile/dom@0.27.2 || 0.28.0'
   - '@sectile/form@0.15.5'
   - '@sectile/temporal@0.17.1'
   - '@sectile/virtual@0.16.6'
-  - '@sectile/vue@0.29.2'
+  - '@sectile/vue@0.29.2 || 0.30.0'
   - '@shikijs/core@4.6.1'
   - '@shikijs/engine-javascript@4.6.1'
   - '@shikijs/engine-oniguruma@4.6.1'
