@@ -171,6 +171,9 @@ test('DOM pagination owns item projection, delegated clicks, and boundary availa
   assert.equal(pageButton.attributes.get('role'), undefined);
   assert.equal(pageButton.attributes.get('aria-label'), 'Page 5');
   assert.equal(pageButton.tabIndex, 0);
+  pageButton.setAttribute('aria-label', 'Results page five');
+  pagination.setItemAttributes(pageButton, pageFive);
+  assert.equal(pageButton.getAttribute('aria-label'), 'Results page five');
   root.emit('click', { target: pageButton });
   assert.equal(pagination.getSnapshot().state.page, 5);
   assert.deepEqual(pagination.getItemRange(), { start: 41, end: 50, total: 250 });

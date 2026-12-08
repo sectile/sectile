@@ -18,6 +18,7 @@ import {
   type PaginationState,
 } from '@sectile/core/pagination';
 import type { RevisionSnapshot } from '@sectile/core/revision';
+import { projectAccessibleLabel } from './interaction/attributes.js';
 export type { PaginationControl, PaginationItem, PaginationItemRange } from '@sectile/core/pagination';
 import { findDelegatedID } from './identity/delegated-event.js';
 import { setInteractionAttributes } from './interaction/attributes.js';
@@ -238,6 +239,8 @@ class DOMPagination implements PaginationConnection {
     if ('disabled' in element) (element as HTMLButtonElement).disabled = false;
 
     element.setAttribute('data-pagination-type', item.type);
+    projectAccessibleLabel(element, paginationLabels, () =>
+      getPaginationItemLabel(item, this.#options.getPageLabel, this.#options.getControlLabel));
     if (item.type === 'ellipsis') {
       element.setAttribute('aria-hidden', 'true');
       element.tabIndex = -1;
@@ -248,11 +251,9 @@ class DOMPagination implements PaginationConnection {
       || (item.type === 'control' && item.disabled);
     if (item.type === 'page') {
       element.dataset['paginationPage'] = String(item.page);
-      element.setAttribute('aria-label', this.#options.getPageLabel?.(item.page) ?? `Page ${item.page}`);
       if (item.selected) element.setAttribute('aria-current', 'page');
     } else {
       element.dataset['paginationControl'] = item.control;
-      element.setAttribute('aria-label', this.#options.getControlLabel?.(item.control) ?? controlLabels[item.control]);
     }
     element.tabIndex = unavailable ? -1 : 0;
     if (unavailable) {
@@ -279,6 +280,15 @@ const controlLabels: Readonly<Record<PaginationControl, string>> = Object.freeze
   'next-page': 'Next page',
   'last-page': 'Last page',
 });
+const paginationLabels = new WeakMap<HTMLElement, string>();
+
+export function getPaginationItemLabel(
+  item: PaginationItem, getPageLabel?: PaginationOptions['getPageLabel'], getControlLabel?: PaginationOptions['getControlLabel'],
+): string | undefined {
+  if (item.type === 'page') return getPageLabel?.(item.page) ?? `Page ${item.page}`;
+  if (item.type === 'control') return getControlLabel?.(item.control) ?? controlLabels[item.control];
+  return undefined;
+}
 
 function toPaginationControl(value: string | null): PaginationControl | null {
   return value === 'first-page' || value === 'previous-page'

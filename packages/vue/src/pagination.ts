@@ -3,7 +3,7 @@ import {
   shallowRef, watch, type Component, type ComputedRef, type PropType, type SlotsType, type VNodeChild,
 } from 'vue';
 import {
-  createPagination, getPaginationView, type PaginationConnection, type PaginationControl,
+  createPagination, getPaginationItemLabel, getPaginationView, type PaginationConnection, type PaginationControl,
   type PaginationItem as PaginationViewItem, type PaginationItemRange,
 } from '@sectile/dom/pagination';
 import { Primitive, type PrimitiveAs } from './primitive.js';
@@ -42,6 +42,7 @@ interface PaginationContext {
   readonly state: ComputedRef<PaginationRootSlotProps>;
   readonly disabled: ComputedRef<boolean>;
   readonly readonly: ComputedRef<boolean>;
+  itemLabel(item: PaginationViewItem): string | undefined;
   register(element: HTMLElement, item: PaginationViewItem): void;
 }
 const key = Symbol('SectilePaginationRoot');
@@ -132,6 +133,7 @@ export const PaginationRoot = defineComponent({
     const register = (node: HTMLElement, item: PaginationViewItem): void => connection.value?.setItemAttributes(node, item);
     provide<PaginationContext>(key, {
       state, disabled: computed(() => props.disabled), readonly: computed(() => props.readonly), register,
+      itemLabel: item => getPaginationItemLabel(item, props.getPageLabel, props.getControlLabel),
     });
     onMounted(connect); onBeforeUnmount(() => connection.value?.disconnect());
     watch([() => props.total, () => props.siblingCount, () => props.showEdges, () => props.showControls,
@@ -182,6 +184,8 @@ export const PaginationItem = defineComponent({
         root.register(node, item.type === 'page' && item.selected !== selected.value ? { ...item, selected: selected.value } : item);
       },
       type: props.as === 'button' ? 'button' : undefined,
+      ...(!props.asChild && attrs['aria-label'] === undefined && attrs['aria-labelledby'] === undefined
+        ? { 'aria-label': root.itemLabel(props.item) } : {}),
       'data-sectile-pagination-index': root.state.value.items.indexOf(props.item),
       'data-scope': 'pagination', 'data-part': props.item.type,
       'data-selected': selected.value ? '' : undefined,

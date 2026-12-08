@@ -60,6 +60,8 @@ test('Vue pagination exposes the calculated item model through its default slot'
   assert.match(html, /role="navigation"/);
   assert.match(html, />12</);
   assert.match(html, /data-part="page"/);
+  assert.match(html, /aria-label="Page 1"/);
+  assert.match(html, /aria-label="Next page"/);
   assert.equal((html.match(/aria-current="page"/g) ?? []).length, 1);
 });
 
