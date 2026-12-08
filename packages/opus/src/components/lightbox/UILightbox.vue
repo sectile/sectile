@@ -8,6 +8,7 @@ import { computed, nextTick, ref, shallowRef, useTemplateRef, watch, type CSSPro
 import { defineComponentHandlers } from "../../component-handlers";
 import UIButton from "../button/UIButton.vue";
 import { useLabelLanguage } from "../control-labels";
+import { actionElement } from "../headless/action-source";
 import UIScrollArea from "../scroll/UIScrollArea.vue"
 import LightboxThumbnail from "./LightboxThumbnail.vue";
 import type { LightboxItem } from "./lightbox-types";
@@ -134,6 +135,13 @@ watch(viewTransitionsEnabled, enabled => {
   transition.stop()
   photoProjection.value = undefined
 }, { flush: "sync" })
+
+watch([displayedOpen, panel, closeButton], ([isOpen, content, button]) => {
+  if (!isOpen || !content || content.contains(content.ownerDocument.activeElement)) return;
+
+  // On the first open, the dialog's initial focus target mounts with its content.
+  actionElement(button)?.focus({ preventScroll: true });
+}, { flush: "post" });
 
 watch([() => thumbnailScroll.value, selectedIndex, displayedOpen, () => thumbnailScroll.value?.state.height], ([scroll, , isOpen]) => {
   const viewport = scroll?.element
