@@ -9,6 +9,7 @@ import {
   reduceChartViewAction,
   reduceChartViewActions,
 } from './view.js';
+import { sameTrailingView } from './trailing.js';
 import type { StableID } from '@sectile/core';
 import { unwrap } from '@sectile/core/result';
 
@@ -341,7 +342,8 @@ function sameViewState<ID extends StableID>(left: ChartViewState<ID> | null, rig
     if (a === undefined || b === undefined || a.axisID !== b.axisID || a.orientation !== b.orientation || a.scale !== b.scale
       || !sameViewWindow(a.base, b.base) || !sameViewWindow(a.initial ?? a.visible, b.initial ?? b.visible)
       || !sameViewWindow(a.visible, b.visible) || a.minimumSpan !== b.minimumSpan || a.maximumSpan !== b.maximumSpan
-      || a.update !== b.update || a.followingEnd !== b.followingEnd || a.revision !== b.revision) return false;
+      || a.update !== b.update || a.followingEnd !== b.followingEnd || a.revision !== b.revision
+      || !sameTrailingView(a.trailing, b.trailing)) return false;
     if (a.categories === undefined || b.categories === undefined) {
       if (a.categories !== b.categories) return false;
     } else {

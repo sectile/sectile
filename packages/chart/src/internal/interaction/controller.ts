@@ -31,6 +31,7 @@ import {
   reconcileChartAxisViewState,
   tryCreateChartAxisViewState,
 } from './view.js';
+import { sameTrailingView } from './trailing.js';
 import type { StableID } from '@sectile/core';
 import { unwrap } from '@sectile/core/result';
 import { createRevisionSnapshot, type RevisionSnapshot } from '@sectile/core/revision';
@@ -662,7 +663,8 @@ function sameChartAxisDomain<ID extends StableID>(
 ): boolean {
   if (left.axisID !== right.axisID || left.orientation !== right.orientation || left.scale !== right.scale
     || !sameViewWindow(left.base, right.base) || !sameViewWindow(left.initial ?? left.visible, right.initial ?? right.visible)
-    || left.minimumSpan !== right.minimumSpan || left.maximumSpan !== right.maximumSpan || left.update !== right.update) return false;
+    || left.minimumSpan !== right.minimumSpan || left.maximumSpan !== right.maximumSpan || left.update !== right.update
+    || !sameTrailingView(left.trailing, right.trailing)) return false;
   if (left.categories === undefined || right.categories === undefined) return left.categories === right.categories;
   if (left.categories.length !== right.categories.length) return false;
   for (let index = 0; index < left.categories.length; index += 1) if (left.categories[index] !== right.categories[index]) return false;
@@ -686,7 +688,8 @@ function sameCapabilities<ID extends StableID>(
   for (let index = 0; index < left.length; index += 1) {
     const a = left[index]; const b = right[index];
     if (a === undefined || b === undefined || a.axisID !== b.axisID || !sameCapabilityWindow(a.initial, b.initial)
-      || a.minimumSpan !== b.minimumSpan || a.maximumSpan !== b.maximumSpan || a.update !== b.update) return false;
+      || a.minimumSpan !== b.minimumSpan || a.maximumSpan !== b.maximumSpan || a.update !== b.update
+      || !sameTrailingView(a.trailing, b.trailing)) return false;
   }
   return true;
 }
@@ -807,6 +810,7 @@ function freezeCapabilities<ID extends StableID>(
     return Object.freeze({
       ...capability,
       ...(capability.initial === undefined ? {} : { initial: Object.freeze({ ...capability.initial }) }),
+      ...(capability.trailing === undefined ? {} : { trailing: Object.freeze({ ...capability.trailing }) }),
     });
   }));
 }

@@ -3,6 +3,7 @@ import {
   type ChartAxisViewUpdateMode,
   type ChartAxisViewWindow,
   type ChartCategory,
+  type ChartTrailingViewWindow,
   type ChartViewState,
   MAXIMUM_CHART_AXES,
   tryCreateChartViewState,
@@ -12,10 +13,12 @@ import type { ResolvedChartAxis } from '../layout/contracts.js';
 import { chartFail, chartOK } from '../result.js';
 import type { StableID } from '@sectile/core';
 import { unwrap } from '@sectile/core/result';
+import { normalizeTrailingView, sameTrailingView } from './trailing.js';
 
 export interface ChartAxisViewCapability<ID extends StableID = StableID> {
   readonly axisID: ID;
   readonly initial?: ChartAxisViewWindow;
+  readonly trailing?: ChartTrailingViewWindow;
   readonly minimumSpan?: number;
   readonly maximumSpan?: number;
   readonly update?: ChartAxisViewUpdateMode;
@@ -65,21 +68,26 @@ export function tryCreateChartAxisViewState<ID extends StableID>(
     const axis = available.get(capability.axisID);
     if (axis === undefined) return chartFail('construction', 'chart-axis-missing', 'Chart axis view capability references a missing axis.', { id: capability.axisID });
     const base = baseWindow(axis);
-    const initial = capability.initial ?? base;
-    views.push({
+    const trailing = capability.trailing === undefined ? undefined : normalizeTrailingView(capability.trailing, axis.scale);
+    if (trailing === null || (trailing !== undefined && capability.initial !== undefined)) {
+      return invalidView('Chart trailing view must match its axis scale and cannot be combined with an explicit initial window.');
+    }
+    const view: ChartAxisView<ID> = {
       axisID: axis.id,
       orientation: axis.orientation,
       scale: axis.scale,
       base,
-      initial,
-      visible: initial,
+      visible: base,
+      ...(trailing === undefined ? {} : { trailing }),
       ...(capability.minimumSpan === undefined ? {} : { minimumSpan: capability.minimumSpan }),
       ...(capability.maximumSpan === undefined ? {} : { maximumSpan: capability.maximumSpan }),
       update: capability.update ?? 'preserve',
-      followingEnd: (capability.update ?? 'preserve') === 'follow-end' && windowEnd(initial) === windowEnd(base),
       ...(axis.domain.kind === 'categorical' ? { categories: axis.domain.values } : {}),
       revision: 0,
-    });
+    };
+    const initial = capability.initial ?? (trailing === undefined ? base : trailingWindow(view));
+    views.push({ ...view, initial, visible: initial,
+      followingEnd: view.update === 'follow-end' && windowEnd(initial) === windowEnd(base) });
   }
   const state = tryCreateChartViewState(views);
   if (!state.ok) return state;
@@ -199,11 +207,14 @@ function evaluateAxisAction<ID extends StableID>(
     if (action.to === 'latest') {
       visible = latestWindow(axis);
       followingEnd = axis.update === 'follow-end';
-    } else visible = axis.initial ?? axis.base;
+    } else {
+      visible = axis.initial ?? axis.base;
+      followingEnd = axis.trailing !== undefined && axis.update === 'follow-end';
+    }
     mathOperations = 8;
   } else return invalidView('Chart view action type is invalid.');
   if (!validDerivedWindow(axis, visible)) return invalidView('Chart view action produced an invalid axis window.');
-  if (sameWindow(axis.visible, visible) && !(action.type === 'reset-axis-view' && action.to === 'latest')) {
+  if (sameWindow(axis.visible, visible) && !(action.type === 'reset-axis-view' && (action.to === 'latest' || axis.trailing !== undefined))) {
     followingEnd = axis.followingEnd ?? false;
   }
   if (sameWindow(axis.visible, visible) && axis.followingEnd === followingEnd) return chartOK({ axis, phase, mathOperations });
@@ -256,7 +267,9 @@ export function reconcileChartAxisViewState<ID extends StableID>(
 
 function reconcileVisible<ID extends StableID>(prior: ChartAxisView<ID>, next: ChartAxisView<ID>): ChartAxisViewWindow {
   if (next.update === 'reset') return next.initial ?? next.base;
-  if (next.update === 'follow-end' && prior.followingEnd === true) return latestWindow({ ...next, visible: prior.visible });
+  if (next.update === 'follow-end' && prior.followingEnd === true) {
+    return next.trailing === undefined ? latestWindow({ ...next, visible: prior.visible }) : trailingWindow(next);
+  }
   if (prior.visible.kind === 'categorical' && next.base.kind === 'categorical') {
     const preserved = preserveCategories(prior, next);
     return constrainWindow(next, preserved, 0.5);
@@ -388,10 +401,22 @@ function validDerivedWindow<ID extends StableID>(axis: ChartAxisView<ID>, window
 }
 
 function latestWindow<ID extends StableID>(axis: ChartAxisView<ID>): ChartAxisViewWindow {
+  if (axis.trailing !== undefined) return trailingWindow(axis);
   const base = transformed(axis, axis.base);
   const visible = transformed(axis, axis.visible);
   const span = Math.min(base.end - base.start, visible.end - visible.start);
   return fromTransformed(axis, constrainTransformed(axis, base.end - span, base.end, 1));
+}
+
+function trailingWindow<ID extends StableID>(axis: ChartAxisView<ID>): ChartAxisViewWindow {
+  const base = axis.base;
+  const trailing = axis.trailing as ChartTrailingViewWindow;
+  const end = windowEnd(base);
+  const baseSpan = end - windowStart(base);
+  const requested = trailing.kind === 'duration' ? trailing.milliseconds : trailing.count;
+  const { minimum, maximum } = spanLimits(axis, baseSpan);
+  const span = Math.max(minimum, Math.min(maximum, requested));
+  return fromTransformed(axis, { start: span === baseSpan ? windowStart(base) : end - span, end });
 }
 
 function transformed<ID extends StableID>(axis: ChartAxisView<ID>, window: ChartAxisViewWindow): { readonly start: number; readonly end: number } {
@@ -429,7 +454,8 @@ function compatibleWindow<ID extends StableID>(axis: ChartAxisView<ID>, window: 
 
 function sameAxisBase<ID extends StableID>(left: ChartAxisView<ID>, right: ChartAxisView<ID>): boolean {
   if (left.orientation !== right.orientation || left.scale !== right.scale || !sameWindow(left.base, right.base) || !sameWindow(left.initial ?? left.visible, right.initial ?? right.visible)
-    || left.minimumSpan !== right.minimumSpan || left.maximumSpan !== right.maximumSpan || left.update !== right.update) return false;
+    || left.minimumSpan !== right.minimumSpan || left.maximumSpan !== right.maximumSpan || left.update !== right.update
+    || !sameTrailingView(left.trailing, right.trailing)) return false;
   if (left.categories === undefined || right.categories === undefined) return left.categories === right.categories;
   if (left.categories.length !== right.categories.length) return false;
   for (let index = 0; index < left.categories.length; index += 1) if (left.categories[index] !== right.categories[index]) return false;

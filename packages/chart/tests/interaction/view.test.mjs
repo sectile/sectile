@@ -11,6 +11,7 @@ import {
   createChartAxisViewState,
   reconcileChartAxisViewState,
   reduceChartViewAction,
+  tryCreateChartAxisViewState,
 } from '../../.verification-dist/view.js';
 
 const axes = [
@@ -53,6 +54,34 @@ test('one controlled pointer update proposes and accepts both axes together', ()
   owner.syncControlledValues({ view: accepted.view });
   assert.deepEqual(commands.filter(command => command.type === 'view-phase').map(command => command.axisID), ['linear', 'time']);
   owner.dispose();
+});
+
+test('declared trailing windows grow, pause for history, and restore their requested span', () => {
+  const temporal = (maximum) => [{ ...axes[3], domain: { kind: 'temporal', minimum: 0, maximum } }];
+  const capability = [{ axisID: 'time', trailing: { kind: 'duration', milliseconds: 600 }, minimumSpan: 300, update: 'follow-end' }];
+  const small = createChartAxisViewState(temporal(200), capability);
+  assert.deepEqual(small.axes[0].visible, { kind: 'continuous', minimum: 0, maximum: 200 });
+  const grown = reconcileChartAxisViewState(small, temporal(1_200), capability).value;
+  assert.deepEqual(grown.axes[0].visible, { kind: 'continuous', minimum: 600, maximum: 1_200 });
+  const history = reduceChartViewAction(grown, { type: 'zoom-axis-view', axisID: 'time', factor: 2 }).value.state;
+  const appended = reconcileChartAxisViewState(history, temporal(1_500), capability).value;
+  assert.deepEqual(appended.axes[0].visible, { kind: 'continuous', minimum: 750, maximum: 1_050 });
+  const resumed = reduceChartViewAction(appended, { type: 'reset-axis-view', axisID: 'time', to: 'latest' }).value.axis;
+  assert.deepEqual(resumed.visible, { kind: 'continuous', minimum: 900, maximum: 1_500 });
+  assert.equal(resumed.followingEnd, true);
+  assert.deepEqual(resumed.trailing, capability[0].trailing);
+});
+
+test('trailing category windows honor slot limits and reject incompatible declarations', () => {
+  const category = (values) => [{ ...axes[2], domain: { kind: 'categorical', values } }];
+  const capability = [{ axisID: 7, trailing: { kind: 'categories', count: 3 }, maximumSpan: 2, update: 'follow-end' }];
+  const small = createChartAxisViewState(category(['A']), capability);
+  assert.deepEqual(small.axes[0].visible, { kind: 'categorical', start: 0, end: 1 });
+  assert.deepEqual(reconcileChartAxisViewState(small, category(['A', 'B', 'C', 'D']), capability).value.axes[0].visible,
+    { kind: 'categorical', start: 2, end: 4 });
+  assert.equal(tryCreateChartAxisViewState(category(['A']), [{ ...capability[0], initial: small.axes[0].visible }]).ok, false);
+  assert.equal(tryCreateChartAxisViewState(category(['A']), [{ ...capability[0], trailing: { kind: 'duration', milliseconds: 100 } }]).ok, false);
+  assert.equal(tryCreateChartAxisViewState(category(['A']), [{ ...capability[0], trailing: { kind: 'categories', count: 1.5 } }]).ok, false);
 });
 
 test('pan and zoom use axis-domain algebra for every scale kind', () => {

@@ -20,6 +20,7 @@ import type {
   ChartLayerDefinition,
   ChartScatterSize,
   ChartTemporalValue,
+  ChartTrailingViewWindow,
   ChartWaterfallRole,
   ChartViewState,
 } from '@sectile/chart/contract';
@@ -1046,6 +1047,7 @@ function layerDefinition(props: Record<string, unknown>, kind: ChartLayerDefinit
 export interface ChartAxisViewProps<ID extends StableID = StableID> {
   readonly axis?: ID;
   readonly initial?: ChartAxisViewWindow;
+  readonly trailing?: ChartTrailingViewWindow;
   readonly minimumSpan?: number;
   readonly maximumSpan?: number;
   readonly update?: ChartAxisViewUpdateMode;
@@ -1056,6 +1058,7 @@ export const ChartAxisView = defineComponent({
   props: {
     axis: { type: [String, Number] as PropType<StableID>, default: undefined },
     initial: { type: Object as PropType<ChartAxisViewWindow>, default: undefined },
+    trailing: { type: Object as PropType<ChartTrailingViewWindow>, default: undefined },
     minimumSpan: { type: Number, default: undefined },
     maximumSpan: { type: Number, default: undefined },
     update: { type: String as PropType<ChartAxisViewUpdateMode>, default: 'preserve' },
@@ -1066,7 +1069,7 @@ export const ChartAxisView = defineComponent({
     const read = (): ChartAxisViewCapability => viewCapability(props, inheritedAxis?.value);
     const value = shallowRef(read());
     const record = context.declarations.register('view', () => value.value);
-    watch(() => [props.axis, inheritedAxis?.value, props.initial, props.minimumSpan, props.maximumSpan, props.update] as const, () => {
+    watch(() => [props.axis, inheritedAxis?.value, props.initial, props.trailing, props.minimumSpan, props.maximumSpan, props.update] as const, () => {
       value.value = read(); record.touch();
     }, { deep: false, flush: 'post' });
     onBeforeUnmount(record.dispose);
@@ -1078,7 +1081,7 @@ function viewCapability(props: Record<string, unknown>, inheritedAxis?: StableID
   const axisID = props['axis'] ?? inheritedAxis;
   if (axisID === undefined) throw new TypeError('ChartAxisView requires an axis prop or an enclosing ChartXAxis or ChartYAxis.');
   return Object.freeze(defined({
-    axisID, initial: props['initial'], minimumSpan: props['minimumSpan'],
+    axisID, initial: props['initial'], trailing: props['trailing'], minimumSpan: props['minimumSpan'],
     maximumSpan: props['maximumSpan'], update: props['update'],
   })) as ChartAxisViewCapability;
 }

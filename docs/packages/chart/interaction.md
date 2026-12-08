@@ -65,6 +65,8 @@ Selection, cursor, active record, and all visible axis ranges can be controlled 
 
 A shared `view` value keeps several charts with matching axis IDs on the same range. When data changes, `update: 'preserve'` keeps the current range, `reset` returns to the new full range, and `follow-end` keeps a live time window attached to the newest values.
 
+For a streaming temporal axis, set `trailing: { kind: 'duration', milliseconds: 600_000 }` with `update: 'follow-end'`. For a categorical axis, use `trailing: { kind: 'categories', count: 10 }`. Pass the same object to the Vue `<ChartAxisView :trailing="…" update="follow-end" />` declaration. Choose either `trailing` or an explicit `initial` range. The window grows from the available axis domain up to the requested span within its configured limits. A declared domain supplies the right edge. A manual range change pauses following, and `reset-axis-view` with `to: 'latest'` restores the declared window and resumes following.
+
 A domain change is reconciled before controlled state is handed back to the owner. If a record referenced by controlled selection, cursor, or active state disappears, or a controlled `view` must move to the new axis domain under its update policy, the controller commits the domain-valid candidate and emits the matching change request. Synchronize that requested value instead of continuing to pass state from the old domain. Controlled view settlement is published only after the owner accepts a synchronized view, so DOM range announcements describe the committed range rather than a proposal.
 
 If a selected or active record disappears after an update, Sectile removes its ID from the interaction state. Call `controller.dispose()` when an application-created controller is no longer used.

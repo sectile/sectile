@@ -3,6 +3,7 @@ import { DEFAULT_MAX_ID_CODE_UNITS, validateStableID } from '@sectile/core/ident
 import { unwrap } from '@sectile/core/result';
 import type { UnitID } from '@sectile/core/units';
 import { chartFail, chartOK } from './internal/result.js';
+import { normalizeTrailingView } from './internal/interaction/trailing.js';
 import type { ChartAxisValue, ChartBoxSummary, ChartLayerKind, ChartLimits, ChartWaterfallRole } from './internal/model/contracts.js';
 import type { ChartResult } from './result.js';
 import type { ChartScaleKind } from './scale.js';
@@ -272,6 +273,10 @@ export interface ChartCategoricalViewWindow {
 
 export type ChartAxisViewWindow = ChartContinuousViewWindow | ChartCategoricalViewWindow;
 
+export type ChartTrailingViewWindow =
+  | { readonly kind: 'duration'; readonly milliseconds: number }
+  | { readonly kind: 'categories'; readonly count: number };
+
 export type ChartAxisViewUpdateMode = 'preserve' | 'reset' | 'follow-end';
 
 export interface ChartAxisView<ID extends StableID = StableID> {
@@ -280,6 +285,7 @@ export interface ChartAxisView<ID extends StableID = StableID> {
   readonly scale: ChartScaleKind;
   readonly base: ChartAxisViewWindow;
   readonly initial?: ChartAxisViewWindow;
+  readonly trailing?: ChartTrailingViewWindow;
   readonly visible: ChartAxisViewWindow;
   readonly minimumSpan?: number;
   readonly maximumSpan?: number;
@@ -616,6 +622,8 @@ function normalizeAxisView<ID extends StableID>(axis: ChartAxisView<ID>): ChartR
   if (!validScaleKind(axis.scale) || !nonNegativeSafeInteger(axis.revision)) return invalidView('Chart axis view scale or revision is invalid.');
   if (axis.orientation !== undefined && axis.orientation !== 'x' && axis.orientation !== 'y') return invalidView('Chart axis view orientation is invalid.');
   const categorical = axis.scale === 'categorical';
+  const trailing = axis.trailing === undefined ? undefined : normalizeTrailingView(axis.trailing, axis.scale);
+  if (trailing === null) return invalidView('Chart trailing view must specify a duration for a temporal axis or a count for a categorical axis.');
   if (categorical !== (axis.base.kind === 'categorical') || categorical !== (axis.visible.kind === 'categorical')) {
     return invalidView('Chart axis view windows must match the scale kind.');
   }
@@ -633,12 +641,14 @@ function normalizeAxisView<ID extends StableID>(axis: ChartAxisView<ID>): ChartR
   if (axis.scale === 'logarithmic' && baseStart <= 0) return invalidView('Logarithmic chart axis views must be positive.');
   const baseSpan = axis.scale === 'logarithmic' ? Math.log(baseEnd) - Math.log(baseStart) : baseEnd - baseStart;
   const minimumSpan = axis.minimumSpan ?? (categorical ? 1 : 0);
-  const maximumSpan = axis.maximumSpan ?? baseSpan;
+  const maximumSpan = axis.maximumSpan ?? (trailing === undefined ? baseSpan : Math.max(baseSpan, minimumSpan));
+  const effectiveMinimum = trailing === undefined ? minimumSpan : Math.min(baseSpan, minimumSpan);
   const visibleSpan = axis.scale === 'logarithmic'
     ? Math.log(visibleEnd) - Math.log(visibleStart)
     : visibleEnd - visibleStart;
   if (!Number.isFinite(minimumSpan) || minimumSpan < 0 || !Number.isFinite(maximumSpan)
-    || maximumSpan < minimumSpan || visibleSpan < minimumSpan || visibleSpan > maximumSpan) {
+    || maximumSpan < minimumSpan || visibleSpan < effectiveMinimum || visibleSpan > maximumSpan
+    || (trailing?.kind === 'categories' && (!Number.isSafeInteger(minimumSpan) || !Number.isSafeInteger(maximumSpan)))) {
     return invalidView('Chart axis view span limits are invalid.');
   }
   const update = axis.update ?? 'preserve';
@@ -660,6 +670,7 @@ function normalizeAxisView<ID extends StableID>(axis: ChartAxisView<ID>): ChartR
     scale: axis.scale,
     base: freezeViewWindow(axis.base),
     initial: freezeViewWindow(initial),
+    ...(trailing === undefined ? {} : { trailing }),
     visible: freezeViewWindow(axis.visible),
     minimumSpan,
     maximumSpan,
