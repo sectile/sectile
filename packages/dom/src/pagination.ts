@@ -192,7 +192,7 @@ class DOMPagination implements PaginationConnection {
     options.root.addEventListener('click', this.#click);
     options.root.setAttribute('role', 'navigation');
     options.root.setAttribute('aria-label', options.label ?? 'Pagination');
-    setInteractionAttributes(options.root, options, false, true);
+    setInteractionAttributes(options.root, options);
   }
 
   public getSnapshot(): RevisionSnapshot<PaginationState> { return this.#runtime.getSnapshot(); }

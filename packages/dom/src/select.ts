@@ -82,8 +82,9 @@ class DOMSelectConnection<ID extends StableID> implements SelectConnection<ID> {
       side: options.side, align: options.align, sideOffset: options.sideOffset, collisionPadding: options.collisionPadding,
       collisionBoundary: options.collisionBoundary, avoidCollisions: options.avoidCollisions, flip: options.flip, shift: options.shift, arrowPadding: options.arrowPadding,
       hideWhenDetached: options.hideWhenDetached, strategy: options.strategy, tracking: options.tracking });
-    setInteractionAttributes(options.root, options, false, true); options.trigger.disabled = options.disabled === true;
+    setInteractionAttributes(options.root, options); options.trigger.disabled = options.disabled === true;
     options.trigger.setAttribute('aria-haspopup', 'listbox'); options.popup.setAttribute('role', 'listbox');
+    if (options.readOnly !== undefined) options.popup.setAttribute('aria-readonly', String(options.readOnly));
     if (options.label !== undefined) { options.trigger.setAttribute('aria-label', options.label); options.popup.setAttribute('aria-label', options.label); }
     this.#triggerClick = () => { this.handleEvent('toggle'); };
     this.#keydown = (event) => {

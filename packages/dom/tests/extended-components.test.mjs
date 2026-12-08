@@ -338,13 +338,25 @@ test('DOM scheduled focus and IME work are inert after disconnect', async () => 
 });
 
 test('DOM extended facades reject mutations while read-only', () => {
-  const select = createSelect({ root: new FakeElement(), trigger: new FakeElement(), popup: new FakeElement(), items: ['a', 'b'], defaultValue: 'a', readOnly: true });
-  assert.equal(select.handleEvent({ type: 'select', id: 'b' }), false);
-  assert.deepEqual(select.getSnapshot().state.choice.selection.selected, ['a']);
-
-  const pin = createPinInput({ root: new FakeElement(), inputs: [new FakeElement(), new FakeElement()], defaultValue: '1', readOnly: true });
-  assert.equal(pin.handleEvent({ type: 'input', value: '2' }), false);
-  assert.deepEqual(pin.getSnapshot().state.values, ['1', '']);
+  const selectRoot = new FakeElement(), popup = new FakeElement();
+  const pinRoot = new FakeElement(), inputs = [new FakeElement(), new FakeElement()];
+  const tagsRoot = new FakeElement(), input = new FakeElement();
+  const paginationRoot = new FakeElement();
+  const select = createSelect({ root: selectRoot, trigger: new FakeElement(), popup, items: ['a', 'b'], defaultValue: 'a', readOnly: true });
+  const pin = createPinInput({ root: pinRoot, inputs, defaultValue: '1', readOnly: true });
+  const tags = createTagsInput({ root: tagsRoot, input, defaultValue: ['one'], readOnly: true });
+  const pagination = createPagination({ root: paginationRoot, total: 30, defaultItemsPerPage: 10, readOnly: true });
+  try {
+    for (const root of [selectRoot, pinRoot, tagsRoot, paginationRoot]) assert.equal(root.getAttribute('aria-readonly'), null);
+    assert.equal(popup.getAttribute('aria-readonly'), 'true');
+    assert.ok(inputs.every(field => field.readOnly) && input.readOnly);
+    assert.equal(select.handleEvent({ type: 'select', id: 'b' }), false);
+    assert.deepEqual(select.getSnapshot().state.choice.selection.selected, ['a']);
+    assert.equal(pin.handleEvent({ type: 'input', value: '2' }), false);
+    assert.deepEqual(pin.getSnapshot().state.values, ['1', '']);
+    assert.equal(tags.handleEvent({ type: 'remove', index: 0 }), false);
+    assert.equal(pagination.handleEvent({ type: 'go-to-page', page: 2 }), false);
+  } finally { select.disconnect(); pin.disconnect(); tags.disconnect(); pagination.disconnect(); }
 });
 
 test('DOM editable owns native edit, commit, cancel, and focus handoff', () => {

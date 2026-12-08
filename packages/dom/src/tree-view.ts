@@ -196,7 +196,7 @@ class DOMTreeViewConnection<ID extends StableID> implements TreeViewConnection<I
         current: snapshot.state.cursor.current, rootEnabled: options.disabled !== true }),
     };
     const scope = this.#scope;
-    setInteractionAttributes(scope.root, options, false, true);
+    setInteractionAttributes(scope.root, options);
     this.#handleKeydown = (event): void => {
       if (this.handleKeyboardEvent(event)) event.preventDefault();
     };

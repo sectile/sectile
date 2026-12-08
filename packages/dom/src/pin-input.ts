@@ -47,7 +47,7 @@ class DOMPinInputConnection implements PinInputConnection {
   constructor(options: PinInputOptions, runtime: SemanticController<PinInputState, PinInputEvent, PinInputEffect>, controlled: boolean) {
     this.#options = options; this.#runtime = runtime; this.#controlled = controlled;
     options.root.setAttribute('role', 'group'); if (options.label !== undefined) options.root.setAttribute('aria-label', options.label);
-    setInteractionAttributes(options.root, options, false, true);
+    setInteractionAttributes(options.root, options);
     options.inputs.forEach((input, index) => {
       input.maxLength = 1; input.inputMode = 'numeric'; input.disabled = options.disabled === true; input.readOnly = options.readOnly === true;
       if (input.getAttribute('aria-label') === null) {
