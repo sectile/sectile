@@ -9,7 +9,7 @@ import {
   reduceChartViewAction,
   reduceChartViewActions,
 } from './view.js';
-import { sameTrailingView } from './trailing.js';
+import { sameChartView, sameViewIDs } from './view-contract.js';
 import type { StableID } from '@sectile/core';
 import { unwrap } from '@sectile/core/result';
 
@@ -159,30 +159,24 @@ export function reduceChartEvent<ID extends StableID>(
       && event.direction !== 'first' && event.direction !== 'last') return invalidInteraction('Chart focus direction is invalid.');
     return updateCursor(state, movedCursor(model, state.cursor, event.direction), controlled.cursor === true);
   }
-  if (event.type === 'apply-axis-view-actions') {
+  const batch = event.type === 'apply-axis-view-actions';
+  if (batch || event.type === 'set-axis-view' || event.type === 'pan-axis-view' || event.type === 'zoom-axis-view' || event.type === 'reset-axis-view') {
     if (state.view === null) return invalidInteraction('Chart axis view action requires enabled axis view state.');
-    const reduced = reduceChartViewActions(state.view, event.actions);
+    const reduced = batch ? reduceChartViewActions(state.view, event.actions) : reduceChartViewAction(state.view, event);
     if (!reduced.ok) return reduced;
-    const phases = reduced.value.phases.map((phase) => Object.freeze({ type: 'view-phase' as const, ...phase }));
-    if (reduced.value.state === state.view) return transition(state, phases, false);
+    const view = reduced.value.state;
+    const phases = 'phases' in reduced.value ? reduced.value.phases : [Object.freeze({
+      type: 'view-phase' as const, axisID: reduced.value.axis.axisID, phase: reduced.value.phase, changed: reduced.value.changed,
+    })];
+    if (state.view === view) return transition(state, phases, false);
     if (controlled.view === true) {
       const changed = phases.filter((phase) => phase.changed);
-      return transition(state, [Object.freeze({
-        type: 'view-change-requested', view: reduced.value.state, phase: changed[0]?.phase ?? 'settled', phases: Object.freeze(changed),
+      const phase = changed[0]?.phase ?? 'settled';
+      return transition(state, [Object.freeze({ type: 'view-change-requested', view, phase,
+        ...(batch ? { phases: Object.freeze(changed) } : {}),
       })], false);
     }
-    return changedState(state, { view: reduced.value.state }, phases);
-  }
-  if (event.type === 'set-axis-view' || event.type === 'pan-axis-view' || event.type === 'zoom-axis-view' || event.type === 'reset-axis-view') {
-    if (state.view === null) return invalidInteraction('Chart axis view action requires enabled axis view state.');
-    const reduced = reduceChartViewAction(state.view, event);
-    if (!reduced.ok) return reduced;
-    const phase = Object.freeze({ type: 'view-phase' as const, axisID: event.axisID, phase: reduced.value.phase, changed: reduced.value.changed });
-    if (!reduced.value.changed) return transition(state, [phase], false);
-    if (controlled.view === true) return transition(state, [
-      Object.freeze({ type: 'view-change-requested', view: reduced.value.state, phase: reduced.value.phase }),
-    ], false);
-    return changedState(state, { view: reduced.value.state }, [phase]);
+    return changedState(state, { view }, phases);
   }
   return invalidInteraction('Chart event type is invalid.');
 }
@@ -226,7 +220,7 @@ function changedState<ID extends StableID>(
 }
 
 function transition<ID extends StableID>(state: ChartState<ID>, commands: readonly ChartCommand<ID>[], changed: boolean): ChartResult<ChartTransition<ID>> {
-  return chartOK(Object.freeze({ state, commands: Object.freeze([...commands]), changed }));
+  return chartOK(Object.freeze({ state, commands: Object.freeze(commands), changed }));
 }
 
 function unchanged<ID extends StableID>(state: ChartState<ID>): ChartResult<ChartTransition<ID>> {
@@ -330,47 +324,16 @@ function freezeState<ID extends StableID>(
 
 function sameState<ID extends StableID>(left: ChartState<ID>, right: ChartState<ID>): boolean {
   return left.generation === right.generation && left.activeDatum === right.activeDatum && left.cursor === right.cursor
-    && sameSelection(left.selection, right.selection) && sameViewState(left.view, right.view);
-}
-
-function sameViewState<ID extends StableID>(left: ChartViewState<ID> | null, right: ChartViewState<ID> | null): boolean {
-  if (left === right) return true;
-  if (left === null || right === null || left.revision !== right.revision || left.axes.length !== right.axes.length) return false;
-  for (let index = 0; index < left.axes.length; index += 1) {
-    const a = left.axes[index];
-    const b = right.axes[index];
-    if (a === undefined || b === undefined || a.axisID !== b.axisID || a.orientation !== b.orientation || a.scale !== b.scale
-      || !sameViewWindow(a.base, b.base) || !sameViewWindow(a.initial ?? a.visible, b.initial ?? b.visible)
-      || !sameViewWindow(a.visible, b.visible) || a.minimumSpan !== b.minimumSpan || a.maximumSpan !== b.maximumSpan
-      || a.update !== b.update || a.followingEnd !== b.followingEnd || a.revision !== b.revision
-      || !sameTrailingView(a.trailing, b.trailing)) return false;
-    if (a.categories === undefined || b.categories === undefined) {
-      if (a.categories !== b.categories) return false;
-    } else {
-      if (a.categories.length !== b.categories.length) return false;
-      for (let category = 0; category < a.categories.length; category += 1) {
-        if (a.categories[category] !== b.categories[category]) return false;
-      }
-    }
-  }
-  return true;
-}
-
-function sameViewWindow(left: import('../../contract.js').ChartAxisViewWindow, right: import('../../contract.js').ChartAxisViewWindow): boolean {
-  return left.kind === right.kind && (left.kind === 'continuous' && right.kind === 'continuous'
-    ? left.minimum === right.minimum && left.maximum === right.maximum
-    : left.kind === 'categorical' && right.kind === 'categorical' && left.start === right.start && left.end === right.end);
+    && sameSelection(left.selection, right.selection) && sameChartView(left.view, right.view);
 }
 
 function normalizeView<ID extends StableID>(view: ChartViewState<ID> | null): ChartResult<ChartViewState<ID> | null> {
-  if (view === null) return chartOK(null);
-  const normalized = tryCreateChartViewState(view.axes, view.revision);
-  if (!normalized.ok) return normalized;
-  return chartOK(normalized.value);
+  return view === null ? chartOK(null) : tryCreateChartViewState(view.axes, view.revision);
 }
 
-function sameSelection<ID extends StableID>(left: ChartSelection<ID>, right: ChartSelection<ID>): boolean {
-  if (left.type !== right.type) return false;
+export function sameSelection<ID extends StableID>(left: ChartSelection<ID>, right: ChartSelection<ID> | undefined): boolean {
+  if (left === right) return true;
+  if (right === undefined || left.type !== right.type) return false;
   if (left.type === 'axis-interval' && right.type === 'axis-interval') {
     return left.axisID === right.axisID && left.start === right.start && left.end === right.end;
   }
@@ -378,9 +341,7 @@ function sameSelection<ID extends StableID>(left: ChartSelection<ID>, right: Cha
     return left.xAxisID === right.xAxisID && left.xStart === right.xStart && left.xEnd === right.xEnd
       && left.yAxisID === right.yAxisID && left.yStart === right.yStart && left.yEnd === right.yEnd;
   }
-  if (left.type !== 'points' || right.type !== 'points' || left.ids.length !== right.ids.length) return false;
-  for (let index = 0; index < left.ids.length; index += 1) if (left.ids[index] !== right.ids[index]) return false;
-  return true;
+  return left.type === 'points' && right.type === 'points' && sameViewIDs(left.ids, right.ids);
 }
 
 function invalidInteraction<T>(message: string): ChartResult<T> {

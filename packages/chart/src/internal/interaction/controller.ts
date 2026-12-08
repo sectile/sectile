@@ -23,15 +23,17 @@ import {
   type ChartState,
   reconcileChartState,
   reduceChartEvent,
+  sameSelection as sameChartSelection,
   tryCreateChartState,
 } from './state.js';
 import {
+  chartAxisView,
   type ChartAxisViewCapability,
   type ChartViewPhase,
   reconcileChartAxisViewState,
   tryCreateChartAxisViewState,
 } from './view.js';
-import { sameTrailingView } from './trailing.js';
+import { sameAxisView, sameChartView, sameTrailingView, sameViewDomain, sameWindow } from './view-contract.js';
 import type { StableID } from '@sectile/core';
 import { unwrap } from '@sectile/core/result';
 import { createRevisionSnapshot, type RevisionSnapshot } from '@sectile/core/revision';
@@ -596,88 +598,17 @@ interface PendingViewAcceptance<ID extends StableID> {
   readonly requireDomainMatch: boolean;
 }
 
-function sameChartSelection<ID extends StableID>(
-  left: import('./state.js').ChartSelection<ID>,
-  right: import('./state.js').ChartSelection<ID> | undefined,
-): boolean {
-  if (right === undefined || left.type !== right.type) return false;
-  if (left.type === 'axis-interval' && right.type === 'axis-interval') {
-    return left.axisID === right.axisID && left.start === right.start && left.end === right.end;
-  }
-  if (left.type === 'domain-region' && right.type === 'domain-region') {
-    return left.xAxisID === right.xAxisID && left.xStart === right.xStart && left.xEnd === right.xEnd
-      && left.yAxisID === right.yAxisID && left.yStart === right.yStart && left.yEnd === right.yEnd;
-  }
-  if (left.type !== 'points' || right.type !== 'points' || left.ids.length !== right.ids.length) return false;
-  for (let index = 0; index < left.ids.length; index += 1) if (left.ids[index] !== right.ids[index]) return false;
-  return true;
-}
-
-function sameChartView<ID extends StableID>(left: ChartState<ID>['view'], right: ChartState<ID>['view']): boolean {
-  if (left === right) return true;
-  if (left === null || right === null || left.revision !== right.revision || left.axes.length !== right.axes.length) return false;
-  for (let index = 0; index < left.axes.length; index += 1) {
-    const a = left.axes[index];
-    const b = right.axes[index];
-    if (a === undefined || b === undefined || !sameChartAxisView(a, b)) return false;
-  }
-  return true;
-}
-
-function sameViewDomain<ID extends StableID>(left: ChartState<ID>['view'], right: ChartState<ID>['view']): boolean {
-  if (left === right) return true;
-  if (left === null || right === null || left.axes.length !== right.axes.length) return false;
-  for (let index = 0; index < left.axes.length; index += 1) {
-    const a = left.axes[index];
-    const b = right.axes[index];
-    if (a === undefined || b === undefined || !sameChartAxisDomain(a, b)) return false;
-  }
-  return true;
-}
-
 function changedViewPhases<ID extends StableID>(
   previous: ChartState<ID>['view'],
   next: NonNullable<ChartState<ID>['view']>,
   phase: ChartViewPhase,
 ): readonly PendingViewPhase<ID>[] {
-  const previousAxes = new Map(previous?.axes.map((axis) => [axis.axisID, axis]) ?? []);
   const phases: PendingViewPhase<ID>[] = [];
   for (const axis of next.axes) {
-    const prior = previousAxes.get(axis.axisID);
-    if (prior === undefined || !sameChartAxisView(prior, axis)) phases.push(Object.freeze({ axisID: axis.axisID, phase }));
+    const prior = previous === null ? null : chartAxisView(previous, axis.axisID);
+    if (prior === null || !sameAxisView(prior, axis)) phases.push(Object.freeze({ axisID: axis.axisID, phase }));
   }
   return Object.freeze(phases);
-}
-
-function sameChartAxisView<ID extends StableID>(
-  left: NonNullable<ChartState<ID>['view']>['axes'][number],
-  right: NonNullable<ChartState<ID>['view']>['axes'][number],
-): boolean {
-  return sameChartAxisDomain(left, right) && sameViewWindow(left.visible, right.visible)
-    && left.followingEnd === right.followingEnd && left.revision === right.revision;
-}
-
-function sameChartAxisDomain<ID extends StableID>(
-  left: NonNullable<ChartState<ID>['view']>['axes'][number],
-  right: NonNullable<ChartState<ID>['view']>['axes'][number],
-): boolean {
-  if (left.axisID !== right.axisID || left.orientation !== right.orientation || left.scale !== right.scale
-    || !sameViewWindow(left.base, right.base) || !sameViewWindow(left.initial ?? left.visible, right.initial ?? right.visible)
-    || left.minimumSpan !== right.minimumSpan || left.maximumSpan !== right.maximumSpan || left.update !== right.update
-    || !sameTrailingView(left.trailing, right.trailing)) return false;
-  if (left.categories === undefined || right.categories === undefined) return left.categories === right.categories;
-  if (left.categories.length !== right.categories.length) return false;
-  for (let index = 0; index < left.categories.length; index += 1) if (left.categories[index] !== right.categories[index]) return false;
-  return true;
-}
-
-function sameViewWindow(
-  left: import('../../contract.js').ChartAxisViewWindow,
-  right: import('../../contract.js').ChartAxisViewWindow,
-): boolean {
-  return left.kind === right.kind && (left.kind === 'continuous' && right.kind === 'continuous'
-    ? left.minimum === right.minimum && left.maximum === right.maximum
-    : left.kind === 'categorical' && right.kind === 'categorical' && left.start === right.start && left.end === right.end);
 }
 
 function sameCapabilities<ID extends StableID>(
@@ -687,21 +618,11 @@ function sameCapabilities<ID extends StableID>(
   if (left.length !== right.length) return false;
   for (let index = 0; index < left.length; index += 1) {
     const a = left[index]; const b = right[index];
-    if (a === undefined || b === undefined || a.axisID !== b.axisID || !sameCapabilityWindow(a.initial, b.initial)
+    if (a === undefined || b === undefined || a.axisID !== b.axisID || !sameWindow(a.initial, b.initial)
       || a.minimumSpan !== b.minimumSpan || a.maximumSpan !== b.maximumSpan || a.update !== b.update
       || !sameTrailingView(a.trailing, b.trailing)) return false;
   }
   return true;
-}
-
-function sameCapabilityWindow(
-  left: ChartAxisViewCapability['initial'],
-  right: ChartAxisViewCapability['initial'],
-): boolean {
-  if (left === undefined || right === undefined) return left === right;
-  return left.kind === right.kind && (left.kind === 'continuous' && right.kind === 'continuous'
-    ? left.minimum === right.minimum && left.maximum === right.maximum
-    : left.kind === 'categorical' && right.kind === 'categorical' && left.start === right.start && left.end === right.end);
 }
 
 interface ProjectionCache<ID extends StableID> {
@@ -807,11 +728,10 @@ function freezeCapabilities<ID extends StableID>(
 ): readonly ChartAxisViewCapability<ID>[] {
   return Object.freeze(capabilities.map((capability) => {
     if (capability === null || typeof capability !== 'object') return capability;
-    return Object.freeze({
-      ...capability,
-      ...(capability.initial === undefined ? {} : { initial: Object.freeze({ ...capability.initial }) }),
-      ...(capability.trailing === undefined ? {} : { trailing: Object.freeze({ ...capability.trailing }) }),
-    });
+    const captured = { ...capability };
+    if (captured.initial !== undefined) captured.initial = Object.freeze({ ...captured.initial });
+    if (captured.trailing !== undefined) captured.trailing = Object.freeze({ ...captured.trailing });
+    return Object.freeze(captured);
   }));
 }
 

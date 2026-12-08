@@ -2,7 +2,7 @@
 
 > Generated from `verification/algorithm-reuse/manifest.json` and all 9 package source trees.
 
-Findings: 536; migration owners: WI-020, WI-027, WI-040.
+Findings: 535; migration owners: WI-020, WI-027, WI-040.
 
 ## Classifications
 
@@ -10,7 +10,7 @@ Findings: 536; migration owners: WI-020, WI-027, WI-040.
 |---|---:|
 | bounded-small | 39 |
 | migration-required | 64 |
-| result-proportional | 188 |
+| result-proportional | 187 |
 | reuse | 245 |
 
 ## Categories
@@ -18,7 +18,7 @@ Findings: 536; migration owners: WI-020, WI-027, WI-040.
 | Category | Count |
 |---|---:|
 | controller-connection-rebuild | 36 |
-| discarded-canonical-index | 63 |
+| discarded-canonical-index | 62 |
 | measurement-authority | 47 |
 | private-algorithm-bypass | 4 |
 | raw-full-domain-scan | 335 |

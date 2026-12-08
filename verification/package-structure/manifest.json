@@ -864,7 +864,7 @@
           "role": "interaction",
           "kind": "owner"
         },
-        "src/internal/interaction/trailing.ts": {
+        "src/internal/interaction/view-contract.ts": {
           "role": "input",
           "kind": "owner"
         },

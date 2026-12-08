@@ -3,7 +3,7 @@ import { DEFAULT_MAX_ID_CODE_UNITS, validateStableID } from '@sectile/core/ident
 import { unwrap } from '@sectile/core/result';
 import type { UnitID } from '@sectile/core/units';
 import { chartFail, chartOK } from './internal/result.js';
-import { normalizeTrailingView } from './internal/interaction/trailing.js';
+import { normalizeTrailingView, windowEnd, windowStart } from './internal/interaction/view-contract.js';
 import type { ChartAxisValue, ChartBoxSummary, ChartLayerKind, ChartLimits, ChartWaterfallRole } from './internal/model/contracts.js';
 import type { ChartResult } from './result.js';
 import type { ChartScaleKind } from './scale.js';
@@ -696,14 +696,6 @@ function freezeViewWindow(window: ChartAxisViewWindow): ChartAxisViewWindow {
   return window.kind === 'continuous'
     ? Object.freeze({ kind: 'continuous', minimum: window.minimum, maximum: window.maximum })
     : Object.freeze({ kind: 'categorical', start: window.start, end: window.end });
-}
-
-function windowStart(window: ChartAxisViewWindow): number {
-  return window.kind === 'continuous' ? window.minimum : window.start;
-}
-
-function windowEnd(window: ChartAxisViewWindow): number {
-  return window.kind === 'continuous' ? window.maximum : window.end;
 }
 
 function readField(value: unknown, field: string): ChartResult<unknown> {

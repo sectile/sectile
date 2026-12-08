@@ -32,6 +32,25 @@ test('categorical pointer intent accumulates sub-slot motion and drops boundary 
   assert.deepEqual(visible, { kind: 'categorical', start: 1, end: 3 });
 });
 
+test('pinch admission and clamped movement preserve the exact view and following state', () => {
+  const view = createChartAxisViewState(axes, [{
+    axisID: 'linear', initial: { kind: 'continuous', minimum: 60, maximum: 100 }, minimumSpan: 40, update: 'follow-end',
+  }]);
+  for (const action of [
+    { type: 'zoom-axis-view', axisID: 'linear', factor: 1, anchor: 0.101, phase: 'start' },
+    { type: 'zoom-axis-view', axisID: 'linear', factor: 2, anchor: 0.101, phase: 'update' },
+    { type: 'pan-axis-view', axisID: 'linear', fraction: 1, phase: 'update' },
+  ]) {
+    const transition = reduceChartViewAction(view, action).value;
+    assert.equal(transition.changed, false);
+    assert.equal(transition.state, view);
+    assert.equal(transition.work.publishedAxes, 0);
+  }
+  const reversed = reduceChartViewAction(view, { type: 'zoom-axis-view', axisID: 'linear', factor: 0.8, anchor: 0.123 }).value;
+  assert.equal(reversed.changed, true);
+  assert.ok(Math.abs(reversed.axis.visible.maximum - reversed.axis.visible.minimum - 50) < 1e-9);
+});
+
 test('one controlled pointer update proposes and accepts both axes together', () => {
   const view = createChartAxisViewState(axes, [
     { axisID: 'linear', initial: { kind: 'continuous', minimum: 20, maximum: 60 } },
