@@ -15,6 +15,7 @@ defineSlots<{ value?(state: ProgressRootSlotProps): unknown }>();
     </ProgressValueText>
     <ProgressTrack class="ui-progress__track">
       <ProgressIndicator
+        :key="percentage === null ? 'indeterminate' : 'determinate'"
         class="ui-progress__fill"
         :style="percentage === null ? undefined : { inlineSize: `${percentage}%` }"
       />
