@@ -1,8 +1,8 @@
 import { createApp, h, nextTick, shallowRef } from 'vue';
 import { hitTestChartProjection } from '@sectile/chart/query';
 import {
-  ChartAxisView, ChartCartesian, ChartExternalViewControls, ChartNavigation, ChartPlot,
-  ChartRenderer, ChartRoot, ChartScatter, ChartXAxis, ChartYAxis,
+  ChartAxisView, ChartCartesian, ChartNavigation, ChartPanControl, ChartPlot, ChartRenderer,
+  ChartResetView, ChartRoot, ChartScatter, ChartViewControls, ChartXAxis, ChartYAxis, ChartZoomControl,
 } from '@sectile/vue/chart';
 
 export async function mountChartNavigationFixture() {
@@ -24,10 +24,15 @@ export async function mountChartNavigationFixture() {
       return [
         h(ChartCartesian, null, () => [
           h(ChartXAxis, { id: 'x', scale: 'temporal', field: 'time' }, () => h(ChartAxisView, { trailing, update: 'follow-end' })),
-          h(ChartYAxis, { id: 'y', field: 'value' }),
+          h(ChartYAxis, { id: 'y', field: 'value' }, () => h(ChartAxisView)),
           h(ChartScatter, { id: 'series', xAxis: 'x', yAxis: 'y', data: data.value }),
           h(ChartNavigation, { axes: ['x'], drag: 'pan', keyboard: true }),
-          h(ChartExternalViewControls),
+          h(ChartViewControls, { axis: 'x' }, () => [
+            h(ChartPanControl, { id: 'pointer-pan', direction: 'forward' }),
+            h(ChartZoomControl, { id: 'pointer-zoom', direction: 'in' }),
+            h(ChartResetView, { id: 'pointer-reset', to: 'latest' }),
+            h(ChartZoomControl, { id: 'independent-zoom', axis: 'y', direction: 'in' }),
+          ]),
         ]),
         h(ChartPlot, null, () => h(ChartRenderer, { style: { width: '260px', height: '160px' } })),
       ];
@@ -57,12 +62,13 @@ export async function mountChartNavigationFixture() {
       await nextTick();
       const state = slot.controller.getSnapshot().state;
       return {
-        view: state.view.axes[0].visible, selection: state.selection.ids,
+        view: state.view.axes[0].visible, independentView: state.view.axes[1].visible, selection: state.selection.ids,
         count: slot.controller.getDefinition().diagnostics.resolvedDatums,
         navigation: slot.pointerNavigation, capture: pointerID !== undefined && canvas.hasPointerCapture(pointerID),
         clicks: [...clicks], navigationEvents: [...navigationEvents], errors: [...errors],
       };
     },
+    cancel() { canvas.dispatchEvent(new PointerEvent('pointercancel', { pointerId: pointerID })); },
     dispose() { app.unmount(); host.remove(); },
   };
 }

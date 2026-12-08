@@ -332,7 +332,8 @@ interface InternalChartContext<ID extends StableID> {
   readonly declarations: ChartDeclarations<ID>;
   readonly controller: ShallowRef<ChartController<ID> | null>;
   readonly canvas: ShallowRef<HTMLCanvasElement | null>;
-  dispatch(event: ChartEvent<ID>): void;
+  isAxisPointerOwned(axis: ID): boolean;
+  dispatchViewControl(event: Extract<ChartEvent<ID>, { axisID: ID }>): void;
 }
 
 interface ChartOwnerContext<ID extends StableID> {
@@ -598,11 +599,14 @@ const ChartRootRuntime = /* @__PURE__ */ defineComponent({
     const declarations = new ChartDeclarations<StableID>((next) => {
       try { publishDefinition(next); } catch (error) { report(error); }
     }, !ownsController);
+    const isAxisPointerOwned = (axis: StableID): boolean => pointerNavigation.value?.axes.includes(axis) === true;
     const context: InternalChartContext<StableID> = Object.freeze({
       declarations,
       controller,
       canvas,
-      dispatch(event: ChartEvent<StableID>): void {
+      isAxisPointerOwned,
+      dispatchViewControl(event: Extract<ChartEvent<StableID>, { axisID: StableID }>): void {
+        if (isAxisPointerOwned(event.axisID)) return;
         const result = controller.value?.dispatch(event);
         if (result !== undefined && !result.ok) report(new TypeError(`${result.error.code}: ${result.error.message}`));
         publishSnapshot();
@@ -1188,7 +1192,8 @@ export const ChartPanControl = defineComponent({
       ...attrs, type: 'button', disabled: context.controller.value === null,
       'aria-label': props.label ?? `Pan ${String(axis())} ${props.direction}`,
       'data-scope': 'chart', 'data-part': 'pan-control',
-      onClick: () => context.dispatch({ type: 'pan-axis-view', axisID: axis(), fraction: props.direction === 'backward' ? -props.step : props.step, phase: 'settled' }),
+      'aria-disabled': context.isAxisPointerOwned(axis()) ? 'true' : attrs['aria-disabled'],
+      onClick: () => context.dispatchViewControl({ type: 'pan-axis-view', axisID: axis(), fraction: props.direction === 'backward' ? -props.step : props.step, phase: 'settled' }),
     }, slots['default']?.() ?? props.direction);
   },
 });
@@ -1204,7 +1209,8 @@ export const ChartZoomControl = defineComponent({
       ...attrs, type: 'button', disabled: context.controller.value === null,
       'aria-label': props.label ?? `Zoom ${String(axis())} ${props.direction}`,
       'data-scope': 'chart', 'data-part': 'zoom-control',
-      onClick: () => context.dispatch({ type: 'zoom-axis-view', axisID: axis(), factor: props.direction === 'in' ? props.factor : 1 / props.factor, anchor: 0.5, phase: 'settled' }),
+      'aria-disabled': context.isAxisPointerOwned(axis()) ? 'true' : attrs['aria-disabled'],
+      onClick: () => context.dispatchViewControl({ type: 'zoom-axis-view', axisID: axis(), factor: props.direction === 'in' ? props.factor : 1 / props.factor, anchor: 0.5, phase: 'settled' }),
     }, slots['default']?.() ?? props.direction);
   },
 });
@@ -1220,7 +1226,8 @@ export const ChartResetView = defineComponent({
       ...attrs, type: 'button', disabled: context.controller.value === null,
       'aria-label': props.label ?? `Reset ${String(axis())} view`,
       'data-scope': 'chart', 'data-part': 'reset-view',
-      onClick: () => context.dispatch({ type: 'reset-axis-view', axisID: axis(), to: props.to, phase: 'settled' }),
+      'aria-disabled': context.isAxisPointerOwned(axis()) ? 'true' : attrs['aria-disabled'],
+      onClick: () => context.dispatchViewControl({ type: 'reset-axis-view', axisID: axis(), to: props.to, phase: 'settled' }),
     }, slots['default']?.() ?? 'Reset');
   },
 });

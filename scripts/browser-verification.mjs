@@ -674,6 +674,7 @@ async function runPlaywright(url) {
       const hit = await page.evaluate(() => window.chartNavigationFixture.hit());
       await page.mouse.move(hit.x + 12, hit.y);
       await page.mouse.down();
+      assert.equal(await page.locator('#pointer-zoom').getAttribute('aria-disabled'), null);
       await page.mouse.move(hit.x, hit.y);
       assert.deepEqual((await chartState()).navigation, { mode: 'pan', axes: ['x'] });
       await page.mouse.up();
@@ -698,11 +699,36 @@ async function runPlaywright(url) {
       assert.deepEqual(appended.view, before.view);
       await page.mouse.move(hit.x + 22, hit.y);
       assert.ok((await chartState()).view.maximum < before.view.maximum);
+      const ownedView = (await chartState()).view;
+      for (const id of ['pointer-pan', 'pointer-zoom', 'pointer-reset']) {
+        const control = page.locator(`#${id}`);
+        assert.equal(await control.getAttribute('aria-disabled'), 'true');
+        await control.focus();
+        await page.keyboard.press('Enter');
+        assert.equal(await control.evaluate(el => el.ownerDocument.activeElement === el), true);
+        assert.deepEqual((await chartState()).view, ownedView);
+      }
+      const independentView = (await chartState()).independentView;
+      await page.locator('#independent-zoom').focus();
+      await page.keyboard.press('Enter');
+      assert.notDeepEqual((await chartState()).independentView, independentView);
+      assert.deepEqual((await chartState()).view, ownedView);
       await page.mouse.up();
       const settled = await chartState();
       assert.equal(settled.capture, false);
       assert.equal(settled.navigation, null);
       assert.deepEqual(settled.navigationEvents, ['pan', null, 'pan', null]);
+      assert.equal(await page.locator('#pointer-zoom').getAttribute('aria-disabled'), null);
+      await page.locator('#pointer-zoom').focus();
+      await page.keyboard.press('Enter');
+      assert.notDeepEqual((await chartState()).view, ownedView);
+      await page.mouse.move(hit.x, hit.y);
+      await page.mouse.down();
+      await page.mouse.move(hit.x + 18, hit.y);
+      assert.equal(await page.locator('#pointer-pan').getAttribute('aria-disabled'), 'true');
+      await page.evaluate(() => window.chartNavigationFixture.cancel());
+      await page.mouse.up();
+      assert.equal(await page.locator('#pointer-pan').getAttribute('aria-disabled'), null);
       assert.deepEqual(settled.errors, []);
       report.results.push({ id: 'chart-live-navigation-and-trailing-window', result: 'passed' });
     } finally {
