@@ -1118,7 +1118,8 @@ test('combobox empty status suppresses stale live-region semantics during retain
     inputValue.value = '';
     await nextTick(); await nextTick();
     assert.equal(empty.dataset.state, 'hidden'); assert.equal(empty.hidden, false); assert.equal(empty.inert, true);
-    assert.equal(empty.getAttribute('role'), null); assert.equal(empty.getAttribute('aria-live'), 'off'); assert.equal(empty.getAttribute('aria-hidden'), 'true');
+    // The status region stays registered; inert and aria-hidden keep the stale text out of the tree.
+    assert.equal(empty.getAttribute('role'), 'status'); assert.equal(empty.getAttribute('aria-live'), null); assert.equal(empty.getAttribute('aria-hidden'), 'true');
 
     inputValue.value = 'zzz';
     await nextTick(); await nextTick();
@@ -1131,7 +1132,7 @@ test('combobox empty status suppresses stale live-region semantics during retain
     await new Promise((resolve) => setTimeout(resolve, 25)); empty.dispatchEvent(new Event('transitionend', { bubbles: true }));
     await nextTick(); await nextTick();
     assert.equal(empty.hidden, true); assert.equal(empty.inert, false);
-    assert.equal(empty.getAttribute('role'), null); assert.equal(empty.getAttribute('aria-live'), 'off'); assert.equal(empty.getAttribute('aria-hidden'), null);
+    assert.equal(empty.getAttribute('role'), 'status'); assert.equal(empty.getAttribute('aria-live'), null); assert.equal(empty.getAttribute('aria-hidden'), null);
   } finally {
     app.unmount(); host.remove();
   }

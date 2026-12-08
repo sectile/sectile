@@ -1566,6 +1566,8 @@ test('ISSUE-175: summary ownership is released on replacement, removal, and dest
     first.hidden = true;
     second.textContent = 'Second';
     const form = createForm({ form: element, summary: first });
+    assert.equal(first.getAttribute('role'), 'alert');
+    assert.equal(first.hasAttribute('aria-live'), false);
     form.replaceIssues('form', [{ id: 'problem', message: 'Problem', source: 'form' }]);
     form.reconfigure({ summary: second });
     assert.equal(first.firstChild, content);

@@ -270,7 +270,14 @@ test('Vue Form renders native semantics and stable compound part boundaries duri
   assert.match(html, /aria-describedby="email-description email-message"/);
   assert.match(html, /type="submit"/);
   assert.match(html, /type="reset"/);
-  assert.doesNotMatch(html, /role="alert"/);
-  assert.equal((html.match(/aria-live="off"/g) ?? []).length, 2);
+  // The summary and field message are permanent alert regions before any issue
+  // text arrives; the alert role already implies assertive announcement.
+  for (const part of ['summary', 'message']) {
+    const tag = html.match(new RegExp(`<[^>]+data-part="${part}"[^>]*>`))?.[0];
+    assert.match(tag, /role="alert"/);
+    assert.doesNotMatch(tag, /aria-live/);
+  }
+  assert.equal((html.match(/role="alert"/g) ?? []).length, 2);
+  assert.doesNotMatch(html, /aria-live=/);
   assert.equal((html.match(/data-state="hidden"/g) ?? []).length, 2);
 });

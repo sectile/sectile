@@ -494,8 +494,8 @@ export const ComboboxEmpty = /* @__PURE__ */ (() => defineComponent({
         as: props.as,
         asChild: props.asChild,
         elementRef: presence.register,
-        role: active.value ? 'status' : undefined,
-        'aria-live': active.value ? undefined : 'off',
+        // A status region registered before its text appears (implicitly polite).
+        role: 'status',
         hidden: presence.hidden.value,
         ...(inactivePresent ? { inert: true, 'aria-hidden': 'true' } : {}),
         'data-scope': 'combobox',

@@ -71,9 +71,12 @@ import {
 } from './submission.js';
 import { createResetDispatchTask } from './reset-dispatch.js';
 
+// The summary is a permanent alert region so assistive technology registers it
+// before issue text arrives (WCAG technique ARIA19). The alert role already
+// implies assertive, atomic announcement; an extra aria-live is redundant and
+// double-speaks in VoiceOver on iOS.
 const summaryAttributes = [
-  ['data-scope', 'form'], ['data-part', 'summary'], ['role', 'alert'],
-  ['aria-live', 'polite'], ['tabindex', '-1'],
+  ['data-scope', 'form'], ['data-part', 'summary'], ['role', 'alert'], ['tabindex', '-1'],
 ] as const;
 
 interface SelectorSubscription<Input> {

@@ -43,8 +43,9 @@ export const FormMessage = defineComponent({
         elementRef: presence.register,
         id: field.slotProps.value.messageId,
         hidden: presence.hidden.value,
-        role: active.value ? 'alert' : undefined,
-        'aria-live': active.value ? 'polite' : 'off',
+        // A registered alert region before issue text arrives; the role already
+        // implies assertive announcement, so no aria-live is added.
+        role: 'alert',
         ...(inactivePresent ? { inert: true, 'aria-hidden': 'true' } : {}),
         'data-scope': 'form',
         'data-part': 'message',
@@ -97,8 +98,9 @@ export const FormSummary = defineComponent({
           const resolved = presence.register(element);
           form.summary.value = resolved ?? null;
         },
-        role: active.value ? 'alert' : undefined,
-        'aria-live': active.value ? 'polite' : 'off',
+        // Matches the DOM form owner: a permanent alert region registered
+        // before issue text arrives, without a redundant aria-live.
+        role: 'alert',
         tabindex: -1,
         hidden: presence.hidden.value,
         ...(inactivePresent ? { inert: true, 'aria-hidden': 'true' } : {}),

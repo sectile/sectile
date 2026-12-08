@@ -24,7 +24,7 @@ const { renderToString } = await import('@vue/server-renderer');
 const { DisclosureContent, DisclosureRoot, DisclosureTrigger } = await import('../.verification-dist/disclosure.js');
 const { DialogContent, DialogRoot, DialogTrigger } = await import('../.verification-dist/overlay/dialog.js');
 const { PinInputInput, PinInputRoot } = await import('../.verification-dist/pin-input.js');
-const { FormField, FormFieldSelector, FormRoot, FormSelector } = await import('../.verification-dist/form.js');
+const { FormField, FormFieldSelector, FormRoot, FormSelector, FormSummary } = await import('../.verification-dist/form.js');
 const { TextField } = await import('../.verification-dist/text.js');
 const { GridCell, GridRoot, GridRow } = await import('../.verification-dist/grid.js');
 const { TreeViewGroup, TreeViewItem, TreeViewRoot } = await import('../.verification-dist/tree-view.js');
@@ -167,6 +167,22 @@ test('[HYD-07] Form hydration registers one participant and preserves controlled
     assert.equal(states.at(-1).fields[0].id, 'email');
     assert.equal(rendered.host.querySelector('[data-field-valid]').textContent, 'true');
     assert.equal(rendered.host.querySelector('[data-submit-status]').textContent, 'idle');
+    assert.deepEqual(rendered.warnings, []);
+  } finally {
+    rendered.app.unmount();
+    rendered.host.remove();
+  }
+});
+
+test('[HYD-07] Form summary hydrates as the same registered alert region the DOM owner keeps', async () => {
+  const component = { render: () => h(FormRoot, null, { default: () => h(FormSummary) }) };
+  const rendered = await hydrate(component);
+  try {
+    const summary = rendered.host.querySelector('[data-part="summary"]');
+    assert.match(rendered.html, /data-part="summary"/);
+    assert.equal(summary.getAttribute('role'), 'alert');
+    assert.equal(summary.getAttribute('aria-live'), null);
+    assert.match(rendered.html.match(/<[^>]+data-part="summary"[^>]*>/)?.[0], /role="alert"/);
     assert.deepEqual(rendered.warnings, []);
   } finally {
     rendered.app.unmount();

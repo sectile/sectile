@@ -1619,6 +1619,12 @@ test('Vue Form live regions suppress stale semantics during retained exit and re
     assert.equal(message.hidden, false);
     assert.equal(summary.getAttribute('role'), 'alert');
     assert.equal(message.getAttribute('role'), 'alert');
+    // Both stay registered alert regions in every state; inert and aria-hidden
+    // keep a retained exit's stale text out of the accessibility tree.
+    const assertLive = (live) => {
+      assert.equal(live.getAttribute('role'), 'alert');
+      assert.equal(live.getAttribute('aria-live'), null);
+    };
 
     issues.value = [];
     await nextTick();
@@ -1628,8 +1634,7 @@ test('Vue Form live regions suppress stale semantics during retained exit and re
       assert.equal(live.dataset.state, 'hidden');
       assert.equal(live.hidden, false);
       assert.equal(live.inert, true);
-      assert.equal(live.getAttribute('role'), null);
-      assert.equal(live.getAttribute('aria-live'), 'off');
+      assertLive(live, false);
       assert.equal(live.getAttribute('aria-hidden'), 'true');
     }
 
@@ -1641,8 +1646,7 @@ test('Vue Form live regions suppress stale semantics during retained exit and re
       assert.equal(live.dataset.state, 'visible');
       assert.equal(live.hidden, false);
       assert.equal(live.inert, false);
-      assert.equal(live.getAttribute('role'), 'alert');
-      assert.equal(live.getAttribute('aria-live'), 'polite');
+      assertLive(live, true);
       assert.equal(live.getAttribute('aria-hidden'), null);
       assert.match(live.textContent, /Use another address/);
     }
@@ -1659,8 +1663,7 @@ test('Vue Form live regions suppress stale semantics during retained exit and re
     for (const live of [summary, message]) {
       assert.equal(live.hidden, true);
       assert.equal(live.inert, false);
-      assert.equal(live.getAttribute('role'), null);
-      assert.equal(live.getAttribute('aria-live'), 'off');
+      assertLive(live, false);
       assert.equal(live.getAttribute('aria-hidden'), null);
     }
   } finally {
