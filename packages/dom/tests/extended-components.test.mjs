@@ -271,6 +271,10 @@ test('DOM tags input projects current localized removal names with the default f
   tags.setTagAttributes(button, 1); assert.equal(button.getAttribute('aria-label'), 'Remove 부산');
   tags.handleEvent({ type: 'remove', index: 0 }); tags.setTagAttributes(button, 0);
   assert.equal(button.getAttribute('aria-label'), '부산 삭제'); assert.deepEqual(calls, [['서울', 0], ['부산', 1], ['부산', 0]]);
+  button.setAttribute('aria-labelledby', 'tag-delete-label');
+  tags.setTagAttributes(button, 0);
+  assert.equal(button.getAttribute('aria-label'), null);
+  assert.equal(button.getAttribute('aria-labelledby'), 'tag-delete-label');
   tags.disconnect(); assert.ok([...input.listeners.values(), ...root.listeners.values()].every(listeners => listeners.size === 0));
 });
 

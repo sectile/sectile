@@ -72,7 +72,7 @@ test('Vue PIN and tags inputs render persistent native inputs', async () => {
   const otp = await render(() => h(PinInputRoot, { length: 4, otp: true }, {
     default: () => [0, 1, 2, 3].map((index) => h(PinInputInput, { index })),
   }));
-  const tags = await render(() => h(TagsInputRoot, { defaultValue: ['Vue'], removeLabel: (value, index) => `${index + 1}: ${value} 삭제` }, {
+  const tags = await render(() => h(TagsInputRoot, { defaultValue: ['Vue', 'DOM'], removeLabel: (value, index) => index === 0 ? `${index + 1}: ${value} 삭제` : undefined }, {
     default: ({ value }) => [
       ...value.map((_tag, index) => h(TagsInputItem, { index }, { default: () => [h(TagsInputItemText), h(TagsInputItemDelete)] })),
       h(TagsInputInput),
@@ -84,6 +84,7 @@ test('Vue PIN and tags inputs render persistent native inputs', async () => {
   assert.match(tags, /data-part="item-text"/);
   assert.match(tags, /data-part="item-delete"/);
   assert.match(tags, /aria-label="1: Vue 삭제"/);
+  assert.match(tags, /aria-label="Remove DOM"/);
 });
 
 test('Vue multi-thumb slider and window splitter project structural sizing hooks', async () => {

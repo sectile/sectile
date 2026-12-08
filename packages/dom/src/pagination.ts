@@ -280,7 +280,7 @@ const controlLabels: Readonly<Record<PaginationControl, string>> = Object.freeze
   'next-page': 'Next page',
   'last-page': 'Last page',
 });
-const paginationLabels = new WeakMap<HTMLElement, string>();
+const paginationLabels = /* @__PURE__ */ new WeakMap<HTMLElement, string>();
 
 export function getPaginationItemLabel(
   item: PaginationItem, getPageLabel?: PaginationOptions['getPageLabel'], getControlLabel?: PaginationOptions['getControlLabel'],

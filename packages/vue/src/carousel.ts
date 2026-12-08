@@ -4,6 +4,7 @@ import {
 } from 'vue';
 import {
   createCarousel,
+  getCarouselControlLabel,
   getCarouselIndicatorLabel,
   type CarouselAutoplayOptions,
   type CarouselConnection,
@@ -53,6 +54,7 @@ export interface CarouselSlideProps extends CarouselPartProps, ConditionalPresen
 interface Context {
   readonly state: ComputedRef<CarouselRootSlotProps>;
   indicatorLabel(id: string, fallback: boolean): string | undefined;
+  controlLabel(part: 'previous' | 'next' | 'pause', fallback: boolean): string | undefined;
   register(part: 'root' | 'previous' | 'next' | 'pause' | 'indicators', element?: HTMLElement): void;
   registerSlide(element: HTMLElement, id: string): void;
   registerIndicator(element: HTMLElement, id: string): void;
@@ -143,6 +145,10 @@ export const CarouselRoot = defineComponent({
         const index = slideIndexes.value.get(id);
         return index === undefined ? undefined : getCarouselIndicatorLabel(id, index, slideIndexes.value.size, props.getIndicatorLabel);
       },
+      controlLabel(part, fallback) {
+        if (!fallback && (part !== 'pause' || props.getPauseLabel === undefined)) return undefined;
+        return getCarouselControlLabel(part, state.value.paused, props.getPauseLabel);
+      },
       register: (part, element) => { if (element === undefined) elements.delete(part); else elements.set(part, element); },
       registerSlide: (element, id) => connection.value?.setSlideAttributes(element, id),
       registerIndicator: (element, id) => connection.value?.setIndicatorAttributes(element, id),
@@ -225,5 +231,23 @@ export const CarouselIndicator = defineComponent({
 });
 
 function part(name: string, dataPart: string, defaultAs: PrimitiveAs) { return defineComponent({ name, inheritAttrs: false, props: { ...partProps, as: { ...partProps.as, default: defaultAs } }, slots: Object as SlotsType<{ default: (props: CarouselRootSlotProps) => VNodeChild }>, setup(props, { attrs, slots }) { const root = useRoot(name); return (): VNodeChild => h(Primitive, mergeProps(attrs, { as: props.as, asChild: props.asChild, 'data-scope': 'carousel', 'data-part': dataPart }), { default: () => slots['default']?.(root.state.value) }); } }); }
-function registeredPart(name: string, registration: 'previous' | 'next' | 'pause' | 'indicators', dataPart: string, defaultAs: PrimitiveAs) { return defineComponent({ name, inheritAttrs: false, props: { ...partProps, as: { ...partProps.as, default: defaultAs } }, slots: Object as SlotsType<{ default: (props: CarouselRootSlotProps) => VNodeChild }>, setup(props, { attrs, slots }) { const root = useRoot(name); return (): VNodeChild => h(Primitive, mergeProps(attrs, { as: props.as, asChild: props.asChild, type: props.as === 'button' ? 'button' : undefined, disabled: props.as === 'button' ? root.state.value.disabled : undefined, elementRef: (node: unknown) => root.register(registration, node instanceof HTMLElement ? node : undefined), 'data-scope': 'carousel', 'data-part': dataPart }), { default: () => slots['default']?.(root.state.value) }); } }); }
+function registeredPart(name: string, registration: 'previous' | 'next' | 'pause' | 'indicators', dataPart: string, defaultAs: PrimitiveAs) {
+  return defineComponent({
+    name, inheritAttrs: false,
+    props: { ...partProps, as: { ...partProps.as, default: defaultAs } },
+    slots: Object as SlotsType<{ default: (props: CarouselRootSlotProps) => VNodeChild }>,
+    setup(props, { attrs, slots }) {
+      const root = useRoot(name);
+      return (): VNodeChild => h(Primitive, mergeProps(attrs, {
+        as: props.as, asChild: props.asChild,
+        type: props.as === 'button' ? 'button' : undefined,
+        disabled: props.as === 'button' ? root.state.value.disabled : undefined,
+        elementRef: (node: unknown) => root.register(registration, node instanceof HTMLElement ? node : undefined),
+        ...(registration !== 'indicators' && !props.asChild && attrs['aria-label'] === undefined && attrs['aria-labelledby'] === undefined
+          ? { 'aria-label': root.controlLabel(registration, slots['default'] === undefined) } : {}),
+        'data-scope': 'carousel', 'data-part': dataPart,
+      }), { default: () => slots['default']?.(root.state.value) });
+    },
+  });
+}
 function useRoot(partName: string): Context { const root = inject<Context>(key); if (root === undefined) throw new TypeError(`${partName} must be used inside CarouselRoot.`); return root; }

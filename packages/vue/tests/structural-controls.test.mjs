@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { renderToString } from '@vue/server-renderer';
 import { createSSRApp, h } from 'vue';
-import { CarouselIndicator, CarouselIndicatorGroup, CarouselNext, CarouselPrevious, CarouselRoot, CarouselSlide, CarouselTrack } from '../.verification-dist/carousel.js';
+import { CarouselIndicator, CarouselIndicatorGroup, CarouselNext, CarouselPause, CarouselPrevious, CarouselRoot, CarouselSlide, CarouselTrack } from '../.verification-dist/carousel.js';
 import { FeedItem, FeedLoadEarlier, FeedLoadNewer, FeedRoot } from '../.verification-dist/feed.js';
 import { GridCell, GridRoot, GridRow } from '../.verification-dist/grid.js';
 import { SequenceReorderHandle, SequenceReorderItem, SequenceReorderRoot, TreeReorderHandle, TreeReorderItem, TreeReorderRoot, TreeReorderDropTarget } from '../.verification-dist/reorder.js';
@@ -14,7 +14,7 @@ async function render(component) { return renderToString(createSSRApp({ render: 
 test('Vue carousel composes slides, controls, and direct indicators', async () => {
   const html = await render(() => h(CarouselRoot, { slides: ['one', 'two'], defaultValue: 'one' }, { default: () => [
     h(CarouselPrevious), h(CarouselTrack, null, { default: () => [h(CarouselSlide, { value: 'one' }), h(CarouselSlide, { value: 'two' })] }),
-    h(CarouselNext), h(CarouselIndicatorGroup, null, { default: () => [h(CarouselIndicator, { value: 'one' }), h(CarouselIndicator, { value: 'two' })] }),
+    h(CarouselNext), h(CarouselPause), h(CarouselIndicatorGroup, null, { default: () => [h(CarouselIndicator, { value: 'one' }), h(CarouselIndicator, { value: 'two' })] }),
   ] }));
   assert.match(html, /data-part="previous"/);
   assert.match(html, /data-part="next"/);
@@ -22,6 +22,9 @@ test('Vue carousel composes slides, controls, and direct indicators', async () =
   assert.match(html, /data-state="active"/);
   assert.match(html, /aria-label="Go to slide 1"/);
   assert.match(html, /aria-label="Go to slide 2"/);
+  assert.match(html, /aria-label="Previous slide"/);
+  assert.match(html, /aria-label="Next slide"/);
+  assert.match(html, /aria-label="Pause automatic rotation"/);
 });
 
 test('Vue carousel names custom indicators and respects authored names during SSR', async () => {

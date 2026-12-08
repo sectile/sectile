@@ -69,6 +69,13 @@ export type CarouselIndicatorLabelResolver<ID extends StableID = StableID> = Non
 export function getCarouselIndicatorLabel<ID extends StableID>(id: ID, index: number, count: number, resolve?: CarouselIndicatorLabelResolver<ID>): string {
   return resolve?.(id, index, count) ?? `Go to slide ${index + 1}`;
 }
+export function getCarouselControlLabel(
+  control: 'previous' | 'next' | 'pause', paused: boolean, resolvePause?: CarouselOptions['getPauseLabel'],
+): string {
+  if (control === 'previous') return 'Previous slide';
+  if (control === 'next') return 'Next slide';
+  return resolvePause?.(paused) ?? (paused ? 'Resume automatic rotation' : 'Pause automatic rotation');
+}
 export type CarouselValueChangeHandler<ID extends StableID = StableID> = NonNullable<CarouselOptions<ID>['onValueChange']>;
 export type CarouselPausedChangeHandler<ID extends StableID = StableID> = NonNullable<CarouselOptions<ID>['onPausedChange']>;
 export type CarouselAnnounceHandler<ID extends StableID = StableID> = NonNullable<CarouselOptions<ID>['onAnnounce']>;
@@ -151,7 +158,6 @@ class DOMCarousel<ID extends StableID> implements CarouselConnection<ID> {
   readonly #pausedControlled: boolean;
   readonly #slideElements = new Map<ID, HTMLElement>();
   readonly #indicatorElements = new Map<ID, { readonly element: HTMLElement; readonly listener: () => void }>();
-  readonly #indicatorLabels = new WeakMap<HTMLElement, string>();
   readonly #baseID: string;
   readonly #keydown: (event: KeyboardEvent) => void;
   readonly #previous: () => void;
@@ -281,7 +287,7 @@ class DOMCarousel<ID extends StableID> implements CarouselConnection<ID> {
     if (previous?.element === element) { this.#refresh(); return; }
     if (previous !== undefined) {
       previous.element.removeEventListener('click', previous.listener);
-      projectAccessibleLabel(previous.element, this.#indicatorLabels, () => undefined);
+      projectAccessibleLabel(previous.element, carouselLabels, () => undefined);
     }
     const listener = (): void => { this.#handleInteraction({ type: 'focus', id }); };
     this.#indicatorElements.set(id, { element, listener });
@@ -315,7 +321,7 @@ class DOMCarousel<ID extends StableID> implements CarouselConnection<ID> {
     this.#options.root.removeEventListener('focusout', this.#focusout);
     for (const { element, listener } of this.#indicatorElements.values()) {
       element.removeEventListener('click', listener);
-      projectAccessibleLabel(element, this.#indicatorLabels, () => undefined);
+      projectAccessibleLabel(element, carouselLabels, () => undefined);
     }
     this.#slideElements.clear();
     this.#indicatorElements.clear();
@@ -343,19 +349,26 @@ class DOMCarousel<ID extends StableID> implements CarouselConnection<ID> {
       binding.element.setAttribute('role', 'tab');
       binding.element.setAttribute('aria-controls', this.#slideID(id));
       binding.element.setAttribute('aria-selected', String(selected));
-      if (index !== null) projectAccessibleLabel(binding.element, this.#indicatorLabels, () =>
+      if (index !== null) projectAccessibleLabel(binding.element, carouselLabels, () =>
         this.#options.getIndicatorLabel !== undefined || !binding.element.textContent?.trim()
           ? getCarouselIndicatorLabel(id, index, this.#slides.size, this.#options.getIndicatorLabel)
           : undefined);
       binding.element.tabIndex = selected ? 0 : -1;
     }
     const bounded = this.#options.policies?.wrap === false;
-    setDisabled(this.#options.previousButton, position.count < 2 || bounded && position.index === 0);
-    setDisabled(this.#options.nextButton, position.count < 2 || bounded && position.index === position.count - 1);
+    const previous = this.#options.previousButton, next = this.#options.nextButton;
+    setDisabled(previous, position.count < 2 || bounded && position.index === 0);
+    setDisabled(next, position.count < 2 || bounded && position.index === position.count - 1);
+    if (previous) projectAccessibleLabel(previous, carouselLabels, () =>
+      previous.textContent?.trim() ? undefined : getCarouselControlLabel('previous', state.paused));
+    if (next) projectAccessibleLabel(next, carouselLabels, () =>
+      next.textContent?.trim() ? undefined : getCarouselControlLabel('next', state.paused));
     if (this.#options.pauseButton !== undefined) {
       this.#options.pauseButton.setAttribute('aria-pressed', String(state.paused));
-      this.#options.pauseButton.setAttribute('aria-label', this.#options.getPauseLabel?.(state.paused)
-        ?? (state.paused ? 'Resume automatic rotation' : 'Pause automatic rotation'));
+      const pause = this.#options.pauseButton;
+      projectAccessibleLabel(pause, carouselLabels, () =>
+        this.#options.getPauseLabel !== undefined || !pause.textContent?.trim()
+          ? getCarouselControlLabel('pause', state.paused, this.#options.getPauseLabel) : undefined);
     }
   }
 
@@ -411,6 +424,8 @@ function normalizeAutoplay<ID extends StableID>(options: CarouselOptions<ID>): R
 function isMovementEvent<ID extends StableID>(event: CarouselEvent<ID>): boolean {
   return event === 'next' || event === 'previous' || event === 'first' || event === 'last' || typeof event === 'object' && event.type === 'focus';
 }
+
+const carouselLabels = /* @__PURE__ */ new WeakMap<HTMLElement, string>();
 
 function setDisabled(element: HTMLElement | undefined, disabled: boolean): void {
   if (element === undefined) return;

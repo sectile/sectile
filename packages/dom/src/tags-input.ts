@@ -4,12 +4,16 @@ import type { Result } from '@sectile/core';
 import type { RevisionSnapshot } from '@sectile/core/revision';
 import { applyTagsInputEvent, tryCreateTagsInputState, type TagsInputCommand, type TagsInputEvent, type TagsInputPolicies, type TagsInputState } from '@sectile/core/tags-input';
 export type { TagsInputPolicies } from '@sectile/core/tags-input';
-import { setInteractionAttributes } from './interaction/attributes.js';
+import { projectAccessibleLabel, setInteractionAttributes } from './interaction/attributes.js';
 import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime';
 import { horizontalArrow, type ReadingDirection } from './interaction/keyboard.js';
 
 /** Return undefined to use the owner's default removal name. */
 export type TagsInputRemoveLabelResolver = (value: string, index: number) => string | undefined;
+export function getTagsInputRemoveLabel(value: string, index: number, resolve?: TagsInputRemoveLabelResolver): string {
+  return resolve?.(value, index) ?? `Remove ${value}`;
+}
+const tagLabels = /* @__PURE__ */ new WeakMap<HTMLElement, string>();
 export interface TagsInputOptions { readonly root: HTMLElement; readonly input: HTMLInputElement; readonly direction?: ReadingDirection; readonly policies?: TagsInputPolicies; readonly disabled?: boolean; readonly readOnly?: boolean; readonly value?: readonly string[]; readonly defaultValue?: readonly string[]; readonly inputValue?: string; readonly defaultInputValue?: string; readonly label?: string; readonly removeLabel?: TagsInputRemoveLabelResolver; readonly onValueChange?: (value: readonly string[]) => void; readonly onInputValueChange?: (value: string) => void; readonly onUpdate?: () => void }
 
 export type TagsInputValueChangeHandler = NonNullable<TagsInputOptions['onValueChange']>;
@@ -75,7 +79,7 @@ class DOMTagsInputConnection implements TagsInputConnection {
   setTagAttributes(element: HTMLElement, index: number): void {
     const state = this.#runtime.getSnapshot().state, value = state.tags[index] ?? 'tag';
     element.dataset['tagsInputIndex'] = String(index); element.setAttribute('role', 'button');
-    element.setAttribute('aria-label', this.#options.removeLabel?.(value, index) ?? `Remove ${value}`);
+    projectAccessibleLabel(element, tagLabels, () => getTagsInputRemoveLabel(value, index, this.#options.removeLabel));
     element.tabIndex = state.current === index ? 0 : -1;
   }
   handleEvent(event: TagsInputEvent): boolean { const result = this.#runtime.handle(event); if (!result.ok) return false; this.#render(); for (const effect of result.commands) { if (effect.type === 'focus-input') queueMicrotask(() => { if (this.#active) this.#options.input.focus(); }); else if (effect.type === 'focus-tag') queueMicrotask(() => { if (this.#active) this.#options.root.querySelector<HTMLElement>(`[data-tags-input-index="${effect.index}"]`)?.focus(); }); } this.#options.onUpdate?.(); return true; }
