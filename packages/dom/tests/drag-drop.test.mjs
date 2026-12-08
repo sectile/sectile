@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Window } from 'happy-dom';
-import { createDataTransferFormat, tryCreateDataTransferFormat, connectDragSource, connectDropTarget } from '@sectile/dom/drag-drop';
+import { createDataTransferFormat, tryCreateDataTransferFormat, connectDragSource, connectDropTarget } from '../.verification-dist/drag-drop.js';
 
 const options = overrides => ({ type: 'application/vnd.sectile.parcel+json', maxBytes: 32,
   encode: value => value, decode: value => ({ ok: true, value }), ...overrides });
