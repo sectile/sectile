@@ -184,6 +184,8 @@ export const GridRoot = defineComponent({
     });
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
       as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { element.value = node instanceof HTMLElement ? node : undefined; },
+      role: 'grid', 'aria-label': props.label ?? attrs['aria-label'],
+      'aria-disabled': state.disabled ? 'true' : undefined, 'aria-readonly': state.readonly ? 'true' : undefined,
       'data-scope': 'grid', 'data-part': 'root', 'data-edit-mode': state.editMode,
     }), { default: () => slots['default']?.(state) });
   },
@@ -224,6 +226,8 @@ export const GridCell = defineComponent({
     });
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
       as: props.as, asChild: props.asChild, elementRef: register,
+      role: 'gridcell', 'aria-selected': String(state.selected),
+      'aria-disabled': props.disabled || root.isItemDisabled(props.value) ? 'true' : undefined,
       'data-sectile-grid-cell': props.value, 'data-sectile-grid-item-disabled': props.disabled ? '' : undefined, 'data-scope': 'grid', 'data-part': 'cell', 'data-selected': state.selected ? '' : undefined,
       'data-highlighted': state.highlighted ? '' : undefined, 'data-disabled': state.disabled ? '' : undefined,
     }), { default: () => slots['default']?.(state) });

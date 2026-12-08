@@ -47,12 +47,15 @@ test('Vue reorder roots expose sequence and tree compound boundaries', async () 
 });
 
 test('Vue grid and tree view expose their semantic compound parts', async () => {
-  const grid = await render(() => h(GridRoot, { rows: [['a', 'b']] }, { default: () => h(GridRow, null, { default: () => [h(GridCell, { value: 'a' }), h(GridCell, { value: 'b' })] }) }));
+  const grid = await render(() => h(GridRoot, { rows: [['a', 'b']], label: 'Cells', defaultValue: 'a', disabledItems: ['b'], readonly: true }, {
+    default: () => h(GridRow, null, { default: () => [h(GridCell, { value: 'a' }), h(GridCell, { value: 'b' })] }),
+  }));
   const nodes = [{ id: 'root', parentID: null }, { id: 'leaf', parentID: 'root' }];
   const tree = await render(() => h(TreeViewRoot, { nodes, defaultExpandedValues: ['root'] }, { default: () => [h(TreeViewItem, { value: 'root' }, { default: () => h(TreeViewDisclosure, { for: 'root' }) }), h(TreeViewGroup, { for: 'root' }, { default: () => h(TreeViewItem, { value: 'leaf' }) })] }));
   const collapsedTree = await render(() => h(TreeViewRoot, { nodes }, { default: () => [h(TreeViewItem, { value: 'root' }), h(TreeViewGroup, { for: 'root' }, { default: () => h(TreeViewItem, { value: 'leaf' }) })] }));
-  assert.match(grid, /role="row"/);
-  assert.equal((grid.match(/data-part="cell"/g) ?? []).length, 2);
+  assert.match(grid, /^<div role="grid" aria-label="Cells" aria-readonly="true"[^>]*><div role="row"/);
+  assert.match(grid, /role="gridcell" aria-selected="true"[^>]*data-sectile-grid-cell="a"/);
+  assert.match(grid, /role="gridcell" aria-selected="false" aria-disabled="true"[^>]*data-sectile-grid-cell="b"/);
   assert.match(tree, /data-part="disclosure"/);
   assert.match(tree, /<span[^>]+data-part="disclosure"/);
   assert.match(tree, /role="group"/);
