@@ -56,7 +56,8 @@ test('Vue column Reorder keeps accepted membership, restores stable-ID focus, an
     await settle(); const after = fixture.host.querySelector('[data-value="a"]');
     assert.notEqual(before, after); assert.equal(document.activeElement, after);
     assert.equal(state.getParent('a'), 'right'); assert.deepEqual(state.getChildren('left'), ['b']);
-    assert.equal(fixture.host.querySelector('[data-part="root"]').getAttribute('role'), 'list');
+    assert.equal(fixture.host.querySelector('[data-part="root"]').getAttribute('role'), 'group');
+    assert.equal(fixture.host.querySelector('[data-value="left"]').getAttribute('aria-level'), null);
     assert.equal(after.getAttribute('role'), 'listitem'); assert.equal(after.getAttribute('aria-level'), '2');
     assert.equal(after.getAttribute('aria-posinset'), '1');
     readonly.value = true; await settle();

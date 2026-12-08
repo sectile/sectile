@@ -498,7 +498,7 @@ const TreeRootImplementation = /* @__PURE__ */ defineComponent({
       as: props.as,
       asChild: props.asChild,
       elementRef: (element: unknown) => { root.value = typeof HTMLElement !== 'undefined' && element instanceof HTMLElement ? element : undefined; },
-      role: props.layout === 'columns' ? 'list' : 'tree',
+      role: props.layout === 'columns' ? attrs['role'] ?? 'group' : 'tree',
       tabindex: props.layout === 'columns' ? -1 : undefined,
       dir: direction.value,
       'aria-label': props.label ?? attrs['aria-label'],
@@ -532,19 +532,24 @@ export const TreeReorderItem = /* @__PURE__ */ defineComponent({
     const elementRef = useReorderItemRef(root, () => props.value);
     const position = computed(() => root.position(props.value));
     const level = computed(() => root.level(props.value));
-    return (): VNodeChild => h(Primitive, mergeProps(attrs, {
-      as: props.as,
-      asChild: props.asChild,
-      elementRef,
-      role: root.columns() ? 'listitem' : 'treeitem',
-      'data-scope': 'tree-reorder',
-      'data-part': 'item',
-      'data-value': props.value,
-      'data-level': level.value,
-      'aria-level': level.value || undefined,
-      'aria-posinset': position.value || undefined,
-      'aria-setsize': root.size(props.value),
-    }), { default: () => slots['default']?.({ value: props.value, position: position.value, level: level.value, setSize: root.size(props.value) }) });
+    return (): VNodeChild => {
+      const role = root.columns() ? attrs['role'] ?? (level.value === 1 ? 'group' : 'listitem') : 'treeitem';
+      return h(Primitive, mergeProps(attrs, {
+        as: props.as,
+        asChild: props.asChild,
+        elementRef,
+        role,
+        'data-scope': 'tree-reorder',
+        'data-part': 'item',
+        'data-value': props.value,
+        'data-level': level.value,
+        ...(role === 'group' ? {} : {
+          'aria-level': level.value || undefined,
+          'aria-posinset': position.value || undefined,
+          'aria-setsize': root.size(props.value),
+        }),
+      }), { default: () => slots['default']?.({ value: props.value, position: position.value, level: level.value, setSize: root.size(props.value) }) });
+    };
   },
 });
 
@@ -616,6 +621,11 @@ export const TreeReorderDropTarget = /* @__PURE__ */ defineComponent({
   },
   setup(props, { attrs, slots }) {
     const root = useTreeContext('TreeReorderDropTarget');
+    const role = computed(() => {
+      if (!root.columns()) return 'group';
+      if (props.beforeID !== undefined) return undefined;
+      return root.getChildren(props.parentID).length === 0 ? 'group' : 'list';
+    });
     let current: HTMLElement | undefined;
     const release = (): void => {
       const previous = current; current = undefined;
@@ -633,7 +643,7 @@ export const TreeReorderDropTarget = /* @__PURE__ */ defineComponent({
       release(); current = next; register();
     };
     return (): VNodeChild => h(Primitive, mergeProps({
-      role: root.columns() ? 'list' : 'group',
+      ...(role.value === undefined ? {} : { role: role.value }),
     }, attrs, {
       as: props.as, asChild: props.asChild, elementRef,
       'aria-label': props.label ?? attrs['aria-label'],

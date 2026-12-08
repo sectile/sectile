@@ -79,15 +79,15 @@ test('Vue grid and tree view expose their semantic compound parts', async () => 
   assert.match(collapsedTree, /role="group" hidden[^>]+data-state="closed"/);
 });
 
-test('Vue column Reorder SSR exposes named empty lists and canonical sibling metadata', async () => {
+test('Vue column Reorder SSR owns cards in populated lists and names empty drop zones', async () => {
   const html = await render(() => h(TreeReorderRoot, { layout: 'columns', nodes: [{ id: 'left', parentID: null }, { id: 'right', parentID: null }, { id: 'a', parentID: 'left' }] }, {
     default: state => state.getChildren(null).map(id => h(TreeReorderItem, { value: id }, { default: () => [id,
       h(TreeReorderDropTarget, { parentID: id, label: `${id} cards` }, { default: () => state.getChildren(id).map(value => h(TreeReorderItem, { value })) }),
     ] })),
   }));
-  assert.equal((html.match(/role="list"/g) ?? []).length, 3);
-  assert.equal((html.match(/role="listitem"/g) ?? []).length, 3);
-  assert.match(html, /aria-label="right cards"[^>]*><\/div>/);
+  assert.equal((html.match(/role="list"/g) ?? []).length, 1);
+  assert.equal((html.match(/role="listitem"/g) ?? []).length, 1);
+  assert.match(html, /role="group" aria-label="right cards"[^>]*><\/div>/);
   assert.match(html, /data-value="a"[^>]*aria-level="2"[^>]*aria-posinset="1" aria-setsize="1"/);
 });
 

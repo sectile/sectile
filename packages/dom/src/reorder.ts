@@ -948,9 +948,14 @@ class DOMTreeReorder<ID extends StableID>
     if (!tree.has(id)) return;
     const parentID = tree.parentOf(id);
     const siblings = parentID === null ? tree.roots : tree.childrenOf(parentID)!;
-    if (this.#scope.columns) this.writeAttributes(element, { 'data-reorder-id': stableIDToken(id), 'aria-level': tree.depthOf(id)! + 1,
-      'aria-posinset': siblings.indexOf(id)! + 1, 'aria-setsize': siblings.size,
-      'aria-keyshortcuts': parentID === null ? 'Alt+ArrowLeft Alt+ArrowRight Alt+Home Alt+End' : 'Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight Alt+Home Alt+End' });
+    if (this.#scope.columns) {
+      const group = element.getAttribute?.('role') === 'group';
+      this.writeAttributes(element, { 'data-reorder-id': stableIDToken(id),
+        'aria-level': group ? undefined : tree.depthOf(id)! + 1,
+        'aria-posinset': group ? undefined : siblings.indexOf(id)! + 1,
+        'aria-setsize': group ? undefined : siblings.size,
+        'aria-keyshortcuts': parentID === null ? 'Alt+ArrowLeft Alt+ArrowRight Alt+Home Alt+End' : 'Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight Alt+Home Alt+End' });
+    }
     else {
       element.dataset['reorderId'] = stableIDToken(id);
       element.setAttribute('aria-level', String(tree.depthOf(id)! + 1));

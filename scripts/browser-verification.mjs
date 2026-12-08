@@ -668,9 +668,15 @@ async function runPlaywright(url) {
     const doneCard = page.locator('#lane-done [data-part="handle"]');
     const focusedInLane = (lane) => page.waitForFunction(id =>
       document.activeElement?.matches(`#lane-${id} [data-part="handle"]`), lane);
+    assert.equal(await page.locator('#reorder-board').getAttribute('role'), 'group');
+    assert.equal(await page.locator('#lane-todo').getAttribute('role'), 'list');
+    assert.equal(await page.locator('#lane-done').getAttribute('role'), 'group');
     await todoCard.focus();
     await page.keyboard.press('Alt+ArrowRight');
     await focusedInLane('done');
+    await todoCard.waitFor({ state: 'detached' });
+    assert.equal(await page.locator('#lane-todo').getAttribute('role'), 'group');
+    assert.equal(await page.locator('#lane-done').getAttribute('role'), 'list');
     assert.equal(await doneCard.count(), 1);
     await page.keyboard.press('Alt+ArrowLeft');
     await focusedInLane('todo');
