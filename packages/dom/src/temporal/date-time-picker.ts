@@ -16,8 +16,7 @@ export type { DateTimePickerPolicies } from '@sectile/temporal/date-time-picker'
 import { compareTimeValues, type TimeValue } from '@sectile/temporal/time-field';
 import { type FacadeConnection } from '@sectile/core/adapter-runtime';
 import {
-  setDatePickerCellAvailability,
-  setDatePickerCellFocusEntry,
+  setDatePickerCellAttributes,
   setDatePickerGridFocusEntry,
 } from './internal/date-picker-cell.js';
 import type { DOMLayerBindingOptions, DOMLayerPresentationListener, DOMLayerPresentationSubscription, DOMLayerReparentErrorCode } from '../overlay/layer/binding.js';
@@ -381,13 +380,12 @@ class DOMDateTimePicker implements DateTimePickerConnection {
   public setCellAttributes(element: HTMLElement, value: DateValue): void {
     const state = this.getSnapshot().state;
     element.dataset['datePickerId'] = calendarID(value);
-    element.setAttribute('role', 'gridcell');
-    element.setAttribute('aria-selected', String(
-      state.value !== null && compareDateValues(state.value.date, value) === 0,
-    ));
-    const available = isCalendarValueAvailable(value, this.options.policies?.date);
-    setDatePickerCellAvailability(element, available);
-    setDatePickerCellFocusEntry(element, available, compareDateValues(state.calendar.highlighted, value) === 0);
+    setDatePickerCellAttributes(element, {
+      selected: state.value !== null && compareDateValues(state.value.date, value) === 0,
+      highlighted: compareDateValues(state.calendar.highlighted, value) === 0,
+      available: isCalendarValueAvailable(value, this.options.policies?.date),
+      rootDisabled: this.options.disabled,
+    });
   }
 
   public handleEvent(event: DateTimePickerEvent): boolean { return this.#handleEvent(event, true); }
@@ -409,7 +407,7 @@ class DOMDateTimePicker implements DateTimePickerConnection {
     if (this.#disconnected) return;
     const state = this.getSnapshot().state;
     const grid = this.#popup.elements?.grid;
-    if (grid !== undefined) setDatePickerGridFocusEntry(grid, isCalendarValueAvailable(state.calendar.highlighted, this.options.policies?.date));
+    if (grid !== undefined) setDatePickerGridFocusEntry(grid, isCalendarValueAvailable(state.calendar.highlighted, this.options.policies?.date), this.options.disabled);
     this.#syncingFields = true;
     try {
       if (this.#dateTimeField !== null && compareNullable(this.#dateTimeField.getValue(), state.value) !== 0) {

@@ -1,8 +1,12 @@
 import {
-  defineComponent, h, inject, mergeProps, onBeforeUnmount, onMounted, provide,
+  computed, defineComponent, h, inject, mergeProps, onBeforeUnmount, onMounted, provide,
   shallowReactive, shallowReadonly, shallowRef, toRaw, watch, type PropType, type SlotsType, type VNodeChild,
 } from 'vue';
-import { createGridControl, type GridConnection, type GridEditMode, type GridPolicies } from '@sectile/dom/grid';
+import { tryCreateGrid, type Grid, type GridPosition } from '@sectile/core/grid';
+import {
+  createGridControl, getGridCellAttributes, getGridRootAttributes,
+  type GridConnection, type GridEditMode, type GridPolicies,
+} from '@sectile/dom/grid';
 import { Primitive, type PrimitiveAs } from './primitive.js';
 import {
   invalidateItemProjection,
@@ -36,6 +40,7 @@ interface Context {
   readonly state: GridRootSlotProps;
   readonly itemProjection: ItemProjection;
   isItemDisabled(id: string): boolean;
+  positionOf(id: string): GridPosition | null;
   registerCell(element: HTMLElement | undefined, id: string, disabled: boolean): void;
 }
 interface GridConnectionOwner {
@@ -81,6 +86,19 @@ export const GridRoot = defineComponent({
       readonly: props.readonly,
     });
     const state: GridRootSlotProps = shallowReadonly(mutableState);
+    // One position index per rows identity keeps server-rendered cell coordinates O(1) per cell.
+    const structure = computed((): Grid<string> | undefined => {
+      const result = tryCreateGrid(props.rows);
+      return result.ok ? result.value : undefined;
+    });
+    // A boolean keeps root rendering independent of ordinary highlight movement.
+    const currentAvailable = computed(() => {
+      const current = mutableState.highlightedValue;
+      // Track the prop identity; the pre-flush connection watcher replaces disabledItemSet when it changes.
+      void props.disabledItems;
+      return current !== null && structure.value?.positionOf(current) != null
+        && !mutableState.disabled && !disabledItemSet.has(current);
+    });
     const controlled = {
       value: useControlledStateInvariant('GridRoot', 'modelValue', () => props.modelValue),
       highlighted: useControlledStateInvariant('GridRoot', 'highlightedValue', () => props.highlightedValue),
@@ -172,6 +190,7 @@ export const GridRoot = defineComponent({
       state,
       itemProjection,
       isItemDisabled: (id) => disabledItemSet.has(id),
+      positionOf: (id) => structure.value?.positionOf(id) ?? null,
       registerCell: (node, id, disabled) => connection.value?.setCellAttributes(node, id, { disabled }),
     });
     onMounted(connect); onBeforeUnmount(() => connection.value?.disconnect());
@@ -184,7 +203,11 @@ export const GridRoot = defineComponent({
     });
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
       as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { element.value = node instanceof HTMLElement ? node : undefined; },
-      role: 'grid', 'aria-label': props.label ?? attrs['aria-label'],
+      ...(structure.value === undefined ? { role: 'grid' } : getGridRootAttributes({
+        rowCount: structure.value.rowCount, columnCount: structure.value.columnCount,
+        disabled: state.disabled, readOnly: state.readonly, currentAvailable: currentAvailable.value,
+      })),
+      'aria-label': props.label ?? attrs['aria-label'],
       'aria-disabled': state.disabled ? 'true' : undefined, 'aria-readonly': state.readonly ? 'true' : undefined,
       'data-scope': 'grid', 'data-part': 'root', 'data-edit-mode': state.editMode,
     }), { default: () => slots['default']?.(state) });
@@ -224,13 +247,21 @@ export const GridCell = defineComponent({
       get editMode() { return root.state.editMode; },
       get readonly() { return root.state.readonly; },
     });
-    return (): VNodeChild => h(Primitive, mergeProps(attrs, {
+    return (): VNodeChild => {
+      const position = root.positionOf(props.value);
+      const disabled = props.disabled || root.isItemDisabled(props.value);
+      return h(Primitive, mergeProps(attrs, {
       as: props.as, asChild: props.asChild, elementRef: register,
-      role: 'gridcell', 'aria-selected': String(state.selected),
-      'aria-disabled': props.disabled || root.isItemDisabled(props.value) ? 'true' : undefined,
+      ...(position === null
+        ? { role: 'gridcell', 'aria-selected': String(state.selected), 'aria-disabled': disabled ? 'true' : undefined }
+        : getGridCellAttributes({
+          row: position.row, column: position.column, selected: state.selected,
+          current: state.highlighted, disabled, rootDisabled: root.state.disabled,
+        })),
       'data-sectile-grid-cell': props.value, 'data-sectile-grid-item-disabled': props.disabled ? '' : undefined, 'data-scope': 'grid', 'data-part': 'cell', 'data-selected': state.selected ? '' : undefined,
       'data-highlighted': state.highlighted ? '' : undefined, 'data-disabled': state.disabled ? '' : undefined,
     }), { default: () => slots['default']?.(state) });
+    };
   },
 });
 

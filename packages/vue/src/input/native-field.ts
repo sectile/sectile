@@ -310,8 +310,9 @@ export function createNativeFieldComponent<Value, Policies = Readonly<Record<str
         disabled: projected.value.disabled,
         readonly: projected.value.readonly,
         required: projected.value.required,
-        'aria-disabled': String(projected.value.disabled),
-        'aria-readonly': String(projected.value.readonly),
+        // Match the DOM interaction projection, which omits inactive states.
+        'aria-disabled': projected.value.disabled ? 'true' : undefined,
+        'aria-readonly': projected.value.readonly ? 'true' : undefined,
         ...(props.label === undefined ? {} : { 'aria-label': props.label }),
         onCompositionstart: () => setInputComposing(true),
         onCompositionend: () => setInputComposing(false),

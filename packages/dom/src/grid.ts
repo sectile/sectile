@@ -39,6 +39,39 @@ export type GridEditCancelHandler<ID extends StableID = StableID> = NonNullable<
 export type GridUpdateHandler<ID extends StableID = StableID> = NonNullable<GridOptions<ID>['onUpdate']>;
 export interface GridControlledValues<ID extends StableID = StableID> { readonly value?: ID | null; readonly highlightedValue?: ID | null; readonly editMode?: GridEditMode }
 export interface GridCellAttributes { readonly disabled?: boolean }
+export interface GridRootAttributesOptions {
+  readonly rowCount: number; readonly columnCount: number;
+  readonly label?: string; readonly disabled?: boolean; readonly readOnly?: boolean;
+  /** Whether the current cell exists and can receive focus; otherwise the root is the Tab entry. */
+  readonly currentAvailable: boolean;
+}
+export interface GridCellAttributesOptions {
+  readonly row: number; readonly column: number;
+  readonly selected: boolean; readonly current: boolean;
+  /** Cell-level disabled state from disabled items or the cell's own flag. */
+  readonly disabled?: boolean;
+  /** Whether the whole grid is disabled. */
+  readonly rootDisabled?: boolean;
+}
+type GridAttributeRecord = Readonly<Record<string, string | number | undefined>>;
+/** Accessibility attributes the grid connection projects on its root, for server rendering and hydration. */
+export function getGridRootAttributes(options: GridRootAttributesOptions): GridAttributeRecord {
+  return Object.freeze({
+    role: 'grid', 'aria-rowcount': String(options.rowCount), 'aria-colcount': String(options.columnCount),
+    'aria-label': options.label,
+    'aria-disabled': options.disabled === true ? 'true' : undefined, 'aria-readonly': options.readOnly === true ? 'true' : undefined,
+    tabindex: options.disabled !== true && !options.currentAvailable ? 0 : -1,
+  });
+}
+/** Accessibility attributes the grid connection projects on one cell, for server rendering and hydration. */
+export function getGridCellAttributes(options: GridCellAttributesOptions): GridAttributeRecord {
+  return Object.freeze({
+    role: 'gridcell', 'aria-rowindex': String(options.row + 1), 'aria-colindex': String(options.column + 1),
+    'aria-selected': String(options.selected),
+    'aria-disabled': options.disabled === true ? 'true' : undefined,
+    tabindex: options.current && options.disabled !== true && options.rootDisabled !== true ? 0 : -1,
+  });
+}
 export interface GridConnection<ID extends StableID = StableID> {
   readonly grid: Grid<ID>;
   getSnapshot(): RevisionSnapshot<GridState<ID>>;
@@ -112,7 +145,8 @@ class DOMGrid<ID extends StableID> implements GridConnection<ID> {
     this.#click = (event) => { const id = this.#findID(event.target); if (id !== null) this.handleEvent({ type: 'select', id }); };
     this.#focus = (event) => { const id = this.#findID(event.target); if (id === null || id === this.getSnapshot().state.cursor.current) return; this.#dispatch({ type: 'focus', id }, true); };
     options.root.addEventListener('keydown', this.#keydown); options.root.addEventListener('click', this.#click); options.root.addEventListener('focusin', this.#focus);
-    options.root.setAttribute('role', 'grid'); options.root.setAttribute('aria-rowcount', String(grid.rowCount)); options.root.setAttribute('aria-colcount', String(grid.columnCount)); if (options.label !== undefined) options.root.setAttribute('aria-label', options.label);
+    const rootAttributes = getGridRootAttributes({ rowCount: grid.rowCount, columnCount: grid.columnCount, currentAvailable: false, ...(options.label === undefined ? {} : { label: options.label }) });
+    for (const name of ['role', 'aria-rowcount', 'aria-colcount', 'aria-label'] as const) { const value = rootAttributes[name]; if (value !== undefined) options.root.setAttribute(name, String(value)); }
     setInteractionAttributes(options.root, options, false, true);
   }
   public getSnapshot(): RevisionSnapshot<GridState<ID>> { return this.#runtime.getSnapshot(); }
@@ -217,14 +251,12 @@ class DOMGrid<ID extends StableID> implements GridConnection<ID> {
     const position = this.grid.positionOf(id);
     if (position === null) return;
     const state = this.getSnapshot().state;
-    if (element.getAttribute?.('role') !== 'gridcell') element.setAttribute('role', 'gridcell');
-    element.setAttribute('aria-rowindex', String(position.row + 1));
-    element.setAttribute('aria-colindex', String(position.column + 1));
-    const selected = String(state.selection.has(id));
-    if (element.getAttribute?.('aria-selected') !== selected) element.setAttribute('aria-selected', selected);
-    if (this.#disabled.has(id) || this.#itemDisabled.has(id)) {
-      if (element.getAttribute?.('aria-disabled') !== 'true') element.setAttribute('aria-disabled', 'true');
-    } else if (element.getAttribute?.('aria-disabled') !== null) element.removeAttribute('aria-disabled');
+    const attributes = getGridCellAttributes({ row: position.row, column: position.column, selected: state.selection.has(id), current: false, disabled: this.#disabled.has(id) || this.#itemDisabled.has(id) });
+    for (const name of ['role', 'aria-rowindex', 'aria-colindex', 'aria-selected', 'aria-disabled'] as const) {
+      const value = attributes[name]; const current = element.getAttribute?.(name);
+      if (value === undefined) { if (current !== null) element.removeAttribute(name); }
+      else if (current !== String(value)) element.setAttribute(name, String(value));
+    }
     this.#focusEntry.bind(element, id, {
       available: this.#options.disabled !== true && !this.#disabled.has(id) && !this.#itemDisabled.has(id),
     });

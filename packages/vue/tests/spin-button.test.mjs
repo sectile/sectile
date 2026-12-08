@@ -45,6 +45,7 @@ test('Vue spin button renders a native input and optional compound controls', as
   assert.match(html, /aria-valuemin="-1"/);
   assert.match(html, /aria-valuemax="2"/);
   assert.match(html, /aria-valuenow="0"/);
+  assert.match(html, /aria-valuetext="0"/);
   assert.match(html, /name="opacity"/);
   assert.match(html, /data-part="decrement"/);
   assert.match(html, /data-part="increment"/);

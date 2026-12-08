@@ -184,3 +184,26 @@ test('Vue tree-grid group borrows controlled expansion and updates native column
   app.unmount(); const count = proposals.length; button.click(); await nextTick(); assert.equal(proposals.length, count);
   assert.deepEqual(errors, []); host.remove();
 });
+
+test('Vue tree grid server render carries the hydrated focus entry and disclosure state', async () => {
+  const { createSSRApp } = await import('vue');
+  const { renderToString } = await import('@vue/server-renderer');
+  const container = document.createElement('div');
+  container.innerHTML = await renderToString(createSSRApp({
+    render: () => h(TreeGridRoot, {
+      rows: [{ id: 'root', parentID: null, cells: ['root-name'] }, { id: 'child', parentID: 'root', cells: ['child-name'] }],
+      getCellValue: (id) => id, setCellValue: () => {}, defaultExpandedValue: ['root'], readonly: true,
+    }, () => [
+      h(TreeGridRow, { value: 'root', rowIndex: 1, level: 1, expandable: true }, () => h(TreeGridCell, { value: 'root-name', columnIndex: 1 },
+        () => h(TreeGridDisclosure, { for: 'root', as: 'button' }, () => 'Toggle'))),
+      h(TreeGridRow, { value: 'child', rowIndex: 2, level: 2 }, () => h(TreeGridCell, { value: 'child-name', columnIndex: 1 }, () => 'Child')),
+    ]),
+  }));
+  const root = container.querySelector('[role="treegrid"]');
+  assert.equal(root.getAttribute('aria-readonly'), 'true');
+  const entries = container.querySelectorAll('[tabindex="0"]');
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0], root);
+  assert.deepEqual([...container.querySelectorAll('[role="gridcell"]')].map((cell) => cell.getAttribute('tabindex')), ['-1', '-1']);
+  assert.equal(container.querySelector('button').getAttribute('aria-expanded'), 'true');
+});

@@ -879,6 +879,16 @@ test('quantity field renders initial text and units on the server and preserves 
   } finally { app.unmount(); host.remove(); }
 });
 
+test('quantity field SSR renders the DOM unit select interaction projection', async () => {
+  const html = await renderToString(createSSRApp({ render: () => h(QuantityFieldRoot, {
+    policies: createStandardQuantityPolicies('metre', 'metric'), label: 'Length', disabled: true, readonly: true,
+  }, { default: () => [h(QuantityFieldInput), h(QuantityFieldUnitSelect)] }) }));
+  const select = html.match(/<select[^>]*>/)?.[0] ?? '';
+  assert.match(select, /aria-disabled="true"/);
+  assert.match(select, /aria-readonly="true"/);
+  assert.match(select, /aria-label="Length unit"/);
+});
+
 test('native date-time field mounts and commits without text selection APIs', async () => {
   const host = document.createElement('div');
   document.body.append(host);

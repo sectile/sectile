@@ -28,7 +28,7 @@
       "dom": {
         "subpath": "./timer",
         "root": true,
-        "runtime": ["createTimer", "getTimerRootAttributes", "tryCreateTimer", "tryResolveTimerInterval"],
+        "runtime": ["createTimer", "getTimerActionAttributes", "getTimerRootAttributes", "tryCreateTimer", "tryResolveTimerInterval"],
         "types": ["TimerAction", "TimerAttributeRecord", "TimerCompleteHandler", "TimerConnection", "TimerErrorCode", "TimerItemType", "TimerOptions", "TimerRootAttributesOptions", "TimerTickHandler", "TimerUpdateHandler"]
       },
       "terminal": {

@@ -108,6 +108,7 @@
         "getTabsListAttributes",
         "getTabsRootAttributes",
         "getTabsTriggerAttributes",
+        "getTimerActionAttributes",
         "getTimerRootAttributes",
         "getToggleButtonAttributes",
         "toAccordionEvent",
@@ -264,8 +265,14 @@
       "platform": "browser",
       "runtimeExports": [
         "createCarousel",
+        "getCarouselControlAttributes",
         "getCarouselControlLabel",
+        "getCarouselIndicatorAttributes",
+        "getCarouselIndicatorGroupAttributes",
         "getCarouselIndicatorLabel",
+        "getCarouselPauseAttributes",
+        "getCarouselRootAttributes",
+        "getCarouselSlideAttributes",
         "tryCreateCarousel"
       ],
       "typeBearing": true,
@@ -281,6 +288,7 @@
       "platform": "browser",
       "runtimeExports": [
         "createCascadeList",
+        "getCascadeListItemAttributes",
         "toCascadeListEvent",
         "tryCreateCascadeList"
       ],
@@ -297,6 +305,8 @@
       "platform": "browser",
       "runtimeExports": [
         "createCascadeSelect",
+        "getCascadeSelectItemAttributes",
+        "getCascadeSelectTriggerAttributes",
         "toCascadeSelectEvent",
         "tryCreateCascadeSelect"
       ],
@@ -507,6 +517,7 @@
       "platform": "browser",
       "runtimeExports": [
         "createEditable",
+        "getEditableInputAttributes",
         "tryCreateEditable"
       ],
       "typeBearing": true,
@@ -522,6 +533,8 @@
       "platform": "browser",
       "runtimeExports": [
         "createFeed",
+        "getFeedItemAttributes",
+        "getFeedRootAttributes",
         "tryCreateFeed"
       ],
       "typeBearing": true,
@@ -622,6 +635,8 @@
       "platform": "browser",
       "runtimeExports": [
         "createGridControl",
+        "getGridCellAttributes",
+        "getGridRootAttributes",
         "tryCreateGridControl"
       ],
       "typeBearing": true,
@@ -754,6 +769,9 @@
       "platform": "browser",
       "runtimeExports": [
         "createMenu",
+        "getMenuFallbackItem",
+        "getMenuItemAttributes",
+        "getMenuRootAttributes",
         "tryCreateMenu"
       ],
       "typeBearing": true,
@@ -769,6 +787,7 @@
       "platform": "browser",
       "runtimeExports": [
         "createMenuButton",
+        "getMenuTriggerAttributes",
         "tryCreateMenuButton"
       ],
       "typeBearing": true,
@@ -892,7 +911,9 @@
       "platform": "browser",
       "runtimeExports": [
         "createPagination",
+        "getPaginationItemAttributes",
         "getPaginationItemLabel",
+        "getPaginationRootAttributes",
         "getPaginationView",
         "tryCreatePagination"
       ],
@@ -909,6 +930,8 @@
       "platform": "browser",
       "runtimeExports": [
         "createPinInput",
+        "getPinInputInputAttributes",
+        "getPinInputRootAttributes",
         "tryCreatePinInput"
       ],
       "typeBearing": true,
@@ -986,6 +1009,7 @@
       "runtimeExports": [
         "createQuantityField",
         "createStandardQuantityPolicies",
+        "getQuantityFieldUnitSelectAttributes",
         "tryCreateQuantityField"
       ],
       "typeBearing": true,
@@ -1035,6 +1059,8 @@
       "platform": "browser",
       "runtimeExports": [
         "createReorder",
+        "getReorderItemAttributes",
+        "getReorderRootAttributes",
         "tryCreateReorder"
       ],
       "typeBearing": true,
@@ -1068,6 +1094,8 @@
       "platform": "browser",
       "runtimeExports": [
         "createSelect",
+        "getSelectContentAttributes",
+        "getSelectItemAttributes",
         "tryCreateSelect"
       ],
       "typeBearing": true,
@@ -1105,6 +1133,7 @@
       "platform": "browser",
       "runtimeExports": [
         "createSpinButton",
+        "getSpinButtonInputAttributes",
         "toSpinButtonEvent",
         "tryCreateSpinButton"
       ],
@@ -1195,6 +1224,18 @@
         "createDataGrid",
         "createDataTable",
         "createDataTreeGrid",
+        "getDataTableCellAttributes",
+        "getDataTableDisclosureAttributes",
+        "getDataTableHeaderCellAttributes",
+        "getDataTableRowAttributes",
+        "getDataTableSortTriggerAttributes",
+        "getTabularGridCellAttributes",
+        "getTabularGridColumnHeaderAttributes",
+        "getTabularGridEditorAttributes",
+        "getTabularGridRootAttributes",
+        "getTabularGridRowAttributes",
+        "getTabularGridRowDisclosureAttributes",
+        "getTabularGridSortTriggerAttributes",
         "tryCreateDataGrid",
         "tryCreateDataTable",
         "tryCreateDataTreeGrid"
@@ -1214,6 +1255,8 @@
       "runtimeExports": [
         "createTagsInput",
         "getTagsInputRemoveLabel",
+        "getTagsInputRootAttributes",
+        "getTagsInputTagAttributes",
         "tryCreateTagsInput"
       ],
       "typeBearing": true,
@@ -1229,6 +1272,8 @@
       "platform": "browser",
       "runtimeExports": [
         "createCalendar",
+        "getCalendarCellAttributes",
+        "getCalendarGridAttributes",
         "toCalendarEvent",
         "tryCreateCalendar"
       ],
@@ -1541,6 +1586,7 @@
       "platform": "browser",
       "runtimeExports": [
         "createTimer",
+        "getTimerActionAttributes",
         "getTimerRootAttributes",
         "tryCreateTimer",
         "tryResolveTimerInterval"
@@ -1608,6 +1654,8 @@
       "platform": "browser",
       "runtimeExports": [
         "createToolbar",
+        "getToolbarItemAttributes",
+        "getToolbarRootAttributes",
         "toToolbarEvent",
         "tryCreateToolbar"
       ],
@@ -1665,6 +1713,10 @@
         "connectTreeGrid",
         "createTreeGrid",
         "createTreeGridController",
+        "getDisclosureAccessibilityAttributes",
+        "getTreeGridCellAttributes",
+        "getTreeGridRootAttributes",
+        "getTreeGridRowAttributes",
         "toTreeGridEffect",
         "toTreeGridEvent",
         "tryCreateTreeGrid"
@@ -1702,6 +1754,9 @@
         "connectTreeView",
         "createTreeView",
         "createTreeViewController",
+        "getDisclosureAccessibilityAttributes",
+        "getTreeViewItemAttributes",
+        "getTreeViewRootAttributes",
         "toTreeViewEffect",
         "toTreeViewEvent",
         "tryCreateTreeView"

@@ -26,7 +26,13 @@ test('Vue native fields preserve native input attributes during SSR', async () =
   assert.match(html, /disabled/);
   assert.match(html, /required/);
   assert.match(html, /aria-label="Amount"/);
+  assert.match(html, /aria-disabled="true"/);
   assert.match(html, /data-scope="number-field"/);
+  for (const component of [NumberField, DateField, TimeField, DateTimeField]) {
+    // The DOM interaction projection omits inactive states, so SSR matches the hydrated input.
+    const readonly = await render(component, { readonly: true });
+    assert.match(readonly, /^<input\b(?=[^>]*aria-readonly="true")(?![^>]*aria-disabled)[^>]*>/u, component.name);
+  }
   const inField = (component, attributes) => renderToString(createSSRApp({
     render: () => h(FormRoot, { id: 'delivery-form' }, { default: () => h(FormField, { name: 'delivery', form: 'delivery-form' }, {
       default: () => h(component, attributes),

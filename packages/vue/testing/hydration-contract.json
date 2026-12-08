@@ -45,6 +45,11 @@
       "id": "HYD-08",
       "contract": "Select fields preserve native label targets, inherited submission metadata and stable identities from SSR through hydration and trigger replacement",
       "evidence": "tests/form.dom.test.mjs"
+    },
+    {
+      "id": "HYD-10",
+      "contract": "Grid, TreeView, Toolbar and Menu render the DOM-owned roving Tab stop, roles, names and ARIA states on the server and keep them unchanged through hydration and connection",
+      "evidence": "tests/hydration.dom.test.mjs"
     }
   ],
   "unverified": [

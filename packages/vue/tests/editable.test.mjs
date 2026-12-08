@@ -33,3 +33,12 @@ test('Vue editable renders native compound parts and HTML readonly spelling', as
   assert.match(html, /readonly/);
   assert.match(html, /hidden/);
 });
+
+test('Vue editable SSR names its input with the DOM label projection', async () => {
+  const html = await renderToString(createSSRApp({
+    render: () => h(EditableRoot, { defaultValue: 'Release title', label: 'Release title' }, {
+      default: () => [h(EditablePreview, null, () => 'Release title'), h(EditableInput)],
+    }),
+  }));
+  assert.match(html.match(/<input[^>]*>/)?.[0] ?? '', /aria-label="Release title"/);
+});

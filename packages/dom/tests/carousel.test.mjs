@@ -90,6 +90,17 @@ test('DOM carousel exposes accessible direct indicators and bounded controls', (
   assert.equal(next.disabled, true);
 });
 
+test('DOM disabled carousel keeps its movement controls unavailable', () => {
+  const root = new FakeElement();
+  const previous = new FakeElement();
+  const next = new FakeElement();
+  createCarousel({ root, previousButton: previous, nextButton: next, slides: ['a', 'b', 'c'], defaultValue: 'b', disabled: true });
+  for (const control of [previous, next]) {
+    assert.equal(control.disabled, true);
+    assert.equal(control.attributes.get('aria-disabled'), 'true');
+  }
+});
+
 test('DOM carousel autoplay pauses independently for hover and cleans up its timer', () => {
   const scheduler = new FakeScheduler();
   const root = new FakeElement();

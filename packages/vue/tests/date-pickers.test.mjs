@@ -80,6 +80,25 @@ test('Vue calendar exposes a persistent native grid', async () => {
   assert.match(html, /data-part="cell"/);
 });
 
+test('inline calendar SSR renders the hydrated grid name, inline surface, and single Tab entry', async () => {
+  const highlighted = Object.freeze({ year: 2026, month: 10, day: 3 });
+  for (const [Root, Content, Grid, Cell] of [[CalendarRoot, CalendarContent, CalendarGrid, CalendarCell], [RangeCalendarRoot, RangeCalendarContent, RangeCalendarGrid, RangeCalendarCell]]) {
+    for (const label of [undefined, 'Delivery date']) {
+      const html = await render(() => h(Root, { defaultHighlightedValue: highlighted, ...(label === undefined ? {} : { label }) }, {
+        default: ({ dates }) => h(Content, null, {
+          default: () => h(Grid, { 'aria-label': 'Author grid' }, {
+            default: () => dates.flat().map((value) => h(Cell, { value }, { default: () => String(value.day) })),
+          }),
+        }),
+      }));
+      const name = `${Root.name} ${label ?? 'author label'}`;
+      assert.match(html, /<div(?=[^>]*data-part="content")(?=[^>]*role="group")(?![^>]*aria-modal)[^>]*>/u, name);
+      assert.match(html, new RegExp(`<div(?=[^>]*role="grid")(?=[^>]*aria-label="${label ?? 'Author grid'}")(?=[^>]*tabindex="-1")[^>]*>`, 'u'), name);
+      assert.deepEqual([...html.matchAll(/<[^>]*\stabindex="0"[^>]*>/gu)].map(([tag]) => tag.match(/data-sectile-picker-date="([^"]+)"/u)?.[1]), ['2026-10-03'], name);
+    }
+  }
+});
+
 test('ISSUE-139: day-picker SSR exposes policy availability through slot and native semantics', async () => {
   const blocked = Object.freeze({ year: 2026, month: 9, day: 15 });
   const available = Object.freeze({ year: 2026, month: 9, day: 16 });

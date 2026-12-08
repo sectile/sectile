@@ -1,7 +1,7 @@
 import { computed, defineComponent, getCurrentScope, h, inject, mergeProps, onBeforeUnmount, onMounted, onScopeDispose, provide, shallowRef, type ComputedRef, type PropType, type SlotsType, type VNodeChild } from 'vue';
 import { createTimerState, getTimerParts, getTimerProgress, type TimerPolicies, type TimerState } from '@sectile/core/timer';
 import { unwrap } from '@sectile/core/result';
-import { createTimer, getTimerRootAttributes, tryResolveTimerInterval, type TimerAction, type TimerItemType } from '@sectile/dom/timer';
+import { createTimer, getTimerActionAttributes, getTimerRootAttributes, tryResolveTimerInterval, type TimerAction, type TimerItemType } from '@sectile/dom/timer';
 import { Primitive, type PrimitiveAs } from './primitive.js';
 
 /** Time policies initialize the owner once; remount to replace them. Presentation props remain reactive. */
@@ -82,7 +82,11 @@ export const TimerActionTrigger = defineComponent({ name: 'SectileTimerActionTri
     if (element === registered && props.action === registeredAction) return;
     cleanup(); if (element instanceof HTMLButtonElement) { registered = element; registeredAction = props.action; release = root.registerAction(element, props.action); }
   };
-  return (): VNodeChild => h(Primitive, mergeProps(attrs, { as: props.as, asChild: props.asChild, elementRef, type: props.as === 'button' ? 'button' : undefined, 'data-scope': 'timer', 'data-part': 'action-trigger', 'data-action': props.action }), slots);
+  // Primitive phase flags keep per-tick value updates from re-rendering the trigger.
+  const running = computed(() => root.state.value?.running), completed = computed(() => root.state.value?.completed);
+  const actionAttributes = computed(() => running.value === undefined || completed.value === undefined ? undefined
+    : getTimerActionAttributes({ running: running.value, completed: completed.value }, props.action));
+  return (): VNodeChild => h(Primitive, mergeProps(attrs, { as: props.as, asChild: props.asChild, elementRef, type: props.as === 'button' ? 'button' : undefined, ...actionAttributes.value, 'data-scope': 'timer', 'data-part': 'action-trigger', 'data-action': props.action }), slots);
 } });
 function registerElement<K, E>(entries: Map<K, Registration<E>>, key: K, element: E, attach: (element: E, key: K) => (() => void) | undefined): () => void {
   const previous = entries.get(key);

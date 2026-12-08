@@ -2,7 +2,7 @@ import { createFacadeConnection, type FacadeConnection } from '@sectile/core/ada
 import { unwrap } from '@sectile/core/result';
 import type { Result, StableID } from '@sectile/core';
 import type { MenuConstructionErrorCode } from './overlay/menu/control.js';
-export type { MenuConstructionErrorCode } from './overlay/menu/control.js';
+export type { MenuConstructionErrorCode, MenuItemRegistration } from './overlay/menu/control.js';
 import { createMenuControl, type MenuControl, type MenuHostOptions } from './overlay/menu/control.js';
 
 export type NavigationMenuOptions<ID extends StableID = StableID> = MenuHostOptions<ID, 'kind' | 'trigger' | 'open' | 'defaultOpen'>;

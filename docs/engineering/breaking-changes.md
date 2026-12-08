@@ -98,9 +98,11 @@
 | WI-008 | @sectile/dom | `./listbox` | `DOM keyboard declaration closure` | @sectile/dom/listbox |
 | WI-008 | @sectile/dom | `./meter-group` | `MeterGroupAttributes`, `getMeterGroupAttributes` | @sectile/dom/meter-group |
 | WI-008 | @sectile/dom | `./pagination` | `getPaginationItemLabel` | @sectile/dom/pagination |
+| WI-008 | @sectile/dom | `./pin-input` | `PinInputRootAttributesOptions`, `PinInputInputAttributesOptions`, `getPinInputRootAttributes`, `getPinInputInputAttributes` | @sectile/dom/pin-input |
 | WI-008 | @sectile/dom | `./quantity-field` | `QuantityFieldOptions` | @sectile/dom/quantity-field |
 | WI-008 | @sectile/dom | `./radio-group` | `DOM keyboard declaration closure` | @sectile/dom/radio-group |
 | WI-008 | @sectile/dom | `./multi-thumb-slider` | `MultiThumbSliderConnection`, `MultiThumbSliderThumbAttributeOptions`, `getMultiThumbSliderThumbAttributes` | @sectile/dom/multi-thumb-slider |
+| WI-008 | @sectile/dom | `./spin-button` | `SpinButtonInputAttributesOptions`, `getSpinButtonInputAttributes` | @sectile/dom/spin-button |
 | WI-008 | @sectile/dom | `./stepper` | `DOM keyboard declaration closure` | @sectile/dom/stepper |
 | WI-008 | @sectile/dom | `./tabs` | `DOM keyboard declaration closure` | @sectile/dom/tabs |
 | WI-008 | @sectile/dom | `./tags-input` | `DOM keyboard declaration closure`, `getTagsInputRemoveLabel` | @sectile/dom/tags-input |

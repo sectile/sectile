@@ -2371,7 +2371,7 @@
         },
         "tabular-grid-connection": {
           "reason": "Single shared Grid and TreeGrid browser connection with retained registration and projection indexes.",
-          "allows": ["tabular-contracts", "tabular-grid-contracts", "tabular-result", "tabular-projection", "tabular-query", "tabular-scope", "tabular-columns", "tabular-editor", "tabular-selection", "tabular-grid-connection"]
+          "allows": ["tabular-contracts", "tabular-grid-contracts", "tabular-result", "tabular-projection", "tabular-query", "tabular-scope", "tabular-columns", "tabular-editor", "tabular-selection", "tabular-grid-attributes", "tabular-grid-connection"]
         },
         "tabular-table": {
           "reason": "Native table connection and creation over lower Tabular host support.",
@@ -2379,7 +2379,11 @@
         },
         "tabular-grid": {
           "reason": "Grid and TreeGrid creation adapting the shared connection to each domain profile.",
-          "allows": ["tabular-contracts", "tabular-grid-contracts", "tabular-columns", "tabular-grid-connection", "tabular-grid"]
+          "allows": ["tabular-contracts", "tabular-grid-contracts", "tabular-columns", "tabular-grid-connection", "tabular-grid-attributes", "tabular-grid"]
+        },
+        "tabular-grid-attributes": {
+          "reason": "Pure Grid and TreeGrid accessibility projection shared by the DOM connection and server-rendering hosts.",
+          "allows": ["tabular-contracts", "tabular-grid-contracts", "tabular-projection", "tabular-selection", "tabular-grid-attributes"]
         },
         "tabular-api": {
           "reason": "Existing optional Tabular aggregate exposing its three host profiles.",
@@ -3072,6 +3076,10 @@
         },
         "src/tabular/grid.ts": {
           "role": "tabular-grid",
+          "kind": "owner"
+        },
+        "src/tabular/grid/attributes.ts": {
+          "role": "tabular-grid-attributes",
           "kind": "owner"
         },
         "src/tabular/grid/connection.ts": {

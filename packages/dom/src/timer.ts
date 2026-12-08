@@ -25,6 +25,14 @@ export function getTimerRootAttributes(state: TimerState, policies: TimerPolicie
     'data-scope': options.scope ?? 'timer', 'data-part': options.part ?? 'root',
     'data-state': state.completed ? 'complete' : state.running ? 'running' : 'idle', 'data-countdown': String(policies.countdown === true) });
 }
+/** Attributes the timer connection projects on one action button, for server rendering and hydration. */
+export function getTimerActionAttributes(state: Pick<TimerState, 'running' | 'completed'>, action: TimerAction): TimerAttributeRecord {
+  return Object.freeze({ 'data-timer-action': action, disabled: isTimerActionDisabled(state, action) ? '' : undefined });
+}
+// Allocation-free form for the per-tick refresh.
+function isTimerActionDisabled(state: Pick<TimerState, 'running' | 'completed'>, action: TimerAction): boolean {
+  return (action === 'pause' && !state.running) || ((action === 'start' || action === 'resume') && (state.running || state.completed));
+}
 export function tryResolveTimerInterval(intervalMs = 100): Result<number, TimerErrorCode> {
   return !isNativeIntervalDelay(intervalMs)
     ? failResult('construction', 'dom.timer-interval-invalid', 'Timer interval must be finite and between 1 and 2147483647 milliseconds.')
@@ -114,7 +122,7 @@ class DOMTimer implements TimerConnection {
       if (value === undefined) options.root.removeAttribute(name); else options.root.setAttribute(name, value);
     }
     for (const [type, { element }] of this.#items) if (element !== undefined) element.textContent = formatPart(type, parts[type]);
-    for (const [action, { element }] of this.#actions) if (element !== undefined) { element.type = 'button'; element.dataset['timerAction'] = action; element.disabled = (action === 'pause' && !state.running) || ((action === 'start' || action === 'resume') && (state.running || state.completed)); }
+    for (const [action, { element }] of this.#actions) if (element !== undefined) { element.type = 'button'; element.dataset['timerAction'] = action; element.disabled = isTimerActionDisabled(state, action); }
   }
 }
 function formatPart(type: TimerItemType, value: number): string { return String(value).padStart(type === 'milliseconds' ? 3 : type === 'days' ? 1 : 2, '0'); }

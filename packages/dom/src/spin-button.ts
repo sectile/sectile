@@ -28,6 +28,21 @@ export interface SpinButtonOptions extends BoundedRangeInput {
   readonly onUpdate?: () => void;
 }
 
+export interface SpinButtonInputAttributesOptions {
+  /** Normalized range bounds and the committed value, as decimal strings. */
+  readonly min: string; readonly max: string; readonly value: string;
+  readonly label?: string; readonly disabled?: boolean; readonly readOnly?: boolean;
+}
+/** Accessibility attributes the spin button connection projects on its input, for server rendering and hydration. */
+export function getSpinButtonInputAttributes(options: SpinButtonInputAttributesOptions): Readonly<Record<string, string | undefined>> {
+  return Object.freeze({
+    role: 'spinbutton', 'aria-valuemin': options.min, 'aria-valuemax': options.max,
+    'aria-valuenow': options.value, 'aria-valuetext': options.value,
+    ...(options.label === undefined ? {} : { 'aria-label': options.label }),
+    'aria-disabled': String(options.disabled ?? false), 'aria-readonly': String(options.readOnly ?? false),
+  });
+}
+
 export type SpinButtonValueChangeHandler = NonNullable<SpinButtonOptions['onValueChange']>;
 export type SpinButtonDraftChangeHandler = NonNullable<SpinButtonOptions['onDraftChange']>;
 export type SpinButtonUpdateHandler = NonNullable<SpinButtonOptions['onUpdate']>;
@@ -139,8 +154,6 @@ class DOMSpinButton implements SpinButtonConnection {
     options.input.addEventListener('blur', this.#blur);
     options.input.disabled = options.disabled ?? false;
     options.input.readOnly = options.readOnly ?? false;
-    options.input.setAttribute('aria-disabled', String(options.disabled ?? false));
-    options.input.setAttribute('aria-readonly', String(options.readOnly ?? false));
     this.refresh();
   }
 
@@ -176,12 +189,14 @@ class DOMSpinButton implements SpinButtonConnection {
   }
   #refresh(writeText: boolean): void {
     const state = this.getSnapshot().state;
-    this.#options.input.setAttribute('role', 'spinbutton');
-    this.#options.input.setAttribute('aria-valuemin', this.range.lower);
-    this.#options.input.setAttribute('aria-valuemax', this.range.upper);
-    this.#options.input.setAttribute('aria-valuenow', state.value);
-    this.#options.input.setAttribute('aria-valuetext', state.value);
-    if (this.#options.label !== undefined) this.#options.input.setAttribute('aria-label', this.#options.label);
+    const options = this.#options;
+    const attributes = getSpinButtonInputAttributes({
+      min: this.range.lower, max: this.range.upper, value: state.value,
+      ...(options.label === undefined ? {} : { label: options.label }),
+      ...(options.disabled === undefined ? {} : { disabled: options.disabled }),
+      ...(options.readOnly === undefined ? {} : { readOnly: options.readOnly }),
+    });
+    for (const name in attributes) { const value = attributes[name]; if (value !== undefined) this.#options.input.setAttribute(name, value); }
     const text = this.getText();
     if (writeText && !this.#composing && this.#options.input.value !== text) this.#options.input.value = text;
   }

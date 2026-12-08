@@ -3,7 +3,7 @@ import {
   shallowRef, ssrContextKey, triggerRef, watch, type ComputedRef, type PropType, type SlotsType, type VNodeChild,
 } from 'vue';
 import {
-  createQuantityField, type QuantityFieldConnection, type QuantityFieldPolicies, type QuantityValue,
+  createQuantityField, getQuantityFieldUnitSelectAttributes, type QuantityFieldConnection, type QuantityFieldPolicies, type QuantityValue,
 } from '@sectile/dom/quantity-field';
 import { createQuantityFieldState, getQuantityFieldDisplayUnits } from '@sectile/core/quantity-field';
 import { Primitive, type PrimitiveAs } from './primitive.js';
@@ -216,8 +216,11 @@ export const QuantityFieldUnitSelect = defineComponent({
     const root = useRoot('QuantityFieldUnitSelect');
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
       as: props.as, asChild: props.asChild, elementRef: (node: unknown) => root.registerUnitSelect(node instanceof HTMLSelectElement ? node : undefined),
-      disabled: root.unitState.value.disabled, 'aria-readonly': root.unitState.value.readonly ? 'true' : undefined,
-      ...(root.label.value === undefined ? {} : { 'aria-label': `${root.label.value} unit` }),
+      disabled: root.unitState.value.disabled,
+      ...getQuantityFieldUnitSelectAttributes({
+        disabled: root.unitState.value.disabled, readOnly: root.unitState.value.readonly,
+        ...(root.label.value === undefined ? {} : { label: root.label.value }),
+      }),
       'data-scope': 'quantity-field', 'data-part': 'unit-select',
     }), { default: () => root.units.value.map(unit => h('option', { key: unit.id, value: unit.id,
       selected: unit.id === root.unitState.value.displayUnit }, unit.symbol)) });

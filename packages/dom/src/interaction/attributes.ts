@@ -1,5 +1,27 @@
 import type { InteractionStateInput } from '@sectile/core/interaction';
 
+export interface DisclosureAccessibilityOptions {
+  /** Whether the disclosure renders as a native button; any other element is a silent marker. */
+  readonly button: boolean;
+  readonly expanded: boolean;
+  readonly disabled?: boolean;
+}
+export interface DisclosureAccessibilityAttributes {
+  readonly 'aria-expanded': 'true' | 'false' | undefined;
+  readonly 'aria-disabled': 'true' | undefined;
+  readonly 'aria-hidden': 'true' | undefined;
+}
+
+/** Native buttons expose disclosure state; non-button markers stay hidden from assistive technology. */
+export function getDisclosureAccessibilityAttributes(options: DisclosureAccessibilityOptions): DisclosureAccessibilityAttributes {
+  if (!options.button) return { 'aria-expanded': undefined, 'aria-disabled': undefined, 'aria-hidden': 'true' };
+  return {
+    'aria-expanded': options.expanded ? 'true' : 'false',
+    'aria-disabled': options.disabled === true ? 'true' : undefined,
+    'aria-hidden': undefined,
+  };
+}
+
 interface ValidationResult {
   readonly ok: boolean;
   readonly error?: { readonly message: string };
@@ -69,9 +91,10 @@ export function createDOMAttributeBinding(input: HTMLElement): DOMAttributeBindi
 
 /** Decorative markers stay silent; native disclosure buttons expose the owner's state. */
 export function setDisclosureAccessibility(element: HTMLElement, expanded: boolean, disabled: boolean): void {
-  if (element.tagName !== 'BUTTON') { element.setAttribute('aria-hidden', 'true'); return; }
+  const attributes = getDisclosureAccessibilityAttributes({ button: element.tagName === 'BUTTON', expanded, disabled });
+  if (attributes['aria-hidden'] !== undefined) { element.setAttribute('aria-hidden', attributes['aria-hidden']); return; }
   element.removeAttribute('aria-hidden');
-  element.setAttribute('aria-expanded', String(expanded));
+  element.setAttribute('aria-expanded', attributes['aria-expanded']!);
   setInteractionAttributes(element, { disabled }, true);
 }
 

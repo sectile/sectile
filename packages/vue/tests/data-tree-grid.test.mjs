@@ -20,7 +20,7 @@ test('Vue DataTreeGrid keeps hierarchy and cell semantics in one injected profil
   const app = createSSRApp({ setup() { const controller = useDataTreeGrid({ source, defaultExpansion: ['g'] }); const DataTreeGrid = createDataTreeGridComponents(controller); accept(controller, [{ kind: 'group', id: 'g', parentGroupID: null, depth: 0, expanded: true, cells: { name: 'Group' } }]); return () => h(DataTreeGrid.Provider, null, { default: () => h(DataTreeGrid.Root, null, { default: () => h(DataTreeGrid.Body, null, { default: ({ row }) => [h(DataTreeGrid.RowDisclosure, null, () => 'Toggle'), h(DataTreeGrid.Cell, { column: 'name' }, () => row.cells.name)] }) }) }); } });
   const html = await renderToString(app);
   assert.match(html, /role="treegrid"/);
-  assert.match(html, /data-part="disclosure"/);
+  assert.match(html, /data-part="row-disclosure"/);
   assert.match(html, /role="gridcell"/);
   assert.match(html, /data-row-kind="group"/);
 });

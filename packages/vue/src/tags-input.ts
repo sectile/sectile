@@ -1,8 +1,11 @@
 import {
   computed, defineComponent, h, inject, mergeProps, nextTick, onBeforeUnmount, onMounted, provide,
-  shallowRef, watch, type ComputedRef, type PropType, type SlotsType, type VNodeChild,
+  shallowRef, watch, type ComputedRef, type PropType, type ShallowRef, type SlotsType, type VNodeChild,
 } from 'vue';
-import { createTagsInput, getTagsInputRemoveLabel, type TagsInputConnection, type TagsInputPolicies, type TagsInputRemoveLabelResolver } from '@sectile/dom/tags-input';
+import {
+  createTagsInput, getTagsInputRemoveLabel, getTagsInputRootAttributes, getTagsInputTagAttributes,
+  type TagsInputConnection, type TagsInputPolicies, type TagsInputRemoveLabelResolver,
+} from '@sectile/dom/tags-input';
 export type { TagsInputRemoveLabelResolver } from '@sectile/dom/tags-input';
 import { Primitive, type PrimitiveAs } from './primitive.js';
 import { renderNamedPart } from './internal/part-contract.js';
@@ -41,6 +44,8 @@ interface RootContext {
   readonly state: ComputedRef<TagsInputRootSlotProps>;
   readonly label: ComputedRef<string>;
   readonly removeLabel: ComputedRef<TagsInputRemoveLabelResolver | undefined>;
+  /** The connection's current tag, whose removal control is the tags' only Tab stop. */
+  readonly current: Readonly<ShallowRef<number | null>>;
   registerRoot(element?: HTMLElement): void;
   registerInput(element?: HTMLInputElement): void;
   registerDelete(element: HTMLElement, index: number): void;
@@ -100,6 +105,8 @@ export const TagsInputRoot = defineComponent({
     const connection = shallowRef<TagsInputConnection>();
     const localTags = shallowRef<readonly string[]>(props.modelValue ?? initialTags);
     const localInput = shallowRef(props.inputValue ?? props.defaultInputValue);
+    // A connection starts with the input current; afterwards this mirrors its published current tag.
+    const current = shallowRef<number | null>(null);
     const valueControlled = props.modelValue !== undefined; const inputControlled = props.inputValue !== undefined;
     let proposedInputValue: string | null = null;
     let inputComposing = false;
@@ -113,7 +120,7 @@ export const TagsInputRoot = defineComponent({
     const refresh = (): void => {
       const snapshot = connection.value?.getSnapshot().state;
       if (snapshot === undefined) return;
-      localTags.value = snapshot.tags; localInput.value = snapshot.draft;
+      localTags.value = snapshot.tags; localInput.value = snapshot.draft; current.value = snapshot.current;
       refreshDeletes();
     };
     const refreshDeletes = (): void => {
@@ -183,7 +190,7 @@ export const TagsInputRoot = defineComponent({
     };
     provide<RootContext>(rootKey, {
       state, label: computed(() => props.label),
-      removeLabel: computed(() => props.removeLabel),
+      removeLabel: computed(() => props.removeLabel), current,
       registerRoot: (element) => { root.value = element ?? null; }, registerInput: (element) => { input.value = element ?? null; },
       registerDelete: (element, index) => connection.value?.setTagAttributes(element, index),
       setInputComposing,
@@ -208,7 +215,8 @@ export const TagsInputRoot = defineComponent({
     return (): VNodeChild => {
       const visual = h(Primitive, mergeProps(attrs, {
         as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { root.value = node instanceof HTMLElement ? node : null; },
-        role: 'group', ...(props.label === undefined ? {} : { 'aria-label': props.label }), dir: direction.value, 'data-scope': 'tags-input', 'data-part': 'root',
+        ...getTagsInputRootAttributes({ direction: direction.value, disabled: flags.value.disabled, ...(props.label === undefined ? {} : { label: props.label }) }),
+        'data-scope': 'tags-input', 'data-part': 'root',
         'data-disabled': flags.value.disabled ? '' : undefined, 'data-readonly': flags.value.readonly ? '' : undefined,
       }, participation.controlProps.value), { default: () => slots['default']?.(state.value) });
       if (!participation.participating && props.name === undefined && props.form === undefined) return visual;
@@ -263,6 +271,7 @@ export const TagsInputItemDelete = defineComponent({
     return (): VNodeChild => renderNamedPart(props, mergeProps(attrs, {
       type: props.as === 'button' ? 'button' : undefined,
       elementRef: (node: unknown) => { if (node instanceof HTMLElement) root.registerDelete(node, item.state.value.index); },
+      ...getTagsInputTagAttributes({ index: item.state.value.index, current: root.current.value }),
       'data-sectile-tags-delete': item.state.value.index, 'data-scope': 'tags-input', 'data-part': 'item-delete',
       disabled: item.state.value.disabled || item.state.value.readonly,
     }), { default: () => slots['default']?.(item.state.value) ?? [] },

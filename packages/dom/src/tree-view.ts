@@ -13,9 +13,14 @@ import {
 } from '@sectile/core/tree-view';
 import { findDelegatedStableID } from './identity/delegated-event.js';
 import { stableIDToken } from './identity.js';
-import { setInteractionAttributes, setDisclosureAccessibility } from './interaction/attributes.js';
+import { projectAccessibleLabel, setInteractionAttributes, setDisclosureAccessibility } from './interaction/attributes.js';
 import { DOMCompositeFocusEntry } from './composite/focus-entry.js';
 
+export {
+  getDisclosureAccessibilityAttributes,
+  type DisclosureAccessibilityAttributes,
+  type DisclosureAccessibilityOptions,
+} from './interaction/attributes.js';
 export type { TreeNodeInput } from '@sectile/core/tree';
 export type { TreeViewPolicies } from '@sectile/core/tree-view';
 export type { TreeViewSelectionMode } from '@sectile/core/tree-view';
@@ -113,6 +118,57 @@ export type TreeViewConnectionUpdateHandler<ID extends StableID = StableID> = No
 export interface TreeViewItemAttributes<ID extends StableID = StableID> {
   readonly id: ID;
   readonly disabled?: boolean;
+}
+
+export interface TreeViewRootAttributesOptions {
+  readonly selectionMode: TreeViewSelectionMode;
+  readonly label?: string;
+  readonly disabled?: boolean;
+  /** Whether the current item exists and can receive focus; otherwise the root is the Tab entry. */
+  readonly currentAvailable: boolean;
+}
+
+export interface TreeViewItemAttributesOptions {
+  /** One-based tree depth. */
+  readonly level: number;
+  /** Leaf items omit `aria-expanded`; unknown items count as leaves. */
+  readonly leaf: boolean;
+  readonly selected: boolean;
+  readonly expanded: boolean;
+  readonly current: boolean;
+  /** Item, disabled-item, or whole-tree disabled state. */
+  readonly disabled: boolean;
+}
+
+type TreeViewAttributeRecord = Readonly<Record<string, string | number | undefined>>;
+
+/** Accessibility attributes the tree-view connection projects on its root, for server rendering and hydration. */
+export function getTreeViewRootAttributes(options: TreeViewRootAttributesOptions): TreeViewAttributeRecord {
+  return Object.freeze({
+    role: 'tree', 'aria-multiselectable': options.selectionMode === 'multiple' ? 'true' : undefined,
+    'aria-label': options.label, 'aria-disabled': options.disabled === true ? 'true' : undefined,
+    tabindex: options.disabled !== true && !options.currentAvailable ? 0 : -1,
+  });
+}
+
+/** Accessibility attributes the tree-view connection projects on one item, for server rendering and hydration. */
+export function getTreeViewItemAttributes(options: TreeViewItemAttributesOptions): TreeViewAttributeRecord {
+  return Object.freeze({
+    role: 'treeitem', 'aria-level': String(options.level), 'aria-selected': String(options.selected),
+    'aria-expanded': options.leaf ? undefined : String(options.expanded),
+    'aria-disabled': options.disabled ? 'true' : undefined,
+    tabindex: options.current && !options.disabled ? 0 : -1,
+  });
+}
+
+const treeViewLabels = new WeakMap<HTMLElement, string>();
+
+function projectAttributes(element: HTMLElement, attributes: TreeViewAttributeRecord, names: readonly string[]): void {
+  for (const name of names) {
+    const value = attributes[name];
+    if (value === undefined) element.removeAttribute(name);
+    else if (element.getAttribute(name) !== String(value)) element.setAttribute(name, String(value));
+  }
 }
 
 export interface TreeViewConnection<ID extends StableID = StableID> {
@@ -236,11 +292,9 @@ class DOMTreeViewConnection<ID extends StableID> implements TreeViewConnection<I
 
   public setTreeAttributes(label?: string): void {
     const scope = this.#scope; if (!scope) return;
-    scope.root.setAttribute('role', 'tree');
-    if (scope.controller.selectionMode === 'multiple') scope.root.setAttribute('aria-multiselectable', 'true');
-    else scope.root.removeAttribute('aria-multiselectable');
-    if (label === undefined) scope.root.removeAttribute('aria-label');
-    else scope.root.setAttribute('aria-label', label);
+    const attributes = getTreeViewRootAttributes({ selectionMode: scope.controller.selectionMode, currentAvailable: false });
+    projectAttributes(scope.root, attributes, ['role', 'aria-multiselectable']);
+    projectAccessibleLabel(scope.root, treeViewLabels, () => label);
   }
 
   public setItemAttributes(
@@ -253,17 +307,11 @@ class DOMTreeViewConnection<ID extends StableID> implements TreeViewConnection<I
     const leaf = this.tree.isLeaf(attributes.id);
     const level = (this.tree.depthOf(attributes.id) ?? 0) + 1;
     element.dataset['treeViewId'] = stableIDToken(attributes.id);
-    element.setAttribute('role', 'treeitem');
-    element.setAttribute('aria-level', String(level));
-    element.setAttribute('aria-selected', String(state.selection.has(attributes.id)));
-    if (leaf === false) {
-      element.setAttribute('aria-expanded', String(state.expansion.has(attributes.id)));
-    } else {
-      element.removeAttribute('aria-expanded');
-    }
     const unavailable = scope.interactionDisabled || attributes.disabled === true || scope.disabled.has(attributes.id);
-    if (unavailable) element.setAttribute('aria-disabled', 'true');
-    else element.removeAttribute('aria-disabled');
+    projectAttributes(element, getTreeViewItemAttributes({
+      level, leaf: leaf !== false, selected: state.selection.has(attributes.id),
+      expanded: state.expansion.has(attributes.id), current: false, disabled: unavailable,
+    }), ['role', 'aria-level', 'aria-selected', 'aria-expanded', 'aria-disabled']);
     scope.focusEntry.bind(element, attributes.id, { available: !unavailable });
   }
 

@@ -59,6 +59,39 @@ export interface FeedWindow<ID extends StableID = StableID> {
   readonly highlightedValue?: ID | null;
 }
 
+export interface FeedRootAttributesOptions {
+  readonly label?: string;
+  readonly disabled?: boolean;
+}
+
+export interface FeedItemAttributesOptions {
+  /** Whether the article is the current article, which is the feed's only Tab stop. */
+  readonly current: boolean;
+  readonly setSize?: number;
+  /** The one-based position resolved for the article. */
+  readonly position?: number;
+}
+
+type FeedAttributeRecord = Readonly<Record<string, string | number | undefined>>;
+
+/** Accessibility attributes the feed connection projects on its root, for server rendering and hydration. */
+export function getFeedRootAttributes(options: FeedRootAttributesOptions = {}): FeedAttributeRecord {
+  return Object.freeze({
+    role: 'feed', ...(options.label === undefined ? {} : { 'aria-label': options.label }),
+    'aria-disabled': options.disabled === true ? 'true' : undefined,
+  });
+}
+
+/** Accessibility attributes the feed connection projects on one article, for server rendering and hydration. */
+export function getFeedItemAttributes(options: FeedItemAttributesOptions): FeedAttributeRecord {
+  return Object.freeze({
+    role: 'article',
+    ...(options.setSize === undefined ? {} : { 'aria-setsize': String(options.setSize) }),
+    ...(options.position === undefined ? {} : { 'aria-posinset': String(options.position) }),
+    tabindex: options.current ? 0 : -1,
+  });
+}
+
 export interface FeedConnection<ID extends StableID = StableID> {
   getSnapshot(): RevisionSnapshot<FeedState<ID>>;
   syncWindow(window: FeedWindow<ID>): Result<RevisionSnapshot<FeedState<ID>>>;
@@ -142,7 +175,7 @@ class DOMFeed<ID extends StableID> implements FeedConnection<ID> {
       }
     };
     options.root.addEventListener('keydown', this.#keydown);
-    options.root.setAttribute('role', 'feed');
+    options.root.setAttribute('role', String(getFeedRootAttributes()['role']));
     setInteractionAttributes(options.root, options);
   }
 
@@ -284,14 +317,18 @@ class DOMFeed<ID extends StableID> implements FeedConnection<ID> {
     if (this.#options.label !== undefined) {
       this.#options.root.setAttribute('aria-label', this.#options.label);
     }
+    const setSize = this.#options.setSize;
     for (const [id, { element }] of this.#elements) {
-      element.setAttribute('role', 'article');
-      if (this.#options.setSize !== undefined) {
-        element.setAttribute('aria-setsize', String(this.#options.setSize));
-      }
       const position = this.#options.getPosition?.(id);
-      if (position !== undefined) element.setAttribute('aria-posinset', String(position));
-      element.tabIndex = id === current ? 0 : -1;
+      const attributes = getFeedItemAttributes({
+        current: id === current,
+        ...(setSize === undefined ? {} : { setSize }),
+        ...(position === undefined ? {} : { position }),
+      });
+      for (const name of ['role', 'aria-setsize', 'aria-posinset'] as const) {
+        const value = attributes[name]; if (value !== undefined) element.setAttribute(name, String(value));
+      }
+      element.tabIndex = attributes['tabindex'] as number;
     }
   }
 }

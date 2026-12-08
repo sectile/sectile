@@ -93,6 +93,7 @@ interface RangeFieldContext<Value> {
   readonly submissionProps: Readonly<Record<'start' | 'end', ComputedRef<Readonly<Record<string, unknown>>>>>;
   isInputComposing(endpoint: 'start' | 'end'): boolean;
   setInputComposing(endpoint: 'start' | 'end', composing: boolean): void;
+  label(endpoint: 'start' | 'end'): string | undefined;
 }
 
 export function setupNativeRangeField<Value, Policies, State extends RangeFieldState<Value>>(
@@ -113,6 +114,8 @@ export function setupNativeRangeField<Value, Policies, State extends RangeFieldS
   const root = shallowRef<HTMLElement | null>(null);
   let mounted = false;
   let connection: RangeFieldConnection<Value, State> | null = null;
+  // Endpoint names follow the configuration the DOM connection accepted; composition defers changes.
+  const acceptedLabels = shallowRef<{ readonly start: string | undefined; readonly end: string | undefined }>({ start: props.startLabel, end: props.endLabel });
   const submissions = [
     { element: startInput, relativeName: 'start', capabilities: hiddenInputSubmissionCapabilities },
     { element: endInput, relativeName: 'end', capabilities: hiddenInputSubmissionCapabilities },
@@ -188,6 +191,7 @@ export function setupNativeRangeField<Value, Policies, State extends RangeFieldS
     if (startLabel !== undefined) fieldOptions.startLabel = startLabel;
     if (endLabel !== undefined) fieldOptions.endLabel = endLabel;
     connection = next.create(fieldOptions);
+    if (acceptedLabels.value.start !== startLabel || acceptedLabels.value.end !== endLabel) acceptedLabels.value = { start: startLabel, end: endLabel };
     refresh();
   };
   const mountTask = useNextTickTask(() => mount(true));
@@ -255,6 +259,7 @@ export function setupNativeRangeField<Value, Policies, State extends RangeFieldS
     slotProps, startInput, endInput, setInputComposing,
     get required() { return flags.value.required; },
     isInputComposing: (endpoint) => (composingInputs & (endpoint === 'start' ? 1 : 2)) !== 0,
+    label: (endpoint) => acceptedLabels.value[endpoint],
     placeholder: computed(() => presentation.value.placeholder),
     inputMode: computed(() => presentation.value.inputMode ?? 'numeric'),
     submissionProps,
@@ -277,17 +282,19 @@ export function createNativeRangeFieldInput(
       const context = inject<RangeFieldContext<unknown>>(contextKey);
       if (context === undefined) throw new TypeError(`${name} must be used inside ${rootName}.`);
       const renderServerValue = inject(ssrContextKey, undefined) !== undefined;
-      return (): VNodeChild => h('input', mergeProps(context.submissionProps[endpoint].value, attrs, {
+      return (): VNodeChild => { const label = context.label(endpoint); return h('input', mergeProps(context.submissionProps[endpoint].value, attrs, {
         ref: (element: unknown) => { context[endpoint === 'start' ? 'startInput' : 'endInput'].value = element as HTMLInputElement | null; },
         type: 'text', inputmode: context.inputMode.value, placeholder: context.placeholder.value ?? placeholder,
         ...(renderServerValue ? { value: endpoint === 'start' ? context.slotProps.value.startText : context.slotProps.value.endText } : {}),
         onCompositionstart: () => context.setInputComposing(endpoint, true),
         onCompositionend: () => context.setInputComposing(endpoint, false),
-        'aria-disabled': String(context.slotProps.value.disabled),
-        'aria-readonly': String(context.slotProps.value.readonly),
+        // Match the DOM range-field projection, which omits inactive states and sets endpoint labels.
+        'aria-disabled': context.slotProps.value.disabled ? 'true' : undefined,
+        'aria-readonly': context.slotProps.value.readonly ? 'true' : undefined,
+        ...(label === undefined ? {} : { 'aria-label': label }),
         'data-scope': scope, 'data-part': `${endpoint}-input`,
         'data-active': context.slotProps.value.active === endpoint ? '' : undefined,
-      }));
+      })); };
     },
   });
 }

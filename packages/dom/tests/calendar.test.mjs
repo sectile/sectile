@@ -37,6 +37,18 @@ test('inline calendar pauses observation without a popup layer and rejects stale
   } finally { failUpdate = false; calendar.disconnect(); }
 });
 
+test('DOM calendar keeps an author grid name unless the root label is supplied', () => {
+  for (const [label, expected] of [[undefined, 'Delivery'], ['Dates', 'Dates']]) {
+    const grid = new FakeElement();
+    grid.setAttribute('aria-label', 'Delivery');
+    const calendar = createCalendar({ root: new FakeElement(), grid, referenceDate: date(2026, 10, 3), ...(label === undefined ? {} : { label }) });
+    try {
+      calendar.refresh();
+      assert.equal(grid.attributes.get('aria-label'), expected);
+    } finally { calendar.disconnect(); }
+  }
+});
+
 test('DOM calendar owns date navigation, selection, and ARIA projection', () => {
   const root = new FakeElement();
   const connection = createCalendar({

@@ -17,6 +17,7 @@ import {
 } from 'vue';
 import {
   createEditable,
+  getEditableInputAttributes,
   type EditableConnection,
   type EditableBindingOptions,
   type EditablePolicies,
@@ -63,6 +64,7 @@ interface EditableContext {
   readonly submitTrigger: ShallowRef<HTMLElement | null>;
   readonly cancelTrigger: ShallowRef<HTMLElement | null>;
   readonly multiline: ShallowRef<boolean>;
+  readonly inputAttributes: ComputedRef<Readonly<Record<string, string | undefined>>>;
   setMultiline(value: boolean): void;
   setInputComposing(composing: boolean): void;
   reset(): void;
@@ -219,6 +221,7 @@ export const EditableRoot = defineComponent({
     }));
     provide<EditableContext>(editableContextKey, {
       slotProps, root, preview, input, editTrigger, submitTrigger, cancelTrigger, multiline,
+      inputAttributes: computed(() => getEditableInputAttributes(props.label === undefined ? {} : { label: props.label })),
       setInputComposing, setMultiline,
       reset,
     });
@@ -286,6 +289,7 @@ export const EditableInput = defineComponent({
       hidden: !context.slotProps.value.editing,
       disabled: context.slotProps.value.disabled,
       readonly: context.slotProps.value.readonly,
+      ...context.inputAttributes.value,
       onCompositionstart: () => context.setInputComposing(true),
       onCompositionend: () => context.setInputComposing(false),
       'data-scope': 'editable', 'data-part': 'input',

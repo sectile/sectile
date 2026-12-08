@@ -73,6 +73,82 @@ for (const [kind, name] of [['data-table', 'DataTable'], ['data-grid', 'DataGrid
   });
 }
 
+for (const [kind, name] of [['data-grid', 'DataGrid'], ['data-tree-grid', 'DataTreeGrid']]) {
+  test(`${name} server-renders the accessibility projection its connection applies after hydration`, async () => {
+    const api = await import(`../.verification-dist/tabular/${kind}.js`), controllers = [], tree = kind === 'data-tree-grid';
+    const rows = tree
+      ? [{ kind: 'group', id: 'team', parentGroupID: null, depth: 0, expanded: true, cells: { name: 'Team' } }, { kind: 'leaf', id: 'ada', cells: { name: 'Ada' } }]
+      : [{ kind: 'leaf', id: 'ada', cells: { name: 'Ada' } }, { kind: 'leaf', id: 'grace', cells: { name: 'Grace' } }];
+    const component = { setup() {
+      const controller = api[`use${name}`]({ defaultCursor: { current: { rowID: 'ada', columnID: 'name' } }, ...(tree ? { defaultExpansion: ['team'] } : {}) });
+      controllers.push(controller); assert.equal(controller.requestView().ok, true);
+      const request = controller.getSnapshot().tabular.state.requestState.pendingRequest;
+      assert.equal(controller.synchronizeView({ ...request, viewRevision: 1,
+        matchingLeafCount: { kind: 'known', value: tree ? 1 : 2 }, visibleRowCount: { kind: 'known', value: 2 }, rows,
+        columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'name', capabilities: ['edit'] }], headers: [] }, removedRowIDs: [],
+      }).ok, true);
+      const Members = api[`create${name}Components`](controller);
+      return () => h(Members.Provider, null, { default: () => h(Members.Root, { 'aria-label': 'Members' }, { default: () => [
+        h(Members.Header, null, { default: () => h(Members.HeaderRow, null, { default: () =>
+          h(Members.ColumnHeader, { column: 'name' }, { default: () => h(Members.SortTrigger, { column: 'name' }, () => 'Name') }) }) }),
+        h(Members.Body, null, { default: ({ row, isGroup }) => h(Members.Cell, { column: 'name' }, { default: () =>
+          isGroup ? h(Members.RowDisclosure, null, () => row.cells.name) : row.cells.name }) }),
+      ] }) });
+    } };
+    const semantics = (host) => [...host.querySelectorAll('[data-part]')].map((element) => Object.fromEntries([...element.attributes]
+      .filter(({ name: attribute }) => /^(role|aria-|tabindex$|id$|data-part$)/.test(attribute)).map(({ name: attribute, value }) => [attribute, value])));
+    const host = document.createElement('div'); let client;
+    try {
+      host.innerHTML = await renderToString(createSSRApp(component)); document.body.append(host);
+      const server = semantics(host);
+      assert.equal(host.querySelector('[data-part="root"]').getAttribute('aria-rowcount'), '2');
+      assert.deepEqual([...host.querySelectorAll('[role="gridcell"][tabindex="0"]')].map((cell) => cell.closest('[role="row"]').getAttribute('data-row-id')), ['ada']);
+      if (tree) assert.equal(host.querySelector('[data-part="row-disclosure"]').getAttribute('aria-expanded'), 'true');
+      const warnings = []; client = createSSRApp(component); client.config.warnHandler = (message) => warnings.push(message);
+      client.mount(host); await nextTick(); await nextTick();
+      assert.deepEqual(warnings, []);
+      assert.deepEqual(semantics(host), server);
+    } finally { client?.unmount(); host.remove(); for (const controller of controllers) controller.dispose(); }
+  });
+}
+
+test('DataTable server-renders the header, hierarchy and control semantics its connection applies after hydration', async () => {
+  const controllers = [];
+  const component = { setup() {
+    const controller = useDataTable({ defaultExpansion: ['team'] });
+    controllers.push(controller); assert.equal(controller.requestView().ok, true);
+    const request = controller.getSnapshot().state.requestState.pendingRequest;
+    assert.equal(controller.synchronizeView({ ...request, viewRevision: 1,
+      matchingLeafCount: { kind: 'known', value: 1 }, visibleRowCount: { kind: 'known', value: 2 },
+      rows: [{ kind: 'group', id: 'team', parentGroupID: null, depth: 0, expanded: true, cells: { name: 'Team' } }, { kind: 'leaf', id: 'ada', cells: { name: 'Ada' } }],
+      columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'name' }], headers: [] }, removedRowIDs: [],
+    }).ok, true);
+    const Members = createDataTableComponents(controller);
+    return () => h(Members.Provider, null, { default: () => h(Members.Root, null, { default: () => [
+      h(Members.Header, null, { default: () => h(Members.HeaderRow, null, { default: () =>
+        h(Members.ColumnHeader, { column: 'name' }, { default: () => h(Members.SortTrigger, { column: 'name' }, () => 'Name') }) }) }),
+      h(Members.Body, null, { default: ({ row, isGroup }) => h(Members.Cell, { column: 'name' }, { default: () =>
+        isGroup ? h(Members.Disclosure, null, () => row.cells.name) : row.cells.name }) }),
+    ] }) });
+  } };
+  const semantics = (host) => [...host.querySelectorAll('[data-part]')].map((element) => Object.fromEntries([...element.attributes]
+    .filter(({ name }) => /^(role|aria-|tabindex$|id$|headers$|colspan$|rowspan$|scope$|data-part$)/.test(name)).map(({ name, value }) => [name, value])));
+  const host = document.createElement('div'); let client;
+  try {
+    host.innerHTML = await renderToString(createSSRApp(component)); document.body.append(host);
+    const server = semantics(host);
+    const header = host.querySelector('th[data-part="column-header"]');
+    assert.equal(header.getAttribute('scope'), 'col');
+    assert.equal(host.querySelector('td[data-part="cell"]').getAttribute('headers'), header.id);
+    assert.equal(host.querySelector('[data-part="disclosure"]').getAttribute('aria-expanded'), 'true');
+    assert.equal(host.querySelector('tr[data-row-kind="group"]').getAttribute('aria-level'), '1');
+    const warnings = []; client = createSSRApp(component); client.config.warnHandler = (message) => warnings.push(message);
+    client.mount(host); await nextTick(); await nextTick();
+    assert.deepEqual(warnings, []);
+    assert.deepEqual(semantics(host), server);
+  } finally { client?.unmount(); host.remove(); for (const controller of controllers) controller.dispose(); }
+});
+
 test('remote group controls hydrate and keep a live native binding through aggregate changes', async () => {
   const { useDataTreeGrid, createDataTreeGridComponents } = await import('../.verification-dist/tabular/data-tree-grid.js');
   const instances = [];

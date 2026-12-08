@@ -19,8 +19,23 @@ import {
 } from 'vue';
 import type { TabularCellAddress, TabularColumnID, TabularGroupID, TabularHeaderNodeID, TabularRow, TabularRowID, TabularSnapshot } from '@sectile/tabular';
 import { getAllMatchingSelectionState, getGroupSelectionState, rowSelectionContains, type TabularGroupSelectionAggregate } from '@sectile/tabular/data-table';
-import type { DataGridState } from '@sectile/tabular/data-grid';
-import type { DataTableConnectionOptions, DataTableColumnSizeState } from '@sectile/dom/tabular';
+import {
+  getTabularGridCellAttributes,
+  getTabularGridColumnHeaderAttributes,
+  getTabularGridEditorAttributes,
+  getTabularGridRootAttributes,
+  getTabularGridRowAttributes,
+  getTabularGridRowDisclosureAttributes,
+  getTabularGridSortTriggerAttributes,
+  getDataTableCellAttributes,
+  getDataTableDisclosureAttributes,
+  getDataTableHeaderCellAttributes,
+  getDataTableRowAttributes,
+  getDataTableSortTriggerAttributes,
+  type DataTableConnectionOptions,
+  type DataTableColumnSizeState,
+  type TabularGridAttributeContext,
+} from '@sectile/dom/tabular';
 import { Primitive, type PrimitiveAs } from '../primitive.js';
 import { provideProfile, useProfile, type ProfileContext } from './context.js';
 import { refreshVueProfileController, snapshotOf, type VueProfileController } from './controller.js';
@@ -90,6 +105,52 @@ interface PartConfig<State, Event, Command> {
   connectionChanged?(controller: VueProfileController<State, Event, Command>, connection: HostConnection | null): void;
 }
 
+type PartAttributes = Readonly<Record<string, unknown>>;
+
+/**
+ * DOM-owned accessibility projection for one profile. Each profile supplies
+ * only its own owner, so a Table consumer does not bundle Grid projection.
+ */
+export interface TabularPartAttributes<Source extends object> {
+  source(snapshot: object, controller: unknown): Source;
+  root?(source: Source): PartAttributes;
+  header(source: Source, reference: HeaderReference, nativeHeader: boolean): PartAttributes | undefined;
+  row(source: Source, rowID: TabularRowID): PartAttributes;
+  cell(source: Source, cell: TabularCellAddress): PartAttributes;
+  sortTrigger(source: Source, columnID: TabularColumnID): PartAttributes;
+  disclosure?(source: Source, options: { readonly rowID: TabularRowID; readonly disabled: boolean }): PartAttributes | undefined;
+  editor?(source: Source, cell: TabularCellAddress): PartAttributes;
+}
+
+export function dataTablePartAttributes(): TabularPartAttributes<TabularSnapshot> {
+  return {
+    source: (snapshot) => snapshotOf(snapshot as never),
+    // The connection projects table header semantics only on native header cells.
+    header: (table, reference, nativeHeader) => nativeHeader ? getDataTableHeaderCellAttributes(table, reference) : undefined,
+    row: (table, rowID) => getDataTableRowAttributes(table, { rowID }),
+    cell: (table, cell) => getDataTableCellAttributes(table, { cell }),
+    sortTrigger: (table, columnID) => getDataTableSortTriggerAttributes(table, { columnID }),
+    disclosure: (table, options) => getDataTableDisclosureAttributes(table, options),
+  };
+}
+
+export function tabularGridPartAttributes(profile: 'data-grid' | 'data-tree-grid'): TabularPartAttributes<TabularGridAttributeContext> {
+  return {
+    source: (snapshot, controller) => Object.freeze({
+      profile,
+      snapshot: snapshot as TabularGridAttributeContext['snapshot'],
+      projection: (controller as { getProjection(): TabularGridAttributeContext['projection'] }).getProjection(),
+    }),
+    root: (grid) => getTabularGridRootAttributes(grid),
+    header: (grid, reference) => getTabularGridColumnHeaderAttributes(grid, reference),
+    row: (grid, rowID) => getTabularGridRowAttributes(grid, { rowID }),
+    cell: (grid, cell) => getTabularGridCellAttributes(grid, { cell }),
+    sortTrigger: (grid, columnID) => getTabularGridSortTriggerAttributes(grid, { columnID }),
+    ...(profile === 'data-tree-grid' ? { disclosure: (grid: TabularGridAttributeContext, options: { readonly rowID: TabularRowID; readonly disabled: boolean }) => getTabularGridRowDisclosureAttributes(grid, options) } : {}),
+    editor: (grid, cell) => getTabularGridEditorAttributes(grid, { cell }),
+  };
+}
+
 type TabularAutomaticBodySlotProps = Readonly<Record<string, unknown>> & {
   readonly row: TabularRow;
   readonly rowIndex: number;
@@ -103,9 +164,26 @@ const identityProps = {
   column: { type: String, required: true },
 };
 
-export function createTabularParts<State, Event, Command>(config: PartConfig<State, Event, Command>): Readonly<Record<string, Component>> {
+export function createTabularParts<State, Event, Command, Source extends object>(
+  config: PartConfig<State, Event, Command> & { readonly attributes: TabularPartAttributes<Source> },
+): Readonly<Record<string, Component>> {
   const rowKey: InjectionKey<ComputedRef<TabularRow>> = Symbol(`Sectile${config.prefix}Row`);
   const usePrivate = (name: string) => useProfile(config.privateKey, `${config.prefix}${name}`);
+  const projection = config.attributes;
+  // Parts seed the DOM-owned accessibility projection from the current
+  // immutable snapshot without subscribing to it; the mounted connection then
+  // publishes later state. One source per snapshot shares one projection and
+  // the DOM-owned row and column indexes across every part render.
+  const attributeSources = new WeakMap<object, Source>();
+  const attributeSource = (controller: VueProfileController<State, Event, Command>): Source => {
+    const snapshot = controller.getSnapshot() as unknown as object;
+    let source = attributeSources.get(snapshot);
+    if (source === undefined) {
+      source = projection.source(snapshot, controller);
+      attributeSources.set(snapshot, source);
+    }
+    return source;
+  };
   const structural = (suffix: string, part: string, tag: string): Component => defineComponent({
     name: `Sectile${config.prefix}${suffix}`,
     inheritAttrs: false,
@@ -129,6 +207,7 @@ export function createTabularParts<State, Event, Command>(config: PartConfig<Sta
     bind: (connection: HostConnection, element: HTMLElement, values: Readonly<Record<string, unknown>>) => (() => void) | undefined,
     rowAware = false,
     seedAttributes?: (values: Readonly<Record<string, unknown>>, snapshot: TabularSnapshot, as: PrimitiveAs | undefined, profile: State) => Readonly<Record<string, unknown>>,
+    projectedAttributes?: (source: Source, values: Readonly<Record<string, unknown>>) => Readonly<Record<string, unknown>> | undefined,
   ): Component => defineComponent({
     name: `Sectile${config.prefix}${suffix}`,
     inheritAttrs: false,
@@ -183,9 +262,13 @@ export function createTabularParts<State, Event, Command>(config: PartConfig<Sta
       return (): VNodeChild => {
         const profile = seedAttributes && (suffix === 'BulkSelectionControl' || suffix === 'Editor' || runtimeProps.as === 'input' && !runtimeProps.asChild)
           ? context.controller.getSnapshot() : undefined;
+        // A row-aware part without row identity reports its misuse when it binds.
+        const projected = projectedAttributes === undefined || (rowAware && (runtimeProps as Readonly<Record<string, unknown>>)['rowID'] === undefined && inheritedRow === null)
+          ? undefined : projectedAttributes(attributeSource(context.controller), values());
         return h(Primitive, mergeProps(attrs, {
           ...(seedAttributes && profile !== undefined
             ? seedAttributes(values(), snapshotOf(profile), runtimeProps.asChild ? undefined : runtimeProps.as, profile) : undefined),
+          ...projected,
           as: runtimeProps.as,
           asChild: runtimeProps.asChild,
           elementRef,
@@ -258,14 +341,17 @@ export function createTabularParts<State, Event, Command>(config: PartConfig<Sta
       onMounted(connect);
       onBeforeUnmount(() => { applied = null; config.connectionChanged?.(context.controller, null); context.connection.value?.disconnect(); context.connection.value = null; });
       expose({ controller: context.controller, refresh: () => context.connection.value?.refresh() });
-      return (): VNodeChild => h(Primitive, mergeProps(attrs, {
-        as: props.as,
-        asChild: props.asChild,
-        elementRef: (value: unknown) => { element = value instanceof HTMLElement ? value : null; },
-        'data-scope': config.profile,
-        'data-part': 'root',
-        role: config.profile === 'data-grid' ? 'grid' : config.profile === 'data-tree-grid' ? 'treegrid' : undefined,
-      }), { default: () => slots['default']?.(context.slots.root()) });
+      return (): VNodeChild => {
+        return h(Primitive, mergeProps(attrs, {
+          ...projection.root?.(attributeSource(context.controller)),
+          as: props.as,
+          asChild: props.asChild,
+          elementRef: (value: unknown) => { element = value instanceof HTMLElement ? value : null; },
+          'data-scope': config.profile,
+          'data-part': 'root',
+          role: config.profile === 'data-grid' ? 'grid' : config.profile === 'data-tree-grid' ? 'treegrid' : undefined,
+        }), { default: () => slots['default']?.(context.slots.root()) });
+      };
     },
   });
 
@@ -292,11 +378,17 @@ export function createTabularParts<State, Event, Command>(config: PartConfig<Sta
     if (table && element instanceof HTMLTableCellElement) connection.setHeaderCellAttributes?.(element, reference);
     else connection.setColumnHeaderAttributes?.(element, reference);
     return undefined;
+  }, false, undefined, (source, props) => {
+    const column = props['column'];
+    const header = props['header'];
+    if ((column === undefined) === (header === undefined)) return undefined;
+    const reference: HeaderReference = column === undefined ? { headerNodeID: String(header) } : { columnID: String(column) };
+    return projection.header(source, reference, props['asChild'] === true || props['as'] === 'th');
   });
   const Row = boundPart('Row', 'row', table ? 'tr' : 'div', { rowID: { type: String, required: true } }, (connection, element, props) => {
     const result = connection.registerRow(element, { rowID: String(props['rowID']), expectedProjectionGeneration: connection.getProjection().generation });
     return result.ok ? result.value : undefined;
-  });
+  }, false, undefined, (source, props) => projection.row(source, String(props['rowID'])));
   const AutomaticRow = defineComponent({
     name: `Sectile${config.prefix}AutomaticRow`,
     inheritAttrs: false,
@@ -355,10 +447,11 @@ export function createTabularParts<State, Event, Command>(config: PartConfig<Sta
   const Cell = boundPart('Cell', 'cell', table ? 'td' : 'div', identityProps, (connection, element, props) => {
     const result = connection.registerCell(element, { cell: { rowID: String(props['rowID']), columnID: String(props['column']) }, expectedProjectionGeneration: connection.getProjection().generation });
     return result.ok ? result.value : undefined;
-  }, true);
+  }, true, undefined, (source, props) => projection.cell(source, { rowID: String(props['rowID']), columnID: String(props['column']) }));
   const SortTrigger = boundPart('SortTrigger', 'sort-trigger', 'button', {
     column: { type: String, required: true }, comparator: { type: String, default: 'default' },
-  }, (connection, element, props) => connection.bindSortTrigger(element, { columnID: String(props['column']), comparator: String(props['comparator']) }));
+  }, (connection, element, props) => connection.bindSortTrigger(element, { columnID: String(props['column']), comparator: String(props['comparator']) }),
+  false, undefined, (source, props) => projection.sortTrigger(source, String(props['column'])));
   const FilterControl = boundPart('FilterControl', 'filter-control', 'input', {
     scope: { type: String as PropType<'global' | 'column'>, required: true }, column: { type: String, default: undefined }, id: { type: String, required: true }, predicate: { type: String, required: true },
   }, (connection, element, props) => element instanceof HTMLInputElement || element instanceof HTMLSelectElement ? connection.bindFilterControl(element, props['scope'] === 'column' ? { scope: 'column', columnID: String(props['column']), id: String(props['id']), predicate: String(props['predicate']) } : { scope: 'global', id: String(props['id']), predicate: String(props['predicate']) }) : undefined);
@@ -397,18 +490,19 @@ export function createTabularParts<State, Event, Command>(config: PartConfig<Sta
         : as === 'button' ? { type: 'button', disabled } : as === undefined ? { disabled } : { tabindex: disabled ? -1 : 0 }),
     };
   });
-  const Disclosure = boundPart(config.profile === 'data-tree-grid' ? 'RowDisclosure' : 'Disclosure', 'disclosure', 'button', {
+  const treeGrid = config.profile === 'data-tree-grid';
+  const Disclosure = boundPart(treeGrid ? 'RowDisclosure' : 'Disclosure', treeGrid ? 'row-disclosure' : 'disclosure', 'button', {
     rowID: { type: String, default: undefined }, disabled: { type: Boolean, default: false },
-  }, (connection, element, props) => config.profile === 'data-tree-grid' ? connection.bindRowDisclosure?.(element, { rowID: String(props['rowID']), disabled: props['disabled'] === true }) : connection.bindDisclosure?.(element, { rowID: String(props['rowID']), disabled: props['disabled'] === true }), true);
+  }, (connection, element, props) => treeGrid ? connection.bindRowDisclosure?.(element, { rowID: String(props['rowID']), disabled: props['disabled'] === true }) : connection.bindDisclosure?.(element, { rowID: String(props['rowID']), disabled: props['disabled'] === true }), true,
+  undefined, projection.disclosure === undefined ? undefined
+    : (source, props) => projection.disclosure?.(source, { rowID: String(props['rowID']), disabled: props['disabled'] === true }));
   const Editor = boundPart('Editor', 'editor', 'input', {
     ...identityProps,
     parseValue: { type: Function as PropType<(value: string) => unknown>, default: undefined },
     commitOnChange: { type: Boolean, default: false },
   }, (connection, element, props) => element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement ? connection.bindEditor(element, { cell: { rowID: String(props['rowID']), columnID: String(props['column']) }, ...(typeof props['parseValue'] === 'function' ? { parseValue: props['parseValue'] } : {}), commitOnChange: props['commitOnChange'] === true }) : undefined, true,
-  table ? undefined : (props, _snapshot, _as, profile) => {
-    const edit = (profile as Pick<DataGridState, 'edit'>).edit;
-    return { hidden: edit.kind !== 'editing' || edit.cell.rowID !== String(props['rowID']) || edit.cell.columnID !== String(props['column']) };
-  });
+  undefined, projection.editor === undefined ? undefined
+    : (source, props) => projection.editor?.(source, { rowID: String(props['rowID']), columnID: String(props['column']) }));
 
   return Object.freeze({ Provider, Root, Caption, Header, HeaderRow, ColumnHeader, SortTrigger, FilterControl, ColumnResizeHandle, Body, Row, SelectionControl, BulkSelectionControl, Disclosure, Cell, Editor });
 }

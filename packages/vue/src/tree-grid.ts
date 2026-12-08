@@ -2,8 +2,13 @@ import {
   computed, defineComponent, h, inject, mergeProps, onBeforeUnmount, onMounted, provide,
   shallowRef, watch, type ComputedRef, type PropType, type SlotsType, type VNodeChild,
 } from 'vue';
+import { tryCreateGrid, type Grid } from '@sectile/core/grid';
 import {
   createTreeGrid,
+  getDisclosureAccessibilityAttributes,
+  getTreeGridCellAttributes,
+  getTreeGridRootAttributes,
+  getTreeGridRowAttributes,
   type TreeGridConnection,
   type TreeGridEditMode,
   type TreeGridPolicies,
@@ -121,6 +126,16 @@ export const TreeGridRoot = defineComponent({
       editMode: props.editMode ?? localEditMode.value, disabled: props.disabled, readonly: props.readonly,
     }));
     const slot = captureCollectionSlot(() => state.value);
+    // One cell index per rows identity lets server rendering find the current cell in O(1).
+    const structure = computed((): Grid<string> | undefined => {
+      const result = tryCreateGrid(props.rows.map((row) => row.cells));
+      return result.ok ? result.value : undefined;
+    });
+    // A boolean keeps root rendering independent of ordinary highlight movement.
+    const currentAvailable = computed(() => {
+      const current = state.value.highlightedValue;
+      return current !== null && structure.value?.positionOf(current) != null && !props.disabled;
+    });
     const refreshParts = (): void => {
       if (element.value === undefined || connection.value === undefined) return;
       connection.value.setGridAttributes(
@@ -265,7 +280,11 @@ export const TreeGridRoot = defineComponent({
       if (!result.ok) throw new TypeError(result.error.message); refresh();
     });
     return (): VNodeChild => h(Primitive, mergeProps(attrs, { as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { element.value = node instanceof HTMLElement ? node : undefined; },
-      role: 'treegrid', 'aria-rowcount': props.rows.length + headerCount.value, 'aria-colcount': columnCount.value, 'data-column-count': columnCount.value,
+      ...getTreeGridRootAttributes({
+        rowCount: props.rows.length + headerCount.value, columnCount: columnCount.value,
+        disabled: props.disabled, readOnly: props.readonly, currentAvailable: currentAvailable.value,
+      }),
+      'data-column-count': columnCount.value,
       'data-scope': 'tree-grid', 'data-part': 'root', 'data-edit-mode': slot.value.editMode,
     }), { default: () => slots['default']?.(slot.live) });
   },
@@ -312,8 +331,10 @@ export const TreeGridRow = defineComponent({
   slots: Object as SlotsType<{ default: (props: TreeGridRowSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) { const root = useRoot('TreeGridRow'); const expanded = computed(() => root.isExpanded(props.value)); return (): VNodeChild => h(Primitive, mergeProps(attrs, {
     as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { if (node instanceof HTMLElement) root.registerRow(node, props.rowIndex, props.level, props.expandable ? expanded.value : undefined); },
-    role: 'row', 'aria-rowindex': props.rowIndex + root.headerCount.value, 'aria-level': props.level,
-    'aria-expanded': props.expandable ? expanded.value : undefined,
+    ...getTreeGridRowAttributes({
+      rowIndex: props.rowIndex + root.headerCount.value, level: props.level,
+      ...(props.expandable ? { expanded: expanded.value } : {}),
+    }),
     'data-sectile-tree-grid-row': props.value, 'data-row-index': props.rowIndex, 'data-level': props.level, 'data-expandable': props.expandable ? '' : undefined,
     'data-expanded': props.expandable && expanded.value ? '' : undefined, 'data-scope': 'tree-grid', 'data-part': 'row',
   }), { default: () => slots['default']?.(root.slot.with({ value: props.value, expanded: expanded.value })) }); },
@@ -347,7 +368,9 @@ export const TreeGridCell = defineComponent({
     });
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
     as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { if (node instanceof HTMLElement) root.registerCell(node, props.value, props.columnIndex); },
-    role: 'gridcell', 'aria-colindex': props.columnIndex, 'aria-selected': state.value.selected,
+    ...getTreeGridCellAttributes({
+      columnIndex: props.columnIndex, selected: state.value.selected, current: state.value.highlighted, disabled: root.slot.value.disabled,
+    }),
     'data-sectile-tree-grid-cell': props.value, 'data-column-index': props.columnIndex, 'data-scope': 'tree-grid', 'data-part': 'cell',
     'data-selected': state.value.selected ? '' : undefined, 'data-highlighted': state.value.highlighted ? '' : undefined, 'data-editing': state.value.editing ? '' : undefined,
     }), { default: () => slots['default']?.(root.slot.with(state.value)) });
@@ -364,6 +387,7 @@ export const TreeGridDisclosure = defineComponent({
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
       as: props.as, asChild: props.asChild, type: props.as === 'button' ? 'button' : undefined,
       disabled: props.as === 'button' ? root.slot.value.disabled : undefined,
+      ...getDisclosureAccessibilityAttributes({ button: props.as === 'button', expanded: expanded.value, disabled: root.slot.value.disabled }),
       elementRef: (node: unknown) => { if (node instanceof HTMLElement) root.registerDisclosure(node, props.for); },
       'data-sectile-tree-grid-disclosure': props.for, 'data-scope': 'tree-grid', 'data-part': 'disclosure',
       'data-state': expanded.value ? 'open' : 'closed',

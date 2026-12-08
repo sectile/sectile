@@ -1,8 +1,12 @@
 import {
   computed, defineComponent, h, inject, mergeProps, nextTick, onBeforeUnmount, onMounted, provide,
-  shallowRef, ssrContextKey, watch, type ComputedRef, type PropType, type SlotsType, type VNodeChild,
+  shallowRef, ssrContextKey, watch, type ComputedRef, type PropType, type ShallowRef, type SlotsType, type VNodeChild,
 } from 'vue';
-import { createPinInput, type PinInputConnection, type PinInputPolicies } from '@sectile/dom/pin-input';
+import { tryCreatePinInputState } from '@sectile/core/pin-input';
+import {
+  createPinInput, getPinInputInputAttributes, getPinInputRootAttributes,
+  type PinInputConnection, type PinInputPolicies,
+} from '@sectile/dom/pin-input';
 import { Primitive, type PrimitiveAs } from './primitive.js';
 import { renderNamedPart } from './internal/part-contract.js';
 import { visuallyHiddenInputStyle } from './input/native-input.js';
@@ -42,6 +46,8 @@ interface Context {
   readonly otp: ComputedRef<boolean>;
   readonly label: ComputedRef<string>;
   readonly characters: ComputedRef<readonly string[]>;
+  /** The connection's current cell, which owns the single Tab stop. */
+  readonly current: Readonly<ShallowRef<number>>;
   register(index: number, element?: HTMLInputElement): void;
   setInputComposing(composing: boolean): void;
 }
@@ -92,6 +98,9 @@ export const PinInputRoot = defineComponent({
     const inputs = shallowRef<Array<HTMLInputElement | undefined>>(Array.from({ length: props.length }));
     const connection = shallowRef<PinInputConnection>();
     const value = shallowRef(props.modelValue ?? props.defaultValue);
+    // Before connection, the cell the connection will start on; afterwards its published current cell.
+    const initialState = tryCreatePinInputState(props.length, value.value);
+    const current = shallowRef(initialState.ok ? initialState.value.current : 0);
     const controlled = useControlledStateInvariant('PinInputRoot', 'modelValue', () => props.modelValue);
     let proposedValue: string | null = null;
     let inputComposing = false;
@@ -154,7 +163,11 @@ export const PinInputRoot = defineComponent({
         connect();
       }, 0);
     };
-    const refresh = (): void => { if (connection.value !== undefined) value.value = connection.value.getSnapshot().state.values.join(''); };
+    const refresh = (): void => {
+      if (connection.value === undefined) return;
+      const snapshot = connection.value.getSnapshot().state;
+      value.value = snapshot.values.join(''); current.value = snapshot.current;
+    };
     const register = (index: number, element?: HTMLInputElement): void => {
       if (inputs.value[index] === element) return;
       const next = [...inputs.value]; next[index] = element; inputs.value = next;
@@ -162,7 +175,7 @@ export const PinInputRoot = defineComponent({
     };
     provide<Context>(key, {
       state, length: computed(() => props.length), mask: computed(() => props.mask), otp: computed(() => props.otp),
-      characters,
+      characters, current,
       label: computed(() => props.label), register, setInputComposing,
     });
     onMounted(() => { mounted = true; connect(); });
@@ -196,7 +209,8 @@ export const PinInputRoot = defineComponent({
     return (): VNodeChild => {
       const visual = h(Primitive, mergeProps(attrs, {
         as: props.as, asChild: props.asChild, elementRef: registerRoot,
-        role: 'group', ...(props.label === undefined ? {} : { 'aria-label': props.label }), 'data-scope': 'pin-input', 'data-part': 'root',
+        ...getPinInputRootAttributes({ disabled: flags.value.disabled, ...(props.label === undefined ? {} : { label: props.label }) }),
+        'data-scope': 'pin-input', 'data-part': 'root',
         'data-complete': state.value.complete ? '' : undefined,
       }, participation.controlProps.value), { default: () => slots['default']?.(state.value) });
       if (!participation.participating && props.name === undefined && props.form === undefined) return visual;
@@ -231,6 +245,7 @@ export const PinInputInput = defineComponent({
       autocomplete: root.otp.value && props.index === 0 ? 'one-time-code' : undefined,
       ...(renderServerValue ? { value: root.characters.value[props.index] ?? '' } : {}),
       disabled: root.state.value.disabled, readonly: root.state.value.readonly,
+      ...getPinInputInputAttributes({ index: props.index, current: root.current.value }),
       onCompositionstart: () => root.setInputComposing(true),
       onCompositionend: () => root.setInputComposing(false),
       'data-scope': 'pin-input', 'data-part': 'input', 'data-index': props.index,

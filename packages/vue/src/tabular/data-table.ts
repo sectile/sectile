@@ -47,7 +47,7 @@ import type {
   TabularWireValue,
 } from '@sectile/tabular';
 import type { PrimitiveAs } from '../primitive.js';
-import { createTabularHost, createTabularParts, type HostConnection, type TabularHost } from './parts.js';
+import { createTabularHost, createTabularParts, dataTablePartAttributes, type HostConnection, type TabularHost } from './parts.js';
 import {
   createTabularComponentSuite,
   type TabularAutomaticBodyProps, type TabularBodyComponent,
@@ -204,7 +204,7 @@ const privateKey: InjectionKey<ProfileContext<TabularSnapshot, DataTableEvent, S
 export function useDataTableContext(): DataTableContextValue { return useProfile(publicKey, 'useDataTableContext'); }
 
 const parts = createTabularParts({
-  profile: 'data-table', prefix: 'DataTable', publicKey, privateKey,
+  profile: 'data-table', prefix: 'DataTable', publicKey, privateKey, attributes: dataTablePartAttributes(),
   connect: (element, controller, callbacks) => connectDataTable({
     controller: semanticController(controller) as SemanticDataTableController,
     table: element as HTMLTableElement,

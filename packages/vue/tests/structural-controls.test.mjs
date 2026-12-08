@@ -27,6 +27,23 @@ test('Vue carousel composes slides, controls, and direct indicators', async () =
   assert.match(html, /aria-label="Pause automatic rotation"/);
 });
 
+test('Vue carousel SSR renders the connection roles, relationships, and Tab stops', async () => {
+  const html = await render(() => h(CarouselRoot, { id: 'deals', slides: ['one', 'two'], label: 'Deals', policies: { wrap: false } }, { default: () => [
+    h(CarouselPrevious), h(CarouselTrack, null, { default: () => [h(CarouselSlide, { value: 'one' }), h(CarouselSlide, { value: 'two' })] }),
+    h(CarouselNext), h(CarouselIndicatorGroup, null, { default: () => [h(CarouselIndicator, { value: 'one' }), h(CarouselIndicator, { value: 'two' })] }),
+  ] }));
+  const root = html.match(/<section[^>]+data-part="root"[^>]*>/)?.[0];
+  assert.match(root, /role="region"/);
+  assert.match(root, /aria-roledescription="carousel"/);
+  assert.match(root, /aria-label="Deals"/);
+  assert.match(html, /id="deals-slide-2" role="group" aria-roledescription="slide" aria-label="2 of 2"/);
+  assert.match(html, /role="tablist" aria-label="Choose slide" aria-orientation="horizontal"/);
+  assert.match(html, /role="tab" aria-controls="deals-slide-1" aria-selected="true" tabindex="0"/);
+  assert.match(html, /role="tab" aria-controls="deals-slide-2" aria-selected="false" tabindex="-1"/);
+  assert.match(html.match(/<button[^>]+data-part="previous"[^>]*>/)?.[0], /aria-disabled="true"/);
+  assert.match(html.match(/<button[^>]+data-part="next"[^>]*>/)?.[0], /aria-disabled="false"/);
+});
+
 test('Vue carousel names custom indicators and respects authored names during SSR', async () => {
   const html = await render(() => h(CarouselRoot, { slides: ['a', 'b', 'c', 'd'], getIndicatorLabel: (id, index, count) => `Show ${id} ${index + 1}/${count}` }, () =>
     h(CarouselIndicatorGroup, null, () => [
@@ -49,6 +66,14 @@ test('Vue feed exposes native articles and explicit window requests', async () =
   assert.match(html, /data-part="load-newer"/);
 });
 
+test('Vue feed SSR renders the feed role and the current article Tab stop', async () => {
+  const html = await render(() => h(FeedRoot, { items: ['one', 'two'], label: 'Updates', setSize: 2 }, { default: () => [h(FeedItem, { value: 'one' }), h(FeedItem, { value: 'two' })] }));
+  assert.match(html, /role="feed" aria-label="Updates"/);
+  const articles = html.match(/<article[^>]*>/g) ?? [];
+  assert.deepEqual(articles.map((article) => article.match(/tabindex="(-?\d+)"/)?.[1]), ['0', '-1']);
+  for (const article of articles) assert.match(article, /role="article" aria-setsize="2"/);
+});
+
 test('Vue reorder roots expose sequence and tree compound boundaries', async () => {
   const sequence = await render(() => h(SequenceReorderRoot, { items: ['a', 'b'] }, {
     default: () => [h(SequenceReorderItem, { value: 'a' }, { default: () => h(SequenceReorderHandle, { label: 'Move A' }) }), h(SequenceReorderItem, { value: 'b' })],
@@ -66,6 +91,20 @@ test('Vue reorder roots expose sequence and tree compound boundaries', async () 
   for (const html of [sequence, tree]) assert.match(html, /<button[^>]+type="button"[^>]+aria-label="Move [AB]"/);
 });
 
+test('Vue reorder SSR renders the connection item keyboard entry', async () => {
+  const sequence = await render(() => h(SequenceReorderRoot, { items: ['a', 'b'] }, {
+    default: () => [h(SequenceReorderItem, { value: 'a' }), h(SequenceReorderItem, { value: 'b' })],
+  }));
+  const columns = await render(() => h(TreeReorderRoot, { layout: 'columns', nodes: [{ id: 'todo', parentID: null }, { id: 'card', parentID: 'todo' }] }, {
+    default: () => h(TreeReorderItem, { value: 'todo' }, { default: () => h(TreeReorderItem, { value: 'card' }) }),
+  }));
+  const items = sequence.match(/<div[^>]+data-part="item"[^>]*>/g) ?? [];
+  assert.equal(items.length, 2);
+  for (const item of items) assert.match(item, /tabindex="0" aria-keyshortcuts="Alt\+ArrowUp Alt\+ArrowDown Alt\+Home Alt\+End"/);
+  assert.match(columns.match(/<div[^>]+data-value="todo"[^>]*>/)?.[0], /tabindex="0" aria-keyshortcuts="Alt\+ArrowLeft Alt\+ArrowRight Alt\+Home Alt\+End"/);
+  assert.match(columns.match(/<div[^>]+data-value="card"[^>]*>/)?.[0], /tabindex="0" aria-keyshortcuts="Alt\+ArrowUp Alt\+ArrowDown Alt\+ArrowLeft Alt\+ArrowRight Alt\+Home Alt\+End"/);
+});
+
 test('Vue grid and tree view expose their semantic compound parts', async () => {
   const grid = await render(() => h(GridRoot, { rows: [['a', 'b']], label: 'Cells', defaultValue: 'a', disabledItems: ['b'], readonly: true }, {
     default: () => h(GridRow, null, { default: () => [h(GridCell, { value: 'a' }), h(GridCell, { value: 'b' })] }),
@@ -73,9 +112,15 @@ test('Vue grid and tree view expose their semantic compound parts', async () => 
   const nodes = [{ id: 'root', parentID: null }, { id: 'leaf', parentID: 'root' }];
   const tree = await render(() => h(TreeViewRoot, { nodes, defaultExpandedValues: ['root'] }, { default: () => [h(TreeViewItem, { value: 'root' }, { default: () => h(TreeViewDisclosure, { for: 'root' }) }), h(TreeViewGroup, { for: 'root' }, { default: () => h(TreeViewItem, { value: 'leaf' }) })] }));
   const collapsedTree = await render(() => h(TreeViewRoot, { nodes }, { default: () => [h(TreeViewItem, { value: 'root' }), h(TreeViewGroup, { for: 'root' }, { default: () => h(TreeViewItem, { value: 'leaf' }) })] }));
-  assert.match(grid, /^<div role="grid" aria-label="Cells" aria-readonly="true"[^>]*><div role="row"/);
-  assert.match(grid, /role="gridcell" aria-selected="true"[^>]*data-sectile-grid-cell="a"/);
-  assert.match(grid, /role="gridcell" aria-selected="false" aria-disabled="true"[^>]*data-sectile-grid-cell="b"/);
+  assert.match(grid, /^<div role="grid" aria-rowcount="1" aria-colcount="2" aria-label="Cells" aria-readonly="true" tabindex="0"[^>]*><div role="row"/);
+  assert.match(grid, /role="gridcell" aria-rowindex="1" aria-colindex="1" aria-selected="true" tabindex="-1"[^>]*data-sectile-grid-cell="a"/);
+  assert.match(grid, /role="gridcell" aria-rowindex="1" aria-colindex="2" aria-selected="false" aria-disabled="true" tabindex="-1"[^>]*data-sectile-grid-cell="b"/);
+  const highlighted = await render(() => h(GridRoot, { rows: [['a', 'b']], label: 'Cells', defaultHighlightedValue: 'b' }, {
+    default: () => h(GridRow, null, { default: () => [h(GridCell, { value: 'a' }), h(GridCell, { value: 'b' })] }),
+  }));
+  assert.equal(highlighted.match(/tabindex="0"/g)?.length, 1);
+  assert.match(highlighted, /^<div role="grid"[^>]* tabindex="-1"/);
+  assert.match(highlighted, /tabindex="0"[^>]*data-sectile-grid-cell="b"/);
   assert.match(tree, /data-part="disclosure"/);
   assert.match(tree, /<span[^>]+data-part="disclosure"/);
   assert.match(tree, /role="group"/);

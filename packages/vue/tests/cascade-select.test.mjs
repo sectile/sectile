@@ -10,6 +10,19 @@ test('Vue cascade select exposes native-like compound parts during SSR', async (
   const html = await renderToString(app); assert.match(html, /data-scope="cascade-select"/); assert.match(html, /Asia \/ Seoul/); assert.match(html, /role="listbox"/);
 });
 
+test('Vue cascade select SSR renders the DOM trigger name and item popup projection', async () => {
+  const html = await renderToString(createSSRApp({ render: () => h(CascadeSelectRoot, { nodes, defaultOpen: true, defaultValue: 'seoul', label: 'City' }, { default: () => [
+    h(CascadeSelectTrigger, null, { default: () => 'Choose' }),
+    h(CascadeSelectContent, null, { default: ({ columns }) => columns.map((_, depth) => h(CascadeSelectColumn, { depth }, { default: ({ items }) => items.map((item) => h(CascadeSelectItem, { value: item }, { default: () => item })) })) }),
+  ] }) }));
+  const tag = (pattern) => html.match(new RegExp(`<[^>]*${pattern}[^>]*>`))?.[0] ?? '';
+  assert.match(tag('data-part="trigger"'), /aria-label="City"/);
+  assert.match(tag('data-sectile-cascade-select-id="asia"'), /aria-haspopup="listbox"/);
+  const leaf = tag('data-sectile-cascade-select-id="seoul"');
+  assert.match(leaf, /aria-haspopup="false"/);
+  assert.match(leaf, /tabindex="0"/);
+});
+
 test('Vue cascade select SSR projects canonical selection into its submission options', async () => {
   for (const [props, expected] of [
     [{ defaultValue: 'seoul' }, 'seoul'],

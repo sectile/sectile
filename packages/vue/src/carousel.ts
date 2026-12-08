@@ -6,8 +6,14 @@ import { unwrap } from '@sectile/core/result';
 import { tryCreateSequence } from '@sectile/core/sequence';
 import {
   createCarousel,
+  getCarouselControlAttributes,
   getCarouselControlLabel,
+  getCarouselIndicatorAttributes,
+  getCarouselIndicatorGroupAttributes,
   getCarouselIndicatorLabel,
+  getCarouselPauseAttributes,
+  getCarouselRootAttributes,
+  getCarouselSlideAttributes,
   type CarouselAutoplayOptions,
   type CarouselConnection,
   type CarouselPolicies,
@@ -58,10 +64,15 @@ interface Context {
   readonly state: ComputedRef<CarouselRootSlotProps>;
   indicatorLabel(id: string, fallback: boolean): string | undefined;
   controlLabel(part: 'previous' | 'next' | 'pause', fallback: boolean): string | undefined;
+  slideAttributes(id: string): AttributeRecord;
+  indicatorAttributes(id: string, selected: boolean): AttributeRecord;
+  partAttributes(part: 'previous' | 'next' | 'pause' | 'indicators'): AttributeRecord;
   register(part: 'root' | 'previous' | 'next' | 'pause' | 'indicators', element?: HTMLElement): void;
   registerSlide(element: HTMLElement, id: string): void;
   registerIndicator(element: HTMLElement, id: string): void;
 }
+type AttributeRecord = Readonly<Record<string, string | number | undefined>>;
+const noAttributes: AttributeRecord = Object.freeze({});
 const key = Symbol('SectileCarouselRoot');
 const partProps = { as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' }, asChild: { type: Boolean, default: false } };
 
@@ -84,6 +95,8 @@ export const CarouselRoot = defineComponent({
   slots: Object as SlotsType<{ default: (props: CarouselRootSlotProps) => VNodeChild }>,
   setup(props, { attrs, emit, slots }) {
     const generatedID = `sectile-carousel-${useHostId()}`;
+    // The DOM connection scopes slide ids by the rendered root id.
+    const rootID = (): string => typeof attrs['id'] === 'string' ? attrs['id'] : generatedID;
     const direction = useHostDirection();
     const elements = new Map<string, HTMLElement>(); const connection = shallowRef<CarouselConnection<string>>();
     const localValue = shallowRef<string | null>(props.modelValue !== undefined ? props.modelValue : props.defaultValue ?? props.slides[0] ?? null);
@@ -153,6 +166,26 @@ export const CarouselRoot = defineComponent({
         if (!fallback && (part !== 'pause' || props.getPauseLabel === undefined)) return undefined;
         return getCarouselControlLabel(part, state.value.paused, props.getPauseLabel);
       },
+      slideAttributes(id) {
+        const sequence = slideOrder.value;
+        const index = sequence.indexOf(id);
+        if (index === null) return noAttributes;
+        const label = props.getSlideLabel?.(id, index, sequence.size);
+        return getCarouselSlideAttributes({ rootID: rootID(), index, count: sequence.size, ...(label === undefined ? {} : { label }) });
+      },
+      indicatorAttributes(id, selected) {
+        const index = slideOrder.value.indexOf(id);
+        return index === null ? noAttributes : getCarouselIndicatorAttributes({ rootID: rootID(), index, selected });
+      },
+      partAttributes(part) {
+        if (part === 'indicators') {
+          return getCarouselIndicatorGroupAttributes({ orientation: props.orientation, ...(props.indicatorGroupLabel === undefined ? {} : { label: props.indicatorGroupLabel }) });
+        }
+        const { index, count, paused, disabled } = state.value;
+        if (part === 'pause') return getCarouselPauseAttributes({ paused, disabled });
+        const wrap = props.policies?.wrap;
+        return getCarouselControlAttributes({ control: part, index, count, disabled, ...(wrap === undefined ? {} : { wrap }) });
+      },
       register: (part, element) => { if (element === undefined) elements.delete(part); else elements.set(part, element); },
       registerSlide: (element, id) => connection.value?.setSlideAttributes(element, id),
       registerIndicator: (element, id) => connection.value?.setIndicatorAttributes(element, id),
@@ -168,8 +201,8 @@ export const CarouselRoot = defineComponent({
     });
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
       as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { if (node instanceof HTMLElement) elements.set('root', node); },
-      id: typeof attrs['id'] === 'string' ? attrs['id'] : generatedID,
-      dir: direction.value,
+      id: rootID(),
+      ...getCarouselRootAttributes({ direction: direction.value, disabled: props.disabled, ...(props.label === undefined ? {} : { label: props.label }) }),
       'data-scope': 'carousel', 'data-part': 'root', 'data-orientation': props.orientation,
     }), { default: () => slots['default']?.(state.value) });
   },
@@ -205,6 +238,7 @@ export const CarouselSlide = defineComponent({
           const element = presence.register(node);
           if (element !== undefined) root.registerSlide(element, props.value);
         },
+        ...root.slideAttributes(props.value),
         hidden: presence.hidden.value,
         ...(inactivePresent ? { inert: true, 'aria-hidden': 'true' } : {}),
         'data-sectile-carousel-slide': props.value,
@@ -226,6 +260,7 @@ export const CarouselIndicator = defineComponent({
     return (): VNodeChild => renderNamedPart(props, mergeProps(attrs, {
       type: props.as === 'button' ? 'button' : undefined,
       elementRef: (node: unknown) => { if (node instanceof HTMLElement) root.registerIndicator(node, props.value); },
+      ...root.indicatorAttributes(props.value, state.value.active),
       'data-sectile-carousel-indicator': props.value, 'data-scope': 'carousel', 'data-part': 'indicator',
       'data-state': state.value.active ? 'active' : 'inactive',
     }), { default: () => slots['default']?.(state.value) ?? [] },
@@ -241,13 +276,18 @@ function registeredPart(name: string, registration: 'previous' | 'next' | 'pause
     slots: Object as SlotsType<{ default: (props: CarouselRootSlotProps) => VNodeChild }>,
     setup(props, { attrs, slots }) {
       const root = useRoot(name);
-      return (): VNodeChild => renderNamedPart(props, mergeProps(attrs, {
-        type: props.as === 'button' ? 'button' : undefined,
-        disabled: props.as === 'button' ? root.state.value.disabled : undefined,
-        elementRef: (node: unknown) => root.register(registration, node instanceof HTMLElement ? node : undefined),
-        'data-scope': 'carousel', 'data-part': dataPart,
-      }), { default: () => slots['default']?.(root.state.value) ?? [] },
-      emptyButton => registration === 'indicators' ? undefined : root.controlLabel(registration, emptyButton || slots['default'] === undefined));
+      return (): VNodeChild => {
+        const projected = root.partAttributes(registration);
+        const movement = registration === 'previous' || registration === 'next';
+        return renderNamedPart(props, mergeProps(attrs, {
+          type: props.as === 'button' ? 'button' : undefined,
+          disabled: props.as === 'button' ? movement ? projected['aria-disabled'] === 'true' : root.state.value.disabled : undefined,
+          elementRef: (node: unknown) => root.register(registration, node instanceof HTMLElement ? node : undefined),
+          ...projected,
+          'data-scope': 'carousel', 'data-part': dataPart,
+        }), { default: () => slots['default']?.(root.state.value) ?? [] },
+        emptyButton => registration === 'indicators' ? undefined : root.controlLabel(registration, emptyButton || slots['default'] === undefined));
+      };
     },
   });
 }

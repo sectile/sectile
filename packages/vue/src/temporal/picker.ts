@@ -4,7 +4,7 @@ import {
   type ComponentCustomProps, type ComputedRef, type PropType, type SlotsType, type VNodeChild,
   type VNodeProps, type ShallowRef,
 } from 'vue';
-import type { CalendarPolicies } from '@sectile/dom/temporal/calendar';
+import { getCalendarCellAttributes, getCalendarGridAttributes, type CalendarPolicies } from '@sectile/dom/temporal/calendar';
 import type { DatePickerOptions, PickerPopupElements, PickerPositionOptions, CalendarMonthValue, CalendarViewMode } from '@sectile/dom/temporal/date-picker';
 import type { DateRangePickerOptions } from '@sectile/dom/temporal/date-range-picker';
 import type { DateTimePickerOptions } from '@sectile/dom/temporal/date-time-picker';
@@ -179,6 +179,10 @@ interface Context {
   readonly granularity: 'day' | 'month' | 'year';
   readonly inline: boolean;
   readonly labelledBy: string | undefined;
+  /** Root label; the DOM connection projects it on the grid and on root-labelled inputs. */
+  readonly label: string | undefined;
+  /** Whether the highlighted date can be the grid's Tab entry, kept narrow so cells do not re-render through it. */
+  readonly highlightedAvailable: ComputedRef<boolean>;
   readonly formatInput: PickerFamilyCapability<PickerKind>['formatInput'];
   inputAttributes(part: string): Readonly<Record<string, string>> | undefined;
   readonly position: ComputedRef<boolean>;
@@ -270,7 +274,6 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
       const inputPresentation = acceptedPresentation ?? requestedPresentation;
       const referenceDate = computed(() => runtimeProps.referenceDate ?? hostReferenceDate.value);
       const initialInputs = computed(() => capability.initialInputValues?.(referenceDate.value, runtimeProps.policies, inputPresentation.value));
-      const inlineTrigger = typeof document === 'undefined' || !inline || kind === 'calendar' ? undefined : document.createElement('button');
       const localValue = shallowRef<PickerValue>(runtimeProps.modelValue !== undefined ? runtimeProps.modelValue : runtimeProps.defaultValue);
       const acceptedModel = dateTimeFormat ? shallowRef(runtimeProps.modelValue) : undefined;
       const controlledModel = () => acceptedModel === undefined ? runtimeProps.modelValue : acceptedModel.value;
@@ -278,7 +281,7 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
       const dateTimeState = shallowRef<DateTimePickerState | DateTimeRangePickerState>();
       const localOpen = shallowRef(runtimeProps.open ?? runtimeProps.defaultOpen);
       const popupElements = (): PickerPopupElements | null => {
-        const root = elements.get('content'), grid = elements.get('grid'), trigger = elements.get('trigger') ?? inlineTrigger;
+        const root = elements.get('content'), grid = elements.get('grid'), trigger = elements.get('trigger');
         const anchor = elements.get('anchor');
         return root === undefined || grid === undefined || trigger === undefined ? null
           : { root, grid, trigger, ...(anchor === undefined ? {} : { anchor }) };
@@ -428,9 +431,9 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
           localViewMode.value = initial.viewMode;
         }
         const viewMode = localViewMode.value;
-        const content = elements.get('content'); const grid = elements.get('grid'); const trigger = elements.get('trigger') ?? inlineTrigger;
-        const parts = popupElements();
-        const hasPopup = content !== undefined && grid !== undefined && (kind === 'calendar' || trigger !== undefined);
+        const content = elements.get('content'); const grid = elements.get('grid'); const trigger = elements.get('trigger');
+        const parts = inline ? null : popupElements();
+        const hasPopup = content !== undefined && grid !== undefined && (inline || trigger !== undefined);
         if (!hasPopup && (!fieldFirst || firstPickerInput(elements, kind) === undefined)) return;
         const base: Record<string, unknown> = {
           ...(retainedState === undefined ? {} : { defaultState: retainedState }),
@@ -449,11 +452,12 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
           onUpdate: refresh,
         };
         if (kind !== 'calendar') {
-          if (layerHost.value !== undefined) base['layerHost'] = layerHost.value;
+          // Inline surfaces stay in flow: no layer, trigger or positioning.
+          if (!inline && layerHost.value !== undefined) base['layerHost'] = layerHost.value;
           if (parts !== null) { base['trigger'] = parts.trigger; if (parts.anchor !== undefined) base['anchor'] = parts.anchor; }
           Object.assign(base, {
             manageVisibility: false,
-            ...readPositionOptions(runtimeProps),
+            ...(inline ? { position: false } : readPositionOptions(runtimeProps)),
           });
           if (controlled.open) base['open'] = runtimeProps.open;
           else base['defaultOpen'] = localOpen.value;
@@ -562,6 +566,8 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
       provide<Context>(key, {
         kind, scope, granularity, inline, state, rangeAnchor, referenceDate, active: lifecycle.active, presentation: lifecycle.presentation, registerPresence: lifecycle.registerPresence,
         get labelledBy() { const value = participation.controlProps.value['aria-labelledby']; return typeof value === 'string' ? value : undefined; },
+        get label() { return runtimeProps.label; },
+        highlightedAvailable: computed(() => isCalendarValueAvailable(state.value.highlightedValue, calendarPolicies())),
         dayAvailable: (value) => isCalendarValueAvailable(
           value,
           calendarPolicies(),
@@ -713,7 +719,7 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
       watch([
         () => flags.value.disabled, () => flags.value.readonly, () => flags.value.required, () => runtimeProps.label, () => runtimeProps.policies,
         ...positionSources(runtimeProps),
-        () => kind !== 'calendar' ? layerHost.value : undefined,
+        () => !inline ? layerHost.value : undefined,
         () => requestedPresentation.value,
       ], requestConnect);
       watch(referenceDate, (value) => {
@@ -764,7 +770,7 @@ export const PickerTrigger = /* @__PURE__ */ defineComponent({
   setup(props, { attrs, slots }) { const root = useRoot('PickerTrigger'); return (): VNodeChild => h(Primitive, mergeProps(attrs, {
     as: props.as, asChild: props.asChild, elementRef: (node: unknown) => root.register('trigger', node instanceof HTMLElement ? node : undefined),
     type: props.as === 'button' ? 'button' : undefined, disabled: root.state.value.disabled,
-    'aria-haspopup': 'dialog', 'aria-expanded': String(root.state.value.open), 'data-scope': root.scope, 'data-part': 'trigger',
+    'aria-disabled': root.state.value.disabled ? 'true' : undefined, 'aria-haspopup': 'dialog', 'aria-expanded': String(root.state.value.open), 'data-scope': root.scope, 'data-part': 'trigger',
   }), { default: () => slots['default']?.(root.state.value) }); },
 });
 
@@ -819,10 +825,23 @@ export const PickerPortal = /* @__PURE__ */ defineComponent({
 export const PickerGrid = /* @__PURE__ */ defineComponent({
   name: 'SectilePickerGrid', inheritAttrs: false, props: partProps,
   slots: Object as SlotsType<{ default: (props: PickerRootSlotProps) => VNodeChild }>,
-  setup(props, { attrs, slots }) { const root = useRoot('PickerGrid'); return (): VNodeChild => h(Primitive, mergeProps(attrs, {
-    as: props.as, asChild: props.asChild, elementRef: (node: unknown) => root.register('grid', node instanceof HTMLElement ? node : undefined),
-    role: 'grid', onKeydown: root.handleGridKey, 'data-scope': root.scope, 'data-part': 'grid',
-  }), { default: () => slots['default']?.(root.state.value) }); },
+  setup(props, { attrs, slots }) {
+    const root = useRoot('PickerGrid');
+    return (): VNodeChild => {
+      const label = root.label ?? attrs['aria-label'];
+      const grid = getCalendarGridAttributes({
+        highlightedAvailable: root.highlightedAvailable.value, disabled: root.state.value.disabled,
+        ...(typeof label === 'string' ? { label } : {}),
+      });
+      return h(Primitive, mergeProps(attrs, {
+        as: props.as, asChild: props.asChild, elementRef: (node: unknown) => root.register('grid', node instanceof HTMLElement ? node : undefined),
+        role: grid['role'], 'aria-label': grid['aria-label'], 'aria-disabled': grid['aria-disabled'],
+        // Only day grids have a DOM-owned Tab entry; period grids keep their cells' roving entry.
+        ...(root.granularity === 'day' ? { tabindex: grid['tabindex'] } : {}),
+        onKeydown: root.handleGridKey, 'data-scope': root.scope, 'data-part': 'grid',
+      }), { default: () => slots['default']?.(root.state.value) });
+    };
+  },
 });
 
 export const PickerCell = /* @__PURE__ */ defineComponent({
@@ -834,7 +853,9 @@ export const PickerCell = /* @__PURE__ */ defineComponent({
     elementRef: (node: unknown) => { if (node instanceof HTMLElement) root.registerCell(node, props.value); },
     disabled: state.value.disabled,
     onClick: (event: MouseEvent) => { event.stopPropagation(); root.selectDate(props.value); },
-    role: 'gridcell', 'aria-selected': String(state.value.selected || state.value.inRange), 'aria-disabled': String(state.value.disabled), 'data-sectile-picker-date': formatDateValue(props.value),
+    // Slot `disabled` already folds the root disabled state and date availability.
+    ...getCalendarCellAttributes({ selected: state.value.selected || state.value.inRange, highlighted: state.value.highlighted, disabled: state.value.disabled }),
+    'data-sectile-picker-date': formatDateValue(props.value),
     'aria-current': state.value.current ? 'date' : undefined, 'data-current': state.value.current ? '' : undefined,
     'data-scope': root.scope, 'data-part': 'cell', 'data-selected': state.value.selected ? '' : undefined,
     'data-in-range': state.value.inRange ? '' : undefined, 'data-highlighted': state.value.highlighted ? '' : undefined,
@@ -935,8 +956,14 @@ export function createPickerInput(part: PickerInputPart, name: string, type: 'te
       const submissionAttributes = useFormSubmissionProps(pickerSubmission(part, () => null), props);
       const bindMetadata = useFormSubmissionMetadata(['disabled', 'readonly', 'required']);
       const browserOwned = type === 'text' && root.isEditable(part);
+      // The DOM picker binds a field (or a display projection) to every visible input; only its date fields take the root label.
+      const rootLabelled = type === 'text' && (root.kind === 'date' && part === 'input'
+        || root.kind === 'date-time' && (part === 'date-time-input' || part === 'date-input'));
       watch(() => props.readonly, root.rebindInputs);
-      return (): VNodeChild => h(Primitive, mergeProps(attrs, {
+      return (): VNodeChild => {
+        const readOnly = props.readonly || root.state.value.readonly || !browserOwned;
+        const label = rootLabelled ? root.label : undefined;
+        return h(Primitive, mergeProps(attrs, {
         as: props.as, asChild: props.asChild,
         ...(renderServerValue ? root.inputAttributes(part) : {}),
         elementRef: (node: unknown) => {
@@ -946,7 +973,12 @@ export function createPickerInput(part: PickerInputPart, name: string, type: 'te
         ...submissionAttributes.value,
         ...(!root.isSubmission(part) && props.name === undefined ? { name: undefined } : {}),
         type, disabled: root.state.value.disabled,
-        readOnly: props.readonly || root.state.value.readonly || !browserOwned,
+        readOnly,
+        ...(type === 'text' ? {
+          'aria-disabled': root.state.value.disabled ? 'true' : undefined,
+          'aria-readonly': readOnly ? 'true' : undefined,
+        } : {}),
+        ...(label === undefined ? {} : { 'aria-label': label }),
         required: submissionAttributes.value['required'] === true,
         ...(renderServerValue || !browserOwned
           ? { value: root.formatInput(root.granularity, part, root.state.value.value) }
@@ -956,7 +988,8 @@ export function createPickerInput(part: PickerInputPart, name: string, type: 'te
         onCompositionstart: browserOwned ? () => root.setInputComposing(part, true) : undefined,
         onCompositionend: browserOwned ? () => root.setInputComposing(part, false) : undefined,
         'data-scope': root.scope, 'data-part': part,
-      }));
+        }));
+      };
     },
   });
 }

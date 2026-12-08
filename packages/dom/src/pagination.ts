@@ -67,6 +67,44 @@ export interface PaginationView {
   readonly pageCount: number;
 }
 
+export interface PaginationRootAttributesOptions {
+  readonly label?: string;
+  readonly disabled?: boolean;
+}
+
+export interface PaginationItemAttributesOptions {
+  readonly item: PaginationItem;
+  /** Whether the whole pagination is disabled. */
+  readonly disabled?: boolean;
+  /** Overrides `item.selected` when the renderer owns the current page. */
+  readonly selected?: boolean;
+}
+
+type PaginationAttributeRecord = Readonly<Record<string, string | number | undefined>>;
+
+/** Accessibility attributes the pagination connection projects on its root, for server rendering and hydration. */
+export function getPaginationRootAttributes(options: PaginationRootAttributesOptions = {}): PaginationAttributeRecord {
+  return Object.freeze({
+    role: 'navigation', 'aria-label': options.label ?? 'Pagination',
+    'aria-disabled': options.disabled === true ? 'true' : undefined,
+  });
+}
+
+/** Accessibility attributes the pagination connection projects on one item, for server rendering and hydration. */
+export function getPaginationItemAttributes(options: PaginationItemAttributesOptions): PaginationAttributeRecord {
+  const { item } = options;
+  if (item.type === 'ellipsis') {
+    return Object.freeze({ 'aria-current': undefined, 'aria-hidden': 'true', 'aria-disabled': undefined, tabindex: -1 });
+  }
+  const unavailable = options.disabled === true || (item.type === 'control' && item.disabled);
+  return Object.freeze({
+    'aria-current': item.type === 'page' && (options.selected ?? item.selected) ? 'page' : undefined,
+    'aria-hidden': undefined,
+    'aria-disabled': unavailable ? 'true' : undefined,
+    tabindex: unavailable ? -1 : 0,
+  });
+}
+
 /** Computes the renderable pagination view without requiring a DOM connection. */
 export function getPaginationView(options: Omit<PaginationOptions, 'root'>): Result<PaginationView> {
   const itemsPerPage = options.itemsPerPage ?? options.defaultItemsPerPage ?? 10;
@@ -190,8 +228,9 @@ class DOMPagination implements PaginationConnection {
       if (control !== null) this.handleEvent(control);
     };
     options.root.addEventListener('click', this.#click);
-    options.root.setAttribute('role', 'navigation');
-    options.root.setAttribute('aria-label', options.label ?? 'Pagination');
+    const rootAttributes = getPaginationRootAttributes(options.label === undefined ? {} : { label: options.label });
+    options.root.setAttribute('role', String(rootAttributes['role']));
+    options.root.setAttribute('aria-label', String(rootAttributes['aria-label']));
     setInteractionAttributes(options.root, options);
   }
 
@@ -241,25 +280,17 @@ class DOMPagination implements PaginationConnection {
     element.setAttribute('data-pagination-type', item.type);
     projectAccessibleLabel(element, paginationLabels, () =>
       getPaginationItemLabel(item, this.#options.getPageLabel, this.#options.getControlLabel));
-    if (item.type === 'ellipsis') {
-      element.setAttribute('aria-hidden', 'true');
-      element.tabIndex = -1;
-      return;
+    const attributes = getPaginationItemAttributes({ item, disabled: this.#options.disabled === true });
+    for (const name of ['aria-current', 'aria-hidden', 'aria-disabled'] as const) {
+      const value = attributes[name]; if (value !== undefined) element.setAttribute(name, String(value));
     }
+    element.tabIndex = attributes['tabindex'] as number;
+    if (item.type === 'ellipsis') return;
 
-    const unavailable = this.#options.disabled === true
-      || (item.type === 'control' && item.disabled);
-    if (item.type === 'page') {
-      element.dataset['paginationPage'] = String(item.page);
-      if (item.selected) element.setAttribute('aria-current', 'page');
-    } else {
-      element.dataset['paginationControl'] = item.control;
-    }
-    element.tabIndex = unavailable ? -1 : 0;
-    if (unavailable) {
-      element.dataset['paginationUnavailable'] = 'true';
-      element.setAttribute('aria-disabled', 'true');
-    }
+    const unavailable = attributes['aria-disabled'] === 'true';
+    if (item.type === 'page') element.dataset['paginationPage'] = String(item.page);
+    else element.dataset['paginationControl'] = item.control;
+    if (unavailable) element.dataset['paginationUnavailable'] = 'true';
     if ('disabled' in element) (element as HTMLButtonElement).disabled = unavailable;
   }
 

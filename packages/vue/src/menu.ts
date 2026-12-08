@@ -2,8 +2,11 @@ import {
   Fragment, computed, defineComponent, h, inject, mergeProps, nextTick, onBeforeUnmount, onMounted, provide,
   shallowReactive, shallowRef, watch, type Component, type ComputedRef, type PropType, type ShallowRef, type SlotsType, type VNodeChild,
 } from 'vue';
-import { tryCreateMenu, type MenuConnection, type MenuItemDefinition, type MenuPolicies } from '@sectile/dom/menu';
-import { tryCreateMenuButton } from '@sectile/dom/menu-button';
+import {
+  getMenuFallbackItem, getMenuItemAttributes, getMenuRootAttributes, tryCreateMenu,
+  type MenuConnection, type MenuItemDefinition, type MenuKind as MenuConnectionKind, type MenuPolicies,
+} from '@sectile/dom/menu';
+import { getMenuTriggerAttributes, tryCreateMenuButton } from '@sectile/dom/menu-button';
 import { tryCreateContextMenu, type ContextMenuConnection, type ContextMenuOpenOptions } from '@sectile/dom/context-menu';
 import { tryCreateMenubar } from '@sectile/dom/menubar';
 import { tryCreateNavigationMenu } from '@sectile/dom/navigation-menu';
@@ -67,6 +70,10 @@ interface Context {
   registerPresence(present: ShallowRef<boolean>): () => void;
   readonly state: MenuRootSlotProps;
   readonly kind: MenuKind;
+  readonly connectionKind: MenuConnectionKind;
+  /** Whether the cursor item is open, visible, and available; otherwise the fallback item is the Tab entry. */
+  readonly currentAvailable: ComputedRef<boolean>;
+  readonly fallbackItem: ComputedRef<string | null>;
   readonly contentID: string;
   readonly triggerID: string;
   submenuID(id: string): string;
@@ -80,10 +87,12 @@ interface Context {
   isItemHighlighted(id: string): boolean;
   isItemOpen(id: string): boolean;
   isItemDisabled(id: string): boolean;
+  /** Item disabled state the connection projects: disabled items or the disabled policy. */
+  isItemPolicyDisabled(id: string): boolean;
   isItemBranch(id: string): boolean;
   registerRoot(element?: HTMLElement): void;
   registerTrigger(element?: HTMLElement): void;
-  registerItem(element: HTMLElement | undefined, id: string): void;
+  registerItem(element: HTMLElement | undefined, id: string, disabled: boolean): void;
   registerSubmenu(element: HTMLElement | undefined, parent: string): void;
   refresh(parentID?: string): void;
 }
@@ -180,6 +189,22 @@ function createRoot<RootProps extends typeof commonProps | typeof menuButtonProp
         disabled: runtimeProps.disabled,
       });
       const lifecycle = usePopupPresentation({ connection, open: computed(() => state.open), connect: () => connect(), refresh: () => refresh() });
+      const connectionKind: MenuConnectionKind = popup ? 'menu-button' : kind;
+      // Tab-entry inputs read current props so render agrees with the connection created from them.
+      const disabledLookup = computed(() => new Set(runtimeProps.disabledItems));
+      const isAvailable = (id: string): boolean => !runtimeProps.disabled && !disabledLookup.value.has(id)
+        && runtimeProps.policies?.disabled?.(id) !== true;
+      // A boolean keeps item rendering independent of ordinary cursor movement.
+      const currentAvailable = computed(() => {
+        const current = state.highlightedValue;
+        if (current === null || !state.open) return false;
+        const tree = model.value.tree;
+        if (!tree.has(current)) return false;
+        // Core admits only a visible cursor; the open path is one short ancestor chain.
+        const parent = tree.parentOf(current);
+        return (parent === null || state.openPath.includes(parent)) && isAvailable(current);
+      });
+      const fallbackItem = computed(() => getMenuFallbackItem({ kind: connectionKind, model: model.value, isAvailable }));
       const position = computed(() => popup ? runtimeProps.position ?? true : false);
       const strategy = computed<PositionStrategy>(() => runtimeProps.strategy ?? (kind === 'context-menu' ? 'fixed' : 'absolute'));
       const publishOpen = (value: boolean): void => {
@@ -214,10 +239,10 @@ function createRoot<RootProps extends typeof commonProps | typeof menuButtonProp
       };
       const updateOwnerProjection = (): void => {
         const nextDisabledItems = new Set(runtimeProps.disabledItems);
-        if (state.disabled === runtimeProps.disabled) {
-          for (const id of disabledItemSet) if (!nextDisabledItems.has(id)) invalidateItemProjection(itemProjection, id);
-          for (const id of nextDisabledItems) if (!disabledItemSet.has(id)) invalidateItemProjection(itemProjection, id);
-        } else state.disabled = runtimeProps.disabled;
+        // Item attributes read only item-level disabled state, so changed items update even when the root state changes.
+        for (const id of disabledItemSet) if (!nextDisabledItems.has(id)) invalidateItemProjection(itemProjection, id);
+        for (const id of nextDisabledItems) if (!disabledItemSet.has(id)) invalidateItemProjection(itemProjection, id);
+        if (state.disabled !== runtimeProps.disabled) state.disabled = runtimeProps.disabled;
         disabledItemSet = nextDisabledItems;
       };
       const refresh = (): void => {
@@ -226,7 +251,7 @@ function createRoot<RootProps extends typeof commonProps | typeof menuButtonProp
       };
       const refreshParts = (): void => {
         if (root.value === undefined || connection.value === undefined) return;
-        root.value.querySelectorAll<HTMLElement>('[data-sectile-menu-id]').forEach((element) => { const id = element.dataset['sectileMenuId']; if (id !== undefined) connection.value?.setItemAttributes(element, id); });
+        root.value.querySelectorAll<HTMLElement>('[data-sectile-menu-id]').forEach((element) => { const id = element.dataset['sectileMenuId']; if (id !== undefined) connection.value?.setItemAttributes(element, id, { disabled: element.dataset['sectileMenuItemDisabled'] !== undefined }); });
         root.value.querySelectorAll<HTMLElement>('[data-sectile-submenu-for]').forEach((element) => { const id = element.dataset['sectileSubmenuFor']; if (id !== undefined) connection.value?.setSubmenuAttributes(element, id); });
       };
       const connect = (): void => {
@@ -309,17 +334,18 @@ function createRoot<RootProps extends typeof commonProps | typeof menuButtonProp
       };
       provide<Context>(key, {
         active: lifecycle.active, presentation: lifecycle.presentation, registerPresence: lifecycle.registerPresence,
-        state, kind, contentID, triggerID, submenuID, itemID,
+        state, kind, connectionKind, currentAvailable, fallbackItem, contentID, triggerID, submenuID, itemID,
         submenuControlID: (id) => connection.value === undefined ? submenuID(id) : connection.value.getSubmenuID(id),
         label: computed(() => runtimeProps.label), direction,
         position, strategy, itemProjection,
         isItemHighlighted: (id) => currentHighlighted === id,
         isItemOpen: (id) => currentOpenPathSet.has(id),
         isItemDisabled: (id) => state.disabled || disabledItemSet.has(id),
+        isItemPolicyDisabled: (id) => disabledItemSet.has(id) || runtimeProps.policies?.disabled?.(id) === true,
         isItemBranch: (id) => model.value.tree.isLeaf(id) === false,
         registerRoot, registerTrigger,
         refresh: (parentID) => connection.value?.refresh(parentID ?? null),
-        registerItem: (element, id) => connection.value?.setItemAttributes(element, id),
+        registerItem: (element, id, disabled) => connection.value?.setItemAttributes(element, id, { disabled }),
         registerSubmenu: (element, parent) => {
           const owner = connection.value, previous = owner?.getSubmenuID(parent);
           owner?.setSubmenuAttributes(element, parent);
@@ -364,8 +390,11 @@ function createRoot<RootProps extends typeof commonProps | typeof menuButtonProp
         if (providerOnly) return h(Fragment as Component, null, slots['default']?.(state) ?? []);
         return h(Primitive, mergeProps(attrs, {
           as: runtimeProps.as, asChild: runtimeProps.asChild, elementRef: (node: unknown) => registerRoot(node instanceof HTMLElement ? node : undefined),
-          role: kind === 'navigation-menu' ? 'navigation' : kind === 'menubar' ? 'menubar' : 'menu', 'aria-label': runtimeProps.label,
-          dir: direction.value,
+          ...getMenuRootAttributes({
+            kind: connectionKind, direction: direction.value, disabled: state.disabled,
+            ...(runtimeProps.label === undefined ? {} : { label: runtimeProps.label }),
+          }),
+          'aria-label': runtimeProps.label,
           ...(!lifecycle.active.value ? { hidden: true, inert: true, 'aria-hidden': 'true' } : {}),
           'data-scope': kind === 'navigation-menu' ? 'navigation-menu' : kind === 'menubar' ? 'menubar' : 'menu', 'data-part': 'root', 'data-state': state.open ? 'open' : 'closed',
         }), { default: () => slots['default']?.(state) });
@@ -404,7 +433,9 @@ function createPopupTrigger(scope: 'menu-button' | 'context-menu') { return defi
     as: props.as, asChild: props.asChild, elementRef: (node: unknown) => root.registerTrigger(node instanceof HTMLElement ? node : undefined),
     ...(borrowed ? {} : { type: props.as === 'button' ? 'button' : undefined, disabled: root.state.disabled,
     id: root.triggerID,
-    'aria-haspopup': 'menu', 'aria-expanded': String(root.state.open), 'aria-controls': root.contentID, 'data-scope': scope, 'data-part': 'trigger',
+    // The context-menu connection leaves its trigger's interaction state to the author.
+    ...getMenuTriggerAttributes({ open: root.state.open, disabled: scope === 'menu-button' && root.state.disabled }),
+    'aria-controls': root.contentID, 'data-scope': scope, 'data-part': 'trigger',
     }),
   }), { default: () => slots['default']?.(root.state) }); }; },
 }); }
@@ -423,10 +454,13 @@ function createPopupContent(scope: 'menu-button' | 'context-menu') { return defi
     onBeforeUnmount(root.registerPresence(present));
     return (): VNodeChild => {
       const exiting = !open.value && present.value;
+      // An absent label stays absent so an authored name survives.
+      const { 'aria-label': _label, ...surface } = getMenuRootAttributes({ kind: root.connectionKind, direction: root.direction.value, disabled: root.state.disabled });
       return h(Primitive, mergeProps(attrs, {
         as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { const content = node instanceof HTMLElement ? node : undefined; element.value = content; root.registerRoot(content); },
-        id: root.contentID, role: 'menu', hidden: !root.active.value || !present.value, ...(root.label.value === undefined ? {} : { 'aria-label': root.label.value }),
-        'aria-labelledby': root.label.value === undefined ? root.triggerID : undefined, dir: root.direction.value,
+        ...surface,
+        id: root.contentID, hidden: !root.active.value || !present.value, ...(root.label.value === undefined ? {} : { 'aria-label': root.label.value }),
+        'aria-labelledby': root.label.value === undefined ? root.triggerID : undefined,
         ...(exiting || !root.active.value ? { inert: true, 'aria-hidden': 'true' } : {}),
         style: root.position.value ? { position: root.strategy.value, visibility: element.value === undefined ? 'hidden' : undefined } : undefined,
         'data-scope': scope, 'data-part': 'content', 'data-state': open.value ? 'open' : 'closed',
@@ -450,15 +484,24 @@ export const MenuItem = defineComponent({
       get disabled() { root.itemProjection.get(props.value); return props.disabled || root.isItemDisabled(props.value); },
       get branch() { return root.isItemBranch(props.value); },
     });
-    return (): VNodeChild => h(Primitive, mergeProps(attrs, {
-      as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { root.registerItem(node instanceof HTMLElement ? node : undefined, props.value); },
-      role: root.kind === 'navigation-menu' ? undefined : 'menuitem', 'aria-disabled': state.disabled ? 'true' : undefined, 'data-sectile-menu-id': props.value,
+    return (): VNodeChild => {
+      // Item-local highlight keeps cursor movement to the old and new items; the
+      // fallback is read only while the cursor cannot be the Tab entry.
+      const currentAvailable = root.currentAvailable.value;
+      return h(Primitive, mergeProps(attrs, {
+      as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { root.registerItem(node instanceof HTMLElement ? node : undefined, props.value, props.disabled); },
+      ...getMenuItemAttributes({
+        kind: root.connectionKind, branch: state.branch, expanded: state.open,
+        disabled: props.disabled || root.isItemPolicyDisabled(props.value),
+        current: state.highlighted, currentAvailable, fallback: !currentAvailable && root.fallbackItem.value === props.value,
+      }),
+      'data-sectile-menu-id': props.value, 'data-sectile-menu-item-disabled': props.disabled ? '' : undefined,
       id: state.branch && root.kind !== 'navigation-menu' ? root.itemID(props.value) : undefined,
-      'aria-haspopup': state.branch && root.kind !== 'navigation-menu' ? 'menu' : undefined, 'aria-expanded': state.branch ? String(state.open) : undefined,
       'aria-controls': state.branch ? root.submenuControlID(props.value) : undefined,
       'data-scope': root.kind === 'navigation-menu' ? 'navigation-menu' : root.kind === 'menubar' ? 'menubar' : 'menu', 'data-part': 'item', 'data-highlighted': state.highlighted ? '' : undefined,
       'data-state': state.open ? 'open' : 'closed',
     }), { default: () => slots['default']?.(state) });
+    };
   },
 });
 

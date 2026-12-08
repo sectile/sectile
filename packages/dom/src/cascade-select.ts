@@ -25,6 +25,19 @@ import { horizontalArrow, type ReadingDirection } from './interaction/keyboard.j
 
 export type { TreeNodeInput as CascadeSelectItemDefinition } from '@sectile/core/tree';
 export type { CascadeSelectPolicies } from '@sectile/core/cascade-select';
+export {
+  getCascadeChoiceItemAttributes as getCascadeSelectItemAttributes,
+  type CascadeChoiceItemAttributesOptions as CascadeSelectItemAttributesOptions,
+} from './choice/cascade-binding.js';
+
+export interface CascadeSelectTriggerAttributesOptions { readonly open: boolean; readonly label?: string }
+/** Accessibility attributes the cascade select connection projects on its trigger, for server rendering and hydration. */
+export function getCascadeSelectTriggerAttributes(options: CascadeSelectTriggerAttributesOptions): Readonly<Record<string, string | undefined>> {
+  return Object.freeze({
+    'aria-haspopup': 'listbox', 'aria-expanded': String(options.open),
+    ...(options.label === undefined ? {} : { 'aria-label': options.label }),
+  });
+}
 
 export interface CascadeSelectOptions<ID extends StableID = StableID> extends PositionOptions {
   readonly layerHost?: import('./layer-host.js').LayerHostConnection | null;
@@ -204,8 +217,8 @@ class DOMCascadeSelectConnection<ID extends StableID> implements CascadeSelectCo
       },
     });
     options.trigger.disabled = options.disabled === true;
-    options.trigger.setAttribute('aria-haspopup', 'listbox');
-    if (options.label !== undefined) options.trigger.setAttribute('aria-label', options.label);
+    const triggerAttributes = getCascadeSelectTriggerAttributes({ open: false, ...(options.label === undefined ? {} : { label: options.label }) });
+    for (const name of ['aria-haspopup', 'aria-label'] as const) { const value = triggerAttributes[name]; if (value !== undefined) options.trigger.setAttribute(name, value); }
     this.#triggerClick = () => { this.handleEvent('toggle'); };
     options.trigger.addEventListener('click', this.#triggerClick); this.#render();
   }

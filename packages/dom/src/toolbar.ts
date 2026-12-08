@@ -45,6 +45,46 @@ export type ToolbarHighlightedValueChangeHandler<ID extends StableID = StableID>
 export type ToolbarInvokeHandler<ID extends StableID = StableID> = NonNullable<ToolbarOptions<ID>['onInvoke']>;
 export type ToolbarUpdateHandler<ID extends StableID = StableID> = NonNullable<ToolbarOptions<ID>['onUpdate']>;
 
+export interface ToolbarRootAttributesOptions {
+  readonly orientation?: 'horizontal' | 'vertical';
+  readonly direction?: ReadingDirection;
+  readonly label?: string;
+  readonly disabled?: boolean;
+}
+
+export interface ToolbarItemAttributesOptions {
+  /** Whether the item is unavailable through the toolbar, its disabled items, or its own flag. */
+  readonly disabled?: boolean;
+  /** Whether the item is the current highlighted item. */
+  readonly current: boolean;
+  /** Whether the current item exists and is available; otherwise the first available item is the Tab entry. */
+  readonly currentAvailable: boolean;
+  /** Whether the item is the first available item in toolbar order. */
+  readonly first: boolean;
+}
+
+type ToolbarAttributeRecord = Readonly<Record<string, string | number | undefined>>;
+
+/** Accessibility attributes the toolbar connection projects on its root, for server rendering and hydration. */
+export function getToolbarRootAttributes(options: ToolbarRootAttributesOptions = {}): ToolbarAttributeRecord {
+  return Object.freeze({
+    role: 'toolbar', 'aria-orientation': options.orientation ?? 'horizontal', dir: options.direction ?? 'ltr',
+    ...(options.label === undefined ? {} : { 'aria-label': options.label }),
+    'aria-disabled': options.disabled === true ? 'true' : undefined,
+    // Items own the Tab entry, so the root is never a Tab stop.
+    tabindex: -1,
+  });
+}
+
+/** Accessibility attributes the toolbar connection projects on one item, for server rendering and hydration. */
+export function getToolbarItemAttributes(options: ToolbarItemAttributesOptions): ToolbarAttributeRecord {
+  const available = options.disabled !== true;
+  return Object.freeze({
+    'aria-disabled': available ? undefined : 'true',
+    tabindex: available && (options.current || (!options.currentAvailable && options.first)) ? 0 : -1,
+  });
+}
+
 export interface ToolbarConnection<ID extends StableID = StableID> {
   getSnapshot(): RevisionSnapshot<ToolbarState<ID>>;
   syncControlledValue(value: ID | null): Result<RevisionSnapshot<ToolbarState<ID>>>;
@@ -148,11 +188,15 @@ class DOMToolbarConnection<ID extends StableID> implements ToolbarConnection<ID>
       mode: 'item', root: options.root, current: runtime.getSnapshot().state.cursor.current,
       rank: (id) => domain.indexOf(id),
     });
-    options.root.setAttribute('role', 'toolbar');
+    const rootAttributes = getToolbarRootAttributes({
+      ...(options.orientation === undefined ? {} : { orientation: options.orientation }),
+      ...(options.direction === undefined ? {} : { direction: options.direction }),
+      ...(options.label === undefined ? {} : { label: options.label }),
+    });
+    for (const name of ['role', 'aria-orientation', 'dir', 'aria-label'] as const) {
+      const value = rootAttributes[name]; if (value !== undefined) options.root.setAttribute(name, String(value));
+    }
     setInteractionAttributes(options.root, options);
-    options.root.setAttribute('aria-orientation', options.orientation ?? 'horizontal');
-    options.root.setAttribute('dir', options.direction ?? 'ltr');
-    if (options.label !== undefined) options.root.setAttribute('aria-label', options.label);
     this.#keydown = (event): void => {
       const semantic = toToolbarEvent<ID>(event, options.orientation, options.direction);
       if (semantic === null) return;
@@ -185,8 +229,10 @@ class DOMToolbarConnection<ID extends StableID> implements ToolbarConnection<ID>
   public setItemAttributes(element: HTMLElement, id: ID, disabled = false): void {
     const unavailable = this.#options.disabled === true || disabled || this.#disabledItems.has(id);
     element.dataset['toolbarId'] = stableIDToken(id);
-    if (unavailable) element.setAttribute('aria-disabled', 'true');
-    else element.removeAttribute('aria-disabled');
+    // The focus entry owns tabindex after connection; the helper's tabindex encodes the same initial entry.
+    const ariaDisabled = getToolbarItemAttributes({ disabled: unavailable, current: false, currentAvailable: false, first: false })['aria-disabled'];
+    if (ariaDisabled === undefined) element.removeAttribute('aria-disabled');
+    else element.setAttribute('aria-disabled', String(ariaDisabled));
     this.#focusEntry.bind(element, id, { available: !unavailable });
   }
 

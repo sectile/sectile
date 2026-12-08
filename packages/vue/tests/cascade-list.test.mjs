@@ -64,6 +64,7 @@ test('Vue cascade list renders visible named columns without popup semantics dur
   assert.match(html, /aria-label="Location level 2"/);
   assert.match(html, /aria-label="Location level 3"/);
   assert.match(html, /role="option"/);
+  assert.match(html.match(/<[^>]*data-sectile-cascade-list-id="seoul"[^>]*>/)?.[0] ?? '', /aria-haspopup="false"/);
   assert.match(html, /Asia \/ Korea \/ Seoul/);
   assert.match(html, /name="location"/);
   assert.match(html, /value="seoul" selected/);

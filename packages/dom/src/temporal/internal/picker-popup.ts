@@ -13,12 +13,17 @@ export interface PickerPopupElements {
   readonly anchor?: HTMLElement;
 }
 
+/** Inline surfaces have no trigger; popup surfaces always do. */
+type PickerSurfaceElements = Omit<PickerPopupElements, 'trigger'> & { readonly trigger?: HTMLElement };
+
 type PopupOptions = PickerPositionOptions & {
   readonly layerHost?: DOMLayerBindingOptions['layerHost'];
   readonly manageVisibility?: boolean;
   readonly disabled?: boolean;
   readonly readOnly?: boolean;
   readonly label?: string;
+  /** Private: the surface is always presented in flow, without a trigger, layer, position or dialog semantics. */
+  readonly inline?: boolean;
 };
 
 interface PopupOwner {
@@ -32,7 +37,7 @@ interface PopupOwner {
 }
 
 interface Surface {
-  readonly elements: PickerPopupElements;
+  readonly elements: PickerSurfaceElements;
   layer?: DOMLayerBinding;
   position?: PositionConnection;
   hidden?: HiddenBinding;
@@ -48,7 +53,7 @@ export class PickerPopup {
   readonly #options: PopupOptions;
   readonly #owner: PopupOwner;
   readonly #keydown = (event: KeyboardEvent): void => {
-    if (event.defaultPrevented || event.isComposing || (event.key === 'Escape' && this.#surface?.layer?.hasEscapeInput(event))) return;
+    if (event.defaultPrevented || event.isComposing || (event.key === 'Escape' && (this.#options.inline === true || this.#surface?.layer?.hasEscapeInput(event)))) return;
     this.#owner.keydown(event);
   };
 
@@ -58,7 +63,7 @@ export class PickerPopup {
     this.#active = options.layerHost !== null && options.layerHost?.active !== false;
   }
 
-  get elements(): PickerPopupElements | null { return this.#surface?.elements ?? null; }
+  get elements(): PickerSurfaceElements | null { return this.#surface?.elements ?? null; }
   getActive(): boolean { return !this.#disposed && this.#active && (this.#surface?.layer?.getActive() ?? true); }
   getLayerOrder(): number | null { return this.#surface?.layer?.getLayerOrder() ?? null; }
   subscribe(listener: DOMLayerPresentationListener): DOMLayerPresentationSubscription {
@@ -69,7 +74,9 @@ export class PickerPopup {
     return this.#surface?.layer?.syncLayerParent(parent) ?? okResult(undefined);
   }
 
-  attach(elements: PickerPopupElements | null): void {
+  attach(input: PickerSurfaceElements | null): void {
+    const inline = this.#options.inline === true;
+    const elements = inline && input !== null ? { root: input.root, grid: input.grid } : input;
     const current = this.#surface?.elements;
     if (this.#disposed || (current?.root === elements?.root && current?.trigger === elements?.trigger &&
       current?.grid === elements?.grid && current?.anchor === elements?.anchor)) return;
@@ -79,6 +86,14 @@ export class PickerPopup {
     const surface: Surface = { elements, bound: false };
     this.#surface = surface;
     try {
+      if (inline || trigger === undefined) {
+        grid.setAttribute('role', 'grid');
+        setInteractionAttributes(grid, this.#options);
+        if (this.#options.label !== undefined) grid.setAttribute('aria-label', this.#options.label);
+        if (this.getActive()) this.#bind(surface);
+        this.refresh();
+        return;
+      }
       if (this.#options.manageVisibility !== false) surface.hidden = createHiddenBinding(root);
       surface.layer = createDOMLayerBinding({
         surface: root, owner: trigger,
@@ -124,9 +139,9 @@ export class PickerPopup {
   refresh(): void {
     const surface = this.#surface;
     if (surface === null) return;
-    const open = this.#owner.readOpen();
-    surface.elements.trigger.setAttribute('aria-haspopup', 'dialog');
-    surface.elements.trigger.setAttribute('aria-expanded', String(open));
+    const open = this.#readOpen();
+    surface.elements.trigger?.setAttribute('aria-haspopup', 'dialog');
+    surface.elements.trigger?.setAttribute('aria-expanded', String(open));
     surface.hidden?.setHidden(!this.getActive() || !open);
     surface.layer?.sync();
     if (this.getActive()) surface.position?.update();
@@ -137,7 +152,7 @@ export class PickerPopup {
     if (surface === null) return;
     const generation = ++this.#generation;
     queueMicrotask(() => {
-      if (generation === this.#generation && this.#surface === surface && this.getActive() && this.#owner.readOpen()) {
+      if (generation === this.#generation && this.#surface === surface && this.getActive() && this.#readOpen()) {
         focusDatePickerEntry(surface.elements.grid);
       }
     });
@@ -145,19 +160,31 @@ export class PickerPopup {
 
   focusTrigger(): void {
     this.#generation++;
-    if (this.getActive()) this.elements?.trigger.focus();
+    if (this.getActive()) this.elements?.trigger?.focus();
   }
+
+  #readOpen(): boolean { return this.#options.inline === true || this.#owner.readOpen(); }
 
   suspend(): void {
     if (!this.#active) return;
-    if (this.#surface?.layer) this.#surface.layer.suspend();
-    else { this.#active = false; this.#owner.suspend(); }
+    const surface = this.#surface;
+    if (surface?.layer) surface.layer.suspend();
+    else {
+      this.#active = false; this.#generation++;
+      if (surface !== null) this.#unbind(surface);
+      this.#owner.suspend();
+    }
   }
 
   resume(): void {
     if (this.#active || this.#disposed) return;
-    if (this.#surface?.layer) this.#surface.layer.resume();
-    else { this.#active = true; this.#owner.resume(); }
+    const surface = this.#surface;
+    if (surface?.layer) surface.layer.resume();
+    else {
+      this.#active = true;
+      if (surface !== null) this.#bind(surface);
+      this.#owner.resume();
+    }
   }
 
   disconnect(): void {
@@ -179,7 +206,7 @@ export class PickerPopup {
   #bind(surface: Surface): void {
     if (surface.bound) return;
     const { trigger, grid } = surface.elements;
-    trigger.addEventListener('click', this.#owner.trigger);
+    trigger?.addEventListener('click', this.#owner.trigger);
     grid.addEventListener('keydown', this.#keydown);
     grid.addEventListener('click', this.#owner.click);
     surface.bound = true;
@@ -188,7 +215,7 @@ export class PickerPopup {
   #unbind(surface: Surface): void {
     if (!surface.bound) return;
     const { trigger, grid } = surface.elements;
-    trigger.removeEventListener('click', this.#owner.trigger);
+    trigger?.removeEventListener('click', this.#owner.trigger);
     grid.removeEventListener('keydown', this.#keydown);
     grid.removeEventListener('click', this.#owner.click);
     surface.bound = false;
@@ -199,6 +226,12 @@ export function pickerPopupElements(options: Partial<PickerPopupElements>): Pick
   const { root, grid, trigger, anchor } = options;
   return root === undefined || grid === undefined || trigger === undefined ? null
     : { root, grid, trigger, ...(anchor === undefined ? {} : { anchor }) };
+}
+
+/** Inline surfaces need only their content root and grid. */
+export function pickerSurfaceElements(options: Partial<PickerPopupElements> & { readonly inline?: boolean }): PickerSurfaceElements | null {
+  const { root, grid } = options;
+  return options.inline !== true ? pickerPopupElements(options) : root === undefined || grid === undefined ? null : { root, grid };
 }
 
 export function calendarFocusEvent(event: string | { readonly type: string }): boolean {

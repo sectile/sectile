@@ -3,7 +3,8 @@ import {
   shallowRef, watch, type Component, type ComputedRef, type PropType, type SlotsType, type VNodeChild,
 } from 'vue';
 import {
-  createPagination, getPaginationItemLabel, getPaginationView, type PaginationConnection, type PaginationControl,
+  createPagination, getPaginationItemAttributes, getPaginationItemLabel, getPaginationRootAttributes, getPaginationView,
+  type PaginationConnection, type PaginationControl,
   type PaginationItem as PaginationViewItem, type PaginationItemRange,
 } from '@sectile/dom/pagination';
 import { Primitive, type PrimitiveAs } from './primitive.js';
@@ -150,7 +151,7 @@ export const PaginationRoot = defineComponent({
     });
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
       as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { element.value = node instanceof HTMLElement ? node : undefined; },
-      role: 'navigation', ...(props.label === undefined ? {} : { 'aria-label': props.label }), 'data-scope': 'pagination', 'data-part': 'root',
+      ...getPaginationRootAttributes({ label: props.label, disabled: props.disabled }), 'data-scope': 'pagination', 'data-part': 'root',
       'data-disabled': props.disabled ? '' : undefined, 'data-readonly': props.readonly ? '' : undefined,
     }), { default: () => slots['default']?.(state.value) });
   },
@@ -177,19 +178,23 @@ export const PaginationItem = defineComponent({
     const root = useRoot('PaginationItem');
     const selected = computed(() => props.item.type === 'page' && props.item.page === root.state.value.page);
     const disabled = computed(() => root.disabled.value || (props.item.type === 'control' && props.item.disabled));
-    return (): VNodeChild => renderNamedPart(props, mergeProps(attrs, {
-      elementRef: (node: unknown) => {
-        if (!(node instanceof HTMLElement)) return;
-        const item = props.item;
-        root.register(node, item.type === 'page' && item.selected !== selected.value ? { ...item, selected: selected.value } : item);
-      },
-      type: props.as === 'button' ? 'button' : undefined,
-      'data-sectile-pagination-index': root.state.value.items.indexOf(props.item),
-      'data-scope': 'pagination', 'data-part': props.item.type,
-      'data-selected': selected.value ? '' : undefined,
-      'aria-current': selected.value ? 'page' : undefined,
-    }), { default: () => slots['default']?.({ item: props.item, selected: selected.value, disabled: disabled.value }) ?? [] },
-    () => root.itemLabel(props.item));
+    return (): VNodeChild => {
+      const projected = getPaginationItemAttributes({ item: props.item, disabled: root.disabled.value, selected: selected.value });
+      return renderNamedPart(props, mergeProps(attrs, {
+        elementRef: (node: unknown) => {
+          if (!(node instanceof HTMLElement)) return;
+          const item = props.item;
+          root.register(node, item.type === 'page' && item.selected !== selected.value ? { ...item, selected: selected.value } : item);
+        },
+        type: props.as === 'button' ? 'button' : undefined,
+        'data-sectile-pagination-index': root.state.value.items.indexOf(props.item),
+        'data-scope': 'pagination', 'data-part': props.item.type,
+        'data-selected': selected.value ? '' : undefined,
+        ...projected,
+        disabled: props.as === 'button' ? projected['aria-disabled'] === 'true' : undefined,
+      }), { default: () => slots['default']?.({ item: props.item, selected: selected.value, disabled: disabled.value }) ?? [] },
+      () => root.itemLabel(props.item));
+    };
   },
 });
 

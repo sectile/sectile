@@ -22,6 +22,24 @@ import { createHiddenBinding, type HiddenBinding } from './interaction/visibilit
 
 export interface SelectOptions<ID extends StableID = StableID> extends PositionOptions { readonly layerHost?: LayerHostConnection | null; readonly root: HTMLElement; readonly trigger: HTMLButtonElement; readonly popup: HTMLElement; readonly items: readonly ID[]; readonly disabledItems?: readonly ID[]; readonly policies?: SelectPolicies<ID>; readonly disabled?: boolean; readonly readOnly?: boolean; readonly value?: ID | null; readonly defaultValue?: ID | null; readonly highlightedValue?: ID | null; readonly defaultHighlightedValue?: ID | null; readonly open?: boolean; readonly defaultOpen?: boolean; readonly label?: string; readonly textValue?: (id: ID) => string; readonly typeaheadTimeoutMs?: number; readonly position?: boolean; readonly manageVisibility?: boolean; readonly onValueChange?: (value: ID | null) => void; readonly onHighlightedValueChange?: (value: ID | null) => void; readonly onOpenChange?: (open: boolean) => void; readonly onUpdate?: () => void }
 
+export interface SelectContentAttributesOptions { readonly label?: string; readonly readOnly?: boolean }
+export interface SelectItemAttributesOptions { readonly selected: boolean; readonly highlighted: boolean; readonly disabled: boolean }
+/** Accessibility attributes the select connection projects on its popup, for server rendering and hydration. */
+export function getSelectContentAttributes(options: SelectContentAttributesOptions): Readonly<Record<string, string | undefined>> {
+  return Object.freeze({
+    role: 'listbox',
+    ...(options.readOnly === undefined ? {} : { 'aria-readonly': String(options.readOnly) }),
+    ...(options.label === undefined ? {} : { 'aria-label': options.label }),
+  });
+}
+/** Accessibility attributes the select connection projects on one item, for server rendering and hydration. */
+export function getSelectItemAttributes(options: SelectItemAttributesOptions): Readonly<Record<string, string | number | undefined>> {
+  return Object.freeze({
+    role: 'option', 'aria-selected': String(options.selected),
+    tabindex: options.highlighted ? 0 : -1, 'aria-disabled': options.disabled ? 'true' : undefined,
+  });
+}
+
 export type SelectValueChangeHandler<ID extends StableID = StableID> = NonNullable<SelectOptions<ID>['onValueChange']>;
 export type SelectHighlightedValueChangeHandler<ID extends StableID = StableID> = NonNullable<SelectOptions<ID>['onHighlightedValueChange']>;
 export type SelectOpenChangeHandler<ID extends StableID = StableID> = NonNullable<SelectOptions<ID>['onOpenChange']>;
@@ -83,9 +101,10 @@ class DOMSelectConnection<ID extends StableID> implements SelectConnection<ID> {
       collisionBoundary: options.collisionBoundary, avoidCollisions: options.avoidCollisions, flip: options.flip, shift: options.shift, arrowPadding: options.arrowPadding,
       hideWhenDetached: options.hideWhenDetached, strategy: options.strategy, tracking: options.tracking });
     setInteractionAttributes(options.root, options); options.trigger.disabled = options.disabled === true;
-    options.trigger.setAttribute('aria-haspopup', 'listbox'); options.popup.setAttribute('role', 'listbox');
-    if (options.readOnly !== undefined) options.popup.setAttribute('aria-readonly', String(options.readOnly));
-    if (options.label !== undefined) { options.trigger.setAttribute('aria-label', options.label); options.popup.setAttribute('aria-label', options.label); }
+    options.trigger.setAttribute('aria-haspopup', 'listbox');
+    const contentAttributes = getSelectContentAttributes(options);
+    for (const name in contentAttributes) { const value = contentAttributes[name]; if (value !== undefined) options.popup.setAttribute(name, value); }
+    if (options.label !== undefined) options.trigger.setAttribute('aria-label', options.label);
     this.#triggerClick = () => { this.handleEvent('toggle'); };
     this.#keydown = (event) => {
       if (event.defaultPrevented || event.isComposing) return;
@@ -114,11 +133,13 @@ class DOMSelectConnection<ID extends StableID> implements SelectConnection<ID> {
   syncControlledValues(values: { readonly value?: ID | null; readonly highlightedValue?: ID | null; readonly open?: boolean }) { if (this.#controlled.value !== (values.value !== undefined) || this.#controlled.highlighted !== (values.highlightedValue !== undefined) || this.#controlled.open !== (values.open !== undefined)) return { ok: false as const, error: { class: 'construction' as const, code: 'controlled-shape-mismatch' as const, message: 'Controlled select values must preserve their construction-time shape.' } }; const state = this.#runtime.getSnapshot().state; const result = this.#runtime.replace(tryCreateSelectState(this.#domain, { value: this.#controlled.value ? values.value ?? null : state.choice.selection.selected[0] ?? null, current: this.#controlled.highlighted ? values.highlightedValue ?? null : state.choice.cursor.current, open: this.#controlled.open ? values.open ?? false : state.open })); if (result.ok) { this.#render(); this.#publishUpdate(); } return result; }
   setItemAttributes(element: HTMLElement, id: ID, disabled = false): void {
     const state = this.#runtime.getSnapshot().state;
-    element.dataset['selectId'] = stableIDToken(id); element.setAttribute('role', 'option');
-    element.setAttribute('aria-selected', String(state.choice.selection.has(id)));
-    element.tabIndex = state.choice.cursor.current === id ? 0 : -1;
-    if (disabled || this.#disabled.has(id)) element.setAttribute('aria-disabled', 'true');
-    else element.removeAttribute('aria-disabled');
+    element.dataset['selectId'] = stableIDToken(id);
+    const attributes = getSelectItemAttributes({ selected: state.choice.selection.has(id), highlighted: state.choice.cursor.current === id, disabled: disabled || this.#disabled.has(id) });
+    for (const name of ['role', 'aria-selected', 'aria-disabled'] as const) {
+      const value = attributes[name];
+      if (value === undefined) element.removeAttribute(name); else element.setAttribute(name, String(value));
+    }
+    element.tabIndex = Number(attributes['tabindex']);
     if (this.#pendingFocus === id) this.#scheduleFocus();
   }
   handleEvent(event: SelectEvent<ID>): boolean { return this.#runtime.handle(event).ok; }

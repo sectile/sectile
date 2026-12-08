@@ -7,6 +7,8 @@ import {
   createTreeView,
   tryCreateTreeView,
   createTreeViewController,
+  getTreeViewItemAttributes,
+  getTreeViewRootAttributes,
   toTreeViewEffect,
   toTreeViewEvent,
 } from '../.verification-dist/tree-view.js';
@@ -89,6 +91,25 @@ test('DOM tree-view exposes and preserves explicit multiple selection', () => {
   root.emit('click', { target: first });
   root.emit('click', { target: second });
   assert.deepEqual(connection.getSnapshot().state.selection.selected, ['child-a', 'child-b']);
+});
+
+test('DOM tree-view keeps authored root labels and exposes its server attributes', () => {
+  const root = new FakeElement();
+  root.setAttribute('aria-label', 'Authored files');
+  const connection = createTreeView({ nodes: nodes(), root });
+  connection.setTreeAttributes(undefined);
+  assert.equal(root.attributes.get('aria-label'), 'Authored files');
+  const owned = new FakeElement();
+  const ownedConnection = createTreeView({ nodes: nodes(), root: owned });
+  ownedConnection.setTreeAttributes('Files');
+  ownedConnection.setTreeAttributes(undefined);
+  assert.equal(owned.attributes.has('aria-label'), false);
+  assert.deepEqual({ ...getTreeViewRootAttributes({ selectionMode: 'multiple', label: 'Files', currentAvailable: false }) }, {
+    role: 'tree', 'aria-multiselectable': 'true', 'aria-label': 'Files', 'aria-disabled': undefined, tabindex: 0,
+  });
+  assert.deepEqual({ ...getTreeViewItemAttributes({ level: 2, leaf: false, selected: true, expanded: false, current: true, disabled: false }) }, {
+    role: 'treeitem', 'aria-level': '2', 'aria-selected': 'true', 'aria-expanded': 'false', 'aria-disabled': undefined, tabindex: 0,
+  });
 });
 
 test('DOM tree-view commands project into focus effects', () => {
@@ -359,6 +380,10 @@ class FakeElement {
 
   setAttribute(name, value) {
     this.attributes.set(name, value);
+  }
+
+  getAttribute(name) {
+    return this.attributes.get(name) ?? null;
   }
 
   removeAttribute(name) {

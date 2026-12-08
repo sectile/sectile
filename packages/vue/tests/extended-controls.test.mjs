@@ -65,6 +65,18 @@ test('Vue pagination exposes the calculated item model through its default slot'
   assert.equal((html.match(/aria-current="page"/g) ?? []).length, 1);
 });
 
+test('Vue pagination SSR renders the connection availability and Tab stops', async () => {
+  const html = await render(() => h(PaginationRoot, { total: 60, label: 'Pages' }, {
+    default: ({ items }) => items.map((item) => h(PaginationItem, { item }, { default: () => item.type })),
+  }));
+  const previous = html.match(/<button[^>]+aria-label="Previous page"[^>]*>/)?.[0];
+  assert.match(previous, /\sdisabled[\s>]/);
+  assert.match(previous, /aria-disabled="true"/);
+  assert.match(previous, /tabindex="-1"/);
+  assert.match(html.match(/<button[^>]+aria-label="Page 1"[^>]*>/)?.[0], /tabindex="0"/);
+  assert.match(html.match(/<button[^>]+aria-label="Next page"[^>]*>/)?.[0], /tabindex="0"/);
+});
+
 test('Vue PIN and tags inputs render persistent native inputs', async () => {
   const pin = await render(() => h(PinInputRoot, { length: 4, defaultValue: '12' }, {
     default: () => [0, 1, 2, 3].map((index) => h(PinInputInput, { index })),
@@ -92,6 +104,26 @@ test('Vue PIN and tags inputs render persistent native inputs', async () => {
   assert.match(tags, /data-part="item-delete"/);
   assert.match(tags, /aria-label="1: Vue 삭제"/);
   assert.match(tags, /aria-label="Remove DOM"/);
+});
+
+test('Vue PIN and tags inputs SSR render the connection Tab stops', async () => {
+  const pin = await render(() => h(PinInputRoot, { length: 4, defaultValue: '12' }, {
+    default: () => [0, 1, 2, 3].map((index) => h(PinInputInput, { index })),
+  }));
+  const tags = await render(() => h(TagsInputRoot, { defaultValue: ['Vue', 'DOM'] }, {
+    default: ({ value }) => [
+      ...value.map((_tag, index) => h(TagsInputItem, { index }, { default: () => h(TagsInputItemDelete) })),
+      h(TagsInputInput),
+    ],
+  }));
+  const inputs = pin.match(/<input[^>]+data-part="input"[^>]*>/g) ?? [];
+  assert.deepEqual(inputs.map((input) => input.match(/tabindex="(-?\d+)"/)?.[1]), ['-1', '-1', '0', '-1']);
+  const deletes = tags.match(/<button[^>]+data-part="item-delete"[^>]*>/g) ?? [];
+  assert.equal(deletes.length, 2);
+  for (const button of deletes) {
+    assert.match(button, /role="button"/);
+    assert.match(button, /tabindex="-1"/);
+  }
 });
 
 test('Vue multi-thumb slider and window splitter project structural sizing hooks', async () => {

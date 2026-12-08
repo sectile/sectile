@@ -13,6 +13,8 @@ test('Vue date range field renders two native, timezone-free inputs', async () =
       },
       readonly: true,
       required: true,
+      startLabel: 'Arrival date',
+      endLabel: 'Departure date',
     }, {
       default: () => [
         h(DateRangeFieldStartInput, { name: 'start' }),
@@ -28,4 +30,6 @@ test('Vue date range field renders two native, timezone-free inputs', async () =
   assert.match(html, /name="start"/);
   assert.match(html, /name="end"/);
   assert.equal((html.match(/<input\b[^>]*\srequired(?:[\s=>])/g) ?? []).length, 2);
+  assert.match(html, /<input\b(?=[^>]*data-part="start-input")(?=[^>]*aria-label="Arrival date")(?=[^>]*aria-readonly="true")(?![^>]*aria-disabled)[^>]*>/u);
+  assert.match(html, /<input\b(?=[^>]*data-part="end-input")(?=[^>]*aria-label="Departure date")(?=[^>]*aria-readonly="true")(?![^>]*aria-disabled)[^>]*>/u);
 });

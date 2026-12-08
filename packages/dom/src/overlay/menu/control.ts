@@ -60,7 +60,8 @@ export interface MenuControl<ID extends StableID> {
   resume(): void;
   getSnapshot(): RevisionSnapshot<MenuState<ID>>;
   syncControlledValue(open: boolean): Result<RevisionSnapshot<MenuState<ID>>>;
-  setItemAttributes(element: HTMLElement | undefined, id: ID): void;
+  /** Register or update one item; `disabled` marks only this item unavailable. Pass undefined to release it. */
+  setItemAttributes(element: HTMLElement | undefined, id: ID, attributes?: MenuItemRegistration): void;
   setSubmenuAttributes(element: HTMLElement | undefined, parentID: ID): void;
   /** ID of the currently registered submenu surface, if any. */
   getSubmenuID(parentID: ID): string | undefined;
@@ -90,6 +91,73 @@ export interface ContextMenuControl<ID extends StableID> extends MenuControl<ID>
   syncControlledValue(open: boolean, opening?: ContextMenuOpenOptions | null): Result<RevisionSnapshot<MenuState<ID>>>;
 }
 
+type MenuAttributeRecord = Readonly<Record<string, string | number | undefined>>;
+export interface MenuRootAttributesOptions {
+  readonly kind: MenuKind;
+  readonly label?: string;
+  readonly direction?: ReadingDirection;
+  readonly disabled?: boolean;
+}
+export interface MenuTriggerAttributesOptions { readonly open: boolean; readonly disabled?: boolean }
+export interface MenuItemAttributesOptions {
+  readonly kind: MenuKind;
+  readonly branch: boolean;
+  /** Whether this branch's submenu is on the open path. */
+  readonly expanded: boolean;
+  /** Item-level disabled state from disabled items or the disabled policy. */
+  readonly disabled?: boolean;
+  /** Whether this item is the menu cursor. */
+  readonly current: boolean;
+  /** Whether the cursor item is open, visible, and available; otherwise the fallback item is the Tab entry. */
+  readonly currentAvailable: boolean;
+  /** Whether this item is the result of `getMenuFallbackItem`. */
+  readonly fallback: boolean;
+}
+export interface MenuFallbackItemOptions<ID extends StableID> {
+  readonly kind: MenuKind;
+  readonly model: MenuModel<ID>;
+  /** Whether the menu and the item accept focus. */
+  readonly isAvailable: (id: ID) => boolean;
+}
+/** Accessibility attributes the menu connection projects on its root or popup surface, for server rendering and hydration. */
+export function getMenuRootAttributes(options: MenuRootAttributesOptions): MenuAttributeRecord {
+  return Object.freeze({
+    role: options.kind === 'navigation-menu' ? 'navigation' : options.kind === 'menubar' ? 'menubar' : 'menu',
+    dir: options.direction ?? 'ltr', 'aria-label': options.label,
+    'aria-disabled': options.disabled === true ? 'true' : undefined,
+    // Menus use item focus entry: the root itself is never a Tab stop.
+    tabindex: -1,
+  });
+}
+/** Accessibility attributes the menu-button connection projects on its trigger. */
+export function getMenuTriggerAttributes(options: MenuTriggerAttributesOptions): MenuAttributeRecord {
+  return Object.freeze({
+    'aria-haspopup': 'menu', 'aria-expanded': String(options.open),
+    'aria-disabled': options.disabled === true ? 'true' : undefined,
+  });
+}
+/** Accessibility attributes the menu connection projects on one item, for server rendering and hydration. */
+export function getMenuItemAttributes(options: MenuItemAttributesOptions): MenuAttributeRecord {
+  const navigation = options.kind === 'navigation-menu';
+  return Object.freeze({
+    role: navigation ? undefined : 'menuitem',
+    'aria-disabled': options.disabled === true ? 'true' : undefined,
+    'aria-haspopup': options.branch && !navigation ? 'menu' : undefined,
+    'aria-expanded': options.branch ? String(options.expanded) : undefined,
+    tabindex: (options.currentAvailable ? options.current : options.fallback) ? 0 : -1,
+  });
+}
+function isMenuFallbackEligible<ID extends StableID>(kind: MenuKind, tree: Tree<ID>, id: ID): boolean {
+  return kind !== 'menu-button' && tree.parentOf(id) === null;
+}
+/** The Tab entry used when the cursor is unavailable: the first available top-level item in preorder; popup menus have none. */
+export function getMenuFallbackItem<ID extends StableID>(options: MenuFallbackItemOptions<ID>): ID | null {
+  const tree = options.model.tree;
+  if (options.kind === 'menu-button') return null;
+  for (const id of tree.roots.ids) if (isMenuFallbackEligible(options.kind, tree, id) && options.isAvailable(id)) return id;
+  return null;
+}
+
 function snapshotContextOpening(opening: ContextMenuOpenOptions): ContextMenuOpenOptions {
   if (opening == null || typeof opening !== 'object') throw new TypeError('ContextMenu opening requires an options object.');
   const anchorRect = snapshotPositionRect(opening.anchorRect);
@@ -101,6 +169,7 @@ function snapshotContextOpening(opening: ContextMenuOpenOptions): ContextMenuOpe
   });
 }
 
+export interface MenuItemRegistration { readonly disabled?: boolean }
 type SyncOpen<ID extends StableID> = (open: boolean, focusOpening: boolean) => Result<RevisionSnapshot<MenuState<ID>>>;
 
 export function createMenuControl<ID extends StableID>(options: MenuControlOptions<ID> & MenuControlPositionOptions & { readonly triggerMode: 'context-menu' }): Result<ContextMenuControl<ID>, MenuConstructionErrorCode>;
@@ -115,7 +184,8 @@ export function createMenuControl<ID extends StableID>({ anchorRect, opening, ..
   if (!disabledResult.ok) return disabledResult;
   const disabled = disabledResult.value;
   const suppliedDisabled = options.policies?.disabled;
-  const policies: MenuPolicies<ID> = { ...options.policies, disabled: (id) => disabled.has(id) || (suppliedDisabled?.(id) ?? false) };
+  const itemDisabled = new Set<ID>();
+  const policies: MenuPolicies<ID> = { ...options.policies, disabled: (id) => disabled.has(id) || itemDisabled.has(id) || (suppliedDisabled?.(id) ?? false) };
   const openControlled = options.kind === 'menu-button' && options.open !== undefined;
   const initialOpen = options.kind === 'menu-button' ? options.open ?? options.defaultOpen ?? false : true;
   let pendingOpenState: MenuState<ID> | undefined;
@@ -144,7 +214,7 @@ export function createMenuControl<ID extends StableID>({ anchorRect, opening, ..
     }
     return runtime.value.syncControlledValue(open);
   };
-  return okResult(new DOMMenuControl(options as ResolvedMenuControlOptions<ID>, model.value.tree, runtime.value, policies, syncOpen, anchorRect, opening));
+  return okResult(new DOMMenuControl(options as ResolvedMenuControlOptions<ID>, model.value.tree, runtime.value, policies, itemDisabled, syncOpen, anchorRect, opening));
 }
 
 class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
@@ -168,8 +238,9 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
   #active = true;
   #disconnected = false;
   #pausedRootVisibility: HiddenBinding | undefined;
-  public constructor(options: ResolvedMenuControlOptions<ID>, tree: Tree<ID>, runtime: ControlledComponentController<MenuState<ID>, MenuEvent<ID>, MenuCommand<ID>, boolean>, policies: MenuPolicies<ID>, syncOpen: SyncOpen<ID>, anchorRect: PositionRect | undefined, opening: ContextMenuOpenOptions | undefined) {
-    this.#options = options; this.#tree = tree; this.#runtime = runtime; this.#policies = policies; this.#syncOpen = syncOpen;
+  readonly #itemDisabled: Set<ID>;
+  public constructor(options: ResolvedMenuControlOptions<ID>, tree: Tree<ID>, runtime: ControlledComponentController<MenuState<ID>, MenuEvent<ID>, MenuCommand<ID>, boolean>, policies: MenuPolicies<ID>, itemDisabled: Set<ID>, syncOpen: SyncOpen<ID>, anchorRect: PositionRect | undefined, opening: ContextMenuOpenOptions | undefined) {
+    this.#options = options; this.#tree = tree; this.#runtime = runtime; this.#policies = policies; this.#itemDisabled = itemDisabled; this.#syncOpen = syncOpen;
     this.#initialAnchorRect = anchorRect;
     this.#contextOpening = opening === undefined ? undefined : snapshotContextOpening(opening);
     const order = tree.preorder();
@@ -347,11 +418,22 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
     }
     return result;
   }
-  public setItemAttributes(element: HTMLElement | undefined, id: ID): void {
+  public setItemAttributes(element: HTMLElement | undefined, id: ID, attributes?: MenuItemRegistration): void {
     if (this.#disconnected) return;
     if (!this.#tree.has(id)) return;
     const current = this.#elements.get(id);
-    if (current === element) return;
+    const disabled = element !== undefined && attributes?.disabled === true;
+    if (current === element && this.#itemDisabled.has(id) === disabled) return;
+    if (disabled) this.#itemDisabled.add(id); else this.#itemDisabled.delete(id);
+    if (current === element && element !== undefined) {
+      // Only the item's own availability changed: re-project it without releasing the binding.
+      this.#projectItem(id, element, this.getSnapshot().state);
+      this.#focusEntry.bind(element, id, {
+        available: this.#options.disabled !== true && this.#policies.disabled?.(id) !== true,
+        fallbackEligible: isMenuFallbackEligible(this.#options.kind, this.#tree, id),
+      });
+      return;
+    }
     if (current !== undefined) {
       this.#focusEntry.release(id, current);
       this.#clearSubmenuControl(id, current);
@@ -373,7 +455,7 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
       this.#projectItem(id, element, this.getSnapshot().state);
       this.#focusEntry.bind(element, id, {
         available: this.#options.disabled !== true && this.#policies.disabled?.(id) !== true,
-        fallbackEligible: this.#options.kind !== 'menu-button' && this.#tree.parentOf(id) === null,
+        fallbackEligible: isMenuFallbackEligible(this.#options.kind, this.#tree, id),
       });
       if (this.getActive()) this.#submenuPositions.get(id)?.update();
     }
@@ -570,15 +652,23 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
   #projectItem(id: ID, element: HTMLElement, state: MenuState<ID>): void {
     const depth = this.#tree.depthOf(id) ?? 0;
     element.dataset['level'] = String(depth);
-    if (this.#options.kind === 'navigation-menu') {
-      // Navigation does not replace the native control owner's role, e.g. a
-      // disabled Anchor without href. Remove only this menu owner's role.
-      if (element.getAttribute('role') === 'menuitem') element.removeAttribute('role');
-    } else element.setAttribute('role', 'menuitem');
-    if (this.#policies.disabled?.(id) === true) element.setAttribute('aria-disabled', 'true'); else element.removeAttribute('aria-disabled');
-    if (this.#tree.isLeaf(id) === false) {
-      if (this.#options.kind === 'navigation-menu') element.removeAttribute('aria-haspopup'); else element.setAttribute('aria-haspopup', 'menu');
-      element.setAttribute('aria-expanded', String(state.openPath[depth] === id));
+    const branch = this.#tree.isLeaf(id) === false;
+    // Tab entry is owned by the focus entry; the helper's tabindex is for server rendering.
+    const attributes = getMenuItemAttributes({
+      kind: this.#options.kind, branch, expanded: state.openPath[depth] === id,
+      disabled: this.#policies.disabled?.(id) === true, current: false, currentAvailable: false, fallback: false,
+    });
+    const role = attributes['role'];
+    // Navigation does not replace the native control owner's role, e.g. a
+    // disabled Anchor without href. Remove only this menu owner's role.
+    if (role !== undefined) element.setAttribute('role', String(role));
+    else if (element.getAttribute('role') === 'menuitem') element.removeAttribute('role');
+    const disabled = attributes['aria-disabled'];
+    if (disabled !== undefined) element.setAttribute('aria-disabled', String(disabled)); else element.removeAttribute('aria-disabled');
+    if (branch) {
+      const popup = attributes['aria-haspopup'];
+      if (popup === undefined) element.removeAttribute('aria-haspopup'); else element.setAttribute('aria-haspopup', String(popup));
+      element.setAttribute('aria-expanded', String(attributes['aria-expanded']));
       const submenu = this.#submenus.get(id);
       if (submenu !== undefined) {
         const current = element.getAttribute('aria-controls'), owned = this.#submenuControlIDs.get(id);
@@ -644,12 +734,19 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
     const state = this.getSnapshot().state;
     this.#projectedState = state;
     if (state.open && this.#pendingFocus !== undefined && state.cursor.current !== this.#pendingFocus) this.#pendingFocus = undefined;
-    this.#options.root.setAttribute('role', this.#options.kind === 'navigation-menu' ? 'navigation' : this.#options.kind === 'menubar' ? 'menubar' : 'menu');
-    this.#options.root.setAttribute('dir', this.#options.direction ?? 'ltr');
-    if (this.#options.label !== undefined) this.#options.root.setAttribute('aria-label', this.#options.label);
+    const rootAttributes = getMenuRootAttributes({
+      kind: this.#options.kind,
+      ...(this.#options.direction === undefined ? {} : { direction: this.#options.direction }),
+      ...(this.#options.label === undefined ? {} : { label: this.#options.label }),
+    });
+    for (const name of ['role', 'dir', 'aria-label'] as const) {
+      const value = rootAttributes[name]; if (value !== undefined) this.#options.root.setAttribute(name, String(value));
+    }
     this.#rootVisibility?.setHidden(!this.getActive() || !state.open);
-    if (this.#options.triggerMode !== 'context-menu') {
-      this.#options.trigger?.setAttribute('aria-haspopup', 'menu'); this.#options.trigger?.setAttribute('aria-expanded', String(state.open));
+    const trigger = this.#options.trigger;
+    if (trigger !== undefined && this.#options.triggerMode !== 'context-menu') {
+      const triggerAttributes = getMenuTriggerAttributes({ open: state.open });
+      trigger.setAttribute('aria-haspopup', String(triggerAttributes['aria-haspopup'])); trigger.setAttribute('aria-expanded', String(triggerAttributes['aria-expanded']));
     }
     for (const [id, element] of this.#elements) this.#projectItem(id, element, state);
     for (const [parentID, submenu] of this.#submenus) this.#projectSubmenu(parentID, submenu, state);

@@ -43,6 +43,40 @@ export interface ReorderInteractionChange<ID extends StableID = StableID> {
   /** Present on commit; controlled owners may accept the proposal later. */
   readonly accepted?: boolean;
 }
+export interface ReorderRootAttributesOptions {
+  readonly label?: string;
+  readonly roleDescription?: string;
+  readonly disabled?: boolean;
+}
+
+/** Accessibility attributes the reorder connection projects on its root, for server rendering and hydration. */
+export function getReorderRootAttributes(options: ReorderRootAttributesOptions = {}): Readonly<Record<string, string | undefined>> {
+  return Object.freeze({
+    'aria-disabled': options.disabled === true ? 'true' : undefined,
+    ...(options.label === undefined ? {} : { 'aria-label': options.label }),
+    'aria-roledescription': options.roleDescription ?? 'sortable',
+  });
+}
+
+export interface ReorderItemAttributesOptions {
+  /** Whether the item belongs to a columns-layout tree reorder. */
+  readonly columns?: boolean;
+  /** Whether a columns-layout item is a top-level column rather than a card. */
+  readonly column?: boolean;
+  /** The item's existing tab index; a non-negative value is preserved. */
+  readonly tabIndex?: number;
+}
+
+/** Keyboard entry the reorder connection projects on each registered item, for server rendering and hydration. */
+export function getReorderItemAttributes(options: ReorderItemAttributesOptions = {}): Readonly<Record<string, string | number>> {
+  return Object.freeze({
+    tabindex: options.tabIndex !== undefined && options.tabIndex >= 0 ? options.tabIndex : 0,
+    'aria-keyshortcuts': options.columns !== true ? 'Alt+ArrowUp Alt+ArrowDown Alt+Home Alt+End'
+      : options.column === true ? 'Alt+ArrowLeft Alt+ArrowRight Alt+Home Alt+End'
+        : 'Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight Alt+Home Alt+End',
+  });
+}
+
 interface ReorderInteractionConnection<ID extends StableID, State> {
   getInteractionSnapshot(): ReorderInteractionSnapshot<ID>;
   getPreviewState(): Result<State>;
@@ -402,13 +436,13 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
       if (this.#active && this.#drag?.pointerID === event.pointerId) this.clearDrag();
     };
     try {
-      if (managed) this.writeAttributes(this.root, { 'aria-disabled': options.disabled ? 'true' : undefined, 'data-readonly': readOnly ? 'true' : undefined,
-        ...(options.label === undefined ? {} : { 'aria-label': options.label }), 'aria-roledescription': options.roleDescription ?? 'sortable' });
+      const rootAttributes = getReorderRootAttributes(options);
+      if (managed) this.writeAttributes(this.root, { ...rootAttributes, 'data-readonly': readOnly ? 'true' : undefined });
       else {
         setInteractionAttributes(this.root, options);
         if (readOnly !== undefined) this.writeAttributes(this.root, { 'data-readonly': readOnly ? 'true' : undefined });
-        if (options.label !== undefined) this.root.setAttribute('aria-label', options.label);
-        this.root.setAttribute('aria-roledescription', options.roleDescription ?? 'sortable');
+        if (rootAttributes['aria-label'] !== undefined) this.root.setAttribute('aria-label', rootAttributes['aria-label']);
+        this.root.setAttribute('aria-roledescription', String(rootAttributes['aria-roledescription']));
       }
       this.root.addEventListener('keydown', this.#keydown);
       this.root.addEventListener('pointerdown', this.#pointerdown);
@@ -591,8 +625,10 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
     this.elements.set(id, element);
     this.#elementOwners.set(element, id);
     try {
-      if (this.#bindings) this.writeAttributes(element, { tabindex: element.tabIndex < 0 ? 0 : element.tabIndex, 'aria-keyshortcuts': 'Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight Alt+Home Alt+End' });
-      else { element.tabIndex = element.tabIndex < 0 ? 0 : element.tabIndex; element.setAttribute('aria-keyshortcuts', 'Alt+ArrowUp Alt+ArrowDown Alt+Home Alt+End'); }
+      const attributes = getReorderItemAttributes({ columns: this.#bindings !== undefined, tabIndex: element.tabIndex });
+      // Columns project their placement-specific shortcuts in projectItem.
+      if (this.#bindings) this.writeAttributes(element, { tabindex: attributes['tabindex'] });
+      else { element.tabIndex = attributes['tabindex'] as number; element.setAttribute('aria-keyshortcuts', String(attributes['aria-keyshortcuts'])); }
       this.projectItem(element, id);
     } catch (error) { try { this.removeItem(element); } catch { /* Preserve projection acquisition failure. */ } throw error; }
   }
@@ -955,7 +991,7 @@ class DOMTreeReorder<ID extends StableID>
         'aria-level': group ? undefined : tree.depthOf(id)! + 1,
         'aria-posinset': group ? undefined : siblings.indexOf(id)! + 1,
         'aria-setsize': group ? undefined : siblings.size,
-        'aria-keyshortcuts': parentID === null ? 'Alt+ArrowLeft Alt+ArrowRight Alt+Home Alt+End' : 'Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight Alt+Home Alt+End' });
+        'aria-keyshortcuts': getReorderItemAttributes({ columns: true, column: parentID === null })['aria-keyshortcuts'] });
     }
     else {
       element.dataset['reorderId'] = stableIDToken(id);

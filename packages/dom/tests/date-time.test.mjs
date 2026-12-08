@@ -861,6 +861,26 @@ test('ISSUE-138: day-picker families keep a keyboard entry when controlled highl
   }
 });
 
+test('range calendar is an inline grid surface without popup semantics', () => {
+  const root = new FakeElement(), grid = new FakeElement(), trigger = new FakeElement();
+  const calendar = createRangeCalendar({ root, grid, trigger, referenceDate: createDateValue(2026, 10, 3) });
+  try {
+    assert.equal(root.getAttribute('role'), null);
+    assert.equal(root.getAttribute('aria-modal'), null);
+    assert.equal(root.hidden, false);
+    assert.equal(trigger.getAttribute('aria-haspopup'), null);
+    assert.equal(calendar.getLayerOrder(), null);
+    assert.equal(grid.getAttribute('role'), 'grid');
+    assert.equal(grid.tabIndex, -1);
+    let prevented = false;
+    grid.emit('keydown', { ...keyboard('Escape'), preventDefault: () => { prevented = true; } });
+    assert.equal(prevented, false);
+    assert.equal(calendar.handleEvent({ type: 'select', value: createDateValue(2026, 10, 3) }), true);
+    assert.equal(calendar.handleEvent({ type: 'select', value: createDateValue(2026, 10, 7) }), true);
+    assert.deepEqual(calendar.getSnapshot().state.value, createDateRange(createDateValue(2026, 10, 3), createDateValue(2026, 10, 7)));
+  } finally { calendar.disconnect(); }
+});
+
 test('DOM period cell values project canonical availability and period keyboard input', () => {
   for (const [create, unit, range] of [
     [createMonthPicker, 'month', false], [createYearPicker, 'year', false],

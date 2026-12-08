@@ -18,7 +18,7 @@ import type { TabularAcceptedViewState, TabularAccessState, TabularCellRecord, T
 import type { PrimitiveAs } from '../primitive.js';
 import type { DataTableColumnID, DataTableGroupCellsFromSource, DataTableLeafCellsFromSource, DataTableReactiveInput, DataTableWritableRef } from './schema.js';
 import { createTabularComponentSuite, type TabularAutomaticBodyProps, type TabularBodyComponent, type TabularComponent } from './components.js';
-import { createTabularHost, createTabularParts, type HostConnection, type TabularHost } from './parts.js';
+import { createTabularHost, createTabularParts, tabularGridPartAttributes, type HostConnection, type TabularHost } from './parts.js';
 import { aliasVueProfileController, controlledValues, createVueProfileController, type VueProfileController } from './controller.js';
 import { useProfile, type ProfileContext } from './context.js';
 import { useProfileSource, type SourceResolver, type SourceReturn, type SourceStatus } from './source.js';
@@ -87,7 +87,7 @@ export function useDataTreeGrid<const Source extends SourceResolver, LeafCells e
 export interface DataTreeGridContextValue extends Omit<ProfileContext<DataTreeGridState, DataTreeGridEvent, SemanticDataTreeGridCommand, HostConnection>, 'connection'> {}
 const publicKey: InjectionKey<ProfileContext<DataTreeGridState, DataTreeGridEvent, SemanticDataTreeGridCommand, HostConnection>> = Symbol('SectileDataTreeGrid'); const privateKey: InjectionKey<ProfileContext<DataTreeGridState, DataTreeGridEvent, SemanticDataTreeGridCommand, HostConnection>> = Symbol('SectileDataTreeGridHost');
 export function useDataTreeGridContext(): DataTreeGridContextValue { return useProfile(publicKey, 'useDataTreeGridContext'); }
-const parts = createTabularParts({ profile: 'data-tree-grid', prefix: 'DataTreeGrid', publicKey, privateKey, connect: (element, controller, callbacks) => connectDataTreeGrid({ controller: controller as DataTreeGridController, root: element, ...hosts.get(controller)?.getOptions(), ...(callbacks.onCommand === undefined ? {} : { onCommand: callbacks.onCommand as DataTreeGridCommandHandler }), onSnapshotChange: callbacks.onSnapshotChange }) as unknown as HostConnection, connectionChanged: (controller, connection) => hosts.get(controller)?.connectionChanged(connection) });
+const parts = createTabularParts({ profile: 'data-tree-grid', prefix: 'DataTreeGrid', publicKey, privateKey, attributes: tabularGridPartAttributes('data-tree-grid'), connect: (element, controller, callbacks) => connectDataTreeGrid({ controller: controller as DataTreeGridController, root: element, ...hosts.get(controller)?.getOptions(), ...(callbacks.onCommand === undefined ? {} : { onCommand: callbacks.onCommand as DataTreeGridCommandHandler }), onSnapshotChange: callbacks.onSnapshotChange }) as unknown as HostConnection, connectionChanged: (controller, connection) => hosts.get(controller)?.connectionChanged(connection) });
 
 function treeGridControlledValues(options: UseDataTreeGridOptions): DataTreeGridControlledValues { return Object.freeze({ ...controlledValues(options), ...(options.cursor === undefined ? {} : { cursor: options.cursor.value }), ...(options.editState === undefined ? {} : { edit: options.editState.value }) }); }
 

@@ -9,8 +9,7 @@ export type { CalendarMonthValue, CalendarViewMode } from '@sectile/temporal/cal
 export type { DatePickerPolicies } from '@sectile/temporal/date-picker';
 import { type FacadeConnection } from '@sectile/core/adapter-runtime';
 import {
-  setDatePickerCellAvailability,
-  setDatePickerCellFocusEntry,
+  setDatePickerCellAttributes,
   setDatePickerGridFocusEntry,
 } from './internal/date-picker-cell.js';
 import { createDateField, type DateFieldConnection } from './date-field.js';
@@ -174,12 +173,13 @@ class DOMDatePicker implements DatePickerConnection {
     const state = this.getSnapshot().state;
     const project = (this.options as InternalDatePickerOptions).projectCell;
     if (project !== undefined) { project(element, value, state, this.options.policies); return; }
-    element.setAttribute('role', 'gridcell');
     element.dataset['datePickerId'] = calendarID(value);
-    element.setAttribute('aria-selected', String(state.value !== null && compareDateValues(state.value, value) === 0));
-    const available = isCalendarValueAvailable(value, this.options.policies);
-    setDatePickerCellAvailability(element, available);
-    setDatePickerCellFocusEntry(element, available, compareDateValues(state.highlighted, value) === 0);
+    setDatePickerCellAttributes(element, {
+      selected: state.value !== null && compareDateValues(state.value, value) === 0,
+      highlighted: compareDateValues(state.highlighted, value) === 0,
+      available: isCalendarValueAvailable(value, this.options.policies),
+      rootDisabled: this.options.disabled,
+    });
   }
   public handleEvent(event: DatePickerEvent | PeriodPickerEvent): boolean {
     return this.#handleEvent(event, true);
@@ -204,6 +204,7 @@ class DOMDatePicker implements DatePickerConnection {
       setDatePickerGridFocusEntry(
         grid,
         isCalendarValueAvailable(state.highlighted, this.options.policies),
+        this.options.disabled,
       );
     }
     if (this.#field !== null && compareNullable(this.#field.getValue(), state.value) !== 0) {

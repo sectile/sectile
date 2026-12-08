@@ -20,6 +20,16 @@ test('Vue Timer SSR uses canonical completed state before mount', async t => {
   assert.deepEqual(warnings, []);
 });
 
+test('Vue Timer SSR disables actions the initial timer state cannot perform', async () => {
+  const html = await renderToString(createSSRApp({ render: () => h(TimerRoot, { countdown: true, startMs: 60_000 }, {
+    default: () => ['start', 'pause', 'reset'].map(action => h(TimerActionTrigger, { action }, { default: () => action })),
+  }) }));
+  const action = name => html.match(new RegExp(`<button[^>]*data-action="${name}"[^>]*>`, 'u'))?.[0] ?? '';
+  assert.doesNotMatch(action('start'), /\sdisabled/u);
+  assert.match(action('pause'), /\sdisabled/u);
+  assert.doesNotMatch(action('reset'), /\sdisabled/u);
+});
+
 test('Vue Timer SSR rejects invalid initialization policies through Core', async () => {
   await assert.rejects(renderToString(createSSRApp({ render: () => h(TimerRoot, { startMs: -1 }) })), /finite and non-negative/u);
 });

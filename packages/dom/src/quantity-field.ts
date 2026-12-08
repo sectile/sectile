@@ -33,6 +33,16 @@ export interface QuantityFieldValueChangeDetails {
 
 export type StandardQuantityUnitSystem = 'metric' | 'imperial' | 'all';
 
+export interface QuantityFieldUnitSelectAttributesOptions { readonly label?: string; readonly disabled?: boolean; readonly readOnly?: boolean }
+/** Accessibility attributes the quantity field connection projects on its unit select, for server rendering and hydration. */
+export function getQuantityFieldUnitSelectAttributes(options: QuantityFieldUnitSelectAttributesOptions): Readonly<Record<string, string | undefined>> {
+  // Inactive states are omitted, as for the quantity input's interaction projection.
+  return Object.freeze({
+    'aria-disabled': options.disabled === true ? 'true' : undefined, 'aria-readonly': options.readOnly === true ? 'true' : undefined,
+    ...(options.label === undefined ? {} : { 'aria-label': `${options.label} unit` }),
+  });
+}
+
 export function createStandardQuantityPolicies(
   canonicalUnit: string,
   unitSystem: StandardQuantityUnitSystem = 'all',
@@ -262,9 +272,15 @@ class DOMQuantityField implements QuantityFieldConnection {
       if (this.#options.manageUnitOptions !== false) this.#populateUnits();
       select.value = this.getDisplayUnit();
       select.disabled = this.#options.disabled ?? false;
-      select.setAttribute('aria-disabled', String(select.disabled));
-      select.setAttribute('aria-readonly', String(this.#options.readOnly ?? false));
-      if (this.#options.label !== undefined) select.setAttribute('aria-label', `${this.#options.label} unit`);
+      const attributes = getQuantityFieldUnitSelectAttributes({
+        disabled: select.disabled, ...(this.#options.readOnly === undefined ? {} : { readOnly: this.#options.readOnly }),
+        ...(this.#options.label === undefined ? {} : { label: this.#options.label }),
+      });
+      for (const name in attributes) {
+        const value = attributes[name];
+        if (value !== undefined) select.setAttribute(name, value);
+        else select.removeAttribute(name);
+      }
     }
   }
 

@@ -51,8 +51,12 @@ import {
   clearAttributes,
 } from './bindings/scope.js';
 import {
+  currentView,
+  expandedGroupIDs,
   headerElementID,
   headerMetricsFromColumnIndexes,
+  resolveHeaderReference,
+  sortTriggerAttributes,
 } from './projection.js';
 import {
   queryWithSort,
@@ -166,6 +170,85 @@ export interface DataTableConnection {
   disconnect(): void;
 }
 
+/** Accessibility attributes a DataTable connection projects on one part. */
+export type DataTableAttributes = Readonly<Record<string, string | undefined>>;
+
+const NO_TABLE_ROWS: ReadonlyMap<string, TabularRow> = new Map();
+// Accepted view rows are immutable; one ID index per rows array keeps row
+// projection O(1) for server rendering and the mounted connection alike.
+const tableRowIndexes = new WeakMap<readonly TabularRow[], ReadonlyMap<string, TabularRow>>();
+
+function projectedTableRows(rows: readonly TabularRow[]): ReadonlyMap<string, TabularRow> {
+  let index = tableRowIndexes.get(rows);
+  if (index === undefined) {
+    const lookups = new Map<string, TabularRow>();
+    for (const row of rows) lookups.set(row.id, row);
+    index = lookups;
+    tableRowIndexes.set(rows, index);
+  }
+  return index;
+}
+
+function tableHeaderCellAttributes(
+  snapshot: TabularSnapshot,
+  headerNodeID: string,
+  metric: TabularHeaderMetrics | undefined,
+  elementID: string | undefined,
+): { id: string; colspan: string; rowspan: string; scope: string | undefined; 'aria-sort': string | undefined } {
+  const columnID = metric?.columnID ?? null;
+  return {
+    id: elementID ?? headerElementID(headerNodeID),
+    colspan: String(metric?.colSpan ?? 1),
+    rowspan: String(metric?.rowSpan ?? 1),
+    scope: metric === undefined ? undefined : columnID === null ? 'colgroup' : 'col',
+    'aria-sort': columnID === null ? undefined : snapshot.state.query.sort.find((entry) => entry.columnID === columnID)?.direction,
+  };
+}
+
+function tableRowAttributes(row: TabularRow | undefined): { 'aria-level': string | undefined; 'aria-expanded': string | undefined } {
+  return row?.kind === 'group'
+    ? { 'aria-level': String(row.depth + 1), 'aria-expanded': String(row.expanded) }
+    : { 'aria-level': undefined, 'aria-expanded': undefined };
+}
+
+function tableDisclosureAttributes(snapshot: TabularSnapshot, options: DataTableDisclosureOptions): { 'aria-expanded': string; 'aria-disabled': string } {
+  return {
+    'aria-expanded': String(expandedGroupIDs(snapshot.state.expansion).has(options.rowID)),
+    'aria-disabled': String(options.disabled === true),
+  };
+}
+
+/** Column header cell attributes the connection projects, for server rendering and hydration. */
+export function getDataTableHeaderCellAttributes(snapshot: TabularSnapshot, reference: DataTableHeaderCellOptions): DataTableAttributes {
+  const resolved = resolveHeaderReference(snapshot, reference);
+  return Object.freeze({
+    'data-header-node-id': resolved.headerNodeID,
+    ...tableHeaderCellAttributes(snapshot, resolved.headerNodeID, resolved.metric, undefined),
+  });
+}
+
+/** Row hierarchy attributes the connection projects, for server rendering and hydration. */
+export function getDataTableRowAttributes(snapshot: TabularSnapshot, options: Pick<DataTableRowOptions, 'rowID'>): DataTableAttributes {
+  const view = currentView(snapshot);
+  return Object.freeze(tableRowAttributes(view === null ? undefined : projectedTableRows(view.rows).get(options.rowID)));
+}
+
+/** Cell header association the connection projects, for server rendering and hydration. */
+export function getDataTableCellAttributes(snapshot: TabularSnapshot, options: Pick<DataTableCellOptions, 'cell'>): DataTableAttributes {
+  const metric = resolveHeaderReference(snapshot, { columnID: options.cell.columnID }).metric;
+  return Object.freeze({ headers: metric === undefined ? undefined : headerElementID(metric.headerNodeID) });
+}
+
+/** Sort trigger attributes the connection projects, for server rendering and hydration. */
+export function getDataTableSortTriggerAttributes(snapshot: TabularSnapshot, options: Pick<DataTableSortTriggerOptions, 'columnID'>): DataTableAttributes {
+  return Object.freeze(sortTriggerAttributes(snapshot, options.columnID));
+}
+
+/** Group disclosure attributes the connection projects, for server rendering and hydration. */
+export function getDataTableDisclosureAttributes(snapshot: TabularSnapshot, options: DataTableDisclosureOptions): DataTableAttributes {
+  return Object.freeze(tableDisclosureAttributes(snapshot, options));
+}
+
 export function createDataTable(options: DataTableOptions): DataTableConnection {
   return unwrap(tryCreateDataTable(options));
 }
@@ -190,7 +273,7 @@ class DOMDataTable implements DataTableConnection {
   readonly #columnSizes: ColumnSizeStore;
   readonly #rows = new Map<string, { readonly element: HTMLTableRowElement; readonly options: DataTableRowOptions }>();
   readonly #cells = new Map<string, { readonly element: HTMLTableCellElement; readonly options: DataTableCellOptions }>();
-  readonly #projectedRowsByID = new Map<string, TabularRow>();
+  #projectedRowsByID: ReadonlyMap<string, TabularRow> = NO_TABLE_ROWS;
   readonly #projectedColumnIndexes = new Map<TabularColumnID, number>();
   readonly #headerMetricsByNodeID = new Map<string, TabularHeaderMetrics>();
   readonly #headerMetricsByColumnID = new Map<TabularColumnID, TabularHeaderMetrics>();
@@ -272,27 +355,16 @@ class DOMDataTable implements DataTableConnection {
       ? this.#headerMetricsByNodeID.get(options.headerNodeID)
       : this.#headerMetricsByColumnID.get(options.columnID);
     const headerNodeID = metric?.headerNodeID ?? (options.columnID === undefined ? options.headerNodeID : options.columnID);
+    const attributes = tableHeaderCellAttributes(snapshot, headerNodeID, metric, this.#headerElementIDsByNodeID.get(headerNodeID));
     element.setAttribute('data-part', 'column-header');
     element.setAttribute('data-header-node-id', headerNodeID);
-    element.id = this.#headerElementIDsByNodeID.get(headerNodeID) ?? headerElementID(headerNodeID);
-    if (metric === undefined) {
-      element.colSpan = 1;
-      element.rowSpan = 1;
-      element.removeAttribute('aria-sort');
-      return;
-    }
-    element.colSpan = metric.colSpan;
-    element.rowSpan = metric.rowSpan;
-    if (metric.columnID === null) {
-      element.scope = 'colgroup';
-      element.removeAttribute('aria-sort');
-      return;
-    }
-    element.scope = 'col';
-    const sort = snapshot.state.query.sort.find((entry) => entry.columnID === metric.columnID);
-    if (sort === undefined) element.removeAttribute('aria-sort');
-    else element.setAttribute('aria-sort', sort.direction);
-    setColumnInlineSize(element, metric.columnID, this.#columnSizes.getState());
+    element.id = attributes.id;
+    element.colSpan = Number(attributes.colspan);
+    element.rowSpan = Number(attributes.rowspan);
+    if (attributes.scope !== undefined) element.scope = attributes.scope;
+    if (attributes['aria-sort'] === undefined) element.removeAttribute('aria-sort');
+    else element.setAttribute('aria-sort', attributes['aria-sort']);
+    if (metric?.columnID != null) setColumnInlineSize(element, metric.columnID, this.#columnSizes.getState());
   }
 
   public setRowAttributes(element: HTMLTableRowElement, options: DataTableRowOptions): void {
@@ -337,8 +409,7 @@ class DOMDataTable implements DataTableConnection {
     element.setAttribute('data-part', 'sort-trigger');
     element.setAttribute('data-column-id', options.columnID);
     const update = (): void => {
-      const current = this.getSnapshot().state.query.sort.find((entry) => entry.columnID === options.columnID)?.direction;
-      element.setAttribute('aria-pressed', String(current !== undefined));
+      element.setAttribute('aria-pressed', sortTriggerAttributes(this.getSnapshot(), options.columnID)['aria-pressed']);
     };
     const dispose = bindEvent(this.#scope, element, 'click', () => {
       const query = this.getSnapshot().state.query;
@@ -415,9 +486,9 @@ class DOMDataTable implements DataTableConnection {
     element.setAttribute('data-part', 'disclosure');
     element.setAttribute('data-row-id', options.rowID);
     const update = (): void => {
-      const open = this.getSnapshot().state.expansion.includes(options.rowID);
-      element.setAttribute('aria-expanded', String(open));
-      element.setAttribute('aria-disabled', String(options.disabled === true));
+      const attributes = tableDisclosureAttributes(this.getSnapshot(), options);
+      element.setAttribute('aria-expanded', attributes['aria-expanded']);
+      element.setAttribute('aria-disabled', attributes['aria-disabled']);
     };
     const dispose = bindEvent(this.#scope, element, 'click', () => {
       if (options.disabled === true) return;
@@ -501,7 +572,7 @@ class DOMDataTable implements DataTableConnection {
     this.#unsubscribeCommands();
     this.#rows.clear();
     this.#cells.clear();
-    this.#projectedRowsByID.clear();
+    this.#projectedRowsByID = NO_TABLE_ROWS;
     this.#projectedColumnIndexes.clear();
     this.#headerMetricsByNodeID.clear();
     this.#headerMetricsByColumnID.clear();
@@ -528,10 +599,12 @@ class DOMDataTable implements DataTableConnection {
       element.setAttribute('data-part', 'row');
       element.setAttribute('data-row-id', options.rowID);
     }
-    if (row?.kind === 'group') {
-      element.setAttribute('aria-level', String(row.depth + 1));
-      element.setAttribute('aria-expanded', String(row.expanded));
-    } else clearAttributes(element, ['aria-level', 'aria-expanded']);
+    const attributes = tableRowAttributes(row);
+    if (attributes['aria-level'] === undefined || attributes['aria-expanded'] === undefined) clearAttributes(element, ['aria-level', 'aria-expanded']);
+    else {
+      element.setAttribute('aria-level', attributes['aria-level']);
+      element.setAttribute('aria-expanded', attributes['aria-expanded']);
+    }
   }
 
   #setCellAttributes(element: HTMLTableCellElement, options: DataTableCellOptions, headerID: string | undefined, identity = true): void {
@@ -553,8 +626,7 @@ class DOMDataTable implements DataTableConnection {
   #ensureProjectedRows(rows: readonly TabularRow[]): void {
     if (this.#projectedRows === rows) return;
     this.#projectedRows = rows;
-    this.#projectedRowsByID.clear();
-    for (const row of rows) this.#projectedRowsByID.set(row.id, row);
+    this.#projectedRowsByID = projectedTableRows(rows);
   }
 
   #ensureProjectedColumns(projection: DataTableProjection, snapshot: TabularSnapshot): void {

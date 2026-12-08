@@ -3,7 +3,7 @@ import {
   shallowRef, watch, type Component, type ComputedRef, type PropType, type ShallowRef, type SlotsType, type VNodeChild,
 } from 'vue';
 import { stableIDElementToken } from '@sectile/dom/identity';
-import { createSelect, type SelectConnection, type SelectPolicies } from '@sectile/dom/select';
+import { createSelect, getSelectContentAttributes, getSelectItemAttributes, type SelectConnection, type SelectPolicies } from '@sectile/dom/select';
 import type { DOMLayerPresentationSnapshot } from '@sectile/dom/dialog';
 import type {
   PositionOptions,
@@ -77,6 +77,8 @@ interface RootContext {
   readonly position: ComputedRef<boolean>;
   readonly strategy: ComputedRef<PositionStrategy>;
   readonly label: ComputedRef<string | undefined>;
+  /** Narrow read-only flag so content rendering does not track cursor movement. */
+  readonly readOnly: ComputedRef<boolean>;
   readonly textValue: ComputedRef<(id: string) => string>;
   readonly disabledItems: ComputedRef<ReadonlySet<string>>;
   readonly indicatorPresence: ConditionalPresenceRegistry;
@@ -259,7 +261,7 @@ export const SelectRoot = defineComponent({
     provide<RootContext>(rootKey, {
       formControl,
       resetRevision,
-      state, active, presentation, unmountOnExit, position, strategy, label: computed(() => props.label), textValue: computed(() => props.textValue ?? ((id: string) => id)), contentID, itemID,
+      state, active, presentation, unmountOnExit, position, strategy, label: computed(() => props.label), readOnly: computed(() => flags.value.readonly), textValue: computed(() => props.textValue ?? ((id: string) => id)), contentID, itemID,
       slot: () => slot.live,
       isSelected: projectActiveItem(() => state.value.value),
       isHighlighted: projectActiveItem(() => highlighted.value),
@@ -387,8 +389,8 @@ export const SelectContent = defineComponent({
     const exiting = !open.value && present.value;
     return h(Primitive, mergeProps(attrs, {
       as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { const content = node instanceof HTMLElement ? node : undefined; element.value = content; root.registerPopup(content); },
-      id: root.contentID, role: 'listbox', hidden: !root.active.value || !present.value,
-      ...(root.label.value === undefined ? {} : { 'aria-label': root.label.value }),
+      id: root.contentID, hidden: !root.active.value || !present.value,
+      ...getSelectContentAttributes({ readOnly: root.readOnly.value, ...(root.label.value === undefined ? {} : { label: root.label.value }) }),
       ...(exiting || !root.active.value ? { inert: true, 'aria-hidden': 'true' } : {}),
       style: root.position.value
         ? { position: root.strategy.value, visibility: element.value === undefined ? 'hidden' : undefined }
@@ -412,7 +414,7 @@ export const SelectItem = defineComponent({
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
       as: props.as, asChild: props.asChild,
       elementRef: (node: unknown) => { if (node instanceof HTMLElement) root.registerItem(node, props.value, state.value.disabled); },
-      id: root.itemID(props.value), role: 'option', 'aria-selected': String(state.value.selected), 'aria-disabled': state.value.disabled ? 'true' : undefined,
+      id: root.itemID(props.value), ...getSelectItemAttributes(state.value),
       'data-sectile-select-id': props.value, 'data-scope': 'select', 'data-part': 'item',
       'data-selected': state.value.selected ? '' : undefined, 'data-highlighted': state.value.highlighted ? '' : undefined,
     }), { default: () => slots['default']?.(state.value) });

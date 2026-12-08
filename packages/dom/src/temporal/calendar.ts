@@ -19,9 +19,8 @@ import {
 import { compareDateValues, parseDateValue, type DateValue } from '@sectile/temporal/date-field';
 import {
   focusDatePickerEntry,
-  setDatePickerCellAvailability,
-  setDatePickerCellFocusEntry,
-  setDatePickerGridFocusEntry,
+  getCalendarGridAttributes,
+  setDatePickerCellAttributes,
 } from './internal/date-picker-cell.js';
 import { setInteractionAttributes } from '../interaction/attributes.js';
 import { currentReferenceDate } from './internal/reference-date.js';
@@ -36,6 +35,12 @@ export type {
   CalendarViewMode,
 } from '@sectile/temporal/calendar';
 export type { DateValue } from '@sectile/temporal/date-field';
+export {
+  getCalendarCellAttributes,
+  getCalendarGridAttributes,
+  type CalendarCellAttributesOptions,
+  type CalendarGridAttributesOptions,
+} from './internal/date-picker-cell.js';
 
 export interface CalendarOptions {
   readonly defaultState?: CalendarState;
@@ -218,11 +223,12 @@ class DOMCalendar implements CalendarConnection {
   public setCellAttributes(element: HTMLElement, value: DateValue): void {
     const state = this.getSnapshot().state;
     element.dataset['calendarId'] = calendarID(value);
-    element.setAttribute('role', 'gridcell');
-    element.setAttribute('aria-selected', String(state.value !== null && compareDateValues(state.value, value) === 0));
-    const available = isCalendarValueAvailable(value, this.#options.policies);
-    setDatePickerCellAvailability(element, available);
-    setDatePickerCellFocusEntry(element, available, compareDateValues(state.highlighted, value) === 0);
+    setDatePickerCellAttributes(element, {
+      selected: state.value !== null && compareDateValues(state.value, value) === 0,
+      highlighted: compareDateValues(state.highlighted, value) === 0,
+      available: isCalendarValueAvailable(value, this.#options.policies),
+      rootDisabled: this.#options.disabled,
+    });
   }
   public handleEvent(event: CalendarEvent): boolean {
     const result = this.#runtime.handle(event);
@@ -246,12 +252,15 @@ class DOMCalendar implements CalendarConnection {
   public refresh(): void {
     if (this.#disconnected) return;
     const state = this.getSnapshot().state;
-    if (this.#options.label === undefined) this.#grid.removeAttribute('aria-label');
-    else this.#grid.setAttribute('aria-label', this.#options.label);
-    setDatePickerGridFocusEntry(
-      this.#grid,
-      isCalendarValueAvailable(state.highlighted, this.#options.policies),
-    );
+    const attributes = getCalendarGridAttributes({
+      highlightedAvailable: isCalendarValueAvailable(state.highlighted, this.#options.policies),
+      ...(this.#options.disabled === undefined ? {} : { disabled: this.#options.disabled }),
+      ...(this.#options.label === undefined ? {} : { label: this.#options.label }),
+    });
+    // An omitted label keeps the author's grid name; a root label is the documented accessible name.
+    const label = attributes['aria-label'];
+    if (label !== undefined) this.#grid.setAttribute('aria-label', String(label));
+    this.#grid.tabIndex = attributes['tabindex'] as number;
     this.#grid.querySelectorAll<HTMLElement>('[data-calendar-id]').forEach((element) => {
       const parsed = parseDateValue(element.dataset['calendarId'] ?? '');
       if (parsed.ok) this.setCellAttributes(element, parsed.value);

@@ -17,8 +17,7 @@ import { compareTimeValues, type TimeValue } from '@sectile/temporal/time-field'
 import { type FacadeConnection } from '@sectile/core/adapter-runtime';
 import { setInteractionAttributes } from '../interaction/attributes.js';
 import {
-  setDatePickerCellAvailability,
-  setDatePickerCellFocusEntry,
+  setDatePickerCellAttributes,
   setDatePickerGridFocusEntry,
 } from './internal/date-picker-cell.js';
 import type { DOMLayerBindingOptions, DOMLayerPresentationListener, DOMLayerPresentationSubscription, DOMLayerReparentErrorCode } from '../overlay/layer/binding.js';
@@ -397,11 +396,12 @@ class DOMDateTimeRangePicker implements DateTimeRangePickerConnection {
   public setCellAttributes(element: HTMLElement, value: DateValue): void {
     const state = this.getSnapshot().state;
     element.dataset['datePickerId'] = calendarID(value);
-    element.setAttribute('role', 'gridcell');
-    element.setAttribute('aria-selected', String(isSelected(state, value)));
-    const available = isCalendarValueAvailable(value, this.options.policies?.date);
-    setDatePickerCellAvailability(element, available);
-    setDatePickerCellFocusEntry(element, available, compareDateValues(state.calendar.highlighted, value) === 0);
+    setDatePickerCellAttributes(element, {
+      selected: isSelected(state, value),
+      highlighted: compareDateValues(state.calendar.highlighted, value) === 0,
+      available: isCalendarValueAvailable(value, this.options.policies?.date),
+      rootDisabled: this.options.disabled,
+    });
   }
 
   public handleEvent(event: DateTimeRangePickerEvent): boolean { return this.#handleEvent(event, true); }
@@ -423,7 +423,7 @@ class DOMDateTimeRangePicker implements DateTimeRangePickerConnection {
     if (this.#disconnected) return;
     const state = this.getSnapshot().state;
     const grid = this.#popup.elements?.grid;
-    if (grid !== undefined) setDatePickerGridFocusEntry(grid, isCalendarValueAvailable(state.calendar.highlighted, this.options.policies?.date));
+    if (grid !== undefined) setDatePickerGridFocusEntry(grid, isCalendarValueAvailable(state.calendar.highlighted, this.options.policies?.date), this.options.disabled);
     for (const [input, value] of [
       [this.options.startDateTimeInput, state.value?.start],
       [this.options.endDateTimeInput, state.value?.end],

@@ -8,8 +8,7 @@ import { applyDateRangePickerEvent, tryCreateDateRangePickerState, type DateRang
 export type { DatePickerPolicies } from '@sectile/temporal/date-picker';
 import { type FacadeConnection } from '@sectile/core/adapter-runtime';
 import {
-  setDatePickerCellAvailability,
-  setDatePickerCellFocusEntry,
+  setDatePickerCellAttributes,
   setDatePickerGridFocusEntry,
 } from './internal/date-picker-cell.js';
 import type { DOMLayerBindingOptions, DOMLayerPresentationListener, DOMLayerPresentationSubscription, DOMLayerReparentErrorCode } from '../overlay/layer/binding.js';
@@ -17,7 +16,7 @@ import { currentReferenceDate } from './internal/reference-date.js';
 import type { PickerPositionOptions } from '../overlay/position/picker.js';
 import type { PeriodPickerHost, PeriodPickerEvent } from './internal/period-picker.js';
 import { createDateField, type DateFieldConnection } from './date-field.js';
-import { calendarFocusEvent, PickerPopup, pickerPopupElements, type PickerPopupElements } from './internal/picker-popup.js';
+import { calendarFocusEvent, PickerPopup, pickerSurfaceElements, type PickerPopupElements } from './internal/picker-popup.js';
 import { pickerFieldFormat, preparePickerFieldState } from './internal/picker-field-options.js';
 import { detachedFieldState } from '../text/controlled-input.js';
 import { bindTemporalSubmit } from './internal/submit.js';
@@ -27,7 +26,7 @@ type DateRangeFieldStates = Readonly<Partial<Record<Endpoint, DateFieldState>>>;
 
 type DateRangePickerStateFactory = (input: DateRangePickerStateInput) => ReturnType<typeof tryCreateDateRangePickerState>;
 type DateRangePickerReducer = (state: DateRangePickerState, event: DateRangePickerEvent, policies: DatePickerPolicies) => ReturnType<typeof applyDateRangePickerEvent>;
-interface InternalDateRangePickerOptions extends DateRangePickerOptions, Partial<PeriodPickerHost<DateRangePickerState>> { readonly stateFactory?: DateRangePickerStateFactory; readonly reducer?: DateRangePickerReducer }
+interface InternalDateRangePickerOptions extends DateRangePickerOptions, Partial<PeriodPickerHost<DateRangePickerState>> { readonly stateFactory?: DateRangePickerStateFactory; readonly reducer?: DateRangePickerReducer; readonly inline?: boolean }
 
 export interface DateRangePickerOptions {
   readonly layerHost?: Exclude<DOMLayerBindingOptions['layerHost'], undefined>;
@@ -126,7 +125,7 @@ class DOMDateRangePicker implements DateRangePickerConnection {
           onValueChange: value => this.#commitEndpoint(endpoint, value),
         });
       }
-      this.setPopup(pickerPopupElements(options));
+      this.#popup.attach(pickerSurfaceElements(options)); this.refresh();
       if (!this.getActive()) { this.#fields.start?.suspend(); this.#fields.end?.suspend(); }
     } catch (error) { this.disconnect(); throw error; }
   }
@@ -192,12 +191,13 @@ class DOMDateRangePicker implements DateRangePickerConnection {
     const state = this.getSnapshot().state;
     const project = (this.options as InternalDateRangePickerOptions).projectCell;
     if (project !== undefined) { project(element, value, state, this.options.policies); return; }
-    element.setAttribute('role', 'gridcell');
     element.dataset['datePickerId'] = calendarID(value);
-    element.setAttribute('aria-selected', String((state.value !== null && dateRangeContains(state.value, value)) || (state.anchor !== null && compareDateValues(state.anchor, value) === 0)));
-    const available = isCalendarValueAvailable(value, this.options.policies);
-    setDatePickerCellAvailability(element, available);
-    setDatePickerCellFocusEntry(element, available, compareDateValues(state.calendar.highlighted, value) === 0);
+    setDatePickerCellAttributes(element, {
+      selected: (state.value !== null && dateRangeContains(state.value, value)) || (state.anchor !== null && compareDateValues(state.anchor, value) === 0),
+      highlighted: compareDateValues(state.calendar.highlighted, value) === 0,
+      available: isCalendarValueAvailable(value, this.options.policies),
+      rootDisabled: this.options.disabled,
+    });
   }
   public handleEvent(event: DateRangePickerEvent | PeriodPickerEvent): boolean {
     return this.#handleEvent(event, true);
@@ -219,7 +219,7 @@ class DOMDateRangePicker implements DateRangePickerConnection {
     const state = this.getSnapshot().state;
     this.#keyEvent ??= (this.options as InternalDateRangePickerOptions).createKeyEvent?.(state.calendar.highlighted.year) ?? keyEvent;
     const grid = this.#popup.elements?.grid;
-    if (grid !== undefined && (this.options as InternalDateRangePickerOptions).projectCell === undefined) setDatePickerGridFocusEntry(grid, isCalendarValueAvailable(state.calendar.highlighted, this.options.policies));
+    if (grid !== undefined && (this.options as InternalDateRangePickerOptions).projectCell === undefined) setDatePickerGridFocusEntry(grid, isCalendarValueAvailable(state.calendar.highlighted, this.options.policies), this.options.disabled);
     if (rangeKey(this.#fieldBasis) !== rangeKey(state.value)) {
       this.#fieldBasis = state.value;
       this.#draft = { start: state.value?.start ?? null, end: state.value?.end ?? null };

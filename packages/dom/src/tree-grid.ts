@@ -20,6 +20,11 @@ import { stableIDToken } from './identity.js';
 import { projectAccessibleLabel, setInteractionAttributes, setDisclosureAccessibility } from './interaction/attributes.js';
 import { DOMCompositeFocusEntry } from './composite/focus-entry.js';
 
+export {
+  getDisclosureAccessibilityAttributes,
+  type DisclosureAccessibilityAttributes,
+  type DisclosureAccessibilityOptions,
+} from './interaction/attributes.js';
 export type {
   TreeGridEditMode,
   TreeGridPolicies,
@@ -152,6 +157,60 @@ export interface TreeGridRowAttributes {
 export interface TreeGridCellAttributes<CellID extends StableID = StableID> {
   readonly id: CellID;
   readonly columnIndex: number;
+}
+
+export interface TreeGridRootAttributesOptions {
+  readonly rowCount: number;
+  readonly columnCount: number;
+  readonly disabled?: boolean;
+  readonly readOnly?: boolean;
+  /** Whether the current cell exists and can receive focus; otherwise the root is the Tab entry. */
+  readonly currentAvailable: boolean;
+}
+
+export interface TreeGridCellAttributesOptions {
+  /** One-based column index. */
+  readonly columnIndex: number;
+  readonly selected: boolean;
+  readonly current: boolean;
+  /** Whether the whole tree grid is disabled. */
+  readonly disabled?: boolean;
+}
+
+type TreeGridAttributeRecord = Readonly<Record<string, string | number | undefined>>;
+
+/** Accessibility attributes the tree-grid connection projects on its root, for server rendering and hydration. */
+export function getTreeGridRootAttributes(options: TreeGridRootAttributesOptions): TreeGridAttributeRecord {
+  return Object.freeze({
+    role: 'treegrid', 'aria-rowcount': String(options.rowCount), 'aria-colcount': String(options.columnCount),
+    'aria-disabled': options.disabled === true ? 'true' : undefined,
+    'aria-readonly': options.readOnly === true ? 'true' : undefined,
+    tabindex: options.disabled !== true && !options.currentAvailable ? 0 : -1,
+  });
+}
+
+/** Accessibility attributes the tree-grid connection projects on one row, for server rendering and hydration. */
+export function getTreeGridRowAttributes(options: TreeGridRowAttributes): TreeGridAttributeRecord {
+  return Object.freeze({
+    role: 'row', 'aria-rowindex': String(options.rowIndex), 'aria-level': String(options.level),
+    'aria-expanded': options.expanded === undefined ? undefined : String(options.expanded),
+  });
+}
+
+/** Accessibility attributes the tree-grid connection projects on one cell, for server rendering and hydration. */
+export function getTreeGridCellAttributes(options: TreeGridCellAttributesOptions): TreeGridAttributeRecord {
+  return Object.freeze({
+    role: 'gridcell', 'aria-colindex': String(options.columnIndex), 'aria-selected': String(options.selected),
+    tabindex: options.current && options.disabled !== true ? 0 : -1,
+  });
+}
+
+function projectAttributes(element: HTMLElement, attributes: TreeGridAttributeRecord, names: readonly string[]): void {
+  for (const name of names) {
+    const value = attributes[name];
+    if (value === undefined) element.removeAttribute(name);
+    else if (element.getAttribute(name) !== String(value)) element.setAttribute(name, String(value));
+  }
 }
 
 export interface TreeGridEditorOptions<CellID extends StableID = StableID> {
@@ -411,20 +470,12 @@ class DOMTreeGridConnection<RowID extends StableID, CellID extends StableID>
   }
 
   public setGridAttributes(rowCount: number, columnCount: number): void {
-    this.#root.setAttribute('role', 'treegrid');
-    this.#root.setAttribute('aria-rowcount', String(rowCount));
-    this.#root.setAttribute('aria-colcount', String(columnCount));
+    projectAttributes(this.#root, getTreeGridRootAttributes({ rowCount, columnCount, currentAvailable: false }),
+      ['role', 'aria-rowcount', 'aria-colcount']);
   }
 
   public setRowAttributes(element: HTMLElement, attributes: TreeGridRowAttributes): void {
-    element.setAttribute('role', 'row');
-    element.setAttribute('aria-rowindex', String(attributes.rowIndex));
-    element.setAttribute('aria-level', String(attributes.level));
-    if (attributes.expanded === undefined) {
-      element.removeAttribute('aria-expanded');
-    } else {
-      element.setAttribute('aria-expanded', String(attributes.expanded));
-    }
+    projectAttributes(element, getTreeGridRowAttributes(attributes), ['role', 'aria-rowindex', 'aria-level', 'aria-expanded']);
   }
 
   public setCellAttributes(
@@ -433,9 +484,9 @@ class DOMTreeGridConnection<RowID extends StableID, CellID extends StableID>
   ): void {
     const state = this.#controller.getSnapshot().state;
     element.dataset['cellId'] = stableIDToken(attributes.id);
-    element.setAttribute('role', 'gridcell');
-    element.setAttribute('aria-colindex', String(attributes.columnIndex));
-    element.setAttribute('aria-selected', String(state.selection.has(attributes.id)));
+    projectAttributes(element, getTreeGridCellAttributes({
+      columnIndex: attributes.columnIndex, selected: state.selection.has(attributes.id), current: false,
+    }), ['role', 'aria-colindex', 'aria-selected']);
     this.#focusEntry.bind(element, attributes.id, { available: !this.#disabled });
   }
 

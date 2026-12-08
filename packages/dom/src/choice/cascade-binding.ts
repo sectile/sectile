@@ -42,6 +42,26 @@ export interface DOMCascadeChoiceBinding<ID extends StableID = StableID> {
   disconnect(): void;
 }
 
+export interface CascadeChoiceItemAttributesOptions {
+  readonly selected: boolean;
+  readonly highlighted: boolean;
+  /** Whether the item has children and opens the next column. */
+  readonly branch: boolean;
+  /** Item-level, disabled-item, or whole-control unavailability. */
+  readonly disabled: boolean;
+}
+
+/** Accessibility attributes the cascade connection projects on one item, for server rendering and hydration. */
+export function getCascadeChoiceItemAttributes(options: CascadeChoiceItemAttributesOptions): Readonly<Record<string, string | number | undefined>> {
+  return Object.freeze({
+    role: 'option',
+    'aria-selected': String(options.selected),
+    'aria-haspopup': options.branch ? 'listbox' : 'false',
+    'aria-disabled': options.disabled ? 'true' : undefined,
+    tabindex: !options.disabled && options.highlighted ? 0 : -1,
+  });
+}
+
 export function createDOMCascadeChoiceBinding<
   ID extends StableID,
   Event,
@@ -113,18 +133,16 @@ class DOMCascadeChoiceBindingImplementation<
     element.dataset['scope'] = this.#options.scope;
     element.dataset['part'] = 'item';
     element.dataset['state'] = selected ? 'checked' : 'unchecked';
-    element.setAttribute('role', 'option');
-    element.setAttribute('aria-selected', String(selected));
-    element.setAttribute('aria-haspopup', branch ? 'listbox' : 'false');
-    element.removeAttribute('aria-expanded');
-    element.tabIndex = unavailable ? -1 : highlighted ? 0 : -1;
-    if (unavailable) {
-      element.setAttribute('aria-disabled', 'true');
-      element.dataset['disabled'] = '';
-    } else {
-      element.removeAttribute('aria-disabled');
-      delete element.dataset['disabled'];
+    const attributes = getCascadeChoiceItemAttributes({ selected, highlighted, branch, disabled: unavailable });
+    for (const name of ['role', 'aria-selected', 'aria-haspopup', 'aria-disabled'] as const) {
+      const value = attributes[name];
+      if (value === undefined) element.removeAttribute(name);
+      else element.setAttribute(name, String(value));
     }
+    element.tabIndex = Number(attributes['tabindex']);
+    element.removeAttribute('aria-expanded');
+    if (unavailable) element.dataset['disabled'] = '';
+    else delete element.dataset['disabled'];
     if (selected) element.dataset['selected'] = '';
     else delete element.dataset['selected'];
     if (highlighted) element.dataset['highlighted'] = '';

@@ -14,6 +14,13 @@ export interface EditableOptions {
   readonly onValueChange?: (value: string) => void; readonly onEditingChange?: (editing: boolean) => void; readonly onUpdate?: () => void;
 }
 
+export interface EditableInputAttributesOptions { readonly label?: string }
+/** Accessibility attributes the editable connection projects on its input, for server rendering and hydration. */
+export function getEditableInputAttributes(options: EditableInputAttributesOptions): Readonly<Record<string, string | undefined>> {
+  return options.label === undefined ? noEditableInputAttributes : Object.freeze({ 'aria-label': options.label });
+}
+const noEditableInputAttributes: Readonly<Record<string, string | undefined>> = Object.freeze({});
+
 export type EditableValueChangeHandler = NonNullable<EditableOptions['onValueChange']>;
 export type EditableEditingChangeHandler = NonNullable<EditableOptions['onEditingChange']>;
 export type EditableUpdateHandler = NonNullable<EditableOptions['onUpdate']>;
@@ -217,7 +224,8 @@ class DOMEditable implements EditableConnection {
     }
     this.#options.input.disabled = this.#options.disabled ?? false;
     this.#options.input.readOnly = this.#options.readOnly ?? false;
-    if (this.#options.label !== undefined) this.#options.input.setAttribute('aria-label', this.#options.label);
+    const label = getEditableInputAttributes(this.#options)['aria-label'];
+    if (label !== undefined) this.#options.input.setAttribute('aria-label', label);
     if (this.#options.name !== undefined) this.#options.input.name = this.#options.name;
     if (this.#options.editTrigger !== undefined) this.#options.editTrigger.hidden = state.editing;
     if (this.#options.submitTrigger !== undefined) this.#options.submitTrigger.hidden = !state.editing;

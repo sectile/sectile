@@ -76,6 +76,87 @@ export function getCarouselControlLabel(
   if (control === 'next') return 'Next slide';
   return resolvePause?.(paused) ?? (paused ? 'Resume automatic rotation' : 'Pause automatic rotation');
 }
+type CarouselAttributeRecord = Readonly<Record<string, string | number | undefined>>;
+
+export interface CarouselRootAttributesOptions {
+  readonly label?: string;
+  readonly direction?: ReadingDirection;
+  readonly disabled?: boolean;
+}
+export interface CarouselSlideAttributesOptions {
+  /** The carousel root's id, which scopes generated slide ids. */
+  readonly rootID: string;
+  readonly index: number;
+  readonly count: number;
+  /** A resolved custom slide name; the default names the position. */
+  readonly label?: string;
+}
+export interface CarouselIndicatorGroupAttributesOptions {
+  readonly label?: string;
+  readonly orientation?: 'horizontal' | 'vertical';
+}
+export interface CarouselIndicatorAttributesOptions {
+  readonly rootID: string;
+  readonly index: number;
+  readonly selected: boolean;
+}
+export interface CarouselControlAttributesOptions {
+  readonly control: 'previous' | 'next';
+  /** The current slide index, or null without a current slide. */
+  readonly index: number | null;
+  readonly count: number;
+  readonly wrap?: boolean;
+  readonly disabled?: boolean;
+}
+export interface CarouselPauseAttributesOptions {
+  readonly paused: boolean;
+  readonly disabled?: boolean;
+}
+
+/** Accessibility attributes the carousel connection projects on its root, for server rendering and hydration. */
+export function getCarouselRootAttributes(options: CarouselRootAttributesOptions = {}): CarouselAttributeRecord {
+  return Object.freeze({
+    role: 'region', 'aria-roledescription': 'carousel', dir: options.direction ?? 'ltr',
+    ...(options.label === undefined ? {} : { 'aria-label': options.label }),
+    'aria-disabled': options.disabled === true ? 'true' : undefined,
+  });
+}
+/** Accessibility attributes the carousel connection projects on one slide, for server rendering and hydration. */
+export function getCarouselSlideAttributes(options: CarouselSlideAttributesOptions): CarouselAttributeRecord {
+  return Object.freeze({
+    id: carouselSlideID(options.rootID, options.index),
+    role: 'group', 'aria-roledescription': 'slide',
+    'aria-label': options.label ?? `${options.index + 1} of ${options.count}`,
+  });
+}
+/** Accessibility attributes the carousel connection projects on its indicator group. */
+export function getCarouselIndicatorGroupAttributes(options: CarouselIndicatorGroupAttributesOptions = {}): CarouselAttributeRecord {
+  return Object.freeze({
+    role: 'tablist', 'aria-label': options.label ?? 'Choose slide', 'aria-orientation': options.orientation ?? 'horizontal',
+  });
+}
+/** Accessibility attributes the carousel connection projects on one indicator; only the selected indicator is a Tab stop. */
+export function getCarouselIndicatorAttributes(options: CarouselIndicatorAttributesOptions): CarouselAttributeRecord {
+  return Object.freeze({
+    role: 'tab', 'aria-controls': carouselSlideID(options.rootID, options.index),
+    'aria-selected': String(options.selected), tabindex: options.selected ? 0 : -1,
+  });
+}
+/** Availability the carousel connection projects on its previous or next control. */
+export function getCarouselControlAttributes(options: CarouselControlAttributesOptions): CarouselAttributeRecord {
+  const bounded = options.wrap === false;
+  const boundary = options.control === 'previous' ? options.index === 0 : options.index === options.count - 1;
+  const unavailable = options.disabled === true || options.count < 2 || (bounded && boundary);
+  return Object.freeze({ 'aria-disabled': String(unavailable) });
+}
+/** Accessibility attributes the carousel connection projects on its pause control. */
+export function getCarouselPauseAttributes(options: CarouselPauseAttributesOptions): CarouselAttributeRecord {
+  return Object.freeze({
+    'aria-pressed': String(options.paused), 'aria-disabled': options.disabled === true ? 'true' : undefined,
+  });
+}
+function carouselSlideID(rootID: string, index: number): string { return `${rootID}-slide-${index + 1}`; }
+
 export type CarouselValueChangeHandler<ID extends StableID = StableID> = NonNullable<CarouselOptions<ID>['onValueChange']>;
 export type CarouselPausedChangeHandler<ID extends StableID = StableID> = NonNullable<CarouselOptions<ID>['onPausedChange']>;
 export type CarouselAnnounceHandler<ID extends StableID = StableID> = NonNullable<CarouselOptions<ID>['onAnnounce']>;
@@ -240,14 +321,19 @@ class DOMCarousel<ID extends StableID> implements CarouselConnection<ID> {
       options.root.addEventListener('focusout', this.#focusout);
     }
 
-    options.root.setAttribute('role', 'region');
-    options.root.setAttribute('aria-roledescription', 'carousel');
-    options.root.setAttribute('dir', options.direction ?? 'ltr');
-    if (options.label !== undefined) options.root.setAttribute('aria-label', options.label);
+    const rootAttributes = getCarouselRootAttributes({
+      ...(options.label === undefined ? {} : { label: options.label }),
+      ...(options.direction === undefined ? {} : { direction: options.direction }),
+    });
+    for (const name of ['role', 'aria-roledescription', 'dir', 'aria-label'] as const) {
+      const value = rootAttributes[name]; if (value !== undefined) options.root.setAttribute(name, String(value));
+    }
     if (options.indicatorGroup !== undefined) {
-      options.indicatorGroup.setAttribute('role', 'tablist');
-      options.indicatorGroup.setAttribute('aria-label', options.indicatorGroupLabel ?? 'Choose slide');
-      options.indicatorGroup.setAttribute('aria-orientation', options.orientation ?? 'horizontal');
+      const groupAttributes = getCarouselIndicatorGroupAttributes({
+        ...(options.indicatorGroupLabel === undefined ? {} : { label: options.indicatorGroupLabel }),
+        ...(options.orientation === undefined ? {} : { orientation: options.orientation }),
+      });
+      for (const [name, value] of Object.entries(groupAttributes)) options.indicatorGroup.setAttribute(name, String(value));
     }
     this.#refresh();
     this.#resetTimer();
@@ -335,47 +421,44 @@ class DOMCarousel<ID extends StableID> implements CarouselConnection<ID> {
   #refresh(): void {
     const state = this.getSnapshot().state;
     const position = this.getPosition();
+    const rootID = this.#baseID, count = this.#slides.size;
     for (const [id, element] of this.#slideElements) {
       const index = this.#slides.indexOf(id);
-      element.id = this.#slideID(id);
-      element.setAttribute('role', 'group');
-      element.setAttribute('aria-roledescription', 'slide');
-      if (index !== null) element.setAttribute('aria-label', this.#options.getSlideLabel?.(id, index, this.#slides.size) ?? `${index + 1} of ${this.#slides.size}`);
+      if (index === null) continue;
+      const label = this.#options.getSlideLabel?.(id, index, count);
+      const attributes = getCarouselSlideAttributes({ rootID, index, count, ...(label === undefined ? {} : { label }) });
+      element.id = String(attributes['id']);
+      for (const name of ['role', 'aria-roledescription', 'aria-label'] as const) element.setAttribute(name, String(attributes[name]));
       if (this.#options.manageVisibility !== false) element.hidden = id !== state.cursor.current;
     }
     for (const [id, binding] of this.#indicatorElements) {
       const index = this.#slides.indexOf(id);
-      const selected = id === state.cursor.current;
-      binding.element.setAttribute('role', 'tab');
-      binding.element.setAttribute('aria-controls', this.#slideID(id));
-      binding.element.setAttribute('aria-selected', String(selected));
-      if (index !== null) projectAccessibleLabel(binding.element, carouselLabels, () =>
+      if (index === null) continue;
+      const attributes = getCarouselIndicatorAttributes({ rootID, index, selected: id === state.cursor.current });
+      for (const name of ['role', 'aria-controls', 'aria-selected'] as const) binding.element.setAttribute(name, String(attributes[name]));
+      projectAccessibleLabel(binding.element, carouselLabels, () =>
         this.#options.getIndicatorLabel !== undefined || !binding.element.textContent?.trim()
-          ? getCarouselIndicatorLabel(id, index, this.#slides.size, this.#options.getIndicatorLabel)
+          ? getCarouselIndicatorLabel(id, index, count, this.#options.getIndicatorLabel)
           : undefined);
-      binding.element.tabIndex = selected ? 0 : -1;
+      binding.element.tabIndex = attributes['tabindex'] as number;
     }
-    const bounded = this.#options.policies?.wrap === false;
+    const wrap = this.#options.policies?.wrap, disabled = this.#options.disabled === true;
     const previous = this.#options.previousButton, next = this.#options.nextButton;
-    setDisabled(previous, position.count < 2 || bounded && position.index === 0);
-    setDisabled(next, position.count < 2 || bounded && position.index === position.count - 1);
+    setDisabled(previous, getCarouselControlAttributes({ control: 'previous', index: position.index, count, disabled, ...(wrap === undefined ? {} : { wrap }) }));
+    setDisabled(next, getCarouselControlAttributes({ control: 'next', index: position.index, count, disabled, ...(wrap === undefined ? {} : { wrap }) }));
     if (previous) projectAccessibleLabel(previous, carouselLabels, () =>
       previous.textContent?.trim() ? undefined : getCarouselControlLabel('previous', state.paused));
     if (next) projectAccessibleLabel(next, carouselLabels, () =>
       next.textContent?.trim() ? undefined : getCarouselControlLabel('next', state.paused));
     if (this.#options.pauseButton !== undefined) {
-      this.#options.pauseButton.setAttribute('aria-pressed', String(state.paused));
       const pause = this.#options.pauseButton;
+      pause.setAttribute('aria-pressed', String(getCarouselPauseAttributes({ paused: state.paused })['aria-pressed']));
       projectAccessibleLabel(pause, carouselLabels, () =>
         this.#options.getPauseLabel !== undefined || !pause.textContent?.trim()
           ? getCarouselControlLabel('pause', state.paused, this.#options.getPauseLabel) : undefined);
     }
   }
 
-  #slideID(id: ID): string {
-    const index = this.#slides.indexOf(id);
-    return `${this.#baseID}-slide-${index === null ? 'unknown' : index + 1}`;
-  }
 
   #resetTimer(): void {
     this.#clearTimer();
@@ -427,8 +510,9 @@ function isMovementEvent<ID extends StableID>(event: CarouselEvent<ID>): boolean
 
 const carouselLabels = /* @__PURE__ */ new WeakMap<HTMLElement, string>();
 
-function setDisabled(element: HTMLElement | undefined, disabled: boolean): void {
+function setDisabled(element: HTMLElement | undefined, attributes: Readonly<Record<string, string | number | undefined>>): void {
   if (element === undefined) return;
+  const disabled = attributes['aria-disabled'] === 'true';
   element.setAttribute('aria-disabled', String(disabled));
   if ('disabled' in element) (element as HTMLButtonElement).disabled = disabled;
 }

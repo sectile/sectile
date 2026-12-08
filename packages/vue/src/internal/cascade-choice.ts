@@ -92,6 +92,10 @@ export function createCascadeChoiceParts<State extends CascadeChoiceRootState>(o
   readonly itemAttribute: 'data-sectile-cascade-list-id' | 'data-sectile-cascade-select-id';
   readonly rootKey: InjectionKey<CascadeChoiceRootContext<State>>;
   readonly itemKey: InjectionKey<CascadeChoiceItemContext>;
+  /** The owning DOM subpath's item projection, rendered on the server and before hydration. */
+  readonly itemAttributes: (options: {
+    readonly selected: boolean; readonly highlighted: boolean; readonly branch: boolean; readonly disabled: boolean;
+  }) => Readonly<Record<string, string | number | undefined>>;
 }) {
   const useRoot = (part: string): CascadeChoiceRootContext<State> => {
     const root = inject(options.rootKey);
@@ -165,11 +169,7 @@ export function createCascadeChoiceParts<State extends CascadeChoiceRootState>(o
         elementRef: (node: unknown) => {
           if (node instanceof HTMLElement) root.registerItem(node, props.value, state.value.disabled);
         },
-        role: 'option',
-        tabindex: state.value.disabled ? -1 : state.value.highlighted ? 0 : -1,
-        'aria-selected': String(state.value.selected),
-        'aria-disabled': state.value.disabled ? 'true' : undefined,
-        'aria-haspopup': state.value.branch ? 'listbox' : undefined,
+        ...options.itemAttributes(state.value),
         'aria-expanded': undefined,
         [options.itemAttribute]: props.value,
         'data-scope': options.scope,

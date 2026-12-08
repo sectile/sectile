@@ -17,7 +17,7 @@ import type { TabularAcceptedViewState, TabularAccessState, TabularCellRecord, T
 import type { PrimitiveAs } from '../primitive.js';
 import type { DataTableColumnID, DataTableGroupCellsFromSource, DataTableLeafCellsFromSource, DataTableReactiveInput, DataTableWritableRef } from './schema.js';
 import { createTabularComponentSuite, type TabularAutomaticBodyProps, type TabularBodyComponent, type TabularComponent } from './components.js';
-import { createTabularHost, createTabularParts, type HostConnection, type TabularHost } from './parts.js';
+import { createTabularHost, createTabularParts, tabularGridPartAttributes, type HostConnection, type TabularHost } from './parts.js';
 import { aliasVueProfileController, controlledValues, createVueProfileController, type VueProfileController } from './controller.js';
 import { useProfile, type ProfileContext } from './context.js';
 import { useProfileSource, type SourceResolver, type SourceReturn, type SourceStatus } from './source.js';
@@ -127,7 +127,7 @@ export interface DataGridContextValue extends Omit<ProfileContext<DataGridState,
 const publicKey: InjectionKey<ProfileContext<DataGridState, DataGridEvent, SemanticDataGridCommand, HostConnection>> = Symbol('SectileDataGrid');
 const privateKey: InjectionKey<ProfileContext<DataGridState, DataGridEvent, SemanticDataGridCommand, HostConnection>> = Symbol('SectileDataGridHost');
 export function useDataGridContext(): DataGridContextValue { return useProfile(publicKey, 'useDataGridContext'); }
-const parts = createTabularParts({ profile: 'data-grid', prefix: 'DataGrid', publicKey, privateKey, connect: (element, controller, callbacks) => connectDataGrid({ controller: controller as DataGridController, root: element, ...hosts.get(controller)?.getOptions(), ...(callbacks.onCommand === undefined ? {} : { onCommand: callbacks.onCommand as DataGridCommandHandler }), onSnapshotChange: callbacks.onSnapshotChange }) as unknown as HostConnection, connectionChanged: (controller, connection) => hosts.get(controller)?.connectionChanged(connection) });
+const parts = createTabularParts({ profile: 'data-grid', prefix: 'DataGrid', publicKey, privateKey, attributes: tabularGridPartAttributes('data-grid'), connect: (element, controller, callbacks) => connectDataGrid({ controller: controller as DataGridController, root: element, ...hosts.get(controller)?.getOptions(), ...(callbacks.onCommand === undefined ? {} : { onCommand: callbacks.onCommand as DataGridCommandHandler }), onSnapshotChange: callbacks.onSnapshotChange }) as unknown as HostConnection, connectionChanged: (controller, connection) => hosts.get(controller)?.connectionChanged(connection) });
 
 function gridControlledValues(options: UseDataGridOptions): DataGridControlledValues {
   return Object.freeze({

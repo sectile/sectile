@@ -46,8 +46,19 @@ import {
 import {
   currentView,
   resolveHeaderReference,
-  headerElementID,
+  sortTriggerAttributes,
 } from '../projection.js';
+import {
+  type GridDOMRowLookup,
+  projectedGridRows,
+  projectedGridColumns,
+  gridRootAttributes,
+  gridColumnHeaderAttributes,
+  gridRowAttributes,
+  gridCellAttributes,
+  gridRowDisclosureAttributes,
+  gridEditorAttributes,
+} from './attributes.js';
 import {
   validateRegistrationGeneration,
   domFailure,
@@ -79,7 +90,19 @@ interface GridDOMEditorRegistration {
 
 type GridDOMCellRegistration = readonly [key: string, element: HTMLElement, options: GridDOMCellOptions];
 
-type GridDOMRowLookup = readonly [row: GridDOMRow, index: number, positionInSet: number, setSize: number];
+const NO_ROWS: ReadonlyMap<TabularRowID | TabularGroupID, GridDOMRowLookup> = new Map();
+const NO_COLUMNS: ReadonlyMap<TabularColumnID, number> = new Map();
+const ROW_ATTRIBUTES = ['aria-rowindex', 'aria-disabled', 'aria-selected', 'aria-level', 'aria-expanded', 'aria-posinset', 'aria-setsize'] as const;
+const CELL_ATTRIBUTES = ['aria-rowindex', 'aria-colindex', 'aria-selected', 'aria-disabled', 'tabindex', 'aria-readonly'] as const;
+const HEADER_ATTRIBUTES = ['role', 'data-header-node-id', 'id', 'aria-colindex', 'aria-colspan', 'aria-rowspan', 'aria-sort'] as const;
+
+function projectAttributes(element: HTMLElement, attributes: Readonly<Record<string, string | number | undefined>>, names: readonly string[]): void {
+  for (const name of names) {
+    const value = attributes[name];
+    if (value === undefined) element.removeAttribute(name);
+    else element.setAttribute(name, String(value));
+  }
+}
 
 type BaseGridEvent =
   | { readonly type: 'focus-cell'; readonly cell: TabularCellAddress }
@@ -107,11 +130,11 @@ export class DOMTabularGrid<
   readonly #cellsByRow = new Map<TabularRowID, Set<GridDOMCellRegistration>>();
   readonly #cellOwners = new WeakMap<HTMLElement, GridDOMCellRegistration>();
   readonly #editors = new Map<string, GridDOMEditorRegistration>();
-  readonly #projectedRowsByID = new Map<TabularRowID | TabularGroupID, GridDOMRowLookup>();
-  readonly #projectedColumnIndexes = new Map<TabularColumnID, number>();
   readonly #sparseProjectedCellColumns = new WeakMap<GridDOMRow, ReadonlySet<TabularColumnID>>();
   readonly #refreshers = new Set<() => void>();
   readonly #unsubscribeCommands: () => void;
+  #projectedRowsByID = NO_ROWS;
+  #projectedColumnIndexes = NO_COLUMNS;
   #projectedRows: readonly GridDOMRow[] | null = null;
   #projectedColumnGeneration: number | null = null;
   #projectedColumnSchemaRevision: number | null = null;
@@ -183,39 +206,20 @@ export class DOMTabularGrid<
   }
 
   public setGridAttributes(element: HTMLElement = this.#options.root): void {
-    const projection = this.getProjection();
-    const view = currentView(this.#semanticSnapshot());
-    const rowCount = view?.visibleRowCount.kind === 'known' ? view.visibleRowCount.value : projection.rows.length;
-    element.setAttribute('role', this.#tree ? 'treegrid' : 'grid');
+    const attributes = gridRootAttributes(this.#semanticSnapshot(), this.getProjection(), this.#tree);
+    element.setAttribute('role', String(attributes['role']));
     element.setAttribute('data-scope', this.#tree ? 'data-tree-grid' : 'data-grid');
     element.setAttribute('data-part', 'root');
-    element.setAttribute('aria-rowcount', String(rowCount));
-    element.setAttribute('aria-colcount', String(projection.columns.start.length + projection.columns.center.length + projection.columns.end.length));
+    projectAttributes(element, attributes, ['aria-rowcount', 'aria-colcount']);
   }
 
   public setColumnHeaderAttributes(element: HTMLElement, options: GridDOMColumnHeaderOptions): void {
     const snapshot = this.#semanticSnapshot();
     const resolved = resolveHeaderReference(snapshot, options);
-    const metric = resolved.metric;
-    element.setAttribute('role', 'columnheader');
     element.setAttribute('data-part', 'column-header');
-    element.setAttribute('data-header-node-id', resolved.headerNodeID);
-    element.id = headerElementID(resolved.headerNodeID);
-    if (metric === undefined) {
-      clearAttributes(element, ['aria-colindex', 'aria-colspan', 'aria-rowspan', 'aria-sort']);
-      return;
-    }
-    element.setAttribute('aria-colindex', String(metric.columnIndex));
-    element.setAttribute('aria-colspan', String(metric.colSpan));
-    element.setAttribute('aria-rowspan', String(metric.rowSpan));
-    if (metric.columnID === null) {
-      element.removeAttribute('aria-sort');
-      return;
-    }
-    const sort = snapshot.state.query.sort.find((entry) => entry.columnID === metric.columnID);
-    if (sort === undefined) element.removeAttribute('aria-sort');
-    else element.setAttribute('aria-sort', sort.direction);
-    setColumnInlineSize(element, metric.columnID, this.#columnSizes.getState());
+    projectAttributes(element, gridColumnHeaderAttributes(snapshot, resolved), HEADER_ATTRIBUTES);
+    const columnID = resolved.metric?.columnID ?? null;
+    if (columnID !== null) setColumnInlineSize(element, columnID, this.#columnSizes.getState());
   }
 
   public setRowAttributes(element: HTMLElement, options: GridDOMRowOptions): void {
@@ -294,8 +298,7 @@ export class DOMTabularGrid<
     element.setAttribute('data-part', 'sort-trigger');
     element.setAttribute('data-column-id', options.columnID);
     const update = (): void => {
-      const current = this.#semanticSnapshot().state.query.sort.find((entry) => entry.columnID === options.columnID)?.direction;
-      element.setAttribute('aria-pressed', String(current !== undefined));
+      projectAttributes(element, sortTriggerAttributes(this.#semanticSnapshot(), options.columnID), ['aria-pressed']);
     };
     const dispose = bindEvent(this.#scope, element, 'click', () => {
       const query = this.#semanticSnapshot().state.query;
@@ -371,8 +374,7 @@ export class DOMTabularGrid<
     element.setAttribute('data-part', 'row-disclosure');
     element.setAttribute('data-row-id', options.rowID);
     const update = (): void => {
-      element.setAttribute('aria-expanded', String(this.getProjection().expansion.expandedRowIDs.includes(options.rowID)));
-      element.setAttribute('aria-disabled', String(options.disabled === true));
+      projectAttributes(element, gridRowDisclosureAttributes(this.getProjection(), options.rowID, options.disabled), ['aria-expanded', 'aria-disabled']);
     };
     const dispose = bindEvent(this.#scope, element, 'click', () => {
       if (!this.#tree || options.disabled === true) return;
@@ -390,10 +392,10 @@ export class DOMTabularGrid<
     this.#editors.set(key, registration);
     setEditorAttributes(element, options, 'editor');
     const update = (): void => {
-      const edit = this.getSnapshot().edit;
-      const active = edit.kind === 'editing' && cellKey(edit.cell) === key;
+      const attributes = gridEditorAttributes(this.getSnapshot().edit, options.cell, options.disabled);
+      const active = attributes['hidden'] === undefined;
       element.hidden = !active;
-      element.tabIndex = active && options.disabled !== true ? 0 : -1;
+      element.tabIndex = Number(attributes['tabindex']);
       element.setAttribute('data-state', active ? 'editing' : 'idle');
     };
     const commit = (): boolean => {
@@ -566,8 +568,8 @@ export class DOMTabularGrid<
     this.#cells.clear();
     this.#cellsByRow.clear();
     this.#editors.clear();
-    this.#projectedRowsByID.clear();
-    this.#projectedColumnIndexes.clear();
+    this.#projectedRowsByID = NO_ROWS;
+    this.#projectedColumnIndexes = NO_COLUMNS;
     this.#projectedRows = null;
     this.#projectedColumnGeneration = null;
     this.#projectedColumnSchemaRevision = null;
@@ -597,26 +599,13 @@ export class DOMTabularGrid<
     lookup: GridDOMRowLookup | undefined,
     identity = true,
   ): void {
-    const row = lookup?.[0];
+    const attributes = gridRowAttributes(projection, lookup, this.#tree, options.disabled);
     if (identity) {
-      element.setAttribute('role', 'row');
+      element.setAttribute('role', String(attributes['role']));
       element.setAttribute('data-part', 'row');
       element.setAttribute('data-row-id', options.rowID);
     }
-    if (lookup === undefined) element.removeAttribute('aria-rowindex');
-    else element.setAttribute('aria-rowindex', String(lookup[1] + 1));
-    element.setAttribute('aria-disabled', String(options.disabled === true));
-    if (row?.row.kind === 'leaf') element.setAttribute('aria-selected', String(rowSelected(projection.rowSelection, row.row.id)));
-    else element.removeAttribute('aria-selected');
-    if (!this.#tree || row === undefined || lookup === undefined) {
-      clearAttributes(element, ['aria-level', 'aria-expanded', 'aria-posinset', 'aria-setsize']);
-      return;
-    }
-    element.setAttribute('aria-level', String(row.depth + 1));
-    if (row.row.kind === 'group') element.setAttribute('aria-expanded', String(row.row.expanded));
-    else element.removeAttribute('aria-expanded');
-    element.setAttribute('aria-posinset', String(lookup[2]));
-    element.setAttribute('aria-setsize', String(lookup[3]));
+    projectAttributes(element, attributes, ROW_ATTRIBUTES);
   }
 
   #setCellAttributes(
@@ -627,62 +616,31 @@ export class DOMTabularGrid<
     columnIndex: number | undefined,
     identity = true,
   ): void {
-    const row = rowLookup?.[0];
-    const selected = row?.row.kind === 'leaf' && rowSelected(projection.rowSelection, row.row.id);
-    const current = projection.cursor.current;
+    const attributes = gridCellAttributes(projection, options.cell, rowLookup, columnIndex, options.disabled);
     if (identity) {
-      element.setAttribute('role', 'gridcell');
+      element.setAttribute('role', String(attributes['role']));
       element.setAttribute('data-part', 'cell');
       element.setAttribute('data-row-id', options.cell.rowID);
       element.setAttribute('data-column-id', options.cell.columnID);
     }
-    if (rowLookup === undefined) element.removeAttribute('aria-rowindex');
-    else element.setAttribute('aria-rowindex', String(rowLookup[1] + 1));
-    if (columnIndex === undefined) element.removeAttribute('aria-colindex');
-    else element.setAttribute('aria-colindex', String(Math.abs(columnIndex)));
-    element.setAttribute('aria-selected', String(selected));
-    element.setAttribute('aria-disabled', String(options.disabled === true));
-    element.tabIndex = current !== null && current.rowID === options.cell.rowID && current.columnID === options.cell.columnID ? 0 : -1;
-    element.setAttribute('aria-readonly', String(row?.row.kind !== 'leaf' || columnIndex === undefined || columnIndex < 0));
+    projectAttributes(element, attributes, CELL_ATTRIBUTES);
     setColumnInlineSize(element, options.cell.columnID, this.#columnSizes.getState());
   }
 
   #ensureProjectedRows(rows: readonly GridDOMRow[]): void {
     if (this.#projectedRows === rows) return;
     this.#projectedRows = rows;
-    this.#projectedRowsByID.clear();
-    if (!this.#tree) {
-      for (let index = 0; index < rows.length; index += 1) {
-        const row = rows[index]!;
-        this.#projectedRowsByID.set(row.rowID, [row, index, 1, 1]);
-      }
-      return;
-    }
-    const siblingCounts = new Map<TabularGroupID | null, number>();
-    for (const row of rows) siblingCounts.set(row.parentRowID, (siblingCounts.get(row.parentRowID) ?? 0) + 1);
-    const siblingPositions = new Map<TabularGroupID | null, number>();
-    for (let index = 0; index < rows.length; index += 1) {
-      const row = rows[index]!;
-      const position = (siblingPositions.get(row.parentRowID) ?? 0) + 1;
-      siblingPositions.set(row.parentRowID, position);
-      this.#projectedRowsByID.set(row.rowID, [row, index, position, siblingCounts.get(row.parentRowID) ?? 1]);
-    }
+    this.#projectedRowsByID = projectedGridRows(rows, this.#tree);
   }
 
   #ensureProjectedColumns(projection: Projection, snapshot: TabularSnapshot): void {
+    // A row-only view replacement keeps generation and schema revision but
+    // re-creates column state; it retains the equivalent column index.
     const schemaRevision = snapshot.state.acceptedViewState.kind === 'none' ? null : snapshot.state.columnSchemaRevision;
     if (this.#projectedColumnGeneration === projection.generation && this.#projectedColumnSchemaRevision === schemaRevision) return;
     this.#projectedColumnGeneration = projection.generation;
     this.#projectedColumnSchemaRevision = schemaRevision;
-    this.#projectedColumnIndexes.clear();
-    const editable = new Set<TabularColumnID>();
-    for (const column of currentView(snapshot)?.columnSchema.columns ?? []) {
-      if (column.capabilities?.includes('edit') === true) editable.add(column.id);
-    }
-    let index = 1;
-    for (const partition of [projection.columns.start, projection.columns.center, projection.columns.end]) {
-      for (const columnID of partition) this.#projectedColumnIndexes.set(columnID, editable.has(columnID) ? index++ : -index++);
-    }
+    this.#projectedColumnIndexes = projectedGridColumns(projection, snapshot);
   }
 
   #semanticSnapshot(): TabularSnapshot { return this.getSnapshot().tabular; }

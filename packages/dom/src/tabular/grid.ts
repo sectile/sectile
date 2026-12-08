@@ -41,6 +41,18 @@ import {
   DOMTabularGrid,
 } from './grid/connection.js';
 
+export {
+  getTabularGridRootAttributes,
+  getTabularGridColumnHeaderAttributes,
+  getTabularGridRowAttributes,
+  getTabularGridCellAttributes,
+  getTabularGridSortTriggerAttributes,
+  getTabularGridRowDisclosureAttributes,
+  getTabularGridEditorAttributes,
+  type TabularGridAttributeContext,
+  type TabularGridAttributes,
+} from './grid/attributes.js';
+
 export type DataGridDOMCommand = SemanticDataGridCommand | GridRevealCellCommand;
 
 export type DataGridDOMCommandHandler = (command: DataGridDOMCommand) => void;

@@ -18,6 +18,7 @@ import {
 } from 'vue';
 import {
   createSpinButton,
+  getSpinButtonInputAttributes,
   type SpinButtonConnection,
   type SpinButtonOptions,
 } from '@sectile/dom/spin-button';
@@ -267,7 +268,6 @@ export const SpinButtonInput = defineComponent({
       as: props.as,
       asChild: props.asChild,
       elementRef: (element: unknown) => { input.value = element instanceof HTMLInputElement ? element : null; },
-      role: 'spinbutton',
       type: 'text',
       name: props.name,
       form: props.form,
@@ -278,12 +278,11 @@ export const SpinButtonInput = defineComponent({
       readonly: root.state.value.readonly,
       onCompositionstart: () => root.setInputComposing(true),
       onCompositionend: () => root.setInputComposing(false),
-      ...(root.label.value === undefined ? {} : { 'aria-label': root.label.value }),
-      'aria-valuemin': root.min.value,
-      'aria-valuemax': root.max.value,
-      'aria-valuenow': root.state.value.value,
-      'aria-disabled': String(root.state.value.disabled),
-      'aria-readonly': String(root.state.value.readonly),
+      ...getSpinButtonInputAttributes({
+        min: root.min.value, max: root.max.value, value: root.state.value.value,
+        disabled: root.state.value.disabled, readOnly: root.state.value.readonly,
+        ...(root.label.value === undefined ? {} : { label: root.label.value }),
+      }),
       'data-scope': 'spin-button',
       'data-part': 'input',
     }, participation.controlProps.value), { default: () => slots['default']?.(root.state.value) });

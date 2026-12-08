@@ -375,7 +375,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "be965c08f8e12b625e8ee54b5a7a7c57fc213e42168ea58c2709facd4df14805",
+  "fingerprint": "0a93e202d46732321109be6b39109d9209161889b9392f95e255edfde1f22751",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -519,7 +519,7 @@
     },
     {
       "path": "dist/internal/cascade-choice.d.ts",
-      "sha256": "f37b4c068a590657066c468cfe1620ccdae961fae82b54b9e42ab2f985c31068"
+      "sha256": "7c7d92c3dfc9c6651ee992849b36cdb385a22162a1e284346045d38d142f3513"
     },
     {
       "path": "dist/listbox.d.ts",
@@ -675,7 +675,7 @@
     },
     {
       "path": "dist/tabular/parts.d.ts",
-      "sha256": "803faa50f325b735f00d1a3a1588edb21c0cb43ea1e2f280379d8cea4305960e"
+      "sha256": "ba4aacd899622bfb86a838ea0916165457063958e58afcba72ed6fcdaa0bd7c3"
     },
     {
       "path": "dist/tabular/schema.d.ts",
@@ -747,7 +747,7 @@
     },
     {
       "path": "dist/temporal/picker.d.ts",
-      "sha256": "59952c324695edf34f0bb2496c4d81dcf3b635f59cf683a307fe15a5eaa79c96"
+      "sha256": "54aff97c32eb404500f9f2412fd1e1447a9849306247514e7bfdbae1d262f354"
     },
     {
       "path": "dist/temporal/range-calendar.d.ts",

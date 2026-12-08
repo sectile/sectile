@@ -16,6 +16,7 @@ import {
 } from 'vue';
 import {
   createCascadeList,
+  getCascadeListItemAttributes,
   type CascadeListConnection,
   type CascadeListItemDefinition,
   type CascadeListPolicies,
@@ -316,6 +317,7 @@ const cascadeListParts = createCascadeChoiceParts<CascadeListRootSlotProps>({
   itemAttribute: 'data-sectile-cascade-list-id',
   rootKey,
   itemKey,
+  itemAttributes: getCascadeListItemAttributes,
 });
 
 export const CascadeListColumn = cascadeListParts.Column;

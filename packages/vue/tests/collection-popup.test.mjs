@@ -73,6 +73,20 @@ test('Vue select keeps trigger, popup, options, and native form fallback', async
   assert.match(html, /data-part="item-indicator"/);
 });
 
+test('Vue select SSR renders the DOM popup and option focus projection', async () => {
+  const html = await render(() => h(SelectRoot, { items: ['alpha', 'beta'], defaultValue: 'alpha', disabledItems: ['beta'], readonly: true, label: 'Release' }, {
+    default: () => [
+      h(SelectTrigger, null, { default: () => h(SelectValue) }),
+      h(SelectContent, null, { default: () => ['alpha', 'beta'].map((value) => h(SelectItem, { value }, { default: () => value })) }),
+    ],
+  }));
+  const tag = (pattern) => html.match(new RegExp(`<[^>]*${pattern}[^>]*>`))?.[0] ?? '';
+  assert.match(tag('data-part="content"'), /aria-readonly="true"/);
+  assert.match(tag('data-sectile-select-id="alpha"'), /tabindex="0"/);
+  assert.match(tag('data-sectile-select-id="beta"'), /tabindex="-1"/);
+  assert.match(tag('data-sectile-select-id="beta"'), /aria-disabled="true"/);
+});
+
 test('Vue Select selected Form options keep bounded native SSR and reject foreign values', async () => {
   const window = createTestWindow(), items = Array.from({ length: 5000 }, (_, index) => 'row-' + index);
   const ordinary = await render(() => h(SelectRoot, { items: ['a', 'b'], name: 'service', defaultValue: 'a' }));
@@ -178,6 +192,27 @@ test('Vue navigation menu preserves navigation, list, trigger, content, and nati
   assert.doesNotMatch(html, /aria-haspopup="menu"/);
 });
 
+test('Vue menu SSR renders the connection item Tab entry', async () => {
+  const items = [{ id: 'a', parentID: null }, { id: 'a-1', parentID: 'a' }, { id: 'b', parentID: null }, { id: 'c', parentID: null }];
+  const body = () => [h(MenuItem, { value: 'a' }), h(MenuSubContent, { for: 'a' }, { default: () => h(MenuItem, { value: 'a-1' }) }),
+    h(MenuItem, { value: 'b' }), h(MenuItem, { value: 'c' })];
+  const window = createTestWindow();
+  const tabIndexes = async (fixture) => {
+    window.document.body.innerHTML = await render(fixture);
+    const surface = window.document.querySelector('[data-part=root], [data-part=content]');
+    return [surface.getAttribute('tabindex'), ...['a', 'a-1', 'b', 'c'].map(id => window.document.querySelector(`[data-sectile-menu-id="${id}"]`).getAttribute('tabindex'))];
+  };
+  for (const Root of [MenuRoot, MenubarRoot, NavigationMenuRoot]) {
+    // The first available top-level item is the fallback entry; an available cursor replaces it.
+    assert.deepEqual(await tabIndexes(() => h(Root, { items, disabledItems: ['a'] }, { default: body })), ['-1', '-1', '-1', '0', '-1']);
+    assert.deepEqual(await tabIndexes(() => h(Root, { items, defaultHighlightedValue: 'c' }, { default: body })), ['-1', '-1', '-1', '-1', '0']);
+  }
+  const popup = props => () => h(MenuButtonRoot, { items, position: false, ...props }, { default: () => [h(MenuButtonTrigger), h(MenuButtonContent, null, { default: body })] });
+  // Popup menus have no fallback entry.
+  assert.deepEqual(await tabIndexes(popup({ defaultHighlightedValue: 'b' })), ['-1', '-1', '-1', '-1', '-1']);
+  assert.deepEqual(await tabIndexes(popup({ defaultOpen: true, defaultHighlightedValue: 'b' })), ['-1', '-1', '-1', '0', '-1']);
+});
+
 test('Vue toolbar uses roving-control structure without styling', async () => {
   const html = await render(() => h(ToolbarRoot, { items: ['bold', 'italic'], label: 'Formatting' }, {
     default: () => [h(ToolbarItem, { value: 'bold' }), h(ToolbarSeparator), h(ToolbarItem, { value: 'italic' })],
@@ -185,4 +220,14 @@ test('Vue toolbar uses roving-control structure without styling', async () => {
   assert.match(html, /role="toolbar"/);
   assert.match(html, /aria-label="Formatting"/);
   assert.match(html, /role="separator"/);
+});
+
+test('Vue toolbar SSR renders the connection Tab entry on the first available item', async () => {
+  const html = await render(() => h(ToolbarRoot, { items: ['cut', 'copy', 'paste'], disabledItems: ['cut'], label: 'Edit' }, {
+    default: () => ['cut', 'copy', 'paste'].map((value) => h(ToolbarItem, { value })),
+  }));
+  assert.match(html.match(/<div[^>]+role="toolbar"[^>]*>/)?.[0], /tabindex="-1"/);
+  const items = html.match(/<button[^>]+data-part="item"[^>]*>/g) ?? [];
+  assert.deepEqual(items.map((item) => item.match(/tabindex="(-?\d+)"/)?.[1]), ['-1', '0', '-1']);
+  assert.match(items[0], /aria-disabled="true"/);
 });

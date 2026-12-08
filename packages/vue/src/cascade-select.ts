@@ -3,7 +3,7 @@ import {
   shallowRef, watch, type ComputedRef, type InjectionKey, type PropType, type ShallowRef, type SlotsType, type VNodeChild,
 } from 'vue';
 import {
-  createCascadeSelect, tryCreateCascadeSelect, type CascadeSelectConnection, type CascadeSelectItemDefinition, type CascadeSelectOptions,
+  createCascadeSelect, getCascadeSelectItemAttributes, getCascadeSelectTriggerAttributes, tryCreateCascadeSelect, type CascadeSelectConnection, type CascadeSelectItemDefinition, type CascadeSelectOptions,
   type CascadeSelectPolicies,
 } from '@sectile/dom/cascade-select';
 import type { DOMLayerPresentationSnapshot } from '@sectile/dom/dialog';
@@ -206,7 +206,7 @@ export type CascadeSelectValueChangeHandler = (value: string | null) => void;
 export type CascadeSelectOpenChangeHandler = (value: boolean) => void;
 export type CascadeSelectHighlightHandler = (value: string | null) => void;
 
-export const CascadeSelectTrigger = defineComponent({ name: 'SectileCascadeSelectTrigger', inheritAttrs: false, props: { as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'button' }, asChild: { type: Boolean, default: false } }, slots: Object as SlotsType<{ default: (props: CascadeSelectRootSlotProps) => VNodeChild }>, setup(props, { attrs, slots }) { const root = useRoot('CascadeSelectTrigger'); const registerTrigger = (node: unknown): void => root.registerTrigger(node instanceof HTMLButtonElement ? node : undefined); return (): VNodeChild => h(Primitive, mergeProps(attrs, { as: props.as, asChild: props.asChild, elementRef: registerTrigger, type: props.as === 'button' ? 'button' : undefined, disabled: root.state.value.disabled, 'aria-haspopup': 'listbox', 'aria-expanded': String(root.state.value.open), 'data-scope': 'cascade-select', 'data-part': 'trigger', 'data-state': root.state.value.open ? 'open' : 'closed' }), { default: () => slots['default']?.(root.state.value) }); } });
+export const CascadeSelectTrigger = defineComponent({ name: 'SectileCascadeSelectTrigger', inheritAttrs: false, props: { as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'button' }, asChild: { type: Boolean, default: false } }, slots: Object as SlotsType<{ default: (props: CascadeSelectRootSlotProps) => VNodeChild }>, setup(props, { attrs, slots }) { const root = useRoot('CascadeSelectTrigger'); const registerTrigger = (node: unknown): void => root.registerTrigger(node instanceof HTMLButtonElement ? node : undefined); return (): VNodeChild => h(Primitive, mergeProps(attrs, { as: props.as, asChild: props.asChild, elementRef: registerTrigger, type: props.as === 'button' ? 'button' : undefined, disabled: root.state.value.disabled, ...getCascadeSelectTriggerAttributes({ open: root.state.value.open, ...(root.label.value === undefined ? {} : { label: root.label.value }) }), 'data-scope': 'cascade-select', 'data-part': 'trigger', 'data-state': root.state.value.open ? 'open' : 'closed' }), { default: () => slots['default']?.(root.state.value) }); } });
 
 export const CascadeSelectValue = defineComponent({ name: 'SectileCascadeSelectValue', inheritAttrs: false, props: { placeholder: { type: String, default: '' }, separator: { type: String, default: ' / ' }, ...partProps }, slots: Object as SlotsType<{ default: (props: CascadeSelectRootSlotProps) => VNodeChild }>, setup(props, { attrs, slots }) { const root = useRoot('CascadeSelectValue'); return (): VNodeChild => h(Primitive, mergeProps(attrs, { as: props.as, asChild: props.asChild, 'data-scope': 'cascade-select', 'data-part': 'value', 'data-placeholder': root.state.value.value === null ? '' : undefined }), { default: () => slots['default']?.(root.state.value) ?? (root.state.value.value === null ? props.placeholder : root.state.value.valuePath.map(root.textValue.value).join(props.separator)) }); } });
 
@@ -241,6 +241,7 @@ const cascadeSelectParts = createCascadeChoiceParts<CascadeSelectRootSlotProps>(
   itemAttribute: 'data-sectile-cascade-select-id',
   rootKey,
   itemKey,
+  itemAttributes: getCascadeSelectItemAttributes,
 });
 
 export const CascadeSelectColumn = cascadeSelectParts.Column;

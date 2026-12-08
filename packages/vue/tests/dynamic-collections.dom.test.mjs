@@ -1144,6 +1144,29 @@ test('Vue menu registers a later-mounted item without a semantic refresh scan', 
   } finally { unmount(app, host); }
 });
 
+test('Vue menu item disabled prop reaches DOM ownership and follows updates', async () => {
+  const disabled = ref(true);
+  const invoked = [];
+  const { app, host } = mount(() => h(MenuRoot, {
+    items: [{ id: 'copy' }, { id: 'delete' }], onInvoke: (id) => invoked.push(id),
+  }, { default: () => [h(MenuItem, { value: 'copy' }), h(MenuItem, { value: 'delete', disabled: disabled.value })] }));
+  const item = () => host.querySelector('[data-sectile-menu-id="delete"]');
+  try {
+    await settle();
+    assert.equal(item().getAttribute('aria-disabled'), 'true');
+    item().click();
+    item().dispatchEvent(new browserWindow.KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Enter' }));
+    await settle();
+    assert.deepEqual(invoked, []);
+    disabled.value = false;
+    await settle();
+    assert.equal(item().hasAttribute('aria-disabled'), false);
+    item().click();
+    await settle();
+    assert.deepEqual(invoked, ['delete']);
+  } finally { unmount(app, host); }
+});
+
 test('Vue menu unregisters a conditionally removed submenu from DOM ownership', async () => {
   const showSubmenu = ref(true);
   const items = [{ id: 'file', parentID: null }, { id: 'open', parentID: 'file' }];

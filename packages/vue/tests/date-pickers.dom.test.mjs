@@ -637,10 +637,11 @@ test('all picker capabilities suspend cached Portal presentation and retain chil
       await drain(); const panel = target.querySelector('[data-part=content]:not([data-picker-nested])');
       const nested = target.querySelector('[data-picker-nested]'), retained = panel.querySelector('[data-retained-picker]');
       const grid = panel.querySelector('[data-part=grid]'); retained.value = 'Retained';
-      assertOrder(file === 'calendar' ? 1 : 2);
+      const inline = file === 'calendar' || file === 'range-calendar';
+      assertOrder(inline ? 1 : 2);
       assert.equal(Object.isFrozen(contentState), true);
       assert.deepEqual(contentState.value, state.value);
-      if (file === 'calendar') assert.equal(contentState.presentation, undefined);
+      if (inline) assert.equal(contentState.presentation, undefined);
       else { assert.equal(contentState.presentation.phase, 'active'); assert.equal(Object.isFrozen(contentState.presentation), true); }
       for (let cycle = 0; cycle < 3; cycle++) {
         shown.value = false; await drain(); assert.equal(panel.hidden, true, prefix); assert.equal(panel.inert, true);
@@ -651,8 +652,8 @@ test('all picker capabilities suspend cached Portal presentation and retain chil
         await drain(); assert.deepEqual(state.highlightedValue, before);
         highlighted.value = { year: 2026, month: 8, day: 19 + cycle }; await drain(); assertOrder(0);
         shown.value = true; await drain(); assert.equal(panel.hidden, false, prefix); assert.equal(panel.inert, false);
-        assert.equal(nested.hidden, false); assertOrder(file === 'calendar' ? 1 : 2);
-        if (file !== 'calendar') assert.equal(contentState.presentation.phase, 'active');
+        assert.equal(nested.hidden, false); assertOrder(inline ? 1 : 2);
+        if (!inline) assert.equal(contentState.presentation.phase, 'active');
         assert.deepEqual(state.value, value.value); assert.deepEqual(state.highlightedValue, highlighted.value);
         assert.equal(panel.querySelector('[data-retained-picker]'), retained); assert.equal(retained.value, 'Retained'); assert.equal(constructed, 1);
         assert.deepEqual(requests, []);

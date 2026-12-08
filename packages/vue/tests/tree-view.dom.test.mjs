@@ -96,3 +96,33 @@ test('Vue tree view reconciles selection, expansion, and focus after nodes chang
   app.unmount();
   host.remove();
 });
+
+test('Vue tree view server render carries the hydrated tree projection', async () => {
+  const { createSSRApp } = await import('vue');
+  const { renderToString } = await import('@vue/server-renderer');
+  const container = document.createElement('div');
+  container.innerHTML = await renderToString(createSSRApp({
+    render: () => h(TreeViewRoot, {
+      nodes: [{ id: 'root', parentID: null }, { id: 'child', parentID: 'root' }],
+      label: 'Files', defaultExpandedValues: ['root'], defaultHighlightedValue: 'child', defaultValue: ['child'],
+    }, () => [
+      h(TreeViewItem, { value: 'root' }, () => [h(TreeViewDisclosure, { for: 'root', as: 'button' }, () => 'Toggle'), 'Root']),
+      h(TreeViewGroup, { for: 'root' }, () => h(TreeViewItem, { value: 'child' }, () => 'Child')),
+    ]),
+  }));
+  const tree = container.querySelector('[role="tree"]');
+  assert.equal(tree.getAttribute('aria-label'), 'Files');
+  const [branch, leaf] = container.querySelectorAll('[role="treeitem"]');
+  assert.deepEqual(
+    ['aria-level', 'aria-selected', 'aria-expanded'].map((name) => branch.getAttribute(name)),
+    ['1', 'false', 'true'],
+  );
+  assert.deepEqual(
+    ['aria-level', 'aria-selected', 'aria-expanded'].map((name) => leaf.getAttribute(name)),
+    ['2', 'true', null],
+  );
+  assert.equal(container.querySelector('button').getAttribute('aria-expanded'), 'true');
+  const entries = container.querySelectorAll('[tabindex="0"]');
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0], leaf);
+});

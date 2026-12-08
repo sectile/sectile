@@ -21,6 +21,10 @@ import {
 
 export type { TreeNodeInput as CascadeListItemDefinition } from '@sectile/core/tree';
 export type { CascadeListPolicies } from '@sectile/core/cascade-list';
+export {
+  getCascadeChoiceItemAttributes as getCascadeListItemAttributes,
+  type CascadeChoiceItemAttributesOptions as CascadeListItemAttributesOptions,
+} from './choice/cascade-binding.js';
 
 export interface CascadeListOptions<ID extends StableID = StableID> {
   readonly root: HTMLElement;

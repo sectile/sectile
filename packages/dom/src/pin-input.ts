@@ -14,6 +14,23 @@ export type PinInputCompleteHandler = NonNullable<PinInputOptions['onComplete']>
 export type PinInputUpdateHandler = NonNullable<PinInputOptions['onUpdate']>;
 export type PinInputEffect = PinInputCommand;
 export interface PinInputConnection { getSnapshot(): RevisionSnapshot<PinInputState>; syncControlledValue(value: string): Result<RevisionSnapshot<PinInputState>>; handleEvent(event: PinInputEvent): boolean; disconnect(): void }
+export interface PinInputRootAttributesOptions { readonly label?: string; readonly disabled?: boolean }
+export interface PinInputInputAttributesOptions { readonly index: number; readonly current: number }
+type PinInputAttributeRecord = Readonly<Record<string, string | number | undefined>>;
+
+/** Accessibility attributes the pin input connection projects on its root, for server rendering and hydration. */
+export function getPinInputRootAttributes(options: PinInputRootAttributesOptions = {}): PinInputAttributeRecord {
+  return Object.freeze({
+    role: 'group', ...(options.label === undefined ? {} : { 'aria-label': options.label }),
+    'aria-disabled': options.disabled === true ? 'true' : undefined,
+  });
+}
+
+/** Keyboard entry the pin input connection projects on one input: only the current input is a Tab stop. */
+export function getPinInputInputAttributes(options: PinInputInputAttributesOptions): PinInputAttributeRecord {
+  return Object.freeze({ tabindex: options.index === options.current ? 0 : -1 });
+}
+
 export function createPinInput(options: PinInputOptions): FacadeConnection<PinInputConnection> {
   return unwrap(tryCreatePinInput(options));
 }
@@ -46,7 +63,8 @@ class DOMPinInputConnection implements PinInputConnection {
   #active = true;
   constructor(options: PinInputOptions, runtime: SemanticController<PinInputState, PinInputEvent, PinInputEffect>, controlled: boolean) {
     this.#options = options; this.#runtime = runtime; this.#controlled = controlled;
-    options.root.setAttribute('role', 'group'); if (options.label !== undefined) options.root.setAttribute('aria-label', options.label);
+    const rootAttributes = getPinInputRootAttributes(options.label === undefined ? {} : { label: options.label });
+    for (const name of ['role', 'aria-label'] as const) { const value = rootAttributes[name]; if (value !== undefined) options.root.setAttribute(name, String(value)); }
     setInteractionAttributes(options.root, options);
     options.inputs.forEach((input, index) => {
       input.maxLength = 1; input.inputMode = 'numeric'; input.disabled = options.disabled === true; input.readOnly = options.readOnly === true;
@@ -140,7 +158,7 @@ class DOMPinInputConnection implements PinInputConnection {
       else this.#options.onComplete?.(effect.value);
     }
   }
-  #render(preserveInput?: HTMLInputElement): void { const state = this.#runtime.getSnapshot().state; this.#options.inputs.forEach((input, index) => { const value = state.values[index] ?? ''; if (input !== preserveInput && !this.#composing.has(input) && input.value !== value) input.value = value; input.tabIndex = state.current === index ? 0 : -1; }); }
+  #render(preserveInput?: HTMLInputElement): void { const state = this.#runtime.getSnapshot().state; this.#options.inputs.forEach((input, index) => { const value = state.values[index] ?? ''; if (input !== preserveInput && !this.#composing.has(input) && input.value !== value) input.value = value; input.tabIndex = getPinInputInputAttributes({ index, current: state.current })['tabindex'] as number; }); }
 }
 
 function pinInputStateAtCurrent(length: number, value: string | readonly string[], current: number): Result<PinInputState> {

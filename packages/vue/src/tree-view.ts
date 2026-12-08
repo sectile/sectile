@@ -2,8 +2,11 @@ import {
   computed, defineComponent, h, mergeProps, onBeforeUnmount, onMounted,
   shallowRef, watch, type PropType, type SlotsType, type VNodeChild,
 } from 'vue';
+import { tryCreateTree, type Tree } from '@sectile/core/tree';
 import {
   createTreeView,
+  getTreeViewItemAttributes,
+  getTreeViewRootAttributes,
   type TreeNodeInput,
   type TreeViewConnection,
   type TreeViewSelectionMode,
@@ -138,10 +141,26 @@ export const TreeViewRoot = defineComponent({
       connection.value.setTreeAttributes(nextOwner.label); refreshParts(); refresh();
     };
     const disabledItems = computed<ReadonlySet<string>>(() => new Set(props.disabledItems));
+    // One tree index per nodes identity keeps server-rendered levels and branch state O(1) per item.
+    const structure = computed((): Tree<string> | undefined => {
+      const result = tryCreateTree(props.nodes);
+      return result.ok ? result.value : undefined;
+    });
+    // A boolean keeps root rendering independent of ordinary highlight movement.
+    const currentAvailable = computed(() => {
+      const current = state.value.highlightedValue;
+      return current !== null && structure.value?.has(current) === true && !props.disabled && !disabledItems.value.has(current);
+    });
     const slot = captureCollectionSlot(() => state.value);
     provideTreeParts({
       scope: 'tree-view',
       state, slot: () => slot.value, disabledItems,
+      viewing: {
+        itemAttributes: (id, item) => getTreeViewItemAttributes({
+          level: (structure.value?.depthOf(id) ?? 0) + 1, leaf: structure.value?.isLeaf(id) !== false,
+          selected: item.selected, expanded: item.expanded, current: item.highlighted, disabled: item.disabled,
+        }),
+      },
       registerItem: (node, id, disabled) => connection.value?.setItemAttributes(node, { id, disabled }),
       registerDisclosure: (node, id) => connection.value?.setDisclosureAttributes(node, id),
       unregisterItem: (node, id) => connection.value?.releaseItem?.(node, id),
@@ -153,10 +172,17 @@ export const TreeViewRoot = defineComponent({
       const result = connection.value.syncControlledValues({ ...(controlled.value ? { value: props.modelValue } : {}), ...(controlled.expanded ? { expandedValues: props.expandedValues } : {}), ...(controlled.highlighted ? { highlightedValue: props.highlightedValue } : {}) });
       if (!result.ok) throw new TypeError(result.error.message); refresh();
     });
-    return (): VNodeChild => h(Primitive, mergeProps(attrs, {
-      as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { element.value = node instanceof HTMLElement ? node : undefined; },
-      'data-scope': 'tree-view', 'data-part': 'root',
-    }), { default: () => slots['default']?.(slot.live) });
+    return (): VNodeChild => {
+      const label = props.label ?? attrs['aria-label'] as string | undefined;
+      return h(Primitive, mergeProps(attrs, {
+        as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { element.value = node instanceof HTMLElement ? node : undefined; },
+        ...getTreeViewRootAttributes({
+          selectionMode: props.selectionMode, disabled: props.disabled, currentAvailable: currentAvailable.value,
+          ...(label === undefined ? {} : { label }),
+        }),
+        'data-scope': 'tree-view', 'data-part': 'root',
+      }), { default: () => slots['default']?.(slot.live) });
+    };
   },
 });
 

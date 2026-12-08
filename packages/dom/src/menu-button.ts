@@ -3,7 +3,8 @@ import { unwrap } from '@sectile/core/result';
 import type { Result, StableID } from '@sectile/core';
 import type { PositionOptions } from './position.js';
 import type { MenuConstructionErrorCode } from './overlay/menu/control.js';
-export type { MenuConstructionErrorCode } from './overlay/menu/control.js';
+export type { MenuConstructionErrorCode, MenuItemRegistration } from './overlay/menu/control.js';
+export { getMenuTriggerAttributes, type MenuTriggerAttributesOptions } from './overlay/menu/control.js';
 import { createMenuControl, type MenuControl, type MenuHostOptions } from './overlay/menu/control.js';
 
 export type MenuButtonOptions<ID extends StableID = StableID> = MenuHostOptions<ID> & PositionOptions & { readonly trigger: HTMLElement; readonly position?: boolean };

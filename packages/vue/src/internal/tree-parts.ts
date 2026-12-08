@@ -1,6 +1,7 @@
 import { computed, defineComponent, h, inject, mergeProps, onBeforeUnmount, provide,
   type ComputedRef, type PropType, type SlotsType, type VNodeChild } from 'vue';
 import type { CheckboxValue } from '@sectile/core/checkbox';
+import { getDisclosureAccessibilityAttributes } from '@sectile/dom/tree-view';
 import { Primitive, type PrimitiveAs } from '../primitive.js';
 import type { TreeViewRootSlotProps, TreeViewItemSlotProps } from '../tree-view.js';
 import { conditionalPresenceProps, useConditionalPresence } from '../presence/conditional-presence.js';
@@ -22,6 +23,10 @@ export interface TreePartContext {
     isLeaf(id: string): boolean;
     isVisible(id: string): boolean;
     elementID(id: string): string;
+  };
+  /** Tree-view item accessibility supplied by the DOM attribute owner. */
+  readonly viewing?: {
+    itemAttributes(id: string, state: TreeItemState): Readonly<Record<string, string | number | undefined>>;
   };
   registerItem(element: HTMLElement, id: string, disabled: boolean): void;
   unregisterItem?(element: HTMLElement, id: string): void;
@@ -48,6 +53,12 @@ function useRoot(part: string, scope: TreePartContext['scope']): ProjectedTreePa
   const root = inject<ProjectedTreeParts>(key);
   if (!root || root.scope !== scope) throw new TypeError(`${part.replace(/^Sectile/u, '')} must be used inside ${scope === 'tree-view' ? 'TreeViewRoot' : scope === 'checkbox-tree' ? 'CheckboxTreeRoot' : 'TreeSelectRoot'}.`);
   return root;
+}
+export interface TreeItemState {
+  readonly selected: boolean;
+  readonly expanded: boolean;
+  readonly highlighted: boolean;
+  readonly disabled: boolean;
 }
 function itemState(root: ProjectedTreeParts, id: string, disabled = false) {
   return {
@@ -122,7 +133,7 @@ export function createTreeItem(name: string, scope: TreePartContext['scope']) {
         [`data-sectile-${scope}-item`]: props.value, 'data-scope': scope, 'data-part': 'item',
         'data-selected': state.value.selected ? '' : undefined, 'data-expanded': state.value.expanded ? '' : undefined,
         'data-highlighted': state.value.highlighted ? '' : undefined, 'data-disabled': state.value.disabled ? '' : undefined,
-        ...(root.checking || root.selecting ? {
+        ...(root.viewing ? root.viewing.itemAttributes(props.value, state.value) : root.checking || root.selecting ? {
           role: 'treeitem', 'aria-level': (root.checking ?? root.selecting)!.levelOf(props.value),
           ...(root.selecting ? { id: root.selecting.elementID(props.value), hidden: !root.selecting.isVisible(props.value), 'aria-selected': state.value.selected } : { 'aria-checked': state.value.checked }),
           'aria-expanded': (root.checking ?? root.selecting)!.isLeaf(props.value) ? undefined : state.value.expanded,
@@ -159,9 +170,7 @@ export function createTreeDisclosure(name: string, scope: TreePartContext['scope
         },
         [`data-sectile-${scope}-disclosure`]: props.for, 'data-scope': scope, 'data-part': 'disclosure',
         'data-state': state.value.expanded ? 'open' : 'closed',
-        ...(root.checking || root.selecting ? { 'aria-expanded': props.as === 'button' ? state.value.expanded : undefined,
-          'aria-disabled': props.as === 'button' && state.value.disabled ? 'true' : undefined,
-          'aria-hidden': props.as === 'button' ? undefined : 'true' } : {}),
+        ...getDisclosureAccessibilityAttributes({ button: props.as === 'button', expanded: state.value.expanded, disabled: state.value.disabled }),
       }), { default: () => slots['default']?.(itemSlot(root, state.value)) });
     },
   });

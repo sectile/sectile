@@ -18,6 +18,8 @@ import {
 } from 'vue';
 import {
   createReorder,
+  getReorderItemAttributes,
+  getReorderRootAttributes,
   type ReorderOrientation,
   type SequenceReorderConnection,
   type TreeReorderConnection,
@@ -129,6 +131,8 @@ interface ReorderContext {
   level(id: string): number;
   size(id: string): number;
   disabled(): boolean;
+  /** Whether the host is active, so the native connection projects item keyboard entry. */
+  active(): boolean;
   register(element: HTMLElement, id: string): void;
   unregister(element: HTMLElement, id: string): void;
 }
@@ -151,7 +155,7 @@ function previewPort<State>(source: { getPreviewState(): Result<State>; cancelIn
 function treeContextPort(source: TreeContext) {
   let port: TreeContext | undefined = source;
   const value: TreeContext = { position: id => port?.position(id) ?? 0, level: id => port?.level(id) ?? 0, size: id => port?.size(id) ?? 0,
-    disabled: () => port?.disabled() ?? true, columns: () => port?.columns() ?? false,
+    disabled: () => port?.disabled() ?? true, active: () => port?.active() ?? false, columns: () => port?.columns() ?? false,
     getChildren: parent => port?.getChildren(parent) ?? emptyItems, getParent: id => port?.getParent(id) ?? null,
     register: (element,id) => port?.register(element,id), unregister: (element,id) => port?.unregister(element,id),
     registerTarget: (element,target) => port?.registerTarget(element,target), unregisterTarget: element => port?.unregisterTarget(element) };
@@ -227,6 +231,7 @@ const SequenceRootImplementation = /* @__PURE__ */ defineComponent({
       level: () => 1,
       size: () => current.value.ids.length,
       disabled: () => props.disabled,
+      active: () => active.value,
       register: (element, id) => {
         registrations.set(id, element);
         connection.value?.setItemAttributes(element, id);
@@ -252,8 +257,7 @@ const SequenceRootImplementation = /* @__PURE__ */ defineComponent({
       'data-scope': 'sequence-reorder',
       'data-part': 'root',
       role: 'list',
-      'aria-label': props.label ?? attrs['aria-label'],
-      'aria-roledescription': props.roleDescription ?? attrs['aria-roledescription'] ?? 'sortable',
+      ...getReorderRootAttributes({ ...reorderLabelOptions(props, attrs), disabled: props.disabled }),
       'data-orientation': props.orientation,
     }), { default: () => slots['default']?.({ items: items.value, disabled: props.disabled, interaction: interaction.value,
       ...preview.value }) });
@@ -283,6 +287,7 @@ export const SequenceReorderItem = /* @__PURE__ */ defineComponent({
       role: 'listitem',
       'aria-posinset': position.value || undefined,
       'aria-setsize': root.size(props.value),
+      ...(root.active() ? getReorderItemAttributes(authoredTabIndex(attrs)) : {}),
     }), { default: () => slots['default']?.({ value: props.value, position: position.value, level: 1, setSize: root.size(props.value) }) });
   },
 });
@@ -428,6 +433,7 @@ const TreeRootImplementation = /* @__PURE__ */ defineComponent({
         return (parentID === null ? tree.roots : tree.childrenOf(parentID)!).size;
       },
       disabled: () => props.disabled || props.readonly,
+      active: () => active.value,
       columns: () => props.layout === 'columns',
       getChildren: (parentID) => {
         const tree = getTreeReorderHierarchy(current.value);
@@ -501,8 +507,7 @@ const TreeRootImplementation = /* @__PURE__ */ defineComponent({
       role: props.layout === 'columns' ? attrs['role'] ?? 'group' : 'tree',
       tabindex: props.layout === 'columns' ? -1 : undefined,
       dir: direction.value,
-      'aria-label': props.label ?? attrs['aria-label'],
-      'aria-roledescription': props.roleDescription ?? attrs['aria-roledescription'] ?? 'sortable',
+      ...getReorderRootAttributes({ ...reorderLabelOptions(props, attrs), disabled: props.disabled }),
       'data-scope': 'tree-reorder',
       'data-part': 'root',
       'data-orientation': props.orientation,
@@ -537,7 +542,12 @@ export const TreeReorderItem = /* @__PURE__ */ defineComponent({
     const position = computed(() => root.position(props.value));
     const level = computed(() => root.level(props.value));
     return (): VNodeChild => {
-      const role = root.columns() ? attrs['role'] ?? (level.value === 1 ? 'group' : 'listitem') : 'treeitem';
+      const columns = root.columns();
+      const role = columns ? attrs['role'] ?? (level.value === 1 ? 'group' : 'listitem') : 'treeitem';
+      // Columns accept only items in the current tree; tree layout projects every registered item.
+      const entry = root.active() && (!columns || level.value > 0)
+        ? getReorderItemAttributes({ ...authoredTabIndex(attrs), columns, column: columns && root.getParent(props.value) === null })
+        : {};
       return h(Primitive, mergeProps(attrs, {
         as: props.as,
         asChild: props.asChild,
@@ -552,10 +562,18 @@ export const TreeReorderItem = /* @__PURE__ */ defineComponent({
           'aria-posinset': position.value || undefined,
           'aria-setsize': root.size(props.value),
         }),
+        ...entry,
       }), { default: () => slots['default']?.({ value: props.value, position: position.value, level: level.value, setSize: root.size(props.value) }) });
     };
   },
 });
+
+/** The DOM connection preserves an authored non-negative tab index on items. */
+function authoredTabIndex(attrs: Readonly<Record<string, unknown>>): { readonly tabIndex?: number } {
+  const value = attrs['tabindex'];
+  const tabIndex = typeof value === 'number' ? value : typeof value === 'string' && value.trim() !== '' ? Number(value) : Number.NaN;
+  return Number.isInteger(tabIndex) ? { tabIndex } : {};
+}
 
 function reorderLabelOptions(
   props: { readonly label: string | undefined; readonly roleDescription: string | undefined },

@@ -2,7 +2,7 @@ import {
   computed, defineComponent, h, inject, mergeProps, nextTick, onBeforeUnmount, onMounted, provide,
   shallowRef, watch, type ComputedRef, type PropType, type SlotsType, type VNodeChild,
 } from 'vue';
-import { createFeed, type FeedConnection, type FeedDirection } from '@sectile/dom/feed';
+import { createFeed, getFeedItemAttributes, getFeedRootAttributes, type FeedConnection, type FeedDirection } from '@sectile/dom/feed';
 import { Primitive, type PrimitiveAs } from './primitive.js';
 import { reconcileCollectionState } from './internal/collection.js';
 
@@ -28,6 +28,7 @@ export interface FeedPartProps { readonly as?: PrimitiveAs; readonly asChild?: b
 interface Context {
   readonly state: ComputedRef<FeedRootSlotProps>;
   registerItem(element: HTMLElement, id: string): void;
+  itemAttributes(id: string, current: boolean): ReturnType<typeof getFeedItemAttributes>;
   request(direction: FeedDirection): void;
 }
 const key = Symbol('SectileFeedRoot');
@@ -66,7 +67,11 @@ export const FeedRoot = defineComponent({
       });
       refreshParts(); refresh();
     };
-    provide<Context>(key, { state, registerItem: (node, id) => connection.value?.setItemAttributes(node, id), request: (direction) => { connection.value?.handleEvent(direction === 'before' ? 'request-before' : 'request-after'); refresh(); } });
+    const itemAttributes = (id: string, current: boolean): ReturnType<typeof getFeedItemAttributes> => {
+      const position = props.getPosition?.(id);
+      return getFeedItemAttributes({ current, ...(props.setSize === undefined ? {} : { setSize: props.setSize }), ...(position === undefined ? {} : { position }) });
+    };
+    provide<Context>(key, { state, itemAttributes, registerItem: (node, id) => connection.value?.setItemAttributes(node, id), request: (direction) => { connection.value?.handleEvent(direction === 'before' ? 'request-before' : 'request-after'); refresh(); } });
     onMounted(connect); onBeforeUnmount(() => connection.value?.disconnect());
     watch([() => props.disabled, () => props.label, () => props.setSize, () => props.getPosition, () => props.scrollport], connect);
     watch([() => props.items, () => props.revision, () => props.requestGeneration], ([items, revision], [previousItems]) => {
@@ -87,6 +92,7 @@ export const FeedRoot = defineComponent({
     });
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
       as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { element.value = node instanceof HTMLElement ? node : undefined; },
+      ...getFeedRootAttributes({ disabled: props.disabled, ...(props.label === undefined ? {} : { label: props.label }) }),
       'data-scope': 'feed', 'data-part': 'root', 'aria-busy': state.value.pending === null ? undefined : 'true',
     }), { default: () => slots['default']?.(state.value) });
   },
@@ -101,6 +107,7 @@ export const FeedItem = defineComponent({
   slots: Object as SlotsType<{ default: (props: FeedItemSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) { const root = useRoot('FeedItem'); const state = computed<FeedItemSlotProps>(() => ({ ...root.state.value, value: props.value, highlighted: root.state.value.highlightedValue === props.value })); return (): VNodeChild => h(Primitive, mergeProps(attrs, {
     as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { if (node instanceof HTMLElement) root.registerItem(node, props.value); },
+    ...root.itemAttributes(props.value, state.value.highlighted),
     'data-sectile-feed-item': props.value, 'data-scope': 'feed', 'data-part': 'item', 'data-highlighted': state.value.highlighted ? '' : undefined,
   }), { default: () => slots['default']?.(state.value) }); },
 });
