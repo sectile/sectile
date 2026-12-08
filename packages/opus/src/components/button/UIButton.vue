@@ -1,5 +1,5 @@
 <script lang="ts">
-import { Comment, Fragment, Text, Transition, computed, defineComponent, h, inject, isVNode, mergeProps, renderSlot, type Component, type PropType, type SlotsType, type VNode } from "vue";
+import { Comment, Fragment, Text, Transition, computed, defineComponent, h, inject, isVNode, mergeProps, ref, renderSlot, vShow, watch, withDirectives, type Component, type PropType, type SlotsType, type VNode } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 import UISpinner from "../progress/UISpinner.vue";
 import { buttonRecipe, type ControlSize } from "../control-recipes";
@@ -81,6 +81,12 @@ export default defineComponent({
     const nativeHref = computed(() => typeof destination.value === "string" ? destination.value : props.href);
     const routerLink = computed(() => isLink.value && !props.disabled && !props.loading
       && (props.download == null || props.download === false) ? linkComponent : null);
+    const rootElement = computed(() => routerLink.value ?? (isLink.value ? "a" : "button"));
+    // A replaced root cannot finish the previous spinner's leave transition.
+    const retainSpinner = ref(pending.value);
+    watch([pending, rootElement], ([active, element], [, previousElement]) => {
+      if (active || element !== previousElement) retainSpinner.value = active;
+    });
     const linkDisabled = computed(() => isLink.value && (props.disabled || props.loading
       || (!routerLink.value && nativeHref.value == null)));
     const elementProps = computed(() => {
@@ -134,11 +140,15 @@ export default defineComponent({
         label,
         hasTrailing ? h("span", { ...roleAttributes("button", "icon"), "aria-hidden": true }, [trailing]) : null,
       ]);
-      const spinner = h(Transition, { name: "ui-button-loading" }, () => pending.value
-        ? h("span", { ...roleAttributes("button", "spinner"), "aria-hidden": true }, [
+      const spinner = h(Transition, {
+        name: "ui-button-loading",
+        persisted: true,
+        onAfterLeave: () => { if (!pending.value) retainSpinner.value = false; },
+      }, () => retainSpinner.value
+        ? withDirectives(h("span", { ...roleAttributes("button", "spinner"), "aria-hidden": true }, [
           h("span", roleAttributes("button", "icon"), [renderSlot(slots, "loading", {},
             () => [h(UISpinner, { variant: iconOnly ? "spoke" : "wave" })])]),
-        ])
+        ]), [[vShow, pending.value]])
         : null);
       const interactionDisabled = props.disabled || !pending.value && (unavailable.value || linkDisabled.value);
       const rootProps = mergeProps({
@@ -161,7 +171,7 @@ export default defineComponent({
       const children = [content, spinner];
       if (slots.decoration) children.push(renderSlot(slots, "decoration"));
       if (routerLink.value) return h(routerLink.value, rootProps, { default: () => children });
-      return h(isLink.value ? "a" : "button", rootProps, children);
+      return h(rootElement.value, rootProps, children);
     };
   },
 });

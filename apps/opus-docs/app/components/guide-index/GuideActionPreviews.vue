@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ArrowRight, Check, Copy, Download, Eye, FileText, Pin, RefreshCw, Star } from "@lucide/vue";
 import PrimitiveExample from "../catalog/primitive.vue";
+import IconButtonShapes from "../examples/IconButtonShapes.vue";
 import GuidePreviewExamples from "./GuidePreviewExamples.vue";
 
 defineProps<{ slug: string }>();
@@ -21,6 +22,7 @@ const orderNumber = "ORD-2026-0148";
         <UIButton variant="outline" disabled>승인 대기</UIButton>
       </div>
     </template>
+    <IconButtonShapes v-else-if="slug === 'icon-button'" />
     <div v-else-if="slug === 'interval-action-button'" class="guide-action-card">
       <div class="guide-interval-summary">
         <strong>처리 대기 주문</strong>

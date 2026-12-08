@@ -17,7 +17,8 @@ export const standaloneExampleTitles: Readonly<Record<string, Readonly<Record<st
     "interval-action-retry": "연결 실패 후 자동으로 재시도하기",
     "interval-action-shared": "두 버튼에서 실행과 로딩 상태 공유하기",
   },
-  "button": {"button-async":"비동기 요청과 재시도","button-example":"버튼으로 참석 인원 추가하기","button-submit":"입력 폼 밖에서 제출하고 초기화하기","button-full-width":"너비 채우기","button-link":"이동과 다운로드에 버튼 사용하기","button-pending":"요청 중 중복 실행 방지","button-prefetch":"내부 링크 프리패치 제어하기","button-label":"라벨","button-variant":"강조 수준 바꾸기","button-size":"크기","button-leading-icon":"앞과 뒤에 아이콘 배치","button-loading":"로딩","button-disabled":"비활성","button-icon-only":"아이콘 전용 버튼","usage":"기본 사용법","settings-and-behavior":"설정과 동작","examples":"실전 예제"},
+  "button": {"button-async":"비동기 요청과 재시도","button-example":"버튼으로 참석 인원 추가하기","button-submit":"입력 폼 밖에서 제출하고 초기화하기","button-full-width":"너비 채우기","button-link":"이동과 다운로드에 버튼 사용하기","button-pending":"요청 중 중복 실행 방지","button-prefetch":"내부 링크 프리패치 제어하기","button-label":"라벨","button-variant":"강조 수준 바꾸기","button-size":"크기","button-leading-icon":"앞과 뒤에 아이콘 배치","button-loading":"로딩","button-disabled":"비활성","usage":"기본 사용법","settings-and-behavior":"설정과 동작","examples":"실전 예제"},
+  "icon-button": { "icon-button-shapes": "정사각형과 원형 선택하기", "icon-button-loading": "로딩 표시 바꾸기" },
   "checkbox": {"checkbox-example":"체크 상태 바꾸기","usage":"기본 사용법","settings-and-behavior":"설정과 동작","practical-examples":"실전 예제","composition-and-extension":"조합과 확장","checkbox-indeterminate":"혼합 상태","checkbox-icon":"체크박스 라벨 아이콘","checkbox-form":"선택값 제출","checkbox-select-all":"전체 선택","checkbox-indicator":"체크 표시 바꾸기"},
   "dashboard": {"usage":"기본 사용법","examples":"실전 예제","composition-and-extension":"조합과 확장","dashboard-layout":"사이드바 링크를 본문에 연결하기","dashboard-panel-slots":"헤더와 툴바에 조작 배치하기","dashboard-parts-title":"구성도"},
   "description-list": {
@@ -34,7 +35,11 @@ export const standaloneExampleTitles: Readonly<Record<string, Readonly<Record<st
   "input": {"input-example":"텍스트 입력","input-multiline":"여러 줄 입력","usage":"기본 사용법","settings-and-behavior":"설정과 동작","input-leading":"입력 앞뒤에 고정 텍스트 붙이기","input-states":"오류 상태","input-long":"긴 입력에서 아이콘과 지우기 버튼 배치"},
   "progress": {"progress-example":"진행값으로 막대 채우기","usage":"기본 사용법","settings-and-behavior":"설정과 동작","composition-and-extension":"조합과 확장","progress-indeterminate":"진행률을 알 수 없는 상태","progress-max":"전체 항목 수 지정하기","progress-value":"진행값을 텍스트로 표시하기"},
   "radio-group": {"radio-example":"한 항목 선택","usage":"기본 사용법","settings-and-behavior":"설정과 동작","radio-disabled":"비활성 옵션","radio-description":"옵션 설명","radio-icons":"라디오 옵션 아이콘","radio-form":"선택값 제출"},
-  "ruler": {"ruler-scale":"한 축의 범위와 눈금 간격 바꾸기","ruler-viewport":"작업물과 눈금을 함께 이동하고 확대하기","ruler-angle":"원호에 각도 눈금 표시하기","ruler-path":"곡선을 따라 누적 거리 표시하기","ruler-space":"3차원 좌표를 눈금으로 투영하기","usage":"기본 사용법","viewport":"작업 영역과 좌표 맞추기","geometry":"각도, 경로, 3차원 눈금","ruler-example":"작업 영역에 가로와 세로 눈금 배치하기"},
+  ruler: { "ruler-scale": "한 축의 범위와 눈금 간격 바꾸기" },
+  "canvas-viewport": { "canvas-viewport-static": "작업물의 가로와 세로 길이 표시하기", "canvas-viewport-navigation": "작업물과 눈금을 함께 이동하고 확대하기" },
+  "angle-scale": { "angle-scale-example": "원호에 각도 눈금 표시하기" },
+  "path-scale": { "path-scale-example": "곡선을 따라 누적 거리 표시하기" },
+  "coordinate-axes": { "coordinate-axes-example": "3차원 좌표축의 투영 바꾸기" },
   "select": {"select-example":"항목 선택과 해제","usage":"기본 사용법","settings-and-behavior":"설정과 동작","composition-and-extension":"조합과 확장","select-disabled-option":"비활성 옵션","select-typeahead":"입력한 글자로 항목 탐색","select-icons":"선택지와 선택값의 아이콘","select-content-scroll":"긴 옵션 목록","select-form":"선택값 제출","select-trigger-variant":"선택 버튼 스타일","select-content-width":"목록 너비","select-portal":"포털에 선택 목록 배치","select-item-marker":"옵션 앞에 상태 표시하기","select-option-description":"옵션 보조 설명","select-value":"선택값 직접 표시"},
   "spinner": {"usage":"기본 사용법","examples":"실전 예제","spinner-example":"진행 표시 모양 바꾸기","spinner-status":"상태 메시지와 함께 표시","spinner-async":"목록을 새로 고칠 때 로딩 표시하기"},
   "status-bar": {"usage":"기본 사용법","settings-and-behavior":"설정과 동작","composition-and-extension":"조합과 확장","StatusBarText":"값과 상태 표시하기","StatusBarButton":"명령 버튼과 팝오버 트리거","StatusBarToggle":"토글 상태 연결하기","StatusBarProgress":"진행 상태 표시하기","status-bar-zoom":"값과 조작 버튼 묶기"},
@@ -61,29 +66,42 @@ const descriptionListSpacing = "description-list-spacing";
 const descriptionListColumns = "description-list-columns";
 const descriptionListItemSlots = "description-list-example";
 const ruler = "ruler-scale";
-const rulerAxes = "ruler-example";
-const rulerViewport = "ruler-viewport";
-const rulerAngle = "ruler-angle";
+const canvasStatic = "canvas-viewport-static";
+const canvasNavigation = "canvas-viewport-navigation";
+const angle = "angle-scale-example";
+const path = "path-scale-example";
+const axes = "coordinate-axes-example";
 const disclosure = "disclosure-example";
 const input = "usage";
-const iconButton = "button-icon-only";
+const iconButtonShapes = "icon-button-shapes";
+const iconButtonLoading = "icon-button-loading";
 const toggleButton = "ToggleButton";
 const progress = "usage";
 const radio = "usage";
 const select = "select-example";
 const switchExample = "usage";
 
+function scaleNotes(example: string, unit?: string): ApiNotes {
+  return {
+    step: note("눈금 사이의 간격입니다. 생략하면 표시 공간에 맞춰 정합니다.", example),
+    "major-every": note("몇 번째 눈금마다 긴 선과 라벨을 표시할지 정합니다.", example, "5"),
+    label: note("눈금 그래픽의 접근성 이름입니다.", example),
+    "format-label": note("큰 눈금의 값을 받아 표시할 문자열을 반환합니다.", example),
+    unit: note("눈금의 단위를 한 곳에 표시합니다.", example, unit),
+  };
+}
+
 export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
   button: {
     variant: note("`solid`는 주요 동작, `soft`는 보조 강조, `outline`은 경계선, `ghost`는 투명 배경을 표시합니다.", "button-variant", "solid"),
     size: note("버튼 높이, 글자 크기, 안쪽 여백을 함께 바꿉니다.", "button-size", "md"),
-    block: note("텍스트 버튼과 링크 버튼이 부모 너비를 채웁니다. 아이콘 전용 버튼은 원형 크기를 유지합니다.", "button-full-width", "false"),
+    block: note("텍스트 버튼과 링크 버튼이 부모 너비를 채웁니다.", "button-full-width", "false"),
     disabled: note("버튼 실행과 <kbd>Tab</kbd> 진입을 막습니다.", "button-disabled", "false"),
     loading: note("버튼 너비를 유지하면서 가운데 진행 표시를 띄우고 실행을 막습니다.", "button-loading", "false"),
     type: note("`submit`은 폼을 제출하고 `reset`은 초기화합니다.", buttonForm, "button"),
     form: guideTopic(note("네이티브 버튼의 form 속성으로 폼 밖의 버튼을 폼 요소의 id와 연결합니다.", buttonForm)),
-    label: note("아이콘 전용 버튼의 동작 이름을 지정합니다. 기본 슬롯에 텍스트를 넣으면 해당 텍스트를 이름으로 사용할 수 있습니다.", iconButton),
-    icon: note("라벨 앞에 표시할 Vue 아이콘 컴포넌트를 전달합니다. 아이콘 하나만 전달하고 본문을 비우면 원형 버튼으로 표시합니다.", iconButton),
+    label: note("화면의 텍스트와 다른 접근성 이름을 지정해야 할 때 사용합니다.", "button-label"),
+    icon: note("라벨 앞에 표시할 Vue 아이콘 컴포넌트를 전달합니다.", "button-leading-icon"),
     "trailing-icon": note("라벨 뒤에 표시할 Vue 아이콘 컴포넌트를 전달합니다. 앞쪽 아이콘과 함께 사용할 수 있습니다.", "button-leading-icon"),
     to: note("Nuxt 내부 경로 문자열이나 라우트 객체를 전달합니다. href보다 우선합니다.", buttonLink),
     href: note("일반 URL이나 파일 경로로 이동합니다. Nuxt 모듈 없이도 문자열 링크로 동작합니다.", buttonLink),
@@ -95,11 +113,24 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     "no-prefetch": note("해당 내부 링크의 사전 로드를 끕니다.", buttonPrefetch),
     "prefetch-on": note("`visibility`, `interaction` 또는 트리거별 사용 여부를 지정합니다.", buttonPrefetch),
     "#default": note("텍스트 라벨을 넣습니다.", "button-example"),
-    "#leading": "라벨 앞에 아이콘이나 사용자 정의 콘텐츠를 배치합니다. 이 슬롯만 채우고 본문을 비우면 원형 버튼으로 표시합니다.",
-    "#trailing": "라벨 뒤에 아이콘이나 사용자 정의 콘텐츠를 배치합니다. 이 슬롯만 채우고 본문을 비우면 원형 버튼으로 표시합니다.",
+    "#leading": "라벨 앞에 아이콘이나 사용자 정의 콘텐츠를 배치합니다.",
+    "#trailing": "라벨 뒤에 아이콘이나 사용자 정의 콘텐츠를 배치합니다.",
     "#loading": "로딩 중 가운데 표시할 진행 표시를 직접 지정합니다.",
     "#decoration": "버튼의 이름과 콘텐츠 레이아웃에 영향을 주지 않는 장식 요소를 배치합니다. 장식은 보조 기술에서 숨깁니다.",
     "@click": note("실행 가능한 버튼을 누르면 MouseEvent를 받습니다.", "button-example"),
+  },
+  "icon-button": {
+    shape: note("`square`는 모서리가 둥근 정사각형이고 `circle`은 원형입니다. 같은 크기에서 두 모양의 너비와 높이는 같습니다.", iconButtonShapes, "square"),
+    icon: note("버튼에 표시할 Vue 아이콘 컴포넌트를 지정합니다.", iconButtonShapes),
+    label: note("보조 기술이 읽을 동작 이름을 지정합니다. 아이콘의 모양 대신 실행할 동작을 적습니다.", iconButtonShapes),
+    size: note("버튼의 너비와 높이, 아이콘 크기를 바꿉니다.", "button#button-size", "md"),
+    variant: note("버튼의 강조 수준을 바꿉니다.", "button#button-variant", "solid"),
+    type: note("`submit`은 폼을 제출하고 `reset`은 초기화합니다.", `button#${buttonForm}`, "button"),
+    disabled: note("버튼 실행과 <kbd>Tab</kbd> 진입을 막습니다.", "button#button-disabled", "false"),
+    loading: note("아이콘을 스피너로 바꾸고 중복 실행을 막습니다.", iconButtonLoading, "false"),
+    "#loading": note("로딩 중 가운데 표시할 진행 표시를 지정합니다.", iconButtonLoading),
+    "#decoration": "버튼의 이름과 콘텐츠 레이아웃에 영향을 주지 않는 장식 요소를 배치합니다.",
+    "@click": note("실행 가능한 버튼을 누르면 MouseEvent를 받습니다.", iconButtonShapes),
   },
   "interval-action-button": {
     interval: note("자동 실행까지 대기할 시간을 초 단위로 지정합니다. 화면을 열거나 실행이 끝나면 처음부터 셉니다. `0`이면 자동 실행을 끕니다.", "interval-action-refresh", "0"),
@@ -218,32 +249,47 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     "--ui-description-column-min-width": guideTopic(note("다열 배치에서 각 열의 최소 너비 기준입니다. 목록이 이 값보다 좁으면 한 열이 목록 너비에 맞춰 줄어듭니다.", descriptionListColumns, "10rem")),
   },
   ruler: {
-    geometry: note("`angle`은 각도 범위와 회전, `path`는 SVG 경로와 환산 길이, `space`는 축 길이와 시점을 지정합니다.", rulerAngle),
+    ...scaleNotes(ruler),
     start: note("눈금이 시작하는 좌표입니다. 음수로 시작해 0을 눈금 가운데에 둘 수 있습니다.", ruler, "0"),
-    end: note("한 축을 표시할 때 눈금이 끝나는 좌표입니다.", ruler),
-    step: note("한 축의 눈금 간격입니다. 생략하면 표시 공간에 맞춰 간격을 정합니다.", ruler),
-    "major-every": note("몇 번째 눈금마다 긴 선과 라벨을 표시할지 정합니다.", ruler, "5"),
+    end: note("눈금이 끝나는 좌표입니다. 시작 좌표보다 큰 값을 지정합니다.", ruler),
     orientation: note("가로 또는 세로 방향으로 눈금을 배치합니다.", ruler, "horizontal"),
-    label: note("눈금 또는 눈금이 붙은 작업 영역의 접근성 이름입니다.", ruler),
-    "format-label": note("큰 눈금의 값을 받아 표시할 문자열을 반환합니다.", ruler),
-    width: note("두 축을 표시할 때 작업물의 가로 길이입니다. `height`와 함께 전달합니다.", rulerAxes),
-    height: note("두 축을 표시할 때 작업물의 세로 길이입니다. `width`와 함께 전달합니다.", rulerAxes),
-    x: note("가로축의 시작 좌표, 눈금 간격, 라벨을 지정합니다.", rulerAxes),
-    y: note("세로축의 시작 좌표, 눈금 간격, 라벨을 지정합니다.", rulerAxes),
-    unit: note("눈금자 전체의 단위를 한 곳에 표시합니다. 각도 눈금의 기본 단위는 `°`입니다.", ruler),
-    fill: { description: "작업 영역이 부모의 가로와 세로 공간을 채웁니다.", default: "false" },
-    "show-rulers": note("작업 영역의 내용을 유지하면서 가로축, 세로축과 단위 표시를 켜거나 끕니다.", rulerViewport, "true"),
-    interactive: note("작업물과 눈금을 함께 이동하고 확대합니다. 배율에 따라 눈금 간격을 자동으로 조정합니다.", rulerViewport, "false"),
-    controls: note("이동과 확대를 켰을 때 확대, 축소, 맞춤 버튼을 표시합니다.", rulerViewport, "true"),
-    grid: note("이동과 확대를 켰을 때 작업물에 눈금과 같은 간격의 격자를 표시합니다.", rulerViewport, "false"),
-    "pixels-per-unit": note("100% 배율에서 좌표 한 단위에 해당하는 CSS 픽셀 수입니다. 생략하면 영역에 맞춘 크기를 100%로 사용합니다.", rulerViewport),
-    "zoom-limits": note("확대와 축소가 가능한 최소 및 최대 백분율입니다.", rulerViewport, "{ min: 25, max: 400 }"),
-    "admit-pointer": { description: "작업물 안의 포인터 입력이 이동이나 확대를 시작할 수 있는지 결정합니다." },
-    "v-model:view": { description: "중앙 기준 픽셀 이동량 `x`, `y`와 배율 `zoom`을 연결합니다. `null`은 작업 영역에 맞춘 상태로 시작합니다." },
-    "@update:view": { description: "이동, 확대 또는 맞춤으로 작업물의 뷰를 변경하면 새 값을 전달합니다." },
-    fit: { group: "메서드", description: "작업물을 작업 영역 가운데에 배치하고 화면에 들어가는 배율로 맞춥니다." },
-    zoomBy: { group: "메서드", description: "현재 배율에 전달한 퍼센트포인트를 더합니다. 음수는 축소합니다." },
-    "#default": note("두 눈금자 안쪽 작업 영역에 배치할 내용입니다.", rulerAxes),
+  },
+  "canvas-viewport": {
+    width: note("작업물 좌표 단위로 지정하는 가로 길이입니다.", canvasStatic),
+    height: note("작업물 좌표 단위로 지정하는 세로 길이입니다.", canvasStatic),
+    rulers: note("가로와 세로 눈금자를 표시합니다. `unit`은 모서리에 표시하고 `x`와 `y`는 각 방향의 시작 좌표와 간격을 지정합니다. `visible: false`는 격자에 적용되는 간격을 유지하면서 눈금자를 감춥니다.", canvasNavigation),
+    label: note("작업 영역의 접근성 이름입니다.", canvasNavigation),
+    fill: note("부모가 제공한 가로와 세로 공간을 채웁니다.", "workspace#workspace-example", "false"),
+    interactive: note("포인터와 키보드 탐색을 켭니다. 끈 상태에서도 지정한 뷰로 작업물을 표시합니다.", canvasStatic, "true"),
+    controls: note("탐색을 켠 상태에서 확대, 축소, 맞춤 버튼을 표시합니다. 앱 툴바에서 배율을 조작할 때는 끌 수 있습니다.", canvasNavigation, "true"),
+    grid: note("작업물에 눈금과 같은 간격의 격자를 표시합니다. 눈금자 표시 여부와 독립적입니다.", canvasNavigation, "false"),
+    "pixels-per-unit": note("100% 배율에서 작업물 한 단위에 해당하는 CSS 픽셀 수입니다. 생략하면 영역에 맞춘 크기가 100%입니다.", canvasNavigation),
+    "zoom-limits": note("확대와 축소가 가능한 최소 및 최대 백분율입니다.", canvasNavigation, "{ min: 25, max: 400 }"),
+    "admit-pointer": note("작업물 안의 포인터 입력을 뷰포트 제스처로 받을지 결정합니다.", "workspace#workspace-example"),
+    "v-model:view": note("뷰포트 중심 기준 CSS 픽셀 이동량 `x`, `y`와 배율 `zoom`을 연결합니다. `null`을 전달하면 작업 영역을 측정한 뒤 맞춥니다.", canvasNavigation, "null"),
+    "@update:view": note("이동, 확대 또는 맞춤으로 작업물의 뷰를 변경하면 새 값을 전달합니다.", canvasNavigation),
+    fit: { ...note("작업물을 가운데에 배치하고 배율 한계 안에서 작업 영역에 맞춥니다.", canvasNavigation), group: "메서드" },
+    zoomBy: { ...note("현재 배율에 전달한 퍼센트포인트를 더합니다. 음수는 축소합니다.", canvasNavigation), group: "메서드" },
+    "#default": note("작업물 안에 표시할 콘텐츠입니다.", canvasStatic),
+  },
+  "angle-scale": {
+    ...scaleNotes(angle, "°"),
+    start: note("첫 눈금의 각도입니다.", angle, "0"),
+    end: note("마지막 눈금의 각도입니다. 시작 각도부터 최대 한 바퀴를 지정합니다.", angle, "start + 180"),
+    rotation: note("오른쪽을 기준으로 0° 방향을 반시계 방향으로 회전시킵니다.", angle, "0"),
+  },
+  "path-scale": {
+    ...scaleNotes(path),
+    d: note("거리를 표시할 SVG 경로 데이터입니다.", path),
+    "view-box": note("원본 좌표계의 최소 X, 최소 Y, 너비, 높이입니다. 생략하면 경로의 경계를 측정합니다.", path),
+    length: note("경로 끝의 판독값입니다. 생략하면 SVG 좌표 단위로 경로 길이를 표시합니다.", path),
+  },
+  "coordinate-axes": {
+    ...scaleNotes(axes),
+    size: note("모델 단위로 지정하는 X, Y, Z축의 길이입니다.", axes, "{ x: 100, y: 100, z: 100 }"),
+    azimuth: note("XY 평면에서 양의 Y 방향을 기준으로 양의 X 방향으로 잰 시점의 각도입니다.", axes, "35"),
+    elevation: note("XY 평면 위 시점의 각도입니다. −90°에서 90° 사이로 제한됩니다.", axes, "25"),
+    projection: note("직교 투영과 원근 투영 중 하나를 선택합니다.", axes, "orthographic"),
   },
   disclosure: {
     "v-model": { description: "`true`일 때 내용을 표시합니다. 열림 상태를 다른 동작과 공유할 수 있습니다." },

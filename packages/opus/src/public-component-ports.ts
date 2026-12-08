@@ -32,6 +32,7 @@ const popup = ["prop:open", "prop:defaultOpen", "prop:onUpdate:open"] as const;
 const presence = ["prop:unmountOnExit"] as const;
 const prepared = ["prop:controller", "slot:body", "slot:feedback", "expose:requestClose"] as const;
 const commands = ["prop:actions", "prop:onInvoke"] as const;
+const buttonAction = ["prop:action", "prop:onClick", "prop:type", "prop:to"] as const;
 const virtual = ["prop:items", "prop:getID", "slot:item", "expose:scrollToID"] as const;
 
 const directPorts = {
@@ -40,7 +41,8 @@ const directPorts = {
   Anchor: { action: ["prop:to", "prop:href", "prop:disabled"] },
   AppProvider: { host: ["prop:host", "prop:theme", "prop:temporal", "slot:default"], overlay: ["prop:confirm", "slot:confirm"], status: ["prop:toast"] },
   AsyncAction: { action: ["prop:work", "slot:default"] },
-  Button: { action: ["prop:action", "prop:onClick", "prop:type", "prop:to"] },
+  Button: { action: buttonAction },
+  IconButton: { action: buttonAction },
   IntervalActionButton: { action: ["prop:action", "prop:run", "prop:onClick"] },
   Calendar: { form: model },
   Carousel: { collection: ["prop:slides", "prop:modelValue", "slot:slide"], presence },

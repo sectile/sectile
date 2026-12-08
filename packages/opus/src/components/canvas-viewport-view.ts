@@ -1,31 +1,13 @@
 import { useMediaGesture, type MediaGestureInput } from "@sectile/vue/media-gesture";
 import { computed, shallowRef, watch, type Ref } from "vue";
 import { useShortcuts } from "./headless/keyboard-shortcuts";
-import type { RulerSurfaceProps, RulerView } from "./ruler-options";
+import type { CanvasViewportProps, CanvasViewportView } from "./canvas-viewport-options";
+import { useElementSize } from "./headless/element-size";
 
 type Point = { x: number; y: number };
-type Size = { width: number; height: number };
 const fitPadding = 16;
 const panStep = 32;
 const defaultLimits = { min: 25, max: 400 };
-
-export function useRulerSize(element: Readonly<Ref<Element | null>>, active: () => boolean) {
-  const size = shallowRef<Size>({ width: 0, height: 0 });
-  watch([element, active], ([target, enabled], _, onCleanup) => {
-    if (!target || !enabled) return;
-    size.value = { width: target.clientWidth, height: target.clientHeight };
-    if (typeof ResizeObserver !== "function") return;
-
-    const observer = new ResizeObserver(([entry]) => {
-      if (!entry) return;
-      const { width, height } = entry.contentRect;
-      size.value = { width, height };
-    });
-    observer.observe(target);
-    onCleanup(() => observer.disconnect());
-  }, { flush: "post" });
-  return size;
-}
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
@@ -41,11 +23,11 @@ function midpoint(a: Point, b: Point) {
   return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
 }
 
-export function useRulerView(area: Readonly<Ref<HTMLElement | null>>, props: RulerSurfaceProps, view: Ref<RulerView | null>) {
-  const active = computed(() => props.interactive === true);
-  const size = useRulerSize(area, () => active.value);
+export function useCanvasViewportView(area: Readonly<Ref<HTMLElement | null>>, props: CanvasViewportProps, view: Ref<CanvasViewportView | null>) {
+  const size = useElementSize(area);
   const ready = computed(() => [size.value.width, size.value.height, props.width, props.height]
     .every(value => Number.isFinite(value) && value > 0));
+  const active = computed(() => props.interactive === true && ready.value);
   const limits = computed(() => {
     const value = props.zoomLimits;
     return value && value.min > 0 && Number.isFinite(value.min) && Number.isFinite(value.max) && value.max >= value.min
@@ -54,7 +36,8 @@ export function useRulerView(area: Readonly<Ref<HTMLElement | null>>, props: Rul
   const fitScale = computed(() => {
     if (!ready.value) return 1;
     const { width, height } = size.value;
-    return Math.min(Math.max(1, width - fitPadding * 2) / props.width, Math.max(1, height - fitPadding * 2) / props.height);
+    const scale = Math.min(Math.max(1, width - fitPadding * 2) / props.width, Math.max(1, height - fitPadding * 2) / props.height);
+    return Number.isFinite(scale) && scale > 0 ? scale : 1;
   });
   const baseScale = computed(() => {
     const preferred = props.pixelsPerUnit;
@@ -85,7 +68,7 @@ export function useRulerView(area: Readonly<Ref<HTMLElement | null>>, props: Rul
   }
 
   function moveView(before: Point, after: Point, requestedZoom = zoom.value) {
-    if (!active.value || !ready.value) return;
+    if (!ready.value) return;
     const nextZoom = limitZoom(requestedZoom);
     const ratio = nextZoom / zoom.value;
     const { x, y } = center.value;
@@ -118,12 +101,14 @@ export function useRulerView(area: Readonly<Ref<HTMLElement | null>>, props: Rul
     active,
     admitPointer: input => props.admitPointer?.(input) ?? !input.protectedOrigin,
     onStart() {
+      area.value?.focus({ preventScroll: true });
       panning.value = true;
       return true;
     },
     onMove: move,
     onEnd() { panning.value = false; },
   });
+  watch([() => props.width, () => props.height, () => props.pixelsPerUnit], () => gesture.cancel(), { flush: "sync" });
 
   function hasFocus() {
     return active.value && (area.value?.matches(":focus") ?? false);
@@ -161,13 +146,13 @@ export function useRulerView(area: Readonly<Ref<HTMLElement | null>>, props: Rul
   }
 
   function fit() {
-    if (!active.value || !ready.value) return;
+    if (!ready.value) return;
     gesture.cancel();
     view.value = { zoom: fitZoom.value, x: 0, y: 0 };
   }
 
-  watch([active, ready, view], ([enabled, measured, current]) => {
-    if (enabled && measured && current === null) fit();
+  watch([ready, view], ([measured, current]) => {
+    if (measured && current === null) fit();
   }, { flush: "post" });
 
   return { size, ready, scale, zoom, limits, sheet, origin, panning, fit, zoomBy, wheel };

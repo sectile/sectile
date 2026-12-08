@@ -12,7 +12,7 @@ import {
   Dialog, DialogContent, DialogDescription, DialogTitle,
   Form as UIForm, FormField as UIFormField, Input as UIInput, Listbox as UIListbox, RangeCalendar as UIRangeCalendar, Rating as UIRating,
   Popover, PopoverContent, PopoverTitle,
-  Ruler as UIRuler,
+  AngleScale, CanvasViewport, CoordinateAxes, PathScale, Ruler as UIRuler,
   Select as UISelect, Stepper as UIStepper, TemporalProvider as UITemporalProvider, TimeField as UITimeField, TimeRangeField as UITimeRangeField, ToggleButton as UIToggleButton, Toolbar as UIToolbar, ToolbarItem as UIToolbarItem,
   Sheet, SheetContent, SheetHandle, SheetTitle,
 } from "@connextable/ui";
@@ -313,17 +313,20 @@ test("fractional rulers include a major tick when the end lies on the interval",
   assert.match(custom, />Value 0\.3<\/span>/);
 });
 
-test("a ruler shows both named axes and preserves its content when the axes are hidden", async () => {
+test("canvas viewports show named rulers and keep content when rulers are disabled or omitted", async () => {
   const props = {
     width: 100,
     height: 50,
-    x: { label: "Horizontal millimeters" },
-    y: { label: "Vertical millimeters" },
-    unit: "mm",
+    rulers: {
+      x: { label: "Horizontal millimeters" },
+      y: { label: "Vertical millimeters" },
+      unit: "mm",
+    },
   };
   const content = { default: () => h("span", "Sheet preview") };
-  const shown = renderedElements(await render(UIRuler, props, content));
-  const hidden = renderedElements(await render(UIRuler, { ...props, showRulers: false }, content));
+  const shown = renderedElements(await render(CanvasViewport, props, content));
+  const hidden = renderedElements(await render(CanvasViewport, { ...props, rulers: { ...props.rulers, visible: false } }, content));
+  const withoutRulers = renderedElements(await render(CanvasViewport, { ...props, rulers: undefined, interactive: false }, content));
   const imageNames = elements => elements.filter(({ attrs }) => attrs.get("role") === "img")
     .map(({ attrs }) => attrs.get("aria-label"));
 
@@ -335,46 +338,60 @@ test("a ruler shows both named axes and preserves its content when the axes are 
     .every(({ attrs }) => attrs.get("aria-describedby") === units[0].attrs.get("id")));
   assert.ok(!hidden.some(({ text }) => text === "mm"));
   assert.ok(hidden.some(({ text }) => text === "Sheet preview"));
+  assert.deepEqual(imageNames(withoutRulers), []);
+  assert.ok(withoutRulers.some(({ text }) => text === "Sheet preview"));
+  assert.ok(shown.some(({ attrs }) => attrs.get("tabindex") === "0"));
+  assert.ok(shown.some(({ tag }) => tag === "button"));
+  assert.ok(!withoutRulers.some(({ tag, attrs }) => tag === "button" || attrs.has("tabindex")));
 });
 
 function rulerSvgLabels(html) {
   return renderedElements(html).filter(({ tag }) => tag === "text").map(({ text }) => text);
 }
 
-test("angular rulers include an open end and avoid a duplicate label at a full turn", async () => {
-  const arc = await render(UIRuler, {
-    label: "Rotation", geometry: { type: "angle", start: -45, end: 90 }, step: 50, majorEvery: 2,
+test("angle scales include an open end and avoid a duplicate label at a full turn", async () => {
+  const arc = await render(AngleScale, {
+    label: "Rotation", start: -45, end: 90, step: 50, majorEvery: 2,
   });
-  const circle = await render(UIRuler, {
-    label: "Full turn", geometry: { type: "angle", end: 360 }, step: 90, majorEvery: 1,
+  const circle = await render(AngleScale, {
+    label: "Full turn", end: 360, step: 90, majorEvery: 1,
   });
   assert.deepEqual(rulerSvgLabels(arc), ["-45", "55", "90"]);
   assert.deepEqual(rulerSvgLabels(circle), ["0", "90", "180", "270"]);
   assert.equal((circle.match(/>°<\/span>/g) ?? []).length, 1);
 });
 
-test("a path ruler serves its accessible curve before browser length measurement", async () => {
+test("a path scale serves its accessible curve before browser length measurement", async () => {
   const d = "M 8 40 Q 50 4 92 40";
-  const elements = renderedElements(await render(UIRuler, {
-    label: "Cut length", geometry: { type: "path", d, viewBox: [0, 0, 100, 50], length: 120 }, unit: "mm",
+  const elements = renderedElements(await render(PathScale, {
+    label: "Cut length", d, viewBox: [0, 0, 100, 50], length: 120, unit: "mm",
   }));
   const graphic = elements.find(({ attrs }) => attrs.get("role") === "img");
   assert.equal(graphic?.attrs.get("aria-label"), "Cut length");
   assert.equal(elements.find(({ attrs }) => attrs.get("id") === graphic?.attrs.get("aria-describedby"))?.text, "mm");
   assert.ok(elements.some(({ tag, attrs }) => tag === "path" && attrs.get("d") === d));
+  assert.ok(!elements.some(({ tag }) => tag === "text"));
 });
 
-test("changing the projection keeps spatial ruler values in model units", async () => {
+test("changing the projection keeps coordinate axis values in model units", async () => {
   const size = { x: 120, y: 80, z: 60 };
   const props = { label: "Model size", unit: "mm", step: 20, majorEvery: 1 };
   const views = await Promise.all(["orthographic", "perspective"].map(projection =>
-    render(UIRuler, { ...props, geometry: { type: "space", size, projection } })));
+    render(CoordinateAxes, { ...props, size, projection })));
   const labels = rulerSvgLabels(views[0]);
   assert.notEqual(views[0], views[1]);
   assert.deepEqual(labels, rulerSvgLabels(views[1]));
   for (const label of ["X", "Y", "Z", "120", "80", "60"]) assert.ok(labels.includes(label));
   assert.equal(labels.filter(label => label === "0").length, 1);
   assert.equal((views[0].match(/>mm<\/span>/g) ?? []).length, 1);
+});
+
+test("coordinate axis markup is stable across rounding differences in label angles", async t => {
+  const props = { size: { x: 120, y: 80, z: 60 }, label: "Model size", azimuth: 35, elevation: 25, step: 10 };
+  const expected = await render(CoordinateAxes, props);
+  const atan2 = Math.atan2;
+  t.mock.method(Math, "atan2", (y, x) => atan2(y, x) + 3e-16);
+  assert.equal(await render(CoordinateAxes, props), expected);
 });
 
 test("stepper labels can describe the next available step without replacing the button", async () => {

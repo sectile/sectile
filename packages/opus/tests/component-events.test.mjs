@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  AsyncAction, Chart, ChartPie, ChartRadial, CommandPalette, FileUpload, Tabs, VirtualMasonry, Virtualizer, createDenseTrackGridLayout, createUniformExtentIndex,
+  AsyncAction, Chart, ChartPie, ChartRadial, CommandPalette, FileUpload, IconButton, Tabs, VirtualMasonry, Virtualizer, createDenseTrackGridLayout, createUniformExtentIndex,
   defineComponentHandlers, defineFormHandlers, trackGridLayoutStrategy, useComponentEvent, useComponentTransition,
 } from "@connextable/ui";
 import { applyMasonryMeasurements, masonryRectAt } from "@sectile/virtual/masonry-layout";
 import { createRenderer, createSSRApp, defineComponent, h, isReadonly, isRef, mergeProps, nextTick, shallowRef, watch } from "vue";
 import { renderToString } from "vue/server-renderer";
+import { linkComponentKey } from "../dist/components/link-component.js";
 
 function createNode() {
   return { parent: null, children: [], props: {}, style: {}, ownerDocument: { defaultView: null } };
@@ -36,6 +37,28 @@ function createTestRenderer(createElement = createNode) {
     nextSibling: child => child.parent?.children[child.parent.children.indexOf(child) + 1] ?? null,
   });
 }
+
+test("a loading icon link releases its spinner when the router link replaces the native anchor", async t => {
+  const loading = shallowRef(true);
+  const root = createNode();
+  const app = createTestRenderer().createApp({
+    render: () => h(IconButton, { label: "Reports", icon: () => h("svg"), to: "/reports", loading: loading.value }),
+  });
+  app.provide(linkComponentKey, defineComponent({
+    setup(_, { slots }) { return () => h("a", { id: "router-link" }, slots.default?.()); },
+  }));
+  app.mount(root);
+  t.after(() => app.unmount());
+
+  function hasSpinner(node) {
+    return node.props["data-ui-style-slot"] === "spinner" || node.children.some(hasSpinner);
+  }
+  assert.equal(hasSpinner(root), true);
+  loading.value = false;
+  await nextTick();
+  assert.equal(root.children[0].props.id, "router-link");
+  assert.equal(hasSpinner(root), false);
+});
 
 test("the same pie series can change from a full sector to a ring", async t => {
   const innerRadius = shallowRef(undefined);

@@ -2,10 +2,10 @@
 import { computed, useTemplateRef } from "vue";
 import { attributeVariants, defineRecipe } from "./recipe-variants";
 import { useRulerLabels } from "./ruler-labels";
-import { rulerSpacing, rulerTicks, type RulerAxisProps } from "./ruler-options";
-import { useRulerSize } from "./ruler-view";
+import { rulerSpacing, rulerTicks, type RulerProps } from "./ruler-options";
+import { useElementSize } from "./headless/element-size";
 
-const props = withDefaults(defineProps<RulerAxisProps & { clipLabels?: boolean }>(), {
+const props = withDefaults(defineProps<Omit<RulerProps, "unit"> & { clipLabels?: boolean }>(), {
   start: 0,
   orientation: "horizontal",
 });
@@ -16,7 +16,7 @@ const rulerRecipe = defineRecipe({
 });
 
 const root = useTemplateRef<HTMLDivElement>("root");
-const size = useRulerSize(root, () => props.step === undefined);
+const size = useElementSize(root, () => props.step === undefined);
 const step = computed(() => {
   if (props.step !== undefined) return props.step;
   const length = props.orientation === "vertical" ? size.value.height : size.value.width;
@@ -36,7 +36,9 @@ const hiddenLabels = useRulerLabels(root, ticks, () => props.orientation, () => 
     <span v-for="tick in ticks" :key="tick.position" class="ui-ruler__tick" :data-major="tick.major || undefined" :data-edge="tick.edge"
       :style="{ '--ui-ruler-position': tick.position }" aria-hidden="true">
       <span v-if="tick.label" class="ui-ruler__label" :data-ruler-label="tick.position"
-        :data-priority="tick.edge || tick.value === 0 ? 1 : undefined" :data-hidden="hiddenLabels.has(tick.position) || undefined">{{ tick.label }}</span>
+        :data-priority="tick.edge || tick.value === 0 ? 1 : undefined" :data-hidden="hiddenLabels.has(tick.position) || undefined">
+        <span>{{ tick.label }}</span>
+      </span>
     </span>
   </div>
 </template>
@@ -99,14 +101,13 @@ const hiddenLabels = useRulerLabels(root, ticks, () => props.orientation, () => 
 
 .ui-ruler[data-orientation="vertical"] .ui-ruler__label {
   top: 50%;
-  right: calc(100% + var(--ui-space-2xs));
+  inset-inline-end: calc(100% + var(--ui-space-2xs));
   translate: 0 -50%;
-  writing-mode: sideways-lr;
 }
 
-.ui-ruler[data-orientation="vertical"] .ui-ruler__label:dir(rtl) {
-  right: auto;
-  left: calc(100% + var(--ui-space-2xs));
+.ui-ruler[data-orientation="vertical"] .ui-ruler__label > span {
+  display: block;
+  writing-mode: sideways-lr;
 }
 
 .ui-ruler[data-orientation="horizontal"] .ui-ruler__tick[data-edge] .ui-ruler__label {

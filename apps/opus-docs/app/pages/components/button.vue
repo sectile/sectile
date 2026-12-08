@@ -7,7 +7,6 @@ import ButtonLinkExample from "~/components/examples/ButtonLinkExample.vue";
 import ButtonPendingExample from "~/components/examples/ButtonPendingExample.vue";
 import ButtonPrefetchExample from "~/components/examples/ButtonPrefetchExample.vue";
 import ButtonUsageExample from "~/components/examples/ButtonUsageExample.vue";
-import IconButtonExample from "~/components/examples/IconButtonExample.vue";
 
 definePageMeta({
   title: "Button",
@@ -23,7 +22,9 @@ definePageMeta({
     <PlaygroundExampleSection id="settings-and-behavior" title="설정과 동작">
       <ButtonUsageExample topic="label" />
       <ButtonUsageExample topic="icons" />
-      <IconButtonExample />
+      <p id="button-icon-only" class="button-page__intro">
+        아이콘만 표시하는 버튼에는 <UIAnchor to="/components/icon-button">IconButton</UIAnchor>을 사용합니다.
+      </p>
       <ButtonUsageExample topic="appearance" />
       <ButtonUsageExample topic="size" />
       <ButtonFullWidthExample />

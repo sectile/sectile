@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
+import { defineComponentHandlers, type CanvasViewportView } from "@connextable/ui";
 import { Grid2X2, Minus, PanelRight, Plus, Scan } from "@lucide/vue";
 import { computed, ref, useId, useTemplateRef, watch } from "vue";
 import WorkspaceCanvas from "./compositions/WorkspaceCanvas.vue";
@@ -7,8 +7,8 @@ import WorkspaceLayout from "./compositions/WorkspaceLayout.vue";
 
 const { fitOnOpen } = defineProps<{ fitOnOpen?: boolean }>();
 const formats = {
-  print: { width: 210, height: 150, unit: "mm", unitLabel: "밀리미터", pixelsPerUnit: 2, step: 5 },
-  digital: { width: 420, height: 300, unit: "px", unitLabel: "픽셀", pixelsPerUnit: 1, step: 10 },
+  print: { width: 210, height: 150, unit: "mm", pixelsPerUnit: 2, step: 5 },
+  digital: { width: 420, height: 300, unit: "px", pixelsPerUnit: 1, step: 10 },
 };
 const starterObjects = [
   { id: "block", name: "블록 1", x: 60, y: 54, width: 120, height: 68 },
@@ -20,8 +20,9 @@ const zoomLimits = { min: 25, max: 160 };
 function createDocument(value: string, label: string, format: keyof typeof formats) {
   const canvas = formats[format];
   const factor = canvas.pixelsPerUnit;
+  const view: CanvasViewportView | null = fitOnOpen ? null : { x: 0, y: 0, zoom: 100 };
   return {
-    value, label, canvas, selectedId: "block", view: fitOnOpen ? null : { x: 0, y: 0, zoom: 100 },
+    value, label, canvas, selectedId: "block", view,
     objects: starterObjects.map(object => ({ ...object, x: object.x / factor, y: object.y / factor,
       width: object.width / factor, height: object.height / factor })),
   };

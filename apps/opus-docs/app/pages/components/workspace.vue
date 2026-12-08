@@ -25,7 +25,7 @@ const workspaceExample = layoutExampleById.get("workspace-example")!;
       <UIAnchor :to="`/layout-preview/${propertyExample.id}`">{{ propertyExample.title }} 화면 예제 열기</UIAnchor>
     </PlaygroundExample>
     <PlaygroundExample :id="workspaceExample.id" :title="workspaceExample.title"
-      description="캔버스 이동과 확대를 지원하며, 탭은 드래그나 <kbd>Alt</kbd>+<kbd>방향키</kbd>로 재정렬합니다."
+      description="탭마다 CanvasViewport의 배율과 위치를 유지합니다. 탭은 드래그나 <kbd>Alt</kbd>+<kbd>방향키</kbd>로 재정렬합니다."
       :sources="sources">
       <UIAnchor :to="`/layout-preview/${workspaceExample.id}`">{{ workspaceExample.title }} 화면 예제 열기</UIAnchor>
     </PlaygroundExample>

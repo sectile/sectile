@@ -14,7 +14,7 @@ const catalogExamplePreviews = import.meta.glob<{ default: Component }>([
 ]);
 const guidePreviewGroups: readonly { slugs: readonly string[]; load: PreviewLoader }[] = [
   {
-    slugs: ["button", "interval-action-button", "toggle-button", "anchor", "copy-to-clipboard", "async-action", "primitive"],
+    slugs: ["button", "icon-button", "interval-action-button", "toggle-button", "anchor", "copy-to-clipboard", "async-action", "primitive"],
     load: () => import("../components/guide-index/GuideActionPreviews.vue"),
   },
   {
@@ -58,7 +58,11 @@ const guidePreviewGroups: readonly { slugs: readonly string[]; load: PreviewLoad
 const guideExampleOverrides: Readonly<Partial<Record<string, PreviewLoader>>> = {
   disclosure: () => import("../components/examples/DisclosureExample.vue"),
   "radio-group": () => import("../components/examples/RadioGroupExample.vue"),
-  ruler: () => import("../components/examples/RulerExample.vue"),
+  ruler: () => import("../components/examples/RulerScaleExampleDemo.vue"),
+  "canvas-viewport": () => import("../components/examples/CanvasViewportStaticExample.vue"),
+  "angle-scale": () => import("../components/examples/AngleScaleExampleDemo.vue"),
+  "path-scale": () => import("../components/examples/PathScaleExampleDemo.vue"),
+  "coordinate-axes": () => import("../components/examples/CoordinateAxesExampleDemo.vue"),
   "status-bar": () => import("../components/examples/StatusBarTextExample.vue"),
   "command-palette": () => import("../components/guide-index/GuideCommandPalettePreview.vue"),
   "time-field": () => import("../components/guide-index/GuideTimePickerPreview.vue"),

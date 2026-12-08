@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import Example, { size, unit } from "./RulerSpaceExampleDemo.vue";
-import source from "./RulerSpaceExampleDemo.vue?example-code&raw";
+import Example, { size, unit } from "./CoordinateAxesExampleDemo.vue";
+import source from "./CoordinateAxesExampleDemo.vue?example-code&raw";
 
 const projections = [{ value: "orthographic", label: "정투영" }, { value: "perspective", label: "원근 투영" }];
 
@@ -13,7 +13,7 @@ const viewpoint = ref<string | null>("diagonal");
 </script>
 
 <template>
-  <PlaygroundExample id="ruler-space" title="3차원 좌표를 눈금으로 투영하기" description="X축, Y축, Z축의 길이를 지정합니다. 시점이나 투영 방식을 바꾸면 화면에서 축과 눈금의 위치가 달라집니다." :source="source">
+  <PlaygroundExample id="coordinate-axes-example" title="3차원 좌표축의 투영 바꾸기" description="시점이나 투영 방식을 바꾸면 화면에서 축과 눈금의 위치가 달라집니다. 각 축의 길이와 좌표값은 유지됩니다." :source="source">
     <template #header>
       <UISelect v-model="projection" label="투영 방식" :options="projections" size="sm" :clearable="false" />
       <UISelect v-model="viewpoint" label="시점" :options="viewpoints" size="sm" :clearable="false" />

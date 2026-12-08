@@ -1,4 +1,4 @@
-import type { RulerAngleGeometry, RulerPathGeometry, RulerSpaceGeometry } from "./ruler-options";
+import type { AngleScaleProps, CoordinateAxesProps, PathScaleProps } from "./ruler-options";
 
 interface Point {
   x: number;
@@ -38,8 +38,13 @@ interface PathMeasurement {
 const radians = Math.PI / 180;
 const emptyLayout: GeometryLayout = { tracks: [] };
 
+export function svgNumber(value: number) {
+  // Math results can differ by a few floating-point digits between runtimes.
+  return Number(value.toFixed(6));
+}
+
 function coordinate(point: Point) {
-  return `${point.x} ${point.y}`;
+  return `${svgNumber(point.x)} ${svgNumber(point.y)}`;
 }
 
 function line(start: Point, end: Point) {
@@ -86,7 +91,7 @@ function fitBounds(bounds: Bounds, viewport: Size) {
   };
 }
 
-export function angularRulerLayout(geometry: RulerAngleGeometry, viewport: Size): GeometryLayout {
+export function angularRulerLayout(geometry: AngleScaleProps, viewport: Size): GeometryLayout {
   const start = geometry.start ?? 0;
   const end = geometry.end ?? start + 180;
   const rotation = geometry.rotation ?? 0;
@@ -105,7 +110,8 @@ export function angularRulerLayout(geometry: RulerAngleGeometry, viewport: Size)
   const first = fit.project(vector(from));
   const last = fit.project(vector(to));
   const closed = span === 360;
-  const arc = (point: Point, large: boolean) => `A ${fit.scale} ${fit.scale} 0 ${large ? 1 : 0} 0 ${coordinate(point)}`;
+  const radius = svgNumber(fit.scale);
+  const arc = (point: Point, large: boolean) => `A ${radius} ${radius} 0 ${large ? 1 : 0} 0 ${coordinate(point)}`;
   return {
     origin,
     guides: closed ? undefined : `${line(first, origin)} L ${coordinate(last)}`,
@@ -132,12 +138,12 @@ export function measureRulerPath(element: SVGPathElement): PathMeasurement | nul
   }
 }
 
-export function pathRulerLayout(geometry: RulerPathGeometry, viewport: Size, path: PathMeasurement | null): GeometryLayout {
+export function pathRulerLayout(geometry: PathScaleProps, viewport: Size, path: PathMeasurement | null): GeometryLayout {
   const [x, y, width, height] = geometry.viewBox ?? [];
   const authoredBounds = x !== undefined && y !== undefined && width !== undefined && height !== undefined
     && [x, y, width, height].every(Number.isFinite) && width > 0 && height > 0 ? { x, y, width, height } : undefined;
   const fit = fitBounds(authoredBounds ?? path?.bounds ?? { x: 0, y: 0, width: 100, height: 100 }, viewport);
-  const pathTransform = `translate(${fit.x} ${fit.y}) scale(${fit.scale})`;
+  const pathTransform = `translate(${coordinate(fit)}) scale(${svgNumber(fit.scale)})`;
   const end = geometry.length ?? (path ? Number(path.length.toPrecision(6)) : 0);
   if (!path || !(end > 0) || !Number.isFinite(end)) return { pathTransform, tracks: [] };
 
@@ -158,7 +164,7 @@ export function pathRulerLayout(geometry: RulerPathGeometry, viewport: Size, pat
   };
 }
 
-export function spatialRulerLayout(geometry: RulerSpaceGeometry, viewport: Size): GeometryLayout {
+export function spatialRulerLayout(geometry: CoordinateAxesProps, viewport: Size): GeometryLayout {
   const { x, y, z } = geometry.size ?? { x: 100, y: 100, z: 100 };
   const dimensions = [x, y, z] as const;
   const azimuth = (geometry.azimuth ?? 35) * radians;

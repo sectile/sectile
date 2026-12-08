@@ -3,5 +3,5 @@ const { end = 180, rotation = 0 } = defineProps<{ end?: number; rotation?: numbe
 </script>
 
 <template>
-  <UIRuler :geometry="{ type: 'angle', end, rotation }" :step="15" :major-every="2" label="각도 눈금" />
+  <UIAngleScale :end :rotation :step="15" :major-every="2" label="각도 눈금" />
 </template>

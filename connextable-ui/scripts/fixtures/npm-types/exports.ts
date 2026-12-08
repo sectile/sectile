@@ -1,5 +1,5 @@
 import { Button, actionFeature, createChartData, createComponentOwner, createTableData, dataFeature, defineComponentContract, defineComponentFeature, defineStyleRecipe, styleFeature, styleTokens, useActionBinding, useDataSource } from "@connextable/ui";
-import type { ChartStyles, DescriptionList, Drawer, DrawerContent, Sheet, SheetContent } from "@connextable/ui";
+import type { CanvasViewportRulers, CanvasViewportView, ChartStyles, DescriptionList, Drawer, DrawerContent, Sheet, SheetContent } from "@connextable/ui";
 import "@connextable/ui/vue";
 import type { GlobalComponents } from "vue";
 
@@ -47,6 +47,18 @@ type StatusSlotItem = Parameters<NonNullable<MixedDescriptionSlots["value-status
 
 const button: GlobalComponents["AppButton"] = Button;
 const vueButton: GlobalComponents["UIButton"] = Button;
+
+const view = { x: 0, y: 0, zoom: 125 } satisfies CanvasViewportView;
+const rulers = { visible: false, unit: "mm", x: { start: -20, step: 5 } } satisfies CanvasViewportRulers;
+({ width: 160, height: 100, view, rulers } satisfies InstanceType<GlobalComponents["AppCanvasViewport"]>["$props"]);
+({ end: 100, orientation: "vertical" } satisfies InstanceType<GlobalComponents["UIRuler"]>["$props"]);
+({ end: 360, rotation: 90 } satisfies InstanceType<GlobalComponents["UIAngleScale"]>["$props"]);
+({ d: "M 0 0 L 10 0", length: 120 } satisfies InstanceType<GlobalComponents["UIPathScale"]>["$props"]);
+({ size: { x: 120, y: 80, z: 60 }, projection: "perspective" } satisfies InstanceType<GlobalComponents["UICoordinateAxes"]>["$props"]);
+// @ts-expect-error The linear ruler's range has an explicit end.
+({ width: 160, height: 100 } satisfies InstanceType<GlobalComponents["UIRuler"]>["$props"]);
+// @ts-expect-error Each scale declares its own geometry props.
+({ geometry: { type: "angle" } } satisfies InstanceType<GlobalComponents["UIAngleScale"]>["$props"]);
 
 ({ showClose: false } satisfies InstanceType<typeof DrawerContent>["$props"]);
 ({ size: "sm", block: true } satisfies InstanceType<typeof Sheet>["$props"]);

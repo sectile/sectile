@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   defineComponentHandlers,
+  type CanvasViewportView,
   StatusBar as UIStatusBar,
   StatusBarButton as UIStatusBarButton,
   StatusBarText as UIStatusBarText,
@@ -24,16 +25,15 @@ const propertyHandlers = defineComponentHandlers(StudioProperties, {
   commit: commitEdit,
 });
 
-type View = { x: number; y: number; zoom: number };
 const formats = {
-  print: { id: "print", label: "A4 포스터", width: 210, height: 297, unit: "mm", unitLabel: "밀리미터", pixelsPerUnit: 1.5, step: 5 },
-  social: { id: "social", label: "소셜 홍보", width: 1080, height: 1080, unit: "px", unitLabel: "픽셀", pixelsPerUnit: 0.34, step: 25 },
+  print: { id: "print", label: "A4 포스터", width: 210, height: 297, unit: "mm", pixelsPerUnit: 1.5, step: 5 },
+  social: { id: "social", label: "소셜 홍보", width: 1080, height: 1080, unit: "px", pixelsPerUnit: 0.34, step: 25 },
 } as const;
 
 function createDesign(format: keyof typeof formats, content: PosterContent) {
   return {
     ...formats[format], content,
-    view: null as View | null,
+    view: null as CanvasViewportView | null,
     selectedElement: null as PosterElement | null,
     undo: [] as PosterContent[],
     redo: [] as PosterContent[],

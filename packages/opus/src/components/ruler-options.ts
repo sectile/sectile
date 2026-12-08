@@ -1,24 +1,13 @@
-import type { MediaPointerAdmission } from "@sectile/vue/media-gesture";
-
-/** The coordinate origin and tick labels for one axis. */
-export interface RulerAxisOptions {
-  start?: number;
+export interface ScaleProps {
   step?: number;
   majorEvery?: number;
+  unit?: string;
   label?: string;
   formatLabel?: (value: number) => string;
 }
 
-/** The displacement from the center in CSS pixels and the zoom percentage. */
-export interface RulerView {
-  x: number;
-  y: number;
-  zoom: number;
-}
-
 /** An angular scale. Values and rotation are in degrees, increasing counterclockwise. */
-export interface RulerAngleGeometry {
-  type: "angle";
+export interface AngleScaleProps extends ScaleProps {
   /** First angle, defaulting to zero. */
   start?: number;
   /** Last angle, up to one turn after start. Defaults to start plus 180°. */
@@ -28,8 +17,7 @@ export interface RulerAngleGeometry {
 }
 
 /** Distance along an SVG path. With no calibrated length, the scale uses SVG user units. */
-export interface RulerPathGeometry {
-  type: "path";
+export interface PathScaleProps extends ScaleProps {
   d: string;
   /** Source bounds as min X, min Y, width and height. The path bounds are measured when omitted. */
   viewBox?: readonly [number, number, number, number];
@@ -38,8 +26,7 @@ export interface RulerPathGeometry {
 }
 
 /** A three-axis scale with Z up. Camera angles are in degrees. */
-export interface RulerSpaceGeometry {
-  type: "space";
+export interface CoordinateAxesProps extends ScaleProps {
   /** Model lengths of X, Y and Z, defaulting to 100 units each. */
   size?: { x: number; y: number; z: number };
   /** View direction around the Z axis, from positive Y toward positive X. */
@@ -50,28 +37,15 @@ export interface RulerSpaceGeometry {
   projection?: "orthographic" | "perspective";
 }
 
-export type RulerGeometry = RulerAngleGeometry | RulerPathGeometry | RulerSpaceGeometry;
+export type ScaleGeometry =
+  | (AngleScaleProps & { type: "angle" })
+  | (PathScaleProps & { type: "path" })
+  | (CoordinateAxesProps & { type: "space" });
 
-export interface RulerAxisProps extends RulerAxisOptions {
+export interface RulerProps extends ScaleProps {
+  start?: number;
   end: number;
   orientation?: "horizontal" | "vertical";
-}
-
-export interface RulerSurfaceProps {
-  width: number;
-  height: number;
-  unit?: string;
-  x?: RulerAxisOptions;
-  y?: RulerAxisOptions;
-  label?: string;
-  fill?: boolean;
-  showRulers?: boolean;
-  interactive?: boolean;
-  controls?: boolean;
-  grid?: boolean;
-  pixelsPerUnit?: number;
-  zoomLimits?: { min: number; max: number };
-  admitPointer?: (input: MediaPointerAdmission) => boolean;
 }
 
 export const defaultRulerStep = 5;
@@ -88,7 +62,7 @@ function niceStep(minimum: number) {
   return (factor <= 1 ? 1 : factor <= 2 ? 2 : factor <= 5 ? 5 : 10) * magnitude;
 }
 
-export function rulerSpacing(pixelsPerUnit: number, axis: RulerAxisOptions) {
+export function rulerSpacing(pixelsPerUnit: number, axis: Pick<ScaleProps, "step" | "majorEvery">) {
   const majorEvery = rulerMajorEvery(axis.majorEvery);
   const minimum = Math.max(6, 40 / majorEvery) / pixelsPerUnit;
   const step = axis.step !== undefined && axis.step > 0 && Number.isFinite(axis.step)
