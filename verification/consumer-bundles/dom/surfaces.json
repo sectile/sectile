@@ -264,6 +264,8 @@
       "platform": "browser",
       "runtimeExports": [
         "createCarousel",
+        "getCarouselControlLabel",
+        "getCarouselIndicatorLabel",
         "tryCreateCarousel"
       ],
       "typeBearing": true,
@@ -890,6 +892,7 @@
       "platform": "browser",
       "runtimeExports": [
         "createPagination",
+        "getPaginationItemLabel",
         "getPaginationView",
         "tryCreatePagination"
       ],
@@ -1210,6 +1213,7 @@
       "platform": "browser",
       "runtimeExports": [
         "createTagsInput",
+        "getTagsInputRemoveLabel",
         "tryCreateTagsInput"
       ],
       "typeBearing": true,
