@@ -40,7 +40,10 @@ test('DOM tree-grid connection owns ARIA, edit rollback, and IME Enter commit', 
   assert.equal(connection.handleKeyboardEvent(keyboardEvent('Enter')), true);
   const input = new FakeInput();
   connection.bindEditor(input, { id: 'root-name' });
+  assert.equal(input.getAttribute('aria-label'), 'Edit root-name');
+  input.setAttribute('aria-label', 'Edit project name');
   connection.bindEditor(input, { id: 'root-name' });
+  assert.equal(input.getAttribute('aria-label'), 'Edit project name');
   assert.equal(input.listeners.get('input')?.size, 1);
   assert.equal(input.listeners.get('compositionstart')?.size, 1);
   assert.equal(input.listeners.get('compositionend')?.size, 1);
@@ -350,6 +353,10 @@ class FakeElement {
 
   setAttribute(name, value) {
     this.attributes.set(name, value);
+  }
+
+  getAttribute(name) {
+    return this.attributes.get(name) ?? null;
   }
 
   removeAttribute(name) {
