@@ -47,8 +47,8 @@
 :where([data-scope="menu-button"][data-part="content"],
   [data-scope="context-menu"][data-part="content"],
   :is([data-scope="menu"], [data-scope="navigation-menu"])[data-part="sub-content"]
-):has([data-part="sub-content"][data-state="open"]) {
-  /* An open positioned submenu extends beyond the scrollable list. */
+):has([data-part="sub-content"][data-state]:not([hidden])) {
+  /* Positioned submenus extend beyond the list until their exit finishes. */
   overflow: visible;
 }
 

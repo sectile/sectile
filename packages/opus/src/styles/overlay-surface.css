@@ -86,7 +86,7 @@
   --ui-overlay-frame-padding: var(--ui-space-xl);
 }
 
-[data-ui-overlay-positioner] > .ui-overlay-part-frame:has(> [data-part="arrow"], [data-part="sub-content"][data-state="open"]) {
+[data-ui-overlay-positioner] > .ui-overlay-part-frame:has(> [data-part="arrow"], [data-part="sub-content"][data-state]:not([hidden])) {
   overflow: visible;
 }
 
