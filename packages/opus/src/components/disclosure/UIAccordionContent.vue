@@ -4,9 +4,11 @@ import { useTemplateRef } from "vue";
 import { useAppearanceMotion } from "../appearance-motion";
 import { useExitContent } from "../exit-content";
 import { actionElement } from "../headless/action-source";
+import { trackExpandableSize } from "./disclosure-presence";
 
 const { forcePresent = true, unmountOnExit = false, ...props } = defineProps<AccordionContentProps & { unmountOnExit?: boolean }>();
 const panel = useTemplateRef("panel");
+trackExpandableSize(() => actionElement(panel.value));
 const renderBody = useExitContent(() => unmountOnExit, () => actionElement(panel.value));
 const motion = useAppearanceMotion(() => unmountOnExit || !forcePresent);
 </script>

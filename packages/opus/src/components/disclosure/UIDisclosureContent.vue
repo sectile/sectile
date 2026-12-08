@@ -4,7 +4,7 @@ import { inject, useTemplateRef } from "vue";
 import { useAppearanceMotion } from "../appearance-motion";
 import { useExitContent } from "../exit-content";
 import { actionElement } from "../headless/action-source";
-import { disclosureUnmountOnExit } from "./disclosure-presence";
+import { disclosureUnmountOnExit, trackExpandableSize } from "./disclosure-presence";
 import MountOnce from "./MountOnce.vue";
 
 const { divided, flush, lazyMount, forcePresent = true, unmountOnExit = undefined, ...contentProps } = defineProps<
@@ -14,6 +14,7 @@ defineSlots<{ default?(state: DisclosureSlotProps): unknown }>();
 const inherited = inject(disclosureUnmountOnExit, () => false);
 const unmount = () => unmountOnExit ?? inherited();
 const panel = useTemplateRef("panel");
+trackExpandableSize(() => actionElement(panel.value));
 const renderBody = useExitContent(unmount, () => actionElement(panel.value));
 const motion = useAppearanceMotion(() => unmount() || !forcePresent);
 </script>

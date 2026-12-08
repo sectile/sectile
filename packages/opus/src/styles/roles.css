@@ -285,18 +285,14 @@
   inline-size: 100%;
 }
 
-:is(.ui-expandable-heading, .ui-disclosure[data-variant="outline"] > .ui-disclosure-trigger)[data-ui-style-role="button"][data-ui-style-slot="root"][aria-expanded="true"] {
+:is(
+  .ui-expandable-heading[aria-expanded="true"],
+  .ui-disclosure[data-variant="outline"] > .ui-disclosure-trigger[aria-expanded="true"],
+  .ui-disclosure[data-variant="outline"]:has(> .ui-expandable-content[data-ui-expandable-sized]:not([hidden])) > .ui-disclosure-trigger,
+  [data-scope="accordion"][data-part="item"]:has(> .ui-expandable-content[data-ui-expandable-sized]:not([hidden])) > [data-part="header"] > .ui-expandable-heading
+)[data-ui-style-role="button"][data-ui-style-slot="root"] {
   border-end-start-radius: 0;
   border-end-end-radius: 0;
-}
-
-.ui-disclosure[data-variant="outline"]:has(> .ui-expandable-content[data-ui-motion-ready]:not([hidden]))
-  > .ui-disclosure-trigger[data-ui-style-role="button"][data-ui-style-slot="root"][aria-expanded="false"] {
-  /* Keep the seam square until the panel's grid transition in expandable.css ends. */
-  transition:
-    background-color var(--ui-motion-fast) var(--ui-ease-out),
-    border-end-start-radius 0s var(--ui-motion-standard),
-    border-end-end-radius 0s var(--ui-motion-standard);
 }
 
 :is(.ui-expandable-heading, .ui-disclosure[data-variant="outline"] > .ui-disclosure-trigger)
