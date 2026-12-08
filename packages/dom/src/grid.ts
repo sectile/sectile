@@ -217,12 +217,14 @@ class DOMGrid<ID extends StableID> implements GridConnection<ID> {
     const position = this.grid.positionOf(id);
     if (position === null) return;
     const state = this.getSnapshot().state;
-    element.setAttribute('role', 'gridcell');
+    if (element.getAttribute?.('role') !== 'gridcell') element.setAttribute('role', 'gridcell');
     element.setAttribute('aria-rowindex', String(position.row + 1));
     element.setAttribute('aria-colindex', String(position.column + 1));
-    element.setAttribute('aria-selected', String(state.selection.has(id)));
-    if (this.#disabled.has(id) || this.#itemDisabled.has(id)) element.setAttribute('aria-disabled', 'true');
-    else element.removeAttribute('aria-disabled');
+    const selected = String(state.selection.has(id));
+    if (element.getAttribute?.('aria-selected') !== selected) element.setAttribute('aria-selected', selected);
+    if (this.#disabled.has(id) || this.#itemDisabled.has(id)) {
+      if (element.getAttribute?.('aria-disabled') !== 'true') element.setAttribute('aria-disabled', 'true');
+    } else if (element.getAttribute?.('aria-disabled') !== null) element.removeAttribute('aria-disabled');
     this.#focusEntry.bind(element, id, {
       available: this.#options.disabled !== true && !this.#disabled.has(id) && !this.#itemDisabled.has(id),
     });
