@@ -791,7 +791,7 @@ class DOMTreeReorder<ID extends StableID>
     options: TreeReorderOptions<ID>,
     runtime: SemanticController<TreeReorderState<ID>, TreeReorderEvent<ID>, unknown>,
     scope: TreeRuntimeScope<ID>,
-  ) { super(options, runtime, scope.columns, options.readOnly, scope.columns ? options.onKeyboardFocus : undefined); this.#scope = scope; }
+  ) { super(options, runtime, scope.columns, options.readOnly, options.onKeyboardFocus); this.#scope = scope; }
   public getSnapshot(): RevisionSnapshot<TreeReorderState<ID>> { return this.runtime.getSnapshot(); }
   public canMove(id: NoInfer<ID>, target: TreeReorderDropTarget<NoInfer<ID>>): boolean {
     if (!this.active || this.interactionDisabled || this.#scope.reducing) return false;
@@ -870,8 +870,9 @@ class DOMTreeReorder<ID extends StableID>
       semantic = { type: 'move-node', id, parentID: grandparentID, beforeID: parentSiblings.at(parentSiblings.indexOf(parentID)! + 1) };
     }
     if (semantic === null) return false;
+    const origin = this.getInteractionSnapshot().input === 'keyboard' ? undefined : this.captureKeyboardOrigin(focusID);
     const ok = this.keyboardStep(semantic);
-    if (ok) this.focus(focusID);
+    if (ok) this.focusKeyboard(focusID, origin);
     return ok;
   }
   protected reducePreview(state: TreeReorderState<ID>, event: TreeReorderEvent<ID>): Result<TreeReorderState<ID>> {

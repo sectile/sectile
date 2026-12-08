@@ -696,6 +696,14 @@ async function runPlaywright(url) {
     await todoCard.waitFor();
     await doneCard.waitFor({ state: 'detached' });
     report.results.push({ id: 'reorder-column-focus-handoff', result: 'passed' });
+    await page.evaluate(() => window.sectileProbe.reorderNested());
+    await page.locator('#move-leaf').focus();
+    for (const [key, parent] of [['Alt+ArrowRight', 'parent'], ['Alt+ArrowLeft', 'root']]) {
+      await page.keyboard.press(key);
+      await page.waitForFunction(parent => document.activeElement.id === 'move-leaf'
+        && document.activeElement.parentElement.dataset.parentId === parent, parent);
+    }
+    report.results.push({ id: 'reorder-tree-focus-handoff', result: 'passed' });
     await page.evaluate(async () => {
       const { mountChartNavigationFixture } = await import('/chart-navigation-fixture.mjs');
       window.chartNavigationFixture = await mountChartNavigationFixture();

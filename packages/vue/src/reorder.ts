@@ -530,8 +530,7 @@ export const TreeReorderItem = /* @__PURE__ */ defineComponent({
   setup(props, { attrs, slots }) {
     const root = useTreeContext('TreeReorderItem');
     const elementRef = useReorderItemRef(root, () => props.value, element => {
-      if (!root.columns()) return;
-      // A transition can retain the old card after its registration moves to another lane.
+      // A transition can retain the old element after its registration moves to another group.
       element.inert = true;
       element.setAttribute('aria-hidden', 'true');
     });

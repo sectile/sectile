@@ -556,6 +556,21 @@ window.sectileProbe = {
     await settle();
     this.setReorderColumnBehavior = value => { behavior = value; };
   },
+  async reorderNested() {
+    reset();
+    const order = shallowRef([{ id: 'parent', parentID: null }, { id: 'leaf', parentID: null }]);
+    app = createApp({ render: () => h(TreeReorderRoot, {
+      nodes: order.value, controlled: true, 'onUpdate:nodes': next => { order.value = next; },
+    }, ({ getChildren }) => {
+      const group = parent => h(TransitionGroup, { tag: 'div', ...(parent !== null ? { role: 'group' } : {}) }, () =>
+        getChildren(parent).map(id => h(TreeReorderItem, { key: id, value: id, 'data-parent-id': parent ?? 'root' }, () =>
+          id === 'parent' ? [h('span', 'Parent'), group('parent')]
+            : h(TreeReorderHandle, { label: 'Move leaf', id: 'move-leaf' }, () => 'Move'))));
+      return group(null);
+    }) });
+    app.mount(host);
+    await settle();
+  },
   async native() {
     reset(); events.length = 0; writes.length = 0;
     const text = ref(''), combo = ref(''), items = ref([{ id: 'a', label: '한글' }]);
