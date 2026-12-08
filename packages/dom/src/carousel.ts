@@ -15,7 +15,7 @@ import {
 } from '@sectile/core/carousel';
 import type { RevisionSnapshot } from '@sectile/core/revision';
 import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime';
-import { setInteractionAttributes } from './interaction/attributes.js';
+import { projectAccessibleLabel, setInteractionAttributes } from './interaction/attributes.js';
 import { horizontalArrow, type ReadingDirection } from './interaction/keyboard.js';
 import { eventOrigin, protectsNativeInteraction } from './interaction/gesture.js';
 
@@ -66,6 +66,9 @@ export interface CarouselOptions<ID extends StableID = StableID> {
 
 export type CarouselSlideLabelResolver<ID extends StableID = StableID> = NonNullable<CarouselOptions<ID>['getSlideLabel']>;
 export type CarouselIndicatorLabelResolver<ID extends StableID = StableID> = NonNullable<CarouselOptions<ID>['getIndicatorLabel']>;
+export function getCarouselIndicatorLabel<ID extends StableID>(id: ID, index: number, count: number, resolve?: CarouselIndicatorLabelResolver<ID>): string {
+  return resolve?.(id, index, count) ?? `Go to slide ${index + 1}`;
+}
 export type CarouselValueChangeHandler<ID extends StableID = StableID> = NonNullable<CarouselOptions<ID>['onValueChange']>;
 export type CarouselPausedChangeHandler<ID extends StableID = StableID> = NonNullable<CarouselOptions<ID>['onPausedChange']>;
 export type CarouselAnnounceHandler<ID extends StableID = StableID> = NonNullable<CarouselOptions<ID>['onAnnounce']>;
@@ -148,6 +151,7 @@ class DOMCarousel<ID extends StableID> implements CarouselConnection<ID> {
   readonly #pausedControlled: boolean;
   readonly #slideElements = new Map<ID, HTMLElement>();
   readonly #indicatorElements = new Map<ID, { readonly element: HTMLElement; readonly listener: () => void }>();
+  readonly #indicatorLabels = new WeakMap<HTMLElement, string>();
   readonly #baseID: string;
   readonly #keydown: (event: KeyboardEvent) => void;
   readonly #previous: () => void;
@@ -274,7 +278,11 @@ class DOMCarousel<ID extends StableID> implements CarouselConnection<ID> {
   public setIndicatorAttributes(element: HTMLElement, id: ID): void {
     if (!this.#slides.contains(id)) return;
     const previous = this.#indicatorElements.get(id);
-    if (previous !== undefined) previous.element.removeEventListener('click', previous.listener);
+    if (previous?.element === element) { this.#refresh(); return; }
+    if (previous !== undefined) {
+      previous.element.removeEventListener('click', previous.listener);
+      projectAccessibleLabel(previous.element, this.#indicatorLabels, () => undefined);
+    }
     const listener = (): void => { this.#handleInteraction({ type: 'focus', id }); };
     this.#indicatorElements.set(id, { element, listener });
     element.addEventListener('click', listener);
@@ -305,7 +313,10 @@ class DOMCarousel<ID extends StableID> implements CarouselConnection<ID> {
     this.#options.root.removeEventListener('mouseleave', this.#mouseleave);
     this.#options.root.removeEventListener('focusin', this.#focusin);
     this.#options.root.removeEventListener('focusout', this.#focusout);
-    for (const { element, listener } of this.#indicatorElements.values()) element.removeEventListener('click', listener);
+    for (const { element, listener } of this.#indicatorElements.values()) {
+      element.removeEventListener('click', listener);
+      projectAccessibleLabel(element, this.#indicatorLabels, () => undefined);
+    }
     this.#slideElements.clear();
     this.#indicatorElements.clear();
   }
@@ -332,7 +343,10 @@ class DOMCarousel<ID extends StableID> implements CarouselConnection<ID> {
       binding.element.setAttribute('role', 'tab');
       binding.element.setAttribute('aria-controls', this.#slideID(id));
       binding.element.setAttribute('aria-selected', String(selected));
-      if (index !== null) binding.element.setAttribute('aria-label', this.#options.getIndicatorLabel?.(id, index, this.#slides.size) ?? `Go to slide ${index + 1}`);
+      if (index !== null) projectAccessibleLabel(binding.element, this.#indicatorLabels, () =>
+        this.#options.getIndicatorLabel !== undefined || !binding.element.textContent?.trim()
+          ? getCarouselIndicatorLabel(id, index, this.#slides.size, this.#options.getIndicatorLabel)
+          : undefined);
       binding.element.tabIndex = selected ? 0 : -1;
     }
     const bounded = this.#options.policies?.wrap === false;

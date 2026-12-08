@@ -126,6 +126,26 @@ test('DOM carousel localizes group and pause names through the attribute owner',
   assert.equal([...root.listeners.values(), ...pause.listeners.values()].every(set => set.size === 0), true);
 });
 
+test('DOM carousel updates generated indicator names and preserves authored name sources', () => {
+  const root = new FakeElement(), first = new FakeElement(), second = new FakeElement();
+  let prefix = 'Show';
+  first.setAttribute('aria-label', 'First authored');
+  const carousel = createCarousel({ root, slides: ['a', 'b'], getIndicatorLabel: (id, index, count) => `${prefix} ${id} ${index + 1}/${count}` });
+  carousel.setIndicatorAttributes(first, 'a');
+  carousel.setIndicatorAttributes(second, 'b');
+  assert.equal(first.getAttribute('aria-label'), 'First authored');
+  assert.equal(second.getAttribute('aria-label'), 'Show b 2/2');
+  prefix = 'Open';
+  carousel.handleEvent('next');
+  assert.equal(second.getAttribute('aria-label'), 'Open b 2/2');
+  second.setAttribute('aria-labelledby', 'second-label');
+  carousel.handleEvent('previous');
+  assert.equal(second.getAttribute('aria-label'), null);
+  carousel.disconnect();
+  assert.equal(first.getAttribute('aria-label'), 'First authored');
+  assert.equal(second.getAttribute('aria-labelledby'), 'second-label');
+});
+
 test('DOM carousel rejects a custom scheduler callback that races disconnect', () => {
   let scheduled;
   const scheduler = {
@@ -201,6 +221,7 @@ class FakeElement {
   addEventListener(type, listener) { const listeners = this.listeners.get(type) ?? new Set(); listeners.add(listener); this.listeners.set(type, listeners); }
   removeEventListener(type, listener) { this.listeners.get(type)?.delete(listener); }
   setAttribute(name, value) { this.attributes.set(name, value); }
+  getAttribute(name) { return this.attributes.get(name) ?? null; }
   removeAttribute(name) { this.attributes.delete(name); }
   contains(element) { return element === this; }
   emit(type, event = {}) { for (const listener of this.listeners.get(type) ?? []) listener({ relatedTarget: null, preventDefault() {}, ...event }); }

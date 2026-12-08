@@ -20,6 +20,21 @@ test('Vue carousel composes slides, controls, and direct indicators', async () =
   assert.match(html, /data-part="next"/);
   assert.match(html, /data-part="indicator"/);
   assert.match(html, /data-state="active"/);
+  assert.match(html, /aria-label="Go to slide 1"/);
+  assert.match(html, /aria-label="Go to slide 2"/);
+});
+
+test('Vue carousel names custom indicators and respects authored names during SSR', async () => {
+  const html = await render(() => h(CarouselRoot, { slides: ['a', 'b', 'c'], getIndicatorLabel: (id, index, count) => `Show ${id} ${index + 1}/${count}` }, () =>
+    h(CarouselIndicatorGroup, null, () => [
+      h(CarouselIndicator, { value: 'a' }),
+      h(CarouselIndicator, { value: 'b', 'aria-labelledby': 'slide-b' }),
+      h(CarouselIndicator, { value: 'c', asChild: true }, () => h('button', { 'aria-label': 'Third slide' })),
+    ])));
+  assert.match(html, /aria-label="Show a 1\/3"/);
+  assert.match(html, /aria-labelledby="slide-b"/);
+  assert.match(html, /aria-label="Third slide"/);
+  assert.doesNotMatch(html, /aria-label="Show [bc]/);
 });
 
 test('Vue feed exposes native articles and explicit window requests', async () => {

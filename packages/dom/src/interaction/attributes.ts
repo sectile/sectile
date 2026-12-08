@@ -9,6 +9,29 @@ export interface DOMAttributeBinding {
   apply(values: Readonly<Record<string, string | number | undefined>>): void;
   disconnect(): void;
 }
+
+/** Update generated names while leaving authored label sources in place. */
+export function projectAccessibleLabel(
+  element: HTMLElement,
+  owned: WeakMap<HTMLElement, string>,
+  resolve: () => string | undefined,
+): void {
+  const current = element.getAttribute('aria-label');
+  const previous = owned.get(element);
+  if (element.getAttribute('aria-labelledby') !== null || (current !== null && current !== previous)) {
+    if (current !== null && current === previous) element.removeAttribute('aria-label');
+    owned.delete(element);
+    return;
+  }
+  const next = resolve();
+  if (next === undefined) {
+    if (current !== null) element.removeAttribute('aria-label');
+    owned.delete(element);
+  } else {
+    if (current !== next) element.setAttribute('aria-label', next);
+    owned.set(element, next);
+  }
+}
 /** Internal bounded part projection; restore only values still owned by this binding. */
 export function createDOMAttributeBinding(input: HTMLElement): DOMAttributeBinding {
   let element: HTMLElement | undefined = input;
