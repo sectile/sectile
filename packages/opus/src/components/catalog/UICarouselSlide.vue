@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import { CarouselSlide, type CarouselSlideProps } from "@sectile/vue/carousel";
 import { useTemplateRef } from "vue";
+import { useAppearanceMotion } from "../appearance-motion";
 import { useExitContent } from "../exit-content";
 import { actionElement } from "../headless/action-source";
 
 const { forcePresent = true, unmountOnExit = false, ...props } = defineProps<CarouselSlideProps & { unmountOnExit?: boolean }>();
 const panel = useTemplateRef("panel");
 const renderBody = useExitContent(() => unmountOnExit, () => actionElement(panel.value));
+const motion = useAppearanceMotion(() => unmountOnExit || !forcePresent);
 </script>
 
 <template>
-  <CarouselSlide ref="panel" v-bind="props" :force-present="forcePresent && !unmountOnExit" v-slot="state">
+  <CarouselSlide ref="panel" v-bind="{ ...props, ...motion }" :force-present="forcePresent && !unmountOnExit" v-slot="state">
     <slot v-if="renderBody(state.active)" v-bind="state" />
   </CarouselSlide>
 </template>
@@ -32,6 +34,16 @@ const renderBody = useExitContent(() => unmountOnExit, () => actionElement(panel
 
 [data-scope="carousel"][data-part="viewport"] {
   overflow: clip;
+}
+
+[data-ui-carousel-fit] {
+  block-size: var(--ui-carousel-block-size, auto);
+  transition: block-size var(--ui-motion-standard) var(--ui-ease-out);
+
+  > [data-part="track"] > [data-part="slide"] {
+    align-self: start;
+    box-sizing: border-box;
+  }
 }
 
 [data-scope="carousel"][data-part="track"] {
@@ -60,6 +72,12 @@ const renderBody = useExitContent(() => unmountOnExit, () => actionElement(panel
 
 [data-scope="carousel"][data-part="slide"][hidden] {
   display: none;
+}
+
+@starting-style {
+  [data-scope="carousel"][data-part="slide"][data-state="active"][data-ui-motion-from-hidden][data-ui-motion-ready] {
+    opacity: 0;
+  }
 }
 
 [data-scope="carousel"][data-part="root"] > [data-part="previous"] { grid-area: 2 / 2; }

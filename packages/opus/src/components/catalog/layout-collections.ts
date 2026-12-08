@@ -1,4 +1,4 @@
-import { CarouselIndicator, CarouselIndicatorGroup, CarouselRoot, CarouselTrack, CarouselViewport, type CarouselRootSlotProps } from "@sectile/vue/carousel";
+import { CarouselIndicator, CarouselIndicatorGroup, CarouselRoot, CarouselTrack, type CarouselRootSlotProps } from "@sectile/vue/carousel";
 import { FeedItem, FeedRoot, type FeedRootSlotProps } from "@sectile/vue/feed";
 import { defineComponent, h, onMounted, onUpdated, shallowRef, type Component, type ComponentPublicInstance, type PropType, type VNodeChild } from "vue";
 import { forwardComponentEvents, omitComponentListeners, valueEvent, type ReplaceEventListeners, type ValueEventContext } from "../../component-events";
@@ -10,6 +10,7 @@ import { useLabelLanguage } from "../control-labels"
 import { UICarouselNext, UICarouselPrevious } from "./carousel-controls";
 import UICarouselPause from "./UICarouselPause.vue";
 import UICarouselSlide from "./UICarouselSlide.vue";
+import UICarouselViewport from "./UICarouselViewport.vue";
 
 type Slide = { id: string; title: string; description?: string };
 type Activity = { id: string; title: string; description?: string; time?: string; dateTime?: string; actor?: string; icon?: Component };
@@ -63,7 +64,7 @@ const CarouselComposition = defineComponent({
         ...bindings,
         slides: ids,
       }, { default: (state: CarouselRootSlotProps) => [
-        h(CarouselViewport, null, () => h(CarouselTrack, null, () => slides.map(slide =>
+        h(UICarouselViewport, { active: state.value, animateSize: props.unmountOnExit }, () => h(CarouselTrack, null, () => slides.map(slide =>
           h(UICarouselSlide, { key: slide.id, value: slide.id, unmountOnExit: props.unmountOnExit }, () => slots.slide?.({ slide }) ?? [
             h("strong", slide.title), slide.description && h("span", slide.description),
           ])))),
