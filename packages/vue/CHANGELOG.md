@@ -1,5 +1,11 @@
 # @sectile/vue
 
+## 0.30.2
+
+### Changes
+
+- fix(vue): require the DOM patch that supplies label helpers (db413f854)
+
 ## 0.30.1
 
 ### Changes
