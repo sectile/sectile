@@ -145,7 +145,7 @@ class DOMColorPicker implements ColorPickerConnection {
   readonly #hues = new Map<HTMLInputElement, () => void>();
   readonly #alphas = new Map<HTMLInputElement, () => void>();
   readonly #swatches = new Set<HTMLElement>();
-  readonly #fallbackAttributes = new Map<HTMLElement, Partial<Record<'aria-label' | 'aria-valuetext' | 'aria-description', string>>>();
+  readonly #fallbackAttributes = new Map<HTMLElement, Partial<Record<'role' | 'aria-label' | 'aria-valuetext' | 'aria-description', string>>>();
 
   public constructor(options: ColorPickerOptions, policies: ColorPickerPolicies, runtime: SemanticController<ColorPickerState, ColorPickerEvent, ColorPickerCommand>, valueControlled: boolean, draftControlled: boolean, formatControlled: boolean, proposal: { value: ColorPickerState | undefined }) {
     this.#options = options; this.#policies = policies; this.#runtime = runtime; this.#controlled = [valueControlled, draftControlled, formatControlled];
@@ -318,7 +318,20 @@ class DOMColorPicker implements ColorPickerConnection {
     for (const element of this.#areaThumbs) { element.style.setProperty('--sectile-color-area-x', `${area.x * 100}%`); element.style.setProperty('--sectile-color-area-y', `${(1 - area.y) * 100}%`); element.dataset['color'] = this.getCSSColor(); }
     if (this.#hues.size !== 0) { const attributes = getColorPickerInputAttributes(state, { ...inputOptions, part: 'hue-slider' }); for (const element of this.#hues.keys()) { applyInputAttributes(element, attributes); this.#projectFallback(element, 'aria-label', 'Hue'); } }
     if (this.#alphas.size !== 0) { const attributes = getColorPickerInputAttributes(state, { ...inputOptions, part: 'alpha-slider' }); for (const element of this.#alphas.keys()) { applyInputAttributes(element, attributes); this.#projectFallback(element, 'aria-label', 'Alpha'); element.style.setProperty('--sectile-color-alpha', this.getCSSColor()); } }
-    for (const element of this.#swatches) { element.dataset['color'] = this.getCSSColor(); this.#projectFallback(element, 'aria-label', this.getText()); }
+    for (const element of this.#swatches) {
+      element.dataset['color'] = this.getCSSColor();
+      const role = element.getAttribute('role');
+      const visible = element.getAttribute('aria-hidden') !== 'true' && element.getAttribute('hidden') === null;
+      const genericSample = (role === null || this.#fallbackAttributes.get(element)?.role === role)
+        && (element.tagName === 'SPAN' || element.tagName === 'DIV')
+        && element.childElementCount === 0 && !element.textContent?.trim();
+      if (visible && genericSample) this.#projectFallback(element, 'role', 'img');
+      else this.#releaseFallbackAttribute(element, 'role');
+      const namedImage = (element.getAttribute('role') === 'img' || (role === null && element.tagName === 'IMG'))
+        && (element.tagName !== 'IMG' || element.getAttribute('alt') === null);
+      if (visible && namedImage) this.#projectFallback(element, 'aria-label', this.getText());
+      else this.#releaseFallbackAttribute(element, 'aria-label');
+    }
   }
   #projectAreaAxis(element: HTMLInputElement, value: number, label: string, text: string): void {
     const projected = String(Math.round(value * 100)); if (element.value !== projected) element.value = projected;
@@ -328,14 +341,17 @@ class DOMColorPicker implements ColorPickerConnection {
   }
   public disconnect(): void { this.#proposal.value = undefined; for (const element of [...this.#native.keys()]) this.#removeNative(element); for (const element of [...this.#text.keys()]) this.#removeText(element); for (const element of [...this.#channels.keys()]) this.#removeChannel(element); for (const element of [...this.#coordinates.keys()]) this.#removeCoordinate(element); for (const element of [...this.#areas.keys()]) this.#removeArea(element); for (const element of [...this.#hues.keys()]) this.#removeHue(element); for (const element of [...this.#alphas.keys()]) this.#removeAlpha(element); this.#areaThumbs.clear(); this.#swatches.clear(); for (const element of this.#fallbackAttributes.keys()) this.#releaseFallback(element); }
   #releaseFallback(element: HTMLElement): void {
-    const attributes = this.#fallbackAttributes.get(element);
-    if (!attributes) return;
-    for (const attribute of ['aria-label', 'aria-valuetext', 'aria-description'] as const) {
-      const value = attributes[attribute]; if (value !== undefined && element.getAttribute(attribute) === value) element.removeAttribute(attribute);
-    }
-    this.#fallbackAttributes.delete(element);
+    for (const attribute of ['role', 'aria-label', 'aria-valuetext', 'aria-description'] as const) this.#releaseFallbackAttribute(element, attribute);
   }
-  #projectFallback(element: HTMLElement, attribute: 'aria-label' | 'aria-valuetext' | 'aria-description', value: string): void {
+  #releaseFallbackAttribute(element: HTMLElement, attribute: 'role' | 'aria-label' | 'aria-valuetext' | 'aria-description'): void {
+    const owned = this.#fallbackAttributes.get(element);
+    const value = owned?.[attribute];
+    if (owned === undefined || value === undefined) return;
+    if (element.getAttribute(attribute) === value) element.removeAttribute(attribute);
+    delete owned[attribute];
+    if (Object.keys(owned).length === 0) this.#fallbackAttributes.delete(element);
+  }
+  #projectFallback(element: HTMLElement, attribute: 'role' | 'aria-label' | 'aria-valuetext' | 'aria-description', value: string): void {
     const owned = this.#fallbackAttributes.get(element);
     const previous = owned?.[attribute], current = element.getAttribute(attribute);
     if (attribute === 'aria-label' && element.getAttribute('aria-labelledby') !== null) {

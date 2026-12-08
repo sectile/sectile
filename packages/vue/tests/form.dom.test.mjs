@@ -164,6 +164,40 @@ test('ColorPicker keeps caller localized names through updates, reconnect and la
   } finally { app.unmount(); host.remove(); }
 });
 
+test('ColorPicker hydrates multiple independently projected swatches', { timeout: 5000 }, async () => {
+  const { renderToString } = await import('vue/server-renderer');
+  const host = document.body.appendChild(document.createElement('div'));
+  const color = shallowRef('#112233');
+  const render = () => h(ColorPickerRoot, { modelValue: color.value, readonly: true }, () => [
+    h(ColorPickerSwatch),
+    h(ColorPickerSwatch, { 'aria-hidden': 'true' }),
+    h(ColorPickerSwatch, { asChild: true }, () => h('img', { alt: 'Brand color' })),
+  ]);
+  const app = createSSRApp({ render });
+  const assertSwatches = (value) => {
+    const [sample, decorative, image] = host.querySelectorAll('[data-part="swatch"]');
+    assert.equal(host.querySelector('[data-part="root"]').getAttribute('aria-readonly'), null);
+    assert.equal(sample.getAttribute('role'), 'img');
+    assert.equal(sample.getAttribute('aria-label'), value);
+    assert.equal(decorative.getAttribute('aria-label'), null);
+    assert.equal(image.getAttribute('alt'), 'Brand color');
+    assert.equal(image.getAttribute('aria-label'), null);
+    assert.equal(decorative.dataset.color, sample.dataset.color);
+    assert.equal(image.dataset.color, sample.dataset.color);
+  };
+  host.innerHTML = await renderToString(createSSRApp({ render }));
+  assertSwatches('#112233');
+  try {
+    app.mount(host);
+    await nextTick();
+    assertSwatches('#112233');
+    color.value = '#445566';
+    await nextTick();
+    await nextTick();
+    assertSwatches('#445566');
+  } finally { app.unmount(); host.remove(); }
+});
+
 test('ColorPicker rebuilds changed part topology once and releases retired native inputs', async () => {
   const host = document.createElement('div'); document.body.append(host);
   const visible = shallowRef(true), channel = shallowRef('red'), coordinate = shallowRef({ format: 'rgb', coordinate: 'red' }), title = shallowRef('first');

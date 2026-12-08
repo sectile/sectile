@@ -102,10 +102,15 @@ test('DOM ColorPicker preserves caller names and value text while owned fallback
   for (const [index, element] of parts.entries()) assert.equal(element.attributes.get('aria-label'), `색상 부분 ${index}`);
   assert.equal(area.attributes.get('aria-description'), '채도 100%, 명도 100%'); assert.equal(coordinate.attributes.get('aria-valuetext'), '빨강 255');
   const labelled = new FakeInput(); labelled.setAttribute('aria-labelledby', 'color-hue-label'); picker.setHueInputAttributes(labelled); assert.equal(labelled.attributes.has('aria-label'), false);
-  const generated = new FakeElement(); picker.setSwatchAttributes(generated); assert.equal(generated.attributes.get('aria-label'), '#00ff00');
+  const generated = Object.assign(new FakeElement(), { tagName: 'SPAN', childElementCount: 0 });
+  picker.setSwatchAttributes(generated); assert.equal(generated.attributes.get('aria-label'), '#00ff00');
+  assert.equal(generated.getAttribute('role'), 'img');
+  const described = Object.assign(new FakeElement(), { tagName: 'IMG' }); described.setAttribute('alt', 'Brand color');
+  picker.setSwatchAttributes(described); assert.equal(described.getAttribute('aria-label'), null);
   picker.handleEvent({ type: 'set-color', value: '#0000ff' }); assert.equal(generated.attributes.get('aria-label'), '#0000ff');
   generated.setAttribute('aria-label', '외부에서 변경'); picker.refresh(); picker.disconnect();
-  assert.equal(generated.attributes.get('aria-label'), '외부에서 변경'); assert.equal(area.attributes.get('aria-label'), '색상 부분 2'); assert.equal(labelled.attributes.get('aria-labelledby'), 'color-hue-label');
+  assert.equal(generated.attributes.get('aria-label'), '외부에서 변경'); assert.equal(generated.getAttribute('role'), null);
+  assert.equal(area.attributes.get('aria-label'), '색상 부분 2'); assert.equal(labelled.attributes.get('aria-labelledby'), 'color-hue-label');
   assert.equal(channel.attributes.has('aria-valuetext'), false, 'only generated value text is removed');
   const next = createColorPicker({ root: new FakeElement() }); const fallback = new FakeInput(); next.setCoordinateInputAttributes(fallback, 'rgb', 'red'); assert.equal(fallback.attributes.get('aria-label'), 'Red');
   next.setCoordinateInputAttributes(fallback, 'hsl', 'lightness'); assert.equal(fallback.attributes.get('aria-label'), 'Lightness');

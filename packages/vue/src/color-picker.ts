@@ -49,7 +49,6 @@ interface RootContext {
   registerAreaThumb(element?: HTMLElement): void;
   registerHue(element?: HTMLInputElement): void;
   registerAlpha(element?: HTMLInputElement): void;
-  registerSwatch(element?: HTMLElement): void;
   setTextComposing(composing: boolean): void;
   setFormat(format: ColorFormat): void;
 }
@@ -71,7 +70,7 @@ export const ColorPickerRoot = /* @__PURE__ */ defineComponent({
   slots: Object as SlotsType<{ default: (props: ColorPickerRootSlotProps) => VNodeChild }>,
   setup(props, { attrs, emit, slots }) {
     const flags = useFormControlFlags(props);
-    const root = shallowRef<HTMLElement>(); const connection = shallowRef<ColorPickerConnection>(); const native = shallowRef<HTMLInputElement>(); const text = shallowRef<HTMLInputElement>(); const swatch = shallowRef<HTMLElement>(); const areaElement = shallowRef<HTMLElement>(); const areaSurface = shallowRef<HTMLElement>(); const areaThumb = shallowRef<HTMLElement>(); const hue = shallowRef<HTMLInputElement>(); const alpha = shallowRef<HTMLInputElement>(); const channels = new Map<ColorChannel, HTMLInputElement>(); const coordinates = new Map<HTMLInputElement, readonly [ColorModel, ColorCoordinate, 'number' | 'range']>();
+    const root = shallowRef<HTMLElement>(); const connection = shallowRef<ColorPickerConnection>(); const native = shallowRef<HTMLInputElement>(); const text = shallowRef<HTMLInputElement>(); const areaElement = shallowRef<HTMLElement>(); const areaSurface = shallowRef<HTMLElement>(); const areaThumb = shallowRef<HTMLElement>(); const hue = shallowRef<HTMLInputElement>(); const alpha = shallowRef<HTMLInputElement>(); const channels = new Map<ColorChannel, HTMLInputElement>(); const coordinates = new Map<HTMLInputElement, readonly [ColorModel, ColorCoordinate, 'number' | 'range']>();
     const submission = shallowRef<HTMLInputElement>();
     const submissionProps = useFormSubmissionProps({ element: submission, capabilities: hiddenInputSubmissionCapabilities }, props);
     let areaAxes: ColorPickerAreaAxes | undefined;
@@ -137,7 +136,7 @@ export const ColorPickerRoot = /* @__PURE__ */ defineComponent({
       if (!result.ok) throw new TypeError(result.error.message);
       refresh();
     };
-    const connectParts = (): void => { const target = connection.value; if (target === undefined) return; if (native.value !== undefined) target.setNativeInputAttributes(native.value); if (text.value !== undefined) target.setTextInputAttributes(text.value); if (swatch.value !== undefined) target.setSwatchAttributes(swatch.value); if (areaElement.value !== undefined) target.setAreaAttributes(areaElement.value, areaSurface.value, areaAxes); if (areaThumb.value !== undefined) target.setAreaThumbAttributes(areaThumb.value); if (hue.value !== undefined) target.setHueInputAttributes(hue.value); if (alpha.value !== undefined) target.setAlphaInputAttributes(alpha.value); for (const [name, element] of channels) target.setChannelInputAttributes(element, name); for (const [element, [model, name, kind]] of coordinates) { if (element === areaAxes?.saturation || element === areaAxes?.brightness) continue; if (kind === 'range') target.setCoordinateSliderAttributes(element, model, name); else target.setCoordinateInputAttributes(element, model, name); } };
+    const connectParts = (): void => { const target = connection.value; if (target === undefined) return; if (native.value !== undefined) target.setNativeInputAttributes(native.value); if (text.value !== undefined) target.setTextInputAttributes(text.value); if (areaElement.value !== undefined) target.setAreaAttributes(areaElement.value, areaSurface.value, areaAxes); if (areaThumb.value !== undefined) target.setAreaThumbAttributes(areaThumb.value); if (hue.value !== undefined) target.setHueInputAttributes(hue.value); if (alpha.value !== undefined) target.setAlphaInputAttributes(alpha.value); for (const [name, element] of channels) target.setChannelInputAttributes(element, name); for (const [element, [model, name, kind]] of coordinates) { if (element === areaAxes?.saturation || element === areaAxes?.brightness) continue; if (kind === 'range') target.setCoordinateSliderAttributes(element, model, name); else target.setCoordinateInputAttributes(element, model, name); } };
     const connect = (): void => {
       connectScheduled = false; reconnectPending = false;
       if (reconnectTimer !== null) clearTimeout(reconnectTimer);
@@ -208,7 +207,6 @@ export const ColorPickerRoot = /* @__PURE__ */ defineComponent({
       registerAreaThumb: element => registerPart(areaThumb, element),
       registerHue: element => registerPart(hue, element),
       registerAlpha: element => registerPart(alpha, element),
-      registerSwatch: element => registerPart(swatch, element),
       setTextComposing,
       setFormat: next => { if (connection.value?.handleEvent({ type: 'set-format', format: next })) refresh(); },
     });
@@ -221,7 +219,7 @@ export const ColorPickerRoot = /* @__PURE__ */ defineComponent({
       proposedDraft = noDraftProposal;
       connection.value?.disconnect();
       connection.value = undefined; channels.clear(); coordinates.clear(); coordinateCache.clear(); coordinateColor = undefined; coordinateArea = undefined;
-      root.value = undefined; native.value = undefined; text.value = undefined; swatch.value = undefined;
+      root.value = undefined; native.value = undefined; text.value = undefined;
       areaElement.value = undefined; areaSurface.value = undefined; areaThumb.value = undefined; areaAxes = undefined; hue.value = undefined; alpha.value = undefined; submission.value = undefined;
     });
     watch([() => props.allowAlpha, () => props.channelStep, () => props.alphaStep, () => flags.value.disabled, () => flags.value.readonly, () => props.label], requestConnect);
@@ -234,7 +232,7 @@ export const ColorPickerRoot = /* @__PURE__ */ defineComponent({
         as: props.as, asChild: props.asChild,
         elementRef: (element: unknown) => { registerPart(root, element instanceof HTMLElement ? element : undefined); },
         role: 'group', 'aria-label': props.label ?? attrs['aria-label'],
-        'aria-disabled': String(flags.value.disabled), 'aria-readonly': flags.value.readonly ? 'true' : undefined,
+        'aria-disabled': String(flags.value.disabled),
         'data-readonly': flags.value.readonly ? '' : undefined,
         'data-scope': 'color-picker', 'data-part': 'root', 'data-format': state.value.format,
         'data-channel': state.value.channel, 'data-revision': String(revision.value),
@@ -295,7 +293,26 @@ export const ColorPickerAreaSurface = /* @__PURE__ */ defineComponent({
 export const ColorPickerAreaThumb = /* @__PURE__ */ defineComponent({ name: 'SectileColorPickerAreaThumb', inheritAttrs: false, props: { ...partProps, as: { ...partProps.as, default: 'span' } }, slots: Object as SlotsType<{ default: (props: ColorPickerRootSlotProps) => VNodeChild }>, setup(props, { attrs, slots }) { const root = useRoot('ColorPickerAreaThumb'); return (): VNodeChild => h(Primitive, mergeProps(attrs, { as: props.as, asChild: props.asChild, elementRef: (element: unknown) => root.registerAreaThumb(element instanceof HTMLElement ? element : undefined), 'aria-hidden': 'true', 'data-scope': 'color-picker', 'data-part': 'area-thumb', style: { '--sectile-color-area-x': `${root.state.value.area.x * 100}%`, '--sectile-color-area-y': `${(1 - root.state.value.area.y) * 100}%`, backgroundColor: root.state.value.cssColor } }), { default: () => slots['default']?.(root.state.value) }); } });
 export const ColorPickerHueSlider = /* @__PURE__ */ inputPart('HueSlider', 'hue-slider', (root, element) => root.registerHue(element));
 export const ColorPickerAlphaSlider = /* @__PURE__ */ inputPart('AlphaSlider', 'alpha-slider', (root, element) => root.registerAlpha(element));
-export const ColorPickerSwatch = /* @__PURE__ */ defineComponent({ name: 'SectileColorPickerSwatch', inheritAttrs: false, props: { as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'span' }, asChild: { type: Boolean, default: false } }, slots: Object as SlotsType<{ default: (props: ColorPickerRootSlotProps) => VNodeChild }>, setup(props, { attrs, slots }) { const root = useRoot('ColorPickerSwatch'); return (): VNodeChild => h(Primitive, mergeProps(attrs, { as: props.as, asChild: props.asChild, elementRef: (element: unknown) => root.registerSwatch(element instanceof HTMLElement ? element : undefined), style: { backgroundColor: root.state.value.cssColor }, 'aria-label': partLabel(attrs, root.state.value.text), 'data-scope': 'color-picker', 'data-part': 'swatch' }), { default: () => slots['default']?.(root.state.value) }); } });
+export const ColorPickerSwatch = /* @__PURE__ */ defineComponent({
+  name: 'SectileColorPickerSwatch', inheritAttrs: false,
+  props: { ...partProps, as: { ...partProps.as, default: 'span' } },
+  slots: Object as SlotsType<{ default: (props: ColorPickerRootSlotProps) => VNodeChild }>,
+  setup(props, { attrs, slots }) {
+    const root = useRoot('ColorPickerSwatch');
+    return (): VNodeChild => {
+      const state = root.state.value;
+      const defaultSample = !props.asChild && props.as === 'span' && slots['default'] === undefined;
+      const visible = attrs['aria-hidden'] !== true && attrs['aria-hidden'] !== 'true';
+      const role = attrs['role'] ?? (defaultSample && visible ? 'img' : undefined);
+      return h(Primitive, mergeProps(attrs, {
+        as: props.as, asChild: props.asChild, style: { backgroundColor: state.cssColor },
+        ...(!props.asChild && role !== undefined ? { role } : {}),
+        ...(!props.asChild && role === 'img' && visible ? { 'aria-label': partLabel(attrs, state.text) } : {}),
+        'data-color': state.cssColor, 'data-scope': 'color-picker', 'data-part': 'swatch',
+      }), slots['default'] === undefined ? undefined : { default: () => slots['default']?.(state) });
+    };
+  },
+});
 export const ColorPickerValueText = /* @__PURE__ */ defineComponent({ name: 'SectileColorPickerValueText', inheritAttrs: false, props: { as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'span' }, asChild: { type: Boolean, default: false } }, slots: Object as SlotsType<{ default: (props: ColorPickerRootSlotProps) => VNodeChild }>, setup(props, { attrs, slots }) { const root = useRoot('ColorPickerValueText'); return (): VNodeChild => h(Primitive, mergeProps(attrs, { as: props.as, asChild: props.asChild, 'data-scope': 'color-picker', 'data-part': 'value-text' }), { default: () => slots['default']?.(root.state.value) ?? root.state.value.text }); } });
 export const ColorPickerFormatTrigger = /* @__PURE__ */ defineComponent({ name: 'SectileColorPickerFormatTrigger', inheritAttrs: false, props: { format: { type: String as PropType<ColorFormat>, required: true }, as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'button' }, asChild: { type: Boolean, default: false } }, slots: Object as SlotsType<{ default: (props: ColorPickerRootSlotProps) => VNodeChild }>, setup(props, { attrs, slots }) { const root = useRoot('ColorPickerFormatTrigger'); return (): VNodeChild => h(Primitive, mergeProps(attrs, { as: props.as, asChild: props.asChild, type: props.as === 'button' ? 'button' : undefined, disabled: root.state.value.disabled || root.state.value.readonly, 'aria-pressed': String(root.state.value.format === props.format), 'data-scope': 'color-picker', 'data-part': 'format-trigger', 'data-state': root.state.value.format === props.format ? 'active' : 'inactive', onClick: (event: MouseEvent) => { if (!event.defaultPrevented) root.setFormat(props.format); } }), { default: () => slots['default']?.(root.state.value) }); } });
 
