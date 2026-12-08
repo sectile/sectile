@@ -56,11 +56,11 @@ const view = ref<ChartViewState<ID> | null>(null);
 </script>
 
 <template>
-  <ChartRoot v-model="selection" v-model:view="view" :dom="{ overlay: { axes: 'renderer', grid: 'dom' } }">
+  <ChartRoot v-slot="{ pointerNavigation }" v-model="selection" v-model:view="view" :dom="{ overlay: { axes: 'renderer', grid: 'dom' } }">
     <ChartCartesian>
       <ChartXAxis id="month" scale="temporal" field="month" label="Month">
         <ChartTicks />
-        <ChartAxisView update="follow-end" />
+        <ChartAxisView :trailing="{ kind: 'duration', milliseconds: 600_000 }" update="follow-end" />
         <ChartViewControls>
           <ChartPanControl direction="backward">Earlier</ChartPanControl>
           <ChartPanControl direction="forward">Later</ChartPanControl>
@@ -80,7 +80,7 @@ const view = ref<ChartViewState<ID> | null>(null);
       <ChartHeatmap id="density" :data="density" x-axis="month" y-axis="revenue" />
       <ChartNavigation :axes="['month']" drag="pan" wheel="zoom" keyboard />
     </ChartCartesian>
-    <ChartLegend />
+    <ChartLegend v-show="pointerNavigation === null" />
     <ChartPlot><ChartRenderer /></ChartPlot>
   </ChartRoot>
 

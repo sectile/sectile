@@ -300,6 +300,7 @@
       "classification": "named-subpath",
       "platform": "browser",
       "runtimeExports": [
+        "advanceChartCategoricalGesture",
         "chartAxisView",
         "createChartAxisViewState",
         "reconcileChartAxisViewState",

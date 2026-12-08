@@ -665,6 +665,49 @@ async function runPlaywright(url) {
     report.results.push({ reorderPreview: 'passed' });
   }
   if (!nativeIME) {
+    await page.evaluate(async () => {
+      const { mountChartNavigationFixture } = await import('/chart-navigation-fixture.mjs');
+      window.chartNavigationFixture = await mountChartNavigationFixture();
+    });
+    try {
+      const chartState = () => page.evaluate(() => window.chartNavigationFixture.state());
+      const hit = await page.evaluate(() => window.chartNavigationFixture.hit());
+      await page.mouse.move(hit.x + 12, hit.y);
+      await page.mouse.down();
+      await page.mouse.move(hit.x, hit.y);
+      assert.deepEqual((await chartState()).navigation, { mode: 'pan', axes: ['x'] });
+      await page.mouse.up();
+      const dragged = await chartState();
+      assert.deepEqual(dragged.clicks, [true]);
+      assert.deepEqual(dragged.selection, [], 'a consumed drag at the domain limit does not select');
+      await page.mouse.click(hit.x, hit.y);
+      assert.deepEqual((await chartState()).selection, [hit.id]);
+      await page.evaluate(() => window.chartNavigationFixture.append(720_000));
+      assert.deepEqual((await chartState()).view, { kind: 'continuous', minimum: 120_000, maximum: 720_000 });
+      await page.mouse.move(hit.x, hit.y);
+      await page.mouse.down();
+      await page.mouse.move(hit.x + 14, hit.y);
+      const before = await chartState();
+      assert.equal(before.capture, true);
+      assert.ok(before.view.maximum < 720_000);
+      await page.evaluate(() => window.chartNavigationFixture.append(800_000));
+      const appended = await chartState();
+      assert.equal(appended.count, 4);
+      assert.deepEqual(appended.errors, []);
+      assert.equal(appended.capture, true);
+      assert.deepEqual(appended.view, before.view);
+      await page.mouse.move(hit.x + 22, hit.y);
+      assert.ok((await chartState()).view.maximum < before.view.maximum);
+      await page.mouse.up();
+      const settled = await chartState();
+      assert.equal(settled.capture, false);
+      assert.equal(settled.navigation, null);
+      assert.deepEqual(settled.navigationEvents, ['pan', null, 'pan', null]);
+      assert.deepEqual(settled.errors, []);
+      report.results.push({ id: 'chart-live-navigation-and-trailing-window', result: 'passed' });
+    } finally {
+      await page.evaluate(() => window.chartNavigationFixture.dispose());
+    }
     const { scrollCoverage, settlement } = await page.evaluate(async () => {
       const { runVirtualScrollCoverageScenarios, runVirtualElementScrollSettlementScenarios } =
         await import('/high-level-document-virtual-fixture.mjs');

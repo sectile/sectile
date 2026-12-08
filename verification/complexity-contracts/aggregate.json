@@ -4854,6 +4854,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "chart:./view:advanceChartCategoricalGesture",
+      "package": "chart",
+      "subpath": "./view",
+      "exportName": "advanceChartCategoricalGesture",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "chart:./view:chartAxisView",
       "package": "chart",
       "subpath": "./view",
@@ -30221,7 +30230,7 @@
           "retained": "O(nAxis)"
         },
         "resources": {
-          "allocations": "one axis record and one bounded axes array for an accepted transition; no state or axes snapshot allocation for a semantic no-op",
+          "allocations": "one record per changed axis and one bounded axes array for an accepted transition; no state or axes snapshot allocation for a semantic no-op",
           "cacheEntries": "one WeakMap entry per live view snapshot sharing the unchanged axis lookup",
           "listeners": "0",
           "observers": "0",
@@ -30232,7 +30241,7 @@
           "view states originate from the validated Chart construction boundary",
           "axis identities and order do not change during one input transition",
           "canonical transformed base/current bounds and spans are finite and increasing",
-          "logarithmic math runs in log space and categorical math runs in integral slot space"
+          "logarithmic math runs in log space; categorical pointer intent uses fractional slot coordinates and publishes integral windows"
         ],
         "ceilings": [
           "operation item and output ceilings"
@@ -30241,10 +30250,11 @@
           "VAL-017:linear-work"
         ],
         "deterministicWork": [
-          "packages/chart/tests/interaction/view.test.mjs extreme finite pan/zoom canonical-state regression"
+          "packages/chart/tests/interaction/view.test.mjs extreme finite pan/zoom canonical-state regression",
+          "packages/chart/tests/interaction/view.test.mjs one controlled pointer update proposes and accepts both axes together"
         ],
         "resourceRationale": "Linear construction/projection may allocate one bounded entry per visited or emitted item.",
-        "proof": "A retained StableID index resolves one axis. Pan compares the finite action fraction with the remaining base movement ratio before multiplying; zoom compares its factor with finite minimum/maximum useful span thresholds before dividing. Only an in-bound request performs the ordinary scalar product/quotient, and one final scalar invariant guard rejects any unrepresentable derived window before publication. Accepted transitions replace one axis record in an array bounded by maxAxes; no-op transitions return the prior state identity.",
+        "proof": "A retained StableID index resolves each target axis once. Pan and zoom clamp movement to useful bounds and a scalar invariant guard rejects unrepresentable windows before publication. A multi-axis input evaluates distinct axes against the same snapshot and copies the bounded axis array once if any target changes. No-op transitions return the prior view identity. Categorical intent carries clamped fractional bounds for the duration of the gesture without scanning category data.",
         "adversarialWitness": "Number.MAX_VALUE positive/negative pans and Number.MIN_VALUE zoom-out requests on linear, temporal, and logarithmic windows remain finite and constructor-valid; an unrepresentable zero-minimum-span zoom-in returns chart-view-invalid, while an explicit minimum span clamps safely. One million ordinary alternating zoom transitions across 16 mixed axes retain one lookup per transition and bounded scalar work.",
         "evidence": [
           "packages/chart/tests/interaction/view.test.mjs"

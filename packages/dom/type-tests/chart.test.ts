@@ -5,7 +5,7 @@ import {
   tryNormalizeDOMChartNavigation,
 } from '@sectile/dom/chart';
 import type { ChartError, ChartErrorCode } from '@sectile/chart/result';
-import type { DOMChartConnection, DOMChartNavigation, DOMChartOptions, DOMChartOverlayOptions } from '@sectile/dom/chart';
+import type { DOMChartConnection, DOMChartNavigation, DOMChartOptions, DOMChartOverlayOptions, DOMChartPointerNavigation } from '@sectile/dom/chart';
 
 declare const options: DOMChartOptions<1 | '1'>;
 declare const connection: DOMChartConnection<1 | '1'>;
@@ -25,6 +25,8 @@ const navigation: DOMChartNavigation<1 | '1'> = {
 normalizeDOMChartNavigation(navigation);
 tryNormalizeDOMChartNavigation(navigation);
 connection.setNavigation(navigation);
+connection.getPointerNavigation() satisfies DOMChartPointerNavigation<1 | '1'> | null;
+options.onPointerNavigationChange?.({ mode: 'pinch', axes: [1, '1'] });
 const overlay: DOMChartOverlayOptions = { axes: 'renderer', grid: 'dom', legend: 'renderer' };
 createDOMChart({ ...options, overlay });
 // @ts-expect-error Overlay owners are DOM or the renderer.

@@ -864,6 +864,10 @@
           "role": "interaction",
           "kind": "owner"
         },
+        "src/internal/interaction/trailing.ts": {
+          "role": "input",
+          "kind": "owner"
+        },
         "src/internal/interaction/view.ts": {
           "role": "view",
           "kind": "owner"
