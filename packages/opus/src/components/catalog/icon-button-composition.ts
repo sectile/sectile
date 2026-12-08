@@ -8,7 +8,7 @@ export function iconButtonPart<Part extends Component>(
   Part: Part,
   Icon: Component,
   labels: LocalizedLabel,
-  variant: UIButtonProps["variant"] = "outline",
+  appearance: Pick<UIButtonProps, "variant" | "layout"> = { variant: "outline" },
 ): WithControlSize<Part> {
   return defineComponent({
     inheritAttrs: false,
@@ -20,7 +20,7 @@ export function iconButtonPart<Part extends Component>(
           return h(Part, { ...attrs, ...(!usesAsChild(attrs) && props.size && controlRecipe({ size: props.size }).root) }, slots);
         }
         return h(Part, { "aria-label": labels[language.value], ...attrs, asChild: true }, {
-          default: () => h(UIButton, { variant, size: props.size ?? "sm", icon: Icon }),
+          default: () => h(UIButton, { ...appearance, size: props.size ?? "sm", icon: Icon }),
         });
       };
     },

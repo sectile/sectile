@@ -30,8 +30,8 @@ type EditableCompositionInstance = new () => Omit<EditableInstance, "$props" | "
   };
 };
 
-const SaveButton = iconButtonPart(EditableSubmitTrigger, Check, { ko: "편집 저장", en: "Save changes" }, "ghost");
-const CancelButton = iconButtonPart(EditableCancelTrigger, X, { ko: "편집 취소", en: "Cancel editing" }, "ghost");
+const SaveButton = iconButtonPart(EditableSubmitTrigger, Check, { ko: "편집 저장", en: "Save changes" }, { variant: "ghost" });
+const CancelButton = iconButtonPart(EditableCancelTrigger, X, { ko: "편집 취소", en: "Cancel editing" }, { variant: "ghost" });
 
 const EditableComposition = defineComponent({
   inheritAttrs: false,

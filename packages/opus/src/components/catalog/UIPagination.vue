@@ -1,12 +1,14 @@
 <script setup lang="ts">
+import { Ellipsis } from "@lucide/vue";
 import { PaginationItem, PaginationRoot, type PaginationControlLabelResolver, type PaginationRootProps, type PaginationRootSlotProps } from "@sectile/vue/pagination";
 import { computed } from "vue";
 import { interactionStyleAttributes } from "../../style/interaction-state";
 import UIButton from "../button/UIButton.vue";
 import { useLabelLanguage } from "../control-labels";
-import type { ControlSize } from "../control-recipes";
+import { controlRecipe, type ControlSize } from "../control-recipes";
 import { defineRecipe } from "../recipe-variants";
 import { paginationControlLabels, UIPaginationFirst, UIPaginationLast, UIPaginationNext, UIPaginationPrevious } from "./pagination-controls";
+import { vPaginationMotion } from "./pagination-motion";
 
 const paginationRecipe = defineRecipe({
   slots: { root: { class: "ui-pagination" } },
@@ -42,16 +44,22 @@ defineSlots<{ default?(state: PaginationRootSlotProps): unknown }>();
     @update:items-per-page="$emit('update:itemsPerPage', $event)"
     v-slot="state">
     <slot v-bind="state">
-      <div v-if="state.pageCount" class="ui-pagination__strip">
+      <div v-if="state.pageCount" v-pagination-motion="state.page" class="ui-pagination__strip">
+        <span class="ui-pagination__thumb" aria-hidden="true" />
         <UIPaginationFirst v-if="showControls" :size="size" :aria-label="rootProps.getControlLabel('first-page')" class="ui-pagination__edge" />
         <UIPaginationPrevious v-if="showControls" :size="size" :aria-label="rootProps.getControlLabel('previous-page')" />
-        <template v-for="(item, index) in state.items" :key="item.type === 'page' ? item.page : `${item.type}-${index}`">
+        <template v-for="item in state.items" :key="item.type === 'page' ? item.page : item.type === 'ellipsis' ? item.side : item.control">
           <PaginationItem v-if="item.type === 'page'" as-child :item="item" v-slot="{ selected }">
             <UIButton v-bind="interactionStyleAttributes({ selected })" :size="size"
               :variant="selected ? 'soft' : 'ghost'" :label="rootProps.getPageLabel(item.page)"
-              class="ui-pagination__page">{{ item.page }}</UIButton>
+              :data-ui-pagination-page="item.page" class="ui-pagination__page">
+              <span class="ui-pagination__number">{{ item.page }}</span>
+            </UIButton>
           </PaginationItem>
-          <span v-else-if="item.type === 'ellipsis'" class="ui-pagination__ellipsis" aria-hidden="true">…</span>
+          <span v-else-if="item.type === 'ellipsis'" v-bind="controlRecipe({ size }).root" :data-ui-pagination-gap="item.side"
+            class="ui-pagination__ellipsis" aria-hidden="true">
+            <Ellipsis focusable="false" />
+          </span>
         </template>
         <UIPaginationNext v-if="showControls" :size="size" :aria-label="rootProps.getControlLabel('next-page')" />
         <UIPaginationLast v-if="showControls" :size="size" :aria-label="rootProps.getControlLabel('last-page')" class="ui-pagination__edge" />
@@ -77,8 +85,44 @@ defineSlots<{ default?(state: PaginationRootSlotProps): unknown }>();
 }
 
 .ui-pagination__strip {
+  position: relative;
+  isolation: isolate;
   inline-size: 100%;
   justify-content: safe center;
+}
+
+.ui-pagination__thumb,
+.ui-pagination__departing {
+  position: absolute;
+  pointer-events: none;
+}
+
+.ui-pagination__thumb {
+  display: none;
+  z-index: -1;
+  transform-origin: left center;
+}
+
+.ui-pagination__strip[data-moving-selection] > .ui-pagination__thumb {
+  display: block;
+}
+
+.ui-pagination__strip[data-moving-selection] > .ui-pagination__page[aria-current="page"] {
+  background-color: transparent;
+}
+
+.ui-pagination__number {
+  display: block;
+}
+
+.ui-pagination__departing {
+  font-variant-numeric: tabular-nums;
+}
+
+.ui-pagination__departing > svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
 }
 
 .ui-pagination > :is(button, [data-part="item"]),
@@ -86,17 +130,36 @@ defineSlots<{ default?(state: PaginationRootSlotProps): unknown }>();
   flex: none;
 }
 
-.ui-pagination__page {
+.ui-pagination :where([data-scope="pagination"][data-part="control"][data-ui-button-layout="neutral-icon"][data-variant="ghost"]) {
+  --ui-input-state-surface: transparent;
+}
+
+.ui-pagination .ui-pagination__page {
   min-inline-size: var(--ui-control-size-height);
+  padding-inline: var(--ui-control-size-padding-block);
   font-variant-numeric: tabular-nums;
+  transition-property: none;
 }
 
 .ui-pagination__ellipsis {
+  display: grid;
+  place-items: center;
+  inline-size: var(--ui-control-size-height);
+  block-size: var(--ui-control-size-height);
+  padding: 0;
   color: var(--ui-color-text-muted);
-  padding-inline: var(--ui-space-2xs);
 }
 
-@container ui-pagination (inline-size < 22rem) {
+.ui-pagination__ellipsis > svg {
+  inline-size: var(--ui-control-size-icon);
+  block-size: var(--ui-control-size-icon);
+}
+
+@container ui-pagination (inline-size < 26rem) {
+  .ui-pagination__strip {
+    gap: 0;
+  }
+
   .ui-pagination__strip > .ui-pagination__edge.ui-button {
     display: none;
   }
