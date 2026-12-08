@@ -29,7 +29,7 @@ export function timeWindow(view: ViewState) {
 
 <script setup lang="ts">
 import { defineComponentHandlers } from "@connextable/ui";
-import { defineComponent, onMounted, shallowRef, unref, useTemplateRef, watch } from "vue";
+import { defineComponent, onMounted, shallowRef, watch } from "vue";
 
 const result = defineModel<ExampleResult>("result");
 
@@ -43,13 +43,11 @@ const timeDomain = { kind: "temporal", minimum: -dateLimit, maximum: dateLimit }
 
 const navigationWindow = { initial, minimumSpan: 60 * minute, maximumSpan: 7 * day };
 
-const viewCapabilities = [{ axisID: "time", ...navigationWindow }];
-
 const countDomain = { kind: "numeric", minimum: 20, maximum: 100 } as const;
 
 const line = { id: "requests", xAxis: "time", yAxis: "count", label: "분당 요청 수 (건)" };
 
-const emptySamples: Sample[] = [];
+const samples = shallowRef<Sample[]>([]);
 
 const navigationAxes = ["time"];
 
@@ -64,8 +62,6 @@ const tickTime = new Intl.DateTimeFormat("ko-KR", {
 function formatTimeTick(value: string | number, axis: { id: string | number }) {
   if (axis.id === "time" && typeof value === "number") return tickTime.format(value);
 }
-
-const chart = useTemplateRef<ChartInstance>("chart");
 
 const visibleWindow = shallowRef<TimeWindow>(initial);
 
@@ -84,10 +80,6 @@ function loadWindow({ minimum, maximum }: TimeWindow) {
   const last = Math.min(dateLimit / day - 1, Math.floor(maximum / day) + 1);
   if (chunks.size === last - first + 1 && chunks.has(first) && chunks.has(last)) return;
 
-  const controller = unref(chart.value?.controller);
-  const current = controller?.getDefinition();
-  if (!controller || !current) return;
-
   const nextChunks = new Map<number, Sample[]>();
   const data: Sample[] = [];
   for (let index = first; index <= last; index++) {
@@ -99,15 +91,12 @@ function loadWindow({ minimum, maximum }: TimeWindow) {
     nextChunks.set(index, chunk);
     data.push(...chunk);
   }
-  // Replace the data without republishing the navigation declaration during a drag.
-  const result = controller.replaceDefinition({
-    coordinate: current.coordinate,
-    layers: [{ ...line, kind: "line", data, getId: sample => sample.id }],
-  }, viewCapabilities);
-  if (!result.ok) throw new Error(result.error.message);
   chunks = nextChunks;
+  samples.value = data;
   sampleCount.value = data.length;
 }
+
+const sampleId = (sample: Sample) => String(sample.id);
 
 const chartHandlers = defineComponentHandlers("Chart", {
   "update:view"(view) {
@@ -119,15 +108,16 @@ const chartHandlers = defineComponentHandlers("Chart", {
 });
 
 onMounted(() => loadWindow(visibleWindow.value));
-
 watch(visibleWindow, loadWindow, { flush: "post" });
 
 const dom = {
   accessibilityLabel: "시간 범위에 따라 불러오는 분당 요청 수",
   accessibilityLimit: 48,
   renderPolicy: { type: "fixed", maximumRepresentatives: 16_384 } as const,
-  getAccessibleDatumLabel: (id: number | string) =>
-    typeof id === "number" ? `${time.format(id * minute)}에 ${number.format(requestCount(id))}건` : String(id),
+  getAccessibleDatumLabel(id: number | string) {
+    const timestamp = Number(id);
+    return Number.isFinite(timestamp) ? `${time.format(timestamp * minute)}에 ${number.format(requestCount(timestamp))}건` : String(id);
+  },
 };
 
 const ReportResult = defineComponent(
@@ -146,7 +136,6 @@ const ReportResult = defineComponent(
 <template>
   <UIChart
       v-slot="{ projection, state }"
-      ref="chart"
       :animate="{ update: true }"
       :dom="dom"
       :format-tick="formatTimeTick"
@@ -157,7 +146,7 @@ const ReportResult = defineComponent(
             <UIChartAxisView v-bind="navigationWindow" />
           </UIChartXAxis>
           <UIChartYAxis id="count" scale="linear" field="count" :domain="countDomain" :ticks="5" label="분당 요청 수 (건)" />
-          <UIChartLine v-bind="line" :data="emptySamples" />
+          <UIChartLine v-bind="line" :data="samples" :get-id="sampleId" />
           <UIChartNavigation :axes="navigationAxes" drag="pan" wheel="zoom" wheel-modifier="control" pinch keyboard />
         </UIChartCartesian><UIChartPlot data-ui-chart-pan>
           <UIChartRenderer />

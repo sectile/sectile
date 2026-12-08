@@ -995,6 +995,8 @@ export function createUIChartRenderer(
   overlay: NonNullable<ChartDOM["overlay"]> = chartOverlayDefaults,
   getStyles?: () => ChartStylePresentation,
   getSeriesIDs?: () => ChartPaintFrame["seriesIDs"],
+  isPointerNavigating: () => boolean = () => false,
+  isHoverSuspended: () => boolean = () => false,
 ): Renderer & { handleCommand(command: ChartCommand): void; refreshAppearance(): void; paintPending(): void } {
   let canvas: HTMLCanvasElement | null = null;
   let context: CanvasRenderingContext2D | null = null;
@@ -1129,7 +1131,7 @@ export function createUIChartRenderer(
     const state = controller?.getSnapshot().state;
     const selection = state?.selection;
     const selected = selection?.type === "points" && selection.ids.length ? new Set(selection.ids) : undefined;
-    const active = root?.hasAttribute("data-ui-chart-shared-tooltip") ? undefined : state?.activeDatum ?? undefined;
+    const active = isHoverSuspended() || root?.hasAttribute("data-ui-chart-shared-tooltip") ? undefined : state?.activeDatum ?? undefined;
     const cursor = state?.cursor ?? undefined;
     const hasEmphasis = selected !== undefined || active !== undefined || cursor !== undefined;
     const emphasisFor = (id: ChartProjectionBatchID | undefined): MarkEmphasis => {
@@ -1493,6 +1495,11 @@ export function createUIChartRenderer(
       return;
     }
     if (appearanceChanged) style = undefined;
+    if (isPointerNavigating()) {
+      stopAnimation();
+      paintFinal(projection);
+      return;
+    }
     if (paintMarkMotion(projection, appearanceChanged)) return;
     const view = canvas.ownerDocument.defaultView;
     const animate = shouldAnimate() && view && !prefersReducedMotion(canvas.ownerDocument);

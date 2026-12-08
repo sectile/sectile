@@ -263,7 +263,8 @@ test("continuous heatmap playback releases cells and ticks once they leave the p
   }
 });
 
-function canvasRenderer(t, { observe = false, enterDelay, threshold, leave = false, animateUpdates = true, chartStyles, controller } = {}) {
+function canvasRenderer(t, { observe = false, enterDelay, threshold, leave = false, animateUpdates = true, chartStyles, controller,
+  isPointerNavigating, isHoverSuspended } = {}) {
   const labels = new Map();
   const lineVertices = [];
   const bars = [];
@@ -348,7 +349,8 @@ function canvasRenderer(t, { observe = false, enterDelay, threshold, leave = fal
   }
   const renderer = createUIChartRenderer(() => canvas, () => controller, () => undefined,
     () => animateUpdates, () => "auto", () => undefined,
-    { enterDelay: () => enterDelay, threshold: () => threshold ?? 0, leave: () => leave }, undefined, chartStyles);
+    { enterDelay: () => enterDelay, threshold: () => threshold ?? 0, leave: () => leave },
+    undefined, chartStyles, undefined, isPointerNavigating, isHoverSuspended);
   t.after(() => renderer.disconnect());
   return {
     renderer, labels, lineVertices, bars, radii, preference, fills, strokes, customPoints,
@@ -381,6 +383,64 @@ function canvasRenderer(t, { observe = false, enterDelay, threshold, leave = fal
     },
   };
 }
+
+test("live data paints immediately during pointer navigation and animates again after release", t => {
+  const frames = projections(t, hourlyBars(12, 18), hourlyBars(12, 31), hourlyBars(12, 55), hourlyBars(12, 70));
+  let navigating = false;
+  const canvas = canvasRenderer(t, { isPointerNavigating: () => navigating });
+  canvas.renderer.render(frames[0]);
+  const initialHeight = canvas.bars.at(-1).height;
+  canvas.renderer.render(frames[1]);
+  assert.equal(canvas.pendingFrames, 1);
+
+  navigating = true;
+  canvas.renderer.refreshAppearance();
+  assert.equal(canvas.pendingFrames, 0);
+  const heightAtStart = canvas.bars.at(-1).height;
+  assert.ok(heightAtStart > initialHeight);
+  canvas.renderer.render(frames[2]);
+  assert.equal(canvas.pendingFrames, 0);
+  assert.ok(canvas.bars.at(-1).height > heightAtStart);
+
+  navigating = false;
+  canvas.renderer.render(frames[3]);
+  assert.equal(canvas.pendingFrames, 1);
+});
+
+test("chart pointer navigation hides stale hover while keeping committed selection visible", t => {
+  const input = definition("scatter", { scale: "linear" }, [
+    { id: "hovered", x: 1, y: 30 },
+    { id: "selected", x: 2, y: 45 },
+    { id: "other", x: 3, y: 60 },
+  ]);
+  const controller = createChartController({ definition: input });
+  t.after(() => controller.dispose());
+  assert.ok(controller.dispatch({ type: "pointer-candidate", id: "hovered" }).ok);
+  assert.ok(controller.dispatch({ type: "set-selection", selection: { type: "points", ids: ["selected"] } }).ok);
+  const frame = controller.project({ viewport }).value;
+  let navigating = false;
+  let suspended = false;
+  const canvas = canvasRenderer(t, { controller, isPointerNavigating: () => navigating, isHoverSuspended: () => suspended });
+  const hasHighlight = width => canvas.strokes.some(stroke => stroke.width === width);
+  canvas.renderer.render(frame);
+  assert.ok(hasHighlight(1.25));
+  assert.ok(hasHighlight(4.5));
+
+  navigating = suspended = true;
+  canvas.renderer.refreshAppearance();
+  assert.equal(hasHighlight(1.25), false);
+  assert.ok(hasHighlight(4.5));
+
+  navigating = false;
+  canvas.renderer.refreshAppearance();
+  assert.equal(hasHighlight(1.25), false);
+
+  assert.ok(controller.dispatch({ type: "pointer-candidate", id: "other" }).ok);
+  suspended = false;
+  canvas.renderer.refreshAppearance();
+  assert.ok(hasHighlight(1.25));
+  assert.ok(hasHighlight(4.5));
+});
 
 test("a bar row color takes precedence over its series palette and repaints when the palette changes", t => {
   const series = useCartesianSeries({

@@ -5,6 +5,7 @@ import { computed, inject, onMounted, onUnmounted, ref, shallowRef, useId, useTe
 import { clientPointToLocal, clientRectToLocal, elementPositioningFrame, viewportClientFrame } from "../../utils/element-geometry";
 import { createResizeTargets } from "../../utils/element-resize";
 import { chartStylesKey, chartSwatch } from "./chart-styles";
+import { chartHoverSuspendedKey, chartPointerNavigationKey } from "./chart-navigation";
 import { useSharedOverlay } from "../catalog/anchored-overlay";
 import UIOverlayMotionSurface from "../catalog/UIOverlayMotionSurface.vue";
 import { chartTooltipDetailsKey, createSharedChartTooltip, placeChartTooltipHorizontally, resolveChartTooltip, useChartTooltipHoverKey,
@@ -21,12 +22,17 @@ const props = defineProps<{
 defineSlots<{ default?(datum: ChartTooltipDatum): unknown }>();
 const getDetails = inject(chartTooltipDetailsKey, undefined);
 const styles = inject(chartStylesKey, undefined);
+const pointerNavigation = inject(chartPointerNavigationKey, undefined);
+const hoverSuspended = inject(chartHoverSuspendedKey, undefined);
+const navigating = computed(() => !!pointerNavigation?.value);
 
 type TooltipMode = "pointer" | "focus" | "touch";
 const id = useId();
 const surface = useTemplateRef<InstanceType<typeof UIOverlayMotionSurface>>("surface");
 const content = useTemplateRef<HTMLDivElement>("content");
 const mode = ref<TooltipMode>();
+const hideForNavigation = computed(() => navigating.value
+  || (hoverSuspended?.value === true && (mode.value === undefined || mode.value === "pointer")));
 const focus = shallowRef<HTMLElement>();
 const pointer = shallowRef<{ x: number; y: number }>();
 const { active, open, activate, close } = useSharedOverlay<ChartTooltipTarget>();
@@ -38,7 +44,7 @@ let canvas: HTMLCanvasElement | null = null;
 const resize = createResizeTargets(positionTooltip);
 let listeners: AbortController | undefined;
 let lastPointerType = "";
-let press: { id: number; x: number; y: number; dragged: boolean } | undefined;
+let consumedPointer = false;
 
 function readCursor() {
   const { controller, state } = props.scope;
@@ -85,6 +91,7 @@ const dismissed = ref<NonNullable<typeof targetKey.value>>();
 watch(targetKey, () => { dismissed.value = undefined; }, { flush: "sync" });
 const presentedKey = useChartTooltipHoverKey(targetKey, () => mode.value === "pointer" && open.value);
 const target = computed(() => {
+  if (hideForNavigation.value) return;
   const key = targetKey.value;
   if (key == null || key === dismissed.value) return;
   if (key !== presentedKey.value) return active.value?.value;
@@ -101,6 +108,19 @@ function setMode(next?: TooltipMode) {
   mode.value = next;
   dismissed.value = undefined;
 }
+
+watch(navigating, active => {
+  if (!active) return;
+  consumedPointer = true;
+  pointer.value = undefined;
+  setMode();
+}, { flush: "sync" });
+
+watch(() => hoverSuspended?.value, suspended => {
+  if (!suspended || navigating.value) return;
+  pointer.value = undefined;
+  setMode();
+}, { flush: "sync" });
 
 function isChartFocus(node: EventTarget | null): node is HTMLElement {
   return node instanceof HTMLElement && (node === host
@@ -210,37 +230,25 @@ onMounted(() => {
   const pointAtCanvas = (event: PointerEvent) => {
     if (!canvas || event.target !== canvas) return;
     lastPointerType = event.pointerType;
-    if (mode.value === "focus") return;
-    if (event.buttons && press?.id === event.pointerId) {
-      if (!press.dragged && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 4) {
-        press.dragged = true;
-        setMode();
-      }
-      return;
-    }
+    if (navigating.value || mode.value === "focus" || event.buttons) return;
     if (props.shared || props.scope.projection?.diagnostics.aggregateRepresentatives) pointer.value = projectionPoint(event);
     if (event.pointerType !== "touch") setMode("pointer");
   };
   host.addEventListener("pointermove", pointAtCanvas, { signal });
   host.addEventListener("pointerdown", event => {
-    if (event.target === canvas && event.isPrimary && event.button === 0) {
-      press = { id: event.pointerId, x: event.clientX, y: event.clientY, dragged: false };
-    }
-    pointAtCanvas(event);
+    if (event.target !== canvas) return;
+    lastPointerType = event.pointerType;
+    if (!navigating.value && event.isPrimary && event.button === 0) consumedPointer = false;
   }, { signal });
-  currentHost.ownerDocument.addEventListener("pointerup", event => {
-    if (press?.id === event.pointerId) press = undefined;
-  }, { signal, capture: true });
-  currentHost.ownerDocument.addEventListener("pointercancel", event => {
-    if (press?.id !== event.pointerId) return;
-    press = undefined;
+  host.addEventListener("pointercancel", event => {
+    if (event.target !== canvas) return;
     if (mode.value === "pointer") setMode();
-  }, { signal, capture: true });
+  }, { signal });
   host.addEventListener("pointerout", event => {
     if (event.target === canvas && mode.value === "pointer") setMode();
   }, { signal });
   host.addEventListener("click", event => {
-    if (event.target !== canvas) return;
+    if (event.target !== canvas || navigating.value || (consumedPointer && event.detail !== 0)) return;
     const node = currentHost.ownerDocument.activeElement;
     const projection = props.scope.projection;
     const point = projectionPoint(event);
@@ -299,6 +307,7 @@ onUnmounted(() => {
     aria-hidden="true"
     :open="open && !!bandGeometry"
     :data-open="open && !!bandGeometry"
+    :data-navigating="hideForNavigation"
     :style="bandGeometry"
   >
     <template #default />
@@ -311,6 +320,7 @@ onUnmounted(() => {
     :open="open"
     :aria-hidden="!open"
     :data-open="open"
+    :data-navigating="hideForNavigation"
     :style="[geometry, styles?.tooltip]"
   >
     <div ref="content" class="ui-chart-tooltip__content">

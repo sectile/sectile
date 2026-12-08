@@ -2,9 +2,10 @@
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Minus, Plus, RotateCcw } from "@lucide/vue";
 import { DEFAULT_CHART_PLOT_INSETS } from "@sectile/chart/layout";
 import { ChartPanControl, ChartResetView, ChartViewControls, ChartZoomControl } from "@sectile/vue/chart";
-import { computed } from "vue";
+import { computed, inject } from "vue";
 import { useLabelLanguage } from "../control-labels";
 import { attributeVariants, defineRecipe } from "../recipe-variants";
+import { chartPointerNavigationKey } from "./chart-navigation";
 
 const chartToolbarRecipe = defineRecipe({
   slots: { axes: { class: "ui-chart-view-toolbar__axes" } },
@@ -43,6 +44,17 @@ const defaults = {
 };
 const language = useLabelLanguage("en");
 const defaultLabels = computed(() => defaults[language.value]);
+const pointerNavigation = inject(chartPointerNavigationKey, undefined);
+
+function isAxisOwned(axis: string | number) {
+  return pointerNavigation?.value?.axes.includes(axis) === true;
+}
+
+function guardAxisClick(event: MouseEvent, axis: string | number) {
+  if (!isAxisOwned(axis)) return;
+  event.preventDefault();
+  event.stopPropagation();
+}
 
 const panControls = {
   x: [
@@ -71,23 +83,24 @@ function actionLabel(axis: string, action: ViewAction) {
 <template>
   <div v-if="groups.length" class="ui-chart-view-toolbar" role="group" :aria-label="label ?? defaultLabels.label" :style="insets">
     <div v-for="group in groups" :key="group.orientation" v-bind="chartToolbarRecipe({ orientation: group.orientation }).axes">
-      <ChartViewControls v-for="axis in group.axes" :key="axis.id" :axis="axis.id" :aria-label="axis.label">
+      <ChartViewControls v-for="axis in group.axes" :key="axis.id" :axis="axis.id" :aria-label="axis.label" @click.capture="guardAxisClick($event, axis.id)">
         <ChartPanControl
           v-for="{ direction, icon } in panControls[group.orientation]"
           :key="direction"
           :direction="direction"
           :label="actionLabel(axis.label, direction)"
           :title="actionLabel(axis.label, direction)"
+          :aria-disabled="isAxisOwned(axis.id) || undefined"
         >
           <component :is="icon" aria-hidden="true" />
         </ChartPanControl>
-        <ChartZoomControl direction="in" :label="actionLabel(axis.label, 'zoomIn')" :title="actionLabel(axis.label, 'zoomIn')">
+        <ChartZoomControl direction="in" :label="actionLabel(axis.label, 'zoomIn')" :title="actionLabel(axis.label, 'zoomIn')" :aria-disabled="isAxisOwned(axis.id) || undefined">
           <Plus aria-hidden="true" />
         </ChartZoomControl>
-        <ChartZoomControl direction="out" :label="actionLabel(axis.label, 'zoomOut')" :title="actionLabel(axis.label, 'zoomOut')">
+        <ChartZoomControl direction="out" :label="actionLabel(axis.label, 'zoomOut')" :title="actionLabel(axis.label, 'zoomOut')" :aria-disabled="isAxisOwned(axis.id) || undefined">
           <Minus aria-hidden="true" />
         </ChartZoomControl>
-        <ChartResetView :label="actionLabel(axis.label, 'reset')" :title="actionLabel(axis.label, 'reset')">
+        <ChartResetView :label="actionLabel(axis.label, 'reset')" :title="actionLabel(axis.label, 'reset')" :aria-disabled="isAxisOwned(axis.id) || undefined">
           <RotateCcw aria-hidden="true" />
         </ChartResetView>
       </ChartViewControls>

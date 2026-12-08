@@ -2283,7 +2283,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: "chart-live-donut", sourceFile: "chart-live-donut", framed: true, section: "chart-radial-examples", title: "실시간 도넛 비중", description: "재생하거나 한 단계 진행을 누르면 고리의 구간과 중앙의 요약 값이 함께 바뀝니다." },
       { id: "chart-provider", section: "chart-radial-examples", title: "외부 컨트롤과 도넛 차트 연결하기", description: "차트 밖의 버튼과 도넛 구간이 선택 상태를 공유합니다. 선택한 항목의 비중을 차트 가운데에 표시할 수 있습니다.", parts: ["useChart", "createChartComponents", "useChartContext"] },
       { id: "chart-candlestick-history", sourceFile: "chart-candlestick-history", framed: true, section: "chart-candlestick-examples", title: "거래일별 시가, 고가, 저가, 종가", description: "최근 5거래일과 10거래일을 오가며 가격 범위를 비교합니다. 거래일을 가리키면 네 가격을 읽을 수 있습니다." },
-      { id: "chart-candlestick", sourceFile: "chart-candlestick", framed: true, section: "chart-candlestick-examples", title: "실시간 캔들스틱", description: "현재 봉을 갱신해 고가, 저가, 종가의 변화를 확인합니다. 다음 봉을 추가하면 앞 봉의 종가에서 새 봉이 시작합니다." },
+      { id: "chart-candlestick", sourceFile: "chart-candlestick", framed: true, section: "chart-candlestick-examples", title: "실시간 캔들스틱", description: "최근 12일의 가격을 봅니다. 범위를 확대하거나 축소한 뒤 최근 12일로 이동하면 다시 새 봉을 따라갑니다." },
       { id: "chart-combination", section: "chart-combination-examples", title: "막대와 선의 조합", description: "같은 범주 축에서 서로 다른 계열을 막대와 선으로 표시합니다." },
       { id: "chart-pareto", sourceFile: "chart-pareto", framed: true, section: "chart-combination-examples", title: "파레토 차트", description: "왼쪽 축은 원인별 장애 건수를, 오른쪽 축은 누적 비중을 표시합니다. 범주를 가리켜 두 값을 함께 읽습니다." },
       { id: "chart-combination-update", sourceFile: "chart-combination-update", framed: true, section: "chart-combination-examples", title: "조합 차트에서 계열별 갱신", description: "막대 계열의 값을 갱신하면서 별도로 설정한 선 계열을 함께 표시할 수 있습니다." },

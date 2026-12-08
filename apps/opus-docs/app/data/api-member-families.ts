@@ -18,6 +18,7 @@ const chart: Readonly<Record<string, string>> = {
   axis: "이 보기 또는 탐색 조작을 적용할 축의 식별자를 지정합니다.",
   axes: "이동이나 확대를 적용할 축의 식별자 목록을 지정합니다.",
   initial: "해당 축에서 처음 표시할 구간을 지정합니다.",
+  trailing: "축 끝에서부터 표시할 범위를 지정합니다. 시간축은 { kind: 'duration', milliseconds }로, 범주형 축은 { kind: 'categories', count }로 설정합니다. initial과 함께 지정할 수 없으며, follow-end를 사용하면 최신 구간을 보는 동안 요청한 범위를 유지합니다.",
   "minimum-span": "확대할 때 축에서 최소한으로 유지할 구간의 폭을 지정합니다.",
   "maximum-span": "축소할 때 허용할 구간의 최대 폭을 지정합니다.",
   update: "축의 데이터 범위가 바뀔 때 현재 표시 구간을 갱신하는 방식을 지정합니다.",

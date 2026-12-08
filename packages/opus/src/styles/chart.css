@@ -178,13 +178,6 @@
     transition: opacity var(--ui-motion-fast) var(--ui-ease-out);
   }
 
-  @media (hover: hover) and (pointer: fine) {
-    :where([data-scope="chart"][data-part="root"]:not(:focus-within)
-      .ui-chart-plot__stage:not(:hover):not(:has([aria-expanded="true"])) .ui-chart-plot__controls) {
-      opacity: 0;
-    }
-  }
-
   :where(.ui-chart-plot__controls:has(> .ui-chart-view-toolbar)) {
     inset: 0;
     pointer-events: none;
@@ -249,6 +242,19 @@
     border-radius: var(--ui-radius-sm);
     background: var(--ui-color-surface);
     pointer-events: auto;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    :where([data-scope="chart"][data-part="root"]:not(:focus-within)
+      .ui-chart-plot__stage:not(:hover):not(:has([aria-expanded="true"])) .ui-chart-plot__controls) {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    :where([data-scope="chart"][data-part="root"]:not(:focus-within)
+      .ui-chart-plot__stage:not(:hover):not(:has([aria-expanded="true"])) .ui-chart-plot__controls [data-part="view-controls"]) {
+      pointer-events: none;
+    }
   }
 
   :where(.ui-chart-view-toolbar button[data-scope="chart"]) {
@@ -455,6 +461,12 @@
   :where(.ui-chart-tooltip[data-open="true"]) {
     opacity: 1;
     scale: 1;
+  }
+
+  :where(.ui-chart-tooltip[data-navigating="true"], .ui-chart-tooltip__band[data-navigating="true"],
+    [data-ui-chart-hover-suspended] > svg [data-chart-overlay="interaction-active"]) {
+    opacity: 0;
+    transition: none;
   }
 
   :where(.ui-chart-tooltip__content) {

@@ -34,6 +34,8 @@ const day = 86_400_000;
 
 const visibleCandles = 20;
 
+const recentWindow = { kind: "duration", milliseconds: 12 * day } as const;
+
 const tickInterval = 750;
 
 const ticksPerCandle = 4;
@@ -132,7 +134,7 @@ function accessiblePriceLabel(id: string | number) {
       <UIChartLegend :items="legend" />
       <UIChartCartesian>
         <UIChartXAxis id="date" field="date" scale="temporal" :ticks="6" :domain="timeDomain">
-          <UIChartAxisView :minimum-span="4 * day" update="follow-end" />
+          <UIChartAxisView :trailing="recentWindow" :minimum-span="4 * day" update="follow-end" />
         </UIChartXAxis>
         <UIChartYAxis id="price" scale="linear" :domain="priceDomain" :ticks="6" label="가격" />
         <UIChartScatter
@@ -152,7 +154,7 @@ function accessiblePriceLabel(id: string | number) {
       <UIChartViewControls axis="date">
         <UIChartZoomControl direction="in" label="확대">확대</UIChartZoomControl>
         <UIChartZoomControl direction="out" label="축소">축소</UIChartZoomControl>
-        <UIChartResetView label="전체 범위">전체 범위</UIChartResetView>
+        <UIChartResetView to="latest" label="최근 12일로 이동">최근 12일로 이동</UIChartResetView>
       </UIChartViewControls>
     </template>
     <template #tooltip="{ title, x }">

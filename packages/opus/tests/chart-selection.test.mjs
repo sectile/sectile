@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createRenderer, markRaw, nextTick } from "vue";
+import { createRenderer, markRaw, nextTick, shallowRef } from "vue";
 import ChartSelectionPreview from "../dist/components/chart/UIChartSelectionPreview.vue.js";
+import { chartPointerNavigationKey } from "../dist/components/chart/chart-navigation.js";
 
 test("drag selection follows client pixels inside a scaled and scrolled chart", async t => {
   const listeners = new Map();
@@ -25,6 +26,7 @@ test("drag selection follows client pixels inside a scaled and scrolled chart", 
   });
 
   const preview = markRaw({ parentElement: null, props: {} });
+  const navigation = shallowRef(null);
   const app = createRenderer({
     createElement: () => preview,
     insert(child, parent) { child.parentElement = parent; },
@@ -33,7 +35,6 @@ test("drag selection follows client pixels inside a scaled and scrolled chart", 
     nextSibling: () => null,
     patchProp(node, key, _previous, value) { node.props[key] = value; },
   }).createApp(ChartSelectionPreview, {
-    navigation: { drag: "select" },
     scope: {
       projection: {
         viewport: { width: 160, height: 60 },
@@ -42,9 +43,9 @@ test("drag selection follows client pixels inside a scaled and scrolled chart", 
           axes: [{ axis: { id: "x", orientation: "x" } }, { axis: { id: "y", orientation: "y" } }],
         },
       },
-      state: { view: { axes: [{ axisID: "x" }, { axisID: "y" }] } },
     },
   });
+  app.provide(chartPointerNavigationKey, navigation);
   app.mount(host);
   t.after(() => app.unmount());
   const canvas = new Canvas();
@@ -56,6 +57,7 @@ test("drag selection follows client pixels inside a scaled and scrolled chart", 
   await nextTick();
   assert.equal(preview.props.hidden, true);
 
+  navigation.value = { mode: "select", axes: ["x", "y"] };
   pointer("pointermove", 275, 112);
   await nextTick();
   assert.equal(preview.props.hidden, false);

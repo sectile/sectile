@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import type { ChartPlotRect } from "@sectile/chart/layout";
-import type { ChartNavigationProps, ChartRootSlotProps } from "@sectile/vue/chart";
-import { onMounted, onUnmounted, shallowRef, useTemplateRef } from "vue";
+import type { ChartRootSlotProps } from "@sectile/vue/chart";
+import { inject, onMounted, onUnmounted, shallowRef, useTemplateRef, watch } from "vue";
 import { clientPointToLocal, clientRectToLocal, elementPositioningFrame, viewportClientFrame } from "../../utils/element-geometry";
+import { chartPointerNavigationKey } from "./chart-navigation";
 
-const props = defineProps<{ scope: ChartRootSlotProps; navigation: ChartNavigationProps }>();
+const props = defineProps<{ scope: ChartRootSlotProps }>();
+const pointerNavigation = inject(chartPointerNavigationKey, undefined);
 const preview = useTemplateRef<HTMLDivElement>("preview");
 const bounds = shallowRef<{ translate: string; width: string; height: string }>();
 let host: HTMLElement | null = null;
@@ -14,10 +15,6 @@ let drag: {
   canvas: HTMLCanvasElement;
   id: number;
   clientStart: { x: number; y: number };
-  viewport: { width: number; height: number };
-  plot: ChartPlotRect;
-  horizontal: boolean;
-  vertical: boolean;
 } | undefined;
 
 function clear() {
@@ -33,40 +30,28 @@ function start(event: PointerEvent) {
     || !canvas.matches('[data-scope="chart"][data-part="renderer"]')
     || canvas.closest('[data-scope="chart"][data-part="root"]') !== host
     || (canvas.hasPointerCapture && !canvas.hasPointerCapture(event.pointerId))) return;
-  if (drag) {
-    if (props.navigation.pinch && event.pointerId !== drag.id) clear();
-    return;
-  }
-
-  const { projection, state } = props.scope;
-  if (!projection?.layout || !state?.view) return;
-  const { layout, viewport } = projection;
-  const enabled = new Set(state.view.axes.map(({ axisID }) => axisID));
-  const requested = props.navigation.axes;
-  const axes = layout.axes.filter(({ axis }) => enabled.has(axis.id) && (!requested || requested.includes(axis.id)));
-  const horizontal = axes.some(({ axis }) => axis.orientation === "x");
-  const vertical = axes.some(({ axis }) => axis.orientation === "y");
-  if (!horizontal && !vertical) return;
+  if (drag || pointerNavigation?.value?.mode === "pinch") return;
   const rect = canvas.getBoundingClientRect();
   clear();
   drag = {
     canvas, id: event.pointerId, clientStart: { x: event.clientX - rect.left, y: event.clientY - rect.top },
-    viewport, plot: layout.plot, horizontal, vertical,
   };
 }
 
 function move(event: PointerEvent) {
   if (!host || !drag || event.pointerId !== drag.id) return;
-  const { canvas, clientStart, viewport, plot, horizontal, vertical } = drag;
+  const navigation = pointerNavigation?.value;
+  const projection = props.scope.projection;
+  if (navigation?.mode !== "select" || !projection?.layout) return;
+  const { viewport, layout: { plot, axes } } = projection;
+  const selectedAxes = axes.filter(({ axis }) => navigation.axes.includes(axis.id));
+  const horizontal = selectedAxes.some(({ axis }) => axis.orientation === "x");
+  const vertical = selectedAxes.some(({ axis }) => axis.orientation === "y");
+  if (!horizontal && !vertical) return;
+  const { canvas, clientStart } = drag;
   const rect = canvas.getBoundingClientRect();
   const startX = rect.left + clientStart.x;
   const startY = rect.top + clientStart.y;
-  // Sectile starts a region selection after four client pixels on either axis.
-  if (Math.abs(event.clientX - startX) < 4 && Math.abs(event.clientY - startY) < 4) {
-    bounds.value = undefined;
-    return;
-  }
-
   const canvasFrame = viewportClientFrame(rect, viewport);
   const hostFrame = elementPositioningFrame(host);
   if (!canvasFrame || !hostFrame) {
@@ -98,15 +83,27 @@ function move(event: PointerEvent) {
 
 function finish(event: PointerEvent) {
   if (event.pointerId !== drag?.id) return;
-  move(event);
   drag = undefined;
+  clearAfterPaint();
+}
+
+function clearAfterPaint() {
   if (!bounds.value) return;
+  if (clearFrame !== undefined) return;
   // Keep the preview until the chart has painted the committed selection.
   clearFrame = host?.ownerDocument.defaultView?.requestAnimationFrame(() => {
     clearFrame = undefined;
     clear();
   });
 }
+
+watch(() => pointerNavigation?.value, (next, previous) => {
+  if (next?.mode === "pinch") clear();
+  else if (!next && previous?.mode === "select") {
+    drag = undefined;
+    clearAfterPaint();
+  }
+}, { flush: "sync" });
 
 function cancel(event: PointerEvent) {
   if (event.pointerId === drag?.id) clear();
@@ -120,7 +117,7 @@ onMounted(() => {
   host.addEventListener("pointerdown", start, options);
   host.addEventListener("pointermove", move, options);
   host.addEventListener("pointerup", finish, options);
-  host.addEventListener("pointercancel", cancel, options);
+  host.addEventListener("pointercancel", cancel, { ...options, capture: true });
   host.addEventListener("lostpointercapture", cancel, options);
   host.ownerDocument.defaultView?.addEventListener("blur", clear, options);
 });

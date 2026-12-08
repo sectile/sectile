@@ -1,11 +1,12 @@
 import { ChartBar, ChartCartesian, ChartLine, ChartNavigation, ChartRenderer, ChartRoot, ChartXAxis, ChartYAxis, createChartComponents, type ChartAxisProps, type ChartNavigationProps, type ChartRootProps, type ChartRootPublicProps, type ChartRootSlotProps } from "@sectile/vue/chart";
-import { computed, defineComponent, h, inject, onBeforeUnmount, onMounted, provide, shallowRef, unref, watch, type Component, type InjectionKey, type PropType, type ShallowRef, type VNodeChild } from "vue";
+import { computed, defineComponent, h, inject, mergeProps, onBeforeUnmount, onMounted, provide, shallowRef, unref, watch, type Component, type InjectionKey, type PropType, type ShallowRef, type VNodeChild } from "vue";
 import { errorEvent, forwardComponentEvents, valueEvent,
   type ErrorEventContext, type ReplaceEventListeners, type ValueEventContext } from "../../component-events";
 import { bindFactoryParts } from "../../component-registration";
 import { publicFactories } from "../../public-registry";
 import { defineRecipe } from "../recipe-variants";
 import { chartOverlayDefaults, createUIChartRenderer, type ChartGrid, type ChartTickFormatter } from "./chart-renderer";
+import { chartHoverSuspendedKey, chartPointerNavigationKey } from "./chart-navigation";
 import type { ChartCandlestickLayers } from "./chart-candlesticks";
 import UIChartLegend from "./UIChartLegend.vue";
 import UIChartPlot from "./UIChartPlot.vue";
@@ -108,6 +109,10 @@ function themedRoot(
       const root = shallowRef<(ChartInstance & { $el: HTMLElement }) | null>(null);
       const navigation = shallowRef<ChartNavigationProps>();
       provide(chartNavigationKey, navigation);
+      const pointerNavigation = shallowRef<ChartRootSlotProps["pointerNavigation"]>(null);
+      provide(chartPointerNavigationKey, pointerNavigation);
+      const hoverSuspended = shallowRef(false);
+      provide(chartHoverSuspendedKey, hoverSuspended);
       const styles = computed(() => chartStylePresentation(props.styles));
       provide(chartStylesKey, styles);
       const seriesIDs = inject(chartSeriesIDsKey, undefined);
@@ -147,8 +152,25 @@ function themedRoot(
           overlay,
           () => styles.value,
           () => seriesIDs?.value,
+          () => pointerNavigation.value !== null,
+          () => hoverSuspended.value,
         )
         : undefined;
+
+      function resumeHover(event: PointerEvent) {
+        if (!hoverSuspended.value || pointerNavigation.value || event.buttons || event.pointerType === "touch"
+          || event.target !== getCanvas()) return;
+        hoverSuspended.value = false;
+        // Sectile has queued the hit-test for this move on the canvas.
+        root.value?.refresh();
+      }
+
+      function suspendWheelHover(event: WheelEvent) {
+        // The canvas listener consumes the wheel only when navigation changed the view.
+        if (!event.defaultPrevented || event.target !== getCanvas() || hoverSuspended.value) return;
+        hoverSuspended.value = true;
+        renderer?.refreshAppearance();
+      }
 
       expose({
         get controller() { return root.value?.controller ?? null; },
@@ -177,7 +199,7 @@ function themedRoot(
         const chartSlots = props.tooltip || props.series || selectionNavigation ? {
           default: (scope: ChartRootSlotProps) => [
             slots.default ? slots.default(scope) : props.series && renderSeries(props.series),
-            selectionNavigation && h(UIChartSelectionPreview, { scope, navigation: selectionNavigation }),
+            selectionNavigation && h(UIChartSelectionPreview, { scope }),
             props.tooltip && h(UIChartTooltip, {
               scope,
               getLabel: props.dom?.getAccessibleDatumLabel,
@@ -187,21 +209,32 @@ function themedRoot(
             }, { default: slots.tooltip }),
           ],
         } : slots;
-        return h(rootComponent as unknown as Component, {
-          ...forward(attrs),
-          style: [attrs.style, styles.value.style],
+        return h(rootComponent as unknown as Component, mergeProps(forward(attrs), {
+          style: styles.value.style,
           ref: root,
-          dom: renderer ? {
+          "data-ui-chart-hover-suspended": hoverSuspended.value || undefined,
+          onPointermove: resumeHover,
+          onWheel: suspendWheelHover,
+          dom: {
             ...props.dom,
-            renderer,
-            overlay,
-            onCommand: (command: Parameters<typeof renderer.handleCommand>[0]) => {
-              renderer.handleCommand(command);
-              props.dom?.onCommand?.(command);
+            ...(renderer && {
+              renderer,
+              overlay,
+              onCommand: (command: Parameters<typeof renderer.handleCommand>[0]) => {
+                renderer.handleCommand(command);
+                props.dom?.onCommand?.(command);
+              },
+            }),
+            onPointerNavigationChange: (next: ChartRootSlotProps["pointerNavigation"]) => {
+              const wasActive = pointerNavigation.value !== null;
+              pointerNavigation.value = next;
+              if (next !== null) hoverSuspended.value = true;
+              if (wasActive !== (next !== null)) renderer?.refreshAppearance();
+              props.dom?.onPointerNavigationChange?.(next);
             },
-          } : props.dom,
+          },
           ...chartRecipe({ renderer: renderer ? "themed" : undefined, tooltip: shared ? "shared" : undefined }).root,
-        }, chartSlots);
+        }), chartSlots);
       };
     },
   }) as unknown as UIChartComponent;
