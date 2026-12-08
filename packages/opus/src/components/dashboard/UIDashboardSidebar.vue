@@ -118,14 +118,18 @@ function onNavigationClick(event: MouseEvent) {
 
 <template>
   <DisclosureRoot ref="root" :model-value="!narrow || open" as="aside" class="ui-dashboard-sidebar"
-    :data-collapsed="collapsed || undefined" :data-layout-pending="narrow === undefined || undefined"
+    :data-collapsed="collapsed || undefined" :data-collapsible="collapsible || undefined" :data-layout-pending="narrow === undefined || undefined"
     @update:model-value="open = $event" @keydown.esc="closeNavigation">
     <div class="ui-dashboard-sidebar__top" :class="{ 'ui-dashboard-sidebar__top--collapsible': collapsible }">
-      <div v-if="$slots.header || (collapsed && $slots['collapsed-header'])" class="ui-dashboard-sidebar__header"
-        :data-has-collapsed-header="Boolean($slots['collapsed-header']) || undefined"
-        :inert="collapsed && !$slots['collapsed-header'] || undefined">
-        <slot v-if="collapsed && $slots['collapsed-header']" name="collapsed-header" />
-        <slot v-else name="header" />
+      <div v-if="$slots.header || (collapsible && $slots['collapsed-header'])" class="ui-dashboard-sidebar__header"
+        :data-has-collapsed-header="Boolean($slots['collapsed-header']) || undefined">
+        <div v-if="$slots.header" class="ui-dashboard-sidebar__slot" :data-folded="collapsed || undefined" :inert="collapsed || undefined">
+          <div class="ui-dashboard-sidebar__slot-clip"><slot name="header" /></div>
+        </div>
+        <div v-if="collapsible && $slots['collapsed-header']" class="ui-dashboard-sidebar__slot ui-dashboard-sidebar__compact-header"
+          :data-folded="!collapsed || undefined" :inert="!collapsed || undefined">
+          <div class="ui-dashboard-sidebar__slot-clip"><slot name="collapsed-header" /></div>
+        </div>
       </div>
       <Teleport v-if="collapsible" :to="toggleTarget ?? 'body'" :disabled="!toggleTarget">
         <UIButton ref="collapseToggle" class="ui-dashboard-sidebar__collapse"
@@ -144,13 +148,19 @@ function onNavigationClick(event: MouseEvent) {
       <nav :id="navigationId" ref="navigation" class="ui-dashboard-sidebar__navigation" :aria-label="label" @click="onNavigationClick">
         <UIScrollArea ref="navigationScroll" class="ui-dashboard-sidebar__navigation-scroll" :fade="fade" :tabindex="-1">
           <template v-if="$slots['navigation-header']" #header>
-            <div class="ui-dashboard-sidebar__navigation-header"><slot name="navigation-header" /></div>
+            <div class="ui-dashboard-sidebar__slot" :data-folded="collapsed || undefined" :inert="collapsed || undefined">
+              <div class="ui-dashboard-sidebar__slot-clip">
+                <div class="ui-dashboard-sidebar__navigation-header"><slot name="navigation-header" /></div>
+              </div>
+            </div>
           </template>
           <div class="ui-dashboard-sidebar__navigation-items"><slot /></div>
         </UIScrollArea>
       </nav>
-      <div v-if="$slots.footer" class="ui-dashboard-sidebar__footer">
-        <slot name="footer" />
+      <div v-if="$slots.footer" class="ui-dashboard-sidebar__slot" :data-folded="collapsed || undefined" :inert="collapsed || undefined">
+        <div class="ui-dashboard-sidebar__slot-clip">
+          <div class="ui-dashboard-sidebar__footer"><slot name="footer" /></div>
+        </div>
       </div>
     </UIDisclosureContent>
   </DisclosureRoot>
@@ -220,6 +230,15 @@ function onNavigationClick(event: MouseEvent) {
   overflow-wrap: anywhere;
 }
 
+.ui-dashboard-sidebar__slot,
+.ui-dashboard-sidebar__slot-clip {
+  display: contents;
+}
+
+.ui-dashboard-sidebar__compact-header {
+  display: none;
+}
+
 @container ui-dashboard (inline-size > 42rem) {
   .ui-dashboard-sidebar > .ui-dashboard-sidebar__content,
   .ui-dashboard-sidebar__content > :deep(.ui-expandable-clip) {
@@ -238,7 +257,6 @@ function onNavigationClick(event: MouseEvent) {
     min-inline-size: 0;
     padding: 0;
     overflow: clip;
-    transition: opacity var(--ui-motion-fast) var(--ui-ease-out), visibility 0s;
   }
 
   .ui-dashboard-sidebar .ui-dashboard-sidebar__collapse {
@@ -246,19 +264,34 @@ function onNavigationClick(event: MouseEvent) {
     margin-inline-start: auto;
   }
 
-  .ui-dashboard-sidebar[data-collapsed] .ui-dashboard-sidebar__header[data-has-collapsed-header] {
+  .ui-dashboard-sidebar[data-collapsible] .ui-dashboard-sidebar__slot {
+    display: grid;
+    flex: none;
+    grid-template-rows: 1fr;
+    transition: grid-template-rows var(--ui-motion-standard) var(--ui-ease-out),
+      opacity var(--ui-motion-standard) var(--ui-ease-out), visibility 0s;
+  }
+
+  .ui-dashboard-sidebar[data-collapsible] .ui-dashboard-sidebar__slot[data-folded] {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    visibility: hidden;
+    transition-delay: 0s, 0s, var(--ui-motion-standard);
+  }
+
+  .ui-dashboard-sidebar[data-collapsible] .ui-dashboard-sidebar__slot-clip {
+    display: block;
+    min-block-size: 0;
+    overflow: clip;
+  }
+
+  .ui-dashboard-sidebar[data-collapsible] .ui-dashboard-sidebar__compact-header > .ui-dashboard-sidebar__slot-clip {
     display: grid;
     justify-items: center;
   }
 
-  .ui-dashboard-sidebar[data-collapsed] .ui-dashboard-sidebar__header:not([data-has-collapsed-header]) {
-    opacity: 0;
-    visibility: hidden;
-    transition-delay: 0s, var(--ui-motion-fast);
-  }
-
-  .ui-dashboard-sidebar[data-collapsed] :is(.ui-dashboard-sidebar__navigation-header, .ui-dashboard-sidebar__footer) {
-    display: none;
+  .ui-dashboard-sidebar[data-collapsible] .ui-dashboard-sidebar__header:not([data-has-collapsed-header]) > .ui-dashboard-sidebar__slot {
+    grid-template-rows: 1fr;
   }
 }
 
