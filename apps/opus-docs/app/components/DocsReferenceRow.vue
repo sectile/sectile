@@ -5,7 +5,7 @@ import type { DeclaredApiMember } from "~/data/catalog-reference";
 import { resolveApiTypes } from "~/data/public-api";
 import { types } from "#build/docs-public-api.js";
 
-const props = defineProps<{ name: string; declaration?: DeclaredApiMember }>();
+const props = defineProps<{ name: string; declaration?: DeclaredApiMember; contentId: string }>();
 const expandable = computed(() => Boolean(props.declaration));
 const relatedTypes = computed(() => resolveApiTypes(types, props.declaration?.relatedTypes ?? []));
 const open = ref(false);
@@ -25,7 +25,7 @@ function toggleFromRow(event: MouseEvent) {
 <template>
   <component :is="expandable ? Disclosure : 'div'" class="docs-reference-row"
     :class="{ 'docs-reference-row--expandable': expandable }"
-    v-bind="expandable ? { modelValue: open, 'onUpdate:modelValue': setOpen } : {}"
+    v-bind="expandable ? { contentId, modelValue: open, 'onUpdate:modelValue': setOpen } : {}"
     @click="toggleFromRow">
     <dt>
       <slot name="term" />

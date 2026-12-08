@@ -361,7 +361,7 @@ const compact = computed(() => !props.filename && !props.resizable && displayedC
 }
 
 .playground-code-block :deep(pre.shiki) {
-  --playground-code-fold-width: 1.25rem;
+  --playground-code-fold-width: 24px;
   --playground-code-gutter-width: calc(var(--playground-code-line-width, 1ch) + var(--playground-code-fold-width) + var(--ui-space-sm) + var(--ui-space-xs));
 
   display: grid;
@@ -371,6 +371,10 @@ const compact = computed(() => !props.filename && !props.resizable && displayedC
 
 .playground-code-block :deep(pre.shiki:not(:has(.playground-code-fold))) {
   --playground-code-fold-width: 0px;
+}
+
+.playground-code-block :deep(pre.shiki:has(.playground-code-fold)) {
+  line-height: max(1.65em, 24px);
 }
 
 .playground-code-block :deep(pre.shiki > code) {

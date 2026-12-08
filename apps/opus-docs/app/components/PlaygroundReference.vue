@@ -76,8 +76,8 @@ function loadDeclarations() {
             <span>{{ group.title }}</span>
           </h3>
           <dl class="playground-reference__entries">
-            <DocsReferenceRow v-for="entry in group.entries" :id="entry.anchor" :key="entry.name" :tabindex="entry.anchor ? -1 : undefined"
-              :name="entry.label ?? entry.name" :declaration="entry.declaration">
+            <DocsReferenceRow v-for="(entry, index) in group.entries" :id="entry.anchor" :key="entry.name" :tabindex="entry.anchor ? -1 : undefined"
+              :name="entry.label ?? entry.name" :declaration="entry.declaration" :content-id="`${section.id}-${group.id}-type-${index}`">
               <template #term>
                 <code>{{ entry.label ?? entry.name }}</code>
                 <span v-if="entry.default" class="playground-reference__meta">

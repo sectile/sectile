@@ -1,7 +1,7 @@
 import { createHighlighterCore, splitLines } from "shiki/core";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
-import githubLight from "shiki/themes/github-light.mjs";
-import githubDark from "shiki/themes/github-dark.mjs";
+import githubLight from "shiki/themes/github-light-high-contrast.mjs";
+import githubDark from "shiki/themes/github-dark-high-contrast.mjs";
 import type { ShikiTransformer } from "shiki/types";
 import { trimTrailingCodeLines } from "./code-line-normalization.ts";
 
@@ -130,7 +130,7 @@ export async function highlightExampleCode(code: string, language: CodeLanguage 
   const lines = gutter && language !== "shellscript" ? splitLines(source).map(([text]) => text) : [];
   return engine.codeToHtml(source, {
     lang: language,
-    themes: { light: "github-light", dark: "github-dark" },
+    themes: { light: "github-light-high-contrast", dark: "github-dark-high-contrast" },
     defaultColor: false,
     transformers: lines.length > 1 ? [playgroundLines(lines, language)] : [],
   });
