@@ -210,7 +210,7 @@ export class DOMTabularGrid<
     element.setAttribute('role', String(attributes['role']));
     element.setAttribute('data-scope', this.#tree ? 'data-tree-grid' : 'data-grid');
     element.setAttribute('data-part', 'root');
-    projectAttributes(element, attributes, ['aria-rowcount', 'aria-colcount']);
+    projectAttributes(element, attributes, ['aria-rowcount', 'aria-colcount', 'tabindex']);
   }
 
   public setColumnHeaderAttributes(element: HTMLElement, options: GridDOMColumnHeaderOptions): void {
@@ -519,6 +519,10 @@ export class DOMTabularGrid<
     } else {
       this.#refreshCursor(previous.cursor.current, projection.cursor.current);
     }
+    // The root entry follows whether a current cell exists.
+    if ((previous.cursor.current === null) !== (projection.cursor.current === null)) {
+      this.#options.root.tabIndex = projection.cursor.current === null ? 0 : -1;
+    }
     if (!force && !rowsChanged && previous.rowSelection !== projection.rowSelection) {
       this.#refreshSelection(previous.rowSelection, projection.rowSelection, !projectCells);
     }
@@ -580,7 +584,7 @@ export class DOMTabularGrid<
     this.#pendingCell = null;
     this.#pendingRow = null;
     this.#selectionAnchor = null;
-    clearAttributes(this.#options.root, ['role', 'data-scope', 'data-part', 'aria-rowcount', 'aria-colcount']);
+    clearAttributes(this.#options.root, ['role', 'data-scope', 'data-part', 'aria-rowcount', 'aria-colcount', 'tabindex']);
     if (this.#ownsController) this.controller.dispose();
   }
 
@@ -660,6 +664,24 @@ export class DOMTabularGrid<
     const row = this.#projectedRowsByID.get(cell.rowID);
     return row !== undefined && this.#projectedColumnIndexes.has(cell.columnID) && this.#rowHasCell(row[0], cell.columnID);
   }
+  /** The first enabled registered cell in projected row and column order; scanned only on root entry. */
+  #firstAvailableCell(): HTMLElement | undefined {
+    const projection = this.getProjection();
+    this.#ensureProjectedRows(projection.rows);
+    this.#ensureProjectedColumns(projection, this.#semanticSnapshot());
+    let first: HTMLElement | undefined, firstRow = Infinity, firstColumn = Infinity;
+    for (const [, element, options] of this.#cells.values()) {
+      if (options.disabled === true) continue;
+      const row = this.#projectedRowsByID.get(options.cell.rowID)?.[1];
+      const column = this.#projectedColumnIndexes.get(options.cell.columnID);
+      if (row === undefined || column === undefined) continue;
+      const columnOrder = Math.abs(column);
+      if (row < firstRow || (row === firstRow && columnOrder < firstColumn)) {
+        first = element; firstRow = row; firstColumn = columnOrder;
+      }
+    }
+    return first;
+  }
   #findCell(target: EventTarget | null): GridDOMCellRegistration | null {
     let node = target as Node | null;
     while (node !== null) {
@@ -676,6 +698,13 @@ export class DOMTabularGrid<
     return registration !== null && (registration[1] === target || this.#editors.get(registration[0])?.element === target);
   }
   #focusTarget(target: EventTarget | null): void {
+    // The root only forwards focus: Tab entry without a cursor lands on the
+    // first available cell, and a pointer focus on the root returns to the cursor.
+    if (target === this.#options.root) {
+      if (this.getProjection().cursor.current === null) this.#firstAvailableCell()?.focus();
+      else this.focusCurrent();
+      return;
+    }
     const registration = this.#findCell(target)?.[2] ?? null;
     if (registration === null || registration.disabled === true) return;
     const current = this.getProjection().cursor.current;

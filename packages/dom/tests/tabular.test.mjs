@@ -611,6 +611,45 @@ test('DOM DataGrid projects ARIA, emits one reveal, restores focus, and tears do
   assert.equal(root.hasAttribute('role'), false);
 });
 
+test('DOM DataGrid keeps one Tab stop on the root until a cell becomes current', async () => {
+  const window = new Window();
+  const document = window.document;
+  const root = document.createElement('div');
+  document.body.append(root);
+  const connection = createDataGrid({ columns, root });
+  try {
+    assert.equal(connection.synchronizeView(clientResponse(connection.controller)).ok, true);
+    // Registered out of visual order, with the first projected cell disabled.
+    const cells = {};
+    for (const [rowID, columnID, disabled] of [['r2', 'name'], ['r1', 'score'], ['r1', 'name', true]]) {
+      const element = document.createElement('div');
+      root.append(element);
+      assert.equal(connection.registerCell(element, { cell: { rowID, columnID }, disabled }).ok, true);
+      cells[`${rowID}:${columnID}`] = element;
+    }
+    assert.equal(connection.getProjection().cursor.current, null);
+    assert.equal(root.getAttribute('tabindex'), '0');
+    assert.ok(Object.values(cells).every((cell) => cell.getAttribute('tabindex') === '-1'));
+
+    root.focus();
+    await Promise.resolve();
+    assert.equal(document.activeElement, cells['r1:score']);
+    assert.deepEqual(connection.getProjection().cursor.current, { rowID: 'r1', columnID: 'score' });
+    assert.equal(root.getAttribute('tabindex'), '-1');
+    assert.equal(cells['r1:score'].getAttribute('tabindex'), '0');
+
+    // A pointer focus on the root returns to the current cell instead of staying there.
+    cells['r2:name'].focus();
+    root.focus();
+    await Promise.resolve();
+    assert.equal(document.activeElement, cells['r2:name']);
+  } finally {
+    connection.disconnect();
+    assert.equal(root.hasAttribute('tabindex'), false);
+    await window.happyDOM.close();
+  }
+});
+
 test('DOM DataGrid retains indexed row and column projection across dense cell registration and refresh', () => {
   for (const [rowCount, columnCount] of [[10, 20], [20, 40], [40, 80]]) {
     const window = new Window();

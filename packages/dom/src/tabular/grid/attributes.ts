@@ -109,6 +109,9 @@ export function gridRootAttributes(snapshot: TabularSnapshot, projection: GridDO
     role: tree ? 'treegrid' : 'grid',
     'aria-rowcount': String(view?.visibleRowCount.kind === 'known' ? view.visibleRowCount.value : projection.rows.length),
     'aria-colcount': String(columns.start.length + columns.center.length + columns.end.length),
+    // Without a current cell the root is the grid's single Tab stop; the
+    // connection forwards that focus to the first available cell.
+    tabindex: projection.cursor.current === null ? 0 : -1,
   };
 }
 
@@ -161,7 +164,7 @@ export function gridCellAttributes(
     'aria-colindex': columnIndex === undefined ? undefined : String(Math.abs(columnIndex)),
     'aria-selected': String(row?.row.kind === 'leaf' && rowSelected(projection.rowSelection, row.row.id)),
     'aria-disabled': String(disabled === true),
-    // The current cell is the grid's only Tab stop; there is no root fallback entry.
+    // The current cell is the grid's only Tab stop; without one, the root is.
     tabindex: current !== null && current.rowID === cell.rowID && current.columnID === cell.columnID ? 0 : -1,
     'aria-readonly': String(row?.row.kind !== 'leaf' || columnIndex === undefined || columnIndex < 0),
   };
