@@ -316,18 +316,37 @@ const TreeRootImplementation = /* @__PURE__ */ defineComponent({
     const direction = computed(() => props.direction ?? inheritedDirection.value);
     let alive = true, mounted = false, generation = 0;
     let connectedElement: HTMLElement | undefined;
-    let pendingFocus: { id: string; previous: HTMLElement } | undefined;
+    let pendingFocus: {
+      id: string; previous: HTMLElement; handle: number;
+      order?: { parent: string | null; index: number | null };
+    } | undefined;
     const repairFocus = useNextTickTask(() => {
       const pending = pendingFocus; pendingFocus = undefined;
       if (!alive || !active.value || !pending || !root.value) return;
       const focused = root.value.ownerDocument.activeElement;
-      if (focused !== pending.previous && focused !== root.value.ownerDocument.body && focused !== null) return;
+      if (focused !== root.value.ownerDocument.body && focused !== null && !pending.previous.contains(focused)) return;
       const replacement = registrations.get(pending.id);
-      if (replacement && root.value.contains(replacement) && getTreeReorderHierarchy(current.value).has(pending.id)) replacement.focus();
-      else if (props.layout === 'columns') root.value.focus();
+      const tree = getTreeReorderHierarchy(current.value);
+      if (!replacement || !root.value.contains(replacement) || !tree.has(pending.id)) {
+        if (pending.order === undefined && props.layout === 'columns') root.value.focus();
+        return;
+      }
+      if (pending.order !== undefined) {
+        if (replacement === pending.previous) return;
+        const parent = tree.parentOf(pending.id);
+        const index = (parent === null ? tree.roots : tree.childrenOf(parent))?.indexOf(pending.id);
+        if (parent === pending.order.parent && index === pending.order.index) return;
+      }
+      const handle = pending.handle < 0 ? undefined : reorderHandles(replacement)[pending.handle];
+      if (handle) {
+        handle.focus({ preventScroll: true });
+        if (replacement.ownerDocument.activeElement !== focused) return;
+      }
+      replacement.focus({ preventScroll: true });
     });
     const retire = (): void => {
       generation += 1;
+      pendingFocus = undefined; repairFocus.cancel();
       const previous = connection.value;
       connection.value = undefined; connectedElement = undefined;
       interaction.value = idleInteraction;
@@ -366,6 +385,15 @@ const TreeRootImplementation = /* @__PURE__ */ defineComponent({
             if (!isCurrent()) return;
             if (connection.value) current.value = connection.value.getSnapshot().state;
             emit('update:nodes', nodes);
+          },
+          onKeyboardFocus: (id, previous, origin, state) => {
+            if (!isCurrent()) return;
+            const handle = reorderHandles(previous).findIndex(candidate => candidate.contains(origin));
+            const tree = getTreeReorderHierarchy(state);
+            const parent = tree.parentOf(id);
+            const index = (parent === null ? tree.roots : tree.childrenOf(parent))?.indexOf(id) ?? null;
+            pendingFocus = { id, previous, handle, order: { parent, index } };
+            repairFocus.schedule();
           },
           onInteractionChange: change => { if (isCurrent()) emit('interaction-change', change); },
           onUpdate: () => { if (isCurrent() && connection.value) { current.value = connection.value.getSnapshot().state; interaction.value = connection.value.getInteractionSnapshot(); } },
@@ -414,8 +442,9 @@ const TreeRootImplementation = /* @__PURE__ */ defineComponent({
       unregister: (element, id) => {
         if (!alive) return;
         const focused = element.ownerDocument.activeElement;
-        if (active.value && focused !== null && (focused === element || element.contains(focused))) {
-          pendingFocus = { id, previous: element }; repairFocus.schedule();
+        if (pendingFocus?.order === undefined && active.value && focused !== null && element.contains(focused)) {
+          const handle = props.layout === 'columns' ? reorderHandles(element).findIndex(candidate => candidate.contains(focused)) : -1;
+          pendingFocus = { id, previous: element, handle }; repairFocus.schedule();
         }
         if (registrations.get(id) === element) registrations.delete(id);
         connection.value?.removeItem(element);
@@ -568,6 +597,12 @@ function useTreeContext(part: string): TreeContext {
   const context = inject<TreeContext>(treeKey);
   if (context === undefined) throw new TypeError(`${part} must be used inside TreeReorderRoot.`);
   return context;
+}
+
+function reorderHandles(item: HTMLElement): readonly HTMLElement[] {
+  const handles = [...item.querySelectorAll<HTMLElement>('[data-sectile-reorder-handle]')];
+  if (item.hasAttribute('data-sectile-reorder-handle')) handles.unshift(item);
+  return handles.filter(handle => handle.closest('[data-part="item"][data-scope="tree-reorder"]') === item);
 }
 
 export const TreeReorderDropTarget = /* @__PURE__ */ defineComponent({

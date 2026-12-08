@@ -87,6 +87,8 @@ export interface TreeReorderOptions<ID extends StableID = StableID>
   readonly readOnly?: boolean;
   readonly policies?: Pick<TreeReorderPolicies<NoInfer<ID>>, 'canMove' | 'capacity'>;
   readonly onOrderChange?: (nodes: readonly TreeNodeInput<ID>[]) => void;
+  /** Delegate focus restoration to a host that replaces items after a keyboard move. */
+  readonly onKeyboardFocus?: (id: ID, previous: HTMLElement, origin: Element, state: TreeReorderState<ID>) => void;
 }
 
 export interface TreeReorderDropTarget<ID extends StableID = StableID> {
@@ -96,6 +98,8 @@ type ItemTarget<ID extends StableID> = { readonly kind: 'item'; readonly id: ID;
 type PositionTarget<ID extends StableID> = { readonly kind: 'position'; readonly element: HTMLElement; readonly parentID: ID | null; readonly beforeID: ID | null };
 type DropTarget<ID extends StableID> = ItemTarget<ID> | PositionTarget<ID>;
 type PointerLocation = Pick<PointerEvent, 'pointerId' | 'clientX' | 'clientY' | 'target'>;
+interface ReorderKeyboardOrigin<State> { readonly item: HTMLElement; readonly focused: Element; readonly state: State }
+type ReorderKeyboardFocus<ID, State> = (id: ID, previous: HTMLElement, origin: Element, state: State) => void;
 interface DropFeedback {
   readonly element: HTMLElement; readonly position: 'before' | 'after' | 'inside';
   readonly axis: ReorderOrientation; readonly allowed: boolean;
@@ -250,6 +254,7 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
   readonly #bindings: Map<HTMLElement, DOMAttributeBinding> | undefined;
   #focusRecipient: { readonly id: ID; readonly element: HTMLElement } | undefined;
   #focusQueued = false;
+  #onKeyboardFocus: ReorderKeyboardFocus<ID, State> | undefined;
   readonly #flushFocus = (): void => {
     this.#focusQueued = false; const recipient = this.#focusRecipient; this.#focusRecipient = undefined;
     if (this.#active && recipient && this.elements.get(recipient.id) === recipient.element && this.root.contains(recipient.element)) recipient.element.focus();
@@ -293,12 +298,14 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
     runtime: SemanticController<State, Event, unknown>,
     managed = false,
     readOnly?: boolean,
+    onKeyboardFocus?: ReorderKeyboardFocus<ID, State>,
   ) {
     this.#root = options.root;
     this.#bindings = managed ? new Map() : undefined;
     this.orientation = options.orientation ?? 'vertical';
     this.runtime = runtime;
     this.#onUpdate = options.onUpdate;
+    this.#onKeyboardFocus = onKeyboardFocus;
     if (options.keyboardMode !== undefined && options.keyboardMode !== 'immediate' && options.keyboardMode !== 'preview') throw new TypeError('Unknown Reorder keyboard mode.');
     this.#keyboardMode = options.keyboardMode ?? 'immediate';
     this.#onInteractionChange = options.onInteractionChange;
@@ -511,6 +518,8 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
     const interaction = this.#interaction, event = this.#proposal;
     const revision = this.runtime.getSnapshot().revision;
     const source = interaction.sourceID === null ? undefined : this.elements.get(interaction.sourceID);
+    const keyboardOrigin = interaction.input === 'keyboard' && interaction.sourceID !== null
+      ? this.captureKeyboardOrigin(interaction.sourceID) : undefined;
     const target = this.#target;
     const valid = this.#keyboard !== undefined || (this.#drag !== null && this.#drag.revision === this.runtime.getSnapshot().revision);
     this.clearDrag(false);
@@ -525,7 +534,10 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
     catch (error) { try { this.finish('cancel', interaction); } catch { /* Preserve order callback failure. */ } throw error; }
     if (!this.#active) return;
     this.finish(ok ? 'commit' : 'cancel', interaction, ok ? this.runtime.getSnapshot().state !== previous : undefined);
-    if (ok && this.#interaction.sourceID === null) this.focus(interaction.sourceID);
+    if (ok && this.#interaction.sourceID === null) {
+      if (interaction.input === 'keyboard') this.focusKeyboard(interaction.sourceID, keyboardOrigin);
+      else this.focus(interaction.sourceID);
+    }
   }
 
   protected refresh(): void {
@@ -541,6 +553,18 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
       this.#onUpdate?.();
     }
     return ok;
+  }
+
+  protected captureKeyboardOrigin(id: ID): ReorderKeyboardOrigin<State> | undefined {
+    if (this.#onKeyboardFocus === undefined) return undefined;
+    const item = this.elements.get(id);
+    const focused = item?.ownerDocument.activeElement;
+    return item && focused && item.contains(focused) ? { item, focused, state: this.runtime.getSnapshot().state } : undefined;
+  }
+
+  protected focusKeyboard(id: ID, origin: ReorderKeyboardOrigin<State> | undefined): void {
+    if (this.#onKeyboardFocus === undefined) this.focus(id);
+    else if (this.#active && origin) this.#onKeyboardFocus(id, origin.item, origin.focused, origin.state);
   }
 
   protected focus(id: ID): void {
@@ -597,7 +621,7 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
     drain(() => root.removeEventListener('focusout', this.#focusout));
     drain(() => root.ownerDocument?.removeEventListener?.('visibilitychange', this.#visibility));
     drain(() => root.ownerDocument?.defaultView?.removeEventListener?.('blur', this.#blur));
-    this.elements.clear(); this.#elementOwners = new WeakMap(); this.#focusRecipient = undefined; this.#onUpdate = undefined;
+    this.elements.clear(); this.#elementOwners = new WeakMap(); this.#focusRecipient = undefined; this.#onUpdate = undefined; this.#onKeyboardFocus = undefined;
     this.#onInteractionChange = undefined; this.#getSourceIDs = undefined;
     if (this.#bindings) { for (const binding of this.#bindings.values()) drain(() => binding.disconnect()); this.#bindings.clear(); }
     this.#root = undefined;
@@ -767,7 +791,7 @@ class DOMTreeReorder<ID extends StableID>
     options: TreeReorderOptions<ID>,
     runtime: SemanticController<TreeReorderState<ID>, TreeReorderEvent<ID>, unknown>,
     scope: TreeRuntimeScope<ID>,
-  ) { super(options, runtime, scope.columns, options.readOnly); this.#scope = scope; }
+  ) { super(options, runtime, scope.columns, options.readOnly, scope.columns ? options.onKeyboardFocus : undefined); this.#scope = scope; }
   public getSnapshot(): RevisionSnapshot<TreeReorderState<ID>> { return this.runtime.getSnapshot(); }
   public canMove(id: NoInfer<ID>, target: TreeReorderDropTarget<NoInfer<ID>>): boolean {
     if (!this.active || this.interactionDisabled || this.#scope.reducing) return false;
@@ -830,7 +854,10 @@ class DOMTreeReorder<ID extends StableID>
           : { type: 'move-node', id, parentID: destination, beforeID: null };
       }
       if (semantic === null) return false;
-      const accepted = this.keyboardStep(semantic); if (accepted) this.focus(focusID); return accepted;
+      const origin = this.getInteractionSnapshot().input === 'keyboard' ? undefined : this.captureKeyboardOrigin(focusID);
+      const accepted = this.keyboardStep(semantic);
+      if (accepted) this.focusKeyboard(focusID, origin);
+      return accepted;
     }
     if (event.key === 'Home') semantic = { type: 'move-node', id, parentID, beforeID: siblings.at(0) };
     else if (event.key === 'End') semantic = { type: 'move-node', id, parentID, beforeID: null };

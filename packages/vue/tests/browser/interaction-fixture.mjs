@@ -1,5 +1,5 @@
 // Browser-driven keyboard/IME witnesses. The runner supplies native input.
-import { Fragment, Teleport, createApp, h, nextTick, ref, shallowRef } from 'vue';
+import { Fragment, Teleport, TransitionGroup, createApp, h, nextTick, ref, shallowRef } from 'vue';
 import { DialogRoot, DialogTrigger, DialogContent, DialogClose, DialogPortal } from '@sectile/vue/dialog';
 import { DrawerRoot, DrawerTrigger, DrawerContent, DrawerPortal } from '@sectile/vue/drawer';
 import { TextField } from '@sectile/vue/text';
@@ -15,7 +15,7 @@ import { MenuButtonRoot, MenuButtonTrigger, MenuButtonContent } from '@sectile/v
 import { NavigationMenuRoot, NavigationMenuTrigger, NavigationMenuContent, NavigationMenuLink } from '@sectile/vue/navigation-menu';
 import { createCarousel } from '@sectile/dom/carousel';
 import { connectMediaGesture } from '@sectile/dom/media-gesture';
-import { SequenceReorderRoot, SequenceReorderItem } from '@sectile/vue/reorder';
+import { SequenceReorderRoot, SequenceReorderItem, TreeReorderDropTarget, TreeReorderHandle, TreeReorderItem, TreeReorderRoot } from '@sectile/vue/reorder';
 import { TagsInputRoot, TagsInputInput } from '@sectile/vue/tags-input';
 import { PinInputRoot, PinInputInput } from '@sectile/vue/pin-input';
 import { ToastProvider, ToastViewport } from '@sectile/vue/toast';
@@ -529,6 +529,32 @@ window.sectileProbe = {
     {default:current=>{state=current;return current.items.map(value=>h(SequenceReorderItem,{value,key:value,id:`reorder-${value}`},()=>value));}})});
     app.mount(host);await settle();
     this.reorderState=()=>({items:state.items,interaction:state.interaction,preview:state.getPreviewState(),changes,lifecycle});
+  },
+  async reorderColumns() {
+    reset();
+    const lanes = ['todo', 'done'];
+    const order = shallowRef([...lanes.map(id => ({ id, parentID: null })), { id: 'card', parentID: 'todo' }]);
+    let behavior = 'accept';
+    app = createApp({ render: () => h('div', [
+      h('style', '.card-leave-active{transition:opacity 120ms}.card-leave-to{opacity:0}'),
+      h('button', { id: 'outside-board' }, 'Outside board'),
+      h(TreeReorderRoot, {
+        id: 'reorder-board', layout: 'columns', label: 'Board', nodes: order.value, controlled: true, handleOnly: true,
+        'onUpdate:nodes': nodes => {
+          if (behavior === 'reject') return;
+          order.value = nodes;
+          if (behavior === 'exit') document.querySelector('#outside-board').focus();
+        },
+      }, ({ getChildren }) => lanes.map(id => h(TreeReorderDropTarget, { key: id, id: 'lane-' + id, parentID: id, label: id, style: 'min-height:30px' }, () =>
+        h(TransitionGroup, { tag: 'div', name: 'card' }, () => {
+          const children = getChildren(id);
+          return children.length === 0 ? [h('p', { key: 'hint' }, 'Drop a card here')] : children.map(value =>
+            h(TreeReorderItem, { key: value, value }, () => h(TreeReorderHandle, { label: 'Move card' }, () => 'Move card')));
+        })))),
+    ]) });
+    app.mount(host);
+    await settle();
+    this.setReorderColumnBehavior = value => { behavior = value; };
   },
   async native() {
     reset(); events.length = 0; writes.length = 0;

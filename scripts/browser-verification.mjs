@@ -663,6 +663,27 @@ async function runPlaywright(url) {
     assert.deepEqual(reorder.items, ['b','c','a']); assert.equal(reorder.changes.length, 1);
     assert.equal(reorder.interaction.sourceID, null); assert.equal(await page.evaluate(() => document.activeElement.id), 'reorder-a');
     report.results.push({ reorderPreview: 'passed' });
+    await page.evaluate(() => window.sectileProbe.reorderColumns());
+    const todoCard = page.locator('#lane-todo [data-part="handle"]');
+    const doneCard = page.locator('#lane-done [data-part="handle"]');
+    const focusedInLane = (lane) => page.waitForFunction(id =>
+      document.activeElement?.matches(`#lane-${id} [data-part="handle"]`), lane);
+    await todoCard.focus();
+    await page.keyboard.press('Alt+ArrowRight');
+    await focusedInLane('done');
+    assert.equal(await doneCard.count(), 1);
+    await page.keyboard.press('Alt+ArrowLeft');
+    await focusedInLane('todo');
+    await page.evaluate(() => window.sectileProbe.setReorderColumnBehavior('reject'));
+    await page.keyboard.press('Alt+ArrowRight');
+    await focusedInLane('todo');
+    await doneCard.waitFor({ state: 'detached' });
+    await page.evaluate(() => window.sectileProbe.setReorderColumnBehavior('exit'));
+    await page.keyboard.press('Alt+ArrowRight');
+    await doneCard.waitFor();
+    await todoCard.waitFor({ state: 'detached' });
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'outside-board');
+    report.results.push({ id: 'reorder-column-focus-handoff', result: 'passed' });
   }
   if (!nativeIME) {
     await page.evaluate(async () => {
