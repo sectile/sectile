@@ -5043,6 +5043,24 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./carousel:getCarouselControlLabel",
+      "package": "dom",
+      "subpath": "./carousel",
+      "exportName": "getCarouselControlLabel",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./carousel:getCarouselIndicatorLabel",
+      "package": "dom",
+      "subpath": "./carousel",
+      "exportName": "getCarouselIndicatorLabel",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./carousel:tryCreateCarousel",
       "package": "dom",
       "subpath": "./carousel",
@@ -6123,6 +6141,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./pagination:getPaginationItemLabel",
+      "package": "dom",
+      "subpath": "./pagination",
+      "exportName": "getPaginationItemLabel",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./pagination:getPaginationView",
       "package": "dom",
       "subpath": "./pagination",
@@ -6730,6 +6757,15 @@
       "package": "dom",
       "subpath": "./tags-input",
       "exportName": "createTagsInput",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./tags-input:getTagsInputRemoveLabel",
+      "package": "dom",
+      "subpath": "./tags-input",
+      "exportName": "getTagsInputRemoveLabel",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
