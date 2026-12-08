@@ -153,7 +153,7 @@ export const CheckboxGroupRoot = defineComponent({
       as: props.as, asChild: props.asChild,
       elementRef: (element: unknown) => { rootElement.value = element instanceof HTMLElement ? element : null; },
       role: 'group', ...(props.label === undefined ? {} : { 'aria-label': props.label }),
-      'aria-disabled': flags.value.disabled ? 'true' : undefined, 'aria-readonly': flags.value.readonly ? 'true' : undefined,
+      'aria-disabled': flags.value.disabled ? 'true' : undefined,
       'data-scope': 'checkbox-group', 'data-part': 'root',
       }, participation.controlProps.value), { default: () => slots['default']?.(state.value) });
       if (!participation.participating && props.name === undefined && props.form === undefined) return root;

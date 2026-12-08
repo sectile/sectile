@@ -38,11 +38,13 @@ test('Vue MultiThumbSlider SSR exposes each exact constrained thumb value and ca
   assert.match(thumb('high'), /aria-label="Thumb high"/); assert.match(thumb('high'), /aria-valuetext="8 units"/); assert.match(thumb('high'), /aria-readonly="true"/);
 });
 
-test('Vue checkbox group keeps native checkbox form controls', async () => {
-  const html = await render(() => h(CheckboxGroupRoot, { items: ['alpha'], defaultValue: ['alpha'], name: 'channels' }, {
+test('Vue checkbox group keeps native form controls and projects readonly on the checkbox', async () => {
+  const html = await render(() => h(CheckboxGroupRoot, { items: ['alpha'], defaultValue: ['alpha'], name: 'channels', readonly: true }, {
     default: () => h(CheckboxGroupItem, { value: 'alpha' }, { default: ({ checked }) => [String(checked), h(CheckboxGroupIndicator)] }),
   }));
   assert.match(html, /role="group"/);
+  assert.doesNotMatch(html.match(/<[^>]+role="group"[^>]*>/)?.[0], /aria-readonly/);
+  assert.match(html.match(/<[^>]+role="checkbox"[^>]*>/)?.[0], /aria-readonly="true"/);
   assert.match(html, /aria-checked="true"/);
   assert.match(html, /name="channels"/);
   assert.equal((html.match(/data-scope="checkbox-group"/g) ?? []).length, 3);
