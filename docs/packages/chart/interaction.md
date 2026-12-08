@@ -34,6 +34,8 @@ const chart = createDOMChart({
 
 `wheel: 'native'` is the default, so scrolling over the chart still scrolls the page. Choose wheel panning or zooming only when users will expect the chart to capture that input. Drag and pinch also require visible buttons or another single-pointer control that performs the same action.
 
+Use `onPointerNavigationChange` on a DOM chart or `pointerNavigation` in the Vue `ChartRoot` slot to hide transient hover content during a drag or pinch. The value identifies the mode and axis IDs. It is `null` before a pointer gesture is consumed and after it ends, and it can switch from pan to pinch during the same sequence. A clamped gesture still owns its axes. Wheel input on an owned axis can scroll the page, while chart wheel and keyboard range commands still work on unowned axes. Committed selection and keyboard focus stay independent of this signal.
+
 | Input method | Recommended use |
 | --- | --- |
 | Visible pan, zoom, and reset buttons | Good default for discovery and accessibility |

@@ -43,6 +43,7 @@ import {
   type DOMChartDragMode,
   type DOMChartNavigation,
   type DOMChartOptions,
+  type DOMChartPointerNavigation,
   type DOMChartWheelMode,
   type DOMChartWheelModifier,
 } from '@sectile/dom/chart';
@@ -194,6 +195,7 @@ export interface ChartRootSlotProps<ID extends StableID = StableID> {
   readonly state: ChartState<ID> | null;
   readonly projection: ChartProjection<ID> | null;
   readonly definition: ChartDefinitionState<ID> | null;
+  readonly pointerNavigation: DOMChartPointerNavigation<ID> | null;
 }
 
 export interface ChartDeclarationDiagnostics {
@@ -489,6 +491,7 @@ const ChartRootRuntime = /* @__PURE__ */ defineComponent({
     const controller = shallowRef<ChartController | null>(ownerContext?.controller.value ?? null);
     const snapshot = shallowRef<RevisionSnapshot<ChartState> | null>(controller.value?.getSnapshot() ?? null);
     const projection = shallowRef<ChartProjection | null>(null);
+    const pointerNavigation = shallowRef<DOMChartPointerNavigation | null>(null);
     const connection = shallowRef<DOMChartConnection | null>(null);
     let assembled: AssembledChart<StableID> | null = null;
     let attemptedNavigation: DOMChartNavigation | undefined;
@@ -559,6 +562,10 @@ const ChartRootRuntime = /* @__PURE__ */ defineComponent({
           ...(assembled === null ? {} : { navigation: assembled.navigation }),
           onCommand: (command: ChartCommand) => { dom.onCommand?.(command); },
           onProjectionChange: (next) => { projection.value = next; dom.onProjectionChange?.(next); },
+          onPointerNavigationChange: (next) => {
+            pointerNavigation.value = next;
+            props.dom?.onPointerNavigationChange?.(next);
+          },
           onProjectionError: (projectionError: ChartError) => {
             let failure: readonly [unknown] | undefined;
             try { dom.onProjectionError?.(projectionError); }
@@ -690,14 +697,16 @@ const ChartRootRuntime = /* @__PURE__ */ defineComponent({
     onBeforeUnmount(() => {
       mounted = false;
       declarations.dispose();
-      connection.value?.disconnect();
-      connection.value = null;
-      unsubscribeCommands?.();
-      unsubscribeCommands = null;
-      unsubscribeSnapshots?.();
-      unsubscribeSnapshots = null;
-      if (ownsController) controller.value?.dispose();
-      controller.value = null;
+      try { connection.value?.disconnect(); }
+      finally {
+        connection.value = null;
+        unsubscribeCommands?.();
+        unsubscribeCommands = null;
+        unsubscribeSnapshots?.();
+        unsubscribeSnapshots = null;
+        if (ownsController) controller.value?.dispose();
+        controller.value = null;
+      }
     });
     expose({
       controller,
@@ -716,6 +725,7 @@ const ChartRootRuntime = /* @__PURE__ */ defineComponent({
       state: snapshot.value?.state ?? null,
       projection: projection.value,
       definition: controller.value?.getDefinition() ?? null,
+      pointerNavigation: pointerNavigation.value,
     }));
   },
 });

@@ -8,6 +8,11 @@ export type ChartRendererMode = 'auto' | 'webgl2' | 'canvas2d';
 
 export type DOMChartDragMode = 'none' | 'pan' | 'zoom-region' | 'select';
 
+export interface DOMChartPointerNavigation<ID extends StableID = StableID> {
+  readonly mode: Exclude<DOMChartDragMode, 'none'> | 'pinch';
+  readonly axes: readonly ID[];
+}
+
 export type DOMChartWheelMode = 'native' | 'pan' | 'zoom';
 
 export type DOMChartWheelModifier = 'none' | 'control' | 'meta' | 'alt' | 'shift';
@@ -103,6 +108,7 @@ export interface DOMChartOptions<ID extends StableID = StableID> {
   readonly onCommand?: (command: ChartCommand<ID>) => void;
   readonly onProjectionChange?: (projection: ChartProjection<ID>) => void;
   readonly onProjectionError?: (error: ChartError) => void;
+  readonly onPointerNavigationChange?: (navigation: DOMChartPointerNavigation<ID> | null) => void;
   readonly navigation?: DOMChartNavigation<ID>;
 }
 
@@ -119,6 +125,7 @@ export interface DOMChartConnection<ID extends StableID = StableID> {
   readonly controller: ChartController<ID>;
   getViewport(): ChartViewport;
   getProjection(): ChartProjection<ID> | null;
+  getPointerNavigation(): DOMChartPointerNavigation<ID> | null;
   getRendererDiagnostics(): ChartRendererDiagnostics | null;
   getLifecycleDiagnostics(): DOMChartLifecycleDiagnostics;
   setAccessibilityLabel(label?: string): void;

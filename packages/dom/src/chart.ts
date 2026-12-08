@@ -4,6 +4,7 @@ export type {
   DOMChartWheelMode,
   DOMChartWheelModifier,
   DOMChartNavigation,
+  DOMChartPointerNavigation,
   NormalizedDOMChartNavigation,
   ChartRendererCapabilities,
   ChartRenderPolicy,

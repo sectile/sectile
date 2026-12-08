@@ -1335,6 +1335,37 @@ test('pan and emulated pinch own one pointer mode, capture pointers, and release
   connection.disconnect();
 });
 
+test('pointer navigation reports consumed input transitions and owns opposing view inputs', (t) => {
+  const value = navigableFixture();
+  const changes = [];
+  value.canvas.setPointerCapture = () => {};
+  const connection = createDOMChart({
+    root: value.root, canvas: value.canvas, controller: value.controller, renderer: value.renderer,
+    navigation: { axes: ['x'], drag: 'pan', pinch: true, wheel: 'zoom', keyboard: true, controlAlternative: 'external' },
+    onPointerNavigationChange: (change) => changes.push(change),
+  });
+  t.after(() => connection.disconnect());
+  const pointer = (type, pointerId, clientX) => value.canvas.dispatchEvent(new value.window.PointerEvent(type, {
+    button: 0, pointerId, clientX, clientY: 50,
+  }));
+  pointer('pointerdown', 1, 40);
+  pointer('pointerup', 1, 40);
+  assert.deepEqual(changes, []);
+  pointer('pointerdown', 1, 40);
+  pointer('pointermove', 1, 50);
+  assert.deepEqual(connection.getPointerNavigation(), { mode: 'pan', axes: ['x'] });
+  const accepted = value.controller.getSnapshot().state.view;
+  const wheel = new value.window.WheelEvent('wheel', { deltaY: -100, cancelable: true });
+  value.canvas.dispatchEvent(wheel);
+  value.root.dispatchEvent(new value.window.KeyboardEvent('keydown', { key: '+' }));
+  assert.equal(wheel.defaultPrevented, false);
+  assert.equal(value.controller.getSnapshot().state.view, accepted);
+  pointer('pointerdown', 2, 65);
+  pointer('lostpointercapture', 2, 65);
+  assert.deepEqual(changes, [{ mode: 'pan', axes: ['x'] }, { mode: 'pinch', axes: ['x'] }, null]);
+  assert.equal(connection.getPointerNavigation(), null);
+});
+
 test('region drag modes translate pixels into axis-domain zoom or selection without leaking a click', () => {
   for (const mode of ['zoom-region', 'select']) {
     const value = navigableFixture();

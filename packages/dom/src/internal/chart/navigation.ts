@@ -7,6 +7,7 @@ import type { ChartProjection } from '@sectile/chart/projection';
 import type {
   DOMChartLifecycleDiagnostics,
   DOMChartNavigation,
+  DOMChartPointerNavigation,
   NormalizedDOMChartNavigation,
 } from './contracts.js';
 import { tryNormalizeDOMChartNavigation } from './navigation-options.js';
@@ -44,10 +45,12 @@ export class ChartNavigationAdapter<ID extends StableID> {
   readonly #controller: ChartController<ID>;
   readonly #view: ChartWindow;
   readonly #getProjection: () => ChartProjection<ID> | null;
+  readonly #onPointerNavigationChange: (value: DOMChartPointerNavigation<ID> | null) => void;
   readonly #touchAction: string;
   readonly #pointers = new Map<number, PointerPosition>();
   #navigation: NormalizedDOMChartNavigation<ID>;
   #gesture: ActiveGesture<ID> | null = null;
+  #pointerNavigation: DOMChartPointerNavigation<ID> | null = null;
   #wheelTimer = 0;
   #listeners = 0;
   #active = true;
@@ -61,6 +64,7 @@ export class ChartNavigationAdapter<ID extends StableID> {
     view: ChartWindow,
     navigation: NormalizedDOMChartNavigation<ID>,
     getProjection: () => ChartProjection<ID> | null,
+    onPointerNavigationChange: (value: DOMChartPointerNavigation<ID> | null) => void,
   ) {
     this.#root = root;
     this.#canvas = canvas;
@@ -68,11 +72,12 @@ export class ChartNavigationAdapter<ID extends StableID> {
     this.#view = view;
     this.#navigation = navigation;
     this.#getProjection = getProjection;
+    this.#onPointerNavigationChange = onPointerNavigationChange;
     this.#touchAction = canvas.style.touchAction;
     this.#install();
   }
 
-  public isPointerGestureActive(): boolean { return this.#gesture !== null; }
+  public getPointerNavigation(): DOMChartPointerNavigation<ID> | null { return this.#pointerNavigation; }
   public consumeClick(event: MouseEvent): boolean {
     if (event.detail === 0) return false;
     const suppressed = this.#suppressClick;
@@ -116,17 +121,18 @@ export class ChartNavigationAdapter<ID extends StableID> {
     if (!this.#active || !this.#navigation.keyboard) return false;
     const axes = this.#axes(this.#getProjection());
     if (axes.length === 0) return false;
+    const available = this.#unownedAxes(axes);
     let changed = false;
     let recognized = true;
     if (event.key === '+' || event.key === '=') {
-      changed = this.#zoomAxes(axes, 1.25, undefined, 'settled');
+      changed = this.#zoomAxes(available, 1.25, undefined, 'settled');
     } else if (event.key === '-' || event.key === '_') {
-      changed = this.#zoomAxes(axes, 0.8, undefined, 'settled');
+      changed = this.#zoomAxes(available, 0.8, undefined, 'settled');
     } else if (event.key === '0') {
-      changed = this.#dispatchAxes(axes, (axis) => ({ type: 'reset-axis-view', axisID: axis.axis.id, phase: 'settled' }));
+      changed = this.#dispatchAxes(available, (axis) => ({ type: 'reset-axis-view', axisID: axis.axis.id, phase: 'settled' }));
     } else if (event.shiftKey && (event.key === 'ArrowLeft' || event.key === 'ArrowRight'
       || event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
-      changed = this.#dispatchAxes(axes.filter((axis) => event.key === 'ArrowLeft' || event.key === 'ArrowRight'
+      changed = this.#dispatchAxes(available.filter((axis) => event.key === 'ArrowLeft' || event.key === 'ArrowRight'
         ? axis.axis.orientation === 'x' : axis.axis.orientation === 'y'), (axis) => ({
         type: 'pan-axis-view', axisID: axis.axis.id,
         fraction: event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -0.1 : 0.1,
@@ -144,8 +150,8 @@ export class ChartNavigationAdapter<ID extends StableID> {
   public disconnect(): void {
     if (!this.#active) return;
     this.#active = false;
-    this.#uninstall();
-    this.#canvas.style.touchAction = this.#touchAction;
+    try { this.#uninstall(); }
+    finally { this.#canvas.style.touchAction = this.#touchAction; }
   }
 
   #install(): void {
@@ -199,6 +205,8 @@ export class ChartNavigationAdapter<ID extends StableID> {
       const midpoint = middle(first, point);
       this.#gesture = { mode: 'pinch', pointerIDs: [firstID, event.pointerId], axes, start: midpoint, last: midpoint,
         distance: distance(first, point), categories: new Map(), consumed: true };
+      this.#publishPointerNavigation(this.#gesture);
+      if (this.#gesture?.mode !== 'pinch') return;
       this.#zoomAxes(axes, 1, midpoint, 'start');
       return;
     }
@@ -234,6 +242,8 @@ export class ChartNavigationAdapter<ID extends StableID> {
         ? !gesture.axes.some((axis) => (axis.axis.orientation === 'x' ? x : y) >= DRAG_THRESHOLD)
         : Math.max(x, y) < DRAG_THRESHOLD) return;
       gesture.consumed = true;
+      this.#publishPointerNavigation(gesture);
+      if (this.#gesture !== gesture) return;
     }
     if (gesture.mode !== 'pan') { gesture.last = point; return; }
     const delta = { x: point.x - gesture.last.x, y: point.y - gesture.last.y };
@@ -267,7 +277,7 @@ export class ChartNavigationAdapter<ID extends StableID> {
   readonly #onWheel = (event: WheelEvent): void => {
     if (!this.#active || !matchesModifier(event, this.#navigation.wheelModifier)) return;
     const projection = this.#getProjection();
-    const axes = this.#axes(projection);
+    const axes = this.#unownedAxes(this.#axes(projection));
     if (projection === null || axes.length === 0) return;
     const point = this.#position(event);
     const delta = wheelPixels(event, projection.viewport);
@@ -283,16 +293,21 @@ export class ChartNavigationAdapter<ID extends StableID> {
     if (!changed) return;
     if (event.cancelable) event.preventDefault();
     if (this.#wheelTimer !== 0) this.#view.clearTimeout(this.#wheelTimer);
+    const affected = new Set(axes.map((axis) => axis.axis.id));
     this.#wheelTimer = this.#view.setTimeout(() => {
       this.#wheelTimer = 0;
       if (!this.#active) return;
-      this.#phase(this.#axes(this.#getProjection()), 'settled');
+      this.#phase(this.#unownedAxes(this.#axes(this.#getProjection())).filter((axis) => affected.has(axis.axis.id)), 'settled');
     }, 120);
   };
 
   #commitRegion(gesture: ActiveGesture<ID>, end: PointerPosition): void {
     if (Math.max(Math.abs(end.x - gesture.start.x), Math.abs(end.y - gesture.start.y)) < DRAG_THRESHOLD) return;
-    gesture.consumed = true;
+    if (!gesture.consumed) {
+      gesture.consumed = true;
+      this.#publishPointerNavigation(gesture);
+      if (this.#gesture !== gesture) return;
+    }
     if (gesture.mode === 'zoom-region') {
       this.#dispatchGestureAxes(gesture.axes, (axis) => {
         const start = axis.geometryScale.invert(axis.axis.orientation === 'x' ? gesture.start.x : gesture.start.y);
@@ -351,7 +366,25 @@ export class ChartNavigationAdapter<ID extends StableID> {
       this.#canvas.style.touchAction = this.#pendingTouchAction;
       this.#pendingTouchAction = null;
     }
-    if (gesture !== null && settled) this.#phase(gesture.axes, 'settled');
+    try {
+      if (gesture !== null && settled) this.#phase(gesture.axes, 'settled');
+    } finally {
+      if (this.#gesture === null) this.#publishPointerNavigation(null);
+    }
+  }
+
+  #publishPointerNavigation(gesture: ActiveGesture<ID> | null): void {
+    if (gesture === null && this.#pointerNavigation === null) return;
+    const value = gesture === null ? null : Object.freeze({
+      mode: gesture.mode, axes: Object.freeze(gesture.axes.map((axis) => axis.axis.id)),
+    });
+    this.#pointerNavigation = value;
+    this.#onPointerNavigationChange(value);
+  }
+
+  #unownedAxes(axes: readonly ChartAxisLayout<ID>[]): readonly ChartAxisLayout<ID>[] {
+    const owned = this.#pointerNavigation?.axes;
+    return owned === undefined ? axes : axes.filter((axis) => !owned.includes(axis.axis.id));
   }
 
   #refreshGestureAxes(gesture: ActiveGesture<ID>, projection?: ChartProjection<ID> | null): boolean {

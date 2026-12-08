@@ -7,6 +7,7 @@ import { hitTestChartProjection } from '@sectile/chart/query';
 import type {
   DOMChartLifecycleDiagnostics,
   DOMChartNavigation,
+  DOMChartPointerNavigation,
   ChartRenderer,
   ChartRenderStyle,
   ChartRendererDiagnostics,
@@ -113,6 +114,10 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
       cleanup.push(() => this.#overlay.disconnect());
       this.#navigation = new ChartNavigationAdapter(
         options.root, options.canvas, this.controller, view, navigation, () => this.#projection,
+        (value) => {
+          if (value !== null) this.#pendingPointer = null;
+          this.#options.onPointerNavigationChange?.(value);
+        },
       );
       cleanup.push(() => this.#navigation.disconnect());
       this.#unsubscribe = this.controller.subscribeCommands(this.#handleCommand);
@@ -150,6 +155,7 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
 
   public getViewport(): ChartViewport { return this.#viewport; }
   public getProjection(): ChartProjection<ID> | null { return this.#projection; }
+  public getPointerNavigation(): DOMChartPointerNavigation<ID> | null { return this.#navigation.getPointerNavigation(); }
   public getRendererDiagnostics(): ChartRendererDiagnostics | null { return this.#renderer.getDiagnostics(); }
   public getLifecycleDiagnostics(): DOMChartLifecycleDiagnostics {
     if (!this.#active) return Object.freeze({ listeners: 0, observers: 0, frames: 0, timers: 0, subscriptions: 0, overlayNodes: 0 });
@@ -222,7 +228,7 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
     let failure: readonly [unknown] | undefined;
     const pointer = this.#pendingPointer;
     this.#pendingPointer = null;
-    if (pointer !== null) {
+    if (pointer !== null && this.#navigation.getPointerNavigation() === null) {
       this.#handlingPointer = true;
       try {
         this.controller.dispatch({ type: 'pointer-candidate', id: hitAt(projected.value, geometry.canvasRect, pointer.clientX, pointer.clientY) });
@@ -282,7 +288,9 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
     this.#pendingPointer = null;
     this.#resizeObserver?.disconnect();
     this.#unsubscribe();
-    this.#navigation.disconnect();
+    let failure: readonly [unknown] | undefined;
+    try { this.#navigation.disconnect(); }
+    catch (error) { failure = [error]; }
     this.#options.canvas.removeEventListener('pointermove', this.#handlePointerMove);
     this.#options.canvas.removeEventListener('pointerleave', this.#handlePointerLeave);
     this.#options.canvas.removeEventListener('click', this.#handleClick);
@@ -298,6 +306,7 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
     this.#overlay.disconnect();
     restoreAttributes(this.#options.root, this.#rootAttributes);
     restoreAttributes(this.#options.canvas, this.#canvasAttributes);
+    if (failure !== undefined) throw failure[0];
   }
 
   readonly #handleCommand = (command: ChartCommand<ID>): void => {
@@ -329,12 +338,13 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
     this.#overlay.synchronizeViewport(this.#readGeometry());
   };
   readonly #handlePointerMove = (event: PointerEvent): void => {
-    if (this.#navigation.isPointerGestureActive()) return;
+    if (this.#navigation.getPointerNavigation() !== null) return;
     this.#pendingPointer = Object.freeze({ clientX: event.clientX, clientY: event.clientY });
     this.#schedule();
   };
   readonly #handlePointerLeave = (): void => {
     this.#pendingPointer = null;
+    if (this.#navigation.getPointerNavigation() !== null) return;
     this.controller.dispatch({ type: 'pointer-candidate', id: null });
   };
   readonly #handleClick = (event: MouseEvent): void => {
