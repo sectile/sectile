@@ -51,6 +51,7 @@ test('one controlled pointer update proposes and accepts both axes together', ()
   assert.ok(!commands.some(command => command.type === 'view-phase'));
   const accepted = apply().value.commands[0];
   assert.deepEqual(accepted.view.axes.map(axis => axis.visible.minimum), [30, 1_500]);
+  assert.equal(accepted.view.revision, view.revision + 1, 'one input publishes one view revision');
   owner.syncControlledValues({ view: accepted.view });
   assert.deepEqual(commands.filter(command => command.type === 'view-phase').map(command => command.axisID), ['linear', 'time']);
   owner.dispose();

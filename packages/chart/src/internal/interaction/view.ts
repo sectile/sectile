@@ -306,12 +306,19 @@ export function advanceChartCategoricalGesture(
 ): { readonly range: ChartCategoricalGestureRange; readonly visible: ChartCategoricalWindow } {
   const width = range.end - range.start;
   const anchor = 'fraction' in movement ? 0.5 : movement.anchor;
-  const limits = spanLimits(axis, windowEnd(axis.base) - windowStart(axis.base));
-  const span = 'fraction' in movement ? width : Math.min(limits.maximum, Math.max(limits.minimum, width / movement.factor));
-  const start = 'fraction' in movement ? range.start + width * movement.fraction : range.start + (width - span) * anchor;
+  const baseStart = windowStart(axis.base);
+  const baseEnd = windowEnd(axis.base);
+  const limits = spanLimits(axis, baseEnd - baseStart);
+  const minimum = Math.max(1, Math.ceil(limits.minimum));
+  const maximum = Math.floor(limits.maximum);
+  const span = 'fraction' in movement ? width : Math.min(maximum, Math.max(minimum, width / movement.factor));
+  const start = 'fraction' in movement
+    ? range.start + Math.max(baseStart - range.start, Math.min(baseEnd - range.end, width * movement.fraction))
+    : range.start + (width - span) * anchor;
   const bounded = constrainTransformed(axis, start, start + span, anchor, false);
-  const visible = constrainTransformed(axis, bounded.start, bounded.end, anchor);
-  return { range: bounded, visible: { kind: 'categorical', start: visible.start, end: visible.end } };
+  const slots = Math.max(minimum, Math.min(maximum, Math.round(bounded.end - bounded.start)));
+  const first = Math.min(baseEnd - slots, Math.max(baseStart, Math.round(bounded.start + (bounded.end - bounded.start - slots) * anchor)));
+  return { range: bounded, visible: { kind: 'categorical', start: first, end: first + slots } };
 }
 
 function panWindow<ID extends StableID>(axis: ChartAxisView<ID>, fraction: number): ChartAxisViewWindow {
