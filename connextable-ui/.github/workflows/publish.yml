@@ -38,6 +38,7 @@ jobs:
           name: npm-package-${{ github.run_attempt }}
           path: ${{ runner.temp }}/npm-release
           if-no-files-found: error
+          retention-days: 1
 
   types:
     needs: package
