@@ -1,19 +1,13 @@
 <script setup lang="ts">
-import { computed, inject, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, shallowRef, watch, type VNode } from "vue";
+import { computed, inject, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, shallowRef, useTemplateRef, watch, type VNode } from "vue";
 import { useDelayedAction } from "../../utils/delayed-action";
 import { createResizeTargets } from "../../utils/element-resize";
 import { useLabelLanguage } from "../control-labels";
 import { actionFeedback, useActionBinding, type ActionSource } from "../headless/action-binding";
-import IntervalActionOutline from "./IntervalActionOutline.vue";
+import IntervalActionOutline, { type Countdown } from "./IntervalActionOutline.vue";
 import UIButton, { type UIButtonProps } from "./UIButton.vue";
 
 export type IntervalActionTrigger = "manual" | "interval";
-
-interface Countdown {
-  readonly id: number;
-  readonly duration: number;
-  readonly endsAt: number;
-}
 
 interface CountdownStatus {
   readonly nextIn: number | null;
@@ -50,6 +44,7 @@ const awaiting = ref(false);
 const now = ref(0);
 const automatic = shallowRef<Countdown>();
 const cooldown = shallowRef<Countdown>();
+const outline = useTemplateRef("outline");
 let sequence = 0;
 let disposed = false;
 
@@ -116,18 +111,9 @@ watch([countFrame, countValue], targets => {
   fitCount();
 }, { flush: "post" });
 
-const ringTiming = computed(() => {
-  const current = ring.value;
-  if (!current) return undefined;
-  return {
-    "--ui-interval-duration": `${current.duration}ms`,
-    "--ui-interval-delay": `${Math.min(0, current.endsAt - current.duration - performance.now())}ms`,
-    "--ui-interval-steps": Math.ceil(current.duration / 1000),
-  };
-});
-
 async function execute(trigger: IntervalActionTrigger, source?: ActionSource) {
   if (blocked.value || (trigger === "interval" ? !autoEnabled.value : status.value.cooldownIn > 0)) return;
+  if (trigger === "manual") outline.value?.rewind();
   running.value = true;
   try {
     const work = props.action ? props.action.invoke(source) : props.run?.(trigger);
@@ -199,8 +185,8 @@ onBeforeUnmount(() => {
     </template>
     <template v-if="!countdownOnly && $slots.trailing" #trailing><slot name="trailing" /></template>
     <template v-if="$slots.loading" #loading><slot name="loading" /></template>
-    <template v-if="ring" #decoration>
-      <IntervalActionOutline :cycle="ring.id" :start-angle="startAngle" :track="progressVariant === 'track'" :style="ringTiming" />
+    <template v-if="ring || (active && timedButton && !props.disabled && outline?.rewinding)" #decoration>
+      <IntervalActionOutline ref="outline" :countdown="ring" :start-angle="startAngle" :track="progressVariant === 'track'" />
     </template>
   </UIButton>
 </template>
