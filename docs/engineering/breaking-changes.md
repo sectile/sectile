@@ -83,7 +83,7 @@
 | WI-003 | @sectile/temporal | `./time-range-field` | `TemporalErrorCode` | @sectile/temporal/time-range-field |
 | WI-005 | @sectile/vue | `./accordion` | `AccordionContent.forcePresent` | @sectile/vue/accordion |
 | WI-005 | @sectile/vue | `./carousel` | `CarouselSlide.forcePresent` | @sectile/vue/carousel |
-| WI-005 | @sectile/dom | `./carousel` | `CarouselOptions.manageVisibility` | @sectile/dom/carousel |
+| WI-005 | @sectile/dom | `./carousel` | `CarouselOptions.manageVisibility`, `getCarouselIndicatorLabel`, `getCarouselControlLabel` | @sectile/dom/carousel |
 | WI-005 | @sectile/vue | `./disclosure` | `DisclosureContent.forcePresent` | @sectile/vue/disclosure |
 | WI-005 | @sectile/vue | `./stepper` | `StepperContent.forcePresent` | @sectile/vue/stepper |
 | WI-005 | @sectile/vue | `./tabs` | `TabsContent.forcePresent` | @sectile/vue/tabs |
@@ -97,12 +97,13 @@
 | WI-008 | @sectile/dom | `./editable` | `EditableConnection`, `EditableBindingOptions` | @sectile/dom/editable |
 | WI-008 | @sectile/dom | `./listbox` | `DOM keyboard declaration closure` | @sectile/dom/listbox |
 | WI-008 | @sectile/dom | `./meter-group` | `MeterGroupAttributes`, `getMeterGroupAttributes` | @sectile/dom/meter-group |
+| WI-008 | @sectile/dom | `./pagination` | `getPaginationItemLabel` | @sectile/dom/pagination |
 | WI-008 | @sectile/dom | `./quantity-field` | `QuantityFieldOptions` | @sectile/dom/quantity-field |
 | WI-008 | @sectile/dom | `./radio-group` | `DOM keyboard declaration closure` | @sectile/dom/radio-group |
 | WI-008 | @sectile/dom | `./multi-thumb-slider` | `MultiThumbSliderConnection`, `MultiThumbSliderThumbAttributeOptions`, `getMultiThumbSliderThumbAttributes` | @sectile/dom/multi-thumb-slider |
 | WI-008 | @sectile/dom | `./stepper` | `DOM keyboard declaration closure` | @sectile/dom/stepper |
 | WI-008 | @sectile/dom | `./tabs` | `DOM keyboard declaration closure` | @sectile/dom/tabs |
-| WI-008 | @sectile/dom | `./tags-input` | `DOM keyboard declaration closure` | @sectile/dom/tags-input |
+| WI-008 | @sectile/dom | `./tags-input` | `DOM keyboard declaration closure`, `getTagsInputRemoveLabel` | @sectile/dom/tags-input |
 | WI-008 | @sectile/dom | `./timer` | `TimerConnection`, `TimerErrorCode`, `tryCreateTimer`, `getTimerRootAttributes` | @sectile/dom/timer |
 | WI-008 | @sectile/dom | `./toast` | `ToastConnection`, `ToastQueueOptions`, `ToastConfiguration`, `ToastErrorCode` | @sectile/dom/toast |
 | WI-008 | @sectile/dom | `./toggle-group` | `DOM keyboard declaration closure` | @sectile/dom/toggle-group |

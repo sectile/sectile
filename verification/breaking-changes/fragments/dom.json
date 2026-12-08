@@ -23,7 +23,8 @@
     { "id": "WI-008:dom-meter-group-projection", "change": "signature-changed", "before": { "subpath": "./meter-group" }, "symbols": ["MeterGroupAttributes", "getMeterGroupAttributes"], "replacement": { "package": "@sectile/dom", "subpath": "./meter-group" }, "removalReason": "Adds the aggregate root/track/segment attribute projection over the existing canonical group; existing focused projections remain available." },
     { "id": "WI-008:dom-slider-retained-domain", "change": "signature-changed", "before": { "subpath": "./multi-thumb-slider" }, "symbols": ["MultiThumbSliderConnection", "MultiThumbSliderThumbAttributeOptions", "getMultiThumbSliderThumbAttributes"], "replacement": { "package": "@sectile/dom", "subpath": "./multi-thumb-slider" }, "removalReason": "Connection implementations and mocks must expose the retained domain sequence. The stateless thumb projection consumes that domain rather than reconstructing it." },
     { "id": "WI-008:dom-quantity-option-ownership", "change": "signature-changed", "before": { "subpath": "./quantity-field" }, "symbols": ["QuantityFieldOptions"], "replacement": { "package": "@sectile/dom", "subpath": "./quantity-field" }, "removalReason": "Adds optional manageUnitOptions for host-owned option rendering; existing callers retain the default native option owner." },
-    { "id": "WI-008:dom-tree-reorder-targets", "change": "signature-changed", "before": { "subpath": "./reorder" }, "symbols": ["TreeReorderConnection", "TreeReorderOptions", "TreeReorderDropTarget"], "replacement": { "package": "@sectile/dom", "subpath": "./reorder" }, "removalReason": "Tree connection implementations and mocks must provide setDropTarget, removeDropTarget and canMove. Policies and column/read-only/direction options retain Core move semantics; new Core event variants require exhaustive consumers to handle atomic moves." },
+    { "id": "WI-008:dom-tree-reorder-targets", "change": "signature-changed", "before": { "subpath": "./reorder" }, "symbols": ["TreeReorderConnection", "TreeReorderOptions", "TreeReorderDropTarget"], "replacement": { "package": "@sectile/dom", "subpath": "./reorder" }, "removalReason": "Tree connection implementations and mocks must provide setDropTarget, removeDropTarget and canMove. Policies and column/read-only/direction options retain Core move semantics. The optional onKeyboardFocus callback allows a renderer to restore focus across a column remount." },
+    { "id": "WI-008:dom-pagination-item-label", "change": "signature-changed", "before": { "subpath": "./pagination" }, "symbols": ["getPaginationItemLabel"], "replacement": { "package": "@sectile/dom", "subpath": "./pagination" }, "removalReason": "Adds the shared accessible item name resolver for SSR and native hosts. Existing construction and interaction calls remain supported." },
     { "id": "WI-008:dom-timer-registration", "change": "signature-changed", "before": { "subpath": "./timer" }, "symbols": ["TimerConnection", "TimerErrorCode", "tryCreateTimer", "getTimerRootAttributes"], "replacement": { "package": "@sectile/dom", "subpath": "./timer" }, "removalReason": "Connection mocks need registerItem/registerAction retirement functions. Result consumers must handle dom.timer-interval-invalid in addition to Core errors; old setItemAttributes/setActionAttributes remain available." },
     { "id": "WI-008:dom-toast-queue-binding", "change": "signature-changed", "before": { "subpath": "./toast" }, "symbols": ["ToastConnection", "ToastQueueOptions", "ToastConfiguration", "ToastErrorCode"], "replacement": { "package": "@sectile/dom", "subpath": "./toast" }, "removalReason": "Connection implementations and mocks need setViewport and syncConfiguration; queue construction may omit the viewport. Handle dom.toast-interval-invalid, and preserve explicit null duration as persistent rather than defaulting it." },
     {
@@ -78,9 +79,9 @@
       "id": "WI-008:dom-tags-input-keyboard-closure",
       "change": "signature-changed",
       "before": { "subpath": "./tags-input" },
-      "symbols": ["DOM keyboard declaration closure"],
+      "symbols": ["DOM keyboard declaration closure", "getTagsInputRemoveLabel"],
       "replacement": { "package": "@sectile/dom", "subpath": "./tags-input" },
-      "removalReason": "The reachable keyboard declaration file moved to its lower interaction owner. Public names and shapes remain unchanged; no consumer migration is required."
+      "removalReason": "The keyboard declaration moved to the interaction owner. The additive removal label resolver is shared by native and SSR hosts. Existing calls remain supported."
     },
     {
       "id": "WI-008:dom-toggle-group-keyboard-closure",
@@ -282,9 +283,9 @@
       "id": "WI-005:carousel-visibility-ownership",
       "change": "signature-changed",
       "before": { "subpath": "./carousel" },
-      "symbols": ["CarouselOptions.manageVisibility"],
+      "symbols": ["CarouselOptions.manageVisibility", "getCarouselIndicatorLabel", "getCarouselControlLabel"],
       "replacement": { "package": "@sectile/dom", "subpath": "./carousel" },
-      "removalReason": "Carousel keeps direct-DOM visibility ownership by default and now exposes manageVisibility=false for renderer-owned visual presence. Existing calls remain valid."
+      "removalReason": "Carousel supports renderer-owned visual presence and exposes additive label resolvers shared by SSR and native hosts. Existing calls remain supported."
     },
     {
       "id": "WI-008:menu-overlay-ownership",
