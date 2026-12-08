@@ -491,6 +491,7 @@ const ChartRootRuntime = /* @__PURE__ */ defineComponent({
     const projection = shallowRef<ChartProjection | null>(null);
     const connection = shallowRef<DOMChartConnection | null>(null);
     let assembled: AssembledChart<StableID> | null = null;
+    let attemptedNavigation: DOMChartNavigation | undefined;
     let unsubscribeCommands: (() => void) | null = null;
     let unsubscribeSnapshots: (() => void) | null = null;
     let previousState: ChartState | null = snapshot.value?.state ?? null;
@@ -567,6 +568,7 @@ const ChartRootRuntime = /* @__PURE__ */ defineComponent({
             if (failure !== undefined) throw failure[0];
           },
         });
+        attemptedNavigation = assembled?.navigation;
         projection.value = connection.value.getProjection();
       } catch (error) { report(error); }
     };
@@ -579,8 +581,11 @@ const ChartRootRuntime = /* @__PURE__ */ defineComponent({
       if (!replaced.ok) { report(new TypeError(`${replaced.error.code}: ${replaced.error.message}`)); return; }
       definitionAccepted = true;
       publishSnapshot();
-      const navigation = connection.value?.setNavigation(next.navigation);
-      if (navigation !== undefined && !navigation.ok) report(new TypeError(`${navigation.error.code}: ${navigation.error.message}`));
+      const chart = connection.value;
+      if (chart === null || (attemptedNavigation !== undefined && sameNavigation(attemptedNavigation, next.navigation))) return;
+      attemptedNavigation = next.navigation;
+      const navigation = chart.setNavigation(next.navigation);
+      if (!navigation.ok) report(new TypeError(`${navigation.error.code}: ${navigation.error.message}`));
     };
     const declarations = new ChartDeclarations<StableID>((next) => {
       try { publishDefinition(next); } catch (error) { report(error); }
@@ -1114,7 +1119,8 @@ function sameNavigation(left: DOMChartNavigation, right: DOMChartNavigation): bo
     && left.wheel === right.wheel
     && left.wheelModifier === right.wheelModifier
     && left.pinch === right.pinch
-    && left.keyboard === right.keyboard;
+    && left.keyboard === right.keyboard
+    && left.controlAlternative === right.controlAlternative;
 }
 
 function sameStableIDs(left: readonly StableID[] | undefined, right: readonly StableID[] | undefined): boolean {

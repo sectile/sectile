@@ -1322,6 +1322,11 @@ test('pan and emulated pinch own one pointer mode, capture pointers, and release
   value.canvas.dispatchEvent(new value.window.PointerEvent('pointerdown', { pointerId: 1, button: 0, clientX: 40, clientY: 50 }));
   value.canvas.dispatchEvent(new value.window.PointerEvent('pointerdown', { pointerId: 2, button: 0, clientX: 60, clientY: 50 }));
   assert.deepEqual([...captures], [1, 2]);
+  const owned = connection.getLifecycleDiagnostics();
+  assert.equal(connection.setNavigation({ axes: ['x'], drag: 'pan', pinch: true, controlAlternative: 'external' }).ok, true);
+  assert.equal(connection.setNavigation({}).error.code, 'interaction-disabled');
+  assert.deepEqual([...captures], [1, 2]);
+  assert.deepEqual(connection.getLifecycleDiagnostics(), owned);
   value.canvas.dispatchEvent(new value.window.PointerEvent('pointermove', { pointerId: 2, clientX: 80, clientY: 50 }));
   const zoomed = value.controller.getSnapshot().state.view.axes[0].visible;
   assert.equal(zoomed.maximum - zoomed.minimum, 30);

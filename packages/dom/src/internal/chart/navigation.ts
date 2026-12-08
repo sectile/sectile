@@ -71,6 +71,7 @@ export class ChartNavigationAdapter<ID extends StableID> {
   public setNavigation(navigation: DOMChartNavigation<ID> | undefined): Result<void> {
     const normalized = tryNormalizeDOMChartNavigation(navigation);
     if (!normalized.ok) return normalized;
+    if (sameNavigation(this.#navigation, normalized.value)) return { ok: true, value: undefined };
     if (this.#gesture !== null) return {
       ok: false,
       error: {
@@ -79,7 +80,6 @@ export class ChartNavigationAdapter<ID extends StableID> {
         message: 'DOM Chart navigation cannot be reconfigured during an active pointer sequence.',
       },
     };
-    if (sameNavigation(this.#navigation, normalized.value)) return { ok: true, value: undefined };
     this.#uninstall();
     this.#navigation = normalized.value;
     this.#install();
