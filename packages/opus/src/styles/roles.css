@@ -146,16 +146,13 @@
     transition: opacity var(--ui-motion-fast) var(--ui-ease-out);
   }
 
-  .ui-button-loading-enter-from,
-  .ui-button-loading-leave-to {
-    opacity: 0;
+  @starting-style {
+    .ui-button-loading-enter-active { opacity: 0; }
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ui-button-loading-leave-active {
-    opacity: 0;
-  }
+.ui-button-loading-leave-active {
+  opacity: 0;
 }
 
 [data-ui-style-role="button"][data-ui-style-slot="root"][data-ui-button-layout="navigation"] {
