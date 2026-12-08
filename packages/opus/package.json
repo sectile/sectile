@@ -54,7 +54,7 @@
     "@sectile/tabular": "0.18.2",
     "@sectile/temporal": "0.17.1",
     "@sectile/virtual": "0.16.6",
-    "@sectile/vue": "0.30.0",
+    "@sectile/vue": "0.30.2",
     "postcss": "8.5.34",
     "postcss-value-parser": "4.2.0",
     "unimport": "7.0.3",

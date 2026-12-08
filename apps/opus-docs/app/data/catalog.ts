@@ -454,6 +454,7 @@ export const catalog: readonly CatalogEntry[] = [
     title: "Grid",
     description: "행과 열로 구성된 항목 사이를 이동합니다.",
     wide: true,
+    visualStates: false,
     parts: [
       "GridRow",
       "GridCell",

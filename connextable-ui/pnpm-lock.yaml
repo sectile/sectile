@@ -273,8 +273,8 @@ importers:
         specifier: 0.16.6
         version: 0.16.6
       '@sectile/vue':
-        specifier: 0.30.0
-        version: 0.30.0(@sectile/chart@0.19.0)(@sectile/form@0.15.5)(@sectile/tabular@0.18.2(@sectile/virtual@0.16.6))(@sectile/temporal@0.17.1)(@sectile/virtual@0.16.6)(vue@3.5.47(typescript@6.0.3))
+        specifier: 0.30.2
+        version: 0.30.2(@sectile/chart@0.19.0)(@sectile/form@0.15.5)(@sectile/tabular@0.18.2(@sectile/virtual@0.16.6))(@sectile/temporal@0.17.1)(@sectile/virtual@0.16.6)(vue@3.5.47(typescript@6.0.3))
       postcss:
         specifier: 8.5.34
         version: 8.5.34
@@ -1167,8 +1167,8 @@ packages:
     resolution: {integrity: sha512-wKDzY8/mGA+uiTFkk2wEScoNo0GrA07lC8R4k6r5ZNgyfk4ZnWMWlmBXzF+eWCasb48CucT6Y2RbziHaO6pRUQ==}
     engines: {node: '>=24'}
 
-  '@sectile/dom@0.28.0':
-    resolution: {integrity: sha512-KhOP/hz2xd4kPoUxezUsC+OOU+E0Ggbwafl/LGTy9ObMUCcFSdgd3FRBiG1PlCGnKW6x4mEgB12esUtRXAg0WQ==}
+  '@sectile/dom@0.28.1':
+    resolution: {integrity: sha512-46ZiA850JlIF8sprA/IfAqGDaOsdtmOmYeeLv95ofudsn3fcHKqcBQWTB3bcVOZR0Fsywnpw6YhItw+VM9NMMA==}
     engines: {node: '>=24'}
     peerDependencies:
       '@sectile/chart': ^0.19.0
@@ -1209,8 +1209,8 @@ packages:
     resolution: {integrity: sha512-JopQKbGHRRj81zJaCUbPjdcA33GXLENgK0oJsufgVERBzDrDTmSop70/bCRHGQ3CorGlFb5vTDaJ/N79EoewUQ==}
     engines: {node: '>=24'}
 
-  '@sectile/vue@0.30.0':
-    resolution: {integrity: sha512-nPjd6QZJpIUGT/1DmzB3GQgvf77yWCB1TRLrMmTOSwHIZZQYerG0uqFqWBa+MA+WHJuwOXGYMwBAuNOIZ8CQHA==}
+  '@sectile/vue@0.30.2':
+    resolution: {integrity: sha512-hlop8ofW0223U8Z82qK8xJpjKkzxqERKH8GlAIcTVdRwVsTjfPL+CmC8i8cmPDkfwd/82zLyts8FkmE+rS1S+w==}
     engines: {node: '>=24'}
     peerDependencies:
       '@sectile/chart': ^0.19.0
@@ -4351,7 +4351,7 @@ snapshots:
 
   '@sectile/core@0.17.0': {}
 
-  '@sectile/dom@0.28.0(@sectile/chart@0.19.0)(@sectile/form@0.15.5)(@sectile/tabular@0.18.2(@sectile/virtual@0.16.6))(@sectile/temporal@0.17.1)(@sectile/virtual@0.16.6)':
+  '@sectile/dom@0.28.1(@sectile/chart@0.19.0)(@sectile/form@0.15.5)(@sectile/tabular@0.18.2(@sectile/virtual@0.16.6))(@sectile/temporal@0.17.1)(@sectile/virtual@0.16.6)':
     dependencies:
       '@sectile/core': 0.17.0
     optionalDependencies:
@@ -4379,10 +4379,10 @@ snapshots:
     dependencies:
       '@sectile/core': 0.17.0
 
-  '@sectile/vue@0.30.0(@sectile/chart@0.19.0)(@sectile/form@0.15.5)(@sectile/tabular@0.18.2(@sectile/virtual@0.16.6))(@sectile/temporal@0.17.1)(@sectile/virtual@0.16.6)(vue@3.5.47(typescript@6.0.3))':
+  '@sectile/vue@0.30.2(@sectile/chart@0.19.0)(@sectile/form@0.15.5)(@sectile/tabular@0.18.2(@sectile/virtual@0.16.6))(@sectile/temporal@0.17.1)(@sectile/virtual@0.16.6)(vue@3.5.47(typescript@6.0.3))':
     dependencies:
       '@sectile/core': 0.17.0
-      '@sectile/dom': 0.28.0(@sectile/chart@0.19.0)(@sectile/form@0.15.5)(@sectile/tabular@0.18.2(@sectile/virtual@0.16.6))(@sectile/temporal@0.17.1)(@sectile/virtual@0.16.6)
+      '@sectile/dom': 0.28.1(@sectile/chart@0.19.0)(@sectile/form@0.15.5)(@sectile/tabular@0.18.2(@sectile/virtual@0.16.6))(@sectile/temporal@0.17.1)(@sectile/virtual@0.16.6)
       vue: 3.5.47(typescript@6.0.3)
     optionalDependencies:
       '@sectile/chart': 0.19.0
