@@ -6,6 +6,7 @@ import {
 import { createToast, type ToastInput, type ToastItem } from '@sectile/dom/toast';
 import { getToastInputs, type ToastState } from '@sectile/core/toast';
 import { Primitive, type PrimitiveAs } from './primitive.js';
+import { renderNamedPart } from './internal/part-contract.js';
 import { HostPortal } from './host-provider.js';
 import { useControlledStateInvariant } from './internal/controlled-state.js';
 import { usePresence } from './presence/presence.js';
@@ -310,12 +311,10 @@ export const ToastClose = /* @__PURE__ */ defineComponent({
       registeredID = undefined;
       element.value = undefined;
     });
-    return (): VNodeChild => h(Primitive, mergeProps(attrs, {
-      as: props.as, asChild: props.asChild, elementRef: register, type: props.as === 'button' ? 'button' : undefined,
-      ...(!props.asChild && attrs['aria-label'] === undefined && attrs['aria-labelledby'] === undefined
-        ? { 'aria-label': provider.closeLabel.value } : {}),
+    return (): VNodeChild => renderNamedPart(props, mergeProps(attrs, {
+      elementRef: register, type: props.as === 'button' ? 'button' : undefined,
       'data-sectile-toast-close': root.id.value, 'data-scope': 'toast', 'data-part': 'close',
-    }), slots);
+    }), slots, () => provider.closeLabel.value);
   },
 });
 

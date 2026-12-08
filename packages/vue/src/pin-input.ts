@@ -4,6 +4,7 @@ import {
 } from 'vue';
 import { createPinInput, type PinInputConnection, type PinInputPolicies } from '@sectile/dom/pin-input';
 import { Primitive, type PrimitiveAs } from './primitive.js';
+import { renderNamedPart } from './internal/part-contract.js';
 import { visuallyHiddenInputStyle } from './input/native-input.js';
 import { provideFormControlOwner } from './form/control.js';
 import {
@@ -224,8 +225,7 @@ export const PinInputInput = defineComponent({
     const slot = computed<PinInputInputSlotProps>(() => ({
       ...root.state.value, index: props.index, character: root.characters.value[props.index] ?? '',
     }));
-    return (): VNodeChild => h(Primitive, mergeProps(attrs, {
-      as: props.as, asChild: props.asChild,
+    return (): VNodeChild => renderNamedPart(props, mergeProps(attrs, {
       elementRef: (node: unknown) => root.register(props.index, node instanceof HTMLInputElement ? node : undefined),
       type: root.mask.value ? 'password' : 'text', inputmode: 'numeric', maxlength: 1,
       autocomplete: root.otp.value && props.index === 0 ? 'one-time-code' : undefined,
@@ -233,12 +233,11 @@ export const PinInputInput = defineComponent({
       disabled: root.state.value.disabled, readonly: root.state.value.readonly,
       onCompositionstart: () => root.setInputComposing(true),
       onCompositionend: () => root.setInputComposing(false),
-      ...(attrs['aria-label'] === undefined && attrs['aria-labelledby'] === undefined && !props.asChild
-        ? { 'aria-label': `${root.label.value} digit ${props.index + 1} of ${root.length.value}` } : {}),
       'data-scope': 'pin-input', 'data-part': 'input', 'data-index': props.index,
     }), slots['default'] === undefined
       ? undefined
-      : { default: () => slots['default']?.(slot.value) });
+      : { default: () => slots['default']?.(slot.value) ?? [] },
+    () => `${root.label.value} digit ${props.index + 1} of ${root.length.value}`);
   },
 });
 

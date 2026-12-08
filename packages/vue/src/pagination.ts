@@ -8,6 +8,7 @@ import {
 } from '@sectile/dom/pagination';
 import { Primitive, type PrimitiveAs } from './primitive.js';
 import { useControlledStateInvariant } from './internal/controlled-state.js';
+import { renderNamedPart } from './internal/part-contract.js';
 
 export interface PaginationRootProps {
   readonly total: number;
@@ -176,21 +177,19 @@ export const PaginationItem = defineComponent({
     const root = useRoot('PaginationItem');
     const selected = computed(() => props.item.type === 'page' && props.item.page === root.state.value.page);
     const disabled = computed(() => root.disabled.value || (props.item.type === 'control' && props.item.disabled));
-    return (): VNodeChild => h(Primitive, mergeProps(attrs, {
-      as: props.as, asChild: props.asChild,
+    return (): VNodeChild => renderNamedPart(props, mergeProps(attrs, {
       elementRef: (node: unknown) => {
         if (!(node instanceof HTMLElement)) return;
         const item = props.item;
         root.register(node, item.type === 'page' && item.selected !== selected.value ? { ...item, selected: selected.value } : item);
       },
       type: props.as === 'button' ? 'button' : undefined,
-      ...(!props.asChild && attrs['aria-label'] === undefined && attrs['aria-labelledby'] === undefined
-        ? { 'aria-label': root.itemLabel(props.item) } : {}),
       'data-sectile-pagination-index': root.state.value.items.indexOf(props.item),
       'data-scope': 'pagination', 'data-part': props.item.type,
       'data-selected': selected.value ? '' : undefined,
       'aria-current': selected.value ? 'page' : undefined,
-    }), { default: () => slots['default']?.({ item: props.item, selected: selected.value, disabled: disabled.value }) });
+    }), { default: () => slots['default']?.({ item: props.item, selected: selected.value, disabled: disabled.value }) ?? [] },
+    () => root.itemLabel(props.item));
   },
 });
 

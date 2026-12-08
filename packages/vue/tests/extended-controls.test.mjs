@@ -72,6 +72,10 @@ test('Vue PIN and tags inputs render persistent native inputs', async () => {
   const otp = await render(() => h(PinInputRoot, { length: 4, otp: true }, {
     default: () => [0, 1, 2, 3].map((index) => h(PinInputInput, { index })),
   }));
+  const adopted = await render(() => h(PinInputRoot, { length: 2 }, () => [
+    h(PinInputInput, { asChild: true, index: 0 }, () => h('input')),
+    h(PinInputInput, { asChild: true, index: 1 }, () => h('input', { 'aria-labelledby': 'second-digit' })),
+  ]));
   const tags = await render(() => h(TagsInputRoot, { defaultValue: ['Vue', 'DOM'], removeLabel: (value, index) => index === 0 ? `${index + 1}: ${value} 삭제` : undefined }, {
     default: ({ value }) => [
       ...value.map((_tag, index) => h(TagsInputItem, { index }, { default: () => [h(TagsInputItemText), h(TagsInputItemDelete)] })),
@@ -81,6 +85,9 @@ test('Vue PIN and tags inputs render persistent native inputs', async () => {
   assert.equal((pin.match(/data-part="input"/g) ?? []).length, 4);
   assert.doesNotMatch(pin, /autocomplete="one-time-code"/);
   assert.equal((otp.match(/autocomplete="one-time-code"/g) ?? []).length, 1);
+  assert.match(adopted, /aria-label="PIN digit 1 of 2"/);
+  assert.match(adopted, /aria-labelledby="second-digit"/);
+  assert.doesNotMatch(adopted, /aria-label="PIN digit 2 of 2"/);
   assert.match(tags, /data-part="item-text"/);
   assert.match(tags, /data-part="item-delete"/);
   assert.match(tags, /aria-label="1: Vue 삭제"/);

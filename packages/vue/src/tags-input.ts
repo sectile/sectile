@@ -5,6 +5,7 @@ import {
 import { createTagsInput, getTagsInputRemoveLabel, type TagsInputConnection, type TagsInputPolicies, type TagsInputRemoveLabelResolver } from '@sectile/dom/tags-input';
 export type { TagsInputRemoveLabelResolver } from '@sectile/dom/tags-input';
 import { Primitive, type PrimitiveAs } from './primitive.js';
+import { renderNamedPart } from './internal/part-contract.js';
 import { visuallyHiddenInputStyle } from './input/native-input.js';
 import { provideFormControlOwner } from './form/control.js';
 import {
@@ -259,14 +260,13 @@ export const TagsInputItemDelete = defineComponent({
   slots: Object as SlotsType<{ default: (props: TagsInputItemSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) {
     const root = useRoot('TagsInputItemDelete'); const item = useItem('TagsInputItemDelete');
-    return (): VNodeChild => h(Primitive, mergeProps(attrs, {
-      as: props.as, asChild: props.asChild, type: props.as === 'button' ? 'button' : undefined,
+    return (): VNodeChild => renderNamedPart(props, mergeProps(attrs, {
+      type: props.as === 'button' ? 'button' : undefined,
       elementRef: (node: unknown) => { if (node instanceof HTMLElement) root.registerDelete(node, item.state.value.index); },
-      ...(!props.asChild && attrs['aria-label'] === undefined && attrs['aria-labelledby'] === undefined
-        ? { 'aria-label': getTagsInputRemoveLabel(item.state.value.value, item.state.value.index, root.removeLabel.value) } : {}),
       'data-sectile-tags-delete': item.state.value.index, 'data-scope': 'tags-input', 'data-part': 'item-delete',
       disabled: item.state.value.disabled || item.state.value.readonly,
-    }), { default: () => slots['default']?.(item.state.value) });
+    }), { default: () => slots['default']?.(item.state.value) ?? [] },
+    () => getTagsInputRemoveLabel(item.state.value.value, item.state.value.index, root.removeLabel.value));
   },
 });
 

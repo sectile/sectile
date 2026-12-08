@@ -28,13 +28,15 @@ test('Vue carousel composes slides, controls, and direct indicators', async () =
 });
 
 test('Vue carousel names custom indicators and respects authored names during SSR', async () => {
-  const html = await render(() => h(CarouselRoot, { slides: ['a', 'b', 'c'], getIndicatorLabel: (id, index, count) => `Show ${id} ${index + 1}/${count}` }, () =>
+  const html = await render(() => h(CarouselRoot, { slides: ['a', 'b', 'c', 'd'], getIndicatorLabel: (id, index, count) => `Show ${id} ${index + 1}/${count}` }, () =>
     h(CarouselIndicatorGroup, null, () => [
       h(CarouselIndicator, { value: 'a' }),
       h(CarouselIndicator, { value: 'b', 'aria-labelledby': 'slide-b' }),
       h(CarouselIndicator, { value: 'c', asChild: true }, () => h('button', { 'aria-label': 'Third slide' })),
+      h(CarouselIndicator, { value: 'd', asChild: true }, () => h('button')),
     ])));
-  assert.match(html, /aria-label="Show a 1\/3"/);
+  assert.match(html, /aria-label="Show a 1\/4"/);
+  assert.match(html, /aria-label="Show d 4\/4"/);
   assert.match(html, /aria-labelledby="slide-b"/);
   assert.match(html, /aria-label="Third slide"/);
   assert.doesNotMatch(html, /aria-label="Show [bc]/);
