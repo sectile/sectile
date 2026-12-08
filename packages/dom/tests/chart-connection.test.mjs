@@ -1349,7 +1349,7 @@ test('region drag modes translate pixels into axis-domain zoom or selection with
     value.canvas.dispatchEvent(new value.window.PointerEvent('pointerdown', { pointerId: 1, button: 0, clientX: 30, clientY: 50 }));
     value.canvas.dispatchEvent(new value.window.PointerEvent('pointermove', { pointerId: 1, clientX: 70, clientY: 50 }));
     value.canvas.dispatchEvent(new value.window.PointerEvent('pointerup', { pointerId: 1, button: 0, clientX: 70, clientY: 50 }));
-    value.canvas.dispatchEvent(new value.window.MouseEvent('click', { clientX: 70, clientY: 50 }));
+    value.canvas.dispatchEvent(new value.window.MouseEvent('click', { clientX: 70, clientY: 50, detail: 1 }));
     if (mode === 'zoom-region') assert.deepEqual(value.controller.getSnapshot().state.view.axes[0].visible, { kind: 'continuous', minimum: 30, maximum: 70 });
     else assert.deepEqual(value.controller.getSnapshot().state.selection, { type: 'axis-interval', axisID: 'x', start: 30, end: 70 });
     connection.disconnect();

@@ -338,7 +338,7 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
     this.controller.dispatch({ type: 'pointer-candidate', id: null });
   };
   readonly #handleClick = (event: MouseEvent): void => {
-    if (this.#navigation.consumeClick()) return;
+    if (this.#navigation.consumeClick(event)) return;
     const hit = this.#hitAt(event.clientX, event.clientY);
     if (hit === null) return;
     let failure: readonly [unknown] | undefined;

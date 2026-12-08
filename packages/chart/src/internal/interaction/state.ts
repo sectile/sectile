@@ -7,6 +7,7 @@ import {
   type ChartViewAction,
   type ChartViewPhase,
   reduceChartViewAction,
+  reduceChartViewActions,
 } from './view.js';
 import type { StableID } from '@sectile/core';
 import { unwrap } from '@sectile/core/result';
@@ -40,6 +41,7 @@ export interface ChartControlledValues<ID extends StableID = StableID> {
 }
 
 export type ChartEvent<ID extends StableID = StableID> = ChartViewAction<ID>
+  | { readonly type: 'apply-axis-view-actions'; readonly actions: readonly ChartViewAction<ID>[] }
   | { readonly type: 'pointer-candidate'; readonly id: ID | null }
   | { readonly type: 'set-active'; readonly id: ID | null }
   | { readonly type: 'set-cursor'; readonly id: ID | null }
@@ -52,7 +54,8 @@ export type ChartCommand<ID extends StableID = StableID> =
   | { readonly type: 'active-change-requested'; readonly id: ID | null }
   | { readonly type: 'cursor-change-requested'; readonly id: ID | null }
   | { readonly type: 'selection-change-requested'; readonly selection: ChartSelection<ID> }
-  | { readonly type: 'view-change-requested'; readonly view: ChartViewState<ID>; readonly phase: ChartViewPhase }
+  | { readonly type: 'view-change-requested'; readonly view: ChartViewState<ID>; readonly phase: ChartViewPhase;
+      readonly phases?: readonly { readonly axisID: ID; readonly phase: ChartViewPhase }[] }
   | { readonly type: 'view-phase'; readonly axisID: ID; readonly phase: ChartViewPhase; readonly changed: boolean }
   | { readonly type: 'render-requested'; readonly generation: number };
 
@@ -154,6 +157,20 @@ export function reduceChartEvent<ID extends StableID>(
     if (event.direction !== 'next' && event.direction !== 'previous'
       && event.direction !== 'first' && event.direction !== 'last') return invalidInteraction('Chart focus direction is invalid.');
     return updateCursor(state, movedCursor(model, state.cursor, event.direction), controlled.cursor === true);
+  }
+  if (event.type === 'apply-axis-view-actions') {
+    if (state.view === null) return invalidInteraction('Chart axis view action requires enabled axis view state.');
+    const reduced = reduceChartViewActions(state.view, event.actions);
+    if (!reduced.ok) return reduced;
+    const phases = reduced.value.phases.map((phase) => Object.freeze({ type: 'view-phase' as const, ...phase }));
+    if (reduced.value.state === state.view) return transition(state, phases, false);
+    if (controlled.view === true) {
+      const changed = phases.filter((phase) => phase.changed);
+      return transition(state, [Object.freeze({
+        type: 'view-change-requested', view: reduced.value.state, phase: changed[0]?.phase ?? 'settled', phases: Object.freeze(changed),
+      })], false);
+    }
+    return changedState(state, { view: reduced.value.state }, phases);
   }
   if (event.type === 'set-axis-view' || event.type === 'pan-axis-view' || event.type === 'zoom-axis-view' || event.type === 'reset-axis-view') {
     if (state.view === null) return invalidInteraction('Chart axis view action requires enabled axis view state.');

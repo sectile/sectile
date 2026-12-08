@@ -1,6 +1,7 @@
 import type { Result, StableID } from '@sectile/core';
 import type { ChartController } from '@sectile/chart/controller';
-import type { ChartViewAction } from '@sectile/chart/view';
+import { advanceChartCategoricalGesture, chartAxisView, type ChartCategoricalGestureRange, type ChartViewAction } from '@sectile/chart/view';
+import type { ChartAxisView, ChartCategoricalViewWindow } from '@sectile/chart/contract';
 import type { ChartAxisLayout } from '@sectile/chart/layout';
 import type { ChartProjection } from '@sectile/chart/projection';
 import type {
@@ -21,11 +22,21 @@ interface PointerPosition {
 interface ActiveGesture<ID extends StableID> {
   readonly mode: GestureMode;
   readonly pointerIDs: readonly [number, number?];
-  readonly axes: readonly ChartAxisLayout<ID>[];
+  axes: readonly ChartAxisLayout<ID>[];
   readonly start: PointerPosition;
+  readonly categories: Map<ID, CategoricalIntent<ID>>;
+  consumed: boolean;
   last: PointerPosition;
   distance: number;
 }
+
+interface CategoricalIntent<ID extends StableID> {
+  readonly axis: ChartAxisView<ID>;
+  readonly range: ChartCategoricalGestureRange;
+  readonly proposed: ChartCategoricalViewWindow;
+}
+
+const DRAG_THRESHOLD = 4;
 
 export class ChartNavigationAdapter<ID extends StableID> {
   readonly #root: HTMLElement;
@@ -41,7 +52,7 @@ export class ChartNavigationAdapter<ID extends StableID> {
   #listeners = 0;
   #active = true;
   #pendingTouchAction: string | null = null;
-  #suppressClick = false;
+  #suppressClick: readonly [number, number?] | null = null;
 
   public constructor(
     root: HTMLElement,
@@ -62,10 +73,13 @@ export class ChartNavigationAdapter<ID extends StableID> {
   }
 
   public isPointerGestureActive(): boolean { return this.#gesture !== null; }
-  public consumeClick(): boolean {
+  public consumeClick(event: MouseEvent): boolean {
+    if (event.detail === 0) return false;
     const suppressed = this.#suppressClick;
-    this.#suppressClick = false;
-    return suppressed;
+    if (suppressed === null) return false;
+    if ('pointerId' in event && typeof event.pointerId === 'number' && event.pointerId >= 0 && !suppressed.includes(event.pointerId)) return false;
+    this.#suppressClick = null;
+    return true;
   }
 
   public setNavigation(navigation: DOMChartNavigation<ID> | undefined): Result<void> {
@@ -89,6 +103,7 @@ export class ChartNavigationAdapter<ID extends StableID> {
 
   public refreshCapabilities(projection: ChartProjection<ID> | null): void {
     if (!this.#active) return;
+    if (this.#gesture !== null) this.#refreshGestureAxes(this.#gesture, projection);
     const axes = this.#axes(projection);
     const next = touchAction(this.#navigation, axes) ?? this.#touchAction;
     if (this.#gesture === null) {
@@ -166,10 +181,12 @@ export class ChartNavigationAdapter<ID extends StableID> {
     if (this.#wheelTimer !== 0) this.#view.clearTimeout(this.#wheelTimer);
     this.#wheelTimer = 0;
     this.#endGesture(false);
+    this.#suppressClick = null;
   }
 
   readonly #onPointerDown = (event: PointerEvent): void => {
     if (!this.#active || event.button !== 0) return;
+    if (this.#pointers.size === 0) this.#suppressClick = null;
     if (this.#pointers.has(event.pointerId) || this.#pointers.size >= (this.#navigation.pinch ? 2 : 1)) return;
     const point = this.#position(event);
     const axes = this.#axes(this.#getProjection());
@@ -180,42 +197,50 @@ export class ChartNavigationAdapter<ID extends StableID> {
       const firstID = this.#pointers.keys().next().value as number;
       const first = this.#pointers.get(firstID) as PointerPosition;
       const midpoint = middle(first, point);
-      this.#gesture = { mode: 'pinch', pointerIDs: [firstID, event.pointerId], axes, start: midpoint, last: midpoint, distance: distance(first, point) };
+      this.#gesture = { mode: 'pinch', pointerIDs: [firstID, event.pointerId], axes, start: midpoint, last: midpoint,
+        distance: distance(first, point), categories: new Map(), consumed: true };
       this.#zoomAxes(axes, 1, midpoint, 'start');
       return;
     }
     if (this.#navigation.drag === 'none') return;
-    this.#gesture = { mode: this.#navigation.drag, pointerIDs: [event.pointerId], axes, start: point, last: point, distance: 0 };
+    this.#gesture = { mode: this.#navigation.drag, pointerIDs: [event.pointerId], axes, start: point, last: point,
+      distance: 0, categories: new Map(), consumed: false };
     this.#phase(axes, 'start');
   };
 
   readonly #onPointerMove = (event: PointerEvent): void => {
     if (!this.#active || !this.#pointers.has(event.pointerId) || this.#gesture === null) return;
+    const gesture = this.#gesture;
+    if (!this.#refreshGestureAxes(gesture)) return;
     const point = this.#position(event);
     this.#pointers.set(event.pointerId, point);
-    const gesture = this.#gesture;
     if (gesture.mode === 'pinch') {
       const first = this.#pointers.get(gesture.pointerIDs[0]);
       const second = gesture.pointerIDs[1] === undefined ? undefined : this.#pointers.get(gesture.pointerIDs[1]);
       if (first === undefined || second === undefined) return;
       const nextDistance = distance(first, second);
-      if (!(gesture.distance > 0) || !(nextDistance > 0)) return;
+      if (!(nextDistance > 0)) return;
       const midpoint = middle(first, second);
-      const changed = this.#zoomAxes(gesture.axes, nextDistance / gesture.distance, midpoint, 'update');
+      const factor = gesture.distance > 0 ? nextDistance / gesture.distance : 1;
       gesture.distance = nextDistance;
       gesture.last = midpoint;
-      if (!changed) this.#endGesture(true);
+      if (Number.isFinite(factor) && factor > 0) this.#moveGesture(gesture, (axis) => ({ factor, anchor: axisAnchor(axis, midpoint) }));
       return;
+    }
+    if (!gesture.consumed) {
+      const x = Math.abs(point.x - gesture.start.x);
+      const y = Math.abs(point.y - gesture.start.y);
+      if (gesture.mode === 'pan'
+        ? !gesture.axes.some((axis) => (axis.axis.orientation === 'x' ? x : y) >= DRAG_THRESHOLD)
+        : Math.max(x, y) < DRAG_THRESHOLD) return;
+      gesture.consumed = true;
     }
     if (gesture.mode !== 'pan') { gesture.last = point; return; }
     const delta = { x: point.x - gesture.last.x, y: point.y - gesture.last.y };
     gesture.last = point;
-    const changed = this.#dispatchAxes(gesture.axes, (axis) => ({
-      type: 'pan-axis-view', axisID: axis.axis.id,
+    this.#moveGesture(gesture, (axis) => ({
       fraction: -axisDelta(axis, delta) / (axis.descriptor.range.end - axis.descriptor.range.start),
-      phase: 'update',
     }));
-    if (!changed) this.#endGesture(true);
   };
 
   readonly #onPointerUp = (event: PointerEvent): void => {
@@ -223,10 +248,13 @@ export class ChartNavigationAdapter<ID extends StableID> {
     const point = this.#position(event);
     this.#pointers.set(event.pointerId, point);
     const gesture = this.#gesture;
-    if (gesture !== null && gesture.mode !== 'pan' && gesture.mode !== 'pinch') this.#commitRegion(gesture, point);
-    this.#pointers.delete(event.pointerId);
-    this.#releasePointer(event.pointerId);
-    if (gesture !== null) this.#endGesture(true);
+    try {
+      if (gesture !== null && this.#refreshGestureAxes(gesture) && gesture.mode !== 'pan' && gesture.mode !== 'pinch') {
+        this.#commitRegion(gesture, point);
+      }
+    } finally {
+      if (this.#gesture === gesture) this.#endGesture(true);
+    }
   };
 
   readonly #onPointerCancel = (event: PointerEvent): void => {
@@ -263,10 +291,10 @@ export class ChartNavigationAdapter<ID extends StableID> {
   };
 
   #commitRegion(gesture: ActiveGesture<ID>, end: PointerPosition): void {
-    if (Math.abs(end.x - gesture.start.x) < 4 && Math.abs(end.y - gesture.start.y) < 4) return;
-    this.#suppressClick = true;
+    if (Math.max(Math.abs(end.x - gesture.start.x), Math.abs(end.y - gesture.start.y)) < DRAG_THRESHOLD) return;
+    gesture.consumed = true;
     if (gesture.mode === 'zoom-region') {
-      this.#dispatchAxes(gesture.axes, (axis) => {
+      this.#dispatchGestureAxes(gesture.axes, (axis) => {
         const start = axis.geometryScale.invert(axis.axis.orientation === 'x' ? gesture.start.x : gesture.start.y);
         const finish = axis.geometryScale.invert(axis.axis.orientation === 'x' ? end.x : end.y);
         if (typeof start !== 'number' || typeof finish !== 'number') return null;
@@ -315,14 +343,74 @@ export class ChartNavigationAdapter<ID extends StableID> {
   #endGesture(settled: boolean): void {
     const gesture = this.#gesture;
     this.#gesture = null;
+    if (gesture?.consumed) this.#suppressClick = gesture.pointerIDs;
     const pointerIDs = Array.from(this.#pointers.keys());
     this.#pointers.clear();
     for (const pointerID of pointerIDs) this.#releasePointer(pointerID);
-    if (gesture !== null && settled) this.#phase(gesture.axes, 'settled');
     if (this.#pendingTouchAction !== null) {
       this.#canvas.style.touchAction = this.#pendingTouchAction;
       this.#pendingTouchAction = null;
     }
+    if (gesture !== null && settled) this.#phase(gesture.axes, 'settled');
+  }
+
+  #refreshGestureAxes(gesture: ActiveGesture<ID>, projection?: ChartProjection<ID> | null): boolean {
+    const view = this.#controller.getSnapshot().state.view;
+    for (const axis of gesture.axes) {
+      const current = view === null ? null : chartAxisView(view, axis.axis.id);
+      if (current === null || current.scale !== axis.axis.scale
+        || (current.orientation !== undefined && current.orientation !== axis.axis.orientation)) {
+        this.#endGesture(true);
+        return false;
+      }
+    }
+    if (projection?.layout !== undefined && projection.layout !== null) {
+      const next = this.#axes(projection);
+      const ids = new Set(gesture.axes.map((axis) => axis.axis.id));
+      const targets = next.filter((axis) => ids.has(axis.axis.id));
+      if (targets.length === gesture.axes.length) gesture.axes = targets;
+    }
+    return true;
+  }
+
+  #moveGesture(
+    gesture: ActiveGesture<ID>,
+    movement: (axis: ChartAxisLayout<ID>) => { readonly fraction: number } | { readonly factor: number; readonly anchor: number },
+  ): void {
+    const view = this.#controller.getSnapshot().state.view;
+    if (view === null) return;
+    this.#dispatchGestureAxes(gesture.axes, (layout) => {
+      const axisID = layout.axis.id;
+      const axis = chartAxisView(view, axisID);
+      if (axis === null) return null;
+      const delta = movement(layout);
+      if (axis.visible.kind !== 'categorical') return 'fraction' in delta
+        ? { type: 'pan-axis-view', axisID, phase: 'update', ...delta }
+        : { type: 'zoom-axis-view', axisID, phase: 'update', ...delta };
+      const previous = gesture.categories.get(axisID);
+      const visible = axis.visible;
+      const range = previous !== undefined && previous.axis.base.kind === 'categorical' && axis.base.kind === 'categorical'
+        && previous.axis.base.start === axis.base.start && previous.axis.base.end === axis.base.end
+        && previous.axis.minimumSpan === axis.minimumSpan && previous.axis.maximumSpan === axis.maximumSpan
+        && (previous.axis === axis || (previous.proposed.start === visible.start && previous.proposed.end === visible.end))
+        ? previous.range : visible;
+      const next = advanceChartCategoricalGesture(axis, range, delta);
+      gesture.categories.set(axisID, { axis, range: next.range, proposed: next.visible });
+      return { type: 'set-axis-view', axisID, visible: next.visible, phase: 'update' };
+    });
+  }
+
+  #dispatchGestureAxes(axes: readonly ChartAxisLayout<ID>[], action: (axis: ChartAxisLayout<ID>) => ChartViewAction<ID> | null): void {
+    if (axes.length === 1) {
+      const next = action(axes[0] as ChartAxisLayout<ID>);
+      if (next !== null) this.#controller.dispatch(next);
+      return;
+    }
+    const actions = axes.flatMap((axis) => {
+      const next = action(axis);
+      return next === null ? [] : [next];
+    });
+    if (actions.length !== 0) this.#controller.dispatch({ type: 'apply-axis-view-actions', actions });
   }
 
   #releasePointer(pointerID: number): void {

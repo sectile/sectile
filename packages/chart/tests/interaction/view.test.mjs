@@ -7,6 +7,7 @@ import { createChartState, reduceChartEvent } from '../../.verification-dist/int
 import { createChartModel } from '../../.verification-dist/model.js';
 import { createChartProjection, tryCreateChartProjection } from '../../.verification-dist/projection.js';
 import {
+  advanceChartCategoricalGesture,
   createChartAxisViewState,
   reconcileChartAxisViewState,
   reduceChartViewAction,
@@ -18,6 +19,41 @@ const axes = [
   { id: 7, orientation: 'x', scale: 'categorical', domain: { kind: 'categorical', values: ['A', 'B', 'C', 'D'] }, ticks: 0 },
   { id: 'time', orientation: 'x', scale: 'temporal', domain: { kind: 'temporal', minimum: 0, maximum: 4_000 }, ticks: 0 },
 ];
+
+test('categorical pointer intent accumulates sub-slot motion and drops boundary overshoot', () => {
+  const axis = createChartAxisViewState(axes, [{ axisID: 7, initial: { kind: 'categorical', start: 1, end: 3 } }]).axes[0];
+  let range = axis.visible;
+  let visible;
+  for (let step = 0; step < 6; step++) ({ range, visible } = advanceChartCategoricalGesture(axis, range, { fraction: 0.05 }));
+  assert.deepEqual(visible, { kind: 'categorical', start: 2, end: 4 });
+  ({ range } = advanceChartCategoricalGesture(axis, range, { fraction: 10 }));
+  ({ visible } = advanceChartCategoricalGesture(axis, range, { fraction: -0.3 }));
+  assert.deepEqual(visible, { kind: 'categorical', start: 1, end: 3 });
+});
+
+test('one controlled pointer update proposes and accepts both axes together', () => {
+  const view = createChartAxisViewState(axes, [
+    { axisID: 'linear', initial: { kind: 'continuous', minimum: 20, maximum: 60 } },
+    { axisID: 'time', initial: { kind: 'continuous', minimum: 1_000, maximum: 3_000 } },
+  ]);
+  const owner = createChartController({ model: { layers: [] }, controlled: { view } });
+  const commands = [];
+  owner.subscribeCommands(command => commands.push(command));
+  const apply = () => owner.dispatch({ type: 'apply-axis-view-actions', actions: [
+    { type: 'pan-axis-view', axisID: 'linear', fraction: 0.25, phase: 'update' },
+    { type: 'pan-axis-view', axisID: 'time', fraction: 0.25, phase: 'update' },
+  ] });
+  const rejected = apply().value.commands[0];
+  assert.equal(rejected.type, 'view-change-requested');
+  owner.syncControlledValues({ view });
+  assert.deepEqual(owner.getSnapshot().state.view.axes.map(axis => axis.visible.minimum), [20, 1_000]);
+  assert.ok(!commands.some(command => command.type === 'view-phase'));
+  const accepted = apply().value.commands[0];
+  assert.deepEqual(accepted.view.axes.map(axis => axis.visible.minimum), [30, 1_500]);
+  owner.syncControlledValues({ view: accepted.view });
+  assert.deepEqual(commands.filter(command => command.type === 'view-phase').map(command => command.axisID), ['linear', 'time']);
+  owner.dispose();
+});
 
 test('pan and zoom use axis-domain algebra for every scale kind', () => {
   const initial = createChartAxisViewState(axes, [

@@ -350,11 +350,14 @@ class ImmutableChartController<ID extends StableID> implements ChartController<I
     const reserved = this.#reservePublication();
     if (!reserved.ok) return reserved;
     const requestedView = reduced.value.commands.find((command) => command.type === 'view-change-requested');
-    if (requestedView?.type === 'view-change-requested' && 'axisID' in event) {
+    if (requestedView?.type === 'view-change-requested') {
+      const phases = requestedView.phases ?? ('axisID' in event
+        ? Object.freeze([Object.freeze({ axisID: event.axisID, phase: requestedView.phase })])
+        : Object.freeze([]));
       this.#pendingViewAcceptance = Object.freeze({
         previous: this.#controlledValues.view ?? null,
         proposed: requestedView.view,
-        phases: Object.freeze([Object.freeze({ axisID: event.axisID, phase: requestedView.phase })]),
+        phases,
         requireDomainMatch: false,
       });
     }

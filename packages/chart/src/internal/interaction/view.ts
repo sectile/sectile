@@ -4,6 +4,7 @@ import {
   type ChartAxisViewWindow,
   type ChartCategory,
   type ChartViewState,
+  MAXIMUM_CHART_AXES,
   tryCreateChartViewState,
 } from '../../contract.js';
 import type { ChartResult } from '../../result.js';
@@ -102,6 +103,75 @@ export function reduceChartViewAction<ID extends StableID>(
   const position = lookup.index.get(action.axisID);
   if (position === undefined) return chartFail('transition-rejection', 'chart-axis-missing', 'Chart view action references a disabled or missing axis.', { id: action.axisID });
   const axis = state.axes[position] as ChartAxisView<ID>;
+  const evaluated = evaluateAxisAction(axis, action);
+  if (!evaluated.ok) return evaluated;
+  const { axis: nextAxis, phase, mathOperations } = evaluated.value;
+  if (nextAxis === axis) return chartOK(Object.freeze({
+    state,
+    axis,
+    phase,
+    changed: false,
+    work: Object.freeze({ indexedAxes: lookup.built, axisLookups: 1, mathOperations, publishedAxes: 0 }),
+  }));
+  if (state.revision === Number.MAX_SAFE_INTEGER) return revisionExhausted();
+  const nextAxes = state.axes.slice();
+  nextAxes[position] = nextAxis;
+  return chartOK(Object.freeze({
+    state: publishView(state, nextAxes, lookup.index),
+    axis: nextAxis,
+    phase,
+    changed: true,
+    work: Object.freeze({ indexedAxes: lookup.built, axisLookups: 1, mathOperations, publishedAxes: nextAxes.length }),
+  }));
+}
+
+interface AxisViewPhase<ID extends StableID> {
+  readonly axisID: ID;
+  readonly phase: ChartViewPhase;
+  readonly changed: boolean;
+}
+
+export function reduceChartViewActions<ID extends StableID>(
+  state: ChartViewState<ID>,
+  actions: readonly ChartViewAction<ID>[],
+): ChartResult<{ readonly state: ChartViewState<ID>; readonly phases: readonly AxisViewPhase<ID>[] }> {
+  if (!Array.isArray(actions) || actions.length === 0 || actions.length > MAXIMUM_CHART_AXES) {
+    return invalidView('Chart view actions must contain between one and the maximum number of axes.');
+  }
+  const { index } = stateIndex(state);
+  const seen = new Set<number>();
+  const phases: AxisViewPhase<ID>[] = [];
+  let nextAxes: ChartAxisView<ID>[] | undefined;
+  for (const action of actions as readonly ChartViewAction<ID>[]) {
+    if (action === null || typeof action !== 'object') return invalidView('Chart view action must be an object.');
+    const position = index.get(action.axisID);
+    if (position === undefined) return chartFail('transition-rejection', 'chart-axis-missing', 'Chart view action references a disabled or missing axis.', { id: action.axisID });
+    if (seen.has(position)) return invalidView('Chart view actions must target distinct axes.');
+    seen.add(position);
+    const axis = state.axes[position] as ChartAxisView<ID>;
+    const evaluated = evaluateAxisAction(axis, action);
+    if (!evaluated.ok) return evaluated;
+    const changed = evaluated.value.axis !== axis;
+    phases.push(Object.freeze({ axisID: axis.axisID, phase: evaluated.value.phase, changed }));
+    if (changed) {
+      if (state.revision === Number.MAX_SAFE_INTEGER) return revisionExhausted();
+      nextAxes ??= state.axes.slice();
+      nextAxes[position] = evaluated.value.axis;
+    }
+  }
+  return chartOK(Object.freeze({ state: nextAxes === undefined ? state : publishView(state, nextAxes, index), phases: Object.freeze(phases) }));
+}
+
+function publishView<ID extends StableID>(state: ChartViewState<ID>, axes: ChartAxisView<ID>[], index: ReadonlyMap<StableID, number>): ChartViewState<ID> {
+  const next = Object.freeze({ revision: state.revision + 1, axes: Object.freeze(axes) });
+  bindIndex(next, index);
+  return next;
+}
+
+function evaluateAxisAction<ID extends StableID>(
+  axis: ChartAxisView<ID>,
+  action: ChartViewAction<ID>,
+): ChartResult<{ readonly axis: ChartAxisView<ID>; readonly phase: ChartViewPhase; readonly mathOperations: number }> {
   const phase = action.phase ?? 'settled';
   if (!validPhase(phase)) return invalidView('Chart view action phase is invalid.');
   let visible: ChartAxisViewWindow;
@@ -136,27 +206,9 @@ export function reduceChartViewAction<ID extends StableID>(
   if (sameWindow(axis.visible, visible) && !(action.type === 'reset-axis-view' && action.to === 'latest')) {
     followingEnd = axis.followingEnd ?? false;
   }
-  const changed = !sameWindow(axis.visible, visible) || axis.followingEnd !== followingEnd;
-  if (!changed) return chartOK(Object.freeze({
-    state,
-    axis,
-    phase,
-    changed: false,
-    work: Object.freeze({ indexedAxes: lookup.built, axisLookups: 1, mathOperations, publishedAxes: 0 }),
-  }));
-  if (state.revision === Number.MAX_SAFE_INTEGER || axis.revision === Number.MAX_SAFE_INTEGER) return revisionExhausted();
-  const nextAxis = Object.freeze({ ...axis, visible, followingEnd, revision: axis.revision + 1 });
-  const nextAxes = state.axes.slice();
-  nextAxes[position] = nextAxis;
-  const next = Object.freeze({ revision: state.revision + 1, axes: Object.freeze(nextAxes) });
-  bindIndex(next, lookup.index);
-  return chartOK(Object.freeze({
-    state: next,
-    axis: nextAxis,
-    phase,
-    changed: true,
-    work: Object.freeze({ indexedAxes: lookup.built, axisLookups: 1, mathOperations, publishedAxes: nextAxes.length }),
-  }));
+  if (sameWindow(axis.visible, visible) && axis.followingEnd === followingEnd) return chartOK({ axis, phase, mathOperations });
+  if (axis.revision === Number.MAX_SAFE_INTEGER) return revisionExhausted();
+  return chartOK({ axis: Object.freeze({ ...axis, visible, followingEnd, revision: axis.revision + 1 }), phase, mathOperations });
 }
 
 export function reconcileChartAxisViewState<ID extends StableID>(
@@ -228,6 +280,27 @@ function preserveCategories<ID extends StableID>(prior: ChartAxisView<ID>, next:
 
 type ChartCategoricalWindow = Extract<ChartAxisViewWindow, { readonly kind: 'categorical' }>;
 
+export interface ChartCategoricalGestureRange {
+  readonly start: number;
+  readonly end: number;
+}
+
+/** Advance gesture intent in slot coordinates before quantizing the displayed range. */
+export function advanceChartCategoricalGesture(
+  axis: ChartAxisView,
+  range: ChartCategoricalGestureRange,
+  movement: { readonly fraction: number } | { readonly factor: number; readonly anchor: number },
+): { readonly range: ChartCategoricalGestureRange; readonly visible: ChartCategoricalWindow } {
+  const width = range.end - range.start;
+  const anchor = 'fraction' in movement ? 0.5 : movement.anchor;
+  const limits = spanLimits(axis, windowEnd(axis.base) - windowStart(axis.base));
+  const span = 'fraction' in movement ? width : Math.min(limits.maximum, Math.max(limits.minimum, width / movement.factor));
+  const start = 'fraction' in movement ? range.start + width * movement.fraction : range.start + (width - span) * anchor;
+  const bounded = constrainTransformed(axis, start, start + span, anchor, false);
+  const visible = constrainTransformed(axis, bounded.start, bounded.end, anchor);
+  return { range: bounded, visible: { kind: 'categorical', start: visible.start, end: visible.end } };
+}
+
 function panWindow<ID extends StableID>(axis: ChartAxisView<ID>, fraction: number): ChartAxisViewWindow {
   const current = transformed(axis, axis.visible);
   const base = transformed(axis, axis.base);
@@ -273,6 +346,7 @@ function constrainTransformed<ID extends StableID>(
   inputStart: number,
   inputEnd: number,
   anchor: number,
+  roundCategories = true,
 ): { readonly start: number; readonly end: number } {
   const base = transformed(axis, axis.base);
   const baseSpan = base.end - base.start;
@@ -284,7 +358,7 @@ function constrainTransformed<ID extends StableID>(
   let end = start + span;
   if (start < base.start) { start = base.start; end = start + span; }
   if (end > base.end) { end = base.end; start = end - span; }
-  if (axis.scale === 'categorical') {
+  if (roundCategories && axis.scale === 'categorical') {
     start = Math.round(start);
     end = Math.round(end);
     if (end <= start) end = start + 1;
