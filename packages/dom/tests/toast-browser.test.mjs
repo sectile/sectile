@@ -14,6 +14,9 @@ test('toast supports localized controls, viewport hotkey, window pause, and Esca
   toast.push({ id: 'saved', title: '저장됨' });
   toast.setToastAttributes(item, 'saved'); toast.setCloseButtonAttributes(close, 'saved');
   assert.equal(close.getAttribute('aria-label'), '알림 닫기');
+  close.setAttribute('aria-label', 'Dismiss saved status');
+  toast.setCloseButtonAttributes(close, 'saved');
+  assert.equal(close.getAttribute('aria-label'), 'Dismiss saved status');
 
   document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'F8', bubbles: true, cancelable: true }));
   assert.equal(document.activeElement, viewport);

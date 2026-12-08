@@ -50,7 +50,7 @@ class DOMPinInputConnection implements PinInputConnection {
     setInteractionAttributes(options.root, options);
     options.inputs.forEach((input, index) => {
       input.maxLength = 1; input.inputMode = 'numeric'; input.disabled = options.disabled === true; input.readOnly = options.readOnly === true;
-      if (input.getAttribute('aria-label') === null) {
+      if (input.getAttribute('aria-label') === null && input.getAttribute('aria-labelledby') === null) {
         const generatedLabel = `${options.label ?? 'PIN'} digit ${index + 1} of ${options.inputs.length}`;
         input.setAttribute('aria-label', generatedLabel);
         this.#listeners.push(() => {

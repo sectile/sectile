@@ -295,7 +295,7 @@ export const ColorPickerHueSlider = /* @__PURE__ */ inputPart('HueSlider', 'hue-
 export const ColorPickerAlphaSlider = /* @__PURE__ */ inputPart('AlphaSlider', 'alpha-slider', (root, element) => root.registerAlpha(element));
 export const ColorPickerSwatch = /* @__PURE__ */ defineComponent({
   name: 'SectileColorPickerSwatch', inheritAttrs: false,
-  props: { ...partProps, as: { ...partProps.as, default: 'span' } },
+  props: { as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'span' }, asChild: { type: Boolean, default: false } },
   slots: Object as SlotsType<{ default: (props: ColorPickerRootSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) {
     const root = useRoot('ColorPickerSwatch');

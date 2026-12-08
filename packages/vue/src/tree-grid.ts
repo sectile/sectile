@@ -411,7 +411,8 @@ export const TreeGridEditor = defineComponent({
         ...(inactivePresent ? { inert: true, 'aria-hidden': 'true' } : {}),
         disabled: root.slot.value.disabled,
         readonly: root.slot.value.readonly,
-        ...(props.label === undefined ? {} : { 'aria-label': props.label }),
+        ...(attrs['aria-labelledby'] === undefined
+          ? { 'aria-label': props.label ?? attrs['aria-label'] ?? `Edit ${props.for}` } : {}),
         'data-sectile-tree-grid-editor': props.for,
         'data-scope': 'tree-grid',
         'data-part': 'editor',

@@ -17,7 +17,7 @@ import {
 } from '@sectile/core/tree-grid';
 import { findDelegatedStableID } from './identity/delegated-event.js';
 import { stableIDToken } from './identity.js';
-import { setInteractionAttributes, setDisclosureAccessibility } from './interaction/attributes.js';
+import { projectAccessibleLabel, setInteractionAttributes, setDisclosureAccessibility } from './interaction/attributes.js';
 import { DOMCompositeFocusEntry } from './composite/focus-entry.js';
 
 export type {
@@ -450,7 +450,7 @@ class DOMTreeGridConnection<RowID extends StableID, CellID extends StableID>
       disabled: this.#disabled,
       readOnly: this.#readOnly,
     }, true, true);
-    element.setAttribute('aria-label', options.label ?? `Edit ${String(options.id)}`);
+    projectAccessibleLabel(element, treeGridEditorLabels, () => options.label ?? `Edit ${String(options.id)}`);
     if (previous?.id === options.id) {
       if (!this.#composing && (typeof document === 'undefined' || document.activeElement !== element)) {
         const value = this.#getCellValue(options.id);
@@ -602,6 +602,8 @@ class DOMTreeGridConnection<RowID extends StableID, CellID extends StableID>
     }
   }
 }
+
+const treeGridEditorLabels = /* @__PURE__ */ new WeakMap<HTMLElement, string>();
 
 class DOMTreeGridController<RowID extends StableID, CellID extends StableID>
   implements TreeGridController<RowID, CellID> {

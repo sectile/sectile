@@ -310,7 +310,12 @@ export const ToastClose = /* @__PURE__ */ defineComponent({
       registeredID = undefined;
       element.value = undefined;
     });
-    return (): VNodeChild => h(Primitive, mergeProps(attrs, { as: props.as, asChild: props.asChild, elementRef: register, type: props.as === 'button' ? 'button' : undefined, 'aria-label': provider.closeLabel.value, 'data-sectile-toast-close': root.id.value, 'data-scope': 'toast', 'data-part': 'close' }), slots);
+    return (): VNodeChild => h(Primitive, mergeProps(attrs, {
+      as: props.as, asChild: props.asChild, elementRef: register, type: props.as === 'button' ? 'button' : undefined,
+      ...(!props.asChild && attrs['aria-label'] === undefined && attrs['aria-labelledby'] === undefined
+        ? { 'aria-label': provider.closeLabel.value } : {}),
+      'data-sectile-toast-close': root.id.value, 'data-scope': 'toast', 'data-part': 'close',
+    }), slots);
   },
 });
 

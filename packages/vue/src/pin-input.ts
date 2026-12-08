@@ -233,7 +233,8 @@ export const PinInputInput = defineComponent({
       disabled: root.state.value.disabled, readonly: root.state.value.readonly,
       onCompositionstart: () => root.setInputComposing(true),
       onCompositionend: () => root.setInputComposing(false),
-      'aria-label': typeof attrs['aria-label'] === 'string' ? attrs['aria-label'] : `${root.label.value} digit ${props.index + 1} of ${root.length.value}`,
+      ...(attrs['aria-label'] === undefined && attrs['aria-labelledby'] === undefined && !props.asChild
+        ? { 'aria-label': `${root.label.value} digit ${props.index + 1} of ${root.length.value}` } : {}),
       'data-scope': 'pin-input', 'data-part': 'input', 'data-index': props.index,
     }), slots['default'] === undefined
       ? undefined

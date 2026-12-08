@@ -7,6 +7,7 @@ import { createSemanticController, type SemanticController } from '@sectile/core
 import { createHiddenBinding, type HiddenBinding } from './interaction/visibility.js';
 import { createIntervalClock, isNativeIntervalDelay, type NativeIntervalClock } from './interaction/clock.js';
 import { eventOrigin, protectsNativeInteraction } from './interaction/gesture.js';
+import { projectAccessibleLabel } from './interaction/attributes.js';
 export type { ToastInput, ToastItem, ToastKind } from '@sectile/core/toast';
 export { createToastState } from '@sectile/core/toast';
 export type ToastErrorCode = CoreErrorCode | 'dom.toast-interval-invalid';
@@ -90,6 +91,7 @@ class DOMToast<ID extends StableID> implements ToastConnection<ID> {
   readonly #runtime: SemanticController<ToastState<ID>, ToastEvent<ID>, ToastCommand<ID>>;
   readonly #toasts = new Map<ID, ToastRegistration<ID>>();
   readonly #closes = new Map<ID, { readonly element: HTMLButtonElement; readonly click: () => void; active: boolean }>();
+  readonly #closeLabels = new WeakMap<HTMLElement, string>();
   #projectionEpoch: object | undefined;
   readonly #touchActions = new Map<HTMLElement, { readonly previous: string; readonly applied: string }>();
   readonly #visibility = new Map<HTMLElement, HiddenBinding>();
@@ -392,7 +394,7 @@ class DOMToast<ID extends StableID> implements ToastConnection<ID> {
     }
     for (const { element, active } of this.#closes.values()) {
       element.type = 'button'; if (!current()) return;
-      element.setAttribute('aria-label', options.closeLabel ?? 'Dismiss notification'); if (!current()) return;
+      projectAccessibleLabel(element, this.#closeLabels, () => options.closeLabel ?? 'Dismiss notification'); if (!current()) return;
       element.disabled = !active; if (!current()) return;
     }
   }
