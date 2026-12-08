@@ -1,5 +1,14 @@
 # @sectile/vue
 
+## 0.30.0
+
+### Changes
+
+- test(chart): verify packed live navigation and trailing windows (6de03b095)
+- feat(chart): support declarative trailing axis windows (4f4bbb222)
+- feat(chart): expose consumed pointer navigation to DOM and Vue hosts (fb8040d61)
+- fix(chart): preserve pointer capture during declarative data updates (b9ebcf329)
+
 ## 0.29.2
 
 ### Changes

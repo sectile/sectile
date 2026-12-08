@@ -1,5 +1,15 @@
 # @sectile/dom
 
+## 0.28.0
+
+### Changes
+
+- test(chart): verify packed live navigation and trailing windows (6de03b095)
+- fix(chart): harden gesture bounds and settlement after review (f22a16564)
+- feat(chart): expose consumed pointer navigation to DOM and Vue hosts (fb8040d61)
+- fix(chart): keep pointer gestures active across unchanged view updates (edcb57ab9)
+- fix(chart): preserve pointer capture during declarative data updates (b9ebcf329)
+
 ## 0.27.2
 
 ### Changes

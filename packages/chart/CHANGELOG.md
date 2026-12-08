@@ -1,5 +1,15 @@
 # @sectile/chart
 
+## 0.19.0
+
+### Changes
+
+- fix(chart): preserve exact no-ops within the package footprint budget (a4a96f2f2)
+- test(chart): verify packed live navigation and trailing windows (6de03b095)
+- fix(chart): harden gesture bounds and settlement after review (f22a16564)
+- feat(chart): support declarative trailing axis windows (4f4bbb222)
+- fix(chart): keep pointer gestures active across unchanged view updates (edcb57ab9)
+
 ## 0.18.0
 
 ### Changes
