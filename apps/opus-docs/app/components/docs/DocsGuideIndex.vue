@@ -4,8 +4,8 @@ import { computed, defineAsyncComponent, hydrateOnVisible, onScopeDispose, useTe
 import { chartGuideSlugs } from "~/data/chart-catalog";
 import { componentGuidePreviewFraming } from "~/data/guide-preview-framing";
 import { guidePreview } from "~/data/guide-previews";
-import DocsGuideCard from "./guide-index/DocsGuideCard.vue";
-import DocsGuideThumbnail from "./guide-index/DocsGuideThumbnail.vue";
+import DocsGuideCard from "../guide-index/DocsGuideCard.vue";
+import DocsGuideThumbnail from "../guide-index/DocsGuideThumbnail.vue";
 
 const chartThumbnails = new Map(["chart", ...chartGuideSlugs].map(slug => [slug, defineAsyncComponent({
   loader: async () => (await guidePreview(slug).load()).default,

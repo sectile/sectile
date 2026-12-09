@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import PlaygroundAnatomy from "~/components/PlaygroundAnatomy.vue";
+import PlaygroundAnatomy from "~/components/playground/PlaygroundAnatomy.vue";
 import { dashboardParts } from "~/data/dashboard-parts";
 import WireframePlaceholder from "./WireframePlaceholder.vue";
 

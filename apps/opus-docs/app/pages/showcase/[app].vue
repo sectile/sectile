@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ArrowLeft } from "@lucide/vue";
 import { defineAsyncComponent } from "vue";
-import DocsAppWindow from "~/components/DocsAppWindow.vue";
+import DocsAppWindow from "~/components/docs/DocsAppWindow.vue";
 import { showcaseApps } from "~/data/showcase-apps";
 
 definePageMeta({ layoutPreview: true, key: route => route.path });

@@ -28,7 +28,7 @@ description: Create, revise, or review interactive examples in Connextable UI do
 
 ## 예제 프레임의 각 부분에 무엇을 넣을지 정하기
 
-[PlaygroundExample](../../../apps/docs/app/components/PlaygroundExample.vue)의 공통 프레임을 사용한다.
+[PlaygroundExample](../../../apps/docs/app/components/playground/PlaygroundExample.vue)의 공통 프레임을 사용한다.
 
 | 위치 | 역할 | 일반적인 사례 |
 | --- | --- | --- |

@@ -2,7 +2,7 @@
 import { componentNavigation, layoutNavigation } from "~/data/docs-navigation";
 import { componentGuidePreviewFraming } from "~/data/guide-preview-framing";
 import { guidePreview } from "~/data/guide-previews";
-import DocsGuideThumbnailContent from "./guide-index/DocsGuideThumbnailContent.vue";
+import DocsGuideThumbnailContent from "../guide-index/DocsGuideThumbnailContent.vue";
 
 const { section, initial } = defineProps<{ section: "layouts" | "components"; initial?: boolean }>();
 const navigation = section === "layouts" ? layoutNavigation : componentNavigation;

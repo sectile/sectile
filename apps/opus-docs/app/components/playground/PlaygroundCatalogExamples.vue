@@ -8,16 +8,16 @@ const { sections, wide } = defineProps<{
   wide?: boolean;
 }>();
 
-const previews = import.meta.glob<Component>("./catalog/examples/*.vue", { import: "default" });
-const sources = import.meta.glob<string | undefined>(["./catalog/examples/*.vue", "./catalog/sources/*.vue"], {
+const previews = import.meta.glob<Component>("../catalog/examples/*.vue", { import: "default" });
+const sources = import.meta.glob<string | undefined>(["../catalog/examples/*.vue", "../catalog/sources/*.vue"], {
   import: "default", query: "?example-code&raw",
 });
 
 const chapters = computed(() => sections.map(section => ({
   ...section,
   examples: section.examples.map(example => {
-    const path = `./catalog/examples/${example.id}.vue`;
-    const sourcePath = `./catalog/${catalogExampleSourcePath(`examples/${example.id}.vue`, example.sourceFile)}`;
+    const path = `../catalog/examples/${example.id}.vue`;
+    const sourcePath = `../catalog/${catalogExampleSourcePath(`examples/${example.id}.vue`, example.sourceFile)}`;
     return { ...example, load: previews[path]!, presentation: {
       id: example.id,
       title: example.title,

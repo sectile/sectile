@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ArrowLeft, Code2 } from "@lucide/vue";
 import { defineAsyncComponent } from "vue";
-import DocsAppWindow from "~/components/DocsAppWindow.vue";
+import DocsAppWindow from "~/components/docs/DocsAppWindow.vue";
 import LayoutExamplePreview from "~/components/examples/LayoutExamplePreview.vue";
 import { layoutExampleById } from "~/data/layout-examples";
 

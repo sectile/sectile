@@ -1,6 +1,6 @@
 import { h } from "vue";
 import { renderToString } from "vue/server-renderer";
-import PlaygroundStaticVisualStates from "~/components/PlaygroundStaticVisualStates.vue";
+import PlaygroundStaticVisualStates from "~/components/playground/PlaygroundStaticVisualStates.vue";
 import { visualStateKey, visualStateStylesheet } from "~/utils/playground-visual-states";
 import { snapshotVisualStates } from "../../build/visual-state-snapshot";
 

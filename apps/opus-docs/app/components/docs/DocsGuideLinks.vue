@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Component } from "vue";
-import DocsGuideCard from "./guide-index/DocsGuideCard.vue";
+import DocsGuideCard from "../guide-index/DocsGuideCard.vue";
 
 defineProps<{ items: readonly {
   path: string;
