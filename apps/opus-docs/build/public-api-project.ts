@@ -4,10 +4,10 @@ import { proxyCreateProgram } from "@volar/typescript";
 import { createParsedCommandLine, createVueLanguagePlugin } from "@vue/language-core";
 import ts from "typescript";
 import { extractPublicApi, publicDeclarationOptions, type PackageRegistry } from "./public-component-api.ts";
+import { uiPackage } from "./ui-package.ts";
 
-const ui = new URL("../../../packages/ui/", import.meta.url);
-const configFile = fileURLToPath(new URL("tsconfig.build.json", ui)).replaceAll("\\", "/");
-const registryFile = fileURLToPath(new URL("src/public-registry.ts", ui)).replaceAll("\\", "/");
+const configFile = fileURLToPath(new URL("tsconfig.build.json", uiPackage)).replaceAll("\\", "/");
+const registryFile = fileURLToPath(new URL("src/public-registry.ts", uiPackage)).replaceAll("\\", "/");
 
 function readRegistry(program: ts.Program): PackageRegistry {
   const checker = program.getTypeChecker();

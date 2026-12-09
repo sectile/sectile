@@ -4,10 +4,11 @@ import { docsPagePaths } from "./app/data/docs-navigation";
 import { highlightExamples } from "./build/example-source-plugin";
 import { interactionStyleAssets, interactionStyles } from "./build/interaction-style-plugin";
 import publicApiModule from "./build/public-api-module";
+import { uiPackage } from "./build/ui-package";
 
 const docsDev = process.env.CONNEXTABLE_DOCS_DEV === "1";
 // Vite serves versioned dependencies under node_modules with immutable caching.
-const devUi = new URL("../../packages/ui/.cache/connextable-docs/", import.meta.url);
+const devUi = new URL(".cache/connextable-docs/", uiPackage);
 const devUiStyles = fileURLToPath(new URL("styles.css", devUi));
 const interactionSource = docsDev ? devUiStyles : undefined;
 
@@ -61,7 +62,7 @@ export default defineNuxtConfig({
       "dashboard-parts", "disclosure-parts", "public-api"].map(file =>
       fileURLToPath(new URL(`./app/data/${file}.ts`, import.meta.url))),
     fileURLToPath(new URL("./app/utils/syntax-highlighting.ts", import.meta.url)),
-    fileURLToPath(new URL("../../packages/ui/tsconfig.build.json", import.meta.url)),
+    fileURLToPath(new URL("tsconfig.build.json", uiPackage)),
     fileURLToPath(new URL("../../pnpm-lock.yaml", import.meta.url)),
     // Regenerate the interaction preview stylesheet when the UI snapshot changes.
     ...(docsDev ? [devUiStyles] : []),

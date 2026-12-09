@@ -7,10 +7,11 @@ import { documentPublicApi } from "./public-api-documentation.ts";
 import { createPublicApiFormatter } from "./public-component-api.ts";
 import type { PublicApiSnapshot } from "./public-api-project.ts";
 import { createPublicApiRefresh } from "./public-api-watch.ts";
+import { uiPackage } from "./ui-package.ts";
 
 const prefix = "docs-public-api";
 const groups = [..."abcdefghijklmnopqrstuvwxyz", "other"];
-const uiSource = fileURLToPath(new URL("../../../packages/ui/src/", import.meta.url)).replaceAll("\\", "/");
+const uiSource = fileURLToPath(new URL("src/", uiPackage)).replaceAll("\\", "/");
 
 function documentSnapshot(snapshot: PublicApiSnapshot, dev: boolean) {
   const { references, issues } = documentPublicApi(snapshot.references);
