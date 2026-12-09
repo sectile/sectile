@@ -16,9 +16,11 @@ const { snapshot, stylesheet } = defineProps<{ snapshot: VisualStateSnapshot; st
 const section = useTemplateRef<HTMLElement>("section");
 const exampleStyles = snapshot.styleScopes.length ? `<!--playground-example-scopes:${snapshot.styleScopes.join(" ")}-->` : "";
 
+// A parsed stylesheet link in a shadow root blocks the first paint, although the samples sit below the page
+// introduction. The print medium lets the browser fetch it at low priority until the section mounts.
 function shadowContents(html: string) {
   const href = stylesheet.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
-  return `<template shadowrootmode="open"><style>:host > [data-interaction-specimen] { visibility: var(--docs-interaction-visibility, hidden) }</style><link rel="stylesheet" href="${href}">${exampleStyles}${html}</template>`;
+  return `<template shadowrootmode="open"><style>:host > [data-interaction-specimen] { visibility: var(--docs-interaction-visibility, hidden) }</style><link rel="stylesheet" href="${href}" media="print" data-visual-states-stylesheet><noscript><link rel="stylesheet" href="${href}"></noscript>${exampleStyles}${html}</template>`;
 }
 
 onMounted(() => {
@@ -36,6 +38,7 @@ onMounted(() => {
       root.append(template.content);
       template.remove();
     }
+    root.querySelector("link[data-visual-states-stylesheet]")?.removeAttribute("media");
     if (!scopes.size || root.querySelector("style[data-example-styles]")) continue;
     css ??= visualExampleStyles(host.ownerDocument, scopes);
     if (css) {

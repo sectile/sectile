@@ -39,9 +39,6 @@ const routeData = nuxtApp.isHydrating ? nuxtApp.payload.data : nuxtApp.static.da
 // Null records an omitted section. Only a missing payload needs browser detection.
 const snapshot = routeData[key] as VisualStateSnapshot | null | undefined;
 const stylesheetURL = visualStateStylesheet(useRuntimeConfig().app.baseURL);
-if (snapshot !== null) {
-  useHead({ link: [{ key: "playground-visual-states-css", rel: "preload", as: "style", href: stylesheetURL }] });
-}
 
 const board = useTemplateRef<HTMLElement>("board");
 const requested = shallowRef(false);
