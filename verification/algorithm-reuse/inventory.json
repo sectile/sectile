@@ -2578,8 +2578,8 @@
     {
       "detector": "raw-identity-lookup",
       "category": "raw-full-domain-scan",
-      "path": "packages/dom/src/overlay/layer/manager.ts",
-      "line": 736,
+      "path": "packages/dom/src/overlay/layer/top-layer.ts",
+      "line": 37,
       "evidence": ".some(",
       "rule": "dom-host-authority",
       "classification": "reuse",

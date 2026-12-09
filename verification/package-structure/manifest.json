@@ -2896,6 +2896,10 @@
           "role": "overlay-layer-regions",
           "kind": "owner"
         },
+        "src/overlay/layer/top-layer.ts": {
+          "role": "overlay-layer-manager",
+          "kind": "owner"
+        },
         "src/overlay/menu/control.ts": {
           "role": "overlay-menu",
           "kind": "owner"

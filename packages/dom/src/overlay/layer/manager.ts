@@ -14,6 +14,7 @@ import { failResult, okResult, SectileResultError, type Result } from '@sectile/
 import type { CoreErrorCode } from '@sectile/core';
 import { isEventInside } from '../../interact-outside.js';
 import { connectTopLayerRegions } from './regions.js';
+import type { TopLayerPainter } from './top-layer.js';
 
 export type DOMLayerReparentErrorCode = CoreErrorCode | 'dom.layer-parent-ambiguous' | 'dom.layer-parent-inactive';
 export type DOMLayerPresentationErrorCode = 'dom.layer-reentrant' | 'dom.layer-inactive' | 'dom.layer-subscribed';
@@ -122,7 +123,7 @@ export interface DOMLayerManager {
   getGeneration(id: string): number | undefined;
   completeExit(id: string, generation: number): Result<void>;
   reparent(id: string, parent: HTMLElement | null): Result<void, DOMLayerReparentErrorCode>;
-  connectHost(policy: LayerHostPolicy): Result<LayerHostConnection, LayerHostErrorCode>;
+  connectHost(policy: LayerHostPolicy, painter?: TopLayerPainter): Result<LayerHostConnection, LayerHostErrorCode>;
   reserve(host: LayerHostConnection | undefined): Result<LayerReservation, LayerReservationErrorCode>;
   releaseReservation(reservation: LayerReservation): void;
   transferHost(id: string, host: LayerHostConnection | undefined, accept: () => void): Result<void, LayerHostTransferErrorCode>;
@@ -143,10 +144,6 @@ function paintedElements(registration: Pick<DOMLayerRegistration, 'surface' | 'b
 
 function supportsPopover(element: HTMLElement): boolean {
   return typeof element.showPopover === 'function' && typeof element.hidePopover === 'function';
-}
-
-function popoverOpen(element: HTMLElement): boolean {
-  try { return element.matches(':popover-open'); } catch { return false; }
 }
 
 const managers = new WeakMap<object, DOMLayerManager>();
@@ -191,6 +188,8 @@ class ManagedDOMLayers implements DOMLayerManager {
   #topLayer: readonly HTMLElement[] = [];
   /** Persistent regions painted above hosted layers, in attachment order. */
   readonly #regions: readonly HTMLElement[];
+  /** Supplied by the public layer host entry; absent hosts paint nothing. */
+  #painter: TopLayerPainter | undefined;
   #hostPolicy: LayerHostPolicy | undefined;
   #hostRevision = 0;
   #projectionRevision = 0;
@@ -228,8 +227,9 @@ class ManagedDOMLayers implements DOMLayerManager {
     if (top !== null && this.#generations.get(top.id) === generation) this.dismiss(top.id, 'escape', event);
   };
 
-  public connectHost(policy: LayerHostPolicy): Result<LayerHostConnection, LayerHostErrorCode> {
+  public connectHost(policy: LayerHostPolicy, painter?: TopLayerPainter): Result<LayerHostConnection, LayerHostErrorCode> {
     this.assertWritable();
+    this.#painter ??= painter;
     if (!this.#validHostPolicy(policy)) return this.#hostFailure('dom.layer-host-policy');
     if (this.#hostPolicy !== undefined && !samePolicy(this.#hostPolicy, policy)) return this.#hostFailure('dom.layer-host-conflict');
     const record: LayerHostRecord = { connection: undefined, pending: new Set() };
@@ -693,14 +693,11 @@ class ManagedDOMLayers implements DOMLayerManager {
     return elements.every(element => !supportsPopover(element) || !element.hasAttribute('popover') || this.#topLayer.includes(element));
   }
 
-  /**
-   * Project Core paint order onto the top layer. Later shows paint above
-   * earlier ones, so only the suffix after the first difference is replayed.
-   */
+  /** Project Core paint order onto the top layer through the host's painter. */
   #paintTopLayer(): void {
-    const enabled = this.#hostPolicy?.topLayer === true, current = this.#topLayer;
+    const painter = this.#painter, enabled = painter !== undefined && this.#hostPolicy?.topLayer === true, current = this.#topLayer;
     // Hosts without top-layer painting pay no projection work per commit.
-    if (!enabled && current.length === 0) return;
+    if (painter === undefined || (!enabled && current.length === 0)) return;
     const desired: HTMLElement[] = [], wanted = new Set<HTMLElement>();
     if (enabled) {
       for (const entry of this.#state.presentations) {
@@ -718,35 +715,7 @@ class ManagedDOMLayers implements DOMLayerManager {
       }
     }
     if (current.length === 0 && desired.length === 0) return;
-    // Removing an element keeps the relative order of the rest; only an
-    // insertion or reordering below a shown element requires a replay.
-    const kept: HTMLElement[] = [];
-    for (let index = current.length - 1; index >= 0; index--) {
-      const element = current[index]!;
-      const open = popoverOpen(element);
-      if (wanted.has(element) && open) { kept.push(element); continue; }
-      if (open) element.hidePopover();
-      if (!wanted.has(element)) element.removeAttribute('popover');
-    }
-    kept.reverse();
-    let common = 0;
-    while (common < kept.length && common < desired.length && kept[common] === desired[common]) common++;
-    const replayed = kept.slice(common);
-    const focused = this.#document?.activeElement as HTMLElement | null | undefined;
-    const keepFocus = focused != null && replayed.some(element => element.contains(focused)) ? focused : undefined;
-    for (let index = replayed.length - 1; index >= 0; index--) replayed[index]!.hidePopover();
-    const shown = desired.slice(0, common);
-    for (let index = common; index < desired.length; index++) {
-      const element = desired[index]!;
-      element.setAttribute('popover', 'manual');
-      try { element.showPopover(); }
-      catch { element.removeAttribute('popover'); continue; }
-      // A cancelled beforetoggle leaves the element hidden; do not own it as shown.
-      if (!popoverOpen(element)) { element.removeAttribute('popover'); continue; }
-      shown.push(element);
-    }
-    this.#topLayer = shown;
-    if (keepFocus !== undefined && keepFocus.isConnected && this.#document?.activeElement !== keepFocus) keepFocus.focus({ preventScroll: true });
+    this.#topLayer = painter(this.#document, current, desired, wanted);
   }
 
   #implicitParentID(owner: HTMLElement): string | null {
