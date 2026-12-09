@@ -30,3 +30,22 @@ test('terminal menubar follows its vertical tree projection', () => {
 });
 
 test('terminal navigation menu keeps horizontal roots and uses vertical nested panels',()=>{const navigation=createNavigationMenu({items:[{id:'products',parentID:null},{id:'overview',parentID:'products'},{id:'pricing',parentID:'products'},{id:'docs',parentID:null}],defaultHighlightedValue:'products'});navigation.handleKeyboardInput({key:'right'});assert.equal(navigation.getSnapshot().state.cursor.current,'docs');navigation.handleKeyboardInput({key:'left'});assert.equal(navigation.getSnapshot().state.cursor.current,'products');navigation.handleKeyboardInput({key:'down'});assert.deepEqual(navigation.getSnapshot().state.openPath,['products']);assert.equal(navigation.getSnapshot().state.cursor.current,'overview');navigation.handleKeyboardInput({key:'down'});assert.equal(navigation.getSnapshot().state.cursor.current,'pricing');navigation.handleKeyboardInput({key:'left'});assert.equal(navigation.getSnapshot().state.cursor.current,'products');assert.deepEqual(navigation.getSnapshot().state.openPath,[])});
+
+test('terminal navigation menu moves between roots through Core root movement', () => {
+  const navigation = createNavigationMenu({
+    items: [
+      { id: 'products', parentID: null }, { id: 'overview', parentID: 'products' },
+      { id: 'docs', parentID: null }, { id: 'guides', parentID: 'docs' },
+    ],
+    defaultHighlightedValue: 'products',
+  });
+  // An open panel follows the root cursor, as a pointer-opened panel does.
+  navigation.handleEvent({ type: 'open-submenu', focus: false });
+  assert.deepEqual(navigation.getSnapshot().state.openPath, ['products']);
+  navigation.handleKeyboardInput({ key: 'right' });
+  assert.equal(navigation.getSnapshot().state.cursor.current, 'docs');
+  assert.deepEqual(navigation.getSnapshot().state.openPath, ['docs']);
+  navigation.handleKeyboardInput({ key: 'left' });
+  assert.equal(navigation.getSnapshot().state.cursor.current, 'products');
+  assert.deepEqual(navigation.getSnapshot().state.openPath, ['products']);
+});

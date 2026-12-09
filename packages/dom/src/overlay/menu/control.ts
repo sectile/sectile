@@ -2,7 +2,7 @@ import type { Result, StableID, CoreErrorCode } from '@sectile/core';
 import { failResult, okResult } from '@sectile/core/result';
 import type { RevisionSnapshot } from '@sectile/core/revision';
 import type { Tree, TreeNodeInput } from '@sectile/core/tree';
-import { applyMenuEvent, tryCreateMenuModel, tryCreateMenuState, type MenuCommand, type MenuEvent, type MenuPolicies, type MenuState, type MenuModel } from '@sectile/core/menu';
+import { applyMenuEvent, resolveMenuHorizontalArrow, tryCreateMenuModel, tryCreateMenuState, type MenuCommand, type MenuEvent, type MenuPolicies, type MenuState, type MenuModel } from '@sectile/core/menu';
 import {
   createControlledComponentController,
   tryCreateDisabledIdentitySet,
@@ -308,14 +308,10 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
       let semantic = toMenuEvent(event, kind, options.direction);
       const current = this.getSnapshot().state.cursor.current;
       if (semantic === 'invoke' && current !== null && this.#tree.isLeaf(current) === false) semantic = 'open-submenu';
-      if (options.kind === 'menubar' && current !== null && !event.altKey && !event.ctrlKey && !event.metaKey) {
+      if ((options.kind === 'menubar' || options.kind === 'navigation-menu') && semantic !== null) {
+        // Direction maps the physical key; Core resolves the arrow from the tree position.
         const horizontal = horizontalArrow(event.key, options.direction);
-        const parent = this.#tree.parentOf(current);
-        if (horizontal !== null && (parent === null || (horizontal === 'next' ? this.#tree.isLeaf(current) : this.#tree.parentOf(parent) === null))) {
-          semantic = horizontal === 'next' ? 'next-root' : 'previous-root';
-        }
-      } else if (options.kind === 'navigation-menu' && kind === 'navigation-menu' && (semantic === 'next' || semantic === 'previous')) {
-        semantic = semantic === 'next' ? 'next-root' : 'previous-root';
+        if (horizontal !== null) semantic = resolveMenuHorizontalArrow(this.#tree, this.getSnapshot().state, options.kind, horizontal);
       }
       if (semantic !== null && this.handleEvent(semantic)) event.preventDefault();
     };

@@ -47,6 +47,30 @@ export function applyMenuEvent<ID extends StableID>(tree: Tree<ID>, state: MenuS
   return createMachineUpdate(menuState(tree, false, null, []), [{ type: 'invoke', id: current }, { type: 'restore-focus' }]);
 }
 
+/** A horizontal arrow in reading order; hosts map physical keys through their writing direction. */
+export type MenuHorizontalArrow = 'next' | 'previous';
+export type MenuHorizontalArrowKind = 'menubar' | 'navigation-menu';
+
+/**
+ * Resolve a horizontal arrow from the cursor's tree position. Navigation menus
+ * move between roots at root level. Menubars also move between roots from a
+ * leaf going next and from a first-level submenu item going previous. Inside
+ * submenus the arrow opens or closes one level.
+ */
+export function resolveMenuHorizontalArrow<ID extends StableID>(
+  tree: Tree<ID>,
+  state: MenuState<ID>,
+  kind: MenuHorizontalArrowKind,
+  arrow: MenuHorizontalArrow,
+): Extract<MenuEvent<ID>, string> {
+  const current = state.cursor.current;
+  const parent = current === null ? null : tree.parentOf(current);
+  const root = arrow === 'next' ? 'next-root' : 'previous-root';
+  if (parent === null) return kind === 'menubar' && current === null ? arrow : root;
+  if (kind === 'menubar' && (arrow === 'next' ? tree.isLeaf(current as ID) : tree.parentOf(parent) === null)) return root;
+  return arrow === 'next' ? 'open-submenu' : 'close-submenu';
+}
+
 function moveRoot<ID extends StableID>(tree: Tree<ID>, state: MenuState<ID>, step: 1 | -1, policies: MenuPolicies<ID>): Result<MenuUpdate<ID>> {
   const roots = tree.roots;
   if (roots.size === 0) return createMachineUpdate(state);

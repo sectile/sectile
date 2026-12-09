@@ -3,6 +3,7 @@ import type { RevisionSnapshot } from '@sectile/core/revision';
 import type { Tree, TreeNodeInput } from '@sectile/core/tree';
 import {
   applyMenuEvent,
+  resolveMenuHorizontalArrow,
   tryCreateMenuModel,
   tryCreateMenuState,
   type MenuCommand,
@@ -146,8 +147,17 @@ class TerminalMenuControl<ID extends StableID> implements MenuControl<ID> {
 
   public handleKeyboardInput(input: TerminalKeyboardInput): boolean {
     if (this.#handleTypeahead(input)) return true;
-    const current = this.getSnapshot().state.cursor.current;
-    const event = toMenuEvent(input, this.#options.kind, {
+    const state = this.getSnapshot().state;
+    const current = state.cursor.current;
+    const kind = this.#options.kind;
+    const horizontal = input.key === 'right' ? 'next' : input.key === 'left' ? 'previous' : null;
+    // Only the navigation menu keeps a horizontal root row; the terminal menubar
+    // projects its roots vertically, so its arrows stay submenu movement.
+    if (horizontal !== null && !input.altKey && !input.ctrlKey && kind === 'navigation-menu') {
+      // Core resolves root movement and submenu levels from the tree position.
+      return this.handleEvent(resolveMenuHorizontalArrow(this.#tree, state, kind, horizontal));
+    }
+    const event = toMenuEvent(input, kind, {
       branch: current !== null && !this.#tree.isLeaf(current),
       nested: current !== null && this.#tree.parentOf(current) !== null,
     });
@@ -209,8 +219,6 @@ function toMenuEvent(
   }
 
   if (kind === 'navigation-menu' && !context.nested) {
-    if (input.key === 'left') return 'previous';
-    if (input.key === 'right') return 'next';
     if (input.key === 'down' || input.key === 'up') return 'open-submenu';
     return null;
   }

@@ -9,4 +9,4 @@ export function createMenuModel<ID extends StableID>(items: readonly TreeNodeInp
 export function tryCreateMenuModel<ID extends StableID>(items: readonly TreeNodeInput<ID>[], options: TreeOptions = {}): Result<MenuModel<ID>> { const tree = tryCreateTree(items, options); return tree.ok ? { ok: true, value: Object.freeze({ tree: tree.value }) } : tree; }
 export { applyMenuEvent, createMenuState, type MenuCommand, type MenuEvent, type MenuPolicies, type MenuState, type MenuUpdate } from './internal/composites/menu.js';
 
-export { tryCreateMenuState } from './internal/composites/menu.js';
+export { resolveMenuHorizontalArrow, tryCreateMenuState, type MenuHorizontalArrow, type MenuHorizontalArrowKind } from './internal/composites/menu.js';
