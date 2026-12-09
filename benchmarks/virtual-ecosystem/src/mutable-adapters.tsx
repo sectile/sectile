@@ -5,7 +5,8 @@ import { createRoot, type Root } from 'react-dom/client';
 import {
   CellMeasurerCache,
   List as ReactVirtualizedList,
-  type ListRowProps,
+  type ListImperativeAPI,
+  type RowRendererParams,
 } from 'react-virtualized';
 import { Virtuoso } from 'react-virtuoso';
 import { List as ReactWindowList, useDynamicRowHeight, type RowComponentProps } from 'react-window';
@@ -225,7 +226,7 @@ interface ReactVirtualizedMeasuredRowProps {
   readonly cache: CellMeasurerCache;
   readonly item: BenchmarkItem;
   readonly index: number;
-  readonly parent: ListRowProps['parent'];
+  readonly parent: ListImperativeAPI;
   readonly rowProfile: RowProfile;
   readonly style: React.CSSProperties;
 }
@@ -242,14 +243,14 @@ function ReactVirtualizedMeasuredRow({ cache, item, index, parent, rowProfile, s
     row.style.height = renderedHeight;
     if (!shouldCommitMeasuredHeight(cache.has(index, 0), cache.getHeight(index, 0), height)) return;
     cache.set(index, 0, width, height);
-    parent.recomputeGridSize?.({ columnIndex: 0, rowIndex: index });
+    parent.recomputeGridSize({ columnIndex: 0, rowIndex: index });
   });
   return createElement('div', { ref: rowRef, style }, reactRow(item, index, rowProfile));
 }
 
 function ReactVirtualizedMutable({ store }: { readonly store: MutableStore }) {
   const snapshot = useMutableSnapshot(store);
-  const listRef = useRef<ReactVirtualizedList>(null);
+  const listRef = useRef<ListImperativeAPI>(null);
   const cacheRef = useRef(new CellMeasurerCache({
     defaultHeight: ROW_HEIGHT,
     fixedWidth: true,
@@ -260,7 +261,7 @@ function ReactVirtualizedMutable({ store }: { readonly store: MutableStore }) {
     listRef.current?.recomputeRowHeights(snapshot.changeIndex);
     listRef.current?.forceUpdateGrid();
   }, [snapshot.revision, snapshot.changeIndex, snapshot.operation]);
-  const rowRenderer = ({ index, key, style, parent }: ListRowProps) => {
+  const rowRenderer = ({ index, key, style, parent }: RowRendererParams) => {
     const item = snapshot.items[index]!;
     return createElement(ReactVirtualizedMeasuredRow, {
       cache: cacheRef.current,

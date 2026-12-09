@@ -90,8 +90,8 @@
     "@sectile/core": "workspace:^0.17.0"
   },
   "devDependencies": {
+    "@chenglou/pretext": "1.0.0",
     "@sectile/tooling": "workspace:*",
-    "@chenglou/pretext": "0.0.9",
     "typescript": "7.0.2"
   }
 }

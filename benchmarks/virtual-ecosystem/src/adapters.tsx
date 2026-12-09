@@ -2,7 +2,7 @@ import { VirtualList } from '@sectile/vue/virtual/list';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { createElement, useRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { List as ReactVirtualizedList, type ListRowProps } from 'react-virtualized';
+import { List as ReactVirtualizedList, type RowRendererParams } from 'react-virtualized';
 import { Virtuoso } from 'react-virtuoso';
 import { List as ReactWindowList, type RowComponentProps } from 'react-window';
 import { VList } from 'virtua';
@@ -110,7 +110,7 @@ function ReactVirtuosoApp() {
   });
 }
 
-function ReactVirtualizedRow({ index, key, style }: ListRowProps) {
+function ReactVirtualizedRow({ index, key, style }: RowRendererParams) {
   return createElement('div', {
     key,
     className: 'bench-row',

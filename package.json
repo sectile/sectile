@@ -78,8 +78,7 @@
     "publish:packages:local": "node scripts/publish-packages.mjs"
   },
   "devDependencies": {
-    "playwright": "1.65.1",
-    "@babel/parser": "7.29.15",
+    "@babel/parser": "8.1.5",
     "@sectile/chart": "workspace:*",
     "@sectile/core": "workspace:*",
     "@sectile/dom": "workspace:*",
@@ -91,6 +90,7 @@
     "@sectile/virtual": "workspace:*",
     "@sectile/vue": "workspace:*",
     "esbuild": "0.28.2",
+    "playwright": "1.65.2",
     "terser": "5.51.4"
   },
   "packageManager": "pnpm@11.29.0+sha512.d913f9b37cd5fe6780052e809774edabb7bdcf69a6e6d9b8fd3b38bc052fa8a7d891b6c201a38fb504a07ffce2e5e8c262ef54fb8f57db62f22d353a30bc8a96"

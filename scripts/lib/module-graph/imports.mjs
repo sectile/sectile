@@ -46,7 +46,7 @@ export function collectModuleImports(source, filename = 'module.ts') {
         add(node, node.source, 'dynamic-import', 'value');
         break;
       case 'TSImportType':
-        add(node, node.argument, 'import-type', 'type');
+        add(node, node.source, 'import-type', 'type');
         break;
       case 'TSImportEqualsDeclaration':
         throw new Error(`${filename}:${node.loc.start.line}: unsupported import-equals; use the package ESM contract`);

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 import { createSequence, tryApplySequencePatch } from '@sectile/core/sequence';
 import { createExtentIndex, createUniformExtentIndex } from '@sectile/virtual/extent-index';
@@ -21,6 +22,8 @@ globalThis.OffscreenCanvas ??= class OffscreenCanvas {
 };
 
 const { layout, prepare } = await import('@chenglou/pretext');
+// Label results with the same dependency pin used to run them.
+const pretextVersion = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).devDependencies['@chenglou/pretext'];
 const exact = (value) => Object.freeze({ kind: 'exact', value });
 const estimated = (value) => Object.freeze({ kind: 'estimated', value });
 const prepared = Array.from({ length: 32 }, (_, index) =>
@@ -429,7 +432,7 @@ const result = {
   benchmark: 'sectile-virtualization-vs-pretext',
   units: 'microseconds-per-operation',
   environment: { node: process.version, platform: `${process.platform}-${process.arch}` },
-  pretext: { version: '0.0.9', layoutUs: pretextLayoutUs, batch32Us: pretextBatch32Us },
+  pretext: { version: pretextVersion, layoutUs: pretextLayoutUs, batch32Us: pretextBatch32Us },
   extentIndex: measurements,
   sequencePatch,
   linearLayout: {

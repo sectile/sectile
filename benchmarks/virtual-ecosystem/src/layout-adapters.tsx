@@ -21,7 +21,7 @@ import {
   Grid as ReactWindowGrid,
   type CellComponentProps,
 } from 'react-window';
-import { experimental_VGrid as VirtuaGrid } from 'virtua';
+import { VGrid as VirtuaGrid } from 'virtua';
 import {
   createApp,
   defineComponent,
@@ -306,12 +306,12 @@ function createVirtuaTrackGridAdapter(): LayoutBenchmarkAdapter {
       className: 'bench-scroller',
       'data-revision': fixture.revision,
       style: { width: VIEWPORT_WIDTH, height: VIEWPORT_HEIGHT },
-      row: fixture.rowCount,
-      col: fixture.columnCount,
-      cellHeight: fixture.rowHeight,
-      cellWidth: fixture.columnWidth,
+      rows: fixture.rowCount,
+      cols: fixture.columnCount,
+      rowHeight: fixture.rowHeight,
+      colWidth: fixture.columnWidth,
       bufferSize: 288,
-      children: ({ rowIndex, colIndex }: { readonly rowIndex: number; readonly colIndex: number }) => {
+      children: (rowIndex: number, colIndex: number) => {
         const item = fixture.items[rowIndex * fixture.columnCount + colIndex];
         return item === undefined
           ? null
