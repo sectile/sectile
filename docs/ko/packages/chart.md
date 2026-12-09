@@ -99,7 +99,7 @@ if (!result.ok) {
 
 Vue에서는 [`@sectile/vue/chart`](./chart/vue)가 `ChartRoot`, 축, 레이어, 이동 컨트롤, Canvas 렌더러를 제공합니다. 기존 브라우저 HTML에서는 [`@sectile/dom/chart`](./chart/dom)가 애플리케이션이 소유한 컨테이너와 Canvas를 차트 상태에 연결합니다. 두 연결 모두 브라우저 크기 측정과 접근성 자원을 관리하며 각 환경의 생명주기에 맞춰 정리합니다.
 
-화면 환경과 무관한 상태만 필요하거나, 다른 형식으로 그래픽을 내보내거나, 자체 렌더러를 구현한다면 `@sectile/chart`를 직접 사용합니다. 실행 API는 용도별 하위 경로에서 가져오며 패키지 루트는 타입만 내보냅니다. 지원하는 공개 경로 전체는 [Chart API 참조](/ko/api/chart)에 정리되어 있습니다.
+화면 환경과 무관한 상태만 필요하거나, 다른 형식으로 그래픽을 내보내거나, 자체 렌더러를 구현한다면 `@sectile/chart`를 직접 사용합니다. 실행 API는 용도별 하위 경로에서 가져오며 패키지 루트는 타입만 내보냅니다. 지원하는 공개 경로 전체는 `package.json`의 `exports` 항목에 정의되어 있습니다.
 
 Vue와 DOM 안내에는 각 연결에 필요한 정확한 설치 패키지가 나와 있습니다. Chart는 호스트 패키지의 선택적 peer dependency이므로 다른 Sectile Vue나 DOM 기능만 사용할 때는 설치할 필요가 없습니다. 데이터 가져오기, 로딩·오류 화면, 색과 배치, 값 형식, 주석, 제어 상태 저장은 애플리케이션이 담당합니다.
 
@@ -147,4 +147,4 @@ if (!replaced.ok) {
 - [DOM 렌더링](./chart/dom)은 기존 요소, Canvas 렌더링, 탐색 입력, 정리를 다룹니다.
 - [그리기와 위치 찾기](./chart/projection)는 사용자 정의 렌더링, 내보낼 투영 결과, 포인터 조회를 다룹니다.
 - [대규모 데이터](./chart/performance)는 대표 항목 수 제한과 지원하는 축약 방식을 다룹니다.
-- [Chart API 참조](/ko/api/chart)에는 지원하는 공개 import 경로가 정리되어 있습니다.
+- 지원하는 공개 import 경로는 `@sectile/chart`의 `package.json` `exports` 항목에 정의되어 있습니다.

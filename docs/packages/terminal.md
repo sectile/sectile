@@ -22,7 +22,7 @@ import { createCheckbox } from '@sectile/terminal/checkbox'
 import { createTTYKeyboard } from '@sectile/terminal/node'
 ```
 
-The [Terminal API reference](/api/terminal) lists the supported public import paths.
+The `exports` map in `@sectile/terminal`'s `package.json` lists the supported public import paths.
 
 ## Connect a component to terminal input
 
@@ -227,6 +227,5 @@ Direct `create*` factories return ready connections and throw for invalid constr
 
 ## Continue by task
 
-- Browse [Components](/components/) for Terminal interaction examples on supported components.
 - Use the [Temporal guide](/packages/temporal) for date and time value semantics.
-- Use the [Terminal API reference](/api/terminal) for exact component, keyboard, screen, appearance, and Node import paths.
+- Check the `exports` map in `@sectile/terminal`'s `package.json` for exact component, keyboard, screen, appearance, and Node import paths.

@@ -23,7 +23,7 @@ import { createBoundedRange } from '@sectile/core/range'
 import { applyListboxEvent, createListboxState } from '@sectile/core/listbox'
 ```
 
-See the [Core API reference](/api/core) for every public import path.
+The `exports` map in `@sectile/core`'s `package.json` lists every public import path.
 
 ## Move through ordered application items
 
@@ -160,4 +160,4 @@ Core deliberately stops before renderer- or domain-specific work:
 - Use [`@sectile/temporal`](/packages/temporal) for civil dates, times, calendars, and picker date arithmetic.
 - Use [`@sectile/virtual`](/packages/virtual) for collection extents, viewport queries, dynamic measurement, and virtual layout.
 
-When you need the underlying contracts rather than another application example, continue with [Foundations](core/foundations.md), [Structures and state](core/structures.md), or [Transitions and composition](core/transitions.md). The complete list of supported subpaths stays in the [Core API reference](/api/core).
+When you need the underlying contracts rather than another application example, continue with [Foundations](core/foundations.md), [Structures and state](core/structures.md), or [Transitions and composition](core/transitions.md). The complete list of supported subpaths is the package's `exports` map.

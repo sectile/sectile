@@ -24,7 +24,7 @@ pnpm add @sectile/dom @sectile/tabular
 pnpm add @sectile/vue @sectile/tabular vue
 ```
 
-`@sectile/tabular`의 실행 API는 `@sectile/tabular/data-table`처럼 용도별 하위 경로로 나뉩니다. 지원하는 공개 경로 전체는 [Tabular API 참조](/ko/api/tabular)에서 확인할 수 있습니다. 현재 Tabular에는 Terminal 연결이 없습니다.
+`@sectile/tabular`의 실행 API는 `@sectile/tabular/data-table`처럼 용도별 하위 경로로 나뉩니다. 지원하는 공개 경로 전체는 `package.json`의 `exports` 항목에서 확인할 수 있습니다. 현재 Tabular에는 Terminal 연결이 없습니다.
 
 ## 사용 방식에 맞는 화면 고르기
 
@@ -85,4 +85,4 @@ Vue에서는 `@sectile/vue/data-table`, `@sectile/vue/data-grid`, `@sectile/vue/
 - [Vue 구성](./tabular/vue)은 타입이 지정된 복합 컴포넌트, 제공자, 데이터 요청 실행, SSR을 다룹니다.
 - [DOM 구성](./tabular/dom)은 기존 요소, 이벤트 연결, 정리, 데이터 요청 실행을 다룹니다.
 - [선택적 가상화](./tabular/virtual)은 큰 결과를 `@sectile/virtual`과 함께 일부 범위만 그리는 방법을 다룹니다.
-- [Tabular API 참조](/ko/api/tabular)에는 지원하는 공개 import 경로가 정리되어 있습니다.
+- 지원하는 공개 import 경로는 `@sectile/tabular`의 `package.json` `exports` 항목에 정의되어 있습니다.

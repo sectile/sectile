@@ -22,7 +22,7 @@ import { createCheckbox } from '@sectile/terminal/checkbox'
 import { createTTYKeyboard } from '@sectile/terminal/node'
 ```
 
-지원하는 공개 경로 전체는 [Terminal API 참조](/ko/api/terminal)에 정리되어 있습니다.
+지원하는 공개 경로 전체는 `@sectile/terminal`의 `package.json` `exports` 항목에 정의되어 있습니다.
 
 ## 기존 TUI 입력에 컴포넌트 연결하기
 
@@ -227,6 +227,5 @@ Sectile Form은 현재 DOM과 Vue 연결을 제공합니다. Terminal용 Form �
 
 ## 작업별 다음 문서
 
-- 지원하는 컴포넌트의 Terminal 상호작용은 [컴포넌트](/ko/components/)의 예제에서 확인할 수 있습니다.
 - 날짜와 시간 값의 의미와 달력 계산은 [Temporal 안내](/ko/packages/temporal)에서 다룹니다.
-- 컴포넌트, 키보드, 화면, 모양, Node의 정확한 공개 경로는 [Terminal API 참조](/ko/api/terminal)에서 확인할 수 있습니다.
+- 컴포넌트, 키보드, 화면, 모양, Node의 정확한 공개 경로는 `@sectile/terminal`의 `package.json` `exports` 항목에서 확인할 수 있습니다.

@@ -228,4 +228,4 @@ form.reinitialize()
 - [사용자 정의 컨트롤](/ko/packages/form/custom-controls) — 애플리케이션이 만든 입력을 Form에 연결하기.
 - [SSR과 하이드레이션](/ko/packages/form/ssr) — Vue 폼의 서버 렌더링과 첫 브라우저 렌더링 맞추기.
 
-정확한 공개 항목과 타입은 [Form API 참조](/ko/api/form), [Vue Form API](/ko/api/form/vue), [DOM Form API](/ko/api/form/dom)에 정리되어 있습니다.
+정확한 공개 경로는 `@sectile/form`, `@sectile/vue`(`@sectile/vue/form`), `@sectile/dom`(`@sectile/dom/form`)의 `exports` 항목에서 확인할 수 있습니다.

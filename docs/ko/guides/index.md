@@ -22,5 +22,3 @@
 - [Vue](/ko/packages/vue) — Vue 컴포넌트와 composable.
 - [DOM](/ko/packages/dom) — 직접 생성하고 스타일링하는 브라우저 element.
 - [터미널](/ko/packages/terminal) — 터미널 인터페이스.
-
-정확한 식별자와 타입은 [API 레퍼런스](/ko/api/)에서 찾습니다.

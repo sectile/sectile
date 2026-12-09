@@ -107,4 +107,4 @@ When `reinitialize()` is called, the latest `getValue()` result becomes the new 
 
 These composables do nothing when the component is used outside `FormField`; the component should continue to work normally. This makes a custom control reusable in both form and non-form contexts.
 
-For a low-level control with separate semantic, focus, validation, or multiple named submission elements, use `useFormControl()` and refer to the [Form API](./api) for the complete registration options, including `getValue` and `isValueEqual`.
+For a low-level control with separate semantic, focus, validation, or multiple named submission elements, use `useFormControl()`. Its type declaration in `@sectile/vue/form` lists the complete registration options, including `getValue` and `isValueEqual`.

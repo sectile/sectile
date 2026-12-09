@@ -10,7 +10,7 @@
 - Execution authority: the maintainer requested implementation directly on main,
   without a PR, and asked Sectile to choose necessary APIs from its own evidence.
 - State: source, packed-candidate and published-registry acceptance passed;
-  see the [published verification](../../verification/releases/release-2026-10-24.1.md).
+  see the [published verification](../../../verification/releases/release-2026-10-24.1.md).
   This record does not claim a separate independent code review.
 
 ## Ownership and decision
@@ -375,7 +375,7 @@ native-tested tarballs, sealed publication tarballs and registry downloads are
 byte-identical; all registry
 `latest` tags and SHA-512 values match. The existing browser journey also passed
 against those registry downloads. The immutable release contains all original
-tarballs and publication evidence. [The final verification record](../../verification/releases/release-2026-10-24.1.md)
+tarballs and publication evidence. [The final verification record](../../../verification/releases/release-2026-10-24.1.md)
 and its linked artifact identities supersede the earlier Awaiting Release
 checkpoints, including issue 227 AC-12. Excluded Editor/Content/Coverflow work
 and the documented browser/AT coverage limits are unchanged.

@@ -24,7 +24,7 @@ pnpm add @sectile/dom @sectile/tabular
 pnpm add @sectile/vue @sectile/tabular vue
 ```
 
-The runtime APIs in `@sectile/tabular` use focused subpaths such as `@sectile/tabular/data-table`. See the [Tabular API reference](/api/tabular) for the supported package entry points. Tabular does not currently have a Terminal integration.
+The runtime APIs in `@sectile/tabular` use focused subpaths such as `@sectile/tabular/data-table`. The `exports` map in its `package.json` lists the supported package entry points. Tabular does not currently have a Terminal integration.
 
 ## Choose the surface by how users interact with it
 
@@ -85,4 +85,4 @@ The renderer-neutral layer does not fetch data, persist edits, move DOM focus, o
 - [Vue composition](./tabular/vue) covers typed compound components, providers, source execution, and SSR.
 - [DOM composition](./tabular/dom) covers existing elements, event bindings, cleanup, and source execution.
 - [Optional virtualization](./tabular/virtual) covers large accepted views with `@sectile/virtual`.
-- The [Tabular API reference](/api/tabular) lists the supported public import paths.
+- The `exports` map in `@sectile/tabular`'s `package.json` lists the supported public import paths.

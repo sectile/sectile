@@ -22,5 +22,3 @@ Use these guides when you already have a component or package in mind and need t
 - [Vue](/packages/vue) for Vue components and composables.
 - [DOM](/packages/dom) for browser elements you create and style yourself.
 - [Terminal](/packages/terminal) for terminal interfaces.
-
-For exact identifiers and types, use the [API reference](/api/).

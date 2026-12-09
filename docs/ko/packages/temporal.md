@@ -23,7 +23,7 @@ import { createTimeValue } from '@sectile/temporal/time-field'
 import { createDatePickerState } from '@sectile/temporal/date-picker'
 ```
 
-지원하는 공개 경로 전체는 [Temporal API 참조](/ko/api/temporal)에 정리되어 있습니다.
+지원하는 공개 경로 전체는 `@sectile/temporal`의 `package.json` `exports` 항목에 정의되어 있습니다.
 
 ## 달력 날짜와 시간대를 분리하기
 
@@ -138,7 +138,7 @@ console.log(state.open) // false
 
 첫 번째 상태 전이는 선택할 수 없는 주말을 건너뛰어 강조 날짜를 월요일로 옮기지만 확정된 금요일 값은 그대로 둡니다. `select-highlighted`를 적용하면 월요일이 새 값으로 확정되고 선택기가 닫힙니다. 화면 환경에서 포커스나 다른 효과를 반영해야 할 때는 상태 전이가 함께 반환한 `commands`를 처리할 수 있습니다.
 
-날짜 범위, 월, 연도, 날짜와 시각을 함께 선택한다면 해당 선택기 공개 경로를 사용합니다. 지원하는 선택기 전체 목록은 [Temporal API 참조](/ko/api/temporal)에서 확인할 수 있습니다.
+날짜 범위, 월, 연도, 날짜와 시각을 함께 선택한다면 해당 선택기 공개 경로를 사용합니다. 지원하는 선택기 전체 목록은 패키지의 `exports` 항목에서 확인할 수 있습니다.
 
 ## 빈 달력의 첫 화면을 고정하기
 
@@ -163,4 +163,4 @@ console.log(state.view) // { year: 2026, month: 9 }
 - [달력과 선택기](temporal/calendars.md) — 달력 표시, 탐색, 선택 가능 여부, 선택기 구성.
 - [결정적인 화면 생성](temporal/determinism.md) — `referenceDate`, 서버 렌더링, 브라우저 연결, 실행 환경 기본값.
 - [`@sectile/vue`](/ko/packages/vue), [`@sectile/dom`](/ko/packages/dom), [`@sectile/terminal`](/ko/packages/terminal) — 화면 출력과 플랫폼 연결.
-- [Temporal API 참조](/ko/api/temporal) — 지원하는 공개 경로 전체.
+- `@sectile/temporal`의 `package.json` `exports` 항목 — 지원하는 공개 경로 전체.

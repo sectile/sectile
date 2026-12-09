@@ -17,4 +17,4 @@ description: 애플리케이션 컨트롤의 값과 렌더링 API를 유지한 �
 
 `registerParticipant()`로 participant를 등록합니다. `getValue`를 제공하고 객체 identity가 의미 없으면 `isValueEqual`도 제공합니다. 네이티브 `input`이나 `change` event를 내지 않는 변경 뒤에는 `refreshParticipant()`를 호출하고, 컨트롤이 페이지에서 사라질 때 반환된 정리 함수를 호출하세요.
 
-전체 participant 수명 주기는 [DOM 폼](./dom/), 정확한 option 타입은 [DOM API](./dom/api)에서 확인하세요.
+전체 participant 수명 주기는 [DOM 폼](./dom/), 정확한 option 타입은 `@sectile/dom/form` 타입 선언에서 확인하세요.

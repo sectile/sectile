@@ -28,7 +28,7 @@ Host coverage is explicit rather than universal. Core and Temporal have DOM, Ter
 - Exact text, decimal, range, and unit operations
 - Package-local builds and tests with cross-host verification
 
-See the [documentation](docs/index.md) and [accepted theory](docs/references/sectile-theory.md). The documentation contains the interactive examples for every supported host. The canonical repository check is `pnpm verify`.
+See the [documentation](docs/) and [accepted theory](docs/references/sectile-theory.md). The documentation contains the interactive examples for every supported host. The canonical repository check is `pnpm verify`.
 
 ## Contributing
 

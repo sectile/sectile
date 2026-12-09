@@ -23,7 +23,7 @@ import { createBoundedRange } from '@sectile/core/range'
 import { applyListboxEvent, createListboxState } from '@sectile/core/listbox'
 ```
 
-지원하는 공개 경로 전체는 [Core API 참조](/ko/api/core)에 정리되어 있습니다.
+지원하는 공개 경로 전체는 `@sectile/core`의 `package.json` `exports` 항목에 정의되어 있습니다.
 
 ## 순서가 있는 항목에서 다음 대상 찾기
 
@@ -160,4 +160,4 @@ Core는 화면 환경이나 특정 도메인이 맡아야 하는 동작까지 �
 - 날짜, 시간, 달력, 날짜 선택 계산은 [`@sectile/temporal`](/ko/packages/temporal)이 담당합니다.
 - 큰 컬렉션의 크기, 화면 범위 조회, 동적 측정과 가상 배치는 [`@sectile/virtual`](/ko/packages/virtual)에서 다룹니다.
 
-사용 예제보다 Core 자체의 공개 계약을 자세히 확인하려면 [기본 계약](core/foundations.md), [구조와 상태](core/structures.md), [상태 전이와 조합](core/transitions.md)을 이어서 볼 수 있습니다. 지원하는 공개 경로 전체는 [Core API 참조](/ko/api/core)에 있습니다.
+사용 예제보다 Core 자체의 공개 계약을 자세히 확인하려면 [기본 계약](core/foundations.md), [구조와 상태](core/structures.md), [상태 전이와 조합](core/transitions.md)을 이어서 볼 수 있습니다. 지원하는 공개 경로 전체는 패키지의 `exports` 항목에 있습니다.

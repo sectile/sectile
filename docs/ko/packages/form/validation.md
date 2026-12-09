@@ -24,4 +24,4 @@ Form은 서로 다른 검증 출처를 억지로 같은 것으로 취급하지 �
 
 필드 값이 바뀌면 그 값과 관련된 서버 오류만 지워지고, 관련 없는 입력은 영향을 주지 않습니다. `validateOn`과 `revalidateOn`은 상호작용 중 검사 시점을 정하며 제출할 때는 항상 전체 검증을 실행합니다.
 
-템플릿 코드와 메시지 구성은 [Vue 검증과 오류](./vue/validation), 기존 HTML 폼의 설정은 [DOM 폼](./dom/)과 [DOM API](./dom/api)에서 확인하세요.
+템플릿 코드와 메시지 구성은 [Vue 검증과 오류](./vue/validation), 기존 HTML 폼의 설정은 [DOM 폼](./dom/)과 `@sectile/dom/form` 타입 선언에서 확인하세요.

@@ -24,4 +24,4 @@ An issue may target one primary field and additional related fields. It appears 
 
 Changing a field clears server issues related to that value; unrelated input does not. `validateOn` and `revalidateOn` decide when interactive checks run, while submission always performs the complete validation pass.
 
-For template code and message composition, see [Vue validation and errors](./vue/validation). For an existing HTML form, configure validation through [DOM forms](./dom/) and the [DOM API](./dom/api).
+For template code and message composition, see [Vue validation and errors](./vue/validation). For an existing HTML form, configure validation through [DOM forms](./dom/) and the `@sectile/dom/form` type declarations.

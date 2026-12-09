@@ -7,8 +7,6 @@ description: Same-condition measurements of display speed, dynamic height handli
 
 The lab covers list, flow-grid, masonry, track-grid, and spatial layouts through equivalent public APIs. Within each family, adapters receive the same deterministic 100,000 items and the suite measures initial display, scroll response, and settling after inserts, moves, removals, and size changes.
 
-[Open the benchmark lab →](/benchmarks/virtual)
-
 <VirtualBenchmarkSuiteReport />
 
 ## Row profiles

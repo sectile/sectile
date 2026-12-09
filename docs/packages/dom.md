@@ -22,7 +22,7 @@ import { createCheckbox } from '@sectile/dom/checkbox'
 import { createPopover } from '@sectile/dom/popover'
 ```
 
-The [DOM API reference](/api/dom) lists every supported import path. Domain integrations such as Form, Temporal, Virtual, Tabular, and Chart require their corresponding optional package only when that integration is used.
+The `exports` map in `@sectile/dom`'s `package.json` lists every supported import path. Domain integrations such as Form, Temporal, Virtual, Tabular, and Chart require their corresponding optional package only when that integration is used.
 
 ## Connect behavior to existing markup
 
@@ -189,7 +189,7 @@ These packages continue to own their renderer-neutral domain behavior. The DOM i
 
 Direct factories are the usual starting point. When state and element lifecycles must be separated, many component subpaths also expose lower-level controllers and attribute helpers. For example, `createCheckboxController()` can own checkbox state without an element, and `getCheckboxAttributes()` can project a snapshot into application-managed DOM.
 
-This level is useful for delegated event systems, custom renderers, or application infrastructure that cannot let one direct connection own an element. The [DOM API reference](/api/dom) is the canonical index of public package entry points; use the relevant component subpath when you need its lower-level public types and helpers.
+This level is useful for delegated event systems, custom renderers, or application infrastructure that cannot let one direct connection own an element. The package's `exports` map is the canonical index of public package entry points; use the relevant component subpath when you need its lower-level public types and helpers.
 
 ## Handle recoverable setup failures
 
@@ -210,7 +210,7 @@ if (!result.ok) {
 
 ## Continue by task
 
-- Browse [Components](/components/) for interaction previews and DOM usage code for individual controls.
+- Browse [Components](/dom/components) for interaction previews and DOM usage code for individual controls.
 - Use [State ownership](/guides/state-ownership) when application state owns a component value.
 - Use [Styling](/guides/styling) and [Motion](/guides/motion) for public state hooks and transitions.
-- Use the [DOM API reference](/api/dom) when you need the exact public package path for a DOM capability.
+- Check the `exports` map in `@sectile/dom`'s `package.json` when you need the exact public package path for a DOM capability.

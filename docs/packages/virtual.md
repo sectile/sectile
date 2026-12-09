@@ -15,7 +15,7 @@ The installation command follows the **Integration** selected in the page header
 
 <VirtualInstall />
 
-See the [Virtual API reference](/api/virtual) for the renderer-neutral package subpaths.
+The `exports` map in `@sectile/virtual`'s `package.json` lists the renderer-neutral package subpaths.
 
 ## Virtualize a variable-height feed
 
@@ -121,4 +121,4 @@ For Vue, [`VirtualList`, `VirtualGrid`, `VirtualMasonry`, and `VirtualSpatial`](
 - [Measurement and anchoring](virtual/measurement.md) covers real sizes and scroll correction.
 - [Vue connection](virtual/vue.md) covers the high-level components and low-level Vue building blocks.
 - [DOM connection](virtual/dom.md) covers `createVirtualizer`, element registration, measurement, and cleanup.
-- The [Virtual API reference](/api/virtual) lists the supported renderer-neutral import paths.
+- The `exports` map in `@sectile/virtual`'s `package.json` lists the supported renderer-neutral import paths.

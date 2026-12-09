@@ -22,7 +22,7 @@ import { CheckboxIndicator, CheckboxRoot } from '@sectile/vue/checkbox'
 import { PopoverContent, PopoverRoot, PopoverTrigger } from '@sectile/vue/popover'
 ```
 
-지원하는 공개 경로 전체는 [Vue API 참조](/ko/api/vue)에 정리되어 있습니다. Form, Temporal, Virtual, Tabular, Chart는 해당 Vue 연결을 사용할 때만 각각의 추가 패키지가 필요합니다.
+지원하는 공개 경로 전체는 `@sectile/vue`의 `package.json` `exports` 항목에 정의되어 있습니다. Form, Temporal, Virtual, Tabular, Chart는 해당 Vue 연결을 사용할 때만 각각의 추가 패키지가 필요합니다.
 
 ## 날짜와 시간의 편집 형식 지정하기
 
@@ -296,7 +296,7 @@ Vue가 렌더링 트리를 소유한다면 `@sectile/vue`를 사용합니다. �
 
 ## 작업별 다음 문서
 
-- 개별 컨트롤의 상호작용 미리보기와 Vue 사용 코드는 [컴포넌트](/ko/components/)에서 확인할 수 있습니다.
+- 개별 컨트롤의 상호작용 미리보기와 Vue 사용 코드는 [컴포넌트](/vue/components)에서 확인할 수 있습니다.
 - 제어 상태와 비제어 상태의 공통 규칙은 [상태 소유권](/ko/guides/state-ownership)에서 다룹니다.
 - 공개 상태 선택자와 전환 효과는 [스타일링](/ko/guides/styling)과 [모션](/ko/guides/motion)을 참고하세요.
-- 정확한 Vue 공개 패키지 경로는 [Vue API 참조](/ko/api/vue)에서 확인할 수 있습니다.
+- 정확한 Vue 공개 패키지 경로는 `@sectile/vue`의 `package.json` `exports` 항목에서 확인할 수 있습니다.

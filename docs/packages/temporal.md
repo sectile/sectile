@@ -23,7 +23,7 @@ import { createTimeValue } from '@sectile/temporal/time-field'
 import { createDatePickerState } from '@sectile/temporal/date-picker'
 ```
 
-See the [Temporal API reference](/api/temporal) for every public import path.
+The `exports` map in `@sectile/temporal`'s `package.json` lists every public import path.
 
 ## Keep calendar values separate from timezones
 
@@ -138,7 +138,7 @@ console.log(state.open) // false
 
 The first transition moves the highlight past the unavailable weekend without changing the committed Friday value. `select-highlighted` then commits Monday and closes the picker. The returned `commands` are available when a host needs to project state changes into its own effects.
 
-Use the range, month, year, and date-time picker subpaths when those are the values your application actually selects; the exact list stays in the [API reference](/api/temporal).
+Use the range, month, year, and date-time picker subpaths when those are the values your application actually selects; the exact list is the package's `exports` map.
 
 ## Keep empty calendars deterministic
 
@@ -163,4 +163,4 @@ Use the same `referenceDate` for server and client initialization when hydration
 - [Calendars and pickers](temporal/calendars.md) covers calendar projection, navigation, availability, and picker composition.
 - [Deterministic rendering](temporal/determinism.md) covers `referenceDate`, SSR, hydration, and host defaults.
 - [`@sectile/vue`](/packages/vue), [`@sectile/dom`](/packages/dom), and [`@sectile/terminal`](/packages/terminal) cover rendering and platform integration.
-- The [Temporal API reference](/api/temporal) is the canonical list of supported package subpaths.
+- The `exports` map in `@sectile/temporal`'s `package.json` is the canonical list of supported package subpaths.

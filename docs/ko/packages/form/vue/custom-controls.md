@@ -107,4 +107,4 @@ const participation = useCompositeFormControl({
 
 이 composable은 컴포넌트를 `FormField` 밖에서 사용하면 아무 작업도 하지 않습니다. 따라서 사용자 정의 컨트롤을 폼 안팎에서 같은 방식으로 재사용할 수 있습니다.
 
-의미 요소, 포커스 대상, 검증 대상, 여러 이름 있는 제출 요소를 따로 지정해야 하는 저수준 컨트롤에는 `useFormControl()`을 사용하세요. `getValue`, `isValueEqual`을 포함한 전체 등록 옵션은 [Form API](./api)에서 확인할 수 있습니다.
+의미 요소, 포커스 대상, 검증 대상, 여러 이름 있는 제출 요소를 따로 지정해야 하는 저수준 컨트롤에는 `useFormControl()`을 사용하세요. `getValue`, `isValueEqual`을 포함한 전체 등록 옵션은 `@sectile/vue/form`의 타입 선언에서 확인할 수 있습니다.

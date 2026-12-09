@@ -99,7 +99,7 @@ See [Interaction and state](./chart/interaction) for selection, controlled state
 
 For Vue, [`@sectile/vue/chart`](./chart/vue) provides `ChartRoot`, axes, layers, navigation controls, and the Canvas renderer. For existing browser markup, [`@sectile/dom/chart`](./chart/dom) connects an application-owned container and Canvas to a chart controller. Both integrations handle browser measurement and accessibility resources and clean them up with their host lifecycle.
 
-Use `@sectile/chart` directly when the application needs renderer-neutral state, exports graphics elsewhere, or implements another renderer. Runtime APIs come from focused subpaths; the package root itself is type-only. The [Chart API reference](/api/chart) is the canonical list of supported import paths.
+Use `@sectile/chart` directly when the application needs renderer-neutral state, exports graphics elsewhere, or implements another renderer. Runtime APIs come from focused subpaths; the package root itself is type-only. The `exports` map in its `package.json` is the canonical list of supported import paths.
 
 The Vue and DOM guides contain the exact packages required for those integrations. Chart remains an optional peer of the host packages, so unrelated Sectile Vue or DOM components do not require it. The application still owns data fetching, loading and error presentation, colors and layout, value formatting, annotations, and persistence of any controlled chart state.
 
@@ -147,4 +147,4 @@ Use [Large datasets](./chart/performance) when the chart actually needs a detail
 - [DOM rendering](./chart/dom) covers existing elements, Canvas rendering, navigation input, and cleanup.
 - [Drawing and hit testing](./chart/projection) covers custom rendering, exported projections, and pointer queries.
 - [Large datasets](./chart/performance) covers representative limits and supported reduction strategies.
-- The [Chart API reference](/api/chart) lists the supported public import paths.
+- The `exports` map in `@sectile/chart`'s `package.json` lists the supported public import paths.

@@ -228,4 +228,4 @@ Reinitialization changes the baseline; it does not rewrite the controls. See [Su
 - [Custom controls](./form/custom-controls) — connect an application-owned control.
 - [SSR and hydration](./form/ssr) — render Vue forms on the server without hydration surprises.
 
-For exact exports and types, use the centralized [Form API reference](/api/form), [Vue Form API](/api/form/vue), or [DOM Form API](/api/form/dom).
+For exact import paths, check the `exports` maps of `@sectile/form`, `@sectile/vue` (`@sectile/vue/form`), and `@sectile/dom` (`@sectile/dom/form`).

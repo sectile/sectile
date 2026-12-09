@@ -17,4 +17,4 @@ See [Vue custom controls](./vue/custom-controls) for native-input, hidden-input,
 
 Register a participant with `registerParticipant()`. Provide `getValue` and, when object identity is not meaningful, `isValueEqual`. Call `refreshParticipant()` after a change that does not emit a native `input` or `change` event, and call the returned cleanup function when the control leaves the page.
 
-See [DOM forms](./dom/) for the complete participant lifecycle and [DOM API](./dom/api) for exact option types.
+See [DOM forms](./dom/) for the complete participant lifecycle and the `@sectile/dom/form` type declarations for exact option types.

@@ -15,7 +15,7 @@ description: 긴 목록과 큰 2차원 화면에서 필요한 항목만 배치�
 
 <VirtualInstall />
 
-화면 환경과 무관한 공개 경로 전체는 [Virtual API 참조](/ko/api/virtual)에 정리되어 있습니다.
+화면 환경과 무관한 공개 경로 전체는 `@sectile/virtual`의 `package.json` `exports` 항목에 정의되어 있습니다.
 
 ## 높이가 제각각인 긴 목록 다루기
 
@@ -121,4 +121,4 @@ Vue에서는 [`VirtualList`, `VirtualGrid`, `VirtualMasonry`, `VirtualSpatial`](
 - [측정과 위치 유지](virtual/measurement.md) — 실제 크기 반영과 스크롤 보정.
 - [Vue 연결](virtual/vue.md) — 상위 컴포넌트와 세부 Vue 구성 요소.
 - [DOM 연결](virtual/dom.md) — `createVirtualizer`, 요소 등록, 측정, 정리.
-- [Virtual API 참조](/ko/api/virtual) — 화면 환경과 무관한 공개 경로 전체.
+- `@sectile/virtual`의 `package.json` `exports` 항목 — 화면 환경과 무관한 공개 경로 전체.

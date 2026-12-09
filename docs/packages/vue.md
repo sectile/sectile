@@ -22,7 +22,7 @@ import { CheckboxIndicator, CheckboxRoot } from '@sectile/vue/checkbox'
 import { PopoverContent, PopoverRoot, PopoverTrigger } from '@sectile/vue/popover'
 ```
 
-The [Vue API reference](/api/vue) is the canonical list of public import paths. Form, Temporal, Virtual, Tabular, and Chart integrations use optional peer packages only when those features are imported.
+The `exports` map in `@sectile/vue`'s `package.json` is the canonical list of public import paths. Form, Temporal, Virtual, Tabular, and Chart integrations use optional peer packages only when those features are imported.
 
 ## Build a controlled component
 
@@ -308,7 +308,7 @@ Use `@sectile/vue` when Vue owns the tree. Reach for lower-level `@sectile/dom` 
 
 ## Continue by task
 
-- Browse [Components](/components/) for interactive examples and Vue usage code for individual controls.
+- Browse [Components](/vue/components) for interactive examples and Vue usage code for individual controls.
 - Use [State ownership](/guides/state-ownership) for the shared controlled/uncontrolled model.
 - Use [Styling](/guides/styling) and [Motion](/guides/motion) for public state hooks and transitions.
-- Use the [Vue API reference](/api/vue) for exact public package paths.
+- Check the `exports` map in `@sectile/vue`'s `package.json` for exact public package paths.

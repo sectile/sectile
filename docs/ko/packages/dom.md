@@ -22,7 +22,7 @@ import { createCheckbox } from '@sectile/dom/checkbox'
 import { createPopover } from '@sectile/dom/popover'
 ```
 
-지원하는 공개 경로 전체는 [DOM API 참조](/ko/api/dom)에 정리되어 있습니다. Form, Temporal, Virtual, Tabular, Chart 연결은 해당 기능을 사용할 때만 각각의 선택 패키지가 필요합니다.
+지원하는 공개 경로 전체는 `@sectile/dom`의 `package.json` `exports` 항목에 정의되어 있습니다. Form, Temporal, Virtual, Tabular, Chart 연결은 해당 기능을 사용할 때만 각각의 선택 패키지가 필요합니다.
 
 ## 기존 마크업에 동작 연결하기
 
@@ -189,7 +189,7 @@ function disposeNewsletterControls() {
 
 대부분은 직접 생성 함수로 시작하면 됩니다. 상태와 요소의 수명 주기를 분리해야 하는 컴포넌트는 하위 컨트롤러와 속성 도우미도 공개합니다. 예를 들어 `createCheckboxController()`는 요소 없이 체크박스 상태를 관리하고, `getCheckboxAttributes()`는 현재 상태를 애플리케이션이 관리하는 DOM에 반영할 속성으로 바꿉니다.
 
-이 방식은 이벤트 위임 시스템이나 사용자 정의 렌더링 계층처럼 하나의 직접 연결 객체가 요소를 소유하기 어려운 경우에 적합합니다. 공개 패키지 경로의 기준 목록은 [DOM API 참조](/ko/api/dom)에 있으며, 세부 타입과 도우미는 필요한 컴포넌트 경로에서 찾을 수 있습니다.
+이 방식은 이벤트 위임 시스템이나 사용자 정의 렌더링 계층처럼 하나의 직접 연결 객체가 요소를 소유하기 어려운 경우에 적합합니다. 공개 패키지 경로의 기준 목록은 패키지의 `exports` 항목이며, 세부 타입과 도우미는 필요한 컴포넌트 경로에서 찾을 수 있습니다.
 
 ## 생성 실패를 정상 흐름에서 처리하기
 
@@ -210,7 +210,7 @@ if (!result.ok) {
 
 ## 작업별 다음 문서
 
-- 개별 컨트롤의 동작 미리보기와 DOM 사용 코드는 [컴포넌트](/ko/components/)에서 확인할 수 있습니다.
+- 개별 컨트롤의 동작 미리보기와 DOM 사용 코드는 [컴포넌트](/dom/components)에서 확인할 수 있습니다.
 - 애플리케이션 상태가 값을 소유하는 경우에는 [상태 소유권](/ko/guides/state-ownership)을 참고하세요.
 - 공개 상태 선택자와 전환 효과는 [스타일링](/ko/guides/styling)과 [모션](/ko/guides/motion)에서 다룹니다.
-- 정확한 DOM 공개 패키지 경로가 필요하면 [DOM API 참조](/ko/api/dom)를 확인하세요.
+- 정확한 DOM 공개 패키지 경로가 필요하면 `@sectile/dom`의 `package.json` `exports` 항목을 확인하세요.
