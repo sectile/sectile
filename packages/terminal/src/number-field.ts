@@ -182,13 +182,15 @@ class TerminalNumberField implements NumberFieldConnection {
     return this.handleKeyboardInput({ key: text, text });
   }
 
-  // Escape is consumed only when Core reports a change. Without a draft it stays
-  // with an enclosing owner, such as a dismissible layer.
+  // Escape is consumed only when cancel restores different text. Without a text
+  // draft it stays with an enclosing owner, such as a dismissible layer; a moved
+  // caret alone is restored without claiming the key.
   #cancel(): boolean {
+    const text = this.getText();
     const result = this.#runtime.handle('cancel');
     if (!result.ok) return false;
     this.#options.onUpdate?.();
-    return result.commands.length !== 0;
+    return result.commands.length !== 0 && this.getText() !== text;
   }
 
   #moveSelection(input: TerminalKeyboardInput, state: TextEditingState): boolean {

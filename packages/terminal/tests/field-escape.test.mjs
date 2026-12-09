@@ -28,5 +28,11 @@ for (const [name, create] of Object.entries(fields)) {
     assert.deepEqual(closed, []);
     escape();
     assert.deepEqual(closed, ['escape'], 'without a draft Escape dismisses the layer');
+    // A moved caret is not a draft.
+    scope.open({ layer: { id: 'dialog', mode: 'modal' }, close: reason => closed.push(reason) });
+    field.handleKeyboardInput({ key: 'left' });
+    escape();
+    assert.deepEqual(closed, ['escape', 'escape']);
+    assert.equal(field.getText(), '5');
   });
 }
