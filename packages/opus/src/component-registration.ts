@@ -1,5 +1,5 @@
 import { createComponentOwner, defineComponentContract } from "./component-contract"
-import { provideComponentOwner, provideScopedComponentOwner, useComponentOwner, useScopedComponentOwner } from "./components/component-owner";
+import { provideComponentOwner, provideScopedComponentOwner, useComponentOwner, useScopedComponentOwner } from "./components/shared/component-owner";
 import type { ComponentRegistration } from "./public-registry"
 
 const overlayScopes = {

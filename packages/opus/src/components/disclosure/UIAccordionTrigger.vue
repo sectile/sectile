@@ -2,8 +2,8 @@
 import { AccordionTrigger, type AccordionPartProps } from "@sectile/vue/accordion";
 import type { Component } from "vue";
 import UIButton from "../button/UIButton.vue";
-import UIItemIcon from "../UIItemIcon.vue";
-import UIOpeningIcon from "../UIOpeningIcon.vue";
+import UIItemIcon from "../shared/UIItemIcon.vue";
+import UIOpeningIcon from "../shared/UIOpeningIcon.vue";
 
 defineOptions({ inheritAttrs: false });
 const { as, asChild, icon } = defineProps<AccordionPartProps & { icon?: Component }>();

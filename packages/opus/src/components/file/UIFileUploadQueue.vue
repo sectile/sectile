@@ -3,8 +3,8 @@ import { useFileUploadGroup, type FileUploadAdapter, type FileUploadItem } from 
 import { computed, toRef } from "vue";
 import { createTransitionReporter, type TransitionHandler } from "../../component-transitions";
 import UIButton from "../button/UIButton.vue";
-import { useInputState } from "../control-attrs";
-import type { ControlSize } from "../control-recipes";
+import { useInputState } from "../shared/control-attrs";
+import type { ControlSize } from "../shared/control-recipes";
 import FileUploadQueueRow from "./FileUploadQueueRow.vue";
 import { useActionBinding } from "../headless/action-binding";
 import type { FileUploadQueueItemStatusTransitionContext } from "./file-upload-events";

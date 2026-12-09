@@ -13,11 +13,11 @@ import { omitComponentListeners } from "../../component-events";
 import type { TransitionHandler } from "../../component-transitions";
 import UIFieldClear from "../clear/UIFieldClear.vue";
 import { useFieldClear } from "../clear/clearable";
-import { controlFlag, inputStateAttrs, useInputState } from "../control-attrs";
-import { controlRecipe, controlSizeProp, type ControlSize } from "../control-recipes";
+import { controlFlag, inputStateAttrs, useInputState } from "../shared/control-attrs";
+import { controlRecipe, controlSizeProp, type ControlSize } from "../shared/control-recipes";
 import { createHighlightTransition, type HighlightTransitions } from "../selection/selection-options";
 import UICascadeSelectTrigger from "./UICascadeSelectTrigger.vue";
-import UIItemIcon from "../UIItemIcon.vue";
+import UIItemIcon from "../shared/UIItemIcon.vue";
 import { withAnimatedOverlayPart } from "../overlay/overlay-motion-part";
 
 const CascadePopup = withAnimatedOverlayPart(CascadeSelectContent);

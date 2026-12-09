@@ -17,10 +17,10 @@ import {
 } from "@sectile/vue/tree-select";
 import { computed, getCurrentInstance, h, ref, useSlots, useTemplateRef } from "vue";
 import { provideClearable, type ClearableProps } from "../clear/clearable";
-import { useControlValue } from "../control-model"
-import { definedControlAttrs, useInputState } from "../control-attrs";
-import type { ControlSize } from "../control-recipes";
-import { defineRecipe } from "../recipe-variants";
+import { useControlValue } from "../shared/control-model"
+import { definedControlAttrs, useInputState } from "../shared/control-attrs";
+import type { ControlSize } from "../shared/control-recipes";
+import { defineRecipe } from "../shared/recipe-variants";
 import { renderTreeChoiceRows, type LabeledTreeNode } from "./tree-choice-rows";
 import { UITreeSelectGroup } from "./tree-groups";
 import UITreeSelectDisclosure from "./UITreeSelectDisclosure.vue";

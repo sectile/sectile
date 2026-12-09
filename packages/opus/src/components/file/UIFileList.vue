@@ -5,7 +5,7 @@ import { computed, ref, shallowRef, useTemplateRef, watch } from "vue";
 import UIButton from "../button/UIButton.vue";
 import UILightbox from "../lightbox/UILightbox.vue";
 import type { LightboxItem } from "../lightbox/lightbox-types";
-import UIOverflowText from "../UIOverflowText.vue";
+import UIOverflowText from "../display/UIOverflowText.vue";
 import FileListTextPreview from "./FileListTextPreview.vue";
 import { useFileListMotion } from "./file-list-motion";
 import { isFileListText } from "./file-list-text";

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { SelectValue } from "@sectile/vue/select";
 import { computed } from "vue";
-import UIItemIcon from "../UIItemIcon.vue";
-import { defineRecipe } from "../recipe-variants";
+import UIItemIcon from "../shared/UIItemIcon.vue";
+import { defineRecipe } from "../shared/recipe-variants";
 import { useSelectContext, type SelectOption } from "./select-context";
 
 defineSlots<{ default?(state: { value: string | null; option: SelectOption | undefined }): unknown }>();

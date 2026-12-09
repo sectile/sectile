@@ -8,9 +8,9 @@ import {
 } from "@sectile/vue/tags-input";
 import { computed, mergeProps, ref, type SetupContext } from "vue";
 import { defineComponentHandlers } from "../../component-handlers";
-import { useControlValue } from "../control-model"
-import { definedControlAttrs } from "../control-attrs";
-import { fieldRecipe, type ControlSize } from "../control-recipes";
+import { useControlValue } from "../shared/control-model"
+import { definedControlAttrs } from "../shared/control-attrs";
+import { fieldRecipe, type ControlSize } from "../shared/control-recipes";
 import { useCompositeValueForm } from "../form/composite-value";
 import UITagChips from "./UITagChips.vue";
 

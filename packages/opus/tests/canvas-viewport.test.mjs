@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createRenderer, nextTick, reactive, shallowRef } from "vue";
-import { useCanvasViewportView } from "../dist/components/canvas-viewport-view.js";
+import { useCanvasViewportView } from "../dist/components/canvas/canvas-viewport-view.js";
 
 class GestureSurface extends EventTarget {
   nodeType = 1;

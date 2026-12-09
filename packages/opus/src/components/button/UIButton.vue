@@ -2,8 +2,8 @@
 import { Comment, Fragment, Text, Transition, computed, defineComponent, h, inject, isVNode, mergeProps, ref, renderSlot, vShow, watch, withDirectives, type Component, type PropType, type SlotsType, type VNode } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 import UISpinner from "../progress/UISpinner.vue";
-import { buttonRecipe, type ControlSize } from "../control-recipes";
-import { linkProps, useLinkComponent, type LinkPrefetchProps } from "../link-component";
+import { buttonRecipe, type ControlSize } from "../shared/control-recipes";
+import { linkProps, useLinkComponent, type LinkPrefetchProps } from "../shared/link-component";
 import { actionFeedback, type ActionBinding } from "../headless/action-binding";
 import { createDOMActionSource } from "../headless/action-source";
 import { roleAttributes, type ButtonLayout } from "../../style/style-roles";

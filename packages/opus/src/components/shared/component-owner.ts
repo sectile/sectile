@@ -1,5 +1,5 @@
 import { inject, provide, type InjectionKey } from "vue";
-import { createComponentOwner, type ComponentOwner } from "../component-contract";
+import { createComponentOwner, type ComponentOwner } from "../../component-contract";
 
 const ownerKeys = new Map<string, InjectionKey<ComponentOwner>>();
 

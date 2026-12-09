@@ -8,14 +8,14 @@ import { defineComponentHandlers } from "../../component-handlers";
 import { isCompositionKey } from "../../utils/composition-key";
 import { clientRectToLocal, elementViewportFrame } from "../../utils/element-geometry";
 import { captureFocus } from "../../utils/focus-restoration";
-import { useLabelLanguage } from "../control-labels";
-import { controlRecipe, type ControlSize } from "../control-recipes";
+import { useLabelLanguage } from "../shared/control-labels";
+import { controlRecipe, type ControlSize } from "../shared/control-recipes";
 import { UIReorderFeedback, UIReorderGroup, UISequenceReorder, UISequenceReorderHandle, UISequenceReorderItem, type ReorderInteraction } from "../reorder";
 import { useReorderHandleActivation } from "../reorder/reorder-handle-activation";
 import ReorderEdgeScroll from "../reorder/ReorderEdgeScroll.vue";
 import { horizontalScrollOffset, isAtScrollEdge } from "../scroll/scroll-area-controller";
-import UIItemIcon from "../UIItemIcon.vue";
-import UIOverflowText from "../UIOverflowText.vue";
+import UIItemIcon from "../shared/UIItemIcon.vue";
+import UIOverflowText from "../display/UIOverflowText.vue";
 
 type Tab = { value: string; label: string; icon?: Component; closeLabel?: string };
 const props = defineProps<{

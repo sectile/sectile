@@ -6,7 +6,7 @@ import {
 } from "@sectile/vue/temporal/month-picker";
 import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
 import { defineComponentHandlers } from "../../component-handlers";
-import UIOpeningIcon from "../UIOpeningIcon.vue";
+import UIOpeningIcon from "../shared/UIOpeningIcon.vue";
 import UICalendarNavigationButton from "./UICalendarNavigationButton.vue";
 import UICalendarPeriodHeader from "./UICalendarPeriodHeader.vue";
 import { calendarNavigationTarget } from "./calendar-navigation";

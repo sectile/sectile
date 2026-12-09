@@ -4,9 +4,9 @@ import { PaginationItem, PaginationRoot, type PaginationControlLabelResolver, ty
 import { computed } from "vue";
 import { interactionStyleAttributes } from "../../style/interaction-state";
 import UIButton from "../button/UIButton.vue";
-import { useLabelLanguage } from "../control-labels";
-import { controlRecipe, type ControlSize } from "../control-recipes";
-import { defineRecipe } from "../recipe-variants";
+import { useLabelLanguage } from "../shared/control-labels";
+import { controlRecipe, type ControlSize } from "../shared/control-recipes";
+import { defineRecipe } from "../shared/recipe-variants";
 import { paginationControlLabels, UIPaginationFirst, UIPaginationLast, UIPaginationNext, UIPaginationPrevious } from "./pagination-controls";
 import { vPaginationMotion } from "./pagination-motion";
 

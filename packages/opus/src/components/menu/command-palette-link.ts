@@ -1,5 +1,5 @@
 import { defineComponent, h, mergeProps } from "vue";
-import { useLinkRenderer } from "../link-component";
+import { useLinkRenderer } from "../shared/link-component";
 
 export const CommandPaletteLink = defineComponent({
   inheritAttrs: false,

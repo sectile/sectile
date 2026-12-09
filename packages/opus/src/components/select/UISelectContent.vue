@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { attributeVariants, defineRecipe } from "../recipe-variants";
+import { attributeVariants, defineRecipe } from "../shared/recipe-variants";
 import { SelectContent, SelectViewport } from "@sectile/vue/select";
 import { useTemplateRef } from "vue";
 import { useOverlayLayoutMotion } from "../overlay/overlay-layout-motion";

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, useId, useTemplateRef } from "vue";
-import { attributeVariants, defineRecipe } from "../recipe-variants";
+import { attributeVariants, defineRecipe } from "../shared/recipe-variants";
 import UIScrollFade from "./UIScrollFade.vue";
 import { scrollEdges, useScrollArea, type ScrollAreaController, type ScrollEdge, type ScrollState } from "./scroll-area-controller";
 

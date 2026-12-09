@@ -1,8 +1,8 @@
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "@lucide/vue";
 import { PaginationFirst, PaginationLast, PaginationNext, PaginationPrevious, type PaginationControlLabelResolver } from "@sectile/vue/pagination";
 import type { UIButtonProps } from "../button/UIButton.vue";
-import type { LocalizedLabel } from "../control-labels";
-import type { WithControlSize } from "../control-recipes";
+import type { LocalizedLabel } from "../shared/control-labels";
+import type { WithControlSize } from "../shared/control-recipes";
 import { iconButtonPart } from "../button/icon-button-composition";
 
 export const paginationControlLabels: Record<Parameters<PaginationControlLabelResolver>[0], LocalizedLabel> = {

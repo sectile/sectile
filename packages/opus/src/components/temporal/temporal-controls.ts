@@ -11,9 +11,9 @@ import {
 } from "@sectile/vue/temporal/date-range-picker";
 import { defineComponent, h, mergeProps, type Component } from "vue";
 import { isCompositionKey } from "../../utils/composition-key";
-import { hasCustomControlContent } from "../control-attrs";
-import { resolveLabelLanguage } from "../control-labels";
-import { controlSizeProp } from "../control-recipes";
+import { hasCustomControlContent } from "../shared/control-attrs";
+import { resolveLabelLanguage } from "../shared/control-labels";
+import { controlSizeProp } from "../shared/control-recipes";
 import { withClearableControl } from "../clear/with-clearable";
 import { useTemporalDisplay } from "./temporal-display";
 import { temporalFrameStyle, temporalTriggerIconStyle, temporalTriggerStyle } from "./temporal-field-recipe";

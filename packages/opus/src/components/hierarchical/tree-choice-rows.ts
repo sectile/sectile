@@ -1,6 +1,6 @@
 import { ChevronRight } from "@lucide/vue";
 import { h, type Component, type VNode, type VNodeChild } from "vue";
-import UIItemIcon from "../UIItemIcon.vue";
+import UIItemIcon from "../shared/UIItemIcon.vue";
 
 export type LabeledTreeNode<ID extends string = string> = {
   readonly id: ID;

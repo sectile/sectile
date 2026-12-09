@@ -4,8 +4,8 @@ import UIFieldClear from "./UIFieldClear.vue";
 import { provideCompositeValueReset } from "../form/composite-value";
 import { clearRecipe } from "./clear-recipe";
 import { hasClearableValue, provideClearable, useFieldClear, type ClearableProps } from "./clearable";
-import { controlFlag } from "../control-attrs"
-import { useControlValue } from "../control-model"
+import { controlFlag } from "../shared/control-attrs"
+import { useControlValue } from "../shared/control-model"
 
 export type ClearableComponent<Part> = Part extends abstract new (...args: never[]) => infer Instance
   ? Instance extends { $props: infer Props }

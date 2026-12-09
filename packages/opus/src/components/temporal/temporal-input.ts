@@ -6,7 +6,7 @@ import { useTemporalEditingFormatter } from "@sectile/vue/temporal/temporal-prov
 import { computed, defineComponent, h, inject, mergeProps, provide, shallowRef, type Component, type ComputedRef, type InjectionKey, type PropType } from "vue";
 import { isCompositionKey } from "../../utils/composition-key";
 import { useFieldClear } from "../clear/clearable";
-import { controlRecipe, controlSizeProp, type WithControlSize } from "../control-recipes";
+import { controlRecipe, controlSizeProp, type WithControlSize } from "../shared/control-recipes";
 import { temporalEditorStyle } from "./temporal-field-recipe";
 
 type TemporalInputKind = "date" | "date-time-date" | "time" | "date-time-time" | "date-time";

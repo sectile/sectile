@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Primitive } from "@sectile/vue/primitive";
 import { computed, shallowRef } from "vue";
-import { definedControlAttrs } from "../control-attrs";
+import { definedControlAttrs } from "../shared/control-attrs";
 import { useFormControl, type FormControlFlags } from "./form-control";
 
 const props = withDefaults(defineProps<{

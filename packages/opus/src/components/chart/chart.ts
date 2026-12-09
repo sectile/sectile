@@ -4,7 +4,7 @@ import { errorEvent, forwardComponentEvents, valueEvent,
   type ErrorEventContext, type ReplaceEventListeners, type ValueEventContext } from "../../component-events";
 import { bindFactoryParts } from "../../component-registration";
 import { publicFactories } from "../../public-registry";
-import { defineRecipe } from "../recipe-variants";
+import { defineRecipe } from "../shared/recipe-variants";
 import { chartOverlayDefaults, createUIChartRenderer, type ChartGrid, type ChartTickFormatter } from "./chart-renderer";
 import { chartHoverSuspendedKey, chartPointerNavigationKey } from "./chart-navigation";
 import type { ChartCandlestickLayers } from "./chart-candlesticks";

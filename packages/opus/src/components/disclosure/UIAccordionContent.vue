@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { AccordionContent, type AccordionContentProps } from "@sectile/vue/accordion";
 import { useTemplateRef } from "vue";
-import { useAppearanceMotion } from "../appearance-motion";
-import { useExitContent } from "../exit-content";
+import { useAppearanceMotion } from "../shared/appearance-motion";
+import { useExitContent } from "../shared/exit-content";
 import { actionElement } from "../headless/action-source";
 import { trackExpandableSize } from "./disclosure-presence";
 

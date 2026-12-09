@@ -5,7 +5,7 @@ import { defineComponent, h, mergeProps, type Component } from "vue";
 import { withForwardedComponentEvents, type ComponentWithEventListeners } from "../../component-events";
 import { bindFactoryParts } from "../../component-registration";
 import { publicFactories } from "../../public-registry";
-import { hasCustomControlContent, usesAsChild } from "../control-attrs";
+import { hasCustomControlContent, usesAsChild } from "../shared/control-attrs";
 import UICheckboxBox from "../selection/UICheckboxBox.vue";
 import { withEditorCancellation } from "./editor-cancellation";
 import UITabularColumnAction from "./UITabularColumnAction.vue";

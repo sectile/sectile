@@ -3,7 +3,7 @@ import { Pause, Play } from "@lucide/vue";
 import { CarouselPause, type CarouselPartProps } from "@sectile/vue/carousel";
 import { computed } from "vue";
 import UIIconButton from "../button/UIIconButton.vue";
-import { useLabelLanguage } from "../control-labels";
+import { useLabelLanguage } from "../shared/control-labels";
 
 const props = defineProps<CarouselPartProps>();
 const language = useLabelLanguage("ko");

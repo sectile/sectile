@@ -5,9 +5,9 @@ import { computed, provide, ref, useId, watch, type AriaAttributes } from "vue";
 import { defineComponentHandlers } from "../../component-handlers";
 import type { TransitionHandler } from "../../component-transitions";
 import { provideClearable, type ClearableProps } from "../clear/clearable";
-import { useControlValue } from "../control-model"
-import { definedControlAttrs, useInputState } from "../control-attrs";
-import type { ControlSize } from "../control-recipes";
+import { useControlValue } from "../shared/control-model"
+import { definedControlAttrs, useInputState } from "../shared/control-attrs";
+import type { ControlSize } from "../shared/control-recipes";
 import { createHighlightTransition, useSelectionOptions, type HighlightTransitions } from "../selection/selection-options";
 import UISelectContent from "./UISelectContent.vue";
 import UISelectTrigger from "./UISelectTrigger.vue";

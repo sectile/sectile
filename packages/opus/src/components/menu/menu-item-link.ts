@@ -1,7 +1,7 @@
 import { MenuItem, type MenuItemSlotProps } from "@sectile/vue/menu";
 import { defineComponent, h, mergeProps, type Component, type PropType, type SlotsType, type VNodeChild } from "vue";
-import { linkProps, useLinkRenderer } from "../link-component";
-import UIItemIcon from "../UIItemIcon.vue";
+import { linkProps, useLinkRenderer } from "../shared/link-component";
+import UIItemIcon from "../shared/UIItemIcon.vue";
 
 export const MenuItemLink = defineComponent({
   name: "UIMenuItemLink",

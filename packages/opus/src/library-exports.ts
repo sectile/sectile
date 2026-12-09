@@ -138,7 +138,7 @@ export {
   trackGridLayoutStrategy,
 } from "./components/virtual";
 export { default as CopyToClipboard } from "./components/headless/UICopyToClipboard.vue";
-export { default as AppProvider, type AppProviderProps, type AppProviderToastOptions, type AppProviderConfirmOptions } from "./components/UIAppProvider.vue";
+export { default as AppProvider, type AppProviderProps, type AppProviderToastOptions, type AppProviderConfirmOptions } from "./components/provider/UIAppProvider.vue";
 export { useToast } from "@sectile/vue/toast";
 export { default as InView } from "./components/headless/UIInView.vue";
 export { default as ConfirmProvider } from "./components/headless/UIConfirmProvider.vue";
@@ -155,14 +155,14 @@ export { useDataSource, type DataController, type DataSourceOptions } from "./co
 export { useOverlay, type OverlayController, type OverlayFeedbackState, type OverlayMessages, type OverlayOpenOutcome, type OverlayOptions } from "./components/overlay/overlay-controller";
 export { useSharedOverlay, type SharedOverlayController, type SharedOverlayTarget } from "./components/overlay/anchored-overlay"
 export { default as OverlayMotionSurface } from "./components/overlay/UIOverlayMotionSurface.vue";
-export { default as OverflowText } from "./components/UIOverflowText.vue";
+export { default as OverflowText } from "./components/display/UIOverflowText.vue";
 export { styleTokens, type StyleToken, type StyleTokenKind, type StyleTokenName } from "./style/style-metadata";
 export { defineStyleRecipe, type StyleBinding, type StyleState } from "./style/style-recipes";
 export { styleColorPairs, styleRoles, type ButtonLayout, type StyleRole, type StyleRoleSlot, type StyleRoleTarget } from "./style/style-roles";
-export type { ControlSize } from "./components/control-recipes";
+export type { ControlSize } from "./components/shared/control-recipes";
 export { actionFeature, createComponentOwner, dataFeature, defineComponentContract, defineComponentFeature, styleFeature,
   type ComponentFeature, type ComponentKind, type ComponentOwner } from "./component-contract";
-export { provideComponentOwner, useComponentOwner } from "./components/component-owner";
+export { provideComponentOwner, useComponentOwner } from "./components/shared/component-owner";
 export { providePreferences, usePreference, type Preference, type PreferenceDefinition,
   type PreferenceScope, type PreferenceScopeOptions, type PreferenceStorage, type PreferenceStorageOption } from "./preferences";
 export { defineTheme, type ThemeDefinition, type ThemeOverrides } from "./style/theme";
@@ -224,8 +224,8 @@ export { default as Spinner } from "./components/progress/UISpinner.vue";
 export { default as Button } from "./components/button/UIButton.vue";
 export { default as IconButton, type UIIconButtonProps as IconButtonProps } from "./components/button/UIIconButton.vue";
 export { default as IntervalActionButton, type IntervalActionTrigger } from "./components/button/UIIntervalActionButton.vue";
-export { default as Badge } from "./components/UIBadge.vue";
-export { default as Card } from "./components/UICard.vue";
+export { default as Badge } from "./components/display/UIBadge.vue";
+export { default as Card } from "./components/display/UICard.vue";
 export { default as Checkbox, type CheckboxValue } from "./components/selection/UICheckbox.vue";
 export { default as Dashboard } from "./components/dashboard/UIDashboard.vue";
 export { default as DashboardNavbar } from "./components/dashboard/UIDashboardNavbar.vue";
@@ -234,15 +234,15 @@ export { default as DashboardNavItem } from "./components/dashboard/UIDashboardN
 export { default as DashboardPanel } from "./components/dashboard/UIDashboardPanel.vue";
 export { default as DashboardSidebar } from "./components/dashboard/UIDashboardSidebar.vue";
 export { default as DashboardToolbar } from "./components/dashboard/UIDashboardToolbar.vue";
-export { default as DescriptionList } from "./components/UIDescriptionList.vue";
-export type { DescriptionItem } from "./components/description-list-types";
-export { default as Ruler } from "./components/UIRuler.vue";
-export { default as AngleScale } from "./components/UIAngleScale.vue";
-export { default as PathScale } from "./components/UIPathScale.vue";
-export { default as CoordinateAxes } from "./components/UICoordinateAxes.vue";
-export { default as CanvasViewport } from "./components/UICanvasViewport.vue";
-export type { CanvasViewportRulers, CanvasViewportView } from "./components/canvas-viewport-options";
-export { default as Workspace } from "./components/UIWorkspace.vue";
+export { default as DescriptionList } from "./components/display/UIDescriptionList.vue";
+export type { DescriptionItem } from "./components/display/description-list-types";
+export { default as Ruler } from "./components/canvas/UIRuler.vue";
+export { default as AngleScale } from "./components/canvas/UIAngleScale.vue";
+export { default as PathScale } from "./components/canvas/UIPathScale.vue";
+export { default as CoordinateAxes } from "./components/canvas/UICoordinateAxes.vue";
+export { default as CanvasViewport } from "./components/canvas/UICanvasViewport.vue";
+export type { CanvasViewportRulers, CanvasViewportView } from "./components/canvas/canvas-viewport-options";
+export { default as Workspace } from "./components/workspace/UIWorkspace.vue";
 export { default as WorkspaceHeader } from "./components/workspace/UIWorkspaceHeader.vue";
 export { default as WorkspaceInspector } from "./components/workspace/UIWorkspaceInspector.vue";
 export { default as WorkspaceInspectorSection } from "./components/workspace/UIWorkspaceInspectorSection.vue";

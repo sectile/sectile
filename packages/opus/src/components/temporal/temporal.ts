@@ -35,10 +35,10 @@ import { withClearableControl, withClearableModel, withControlModel } from "../c
 import { useFieldClear } from "../clear/clearable";
 import UIFieldClear from "../clear/UIFieldClear.vue";
 import { withAnimatedOverlayPart } from "../overlay/overlay-motion-part";
-import { controlFlag, definedControlAttrs } from "../control-attrs";
-import { controlSizeProp, type WithControlSize } from "../control-recipes";
+import { controlFlag, definedControlAttrs } from "../shared/control-attrs";
+import { controlSizeProp, type WithControlSize } from "../shared/control-recipes";
 import { useCompositeValueForm } from "../form/composite-value";
-import { withPolicyProps, type ClearablePolicyComponent, type WithPolicyProps } from "../policy-props";
+import { withPolicyProps, type ClearablePolicyComponent, type WithPolicyProps } from "../shared/policy-props";
 import { timeColumnRecipe } from "./calendar-recipe";
 import UIScrollFade from "../scroll/UIScrollFade.vue";
 import { useScrollArea } from "../scroll/scroll-area-controller";

@@ -1,5 +1,5 @@
 import { inject, type AriaAttributes, type InjectionKey, type Ref } from "vue";
-import type { ControlSize } from "../control-recipes";
+import type { ControlSize } from "../shared/control-recipes";
 import type { SelectionOption } from "../selection/selection-options";
 
 export interface SelectOption extends SelectionOption {}

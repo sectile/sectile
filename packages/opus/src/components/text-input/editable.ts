@@ -12,10 +12,10 @@ import {
 } from "@sectile/vue/editable";
 import { defineComponent, h, useId, type PropType } from "vue";
 import { withControlModel } from "../clear/with-clearable";
-import { definedControlAttrs, type FormControlProps } from "../control-attrs";
-import { useLabelLanguage } from "../control-labels";
-import { controlRecipe, controlSizeProp, type ControlSize } from "../control-recipes";
-import { withPolicyProps, type WithPolicyProps } from "../policy-props";
+import { definedControlAttrs, type FormControlProps } from "../shared/control-attrs";
+import { useLabelLanguage } from "../shared/control-labels";
+import { controlRecipe, controlSizeProp, type ControlSize } from "../shared/control-recipes";
+import { withPolicyProps, type WithPolicyProps } from "../shared/policy-props";
 import { iconButtonPart } from "../button/icon-button-composition";
 
 type EditableInstance = InstanceType<typeof EditableRoot>;

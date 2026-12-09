@@ -1,4 +1,4 @@
-import { defineRecipe } from "../recipe-variants";
+import { defineRecipe } from "../shared/recipe-variants";
 
 export const clearRecipe = defineRecipe({
   slots: { frame: {}, button: {} },

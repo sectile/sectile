@@ -1,6 +1,6 @@
 import { compositeControlCapabilities, provideFormControlOwner, useFormControl, type FormSubmissionRegistration } from "@sectile/vue/form";
 import { h, inject, mergeProps, onBeforeUnmount, onMounted, onUpdated, provide, shallowRef, type InjectionKey, type VNodeChild } from "vue";
-import { useInputState, type FormControlProps } from "../control-attrs";
+import { useInputState, type FormControlProps } from "../shared/control-attrs";
 
 type Props = FormControlProps & { disabled?: boolean; readonly?: boolean };
 const ownedSubmission = ["name", "form", "disabled", "readonly", "required"] as const;

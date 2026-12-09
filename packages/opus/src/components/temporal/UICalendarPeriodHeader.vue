@@ -9,7 +9,7 @@ import {
 } from "@sectile/vue/temporal/year-picker";
 import type { DateValue } from "@sectile/temporal/date-field";
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
-import UIOpeningIcon from "../UIOpeningIcon.vue";
+import UIOpeningIcon from "../shared/UIOpeningIcon.vue";
 import UICalendarNavigationButton from "./UICalendarNavigationButton.vue";
 import { calendarNavigationTarget } from "./calendar-navigation";
 import { calendarPeriodRecipe } from "./calendar-recipe";

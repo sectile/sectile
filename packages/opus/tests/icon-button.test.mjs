@@ -4,7 +4,7 @@ import { Button, IconButton } from "@connextable/ui";
 import { createSSRApp, defineComponent, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { renderedElements } from "./rendered-markup.mjs";
-import { linkComponentKey } from "../dist/components/link-component.js";
+import { linkComponentKey } from "../dist/components/shared/link-component.js";
 
 const icon = () => h("svg");
 const render = async (component, props, slots) => renderedElements(await renderToString(createSSRApp({

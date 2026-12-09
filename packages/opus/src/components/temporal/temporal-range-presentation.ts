@@ -1,6 +1,6 @@
 import type { DateValue } from "@sectile/temporal/date-field";
 import { computed, defineComponent, h, inject, provide, type Component, type ComputedRef, type InjectionKey, type PropType } from "vue";
-import { usesAsChild } from "../control-attrs"
+import { usesAsChild } from "../shared/control-attrs"
 
 type CellPeriod = Pick<DateValue, "year"> & Partial<DateValue>;
 

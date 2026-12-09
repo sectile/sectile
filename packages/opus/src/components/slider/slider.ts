@@ -1,8 +1,8 @@
 import { useHostDirection } from "@sectile/vue/host-provider";
 import { SliderRange, SliderRoot, SliderThumb, SliderTrack, type SliderRootProps } from "@sectile/vue/slider";
 import { defineComponent, h, type PropType } from "vue";
-import { hasCustomControlContent } from "../control-attrs";
-import { controlRecipe, controlSizeProp, type WithControlSize } from "../control-recipes";
+import { hasCustomControlContent } from "../shared/control-attrs";
+import { controlRecipe, controlSizeProp, type WithControlSize } from "../shared/control-recipes";
 
 export const UISlider = defineComponent({
   name: "UISlider",

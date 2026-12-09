@@ -17,9 +17,9 @@ import { createTransitionReporter, type TransitionHandler } from "../../componen
 import UIButton from "../button/UIButton.vue";
 import UIClearButton from "../clear/UIClearButton.vue";
 import type { ClearableProps } from "../clear/clearable";
-import { definedControlAttrs, inputStateAttrs } from "../control-attrs";
-import { controlRecipe, type ControlSize } from "../control-recipes";
-import { attributeVariants, defineRecipe } from "../recipe-variants";
+import { definedControlAttrs, inputStateAttrs } from "../shared/control-attrs";
+import { controlRecipe, type ControlSize } from "../shared/control-recipes";
+import { attributeVariants, defineRecipe } from "../shared/recipe-variants";
 import type { FileInputDragTransitionContext, FileInputEvents, FileInputExpose } from "./file-input-events";
 import UIFileRow from "./UIFileRow.vue";
 

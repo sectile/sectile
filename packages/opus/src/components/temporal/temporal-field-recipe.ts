@@ -1,5 +1,5 @@
 import { defineStyleRecipe } from "../../style/style-recipes";
-import type { ControlSize } from "../control-recipes";
+import type { ControlSize } from "../shared/control-recipes";
 
 const temporalFieldRecipe = defineStyleRecipe({
   slots: {

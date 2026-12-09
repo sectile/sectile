@@ -7,7 +7,7 @@ import {
 import { applyMasonryMeasurements, masonryRectAt } from "@sectile/virtual/masonry-layout";
 import { createRenderer, createSSRApp, defineComponent, h, isReadonly, isRef, mergeProps, nextTick, shallowRef, watch } from "vue";
 import { renderToString } from "vue/server-renderer";
-import { linkComponentKey } from "../dist/components/link-component.js";
+import { linkComponentKey } from "../dist/components/shared/link-component.js";
 
 function createNode() {
   return { parent: null, children: [], props: {}, style: {}, ownerDocument: { defaultView: null } };

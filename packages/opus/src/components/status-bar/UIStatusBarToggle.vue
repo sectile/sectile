@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Component, VNodeChild } from "vue";
 import UIToggleButton from "../button/UIToggleButton.vue";
-import UIOverflowText from "../UIOverflowText.vue";
+import UIOverflowText from "../display/UIOverflowText.vue";
 
 const pressed = defineModel<boolean>();
 defineProps<{ label: string; icon?: Component; disabled?: boolean }>();

@@ -2,11 +2,11 @@
 import { PanelLeftClose, PanelLeftOpen } from "@lucide/vue";
 import { DisclosureRoot, DisclosureTrigger } from "@sectile/vue/disclosure";
 import { computed, nextTick, ref, shallowRef, useId, useTemplateRef, watch } from "vue";
-import UIOpeningIcon from "../UIOpeningIcon.vue";
+import UIOpeningIcon from "../shared/UIOpeningIcon.vue";
 import UIButton from "../button/UIButton.vue";
 import UIDisclosureContent from "../disclosure/UIDisclosureContent.vue";
 import UIScrollArea from "../scroll/UIScrollArea.vue";
-import { defineRecipe } from "../recipe-variants";
+import { defineRecipe } from "../shared/recipe-variants";
 import { useDashboardSidebar } from "./dashboard-sidebar-context";
 
 const sidebarRecipe = defineRecipe({

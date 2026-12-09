@@ -1,10 +1,10 @@
 <script lang="ts">
 import type { HostProviderProps } from "@sectile/vue/host-provider";
 import type { ToastProviderProps } from "@sectile/vue/toast";
-import type { ThemeDefinition } from "../style/theme";
-import type { ToastPosition } from "./overlay/UIToastViewport.vue";
-import type { TemporalProviderProps } from "./temporal/temporal";
-import type { ConfirmOptions } from "./headless/confirm";
+import type { ThemeDefinition } from "../../style/theme";
+import type { ToastPosition } from "../overlay/UIToastViewport.vue";
+import type { TemporalProviderProps } from "../temporal/temporal";
+import type { ConfirmOptions } from "../headless/confirm";
 
 export interface AppProviderToastOptions {
   provider?: Omit<ToastProviderProps, "toasts" | "initialToasts">;
@@ -33,14 +33,14 @@ export interface AppProviderProps {
 import { HostProvider } from "@sectile/vue/host-provider";
 import { ToastPortal, ToastProvider } from "@sectile/vue/toast";
 import { computed } from "vue";
-import UIThemeProvider from "../style/UIThemeProvider.vue";
-import UIButton from "./button/UIButton.vue";
-import { UIAlertDialog } from "./overlay/panel-composition";
-import { UITemporalProvider } from "./temporal/temporal";
-import { UIToast } from "./overlay/toast-composition";
-import UIToastViewport from "./overlay/UIToastViewport.vue";
-import { provideLabelLocale, resolveLabelLanguage } from "./control-labels";
-import UIConfirmProvider from "./headless/UIConfirmProvider.vue";
+import UIThemeProvider from "../../style/UIThemeProvider.vue";
+import UIButton from "../button/UIButton.vue";
+import { UIAlertDialog } from "../overlay/panel-composition";
+import { UITemporalProvider } from "../temporal/temporal";
+import { UIToast } from "../overlay/toast-composition";
+import UIToastViewport from "../overlay/UIToastViewport.vue";
+import { provideLabelLocale, resolveLabelLanguage } from "../shared/control-labels";
+import UIConfirmProvider from "../headless/UIConfirmProvider.vue";
 
 defineOptions({ inheritAttrs: false });
 const props = defineProps<AppProviderProps>();

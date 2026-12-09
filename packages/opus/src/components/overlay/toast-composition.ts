@@ -2,8 +2,8 @@ import { CircleCheck, X } from "@lucide/vue";
 import { ToastClose, ToastDescription, ToastRoot, ToastTitle, type ToastRootSlotProps } from "@sectile/vue/toast";
 import { defineComponent, h, type Component, type PropType } from "vue";
 import UIButton from "../button/UIButton.vue";
-import UIItemIcon from "../UIItemIcon.vue";
-import { hasCustomControlContent } from "../control-attrs"
+import UIItemIcon from "../shared/UIItemIcon.vue";
+import { hasCustomControlContent } from "../shared/control-attrs"
 import { withAnimatedOverlayPart } from "./overlay-motion-part";
 
 const ToastSurface = withAnimatedOverlayPart(ToastRoot, { frame: false, trackAnchor: false, compress: true });

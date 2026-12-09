@@ -2,9 +2,9 @@ import { PinInputInput, PinInputRoot, type PinInputRootProps, type PinInputRootS
 import { defineComponent, h, nextTick, watch, type PropType, type VNode } from "vue";
 import { createTransitionReporter, type StateTransitionContext, type TransitionHandler } from "../../component-transitions";
 import { withControlModel } from "../clear/with-clearable";
-import { withPolicyProps, type WithPolicyProps } from "../policy-props";
-import { usesAsChild, useInputState } from "../control-attrs";
-import { controlRecipe, controlSizeProp, type ControlSize } from "../control-recipes";
+import { withPolicyProps, type WithPolicyProps } from "../shared/policy-props";
+import { usesAsChild, useInputState } from "../shared/control-attrs";
+import { controlRecipe, controlSizeProp, type ControlSize } from "../shared/control-recipes";
 import { useCompositeValueForm } from "../form/composite-value";
 
 type PinInputInstance = InstanceType<typeof PinInputRoot>;

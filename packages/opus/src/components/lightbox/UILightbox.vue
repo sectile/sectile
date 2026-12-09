@@ -7,13 +7,13 @@ import { ChevronLeft, ChevronRight, Download, X } from "@lucide/vue"
 import { computed, nextTick, ref, shallowRef, useTemplateRef, watch, type CSSProperties } from "vue";
 import { defineComponentHandlers } from "../../component-handlers";
 import UIButton from "../button/UIButton.vue";
-import { useLabelLanguage } from "../control-labels";
+import { useLabelLanguage } from "../shared/control-labels";
 import { actionElement } from "../headless/action-source";
 import UIScrollArea from "../scroll/UIScrollArea.vue"
 import LightboxThumbnail from "./LightboxThumbnail.vue";
 import type { LightboxItem } from "./lightbox-types";
 import { useLightboxTransition } from "./lightbox-item-transition";
-import { attributeVariants, defineRecipe } from "../recipe-variants";
+import { attributeVariants, defineRecipe } from "../shared/recipe-variants";
 import { useOverlayLayoutMotion } from "../overlay/overlay-layout-motion";
 
 const lightboxRecipe = defineRecipe({

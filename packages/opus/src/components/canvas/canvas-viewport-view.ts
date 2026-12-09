@@ -1,8 +1,8 @@
 import { useMediaGesture, type MediaGestureInput } from "@sectile/vue/media-gesture";
 import { computed, shallowRef, watch, type Ref } from "vue";
-import { useShortcuts } from "./headless/keyboard-shortcuts";
+import { useShortcuts } from "../headless/keyboard-shortcuts";
 import type { CanvasViewportProps, CanvasViewportView } from "./canvas-viewport-options";
-import { useElementSize } from "./headless/element-size";
+import { useElementSize } from "../headless/element-size";
 
 type Point = { x: number; y: number };
 const fitPadding = 16;

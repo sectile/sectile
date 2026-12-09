@@ -1,10 +1,10 @@
 import { CheckboxTreeDisclosure, CheckboxTreeItem, CheckboxTreeRoot } from "@sectile/vue/checkbox-tree";
 import { TreeViewDisclosure, TreeViewItem, TreeViewRoot } from "@sectile/vue/tree-view";
 import { computed, defineComponent, h, shallowRef, type Component, type VNodeChild } from "vue";
-import { controlFlag } from "../control-attrs"
-import type { FormControlProps } from "../control-attrs";
-import { controlRecipe, controlSizeProp, type ControlSize } from "../control-recipes";
-import { withPolicyProps, type WithPolicyProps } from "../policy-props";
+import { controlFlag } from "../shared/control-attrs"
+import type { FormControlProps } from "../shared/control-attrs";
+import { controlRecipe, controlSizeProp, type ControlSize } from "../shared/control-recipes";
+import { withPolicyProps, type WithPolicyProps } from "../shared/policy-props";
 import { useCompositeValueForm } from "../form/composite-value";
 import UICheckboxBox from "../selection/UICheckboxBox.vue";
 import { renderTreeChoiceRows, treeChildren, type LabeledTreeNode } from "./tree-choice-rows";

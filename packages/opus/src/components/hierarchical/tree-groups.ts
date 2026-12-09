@@ -2,8 +2,8 @@ import { CheckboxTreeGroup } from "@sectile/vue/checkbox-tree";
 import { TreeSelectGroup } from "@sectile/vue/tree-select";
 import { TreeViewGroup, type TreeViewGroupProps, type TreeViewRootSlotProps } from "@sectile/vue/tree-view";
 import { defineComponent, h, shallowRef, type ComponentPublicInstance, type PropType, type SlotsType, type VNodeChild } from "vue";
-import { useAppearanceMotion } from "../appearance-motion";
-import { useExitContent } from "../exit-content";
+import { useAppearanceMotion } from "../shared/appearance-motion";
+import { useExitContent } from "../shared/exit-content";
 import { actionElement } from "../headless/action-source";
 
 function createTreeGroup(name: string, Group: typeof TreeViewGroup) {

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { Minus, Plus, Scan } from "@lucide/vue";
 import { computed, useId, useTemplateRef } from "vue";
-import UIIconButton from "./button/UIIconButton.vue";
-import { useTemporalDisplay } from "./temporal/temporal-display";
+import UIIconButton from "../button/UIIconButton.vue";
+import { useTemporalDisplay } from "../temporal/temporal-display";
 import RulerAxis from "./RulerAxis.vue";
 import type { CanvasViewportProps, CanvasViewportView } from "./canvas-viewport-options";
 import { useCanvasViewportView } from "./canvas-viewport-view";

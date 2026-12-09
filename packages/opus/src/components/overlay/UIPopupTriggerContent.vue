@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import UIOpeningIcon from "../UIOpeningIcon.vue";
+import UIOpeningIcon from "../shared/UIOpeningIcon.vue";
 
 defineProps<{ hideIndicator?: boolean }>();
 </script>

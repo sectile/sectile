@@ -1,6 +1,6 @@
 import { provideFormControlReset } from "@sectile/vue/form-boundary";
 import { computed, inject, provide, type InjectionKey, type Ref } from "vue"
-import { useInputState } from "../control-attrs";
+import { useInputState } from "../shared/control-attrs";
 
 export interface ClearableProps {
   clearable?: boolean;

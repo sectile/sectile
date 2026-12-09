@@ -5,9 +5,9 @@ import {
 } from "@sectile/vue/multi-thumb-slider";
 import { useHostDirection } from "@sectile/vue/host-provider";
 import { defineComponent, h, type PropType } from "vue";
-import { hasCustomControlContent } from "../control-attrs"
-import { controlRecipe, controlSizeProp, type WithControlSize } from "../control-recipes";
-import { withPolicyProps, type WithPolicyProps } from "../policy-props";
+import { hasCustomControlContent } from "../shared/control-attrs"
+import { controlRecipe, controlSizeProp, type WithControlSize } from "../shared/control-recipes";
+import { withPolicyProps, type WithPolicyProps } from "../shared/policy-props";
 import UIMultiThumbSliderThumb from "./UIMultiThumbSliderThumb.vue";
 
 type SizedMultiThumbSlider = WithControlSize<typeof MultiThumbSliderRoot>;

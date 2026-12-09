@@ -1,7 +1,7 @@
 import { useFormControl as useSectileFormControl, type FormControlRegistration } from "@sectile/vue/form";
 import type { FormFieldDefaults } from "@sectile/vue/form-boundary";
 import { computed } from "vue";
-import { useInputState } from "../control-attrs";
+import { useInputState } from "../shared/control-attrs";
 
 export type {
   FormControlRegistration,

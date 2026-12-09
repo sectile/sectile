@@ -10,11 +10,11 @@ import type { TransitionHandler } from "../../component-transitions";
 import { isSearchMatch } from "../../utils/search-text";
 import { useFieldClear } from "../clear/clearable";
 import { withClearableControl } from "../clear/with-clearable";
-import { definedControlAttrs } from "../control-attrs";
-import { useControlValue } from "../control-model";
-import { controlRecipe, controlSizeProp, type ControlSize } from "../control-recipes";
+import { definedControlAttrs } from "../shared/control-attrs";
+import { useControlValue } from "../shared/control-model";
+import { controlRecipe, controlSizeProp, type ControlSize } from "../shared/control-recipes";
 import { createHighlightTransition, type HighlightTransitions } from "../selection/selection-options";
-import UIItemIcon from "../UIItemIcon.vue";
+import UIItemIcon from "../shared/UIItemIcon.vue";
 import { withAnimatedOverlayPart } from "../overlay/overlay-motion-part";
 
 const SearchInput = withClearableControl(ComboboxInput, "input");

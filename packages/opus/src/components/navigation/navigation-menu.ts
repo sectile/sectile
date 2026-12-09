@@ -8,7 +8,7 @@ import {
 } from "@sectile/vue/navigation-menu"
 import { computed, defineComponent, h, provide, type PropType, type VNode } from "vue"
 import { forwardComponentEvents, valueEvent, type ReplaceEventListeners, type ValueEventContext } from "../../component-events"
-import { withPolicyProps, type WithPolicyProps } from "../policy-props"
+import { withPolicyProps, type WithPolicyProps } from "../shared/policy-props"
 import { UIMenuSubContent } from "../menu/menu"
 import { menuUnmountOnExit } from "../menu/menu-composition"
 import { MenuItemLink } from "../menu/menu-item-link"

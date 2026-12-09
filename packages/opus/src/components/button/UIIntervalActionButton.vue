@@ -2,7 +2,7 @@
 import { computed, inject, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, shallowRef, useTemplateRef, watch, type VNode } from "vue";
 import { useDelayedAction } from "../../utils/delayed-action";
 import { createResizeTargets } from "../../utils/element-resize";
-import { useLabelLanguage } from "../control-labels";
+import { useLabelLanguage } from "../shared/control-labels";
 import { actionFeedback, useActionBinding, type ActionSource } from "../headless/action-binding";
 import IntervalActionOutline, { type Countdown } from "./IntervalActionOutline.vue";
 import UIButton, { type UIButtonProps } from "./UIButton.vue";

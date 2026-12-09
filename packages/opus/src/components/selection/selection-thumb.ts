@@ -1,6 +1,6 @@
 import { defineComponent, h, onBeforeUnmount, shallowRef, watchPostEffect, type Component, type PropType } from "vue";
 import { createResizeTargets } from "../../utils/element-resize";
-import UIItemIcon from "../UIItemIcon.vue";
+import UIItemIcon from "../shared/UIItemIcon.vue";
 
 type Segment = { value: string; label: string; icon?: Component };
 

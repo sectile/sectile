@@ -2,8 +2,8 @@
 import { DisclosureTrigger } from "@sectile/vue/disclosure";
 import type { Component } from "vue";
 import UIButton from "../button/UIButton.vue";
-import type { ControlSize } from "../control-recipes";
-import UIOpeningIcon from "../UIOpeningIcon.vue";
+import type { ControlSize } from "../shared/control-recipes";
+import UIOpeningIcon from "../shared/UIOpeningIcon.vue";
 
 defineProps<{
   size?: ControlSize;

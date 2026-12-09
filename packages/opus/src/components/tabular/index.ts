@@ -1,7 +1,7 @@
 import { GridRoot } from "@sectile/vue/grid";
 import { TreeGridRoot } from "@sectile/vue/tree-grid";
 import { valueEvent, withForwardedComponentEvents, type ComponentWithEventListeners, type ValueEventContext } from "../../component-events";
-import { gridBoundary, withPolicyProps, type WithPolicyProps } from "../policy-props";
+import { gridBoundary, withPolicyProps, type WithPolicyProps } from "../shared/policy-props";
 
 const navigationPolicyProps = { eligible: true, boundary: gridBoundary, maxScan: true } as const;
 type GridEvents = {

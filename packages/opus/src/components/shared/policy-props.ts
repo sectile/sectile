@@ -1,5 +1,5 @@
 import { defineComponent, h, shallowRef, type Component } from "vue";
-import type { ClearableComponent } from "./clear/with-clearable";
+import type { ClearableComponent } from "../clear/with-clearable";
 
 type PolicyMap = Readonly<Record<string, true | string | readonly [path: string, format: true | readonly string[]]>>;
 type Path<Key extends string, Spec> = Spec extends true ? Key : Spec extends readonly [infer Name, unknown] ? Name : Spec;

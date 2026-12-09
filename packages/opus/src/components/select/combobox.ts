@@ -1,5 +1,5 @@
 import { withClearableModel } from "../clear/with-clearable";
-import { sequenceBoundary, withPolicyProps, type ClearablePolicyComponent } from "../policy-props";
+import { sequenceBoundary, withPolicyProps, type ClearablePolicyComponent } from "../shared/policy-props";
 import { ComboboxComposition } from "./combobox-composition";
 
 const comboboxPolicyProps = { eligible: true, boundary: sequenceBoundary } as const;

@@ -3,8 +3,8 @@ import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Minus, Plus, RotateC
 import { DEFAULT_CHART_PLOT_INSETS } from "@sectile/chart/layout";
 import { ChartPanControl, ChartResetView, ChartViewControls, ChartZoomControl } from "@sectile/vue/chart";
 import { computed, inject } from "vue";
-import { useLabelLanguage } from "../control-labels";
-import { attributeVariants, defineRecipe } from "../recipe-variants";
+import { useLabelLanguage } from "../shared/control-labels";
+import { attributeVariants, defineRecipe } from "../shared/recipe-variants";
 import { chartPointerNavigationKey } from "./chart-navigation";
 
 const chartToolbarRecipe = defineRecipe({

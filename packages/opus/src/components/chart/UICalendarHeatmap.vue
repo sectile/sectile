@@ -1,6 +1,6 @@
 <script setup lang="ts" generic="Datum extends object">
 import { computed } from "vue";
-import { useLabelLanguage } from "../control-labels";
+import { useLabelLanguage } from "../shared/control-labels";
 import type { ChartValueField, FieldOf } from "./cartesian-series";
 import { chartFieldValue, chartNumber, chartTime, type ChartRowsProps, type ChartTooltipSlots } from "./chart-data";
 import type { ChartTickFormatter } from "./chart-renderer";

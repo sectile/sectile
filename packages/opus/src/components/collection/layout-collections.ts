@@ -4,9 +4,9 @@ import { defineComponent, h, onMounted, onUpdated, shallowRef, type Component, t
 import { forwardComponentEvents, omitComponentListeners, valueEvent, type ReplaceEventListeners, type ValueEventContext } from "../../component-events";
 import type { TransitionHandler } from "../../component-transitions";
 import { createHighlightTransition, type HighlightTransitions } from "../selection/selection-options";
-import { withPolicyProps, type WithPolicyProps } from "../policy-props";
-import { hasCustomControlContent, usesAsChild } from "../control-attrs"
-import { useLabelLanguage } from "../control-labels"
+import { withPolicyProps, type WithPolicyProps } from "../shared/policy-props";
+import { hasCustomControlContent, usesAsChild } from "../shared/control-attrs"
+import { useLabelLanguage } from "../shared/control-labels"
 import { UICarouselNext, UICarouselPrevious } from "./carousel-controls";
 import UICarouselPause from "./UICarouselPause.vue";
 import UICarouselSlide from "./UICarouselSlide.vue";

@@ -1,7 +1,7 @@
 import { defineComponent, h, shallowRef, type Component, type PropType } from "vue";
 import { errorEvent, forwardComponentEvents, omitComponentListeners, type ErrorEventContext, type ReplaceEventListeners } from "../../component-events";
 import { createTransitionReporter, observeTransitionChange, type StateTransitionContext, type TransitionHandler } from "../../component-transitions";
-import { usesAsChild } from "../control-attrs";
+import { usesAsChild } from "../shared/control-attrs";
 
 type LayoutChange<Value> = StateTransitionContext<Value | undefined, "layout"> & { readonly current: Value };
 type Argument<Props, Key extends PropertyKey> = Props extends { [Name in Key]?: (value: infer Value) => unknown } ? Value : never;

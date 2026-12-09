@@ -2,11 +2,11 @@
 import { RadioGroupItem, RadioGroupRoot, type RadioGroupItemSlotProps } from "@sectile/vue/radio-group";
 import { provideFormControlReset } from "@sectile/vue/form-boundary";
 import { computed, useId } from "vue";
-import { useControlValue } from "../control-model"
-import { definedControlAttrs, useInputState, type FormControlProps } from "../control-attrs";
+import { useControlValue } from "../shared/control-model"
+import { definedControlAttrs, useInputState, type FormControlProps } from "../shared/control-attrs";
 import { useSelectionOptions, type SelectionOption } from "./selection-options";
-import UIItemIcon from "../UIItemIcon.vue";
-import { choiceRecipe, type ControlSize } from "../control-recipes";
+import UIItemIcon from "../shared/UIItemIcon.vue";
+import { choiceRecipe, type ControlSize } from "../shared/control-recipes";
 
 export interface RadioGroupOption extends SelectionOption {}
 

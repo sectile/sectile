@@ -6,8 +6,8 @@ import { useHostActive } from "@sectile/vue/host-provider";
 import { computed, defineComponent, h, mergeProps, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, type Component, type PropType, type VNodeChild } from "vue";
 import type { ComponentEventListeners } from "../../component-events";
 import UIButton from "../button/UIButton.vue";
-import { controlFlag } from "../control-attrs"
-import { useControlValue } from "../control-model";
+import { controlFlag } from "../shared/control-attrs"
+import { useControlValue } from "../shared/control-model";
 import { actionSourceElement } from "../headless/action-source";
 import UIAlertDialogContent from "./UIAlertDialogContent.vue";
 import UIDialogContent from "./UIDialogContent.vue";

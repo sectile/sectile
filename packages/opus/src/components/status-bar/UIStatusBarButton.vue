@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { VNodeChild } from "vue";
 import UIButton, { type UIButtonProps } from "../button/UIButton.vue";
-import UIOverflowText from "../UIOverflowText.vue";
+import UIOverflowText from "../display/UIOverflowText.vue";
 
 const props = defineProps<Pick<UIButtonProps, "icon" | "disabled" | "action"> & { label: string }>();
 const emit = defineEmits<{ click: [event: MouseEvent] }>();

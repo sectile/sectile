@@ -3,9 +3,9 @@ import type { ContextMenuOpenOptions, ContextMenuRootExpose } from "@sectile/vue
 import { defineComponent, h, mergeProps, provide, shallowRef, type Component, type ComponentPublicInstance, type InjectionKey, type PropType, type VNodeChild } from "vue"
 import type { RouteLocationRaw } from "vue-router";
 import { forwardComponentEvents, valueEvent, type ReplaceEventListeners, type ValueEventContext } from "../../component-events";
-import { hasCustomControlContent } from "../control-attrs"
-import { controlRecipe, controlSizeProp, type ControlSize } from "../control-recipes";
-import { policyBindings, type DirectPolicyProps } from "../policy-props";
+import { hasCustomControlContent } from "../shared/control-attrs"
+import { controlRecipe, controlSizeProp, type ControlSize } from "../shared/control-recipes";
+import { policyBindings, type DirectPolicyProps } from "../shared/policy-props";
 import UIMenuButtonTrigger from "./UIMenuButtonTrigger.vue";
 import UIMenuItem from "./UIMenuItem.vue";
 import UIMenuPanels from "./UIMenuPanels.vue"

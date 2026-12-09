@@ -2,11 +2,11 @@
 import type { FileUploadItem, FileUploadItemSnapshot } from "@sectile/vue/form/file-upload";
 import { computed, onBeforeUnmount, watch, type Ref } from "vue";
 import UIButton from "../button/UIButton.vue";
-import { inputStateAttrs } from "../control-attrs";
+import { inputStateAttrs } from "../shared/control-attrs";
 import UIProgress from "../progress/UIProgress.vue";
 import UIFileRow from "./UIFileRow.vue";
 import { useActionBinding } from "../headless/action-binding";
-import type { ControlSize } from "../control-recipes";
+import type { ControlSize } from "../shared/control-recipes";
 import { createUploadStatusObserver, type FileUploadQueueItemStatusTransitionContext } from "./file-upload-events";
 
 const props = defineProps<{

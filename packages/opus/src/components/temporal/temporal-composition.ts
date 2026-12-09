@@ -15,9 +15,9 @@ import type { DateTimePickerPolicies } from "@sectile/temporal/date-time-picker"
 import type { DateTimeRangePickerPolicies } from "@sectile/temporal/date-time-range-picker";
 import type { TimeFieldPrecision, TimeValue } from "@sectile/temporal/time-field";
 import { computed, defineComponent, h, nextTick, provide, shallowRef, Transition, watch, type Component, type InjectionKey, type PropType } from "vue";
-import { controlFlag, definedControlAttrs, hasCustomControlContent, inputStateAttrs } from "../control-attrs";
-import { controlSizeProp, type ControlSize } from "../control-recipes";
-import UIOpeningIcon from "../UIOpeningIcon.vue";
+import { controlFlag, definedControlAttrs, hasCustomControlContent, inputStateAttrs } from "../shared/control-attrs";
+import { controlSizeProp, type ControlSize } from "../shared/control-recipes";
+import UIOpeningIcon from "../shared/UIOpeningIcon.vue";
 import { provideCalendarDayLabel, withCalendarDayLabel } from "./calendar-day";
 import { calendarStyles, calendarTimeRecipe } from "./calendar-recipe";
 import { calendarNavigationTarget } from "./calendar-navigation";

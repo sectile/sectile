@@ -14,10 +14,10 @@ import {
 import { computed, useTemplateRef, type Component } from "vue";
 import { omitComponentListeners } from "../../component-events";
 import UIButton from "../button/UIButton.vue";
-import UIItemIcon from "../UIItemIcon.vue";
-import { definedControlAttrs, useInputState } from "../control-attrs";
-import { controlRecipe, type ControlSize } from "../control-recipes";
-import { defineRecipe } from "../recipe-variants";
+import UIItemIcon from "../shared/UIItemIcon.vue";
+import { definedControlAttrs, useInputState } from "../shared/control-attrs";
+import { controlRecipe, type ControlSize } from "../shared/control-recipes";
+import { defineRecipe } from "../shared/recipe-variants";
 
 const transferRecipe = defineRecipe({
   slots: { root: {} },

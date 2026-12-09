@@ -2,7 +2,7 @@
 import type { ChartWaterfallRole } from "@sectile/chart/contract";
 import { ChartCartesian, ChartWaterfall, ChartXAxis, ChartYAxis } from "@sectile/vue/chart";
 import { computed } from "vue";
-import { useLabelLanguage } from "../control-labels";
+import { useLabelLanguage } from "../shared/control-labels";
 import type { ChartAxisOptions, ChartCategoryField, ChartValueField, FieldOf } from "./cartesian-series";
 import { chartCategory, chartFieldValue, chartNumber, chartRowLabel, useChartRows, type ChartID, type ChartRowsProps, type ChartTooltipSlots } from "./chart-data";
 import type { ChartGrid } from "./chart-renderer";

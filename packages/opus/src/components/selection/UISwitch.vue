@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { SwitchRoot, SwitchThumb, type SwitchSlotProps } from "@sectile/vue/switch";
 import { mergeProps, useId, type Component } from "vue";
-import { definedControlAttrs, useInputState, type FormControlProps } from "../control-attrs";
-import UIItemIcon from "../UIItemIcon.vue";
-import { choiceRecipe, type ControlSize } from "../control-recipes";
+import { definedControlAttrs, useInputState, type FormControlProps } from "../shared/control-attrs";
+import UIItemIcon from "../shared/UIItemIcon.vue";
+import { choiceRecipe, type ControlSize } from "../shared/control-recipes";
 
 defineOptions({ inheritAttrs: false, __sectileFormLabelMode: "labelledby" });
 

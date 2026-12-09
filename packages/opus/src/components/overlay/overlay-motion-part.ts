@@ -1,6 +1,6 @@
 import { defineComponent, h, inject, mergeProps, shallowRef, withDirectives, type Component, type InjectionKey, type ObjectDirective } from "vue";
-import { usesAsChild } from "../control-attrs"
-import { useExitContent } from "../exit-content";
+import { usesAsChild } from "../shared/control-attrs"
+import { useExitContent } from "../shared/exit-content";
 import { useOverlayLayoutMotion } from "./overlay-layout-motion";
 import { roleAttributes } from "../../style/style-roles";
 import OverlayPanelSections from "./OverlayPanelSections.vue";

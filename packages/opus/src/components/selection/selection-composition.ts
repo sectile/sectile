@@ -5,13 +5,13 @@ import { ToggleGroupItem, ToggleGroupRoot, type ToggleGroupRootSlotProps } from 
 import { defineComponent, h, type Component, type PropType, type VNode } from "vue";
 import { forwardComponentEvents, omitComponentListeners, valueEvent, type ReplaceEventListeners, type ValueEventContext } from "../../component-events";
 import type { TransitionHandler } from "../../component-transitions";
-import { controlFlag, useInputState } from "../control-attrs";
-import { controlRecipe, controlSizeProp, type ControlSize } from "../control-recipes";
+import { controlFlag, useInputState } from "../shared/control-attrs";
+import { controlRecipe, controlSizeProp, type ControlSize } from "../shared/control-recipes";
 import { useCompositeValueForm } from "../form/composite-value";
 import { createHighlightTransition, type HighlightTransitions, type SelectionOption } from "./selection-options";
 import { renderSegmentLabel, UISelectionThumb } from "./selection-thumb";
 import UICheckboxGroupIndicator from "./UICheckboxGroupIndicator.vue";
-import UIItemIcon from "../UIItemIcon.vue";
+import UIItemIcon from "../shared/UIItemIcon.vue";
 
 type Option = Pick<SelectionOption, "value" | "label" | "icon" | "disabled">;
 type SelectionRoot = typeof CheckboxGroupRoot | typeof ListboxRoot | typeof ToggleGroupRoot;

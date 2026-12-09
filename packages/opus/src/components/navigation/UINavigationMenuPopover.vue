@@ -14,9 +14,9 @@ import type { NavigationMenuEntry } from "./navigation-menu-entry";
 import { actionElement } from "../headless/action-source"
 import { UIAnchor } from "./anchor";
 import { useSharedOverlay } from "../overlay/anchored-overlay"
-import UIItemIcon from "../UIItemIcon.vue";
-import UIOpeningIcon from "../UIOpeningIcon.vue";
-import { defineRecipe } from "../recipe-variants";
+import UIItemIcon from "../shared/UIItemIcon.vue";
+import UIOpeningIcon from "../shared/UIOpeningIcon.vue";
+import { defineRecipe } from "../shared/recipe-variants";
 
 const navigationPopoverRecipe = defineRecipe({
   slots: { root: { class: "ui-navigation-popover" } },

@@ -5,8 +5,8 @@ import type { FileUploadAdapter, UseFileUploadReturn } from "@sectile/vue/form/f
 import { computed, shallowRef, useTemplateRef, watch, type ShallowUnwrapRef } from "vue";
 import { createTransitionReporter, type TransitionHandler } from "../../component-transitions";
 import UIButton from "../button/UIButton.vue";
-import { useInputState } from "../control-attrs";
-import type { ControlSize } from "../control-recipes";
+import { useInputState } from "../shared/control-attrs";
+import type { ControlSize } from "../shared/control-recipes";
 import UIProgress from "../progress/UIProgress.vue";
 import UIFileInput from "./UIFileInput.vue";
 import UIFileRow from "./UIFileRow.vue";

@@ -2,9 +2,9 @@
 import { ToolbarItem, type ToolbarItemProps, type ToolbarItemSlotProps } from "@sectile/vue/toolbar";
 import { useTemplateRef, type Component, type ComponentPublicInstance } from "vue";
 import { interactionStyleAttributes } from "../../style/interaction-state";
-import UIItemIcon from "../UIItemIcon.vue";
+import UIItemIcon from "../shared/UIItemIcon.vue";
 import UISpinner from "../progress/UISpinner.vue";
-import { controlRecipe, type ControlSize } from "../control-recipes";
+import { controlRecipe, type ControlSize } from "../shared/control-recipes";
 import { actionElement, useCollectionActionItem } from "./collection-actions";
 
 defineOptions({ inheritAttrs: false });

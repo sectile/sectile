@@ -5,9 +5,9 @@ import { computed, nextTick, ref, useTemplateRef, watch, type Component } from "
 import { defineComponentHandlers } from "../../component-handlers";
 import UIClearButton from "../clear/UIClearButton.vue";
 import type { ClearableProps } from "../clear/clearable";
-import { definedControlAttrs, useInputState, type FormControlProps } from "../control-attrs";
-import { fieldRecipe, type ControlSize } from "../control-recipes";
-import UIItemIcon from "../UIItemIcon.vue";
+import { definedControlAttrs, useInputState, type FormControlProps } from "../shared/control-attrs";
+import { fieldRecipe, type ControlSize } from "../shared/control-recipes";
+import UIItemIcon from "../shared/UIItemIcon.vue";
 import type { InputExpose } from "./input-expose";
 
 defineOptions({ inheritAttrs: false });

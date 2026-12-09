@@ -1,10 +1,10 @@
 import { ChevronDown, ChevronUp, Minus, Plus } from "@lucide/vue";
 import { SpinButtonDecrement, SpinButtonIncrement, SpinButtonInput, SpinButtonRoot } from "@sectile/vue/spin-button";
 import { defineComponent, h, type Component, type PropType } from "vue";
-import { definedControlAttrs, hasCustomControlContent } from "../control-attrs";
-import { withPolicyProps, type WithPolicyProps } from "../policy-props";
-import { controlRecipe, controlSizeProp, type ControlSize } from "../control-recipes";
-import { attributeVariants, defineRecipe } from "../recipe-variants";
+import { definedControlAttrs, hasCustomControlContent } from "../shared/control-attrs";
+import { withPolicyProps, type WithPolicyProps } from "../shared/policy-props";
+import { controlRecipe, controlSizeProp, type ControlSize } from "../shared/control-recipes";
+import { attributeVariants, defineRecipe } from "../shared/recipe-variants";
 
 type Instance = InstanceType<typeof SpinButtonRoot>;
 type DefaultProps = {

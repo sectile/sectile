@@ -2,8 +2,8 @@
 import { ToggleButton, type ToggleButtonProps, type ToggleButtonSlotProps } from "@sectile/vue/toggle-button";
 import type { SetupContext } from "vue";
 import { interactionStyleAttributes } from "../../style/interaction-state";
-import { useControlValue } from "../control-model"
-import type { FormControlProps } from "../control-attrs";
+import { useControlValue } from "../shared/control-model"
+import type { FormControlProps } from "../shared/control-attrs";
 import { useCompositeValueForm } from "../form/composite-value";
 import UIButton, { type UIButtonProps } from "./UIButton.vue";
 

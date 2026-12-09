@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Component } from "vue";
-import { attributeVariants, defineRecipe } from "./recipe-variants";
-import UIItemIcon from "./UIItemIcon.vue";
+import { attributeVariants, defineRecipe } from "../shared/recipe-variants";
+import UIItemIcon from "../shared/UIItemIcon.vue";
 import UIOverflowText from "./UIOverflowText.vue";
 
 withDefaults(defineProps<{

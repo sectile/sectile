@@ -6,10 +6,10 @@ import type { TransitionHandler } from "../../component-transitions";
 import { createHighlightTransition, type HighlightTransitions } from "../selection/selection-options";
 import { interactionStyleAttributes } from "../../style/interaction-state";
 import UIButton from "../button/UIButton.vue";
-import { useExitContent } from "../exit-content";
+import { useExitContent } from "../shared/exit-content";
 import { actionElement } from "../headless/action-source";
-import { controlRecipe, controlSizeProp, type ControlSize } from "../control-recipes";
-import UIItemIcon from "../UIItemIcon.vue";
+import { controlRecipe, controlSizeProp, type ControlSize } from "../shared/control-recipes";
+import UIItemIcon from "../shared/UIItemIcon.vue";
 import { renderSegmentLabel, UISelectionThumb } from "../selection/selection-thumb";
 import DocumentTabList from "./DocumentTabList.vue";
 
