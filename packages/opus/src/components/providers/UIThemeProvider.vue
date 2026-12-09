@@ -1,7 +1,7 @@
 <script lang="ts">
 import { useHostDirection } from "@sectile/vue/host-provider";
 import { defineComponent, h } from "vue";
-import { useThemeScope } from "./theme";
+import { useThemeScope } from "../../styles/theme";
 
 const ThemePortalBoundary = defineComponent({
   name: "ThemePortalBoundary",
@@ -20,7 +20,7 @@ const ThemePortalBoundary = defineComponent({
 import { provideHostPortal } from "@sectile/vue/host-provider";
 import { Primitive, type PrimitiveAs } from "@sectile/vue/primitive";
 import { computed, provide, useId } from "vue";
-import { themeScope, themeStyle, type ThemeDefinition } from "./theme";
+import { themeScope, themeStyle, type ThemeDefinition } from "../../styles/theme";
 
 const props = withDefaults(defineProps<{
   theme?: ThemeDefinition;

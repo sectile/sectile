@@ -138,7 +138,7 @@ export {
   trackGridLayoutStrategy,
 } from "./components/virtual";
 export { default as CopyToClipboard } from "./components/headless/UICopyToClipboard.vue";
-export { default as AppProvider, type AppProviderProps, type AppProviderToastOptions, type AppProviderConfirmOptions } from "./components/provider/UIAppProvider.vue";
+export { default as AppProvider, type AppProviderProps, type AppProviderToastOptions, type AppProviderConfirmOptions } from "./components/providers/UIAppProvider.vue";
 export { useToast } from "@sectile/vue/toast";
 export { default as InView } from "./components/headless/UIInView.vue";
 export { default as ConfirmProvider } from "./components/headless/UIConfirmProvider.vue";
@@ -168,7 +168,7 @@ export { providePreferences, usePreference, type Preference, type PreferenceDefi
 export { defineTheme, type ThemeDefinition, type ThemeOverrides } from "./styles/theme";
 export { isSearchMatch } from "./utils/search-text";
 export { svgToDataUrl } from "./utils/svg-images";
-export { default as ThemeProvider } from "./styles/UIThemeProvider.vue";
+export { default as ThemeProvider } from "./components/providers/UIThemeProvider.vue";
 export { default as CommandPalette } from "./components/menu/UICommandPalette.vue";
 export { useCommandPalette, type CommandPaletteExpose, type CommandPaletteGroup, type CommandPaletteItem, type CommandPaletteOptions, type CommandPaletteResult } from "./components/menu/command-search";
 export { default as Fullscreen } from "./components/headless/UIFullscreen.vue";

@@ -33,7 +33,7 @@ export interface AppProviderProps {
 import { HostProvider } from "@sectile/vue/host-provider";
 import { ToastPortal, ToastProvider } from "@sectile/vue/toast";
 import { computed } from "vue";
-import UIThemeProvider from "../../styles/UIThemeProvider.vue";
+import UIThemeProvider from "./UIThemeProvider.vue";
 import UIButton from "../button/UIButton.vue";
 import { UIAlertDialog } from "../overlay/panel-composition";
 import { UITemporalProvider } from "../temporal/temporal";
