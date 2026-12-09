@@ -3,7 +3,7 @@ import type { HostProviderProps } from "@sectile/vue/host-provider";
 import type { ToastProviderProps } from "@sectile/vue/toast";
 import type { ThemeDefinition } from "../../styles/theme";
 import type { ToastPosition } from "../overlay/UIToastViewport.vue";
-import type { TemporalProviderProps } from "../temporal/temporal";
+import type { TemporalProviderProps } from "../temporal/temporal.provider";
 import type { ConfirmOptions } from "../headless/confirm";
 
 export interface AppProviderToastOptions {
@@ -36,7 +36,7 @@ import { computed } from "vue";
 import UIThemeProvider from "./UIThemeProvider.vue";
 import UIButton from "../button/UIButton.vue";
 import { UIAlertDialog } from "../overlay/panel.composition";
-import { UITemporalProvider } from "../temporal/temporal";
+import { UITemporalProvider } from "../temporal/temporal.provider";
 import { UIToast } from "../overlay/toast.composition";
 import UIToastViewport from "../overlay/UIToastViewport.vue";
 import { provideLabelLocale, resolveLabelLanguage } from "../shared/control.labels";

@@ -1,8 +1,8 @@
-import { computed, defineComponent, h, inject, mergeProps, provide, shallowRef, watch, type Component, type PropType } from "vue";
+import { computed, defineComponent, h, mergeProps, shallowRef, watch, type Component, type PropType } from "vue";
 import { omitComponentListeners, type ComponentEventListeners, type ReplaceEventListeners } from "../../component.events";
 import { forwardOverlayEvents, type OverlayRootListeners, type OverlayEvents } from "../overlay/overlay.events";
 import { withCalendarDayLabel } from "./calendar.day";
-import { TemporalProvider, useTemporalEditingFormatter, useTemporalFormatter, type TemporalFormatterOptions } from "@sectile/vue/temporal/temporal-provider";
+import { TemporalProvider, useTemporalEditingFormatter } from "@sectile/vue/temporal/temporal-provider";
 import { DateField } from "@sectile/vue/temporal/date-field";
 import { provideFormBoundary } from "@sectile/vue/form-boundary";
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger, type PopoverRootSlotProps } from "@sectile/vue/popover";
@@ -53,10 +53,10 @@ import {
   calendarPolicyProps, dateTimePickerPolicyProps,
   dateTimeRangePickerPolicyProps, timePolicyProps,
 } from "./temporal.policy-props";
-import { TemporalInputFormatProvider, temporalInputFormatsKey, timeChoiceFormats, withPickerInputPrecision, type TemporalInputFormats } from "./temporal.input-format";
+import { timeChoiceFormats, withPickerInputPrecision } from "./temporal.input-format";
 import { withRangeGridPresentation, withRangeCellPresentation, withRangeContentPresentation } from "./temporal.range-presentation";
-import { defaultTemporalFormatting, temporalDisplayFormatsKey, useTemporalDisplay, type TemporalDisplayFormats } from "./temporal.display";
-import type { DateFieldGranularity, DateValue } from "@sectile/temporal/date-field";
+import { useTemporalDisplay } from "./temporal.display";
+import type { DateFieldGranularity } from "@sectile/temporal/date-field";
 import { compareTimeValues, createTimeFieldFormat, formatTimeFieldValue, parseTimeFieldValue, type TimeFieldFormat, type TimeFieldPolicies, type TimeFieldPrecision, type TimeValue } from "@sectile/temporal/time-field";
 import { timeChoicePrecision, tryCreateTimePicker, type TimePickerState } from "@sectile/temporal/time-picker";
 import { tryCreateTimeRange, type TimeRange } from "@sectile/temporal/time-range-field";
@@ -557,55 +557,8 @@ export {
   useTemporalFormatter,
 } from "@sectile/vue/temporal/temporal-provider";
 
-export interface TemporalProviderProps {
-  formatting?: Partial<TemporalFormatterOptions>;
-  formats?: TemporalDisplayFormats;
-  inputFormats?: TemporalInputFormats;
-  referenceDate?: DateValue;
-  referenceInstant?: number;
-}
-
-export const UITemporalProvider = defineComponent({
-  name: "UITemporalProvider",
-  inheritAttrs: false,
-  props: {
-    formatting: Object as PropType<TemporalProviderProps["formatting"]>,
-    formats: Object as PropType<TemporalProviderProps["formats"]>,
-    inputFormats: Object as PropType<TemporalProviderProps["inputFormats"]>,
-    referenceDate: Object as PropType<TemporalProviderProps["referenceDate"]>,
-    referenceInstant: Number,
-  },
-  setup(props, { slots }) {
-    const inherited = useTemporalFormatter();
-    const inheritedFormats = inject(temporalDisplayFormatsKey, undefined);
-    const inheritedInputFormats = inject(temporalInputFormatsKey, undefined);
-    const inputFormats = computed(() => {
-      const parent = inheritedInputFormats?.value;
-      const local = props.inputFormats;
-      if (!local) return parent;
-      return {
-        date: local.date ? { ...parent?.date, ...local.date } : parent?.date,
-        time: local.time ? { ...parent?.time, ...local.time } : parent?.time,
-        dateTime: local.dateTime ? { ...parent?.dateTime, ...local.dateTime } : parent?.dateTime,
-      };
-    });
-    provide(temporalInputFormatsKey, inputFormats);
-    provide(temporalDisplayFormatsKey, computed(() => props.formats
-      ? { ...inheritedFormats?.value, ...props.formats }
-      : inheritedFormats?.value));
-
-    return () => h(TemporalProvider, {
-      referenceDate: props.referenceDate,
-      referenceInstant: props.referenceInstant,
-      formatting: props.formatting || !inherited.value || inputFormats.value ? {
-        locale: props.formatting?.locale ?? inherited.value?.locale ?? defaultTemporalFormatting.locale,
-        timeZone: props.formatting?.timeZone ?? inherited.value?.timeZone ?? defaultTemporalFormatting.timeZone,
-      } : undefined,
-    }, {
-      default: () => h(TemporalInputFormatProvider, null, slots),
-    });
-  },
-});
+// The provider lives apart so an app provider does not load every temporal component.
+export { UITemporalProvider, type TemporalProviderProps } from "./temporal.provider";
 
 // Sectile's range calendar shares the date range picker's positioning options.
 // Keep inline content in flow by default, including after hydration.
