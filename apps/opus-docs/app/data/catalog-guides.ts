@@ -3,10 +3,6 @@ import type { ExampleRestore } from "../composables/example-restoration";
 import { chartCatalog, chartMembershipExamples, chartMembershipSection, chartTimeSection, chartTimeExample, relocatedChartExample } from "./chart-catalog.ts";
 import { virtualOverscanDescription } from "./api-member-families.ts";
 
-export function catalogExampleSourcePath(preview: string, sourceFile?: string) {
-  return sourceFile ? `sources/${sourceFile}.vue` : preview;
-}
-
 function partApiNote(owner: string, label: string, note: string | ApiNote): ApiNote {
   return { ...(typeof note === "string" ? { description: note } : note), owner, label };
 }

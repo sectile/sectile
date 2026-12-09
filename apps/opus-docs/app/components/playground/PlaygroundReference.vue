@@ -2,7 +2,6 @@
 import { ArrowRight } from "@lucide/vue";
 import { computed } from "vue";
 import { referenceBlocks, type ReferenceRow } from "~/data/catalog-reference";
-import { guideExampleLink } from "~/data/guide-example-labels";
 import { publicApiPath, publicApiSlug, resolveGuideMember } from "~/data/public-api";
 import { items as publicApiItems } from "#build/docs-public-api.js";
 import { load } from "#build/docs-public-api-load.js";
@@ -14,7 +13,6 @@ const props = defineProps<{
   api: readonly ReferenceRow[];
 }>();
 const route = useRoute();
-const slug = computed(() => route.path.split("/").filter(Boolean).at(-1) ?? "");
 const { data: documentedApi, execute } = useAsyncData(`guide-api:${route.path}`, async () => {
   const entries = props.api;
   const names = new Set(entries.map(entry => entry.owner ?? props.component));
@@ -38,13 +36,6 @@ const sections = computed(() => [
   ...section,
   blocks: referenceBlocks(section.entries, section.id, props.component).map(block => ({
     ...block,
-    groups: block.groups.map(group => ({
-      ...group,
-      entries: group.entries.map(entry => ({
-        ...entry,
-        exampleLink: entry.example ? guideExampleLink(slug.value, entry.example) : undefined,
-      })),
-    })),
   })),
 })));
 

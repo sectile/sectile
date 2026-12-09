@@ -1,5 +1,5 @@
 import type { Component } from "vue";
-import { catalogExampleSourcePath, catalogGuides, catalogPrimaryPreview } from "./catalog-guides";
+import { catalogPreviews } from "#build/docs-catalog-previews.js";
 import { componentGuidePreviewFraming, type GuidePreviewFraming } from "./guide-preview-framing";
 import { layoutExamples, type LayoutExample } from "./layout-examples";
 
@@ -73,9 +73,13 @@ export function layoutGuidePreview({ load, previewProps }: LayoutExample): Guide
   return { load, framing: "layout", previewProps };
 }
 
+export function catalogPreviewFiles(slug: string) {
+  return catalogPreviews[slug] ?? { preview: `${slug}.vue`, source: `${slug}.vue` };
+}
+
 export function catalogExamplePreview(slug: string): PreviewLoader {
   if (slug === "window-splitter") return () => import("../components/examples/WindowSplitterCodeExample.vue");
-  const load = catalogExamplePreviews[`../components/catalog/${catalogPrimaryPreview(slug)}`];
+  const load = catalogExamplePreviews[`../components/catalog/${catalogPreviewFiles(slug).preview}`];
   if (!load) throw new Error(`Missing catalog example: ${slug}`);
   return load;
 }
@@ -86,8 +90,7 @@ export function guidePreview(slug: string): GuidePreview {
 
   const framing = componentGuidePreviewFraming(slug);
   if (framing === "chart") {
-    const source = catalogExampleSourcePath(catalogPrimaryPreview(slug), catalogGuides[slug]?.sourceFile);
-    return { load: catalogExamplePreviews[`../components/catalog/${source}`]!, framing };
+    return { load: catalogExamplePreviews[`../components/catalog/${catalogPreviewFiles(slug).source}`]!, framing };
   }
   const group = guidePreviewGroups.find(previews => previews.slugs.includes(slug));
   if (group) return { load: group.load, framing, previewProps: { slug } };

@@ -1,11 +1,6 @@
 <script setup lang="ts">
 import { catalogBySlug } from "~/data/catalog";
-import { catalogExamplePreview } from "~/data/guide-previews";
-import { catalogExampleSourcePath, catalogGuides, catalogPrimaryPreview } from "~/data/catalog-guides";
-import { chartArchiveDestination, chartGuideSlugs } from "~/data/chart-catalog";
-import { describeCatalogPart } from "~/data/catalog-parts";
-import { guideApiRows, helperGroup, type ReferenceRow } from "~/data/catalog-reference";
-import { arrangeCatalogExamples, catalogExampleLinks } from "~/data/catalog-example-sections";
+import { catalogExamplePreview, catalogPreviewFiles } from "~/data/guide-previews";
 
 definePageMeta({
   key: (route) => String(route.params.name),
@@ -18,50 +13,27 @@ const sources = import.meta.glob<{ default?: string }>(
 );
 const route = useRoute();
 const entry = catalogBySlug.get(String(route.params.name))!;
-const guide = catalogGuides[entry.slug];
-const chartGuides = entry.slug === "chart" ? chartGuideSlugs.map(slug => {
-  const { title, description } = catalogBySlug.get(slug)!;
-  return { slug, path: `/components/${slug}`, title, description };
-}) : [];
+const sourcePath = `../../components/catalog/${catalogPreviewFiles(entry.slug).source}`;
+const [{ data: page, error }, { default: Preview }, { default: source }] = await Promise.all([
+  useAsyncData(`catalog-page:${entry.slug}`, () => import("~/data/catalog-page").then(({ catalogPage }) => catalogPage(entry.slug))),
+  catalogExamplePreview(entry.slug)(),
+  sources[sourcePath]!(),
+]);
+if (!page.value) throw createError({ statusCode: 500, message: `Missing component guide: ${entry.slug}`, cause: error.value });
+const { title, description, framed, restore, chartGuides, exampleSections, parts, api } = page.value;
 if (chartGuides.length) {
-  onMounted(() => watch(() => route.hash, hash => {
+  onMounted(() => watch(() => route.hash, async hash => {
     const id = hash.slice(1);
+    const { chartArchiveDestination } = await import("~/data/chart-catalog");
     const moved = chartArchiveDestination(id);
-    const destination = moved ? chartGuides.find(({ slug }) => slug === moved.slug) : id === "chart-bar" ? chartGuides[1] : chartGuides.find(({ slug }) =>
-      catalogGuides[slug]?.examples?.some(example => example.id === id)
-      || (id !== "composition" && catalogGuides[slug]?.sections?.some(section => section.section === id)),
-    );
+    const destination = moved ? chartGuides.find(({ slug }) => slug === moved.slug) : id === "chart-bar" ? chartGuides[1]
+      : chartGuides.find(({ redirectTargets }) => redirectTargets.includes(id));
     if (destination) void navigateTo({
       path: destination.path,
       hash: moved ? `#${moved.id}` : id === "chart-bar" ? "#basic-example" : hash,
       query: route.query,
     }, { replace: true });
   }, { immediate: true }));
-}
-const exampleSections = arrangeCatalogExamples(guide?.examples ?? [], guide?.sections);
-const sourcePath = `../../components/catalog/${catalogExampleSourcePath(catalogPrimaryPreview(entry.slug), guide?.sourceFile)}`;
-const [{ default: Preview }, sourceModule] = await Promise.all([catalogExamplePreview(entry.slug)(), sources[sourcePath]!()]);
-const { default: source } = sourceModule;
-const links = catalogExampleLinks(entry.slug);
-const api: ReferenceRow[] = guideApiRows(entry.slug, guide?.api).map(row => ({ ...row, example: row.example ?? links[row.name] }));
-const parts: ReferenceRow[] = [];
-for (const name of entry.parts ?? []) {
-  const description = describeCatalogPart(name);
-  if (!description) throw new Error(`Missing reference description for ${entry.slug} / ${name}`);
-  const row = { name, description, anchor: name, example: links[name] };
-  const group = helperGroup(name);
-  if (!group) {
-    const duplicate = api.findIndex(item => item.name === name);
-    if (duplicate === -1) parts.push(row);
-    else {
-      const [note] = api.splice(duplicate, 1);
-      parts.push({ ...row, ...note, example: note?.example ?? row.example });
-    }
-    continue;
-  }
-  const existing = api.find(item => item.name === name || item.name.startsWith(`${name}(`));
-  if (existing) Object.assign(existing, { anchor: name, group, example: existing.example ?? row.example });
-  else api.push({ ...row, group });
 }
 </script>
 
@@ -72,13 +44,13 @@ for (const name of entry.parts ?? []) {
       <PlaygroundCatalogExample
         :example="{
           id: 'basic-example',
-          title: guide?.title ?? entry.title,
-          description: guide?.description,
+          title,
+          description,
           source,
           wide: entry.wide,
         }"
-        :framed="guide?.framed"
-        :restore="guide?.restore"
+        :framed
+        :restore
         :preview="Preview"
       />
     </PlaygroundExampleSection>

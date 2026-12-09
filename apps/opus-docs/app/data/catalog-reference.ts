@@ -24,10 +24,16 @@ export interface DeclaredApiMember {
   relatedTypes?: readonly string[];
 }
 
+export interface ExampleLink {
+  to: { path: string; hash: string };
+  label: string;
+}
+
 export interface ReferenceRow extends ApiNote {
   name: string;
   anchor?: string;
   declaration?: DeclaredApiMember;
+  exampleLink?: ExampleLink;
 }
 
 export function guideApiRows(slug: string, notes?: ApiNotes): ReferenceRow[] {

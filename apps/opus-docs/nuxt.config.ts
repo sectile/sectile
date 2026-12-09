@@ -3,6 +3,7 @@ import { addComponent } from "nuxt/kit";
 import { docsPagePaths } from "./app/data/docs-navigation";
 import { highlightExamples } from "./build/example-source-plugin";
 import { interactionStyleAssets, interactionStyles } from "./build/interaction-style-plugin";
+import catalogPreviewModule from "./build/catalog-preview-module";
 import publicApiModule from "./build/public-api-module";
 import { uiPackage } from "./build/ui-package";
 
@@ -23,6 +24,7 @@ export default defineNuxtConfig({
       filePath: fileURLToPath(new URL("./app/components/examples/WireframePlaceholder.vue", import.meta.url)),
     }),
     publicApiModule,
+    catalogPreviewModule,
     interactionStyleAssets(interactionSource),
   ],
   runtimeConfig: { public: { siteUrl: "https://ui.connextable.com" } },

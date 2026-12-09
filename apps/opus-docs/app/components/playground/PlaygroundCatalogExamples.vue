@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, type Component } from "vue";
 import type { ArrangedCatalogSection } from "~/data/catalog-example-sections";
-import { catalogExampleSourcePath } from "~/data/catalog-guides";
+import { catalogExampleSourcePath } from "~/data/catalog-example-paths";
 
 const { sections, wide } = defineProps<{
   sections: readonly ArrangedCatalogSection[];

@@ -1,7 +1,8 @@
 import { readdir, readFile, stat } from "node:fs/promises";
 import { catalog } from "../apps/docs/app/data/catalog.ts";
 import { arrangeCatalogExamples } from "../apps/docs/app/data/catalog-example-sections.ts";
-import { catalogExampleSourcePath, catalogGuides, catalogPrimaryPreview } from "../apps/docs/app/data/catalog-guides.ts";
+import { catalogExampleSourcePath } from "../apps/docs/app/data/catalog-example-paths.ts";
+import { catalogGuides, catalogPrimaryPreview } from "../apps/docs/app/data/catalog-guides.ts";
 import { catalogNavigation, relatedComponents } from "../apps/docs/app/data/catalog-navigation.ts";
 import { componentNavigation, docsPagePaths, docsSection, docsSections, docsTopicNavigation, docsTopicPages, layoutNavigation } from "../apps/docs/app/data/docs-navigation.ts";
 import { componentGuidePreviewFraming } from "../apps/docs/app/data/guide-preview-framing.ts";

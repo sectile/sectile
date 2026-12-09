@@ -2,7 +2,6 @@
 import type { Component } from "vue";
 import FormSubmitExample from "~/components/form/FormSubmitExample.vue";
 import { docsTopics } from "~/data/docs-navigation";
-import { standaloneReference } from "~/data/standalone-references";
 import type { ExamplePresentation } from "~/utils/example-source-file";
 
 definePageMeta({
@@ -21,7 +20,10 @@ definePageMeta({
   ],
 });
 
-const reference = standaloneReference("form", useRoute().meta.componentParts ?? [])!;
+const componentParts = useRoute().meta.componentParts ?? [];
+const { data: reference } = await useAsyncData("standalone-reference:/components/form", () =>
+  import("~/data/standalone-page").then(({ standalonePageReference }) =>
+    standalonePageReference("form", "form", componentParts) ?? null));
 
 // The usage example loads with the page, so it stays out of the deferred example chunks.
 const previews = import.meta.glob<Component>(["../../components/form/*.vue", "!../../components/form/FormSubmitExample*.vue"], { import: "default" });
@@ -149,7 +151,7 @@ const selectors = [
         </p>
         <PlaygroundDeferredExample v-for="item in selectors" :key="item.example.id" v-bind="item" />
       </PlaygroundExampleSection>
-      <PlaygroundReference component="Form" v-bind="reference" />
+      <PlaygroundReference v-if="reference" component="Form" v-bind="reference" />
     </PlaygroundAdditionalSections>
   </div>
 </template>

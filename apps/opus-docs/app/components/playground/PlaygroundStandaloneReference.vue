@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { standaloneReference } from "~/data/standalone-references";
-
 const { component, guide, parts } = defineProps<{ component: string; guide: string; parts: readonly string[] }>();
-const reference = standaloneReference(guide, parts);
+const route = useRoute();
+const slug = route.path.split("/").filter(Boolean).at(-1) ?? "";
+const { data: reference } = await useAsyncData(`standalone-reference:${route.path}`, () =>
+  import("~/data/standalone-page").then(({ standalonePageReference }) => standalonePageReference(slug, guide, parts) ?? null));
 </script>
 
 <template>
