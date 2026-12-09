@@ -83,6 +83,8 @@ export function createPosition(initial: DOMPositionOptions, notify?: () => void)
         { ...options, reference, anchorRect },
         retainedProjection === undefined ? undefined : clearRetainedProjection,
         onFirstPositioned,
+        // Keep the old projection until the newly selected route positions the root.
+        () => { pause(); update(); },
       );
       onFirstPositioned = undefined;
       engine.connect();

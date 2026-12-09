@@ -643,12 +643,18 @@ test('top-layer roots resolve their own containing block, escape root ancestors 
         ['', '', '4px', ''], 'disconnect restores caller styles');
     }
     shown = true;
-    const native = createPositionEngine({ ...options, capabilities: completeCapabilities });
+    let invalidated = 0;
+    const native = createPositionEngine({ ...options, capabilities: completeCapabilities }, undefined, undefined, () => { invalidated++; });
     try {
       native.connect();
       assert.equal(native.route, 'css-anchor');
       assert.deepEqual([fixture.root.style.marginTop, fixture.root.style.marginRight, fixture.root.style.marginLeft], ['8px', '0px', '0px']);
+      fixture.root.dispatchEvent(new fixture.window.Event('toggle'));
+      assert.equal(invalidated, 0, 'a root still in the top layer keeps the CSS route');
+      shown = false; fixture.root.dispatchEvent(new fixture.window.Event('toggle'));
+      assert.equal(invalidated, 1, 'leaving the top layer under a clipping ancestor asks the owner to select again');
     } finally { native.disconnect(); }
+    shown = true;
     assert.deepEqual([fixture.root.style.marginTop, fixture.root.style.marginRight], ['4px', '']);
   } finally { fixture.close(); }
 });

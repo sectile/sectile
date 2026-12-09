@@ -237,6 +237,7 @@ export function createPositionEngine(
   options: PositionEngineOptions,
   releasePreviousProjection?: () => void,
   firstPositioned?: () => void,
+  routeInvalidated?: () => void,
 ): PositionEngineConnection {
   assertOptions(options);
   const request = resolvePositionOptions(options);
@@ -414,8 +415,14 @@ export function createPositionEngine(
     connected = true;
     generation += 1;
     // A layer host may show or hide the root as a popover after connection.
+    // A CSS route chosen for a top-layer root no longer holds once the root
+    // returns to its ancestors' containing block; the owner selects again.
     const toggled = route === 'css-anchor'
-      ? (): void => { if (connected && anchorName !== undefined) projectCSS(options, anchorName, ownedStyles, ownedData, diagnostics); }
+      ? (): void => {
+          if (!connected || anchorName === undefined) return;
+          if (routeInvalidated !== undefined && !viewportPositionArea(options, view)) { routeInvalidated(); return; }
+          projectCSS(options, anchorName, ownedStyles, ownedData, diagnostics);
+        }
       : schedule;
     options.root.addEventListener('toggle', toggled);
     disposers.push(() => options.root.removeEventListener('toggle', toggled));
