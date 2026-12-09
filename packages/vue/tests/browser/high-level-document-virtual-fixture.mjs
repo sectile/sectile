@@ -96,11 +96,19 @@ export async function runVirtualScrollCoverageScenarios() {
         await scroll(1900);
         await scroll(950);
         const backward = coverage(-950);
+        // The jump paint clears on a 120 ms quiet timer, so a sample taken a
+        // fixed number of frames later misses it on slow engines. Record the
+        // paint when the frame applies it instead.
+        let duringJump = false;
+        const paintObserver = new MutationObserver(() => {
+          duringJump ||= scroller.style.backgroundImage.startsWith('linear-gradient(');
+        });
+        paintObserver.observe(scroller, { attributes: true, attributeFilter: ['style'] });
         await scroll(90_950);
+        paintObserver.disconnect();
         const destination = coverage(0);
         const mounted = rows().length;
         const anchor = list.value.plan.anchor?.id;
-        const duringJump = scroller.style.backgroundImage.startsWith('linear-gradient(');
         await new Promise(resolve => setTimeout(resolve, 180));
         const restored = scroller.style.backgroundImage === '';
         scroller.style.backgroundImage = 'linear-gradient(red, blue)';
