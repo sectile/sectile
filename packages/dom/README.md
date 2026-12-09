@@ -31,6 +31,25 @@ Use `exclude` for one presentation subtree inside the article, such as its own
 table of contents. Its size remains observed, but its headings and internal
 mutations do not feed back into the outline.
 
+`connectLayerHost`, from `@sectile/dom/layer-host`, admits popups, dialogs and
+drawers to one shared paint profile. Its `policy.key` names the profile and
+`capacity` bounds backdrop/panel pairs, including exits still on screen. Pass the
+connection as each overlay's `layerHost`. With `policy.topLayer: true` and the
+Popover API available, hosted roots are shown in the browser top layer as
+`popover="manual"`, in layer order. Each `overlay` element is shown directly
+below its root. Surfaces are shown before initial focus and stay through exit
+retention. Elements are hidden and the attribute removed when they close. A
+toast viewport stays above them while any are shown. Sectile still owns
+dismissal, refusal, modality and focus; it never calls `showModal()` or uses
+`auto`/`hint` popovers. An element that already carries a `popover` attribute
+is refused, because that attribute belongs to the caller. The UA `[popover]`
+style applies to shown elements, so neutralize it in the admitted CSS:
+`position: fixed`, `inset: 0`, `width`/`height: fit-content`, `margin: auto`,
+a medium solid border, `0.25em` padding, `Canvas`/`CanvasText` colors and
+`overflow: auto`. Positioned popups resolve their containing block against
+the viewport while in the top layer. Without the Popover API, painting falls
+back to ordinary stacking with no attribute written.
+
 `connectFullscreen`, from `@sectile/dom/fullscreen`, observes one HTML target.
 Its snapshots expose availability, actual fullscreen state and a pending native
 operation. Call `enter()` directly from a user activation handler; `exit()`

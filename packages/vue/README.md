@@ -141,5 +141,10 @@ state machine.
 Sectile's modal popup remains the focus/isolation owner. Calling native
 `HTMLDialogElement.showModal()` on that same popup is not a supported promotion:
 the browser would acquire a second modal/focus owner. Retained inline/overlay
-content uses the documented Drawer composition instead. Layer-host placement
-and native browser top-layer promotion are separate capabilities.
+content uses the documented Drawer composition instead. Native top-layer
+painting is an opt-in on the layer host: pass a `connectLayerHost` connection
+whose policy sets `topLayer: true` to `HostProvider`'s `layerHost`. The DOM
+connection then shows hosted roots and overlays as manual popovers in layer
+order and keeps focus, dismissal and isolation. Vue renders no `popover`
+attribute, so server output is unchanged. See `@sectile/dom` for the UA
+`[popover]` properties your CSS must neutralize.
