@@ -100,12 +100,4 @@ export function tryCreateCheckbox(options: CheckboxOptions): Result<FacadeConnec
   return createFacadeConnection(options, tryCreateCheckboxConnection);
 }
 
-function tryCreateCheckboxConnection(options: CheckboxOptions): Result<CheckboxConnection> { return createDOMCheckedControl<CheckboxState, CheckboxEvent, CheckboxCommand, CheckboxValue>({ element: options.element, role: 'checkbox', attribute: 'aria-checked', controlled: options.value !== undefined, initial: tryCreateCheckboxState(options.value ?? options.defaultValue ?? false, options.policies), toggleEvent: 'toggle', reducer: (state, event) => applyCheckboxEvent(state, event, options.policies), create: (value) => tryCreateCheckboxState(value, options.policies), read: (state) => state.checked, format: String, interaction: options, supportsReadOnly: true, applyValue: applyNativeCheckboxValue, onChange: options.onValueChange, onUpdate: options.onUpdate }); }
-
-function applyNativeCheckboxValue(element: HTMLElement, value: CheckboxValue): void {
-  if (!('checked' in element) || !('indeterminate' in element)) return;
-  const input = element as HTMLInputElement;
-  if (input.type !== 'checkbox') return;
-  input.checked = value === true;
-  input.indeterminate = value === 'mixed';
-}
+function tryCreateCheckboxConnection(options: CheckboxOptions): Result<CheckboxConnection> { return createDOMCheckedControl<CheckboxState, CheckboxEvent, CheckboxCommand, CheckboxValue>({ element: options.element, role: 'checkbox', attribute: 'aria-checked', controlled: options.value !== undefined, initial: tryCreateCheckboxState(options.value ?? options.defaultValue ?? false, options.policies), toggleEvent: 'toggle', reducer: (state, event) => applyCheckboxEvent(state, event, options.policies), create: (value) => tryCreateCheckboxState(value, options.policies), read: (state) => state.checked, format: String, interaction: options, supportsReadOnly: true, onChange: options.onValueChange, onUpdate: options.onUpdate }); }

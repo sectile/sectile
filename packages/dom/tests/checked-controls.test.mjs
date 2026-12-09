@@ -72,6 +72,22 @@ test('DOM checkbox synchronizes native checkbox properties while the browser own
   assert.equal(input.checked, true);
   assert.equal(input.indeterminate, false);
 });
+test('DOM native checkbox inputs keep checked state and the checkbox role native', () => {
+  const native = () => new FakeCheckboxInput();
+  const input = native(); input.setAttribute('aria-checked', 'false'); input.setAttribute('role', 'checkbox');
+  const checkbox = createCheckbox({ element: input, defaultValue: 'mixed' });
+  assert.equal(input.attributes.has('aria-checked'), false); assert.equal(input.attributes.has('role'), false);
+  assert.equal(input.attributes.get('data-state'), 'indeterminate'); assert.equal(input.indeterminate, true);
+  input.emit('click');
+  assert.equal(checkbox.getSnapshot().state.checked, true); assert.equal(input.attributes.has('aria-checked'), false);
+  const switchInput = native();
+  createSwitch({ element: switchInput, defaultChecked: true });
+  assert.equal(switchInput.attributes.get('role'), 'switch', 'switch is an allowed native checkbox role');
+  assert.equal(switchInput.attributes.has('aria-checked'), false); assert.equal(switchInput.checked, true);
+  // A button host keeps the ARIA projection.
+  const button = new FakeElement(); createCheckbox({ element: button, defaultValue: true });
+  assert.equal(button.attributes.get('role'), 'checkbox'); assert.equal(button.attributes.get('aria-checked'), 'true');
+});
 test('DOM switch exposes native form projection and read-only semantics', () => {
   const controller = unwrap(createSwitchController({ defaultChecked: true, readOnly: true }));
   assert.deepEqual(getSwitchAttributes(controller.getSnapshot().state, {
@@ -117,8 +133,14 @@ test('DOM toggle button exposes declarative pressed state and blocks read-only i
   });
   assert.equal(controller.handleEvent('toggle'), false);
 });
+// A native checkbox input projects checked state through its own properties instead of aria-checked.
+function projected(element, attribute) {
+  if (attribute !== 'aria-checked' || element.localName !== 'input') return element.attributes.get(attribute);
+  assert.equal(element.attributes.has('aria-checked'), false);
+  return element.indeterminate ? 'mixed' : String(element.checked);
+}
 class FakeElement { attributes = new Map(); listeners = new Map(); disabled = false; readOnly = false; setAttribute(name, value) { this.attributes.set(name, value); } removeAttribute(name) { this.attributes.delete(name); } addEventListener(type, listener) { const set = this.listeners.get(type) ?? new Set(); set.add(listener); this.listeners.set(type, set); } removeEventListener(type, listener) { this.listeners.get(type)?.delete(listener); } emit(type) { for (const listener of this.listeners.get(type) ?? []) listener(); } }
-class FakeCheckboxInput extends FakeElement { type = 'checkbox'; checked = false; indeterminate = false; }
+class FakeCheckboxInput extends FakeElement { localName = 'input'; namespaceURI = 'http://www.w3.org/1999/xhtml'; type = 'checkbox'; checked = false; indeterminate = false; }
 
 for (const { name, create, change, value, field, attribute } of [
   { name: 'checkbox', create: createCheckbox, change: 'onValueChange', value: 'value', field: 'checked', attribute: 'aria-checked' },
@@ -136,7 +158,7 @@ for (const { name, create, change, value, field, attribute } of [
         onUpdate: () => { trace.push('update'); throw new Error('later update failure'); },
       });
       control.subscribe((snapshot) => {
-        trace.push(['observer', snapshot.revision, snapshot.state[field], element.attributes.get(attribute)]);
+        trace.push(['observer', snapshot.revision, snapshot.state[field], projected(element, attribute)]);
         trace.push(['projection', element.attributes.get('data-state'),
           name === 'checkbox' ? [element.checked, element.indeterminate] : null]);
         throw new Error('later observer failure');
@@ -176,7 +198,7 @@ for (const { name, create, change, value, field, attribute } of [
           onUpdate: () => { updates += 1; },
         });
         control.subscribe((snapshot) => snapshots.push([
-          snapshot.revision, snapshot.state[field], element.attributes.get(attribute),
+          snapshot.revision, snapshot.state[field], projected(element, attribute),
         ]));
 
         if (throws) assert.throws(() => control.send('toggle'), (error) => error === failure);
@@ -212,7 +234,7 @@ for (const { name, create, change, value, field, attribute } of [
           onUpdate: () => { updates += 1; },
         });
         control.subscribe((snapshot) => {
-          snapshots.push([snapshot.revision, snapshot.state[field], element.attributes.get(attribute)]);
+          snapshots.push([snapshot.revision, snapshot.state[field], projected(element, attribute)]);
           if (source !== 'subscriber' || snapshot.revision !== 1) return;
           assert.equal(control.send('toggle'), true);
           if (throws) throw failure;
@@ -226,7 +248,7 @@ for (const { name, create, change, value, field, attribute } of [
         assert.equal(updates, 1);
         assert.equal(control.getSnapshot().revision, 2);
         assert.equal(control.state[field], false);
-        assert.equal(element.attributes.get(attribute), 'false');
+        assert.equal(projected(element, attribute), 'false');
         if (name === 'checkbox') assert.equal(element.checked, false);
         control.destroy();
       }
@@ -248,7 +270,7 @@ for (const { name, create, change, value, field, attribute } of [
       if (policy.disabled || policy.readOnly) assert.equal(control.send('toggle'), false);
       assert.equal(control.update(true).ok, false);
       assert.equal(control.getSnapshot(), initial);
-      assert.equal(element.attributes.get(attribute), 'false');
+      assert.equal(projected(element, attribute), 'false');
       assert.deepEqual(trace, []);
       control.destroy();
     }

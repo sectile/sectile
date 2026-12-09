@@ -76,15 +76,19 @@ export function getCheckedControlAttributes<Value>(options: {
   readonly supportsReadOnly?: boolean;
   readonly native?: boolean;
   readonly nativeReadOnly?: boolean;
+  /** An `input[type=checkbox]` host exposes checked state and its checkbox role natively. */
+  readonly nativeCheckbox?: boolean;
 }): CheckedControlAttributes {
   const disabled = options.disabled ?? false;
   const readOnly = options.readOnly ?? false;
   const exposesARIAReadOnly = options.supportsReadOnly === true && readOnly;
   const formatted = options.format(options.value);
+  const nativeCheckbox = options.nativeCheckbox === true;
   return Object.freeze({
-    role: options.role,
+    // `switch` remains an allowed role override of a native checkbox.
+    role: nativeCheckbox && options.role === 'checkbox' ? undefined : options.role,
     ...(options.attribute === 'aria-checked'
-      ? { 'aria-checked': formatted }
+      ? nativeCheckbox ? {} : { 'aria-checked': formatted }
       : { 'aria-pressed': formatted }),
     'aria-disabled': disabled ? 'true' : undefined,
     'aria-readonly': exposesARIAReadOnly ? 'true' : undefined,
@@ -114,9 +118,12 @@ export function createDOMCheckedControl<State, Event, Command extends object, Va
 class DOMCheckedControlImpl<State, Event, Command extends object, Value> implements DOMCheckedControl<State, Event, Value> {
   readonly #options: DOMCheckedControlOptions<State, Event, Command, Value>;
   readonly #controller: CheckedControlController<State, Event, Value>; readonly #click: () => void;
+  readonly #nativeCheckbox: boolean;
   #publishedRevision: number;
   public constructor(options: DOMCheckedControlOptions<State, Event, Command, Value>, controller: CheckedControlController<State, Event, Value>) {
     this.#options = options; this.#controller = controller; this.#click = (): void => { this.handleEvent(options.toggleEvent); };
+    const element = options.element as HTMLElement & { readonly type?: unknown };
+    this.#nativeCheckbox = element.localName === 'input' && element.namespaceURI === 'http://www.w3.org/1999/xhtml' && element.type === 'checkbox';
     this.#publishedRevision = controller.getSnapshot().revision;
     options.element.addEventListener('click', this.#click); this.updateAttributes();
   }
@@ -165,11 +172,18 @@ class DOMCheckedControlImpl<State, Event, Command extends object, Value> impleme
       format: this.#options.format,
       native: true,
       nativeReadOnly: true,
+      nativeCheckbox: this.#nativeCheckbox,
       ...(this.#options.role === undefined ? {} : { role: this.#options.role }),
       ...(this.#options.interaction?.disabled === undefined ? {} : { disabled: this.#options.interaction.disabled }),
       ...(this.#options.interaction?.readOnly === undefined ? {} : { readOnly: this.#options.interaction.readOnly }),
       ...(this.#options.supportsReadOnly === undefined ? {} : { supportsReadOnly: this.#options.supportsReadOnly }),
     }));
+    if (this.#nativeCheckbox && this.#options.attribute === 'aria-checked') {
+      // Native checked state replaces aria-checked, so it always mirrors the canonical value.
+      const formatted = this.#options.format(value), input = this.#options.element as HTMLInputElement;
+      input.checked = formatted === 'true';
+      input.indeterminate = formatted === 'mixed';
+    }
     this.#options.applyValue?.(this.#options.element, value);
   }
   public disconnect(): void { this.#options.element.removeEventListener('click', this.#click); }
