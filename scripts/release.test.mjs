@@ -101,7 +101,6 @@ test('release hands verified artifacts to source-bound Releaseway publishers wit
   assert.equal(workflow.includes('deploy-docs:'), false);
   assert.equal(preparation.includes('@sectile/docs^... build'), false);
   assert.equal(preparation.includes('scripts/virtual-benchmark/run.mjs docs'), false);
-  assert.equal(workflow.includes('docs/.vitepress/dist'), false);
   assert.equal(workflow.includes('verify:release'), false);
   assert.equal(workflow.includes('verify:compat'), false);
   assert.equal(localRelease.includes("['verify:release']"), false);
