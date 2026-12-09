@@ -23,7 +23,9 @@ function documentSnapshot(snapshot: PublicApiSnapshot, dev: boolean) {
   return { ...snapshot, references };
 }
 
-function groupOf(slug: string) {
+// Detail chunks are grouped by the first letter of the declaration name; the generated loader repeats this rule.
+function groupOf(name: string) {
+  const slug = publicApiSlug(name);
   return /^[a-z]/.test(slug) ? slug[0]! : "other";
 }
 
@@ -60,14 +62,19 @@ export default defineNuxtModule({
 
     const entries = () => [...snapshot.references.values()].sort((a, b) => a.item.name.localeCompare(b.item.name, "en"));
     const declarations = (): { key: string; group: string; detail: PublicApiDetail<DocumentedApiMember> }[] => [
-      ...entries().map(({ item, detail }) => ({ key: item.slug, group: groupOf(item.slug), detail })),
+      ...entries().map(({ item, detail }) => ({ key: item.slug, group: groupOf(item.name), detail })),
       ...[...snapshot.types.values()].flatMap(({ item, detail }) => detail
-        ? [{ key: item.key, group: groupOf(publicApiSlug(item.name)), detail }]
+        ? [{ key: item.key, group: groupOf(item.name), detail }]
         : []),
     ];
-    addTemplate({ filename: `${prefix}.js`, getContents() {
+    // The app shell imports only the item list. Type references, event lists and the detail loader stay with the pages that use them.
+    addTemplate({ filename: `${prefix}.js`, getContents: () => `export const items = ${JSON.stringify(entries().map(({ item }) => item))}` });
+    addTemplate({ filename: `${prefix}-types.js`, getContents() {
+      const types = Object.fromEntries([...snapshot.types].map(([key, { item }]) => [key, item]));
+      return `export const types = ${JSON.stringify(types)}`;
+    } });
+    addTemplate({ filename: `${prefix}-events.js`, getContents() {
       const references = entries();
-      const items = references.map(({ item }) => item);
       const componentEvents = references.flatMap(({ item, detail }) => {
         const names = detail.members?.flatMap(({ eventName }) => eventName && !eventName.startsWith("update:") ? [eventName] : []);
         return names?.length ? [{ name: item.name, slug: item.slug, names }] : [];
@@ -75,21 +82,34 @@ export default defineNuxtModule({
       const componentTransitions = references.flatMap(({ item, detail }) => detail.transitions?.length
         ? [{ name: item.name, slug: item.slug, names: detail.transitions.map(transition => transition.name) }]
         : []);
-      const types = Object.fromEntries([...snapshot.types].map(([key, { item }]) => [key, item]));
-      const loaders = groups.map(group => `const ${group} = () => import("#build/${prefix}-${group}.mjs")`);
-      const load = declarations().map(({ key, group }) => {
-        const id = JSON.stringify(key);
-        return `${id}: () => ${group}().then(module => module.default[${id}])`;
-      });
-      return `${loaders.join("\n")}\nexport const items = ${JSON.stringify(items)}\nexport const componentEvents = ${JSON.stringify(componentEvents)}\nexport const componentTransitions = ${JSON.stringify(componentTransitions)}\nexport const types = ${JSON.stringify(types)}\nexport const load = {${load.join(",")}}`;
+      return `export const componentEvents = ${JSON.stringify(componentEvents)}\nexport const componentTransitions = ${JSON.stringify(componentTransitions)}`;
+    } });
+    addTemplate({ filename: `${prefix}-load.js`, getContents() {
+      const loaders = groups.map(group => `${JSON.stringify(group)}: () => import("#build/${prefix}-${group}.mjs")`);
+      return `import { publicApiSlug } from "~/data/public-api";
+const loaders = {${loaders.join(",")}};
+export function load(key, name) {
+  const slug = publicApiSlug(name);
+  return loaders[/^[a-z]/.test(slug) ? slug[0] : "other"]().then(module => module.default[key]);
+}`;
     } });
     addTypeTemplate({ filename: `${prefix}.d.ts`, getContents: () => `
-import type { DocumentedApiMember, PublicApiDetail, PublicApiItem, PublicApiTypeReference } from "~/data/public-api";
+import type { PublicApiItem } from "~/data/public-api";
 export const items: readonly PublicApiItem[];
-export const componentEvents: readonly { readonly name: string; readonly slug: string; readonly names: readonly string[] }[];
-export const componentTransitions: typeof componentEvents;
+` });
+    addTypeTemplate({ filename: `${prefix}-types.d.ts`, getContents: () => `
+import type { PublicApiTypeReference } from "~/data/public-api";
 export const types: Readonly<Record<string, PublicApiTypeReference>>;
-export const load: Readonly<Partial<Record<string, () => Promise<PublicApiDetail<DocumentedApiMember>>>>>;
+` });
+    addTypeTemplate({ filename: `${prefix}-events.d.ts`, getContents: () => `
+type ComponentNames = readonly { readonly name: string; readonly slug: string; readonly names: readonly string[] }[];
+export const componentEvents: ComponentNames;
+export const componentTransitions: ComponentNames;
+` });
+    addTypeTemplate({ filename: `${prefix}-load.d.ts`, getContents: () => `
+import type { DocumentedApiMember, PublicApiDetail } from "~/data/public-api";
+/** Loads a declaration's detail by its key and declared name. Resolves to undefined when the declaration has no detail. */
+export function load(key: string, name: string): Promise<PublicApiDetail<DocumentedApiMember> | undefined>;
 ` });
 
     const formatDetail = createPublicApiFormatter();

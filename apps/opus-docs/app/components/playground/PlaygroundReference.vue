@@ -4,7 +4,8 @@ import { computed } from "vue";
 import { referenceBlocks, type ReferenceRow } from "~/data/catalog-reference";
 import { guideExampleLink } from "~/data/guide-example-labels";
 import { publicApiPath, publicApiSlug, resolveGuideMember } from "~/data/public-api";
-import { items as publicApiItems, load } from "#build/docs-public-api.js";
+import { items as publicApiItems } from "#build/docs-public-api.js";
+import { load } from "#build/docs-public-api-load.js";
 
 const props = defineProps<{
   component: string;
@@ -18,7 +19,7 @@ const { data: documentedApi, execute } = useAsyncData(`guide-api:${route.path}`,
   const entries = props.api;
   const names = new Set(entries.map(entry => entry.owner ?? props.component));
   const details = new Map(await Promise.all([...names].map(async name =>
-    [name, await load[publicApiSlug(name)]?.()] as const)));
+    [name, await load(publicApiSlug(name), name)] as const)));
   return entries.map(entry => {
     const declaration = resolveGuideMember(details.get(entry.owner ?? props.component), entry);
     return {

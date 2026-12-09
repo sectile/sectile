@@ -68,6 +68,29 @@ export default defineNuxtConfig({
     ...(docsDev ? [devUiStyles] : []),
   ],
   vite: {
+    // Vue and Nuxt transforms account for most build time; the timing report does not describe shipped output.
+    build: { rolldownOptions: { checks: { bundlerTimings: false } } },
+    $client: {
+      build: {
+        rolldownOptions: {
+          output: {
+            // Every page loads the app shell, so it ships as a few chunks instead of a hundred small ones split by which lazy
+            // pages share each module. Vue, its router and unhead get their own chunk that stays cached across docs releases.
+            // The UI library and @sectile are left out of the test because the package entry re-exports every component, which
+            // would mark components that only lazy pages use as initial. The shell's own imports of them still join the group
+            // as its dependencies. The size cap keeps each chunk under the 500 kB warning. Strict execution order keeps module
+            // initialization in source order when a shell chunk and the entry import each other.
+            codeSplitting: {
+              groups: [
+                { name: "vue", test: /[\\/]node_modules[\\/](?:@vue|vue|vue-router|@unhead|unhead)[\\/]/, tags: ["$initial"], priority: 2 },
+                { name: "app", test: (id: string) => !/packages[\\/]ui[\\/]dist|@sectile/.test(id), tags: ["$initial"], priority: 1, maxSize: 1024 * 1024 },
+              ],
+            },
+            strictExecutionOrder: true,
+          },
+        },
+      },
+    },
     // Share Vue injection keys, temporal formats, and chart model registries across package entry points.
     optimizeDeps: { exclude: ["@sectile/vue", "@sectile/temporal", "@sectile/chart", ...(docsDev ? ["@connextable/ui"] : [])] },
     resolve: docsDev ? {

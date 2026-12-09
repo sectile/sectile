@@ -3,7 +3,7 @@ import { Disclosure } from "@connextable/ui";
 import { computed, ref } from "vue";
 import type { DeclaredApiMember } from "~/data/catalog-reference";
 import { resolveApiTypes } from "~/data/public-api";
-import { types } from "#build/docs-public-api.js";
+import { types } from "#build/docs-public-api-types.js";
 
 const props = defineProps<{ name: string; declaration?: DeclaredApiMember; contentId: string }>();
 const expandable = computed(() => Boolean(props.declaration));

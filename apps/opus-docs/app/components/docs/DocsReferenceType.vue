@@ -3,13 +3,14 @@ import { defineComponentHandlers, useAsyncAction } from "@connextable/ui";
 import { computed, ref } from "vue";
 import { publicApiDeclaration, publicApiPath, resolveApiTypes, type PublicApiTypeReference } from "~/data/public-api";
 import { preparePlaygroundCodeHighlight } from "~/utils/playground-code-highlight";
-import { load, types } from "#build/docs-public-api.js";
+import { load } from "#build/docs-public-api-load.js";
+import { types } from "#build/docs-public-api-types.js";
 
 const props = defineProps<{ item: PublicApiTypeReference; ancestors?: readonly string[] }>();
 const open = ref(false);
 const ancestors = computed(() => [...(props.ancestors ?? []), props.item.key]);
 const { state, run: prepare } = useAsyncAction(async () => {
-  const detail = await load[props.item.key]?.();
+  const detail = await load(props.item.key, props.item.name);
   const declaration = publicApiDeclaration(detail);
   if (!declaration) throw new Error(`Missing type declaration for ${props.item.name}`);
   return {

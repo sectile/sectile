@@ -2,7 +2,7 @@
 import { ref, useTemplateRef } from "vue"
 import { actionEventPaths, dialogEventPaths, formEventPaths, projectEventPaths } from "~/data/component-event-flows"
 import { publicApiPath } from "~/data/public-api"
-import { componentEvents, componentTransitions } from "#build/docs-public-api.js"
+import { componentEvents, componentTransitions } from "#build/docs-public-api-events.js"
 import DialogEventsExample from "../../../examples/component-events/DialogEventsExample.vue"
 import dialogSource from "../../../examples/component-events/DialogEventsExample.vue?example-code&raw"
 import FormEventsExample from "../../../examples/component-events/FormEventsExample.vue"

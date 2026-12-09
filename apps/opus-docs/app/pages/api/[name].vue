@@ -4,7 +4,9 @@ import { docsTopicPages } from "~/data/docs-navigation";
 import { guideExampleLink } from "~/data/guide-example-labels";
 import { publicApiDeclaration, publicApiPath, publicApiSlug, resolveApiTypes } from "~/data/public-api";
 import { catalogExampleLinks } from "~/data/catalog-example-sections";
-import { items, load, types } from "#build/docs-public-api.js";
+import { items } from "#build/docs-public-api.js";
+import { load } from "#build/docs-public-api-load.js";
+import { types } from "#build/docs-public-api-types.js";
 
 definePageMeta({
   key: route => route.path,
@@ -13,7 +15,7 @@ definePageMeta({
 
 const route = useRoute();
 const item = items.find(item => item.slug === route.params.name)!;
-const { data: detail } = await useAsyncData(`docs-api:${item.slug}`, () => load[item.slug]!());
+const { data: detail } = await useAsyncData(`docs-api:${item.slug}`, () => load(item.slug, item.name));
 const declaration = computed(() => publicApiDeclaration(detail.value));
 const signature = computed(() => detail.value?.signature)
 const guideTopic = docsTopicPages.find(topic => "relatedApi" in topic && topic.relatedApi.some(name => name === item.name));

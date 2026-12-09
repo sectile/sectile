@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { docsHeaderButton } from "~/data/docs-appearance";
-import { githubLogo, npmLogo } from "~/data/technology-logos";
+import { githubLogo, npmLogo } from "~/data/project-logos";
 
 const projectLinks = [
   { href: "https://github.com/connextable/ui", label: "GitHub 저장소", logo: githubLogo },

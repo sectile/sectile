@@ -23,8 +23,11 @@ definePageMeta({
 
 const reference = standaloneReference("form", useRoute().meta.componentParts ?? [])!;
 
-const previews = import.meta.glob<Component>("../../components/form/*.vue", { import: "default" });
-const sources = import.meta.glob<string>("../../components/form/*.vue", { import: "default", query: "?example-code&raw" });
+// The usage example loads with the page, so it stays out of the deferred example chunks.
+const previews = import.meta.glob<Component>(["../../components/form/*.vue", "!../../components/form/FormSubmitExample*.vue"], { import: "default" });
+const sources = import.meta.glob<string>(["../../components/form/*.vue", "!../../components/form/FormSubmitExample*.vue"], {
+  import: "default", query: "?example-code&raw",
+});
 
 function detail(file: string, { framed, ...example }: Omit<ExamplePresentation, "source"> & {
   framed?: boolean;
