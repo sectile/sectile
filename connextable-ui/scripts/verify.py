@@ -27,6 +27,7 @@ COMMANDS = {
     "copy": ("pnpm", "check:copy"),
     "styles": (*UI, "check:styles"),
     "ui-build": (*UI, "build"),
+    "docs-styles": (*DOCS, "check:styles"),
     "ui-tests": (*UI, "exec", "node", "--test", "--test-concurrency=1", "tests/*.test.mjs"),
     "docs-examples": (*DOCS, "test:examples"),
     "types": (*DOCS, "exec", "nuxt", "typecheck"),
@@ -36,9 +37,11 @@ COMMANDS = {
     "npm-types": ("node", "scripts/check-npm-types.mjs"),
     "queue-tests": ("python3", "-B", "scripts/verify_test.py"),
 }
-CHECKS = {name: {name} for name in COMMANDS if name not in ("copy", "ui-build")}
+CHECKS = {name: {name} for name in COMMANDS if name not in ("copy", "ui-build", "docs-styles")}
+# The documentation style check reads the built UI stylesheet and style checker.
+CHECKS["styles"].update(("ui-build", "docs-styles"))
 for name in ("types", "build"):
-    CHECKS[name].update(("copy", "ui-build", "docs-examples"))
+    CHECKS[name].update(("copy", "ui-build", "docs-examples", "docs-styles"))
 for name in ("ui-tests", "npm-package"):
     CHECKS[name].add("ui-build")
 

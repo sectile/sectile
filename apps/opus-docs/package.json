@@ -3,10 +3,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "pnpm test:examples && nuxt generate",
+    "build": "pnpm check:styles && pnpm test:examples && nuxt generate",
+    "check:styles": "node build/check-styles.ts",
     "dev": "nuxt dev",
     "test:examples": "node --test build/example-sources.test.ts",
-    "typecheck": "pnpm test:examples && nuxt typecheck"
+    "typecheck": "pnpm check:styles && pnpm test:examples && nuxt typecheck"
   },
   "dependencies": {
     "@connextable/ui": "workspace:*",

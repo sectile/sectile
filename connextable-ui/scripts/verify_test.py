@@ -14,8 +14,11 @@ from verify import DuplicateRequest, VerificationQueue, plan_checks, resource_wa
 class VerificationTest(unittest.TestCase):
     def test_shared_prerequisites_run_once(self):
         plan = plan_checks(["docs-references", "types", "docs-examples", "styles", "ui-tests", "build"], [])
-        self.assertEqual(list(plan), ["copy", "ui-build", "ui-tests", "docs-examples", "types", "build", "docs-references"])
+        self.assertEqual(list(plan), ["copy", "ui-build", "docs-styles", "ui-tests", "docs-examples", "types", "build", "docs-references"])
         self.assertIn("--test-concurrency=1", plan["ui-tests"])
+
+    def test_style_check_covers_the_library_and_documentation(self):
+        self.assertEqual(list(plan_checks(["styles"], [])), ["ui-build", "docs-styles"])
 
     def test_reference_check_can_reuse_the_static_build(self):
         self.assertEqual(list(plan_checks(["docs-references"], [])), ["docs-references"])

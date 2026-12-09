@@ -25,17 +25,13 @@ const roleOwners: Record<string, StyleCheckOptions["roleOwner"]> = {
     && selector.startsWith(":where(\n  .ui-select-content,") && selector.includes(")[data-state] &"),
 };
 
-const files = globSync(["src/**/*.{css,vue}", "../../apps/docs/{app,examples}/**/*.{css,vue}"]);
-const sources = files.map(file => ({ file, source: readFileSync(file, "utf8") }));
-const componentAppearanceClasses = new Set(sources
-  .filter(({ file }) => file.startsWith("src/"))
-  .flatMap(({ source }) => [...source.matchAll(/\.(ui-[\w-]+)/g)].map(([, name]) => name)));
-const diagnostics = sources.flatMap(({ file, source }) => checkStyleSource(source, file, {
+// The documentation app checks its own styles against the published stylesheet.
+const files = globSync("src/**/*.{css,vue}");
+const diagnostics = files.flatMap(file => checkStyleSource(readFileSync(file, "utf8"), file, {
   library: true,
   roleOwner: roleOwners[file],
-  requireHoverMedia: file.startsWith("src/"),
-  requireSharedFeedbackState: file.startsWith("src/"),
-  componentAppearanceClasses: file.startsWith("src/") ? undefined : componentAppearanceClasses,
+  requireHoverMedia: true,
+  requireSharedFeedbackState: true,
 }));
 
 for (const { file, line, column, rule, message } of diagnostics) {
