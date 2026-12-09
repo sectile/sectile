@@ -8,6 +8,7 @@ import { createHiddenBinding, type HiddenBinding } from './interaction/visibilit
 import { createIntervalClock, isNativeIntervalDelay, type NativeIntervalClock } from './interaction/clock.js';
 import { eventOrigin, protectsNativeInteraction } from './interaction/gesture.js';
 import { projectAccessibleLabel } from './interaction/attributes.js';
+import { attachTopLayerRegion } from './overlay/layer/regions.js';
 export type { ToastInput, ToastItem, ToastKind } from '@sectile/core/toast';
 export { createToastState } from '@sectile/core/toast';
 export type ToastErrorCode = CoreErrorCode | 'dom.toast-interval-invalid';
@@ -90,6 +91,8 @@ function tryCreateToastConnection<ID extends StableID>(options: ToastOptions<ID>
 class DOMToast<ID extends StableID> implements ToastConnection<ID> {
   #options: Omit<ToastOptions<ID>, 'root' | 'items' | 'initialToasts'> | undefined;
   #root: HTMLElement | undefined;
+  /** Keeps the viewport above top-layer hosted layers while any are painted. */
+  #releaseRegion: (() => void) | undefined;
   #viewportEpoch: object | undefined;
   readonly #policies: ToastPolicySource;
   readonly #runtime: SemanticController<ToastState<ID>, ToastEvent<ID>, ToastCommand<ID>>;
@@ -202,6 +205,7 @@ class DOMToast<ID extends StableID> implements ToastConnection<ID> {
         root.ownerDocument?.addEventListener?.('keydown', this.#keydown, true);
         root.ownerDocument?.defaultView?.addEventListener?.('blur', this.#windowBlur);
         root.ownerDocument?.defaultView?.addEventListener?.('focus', this.#windowFocus);
+        this.#releaseRegion = attachTopLayerRegion(root);
         this.#windowBlurred = this.#options.pauseOnWindowBlur !== false && blurred && previousWindow === root.ownerDocument?.defaultView;
       }
       if (!retainPause) this.#syncPause();
@@ -314,7 +318,9 @@ class DOMToast<ID extends StableID> implements ToastConnection<ID> {
     this.#clock.sync(false); this.#scheduleItems = undefined; this.#pendingTimed = false;
     this.#hovered = false; this.#focused = false; this.#windowBlurred = false;
     const swipe = this.#swipe; this.#swipe = undefined;
-    const cleanup: (() => void)[] = root === undefined ? [] : [
+    const releaseRegion = this.#releaseRegion; this.#releaseRegion = undefined;
+    const cleanup: (() => void)[] = releaseRegion === undefined ? [] : [releaseRegion];
+    if (root !== undefined) cleanup.push(
       () => root.removeEventListener('mouseenter', this.#mouseenter), () => root.removeEventListener('mouseleave', this.#mouseleave),
       () => root.removeEventListener('focusin', this.#focusin), () => root.removeEventListener('focusout', this.#focusout),
       () => root.ownerDocument?.removeEventListener?.('keydown', this.#keydown, true),
@@ -322,7 +328,7 @@ class DOMToast<ID extends StableID> implements ToastConnection<ID> {
       () => root.removeEventListener('pointerup', this.#pointerup), () => root.removeEventListener('pointercancel', this.#pointercancel),
       () => root.removeEventListener('lostpointercapture', this.#pointercancel),
       () => root.ownerDocument?.defaultView?.removeEventListener?.('blur', this.#windowBlur), () => root.ownerDocument?.defaultView?.removeEventListener?.('focus', this.#windowFocus),
-    ];
+    );
     for (const [id, registration] of this.#closes) cleanup.push(() => this.#releaseClose(id, registration.element));
     for (const [id, registration] of this.#toasts) cleanup.push(() => this.#releaseToast(id, registration.element));
     cleanup.push(() => releasePointer(swipe));

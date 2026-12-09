@@ -2165,8 +2165,13 @@
           "reason": "Document-scoped layer registry, descendant closure and native input ownership over Core-owned interactive layers.",
           "allows": [
             "overlay-layer-manager",
+            "overlay-layer-regions",
             "overlay-interact"
           ]
+        },
+        "overlay-layer-regions": {
+          "reason": "Document-scoped persistent regions painted above top-layer layers, kept apart so region owners do not load layer admission.",
+          "allows": []
         },
         "overlay-layer-binding": {
           "reason": "Per-surface layer registration and dismissal resource subscription.",
@@ -2257,6 +2262,7 @@
             "overlays",
             "positioning",
             "overlay-layer-binding",
+            "overlay-layer-regions",
             "overlay-position-connection",
             "identity-delegated",
             "choice-disabled",
@@ -2883,6 +2889,10 @@
         },
         "src/overlay/layer/manager.ts": {
           "role": "overlay-layer-manager",
+          "kind": "owner"
+        },
+        "src/overlay/layer/regions.ts": {
+          "role": "overlay-layer-regions",
           "kind": "owner"
         },
         "src/overlay/menu/control.ts": {

@@ -13,6 +13,7 @@ import {
 import { failResult, okResult, SectileResultError, type Result } from '@sectile/core/result';
 import type { CoreErrorCode } from '@sectile/core';
 import { isEventInside } from '../../interact-outside.js';
+import { connectTopLayerRegions } from './regions.js';
 
 export type DOMLayerReparentErrorCode = CoreErrorCode | 'dom.layer-parent-ambiguous' | 'dom.layer-parent-inactive';
 export type DOMLayerPresentationErrorCode = 'dom.layer-reentrant' | 'dom.layer-inactive' | 'dom.layer-subscribed';
@@ -159,7 +160,7 @@ export function getDOMLayerManager(root: HTMLElement): DOMLayerManager {
   const key = root.ownerDocument ?? root;
   const existing = managers.get(key);
   if (existing !== undefined) return existing;
-  const manager = new ManagedDOMLayers(root.ownerDocument);
+  const manager = new ManagedDOMLayers(root.ownerDocument, key);
   managers.set(key, manager);
   return manager;
 }
@@ -187,13 +188,16 @@ class ManagedDOMLayers implements DOMLayerManager {
   readonly #painted = new Map<number, readonly HTMLElement[]>();
   /** Elements this manager currently shows in the top layer, in show order. */
   #topLayer: readonly HTMLElement[] = [];
+  /** Persistent regions painted above hosted layers, in attachment order. */
+  readonly #regions: readonly HTMLElement[];
   #hostPolicy: LayerHostPolicy | undefined;
   #hostRevision = 0;
   #projectionRevision = 0;
   #notifying = false;
 
-  public constructor(document: Document | undefined) {
+  public constructor(document: Document | undefined, key: object) {
     this.#document = document;
+    this.#regions = connectTopLayerRegions(key, () => this.#paintTopLayer());
   }
 
   readonly #capturePointer = (event: PointerEvent): void => {
@@ -699,6 +703,13 @@ class ManagedDOMLayers implements DOMLayerManager {
         if (!this.#hosted.has(entry.generation)) continue;
         for (const element of this.#painted.get(entry.generation) ?? []) {
           if (supportsPopover(element) && element.isConnected && !wanted.has(element)) { wanted.add(element); desired.push(element); }
+        }
+      }
+      // Regions join only above painted layers; a caller-owned popover stays the caller's.
+      if (desired.length !== 0) {
+        for (const region of this.#regions) {
+          if (!supportsPopover(region) || !region.isConnected || wanted.has(region) || !this.#paintable([region])) continue;
+          wanted.add(region); desired.push(region);
         }
       }
     }

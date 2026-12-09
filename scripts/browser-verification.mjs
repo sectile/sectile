@@ -690,6 +690,19 @@ async function runPlaywright(url) {
     assert.deepEqual(await hostStage('refused'), { refused: true, open: true });
     assert.deepEqual(await hostStage('cleanup'), { shown: 0, attributes: 0 });
     report.results.push({ id: 'top-layer-host', opened, modal, dismissed });
+    // A focused, hovered toast viewport stays above top-layer layers, including a replay.
+    const toastStage = stage => page.evaluate(value => window.sectileProbe.topLayerToast(value), stage);
+    const retained = { focused: true, paused: true, focusouts: 0, leaves: 0 };
+    assert.deepEqual(await toastStage('prepare'), { region: false, attribute: null, ...retained, hits: ['viewport', 'cover', 'cover'] });
+    await page.mouse.move(200, 450);
+    assert.deepEqual(await toastStage('open'), { region: true, attribute: 'manual', ...retained, hits: ['viewport', 'popover', 'cover'] });
+    const stacked = await toastStage('stack');
+    assert.deepEqual(stacked, { region: true, attribute: 'manual', ...retained, hits: ['viewport', 'popover', 'second'] });
+    await page.mouse.move(201, 451);
+    assert.deepEqual(await toastStage('read'), stacked);
+    assert.deepEqual(await toastStage('close'), { region: false, attribute: null, ...retained, hits: ['viewport', 'cover', 'cover'] });
+    assert.deepEqual(await toastStage('cleanup'), { attributes: 0 });
+    report.results.push({ id: 'top-layer-toast', stacked });
     await page.evaluate(() => window.sectileProbe.reorderColumns());
     const todoCard = page.locator('#lane-todo [data-part="handle"]');
     const doneCard = page.locator('#lane-done [data-part="handle"]');

@@ -11,6 +11,7 @@ import { SpinButtonRoot, SpinButtonInput } from '@sectile/vue/spin-button';
 import { createPopover } from '@sectile/dom/popover';
 import { createDialog } from '@sectile/dom/dialog';
 import { connectLayerHost } from '@sectile/dom/layer-host';
+import { createToast } from '@sectile/dom/toast';
 import { PopoverRoot, PopoverTrigger, PopoverContent } from '@sectile/vue/popover';
 import { TooltipRoot, TooltipTrigger, TooltipContent } from '@sectile/vue/tooltip';
 import { MenuButtonRoot, MenuButtonTrigger, MenuButtonContent } from '@sectile/vue/menu-button';
@@ -48,7 +49,7 @@ const host = document.querySelector('#probe');
 const style = document.createElement('style');
 style.textContent = '[data-probe-panel]{opacity:1;transition:opacity 600ms linear}[data-probe-panel][data-state=closed]{opacity:0}';
 document.head.append(style);
-let app, media, topLayerHostState;
+let app, media, topLayerHostState, topLayerToastState;
 const settle = async () => { await nextTick(); await nextTick(); };
 const reset = () => { media?.disconnect(); media = undefined; app?.unmount(); app = undefined; host.replaceChildren(); composing.clear(); };
 const events = [], writes = [], valueWrites = [], nativeMutations = [];
@@ -375,6 +376,54 @@ window.sectileProbe = {
     const result = { shown: elements.filter(shown).length, attributes: elements.filter(element => element.hasAttribute('popover')).length };
     for (const element of [state.style, state.cover, ...elements]) element.remove();
     topLayerHostState = undefined;
+    return result;
+  },
+  // A toast viewport stays above top-layer hosted layers without losing focus or hover.
+  topLayerToast(stage) {
+    const hit = (x, y) => {
+      const target = document.elementFromPoint(x, y);
+      return ['viewport', 'popover', 'second', 'cover'].find(name => topLayerToastState?.[name]?.contains(target)) ?? null;
+    };
+    let state = topLayerToastState;
+    // (200,450) is the toast under both popovers; (60,360) and (45,520) are each popover over the cover strip.
+    const read = () => (state = topLayerToastState, { region: state.viewport.matches(':popover-open'), attribute: state.viewport.getAttribute('popover'),
+      focused: document.activeElement === state.action, paused: state.toast.getSnapshot().state.paused,
+      focusouts: state.focusouts, leaves: state.leaves, hits: [hit(200, 450), hit(60, 360), hit(45, 520)] });
+    if (stage === 'prepare') {
+      reset();
+      const style = document.createElement('style');
+      style.textContent = '[data-top-layer-probe]{inset:auto;margin:0;padding:0;border:0;overflow:visible;color:inherit}';
+      const cover = document.createElement('div'), popover = document.createElement('div'), second = document.createElement('div');
+      const viewport = document.createElement('section'), list = document.createElement('ol'), item = document.createElement('li'), action = document.createElement('button');
+      cover.style.cssText = 'position:fixed;left:0;top:0;width:90px;height:100vh;z-index:2147483647;background:rgb(255,0,0);';
+      popover.style.cssText = 'position:fixed;left:50px;top:350px;width:300px;height:200px;background:rgb(0,128,0);';
+      second.style.cssText = 'position:fixed;left:40px;top:420px;width:320px;height:120px;background:rgb(0,96,0);';
+      viewport.style.cssText = 'position:fixed;left:100px;top:400px;width:200px;height:100px;background:rgb(0,0,255);';
+      for (const element of [popover, second, viewport]) element.dataset.topLayerProbe = '';
+      action.id = 'top-layer-toast-action'; action.textContent = 'Undo'; action.style.cssText = 'width:200px;height:100px;';
+      item.append(action); list.append(item); viewport.append(list);
+      document.head.append(style); document.body.append(cover, popover, second, viewport);
+      const host = connectLayerHost({ element: document.body, policy: { key: 'probe-top-layer-toast', capacity: 2, topLayer: true } });
+      if (!host.ok) throw new Error(host.error.message);
+      const toast = createToast({ root: viewport, initialToasts: [{ id: 'saved', title: 'Saved', durationMs: null }], autoDismiss: false });
+      toast.setToastAttributes(item, 'saved');
+      const make = (root, label) => createPopover({ root, layerHost: host.value, defaultOpen: false, autoFocus: false, closeOnInteractOutside: false, label });
+      topLayerToastState = { style, cover, popover, second, viewport, action, host: host.value, toast,
+        popup: make(popover, 'Covered popover'), stacked: make(second, 'Stacked popover'), focusouts: 0, leaves: 0 };
+      viewport.addEventListener('focusout', () => { topLayerToastState.focusouts++; });
+      viewport.addEventListener('mouseleave', () => { topLayerToastState.leaves++; });
+      action.focus();
+      return read();
+    }
+    if (stage === 'open') { state.popup.handleEvent('open'); return read(); }
+    // A later layer replays the already promoted region above it.
+    if (stage === 'stack') { state.stacked.handleEvent('open'); return read(); }
+    if (stage === 'close') { state.stacked.handleEvent('close'); state.popup.handleEvent('close'); return read(); }
+    if (stage === 'read') return read();
+    state.stacked.disconnect(); state.popup.disconnect(); state.toast.disconnect(); state.host.disconnect();
+    const result = { attributes: [state.viewport, state.popover, state.second].filter(element => element.hasAttribute('popover')).length };
+    for (const element of [state.style, state.cover, state.popover, state.second, state.viewport]) element.remove();
+    topLayerToastState = undefined;
     return result;
   },
   // A shown popover escapes its clipping, transformed parent; placement must not.

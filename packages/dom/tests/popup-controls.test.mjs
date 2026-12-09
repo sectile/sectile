@@ -9,6 +9,7 @@ import { createTooltip, createTooltipGroup } from '../.verification-dist/tooltip
 import { connectLayerHost, reserveLayerPresentation } from '../.verification-dist/layer-host.js';
 import { getDOMLayerManager } from '../.verification-dist/overlay/layer/manager.js';
 import { createDOMLayerBinding } from '../.verification-dist/overlay/layer/binding.js';
+import { attachTopLayerRegion } from '../.verification-dist/overlay/layer/regions.js';
 import { applyLayerPresentationEvent, createLayerPresentationState } from '@sectile/core/layer-stack';
 
 test('Tooltip delay groups follow accepted visibility, preserve immediate focus and retire pending timers', t => {
@@ -1868,23 +1869,28 @@ test('top-layer layer hosts paint Core order as manual popovers and release ever
   const style = element => { element.style.removeProperty = name => { delete element.style[name]; }; return element; };
   const popoverRoot = style(new Popover(document)), overlay = new Popover(document), dialogRoot = style(new Popover(document));
   const policy = { key: 'top-layer', capacity: 3, topLayer: true };
+  // A persistent region joins only above painted layers.
+  const region = new Popover(document), releaseRegion = attachTopLayerRegion(region);
   const host = connectLayerHost({ element: document, policy }).value;
+  assert.deepEqual(painted, []);
   assert.equal(connectLayerHost({ element: document, policy: { key: 'top-layer', capacity: 3 } }).error.code, 'dom.layer-host-conflict');
   const popover = createPopover({ root: popoverRoot, position: false, autoFocus: false, defaultOpen: true, layerHost: host });
   const dialog = createDialog({ root: dialogRoot, overlay, position: false, autoFocus: false, restoreFocus: false, retainExit: true, layerHost: host });
-  assert.deepEqual(painted, [popoverRoot]);
+  assert.deepEqual(painted, [popoverRoot, region]);
   dialog.handleEvent('open');
-  assert.deepEqual(painted, [popoverRoot, overlay, dialogRoot], 'the backdrop paints directly below its surface, above earlier layers');
+  assert.deepEqual(painted, [popoverRoot, overlay, dialogRoot, region], 'the backdrop paints directly below its surface; the region stays above');
   // An element hidden outside Sectile is restored below the elements painted after it.
   popoverRoot.hidePopover(); popover.refresh(); dialog.handleEvent('toggle'); dialog.handleEvent('toggle');
-  assert.deepEqual(painted, [popoverRoot, overlay, dialogRoot]);
+  assert.deepEqual(painted, [popoverRoot, overlay, dialogRoot, region]);
   let presentation; dialog.subscribeLayerPresentation(value => { presentation = value; });
   dialog.handleEvent('close');
   assert.equal(presentation.phase, 'exiting');
-  assert.deepEqual(painted, [popoverRoot, overlay, dialogRoot], 'exit retention keeps the closing surface painted');
+  assert.deepEqual(painted, [popoverRoot, overlay, dialogRoot, region], 'exit retention keeps the closing surface painted');
   dialog.completeLayerExit(presentation.generation);
-  assert.deepEqual(painted, [popoverRoot]);
+  assert.deepEqual(painted, [popoverRoot, region]);
   assert.equal(dialogRoot.getAttribute('popover'), null); assert.equal(overlay.getAttribute('popover'), null);
+  releaseRegion(); releaseRegion();
+  assert.deepEqual(painted, [popoverRoot]); assert.equal(region.getAttribute('popover'), null);
 
   // A caller popover attribute is outside Sectile ownership and refuses admission.
   const owned = style(new Popover(document)); owned.setAttribute('popover', 'auto');
