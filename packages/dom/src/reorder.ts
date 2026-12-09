@@ -65,12 +65,15 @@ export interface ReorderItemAttributesOptions {
   readonly column?: boolean;
   /** The item's existing tab index; a non-negative value is preserved. */
   readonly tabIndex?: number;
+  /** Whether a tree-layout item is the tree's single roving Tab stop; when set, it replaces `tabIndex`. */
+  readonly tabStop?: boolean;
 }
 
 /** Keyboard entry the reorder connection projects on each registered item, for server rendering and hydration. */
 export function getReorderItemAttributes(options: ReorderItemAttributesOptions = {}): Readonly<Record<string, string | number>> {
   return Object.freeze({
-    tabindex: options.tabIndex !== undefined && options.tabIndex >= 0 ? options.tabIndex : 0,
+    tabindex: options.tabStop !== undefined ? options.tabStop ? 0 : -1
+      : options.tabIndex !== undefined && options.tabIndex >= 0 ? options.tabIndex : 0,
     'aria-keyshortcuts': options.columns !== true ? 'Alt+ArrowUp Alt+ArrowDown Alt+Home Alt+End'
       : options.column === true ? 'Alt+ArrowLeft Alt+ArrowRight Alt+Home Alt+End'
         : 'Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight Alt+Home Alt+End',
@@ -158,6 +161,11 @@ export interface TreeReorderConnection<ID extends StableID = StableID> extends R
   removeDropTarget(element: HTMLElement): void;
   canMove(id: NoInfer<ID>, target: TreeReorderDropTarget<NoInfer<ID>>): boolean;
   handleEvent(event: TreeReorderEvent<ID>): boolean;
+  /**
+   * The tree layout's single Tab stop: the last focused registered item, otherwise the first registered item in
+   * tree order. Columns layout keeps every item in the Tab sequence and returns null.
+   */
+  getTabStop(): ID | null;
   disconnect(): void;
 }
 
@@ -347,7 +355,15 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
     this.#disabled = options.disabled === true || readOnly === true;
     this.#handleOnly = options.handleOnly === true;
     this.#keydown = (event) => {
-      if (!this.#active || event.defaultPrevented || this.#disabled || event.isComposing) return;
+      if (!this.#active || event.defaultPrevented || event.isComposing) return;
+      // Focus navigation stays available while moves are disabled or read-only.
+      if (this.#interaction.sourceID === null && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+        const id = this.resolveTarget(event.target);
+        if (id !== null && this.allowedOrigin(event.target, this.elements.get(id)!, false) && this.navigate(id, event)) {
+          event.preventDefault(); return;
+        }
+      }
+      if (this.#disabled) return;
       if (event.key === 'Escape' && this.#interaction.sourceID !== null) { this.cancelInteraction(); event.preventDefault(); return; }
       const id = this.resolveTarget(event.target);
       if (id !== null && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && this.#keyboardMode === 'preview'
@@ -466,6 +482,9 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
   public abstract handleEvent(event: Event): boolean;
   protected abstract projectItem(element: HTMLElement, id: ID): void;
   protected feedback(_id: ID, _target: DropTarget<ID>, _allowed: boolean): DropFeedback | null { return null; }
+  /** Moves focus for an unmodified key; returns whether the layout consumed the key. */
+  protected navigate(_id: ID, _event: KeyboardEvent): boolean { return false; }
+  protected notifyUpdate(): void { if (this.#active) this.#onUpdate?.(); }
 
   protected keyboardState(): State { return this.#keyboard?.state ?? this.runtime.getSnapshot().state; }
   protected keyboardStep(event: Event): boolean {
@@ -823,12 +842,88 @@ class DOMTreeReorder<ID extends StableID>
   readonly #targets = new Map<HTMLElement, PositionTarget<ID>>();
   #targetOwners = new WeakMap<HTMLElement, PositionTarget<ID>>();
   readonly #scope: TreeRuntimeScope<ID>;
+  /** Last focused item; the effective Tab stop falls back to tree order when it is absent. */
+  #focusedID: ID | null = null;
+  #tabStop: { readonly id: ID; readonly element: HTMLElement } | undefined;
+  readonly #focusin = (event: FocusEvent): void => {
+    if (!this.active) return;
+    const id = this.resolveTarget(event.target);
+    if (id === null || id === this.#focusedID) return;
+    this.#focusedID = id; this.#syncTabStop();
+  };
   public constructor(
     options: TreeReorderOptions<ID>,
     runtime: SemanticController<TreeReorderState<ID>, TreeReorderEvent<ID>, unknown>,
     scope: TreeRuntimeScope<ID>,
-  ) { super(options, runtime, scope.columns, options.readOnly, options.onKeyboardFocus); this.#scope = scope; }
+  ) {
+    super(options, runtime, scope.columns, options.readOnly, options.onKeyboardFocus); this.#scope = scope;
+    if (!scope.columns) {
+      try { this.root.addEventListener('focusin', this.#focusin); }
+      catch (error) { try { super.disconnect(); } catch { /* Preserve acquisition failure. */ } throw error; }
+    }
+  }
   public getSnapshot(): RevisionSnapshot<TreeReorderState<ID>> { return this.runtime.getSnapshot(); }
+  public getTabStop(): ID | null { return this.active && !this.#scope.columns ? this.#tabStop?.id ?? null : null; }
+  public override setItemAttributes(element: HTMLElement, id: ID): void {
+    super.setItemAttributes(element, id);
+    const stop = this.#tabStop;
+    if (stop !== undefined && this.#focusedID === null && this.elements.get(stop.id) === stop.element && this.elements.get(id) === element) {
+      // The fallback stop is the first registered item in tree order, so a registration replaces it only when earlier.
+      const order = getTreeReorderHierarchy(this.getSnapshot().state).preorder();
+      const index = order.indexOf(id), current = order.indexOf(stop.id);
+      if (index !== null && current !== null) { if (index < current) this.#syncTabStop(id); return; }
+    }
+    this.#syncTabStop();
+  }
+  public override removeItem(element: HTMLElement): void {
+    const stop = this.#tabStop;
+    super.removeItem(element);
+    if (stop !== undefined && stop.element !== element && this.elements.get(stop.id) === stop.element) return;
+    this.#syncTabStop();
+  }
+  protected override refresh(): void { super.refresh(); this.#syncTabStop(); }
+  /**
+   * Keeps exactly one registered tree item at tabindex 0 and reports a changed Tab stop to the host.
+   * `first` is a caller-proven first registered item in tree order, which avoids rescanning unmounted predecessors.
+   */
+  #syncTabStop(first?: ID): void {
+    if (!this.active || this.#scope.columns) return;
+    const tree = getTreeReorderHierarchy(this.getSnapshot().state);
+    let id: ID | null = this.#focusedID !== null && this.elements.has(this.#focusedID) && tree.has(this.#focusedID) ? this.#focusedID : null;
+    if (id === null) id = first ?? this.#registered(tree.preorder(), 0, 1);
+    const previous = this.#tabStop, element = id === null ? undefined : this.elements.get(id);
+    this.#tabStop = id === null || element === undefined ? undefined : { id, element };
+    if (previous !== undefined && previous.element !== element && this.elements.get(previous.id) === previous.element) previous.element.tabIndex = -1;
+    if (element !== undefined && element.tabIndex !== 0) element.tabIndex = 0;
+    if (previous?.id !== id || previous?.element !== element) this.notifyUpdate();
+  }
+  /** The first registered item from `start` in `step` direction along a tree-order sequence. */
+  #registered(order: Sequence<ID>, start: number, step: 1 | -1): ID | null {
+    for (let index = start, id = order.at(index); id !== null; index += step, id = order.at(index)) {
+      if (this.elements.has(id)) return id;
+    }
+    return null;
+  }
+  protected override navigate(id: ID, event: KeyboardEvent): boolean {
+    if (this.#scope.columns) return false;
+    const tree = getTreeReorderHierarchy(this.getSnapshot().state);
+    const order = tree.preorder(), index = order.indexOf(id);
+    if (index === null) return false;
+    let target: ID | null;
+    if (event.key === 'ArrowDown') target = this.#registered(order, index + 1, 1);
+    else if (event.key === 'ArrowUp') target = this.#registered(order, index - 1, -1);
+    else if (event.key === 'Home') target = this.#registered(order, 0, 1);
+    else if (event.key === 'End') target = this.#registered(order, order.size - 1, -1);
+    // Every node stays expanded, so Right enters the first child and Left returns to the parent.
+    else if (event.key === 'ArrowRight') target = tree.childrenOf(id)?.at(0) ?? null;
+    else if (event.key === 'ArrowLeft') target = tree.parentOf(id);
+    else return false;
+    const element = target === null ? undefined : this.elements.get(target);
+    if (target === null || element === undefined || target === id) return true;
+    this.#focusedID = target; this.#syncTabStop();
+    if (this.active && this.elements.get(target) === element) element.focus();
+    return true;
+  }
   public canMove(id: NoInfer<ID>, target: TreeReorderDropTarget<NoInfer<ID>>): boolean {
     if (!this.active || this.interactionDisabled || this.#scope.reducing) return false;
     this.#scope.reducing = true;
@@ -995,6 +1090,7 @@ class DOMTreeReorder<ID extends StableID>
     }
     else {
       element.dataset['reorderId'] = stableIDToken(id);
+      element.tabIndex = this.#tabStop?.element === element ? 0 : -1;
       element.setAttribute('aria-level', String(tree.depthOf(id)! + 1));
       element.setAttribute('aria-posinset', String(siblings.indexOf(id)! + 1));
       element.setAttribute('aria-setsize', String(siblings.size));
@@ -1037,7 +1133,10 @@ class DOMTreeReorder<ID extends StableID>
     return id === null ? zone ?? null : this.itemTarget(id, event);
   }
   public override disconnect(): void {
-    retireTreeScope(this.#scope); this.#targets.clear(); this.#targetOwners = new WeakMap(); super.disconnect();
+    const root = this.active && !this.#scope.columns ? this.root : undefined;
+    retireTreeScope(this.#scope); this.#targets.clear(); this.#targetOwners = new WeakMap();
+    this.#tabStop = undefined; this.#focusedID = null;
+    try { root?.removeEventListener('focusin', this.#focusin); } finally { super.disconnect(); }
   }
 }
 

@@ -103,6 +103,14 @@ test('Vue reorder SSR renders the connection item keyboard entry', async () => {
   for (const item of items) assert.match(item, /tabindex="0" aria-keyshortcuts="Alt\+ArrowUp Alt\+ArrowDown Alt\+Home Alt\+End"/);
   assert.match(columns.match(/<div[^>]+data-value="todo"[^>]*>/)?.[0], /tabindex="0" aria-keyshortcuts="Alt\+ArrowLeft Alt\+ArrowRight Alt\+Home Alt\+End"/);
   assert.match(columns.match(/<div[^>]+data-value="card"[^>]*>/)?.[0], /tabindex="0" aria-keyshortcuts="Alt\+ArrowUp Alt\+ArrowDown Alt\+ArrowLeft Alt\+ArrowRight Alt\+Home Alt\+End"/);
+  // A tree is one composite Tab stop: the first item in tree order, with authored item tab indexes and handles excluded.
+  const tree = await render(() => h(TreeReorderRoot, { nodes: [{ id: 'root', parentID: null }, { id: 'a', parentID: 'root' }, { id: 'b', parentID: 'root' }] }, {
+    default: () => ['root', 'a', 'b'].map(value => h(TreeReorderItem, { value, tabindex: '0' }, { default: () => h(TreeReorderHandle, { label: `Move ${value}` }) })),
+  }));
+  assert.deepEqual((tree.match(/<div[^>]+role="treeitem"[^>]*>/g) ?? []).map(item => item.match(/tabindex="(-?\d+)"/)?.[1]), ['0', '-1', '-1']);
+  const handles = tree.match(/<button[^>]+data-part="handle"[^>]*>/g) ?? [];
+  assert.equal(handles.length, 3);
+  for (const handle of handles) assert.match(handle, /tabindex="-1"/);
 });
 
 test('Vue grid and tree view expose their semantic compound parts', async () => {

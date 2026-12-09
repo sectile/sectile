@@ -50,6 +50,45 @@ test('DOM tree reorder supports sibling movement, indent, and outdent', () => {
   assert.equal(reorder.getSnapshot().state.nodes.find((node) => node.id === 'c').parentID, null);
 });
 
+test('DOM tree reorder keeps one roving Tab stop and navigates with unmodified keys', () => {
+  for (const readOnly of [false, true]) {
+    const root = new FakeElement();
+    const nodes = [{ id: 'a', parentID: null }, { id: 'a1', parentID: 'a' }, { id: 'a2', parentID: 'a' }, { id: 'b', parentID: null }];
+    const elements = Object.fromEntries(nodes.map(({ id }, index) => [id, new FakeElement(index * 40)]));
+    const reorder = createReorder({ root, nodes, readOnly });
+    const stops = () => Object.entries(elements).filter(([, element]) => element.tabIndex === 0).map(([id]) => id);
+    const press = (from, key) => {
+      const event = { target: elements[from], key, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, prevented: false, preventDefault() { this.prevented = true; } };
+      root.emit('keydown', event); return event;
+    };
+    try {
+      // Registration order does not choose the initial stop; tree order does.
+      for (const id of ['b', 'a2', 'a1', 'a']) reorder.setItemAttributes(elements[id], id);
+      assert.deepEqual(stops(), ['a']); assert.equal(reorder.getTabStop(), 'a');
+      assert.equal(press('a', 'ArrowDown').prevented, true);
+      assert.equal(elements.a1.focused, true); assert.deepEqual(stops(), ['a1']);
+      assert.equal(press('a1', 'ArrowRight').prevented, true, 'a leaf consumes Right without moving');
+      assert.deepEqual(stops(), ['a1']);
+      press('a1', 'ArrowLeft'); assert.deepEqual(stops(), ['a']);
+      press('a', 'ArrowRight'); assert.deepEqual(stops(), ['a1']);
+      press('a1', 'End'); assert.deepEqual(stops(), ['b']);
+      press('b', 'ArrowUp'); assert.deepEqual(stops(), ['a2']);
+      press('a2', 'Home'); assert.deepEqual(stops(), ['a']);
+      assert.equal(press('a', 'ArrowUp').prevented, true, 'the first item consumes Up at the boundary');
+      assert.equal(press('a', 'Tab').prevented, false);
+      root.emit('focusin', { target: elements.b }); assert.deepEqual(stops(), ['b']);
+      // Alt moves remain move commands, and the moved item keeps the stop.
+      root.emit('keydown', { ...keyboard(elements.b, 'ArrowUp'), shiftKey: false });
+      assert.deepEqual(reorder.getSnapshot().state.nodes.filter(node => node.parentID === null).map(node => node.id), readOnly ? ['a', 'b'] : ['b', 'a']);
+      assert.deepEqual(stops(), ['b']);
+      reorder.removeItem(elements.b);
+      assert.equal(reorder.getTabStop(), 'a'); assert.equal(elements.a.tabIndex, 0);
+    } finally { reorder.disconnect(); }
+    assert.equal(root.listeners.get('focusin')?.size ?? 0, 0);
+    assert.equal(reorder.getTabStop(), null);
+  }
+});
+
 test('selected sequence items share one pointer proposal and one commit', () => {
   const root = new FakeElement();
   const ids = ['a', 'b', 'c', 'd', 'e'];

@@ -138,6 +138,8 @@ interface ReorderContext {
 }
 interface TreeContext extends ReorderContext {
   columns(): boolean;
+  /** The tree layout's single Tab stop. */
+  tabStop(): string | null;
   getChildren(parentID: string | null): readonly string[];
   getParent(id: string): string | null;
   registerTarget(element: HTMLElement, target: NativeDropTarget<string>): void;
@@ -156,6 +158,7 @@ function treeContextPort(source: TreeContext) {
   let port: TreeContext | undefined = source;
   const value: TreeContext = { position: id => port?.position(id) ?? 0, level: id => port?.level(id) ?? 0, size: id => port?.size(id) ?? 0,
     disabled: () => port?.disabled() ?? true, active: () => port?.active() ?? false, columns: () => port?.columns() ?? false,
+    tabStop: () => port?.tabStop() ?? null,
     getChildren: parent => port?.getChildren(parent) ?? emptyItems, getParent: id => port?.getParent(id) ?? null,
     register: (element,id) => port?.register(element,id), unregister: (element,id) => port?.unregister(element,id),
     registerTarget: (element,target) => port?.registerTarget(element,target), unregisterTarget: element => port?.unregisterTarget(element) };
@@ -313,6 +316,7 @@ const TreeRootImplementation = /* @__PURE__ */ defineComponent({
     const connection = shallowRef<TreeReorderConnection<string>>();
     const current = shallowRef(createTreeReorderState(props.nodes, props.layout === 'columns' ? { maxDepth: 1 } : undefined));
     const interaction = shallowRef(idleInteraction);
+    const tabStop = shallowRef<string | null>(null);
     const preview = previewPort({ getPreviewState: () => connection.value?.getPreviewState() ?? { ok: true, value: current.value },
       cancelInteraction: () => connection.value?.cancelInteraction(), refreshDropTarget: () => connection.value?.refreshDropTarget() });
     const registrations = new Map<string, HTMLElement>();
@@ -401,7 +405,11 @@ const TreeRootImplementation = /* @__PURE__ */ defineComponent({
             repairFocus.schedule();
           },
           onInteractionChange: change => { if (isCurrent()) emit('interaction-change', change); },
-          onUpdate: () => { if (isCurrent() && connection.value) { current.value = connection.value.getSnapshot().state; interaction.value = connection.value.getInteractionSnapshot(); } },
+          onUpdate: () => {
+            if (!isCurrent() || !connection.value) return;
+            current.value = connection.value.getSnapshot().state; interaction.value = connection.value.getInteractionSnapshot();
+            tabStop.value = connection.value.getTabStop();
+          },
         });
         if (!isCurrent()) { native.disconnect(); return; }
         connection.value = native; connectedElement = root.value;
@@ -410,6 +418,7 @@ const TreeRootImplementation = /* @__PURE__ */ defineComponent({
           if (!isCurrent()) break;
           native.setItemAttributes(element, id);
         }
+        if (isCurrent()) tabStop.value = native.getTabStop();
         if (isCurrent()) projectTargets();
       } catch (error) {
         try { retire(); } catch { /* Preserve the acquisition failure. */ }
@@ -435,6 +444,9 @@ const TreeRootImplementation = /* @__PURE__ */ defineComponent({
       disabled: () => props.disabled || props.readonly,
       active: () => active.value,
       columns: () => props.layout === 'columns',
+      // Before the connection registers items (including SSR), the first node in tree order is the Tab stop.
+      tabStop: () => props.layout === 'columns' ? null
+        : connection.value ? tabStop.value : getTreeReorderHierarchy(current.value).preorder().at(0),
       getChildren: (parentID) => {
         const tree = getTreeReorderHierarchy(current.value);
         return (parentID === null ? tree.roots : tree.childrenOf(parentID))?.ids ?? emptyItems;
@@ -541,13 +553,15 @@ export const TreeReorderItem = /* @__PURE__ */ defineComponent({
     });
     const position = computed(() => root.position(props.value));
     const level = computed(() => root.level(props.value));
+    // A per-item boolean re-renders only the items whose Tab stop membership changes.
+    const tabStop = computed(() => root.tabStop() === props.value);
     return (): VNodeChild => {
       const columns = root.columns();
       const role = columns ? attrs['role'] ?? (level.value === 1 ? 'group' : 'listitem') : 'treeitem';
       // Columns accept only items in the current tree; tree layout projects every registered item.
-      const entry = root.active() && (!columns || level.value > 0)
-        ? getReorderItemAttributes({ ...authoredTabIndex(attrs), columns, column: columns && root.getParent(props.value) === null })
-        : {};
+      const entry = !root.active() || (columns && level.value === 0) ? {}
+        : columns ? getReorderItemAttributes({ ...authoredTabIndex(attrs), columns, column: root.getParent(props.value) === null })
+          : getReorderItemAttributes({ tabStop: tabStop.value });
       return h(Primitive, mergeProps(attrs, {
         as: props.as,
         asChild: props.asChild,
@@ -690,10 +704,14 @@ function createReorderHandle(name: string, scope: 'sequence' | 'tree') {
       asChild: { type: Boolean, default: false },
     },
     setup(props, { attrs, slots }) {
-      const root = scope === 'sequence' ? useSequenceContext(name) : useTreeContext(name);
+      const sequence = scope === 'sequence' ? useSequenceContext(name) : undefined;
+      const tree = sequence === undefined ? useTreeContext(name) : undefined;
+      const root = sequence ?? tree!;
       return (): VNodeChild => h(Primitive, mergeProps(attrs, {
         as: props.as, asChild: props.asChild,
         type: props.as === 'button' ? 'button' : undefined,
+        // Tree layout keeps one Tab stop on its items; the focused item already accepts every move shortcut.
+        ...(tree !== undefined && !tree.columns() ? { tabindex: -1 } : {}),
         disabled: props.disabled || root.disabled(),
         ...(props.label === undefined ? {} : { 'aria-label': props.label }),
         'aria-keyshortcuts': 'Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight Alt+Home Alt+End',
