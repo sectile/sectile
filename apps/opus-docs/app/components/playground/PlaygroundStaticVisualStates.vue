@@ -1,6 +1,16 @@
 <script setup lang="ts">
-import { onMounted, useTemplateRef } from "vue";
+import { onMounted, useTemplateRef, type Directive } from "vue";
 import { visualExampleStyles, type VisualStateSnapshot } from "~/utils/playground-visual-states";
+
+// The parser attaches declarative shadow roots, so hydration must not assign the markup again.
+const vShadowContents: Directive<HTMLElement, string> = {
+  getSSRProps: ({ value }) => ({ innerHTML: value }),
+  mounted(host, { value }) {
+    if (host.shadowRoot) return;
+    if (typeof host.setHTMLUnsafe === "function") host.setHTMLUnsafe(value);
+    else host.innerHTML = value;
+  },
+};
 
 const { snapshot, stylesheet } = defineProps<{ snapshot: VisualStateSnapshot; stylesheet: string }>();
 const section = useTemplateRef<HTMLElement>("section");
@@ -19,7 +29,7 @@ onMounted(() => {
   for (const host of hosts) {
     let root = host.shadowRoot;
     if (!root) {
-      // Client navigation inserts template markup rather than parsing a new document.
+      // Browsers without setHTMLUnsafe leave the declarative template in the light DOM.
       const template = host.querySelector<HTMLTemplateElement>("template[shadowrootmode]");
       if (!template) continue;
       root = host.attachShadow({ mode: "open" });
@@ -44,7 +54,7 @@ onMounted(() => {
     <div v-else class="playground-visual-states__grid" :data-roomy="snapshot.roomy || undefined" :data-count="snapshot.samples.length">
       <figure v-for="sample in snapshot.samples" :key="sample.key" class="playground-visual-states__card">
         <div class="playground-visual-states__sample" :data-interaction="sample.key" :data-fill="snapshot.fill || undefined"
-          inert aria-hidden="true" v-html="shadowContents(sample.html)" />
+          inert aria-hidden="true" v-shadow-contents="shadowContents(sample.html)" />
         <figcaption>{{ sample.label }}</figcaption>
       </figure>
     </div>
