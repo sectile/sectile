@@ -3904,11 +3904,11 @@ DOM은 preview, input, trigger 표시와 Escape·Enter·blur 번역, 실패한 c
 
 ## Pin Input
 
-Pin Input은 길이 `n`인 셀 배열과 현재 셀 위치로 이루어진다. 셀마다 비어 있거나 code point 하나를 담는다. 셀 단위는 grapheme cluster가 아니라 code point다. 허용 문자는 `accept` 정책이 정하며, Core에는 숫자 전용 규칙이 없다. 초기 위치는 채워진 셀 수와 `n - 1` 중 작은 값이다.
+Pin Input은 길이 `n`인 셀 배열과 현재 셀 위치로 이루어진다. 셀마다 비어 있거나 code point 하나를 담는다. 셀 단위는 grapheme cluster가 아니라 code point다. 허용 문자는 `accept` 정책이 정하며, Core에는 숫자 전용 규칙이 없다. 초기 위치는 주어진 값의 길이와 `n - 1` 중 작은 값이다.
 
-`input`은 code point가 정확히 하나이고 정책이 허용할 때만 현재 셀을 채우고 다음 셀로 움직인다. 마지막 셀에서는 위치를 유지한다. 모든 셀이 채워질 때마다 `complete` 명령을 내보내며, 이미 채워진 셀을 다시 채운 경우도 포함한다. `backspace`는 현재 셀이 비어 있으면 앞 셀을 지우고 그 셀로 움직이며, 아니면 현재 셀만 지운다. `delete`는 현재 셀만 지운다. 셀 이동은 범위 안으로 clamp하고, 위치가 바뀌면 `focus-cell` 명령을 내보낸다.
+`input`은 code point가 정확히 하나이고 정책이 허용할 때만 현재 셀을 채우고 다음 셀로 움직인다. 마지막 셀에서는 위치를 유지한다. 모든 셀이 채워질 때마다 `complete` 명령을 내보내며, 이미 채워진 셀을 다시 채운 경우도 포함한다. `backspace`는 현재 셀이 비어 있으면 앞 셀을 지우고 그 셀로 움직이며, 아니면 현재 셀만 지운다. `delete`는 현재 셀만 지운다. 셀 이동 사건은 위치를 범위 안으로 clamp하며, 위치가 그대로여도 `focus-cell` 명령을 내보낸다. `input`은 위치가 바뀔 때만 이 명령을 내보낸다.
 
-DOM은 셀마다 하나의 native input과 `maxLength=1`, 접근 가능한 이름, IME 처리를 소유한다. 여러 문자 붙여넣기를 셀에 나누지 않고 마지막 문자만 받는다. Terminal은 같은 사건을 방향키, Backspace, Delete, text input으로 번역한다. 마스킹과 숫자 키패드 힌트는 host 책임이다.
+DOM은 셀마다 하나의 native input과 `maxLength=1`, `inputMode="numeric"` 힌트, 접근 가능한 이름, IME 처리를 소유한다. 여러 문자 붙여넣기를 셀에 나누지 않고 마지막 문자만 받는다. Terminal은 같은 사건을 방향키, Backspace, Delete, text input으로 번역한다. 마스킹은 host 책임이다.
 
 ## Tags Input
 
@@ -3916,11 +3916,11 @@ Tags Input은 확정된 tag 목록, 아직 tag가 아닌 text `draft`, 현재 ta
 
 `add`는 draft를 정규화(기본값은 trim)한 뒤 빈 값, 중복(정확히 같은 문자열, `allowDuplicate`로 해제), 최대 개수를 이 순서로 검사한다. 통과하면 tag를 덧붙이고 draft를 비우고 추가 안내 명령을 내보낸다. 제거는 해당 tag를 빼고 현재 위치를 남은 범위 안으로 옮긴 뒤 제거 안내와 focus 명령을 내보낸다. tag 사이의 이동은 마지막 tag 다음을 input으로, input 이전을 마지막 tag로 잇는다.
 
-DOM은 roving tabindex를 갖는 tag button, Enter·쉼표 추가, Backspace·Delete 제거, 읽기 방향에 따른 화살표, IME 처리를 소유한다. 추가·제거 안내를 어떤 live region으로 읽을지는 host가 정한다. Terminal은 같은 사건을 text input과 Backspace로 번역한다. 제어 모드에서 tag 목록과 draft는 독립적으로 제어된다.
+DOM은 roving tabindex를 갖는 tag button, Enter·쉼표 추가, Backspace·Delete 제거, 읽기 방향에 따른 화살표, IME 처리를 소유한다. 추가·제거 안내를 어떤 live region으로 읽을지는 host가 정한다. Terminal은 같은 사건을 text input, Enter·쉼표, Backspace, 좌우 방향키로 번역한다. 제어 모드에서 tag 목록과 draft는 독립적으로 제어된다.
 
 ## Stepper
 
-Stepper는 순서 있는 step sequence 위의 linear choice이며 선택은 하나뿐이다. cursor와 선택을 분리하고, selection-follows-focus를 끈다. 그래서 step 이동은 focus만 옮기고 진행 중인 step은 명시적 활성화로만 바뀐다. 이동할 eligible step이 없으면 아무것도 바꾸지 않는다. eligibility 정책이 막은 step을 활성화하면 거부한다. 경계에서는 `stop`(기본)이나 `wrap`을 따른다.
+Stepper는 순서 있는 step sequence 위의 linear choice이며 선택은 하나뿐이다. Core stepper 사건 모델은 cursor와 선택을 분리하고 selection-follows-focus를 끈다. 그래서 step 이동은 focus만 옮기고 진행 중인 step은 명시적 활성화로만 바뀐다. 이동할 eligible step이 없으면 아무것도 바꾸지 않는다. eligibility 정책이 막은 step을 활성화하면 거부한다. 경계에서는 `stop`(기본)이나 `wrap`을 따른다.
 
 이 구조 덕분에 "앞 단계를 마쳐야 다음 단계로 간다" 같은 진행 조건은 eligibility 정책 하나로 표현되며, host가 이동 규칙을 다시 구현하지 않는다. DOM은 Tabs projection을 재사용하고 `aria-roledescription="stepper"`를 더한다. Terminal은 같은 Tabs 키 번역을 쓴다. step 내용, 완료 표시, 검증 시점은 host 책임이다.
 
@@ -3934,7 +3934,7 @@ Pagination의 상태는 1부터 시작하는 `page`와 `itemsPerPage`뿐이다. 
 
 ## Timer
 
-Timer의 상태는 현재 값 `valueMs`, `running`, `completed`다. 방향, 시작값, 목표값은 상태가 아니라 정책이다. countdown은 목표값 기본이 0이고, 증가 timer는 목표값이 없으면 끝이 없다. 값은 유한한 음이 아닌 millisecond이며, 방향에 따라 시작값과 목표값 사이에 있어야 한다. 완료된 timer는 실행 중일 수 없다.
+Timer의 상태는 현재 값 `valueMs`, `running`, `completed`다. 방향, 시작값, 목표값은 상태가 아니라 정책이다. countdown은 목표값 기본이 0이고, 증가 timer는 목표값이 없으면 끝이 없다. 값은 유한한 음이 아닌 millisecond이며 목표값을 지나칠 수 없다. countdown은 목표값 아래로, 증가 timer는 목표값 위로 갈 수 없다. 완료된 timer는 실행 중일 수 없다.
 
 시간의 출처는 Core가 아니다. host가 경과 시간을 `tick`으로 전달하고, Core는 실행 중일 때만 값을 옮기며 목표값에서 멈춘다. 완료로 넘어가는 순간에만 `timer-completed` 명령을 한 번 내보낸다. `reset`은 멈춘 채 시작값으로, `restart`는 시작값에서 다시 실행한다. 완료된 뒤의 `start`·`resume`·`toggle`은 아무것도 바꾸지 않는다. 표시용 일·시·분·초·millisecond 분해와 진행률은 상태에서 파생한다. 목표값이 없으면 진행률도 없다.
 
