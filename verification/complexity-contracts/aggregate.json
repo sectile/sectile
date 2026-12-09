@@ -1974,6 +1974,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./menu:resolveMenuHorizontalArrow",
+      "package": "core",
+      "subpath": "./menu",
+      "exportName": "resolveMenuHorizontalArrow",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./menu:tryCreateMenuModel",
       "package": "core",
       "subpath": "./menu",
@@ -5043,6 +5052,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./carousel:getCarouselControlAttributes",
+      "package": "dom",
+      "subpath": "./carousel",
+      "exportName": "getCarouselControlAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./carousel:getCarouselControlLabel",
       "package": "dom",
       "subpath": "./carousel",
@@ -5052,10 +5070,55 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./carousel:getCarouselIndicatorAttributes",
+      "package": "dom",
+      "subpath": "./carousel",
+      "exportName": "getCarouselIndicatorAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./carousel:getCarouselIndicatorGroupAttributes",
+      "package": "dom",
+      "subpath": "./carousel",
+      "exportName": "getCarouselIndicatorGroupAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./carousel:getCarouselIndicatorLabel",
       "package": "dom",
       "subpath": "./carousel",
       "exportName": "getCarouselIndicatorLabel",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./carousel:getCarouselPauseAttributes",
+      "package": "dom",
+      "subpath": "./carousel",
+      "exportName": "getCarouselPauseAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./carousel:getCarouselRootAttributes",
+      "package": "dom",
+      "subpath": "./carousel",
+      "exportName": "getCarouselRootAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./carousel:getCarouselSlideAttributes",
+      "package": "dom",
+      "subpath": "./carousel",
+      "exportName": "getCarouselSlideAttributes",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -5074,6 +5137,15 @@
       "package": "dom",
       "subpath": "./cascade-list",
       "exportName": "createCascadeList",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./cascade-list:getCascadeListItemAttributes",
+      "package": "dom",
+      "subpath": "./cascade-list",
+      "exportName": "getCascadeListItemAttributes",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -5101,6 +5173,24 @@
       "package": "dom",
       "subpath": "./cascade-select",
       "exportName": "createCascadeSelect",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./cascade-select:getCascadeSelectItemAttributes",
+      "package": "dom",
+      "subpath": "./cascade-select",
+      "exportName": "getCascadeSelectItemAttributes",
+      "kind": "function",
+      "aliasOf": "dom:./cascade-list:getCascadeListItemAttributes",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./cascade-select:getCascadeSelectTriggerAttributes",
+      "package": "dom",
+      "subpath": "./cascade-select",
+      "exportName": "getCascadeSelectTriggerAttributes",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -5565,6 +5655,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./editable:getEditableInputAttributes",
+      "package": "dom",
+      "subpath": "./editable",
+      "exportName": "getEditableInputAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./editable:tryCreateEditable",
       "package": "dom",
       "subpath": "./editable",
@@ -5578,6 +5677,24 @@
       "package": "dom",
       "subpath": "./feed",
       "exportName": "createFeed",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./feed:getFeedItemAttributes",
+      "package": "dom",
+      "subpath": "./feed",
+      "exportName": "getFeedItemAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./feed:getFeedRootAttributes",
+      "package": "dom",
+      "subpath": "./feed",
+      "exportName": "getFeedRootAttributes",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -5731,6 +5848,24 @@
       "package": "dom",
       "subpath": "./grid",
       "exportName": "createGridControl",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./grid:getGridCellAttributes",
+      "package": "dom",
+      "subpath": "./grid",
+      "exportName": "getGridCellAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./grid:getGridRootAttributes",
+      "package": "dom",
+      "subpath": "./grid",
+      "exportName": "getGridRootAttributes",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -5925,6 +6060,33 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./menu:getMenuFallbackItem",
+      "package": "dom",
+      "subpath": "./menu",
+      "exportName": "getMenuFallbackItem",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./menu:getMenuItemAttributes",
+      "package": "dom",
+      "subpath": "./menu",
+      "exportName": "getMenuItemAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./menu:getMenuRootAttributes",
+      "package": "dom",
+      "subpath": "./menu",
+      "exportName": "getMenuRootAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./menu:tryCreateMenu",
       "package": "dom",
       "subpath": "./menu",
@@ -5938,6 +6100,15 @@
       "package": "dom",
       "subpath": "./menu-button",
       "exportName": "createMenuButton",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./menu-button:getMenuTriggerAttributes",
+      "package": "dom",
+      "subpath": "./menu-button",
+      "exportName": "getMenuTriggerAttributes",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -6141,10 +6312,28 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./pagination:getPaginationItemAttributes",
+      "package": "dom",
+      "subpath": "./pagination",
+      "exportName": "getPaginationItemAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./pagination:getPaginationItemLabel",
       "package": "dom",
       "subpath": "./pagination",
       "exportName": "getPaginationItemLabel",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./pagination:getPaginationRootAttributes",
+      "package": "dom",
+      "subpath": "./pagination",
+      "exportName": "getPaginationRootAttributes",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -6177,6 +6366,24 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./pin-input:getPinInputInputAttributes",
+      "package": "dom",
+      "subpath": "./pin-input",
+      "exportName": "getPinInputInputAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./pin-input:getPinInputRootAttributes",
+      "package": "dom",
+      "subpath": "./pin-input",
+      "exportName": "getPinInputRootAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./pin-input:tryCreatePinInput",
       "package": "dom",
       "subpath": "./pin-input",
@@ -6199,6 +6406,24 @@
       "package": "dom",
       "subpath": "./popover",
       "exportName": "tryCreatePopover",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./presence:applyHiddenValue",
+      "package": "dom",
+      "subpath": "./presence",
+      "exportName": "applyHiddenValue",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./presence:connectFoundReveal",
+      "package": "dom",
+      "subpath": "./presence",
+      "exportName": "connectFoundReveal",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -6280,6 +6505,15 @@
       "package": "dom",
       "subpath": "./quantity-field",
       "exportName": "createStandardQuantityPolicies",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./quantity-field:getQuantityFieldUnitSelectAttributes",
+      "package": "dom",
+      "subpath": "./quantity-field",
+      "exportName": "getQuantityFieldUnitSelectAttributes",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -6375,6 +6609,24 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./reorder:getReorderItemAttributes",
+      "package": "dom",
+      "subpath": "./reorder",
+      "exportName": "getReorderItemAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./reorder:getReorderRootAttributes",
+      "package": "dom",
+      "subpath": "./reorder",
+      "exportName": "getReorderRootAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./reorder:tryCreateReorder",
       "package": "dom",
       "subpath": "./reorder",
@@ -6406,6 +6658,24 @@
       "package": "dom",
       "subpath": "./select",
       "exportName": "createSelect",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./select:getSelectContentAttributes",
+      "package": "dom",
+      "subpath": "./select",
+      "exportName": "getSelectContentAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./select:getSelectItemAttributes",
+      "package": "dom",
+      "subpath": "./select",
+      "exportName": "getSelectItemAttributes",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -6505,6 +6775,15 @@
       "package": "dom",
       "subpath": "./spin-button",
       "exportName": "createSpinButton",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./spin-button:getSpinButtonInputAttributes",
+      "package": "dom",
+      "subpath": "./spin-button",
+      "exportName": "getSpinButtonInputAttributes",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -6726,6 +7005,114 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./tabular:getDataTableCellAttributes",
+      "package": "dom",
+      "subpath": "./tabular",
+      "exportName": "getDataTableCellAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./tabular:getDataTableDisclosureAttributes",
+      "package": "dom",
+      "subpath": "./tabular",
+      "exportName": "getDataTableDisclosureAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./tabular:getDataTableHeaderCellAttributes",
+      "package": "dom",
+      "subpath": "./tabular",
+      "exportName": "getDataTableHeaderCellAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./tabular:getDataTableRowAttributes",
+      "package": "dom",
+      "subpath": "./tabular",
+      "exportName": "getDataTableRowAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./tabular:getDataTableSortTriggerAttributes",
+      "package": "dom",
+      "subpath": "./tabular",
+      "exportName": "getDataTableSortTriggerAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./tabular:getTabularGridCellAttributes",
+      "package": "dom",
+      "subpath": "./tabular",
+      "exportName": "getTabularGridCellAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./tabular:getTabularGridColumnHeaderAttributes",
+      "package": "dom",
+      "subpath": "./tabular",
+      "exportName": "getTabularGridColumnHeaderAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./tabular:getTabularGridEditorAttributes",
+      "package": "dom",
+      "subpath": "./tabular",
+      "exportName": "getTabularGridEditorAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./tabular:getTabularGridRootAttributes",
+      "package": "dom",
+      "subpath": "./tabular",
+      "exportName": "getTabularGridRootAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./tabular:getTabularGridRowAttributes",
+      "package": "dom",
+      "subpath": "./tabular",
+      "exportName": "getTabularGridRowAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./tabular:getTabularGridRowDisclosureAttributes",
+      "package": "dom",
+      "subpath": "./tabular",
+      "exportName": "getTabularGridRowDisclosureAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./tabular:getTabularGridSortTriggerAttributes",
+      "package": "dom",
+      "subpath": "./tabular",
+      "exportName": "getTabularGridSortTriggerAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./tabular:tryCreateDataGrid",
       "package": "dom",
       "subpath": "./tabular",
@@ -6771,6 +7158,24 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./tags-input:getTagsInputRootAttributes",
+      "package": "dom",
+      "subpath": "./tags-input",
+      "exportName": "getTagsInputRootAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./tags-input:getTagsInputTagAttributes",
+      "package": "dom",
+      "subpath": "./tags-input",
+      "exportName": "getTagsInputTagAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./tags-input:tryCreateTagsInput",
       "package": "dom",
       "subpath": "./tags-input",
@@ -6784,6 +7189,24 @@
       "package": "dom",
       "subpath": "./temporal/calendar",
       "exportName": "createCalendar",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./temporal/calendar:getCalendarCellAttributes",
+      "package": "dom",
+      "subpath": "./temporal/calendar",
+      "exportName": "getCalendarCellAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./temporal/calendar:getCalendarGridAttributes",
+      "package": "dom",
+      "subpath": "./temporal/calendar",
+      "exportName": "getCalendarGridAttributes",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -7145,7 +7568,7 @@
       "subpath": "./temporal/range-calendar",
       "exportName": "createRangeCalendar",
       "kind": "function",
-      "aliasOf": "dom:./temporal/date-range-picker:createDateRangePicker",
+      "aliasOf": null,
       "inherits": "public-callable-v1"
     },
     {
@@ -7154,7 +7577,7 @@
       "subpath": "./temporal/range-calendar",
       "exportName": "tryCreateRangeCalendar",
       "kind": "function",
-      "aliasOf": "dom:./temporal/date-range-picker:tryCreateDateRangePicker",
+      "aliasOf": null,
       "inherits": "public-callable-v1"
     },
     {
@@ -7338,6 +7761,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./timer:getTimerActionAttributes",
+      "package": "dom",
+      "subpath": "./timer",
+      "exportName": "getTimerActionAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./timer:getTimerRootAttributes",
       "package": "dom",
       "subpath": "./timer",
@@ -7468,6 +7900,24 @@
       "package": "dom",
       "subpath": "./toolbar",
       "exportName": "createToolbar",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./toolbar:getToolbarItemAttributes",
+      "package": "dom",
+      "subpath": "./toolbar",
+      "exportName": "getToolbarItemAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./toolbar:getToolbarRootAttributes",
+      "package": "dom",
+      "subpath": "./toolbar",
+      "exportName": "getToolbarRootAttributes",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -7608,6 +8058,42 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./tree-grid:getDisclosureAccessibilityAttributes",
+      "package": "dom",
+      "subpath": "./tree-grid",
+      "exportName": "getDisclosureAccessibilityAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./tree-grid:getTreeGridCellAttributes",
+      "package": "dom",
+      "subpath": "./tree-grid",
+      "exportName": "getTreeGridCellAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./tree-grid:getTreeGridRootAttributes",
+      "package": "dom",
+      "subpath": "./tree-grid",
+      "exportName": "getTreeGridRootAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./tree-grid:getTreeGridRowAttributes",
+      "package": "dom",
+      "subpath": "./tree-grid",
+      "exportName": "getTreeGridRowAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./tree-grid:toTreeGridEffect",
       "package": "dom",
       "subpath": "./tree-grid",
@@ -7702,6 +8188,33 @@
       "package": "dom",
       "subpath": "./tree-view",
       "exportName": "createTreeViewController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./tree-view:getDisclosureAccessibilityAttributes",
+      "package": "dom",
+      "subpath": "./tree-view",
+      "exportName": "getDisclosureAccessibilityAttributes",
+      "kind": "function",
+      "aliasOf": "dom:./tree-grid:getDisclosureAccessibilityAttributes",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./tree-view:getTreeViewItemAttributes",
+      "package": "dom",
+      "subpath": "./tree-view",
+      "exportName": "getTreeViewItemAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./tree-view:getTreeViewRootAttributes",
+      "package": "dom",
+      "subpath": "./tree-view",
+      "exportName": "getTreeViewRootAttributes",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -8694,6 +9207,15 @@
       "exportName": "getTabsTriggerAttributes",
       "kind": "function",
       "aliasOf": "dom:./tabs:getTabsTriggerAttributes",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:.:getTimerActionAttributes",
+      "package": "dom",
+      "subpath": ".",
+      "exportName": "getTimerActionAttributes",
+      "kind": "function",
+      "aliasOf": "dom:./timer:getTimerActionAttributes",
       "inherits": "public-callable-v1"
     },
     {
