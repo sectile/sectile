@@ -169,8 +169,8 @@ export { defineTheme, type ThemeDefinition, type ThemeOverrides } from "./style/
 export { isSearchMatch } from "./utils/search-text";
 export { svgToDataUrl } from "./utils/svg-images";
 export { default as ThemeProvider } from "./style/UIThemeProvider.vue";
-export { default as CommandPalette } from "./components/catalog/UICommandPalette.vue";
-export { useCommandPalette, type CommandPaletteExpose, type CommandPaletteGroup, type CommandPaletteItem, type CommandPaletteOptions, type CommandPaletteResult } from "./components/catalog/command-search";
+export { default as CommandPalette } from "./components/menu/UICommandPalette.vue";
+export { useCommandPalette, type CommandPaletteExpose, type CommandPaletteGroup, type CommandPaletteItem, type CommandPaletteOptions, type CommandPaletteResult } from "./components/menu/command-search";
 export { default as Fullscreen } from "./components/headless/UIFullscreen.vue";
 export { default as MediaGesture } from "./components/headless/UIMediaGesture.vue";
 export { useFullscreen, type UseFullscreenOptions as FullscreenOptions,
@@ -184,8 +184,8 @@ export {
   UINavigationMenu as NavigationMenu,
   UINavigationMenuTrigger as NavigationMenuTrigger,
   type NavigationMenuEntry,
-} from "./components/catalog/navigation-menu";
-export { UIAnchor as Anchor } from "./components/catalog/anchor";
+} from "./components/navigation/navigation-menu";
+export { UIAnchor as Anchor } from "./components/navigation/anchor";
 export {
   UIContextMenu as ContextMenu,
   UIMenu as Menu,
@@ -199,7 +199,7 @@ export {
   UIMenuItemLink as MenuItemLink,
   UIMenuButtonTrigger as MenuButtonTrigger,
   UIMenuItem as MenuItem,
-} from "./components/catalog/menu";
+} from "./components/menu/menu";
 export type { ContextMenuOpenOptions } from "@sectile/vue/context-menu";
 export {
   UICascadeSelect as CascadeSelect,
@@ -399,7 +399,7 @@ export {
 } from "./components/catalog/input";
 export {
   UITabs as Tabs,
-} from "./components/catalog/navigation";
+} from "./components/navigation/tabbed-composition";
 export {
   UIAccordion as Accordion,
   UICarousel as Carousel,

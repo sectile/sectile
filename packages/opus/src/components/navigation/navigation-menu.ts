@@ -9,11 +9,11 @@ import {
 import { computed, defineComponent, h, provide, type PropType, type VNode } from "vue"
 import { forwardComponentEvents, valueEvent, type ReplaceEventListeners, type ValueEventContext } from "../../component-events"
 import { withPolicyProps, type WithPolicyProps } from "../policy-props"
-import { UIMenuSubContent } from "./menu"
-import { menuUnmountOnExit } from "./menu-composition"
-import { MenuItemLink } from "./menu-item-link"
+import { UIMenuSubContent } from "../menu/menu"
+import { menuUnmountOnExit } from "../menu/menu-composition"
+import { MenuItemLink } from "../menu/menu-item-link"
 import type { NavigationMenuEntry } from "./navigation-menu-entry"
-import UIMenuPanels from "./UIMenuPanels.vue"
+import UIMenuPanels from "../menu/UIMenuPanels.vue"
 import NavigationMenuPopover from "./UINavigationMenuPopover.vue"
 
 const navigationMenuPolicies = { isItemDisabled: "disabled" } as const

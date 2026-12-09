@@ -4,7 +4,7 @@ import { useDataGrid, type DataGridCommand, type DataGridError } from "@sectile/
 import { useDataTable, type DataTableCommand, type DataTableError } from "@sectile/vue/data-table";
 import { computed, defineComponent, h, ref, watch, type Component, type PropType, type VNodeChild } from "vue";
 import type { ComponentEventListeners, ErrorEventContext, ValueEventContext } from "../../component-events";
-import UIPagination from "../catalog/UIPagination.vue";
+import UIPagination from "../navigation/UIPagination.vue";
 import { createUIDataGridComponents, createUIDataTableComponents } from "./selection-checkbox";
 import { createInitialTabularView, createUITabularSource } from "./source";
 import type { TabularEvents } from "./tabular-events";

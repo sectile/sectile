@@ -3,7 +3,7 @@ import { PaginationFirst, PaginationLast, PaginationNext, PaginationPrevious, ty
 import type { UIButtonProps } from "../button/UIButton.vue";
 import type { LocalizedLabel } from "../control-labels";
 import type { WithControlSize } from "../control-recipes";
-import { iconButtonPart } from "./icon-button-composition";
+import { iconButtonPart } from "../catalog/icon-button-composition";
 
 export const paginationControlLabels: Record<Parameters<PaginationControlLabelResolver>[0], LocalizedLabel> = {
   "first-page": { ko: "첫 페이지", en: "First page" },

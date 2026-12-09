@@ -18,8 +18,8 @@ export {
   FeedLoadEarlier as UIFeedLoadEarlier,
   FeedLoadNewer as UIFeedLoadNewer,
 } from "@sectile/vue/feed";
-export { UIPaginationFirst, UIPaginationLast } from "./pagination-controls";
-export { default as UIPagination } from "./UIPagination.vue";
+export { UIPaginationFirst, UIPaginationLast } from "../navigation/pagination-controls";
+export { default as UIPagination } from "../navigation/UIPagination.vue";
 export { TimerActionTrigger as UITimerActionTrigger } from "@sectile/vue/timer";
 const toolbarPolicyProps = { eligible: true, boundary: sequenceBoundary, maxScan: true } as const;
 type ToolbarInstance = InstanceType<WithPolicyProps<typeof ToolbarRoot, typeof toolbarPolicyProps>>;
