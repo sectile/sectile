@@ -2,7 +2,7 @@ import "./styles/base.css";
 import "./styles/native-controls.css";
 import "./styles/chart.css";
 import "./styles/tabular.css";
-import "./components/splitter/splitter.css";
+import "./styles/splitter.css";
 import "./styles/virtual.css";
 import "./styles/tokens.css";
 import "./styles/inset-icon.css";
@@ -28,6 +28,6 @@ import "./styles/reorder.css";
 import "./styles/sectile-temporal.css";
 import "./styles/input-state.css";
 import "./styles/roles.css";
-import "./components/lightbox/lightbox-motion.css";
+import "./styles/lightbox-motion.css";
 
 export * from "./index";
