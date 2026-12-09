@@ -9,6 +9,13 @@ Use `devtools run <name>` from the repository root for project commands. Find co
 - Start `devtools process start dev:docs` for interactive editing. Check its status with `devtools project status dev:docs`.
 - For a one-off check without a declared command, use `devtools run -- <program> <args>`.
 
+## Source layout
+
+- Keep each component family in its own folder under `packages/ui/src/components/`, named after the family or the subsystem it shares (`overlay`, `temporal`, `file`). Add no files directly under `components/`.
+- Put internal helpers that several families use in `components/shared/`. Keep style sources and stylesheets together in `packages/ui/src/styles/`.
+- Export public components in `packages/ui/src/library-exports.ts` from their feature folders. Do not add category modules that re-export several families.
+- In `apps/docs/app/components/`, keep `Playground*` components in `playground/` and `Docs*` components in `docs/`. Nuxt registers them under the same names.
+
 ## Documentation examples
 
 Read and follow [ui-docs-examples](.agents/skills/ui-docs-examples/SKILL.md) before creating, editing, or reviewing a documentation example, its copyable source, or its guide entry.
