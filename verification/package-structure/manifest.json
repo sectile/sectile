@@ -2957,6 +2957,10 @@
           "role": "text-binding",
           "kind": "owner"
         },
+        "src/text/draft-settlement.ts": {
+          "role": "text-binding",
+          "kind": "owner"
+        },
         "src/listbox.ts": {
           "role": "controls",
           "kind": "owner"

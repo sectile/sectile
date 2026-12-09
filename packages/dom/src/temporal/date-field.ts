@@ -7,6 +7,7 @@ import { applyDateFieldEvent, dateFieldMaximum, dateFieldNumericSegment, formatD
 import { type FacadeConnection } from '@sectile/core/adapter-runtime';
 import { setFieldValidity, setInteractionAttributes } from '../interaction/attributes.js';
 import { TemporalFieldBinding } from './internal/field-binding.js';
+import { cancelDraftOnEscape, settleDraftOnBlur } from '../text/draft-settlement.js';
 import { nativeFieldSelectionEvent, synchronizeControlledFieldInput, synchronizeFieldInputSelection } from '../text/controlled-input.js';
 import { toTextEvent, type TextInput } from '../text.js';
 import { bindTemporalSubmit } from './internal/submit.js';
@@ -86,14 +87,18 @@ class DOMDateField implements DateFieldConnection {
     if (this.#options.native === true && (event.key.startsWith('Arrow') || event.key === 'Home' || event.key === 'End')) return;
     const semantic = event.key === 'ArrowUp' ? 'increment-segment' : event.key === 'ArrowDown' ? 'decrement-segment' : event.key === 'Enter' ? 'commit' : event.key === 'Escape' ? 'cancel' : null;
     if (semantic === null) return;
-    if (semantic === 'cancel' && !this.#binding.hasDraft(this.#committedText())) return;
+    if (semantic === 'cancel') {
+      cancelDraftOnEscape(event, this.#binding.hasDraft(this.#committedText()), () => this.handleEvent('cancel'));
+      return;
+    }
     event.preventDefault();
-    if (semantic !== 'cancel' && this.#options.native !== true) this.#syncSelection();
+    if (this.#options.native !== true) this.#syncSelection();
     this.handleEvent(semantic);
   };
   readonly #blur = (): void => {
-    if (this.getActive() && this.#editable && !this.#binding.isComposing
-      && this.#binding.hasDraft(this.#committedText()) && !this.handleEvent('commit')) this.handleEvent('cancel');
+    if (this.getActive() && this.#editable && !this.#binding.isComposing && this.#binding.hasDraft(this.#committedText())) {
+      settleDraftOnBlur(() => this.handleEvent('commit'), () => this.handleEvent('cancel'));
+    }
   };
   #committedText(): string {
     const { value, format, granularity } = this.getSnapshot().state;

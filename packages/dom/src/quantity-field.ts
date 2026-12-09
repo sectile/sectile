@@ -17,6 +17,7 @@ import { sameTextEditingState, type TextEditingState } from '@sectile/core/text'
 import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime';
 import { setInteractionAttributes } from './interaction/attributes.js';
 import { DOMTextElementBinding } from './text/element-binding.js';
+import { cancelDraftOnEscape, settleDraftOnBlur } from './text/draft-settlement.js';
 import { synchronizeControlledFieldInput, synchronizeFieldInputSelection } from './text/controlled-input.js';
 import { toTextEvent, type TextInput } from './text.js';
 import {
@@ -157,14 +158,12 @@ class DOMQuantityField implements QuantityFieldConnection {
     if (event.defaultPrevented || this.#binding.isComposing || event.isComposing) return;
     if (event.key === 'Enter') { event.preventDefault(); this.handleEvent('commit'); }
     else if (event.key === 'Escape') {
-      if (this.#options.disabled || this.#options.readOnly || !this.#hasDraft()) return;
-      event.preventDefault();
-      this.handleEvent('cancel');
+      cancelDraftOnEscape(event, !this.#options.disabled && !this.#options.readOnly && this.#hasDraft(), () => this.handleEvent('cancel'));
     }
   };
   readonly #blur = (): void => {
     if (this.#binding.isComposing || !this.#hasDraft()) return;
-    if (!this.handleEvent('commit')) this.handleEvent('cancel');
+    settleDraftOnBlur(() => this.handleEvent('commit'), () => this.handleEvent('cancel'));
   };
   #hasDraft(): boolean {
     const { quantity, displayUnit } = this.getSnapshot().state;

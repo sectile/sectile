@@ -3,6 +3,7 @@ import { permitsInteraction } from '@sectile/core/interaction';
 import type { TextEditingState, TextEvent } from '@sectile/core/text';
 import { setFieldValidity, setInteractionAttributes } from '../../interaction/attributes.js';
 import { TemporalFieldBinding } from './field-binding.js';
+import { cancelDraftOnEscape, settleDraftOnBlur } from '../../text/draft-settlement.js';
 import { nativeFieldSelectionEvent, synchronizeControlledFieldInput, synchronizeFieldInputSelection } from '../../text/controlled-input.js';
 import { toTextEvent, type TextInput } from '../../text.js';
 import { createDOMTemporalController, type DOMTemporalController, type DOMTemporalResult } from './result.js';
@@ -239,17 +240,20 @@ class DOMRangeField<Value, Range extends RangeValue<Value>, State extends RangeS
     if (event.defaultPrevented || !this.#active || !this.#editable || this.#bindings[endpoint]?.isComposing || event.isComposing) return;
     const semantic = event.key === 'ArrowUp' ? 'increment-segment' : event.key === 'ArrowDown' ? 'decrement-segment' : event.key === 'Enter' ? 'commit' : event.key === 'Escape' ? 'cancel' : null;
     if (semantic === null) return;
-    if (semantic === 'cancel' && !this.#hasDraft('start') && !this.#hasDraft('end')) return;
-    event.preventDefault();
-    if (semantic !== 'cancel') {
-      this.handleEvent({ type: 'field', endpoint, event: { type: 'text', event: nativeFieldSelectionEvent(this.#input(endpoint)) } });
+    if (semantic === 'cancel') {
+      cancelDraftOnEscape(event, this.#hasDraft('start') || this.#hasDraft('end'), () => this.handleEvent('cancel'));
+      return;
     }
-    this.handleEvent(semantic === 'cancel' ? 'cancel' : { type: 'field', endpoint, event: semantic });
+    event.preventDefault();
+    this.handleEvent({ type: 'field', endpoint, event: { type: 'text', event: nativeFieldSelectionEvent(this.#input(endpoint)) } });
+    this.handleEvent({ type: 'field', endpoint, event: semantic });
   }
   #commitOrCancel(endpoint: Endpoint): void {
-    if (this.#active && this.#editable && !this.#bindings[endpoint]?.isComposing
-      && this.#hasDraft(endpoint) && !this.handleEvent({ type: 'field', endpoint, event: 'commit' })) {
-      this.handleEvent({ type: 'field', endpoint, event: 'cancel' });
+    if (this.#active && this.#editable && !this.#bindings[endpoint]?.isComposing && this.#hasDraft(endpoint)) {
+      settleDraftOnBlur(
+        () => this.handleEvent({ type: 'field', endpoint, event: 'commit' }),
+        () => this.handleEvent({ type: 'field', endpoint, event: 'cancel' }),
+      );
     }
   }
   #hasDraft(endpoint: Endpoint): boolean {

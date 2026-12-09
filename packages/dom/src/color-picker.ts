@@ -4,6 +4,7 @@ import type { RevisionSnapshot } from '@sectile/core/revision';
 import { unwrap } from '@sectile/core/result';
 import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime';
 import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime';
+import { cancelDraftOnEscape, settleDraftOnBlur } from './text/draft-settlement.js';
 
 export interface ColorPickerOptions extends ColorPickerPolicies {
   readonly root: HTMLElement;
@@ -187,14 +188,12 @@ class DOMColorPicker implements ColorPickerConnection {
         event.preventDefault();
         this.handleEvent('commit');
       } else if (event.key === 'Escape') {
-        if (this.#options.disabled || this.#options.readOnly || this.getSnapshot().state.draft === null) return;
-        event.preventDefault();
-        this.handleEvent('cancel');
+        cancelDraftOnEscape(event, !this.#options.disabled && !this.#options.readOnly && this.getSnapshot().state.draft !== null, () => this.handleEvent('cancel'));
       }
     };
     const blur = (): void => {
       if (this.#composingText.has(element)) return;
-      if (!this.handleEvent('commit')) this.handleEvent('cancel');
+      settleDraftOnBlur(() => this.handleEvent('commit'), () => this.handleEvent('cancel'));
     };
     const compositionStart = (): void => { this.#composingText.add(element); };
     const compositionEnd = (): void => {

@@ -21,6 +21,7 @@ import {
 import { type FacadeConnection } from '@sectile/core/adapter-runtime';
 import { setFieldValidity, setInteractionAttributes } from '../interaction/attributes.js';
 import { TemporalFieldBinding } from './internal/field-binding.js';
+import { cancelDraftOnEscape, settleDraftOnBlur } from '../text/draft-settlement.js';
 import { nativeFieldSelectionEvent, synchronizeControlledFieldInput, synchronizeFieldInputSelection } from '../text/controlled-input.js';
 import { toTextEvent, type TextInput } from '../text.js';
 import { bindTemporalSubmit } from './internal/submit.js';
@@ -151,16 +152,19 @@ class DOMDateTimeField implements DateTimeFieldConnection {
             ? 'cancel'
             : null;
     if (semantic === null) return;
-    if (semantic === 'cancel' && !this.#hasDraft()) return;
-    event.preventDefault();
-    if (semantic !== 'cancel' && this.#options.native !== true) {
-      this.#syncSelection();
+    if (semantic === 'cancel') {
+      cancelDraftOnEscape(event, this.#hasDraft(), () => this.handleEvent('cancel'));
+      return;
     }
+    event.preventDefault();
+    if (this.#options.native !== true) this.#syncSelection();
     this.handleEvent(semantic);
   };
 
   readonly #blur = (): void => {
-    if (this.getActive() && this.#editable && !this.#binding.isComposing && this.#hasDraft() && !this.handleEvent('commit')) this.handleEvent('cancel');
+    if (this.getActive() && this.#editable && !this.#binding.isComposing && this.#hasDraft()) {
+      settleDraftOnBlur(() => this.handleEvent('commit'), () => this.handleEvent('cancel'));
+    }
   };
   #hasDraft(): boolean {
     const { value, format } = this.getSnapshot().state;

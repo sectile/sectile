@@ -169,7 +169,7 @@ class TerminalQuantityField implements QuantityFieldConnection {
   public handleKeyboardInput(input: TerminalKeyboardInput): boolean {
     if (input.ctrlKey === true || input.altKey === true) return false;
     if (input.key === 'enter') return this.handleEvent('commit');
-    if (input.key === 'escape') return this.handleEvent('cancel');
+    if (input.key === 'escape') return this.#cancel();
     if (input.key === '[') return this.#cycleUnit(-1);
     if (input.key === ']') return this.#cycleUnit(1);
     const state = this.getSnapshot().state.inputState;
@@ -185,6 +185,15 @@ class TerminalQuantityField implements QuantityFieldConnection {
   public handleTextInput(text: string): boolean {
     if (typeof text !== 'string' || text.length === 0) return false;
     return this.handleKeyboardInput({ key: text, text });
+  }
+
+  // Escape is consumed only when Core reports a change. Without a draft it stays
+  // with an enclosing owner, such as a dismissible layer.
+  #cancel(): boolean {
+    const result = this.#runtime.handle('cancel');
+    if (!result.ok) return false;
+    this.#options.onUpdate?.();
+    return result.commands.length !== 0;
   }
 
   #cycleUnit(direction: -1 | 1): boolean {

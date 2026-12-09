@@ -103,7 +103,16 @@ class TerminalSpinButton implements SpinButtonConnection {
     return result;
   }
   public handleEvent(event: SpinButtonEvent): boolean { const result = this.#runtime.handle(event); if (result.ok) this.#options.onUpdate?.(); return result.ok; }
-  public handleKeyboardInput(input: TerminalKeyboardInput): boolean { const event = toSpinButtonEvent(input); return event === null ? false : this.handleEvent(event); }
+  public handleKeyboardInput(input: TerminalKeyboardInput): boolean {
+    const event = toSpinButtonEvent(input);
+    if (event !== 'cancel') return event === null ? false : this.handleEvent(event);
+    // Escape is consumed only when Core reports a change. Without a draft it stays
+    // with an enclosing owner, such as a dismissible layer.
+    const result = this.#runtime.handle(event);
+    if (!result.ok) return false;
+    this.#options.onUpdate?.();
+    return result.commands.length !== 0;
+  }
   public handleTextInput(text: string): boolean { return this.handleEvent({ type: 'input', text }); }
   public getText(): string { const state = this.getSnapshot().state; return state.draft ?? state.value; }
   public getValue(): string { return this.getSnapshot().state.value; }

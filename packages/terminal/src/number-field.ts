@@ -166,7 +166,7 @@ class TerminalNumberField implements NumberFieldConnection {
   public handleKeyboardInput(input: TerminalKeyboardInput): boolean {
     if (input.ctrlKey === true || input.altKey === true) return false;
     if (input.key === 'enter') return this.handleEvent('commit');
-    if (input.key === 'escape') return this.handleEvent('cancel');
+    if (input.key === 'escape') return this.#cancel();
     const state = this.getSnapshot().state.inputState;
     if (input.key === 'left' || input.key === 'right' || input.key === 'home' || input.key === 'end') {
       return this.#moveSelection(input, state);
@@ -180,6 +180,15 @@ class TerminalNumberField implements NumberFieldConnection {
   public handleTextInput(text: string): boolean {
     if (typeof text !== 'string' || text.length === 0) return false;
     return this.handleKeyboardInput({ key: text, text });
+  }
+
+  // Escape is consumed only when Core reports a change. Without a draft it stays
+  // with an enclosing owner, such as a dismissible layer.
+  #cancel(): boolean {
+    const result = this.#runtime.handle('cancel');
+    if (!result.ok) return false;
+    this.#options.onUpdate?.();
+    return result.commands.length !== 0;
   }
 
   #moveSelection(input: TerminalKeyboardInput, state: TextEditingState): boolean {

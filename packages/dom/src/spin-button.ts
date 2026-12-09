@@ -12,6 +12,7 @@ import {
   type SpinButtonState,
 } from '@sectile/core/spin-button';
 import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime';
+import { cancelDraftOnEscape, settleDraftOnBlur } from './text/draft-settlement.js';
 
 export interface SpinButtonOptions extends BoundedRangeInput {
   readonly input: HTMLInputElement;
@@ -133,12 +134,13 @@ class DOMSpinButton implements SpinButtonConnection {
   readonly #key = (event: KeyboardEvent): void => {
     if (event.defaultPrevented || this.#composing || event.isComposing) return;
     const semantic = toSpinButtonEvent(event);
-    if (semantic === 'cancel' && (this.#options.disabled || this.#options.readOnly || this.getSnapshot().state.draft === null)) return;
-    if (semantic !== null) { event.preventDefault(); this.handleEvent(semantic); }
+    if (semantic === 'cancel') {
+      cancelDraftOnEscape(event, !this.#options.disabled && !this.#options.readOnly && this.getSnapshot().state.draft !== null, () => this.handleEvent('cancel'));
+    } else if (semantic !== null) { event.preventDefault(); this.handleEvent(semantic); }
   };
   readonly #blur = (): void => {
     if (this.#composing) return;
-    if (!this.handleEvent('commit')) this.handleEvent('cancel');
+    settleDraftOnBlur(() => this.handleEvent('commit'), () => this.handleEvent('cancel'));
   };
 
   public constructor(options: SpinButtonOptions, range: QuantizedRange, runtime: SemanticController<SpinButtonState, SpinButtonEvent, SpinButtonCommand>, valueControlled: boolean, draftControlled: boolean) {
