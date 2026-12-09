@@ -4435,6 +4435,28 @@
       "rationale": "Terminal screen, grapheme, appearance, and registry work is platform projection proportional to requested output."
     },
     {
+      "detector": "raw-identity-lookup",
+      "category": "raw-full-domain-scan",
+      "path": "packages/terminal/src/number-field.ts",
+      "line": 194,
+      "evidence": ".some(",
+      "rule": "terminal-platform-policy",
+      "classification": "result-proportional",
+      "owner": null,
+      "rationale": "Terminal screen, grapheme, appearance, and registry work is platform projection proportional to requested output."
+    },
+    {
+      "detector": "raw-identity-lookup",
+      "category": "raw-full-domain-scan",
+      "path": "packages/terminal/src/quantity-field.ts",
+      "line": 199,
+      "evidence": ".some(",
+      "rule": "terminal-platform-policy",
+      "classification": "result-proportional",
+      "owner": null,
+      "rationale": "Terminal screen, grapheme, appearance, and registry work is platform projection proportional to requested output."
+    },
+    {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
       "path": "packages/terminal/src/reorder.ts",

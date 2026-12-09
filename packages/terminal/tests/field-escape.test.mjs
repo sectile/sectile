@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { createTextEditingState } from '@sectile/core/text';
 import { createUnitRegistry } from '@sectile/core/units';
 import { createLayerStack } from '../.verification-dist/layer-stack.js';
 import { createNumberField } from '../.verification-dist/number-field.js';
@@ -12,6 +13,18 @@ const fields = {
   quantity: () => createQuantityField({ policies: { registry, canonicalUnit: 'meter' }, defaultQuantity: { value: '5', unit: 'meter' } }),
   spin: () => createSpinButton({ min: '0', max: '10', step: '1', defaultValue: '5' }),
 };
+
+test('a controlled terminal number field claims Escape for a draft its owner has not restored yet', () => {
+  const closed = [], proposals = [];
+  const scope = createLayerStack();
+  scope.open({ layer: { id: 'dialog', mode: 'modal' }, close: reason => closed.push(reason) });
+  const draft = createTextEditingState('57', { anchorCodeUnitOffset: 2, focusCodeUnitOffset: 2 });
+  // The owner applies proposals on a later render, not inside the callback.
+  const field = createNumberField({ value: '5', inputState: draft, onInputStateChange: details => proposals.push(details.value.snapshot.text) });
+  if (!field.handleKeyboardInput({ key: 'escape' })) scope.dismissTop('escape');
+  assert.deepEqual(proposals, ['5']);
+  assert.deepEqual(closed, [], 'the restoring cancel keeps Escape from the layer');
+});
 
 // A field inside a dialog: Escape reaches the layer only when the field yields it.
 for (const [name, create] of Object.entries(fields)) {

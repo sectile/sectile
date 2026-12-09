@@ -190,7 +190,8 @@ class TerminalNumberField implements NumberFieldConnection {
     const result = this.#runtime.handle('cancel');
     if (!result.ok) return false;
     this.#options.onUpdate?.();
-    return result.commands.length !== 0 && this.getText() !== text;
+    // A controlled owner applies the restored input later; the proposal decides.
+    return result.commands.some(command => command.type === 'input-state-changed' && command.value.snapshot.text !== text);
   }
 
   #moveSelection(input: TerminalKeyboardInput, state: TextEditingState): boolean {
