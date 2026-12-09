@@ -4,7 +4,8 @@ node_modules/
 
 # Build and test output
 /packages/ui/.cache/connextable-docs/
-dist/
+# Nuxt generate links apps/docs/dist to .output/public, so match links as well as directories.
+dist
 .nuxt/
 .output/
 .wrangler/
