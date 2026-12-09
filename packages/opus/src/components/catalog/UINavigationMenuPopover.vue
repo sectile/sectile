@@ -1,6 +1,6 @@
 <script lang="ts">
 import { PopoverContent } from "@sectile/vue/popover"
-import { withAnimatedOverlayPart } from "./overlay-motion-part"
+import { withAnimatedOverlayPart } from "../overlay/overlay-motion-part"
 
 const NavigationPopoverContent = withAnimatedOverlayPart(PopoverContent)
 </script>
@@ -13,7 +13,7 @@ import { useDelayedAction } from "../../utils/delayed-action";
 import type { NavigationMenuEntry } from "./navigation-menu-entry";
 import { actionElement } from "../headless/action-source"
 import { UIAnchor } from "./anchor";
-import { useSharedOverlay } from "./anchored-overlay"
+import { useSharedOverlay } from "../overlay/anchored-overlay"
 import UIItemIcon from "../UIItemIcon.vue";
 import UIOpeningIcon from "../UIOpeningIcon.vue";
 import { defineRecipe } from "../recipe-variants";

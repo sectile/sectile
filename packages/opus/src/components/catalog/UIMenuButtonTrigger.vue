@@ -3,7 +3,7 @@ import { MenuButtonTrigger, type MenuPartProps, type MenuRootSlotProps } from "@
 import { mergeProps, type Component } from "vue";
 import { fieldRecipe, type ControlSize } from "../control-recipes";
 import UIItemIcon from "../UIItemIcon.vue";
-import UIPopupTriggerContent from "./UIPopupTriggerContent.vue";
+import UIPopupTriggerContent from "../overlay/UIPopupTriggerContent.vue";
 import UISpinner from "../progress/UISpinner.vue";
 
 defineOptions({ inheritAttrs: false });

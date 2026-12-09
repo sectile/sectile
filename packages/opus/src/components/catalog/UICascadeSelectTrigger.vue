@@ -4,7 +4,7 @@ import type { MenuPartProps } from "@sectile/vue/menu";
 import { mergeProps } from "vue";
 import { fieldRecipe, type ControlSize } from "../control-recipes";
 import UIControlClearFrame from "../clear/UIControlClearFrame.vue";
-import UIPopupTriggerContent from "./UIPopupTriggerContent.vue";
+import UIPopupTriggerContent from "../overlay/UIPopupTriggerContent.vue";
 
 defineOptions({ inheritAttrs: false });
 const { as, asChild, size = "md", variant = "outline" } = defineProps<MenuPartProps & {

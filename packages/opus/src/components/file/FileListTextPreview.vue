@@ -8,8 +8,8 @@ import { useAsyncAction } from "../headless/async-action-controller";
 import UICopyToClipboard from "../headless/UICopyToClipboard.vue";
 import UIInput from "../text-input/UIInput.vue";
 import { fileListTextPreviewBytes, findFileListTextMatches, readFileListText } from "./file-list-text";
-import { OverlayPanelToolbar } from "../catalog/OverlayPanelSections.vue";
-import { UIDialog } from "../catalog/panel-composition";
+import { OverlayPanelToolbar } from "../overlay/OverlayPanelSections.vue";
+import { UIDialog } from "../overlay/panel-composition";
 
 const { fileId, name, url, downloadUrl, opener } = defineProps<{
   fileId: string;

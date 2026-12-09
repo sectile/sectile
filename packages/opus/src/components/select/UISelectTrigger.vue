@@ -3,7 +3,7 @@ import { SelectTrigger } from "@sectile/vue/select";
 import { mergeProps } from "vue";
 import { fieldRecipe } from "../control-recipes";
 import UIControlClearFrame from "../clear/UIControlClearFrame.vue";
-import UIPopupTriggerContent from "../catalog/UIPopupTriggerContent.vue";
+import UIPopupTriggerContent from "../overlay/UIPopupTriggerContent.vue";
 import { definedControlAttrs } from "../control-attrs";
 import UISelectValue from "./UISelectValue.vue";
 import { useSelectContext, type SelectOption } from "./select-context";

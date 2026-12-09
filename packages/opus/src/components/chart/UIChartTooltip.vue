@@ -6,8 +6,8 @@ import { clientPointToLocal, clientRectToLocal, elementPositioningFrame, viewpor
 import { createResizeTargets } from "../../utils/element-resize";
 import { chartStylesKey, chartSwatch } from "./chart-styles";
 import { chartHoverSuspendedKey, chartPointerNavigationKey } from "./chart-navigation";
-import { useSharedOverlay } from "../catalog/anchored-overlay";
-import UIOverlayMotionSurface from "../catalog/UIOverlayMotionSurface.vue";
+import { useSharedOverlay } from "../overlay/anchored-overlay";
+import UIOverlayMotionSurface from "../overlay/UIOverlayMotionSurface.vue";
 import { chartPolylineIdentities, chartTooltipDetailsKey, createSharedChartTooltip, followChartTooltip, pickChartColumnDatum,
   placeChartTooltipHorizontally, placeChartTooltipNearPoint, resolveChartTooltip, useChartTooltipHoverKey,
   type ChartTooltipDatum, type ChartTooltipGeometry, type ChartTooltipGroup, type ChartTooltipID, type ChartTooltipSide,

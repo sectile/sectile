@@ -10,7 +10,7 @@ import UIMenuButtonTrigger from "./UIMenuButtonTrigger.vue";
 import UIMenuItem from "./UIMenuItem.vue";
 import UIMenuPanels from "./UIMenuPanels.vue"
 import { actionElement, provideCollectionActions, type CollectionActions } from "./collection-actions";
-import { withAnimatedOverlayPart } from "./overlay-motion-part";
+import { withAnimatedOverlayPart } from "../overlay/overlay-motion-part";
 
 export const menuUnmountOnExit: InjectionKey<() => boolean> = Symbol("MenuUnmountOnExit");
 export const UIMenuButtonContent = withAnimatedOverlayPart(MenuButtonContent, { unmountKey: menuUnmountOnExit });

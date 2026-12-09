@@ -2,8 +2,8 @@
 import { attributeVariants, defineRecipe } from "../recipe-variants";
 import { SelectContent, SelectViewport } from "@sectile/vue/select";
 import { useTemplateRef } from "vue";
-import { useOverlayLayoutMotion } from "../catalog/overlay-layout-motion";
-import { useOverlayOwnerStyle } from "../catalog/overlay-layer-style";
+import { useOverlayLayoutMotion } from "../overlay/overlay-layout-motion";
+import { useOverlayOwnerStyle } from "../overlay/overlay-layer-style";
 import { roleAttributes } from "../../style/style-roles";
 import UISelectItem from "./UISelectItem.vue";
 import { useSelectContext, type SelectOption } from "./select-context";

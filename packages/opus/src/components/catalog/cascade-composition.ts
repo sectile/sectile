@@ -18,7 +18,7 @@ import { controlRecipe, controlSizeProp, type ControlSize } from "../control-rec
 import { createHighlightTransition, type HighlightTransitions } from "../selection/selection-options";
 import UICascadeSelectTrigger from "./UICascadeSelectTrigger.vue";
 import UIItemIcon from "../UIItemIcon.vue";
-import { withAnimatedOverlayPart } from "./overlay-motion-part";
+import { withAnimatedOverlayPart } from "../overlay/overlay-motion-part";
 
 const CascadePopup = withAnimatedOverlayPart(CascadeSelectContent);
 

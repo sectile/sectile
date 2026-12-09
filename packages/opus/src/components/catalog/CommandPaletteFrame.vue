@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useTemplateRef, watch } from "vue";
-import { UIDialog, UIDialogContent, UIDialogOverlay, UIDialogPortal, UIDialogTitle, UIDialogTrigger } from "./overlay";
+import { UIDialog, UIDialogContent, UIDialogOverlay, UIDialogPortal, UIDialogTitle, UIDialogTrigger } from "../overlay/overlay";
 
 const { open } = defineProps<{
   dialog: boolean;

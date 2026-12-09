@@ -152,9 +152,9 @@ export { useShortcuts, type Shortcuts, type ShortcutOptions, type ShortcutsOptio
 export { createDOMActionSource } from "./components/headless/action-source";
 export type { DataSnapshot, DataSource, DataValue } from "./components/headless/data-source";
 export { useDataSource, type DataController, type DataSourceOptions } from "./components/headless/data-source-controller";
-export { useOverlay, type OverlayController, type OverlayFeedbackState, type OverlayMessages, type OverlayOpenOutcome, type OverlayOptions } from "./components/catalog/overlay-controller";
-export { useSharedOverlay, type SharedOverlayController, type SharedOverlayTarget } from "./components/catalog/anchored-overlay"
-export { default as OverlayMotionSurface } from "./components/catalog/UIOverlayMotionSurface.vue";
+export { useOverlay, type OverlayController, type OverlayFeedbackState, type OverlayMessages, type OverlayOpenOutcome, type OverlayOptions } from "./components/overlay/overlay-controller";
+export { useSharedOverlay, type SharedOverlayController, type SharedOverlayTarget } from "./components/overlay/anchored-overlay"
+export { default as OverlayMotionSurface } from "./components/overlay/UIOverlayMotionSurface.vue";
 export { default as OverflowText } from "./components/UIOverflowText.vue";
 export { styleTokens, type StyleToken, type StyleTokenKind, type StyleTokenName } from "./style/style-metadata";
 export { defineStyleRecipe, type StyleBinding, type StyleState } from "./style/style-recipes";
@@ -368,9 +368,9 @@ export {
   UITooltipPortal as TooltipPortal,
   UITooltipContent as TooltipContent,
   UITooltipArrow as TooltipArrow,
-} from "./components/catalog/overlay";
-export { default as SharedPopover } from "./components/catalog/UISharedPopover.vue"
-export { default as SharedTooltip } from "./components/catalog/UISharedTooltip.vue"
+} from "./components/overlay/overlay";
+export { default as SharedPopover } from "./components/overlay/UISharedPopover.vue"
+export { default as SharedTooltip } from "./components/overlay/UISharedTooltip.vue"
 export {
   UICombobox as Combobox,
   UIEditable as Editable,

@@ -14,7 +14,7 @@ import LightboxThumbnail from "./LightboxThumbnail.vue";
 import type { LightboxItem } from "./lightbox-types";
 import { useLightboxTransition } from "./lightbox-item-transition";
 import { attributeVariants, defineRecipe } from "../recipe-variants";
-import { useOverlayLayoutMotion } from "../catalog/overlay-layout-motion";
+import { useOverlayLayoutMotion } from "../overlay/overlay-layout-motion";
 
 const lightboxRecipe = defineRecipe({
   slots: { overlay: { class: "ui-lightbox__overlay" }, panel: { class: "ui-lightbox__panel" } },

@@ -25,7 +25,7 @@ import { renderTreeChoiceRows, type LabeledTreeNode } from "./tree-choice-rows";
 import { UITreeSelectGroup } from "./tree-groups";
 import UITreeSelectDisclosure from "./UITreeSelectDisclosure.vue";
 import UITreeSelectField from "./UITreeSelectField.vue";
-import { withAnimatedOverlayPart } from "./overlay-motion-part";
+import { withAnimatedOverlayPart } from "../overlay/overlay-motion-part";
 
 const TreeSelectPopup = withAnimatedOverlayPart(TreeSelectContent);
 
