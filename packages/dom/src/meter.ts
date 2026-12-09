@@ -14,6 +14,11 @@ export interface MeterRootAttributesOptions {
   readonly formatValue?: MeterValueFormatter;
   readonly scope?: string;
   readonly part?: string;
+  /**
+   * The root is a native `<meter>`: project its range attributes and let the
+   * element supply its implicit role and range instead of ARIA duplicates.
+   */
+  readonly native?: boolean;
 }
 
 export interface MeterIndicatorAttributesOptions {
@@ -41,10 +46,12 @@ export function getMeterRootAttributes(
   options: MeterRootAttributesOptions = {},
 ): MeterAttributeRecord {
   const percentage = percentageOf(state);
+  const native = options.native === true;
   return Object.freeze({
-    role: 'meter',
-    'aria-valuemin': state.min,
-    'aria-valuemax': state.max,
+    ...(native ? getMeterNativeAttributes(state) : {}),
+    role: native ? undefined : 'meter',
+    'aria-valuemin': native ? undefined : state.min,
+    'aria-valuemax': native ? undefined : state.max,
     'aria-valuenow': state.value,
     'aria-valuetext': options.formatValue?.(state.value) ?? state.value,
     ...(options.label === undefined ? {} : { 'aria-label': options.label }),
@@ -96,10 +103,13 @@ export function tryCreateMeter(options: MeterOptions): Result<MeterConnection> {
 
 class DOMMeter implements MeterConnection {
   readonly #options: MeterOptions;
+  readonly #rootOptions: MeterRootAttributesOptions;
   #snapshot: RevisionSnapshot<MeterState>;
 
   public constructor(options: MeterOptions, snapshot: RevisionSnapshot<MeterState>) {
     this.#options = options;
+    const root = options.root;
+    this.#rootOptions = { ...options, native: root.localName === 'meter' && root.namespaceURI === 'http://www.w3.org/1999/xhtml' };
     this.#snapshot = snapshot;
     this.refreshAttributes();
   }
@@ -120,7 +130,7 @@ class DOMMeter implements MeterConnection {
 
   public refreshAttributes(): void {
     const state = this.#snapshot.state;
-    applyAttributes(this.#options.root, getMeterRootAttributes(state, this.#options));
+    applyAttributes(this.#options.root, getMeterRootAttributes(state, this.#rootOptions));
     if (this.#options.indicator !== undefined) {
       applyAttributes(this.#options.indicator, getMeterIndicatorAttributes(state));
     }

@@ -14,6 +14,11 @@ export interface ProgressRootAttributesOptions {
   readonly formatValue?: ProgressValueFormatter;
   readonly scope?: string;
   readonly part?: string;
+  /**
+   * The root is a native `<progress>`: project `value`/`max` and let the
+   * element supply its implicit role and range instead of ARIA duplicates.
+   */
+  readonly native?: boolean;
 }
 
 export interface ProgressIndicatorAttributesOptions {
@@ -41,10 +46,13 @@ export function getProgressRootAttributes(
   options: ProgressRootAttributesOptions = {},
 ): ProgressAttributeRecord {
   const percentage = percentageOf(state);
+  const native = options.native === true;
   return Object.freeze({
-    role: 'progressbar',
-    'aria-valuemin': '0',
-    'aria-valuemax': state.max,
+    // An omitted native value keeps the element indeterminate.
+    ...(native ? getProgressNativeAttributes(state) : {}),
+    role: native ? undefined : 'progressbar',
+    'aria-valuemin': native ? undefined : '0',
+    'aria-valuemax': native ? undefined : state.max,
     'aria-valuenow': state.value ?? undefined,
     'aria-valuetext': state.value === null ? undefined : options.formatValue?.(state.value) ?? state.value,
     ...(options.label === undefined ? {} : { 'aria-label': options.label }),
@@ -89,10 +97,12 @@ export function tryCreateProgress(options?: ProgressOptions): Result<ProgressCon
 
 class DOMProgress implements ProgressConnection {
   readonly #options: ProgressOptions | undefined;
+  readonly #rootOptions: ProgressRootAttributesOptions | undefined;
   #snapshot: RevisionSnapshot<ProgressState>;
 
   public constructor(options: ProgressOptions | undefined, snapshot: RevisionSnapshot<ProgressState>) {
     this.#options = options;
+    this.#rootOptions = options === undefined ? undefined : { ...options, native: isNativeElement(options.root, 'progress') };
     this.#snapshot = snapshot;
     this.refreshAttributes();
   }
@@ -112,13 +122,17 @@ class DOMProgress implements ProgressConnection {
   public refreshAttributes(): void {
     if (this.#options === undefined) return;
     const state = this.#snapshot.state;
-    applyAttributes(this.#options.root, getProgressRootAttributes(state, this.#options));
+    applyAttributes(this.#options.root, getProgressRootAttributes(state, this.#rootOptions!));
     if (this.#options.indicator !== undefined) {
       applyAttributes(this.#options.indicator, getProgressIndicatorAttributes(state));
     }
   }
 
   public disconnect(): void {}
+}
+
+function isNativeElement(element: HTMLElement, localName: string): boolean {
+  return element.localName === localName && element.namespaceURI === 'http://www.w3.org/1999/xhtml';
 }
 
 function percentageOf(state: ProgressState): string | undefined {

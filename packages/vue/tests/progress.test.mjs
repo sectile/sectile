@@ -58,3 +58,17 @@ test('Vue Progress parts require a root context', async () => {
     /must be used inside ProgressRoot/u,
   );
 });
+
+test('Vue Progress projects a native progress root through the DOM attribute owner', async () => {
+  const determinate = await renderToString(createSSRApp({ render: () => h(ProgressRoot, { value: 25, max: 50, label: 'Upload', as: 'progress' }) }));
+  assert.match(determinate, /^<progress/u);
+  assert.match(determinate, / max="50"/u);
+  assert.match(determinate, / value="25"/u);
+  assert.match(determinate, /aria-valuenow="25"/u);
+  assert.doesNotMatch(determinate, /role=|aria-valuemin|aria-valuemax/u);
+  const indeterminate = await renderToString(createSSRApp({ render: () => h(ProgressRoot, { label: 'Loading', as: 'progress' }) }));
+  assert.doesNotMatch(indeterminate, / value=|aria-valuenow/u);
+  const custom = await renderToString(createSSRApp({ render: () => h(ProgressRoot, { value: 1, label: 'Custom' }) }));
+  assert.match(custom, /role="progressbar"/u);
+  assert.doesNotMatch(custom, / max=| value=/u);
+});

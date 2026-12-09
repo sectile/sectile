@@ -371,7 +371,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "2651996d01dc7de1b9dfc7cee56c615862c7bf47d0fdefceb582cc06aba5b374",
+  "fingerprint": "dbe4ad054f8819b19f6413e04611d8ce460b563a68312f5020bf6dd73ca36180",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -579,7 +579,7 @@
     },
     {
       "path": "dist/meter.d.ts",
-      "sha256": "f4a9190ed7de29419a4242448adc34dc68a59f2abb19e7c4202cb2d1347ccf3d"
+      "sha256": "b6ebf256410cf8a56c06ef2c15f573e31813a3742280456e391ca91c6a0b0e1e"
     },
     {
       "path": "dist/multi-thumb-slider.d.ts",
@@ -651,7 +651,7 @@
     },
     {
       "path": "dist/progress.d.ts",
-      "sha256": "cccb1de48e6ad3db1e21f481a106317c6f2aabdd1dc3d7b400f203d90580bc7c"
+      "sha256": "f2e83316b6dc9fd3b98f37490c57ca756cb6670b8e021d5d92ae709411b6b21c"
     },
     {
       "path": "dist/quantity-field.d.ts",

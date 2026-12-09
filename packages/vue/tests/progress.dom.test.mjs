@@ -16,6 +16,22 @@ const { createApp, createSSRApp, h, nextTick, ref } = await import('vue');
 const { renderToString } = await import('@vue/server-renderer');
 const { ProgressIndicator, ProgressRoot, ProgressValueText } = await import('../.verification-dist/progress.js');
 
+test('Vue Progress reconciles a native progress root to indeterminate', async () => {
+  const value = ref('10');
+  const host = document.createElement('div');
+  const app = createApp({ render: () => h(ProgressRoot, { value: value.value, max: 20, label: 'Upload', as: 'progress' }) });
+  app.mount(host);
+  const progress = host.querySelector('progress');
+  assert.equal(progress?.getAttribute('value'), '10'); assert.equal(progress?.getAttribute('max'), '20');
+  assert.equal(progress?.hasAttribute('role'), false);
+  value.value = null;
+  await nextTick();
+  assert.equal(progress.hasAttribute('value'), false, 'native progress becomes indeterminate');
+  assert.equal(progress.hasAttribute('aria-valuenow'), false);
+  app.unmount();
+  host.remove();
+});
+
 test('Vue Progress reconciles determinate and indeterminate controlled props', async () => {
   const value = ref('10');
   const host = document.createElement('div');

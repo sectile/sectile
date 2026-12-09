@@ -61,6 +61,18 @@ test('DOM Meter fallible factory rejects invalid state', () => {
   assert.equal(result.ok, false);
 });
 
+test('DOM Meter lets a native meter root own its role and range', () => {
+  const root = Object.assign(new FakeElement(), { localName: 'meter', namespaceURI: 'http://www.w3.org/1999/xhtml' });
+  const connection = createMeter({ value: '25', low: '20', high: '80', optimum: '50', root, formatValue: (value) => `${value} GB` });
+  for (const name of ['role', 'aria-valuemin', 'aria-valuemax']) assert.equal(root.attributes.has(name), false, name);
+  assert.deepEqual(['min', 'max', 'value', 'low', 'high', 'optimum'].map(name => root.attributes.get(name)), ['0', '100', '25', '20', '80', '50']);
+  assert.equal(root.attributes.get('aria-valuetext'), '25 GB');
+  assert.equal(connection.syncControlledValues({ value: '90', low: '20', high: '80', optimum: '50' }).ok, true);
+  assert.equal(root.attributes.get('value'), '90'); assert.equal(root.attributes.get('data-zone'), 'suboptimal');
+  const custom = getMeterRootAttributes(createMeterState({ value: '1' }), { native: false });
+  assert.equal(custom.role, 'meter'); assert.equal(custom.value, undefined);
+});
+
 class FakeElement {
   attributes = new Map();
   style = { values: new Map(), setProperty: (name, value) => { this.style.values.set(name, value); } };

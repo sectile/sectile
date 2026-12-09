@@ -55,6 +55,22 @@ test('DOM Progress supports an unattached default connection and rejects invalid
   assert.equal(tryCreateProgress({ max: '0', root: new FakeElement() }).ok, false);
 });
 
+test('DOM Progress lets a native progress root own its role and range', () => {
+  const root = Object.assign(new FakeElement(), { localName: 'progress', namespaceURI: 'http://www.w3.org/1999/xhtml' });
+  root.setAttribute('role', 'progressbar'); root.setAttribute('aria-valuemax', '1');
+  const connection = createProgress({ value: '25', max: '50', root, label: 'Upload' });
+  for (const name of ['role', 'aria-valuemin', 'aria-valuemax']) assert.equal(root.attributes.has(name), false, name);
+  assert.equal(root.attributes.get('max'), '50'); assert.equal(root.attributes.get('value'), '25');
+  assert.equal(root.attributes.get('aria-valuenow'), '25'); assert.equal(root.attributes.get('aria-label'), 'Upload');
+  assert.equal(connection.syncControlledValues({ value: null, max: '50' }).ok, true);
+  assert.equal(root.attributes.has('value'), false, 'an omitted native value is indeterminate');
+  assert.equal(root.attributes.has('aria-valuenow'), false);
+  // Same local name outside the HTML namespace keeps the ARIA projection.
+  const foreign = Object.assign(new FakeElement(), { localName: 'progress', namespaceURI: 'http://www.w3.org/2000/svg' });
+  createProgress({ value: '1', root: foreign });
+  assert.equal(foreign.attributes.get('role'), 'progressbar'); assert.equal(foreign.attributes.has('value'), false);
+});
+
 class FakeElement {
   attributes = new Map();
   style = {

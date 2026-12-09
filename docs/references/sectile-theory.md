@@ -3884,7 +3884,7 @@ DOM은 native `input[type=color]`, text input, range input과 form submission을
 
 Progress는 최솟값을 0으로 고정한 읽기 전용 bounded scalar projection이다. `value`가 있으면 `0 ≤ value ≤ max`와 exact ratio를 보존하고, `value`가 없으면 ratio 자체가 없는 불확정 상태로 둔다. 이 구분은 0%와 진행량을 알 수 없음이 같은 상태로 합쳐지는 것을 막는다. 현재 값이 `max`와 정확히 같을 때만 완료 상태다.
 
-DOM의 `progressbar` role은 불확정 상태에서 `aria-valuenow`와 값에서 파생된 `aria-valuetext`를 생략한다. native `<progress>` projection도 같은 상태에서 `value`를 생략한다. Terminal은 애니메이션 시간축을 소유하지 않고, 불확정 상태와 폭만 포함하는 안정적인 render plan을 반환한다. 진행 애니메이션, 색상, glyph, 갱신 주기는 host 책임이다.[R29][R30]
+DOM의 `progressbar` role은 불확정 상태에서 `aria-valuenow`와 값에서 파생된 `aria-valuetext`를 생략한다. native `<progress>` projection도 같은 상태에서 `value`를 생략한다. root가 native `<progress>`나 `<meter>`이면 DOM은 `value`·`max`(meter는 `min`·`low`·`high`·`optimum`까지)를 element 속성으로 투영하고, 암시적 role과 범위는 element에 맡겨 `role`·`aria-valuemin`·`aria-valuemax`를 쓰지 않는다. Vue는 `as`로 native 요소를 받을 때 같은 DOM projection을 쓰며, native root는 자식을 렌더링하지 않으므로 그 안에 Track·Indicator·ValueText를 두지 않는다. Meter Group의 항목은 native 요소가 아니다. Terminal은 애니메이션 시간축을 소유하지 않고, 불확정 상태와 폭만 포함하는 안정적인 render plan을 반환한다. 진행 애니메이션, 색상, glyph, 갱신 주기는 host 책임이다.[R29][R30]
 
 ## Meter Group
 

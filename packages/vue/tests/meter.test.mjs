@@ -40,3 +40,10 @@ test('Vue Meter parts require a root context', async () => {
     /must be used inside MeterRoot/u,
   );
 });
+
+test('Vue Meter projects a native meter root through the DOM attribute owner', async () => {
+  const html = await renderToString(createSSRApp({ render: () => h(MeterRoot, { value: 25, low: 20, high: 80, optimum: 50, label: 'Storage', as: 'meter' }) }));
+  assert.match(html, /^<meter/u);
+  for (const attribute of ['min="0"', 'max="100"', 'value="25"', 'low="20"', 'high="80"', 'optimum="50"', 'aria-valuenow="25"']) assert.ok(html.includes(attribute), attribute);
+  assert.doesNotMatch(html, /role=|aria-valuemin|aria-valuemax/u);
+});

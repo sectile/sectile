@@ -106,6 +106,8 @@ export const MeterRoot = defineComponent({
         ...(typeof attrs['aria-labelledby'] === 'string' ? { labelledBy: attrs['aria-labelledby'] } : {}),
         ...(typeof attrs['aria-describedby'] === 'string' ? { describedBy: attrs['aria-describedby'] } : {}),
         ...(props.formatValue === undefined ? {} : { formatValue: props.formatValue }),
+        // A native root renders no child parts; the DOM projection owns its attributes.
+        ...(props.as === 'meter' && !props.asChild ? { native: true } : {}),
       });
       return h(Primitive, mergeProps(attrs, projected, {
         as: props.as,
