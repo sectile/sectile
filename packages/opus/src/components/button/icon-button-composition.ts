@@ -1,5 +1,5 @@
 import { defineComponent, h, type Component } from "vue";
-import UIButton, { type UIButtonProps } from "../button/UIButton.vue";
+import UIButton, { type UIButtonProps } from "./UIButton.vue";
 import { hasCustomControlContent, usesAsChild } from "../control-attrs";
 import { useLabelLanguage, type LocalizedLabel } from "../control-labels";
 import { controlRecipe, controlSizeProp, type WithControlSize } from "../control-recipes";

@@ -204,9 +204,7 @@ export type { ContextMenuOpenOptions } from "@sectile/vue/context-menu";
 export {
   UICascadeSelect as CascadeSelect,
 } from "./components/hierarchical/cascade-select";
-export {
-  UITransfer as Transfer,
-} from "./components/catalog/transfer";
+export { default as Transfer } from "./components/selection/UITransfer.vue";
 export {
   UIFileInput as FileInput,
   useFileUpload,
@@ -220,7 +218,7 @@ export {
 } from "./components/file/file-input";
 export { default as FileList } from "./components/file/UIFileList.vue";
 export type { FileListItem } from "./components/file/file-list-types";
-export { default as TagsInput } from "./components/catalog/UITagsInput.vue";
+export { default as TagsInput } from "./components/tags-input/UITagsInput.vue";
 export { default as FieldClear } from "./components/clear/UIFieldClear.vue";
 export { default as Spinner } from "./components/progress/UISpinner.vue";
 export { default as Button } from "./components/button/UIButton.vue";
@@ -280,8 +278,8 @@ export { useComponentTransition, type ComponentTransition, type StateTransitionC
 export type { FileInputDragTransitionContext } from "./components/file/file-input-events";
 export type { FileUploadFileTransitionContext, FileUploadQueueItemStatusTransitionContext,
   FileUploadStatusTransitionContext } from "./components/file/file-upload-events";
-export type { ImageLoadStatusTransitionContext } from "./components/catalog/image-events";
-export type { TimerRunningTransitionContext } from "./components/catalog/status-composition";
+export type { ImageLoadStatusTransitionContext } from "./components/image/image-events";
+export type { TimerRunningTransitionContext } from "./components/progress/status-composition";
 export type { CopyToClipboardStatusTransitionContext, FullscreenActiveTransitionContext } from "./components/headless/host-events";
 export { default as Input } from "./components/text-input/UIInput.vue";
 export type { InputExpose } from "./components/text-input/input-expose";
@@ -371,65 +369,50 @@ export {
 } from "./components/overlay/overlay";
 export { default as SharedPopover } from "./components/overlay/UISharedPopover.vue"
 export { default as SharedTooltip } from "./components/overlay/UISharedTooltip.vue"
+export { UICombobox as Combobox } from "./components/select/combobox";
+export { UIQuantityField as QuantityField } from "./components/text-input/quantity-field";
+export { UIListbox as Listbox, UICheckboxGroup as CheckboxGroup, UIToggleGroup as ToggleGroup } from "./components/selection/selection-controls";
+export { UICheckboxTree as CheckboxTree } from "./components/hierarchical/checkbox-tree";
+export { UIEditable as Editable } from "./components/text-input/editable";
+export { UIColorPicker as ColorPicker } from "./components/color-picker/UIColorPicker";
 export {
-  UICombobox as Combobox,
-  UIEditable as Editable,
-  UIListbox as Listbox,
-  UICheckboxGroup as CheckboxGroup,
-  UICheckboxTree as CheckboxTree,
-  UIToggleGroup as ToggleGroup,
-  UIQuantityField as QuantityField,
-  UIColorPicker as ColorPicker,
-  UIColorPickerNativeInput as ColorPickerNativeInput,
-  UIColorPickerTextInput as ColorPickerTextInput,
-  UIColorPickerCoordinateInput as ColorPickerCoordinateInput,
-  UIColorPickerAlphaSlider as ColorPickerAlphaSlider,
-  UIColorPickerSwatch as ColorPickerSwatch,
-  UIColorPickerValueText as ColorPickerValueText,
-  UIColorPickerFormatTrigger as ColorPickerFormatTrigger,
-  UINumberField as NumberField,
-  UIRating as Rating,
-  UISlider as Slider,
-  UISpinButton as SpinButton,
-  UIStepper as Stepper,
-  UITreeSelect as TreeSelect,
-  UITreeView as TreeView,
-  UIMultiThumbSlider as MultiThumbSlider,
-  UIPinInput as PinInput,
-} from "./components/catalog/input";
+  ColorPickerNativeInput,
+  ColorPickerTextInput,
+  ColorPickerCoordinateInput,
+  ColorPickerAlphaSlider,
+  ColorPickerSwatch,
+  ColorPickerValueText,
+  ColorPickerFormatTrigger,
+} from "@sectile/vue/color-picker";
+export { default as NumberField } from "./components/text-input/UINumberField.vue";
+export { UIRating as Rating } from "./components/selection/rating";
+export { UISlider as Slider } from "./components/slider/slider";
+export { UISpinButton as SpinButton } from "./components/text-input/spin-button";
+export { UIStepper as Stepper } from "./components/navigation/tabbed-composition";
+export { default as TreeSelect } from "./components/hierarchical/UITreeSelect.vue";
+export { UITreeView as TreeView } from "./components/hierarchical/tree-choice-composition";
+export { UIMultiThumbSlider as MultiThumbSlider } from "./components/slider/multi-thumb-slider";
+export { UIPinInput as PinInput } from "./components/text-input/pin-input";
 export {
   UITabs as Tabs,
 } from "./components/navigation/tabbed-composition";
-export {
-  UIAccordion as Accordion,
-  UICarousel as Carousel,
-  UIFeed as Feed,
-  UICarouselIndicatorGroup as CarouselIndicatorGroup,
-  UICarouselIndicator as CarouselIndicator,
-  UICarouselNext as CarouselNext,
-  UICarouselPrevious as CarouselPrevious,
-  UICarouselPause as CarouselPause,
-  UIMeter as Meter,
-  UIMeterGroup as MeterGroup,
-  UITimer as Timer,
-  UIFeedItem as FeedItem,
-  UIFeedLoadEarlier as FeedLoadEarlier,
-  UIFeedLoadNewer as FeedLoadNewer,
-  UIPaginationFirst as PaginationFirst,
-  UIPaginationLast as PaginationLast,
-  UIPagination as Pagination,
-  UITimerActionTrigger as TimerActionTrigger,
-  UIToolbar as Toolbar,
-  UIToolbarSeparator as ToolbarSeparator,
-  UIToolbarItem as ToolbarItem,
-  UIWindowSplitterPane as WindowSplitterPane,
-  UIWindowSplitter as WindowSplitter,
-  UIWindowSplitterHandle as WindowSplitterHandle,
-  UIImage as Image,
-  UIPrimitive as Primitive,
-  UIHostProvider as HostProvider,
-  UIHostPortal as HostPortal,
-} from "./components/catalog/layout";
+export { UIAccordion as Accordion } from "./components/disclosure/accordion-composition";
+export { UICarousel as Carousel, UIFeed as Feed } from "./components/collection/layout-collections";
+export { CarouselIndicatorGroup, CarouselIndicator } from "@sectile/vue/carousel";
+export { UICarouselNext as CarouselNext, UICarouselPrevious as CarouselPrevious } from "./components/collection/carousel-controls";
+export { default as CarouselPause } from "./components/collection/UICarouselPause.vue";
+export { UIMeter as Meter, UIMeterGroup as MeterGroup, UITimer as Timer } from "./components/progress/status-composition";
+export { FeedItem, FeedLoadEarlier, FeedLoadNewer } from "@sectile/vue/feed";
+export { UIPaginationFirst as PaginationFirst, UIPaginationLast as PaginationLast } from "./components/navigation/pagination-controls";
+export { default as Pagination } from "./components/navigation/UIPagination.vue";
+export { TimerActionTrigger } from "@sectile/vue/timer";
+export { UIToolbar as Toolbar, UIToolbarSeparator as ToolbarSeparator, UIToolbarItem as ToolbarItem } from "./components/collection/toolbar";
+export { WindowSplitterPane } from "@sectile/vue/window-splitter";
+export { UIWindowSplitter as WindowSplitter } from "./components/splitter/window-splitter";
+export { default as WindowSplitterHandle } from "./components/splitter/UIWindowSplitterHandle.vue";
+export { default as Image } from "./components/image/UIImage.vue";
+export { Primitive } from "@sectile/vue/primitive";
+export { HostProvider, HostPortal } from "@sectile/vue/host-provider";
 export {
   useTemporalDisplay,
   type TemporalDisplayFormats,

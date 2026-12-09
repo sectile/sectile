@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, useTemplateRef, watch, type VNodeChild } from "vue"
-import { UIToolbar } from "../catalog/layout"
-import type { CollectionActions } from "../catalog/collection-actions"
+import { UIToolbar } from "../collection/toolbar"
+import type { CollectionActions } from "../collection/collection-actions"
 
 defineProps<{ label: string; items: readonly string[]; actions?: CollectionActions }>()
 defineSlots<{ default(): VNodeChild }>()

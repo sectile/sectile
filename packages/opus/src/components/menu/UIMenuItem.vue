@@ -7,7 +7,7 @@ import type { LinkPrefetchProps } from "../link-component";
 import { MenuItemLink } from "./menu-item-link";
 import { attributeVariants, defineRecipe } from "../recipe-variants";
 import UISpinner from "../progress/UISpinner.vue";
-import { actionElement, useCollectionActionItem } from "../catalog/collection-actions";
+import { actionElement, useCollectionActionItem } from "../collection/collection-actions";
 
 const menuItemRecipe = defineRecipe({
   slots: { root: {} },

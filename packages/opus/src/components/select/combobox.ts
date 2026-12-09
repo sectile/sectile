@@ -1,0 +1,7 @@
+import { withClearableModel } from "../clear/with-clearable";
+import { sequenceBoundary, withPolicyProps, type ClearablePolicyComponent } from "../policy-props";
+import { ComboboxComposition } from "./combobox-composition";
+
+const comboboxPolicyProps = { eligible: true, boundary: sequenceBoundary } as const;
+export const UICombobox: ClearablePolicyComponent<typeof ComboboxComposition, typeof comboboxPolicyProps> =
+  withClearableModel(withPolicyProps(ComboboxComposition, comboboxPolicyProps), null, { clearInput: true });

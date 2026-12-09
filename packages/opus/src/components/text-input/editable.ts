@@ -16,7 +16,7 @@ import { definedControlAttrs, type FormControlProps } from "../control-attrs";
 import { useLabelLanguage } from "../control-labels";
 import { controlRecipe, controlSizeProp, type ControlSize } from "../control-recipes";
 import { withPolicyProps, type WithPolicyProps } from "../policy-props";
-import { iconButtonPart } from "./icon-button-composition";
+import { iconButtonPart } from "../button/icon-button-composition";
 
 type EditableInstance = InstanceType<typeof EditableRoot>;
 type EditableCompositionInstance = new () => Omit<EditableInstance, "$props" | "$slots"> & {

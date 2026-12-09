@@ -4,23 +4,6 @@ import { forwardComponentEvents, valueEvent, type ReplaceEventListeners, type Va
 import { sequenceBoundary, withPolicyProps, type WithPolicyProps } from "../policy-props";
 import { provideCollectionActions, type CollectionActions } from "./collection-actions";
 
-export { UIAccordion } from "../disclosure/accordion-composition";
-export { UICarousel, UIFeed } from "./layout-collections";
-export {
-  CarouselIndicatorGroup as UICarouselIndicatorGroup,
-  CarouselIndicator as UICarouselIndicator,
-} from "@sectile/vue/carousel";
-export { UICarouselNext, UICarouselPrevious } from "./carousel-controls";
-export { default as UICarouselPause } from "./UICarouselPause.vue";
-export { UIMeter, UIMeterGroup, UITimer } from "./status-composition";
-export {
-  FeedItem as UIFeedItem,
-  FeedLoadEarlier as UIFeedLoadEarlier,
-  FeedLoadNewer as UIFeedLoadNewer,
-} from "@sectile/vue/feed";
-export { UIPaginationFirst, UIPaginationLast } from "../navigation/pagination-controls";
-export { default as UIPagination } from "../navigation/UIPagination.vue";
-export { TimerActionTrigger as UITimerActionTrigger } from "@sectile/vue/timer";
 const toolbarPolicyProps = { eligible: true, boundary: sequenceBoundary, maxScan: true } as const;
 type ToolbarInstance = InstanceType<WithPolicyProps<typeof ToolbarRoot, typeof toolbarPolicyProps>>;
 type ToolbarComponent = new () => Omit<ToolbarInstance, "$props" | "$emit"> & {
@@ -40,9 +23,3 @@ export const UIToolbar = defineComponent({
 }) as unknown as ToolbarComponent;
 export { ToolbarSeparator as UIToolbarSeparator } from "@sectile/vue/toolbar";
 export { default as UIToolbarItem } from "./UIToolbarItem.vue";
-export { WindowSplitterPane as UIWindowSplitterPane } from "@sectile/vue/window-splitter";
-export { UIWindowSplitter } from "./window-splitter";
-export { default as UIWindowSplitterHandle } from "./UIWindowSplitterHandle.vue";
-export { default as UIImage } from "./UIImage.vue";
-export { Primitive as UIPrimitive } from "@sectile/vue/primitive";
-export { HostProvider as UIHostProvider, HostPortal as UIHostPortal } from "@sectile/vue/host-provider";

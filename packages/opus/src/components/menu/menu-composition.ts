@@ -9,7 +9,7 @@ import { policyBindings, type DirectPolicyProps } from "../policy-props";
 import UIMenuButtonTrigger from "./UIMenuButtonTrigger.vue";
 import UIMenuItem from "./UIMenuItem.vue";
 import UIMenuPanels from "./UIMenuPanels.vue"
-import { actionElement, provideCollectionActions, type CollectionActions } from "../catalog/collection-actions";
+import { actionElement, provideCollectionActions, type CollectionActions } from "../collection/collection-actions";
 import { withAnimatedOverlayPart } from "../overlay/overlay-motion-part";
 
 export const menuUnmountOnExit: InjectionKey<() => boolean> = Symbol("MenuUnmountOnExit");
