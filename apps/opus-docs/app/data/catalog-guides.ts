@@ -2234,7 +2234,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       animate: "기본 Canvas 테마의 애니메이션 설정입니다. `threshold`는 플롯이 화면에 보이는 비율로, 0부터 1까지 지정하며 기본값은 0입니다. `enter: true`는 기준에 도달하고 데이터가 준비되면 마크를 그립니다. `enter: { delay: 200 }`은 시작을 200ms 늦춥니다. `leave: true`는 기준 미만으로 내려가면 축과 범례를 유지하며 마크를 숨깁니다. 다시 기준에 도달하면 `enter`를 재생합니다. `update: true`는 데이터 갱신에 적용됩니다. 모션 감소 설정을 따릅니다.",
       grid: "기본 Canvas 테마의 보조선 방향입니다. `x`는 세로, `y`는 가로, `both`는 두 방향, `none`은 숨김, `auto`는 주 수치축을 따릅니다.",
       "format-tick": "기본 Canvas 테마의 축 눈금 텍스트를 바꿉니다. 빈 문자열은 라벨을 숨기고, `undefined`는 기본 서식을 사용합니다.",
-      tooltip: "`shared`는 첫 번째 계열의 X축을 기준으로 같은 축 값을 가진 계열을 한 툴팁에 표시합니다. 가로 막대는 Y 범주를 기준으로 묶습니다. 기본값 `true`는 가리키거나 포커스한 개별 항목을 표시하고, `false`는 툴팁을 숨깁니다.",
+      tooltip: "`shared`는 첫 번째 계열의 X축을 기준으로 같은 축 값을 가진 계열을 한 툴팁에 표시합니다. 가로 막대는 Y 범주를 기준으로 묶습니다. 기본값 `true`는 가리키거나 포커스한 개별 항목을 표시하고, `false`는 툴팁을 숨깁니다. `true`에서 계열이 여럿이면 그 항목의 계열을 강조하고 나머지 계열을 흐리게 표시합니다. 선은 가리킨 X값에서 가장 가까운 점을 고릅니다.",
       "tooltip-group": "공유 툴팁에서 여러 축 값을 하나의 그룹 이름으로 묶습니다.",
       "#tooltip": "마크나 계열의 값으로 내용을 구성합니다. 공유 툴팁은 items, 집계 마크는 aggregate, 정의로 만든 차트의 관측값은 info로 전달합니다.",
       candlesticks: "시가, 고가, 저가, 종가를 담은 네 점 계열의 ID를 연결합니다. 각 계열은 같은 X축과 캔들당 하나의 고유한 시점을 사용합니다.",
@@ -2312,6 +2312,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       x: "X축의 필드와 스케일을 지정합니다. 기본 스케일은 `linear`입니다. 날짜는 `temporal`, 범주 이름은 `categorical`을 사용합니다.",
       y: "선형 또는 로그 스케일과 범위, 눈금 수, 라벨, 단위를 지정합니다.",
       interpolation: "`linear`는 좌표를 직선으로 연결합니다. `step-after`는 다음 X값까지 이전 값을 유지합니다.",
+      tooltip: "기본값 `true`는 가리킨 X값에서 가장 가까운 선의 값을 표시합니다. 선이 여럿이면 그 선을 강조하고 나머지 선을 흐리게 표시합니다. `shared`는 같은 X값의 모든 선을 한 툴팁에 묶고, `false`는 툴팁을 숨깁니다.",
     },
     exampleLinks: { series: "chart-multiple-lines", tooltip: "chart-multiple-lines", interpolation: "chart-cumulative", animate: "line-chart-timeline" },
     sections: [
@@ -2322,7 +2323,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     examples: [
       chartTimeExample("line-chart"),
       ...chartMembershipExamples("line-chart"),
-      { id: "chart-multiple-lines", sourceFile: "chart-multiple-lines", framed: true, section: "practical-examples", title: "다중 선 차트", description: "같은 X값에 있는 여러 선의 값을 한 툴팁에서 비교합니다. 상단에서 툴팁 표시 방식을 바꿀 수 있습니다." },
+      { id: "chart-multiple-lines", sourceFile: "chart-multiple-lines", framed: true, section: "practical-examples", title: "다중 선 차트", description: "플롯을 가리키면 그 X값에서 가장 가까운 선을 강조하고 나머지 선을 흐리게 표시합니다. 범례 항목을 가리켜도 같은 선을 강조합니다. 상단에서 같은 X값의 모든 선을 한 툴팁에 묶는 방식으로 바꿀 수 있습니다." },
       { id: "chart-area", section: "practical-examples", title: "영역형 선 차트", description: "styles.area를 지정해 선 아래를 채우면 값의 크기와 추이를 함께 볼 수 있습니다." },
       { id: "chart-line-gap", section: "practical-examples", title: "결측 구간에서 선 끊기", description: "Y값이 null인 위치에서는 선을 끊어 관측값이 없는 구간을 표시합니다." },
       cumulativeExample,

@@ -106,6 +106,151 @@ export function placeChartTooltipHorizontally(
   return { side, x: Math.max(start, Math.min(position, end - width)) };
 }
 
+export type ChartTooltipVerticalSide = "above" | "below";
+export interface ChartTooltipPointPlacement {
+  readonly x: number;
+  readonly y: number;
+  readonly side: ChartTooltipSide;
+  readonly vertical: ChartTooltipVerticalSide;
+}
+
+/** Farthest a settled tooltip may sit from its point before it moves, in CSS pixels. */
+const settleDistance = 120;
+
+/**
+ * Places a tooltip diagonally off a point, on the emptier half of the plot, so it does not
+ * cover the line leaving the point. A previous position is kept while the new point stays
+ * uncovered and close, which keeps the panel still as the pointer moves between nearby marks.
+ */
+export function placeChartTooltipNearPoint(
+  anchor: { x: number; y: number },
+  { width, height }: { width: number; height: number },
+  { left, top, right, bottom, offset }: { left: number; top: number; right: number; bottom: number; offset: number },
+  preferred: { side: ChartTooltipSide; vertical: ChartTooltipVerticalSide },
+  previous?: { x: number; y: number },
+): ChartTooltipPointPlacement {
+  const clampX = (value: number) => Math.max(left, Math.min(value, right - width));
+  const clampY = (value: number) => Math.max(top, Math.min(value, bottom - height));
+  if (previous) {
+    const inside = previous.x >= left - 0.5 && previous.x + width <= right + 0.5
+      && previous.y >= top - 0.5 && previous.y + height <= bottom + 0.5;
+    const dx = Math.max(previous.x - anchor.x, 0, anchor.x - (previous.x + width));
+    const dy = Math.max(previous.y - anchor.y, 0, anchor.y - (previous.y + height));
+    const distance = Math.hypot(dx, dy);
+    if (inside && distance >= offset && distance <= settleDistance) return { ...previous, ...preferred };
+  }
+
+  const fitsRight = anchor.x + offset + width <= right;
+  const fitsLeft = anchor.x - offset - width >= left;
+  const side = fitsRight !== fitsLeft ? (fitsRight ? "right" : "left") : preferred.side;
+  const x = side === "right" ? anchor.x + offset : anchor.x - offset - width;
+
+  // Flip only past 40–60% of the height so a point near the middle keeps its side.
+  const relative = (anchor.y - top) / Math.max(1, bottom - top);
+  let vertical = preferred.vertical;
+  if (vertical === "below" && relative > 0.6) vertical = "above";
+  else if (vertical === "above" && relative < 0.4) vertical = "below";
+  const fitsBelow = anchor.y + offset + height <= bottom;
+  const fitsAbove = anchor.y - offset - height >= top;
+  if (vertical === "below" && !fitsBelow && fitsAbove) vertical = "above";
+  else if (vertical === "above" && !fitsAbove && fitsBelow) vertical = "below";
+  const y = vertical === "below" ? anchor.y + offset : anchor.y - offset - height;
+  return { x: clampX(x), y: clampY(y), side, vertical };
+}
+
+export interface ChartTooltipGeometry {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** Time constant of the tooltip's follow motion in milliseconds. */
+export const chartTooltipFollowTime = 120;
+
+/**
+ * Advances the presented geometry toward the target by a share of the remaining gap.
+ * The speed is proportional to the distance, so a long move starts fast and every move
+ * slows down as it lands.
+ */
+export function followChartTooltip(current: ChartTooltipGeometry, target: ChartTooltipGeometry, elapsed: number) {
+  const share = 1 - Math.exp(-Math.min(64, Math.max(0, elapsed)) / chartTooltipFollowTime);
+  const next = {
+    x: current.x + (target.x - current.x) * share,
+    y: current.y + (target.y - current.y) * share,
+    width: current.width + (target.width - current.width) * share,
+    height: current.height + (target.height - current.height) * share,
+  };
+  const settled = Math.max(Math.abs(target.x - next.x), Math.abs(target.y - next.y),
+    Math.abs(target.width - next.width), Math.abs(target.height - next.height)) < 0.25;
+  return { geometry: settled ? target : next, settled };
+}
+
+const polylineIdentities = new WeakMap<ChartProjection, ReadonlySet<ChartTooltipID>>();
+
+/** IDs drawn as line vertices, which pointer targeting picks by x column. */
+export function chartPolylineIdentities(projection: ChartProjection): ReadonlySet<ChartTooltipID> {
+  let ids = polylineIdentities.get(projection);
+  if (ids) return ids;
+  const next = new Set<ChartTooltipID>();
+  for (const batch of projection.batches) {
+    if (batch.type !== "polyline") continue;
+    for (const index of batch.identityIndices) {
+      const id = projection.identities[index];
+      if (id !== undefined) next.add(id);
+    }
+  }
+  ids = next;
+  polylineIdentities.set(projection, ids);
+  return ids;
+}
+
+export interface ChartColumnDatum {
+  readonly id: ChartTooltipID;
+  readonly layerIndex: number;
+}
+
+/**
+ * Picks the line vertex in the x column nearest the pointer, then the closest series in that
+ * column. The previous series is kept until another one is clearly closer, so crossing lines
+ * do not flicker. Returns null outside the plot.
+ */
+export function pickChartColumnDatum(
+  projection: ChartProjection,
+  point: { x: number; y: number },
+  previousLayer?: number,
+): ChartColumnDatum | null {
+  const plot = projection.layout?.plot;
+  if (!plot) return null;
+  const slack = 12;
+  if (point.x < plot.x - slack || point.x > plot.x + plot.width + slack
+    || point.y < plot.y - slack || point.y > plot.y + plot.height + slack) return null;
+
+  let column = Number.POSITIVE_INFINITY;
+  let candidates: { id: ChartTooltipID; layerIndex: number; distance: number }[] = [];
+  for (const batch of projection.batches) {
+    if (batch.type !== "polyline") continue;
+    for (let index = 0; index < batch.identityIndices.length; index++) {
+      const x = batch.positions[index * CHART_POINT_STRIDE]!;
+      const y = batch.positions[index * CHART_POINT_STRIDE + 1]!;
+      const id = projection.identities[batch.identityIndices[index]!];
+      if (id === undefined || !Number.isFinite(x) || !Number.isFinite(y)
+        || x < plot.x - 0.5 || x > plot.x + plot.width + 0.5 || y < plot.y - 0.5 || y > plot.y + plot.height + 0.5) continue;
+      const dx = Math.abs(x - point.x);
+      if (dx < column - 0.5) {
+        column = dx;
+        candidates = [];
+      }
+      if (Math.abs(dx - column) <= 0.5) candidates.push({ id, layerIndex: batch.layerIndex, distance: Math.abs(y - point.y) });
+    }
+  }
+  if (!candidates.length) return null;
+  const best = candidates.reduce((closest, candidate) => candidate.distance < closest.distance ? candidate : closest);
+  const kept = previousLayer === undefined ? undefined : candidates.find(candidate => candidate.layerIndex === previousLayer);
+  const chosen = kept && kept.distance - best.distance < 14 ? kept : best;
+  return { id: chosen.id, layerIndex: chosen.layerIndex };
+}
+
 const date = new Intl.DateTimeFormat(undefined, { month: "numeric", day: "numeric", timeZone: "UTC" });
 const time = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "UTC" });
 const number = new Intl.NumberFormat(undefined, { maximumSignificantDigits: 6 });

@@ -2,16 +2,16 @@
 import { computed, ref } from "vue";
 import Example from "../sources/chart-multiple-lines.vue";
 
-const mode = ref<string | null>("shared");
+const mode = ref<string | null>("series");
 const modes = [
+  { value: "series", label: "가까운 계열 강조" },
   { value: "shared", label: "같은 X값 묶기" },
-  { value: "datum", label: "개별 항목" },
   { value: "hidden", label: "툴팁 숨김" },
 ];
 const tooltip = computed(() => {
-  if (mode.value === "datum") return true;
+  if (mode.value === "shared") return "shared";
   if (mode.value === "hidden") return false;
-  return "shared";
+  return true;
 });
 </script>
 

@@ -30,6 +30,8 @@ import {
 } from "./chart-styles";
 import { chartTreemapMarks } from "./chart-treemap";
 import { projectCandlestickMarks, type ChartCandlestickLayers } from "./chart-candlesticks";
+import type { ChartID } from "./chart-data";
+import { chartFocusedLineWidth, createChartSeriesRecede, type ChartEmphasisSource } from "./chart-emphasis";
 import {
   alignChartTimeTicks,
   barBaseline,
@@ -984,6 +986,25 @@ function hasChartMarks(projection: ChartProjection) {
   return projection.batches.some(batch => batch.identityIndices.length > 0);
 }
 
+function chartPaintSeries(frame: ChartPaintFrame) {
+  const series: ChartID[] = [];
+  for (const batch of frame.batches) {
+    if (batch.departing) continue;
+    const id = paintSeriesID(frame, batch);
+    if (id !== undefined && !series.includes(id)) series.push(id);
+  }
+  return series;
+}
+
+function chartDatumSeries(frame: ChartPaintFrame, id: ChartID | undefined) {
+  if (id === undefined) return;
+  const index = frame.identities.indexOf(id);
+  if (index < 0) return;
+  for (const batch of frame.batches) {
+    if (!batch.departing && batch.identityIndices.includes(index)) return paintSeriesID(frame, batch);
+  }
+}
+
 export function createUIChartRenderer(
   getCanvas: () => HTMLCanvasElement | null,
   getController: () => ChartRootSlotProps["controller"] | undefined,
@@ -997,7 +1018,8 @@ export function createUIChartRenderer(
   getSeriesIDs?: () => ChartPaintFrame["seriesIDs"],
   isPointerNavigating: () => boolean = () => false,
   isHoverSuspended: () => boolean = () => false,
-): Renderer & { handleCommand(command: ChartCommand): void; refreshAppearance(): void; paintPending(): void } {
+  emphasis?: ChartEmphasisSource,
+): Renderer & { handleCommand(command: ChartCommand): void; refreshAppearance(): void; refreshEmphasis(): void; paintPending(): void } {
   let canvas: HTMLCanvasElement | null = null;
   let context: CanvasRenderingContext2D | null = null;
   let root: HTMLElement | null = null;
@@ -1023,6 +1045,29 @@ export function createUIChartRenderer(
   let stopMotionPreference: (() => void) | undefined;
   let entered = false;
   let markProgress = 0;
+  const recede = createChartSeriesRecede();
+  let recedeFrame: number | undefined;
+
+  function repaintShown() {
+    // A running mark or update animation repaints on its next frame.
+    if (!animation && visible && shown && shownGrid) paint(shown, shownGrid, markProgress);
+  }
+
+  function scheduleRecede() {
+    const view = canvas?.ownerDocument.defaultView;
+    if (!view || recedeFrame !== undefined) return;
+    const step = () => {
+      recedeFrame = undefined;
+      repaintShown();
+      if (recede.running(view.performance.now())) recedeFrame = view.requestAnimationFrame(step);
+    };
+    recedeFrame = view.requestAnimationFrame(step);
+  }
+
+  function refreshFocusEmphasis() {
+    // Focus moves after focusout, so read the new active element once it settles.
+    queueMicrotask(repaintShown);
+  }
 
   function stopAnimation() {
     const view = canvas?.ownerDocument.defaultView;
@@ -1097,6 +1142,10 @@ export function createUIChartRenderer(
     canvas?.removeEventListener("pointermove", settleEnter, true);
     root?.removeEventListener("keydown", settleForChartKey, true);
     root?.removeEventListener("focusin", settleForChartFocus, true);
+    root?.removeEventListener("focusin", refreshFocusEmphasis);
+    root?.removeEventListener("focusout", refreshFocusEmphasis);
+    if (recedeFrame !== undefined) canvas?.ownerDocument.defaultView?.cancelAnimationFrame(recedeFrame);
+    recedeFrame = undefined;
     canvas = element;
     root = canvas?.closest<HTMLElement>("[data-ui-chart-themed]") ?? null;
     context = canvas?.getContext("2d") ?? null;
@@ -1104,6 +1153,8 @@ export function createUIChartRenderer(
     canvas?.addEventListener("pointermove", settleEnter, true);
     root?.addEventListener("keydown", settleForChartKey, true);
     root?.addEventListener("focusin", settleForChartFocus, true);
+    root?.addEventListener("focusin", refreshFocusEmphasis);
+    root?.addEventListener("focusout", refreshFocusEmphasis);
     shown = undefined;
     target = undefined;
     targetDefinition = undefined;
@@ -1131,8 +1182,22 @@ export function createUIChartRenderer(
     const state = controller?.getSnapshot().state;
     const selection = state?.selection;
     const selected = selection?.type === "points" && selection.ids.length ? new Set(selection.ids) : undefined;
-    const active = isHoverSuspended() || root?.hasAttribute("data-ui-chart-shared-tooltip") ? undefined : state?.activeDatum ?? undefined;
+    const sharedTooltip = root?.hasAttribute("data-ui-chart-shared-tooltip") === true;
+    const inspected = emphasis?.inspected?.();
+    const active = isHoverSuspended() || sharedTooltip ? undefined
+      : (inspected !== undefined ? inspected : state?.activeDatum) ?? undefined;
     const cursor = state?.cursor ?? undefined;
+    const now = canvas.ownerDocument.defaultView?.performance.now() ?? 0;
+    const paintedSeries = chartPaintSeries(projection);
+    const pointedSeries = emphasis?.series?.();
+    const focusedDatum = sharedTooltip ? undefined : active ?? (root?.contains(root.ownerDocument.activeElement) ? cursor : undefined);
+    const focusSeries = paintedSeries.length < 2 ? undefined
+      : pointedSeries !== undefined && paintedSeries.includes(pointedSeries) ? pointedSeries
+        : chartDatumSeries(projection, focusedDatum);
+    if (recede.set(focusSeries, paintedSeries, now, !prefersReducedMotion(canvas.ownerDocument))) {
+      emphasis?.onFocusChange?.(focusSeries);
+      scheduleRecede();
+    }
     const hasEmphasis = selected !== undefined || active !== undefined || cursor !== undefined;
     const emphasisFor = (id: ChartProjectionBatchID | undefined): MarkEmphasis => {
       if (id === undefined) return;
@@ -1165,7 +1230,8 @@ export function createUIChartRenderer(
     drawCalls = 0;
     for (const batch of progress > 0 ? batches : []) {
       if (candles?.layerIndices.has(batch.layerIndex)) continue;
-      const batchOpacity = batch.transitionOpacity ?? 1;
+      const series = paintSeriesID(projection, batch);
+      const batchOpacity = (batch.transitionOpacity ?? 1) * (focusSeries === undefined ? 1 : recede.opacity(series, now));
       if (batchOpacity <= 0) continue;
       drawCalls++;
       const highlight = hasEmphasis && !batch.departing
@@ -1182,16 +1248,24 @@ export function createUIChartRenderer(
       const pointDatumStyle = appearance.datumKinds?.has("point") ? datumStyle : undefined;
       const definition = batch.departing ? batch.departing.definition : projection.definition;
       const layer = definition?.layers[batch.layerIndex];
-      const series = paintSeriesID(projection, batch);
       context.fillStyle = color;
       context.save();
-      if (plotClip) context.clip(plotClip);
+      if (plotClip && batch.type !== "polyline") context.clip(plotClip);
       context.strokeStyle = color;
       context.globalAlpha = batchOpacity;
       const line = batch.type === "polyline" || layer?.kind === "waterfall" ? chartMarkStyle(options, "line", series) : undefined;
       if (batch.type === "polyline") {
         if (lineReveal) context.clip(lineReveal);
-        const lineWidth = chartStyleNumber(line?.width, 2.5);
+        const baseWidth = chartStyleNumber(line?.width, 2.5);
+        const lineWidth = baseWidth > 0 && focusSeries !== undefined && series === focusSeries
+          ? baseWidth + chartFocusedLineWidth : baseWidth;
+        if (plot) {
+          // A stroke is centred on its path, so a line on the plot edge keeps its outer half.
+          const overflow = lineWidth / 2;
+          const lineClip = new Path2D();
+          lineClip.rect(plot.x - overflow, plot.y - overflow, plot.width + overflow * 2, plot.height + overflow * 2);
+          context.clip(lineClip);
+        }
         const dash = chartDash(line?.dash, batch.draw || batch.layerIndex === 0 ? [] : [5, 4]);
         context.lineWidth = lineWidth || 2.5;
         context.lineJoin = line?.join ?? "round";
@@ -1568,6 +1642,7 @@ export function createUIChartRenderer(
     refreshAppearance() {
       if (target) render(target, true);
     },
+    refreshEmphasis: repaintShown,
     render(projection) {
       render(projection);
     },

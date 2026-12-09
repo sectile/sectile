@@ -8,9 +8,13 @@ import { chartStylesKey, chartSwatch } from "./chart-styles";
 import { chartHoverSuspendedKey, chartPointerNavigationKey } from "./chart-navigation";
 import { useSharedOverlay } from "../catalog/anchored-overlay";
 import UIOverlayMotionSurface from "../catalog/UIOverlayMotionSurface.vue";
-import { chartTooltipDetailsKey, createSharedChartTooltip, placeChartTooltipHorizontally, resolveChartTooltip, useChartTooltipHoverKey,
-  type ChartTooltipDatum, type ChartTooltipGroup, type ChartTooltipSide, type ChartTooltipTarget } from "./chart-tooltip";
+import { chartPolylineIdentities, chartTooltipDetailsKey, createSharedChartTooltip, followChartTooltip, pickChartColumnDatum,
+  placeChartTooltipHorizontally, placeChartTooltipNearPoint, resolveChartTooltip, useChartTooltipHoverKey,
+  type ChartTooltipDatum, type ChartTooltipGeometry, type ChartTooltipGroup, type ChartTooltipID, type ChartTooltipSide,
+  type ChartTooltipTarget, type ChartTooltipVerticalSide } from "./chart-tooltip";
 import type { ChartTickFormatter } from "./chart-renderer";
+import { chartEmphasisKey } from "./chart-emphasis";
+import { prefersReducedMotion } from "../../utils/reduced-motion";
 
 const props = defineProps<{
   scope: ChartRootSlotProps;
@@ -22,6 +26,7 @@ const props = defineProps<{
 defineSlots<{ default?(datum: ChartTooltipDatum): unknown }>();
 const getDetails = inject(chartTooltipDetailsKey, undefined);
 const styles = inject(chartStylesKey, undefined);
+const emphasis = inject(chartEmphasisKey, undefined);
 const pointerNavigation = inject(chartPointerNavigationKey, undefined);
 const hoverSuspended = inject(chartHoverSuspendedKey, undefined);
 const navigating = computed(() => !!pointerNavigation?.value);
@@ -39,6 +44,13 @@ const { active, open, activate, close } = useSharedOverlay<ChartTooltipTarget>()
 const geometry = ref<{ translate: string; width: string; height: string; transformOrigin: string }>();
 const bandGeometry = ref<{ translate: string; width: string; height: string }>();
 let placementSide: ChartTooltipSide = "right";
+let placementVertical: ChartTooltipVerticalSide = "below";
+let placedPoint: { x: number; y: number } | undefined;
+let presented: ChartTooltipGeometry | undefined;
+let followTarget: ChartTooltipGeometry | undefined;
+let followFrame: number | undefined;
+let followTime = 0;
+let transformOrigin = "left center";
 let host: HTMLElement | null = null;
 let canvas: HTMLCanvasElement | null = null;
 const resize = createResizeTargets(positionTooltip);
@@ -54,11 +66,37 @@ function readCursor() {
 const focusedCursor = shallowRef<ReturnType<typeof readCursor>>();
 watch(() => props.scope.state?.cursor, () => { focusedCursor.value = readCursor(); }, { flush: "sync" });
 
+// Lines are inspected by x column, so the pointer finds a series anywhere in the plot.
+const polylineIDs = computed(() => props.scope.projection ? chartPolylineIdentities(props.scope.projection) : undefined);
+const columnTargeting = computed(() => !props.shared && !!polylineIDs.value?.size);
+const columnDatum = shallowRef<ChartTooltipID | null>();
+let columnLayer: number | undefined;
+watch([pointer, mode, columnTargeting, () => props.scope.projection, () => props.scope.state?.activeDatum], () => {
+  const projection = props.scope.projection;
+  const point = pointer.value;
+  const active = props.scope.state?.activeDatum;
+  if (!columnTargeting.value || mode.value !== "pointer" || !point || !projection
+    // A bar or scatter mark under the pointer wins over the line column in a combined chart.
+    || (active != null && !polylineIDs.value?.has(active))) {
+    columnDatum.value = undefined;
+    if (mode.value !== "pointer") columnLayer = undefined;
+    return;
+  }
+  const picked = pickChartColumnDatum(projection, point, columnLayer);
+  columnLayer = picked?.layerIndex;
+  columnDatum.value = picked?.id ?? null;
+}, { flush: "sync" });
+
 const currentId = computed(() => {
   const state = props.scope.state;
-  if (mode.value === "pointer") return state?.activeDatum;
+  if (mode.value === "pointer") return columnDatum.value !== undefined ? columnDatum.value : state?.activeDatum;
   if (mode.value === "touch" || mode.value === "focus") return focusedCursor.value;
 });
+// The renderer emphasizes the picked vertex and its series instead of the nearest hit.
+watch(() => mode.value === "pointer" && !hideForNavigation.value ? columnDatum.value : undefined, inspected => {
+  if (emphasis) emphasis.inspected.value = inspected;
+}, { immediate: true, flush: "sync" });
+
 const hoveredHit = computed(() => {
   const projection = props.scope.projection;
   if (mode.value !== "pointer" && mode.value !== "touch") return;
@@ -165,14 +203,33 @@ function positionTooltip() {
   const anchorY = point.anchor.y * canvasHeight / point.viewport.height;
   const entering = !open.value;
   const continuing = !entering || Number.parseFloat(getComputedStyle(element).opacity) > 0;
-  const { side, x } = placeChartTooltipHorizontally(anchorX, width,
-    { start: padding, end: right, gap: padding }, continuing ? placementSide : "right");
-  const y = Math.max(padding, Math.min(anchorY - height / 2, bottom - height));
+  // Point and line marks sit diagonally off the mark so the line leaving it stays visible.
+  const nearPoint = !props.shared && (point.datum.markKind === "line" || point.datum.markKind === "point");
+  let x: number;
+  let y: number;
+  let origin: string;
+  if (nearPoint) {
+    const placed = placeChartTooltipNearPoint({ x: anchorX, y: anchorY }, { width, height },
+      { left: padding, top: padding, right, bottom, offset: padding * 2 },
+      continuing ? { side: placementSide, vertical: placementVertical } : { side: "right", vertical: "below" },
+      continuing ? placedPoint : undefined);
+    ({ x, y } = placed);
+    placementSide = placed.side;
+    placementVertical = placed.vertical;
+    origin = `${placed.side === "right" ? "left" : "right"} ${placed.vertical === "below" ? "top" : "bottom"}`;
+  } else {
+    const placed = placeChartTooltipHorizontally(anchorX, width,
+      { start: padding, end: right, gap: padding }, continuing ? placementSide : "right");
+    x = placed.x;
+    y = Math.max(padding, Math.min(anchorY - height / 2, bottom - height));
+    placementSide = placed.side;
+    origin = `${placed.side === "right" ? "left" : "right"} center`;
+  }
   if (!activate(point, canvas)) {
     closeTooltip();
     return;
   }
-  placementSide = side;
+  placedPoint = { x, y };
   const band = point.band;
   bandGeometry.value = band && {
     translate: `${left + band.x * canvasWidth / point.viewport.width}px ${top + band.y * canvasHeight / point.viewport.height}px`,
@@ -180,25 +237,58 @@ function positionTooltip() {
     height: `${band.height * canvasHeight / point.viewport.height}px`,
   };
   // Keep the scale pivot steady through an interrupted entrance or exit.
-  const previousOrigin = continuing ? geometry.value?.transformOrigin : undefined;
-  const nextGeometry = {
-    translate: `${left + x}px ${top + y}px`,
-    width: `${width}px`,
-    height: `${height}px`,
-    transformOrigin: previousOrigin ?? `${side === "right" ? "left" : "right"} center`,
+  if (!continuing) transformOrigin = origin;
+  const next = { x: left + x, y: top + y, width, height };
+  if (!continuing || !presented || prefersReducedMotion(host.ownerDocument)) {
+    stopFollow();
+    presented = followTarget = next;
+    presentGeometry();
+    return;
+  }
+  if (followTarget && followTarget.x === next.x && followTarget.y === next.y
+    && followTarget.width === next.width && followTarget.height === next.height) return;
+  followTarget = next;
+  startFollow();
+}
+
+function presentGeometry() {
+  if (!presented) return;
+  geometry.value = {
+    translate: `${presented.x}px ${presented.y}px`,
+    width: `${presented.width}px`,
+    height: `${presented.height}px`,
+    transformOrigin,
   };
-  if (!entering && geometry.value?.translate === nextGeometry.translate
-    && geometry.value.width === nextGeometry.width && geometry.value.height === nextGeometry.height) return;
-  geometry.value = nextGeometry;
+}
+
+// Glide toward the latest placement: fast across a long distance, slow as it lands.
+function startFollow() {
+  const view = host?.ownerDocument.defaultView;
+  if (!view || followFrame !== undefined) return;
+  followTime = view.performance.now();
+  const step = (now: number) => {
+    followFrame = undefined;
+    if (!presented || !followTarget) return;
+    const { geometry: next, settled } = followChartTooltip(presented, followTarget, now - followTime);
+    followTime = now;
+    presented = next;
+    presentGeometry();
+    if (!settled) followFrame = view.requestAnimationFrame(step);
+  };
+  followFrame = view.requestAnimationFrame(step);
+}
+
+function stopFollow() {
+  if (followFrame !== undefined) host?.ownerDocument.defaultView?.cancelAnimationFrame(followFrame);
+  followFrame = undefined;
 }
 
 function closeTooltip() {
   if (!open.value) return;
-  const element = surface.value?.element;
-  if (element && geometry.value) {
-    const { translate, width, height } = getComputedStyle(element);
-    geometry.value = { ...geometry.value, translate, width, height };
-  }
+  // Fade out where the panel is now rather than finishing the glide.
+  stopFollow();
+  followTarget = presented;
+  placedPoint = undefined;
   close();
 }
 
@@ -231,7 +321,9 @@ onMounted(() => {
     if (!canvas || event.target !== canvas) return;
     lastPointerType = event.pointerType;
     if (navigating.value || mode.value === "focus" || event.buttons) return;
-    if (props.shared || props.scope.projection?.diagnostics.aggregateRepresentatives) pointer.value = projectionPoint(event);
+    if (props.shared || columnTargeting.value || props.scope.projection?.diagnostics.aggregateRepresentatives) {
+      pointer.value = projectionPoint(event);
+    }
     if (event.pointerType !== "touch") setMode("pointer");
   };
   host.addEventListener("pointermove", pointAtCanvas, { signal });
@@ -297,6 +389,8 @@ onMounted(() => {
 onUnmounted(() => {
   resize.disconnect();
   listeners?.abort();
+  stopFollow();
+  if (emphasis) emphasis.inspected.value = undefined;
 });
 </script>
 
@@ -317,6 +411,7 @@ onUnmounted(() => {
     ref="surface"
     class="ui-chart-tooltip"
     role="tooltip"
+    :motion="false"
     :open="open"
     :aria-hidden="!open"
     :data-open="open"

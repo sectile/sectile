@@ -15,6 +15,8 @@ import UIChartTooltip from "./UIChartTooltip.vue";
 import type { ChartTooltipDatum, ChartTooltipGroup } from "./chart-tooltip";
 import { useThemeScope } from "../../style/theme";
 import { chartSeriesIDsKey, chartStylePresentation, chartStylesKey, type ChartStyles } from "./chart-styles";
+import type { ChartID } from "./chart-data";
+import { chartEmphasisKey, type ChartEmphasisState } from "./chart-emphasis";
 
 const chartRecipe = defineRecipe({
   slots: { root: {} },
@@ -115,6 +117,12 @@ function themedRoot(
       provide(chartHoverSuspendedKey, hoverSuspended);
       const styles = computed(() => chartStylePresentation(props.styles));
       provide(chartStylesKey, styles);
+      const emphasis: ChartEmphasisState = {
+        inspected: shallowRef<ChartID | null | undefined>(),
+        series: shallowRef<ChartID | undefined>(),
+        focus: shallowRef<ChartID | undefined>(),
+      };
+      provide(chartEmphasisKey, emphasis);
       const seriesIDs = inject(chartSeriesIDsKey, undefined);
       function getCanvas() {
         const element = root.value?.$el;
@@ -154,8 +162,14 @@ function themedRoot(
           () => seriesIDs?.value,
           () => pointerNavigation.value !== null,
           () => hoverSuspended.value,
+          {
+            inspected: () => emphasis.inspected.value,
+            series: () => emphasis.series.value,
+            onFocusChange: series => { emphasis.focus.value = series; },
+          },
         )
         : undefined;
+      watch([emphasis.inspected, emphasis.series], () => renderer?.refreshEmphasis(), { flush: "sync" });
 
       function resumeHover(event: PointerEvent) {
         if (!hoverSuspended.value || pointerNavigation.value || event.buttons || event.pointerType === "touch"
@@ -196,7 +210,9 @@ function themedRoot(
       return () => {
         const shared = props.tooltip === "shared";
         const selectionNavigation = navigation.value?.drag === "select" ? navigation.value : undefined;
-        const chartSlots = props.tooltip || props.series || selectionNavigation ? {
+        // Keep one slot shape: a changed shape remounts the canvas, and the connected chart keeps sizing the old one.
+        const chartSlots = {
+          ...slots,
           default: (scope: ChartRootSlotProps) => [
             slots.default ? slots.default(scope) : props.series && renderSeries(props.series),
             selectionNavigation && h(UIChartSelectionPreview, { scope }),
@@ -208,7 +224,7 @@ function themedRoot(
               groupValue: props.tooltipGroup,
             }, { default: slots.tooltip }),
           ],
-        } : slots;
+        };
         return h(rootComponent as unknown as Component, mergeProps(forward(attrs), {
           style: styles.value.style,
           ref: root,

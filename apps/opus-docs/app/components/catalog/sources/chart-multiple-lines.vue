@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { tooltip = "shared" } = defineProps<{ tooltip?: boolean | "shared" }>();
+const { tooltip = true } = defineProps<{ tooltip?: boolean | "shared" }>();
 
 const traffic = [
   { day: "월", desktop: 80, mobile: 58 },

@@ -17,7 +17,7 @@ const { layers, dom, legend: legendItems, styles: plotStyles } = useCartesianSer
 </script>
 
 <template>
-  <UIChart :dom :styles="plotStyles" :animate :grid :format-tick="formatTick" :tooltip="tooltip ?? (series.length > 1 ? 'shared' : true)"
+  <UIChart :dom :styles="plotStyles" :animate :grid :format-tick="formatTick" :tooltip="tooltip ?? true"
     :tooltip-group="tooltipGroup">
     <UIChartLegend v-if="legend" :items="legendItems" />
     <ChartCartesian>

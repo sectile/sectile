@@ -385,6 +385,11 @@
     display: flex;
     align-items: center;
     gap: var(--ui-space-sm);
+    transition: opacity var(--ui-motion-fast) var(--ui-ease-out);
+  }
+
+  :where(.ui-chart-legend > li[data-receded]) {
+    opacity: 0.45;
   }
 
   :where(.ui-chart-legend strong) {
@@ -430,11 +435,15 @@
       scale var(--ui-motion-fast) var(--ui-ease-out);
   }
 
+  /* A faint edge, a soft shadow and a translucent fill keep the panel floating above the plot. */
   :where(.ui-chart-tooltip > .ui-overlay-motion-frame) {
     overflow: hidden;
-    border-radius: var(--ui-chart-tooltip-radius, var(--ui-radius-md));
-    background: var(--ui-chart-tooltip-background, var(--ui-color-surface));
-    box-shadow: 0 0 0 1px var(--ui-chart-tooltip-border, var(--ui-color-border)), var(--ui-shadow-elevated);
+    border-radius: var(--ui-chart-tooltip-radius, var(--ui-radius-sm));
+    background: var(--ui-chart-tooltip-background, color-mix(in srgb, var(--ui-color-surface) 92%, transparent));
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--ui-chart-tooltip-border, var(--ui-color-border)) 55%, transparent),
+      var(--ui-shadow-elevated);
+    backdrop-filter: blur(6px);
   }
 
   :where(.ui-chart-tooltip__band) {
