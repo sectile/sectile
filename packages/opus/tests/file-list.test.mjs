@@ -3,7 +3,7 @@ import test from "node:test";
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { FileList } from "@connextable/ui";
-import { fileListTextPreviewBytes, findFileListTextMatches } from "../src/components/catalog/file-list-text.ts";
+import { fileListTextPreviewBytes, findFileListTextMatches } from "../src/components/file/file-list-text.ts";
 import { renderedElements } from "./rendered-markup.mjs";
 
 test("FileList opens previews from thumbnails and keeps downloads and custom actions separate", async () => {

@@ -10,8 +10,8 @@ import FileListTextPreview from "./FileListTextPreview.vue";
 import { useFileListMotion } from "./file-list-motion";
 import { isFileListText } from "./file-list-text";
 import type { FileListItem } from "./file-list-types";
-import { defaultTemporalFormatting } from "./temporal-display";
-import UIImage from "./UIImage.vue";
+import { defaultTemporalFormatting } from "../catalog/temporal-display";
+import UIImage from "../catalog/UIImage.vue";
 
 const { items, layout = "list", label = "파일 목록", emptyLabel } = defineProps<{
   items: readonly Item[];

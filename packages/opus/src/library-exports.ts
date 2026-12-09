@@ -217,9 +217,9 @@ export {
   UIFileUploadQueue as FileUploadQueue,
   createUIFileUploadAdapter as createFileUploadAdapter,
   type FileUploadHTTPOptions,
-} from "./components/catalog/file-input";
-export { default as FileList } from "./components/catalog/UIFileList.vue";
-export type { FileListItem } from "./components/catalog/file-list-types";
+} from "./components/file/file-input";
+export { default as FileList } from "./components/file/UIFileList.vue";
+export type { FileListItem } from "./components/file/file-list-types";
 export { default as TagsInput } from "./components/catalog/UITagsInput.vue";
 export { default as FieldClear } from "./components/clear/UIFieldClear.vue";
 export { default as Spinner } from "./components/progress/UISpinner.vue";
@@ -277,9 +277,9 @@ export { default as FormSummary } from "./components/form/UIFormSummary.vue";
 export { defineComponentHandlers, useComponentEvent, type ComponentHandlers, type ListenerBindings } from "./component-handlers";
 export type { ErrorEventContext, ValueEventContext } from "./component-events";
 export { useComponentTransition, type ComponentTransition, type StateTransitionContext, type TransitionHandler } from "./component-transitions";
-export type { FileInputDragTransitionContext } from "./components/catalog/file-input-events";
+export type { FileInputDragTransitionContext } from "./components/file/file-input-events";
 export type { FileUploadFileTransitionContext, FileUploadQueueItemStatusTransitionContext,
-  FileUploadStatusTransitionContext } from "./components/catalog/file-upload-events";
+  FileUploadStatusTransitionContext } from "./components/file/file-upload-events";
 export type { ImageLoadStatusTransitionContext } from "./components/catalog/image-events";
 export type { TimerRunningTransitionContext } from "./components/catalog/status-composition";
 export type { CopyToClipboardStatusTransitionContext, FullscreenActiveTransitionContext } from "./components/headless/host-events";
