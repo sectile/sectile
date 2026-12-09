@@ -4,6 +4,7 @@ import appButtonExample from "../../../examples/installation/custom/src/App.vue?
 import runViteCommand from "../../../examples/installation/run-vite.sh?example-source&raw";
 import viteConfig from "../../../examples/installation/vite.config.ts?example-source&raw";
 import viteAppConfig from "../../../examples/installation/custom/vite.config.ts?example-source&raw";
+import viteStyleConfig from "../../../examples/installation/styles/vite.config.ts?example-source&raw";
 import viteTypeScriptConfig from "../../../examples/installation/tsconfig.app.json?example-source&raw";
 </script>
 
@@ -32,6 +33,14 @@ import viteTypeScriptConfig from "../../../examples/installation/tsconfig.app.js
       <PlaygroundCodeBlock class="docs-guide__code" filename="vite.config.ts" :prepared="viteAppConfig" />
       <PlaygroundCodeBlock class="docs-guide__code" filename="src/App.vue" :prepared="appButtonExample" />
       <p>컴포저블과 유틸리티는 공개 이름으로 호출합니다.</p>
+    </section>
+
+    <section aria-labelledby="vite-styles">
+      <h2 id="vite-styles" data-playground-heading tabindex="-1">쓰는 컴포넌트의 스타일만 불러오기</h2>
+      <p>기본으로는 모든 컴포넌트의 스타일이 담긴 <code>styles.css</code>를 불러옵니다. <code>css.components</code>에 앱에서 쓰는 컴포넌트를 적으면 그 컴포넌트에 필요한 규칙만 남깁니다.</p>
+      <PlaygroundCodeBlock class="docs-guide__code" filename="vite.config.ts" :prepared="viteStyleConfig" />
+      <p>이름은 접두사 없이 씁니다. <code>Popover</code>처럼 묶음 이름을 적으면 <code>PopoverContent</code> 같은 하위 컴포넌트도 포함됩니다. 목록에 없는 컴포넌트를 쓰면 스타일이 빠지고, 없는 이름을 적으면 빌드가 멈춥니다.</p>
+      <p><code>ui-</code>로 시작하는 클래스를 직접 쓰는 경우에는 그 클래스를 쓰는 컴포넌트도 목록에 넣어야 합니다.</p>
     </section>
   </div>
 </template>

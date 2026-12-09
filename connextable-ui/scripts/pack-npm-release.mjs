@@ -41,6 +41,7 @@ for (const target of [
   ...exportTargets,
   "./dist/auto.imports.js",
   "./dist/public.registry.json",
+  "./dist/style.manifest.json",
   "./README.md",
   "./LICENSE",
   "./NOTICE",

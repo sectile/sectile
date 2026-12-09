@@ -1,7 +1,8 @@
-import { addComponent, addImports, addPluginTemplate, defineNuxtModule } from "nuxt/kit";
+import { addComponent, addImports, addPluginTemplate, addVitePlugin, defineNuxtModule } from "nuxt/kit";
 import type { NuxtModule } from "nuxt/schema";
 import { linkComponentKey } from "./components/shared/link.component";
 import { defaultAutoImportOptions, packageName, resolveAutoImports, stylesheet, type AutoImportOptions } from "./integration";
+import { styleSelectionPlugin } from "./style.selection-plugin";
 
 export interface ConnextableUIOptions extends AutoImportOptions {
   nuxtLink?: boolean;
@@ -21,6 +22,7 @@ const connextableUI: NuxtModule<ConnextableUIOptions> = defineNuxtModule<Connext
     if (options.css && !nuxt.options.css.includes(stylesheet)) {
       nuxt.options.css.unshift(stylesheet);
     }
+    if (typeof options.css === "object") addVitePlugin(styleSelectionPlugin(options.css));
 
     if (options.nuxtLink) {
       addPluginTemplate({

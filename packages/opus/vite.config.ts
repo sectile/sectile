@@ -4,6 +4,7 @@ import { defineConfig } from "vite";
 import { assertPublicExports, autoImportedUtilityNames, componentNames, composableNames, publicComponents, publicFactories, utilityNames } from "./src/public.registry.ts";
 import { resolvePublicComponentPorts } from "./src/public.component-ports.ts";
 import { styleTokenPlugin } from "./postcss.style-tokens.ts";
+import { createStyleManifest } from "./style.manifest.ts";
 
 export default defineConfig({
   css: { postcss: { plugins: [styleTokenPlugin()] } },
@@ -34,6 +35,15 @@ export default defineConfig({
           composables: composableNames, utilities: utilityNames, factories: publicFactories,
         }),
       });
+    },
+  }, {
+    name: "connextable-ui:style-manifest",
+    // Runs after the stylesheet is emitted, because the manifest follows the scope values it styles.
+    generateBundle: {
+      order: "post",
+      handler(_, bundle) {
+        this.emitFile({ type: "asset", fileName: "style.manifest.json", source: JSON.stringify(createStyleManifest(bundle)) });
+      },
     },
   }],
   build: {

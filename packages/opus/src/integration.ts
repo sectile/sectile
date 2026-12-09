@@ -6,11 +6,17 @@ export interface ComponentOptions {
   components?: boolean;
 }
 
+export interface StyleSelectionOptions {
+  /** Public component names, without the prefix. An owner such as `Popover` also covers its parts. */
+  components: readonly string[];
+}
+
 export interface AutoImportOptions extends ComponentOptions {
   composables?: boolean;
   /** Auto-import utilities and component factories. */
   utilities?: boolean;
-  css?: boolean;
+  /** Load the stylesheet. Name components to load only the rules they need. */
+  css?: boolean | StyleSelectionOptions;
 }
 
 export const defaultComponentOptions = { prefix: "UI", components: true } as const;
