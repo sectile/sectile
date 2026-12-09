@@ -8,7 +8,7 @@ import { createHiddenBinding, type HiddenBinding } from './interaction/visibilit
 import { createIntervalClock, isNativeIntervalDelay, type NativeIntervalClock } from './interaction/clock.js';
 import { eventOrigin, protectsNativeInteraction } from './interaction/gesture.js';
 import { projectAccessibleLabel } from './interaction/attributes.js';
-import { attachTopLayerRegion } from './overlay/layer/regions.js';
+import { attachTopLayerRegion, repaintTopLayerRegion } from './overlay/layer/regions.js';
 export type { ToastInput, ToastItem, ToastKind } from '@sectile/core/toast';
 export { createToastState } from '@sectile/core/toast';
 export type ToastErrorCode = CoreErrorCode | 'dom.toast-interval-invalid';
@@ -184,7 +184,12 @@ class DOMToast<ID extends StableID> implements ToastConnection<ID> {
   public setViewport(root: HTMLElement | undefined, label?: string): void {
     const options = this.#options; if (!options) return;
     if (label !== undefined) this.#options = { ...options, label };
-    if (root === this.#root) { this.#refresh(); return; }
+    if (root === this.#root) {
+      // A re-announced viewport may have moved, which hides a top-layer region.
+      if (root !== undefined && this.#releaseRegion !== undefined) repaintTopLayerRegion(root);
+      this.#refresh();
+      return;
+    }
     const epoch = {}; this.#viewportEpoch = epoch;
     const retainPause = this.getSnapshot().state.paused && !(this.#hovered || this.#focused || this.#windowBlurred);
     const previousWindow = this.#root?.ownerDocument?.defaultView, blurred = this.#windowBlurred;

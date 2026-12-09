@@ -41,8 +41,10 @@ below its root. Surfaces are shown before initial focus and stay through exit
 retention. Elements are hidden and the attribute removed when they close. A
 toast viewport stays above them while any are shown. Sectile still owns
 dismissal, refusal, modality and focus; it never calls `showModal()` or uses
-`auto`/`hint` popovers. An element that already carries a `popover` attribute
-is refused, because that attribute belongs to the caller. The UA `[popover]`
+`auto`/`hint` popovers. A hosted root or overlay that already carries a
+`popover` attribute is refused, because that attribute belongs to the caller; a
+toast viewport with its own `popover` attribute is left to the caller and is not
+lifted above hosted layers. The UA `[popover]`
 style applies to shown elements, so neutralize it in the admitted CSS:
 `position: fixed`, `inset: 0`, `width`/`height: fit-content`, `margin: auto`,
 a medium solid border, `0.25em` padding, `Canvas`/`CanvasText` colors and

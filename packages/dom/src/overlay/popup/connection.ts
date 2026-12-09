@@ -566,6 +566,8 @@ class DOMPopup<State, Event, Command extends object> implements DOMPopupConnecti
   public completeMove(restoreFocus = true): void {
     this.#layers.assertWritable();
     const held = this.#moveFocus; this.#moveFocus = undefined;
+    // The move removed the surface from the document, which hid its top-layer popover.
+    if (this.getActive()) this.#layers.repaintTopLayer();
     if (!restoreFocus || !this.getActive() || !this.#isOpen()) return;
     if (held && held.scope !== this.#options.root.getRootNode()) return;
     this.#refresh(undefined, true);

@@ -33,6 +33,11 @@ export function attachTopLayerRegion(element: HTMLElement): () => void {
   };
 }
 
+/** A moved region left the top layer when it was removed; paint it back. */
+export function repaintTopLayerRegion(element: HTMLElement): void {
+  registries.get(element.ownerDocument ?? element)?.paint?.();
+}
+
 /** The document's layer manager reads regions in attachment order and repaints on change. */
 export function connectTopLayerRegions(key: object, paint: () => void): readonly HTMLElement[] {
   const registry = registryFor(key);

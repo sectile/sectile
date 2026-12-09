@@ -366,6 +366,12 @@ window.sectileProbe = {
         focused: document.activeElement === state.close, inert: state.popover.inert || state.popover.closest('[inert]') !== null,
         hits: [hit(250, 250), hit(150, 150), hit(550, 150)] };
     }
+    if (stage === 'moved') {
+      // Reinsertion removes the node first, which hides a shown popover.
+      state.modal.prepareMove(); document.body.append(state.overlay, state.dialog); state.modal.completeMove();
+      return { overlay: shown(state.overlay), dialog: shown(state.dialog), focused: document.activeElement === state.close,
+        hits: [hit(250, 250), hit(150, 150)] };
+    }
     if (stage === 'dismissed') {
       return { popover: shown(state.popover), overlay: shown(state.overlay), dialog: shown(state.dialog),
         dialogAttribute: state.dialog.getAttribute('popover'), focused: document.activeElement === state.open, hits: [hit(150, 150)] };

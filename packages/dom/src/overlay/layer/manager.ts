@@ -116,6 +116,7 @@ export interface DOMLayerManager {
   ownsOutsidePointer(id: string, event: Event): boolean;
   guardsOutsidePointerFocus(id: string, event: PointerEvent): boolean;
   getOrder(id: string): number | null;
+  repaintTopLayer(): void;
   assertWritable(): void;
   subscribePresentation(id: string, listener: DOMLayerPresentationListener): DOMLayerPresentationSubscription;
   getGeneration(id: string): number | undefined;
@@ -590,6 +591,9 @@ class ManagedDOMLayers implements DOMLayerManager {
     return this.#generations.get(modal.id);
   }
 
+  /** Removing a shown popover from the document hides it; a completed move paints it back. */
+  public repaintTopLayer(): void { this.#paintTopLayer(); }
+
   public getOrder(id: string): number | null {
     return this.#orders.get(id) ?? null;
   }
@@ -737,6 +741,8 @@ class ManagedDOMLayers implements DOMLayerManager {
       element.setAttribute('popover', 'manual');
       try { element.showPopover(); }
       catch { element.removeAttribute('popover'); continue; }
+      // A cancelled beforetoggle leaves the element hidden; do not own it as shown.
+      if (!popoverOpen(element)) { element.removeAttribute('popover'); continue; }
       shown.push(element);
     }
     this.#topLayer = shown;

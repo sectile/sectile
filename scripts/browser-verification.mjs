@@ -683,6 +683,8 @@ async function runPlaywright(url) {
     assert.deepEqual(opened, { popover: true, refused: true, focused: true, attributes: ['manual', 'manual'], hits: ['popover', 'refused', 'cover'] });
     const modal = await hostStage('modal');
     assert.deepEqual(modal, { popover: true, overlay: true, dialog: true, focused: true, inert: true, hits: ['dialog', 'overlay', 'overlay'] });
+    // A completed move paints the moved surface back in layer order.
+    assert.deepEqual(await hostStage('moved'), { overlay: true, dialog: true, focused: true, hits: ['dialog', 'overlay'] });
     await page.keyboard.press('Escape');
     const dismissed = await hostStage('dismissed');
     assert.deepEqual(dismissed, { popover: true, overlay: false, dialog: false, dialogAttribute: null, focused: true, hits: ['popover'] });
