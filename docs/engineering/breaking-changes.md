@@ -106,7 +106,7 @@
 | WI-008 | @sectile/dom | `./radio-group` | `DOM keyboard declaration closure` | @sectile/dom/radio-group |
 | WI-008 | @sectile/dom | `./multi-thumb-slider` | `MultiThumbSliderConnection`, `MultiThumbSliderThumbAttributeOptions`, `getMultiThumbSliderThumbAttributes` | @sectile/dom/multi-thumb-slider |
 | WI-008 | @sectile/dom | `./spin-button` | `SpinButtonInputAttributesOptions`, `getSpinButtonInputAttributes` | @sectile/dom/spin-button |
-| WI-008 | @sectile/dom | `./stepper` | `DOM keyboard declaration closure` | @sectile/dom/stepper |
+| WI-008 | @sectile/dom | `./stepper` | `DOM keyboard declaration closure`, `StepperOptions.policies` | @sectile/dom/stepper |
 | WI-008 | @sectile/dom | `./tabs` | `DOM keyboard declaration closure` | @sectile/dom/tabs |
 | WI-008 | @sectile/dom | `./tags-input` | `DOM keyboard declaration closure`, `getTagsInputRemoveLabel` | @sectile/dom/tags-input |
 | WI-008 | @sectile/dom | `./timer` | `TimerConnection`, `TimerErrorCode`, `tryCreateTimer`, `getTimerRootAttributes` | @sectile/dom/timer |
@@ -119,6 +119,7 @@
 | WI-008 | @sectile/dom | `./navigation-menu` | `MenuControl declaration closure` | @sectile/dom/navigation-menu |
 | WI-008 | @sectile/dom | `./slider` | `Slider controller declaration closure` | @sectile/dom/slider |
 | WI-008 | @sectile/terminal | `./slider` | `Slider controller declaration closure` | @sectile/terminal/slider |
+| WI-008 | @sectile/terminal | `./stepper` | `StepperOptions.policies` | @sectile/terminal/stepper |
 | WI-008 | @sectile/dom | `./tree-grid` | `TreeGrid controller declaration closure` | @sectile/dom/tree-grid |
 | WI-008 | @sectile/terminal | `./tree-grid` | `TreeGrid controller declaration closure` | @sectile/terminal/tree-grid |
 | WI-008 | @sectile/dom | `./tree-view` | `TreeView controller declaration closure` | @sectile/dom/tree-view |

@@ -158,6 +158,14 @@
       "replacement": { "package": "@sectile/terminal", "subpath": "./tree-view" }
     },
     {
+      "id": "WI-008:terminal-stepper-manual-activation",
+      "change": "signature-changed",
+      "before": { "subpath": "./stepper" },
+      "symbols": ["StepperOptions.policies"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./stepper" },
+      "removalReason": "StepperOptions.policies now takes Core StepperPolicies without the tabs activation option, because steppers always use manual activation; remove any activation policy passed to createStepper."
+    },
+    {
       "id": "WI-008:window-splitter-semantic-controller-closure",
       "change": "signature-changed",
       "before": { "subpath": "./window-splitter" },

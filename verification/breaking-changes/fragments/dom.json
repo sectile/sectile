@@ -68,9 +68,9 @@
       "id": "WI-008:dom-stepper-keyboard-closure",
       "change": "signature-changed",
       "before": { "subpath": "./stepper" },
-      "symbols": ["DOM keyboard declaration closure"],
+      "symbols": ["DOM keyboard declaration closure", "StepperOptions.policies"],
       "replacement": { "package": "@sectile/dom", "subpath": "./stepper" },
-      "removalReason": "The reachable keyboard declaration file moved to its lower interaction owner. Public names and shapes remain unchanged; no consumer migration is required."
+      "removalReason": "The reachable keyboard declaration file moved to its lower interaction owner. StepperOptions.policies now takes Core StepperPolicies without the tabs activation option, because steppers always use manual activation; remove any activation policy passed to createStepper."
     },
     {
       "id": "WI-008:dom-tabs-keyboard-closure",
