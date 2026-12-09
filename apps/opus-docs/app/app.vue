@@ -20,7 +20,8 @@ import { items as publicApiItems } from "#build/docs-public-api.js";
 const route = useRoute();
 const { app: { baseURL }, public: { siteUrl } } = useRuntimeConfig();
 const brandMark = `${baseURL}connextable-ui-icon.svg`;
-const brandWordmark = `${baseURL}connextable-ui-wordmark.png`;
+// The header shows the wordmark at 11rem, so a 3x WebP replaces the full-size PNG kept for the READMEs.
+const brandWordmark = `${baseURL}connextable-ui-wordmark.webp`;
 const documentContent = useTemplateRef<HTMLElement>("documentContent");
 const sidebar = useTemplateRef<InstanceType<typeof UIDashboardSidebar>>("sidebar");
 const navbar = useTemplateRef<InstanceType<typeof UIDashboardNavbar>>("navbar");
@@ -133,7 +134,7 @@ onMounted(() => { mounted.value = true; });
         :toggle-target="sidebarToggleTarget" :toggle-button-style="docsHeaderButton">
         <template #header>
           <UIAnchor class="playground-brand" to="/">
-            <img class="playground-brand__wordmark" :src="brandWordmark" alt="Connextable UI" width="960" height="102" />
+            <img class="playground-brand__wordmark" :src="brandWordmark" alt="Connextable UI" width="528" height="56" />
           </UIAnchor>
         </template>
         <template #collapsed-header>
