@@ -155,7 +155,7 @@ export { useDataSource, type DataController, type DataSourceOptions } from "./co
 export { useOverlay, type OverlayController, type OverlayFeedbackState, type OverlayMessages, type OverlayOpenOutcome, type OverlayOptions } from "./components/overlay/overlay-controller";
 export { useSharedOverlay, type SharedOverlayController, type SharedOverlayTarget } from "./components/overlay/anchored-overlay"
 export { default as OverlayMotionSurface } from "./components/overlay/UIOverlayMotionSurface.vue";
-export { default as OverflowText } from "./components/display/UIOverflowText.vue";
+export { default as OverflowText } from "./components/overflow-text/UIOverflowText.vue";
 export { styleTokens, type StyleToken, type StyleTokenKind, type StyleTokenName } from "./styles/style-metadata";
 export { defineStyleRecipe, type StyleBinding, type StyleState } from "./styles/style-recipes";
 export { styleColorPairs, styleRoles, type ButtonLayout, type StyleRole, type StyleRoleSlot, type StyleRoleTarget } from "./styles/style-roles";
@@ -224,8 +224,8 @@ export { default as Spinner } from "./components/progress/UISpinner.vue";
 export { default as Button } from "./components/button/UIButton.vue";
 export { default as IconButton, type UIIconButtonProps as IconButtonProps } from "./components/button/UIIconButton.vue";
 export { default as IntervalActionButton, type IntervalActionTrigger } from "./components/button/UIIntervalActionButton.vue";
-export { default as Badge } from "./components/display/UIBadge.vue";
-export { default as Card } from "./components/display/UICard.vue";
+export { default as Badge } from "./components/badge/UIBadge.vue";
+export { default as Card } from "./components/card/UICard.vue";
 export { default as Checkbox, type CheckboxValue } from "./components/selection/UICheckbox.vue";
 export { default as Dashboard } from "./components/dashboard/UIDashboard.vue";
 export { default as DashboardNavbar } from "./components/dashboard/UIDashboardNavbar.vue";
@@ -234,8 +234,8 @@ export { default as DashboardNavItem } from "./components/dashboard/UIDashboardN
 export { default as DashboardPanel } from "./components/dashboard/UIDashboardPanel.vue";
 export { default as DashboardSidebar } from "./components/dashboard/UIDashboardSidebar.vue";
 export { default as DashboardToolbar } from "./components/dashboard/UIDashboardToolbar.vue";
-export { default as DescriptionList } from "./components/display/UIDescriptionList.vue";
-export type { DescriptionItem } from "./components/display/description-list-types";
+export { default as DescriptionList } from "./components/description-list/UIDescriptionList.vue";
+export type { DescriptionItem } from "./components/description-list/description-list-types";
 export { default as Ruler } from "./components/canvas/UIRuler.vue";
 export { default as AngleScale } from "./components/canvas/UIAngleScale.vue";
 export { default as PathScale } from "./components/canvas/UIPathScale.vue";

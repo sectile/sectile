@@ -3,7 +3,7 @@ import { FileText } from "@lucide/vue";
 import { computed, onMounted, ref, useTemplateRef, watchEffect } from "vue";
 import { controlRecipe, type ControlSize } from "../shared/control-recipes";
 import { defineRecipe } from "../shared/recipe-variants";
-import UIOverflowText from "../display/UIOverflowText.vue";
+import UIOverflowText from "../overflow-text/UIOverflowText.vue";
 
 const props = defineProps<{ file?: File | null; placeholder?: string; preview?: boolean; size?: ControlSize }>();
 const row = useTemplateRef<HTMLDivElement>("row");

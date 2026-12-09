@@ -11,7 +11,7 @@ import { UITooltip } from "../overlay/tooltip";
 import { withAnimatedOverlayPart } from "../overlay/overlay-motion-part";
 import UIDisclosure from "../disclosure/UIDisclosure.vue";
 import UIDisclosureContent from "../disclosure/UIDisclosureContent.vue";
-import UIOverflowText from "../display/UIOverflowText.vue";
+import UIOverflowText from "../overflow-text/UIOverflowText.vue";
 import { useDashboardSidebar } from "./dashboard-sidebar-context";
 
 const TooltipSurface = withAnimatedOverlayPart(TooltipContent, { frame: true });

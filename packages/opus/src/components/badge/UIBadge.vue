@@ -2,7 +2,7 @@
 import type { Component } from "vue";
 import { attributeVariants, defineRecipe } from "../shared/recipe-variants";
 import UIItemIcon from "../shared/UIItemIcon.vue";
-import UIOverflowText from "./UIOverflowText.vue";
+import UIOverflowText from "../overflow-text/UIOverflowText.vue";
 
 withDefaults(defineProps<{
   tone?: "neutral" | "accent" | "success" | "warning" | "danger";

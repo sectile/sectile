@@ -15,7 +15,7 @@ import { useReorderHandleActivation } from "../reorder/reorder-handle-activation
 import ReorderEdgeScroll from "../reorder/ReorderEdgeScroll.vue";
 import { horizontalScrollOffset, isAtScrollEdge } from "../scroll/scroll-area-controller";
 import UIItemIcon from "../shared/UIItemIcon.vue";
-import UIOverflowText from "../display/UIOverflowText.vue";
+import UIOverflowText from "../overflow-text/UIOverflowText.vue";
 
 type Tab = { value: string; label: string; icon?: Component; closeLabel?: string };
 const props = defineProps<{

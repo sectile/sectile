@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Component } from "vue";
 import UIItemIcon from "../shared/UIItemIcon.vue";
-import UIOverflowText from "../display/UIOverflowText.vue";
+import UIOverflowText from "../overflow-text/UIOverflowText.vue";
 
 defineProps<{
   text: string;
