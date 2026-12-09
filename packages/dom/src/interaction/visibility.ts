@@ -78,7 +78,9 @@ export interface FoundRevealOptions {
  */
 export function connectFoundReveal(element: HTMLElement, options: FoundRevealOptions): () => void {
   let cancel: (() => void) | undefined;
-  const beforeMatch = (): void => {
+  const beforeMatch = (event: Event): void => {
+    // A nested until-found owner's match bubbles through; it is not this element's.
+    if (event.target !== element) return;
     cancel?.(); cancel = undefined;
     options.open();
     if (options.isOpen()) return;

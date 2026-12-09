@@ -335,6 +335,8 @@ class DOMAccordionConnection<ID extends StableID> implements AccordionConnection
   readonly #beforeMatch: (event: Event) => void;
   /** Refused reveals awaiting the browser's removal of `hidden`, one per panel. */
   readonly #reveals = new Map<HTMLElement, () => void>();
+  /** Panels registered for find-in-page, keyed by element. */
+  readonly #panels = new WeakMap<HTMLElement, ID>();
   #active = true;
 
   public constructor(options: AccordionOptions<ID> & { readonly controller: AccordionController<ID> }) {
@@ -342,12 +344,14 @@ class DOMAccordionConnection<ID extends StableID> implements AccordionConnection
     this.#disabledItems = new Set(options.disabledItems ?? []);
     this.setRootAttributes(options.label);
     this.#beforeMatch = (event): void => {
-      const panel = event.target as HTMLElement | null;
-      const id = findDelegatedStableID(panel, options.root, 'accordionPanelId') as ID | null;
-      if (panel === null || id === null || panel.dataset?.['accordionPanelId'] === undefined) return;
+      // Only this connection's panels: a nested accordion's match bubbles through.
+      const panel = event.target as HTMLElement;
+      const id = this.#panels.get(panel);
+      if (id === undefined) return;
       this.#reveals.get(panel)?.(); this.#reveals.delete(panel);
       // Core expansion policy and a controlled owner decide; the browser reveals regardless.
-      this.handleEvent({ type: 'set-open', id, open: true });
+      // Focus stays where it is: the browser scrolls to the match, not the trigger.
+      if (options.controller.handleEvent({ type: 'set-open', id, open: true }).ok) options.onUpdate?.();
       if (this.getSnapshot().state.has(id)) return;
       this.#reveals.set(panel, afterFoundReveal(panel, () => {
         this.#reveals.delete(panel);
@@ -428,7 +432,7 @@ class DOMAccordionConnection<ID extends StableID> implements AccordionConnection
     attributes: AccordionPanelAttributesOptions | string = {},
   ): void {
     const untilFound = this.#options.hiddenUntilFound === true;
-    if (untilFound) element.dataset['accordionPanelId'] = stableIDToken(id);
+    if (untilFound) this.#panels.set(element, id);
     applyAttributes(element, getAccordionPanelAttributes(
       this.getSnapshot().state,
       id,
