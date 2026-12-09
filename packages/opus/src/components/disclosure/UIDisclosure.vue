@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { DisclosureRoot, type DisclosureRootProps, type DisclosureSlotProps } from "@sectile/vue/disclosure";
 import { provide } from "vue";
-import { attributeVariants, defineRecipe } from "../shared/recipe-variants";
-import { disclosureUnmountOnExit } from "./disclosure-presence";
+import { attributeVariants, defineRecipe } from "../shared/recipe.variants";
+import { disclosureUnmountOnExit } from "./disclosure.presence";
 
 const disclosureRecipe = defineRecipe({
   slots: { root: { class: "ui-disclosure" } },

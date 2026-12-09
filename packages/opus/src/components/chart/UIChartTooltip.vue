@@ -2,19 +2,19 @@
 import { hitTestChartProjection } from "@sectile/chart/query";
 import type { ChartRootProps, ChartRootSlotProps } from "@sectile/vue/chart";
 import { computed, inject, onMounted, onUnmounted, ref, shallowRef, useId, useTemplateRef, watch } from "vue";
-import { clientPointToLocal, clientRectToLocal, elementPositioningFrame, viewportClientFrame } from "../../utils/element-geometry";
-import { createResizeTargets } from "../../utils/element-resize";
-import { chartStylesKey, chartSwatch } from "./chart-styles";
-import { chartHoverSuspendedKey, chartPointerNavigationKey } from "./chart-navigation";
-import { useSharedOverlay } from "../overlay/anchored-overlay";
+import { clientPointToLocal, clientRectToLocal, elementPositioningFrame, viewportClientFrame } from "../../utils/element.geometry";
+import { createResizeTargets } from "../../utils/element.resize";
+import { chartStylesKey, chartSwatch } from "./chart.styles";
+import { chartHoverSuspendedKey, chartPointerNavigationKey } from "./chart.navigation";
+import { useSharedOverlay } from "../overlay/anchored.overlay";
 import UIOverlayMotionSurface from "../overlay/UIOverlayMotionSurface.vue";
 import { chartPolylineIdentities, chartTooltipDetailsKey, createSharedChartTooltip, followChartTooltip, pickChartColumnDatum,
   placeChartTooltipHorizontally, placeChartTooltipNearPoint, resolveChartTooltip, useChartTooltipHoverKey,
   type ChartTooltipDatum, type ChartTooltipGeometry, type ChartTooltipGroup, type ChartTooltipID, type ChartTooltipSide,
-  type ChartTooltipTarget, type ChartTooltipVerticalSide } from "./chart-tooltip";
-import type { ChartTickFormatter } from "./chart-renderer";
-import { chartEmphasisKey } from "./chart-emphasis";
-import { prefersReducedMotion } from "../../utils/reduced-motion";
+  type ChartTooltipTarget, type ChartTooltipVerticalSide } from "./chart.tooltip";
+import type { ChartTickFormatter } from "./chart.renderer";
+import { chartEmphasisKey } from "./chart.emphasis";
+import { prefersReducedMotion } from "../../utils/reduced.motion";
 
 const props = defineProps<{
   scope: ChartRootSlotProps;

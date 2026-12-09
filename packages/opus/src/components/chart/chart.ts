@@ -1,22 +1,22 @@
 import { ChartBar, ChartCartesian, ChartLine, ChartNavigation, ChartRenderer, ChartRoot, ChartXAxis, ChartYAxis, createChartComponents, type ChartAxisProps, type ChartNavigationProps, type ChartRootProps, type ChartRootPublicProps, type ChartRootSlotProps } from "@sectile/vue/chart";
 import { computed, defineComponent, h, inject, mergeProps, onBeforeUnmount, onMounted, provide, shallowRef, unref, watch, type Component, type InjectionKey, type PropType, type ShallowRef, type VNodeChild } from "vue";
 import { errorEvent, forwardComponentEvents, valueEvent,
-  type ErrorEventContext, type ReplaceEventListeners, type ValueEventContext } from "../../component-events";
-import { bindFactoryParts } from "../../component-registration";
-import { publicFactories } from "../../public-registry";
-import { defineRecipe } from "../shared/recipe-variants";
-import { chartOverlayDefaults, createUIChartRenderer, type ChartGrid, type ChartTickFormatter } from "./chart-renderer";
-import { chartHoverSuspendedKey, chartPointerNavigationKey } from "./chart-navigation";
-import type { ChartCandlestickLayers } from "./chart-candlesticks";
+  type ErrorEventContext, type ReplaceEventListeners, type ValueEventContext } from "../../component.events";
+import { bindFactoryParts } from "../../component.registration";
+import { publicFactories } from "../../public.registry";
+import { defineRecipe } from "../shared/recipe.variants";
+import { chartOverlayDefaults, createUIChartRenderer, type ChartGrid, type ChartTickFormatter } from "./chart.renderer";
+import { chartHoverSuspendedKey, chartPointerNavigationKey } from "./chart.navigation";
+import type { ChartCandlestickLayers } from "./chart.candlesticks";
 import UIChartLegend from "./UIChartLegend.vue";
 import UIChartPlot from "./UIChartPlot.vue";
 import UIChartSelectionPreview from "./UIChartSelectionPreview.vue";
 import UIChartTooltip from "./UIChartTooltip.vue";
-import type { ChartTooltipDatum, ChartTooltipGroup } from "./chart-tooltip";
+import type { ChartTooltipDatum, ChartTooltipGroup } from "./chart.tooltip";
 import { useThemeScope } from "../../styles/theme";
-import { chartSeriesIDsKey, chartStylePresentation, chartStylesKey, type ChartStyles } from "./chart-styles";
-import type { ChartID } from "./chart-data";
-import { chartEmphasisKey, type ChartEmphasisState } from "./chart-emphasis";
+import { chartSeriesIDsKey, chartStylePresentation, chartStylesKey, type ChartStyles } from "./chart.styles";
+import type { ChartID } from "./chart.data";
+import { chartEmphasisKey, type ChartEmphasisState } from "./chart.emphasis";
 
 const chartRecipe = defineRecipe({
   slots: { root: {} },

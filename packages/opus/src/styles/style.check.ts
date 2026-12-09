@@ -1,0 +1,231 @@
+import { readFileSync } from "node:fs";
+import { parse as parseVue } from "vue/compiler-sfc";
+import { parse as parseCss, type Rule } from "postcss";
+import parseValue from "postcss-value-parser";
+import { styleTokens, type StyleTokenKind } from "./style.metadata.ts";
+import { styleRoles, type StyleRole } from "./style.roles.ts";
+
+export interface StyleDiagnostic {
+  readonly file: string;
+  readonly line: number;
+  readonly column: number;
+  readonly rule: string;
+  readonly message: string;
+}
+
+export interface StyleCheckOptions {
+  readonly library?: boolean;
+  readonly roleOwner?: boolean | ((selector: string, property: string, roles: readonly StyleRole[]) => boolean);
+  readonly requireHoverMedia?: boolean;
+  readonly requireSharedFeedbackState?: boolean;
+  /** Classes whose default appearance belongs to the library. */
+  readonly componentAppearanceClasses?: ReadonlySet<string>;
+  readonly runtimeInputs?: readonly string[];
+}
+
+const tokens = new Map<string, StyleTokenKind>(Object.values(styleTokens).map(token => [token.variable, token.kind]));
+const roleSlots = (Object.keys(styleRoles) as StyleRole[]).flatMap(role => {
+  const slots = styleRoles[role];
+  return Object.entries(slots).map(([slot, definition]) => ({ role, slot, ...definition }));
+});
+const protectedProperties = new Set<string>(roleSlots.flatMap(slot => [...slot.manages]));
+const roleClass = new Map(roleSlots.flatMap(slot => slot.class.split(" ").filter(Boolean).map((name: string) => [name, slot] as const)));
+const appearanceProperty = /^(?:background|border|box-shadow|color|fill|filter|font|letter-spacing|line-height|opacity|outline|stroke|text-decoration)(?:-|$)/;
+const appearanceVariable = /^--ui-(?:color-|radius-|shadow-|font-|control-size-|[\w-]+-(?:background|border|divider|ink|radius|shadow|color|font)(?:-|$))/;
+
+function selectorSubject(selector: string) {
+  const source = selector.replace(/:deep\(([^()]*)\)/g, " $1").trim();
+  let depth = 0;
+  let start = 0;
+  let quote = "";
+  for (let index = 0; index < source.length; index++) {
+    const character = source[index];
+    if (character === "\\") { index++; continue; }
+    if (quote) {
+      if (character === quote) quote = "";
+    } else if (character === "'" || character === '"') quote = character;
+    else if (character === "[" || character === "(") depth++;
+    else if (character === "]" || character === ")") depth--;
+    else if (!depth && /[\s>+~]/.test(character)) start = index + 1;
+  }
+  return source.slice(start).replace(/:(?:has|not)\((?:[^()]|\([^()]*\))*\)/gi, "");
+}
+
+function matchesProperty(property: string, managed: Iterable<string>) {
+  const physical = property.replace(/(^|-)inline-size/g, "$1width").replace(/(^|-)block-size/g, "$1height");
+  for (const owned of managed) {
+    if (property === owned || physical === owned || property.startsWith(`${owned}-`) || owned.startsWith(`${property}-`)) return true;
+  }
+  return property === "all";
+}
+
+function groupOf(property: string): StyleTokenKind | undefined {
+  if (/(?:^color$|-color$|^fill$|^stroke$)/.test(property)) return "color";
+  if (/(?:^padding|^margin|^(?:min-|max-)?(?:width|height|block-size|inline-size)$|(?:^|-)gap$|radius$|^font-size$)/.test(property)) return "length";
+  if (property === "font-family") return "font";
+  if (/duration$/.test(property)) return "time";
+  if (/timing-function$/.test(property)) return "easing";
+  if (/shadow$/.test(property)) return "shadow";
+}
+
+function ownership(selector: string) {
+  const targets = selector.replace(/:(?:has|not)\((?:[^()]|\([^()]*\))*\)/gi, "");
+  const attrs = [...targets.matchAll(/\[data-ui-style-role\s*=\s*["']?([\w-]+)/gi)].map(match => match[1]);
+  const classes = [...targets.matchAll(/\.([\w-]+)/g)].map(match => roleClass.get(match[1])).filter(candidate => candidate !== undefined);
+  return new Set([...roleSlots.filter(slot => attrs.includes(slot.role)), ...classes]);
+}
+
+export function checkStyleSource(source: string, file: string, options: StyleCheckOptions = {}): StyleDiagnostic[] {
+  const diagnostics: StyleDiagnostic[] = [];
+  const report = (rule: string, message: string, line = 1, column = 1) => diagnostics.push({ file, line, column, rule, message });
+  const appearanceClasses = options.componentAppearanceClasses;
+  const reportAppearance = (prop: string, line: number, column?: number) =>
+    report("component-appearance", `${prop} changes component appearance. Use the library default, a public variant or an authored slot.`, line, column);
+
+  function stylesheet(css: string, offset: number) {
+    try {
+      const root = parseCss(css, { from: file });
+      if (options.requireHoverMedia) {
+        root.walkRules(/:hover\b/i, rule => {
+          for (let ancestor = rule.parent; ancestor && ancestor.type !== "root"; ancestor = ancestor.parent) {
+            if (ancestor.type === "atrule" && ancestor.name === "media"
+              && /^\(\s*hover\s*:\s*hover\s*\)(?:\s+and\s+[^,]+)?$/i.test(ancestor.params)) return;
+          }
+          const location = rule.source?.start;
+          report("hover-media", "Place :hover selectors inside @media (hover: hover).", offset + (location?.line ?? 1), location?.column);
+        });
+      }
+      root.walkDecls(declaration => {
+        const { value } = declaration;
+        const prop = declaration.prop.startsWith("--") ? declaration.prop : declaration.prop.toLowerCase();
+        const loc = declaration.source?.start;
+        const at = (rule: string, message: string) => report(rule, message, offset + (loc?.line ?? 1), loc?.column);
+        const rules: string[] = [];
+        let inspectSubject = Boolean(appearanceClasses) && appearanceProperty.test(prop);
+        let appearanceOverride = false;
+        for (let next = declaration.parent; next; next = next.type === "root" ? undefined : next.parent as typeof next) {
+          if (next.type !== "rule") continue;
+          const rule = next as Rule;
+          rules.unshift(rule.selector);
+          if (!inspectSubject) continue;
+          const subjects = rule.selectors.map(selectorSubject);
+          appearanceOverride = subjects.some(subject =>
+            /\[data-(?:ui-style-role|scope|part)\b/i.test(subject) ||
+            [...subject.matchAll(/\.([\w-]+)/g)].some(([, name]) => appearanceClasses?.has(name)));
+          inspectSubject = !appearanceOverride && subjects.some(subject => subject.startsWith("&"));
+        }
+        if (appearanceClasses && (appearanceOverride || appearanceVariable.test(prop))) {
+          reportAppearance(prop, offset + (loc?.line ?? 1), loc?.column);
+        }
+        const selector = rules.join(" ");
+        if (options.requireSharedFeedbackState && /:(?:hover|active)\b/.test(selector)
+          && /\[(?:aria-(?:checked|current|pressed|selected)|data-(?:ui-)?selected|data-ui-reorder-selected)\b/.test(selector)
+          && /^(?:background(?:-|$)|border(?:-|$)|box-shadow$|color$)/.test(prop)) {
+          at("feedback-state", "Use :--ui-feedback-suppressed for selection state in hover and active surface styles.");
+        }
+        const slots = ownership(selector);
+        const owner = typeof options.roleOwner === "function"
+          ? options.roleOwner(selector, prop, [...new Set([...slots].map(slot => slot.role))])
+          : options.roleOwner;
+        if (!owner && prop.startsWith("--ui-") && (!options.library || prop.startsWith("--ui-button-"))) {
+          at("reserved-variable", `${prop} is owned by Connextable UI. Set theme tokens with defineTheme.`);
+        }
+        const owned = [...slots].some(slot => matchesProperty(prop, slot.manages));
+        const ambiguous = /:deep\(|:global\(|::v-deep|\[data-(?:scope|part)\b|(?:^|[\s>+~,(])(?:button|input|select|textarea|\*)(?=$|[^\w-])/i.test(selector);
+        if (!owner && (owned || (!options.library && ambiguous && matchesProperty(prop, protectedProperties)))) {
+          at("owned-property", `${prop} can affect a managed role. Bind a variant or style a local slot or wrapper.`);
+        }
+        const group = groupOf(prop);
+        const parsedValue = parseValue(value);
+        const singleValue = parsedValue.nodes.filter(node => node.type !== "space" && node.type !== "comment").length === 1;
+        let usesPublicToken = false;
+        parsedValue.walk((node, index, siblings) => {
+          if (node.type !== "function") return;
+          if (node.value === "v-bind" && (owned || !options.library && matchesProperty(prop, protectedProperties))) {
+            at("dynamic-style", `Use a declared style token or named runtime input for ${prop}.`);
+          }
+          if (node.value.toLowerCase() !== "var") return;
+          const token = node.nodes.find(term => term.type !== "space" && term.type !== "comment");
+          if (token?.type !== "word" || !token.value.startsWith("--ui-")) return;
+          usesPublicToken = true;
+          const name = token.value;
+          const kind = tokens.get(name);
+          if (!kind && !options.library) at("unknown-token", `${name} is not a public style token.`);
+          const shadowTerm = group === "shadow" && !singleValue && (kind === "color" || kind === "length");
+          const multiplier = group === "length" && kind === "number" && siblings
+            .slice(Math.max(0, index - 2), index + 3).some(term => term.type === "word" && term.value === "*");
+          if (group && kind && group !== kind && !shadowTerm && !multiplier) {
+            at("token-kind", `${name} is a ${kind} token. ${prop} expects ${group}.`);
+          }
+        });
+        if (!options.library && !owner && group === "color" && !usesPublicToken
+          && !/^(?:transparent|currentcolor|inherit|initial|unset|canvastext|canvas)$/i.test(value.trim())) {
+          at("style-token", `Use a public color token for ${prop}.`);
+        }
+      });
+    } catch (error) {
+      if (!(error instanceof Error)) throw error;
+      const location = error as Error & { line?: number; column?: number };
+      report("css-parse", location.message, offset + (location.line ?? 1), location.column ?? 1);
+    }
+  }
+
+  if (file.endsWith(".css")) {
+    stylesheet(source, 0);
+  } else if (file.endsWith(".vue")) {
+    const { descriptor } = parseVue(source, { filename: file });
+    for (const block of descriptor.styles) {
+      if (block.src) continue;
+      stylesheet(block.content, block.loc.start.line - 1);
+    }
+    function visit(node: NonNullable<typeof descriptor.template>["ast"] | { type: number; loc?: unknown }) {
+      if (!node) return;
+      if ("props" in node && Array.isArray(node.props)) {
+        for (const prop of node.props) {
+          const line = prop.loc.start.line;
+          const column = prop.loc.start.column;
+          if (appearanceClasses && options.library && prop.type === 6 && prop.name === "style" && prop.value) {
+            stylesheet(`* { ${prop.value.content} }`, line - 1);
+          }
+          if (appearanceClasses && prop.type === 7 && prop.name === "bind" && prop.arg?.content === "style"
+            && prop.exp?.type === 4 && prop.exp.ast?.type === "ObjectExpression") {
+            for (const entry of prop.exp.ast.properties) {
+              if (entry.type === "SpreadElement" || entry.key.type !== "StringLiteral") continue;
+              if (appearanceVariable.test(entry.key.value)) reportAppearance(entry.key.value, line, column);
+            }
+          }
+          if (options.library || prop.type === 7 && prop.name !== "bind") continue;
+          const names = [prop.type === 6 ? prop.name : prop.arg?.content];
+          const binding = prop.type === 7 && !prop.arg && prop.exp?.type === 4 ? prop.exp.ast : undefined;
+          if (binding && binding.type === "ObjectExpression") {
+            for (const entry of binding.properties) {
+              if (entry.type === "SpreadElement") continue;
+              if (entry.key.type === "StringLiteral") names.push(entry.key.value);
+              else if (!entry.computed && entry.key.type === "Identifier") names.push(entry.key.name);
+            }
+          }
+          const attributes = new Set(names.flatMap(name => name?.toLowerCase() ?? []));
+          for (const name of attributes) {
+            if (/^data-(?:ui-style-(?:role|slot|local)|scope|part)$/.test(name)) {
+              report("reserved-marker", `Bind a style recipe to supply ${name}.`, line, column);
+            }
+          }
+          if (!attributes.has("style")) continue;
+          if (prop.type === 6 && prop.value) stylesheet(`* { ${prop.value.content} }`, line - 1);
+          else if (prop.type === 7 && !options.runtimeInputs?.includes(prop.exp?.content ?? "")) {
+            report("dynamic-style", "Use a local slot or declare the runtime style input.", line, column);
+          }
+        }
+      }
+      if ("children" in node && Array.isArray(node.children)) {
+        for (const child of node.children) visit(child);
+      }
+    }
+    if (descriptor.template?.ast) visit(descriptor.template.ast);
+  }
+  return diagnostics;
+}
+
+export function checkStyleFiles(files: Iterable<string>, options: StyleCheckOptions = {}): StyleDiagnostic[] {
+  return [...files].flatMap(file => checkStyleSource(readFileSync(file, "utf8"), file, options));
+}

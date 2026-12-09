@@ -9,11 +9,11 @@ import {
   type StandardQuantityUnitSystem,
 } from "@sectile/vue/quantity-field";
 import { computed, defineComponent, h, shallowRef, type Component } from "vue";
-import { omitComponentListeners } from "../../component-events";
+import { omitComponentListeners } from "../../component.events";
 import UIFieldClear from "../clear/UIFieldClear.vue";
 import { useFieldClear } from "../clear/clearable";
-import { definedControlAttrs } from "../shared/control-attrs";
-import { controlRecipe, type ControlSize } from "../shared/control-recipes";
+import { definedControlAttrs } from "../shared/control.attrs";
+import { controlRecipe, type ControlSize } from "../shared/control.recipes";
 import UISelect from "../select/UISelect.vue";
 
 defineOptions({ inheritAttrs: false });

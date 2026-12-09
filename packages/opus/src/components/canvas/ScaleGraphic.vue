@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, shallowRef, useId, useTemplateRef, watch } from "vue";
-import { angularRulerLayout, measureRulerPath, pathRulerLayout, rulerLabelAngle, spatialRulerLayout, svgNumber } from "./scale-geometry";
-import { useRulerLabels } from "./ruler-labels";
-import { rulerSpacing, rulerTicks, type ScaleGeometry } from "./ruler-options";
-import { useElementSize } from "../headless/element-size";
+import { angularRulerLayout, measureRulerPath, pathRulerLayout, rulerLabelAngle, spatialRulerLayout, svgNumber } from "./scale.geometry";
+import { useRulerLabels } from "./ruler.labels";
+import { rulerSpacing, rulerTicks, type ScaleGeometry } from "./ruler.options";
+import { useElementSize } from "../headless/element.size";
 
 const props = defineProps<{ geometry: ScaleGeometry }>();
 const unitId = useId();

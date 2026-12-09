@@ -21,7 +21,7 @@ export const defaultAutoImportOptions = {
   css: true,
 } as const;
 
-const autoImportsPath = "./auto-imports.js";
+const autoImportsPath = "./auto.imports.js";
 
 export async function resolveAutoImports({
   components = defaultAutoImportOptions.components,

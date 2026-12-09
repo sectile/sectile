@@ -1,5 +1,5 @@
-@import "./widget-controls.css";
-@import "./hierarchical-controls.css";
+@import "./widget.controls.css";
+@import "./hierarchical.controls.css";
 
 /* Generic feedback applies to unselected parts without a component-owned press surface. */
 :where(

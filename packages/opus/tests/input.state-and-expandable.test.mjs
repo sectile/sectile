@@ -1,0 +1,158 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createSSRApp, h } from "vue";
+import { renderToString } from "vue/server-renderer";
+import { Calendar, CheckboxTree, Disclosure, DisclosureContent, DisclosureTrigger, Editable, FileInput, FileUploadQueue, Form, FormField, GridEditor, PinInput, Select, SequenceReorder, SequenceReorderItem, TreeReorder, TreeReorderItem } from "@connextable/ui";
+import { renderedElements } from "./rendered.markup.mjs";
+
+const render = (component, props, children) => renderToString(createSSRApp({ render: () => h(component, props, children) }));
+
+test("PIN cells inherit readonly, keep their values and defer to disabled", async () => {
+  const pin = { length: 4, modelValue: "2846" };
+  const readonly = await render(Form, null, () => h(FormField, { name: "pin", readonly: true }, () => h(PinInput, pin)));
+  const cells = html => renderedElements(html).filter(({ tag, attrs }) => tag === "input" && attrs.get("data-scope") === "pin-input").map(({ attrs }) => attrs);
+  assert.deepEqual(cells(readonly).map(input => input.get("value")), ["2", "8", "4", "6"]);
+  for (const input of cells(readonly)) {
+    assert.ok(input.has("readonly"));
+    assert.ok(!input.has("disabled"));
+  }
+
+  const disabled = await render(PinInput, { ...pin, readonly: true, disabled: true });
+  const disabledCells = cells(disabled);
+  assert.equal(disabledCells.length, 4);
+  for (const input of disabledCells) {
+    assert.ok(input.has("disabled"));
+    assert.ok(!input.has("readonly"));
+  }
+});
+
+test("a disabled editable value renders an inactive preview button", async () => {
+  const disabled = await render(Editable, { modelValue: "확정 값", disabled: true });
+  const preview = renderedElements(disabled).find(({ tag, text }) => tag === "button" && text === "확정 값");
+  assert.ok(preview?.attrs.has("disabled"));
+});
+
+for (const { name, Root, Item, props } of [
+  { name: "sequence", Root: SequenceReorder, Item: SequenceReorderItem, props: { items: ["fixed", "movable", "native"] } },
+  { name: "tree", Root: TreeReorder, Item: TreeReorderItem, props: { nodes: ["fixed", "movable", "native"].map(id => ({ id, parentID: null })) } },
+]) {
+  test(`${name} reorder items preserve accessible disabled state on the requested element`, async () => {
+    const html = await render(Root, props, () => [
+      h(Item, { value: "fixed", disabled: true, asChild: true }, {
+        default: ({ value }) => h("article", { class: "custom-item" }, value),
+      }),
+      h(Item, { value: "movable", disabled: false, as: "article" }, {
+        default: ({ value }) => value,
+      }),
+      h(Item, { value: "native", asChild: true }, {
+        default: () => h("button", { disabled: true, "aria-disabled": "true" }, "native"),
+      }),
+    ]);
+    const elements = renderedElements(html);
+    const fixed = elements.find(({ tag, text }) => tag === "article" && text === "fixed");
+    const movable = elements.find(({ tag, text }) => tag === "article" && text === "movable");
+    const native = elements.find(({ tag, text }) => tag === "button" && text === "native");
+    assert.equal(fixed?.attrs.get("aria-disabled"), "true");
+    assert.ok(fixed.attrs.get("class")?.split(/\s+/).includes("custom-item"));
+    assert.ok(movable, "the enabled item still renders the requested element and slot");
+    assert.notEqual(movable.attrs.get("aria-disabled"), "true");
+    assert.ok(native?.attrs.has("disabled"));
+    assert.equal(native.attrs.get("aria-disabled"), "true");
+  });
+}
+
+test("grid cell editors expose native readonly and disabled without losing the displayed value", async () => {
+  const readonly = await render(GridEditor, { modelValue: "예정", readonly: true });
+  assert.match(readonly, /<input[^>]*\sreadonly[\s>]/);
+  assert.match(readonly, /value="예정"/);
+
+  const disabled = await render(GridEditor, { modelValue: "확정", disabled: true });
+  assert.match(disabled, /<input[^>]*\sdisabled[\s>]/);
+  assert.match(disabled, /value="확정"/);
+});
+
+test("read-only file controls keep names and focus while disabled actions cannot be triggered", async () => {
+  const file = new File(["memo"], "memo.txt");
+  const input = await render(FileInput, { defaultValue: [file], readonly: true });
+  assert.match(input, /aria-description="읽기 전용" tabindex="0"/);
+  assert.match(input, /memo\.txt/);
+  assert.doesNotMatch(input, /<button/);
+
+  const queue = await render(FileUploadQueue, {
+    items: [{ id: "memo", file }], adapter: () => ({ result: Promise.resolve() }), readonly: true,
+  });
+  assert.match(queue, /aria-description="읽기 전용" tabindex="0"/);
+  assert.match(queue, /memo\.txt/);
+  assert.doesNotMatch(queue, /<button/);
+
+  const disabled = await render(FileUploadQueue, {
+    items: [{ id: "memo", file }], adapter: () => ({ result: Promise.resolve() }), disabled: true, readonly: true,
+  });
+  assert.match(disabled, /role="group"[^>]*aria-disabled="true"/);
+  assert.match(disabled, /<button[^>]*\sdisabled[ >]/);
+  assert.doesNotMatch(disabled, /tabindex="0"/);
+});
+
+test("single-file clear buttons use the supplied accessible name in both layouts", async () => {
+  const file = new File(["memo"], "memo.txt");
+  for (const variant of ["compact", "card"]) {
+    const html = await render(FileInput, { variant, defaultValue: [file], clearLabel: "첨부 지우기" });
+    const clearButton = renderedElements(html).find(({ tag, attrs }) => tag === "button" && attrs.get("aria-label") === "첨부 지우기");
+    assert.ok(clearButton, `The ${variant} layout uses clearLabel on its clear button`);
+  }
+});
+
+test("read-only calendars expose a readable grid and keep the month navigation usable", async () => {
+  const readonly = await render(Calendar, { readonly: true });
+  assert.match(readonly, /aria-readonly="true"[^>]*role="grid"/);
+  assert.match(readonly, /<button(?![^>]*\sdisabled[ >])[^>]*data-part="next-month"/);
+
+  const disabled = await render(Calendar, { disabled: true, readonly: true });
+  assert.match(disabled, /aria-disabled="true"[^>]*role="grid"/);
+  assert.doesNotMatch(disabled, /data-part="(?:previous|next)-month"/);
+});
+
+test("initially open disclosures and checkbox branches expose visible content before hydration", async () => {
+  const disclosure = renderedElements(await render(Disclosure, { modelValue: true }, () => [
+    h(DisclosureTrigger, null, () => "Details"),
+    h(DisclosureContent, null, () => "Notes"),
+  ]));
+  const trigger = disclosure.find(({ tag, text }) => tag === "button" && text === "Details");
+  assert.equal(trigger?.attrs.get("aria-expanded"), "true");
+  assert.ok(trigger.attrs.get("aria-controls"));
+  const content = disclosure.find(({ attrs }) => attrs.get("id") === trigger.attrs.get("aria-controls"));
+  assert.equal(content?.text, "Notes");
+  assert.ok(!content.attrs.has("hidden"));
+
+  const tree = await render(CheckboxTree, {
+    nodes: [{ id: "root", parentID: null, label: "Root" }, { id: "child", parentID: "root", label: "Child" }],
+    defaultExpandedValues: ["root"],
+  });
+  const child = renderedElements(tree).find(({ attrs }) => attrs.get("role") === "treeitem" && attrs.get("aria-level") === "2");
+  assert.match(child?.text ?? "", /Child/);
+  for (let element = child; element; element = element.parent) {
+    assert.ok(!element.attrs.has("hidden"), "the child and its containers must be visible");
+  }
+});
+
+test("lazy disclosure renders its body on the server only when initially open", async () => {
+  const body = () => h(DisclosureContent, { lazyMount: true }, () => "Sharing permissions");
+  const closed = await render(Disclosure, { contentId: "permissions" }, body);
+  const open = await render(Disclosure, { contentId: "permissions", defaultValue: true }, body);
+
+  assert.match(closed, /id="permissions"/);
+  assert.doesNotMatch(closed, /Sharing permissions/);
+  assert.match(open, /Sharing permissions/);
+});
+
+test("a disabled Select keeps the trigger disabled and its popup closed", async () => {
+  const html = await render(Select, {
+    options: [{ value: "draft", label: "Draft" }], open: true, disabled: true,
+  });
+  const elements = renderedElements(html);
+  const trigger = elements.find(({ tag, attrs }) => tag === "button" && attrs.get("aria-haspopup") === "listbox");
+  assert.ok(trigger?.attrs.has("disabled"));
+  assert.equal(trigger.attrs.get("aria-expanded"), "false");
+  const listbox = elements.find(({ attrs }) => attrs.get("role") === "listbox");
+  assert.ok(!listbox || listbox.attrs.has("hidden"));
+});

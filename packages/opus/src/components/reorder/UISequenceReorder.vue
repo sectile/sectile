@@ -1,10 +1,10 @@
 <script setup lang="ts" generic="ID extends string">
 import { SequenceReorderRoot, type ReorderRootSlotProps, type SequenceReorderRootProps } from "@sectile/vue/reorder";
 import { nextTick, useTemplateRef, watch } from "vue";
-import { omitComponentListeners } from "../../component-events";
-import { createTransitionReporter, type TransitionHandler } from "../../component-transitions";
-import { captureFocus } from "../../utils/focus-restoration";
-import { observeReorderInteraction, useReorderSelection, type ReorderInteractionTransitionContext } from "./reorder-selection";
+import { omitComponentListeners } from "../../component.events";
+import { createTransitionReporter, type TransitionHandler } from "../../component.transitions";
+import { captureFocus } from "../../utils/focus.restoration";
+import { observeReorderInteraction, useReorderSelection, type ReorderInteractionTransitionContext } from "./reorder.selection";
 
 defineOptions({ inheritAttrs: false });
 type Transitions = { interaction: ReorderInteractionTransitionContext<NoInfer<ID>> };

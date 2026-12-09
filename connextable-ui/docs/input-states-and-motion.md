@@ -13,7 +13,7 @@
 - 비활성 입력은 조작이 중지되며 일반 <kbd>Tab</kbd> 순서에서 제외한다. 사용자 정의 위젯은 각 패턴의 포커스 규칙을 따르고 상태를 전달한다. 비활성 색과 `not-allowed` 커서를 사용한다. [HTML Standard](https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#enabling-and-disabling-form-controls), [WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#kbd_disabled_controls)
 - 두 상태가 함께 지정되면 비활성화가 우선한다. 펼치기처럼 값을 변경하지 않는 트리와 달력 탐색은 읽기 전용에도 지원한다.
 
-`control-attrs.ts`는 새 입력에서 폼의 상태를 상속하고 변경 가능 여부와 `data-ui-input-state`를 함께 제공한다. `input-state.css`는 네이티브 입력 속성과 Sectile의 상태 속성을 동일한 표면, 텍스트, 커서 토큰에 연결한다. 선택값은 상태 표면과 별도로 체크 표시나 선택 강조로 유지한다.
+`control.attrs.ts`는 새 입력에서 폼의 상태를 상속하고 변경 가능 여부와 `data-ui-input-state`를 함께 제공한다. `input.state.css`는 네이티브 입력 속성과 Sectile의 상태 속성을 동일한 표면, 텍스트, 커서 토큰에 연결한다. 선택값은 상태 표면과 별도로 체크 표시나 선택 강조로 유지한다.
 
 | 확인 범위 | 상태 적용부 |
 | --- | --- |
@@ -24,7 +24,7 @@
 | Calendar, RangeCalendar, 날짜, 시간, 월, 연도의 입력과 피커 | 입력, 날짜 선택, 달력 탐색 |
 | FileInput, FileUpload, FileUploadQueue | 파일 선택, 전송 시작, 취소와 재시도 |
 
-`appearance-motion.ts`는 첫 렌더링이 표시된 뒤 펼침 전환을 활성화한다. 기본 펼침 영역은 닫힌 동안에도 높이 0을 유지하고 키보드와 접근성 탐색에서 빠진다. 따라서 외부 목록이 처음 나타날 때 이미 열려 있는 그룹은 처음부터 실제 높이로 표시된다.
+`appearance.motion.ts`는 첫 렌더링이 표시된 뒤 펼침 전환을 활성화한다. 기본 펼침 영역은 닫힌 동안에도 높이 0을 유지하고 키보드와 접근성 탐색에서 빠진다. 따라서 외부 목록이 처음 나타날 때 이미 열려 있는 그룹은 처음부터 실제 높이로 표시된다.
 
 ## 확인 항목
 

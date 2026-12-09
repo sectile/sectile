@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { tryCreateChartFlowController, type ChartFlowDefinition } from "@sectile/chart/flow";
-import { chartRowLabel, type ChartID, type ChartTooltipSlots, type DataChartProps } from "./chart-data";
-import { useChartDefinition } from "./chart-definition";
+import { chartRowLabel, type ChartID, type ChartTooltipSlots, type DataChartProps } from "./chart.data";
+import { useChartDefinition } from "./chart.definition";
 import UIChartMarkLabels from "./UIChartMarkLabels.vue";
 import UIDataChartFrame from "./UIDataChartFrame.vue";
 

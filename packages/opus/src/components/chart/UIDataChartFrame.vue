@@ -2,8 +2,8 @@
 import { computed, provide, type Component } from "vue";
 import { ChartRenderer, type ChartRootSlotProps } from "@sectile/vue/chart";
 import { UIChart, type ChartAppearanceProps } from "./chart";
-import type { ChartID, ChartTooltipSlots } from "./chart-data";
-import { chartTooltipDetailsKey, type ChartTooltipDetailsGetter } from "./chart-tooltip";
+import type { ChartID, ChartTooltipSlots } from "./chart.data";
+import { chartTooltipDetailsKey, type ChartTooltipDetailsGetter } from "./chart.tooltip";
 import UIChartPlot from "./UIChartPlot.vue";
 
 const props = withDefaults(defineProps<Pick<ChartAppearanceProps, "styles" | "animate" | "grid" | "formatTick" | "tooltip" | "tooltipGroup" | "candlesticks"> & {

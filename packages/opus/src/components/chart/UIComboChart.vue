@@ -2,8 +2,8 @@
 import type { ChartAxisInputValue } from "@sectile/chart/contract";
 import { ChartBar, ChartCartesian, ChartLine, ChartScatter, ChartXAxis, ChartYAxis } from "@sectile/vue/chart";
 import { computed } from "vue";
-import { useCartesianSeries, type CartesianSeriesChartProps, type ChartFieldSeries } from "./cartesian-series";
-import type { ChartAxisSettings, ChartFieldAxis, ChartTooltipSlots } from "./chart-data";
+import { useCartesianSeries, type CartesianSeriesChartProps, type ChartFieldSeries } from "./cartesian.series";
+import type { ChartAxisSettings, ChartFieldAxis, ChartTooltipSlots } from "./chart.data";
 import UIChartLegend from "./UIChartLegend.vue";
 import UIDataChartFrame from "./UIDataChartFrame.vue";
 

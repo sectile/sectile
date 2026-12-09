@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { createTooltipGroup } from "@sectile/vue/tooltip";
 import { computed, ref, useTemplateRef, watch, type VNodeChild } from "vue";
-import { attributeVariants, defineRecipe } from "../shared/recipe-variants";
-import { DashboardSidebarScope } from "./dashboard-sidebar-context";
+import { attributeVariants, defineRecipe } from "../shared/recipe.variants";
+import { DashboardSidebarScope } from "./dashboard.sidebar-context";
 
 const props = withDefaults(defineProps<{
   variant?: "flush" | "inset";

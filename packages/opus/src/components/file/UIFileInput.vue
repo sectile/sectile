@@ -12,15 +12,15 @@ import {
   type FileInputSlotProps,
 } from "@sectile/vue/form/file-input";
 import { computed, ref, useId, useTemplateRef } from "vue";
-import { createComponentEvents, omitComponentListeners } from "../../component-events";
-import { createTransitionReporter, type TransitionHandler } from "../../component-transitions";
+import { createComponentEvents, omitComponentListeners } from "../../component.events";
+import { createTransitionReporter, type TransitionHandler } from "../../component.transitions";
 import UIButton from "../button/UIButton.vue";
 import UIClearButton from "../clear/UIClearButton.vue";
 import type { ClearableProps } from "../clear/clearable";
-import { definedControlAttrs, inputStateAttrs } from "../shared/control-attrs";
-import { controlRecipe, type ControlSize } from "../shared/control-recipes";
-import { attributeVariants, defineRecipe } from "../shared/recipe-variants";
-import type { FileInputDragTransitionContext, FileInputEvents, FileInputExpose } from "./file-input-events";
+import { definedControlAttrs, inputStateAttrs } from "../shared/control.attrs";
+import { controlRecipe, type ControlSize } from "../shared/control.recipes";
+import { attributeVariants, defineRecipe } from "../shared/recipe.variants";
+import type { FileInputDragTransitionContext, FileInputEvents, FileInputExpose } from "./file.input-events";
 import UIFileRow from "./UIFileRow.vue";
 
 defineOptions({ inheritAttrs: false });

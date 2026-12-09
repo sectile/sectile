@@ -1,8 +1,8 @@
 import { ToolbarRoot } from "@sectile/vue/toolbar";
 import { defineComponent, h, mergeProps, type Component, type PropType } from "vue";
-import { forwardComponentEvents, valueEvent, type ReplaceEventListeners, type ValueEventContext } from "../../component-events";
-import { sequenceBoundary, withPolicyProps, type WithPolicyProps } from "../shared/policy-props";
-import { provideCollectionActions, type CollectionActions } from "./collection-actions";
+import { forwardComponentEvents, valueEvent, type ReplaceEventListeners, type ValueEventContext } from "../../component.events";
+import { sequenceBoundary, withPolicyProps, type WithPolicyProps } from "../shared/policy.props";
+import { provideCollectionActions, type CollectionActions } from "./collection.actions";
 
 const toolbarPolicyProps = { eligible: true, boundary: sequenceBoundary, maxScan: true } as const;
 type ToolbarInstance = InstanceType<WithPolicyProps<typeof ToolbarRoot, typeof toolbarPolicyProps>>;

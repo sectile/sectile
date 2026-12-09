@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { GripVertical, X } from "@lucide/vue";
 import { computed, nextTick } from "vue";
-import { defineComponentHandlers } from "../../component-handlers";
+import { defineComponentHandlers } from "../../component.handlers";
 import {
   UIReorderFeedback,
   UIReorderGroup,

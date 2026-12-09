@@ -2,7 +2,7 @@
 import { ChevronLeft, ChevronRight } from "@lucide/vue";
 import type { DateValue } from "@sectile/temporal/date-field";
 import { nextTick } from "vue";
-import { captureFocus } from "../../utils/focus-restoration";
+import { captureFocus } from "../../utils/focus.restoration";
 
 const { direction, target } = defineProps<{
   direction: -1 | 1;

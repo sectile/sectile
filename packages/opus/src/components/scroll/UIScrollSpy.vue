@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { createTransitionReporter, type TransitionHandler } from "../../component-transitions";
-import { useScrollSpy, type ScrollSpyActiveIdTransitionContext, type ScrollSpySection, type ScrollToSectionOptions } from "./scroll-section-tracking";
+import { createTransitionReporter, type TransitionHandler } from "../../component.transitions";
+import { useScrollSpy, type ScrollSpyActiveIdTransitionContext, type ScrollSpySection, type ScrollToSectionOptions } from "./scroll.section-tracking";
 
 type Transitions = { activeId: ScrollSpyActiveIdTransitionContext };
 const props = defineProps<{

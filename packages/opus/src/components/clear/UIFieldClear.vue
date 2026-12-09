@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { nextTick } from "vue";
-import { defineComponentHandlers } from "../../component-handlers";
+import { defineComponentHandlers } from "../../component.handlers";
 import UIClearButton from "./UIClearButton.vue";
 import { useFieldClear } from "./clearable";
-import { resolveClearFocus } from "./clear-focus";
+import { resolveClearFocus } from "./clear.focus";
 
 defineProps<{ label?: string; text?: boolean; footer?: boolean }>();
 const context = useFieldClear();

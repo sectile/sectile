@@ -4,7 +4,7 @@ import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { HostPortal, HostProvider, ThemeProvider, defineTheme } from "@connextable/ui";
 import { parse } from "postcss";
-import { renderedElements } from "./rendered-markup.mjs";
+import { renderedElements } from "./rendered.markup.mjs";
 
 test("nested themes preserve their effective styles when sharing an SSR portal target", async () => {
   const outer = defineTheme({ colorScheme: "dark", tokens: { "color-surface": "#19232b", "space-md": "1rem" } });

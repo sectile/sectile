@@ -4,13 +4,13 @@ import { useTemporalFormatter } from "@sectile/vue/temporal/temporal-provider";
 import { computed, ref, shallowRef, useTemplateRef, watch } from "vue";
 import UIButton from "../button/UIButton.vue";
 import UILightbox from "../lightbox/UILightbox.vue";
-import type { LightboxItem } from "../lightbox/lightbox-types";
+import type { LightboxItem } from "../lightbox/lightbox.types";
 import UIOverflowText from "../overflow-text/UIOverflowText.vue";
 import FileListTextPreview from "./FileListTextPreview.vue";
-import { useFileListMotion } from "./file-list-motion";
-import { isFileListText } from "./file-list-text";
-import type { FileListItem } from "./file-list-types";
-import { defaultTemporalFormatting } from "../temporal/temporal-display";
+import { useFileListMotion } from "./file.list-motion";
+import { isFileListText } from "./file.list-text";
+import type { FileListItem } from "./file.list-types";
+import { defaultTemporalFormatting } from "../temporal/temporal.display";
 import UIImage from "../image/UIImage.vue";
 
 const { items, layout = "list", label = "파일 목록", emptyLabel } = defineProps<{

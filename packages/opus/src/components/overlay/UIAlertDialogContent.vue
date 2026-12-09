@@ -2,8 +2,8 @@
 import { AlertDialogContent } from "@sectile/vue/alert-dialog";
 import type { Component } from "vue";
 import DialogLayout from "./DialogLayout.vue";
-import { overlayPanelRecipe } from "./overlay-recipe";
-import { withOverlayContentSlot } from "./overlay-content-slot";
+import { overlayPanelRecipe } from "./overlay.recipe";
+import { withOverlayContentSlot } from "./overlay.content-slot";
 
 const Content = withOverlayContentSlot(AlertDialogContent);
 

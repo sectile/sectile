@@ -1,0 +1,123 @@
+import { computed, effectScope, getCurrentScope, onScopeDispose, shallowRef, toValue, watch, type Component, type ComputedRef, type EffectScope, type MaybeRefOrGetter } from "vue";
+import { isSearchMatch } from "../../utils/search.text";
+import type { DataSnapshot, DataSource, DataValue } from "../headless/data.source";
+import { useDataSource, type DataController } from "../headless/data.source-controller";
+
+export interface CommandPaletteItem {
+  readonly id: string;
+  readonly label: string;
+  readonly description?: string;
+  readonly detail?: string;
+  readonly icon?: Component;
+  readonly href?: string;
+}
+
+export interface CommandPaletteExpose {
+  readonly inputElement: HTMLInputElement | undefined;
+}
+
+export type CommandPaletteGroup<Item extends CommandPaletteItem> = {
+  readonly id: string;
+  readonly label: string;
+} & (
+  | { readonly items: readonly Item[]; readonly filter?: (query: string, items: readonly Item[]) => readonly Item[]; readonly source?: never }
+  | { readonly source: DataSource<string, readonly Item[]>; readonly initial?: DataValue<string, readonly Item[]>; readonly items?: never }
+);
+
+interface Reader<Item extends CommandPaletteItem> {
+  readonly scope: EffectScope;
+  readonly source: DataSource<string, readonly Item[]>;
+  readonly controller: DataController<string, readonly Item[]>;
+  query?: string;
+}
+
+export interface CommandPaletteOptions<Item extends CommandPaletteItem> {
+  readonly groups: MaybeRefOrGetter<readonly CommandPaletteGroup<Item>[]>;
+  readonly query: MaybeRefOrGetter<string>;
+  readonly active?: MaybeRefOrGetter<boolean>;
+}
+
+export type CommandPaletteResult<Item extends CommandPaletteItem> = {
+  id: string;
+  label: string;
+  items: readonly Item[];
+} & (
+  | { status: "ready"; retry?: undefined }
+  | {
+      status: DataSnapshot<string, readonly Item[]>["status"];
+      retry: DataController<string, readonly Item[]>["retry"] | undefined;
+    }
+);
+
+export function useCommandPalette<Item extends CommandPaletteItem>(options: CommandPaletteOptions<Item>): ComputedRef<CommandPaletteResult<Item>[]> {
+  const readers = shallowRef(new Map<string, Reader<Item>>());
+  const query = computed(() => toValue(options.query).trim());
+  const active = computed(() => toValue(options.active) ?? true);
+
+  watch(() => toValue(options.groups), definitions => {
+    const previous = readers.value;
+    const next = new Map<string, Reader<Item>>();
+    const seen = new Set<string>();
+    for (const group of definitions) {
+      if (seen.has(group.id)) throw new TypeError(`Duplicate command group: ${group.id}`);
+      seen.add(group.id);
+    }
+    for (const group of definitions) {
+      const source = group.source;
+      if (!source) continue;
+      const candidate = previous.get(group.id);
+      if (candidate?.source === source) {
+        next.set(group.id, candidate);
+      } else {
+        const scope = effectScope(true);
+        const controller = scope.run(() => useDataSource(source, { initial: group.initial }))!;
+        next.set(group.id, { source, controller, scope });
+      }
+    }
+    if (previous.size === next.size && [...next].every(([id, reader]) => previous.get(id) === reader)) return;
+    try {
+      readers.value = next;
+    } finally {
+      for (const [id, owner] of previous) if (next.get(id) !== owner) owner.scope.stop();
+    }
+  }, { immediate: true, flush: "sync" });
+
+  watch([query, active, readers], ([term, enabled, current]) => {
+    const requested = enabled && term ? term : undefined;
+    for (const reader of current.values()) {
+      // A source or an abort listener can change the query or groups synchronously.
+      if (query.value !== term || active.value !== enabled || readers.value !== current) return;
+      if (reader.query === requested) continue;
+      reader.query = requested;
+      if (requested === undefined) reader.controller.cancel();
+      else void reader.controller.request(requested);
+    }
+  }, { immediate: true, flush: "sync" });
+
+  if (getCurrentScope()) onScopeDispose(() => {
+    for (const { scope } of readers.value.values()) scope.stop();
+  });
+
+  return computed(() => toValue(options.groups).map(group => {
+    if (!group.source) {
+      const items = group.items ?? [];
+      return {
+        id: group.id, label: group.label, status: "ready" as const,
+        items: group.filter ? group.filter(query.value, items) : query.value
+          ? items.filter(item => isSearchMatch(`${item.label} ${item.description ?? ""}`, query.value)) : items,
+      };
+    }
+    const reader = readers.value.get(group.id);
+    const snapshot = reader?.controller.snapshot.value;
+    const current = snapshot?.query === query.value;
+    const retry = active.value && current && snapshot.status === "failed" && reader ? () => {
+      if (!active.value || query.value !== snapshot.query || readers.value.get(group.id) !== reader
+        || reader.controller.snapshot.value !== snapshot) return Promise.resolve(undefined);
+      return reader.controller.retry();
+    } : undefined;
+    return {
+      id: group.id, label: group.label, status: current ? snapshot.status : "idle" as const, retry,
+      items: snapshot?.data?.query === query.value ? snapshot.data.result : [],
+    };
+  }));
+}

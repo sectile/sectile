@@ -2,18 +2,18 @@
 import { Search } from "@lucide/vue";
 import { createSequence } from "@sectile/core/sequence";
 import { computed, ref, useId, useTemplateRef, watch, type HTMLAttributes } from "vue";
-import { isCompositionKey } from "../../utils/composition-key";
+import { isCompositionKey } from "../../utils/composition.key";
 import UIItemIcon from "../shared/UIItemIcon.vue";
 import UIButton from "../button/UIButton.vue";
-import { useControlValue } from "../shared/control-model";
-import type { ControlSize } from "../shared/control-recipes";
-import { useShortcuts } from "../headless/keyboard-shortcuts";
+import { useControlValue } from "../shared/control.model";
+import type { ControlSize } from "../shared/control.recipes";
+import { useShortcuts } from "../headless/keyboard.shortcuts";
 import UISpinner from "../progress/UISpinner.vue";
 import UIInput from "../text-input/UIInput.vue";
-import type { InputExpose } from "../text-input/input-expose";
+import type { InputExpose } from "../text-input/input.expose";
 import CommandPaletteFrame from "./CommandPaletteFrame.vue";
-import { CommandPaletteLink } from "./command-palette-link";
-import { useCommandPalette, type CommandPaletteExpose, type CommandPaletteGroup, type CommandPaletteItem } from "./command-search";
+import { CommandPaletteLink } from "./command.palette-link";
+import { useCommandPalette, type CommandPaletteExpose, type CommandPaletteGroup, type CommandPaletteItem } from "./command.search";
 
 defineOptions({ inheritAttrs: false });
 const props = withDefaults(defineProps<{

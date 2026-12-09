@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { inject, onBeforeUnmount } from "vue";
-import { chartEmphasisKey } from "./chart-emphasis";
-import { chartStylesKey, chartSwatch, type ChartMarkStyles } from "./chart-styles";
-import type { ChartID } from "./chart-data";
-import { attributeVariants, defineRecipe } from "../shared/recipe-variants";
+import { chartEmphasisKey } from "./chart.emphasis";
+import { chartStylesKey, chartSwatch, type ChartMarkStyles } from "./chart.styles";
+import type { ChartID } from "./chart.data";
+import { attributeVariants, defineRecipe } from "../shared/recipe.variants";
 
 const legendRecipe = defineRecipe({
   slots: { root: { class: "ui-chart-legend" } },

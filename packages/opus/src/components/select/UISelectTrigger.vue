@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { SelectTrigger } from "@sectile/vue/select";
 import { mergeProps } from "vue";
-import { fieldRecipe } from "../shared/control-recipes";
+import { fieldRecipe } from "../shared/control.recipes";
 import UIControlClearFrame from "../clear/UIControlClearFrame.vue";
 import UIPopupTriggerContent from "../overlay/UIPopupTriggerContent.vue";
-import { definedControlAttrs } from "../shared/control-attrs";
+import { definedControlAttrs } from "../shared/control.attrs";
 import UISelectValue from "./UISelectValue.vue";
-import { useSelectContext, type SelectOption } from "./select-context";
+import { useSelectContext, type SelectOption } from "./select.context";
 
 defineOptions({ inheritAttrs: false });
 defineProps<{ variant?: "outline" | "soft" }>();

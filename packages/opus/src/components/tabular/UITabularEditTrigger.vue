@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Pencil } from "@lucide/vue";
 import { nextTick } from "vue";
-import { defineComponentHandlers } from "../../component-handlers";
+import { defineComponentHandlers } from "../../component.handlers";
 import UIButton from "../button/UIButton.vue";
 
 const emit = defineEmits<{ click: [event: MouseEvent] }>();

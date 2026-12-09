@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { Check, ChevronDown, ChevronUp, Copy, Download, Search, TextWrap } from "@lucide/vue";
 import { computed, ref, useTemplateRef, watch } from "vue";
-import { isCompositionKey } from "../../utils/composition-key";
+import { isCompositionKey } from "../../utils/composition.key";
 import UIButton from "../button/UIButton.vue";
 import UIToggleButton from "../button/UIToggleButton.vue";
-import { useAsyncAction } from "../headless/async-action-controller";
+import { useAsyncAction } from "../headless/async.action-controller";
 import UICopyToClipboard from "../headless/UICopyToClipboard.vue";
 import UIInput from "../text-input/UIInput.vue";
-import { fileListTextPreviewBytes, findFileListTextMatches, readFileListText } from "./file-list-text";
+import { fileListTextPreviewBytes, findFileListTextMatches, readFileListText } from "./file.list-text";
 import { OverlayPanelToolbar } from "../overlay/OverlayPanelSections.vue";
-import { UIDialog } from "../overlay/panel-composition";
+import { UIDialog } from "../overlay/panel.composition";
 
 const { fileId, name, url, downloadUrl, opener } = defineProps<{
   fileId: string;

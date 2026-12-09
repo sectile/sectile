@@ -1,8 +1,8 @@
 import { Anchor, type AnchorProps, type AnchorExpose } from "@sectile/vue/primitive";
 import { defineComponent, h, mergeProps, shallowRef, type Component, type PropType, type VNodeProps } from "vue";
 import type { RouteLocationRaw } from "vue-router";
-import { interactionStyleAttributes } from "../../styles/interaction-state";
-import { linkProps, useLinkRenderer, type LinkPrefetchProps } from "../shared/link-component";
+import { interactionStyleAttributes } from "../../styles/interaction.state";
+import { linkProps, useLinkRenderer, type LinkPrefetchProps } from "../shared/link.component";
 import UIItemIcon from "../shared/UIItemIcon.vue";
 
 type AnchorInstance = InstanceType<typeof Anchor>;

@@ -6,8 +6,8 @@ import UIOpeningIcon from "../shared/UIOpeningIcon.vue";
 import UIButton from "../button/UIButton.vue";
 import UIDisclosureContent from "../disclosure/UIDisclosureContent.vue";
 import UIScrollArea from "../scroll/UIScrollArea.vue";
-import { defineRecipe } from "../shared/recipe-variants";
-import { useDashboardSidebar } from "./dashboard-sidebar-context";
+import { defineRecipe } from "../shared/recipe.variants";
+import { useDashboardSidebar } from "./dashboard.sidebar-context";
 
 const sidebarRecipe = defineRecipe({
   slots: { content: { class: "ui-dashboard-sidebar__content" } },

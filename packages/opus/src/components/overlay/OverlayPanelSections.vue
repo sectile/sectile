@@ -4,7 +4,7 @@ import { DialogDescription, DialogTitle } from "@sectile/vue/dialog";
 import { DrawerDescription, DrawerHandle, DrawerTitle } from "@sectile/vue/drawer";
 import { PopoverArrow, PopoverDescription, PopoverTitle } from "@sectile/vue/popover";
 import { Comment, Fragment, Text, createVNode, defineComponent, h, isVNode, shallowRef, type VNode } from "vue";
-import { scopedPartImplementation } from "../../component-registration";
+import { scopedPartImplementation } from "../../component.registration";
 import UIScrollArea from "../scroll/UIScrollArea.vue";
 
 export const OverlayPanelToolbar = defineComponent({

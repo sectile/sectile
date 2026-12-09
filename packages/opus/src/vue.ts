@@ -1,7 +1,7 @@
 import type { Component, Plugin } from "vue";
 import * as ui from "./index";
 import { defaultComponentOptions, type ComponentOptions } from "./integration";
-import { componentNames, type PublicComponentName } from "./public-registry";
+import { componentNames, type PublicComponentName } from "./public.registry";
 
 export type ConnextableUIVueOptions = ComponentOptions;
 

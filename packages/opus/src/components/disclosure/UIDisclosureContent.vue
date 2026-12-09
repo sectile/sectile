@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { DisclosureContent, type DisclosureContentProps, type DisclosureSlotProps } from "@sectile/vue/disclosure";
 import { inject, useTemplateRef } from "vue";
-import { useAppearanceMotion } from "../shared/appearance-motion";
-import { useExitContent } from "../shared/exit-content";
-import { actionElement } from "../headless/action-source";
-import { disclosureUnmountOnExit, trackExpandableSize } from "./disclosure-presence";
+import { useAppearanceMotion } from "../shared/appearance.motion";
+import { useExitContent } from "../shared/exit.content";
+import { actionElement } from "../headless/action.source";
+import { disclosureUnmountOnExit, trackExpandableSize } from "./disclosure.presence";
 import MountOnce from "./MountOnce.vue";
 
 const { divided, flush, lazyMount, forcePresent = true, unmountOnExit = undefined, ...contentProps } = defineProps<

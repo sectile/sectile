@@ -11,12 +11,12 @@ import {
   type EditableRootSlotProps,
 } from "@sectile/vue/editable";
 import { defineComponent, h, useId, type PropType } from "vue";
-import { withControlModel } from "../clear/with-clearable";
-import { definedControlAttrs, type FormControlProps } from "../shared/control-attrs";
-import { useLabelLanguage } from "../shared/control-labels";
-import { controlRecipe, controlSizeProp, type ControlSize } from "../shared/control-recipes";
-import { withPolicyProps, type WithPolicyProps } from "../shared/policy-props";
-import { iconButtonPart } from "../button/icon-button-composition";
+import { withControlModel } from "../clear/with.clearable";
+import { definedControlAttrs, type FormControlProps } from "../shared/control.attrs";
+import { useLabelLanguage } from "../shared/control.labels";
+import { controlRecipe, controlSizeProp, type ControlSize } from "../shared/control.recipes";
+import { withPolicyProps, type WithPolicyProps } from "../shared/policy.props";
+import { iconButtonPart } from "../button/icon.button-composition";
 
 type EditableInstance = InstanceType<typeof EditableRoot>;
 type EditableCompositionInstance = new () => Omit<EditableInstance, "$props" | "$slots"> & {

@@ -2,8 +2,8 @@
 import { getTreeReorderHierarchy, type TreeReorderState } from "@sectile/core/reorder";
 import type { ReorderRootSlotProps, TreeReorderRootSlotProps } from "@sectile/vue/reorder";
 import { computed, mergeProps, nextTick, normalizeClass, normalizeStyle, ref, useAttrs, useTemplateRef, watch } from "vue";
-import { attributeVariants, defineRecipe } from "../shared/recipe-variants";
-import type { ReorderInteraction } from "./reorder-selection";
+import { attributeVariants, defineRecipe } from "../shared/recipe.variants";
+import type { ReorderInteraction } from "./reorder.selection";
 
 defineOptions({ inheritAttrs: false });
 

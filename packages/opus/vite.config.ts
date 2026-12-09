@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "vite";
-import { assertPublicExports, autoImportedUtilityNames, componentNames, composableNames, publicComponents, publicFactories, utilityNames } from "./src/public-registry.ts";
-import { resolvePublicComponentPorts } from "./src/public-component-ports.ts";
-import { styleTokenPlugin } from "./postcss-style-tokens.ts";
+import { assertPublicExports, autoImportedUtilityNames, componentNames, composableNames, publicComponents, publicFactories, utilityNames } from "./src/public.registry.ts";
+import { resolvePublicComponentPorts } from "./src/public.component-ports.ts";
+import { styleTokenPlugin } from "./postcss.style-tokens.ts";
 
 export default defineConfig({
   css: { postcss: { plugins: [styleTokenPlugin()] } },
@@ -20,13 +20,13 @@ export default defineConfig({
       });
       this.emitFile({
         type: "asset",
-        fileName: "auto-imports.js",
+        fileName: "auto.imports.js",
         source: `export default ${JSON.stringify({
           components: componentNames, composables: composableNames, utilities: autoImportedUtilityNames,
         })};\n`,
       });
       this.emitFile({
-        type: "asset", fileName: "public-registry.json",
+        type: "asset", fileName: "public.registry.json",
         source: JSON.stringify({
           components: Object.fromEntries(Object.entries(publicComponents).map(([name, definition]) => [
             name, { ...definition, ports: Object.fromEntries(resolvePublicComponentPorts(name, definition)) },
@@ -38,7 +38,7 @@ export default defineConfig({
   }],
   build: {
     lib: {
-      entry: { index: "src/build.ts", nuxt: "src/nuxt.ts", vite: "src/vite.ts", vue: "src/vue.ts", "style-check": "src/styles/style-check.ts" },
+      entry: { index: "src/build.ts", nuxt: "src/nuxt.ts", vite: "src/vite.ts", vue: "src/vue.ts", "style.check": "src/styles/style.check.ts" },
       formats: ["es"],
       fileName: (_format, name) => `${name}.js`,
       cssFileName: "styles",

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, readonly, shallowRef, useTemplateRef, watch } from "vue";
-import { scrollEdges, type ScrollEdge, type ScrollState } from "./scroll-area-controller";
+import { scrollEdges, type ScrollEdge, type ScrollState } from "./scroll.area-controller";
 
 const props = withDefaults(defineProps<{
   state: ScrollState;

@@ -1,13 +1,13 @@
 <script setup lang="ts" generic="ID extends string = string, Receipt = unknown">
 import { useFileUploadGroup, type FileUploadAdapter, type FileUploadItem } from "@sectile/vue/form/file-upload";
 import { computed, toRef } from "vue";
-import { createTransitionReporter, type TransitionHandler } from "../../component-transitions";
+import { createTransitionReporter, type TransitionHandler } from "../../component.transitions";
 import UIButton from "../button/UIButton.vue";
-import { useInputState } from "../shared/control-attrs";
-import type { ControlSize } from "../shared/control-recipes";
+import { useInputState } from "../shared/control.attrs";
+import type { ControlSize } from "../shared/control.recipes";
 import FileUploadQueueRow from "./FileUploadQueueRow.vue";
-import { useActionBinding } from "../headless/action-binding";
-import type { FileUploadQueueItemStatusTransitionContext } from "./file-upload-events";
+import { useActionBinding } from "../headless/action.binding";
+import type { FileUploadQueueItemStatusTransitionContext } from "./file.upload-events";
 
 type Transitions = { itemStatus: FileUploadQueueItemStatusTransitionContext<ID, Receipt> };
 const props = withDefaults(defineProps<{

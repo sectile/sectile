@@ -4,9 +4,9 @@ import {
   type TreeReorderRootProps, type TreeReorderRootSlotProps, type TreeReorderTarget,
 } from "@sectile/vue/reorder";
 import { computed, useTemplateRef } from "vue";
-import { omitComponentListeners } from "../../component-events";
-import { createTransitionReporter, type TransitionHandler } from "../../component-transitions";
-import { observeReorderInteraction, useReorderSelection, type ReorderInteractionTransitionContext } from "./reorder-selection";
+import { omitComponentListeners } from "../../component.events";
+import { createTransitionReporter, type TransitionHandler } from "../../component.transitions";
+import { observeReorderInteraction, useReorderSelection, type ReorderInteractionTransitionContext } from "./reorder.selection";
 
 defineOptions({ inheritAttrs: false });
 type MovePredicate = NonNullable<TreeReorderRootProps<ID>["policies"]>["canMove"];

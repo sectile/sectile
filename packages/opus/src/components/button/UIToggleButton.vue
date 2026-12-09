@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { ToggleButton, type ToggleButtonProps, type ToggleButtonSlotProps } from "@sectile/vue/toggle-button";
 import type { SetupContext } from "vue";
-import { interactionStyleAttributes } from "../../styles/interaction-state";
-import { useControlValue } from "../shared/control-model"
-import type { FormControlProps } from "../shared/control-attrs";
-import { useCompositeValueForm } from "../form/composite-value";
+import { interactionStyleAttributes } from "../../styles/interaction.state";
+import { useControlValue } from "../shared/control.model"
+import type { FormControlProps } from "../shared/control.attrs";
+import { useCompositeValueForm } from "../form/composite.value";
 import UIButton, { type UIButtonProps } from "./UIButton.vue";
 
 defineOptions({ inheritAttrs: false, __sectileFormLabelMode: "labelledby" });

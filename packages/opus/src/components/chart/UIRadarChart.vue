@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { tryCreateChartRadarController, type ChartRadarDefinition } from "@sectile/chart/radar";
 import { computed, provide } from "vue";
-import { chartRowLabel, type ChartID, type ChartTooltipSlots, type DataChartProps } from "./chart-data";
-import { useChartDefinition } from "./chart-definition";
+import { chartRowLabel, type ChartID, type ChartTooltipSlots, type DataChartProps } from "./chart.data";
+import { useChartDefinition } from "./chart.definition";
 import UIChartLegend from "./UIChartLegend.vue";
-import { chartSeriesIDsKey } from "./chart-styles";
+import { chartSeriesIDsKey } from "./chart.styles";
 import UIDataChartFrame from "./UIDataChartFrame.vue";
 
 const props = withDefaults(defineProps<DataChartProps<"line" | "point" | "area"> & {

@@ -4,15 +4,15 @@ import { DisclosureTrigger } from "@sectile/vue/disclosure";
 import { TooltipArrow, TooltipContent, TooltipPortal, TooltipTrigger } from "@sectile/vue/tooltip";
 import { computed, ref, useId, useTemplateRef, watch, type AriaAttributes, type Component, type VNodeChild } from "vue";
 import type { RouteLocationRaw } from "vue-router";
-import { defineComponentHandlers } from "../../component-handlers";
-import { interactionStyleAttributes } from "../../styles/interaction-state";
+import { defineComponentHandlers } from "../../component.handlers";
+import { interactionStyleAttributes } from "../../styles/interaction.state";
 import UIButton from "../button/UIButton.vue";
 import { UITooltip } from "../overlay/tooltip";
-import { withAnimatedOverlayPart } from "../overlay/overlay-motion-part";
+import { withAnimatedOverlayPart } from "../overlay/overlay.motion-part";
 import UIDisclosure from "../disclosure/UIDisclosure.vue";
 import UIDisclosureContent from "../disclosure/UIDisclosureContent.vue";
 import UIOverflowText from "../overflow-text/UIOverflowText.vue";
-import { useDashboardSidebar } from "./dashboard-sidebar-context";
+import { useDashboardSidebar } from "./dashboard.sidebar-context";
 
 const TooltipSurface = withAnimatedOverlayPart(TooltipContent, { frame: true });
 const { label, description, shortLabel, icon, href, to, current, active, disclosureLabel } = defineProps<{

@@ -2,7 +2,7 @@
 import { Ban } from "@lucide/vue";
 import { HostPortal } from "@sectile/vue/host-provider";
 import { onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch, type CSSProperties } from "vue";
-import type { ReorderInteraction } from "./reorder-selection";
+import type { ReorderInteraction } from "./reorder.selection";
 
 const props = defineProps<{
   interaction: ReorderInteraction<ID>;

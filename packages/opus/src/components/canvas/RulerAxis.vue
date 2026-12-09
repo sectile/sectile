@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from "vue";
-import { attributeVariants, defineRecipe } from "../shared/recipe-variants";
-import { useRulerLabels } from "./ruler-labels";
-import { rulerSpacing, rulerTicks, type RulerProps } from "./ruler-options";
-import { useElementSize } from "../headless/element-size";
+import { attributeVariants, defineRecipe } from "../shared/recipe.variants";
+import { useRulerLabels } from "./ruler.labels";
+import { rulerSpacing, rulerTicks, type RulerProps } from "./ruler.options";
+import { useElementSize } from "../headless/element.size";
 
 const props = withDefaults(defineProps<Omit<RulerProps, "unit"> & { clipLabels?: boolean }>(), {
   start: 0,

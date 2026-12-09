@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="Input, Result">
-import { createTransitionReporter, type TransitionHandler } from "../../component-transitions";
+import { createTransitionReporter, type TransitionHandler } from "../../component.transitions";
 import type { AsyncWork } from "./actions";
-import { useAsyncAction, type AsyncActionOutcome, type AsyncActionState, type AsyncActionStatusTransitionContext } from "./async-action-controller";
+import { useAsyncAction, type AsyncActionOutcome, type AsyncActionState, type AsyncActionStatusTransitionContext } from "./async.action-controller";
 
 type Transitions = { status: AsyncActionStatusTransitionContext<Awaited<Result>> };
 const props = defineProps<{ work: AsyncWork<Input, Result>; transition?: TransitionHandler<Transitions> }>();

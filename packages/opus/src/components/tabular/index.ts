@@ -1,7 +1,7 @@
 import { GridRoot } from "@sectile/vue/grid";
 import { TreeGridRoot } from "@sectile/vue/tree-grid";
-import { valueEvent, withForwardedComponentEvents, type ComponentWithEventListeners, type ValueEventContext } from "../../component-events";
-import { gridBoundary, withPolicyProps, type WithPolicyProps } from "../shared/policy-props";
+import { valueEvent, withForwardedComponentEvents, type ComponentWithEventListeners, type ValueEventContext } from "../../component.events";
+import { gridBoundary, withPolicyProps, type WithPolicyProps } from "../shared/policy.props";
 
 const navigationPolicyProps = { eligible: true, boundary: gridBoundary, maxScan: true } as const;
 type GridEvents = {
@@ -31,13 +31,13 @@ export { default as UITabularFilterPopover } from "./UITabularFilterPopover.vue"
 export { default as UITabularEditTrigger } from "./UITabularEditTrigger.vue";
 export { default as UIDataTable } from "./UIDataTable.vue";
 export { default as UIDataGrid } from "./UIDataGrid.vue";
-export { createTableData, type TableCell, type TableColumn, type TableData, type TableRow } from "./local-data";
+export { createTableData, type TableCell, type TableColumn, type TableData, type TableRow } from "./local.data";
 export { createInitialTabularView, createUITabularSource, type InitialTabularViewOptions, type TabularSourceOptions, type TabularSourceResult } from "./source";
 export {
   createUIDataTableComponents,
   createUIDataGridComponents,
   createUIDataTreeGridComponents,
-} from "./selection-checkbox";
+} from "./selection.checkbox";
 export type { TabularGroupSelectionAggregate, TabularRowSelection } from "@sectile/tabular";
 export {
   useDataTable,

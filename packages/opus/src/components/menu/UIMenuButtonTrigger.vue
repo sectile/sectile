@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { MenuButtonTrigger, type MenuPartProps, type MenuRootSlotProps } from "@sectile/vue/menu";
 import { mergeProps, type Component } from "vue";
-import { fieldRecipe, type ControlSize } from "../shared/control-recipes";
+import { fieldRecipe, type ControlSize } from "../shared/control.recipes";
 import UIItemIcon from "../shared/UIItemIcon.vue";
 import UIPopupTriggerContent from "../overlay/UIPopupTriggerContent.vue";
 import UISpinner from "../progress/UISpinner.vue";

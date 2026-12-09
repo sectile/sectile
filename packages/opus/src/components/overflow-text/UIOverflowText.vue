@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef, watch } from "vue";
-import { observeReducedMotion, prefersReducedMotion } from "../../utils/reduced-motion";
+import { observeReducedMotion, prefersReducedMotion } from "../../utils/reduced.motion";
 
 const props = defineProps<{
   text?: string;

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { CarouselViewport } from "@sectile/vue/carousel";
 import { shallowRef, useTemplateRef, watch } from "vue";
-import { actionElement } from "../headless/action-source";
+import { actionElement } from "../headless/action.source";
 
 const props = defineProps<{ active: string | null; animateSize: boolean }>();
 const viewport = useTemplateRef("viewport");

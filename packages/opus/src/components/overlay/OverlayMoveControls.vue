@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Move } from "@lucide/vue";
 import { ref, useId, useTemplateRef } from "vue";
-import { defineComponentHandlers } from "../../component-handlers";
+import { defineComponentHandlers } from "../../component.handlers";
 import UIButton from "../button/UIButton.vue";
-import { useMovableOverlay, type OverlayMovePoint } from "./overlay-drag-position";
+import { useMovableOverlay, type OverlayMovePoint } from "./overlay.drag-position";
 
 const props = withDefaults(defineProps<{
   layout?: HTMLElement | null;

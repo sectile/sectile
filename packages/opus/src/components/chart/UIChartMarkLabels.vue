@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { CHART_ARC_STRIDE, CHART_RECTANGLE_STRIDE, type ChartProjection } from "@sectile/chart/projection";
 import { computed } from "vue";
-import type { ChartID } from "./chart-data";
-import { chartTreemapMarks, treemapHeader } from "./chart-treemap";
+import type { ChartID } from "./chart.data";
+import { chartTreemapMarks, treemapHeader } from "./chart.treemap";
 
 const props = defineProps<{
   projection: ChartProjection | null;

@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="ID extends string">
 import { TreeReorderDropTarget } from "@sectile/vue/reorder";
 import { computed } from "vue";
-import { UITreeReorderItem } from "./reorder-item";
+import { UITreeReorderItem } from "./reorder.item";
 
 const props = defineProps<{
   value: ID;

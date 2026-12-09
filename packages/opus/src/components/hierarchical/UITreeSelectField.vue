@@ -3,8 +3,8 @@ import { TreeSelectInput } from "@sectile/vue/tree-select";
 import { computed } from "vue";
 import UIFieldClear from "../clear/UIFieldClear.vue";
 import UIOpeningIcon from "../shared/UIOpeningIcon.vue";
-import { controlRecipe, type ControlSize } from "../shared/control-recipes";
-import { defineRecipe } from "../shared/recipe-variants";
+import { controlRecipe, type ControlSize } from "../shared/control.recipes";
+import { defineRecipe } from "../shared/recipe.variants";
 
 defineOptions({ inheritAttrs: false });
 const props = defineProps<{ selected?: boolean; asChild?: boolean; size?: ControlSize }>();

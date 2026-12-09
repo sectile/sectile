@@ -2,13 +2,13 @@
 import { Ellipsis } from "@lucide/vue";
 import { PaginationItem, PaginationRoot, type PaginationControlLabelResolver, type PaginationRootProps, type PaginationRootSlotProps } from "@sectile/vue/pagination";
 import { computed } from "vue";
-import { interactionStyleAttributes } from "../../styles/interaction-state";
+import { interactionStyleAttributes } from "../../styles/interaction.state";
 import UIButton from "../button/UIButton.vue";
-import { useLabelLanguage } from "../shared/control-labels";
-import { controlRecipe, type ControlSize } from "../shared/control-recipes";
-import { defineRecipe } from "../shared/recipe-variants";
-import { paginationControlLabels, UIPaginationFirst, UIPaginationLast, UIPaginationNext, UIPaginationPrevious } from "./pagination-controls";
-import { vPaginationMotion } from "./pagination-motion";
+import { useLabelLanguage } from "../shared/control.labels";
+import { controlRecipe, type ControlSize } from "../shared/control.recipes";
+import { defineRecipe } from "../shared/recipe.variants";
+import { paginationControlLabels, UIPaginationFirst, UIPaginationLast, UIPaginationNext, UIPaginationPrevious } from "./pagination.controls";
+import { vPaginationMotion } from "./pagination.motion";
 
 const paginationRecipe = defineRecipe({
   slots: { root: { class: "ui-pagination" } },

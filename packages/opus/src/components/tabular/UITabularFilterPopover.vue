@@ -2,7 +2,7 @@
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTitle, PopoverTrigger, type PopoverRootExpose } from "@sectile/vue/popover";
 import { useTemplateRef } from "vue";
 import UITabularColumnAction from "./UITabularColumnAction.vue";
-import { withAnimatedOverlayPart } from "../overlay/overlay-motion-part";
+import { withAnimatedOverlayPart } from "../overlay/overlay.motion-part";
 import MountOnce from "../disclosure/MountOnce.vue";
 
 const FilterSurface = withAnimatedOverlayPart(PopoverContent, { frame: true });

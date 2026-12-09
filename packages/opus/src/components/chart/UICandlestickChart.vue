@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { ChartCartesian, ChartScatter, ChartXAxis, ChartYAxis } from "@sectile/vue/chart";
-import { useLabelLanguage } from "../shared/control-labels";
-import type { ChartAxisOptions } from "./cartesian-series";
-import { chartNumber, chartRowLabel, chartTime, type ChartID, type ChartTooltipSlots, type DataChartProps } from "./chart-data";
+import { useLabelLanguage } from "../shared/control.labels";
+import type { ChartAxisOptions } from "./cartesian.series";
+import { chartNumber, chartRowLabel, chartTime, type ChartID, type ChartTooltipSlots, type DataChartProps } from "./chart.data";
 import UIChartLegend from "./UIChartLegend.vue";
 import UIDataChartFrame from "./UIDataChartFrame.vue";
 

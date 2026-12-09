@@ -2,9 +2,9 @@
 import type { ChartTemporalValue } from "@sectile/chart/contract";
 import { ChartCartesian, ChartInterval, ChartXAxis, ChartYAxis } from "@sectile/vue/chart";
 import { computed } from "vue";
-import type { ChartAxisOptions, ChartCategoryField, FieldOf } from "./cartesian-series";
-import { chartCategory, chartFieldValue, chartRowLabel, chartTime, useChartRows, type ChartRowsProps, type ChartTooltipSlots } from "./chart-data";
-import type { ChartGrid } from "./chart-renderer";
+import type { ChartAxisOptions, ChartCategoryField, FieldOf } from "./cartesian.series";
+import { chartCategory, chartFieldValue, chartRowLabel, chartTime, useChartRows, type ChartRowsProps, type ChartTooltipSlots } from "./chart.data";
+import type { ChartGrid } from "./chart.renderer";
 import UIDataChartFrame from "./UIDataChartFrame.vue";
 
 const props = withDefaults(defineProps<ChartRowsProps<Datum, "interval"> & {

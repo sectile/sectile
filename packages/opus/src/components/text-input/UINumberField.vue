@@ -2,11 +2,11 @@
 import { NumberField, type NumberFieldExpose, type NumberFieldProps } from "@sectile/vue/number-field";
 import { provideFormControlReset } from "@sectile/vue/form-boundary";
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from "vue";
-import { defineComponentHandlers } from "../../component-handlers";
+import { defineComponentHandlers } from "../../component.handlers";
 import UIClearButton from "../clear/UIClearButton.vue";
 import type { ClearableProps } from "../clear/clearable";
-import { definedControlAttrs, useInputState } from "../shared/control-attrs";
-import { controlRecipe, type ControlSize } from "../shared/control-recipes";
+import { definedControlAttrs, useInputState } from "../shared/control.attrs";
+import { controlRecipe, type ControlSize } from "../shared/control.recipes";
 
 defineOptions({ inheritAttrs: false, __sectileFormLabelMode: "for" });
 

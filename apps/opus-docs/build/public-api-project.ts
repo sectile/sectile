@@ -7,7 +7,7 @@ import { extractPublicApi, publicDeclarationOptions, type PackageRegistry } from
 import { uiPackage } from "./ui-package.ts";
 
 const configFile = fileURLToPath(new URL("tsconfig.build.json", uiPackage)).replaceAll("\\", "/");
-const registryFile = fileURLToPath(new URL("src/public-registry.ts", uiPackage)).replaceAll("\\", "/");
+const registryFile = fileURLToPath(new URL("src/public.registry.ts", uiPackage)).replaceAll("\\", "/");
 
 function readRegistry(program: ts.Program): PackageRegistry {
   const checker = program.getTypeChecker();

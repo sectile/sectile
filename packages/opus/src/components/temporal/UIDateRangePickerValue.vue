@@ -2,7 +2,7 @@
 import type { DateRange, DateValue } from "@sectile/temporal/date-field";
 import { computed } from "vue";
 import PickerRangeValue from "./PickerRangeValue.vue";
-import { useCalendarValue, type CalendarGranularity } from "./calendar-value-format";
+import { useCalendarValue, type CalendarGranularity } from "./calendar.value-format";
 
 const { value, format, granularity = "day", startPlaceholder = "시작일", endPlaceholder = "종료일" } = defineProps<{
   value: DateRange | null;

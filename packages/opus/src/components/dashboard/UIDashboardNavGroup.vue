@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, useId } from "vue";
-import { useDashboardSidebar } from "./dashboard-sidebar-context";
+import { useDashboardSidebar } from "./dashboard.sidebar-context";
 
 defineProps<{ label?: string }>();
 

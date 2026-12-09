@@ -2,13 +2,13 @@
 import { TextField, type TextFieldProps } from "@sectile/vue/text";
 import { provideFormControlReset } from "@sectile/vue/form-boundary";
 import { computed, nextTick, ref, useTemplateRef, watch, type Component } from "vue";
-import { defineComponentHandlers } from "../../component-handlers";
+import { defineComponentHandlers } from "../../component.handlers";
 import UIClearButton from "../clear/UIClearButton.vue";
 import type { ClearableProps } from "../clear/clearable";
-import { definedControlAttrs, useInputState, type FormControlProps } from "../shared/control-attrs";
-import { fieldRecipe, type ControlSize } from "../shared/control-recipes";
+import { definedControlAttrs, useInputState, type FormControlProps } from "../shared/control.attrs";
+import { fieldRecipe, type ControlSize } from "../shared/control.recipes";
 import UIItemIcon from "../shared/UIItemIcon.vue";
-import type { InputExpose } from "./input-expose";
+import type { InputExpose } from "./input.expose";
 
 defineOptions({ inheritAttrs: false });
 defineSlots<{

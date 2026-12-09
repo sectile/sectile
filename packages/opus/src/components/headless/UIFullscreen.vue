@@ -2,8 +2,8 @@
 import { useFullscreen, type FullscreenErrorCode, type FullscreenSnapshot, type UseFullscreenReturn } from "@sectile/vue/fullscreen";
 import { Primitive, type PrimitiveAs } from "@sectile/vue/primitive";
 import { computed, shallowRef, watch } from "vue";
-import { createTransitionReporter, type TransitionHandler } from "../../component-transitions";
-import type { FullscreenActiveTransitionContext } from "./host-events";
+import { createTransitionReporter, type TransitionHandler } from "../../component.transitions";
+import type { FullscreenActiveTransitionContext } from "./host.events";
 
 type Transitions = { active: FullscreenActiveTransitionContext };
 const props = defineProps<{

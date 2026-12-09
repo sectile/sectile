@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ChartBar, ChartCartesian, ChartXAxis, ChartYAxis } from "@sectile/vue/chart";
 import { computed } from "vue";
-import type { ChartAxisOptions } from "./cartesian-series";
-import { chartNumber, chartRowLabel, type ChartID, type ChartTooltipSlots, type DataChartProps } from "./chart-data";
-import type { ChartTickFormatter } from "./chart-renderer";
+import type { ChartAxisOptions } from "./cartesian.series";
+import { chartNumber, chartRowLabel, type ChartID, type ChartTooltipSlots, type DataChartProps } from "./chart.data";
+import type { ChartTickFormatter } from "./chart.renderer";
 import UIDataChartFrame from "./UIDataChartFrame.vue";
 
 const props = withDefaults(defineProps<DataChartProps<"bar"> & {

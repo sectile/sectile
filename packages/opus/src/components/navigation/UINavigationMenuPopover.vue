@@ -1,6 +1,6 @@
 <script lang="ts">
 import { PopoverContent } from "@sectile/vue/popover"
-import { withAnimatedOverlayPart } from "../overlay/overlay-motion-part"
+import { withAnimatedOverlayPart } from "../overlay/overlay.motion-part"
 
 const NavigationPopoverContent = withAnimatedOverlayPart(PopoverContent)
 </script>
@@ -8,15 +8,15 @@ const NavigationPopoverContent = withAnimatedOverlayPart(PopoverContent)
 <script setup lang="ts">
 import { PopoverRoot, PopoverPortal } from "@sectile/vue/popover"
 import { computed, nextTick, useId, useTemplateRef, watch } from "vue";
-import { defineComponentHandlers } from "../../component-handlers";
-import { useDelayedAction } from "../../utils/delayed-action";
-import type { NavigationMenuEntry } from "./navigation-menu-entry";
-import { actionElement } from "../headless/action-source"
+import { defineComponentHandlers } from "../../component.handlers";
+import { useDelayedAction } from "../../utils/delayed.action";
+import type { NavigationMenuEntry } from "./navigation.menu-entry";
+import { actionElement } from "../headless/action.source"
 import { UIAnchor } from "./anchor";
-import { useSharedOverlay } from "../overlay/anchored-overlay"
+import { useSharedOverlay } from "../overlay/anchored.overlay"
 import UIItemIcon from "../shared/UIItemIcon.vue";
 import UIOpeningIcon from "../shared/UIOpeningIcon.vue";
-import { defineRecipe } from "../shared/recipe-variants";
+import { defineRecipe } from "../shared/recipe.variants";
 
 const navigationPopoverRecipe = defineRecipe({
   slots: { root: { class: "ui-navigation-popover" } },

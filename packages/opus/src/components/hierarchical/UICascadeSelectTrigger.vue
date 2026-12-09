@@ -2,7 +2,7 @@
 import { CascadeSelectTrigger } from "@sectile/vue/cascade-select";
 import type { MenuPartProps } from "@sectile/vue/menu";
 import { mergeProps } from "vue";
-import { fieldRecipe, type ControlSize } from "../shared/control-recipes";
+import { fieldRecipe, type ControlSize } from "../shared/control.recipes";
 import UIControlClearFrame from "../clear/UIControlClearFrame.vue";
 import UIPopupTriggerContent from "../overlay/UIPopupTriggerContent.vue";
 

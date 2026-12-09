@@ -2,11 +2,11 @@
 import { Minus, Plus, Scan } from "@lucide/vue";
 import { computed, useId, useTemplateRef } from "vue";
 import UIIconButton from "../button/UIIconButton.vue";
-import { useTemporalDisplay } from "../temporal/temporal-display";
+import { useTemporalDisplay } from "../temporal/temporal.display";
 import RulerAxis from "./RulerAxis.vue";
-import type { CanvasViewportProps, CanvasViewportView } from "./canvas-viewport-options";
-import { useCanvasViewportView } from "./canvas-viewport-view";
-import { rulerSpacing, type RulerProps } from "./ruler-options";
+import type { CanvasViewportProps, CanvasViewportView } from "./canvas.viewport-options";
+import { useCanvasViewportView } from "./canvas.viewport-view";
+import { rulerSpacing, type RulerProps } from "./ruler.options";
 
 const props = withDefaults(defineProps<CanvasViewportProps>(), { interactive: true, controls: true });
 const unitId = useId();

@@ -3,10 +3,10 @@ import type { ChartHeatmapReduction } from "@sectile/chart/contract";
 import { CHART_CELL_STRIDE, type ChartProjection } from "@sectile/chart/projection";
 import { ChartCartesian, ChartHeatmap, ChartXAxis, ChartYAxis } from "@sectile/vue/chart";
 import { computed } from "vue";
-import { useLabelLanguage } from "../shared/control-labels";
-import type { ChartValueField } from "./cartesian-series";
-import { chartCategory, chartFieldValue, chartNumber, chartRowLabel, useChartRows, type ChartFieldAxis, type ChartID, type ChartRowsProps, type ChartTooltipSlots } from "./chart-data";
-import type { ChartTickFormatter } from "./chart-renderer";
+import { useLabelLanguage } from "../shared/control.labels";
+import type { ChartValueField } from "./cartesian.series";
+import { chartCategory, chartFieldValue, chartNumber, chartRowLabel, useChartRows, type ChartFieldAxis, type ChartID, type ChartRowsProps, type ChartTooltipSlots } from "./chart.data";
+import type { ChartTickFormatter } from "./chart.renderer";
 import UIChartScaleLegend from "./UIChartScaleLegend.vue";
 import UIDataChartFrame from "./UIDataChartFrame.vue";
 

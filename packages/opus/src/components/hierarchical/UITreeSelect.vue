@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="ID extends string = string">
-import { omitComponentListeners } from "../../component-events";
-import { defineComponentHandlers } from "../../component-handlers";
-import { isSearchMatch } from "../../utils/search-text";
+import { omitComponentListeners } from "../../component.events";
+import { defineComponentHandlers } from "../../component.handlers";
+import { isSearchMatch } from "../../utils/search.text";
 import { Check } from "@lucide/vue";
 import { useFormFieldDefaults } from "@sectile/vue/form-boundary";
 import {
@@ -17,15 +17,15 @@ import {
 } from "@sectile/vue/tree-select";
 import { computed, getCurrentInstance, h, ref, useSlots, useTemplateRef } from "vue";
 import { provideClearable, type ClearableProps } from "../clear/clearable";
-import { useControlValue } from "../shared/control-model"
-import { definedControlAttrs, useInputState } from "../shared/control-attrs";
-import type { ControlSize } from "../shared/control-recipes";
-import { defineRecipe } from "../shared/recipe-variants";
-import { renderTreeChoiceRows, type LabeledTreeNode } from "./tree-choice-rows";
-import { UITreeSelectGroup } from "./tree-groups";
+import { useControlValue } from "../shared/control.model"
+import { definedControlAttrs, useInputState } from "../shared/control.attrs";
+import type { ControlSize } from "../shared/control.recipes";
+import { defineRecipe } from "../shared/recipe.variants";
+import { renderTreeChoiceRows, type LabeledTreeNode } from "./tree.choice-rows";
+import { UITreeSelectGroup } from "./tree.groups";
 import UITreeSelectDisclosure from "./UITreeSelectDisclosure.vue";
 import UITreeSelectField from "./UITreeSelectField.vue";
-import { withAnimatedOverlayPart } from "../overlay/overlay-motion-part";
+import { withAnimatedOverlayPart } from "../overlay/overlay.motion-part";
 
 const TreeSelectPopup = withAnimatedOverlayPart(TreeSelectContent);
 

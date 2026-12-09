@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from "vue"
-import { defineComponentHandlers } from "../../component-handlers"
-import { actionElement } from "../headless/action-source"
+import { defineComponentHandlers } from "../../component.handlers"
+import { actionElement } from "../headless/action.source"
 import { UITooltip, UITooltipArrow, UITooltipContent, UITooltipPortal } from "./overlay"
-import { useSharedOverlayTriggers, type SharedOverlayPosition, type SharedOverlaySlots } from "./shared-overlay-triggers"
+import { useSharedOverlayTriggers, type SharedOverlayPosition, type SharedOverlaySlots } from "./shared.overlay-triggers"
 
 const props = withDefaults(defineProps<SharedOverlayPosition & {
   unmountOnExit?: boolean;

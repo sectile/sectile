@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { CarouselSlide, type CarouselSlideProps } from "@sectile/vue/carousel";
 import { useTemplateRef } from "vue";
-import { useAppearanceMotion } from "../shared/appearance-motion";
-import { useExitContent } from "../shared/exit-content";
-import { actionElement } from "../headless/action-source";
+import { useAppearanceMotion } from "../shared/appearance.motion";
+import { useExitContent } from "../shared/exit.content";
+import { actionElement } from "../headless/action.source";
 
 const { forcePresent = true, unmountOnExit = false, ...props } = defineProps<CarouselSlideProps & { unmountOnExit?: boolean }>();
 const panel = useTemplateRef("panel");

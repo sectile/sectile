@@ -25,10 +25,10 @@ export {
   useChartAxisSelector,
 } from "@sectile/vue/chart";
 export { UIChart, UIChartNavigation, createUIChartComponents } from "./chart";
-export { createChartData, type ChartData, type ChartDataKind } from "./chart-data-builder";
-export type { ChartStyles } from "./chart-styles";
-export { UIChartPie } from "./chart-pie";
-export type { ChartTooltipDatum, ChartTooltipGroup } from "./chart-tooltip";
+export { createChartData, type ChartData, type ChartDataKind } from "./chart.data-builder";
+export type { ChartStyles } from "./chart.styles";
+export { UIChartPie } from "./chart.pie";
+export type { ChartTooltipDatum, ChartTooltipGroup } from "./chart.tooltip";
 export { default as UIChartPlot } from "./UIChartPlot.vue";
 export { default as UIChartViewToolbar } from "./UIChartViewToolbar.vue";
 export { default as UIChartCenter } from "./UIChartCenter.vue";

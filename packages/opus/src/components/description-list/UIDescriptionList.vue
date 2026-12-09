@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="Item extends DescriptionItem = DescriptionItem">
 import { useId } from "vue";
-import { attributeVariants, defineRecipe } from "../shared/recipe-variants";
-import type { DescriptionItem, DescriptionListSlots } from "./description-list-types";
+import { attributeVariants, defineRecipe } from "../shared/recipe.variants";
+import type { DescriptionItem, DescriptionListSlots } from "./description.list-types";
 
 withDefaults(defineProps<{
   items: readonly Item[];

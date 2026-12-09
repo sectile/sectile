@@ -1,5 +1,5 @@
 import { inject, type CSSProperties, type InjectionKey, type Ref } from "vue";
-import { styleTokens, type StyleToken, type ThemeTokenName } from "./style-metadata";
+import { styleTokens, type StyleToken, type ThemeTokenName } from "./style.metadata";
 
 type Color = StyleToken<"color"> | `#${string}` | `rgb(${string})` | `rgba(${string})` | `hsl(${string})`
   | `hsla(${string})` | `oklab(${string})` | `oklch(${string})` | `color(${string})`

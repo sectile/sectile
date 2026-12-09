@@ -3,11 +3,11 @@ import { ChevronRight } from "@lucide/vue";
 import type { MenuItemProps, MenuItemSlotProps } from "@sectile/vue/menu";
 import { useTemplateRef, type Component, type ComponentPublicInstance } from "vue";
 import type { RouteLocationRaw } from "vue-router";
-import type { LinkPrefetchProps } from "../shared/link-component";
-import { MenuItemLink } from "./menu-item-link";
-import { attributeVariants, defineRecipe } from "../shared/recipe-variants";
+import type { LinkPrefetchProps } from "../shared/link.component";
+import { MenuItemLink } from "./menu.item-link";
+import { attributeVariants, defineRecipe } from "../shared/recipe.variants";
 import UISpinner from "../progress/UISpinner.vue";
-import { actionElement, useCollectionActionItem } from "../collection/collection-actions";
+import { actionElement, useCollectionActionItem } from "../collection/collection.actions";
 
 const menuItemRecipe = defineRecipe({
   slots: { root: {} },

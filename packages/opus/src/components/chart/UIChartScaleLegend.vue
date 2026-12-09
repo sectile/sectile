@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, inject } from "vue";
-import { chartMarkStyle, chartStylesKey } from "./chart-styles";
+import { chartMarkStyle, chartStylesKey } from "./chart.styles";
 
 const props = defineProps<{ minimum: number; maximum: number; label: string; series?: string | number }>();
 const styles = inject(chartStylesKey, undefined);

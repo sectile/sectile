@@ -2,16 +2,16 @@
 import { provideFormControlReset } from "@sectile/vue/form-boundary";
 import { SelectPortal, SelectRoot, type SelectRootProps } from "@sectile/vue/select";
 import { computed, provide, ref, useId, watch, type AriaAttributes } from "vue";
-import { defineComponentHandlers } from "../../component-handlers";
-import type { TransitionHandler } from "../../component-transitions";
+import { defineComponentHandlers } from "../../component.handlers";
+import type { TransitionHandler } from "../../component.transitions";
 import { provideClearable, type ClearableProps } from "../clear/clearable";
-import { useControlValue } from "../shared/control-model"
-import { definedControlAttrs, useInputState } from "../shared/control-attrs";
-import type { ControlSize } from "../shared/control-recipes";
-import { createHighlightTransition, useSelectionOptions, type HighlightTransitions } from "../selection/selection-options";
+import { useControlValue } from "../shared/control.model"
+import { definedControlAttrs, useInputState } from "../shared/control.attrs";
+import type { ControlSize } from "../shared/control.recipes";
+import { createHighlightTransition, useSelectionOptions, type HighlightTransitions } from "../selection/selection.options";
 import UISelectContent from "./UISelectContent.vue";
 import UISelectTrigger from "./UISelectTrigger.vue";
-import { selectKey, type SelectOption } from "./select-context";
+import { selectKey, type SelectOption } from "./select.context";
 
 defineOptions({ inheritAttrs: false });
 

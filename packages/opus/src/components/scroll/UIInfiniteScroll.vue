@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { createTransitionReporter, type TransitionHandler } from "../../component-transitions";
-import { useScrollArea, type ScrollEdge } from "./scroll-area-controller";
-import { useInfiniteScroll, type InfiniteScrollLoadStatusTransitionContext, type InfiniteScrollRequest } from "./infinite-scroll-loading";
-import type { DataSource } from "../headless/data-source";
+import { createTransitionReporter, type TransitionHandler } from "../../component.transitions";
+import { useScrollArea, type ScrollEdge } from "./scroll.area-controller";
+import { useInfiniteScroll, type InfiniteScrollLoadStatusTransitionContext, type InfiniteScrollRequest } from "./infinite.scroll-loading";
+import type { DataSource } from "../headless/data.source";
 
 type Transitions = { status: InfiniteScrollLoadStatusTransitionContext };
 const props = withDefaults(defineProps<{

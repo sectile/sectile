@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useNativeInputFormControl } from "@sectile/vue/form";
 import { nextTick, onMounted, useTemplateRef } from "vue";
-import { definedControlAttrs, useInputState, type FormControlProps } from "../shared/control-attrs";
+import { definedControlAttrs, useInputState, type FormControlProps } from "../shared/control.attrs";
 
 defineOptions({ inheritAttrs: false, __sectileFormLabelMode: "for" });
 const props = withDefaults(defineProps<FormControlProps & { readonly?: boolean; disabled?: boolean; placeholder?: string }>(), {

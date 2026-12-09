@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, onScopeDispose, onUpdated, ref, shallowRef, watch } from "vue";
-import { readCssDuration } from "../../styles/css-duration";
-import { createResizeTargets } from "../../utils/element-resize";
-import { observeReducedMotion, prefersReducedMotion } from "../../utils/reduced-motion";
-import { buttonOutlinePath, outlineStartOffset } from "./interval-action-outline";
+import { readCssDuration } from "../../styles/css.duration";
+import { createResizeTargets } from "../../utils/element.resize";
+import { observeReducedMotion, prefersReducedMotion } from "../../utils/reduced.motion";
+import { buttonOutlinePath, outlineStartOffset } from "./interval.action-outline";
 
 export interface Countdown {
   readonly id: number;

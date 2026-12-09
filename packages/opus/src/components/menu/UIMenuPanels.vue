@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { MenuSubContent } from "@sectile/vue/menu"
 import type { VNodeChild } from "vue"
-import { useRetainedOverlayTarget } from "../overlay/anchored-overlay"
+import { useRetainedOverlayTarget } from "../overlay/anchored.overlay"
 
 const { content, openPath, depth = 0, parent = null, isBranch } = defineProps<{
   content: typeof MenuSubContent

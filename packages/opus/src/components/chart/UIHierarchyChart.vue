@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { tryCreateChartHierarchyController, type ChartHierarchyDefinition } from "@sectile/chart/hierarchy";
-import { chartRowLabel, type ChartID, type ChartTooltipSlots, type DataChartProps } from "./chart-data";
-import { useChartDefinition } from "./chart-definition";
-import { withNestedTreemap } from "./chart-treemap";
+import { chartRowLabel, type ChartID, type ChartTooltipSlots, type DataChartProps } from "./chart.data";
+import { useChartDefinition } from "./chart.definition";
+import { withNestedTreemap } from "./chart.treemap";
 import UIChartMarkLabels from "./UIChartMarkLabels.vue";
 import UIDataChartFrame from "./UIDataChartFrame.vue";
 

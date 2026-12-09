@@ -30,8 +30,8 @@
       "import": "./dist/vue.js"
     },
     "./style-check": {
-      "types": "./dist/styles/style-check.d.ts",
-      "import": "./dist/style-check.js"
+      "types": "./dist/styles/style.check.d.ts",
+      "import": "./dist/style.check.js"
     },
     "./styles.css": "./dist/styles.css",
     "./base.css": "./dist/base.css"
@@ -42,7 +42,7 @@
   },
   "scripts": {
     "build": "pnpm check:styles && vite build && vue-tsc -p tsconfig.build.json && vue-tsc -p tsconfig.integrations.json",
-    "check:styles": "node scripts/check-styles.ts",
+    "check:styles": "node scripts/check.styles.ts",
     "test": "node --test tests/*.test.mjs",
     "build:docs-dev": "vite build --outDir .cache/connextable-docs --emptyOutDir"
   },

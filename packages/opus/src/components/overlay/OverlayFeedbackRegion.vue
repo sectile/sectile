@@ -30,11 +30,11 @@ function acquire(parent: HTMLElement, nested: boolean) {
 <script setup lang="ts">
 import { HostPortal, useHostActive, useHostLayerParent, useHostPortalTarget } from "@sectile/vue/host-provider";
 import { computed, nextTick, onMounted, ref, shallowRef, watch } from "vue";
-import { captureFocus } from "../../utils/focus-restoration";
-import { actionSourceElement } from "../headless/action-source";
+import { captureFocus } from "../../utils/focus.restoration";
+import { actionSourceElement } from "../headless/action.source";
 import UIButton from "../button/UIButton.vue";
 import UISpinner from "../progress/UISpinner.vue";
-import type { OverlayFeedback, OverlayFeedbackState, OverlayMessages } from "./overlay-controller";
+import type { OverlayFeedback, OverlayFeedbackState, OverlayMessages } from "./overlay.controller";
 
 const props = defineProps<{ state?: OverlayFeedback; messages: OverlayMessages }>();
 defineSlots<{ default?(state: OverlayFeedbackState): unknown }>();

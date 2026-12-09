@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { useImage, type ImageSource, type ImageSnapshot, type ImageStatus } from "@sectile/vue/image";
 import { computed, useTemplateRef, watch } from "vue";
-import { createTransitionReporter, type TransitionHandler } from "../../component-transitions";
-import type { ImageLoadStatusTransitionContext } from "./image-events";
+import { createTransitionReporter, type TransitionHandler } from "../../component.transitions";
+import type { ImageLoadStatusTransitionContext } from "./image.events";
 
 defineOptions({ inheritAttrs: false });
 type Transitions = { status: ImageLoadStatusTransitionContext };

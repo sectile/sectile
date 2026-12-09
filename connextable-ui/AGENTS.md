@@ -13,7 +13,8 @@ Use `devtools run <name>` from the repository root for project commands. Find co
 
 - Keep each component family in its own folder under `packages/ui/src/components/`, named after the family or the subsystem it shares (`overlay`, `temporal`, `file`). Add no files directly under `components/`.
 - Put internal helpers that several families use in `components/shared/`. Keep style sources and stylesheets together in `packages/ui/src/styles/`.
-- Export public components in `packages/ui/src/library-exports.ts` from their feature folders. Do not add category modules that re-export several families.
+- In `packages/ui`, name files other than Vue components as dot-separated parts, subject first and then role: `style.manifest.ts`, `chart.motion.test.mjs`, `overlay.surface.css`. Only the first word boundary becomes a dot, so `style.selection-plugin.ts` keeps its later hyphen. Vue components (`UIButton.vue`) and folder names keep their current form, and public package subpaths such as `@connextable/ui/style-check` do not change.
+- Export public components in `packages/ui/src/library.exports.ts` from their feature folders. Do not add category modules that re-export several families.
 - In `apps/docs/app/components/`, keep `Playground*` components in `playground/` and `Docs*` components in `docs/`. Nuxt registers them under the same names.
 
 ## Documentation examples

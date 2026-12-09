@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Check, Minus } from "@lucide/vue";
-import { choiceRecipe } from "../shared/control-recipes";
+import { choiceRecipe } from "../shared/control.recipes";
 
 const { mark } = choiceRecipe();
 </script>

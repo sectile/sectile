@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { WindowSplitterHandle } from "@sectile/vue/window-splitter";
 import type { SliderPartProps, SliderSlotProps } from "@sectile/vue/slider";
-import { defineRecipe } from "../shared/recipe-variants";
+import { defineRecipe } from "../shared/recipe.variants";
 
 const splitterHandleRecipe = defineRecipe({
   slots: { root: {} },

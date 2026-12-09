@@ -5,13 +5,13 @@ import {
   MonthPickerCell, MonthPickerGrid, MonthPickerInput, MonthPickerRoot,
 } from "@sectile/vue/temporal/month-picker";
 import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
-import { defineComponentHandlers } from "../../component-handlers";
+import { defineComponentHandlers } from "../../component.handlers";
 import UIOpeningIcon from "../shared/UIOpeningIcon.vue";
 import UICalendarNavigationButton from "./UICalendarNavigationButton.vue";
 import UICalendarPeriodHeader from "./UICalendarPeriodHeader.vue";
-import { calendarNavigationTarget } from "./calendar-navigation";
-import { useTemporalDisplay } from "./temporal-display";
-import { calendarStyles } from "./calendar-recipe";
+import { calendarNavigationTarget } from "./calendar.navigation";
+import { useTemporalDisplay } from "./temporal.display";
+import { calendarStyles } from "./calendar.recipe";
 
 const { highlighted, disabled, min, max, labels, week, scope } = defineProps<{
   highlighted: DateValue;

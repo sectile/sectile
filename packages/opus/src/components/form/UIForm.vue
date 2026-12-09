@@ -1,9 +1,9 @@
 <script setup lang="ts" generic="Input extends object = Record<string, unknown>, Output extends object = Input">
 import { FormRoot, type FormCompositionDiagnostic, type FormRootProps, type FormRootSlotProps, type FormState, type FormSubmitHandler } from "@sectile/vue/form";
 import { useTemplateRef } from "vue";
-import { omitComponentListeners } from "../../component-events";
-import { createTransitionReporter, observeTransitionChange, type StateTransitionContext, type TransitionHandler } from "../../component-transitions";
-import type { FormSubmissionHandler } from "./form-events";
+import { omitComponentListeners } from "../../component.events";
+import { createTransitionReporter, observeTransitionChange, type StateTransitionContext, type TransitionHandler } from "../../component.transitions";
+import type { FormSubmissionHandler } from "./form.events";
 
 defineOptions({ inheritAttrs: false });
 type Transitions = { state: StateTransitionContext<FormState | undefined, "form"> & { readonly current: FormState } };

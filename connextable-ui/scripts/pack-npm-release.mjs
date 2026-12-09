@@ -39,8 +39,8 @@ const exportTargets = Object.values(packed.exports).flatMap(target =>
 )
 for (const target of [
   ...exportTargets,
-  "./dist/auto-imports.js",
-  "./dist/public-registry.json",
+  "./dist/auto.imports.js",
+  "./dist/public.registry.json",
   "./README.md",
   "./LICENSE",
   "./NOTICE",
@@ -105,9 +105,9 @@ try {
     for (const specifier of ["nuxt/kit", "@nuxt/kit", "@nuxt/schema", "vite"]) {
       assert.throws(() => import.meta.resolve(specifier), { code: "ERR_MODULE_NOT_FOUND" });
     }
-    const manifest = new URL("./auto-imports.js", import.meta.resolve("@connextable/ui/vite"));
+    const manifest = new URL("./auto.imports.js", import.meta.resolve("@connextable/ui/vite"));
     const { default: names } = await import(manifest.href);
-    const registry = JSON.parse(await readFile(new URL("./public-registry.json", manifest)));
+    const registry = JSON.parse(await readFile(new URL("./public.registry.json", manifest)));
     assert.deepEqual(names.components.toSorted(), Object.keys(registry.components).toSorted());
     assert.deepEqual(names.composables.toSorted(), registry.composables.toSorted());
     assert.deepEqual(Object.keys(ui).toSorted(), [

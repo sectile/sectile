@@ -5,7 +5,7 @@ import type {
   TabularRow,
   TabularViewResponse,
 } from "@sectile/tabular";
-import type { DataSource } from "../headless/data-source";
+import type { DataSource } from "../headless/data.source";
 
 export interface TabularSourceResult<Row extends TabularRow = TabularRow> {
   readonly rows: readonly Row[];

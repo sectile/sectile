@@ -5,8 +5,8 @@ export type ToastPosition = `${"top" | "bottom"}-${"start" | "center" | "end"}`;
 <script setup lang="ts">
 import { ToastViewport, type ToastPartProps } from "@sectile/vue/toast";
 import type { ObjectDirective } from "vue";
-import { createResizeTargets } from "../../utils/element-resize";
-import { attributeVariants, defineRecipe } from "../shared/recipe-variants";
+import { createResizeTargets } from "../../utils/element.resize";
+import { attributeVariants, defineRecipe } from "../shared/recipe.variants";
 
 const toastViewportRecipe = defineRecipe({
   slots: { root: {} },

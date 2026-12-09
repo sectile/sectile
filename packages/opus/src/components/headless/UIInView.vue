@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Primitive, type PrimitiveAs } from "@sectile/vue/primitive";
 import { onMounted, ref, shallowRef, watch } from "vue";
-import { observeElementIntersection } from "../../utils/element-intersection";
+import { observeElementIntersection } from "../../utils/element.intersection";
 
 const props = withDefaults(defineProps<{
   as?: PrimitiveAs;

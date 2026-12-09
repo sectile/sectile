@@ -6,18 +6,18 @@ import * as tooltip from "@sectile/vue/tooltip";
 import type {
   ButtonHTMLAttributes, Component, ComponentPublicInstance, HTMLAttributes, PublicProps, VNodeChild,
 } from "vue";
-import { scopeOverlayComponent } from "../../component-registration"
-import { publicComponents } from "../../public-registry"
+import { scopeOverlayComponent } from "../../component.registration"
+import { publicComponents } from "../../public.registry"
 import AlertDialogContent from "./UIAlertDialogContent.vue"
 import DialogContent from "./UIDialogContent.vue"
 import DrawerContent from "./UIDrawerContent.vue"
 import SheetContent from "./UISheetContent.vue"
-import { UIAlertDialog as AlertDialog, UIDialog as Dialog, UIDrawer as Drawer, UIPopover as Popover, UISheet as Sheet } from "./panel-composition"
+import { UIAlertDialog as AlertDialog, UIDialog as Dialog, UIDrawer as Drawer, UIPopover as Popover, UISheet as Sheet } from "./panel.composition"
 import { TooltipHoverTrigger, TooltipSurface, UITooltip as Tooltip } from "./tooltip"
-import { withOverlayAnchor, withOverlayTrigger } from "./overlay-trigger";
-import { withAnimatedOverlayPart } from "./overlay-motion-part";
-import { withOverlayLayerPart } from "./overlay-layer-style";
-import { PopoverPanel, type PopoverCloseButtonOptions } from "./popover-content";
+import { withOverlayAnchor, withOverlayTrigger } from "./overlay.trigger";
+import { withAnimatedOverlayPart } from "./overlay.motion-part";
+import { withOverlayLayerPart } from "./overlay.layer-style";
+import { PopoverPanel, type PopoverCloseButtonOptions } from "./popover.content";
 
 type PopupPart<Attrs extends HTMLAttributes = HTMLAttributes, Slots = object> = new () =>
   Omit<ComponentPublicInstance, "$props" | "$slots" | "$el"> & {
@@ -37,7 +37,7 @@ function popupButton(component: Component) {
 }
 
 export { default as UIToastViewport, type ToastPosition } from "./UIToastViewport.vue";
-export { UIToast } from "./toast-composition";
+export { UIToast } from "./toast.composition";
 
 export const UIAlertDialog: typeof AlertDialog = /* @__PURE__ */ scopeOverlayComponent(AlertDialog, publicComponents.AlertDialog)
 export const UIAlertDialogContent: typeof AlertDialogContent = /* @__PURE__ */ scopeOverlayComponent(AlertDialogContent, publicComponents.AlertDialogContent)

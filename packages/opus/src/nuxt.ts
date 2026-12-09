@@ -1,6 +1,6 @@
 import { addComponent, addImports, addPluginTemplate, defineNuxtModule } from "nuxt/kit";
 import type { NuxtModule } from "nuxt/schema";
-import { linkComponentKey } from "./components/shared/link-component";
+import { linkComponentKey } from "./components/shared/link.component";
 import { defaultAutoImportOptions, packageName, resolveAutoImports, stylesheet, type AutoImportOptions } from "./integration";
 
 export interface ConnextableUIOptions extends AutoImportOptions {

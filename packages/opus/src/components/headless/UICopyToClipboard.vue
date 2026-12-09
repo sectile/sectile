@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { onScopeDispose, ref, shallowRef, toValue, watch } from "vue";
-import { createTransitionReporter, type TransitionHandler } from "../../component-transitions";
-import { useActionBinding, type ActionBinding } from "./action-binding";
-import type { CopyToClipboardStatusTransitionContext } from "./host-events";
+import { createTransitionReporter, type TransitionHandler } from "../../component.transitions";
+import { useActionBinding, type ActionBinding } from "./action.binding";
+import type { CopyToClipboardStatusTransitionContext } from "./host.events";
 
 type Transitions = { status: CopyToClipboardStatusTransitionContext };
 const props = withDefaults(defineProps<{

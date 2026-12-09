@@ -3,15 +3,15 @@ import { ChevronRight, FileUp, RotateCcw, X } from "@lucide/vue";
 import { FileInputInput } from "@sectile/vue/form/file-input";
 import type { FileUploadAdapter, UseFileUploadReturn } from "@sectile/vue/form/file-upload";
 import { computed, shallowRef, useTemplateRef, watch, type ShallowUnwrapRef } from "vue";
-import { createTransitionReporter, type TransitionHandler } from "../../component-transitions";
+import { createTransitionReporter, type TransitionHandler } from "../../component.transitions";
 import UIButton from "../button/UIButton.vue";
-import { useInputState } from "../shared/control-attrs";
-import type { ControlSize } from "../shared/control-recipes";
+import { useInputState } from "../shared/control.attrs";
+import type { ControlSize } from "../shared/control.recipes";
 import UIProgress from "../progress/UIProgress.vue";
 import UIFileInput from "./UIFileInput.vue";
 import UIFileRow from "./UIFileRow.vue";
 import FileUploadAttempt from "./FileUploadAttempt.vue";
-import { createUploadStatusObserver, type FileUploadFileTransitionContext, type FileUploadStatusTransitionContext } from "./file-upload-events";
+import { createUploadStatusObserver, type FileUploadFileTransitionContext, type FileUploadStatusTransitionContext } from "./file.upload-events";
 
 type Transitions = {
   file: FileUploadFileTransitionContext;

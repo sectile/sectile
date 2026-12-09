@@ -1,8 +1,8 @@
 <script setup lang="ts" generic="Datum extends object">
 import { tryResolveChartBoxSummary, type ChartBoxSummary } from "@sectile/chart/contract";
 import { ChartBoxPlot, ChartCartesian, ChartXAxis, ChartYAxis } from "@sectile/vue/chart";
-import type { ChartAxisOptions, ChartCategoryField, FieldOf } from "./cartesian-series";
-import { chartCategory, chartFieldValue, chartRowLabel, useChartRows, type ChartRowsProps, type ChartTooltipSlots } from "./chart-data";
+import type { ChartAxisOptions, ChartCategoryField, FieldOf } from "./cartesian.series";
+import { chartCategory, chartFieldValue, chartRowLabel, useChartRows, type ChartRowsProps, type ChartTooltipSlots } from "./chart.data";
 import UIDataChartFrame from "./UIDataChartFrame.vue";
 
 const props = withDefaults(defineProps<ChartRowsProps<Datum, "box" | "line" | "point"> & {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { X } from "@lucide/vue";
 import UIButton from "../button/UIButton.vue";
-import { clearRecipe } from "./clear-recipe";
+import { clearRecipe } from "./clear.recipe";
 
 withDefaults(defineProps<{ label?: string; disabled?: boolean; text?: boolean; visible?: boolean }>(), { visible: true });
 const emit = defineEmits<{ click: [event: MouseEvent] }>();

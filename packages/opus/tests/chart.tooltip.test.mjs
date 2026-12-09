@@ -1,0 +1,238 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createChartController } from "@sectile/chart/controller";
+import { createChartRadarController } from "@sectile/chart/radar";
+import { effectScope, shallowRef } from "vue";
+import { useOverlayLayoutMotion } from "../dist/components/overlay/overlay.layout-motion.js";
+import { chartPolylineIdentities, createSharedChartTooltip, followChartTooltip, pickChartColumnDatum, placeChartTooltipHorizontally,
+  placeChartTooltipNearPoint, resolveChartTooltip, useChartTooltipHoverKey } from "../dist/components/chart/chart.tooltip.js";
+
+const bounds = { start: 8, end: 392, gap: 8 };
+
+test("radar tooltip exposes the spoke and series as well as the observation value", t => {
+  const radar = createChartRadarController({
+    domain: { kind: "numeric", minimum: 0, maximum: 100 },
+    spokes: [{ id: "speed", label: "Speed" }, { id: "quality", label: "Quality" }, { id: "stability", label: "Stability" }],
+    series: [{ id: "current", label: "Current", values: [
+      { id: "speed-value", spokeID: "speed", value: 82 },
+      { id: "quality-value", spokeID: "quality", value: 65 },
+      { id: "stability-value", spokeID: "stability", value: 77 },
+    ] }],
+  });
+  const { controller } = radar;
+  t.after(() => controller.dispose());
+  const result = controller.project({ viewport: { width: 400, height: 260 } });
+  assert.ok(result.ok);
+  const scope = { controller, projection: result.value, definition: controller.getDefinition() };
+  const { datum } = resolveChartTooltip(scope, "speed-value", () => "Current, Speed, 82", id => {
+    const value = radar.getDatum(id);
+    return { title: value.spokeLabel, series: value.seriesLabel, value: value.value };
+  });
+  assert.equal(datum.title, "Speed");
+  assert.equal(datum.series, "Current");
+  assert.equal(datum.value, 82);
+  assert.equal(datum.description, "82");
+});
+
+test("stacked tooltips show the signed contribution instead of the projected stack endpoint", t => {
+  const controller = createChartController({ definition: {
+    coordinate: { kind: "cartesian", axes: [
+      { id: "x", orientation: "x", scale: "categorical", field: "category" },
+      { id: "y", orientation: "y", scale: "linear", field: "amount" },
+    ] },
+    layers: [
+      { id: "base", kind: "bar", label: "Base", xAxis: "x", yAxis: "y", placement: { stack: "net" },
+        data: [{ id: "base-a", category: "A", amount: 30 }, { id: "base-b", category: "B", amount: -20 }] },
+      { id: "extra", kind: "bar", label: "Extra", xAxis: "x", yAxis: "y", placement: { stack: "net" },
+        data: [{ id: "extra-a", category: "A", amount: 12 }, { id: "extra-b", category: "B", amount: -5 }] },
+    ],
+  } });
+  t.after(() => controller.dispose());
+  const result = controller.project({ viewport: { width: 400, height: 260 } });
+  assert.ok(result.ok);
+  const scope = { controller, projection: result.value, definition: controller.getDefinition() };
+  assert.equal(resolveChartTooltip(scope, "extra-a").datum.value, 12);
+  assert.equal(resolveChartTooltip(scope, "extra-b").datum.value, -5);
+  const shared = createSharedChartTooltip(scope);
+  assert.deepEqual(shared.byId.get("extra-b").datum.items.map(({ value }) => value), [-20, -5]);
+});
+
+test("a chart tooltip keeps its side as its content changes near the canvas edge", () => {
+  const wide = placeChartTooltipHorizontally(300, 100, bounds, "right");
+  const narrow = placeChartTooltipHorizontally(300, 76, bounds, wide.side);
+  const wider = placeChartTooltipHorizontally(300, 104, bounds, narrow.side);
+  const oppositeEdge = placeChartTooltipHorizontally(42, 104, bounds, wider.side);
+
+  assert.deepEqual(wide, { side: "left", x: 192 });
+  assert.deepEqual(narrow, { side: "left", x: 216 });
+  assert.deepEqual(wider, { side: "left", x: 188 });
+  assert.deepEqual(oppositeEdge, { side: "right", x: 50 });
+});
+
+test("a chart tooltip stays inside the canvas when neither side can fit its full width", () => {
+  assert.deepEqual(placeChartTooltipHorizontally(200, 320, bounds, "left"), { side: "left", x: 8 });
+  assert.deepEqual(placeChartTooltipHorizontally(200, 320, bounds, "right"), { side: "right", x: 72 });
+});
+
+test("a passing hit on an overlapping chart mark keeps the presented tooltip target", t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const scope = effectScope();
+  t.after(() => scope.stop());
+  const hit = shallowRef("line");
+  const presented = scope.run(() => useChartTooltipHoverKey(hit, () => true));
+
+  hit.value = "bar";
+  t.mock.timers.tick(16);
+  assert.equal(presented.value, "line");
+  hit.value = "line";
+  t.mock.timers.tick(32);
+  assert.equal(presented.value, "line");
+});
+
+test("chart tooltip pointer retargeting follows continuous movement and yields to keyboard focus", t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const scope = effectScope();
+  t.after(() => scope.stop());
+  const hit = shallowRef();
+  const pointer = shallowRef(true);
+  const presented = scope.run(() => useChartTooltipHoverKey(hit, () => pointer.value));
+
+  hit.value = "first";
+  assert.equal(presented.value, "first");
+  hit.value = "second";
+  t.mock.timers.tick(16);
+  hit.value = "third";
+  t.mock.timers.tick(16);
+  assert.equal(presented.value, "third");
+
+  hit.value = "fourth";
+  pointer.value = false;
+  assert.equal(presented.value, "fourth");
+  pointer.value = true;
+  hit.value = "fifth";
+  hit.value = undefined;
+  t.mock.timers.tick(32);
+  assert.equal(presented.value, undefined);
+});
+
+test("style-positioned chart overlays start moving before the next paint", t => {
+  const scope = effectScope();
+  t.after(() => scope.stop());
+  const noop = () => {};
+  const media = { matches: false, addEventListener: noop, removeEventListener: noop };
+  let pendingFrame;
+  let notify;
+  let x = 20;
+  const played = [];
+  const view = {
+    matchMedia: () => media,
+    MutationObserver: class {
+      constructor(callback) { notify = callback; }
+      observe() {}
+      disconnect() {}
+    },
+    requestAnimationFrame(callback) { pendingFrame = callback; return 1; },
+    cancelAnimationFrame() { pendingFrame = undefined; },
+    addEventListener: noop,
+    removeEventListener: noop,
+    getComputedStyle: () => ({
+      position: "absolute", visibility: "visible", transform: "none", width: "80px", height: "40px",
+      getPropertyValue: name => name === "--ui-motion-standard" ? "220ms" : "ease-out",
+    }),
+  };
+  const document = { defaultView: view, timeline: { currentTime: 16 }, addEventListener: noop };
+  const outer = {
+    ownerDocument: document, offsetParent: null, dataset: { state: "open" }, isConnected: true,
+    hasAttribute: () => false,
+  };
+  const surface = {
+    parentElement: outer, offsetWidth: 80, offsetHeight: 40, isConnected: true,
+    getBoundingClientRect: () => ({ x, y: 0, width: 80, height: 40 }),
+    setAttribute: noop,
+    removeAttribute: noop,
+    animate(keyframes, options) {
+      played.push({ keyframes, options });
+      return { cancel: noop, playState: "running" };
+    },
+  };
+  scope.run(() => useOverlayLayoutMotion(() => outer, () => surface, { retargetOnStyleChange: true }));
+  const paint = pendingFrame;
+  pendingFrame = undefined;
+  paint();
+  assert.equal(pendingFrame, undefined);
+  assert.equal(played.length, 0);
+
+  x = 120;
+  notify([{ target: outer, attributeName: "style" }]);
+  assert.equal(played.length, 1);
+  assert.equal(played[0].keyframes[0].translate, "-100px 0px");
+  assert.equal(played[0].options.duration, 220);
+
+  media.matches = true;
+  x = 220;
+  notify([{ target: outer, attributeName: "style" }]);
+  assert.equal(played.length, 1);
+});
+
+test("line tooltips pick the x column first and keep the series until another is clearly closer", t => {
+  const controller = createChartController({ definition: {
+    coordinate: { kind: "cartesian", axes: [
+      { id: "x", orientation: "x", scale: "linear", field: "day" },
+      { id: "y", orientation: "y", scale: "linear", field: "value", domain: { kind: "numeric", minimum: 0, maximum: 100 } },
+    ] },
+    layers: [
+      { id: "high", kind: "line", label: "High", xAxis: "x", yAxis: "y",
+        data: [0, 1, 2, 3, 4].map(day => ({ id: `high-${day}`, day, value: 60 })) },
+      { id: "low", kind: "line", label: "Low", xAxis: "x", yAxis: "y",
+        data: [0, 1, 2, 3, 4].map(day => ({ id: `low-${day}`, day, value: 40 })) },
+    ],
+  } });
+  t.after(() => controller.dispose());
+  const result = controller.project({ viewport: { width: 400, height: 260 } });
+  assert.ok(result.ok);
+  const projection = result.value;
+  const scope = { controller, projection, definition: controller.getDefinition() };
+  const high = resolveChartTooltip(scope, "high-2").anchor;
+  const low = resolveChartTooltip(scope, "low-2").anchor;
+  const middle = (high.y + low.y) / 2;
+
+  assert.deepEqual(chartPolylineIdentities(projection).has("low-4"), true);
+  assert.equal(pickChartColumnDatum(projection, { x: high.x + 10, y: high.y - 40 })?.id, "high-2");
+  // Slightly nearer the lower line: a fresh pointer takes it, the current series is kept.
+  const nearLow = { x: high.x, y: middle + 5 };
+  const highLayer = pickChartColumnDatum(projection, { x: high.x, y: high.y }).layerIndex;
+  assert.equal(pickChartColumnDatum(projection, nearLow)?.id, "low-2");
+  assert.equal(pickChartColumnDatum(projection, nearLow, highLayer)?.id, "high-2");
+  assert.equal(pickChartColumnDatum(projection, { x: high.x, y: low.y })?.id, "low-2");
+  assert.equal(pickChartColumnDatum(projection, { x: -50, y: high.y }), null);
+});
+
+test("a point tooltip sits diagonally off the mark and stays put while the next mark is uncovered and close", () => {
+  const area = { left: 8, top: 8, right: 392, bottom: 252, offset: 16 };
+  const size = { width: 120, height: 60 };
+  const start = { side: "right", vertical: "below" };
+
+  assert.deepEqual(placeChartTooltipNearPoint({ x: 100, y: 50 }, size, area, start),
+    { x: 116, y: 66, side: "right", vertical: "below" });
+  assert.deepEqual(placeChartTooltipNearPoint({ x: 100, y: 220 }, size, area, start),
+    { x: 116, y: 144, side: "right", vertical: "above" });
+  // Near the middle the previous vertical side holds.
+  assert.equal(placeChartTooltipNearPoint({ x: 100, y: 140 }, size, area, { side: "right", vertical: "above" }).vertical, "above");
+  assert.deepEqual(placeChartTooltipNearPoint({ x: 150, y: 50 }, size, area, start, { x: 116, y: 66 }),
+    { x: 116, y: 66, side: "right", vertical: "below" });
+  assert.deepEqual(placeChartTooltipNearPoint({ x: 240, y: 60 }, size, area, start, { x: 116, y: 66 }),
+    { x: 256, y: 76, side: "right", vertical: "below" });
+  assert.deepEqual(placeChartTooltipNearPoint({ x: 360, y: 50 }, size, area, start),
+    { x: 224, y: 66, side: "left", vertical: "below" });
+});
+
+test("a chart tooltip follows its target faster from farther away and lands exactly", () => {
+  const at = x => ({ x, y: 0, width: 100, height: 40 });
+  const far = followChartTooltip(at(0), at(100), 16).geometry.x;
+  const near = followChartTooltip(at(90), at(100), 16).geometry.x - 90;
+  assert.ok(far > 10 && far < 15);
+  assert.ok(Math.abs(far / near - 10) < 1e-9);
+  assert.deepEqual(followChartTooltip(at(99.9), at(100), 16), { geometry: at(100), settled: true });
+  // A stalled frame does not jump the whole way.
+  assert.ok(followChartTooltip(at(0), at(100), 1_000).geometry.x < 50);
+});

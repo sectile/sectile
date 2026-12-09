@@ -2,8 +2,8 @@
 import { DrawerClose, DrawerContent, type DrawerPartProps } from "@sectile/vue/drawer";
 import DialogLayout from "./DialogLayout.vue";
 import OverlayPanelClose from "./OverlayPanelClose.vue";
-import { overlayPanelRecipe } from "./overlay-recipe";
-import { withOverlayContentSlot } from "./overlay-content-slot";
+import { overlayPanelRecipe } from "./overlay.recipe";
+import { withOverlayContentSlot } from "./overlay.content-slot";
 
 const Content = withOverlayContentSlot(DrawerContent);
 

@@ -1,8 +1,8 @@
 import { Star } from "@lucide/vue";
 import { RatingItem, RatingRoot } from "@sectile/vue/rating";
 import { defineComponent, h, type Component, type PropType } from "vue";
-import { controlFlag, useInputState } from "../shared/control-attrs";
-import { controlRecipe, controlSizeProp, type ControlSize } from "../shared/control-recipes";
+import { controlFlag, useInputState } from "../shared/control.attrs";
+import { controlRecipe, controlSizeProp, type ControlSize } from "../shared/control.recipes";
 
 type RatingInstance = InstanceType<typeof RatingRoot>;
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useId } from "vue";
 import RulerAxis from "./RulerAxis.vue";
-import type { RulerProps } from "./ruler-options";
+import type { RulerProps } from "./ruler.options";
 
 const { unit, ...axis } = defineProps<RulerProps>();
 const unitId = useId();
