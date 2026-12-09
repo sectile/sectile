@@ -7,8 +7,13 @@ import { overlayRuntime } from "../dist/components/overlay/overlay.controller.js
 import { renderedElements } from "./rendered.markup.mjs";
 
 test("a nested Sheet owns its parts and renders its own layout", async () => {
+  const warnings = [];
+  function renderApp(app) {
+    app.config.warnHandler = message => warnings.push(message);
+    return renderToString(app);
+  }
   function render(trigger) {
-    return renderToString(createSSRApp({
+    return renderApp(createSSRApp({
       render: () => h(Drawer, { open: true }, () => h(DrawerContent, null, () => [
         h(DrawerTitle, null, () => "Outer panel"),
         h(Sheet, { open: true }, () => [
@@ -27,8 +32,11 @@ test("a nested Sheet owns its parts and renders its own layout", async () => {
   assert.equal(inner.attrs.get("data-block"), "true");
   assert.match(html, /Open sheet/);
   assert.match(html, /Inner sheet/);
+  assert.deepEqual(warnings, []);
   await assert.rejects(render(DrawerTrigger), /requires its Drawer provider instance/);
-  await assert.rejects(renderToString(createSSRApp({ render: () => h(DrawerTrigger) })), /requires its Drawer provider instance/);
+  await assert.rejects(renderApp(createSSRApp({ render: () => h(DrawerTrigger) })), /requires its Drawer provider instance/);
+  assert.ok(warnings.length > 0);
+  assert.ok(warnings.every(message => message.startsWith("Unhandled error during execution of setup function")));
 });
 
 test("requests coalesce by key, replace only preparation, and retain data until exit", async () => {

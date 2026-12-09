@@ -108,8 +108,9 @@ test("table and grid parts cannot operate on another controller's provider", asy
   for (const [create, use] of [
     [createDataTableComponents, useDataTable], [createDataGridComponents, useDataGrid], [createDataTreeGridComponents, useDataTreeGrid],
   ]) {
+    const warnings = [];
     async function render(mismatched) {
-      return renderToString(createSSRApp({
+      const app = createSSRApp({
         setup() {
           const controller = use({});
           const owner = create(controller);
@@ -118,9 +119,14 @@ test("table and grid parts cannot operate on another controller's provider", asy
           const child = mismatched ? other : owner;
           return () => h(owner.Provider, null, () => h(owner.Root, null, () => h(child.Header, null, () => "Header")));
         },
-      }));
+      });
+      app.config.warnHandler = message => warnings.push(message);
+      return renderToString(app);
     }
     assert.match(await render(false), /Header/);
+    assert.deepEqual(warnings, []);
     await assert.rejects(render(true), /requires its Data(?:Table|Grid|TreeGrid) provider instance/);
+    assert.ok(warnings.length > 0);
+    assert.ok(warnings.every(message => message.startsWith("Unhandled error during execution of setup function")));
   }
 });
