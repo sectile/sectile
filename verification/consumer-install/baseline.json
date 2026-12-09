@@ -2,21 +2,21 @@
   "schemaVersion": 2,
   "packages": {
     "core": {
-      "tarballBytes": 224518,
-      "unpackedBytes": 1023218,
+      "tarballBytes": 226190,
+      "unpackedBytes": 1031302,
       "unpackedFiles": 306,
       "categories": {
         "runtimeJS": {
           "files": 101,
-          "bytes": 467861
+          "bytes": 471428
         },
         "declarations": {
           "files": 101,
-          "bytes": 193585
+          "bytes": 195285
         },
         "sourceMaps": {
           "files": 101,
-          "bytes": 346915
+          "bytes": 349732
         },
         "other": {
           "files": 3,
@@ -25,67 +25,67 @@
       }
     },
     "chart": {
-      "tarballBytes": 98673,
-      "unpackedBytes": 463812,
-      "unpackedFiles": 90,
+      "tarballBytes": 145959,
+      "unpackedBytes": 657610,
+      "unpackedFiles": 120,
       "categories": {
         "runtimeJS": {
-          "files": 38,
-          "bytes": 317631
+          "files": 39,
+          "bytes": 319957
         },
         "declarations": {
-          "files": 38,
-          "bytes": 79419
+          "files": 39,
+          "bytes": 83262
         },
         "sourceMaps": {
-          "files": 38,
-          "bytes": 245202
+          "files": 39,
+          "bytes": 246229
         },
         "other": {
           "files": 3,
-          "bytes": 4869
+          "bytes": 8162
         }
       }
     },
     "form": {
-      "tarballBytes": 41205,
-      "unpackedBytes": 173515,
+      "tarballBytes": 42035,
+      "unpackedBytes": 176648,
       "unpackedFiles": 72,
       "categories": {
         "runtimeJS": {
           "files": 23,
-          "bytes": 81611
+          "bytes": 83346
         },
         "declarations": {
           "files": 23,
-          "bytes": 28284
+          "bytes": 28603
         },
         "sourceMaps": {
           "files": 23,
-          "bytes": 59832
+          "bytes": 60856
         },
         "other": {
           "files": 3,
-          "bytes": 3788
+          "bytes": 3843
         }
       }
     },
     "tabular": {
-      "tarballBytes": 76197,
-      "unpackedBytes": 351845,
+      "tarballBytes": 77888,
+      "unpackedBytes": 357196,
       "unpackedFiles": 57,
       "categories": {
         "runtimeJS": {
           "files": 18,
-          "bytes": 173253
+          "bytes": 175826
         },
         "declarations": {
           "files": 18,
-          "bytes": 49978
+          "bytes": 50583
         },
         "sourceMaps": {
           "files": 18,
-          "bytes": 123716
+          "bytes": 125889
         },
         "other": {
           "files": 3,
@@ -94,44 +94,44 @@
       }
     },
     "temporal": {
-      "tarballBytes": 62202,
-      "unpackedBytes": 296212,
+      "tarballBytes": 63279,
+      "unpackedBytes": 299933,
       "unpackedFiles": 93,
       "categories": {
         "runtimeJS": {
           "files": 30,
-          "bytes": 130085
+          "bytes": 131682
         },
         "declarations": {
           "files": 30,
-          "bytes": 61159
+          "bytes": 61577
         },
         "sourceMaps": {
           "files": 30,
-          "bytes": 99033
+          "bytes": 100289
         },
         "other": {
           "files": 3,
-          "bytes": 5935
+          "bytes": 6385
         }
       }
     },
     "virtual": {
-      "tarballBytes": 81881,
-      "unpackedBytes": 382177,
+      "tarballBytes": 84680,
+      "unpackedBytes": 394406,
       "unpackedFiles": 72,
       "categories": {
         "runtimeJS": {
           "files": 23,
-          "bytes": 181617
+          "bytes": 188023
         },
         "declarations": {
           "files": 23,
-          "bytes": 57195
+          "bytes": 58086
         },
         "sourceMaps": {
           "files": 23,
-          "bytes": 138812
+          "bytes": 143744
         },
         "other": {
           "files": 3,
@@ -140,36 +140,36 @@
       }
     },
     "dom": {
-      "tarballBytes": 510189,
-      "unpackedBytes": 2268976,
-      "unpackedFiles": 531,
+      "tarballBytes": 584058,
+      "unpackedBytes": 2533877,
+      "unpackedFiles": 552,
       "categories": {
         "runtimeJS": {
-          "files": 179,
-          "bytes": 1106310
+          "files": 183,
+          "bytes": 1168727
         },
         "declarations": {
-          "files": 176,
-          "bytes": 396179
+          "files": 183,
+          "bytes": 440352
         },
         "sourceMaps": {
-          "files": 179,
-          "bytes": 840204
+          "files": 183,
+          "bytes": 898835
         },
         "other": {
           "files": 3,
-          "bytes": 23244
+          "bytes": 25963
         }
       }
     },
     "terminal": {
-      "tarballBytes": 113456,
-      "unpackedBytes": 628057,
+      "tarballBytes": 113737,
+      "unpackedBytes": 629652,
       "unpackedFiles": 246,
       "categories": {
         "runtimeJS": {
           "files": 81,
-          "bytes": 262024
+          "bytes": 262899
         },
         "declarations": {
           "files": 81,
@@ -177,34 +177,34 @@
         },
         "sourceMaps": {
           "files": 81,
-          "bytes": 183558
+          "bytes": 184277
         },
         "other": {
           "files": 3,
-          "bytes": 13758
+          "bytes": 13759
         }
       }
     },
     "vue": {
-      "tarballBytes": 479980,
-      "unpackedBytes": 2521338,
+      "tarballBytes": 491803,
+      "unpackedBytes": 2562194,
       "unpackedFiles": 450,
       "categories": {
         "runtimeJS": {
           "files": 149,
-          "bytes": 894421
+          "bytes": 914852
         },
         "declarations": {
           "files": 149,
-          "bytes": 854030
+          "bytes": 858428
         },
         "sourceMaps": {
           "files": 149,
-          "bytes": 744821
+          "bytes": 760496
         },
         "other": {
           "files": 3,
-          "bytes": 28066
+          "bytes": 28418
         }
       }
     }
@@ -212,9 +212,9 @@
   "installs": [
     {
       "packageManager": "npm",
-      "installedBytes": 22839438,
-      "installedPayloadBytes": 22631309,
-      "installedFiles": 1877,
+      "installedBytes": 23313149,
+      "installedPayloadBytes": 23099063,
+      "installedFiles": 1907,
       "dependencyNames": [
         "@babel/helper-string-parser",
         "@babel/helper-validator-identifier",
@@ -252,12 +252,12 @@
       "dependencyTree": [
         {
           "name": "@sectile/core",
-          "version": "0.16.0",
+          "version": "0.17.0",
           "dependencies": []
         },
         {
           "name": "@sectile/dom",
-          "version": "0.21.0",
+          "version": "0.28.1",
           "dependencies": [
             {
               "name": "@sectile/chart",
@@ -266,7 +266,7 @@
             },
             {
               "name": "@sectile/core",
-              "version": "0.16.0",
+              "version": "0.17.0",
               "dependencies": []
             },
             {
@@ -293,7 +293,7 @@
         },
         {
           "name": "@sectile/vue",
-          "version": "0.21.0",
+          "version": "0.30.2",
           "dependencies": [
             {
               "name": "@sectile/chart",
@@ -302,12 +302,12 @@
             },
             {
               "name": "@sectile/core",
-              "version": "0.16.0",
+              "version": "0.17.0",
               "dependencies": []
             },
             {
               "name": "@sectile/dom",
-              "version": "0.21.0",
+              "version": "0.28.1",
               "dependencies": []
             },
             {
@@ -332,31 +332,31 @@
             },
             {
               "name": "vue",
-              "version": "3.5.41",
+              "version": "3.5.42",
               "dependencies": []
             }
           ]
         },
         {
           "name": "vue",
-          "version": "3.5.41",
+          "version": "3.5.42",
           "dependencies": [
             {
               "name": "@vue/compiler-dom",
-              "version": "3.5.41",
+              "version": "3.5.42",
               "dependencies": [
                 {
                   "name": "@vue/compiler-core",
-                  "version": "3.5.41",
+                  "version": "3.5.42",
                   "dependencies": [
                     {
                       "name": "@babel/parser",
-                      "version": "7.29.15",
+                      "version": "7.29.18",
                       "dependencies": []
                     },
                     {
                       "name": "@vue/shared",
-                      "version": "3.5.41",
+                      "version": "3.5.42",
                       "dependencies": []
                     },
                     {
@@ -371,38 +371,38 @@
                     },
                     {
                       "name": "source-map-js",
-                      "version": "1.2.4",
+                      "version": "1.3.0",
                       "dependencies": []
                     }
                   ]
                 },
                 {
                   "name": "@vue/shared",
-                  "version": "3.5.41",
+                  "version": "3.5.42",
                   "dependencies": []
                 }
               ]
             },
             {
               "name": "@vue/compiler-sfc",
-              "version": "3.5.41",
+              "version": "3.5.42",
               "dependencies": [
                 {
                   "name": "@babel/parser",
-                  "version": "7.29.15",
+                  "version": "7.29.18",
                   "dependencies": [
                     {
                       "name": "@babel/types",
-                      "version": "7.29.15",
+                      "version": "7.29.18",
                       "dependencies": [
                         {
                           "name": "@babel/helper-string-parser",
-                          "version": "7.29.15",
+                          "version": "7.29.17",
                           "dependencies": []
                         },
                         {
                           "name": "@babel/helper-validator-identifier",
-                          "version": "7.29.7",
+                          "version": "7.29.17",
                           "dependencies": []
                         }
                       ]
@@ -411,33 +411,33 @@
                 },
                 {
                   "name": "@vue/compiler-core",
-                  "version": "3.5.41",
+                  "version": "3.5.42",
                   "dependencies": []
                 },
                 {
                   "name": "@vue/compiler-dom",
-                  "version": "3.5.41",
+                  "version": "3.5.42",
                   "dependencies": []
                 },
                 {
                   "name": "@vue/compiler-ssr",
-                  "version": "3.5.41",
+                  "version": "3.5.42",
                   "dependencies": [
                     {
                       "name": "@vue/compiler-dom",
-                      "version": "3.5.41",
+                      "version": "3.5.42",
                       "dependencies": []
                     },
                     {
                       "name": "@vue/shared",
-                      "version": "3.5.41",
+                      "version": "3.5.42",
                       "dependencies": []
                     }
                   ]
                 },
                 {
                   "name": "@vue/shared",
-                  "version": "3.5.41",
+                  "version": "3.5.42",
                   "dependencies": []
                 },
                 {
@@ -458,7 +458,7 @@
                 },
                 {
                   "name": "postcss",
-                  "version": "8.5.33",
+                  "version": "8.5.34",
                   "dependencies": [
                     {
                       "name": "nanoid",
@@ -472,52 +472,52 @@
                     },
                     {
                       "name": "source-map-js",
-                      "version": "1.2.4",
+                      "version": "1.3.0",
                       "dependencies": []
                     }
                   ]
                 },
                 {
                   "name": "source-map-js",
-                  "version": "1.2.4",
+                  "version": "1.3.0",
                   "dependencies": []
                 }
               ]
             },
             {
               "name": "@vue/runtime-dom",
-              "version": "3.5.41",
+              "version": "3.5.42",
               "dependencies": [
                 {
                   "name": "@vue/reactivity",
-                  "version": "3.5.41",
+                  "version": "3.5.42",
                   "dependencies": [
                     {
                       "name": "@vue/shared",
-                      "version": "3.5.41",
+                      "version": "3.5.42",
                       "dependencies": []
                     }
                   ]
                 },
                 {
                   "name": "@vue/runtime-core",
-                  "version": "3.5.41",
+                  "version": "3.5.42",
                   "dependencies": [
                     {
                       "name": "@vue/reactivity",
-                      "version": "3.5.41",
+                      "version": "3.5.42",
                       "dependencies": []
                     },
                     {
                       "name": "@vue/shared",
-                      "version": "3.5.41",
+                      "version": "3.5.42",
                       "dependencies": []
                     }
                   ]
                 },
                 {
                   "name": "@vue/shared",
-                  "version": "3.5.41",
+                  "version": "3.5.42",
                   "dependencies": []
                 },
                 {
@@ -529,28 +529,28 @@
             },
             {
               "name": "@vue/server-renderer",
-              "version": "3.5.41",
+              "version": "3.5.42",
               "dependencies": [
                 {
                   "name": "@vue/compiler-ssr",
-                  "version": "3.5.41",
+                  "version": "3.5.42",
                   "dependencies": []
                 },
                 {
                   "name": "@vue/runtime-dom",
-                  "version": "3.5.41",
+                  "version": "3.5.42",
                   "dependencies": []
                 },
                 {
                   "name": "@vue/shared",
-                  "version": "3.5.41",
+                  "version": "3.5.42",
                   "dependencies": []
                 }
               ]
             },
             {
               "name": "@vue/shared",
-              "version": "3.5.41",
+              "version": "3.5.42",
               "dependencies": []
             },
             {
@@ -565,9 +565,9 @@
     },
     {
       "packageManager": "pnpm",
-      "installedBytes": 22848520,
-      "installedPayloadBytes": 22640391,
-      "installedFiles": 1886,
+      "installedBytes": 23335518,
+      "installedPayloadBytes": 23121432,
+      "installedFiles": 1914,
       "dependencyNames": [
         "@babel/helper-string-parser",
         "@babel/helper-validator-identifier",
@@ -599,62 +599,62 @@
       "dependencyTree": [
         {
           "name": "@sectile/core",
-          "version": "0.16.0",
+          "version": "0.17.0",
           "dependencies": []
         },
         {
           "name": "@sectile/dom",
-          "version": "0.21.0",
+          "version": "0.28.1",
           "dependencies": [
             {
               "name": "@sectile/core",
-              "version": "0.16.0",
+              "version": "0.17.0",
               "dependencies": []
             }
           ]
         },
         {
           "name": "@sectile/vue",
-          "version": "0.21.0",
+          "version": "0.30.2",
           "dependencies": [
             {
               "name": "@sectile/core",
-              "version": "0.16.0",
+              "version": "0.17.0",
               "dependencies": []
             },
             {
               "name": "@sectile/dom",
-              "version": "0.21.0",
+              "version": "0.28.1",
               "dependencies": []
             },
             {
               "name": "vue",
-              "version": "3.5.41",
+              "version": "3.5.42",
               "dependencies": [
                 {
                   "name": "@vue/compiler-dom",
-                  "version": "3.5.41",
+                  "version": "3.5.42",
                   "dependencies": [
                     {
                       "name": "@vue/compiler-core",
-                      "version": "3.5.41",
+                      "version": "3.5.42",
                       "dependencies": [
                         {
                           "name": "@babel/parser",
-                          "version": "7.29.15",
+                          "version": "7.29.17",
                           "dependencies": [
                             {
                               "name": "@babel/types",
-                              "version": "7.29.15",
+                              "version": "7.29.17",
                               "dependencies": [
                                 {
                                   "name": "@babel/helper-string-parser",
-                                  "version": "7.29.15",
+                                  "version": "7.29.17",
                                   "dependencies": []
                                 },
                                 {
                                   "name": "@babel/helper-validator-identifier",
-                                  "version": "7.29.7",
+                                  "version": "7.29.17",
                                   "dependencies": []
                                 }
                               ]
@@ -663,7 +663,7 @@
                         },
                         {
                           "name": "@vue/shared",
-                          "version": "3.5.41",
+                          "version": "3.5.42",
                           "dependencies": []
                         },
                         {
@@ -678,56 +678,56 @@
                         },
                         {
                           "name": "source-map-js",
-                          "version": "1.2.4",
+                          "version": "1.3.0",
                           "dependencies": []
                         }
                       ]
                     },
                     {
                       "name": "@vue/shared",
-                      "version": "3.5.41",
+                      "version": "3.5.42",
                       "dependencies": []
                     }
                   ]
                 },
                 {
                   "name": "@vue/compiler-sfc",
-                  "version": "3.5.41",
+                  "version": "3.5.42",
                   "dependencies": [
                     {
                       "name": "@babel/parser",
-                      "version": "7.29.15",
+                      "version": "7.29.17",
                       "dependencies": []
                     },
                     {
                       "name": "@vue/compiler-core",
-                      "version": "3.5.41",
+                      "version": "3.5.42",
                       "dependencies": []
                     },
                     {
                       "name": "@vue/compiler-dom",
-                      "version": "3.5.41",
+                      "version": "3.5.42",
                       "dependencies": []
                     },
                     {
                       "name": "@vue/compiler-ssr",
-                      "version": "3.5.41",
+                      "version": "3.5.42",
                       "dependencies": [
                         {
                           "name": "@vue/compiler-dom",
-                          "version": "3.5.41",
+                          "version": "3.5.42",
                           "dependencies": []
                         },
                         {
                           "name": "@vue/shared",
-                          "version": "3.5.41",
+                          "version": "3.5.42",
                           "dependencies": []
                         }
                       ]
                     },
                     {
                       "name": "@vue/shared",
-                      "version": "3.5.41",
+                      "version": "3.5.42",
                       "dependencies": []
                     },
                     {
@@ -748,7 +748,7 @@
                     },
                     {
                       "name": "postcss",
-                      "version": "8.5.33",
+                      "version": "8.5.34",
                       "dependencies": [
                         {
                           "name": "nanoid",
@@ -762,52 +762,52 @@
                         },
                         {
                           "name": "source-map-js",
-                          "version": "1.2.4",
+                          "version": "1.3.0",
                           "dependencies": []
                         }
                       ]
                     },
                     {
                       "name": "source-map-js",
-                      "version": "1.2.4",
+                      "version": "1.3.0",
                       "dependencies": []
                     }
                   ]
                 },
                 {
                   "name": "@vue/runtime-dom",
-                  "version": "3.5.41",
+                  "version": "3.5.42",
                   "dependencies": [
                     {
                       "name": "@vue/reactivity",
-                      "version": "3.5.41",
+                      "version": "3.5.42",
                       "dependencies": [
                         {
                           "name": "@vue/shared",
-                          "version": "3.5.41",
+                          "version": "3.5.42",
                           "dependencies": []
                         }
                       ]
                     },
                     {
                       "name": "@vue/runtime-core",
-                      "version": "3.5.41",
+                      "version": "3.5.42",
                       "dependencies": [
                         {
                           "name": "@vue/reactivity",
-                          "version": "3.5.41",
+                          "version": "3.5.42",
                           "dependencies": []
                         },
                         {
                           "name": "@vue/shared",
-                          "version": "3.5.41",
+                          "version": "3.5.42",
                           "dependencies": []
                         }
                       ]
                     },
                     {
                       "name": "@vue/shared",
-                      "version": "3.5.41",
+                      "version": "3.5.42",
                       "dependencies": []
                     },
                     {
@@ -819,28 +819,28 @@
                 },
                 {
                   "name": "@vue/server-renderer",
-                  "version": "3.5.41",
+                  "version": "3.5.42",
                   "dependencies": [
                     {
                       "name": "@vue/compiler-ssr",
-                      "version": "3.5.41",
+                      "version": "3.5.42",
                       "dependencies": []
                     },
                     {
                       "name": "@vue/runtime-dom",
-                      "version": "3.5.41",
+                      "version": "3.5.42",
                       "dependencies": []
                     },
                     {
                       "name": "@vue/shared",
-                      "version": "3.5.41",
+                      "version": "3.5.42",
                       "dependencies": []
                     }
                   ]
                 },
                 {
                   "name": "@vue/shared",
-                  "version": "3.5.41",
+                  "version": "3.5.42",
                   "dependencies": []
                 }
               ]
@@ -849,7 +849,7 @@
         },
         {
           "name": "vue",
-          "version": "3.5.41",
+          "version": "3.5.42",
           "dependencies": []
         }
       ],

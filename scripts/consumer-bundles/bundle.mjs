@@ -73,6 +73,7 @@ function representativeNamedExport(packageName, subpath, surface) {
     ['chart:./projection', 'cloneChartProjection'],
     ['dom:./identity', 'stableIDElementToken'],
     ['dom:./checkbox-tree', 'createCheckboxTree'],
+    ['dom:./presence', 'createPresence'],
     ['dom:./tree-select', 'createTreeSelect'],
     ['dom:./drag-drop', 'connectDragSource'],
     ['vue:./checkbox-tree', 'CheckboxTreeRoot'],

@@ -973,6 +973,8 @@
       "classification": "named-subpath",
       "platform": "browser",
       "runtimeExports": [
+        "applyHiddenValue",
+        "connectFoundReveal",
         "createPresence",
         "retainExitPresence"
       ],

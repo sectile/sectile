@@ -1,5 +1,41 @@
 # Package boundary
 
+## December 2026 native top layer and horizontal menu arrows
+
+Core's package JavaScript ceiling moves from 471,000 to 471,500 bytes. Before
+this change Core contained 470,922 JavaScript bytes, measured at `b56dc4352`,
+78 bytes below the ceiling. The candidate contains 471,428 bytes under Node
+24.22.1. All 506 additional bytes are in the menu modules:
+`internal/composites/menu.js` grows from 5,966 to 6,418 bytes and `menu.js`
+from 601 to 655 bytes. Both hold `resolveMenuHorizontalArrow`, which decides
+whether a horizontal arrow moves between roots or opens or closes a submenu.
+Keeping that decision in DOM and Terminal would duplicate a portable rule in
+two hosts. The new ceiling leaves 72 bytes of headroom.
+
+The DOM install baseline was last recorded at `1d2ad8968`. The DOM payload has
+since grown from 2,365,937 to 2,533,877 bytes (+7.10%). This exceeds the
+five-percent-plus-32-byte payload allowance. Declarations grew 11.15% and
+runtime JavaScript 5.64%, which also exceeds their category allowances. Most
+of this growth landed before `b56dc4352` in the accessibility, reorder and
+chart work, and no install baseline was recorded for it. Measured against
+`b56dc4352`, the top-layer, find-in-page, draft-settlement and menu work adds
+12,382 JavaScript bytes (+1.07%), 5,178 declaration bytes (+1.19%) and 9,337
+source-map bytes. The main contributors are the layer manager (+2,809), the
+position engine's top-layer handling (+1,965), the injected top-layer painter
+(+1,303), visibility and find-in-page reveal (+1,037), accordion (+1,077) and
+regions (+812). The painter is loaded only through `connectLayerHost`, so
+popups without a layer host do not bundle it. Before that split the painter
+added 210 gzip bytes to `createPopover` and 213 to `createDialog`. The install
+baseline records the measured packages. The chart entry's previous
+`unpackedBytes` value did not match the sum of its categories, which the
+re-recording corrects.
+
+All 1,022 consumer bundles stay within their existing budgets, so their
+baseline is unchanged. The largest affected named fixture,
+`dom:./popover:named`, grows from 23,552 to 24,451 gzip bytes under esbuild.
+The `dom:./presence` named fixture keeps measuring `createPresence`, because
+the subpath now also exports `applyHiddenValue` and `connectFoundReveal`.
+
 ## December 2026 popup anchor changes
 
 An open Popover or Tooltip keeps one committed placement while the replacement

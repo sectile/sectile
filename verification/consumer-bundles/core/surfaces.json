@@ -578,6 +578,7 @@
         "applyMenuEvent",
         "createMenuModel",
         "createMenuState",
+        "resolveMenuHorizontalArrow",
         "tryCreateMenuModel",
         "tryCreateMenuState"
       ],
