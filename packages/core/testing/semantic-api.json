@@ -10,7 +10,7 @@
     "errorRemoved": "breaking"
   },
   "baseline": {
-    "publicSignatureFingerprint": "a6ca2980c5e5fa96ae796d849ce0aa0c6e7383b48e38b0632bda2997d60bb8e2",
+    "publicSignatureFingerprint": "b4e7e83a5acf1d83b151a8940f2d4653bb011dd3224115870e52a87120d71f1c",
     "subpaths": [
       ".",
       "./accordion",
@@ -561,7 +561,7 @@
     }
   ],
   "acceptance": {
-    "classification": "breaking",
-    "reason": "SequenceReorderEvent includes move-items and exhaustive switches must handle the new case. The cohort helpers are additive."
+    "classification": "minor",
+    "reason": "Adds resolveMenuHorizontalArrow and its arrow and kind types to @sectile/core/menu; no existing declaration changes."
   }
 }
