@@ -12,7 +12,9 @@ export async function packInstalledDependencyClosure(entryManifestPath, destinat
   const overrides = {};
   for (const dependency of [...packages.values()].sort((left, right) => left.name.localeCompare(right.name))) {
     const before = new Set(await readdir(destination));
-    run('pnpm', ['pack', '--pack-destination', destination], dirname(dependency.path), {
+    // Installed third-party manifests may pin another package manager; the
+    // workspace pnpm packs them, so their pin must not fail the pack.
+    run('pnpm', ['pack', '--pm-on-fail=ignore', '--pack-destination', destination], dirname(dependency.path), {
       ...process.env,
       npm_config_ignore_scripts: 'true',
     }, `${dependency.name}@${dependency.version}`);
