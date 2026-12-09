@@ -8,6 +8,10 @@
     padding: var(--ui-space-md);
   }
 
+  :where([data-scope="popover"][data-part="content"][data-panel-width]) {
+    inline-size: min(var(--ui-popover-width), var(--sectile-position-available-width, 100vw));
+  }
+
   :where([data-scope="dialog"], [data-scope="alert-dialog"], [data-scope="drawer"], [data-scope="popover"],
     [data-scope="tooltip"], [data-scope$="-picker"],
     [data-scope="date"], [data-scope="date-range"], [data-scope="date-time"], [data-scope="date-time-range"]

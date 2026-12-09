@@ -32,6 +32,12 @@
   container: ui-form / inline-size;
 }
 
+/* The container hides its fields from content sizing, so a content-sized popover would shrink to its padding.
+   Request the width where the label column appears; the popover's maximum width still limits it. */
+:where([data-scope="popover"][data-part="content"]:not([data-panel-width])) .ui-form[data-layout="horizontal"] {
+  contain-intrinsic-inline-size: 36rem;
+}
+
 @container ui-form (inline-size >= 36rem) {
   .ui-form-field:has(> .ui-form-field__label:not(legend)) {
     grid-template-columns: var(--ui-form-label-width, 14rem) minmax(0, 1fr);

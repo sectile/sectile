@@ -16,14 +16,14 @@ import UISheetContent from "./UISheetContent.vue";
 import OverlayFeedbackRegion from "./OverlayFeedbackRegion.vue";
 import { OverlayLayerScope, withOverlayLayerPart } from "./overlay.layer-style";
 import { forwardOverlayEvents, type OverlayRootListeners, type OverlayEvents } from "./overlay.events";
-import { PopoverPanel, type PopoverCloseButtonOptions } from "./popover.content";
+import { PopoverPanel, type PopoverPanelOptions } from "./popover.content";
 import { usePopoverHover } from "./popover.hover";
 import { provideOverlayTriggerScope, withOverlayTrigger } from "./overlay.trigger";
 import { overlayRuntime, type OverlayController, type OverlayFeedbackState } from "./overlay.controller";
 
 type PanelOptions = { title?: string; description?: string; triggerLabel?: string; triggerIcon?: Component; panelClass?: string };
 type ClosablePanel = { showClose?: boolean; closeLabel?: string };
-type PopoverOptions = PopoverRootProps & PopoverCloseButtonOptions & {
+type PopoverOptions = PopoverRootProps & PopoverPanelOptions & {
   dismissible?: boolean;
   mode?: "click" | "hover";
   openDelay?: number;
@@ -218,7 +218,7 @@ function withPanelComposition<Props>(root: Component, parts: {
 
         const {
           showClose, "show-close": showCloseKebab, closeLabel, "close-label": closeLabelKebab,
-          closeButton, "close-button": closeButtonKebab, dismissible,
+          closeButton, "close-button": closeButtonKebab, panelWidth, "panel-width": panelWidthKebab, dismissible,
           mode, openDelay: _openDelay, "open-delay": _openDelayKebab, closeDelay: _closeDelay, "close-delay": _closeDelayKebab,
           movable, moveLabel, "move-label": moveLabelKebab, rememberPosition, "remember-position": rememberPositionKebab,
           size, block, ...bindings
@@ -231,7 +231,7 @@ function withPanelComposition<Props>(root: Component, parts: {
         const inline = bindings.presentation === "inline";
         const decorate = parts.sheet ? controlFlag(bindings.swipeToDismiss ?? bindings["swipe-to-dismiss"]) : true;
         const panelProps = parts.sheet ? { size, block: controlFlag(block) } : {
-          ...(popover ? { closeButton: controlFlag(closeButton ?? closeButtonKebab) }
+          ...(popover ? { closeButton: controlFlag(closeButton ?? closeButtonKebab), panelWidth: panelWidth ?? panelWidthKebab }
             : { showClose: controlFlag(showClose ?? showCloseKebab) }),
           closeLabel: closeLabel ?? closeLabelKebab,
           ...(parts.movable ? {

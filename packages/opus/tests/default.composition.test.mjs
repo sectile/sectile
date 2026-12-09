@@ -242,6 +242,32 @@ test("a popover adds a labeled close button beside its title when requested", as
   assert.equal(findClose(elements), undefined);
 });
 
+test("a popover panel takes a requested width from the root or its content part", async () => {
+  async function composed(options) {
+    const context = {};
+    await renderToString(createSSRApp({
+      render: () => h(HostProvider, { portalTarget: "#popover-layer" }, () => h(Popover, {
+        defaultOpen: true, position: false, title: "Period", ...options,
+      }, { body: () => h("p", "Some activity") })),
+    }), context);
+    return context.teleports?.["#popover-layer"] ?? "";
+  }
+  const panel = html => renderedElements(html).find(({ attrs }) => attrs.get("role") === "dialog");
+
+  assert.equal(panel(await composed({})).attrs.has("data-panel-width"), false);
+  const explicit = await render(Popover, { defaultOpen: true, position: false }, () =>
+    h(PopoverContent, { panelWidth: "24rem" }, () => h("p", "Some activity")));
+  for (const [html, width] of [
+    [await composed({ panelWidth: "20rem" }), "20rem"],
+    [await composed({ "panel-width": "22rem" }), "22rem"],
+    [explicit, "24rem"],
+  ]) {
+    const { attrs } = panel(html);
+    assert.equal(attrs.has("data-panel-width"), true);
+    assert.match(attrs.get("style") ?? "", new RegExp(`--ui-popover-width:\\s*${width}`));
+  }
+});
+
 const Icon = () => h("svg");
 
 test("description items keep custom input labels and distinguish empty text, zero and missing values", async () => {

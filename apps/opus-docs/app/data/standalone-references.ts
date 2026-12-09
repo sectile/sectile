@@ -302,7 +302,7 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     "#default": note("DisclosureTrigger와 DisclosureContent를 연결합니다.", disclosure),
   },
   form: {
-    layout: note("`horizontal`은 한 줄 라벨과 입력을 두 열에 배치합니다. 폼 너비가 좁아지면 라벨이 입력 위로 이동합니다. `--ui-form-label-width`로 라벨 열 너비를 조절할 수 있습니다.", "form-layout", "vertical"),
+    layout: note("`horizontal`은 한 줄 라벨과 입력을 두 열에 배치합니다. 폼 너비가 좁아지면 라벨이 입력 위로 이동합니다. 내용에 맞춰 너비를 정하는 팝오버에서는 라벨 열이 보이는 너비로 열립니다. `--ui-form-label-width`로 라벨 열 너비를 조절할 수 있습니다.", "form-layout", "vertical"),
     "@submit": { description: "폼에서 발생한 DOM `SubmitEvent`를 전달합니다. `defineFormHandlers`의 `events.submit`으로 연결할 수 있습니다." },
     "@diagnostics-change": note("필드나 컨트롤의 연결 상태가 달라지면 구성 진단 목록을 전달합니다. 각 진단의 `code`, `fieldId`, `message`로 문제를 찾을 수 있습니다.", "form-composition-diagnostics"),
     submit: note("검증이 통과하면 `value`에 검증한 값이 전달됩니다. 처리 결과를 반환하거나 `detail.event`로 제출을 제어할 수 있습니다.", "form-submit"),
