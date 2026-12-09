@@ -33,6 +33,7 @@ export interface DOMLayerBinding {
   suspend(): void;
   resume(): void;
   sync(): void;
+  repaintTopLayer(): void;
   disconnect(): void;
 }
 
@@ -60,6 +61,11 @@ class ManagedDOMLayerBinding implements DOMLayerBinding {
         && (options.owner === undefined || !contains(options.owner, event.target))) this.#manager.dismiss(this.#id, 'interact-outside', event);
     };
     this.#bind();
+  }
+
+  /** A completed move removed the surface from the document, which hid its top-layer popover. */
+  public repaintTopLayer(): void {
+    if (!this.#disconnected) this.#manager.repaintTopLayer();
   }
 
   public sync(): void {

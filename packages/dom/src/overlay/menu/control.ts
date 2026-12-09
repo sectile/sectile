@@ -496,6 +496,8 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
   }
   public completeMove(restoreFocus = true): void {
     const held = this.#moveFocus; this.#moveFocus = undefined;
+    // The move removed the surface from the document, which hid its top-layer popover.
+    if (this.getActive()) this.#layer?.repaintTopLayer();
     if (!restoreFocus || !this.getActive() || !this.getSnapshot().state.open) return;
     if (held && held.scope !== this.#options.root.getRootNode()) return;
     this.#updatePositions();
