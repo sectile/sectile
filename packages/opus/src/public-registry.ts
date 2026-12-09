@@ -1,5 +1,5 @@
 import type { ComponentKind } from "./component-contract";
-import type { StyleRole } from "./style/style-roles";
+import type { StyleRole } from "./styles/style-roles";
 
 type Capability = "action" | "data" | "overlay" | "form" | "collection" | "host" | "status" | "presence";
 export interface ComponentRegistration {

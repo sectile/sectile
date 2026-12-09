@@ -1,7 +1,7 @@
 import type { PrimitiveAs } from "@sectile/vue/primitive";
 import { SequenceReorderItem, TreeReorderItem, type ReorderItemSlotProps } from "@sectile/vue/reorder";
 import { defineComponent, h, inject, mergeProps, shallowRef, watchEffect, type PropType, type SlotsType, type VNodeChild } from "vue";
-import { interactionStyleAttributes } from "../../style/interaction-state";
+import { interactionStyleAttributes } from "../../styles/interaction-state";
 import { isCompositionKey } from "../../utils/composition-key";
 import { reorderSelectionKey } from "./reorder-selection";
 

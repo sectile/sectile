@@ -1,6 +1,6 @@
 import type { ActionBinding } from "./components/headless/action-binding";
 import type { DataController } from "./components/headless/data-source-controller";
-import type { StyleBinding } from "./style/style-recipes";
+import type { StyleBinding } from "./styles/style-recipes";
 
 export type ComponentKind = "component" | "part" | "provider" | "renderless" | "factory";
 

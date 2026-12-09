@@ -1,5 +1,5 @@
 import { watch } from "vue";
-import { readCssDuration } from "../../style/css-duration";
+import { readCssDuration } from "../../styles/css-duration";
 import { readElementScale } from "../../utils/element-geometry";
 import { observeReducedMotion, prefersReducedMotion } from "../../utils/reduced-motion";
 

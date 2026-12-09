@@ -2,7 +2,7 @@
 import { Ellipsis } from "@lucide/vue";
 import { PaginationItem, PaginationRoot, type PaginationControlLabelResolver, type PaginationRootProps, type PaginationRootSlotProps } from "@sectile/vue/pagination";
 import { computed } from "vue";
-import { interactionStyleAttributes } from "../../style/interaction-state";
+import { interactionStyleAttributes } from "../../styles/interaction-state";
 import UIButton from "../button/UIButton.vue";
 import { useLabelLanguage } from "../shared/control-labels";
 import { controlRecipe, type ControlSize } from "../shared/control-recipes";

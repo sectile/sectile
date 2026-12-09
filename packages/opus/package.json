@@ -30,7 +30,7 @@
       "import": "./dist/vue.js"
     },
     "./style-check": {
-      "types": "./dist/style/style-check.d.ts",
+      "types": "./dist/styles/style-check.d.ts",
       "import": "./dist/style-check.js"
     },
     "./styles.css": "./dist/styles.css",

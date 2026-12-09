@@ -4,5 +4,5 @@
     "skipLibCheck": true,
     "allowImportingTsExtensions": true
   },
-  "files": ["src/nuxt.ts", "src/vite.ts", "src/vue.ts", "src/style/style-check.ts"]
+  "files": ["src/nuxt.ts", "src/vite.ts", "src/vue.ts", "src/styles/style-check.ts"]
 }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ToolbarItem, type ToolbarItemProps, type ToolbarItemSlotProps } from "@sectile/vue/toolbar";
 import { useTemplateRef, type Component, type ComponentPublicInstance } from "vue";
-import { interactionStyleAttributes } from "../../style/interaction-state";
+import { interactionStyleAttributes } from "../../styles/interaction-state";
 import UIItemIcon from "../shared/UIItemIcon.vue";
 import UISpinner from "../progress/UISpinner.vue";
 import { controlRecipe, type ControlSize } from "../shared/control-recipes";

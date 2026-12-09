@@ -13,7 +13,7 @@ import UIChartPlot from "./UIChartPlot.vue";
 import UIChartSelectionPreview from "./UIChartSelectionPreview.vue";
 import UIChartTooltip from "./UIChartTooltip.vue";
 import type { ChartTooltipDatum, ChartTooltipGroup } from "./chart-tooltip";
-import { useThemeScope } from "../../style/theme";
+import { useThemeScope } from "../../styles/theme";
 import { chartSeriesIDsKey, chartStylePresentation, chartStylesKey, type ChartStyles } from "./chart-styles";
 import type { ChartID } from "./chart-data";
 import { chartEmphasisKey, type ChartEmphasisState } from "./chart-emphasis";

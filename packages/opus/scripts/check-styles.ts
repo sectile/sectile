@@ -1,5 +1,5 @@
 import { globSync, readFileSync } from "node:fs";
-import { checkStyleSource, type StyleCheckOptions } from "../src/style/style-check.ts";
+import { checkStyleSource, type StyleCheckOptions } from "../src/styles/style-check.ts";
 
 const roleOwners: Record<string, StyleCheckOptions["roleOwner"]> = {
   "src/styles/roles.css": true,

@@ -1,6 +1,6 @@
 import { parse, type Plugin } from "postcss"
-import { interactionStateSelectors } from "./src/style/interaction-state.ts";
-import { styleTokenCss } from "./src/style/style-metadata.ts";
+import { interactionStateSelectors } from "./src/styles/interaction-state.ts";
+import { styleTokenCss } from "./src/styles/style-metadata.ts";
 
 export function styleTokenPlugin(): Plugin {
   return {

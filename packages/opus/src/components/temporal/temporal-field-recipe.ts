@@ -1,4 +1,4 @@
-import { defineStyleRecipe } from "../../style/style-recipes";
+import { defineStyleRecipe } from "../../styles/style-recipes";
 import type { ControlSize } from "../shared/control-recipes";
 
 const temporalFieldRecipe = defineStyleRecipe({

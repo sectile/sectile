@@ -4,7 +4,7 @@ import { defineComponent, h, shallowRef, type Component, type ComponentPublicIns
 import { forwardComponentEvents, omitComponentListeners, valueEvent, type ReplaceEventListeners, type ValueEventContext } from "../../component-events";
 import type { TransitionHandler } from "../../component-transitions";
 import { createHighlightTransition, type HighlightTransitions } from "../selection/selection-options";
-import { interactionStyleAttributes } from "../../style/interaction-state";
+import { interactionStyleAttributes } from "../../styles/interaction-state";
 import UIButton from "../button/UIButton.vue";
 import { useExitContent } from "../shared/exit-content";
 import { actionElement } from "../headless/action-source";

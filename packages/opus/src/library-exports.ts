@@ -156,19 +156,19 @@ export { useOverlay, type OverlayController, type OverlayFeedbackState, type Ove
 export { useSharedOverlay, type SharedOverlayController, type SharedOverlayTarget } from "./components/overlay/anchored-overlay"
 export { default as OverlayMotionSurface } from "./components/overlay/UIOverlayMotionSurface.vue";
 export { default as OverflowText } from "./components/display/UIOverflowText.vue";
-export { styleTokens, type StyleToken, type StyleTokenKind, type StyleTokenName } from "./style/style-metadata";
-export { defineStyleRecipe, type StyleBinding, type StyleState } from "./style/style-recipes";
-export { styleColorPairs, styleRoles, type ButtonLayout, type StyleRole, type StyleRoleSlot, type StyleRoleTarget } from "./style/style-roles";
+export { styleTokens, type StyleToken, type StyleTokenKind, type StyleTokenName } from "./styles/style-metadata";
+export { defineStyleRecipe, type StyleBinding, type StyleState } from "./styles/style-recipes";
+export { styleColorPairs, styleRoles, type ButtonLayout, type StyleRole, type StyleRoleSlot, type StyleRoleTarget } from "./styles/style-roles";
 export type { ControlSize } from "./components/shared/control-recipes";
 export { actionFeature, createComponentOwner, dataFeature, defineComponentContract, defineComponentFeature, styleFeature,
   type ComponentFeature, type ComponentKind, type ComponentOwner } from "./component-contract";
 export { provideComponentOwner, useComponentOwner } from "./components/shared/component-owner";
 export { providePreferences, usePreference, type Preference, type PreferenceDefinition,
   type PreferenceScope, type PreferenceScopeOptions, type PreferenceStorage, type PreferenceStorageOption } from "./preferences";
-export { defineTheme, type ThemeDefinition, type ThemeOverrides } from "./style/theme";
+export { defineTheme, type ThemeDefinition, type ThemeOverrides } from "./styles/theme";
 export { isSearchMatch } from "./utils/search-text";
 export { svgToDataUrl } from "./utils/svg-images";
-export { default as ThemeProvider } from "./style/UIThemeProvider.vue";
+export { default as ThemeProvider } from "./styles/UIThemeProvider.vue";
 export { default as CommandPalette } from "./components/menu/UICommandPalette.vue";
 export { useCommandPalette, type CommandPaletteExpose, type CommandPaletteGroup, type CommandPaletteItem, type CommandPaletteOptions, type CommandPaletteResult } from "./components/menu/command-search";
 export { default as Fullscreen } from "./components/headless/UIFullscreen.vue";

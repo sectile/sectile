@@ -1,5 +1,5 @@
 import { attributeVariants, defineRecipe } from "../shared/recipe-variants";
-import { roleAttributes } from "../../style/style-roles";
+import { roleAttributes } from "../../styles/style-roles";
 
 export const overlayPanelRecipe = defineRecipe({
   slots: { root: {} },

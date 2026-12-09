@@ -12,7 +12,7 @@ import {
   type ChartRadialGuideLayout,
 } from "@sectile/chart/projection";
 import type { ChartRootProps, ChartRootSlotProps } from "@sectile/vue/chart";
-import { readCssDuration } from "../../style/css-duration";
+import { readCssDuration } from "../../styles/css-duration";
 import { observeElementIntersection } from "../../utils/element-intersection";
 import { observeReducedMotion, prefersReducedMotion } from "../../utils/reduced-motion";
 import {

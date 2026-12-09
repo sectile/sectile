@@ -5,7 +5,7 @@ import { TooltipArrow, TooltipContent, TooltipPortal, TooltipTrigger } from "@se
 import { computed, ref, useId, useTemplateRef, watch, type AriaAttributes, type Component, type VNodeChild } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 import { defineComponentHandlers } from "../../component-handlers";
-import { interactionStyleAttributes } from "../../style/interaction-state";
+import { interactionStyleAttributes } from "../../styles/interaction-state";
 import UIButton from "../button/UIButton.vue";
 import { UITooltip } from "../overlay/tooltip";
 import { withAnimatedOverlayPart } from "../overlay/overlay-motion-part";

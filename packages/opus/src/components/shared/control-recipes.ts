@@ -1,6 +1,6 @@
 import type { PropType } from "vue";
 import { attributeVariants, defineRecipe } from "./recipe-variants";
-import { fieldLayoutClasses, roleAttributes } from "../../style/style-roles";
+import { fieldLayoutClasses, roleAttributes } from "../../styles/style-roles";
 
 const sizes = ["sm", "md", "lg"] as const;
 export type ControlSize = (typeof sizes)[number];

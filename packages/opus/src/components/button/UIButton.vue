@@ -6,8 +6,8 @@ import { buttonRecipe, type ControlSize } from "../shared/control-recipes";
 import { linkProps, useLinkComponent, type LinkPrefetchProps } from "../shared/link-component";
 import { actionFeedback, type ActionBinding } from "../headless/action-binding";
 import { createDOMActionSource } from "../headless/action-source";
-import { roleAttributes, type ButtonLayout } from "../../style/style-roles";
-import { interactionStyleAttributes } from "../../style/interaction-state";
+import { roleAttributes, type ButtonLayout } from "../../styles/style-roles";
+import { interactionStyleAttributes } from "../../styles/interaction-state";
 
 export interface UIButtonProps extends LinkPrefetchProps {
   id?: string;
