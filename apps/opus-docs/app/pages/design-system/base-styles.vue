@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import baseStyles from "../../../../../packages/ui/src/styles/base.css?example-source&raw";
+import baseStyles from "@connextable/ui/base.css?example-source&raw";
 </script>
 
 <template>

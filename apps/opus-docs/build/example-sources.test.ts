@@ -356,7 +356,10 @@ test("published example sources follow the copy and preview frame rules", async 
       problems.push(...previewFooterProblems(source, path).map(problem => `${path} — ${problem}`));
     }
     for (const [, specifier] of source.matchAll(/(?:\bfrom\s+|\bimport\s*\(\s*)["']([^"']+\.(?:vue|ts|json|sh|css)\?example-(?:code|files|source)&raw)["']/g)) {
-      const imported = /^(?:~|@)\//.test(specifier!) ? new URL(specifier!.slice(2), app) : new URL(specifier!, file);
+      const [packagePath, query] = specifier!.split("?");
+      const imported = /^(?:~|@)\//.test(specifier!) ? new URL(specifier!.slice(2), app)
+        : specifier!.startsWith(".") ? new URL(specifier!, file)
+        : new URL(`${import.meta.resolve(packagePath!)}?${query}`);
       modules.set(fileURLToPath(imported) + imported.search, true);
     }
   }

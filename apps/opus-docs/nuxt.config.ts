@@ -74,6 +74,7 @@ export default defineNuxtConfig({
       alias: [
         { find: /^@connextable\/ui$/, replacement: fileURLToPath(new URL("index.js", devUi)) },
         { find: /^@connextable\/ui\/styles\.css$/, replacement: devUiStyles },
+        { find: /^@connextable\/ui\/base\.css(?=\?|$)/, replacement: fileURLToPath(new URL("base.css", devUi)) },
       ],
     } : undefined,
     plugins: [
