@@ -598,6 +598,61 @@ test('DOM JavaScript positioning coalesces updates and restores owned projection
   fixture.close();
 });
 
+test('top-layer roots resolve their own containing block, escape root ancestors and own UA insets', () => {
+  const fixture = createPositionFixture(), document = fixture.window.document;
+  const container = document.createElement('section');
+  document.body.append(container); container.append(fixture.root);
+  container.style.cssText = 'position:relative;overflow:hidden;transform:translateX(10px);';
+  setRect(container, { x: 100, y: 100, width: 50, height: 50 });
+  setRect(fixture.reference, { x: 20, y: 120, width: 40, height: 20 });
+  fixture.root.style.marginTop = '4px';
+  let shown = true;
+  const matches = fixture.root.matches.bind(fixture.root);
+  fixture.root.matches = selector => selector === ':popover-open' ? shown : matches(selector);
+  Object.defineProperty(fixture.window, 'scrollY', { configurable: true, value: 30 });
+  Object.defineProperty(fixture.window, 'visualViewport', { configurable: true,
+    value: Object.assign(new fixture.window.EventTarget(), { offsetLeft: 0, offsetTop: 0, width: 400, height: 400, scale: 1 }) });
+  const options = { root: fixture.root, reference: fixture.reference, side: 'bottom', align: 'start', sideOffset: 8, flip: false, shift: false };
+  const available = () => Number.parseFloat(fixture.root.style.getPropertyValue('--sectile-position-available-height'));
+  try {
+    assert.equal(selectPositionRoute({ ...options, capabilities: completeCapabilities }), 'css-anchor',
+      'clipping and transformed root ancestors no longer block the native route');
+    shown = false;
+    assert.equal(selectPositionRoute({ ...options, capabilities: completeCapabilities }), 'javascript');
+    for (const strategy of ['absolute', 'fixed']) {
+      shown = true;
+      const engine = createPositionEngine({ ...options, strategy, onLayout() {} });
+      try {
+        engine.connect(); fixture.frames.flush();
+        assert.equal(engine.route, 'javascript');
+        assert.equal(fixture.root.style.left, '20px');
+        assert.equal(fixture.root.style.top, strategy === 'fixed' ? '148px' : '178px', 'fixed uses the viewport, absolute the scrolled initial block');
+        assert.deepEqual([fixture.root.style.right, fixture.root.style.bottom, fixture.root.style.marginTop, fixture.root.style.marginLeft],
+          ['auto', 'auto', '0px', '0px']);
+        assert.equal(engine.diagnostics().discoveredAncestors, 0);
+        assert.equal(available(), 244, 'the viewport, not the clipping ancestor, bounds the root');
+        shown = false; engine.update(); fixture.frames.flush();
+        assert.equal(engine.diagnostics().discoveredAncestors, 1, 'leaving the top layer restores ancestor tracking');
+        assert.equal(available(), 0, 'the clipping ancestor bounds the root again');
+        assert.deepEqual([fixture.root.style.right, fixture.root.style.bottom, fixture.root.style.marginTop, fixture.root.style.marginLeft],
+          ['', '', '4px', '']);
+        shown = true; engine.update(); fixture.frames.flush();
+        assert.equal(fixture.root.style.marginTop, '0px');
+      } finally { engine.disconnect(); }
+      assert.deepEqual([fixture.root.style.right, fixture.root.style.bottom, fixture.root.style.marginTop, fixture.root.style.left],
+        ['', '', '4px', ''], 'disconnect restores caller styles');
+    }
+    shown = true;
+    const native = createPositionEngine({ ...options, capabilities: completeCapabilities });
+    try {
+      native.connect();
+      assert.equal(native.route, 'css-anchor');
+      assert.deepEqual([fixture.root.style.marginTop, fixture.root.style.marginRight, fixture.root.style.marginLeft], ['8px', '0px', '0px']);
+    } finally { native.disconnect(); }
+    assert.deepEqual([fixture.root.style.marginTop, fixture.root.style.marginRight], ['4px', '']);
+  } finally { fixture.close(); }
+});
+
 test('DOM positioning tracks VisualViewport resize and scroll with coalesced cleanup', () => {
   const fixture = createPositionFixture();
   const visualViewport = new fixture.window.EventTarget();

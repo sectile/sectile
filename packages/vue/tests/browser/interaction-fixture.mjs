@@ -319,6 +319,40 @@ window.sectileProbe = {
       highlighted: values('[data-navigation-probe][data-highlighted]'),
     };
   },
+  // A shown popover escapes its clipping, transformed parent; placement must not.
+  async topLayerPositioning() {
+    reset();
+    const frames = async () => { for (let index = 0; index < 3; index++) await new Promise(requestAnimationFrame); };
+    const spacer = document.createElement('div'), clip = document.createElement('div'), anchor = document.createElement('button');
+    spacer.style.cssText = 'position:absolute;left:0;top:0;width:1px;height:3000px;';
+    // A clip boundary would flip the root above the anchor and shift it left.
+    clip.style.cssText = 'position:absolute;left:40px;top:0;width:120px;height:180px;overflow:hidden;transform:translateX(5px);';
+    anchor.style.cssText = 'position:absolute;left:300px;top:140px;width:60px;height:40px;padding:0;border:0;';
+    document.body.append(spacer, clip, anchor);
+    const rows = [];
+    try {
+      for (const strategy of ['absolute', 'fixed']) for (const mode of ['collision', 'native', 'frame']) {
+        const root = document.createElement('div');
+        root.popover = 'manual'; root.style.cssText = 'width:120px;height:80px;';
+        clip.append(root); root.showPopover();
+        const popup = createPopover({ root, anchor, side: 'bottom', align: 'center', strategy, sideOffset: 8,
+          flip: mode !== 'native', shift: mode !== 'native', tracking: mode === 'frame' ? 'animation-frame' : 'events',
+          defaultOpen: true, autoFocus: false, label: 'Top-layer probe' });
+        const sample = async () => {
+          await frames();
+          const a = anchor.getBoundingClientRect(), r = root.getBoundingClientRect();
+          return { dx: r.x + r.width / 2 - (a.x + a.width / 2), dy: r.y - (a.bottom + 8), side: root.dataset.side };
+        };
+        try {
+          const before = await sample();
+          scrollTo(0, 100);
+          const scrolled = await sample();
+          rows.push({ strategy, mode, route: root.dataset.positionRoute, before, scrolled });
+        } finally { scrollTo(0, 0); popup.disconnect(); root.hidePopover(); root.remove(); }
+      }
+    } finally { spacer.remove(); clip.remove(); anchor.remove(); scrollTo(0, 0); }
+    return rows;
+  },
   async positioning() {
     reset();
     const rows = [];

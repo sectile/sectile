@@ -106,6 +106,8 @@ interface SourceEntry {
 }
 
 interface DiscoveredAncestors {
+  /** The root paints in the top layer, so no ancestor clips, contains or scales it. */
+  readonly topLayer: boolean;
   readonly clipping: readonly Element[];
   readonly referenceClipping: readonly ReferenceClip[];
   readonly fixedBlock: Element | null;
@@ -206,6 +208,7 @@ function selectResolvedPositionRoute(options: ResolvedPositionEngineOptions): Po
 function viewportPositionArea(options: PositionEngineOptions, view: Window): boolean {
   const viewport = view.visualViewport;
   if (viewport != null && (viewport.scale !== 1 || viewport.offsetLeft !== 0 || viewport.offsetTop !== 0)) return false;
+  if (inTopLayer(options.root)) return true;
   const fixed = options.strategy === 'fixed';
   for (let current = parentElement(options.root); current !== null; current = parentElement(current)) {
     const style = view.getComputedStyle(current);
@@ -213,6 +216,17 @@ function viewportPositionArea(options: PositionEngineOptions, view: Window): boo
       || (style.writingMode && style.writingMode !== 'horizontal-tb')) return false;
   }
   return true;
+}
+
+// A shown popover's containing block is the viewport (fixed) or the initial
+// containing block (absolute), independent of every DOM ancestor.
+function inTopLayer(root: Element): boolean {
+  try {
+    return root.matches(':popover-open');
+  } catch {
+    // Engines without the Popover API reject the selector and have no top layer.
+    return false;
+  }
 }
 
 export function readPositionSourceRegistryDiagnostics(): PositionSourceRegistryDiagnostics {
@@ -254,6 +268,7 @@ export function createPositionEngine(
   let referenceClippingAncestors: readonly ReferenceClip[] = Object.freeze([]);
   let fixedBlock: Element | null = null;
   let hasScaleBasis = false;
+  let topLayer = false;
   let resizeObserver: ResizeObserver | undefined;
   let layoutObserver: IntersectionObserver | undefined;
   let referencePaintObserver: MutationObserver | undefined;
@@ -324,7 +339,9 @@ export function createPositionEngine(
       releasePrevious();
       setJavaScriptPositioning();
     }
-    const measurement = measure(options, clippingAncestors, referenceClippingAncestors, fixedBlock, hasScaleBasis, diagnostics);
+    // Showing or hiding the root changes its containing block and clipping chain.
+    if (inTopLayer(options.root) !== topLayer) discover();
+    const measurement = measure(options, clippingAncestors, referenceClippingAncestors, fixedBlock, hasScaleBasis, topLayer, diagnostics);
     if (measurement === null) {
       writeStyle(ownedStyles, options.root, 'visibility', 'hidden', diagnostics);
       return;
@@ -343,7 +360,7 @@ export function createPositionEngine(
       arrowPadding: options.arrowPadding ?? 8,
     });
     diagnostics.candidateCount += layout.candidateCount;
-    projectJavaScript(options, layout, measurement, ownedStyles, ownedData, diagnostics);
+    projectJavaScript(options, layout, measurement, topLayer, ownedStyles, ownedData, diagnostics);
     diagnostics.completedUpdates += 1;
     if (firstPositioned !== undefined) notifyFirstPositioned(firstPositioned);
     options.onLayout?.(layout);
@@ -375,6 +392,7 @@ export function createPositionEngine(
     referenceClippingAncestors = ancestors.referenceClipping;
     fixedBlock = ancestors.fixedBlock;
     hasScaleBasis = ancestors.hasScaleBasis;
+    topLayer = ancestors.topLayer;
     diagnostics.discoveredAncestors = ancestors.sources.length;
   };
 
@@ -388,7 +406,7 @@ export function createPositionEngine(
 
   const discover = (): void => {
     diagnostics.discoveryRuns += 1;
-    reconcileAncestors(discoverOverflowAncestors(options.reference, options.root, view, trackReferenceVisibility));
+    reconcileAncestors(discoverOverflowAncestors(options.reference, options.root, view, trackReferenceVisibility, inTopLayer(options.root)));
   };
 
   const connect = (): void => {
@@ -476,6 +494,7 @@ export function createPositionEngine(
     referenceClippingAncestors = Object.freeze([]);
     fixedBlock = null;
     hasScaleBasis = false;
+    topLayer = false;
     anchorName = undefined;
   };
 
@@ -580,7 +599,8 @@ function subscribeSource(target: EventTarget, type: 'scroll' | 'resize', callbac
   };
 }
 
-function discoverOverflowAncestors(reference: Element, root: Element, view: Window, trackReferenceVisibility: boolean): DiscoveredAncestors {
+function discoverOverflowAncestors(reference: Element, root: Element, view: Window, trackReferenceVisibility: boolean,
+  topLayer: boolean): DiscoveredAncestors {
   const clipping: Element[] = [];
   const referenceClipping: ReferenceClip[] = [];
   const sources: Element[] = [];
@@ -589,6 +609,8 @@ function discoverOverflowAncestors(reference: Element, root: Element, view: Wind
   let fixedBlock: Element | null = null;
   let hasScaleBasis = false;
   for (const [start, clipsRoot] of [[reference, false], [root, true]] as const) {
+    // Reference ancestors still move the anchor; a top-layer root's own ancestors do not affect it.
+    if (clipsRoot && topLayer) continue;
     let current: Element | null = parentElement(start);
     while (current !== null) {
       const style = view.getComputedStyle(current);
@@ -614,7 +636,7 @@ function discoverOverflowAncestors(reference: Element, root: Element, view: Wind
       current = parentElement(current);
     }
   }
-  return Object.freeze({ clipping: Object.freeze(clipping), referenceClipping: Object.freeze(referenceClipping),
+  return Object.freeze({ topLayer, clipping: Object.freeze(clipping), referenceClipping: Object.freeze(referenceClipping),
     fixedBlock, hasScaleBasis, sources: Object.freeze(sources) });
 }
 
@@ -649,7 +671,7 @@ function establishesFixedContainingBlock(style: CSSStyleDeclaration): boolean {
 }
 
 function measure(options: PositionEngineOptions, ancestors: readonly Element[], referenceAncestors: readonly ReferenceClip[],
-  fixedBlock: Element | null, hasScaleBasis: boolean, diagnostics: MutableDiagnostics): Measurement | null {
+  fixedBlock: Element | null, hasScaleBasis: boolean, topLayer: boolean, diagnostics: MutableDiagnostics): Measurement | null {
   const view = options.root.ownerDocument.defaultView!;
   const dynamic = options.measureAnchorRect;
   const referenceRect = dynamic === undefined
@@ -676,8 +698,16 @@ function measure(options: PositionEngineOptions, ancestors: readonly Element[], 
   }
   let offsetParent: Measurement['offsetParent'] = null;
   const fixed = options.strategy === 'fixed';
-  const parent = fixed ? options.root.offsetParent ?? fixedBlock : options.root.offsetParent;
-  if (!fixed || parent !== null) diagnostics.measurementReads += 1;
+  const parent = topLayer ? null : fixed ? options.root.offsetParent ?? fixedBlock : options.root.offsetParent;
+  if (topLayer) {
+    // Fixed resolves against the viewport; absolute against the scrolled initial containing block.
+    if (!fixed) {
+      offsetParent = Object.freeze({
+        rect: Object.freeze({ x: -view.scrollX, y: -view.scrollY, width: 0, height: 0 }),
+        scrollLeft: 0, scrollTop: 0, clientLeft: 0, clientTop: 0, scaleX: 1, scaleY: 1,
+      });
+    }
+  } else if (!fixed || parent !== null) diagnostics.measurementReads += 1;
   if (parent != null) {
     let initial = false;
     if (parent === options.root.ownerDocument.body) {
@@ -740,6 +770,7 @@ function projectJavaScript(
   options: PositionEngineOptions,
   layout: AnchoredLayout,
   measurement: Measurement,
+  topLayer: boolean,
   styles: Map<HTMLElement, Map<string, OwnedValue>>,
   data: Map<HTMLElement, Map<string, OwnedValue>>,
   diagnostics: MutableDiagnostics,
@@ -756,6 +787,7 @@ function projectJavaScript(
   writeStyle(styles, options.root, 'position', options.strategy ?? 'absolute', diagnostics);
   writeStyle(styles, options.root, 'left', `${x}px`, diagnostics);
   writeStyle(styles, options.root, 'top', `${y}px`, diagnostics);
+  projectTopLayerInsets(styles, options.root, topLayer, javaScriptTopLayerInsets, diagnostics);
   writeStyle(styles, options.root, 'visibility', (options.hideWhenDetached ?? false) && hidden ? 'hidden' : '', diagnostics);
   writeStyle(styles, options.root, '--sectile-position-available-width', `${layout.availableSize.width / scaleX}px`, diagnostics);
   writeStyle(styles, options.root, '--sectile-position-available-height', `${layout.availableSize.height / scaleY}px`, diagnostics);
@@ -801,6 +833,8 @@ function projectCSS(
   writeStyle(styles, options.root, 'translate', vertical ? `${crossTranslate} 0%` : `0% ${crossTranslate}`, diagnostics);
   writeStyle(styles, options.root, 'position-try-fallbacks', '', diagnostics);
   writeStyle(styles, options.root, 'position-visibility', (options.hideWhenDetached ?? false) ? cssAnchorVisibility : '', diagnostics);
+  // Zeroed margins precede the side margin so the offset wins.
+  projectTopLayerInsets(styles, options.root, inTopLayer(options.root), cssTopLayerInsets, diagnostics);
   writeStyle(styles, options.root, sideMargin(side), `${options.sideOffset ?? 8}px`, diagnostics);
   writeStyle(styles, options.root, '--sectile-position-anchor-width', 'anchor-size(width)', diagnostics);
   writeStyle(styles, options.root, '--sectile-position-anchor-height', 'anchor-size(height)', diagnostics);
@@ -818,6 +852,38 @@ function projectCSS(
   writeData(data, options.root, 'side', side, diagnostics);
   writeData(data, options.root, 'align', align, diagnostics);
   writeData(data, options.root, 'referenceHidden', 'false', diagnostics);
+}
+
+// The UA [popover] rule sets `inset: 0` and `margin: auto`; a shown root must
+// not inherit them. Outside the top layer these properties stay the caller's.
+// Longhands keep each caller value individually restorable.
+const topLayerMargins = Object.freeze([
+  ['margin-top', '0px'], ['margin-right', '0px'], ['margin-bottom', '0px'], ['margin-left', '0px'],
+] as const);
+const javaScriptTopLayerInsets = Object.freeze([['right', 'auto'], ['bottom', 'auto'], ...topLayerMargins] as const);
+const cssTopLayerInsets = topLayerMargins;
+
+function projectTopLayerInsets(
+  styles: Map<HTMLElement, Map<string, OwnedValue>>,
+  root: HTMLElement,
+  topLayer: boolean,
+  properties: readonly (readonly [string, string])[],
+  diagnostics: MutableDiagnostics,
+): void {
+  if (topLayer) {
+    for (const [property, value] of properties) writeStyle(styles, root, property, value, diagnostics);
+    return;
+  }
+  const owned = styles.get(root);
+  if (owned === undefined) return;
+  for (const [property] of properties) {
+    const value = owned.get(property);
+    if (value === undefined) continue;
+    owned.delete(property);
+    if (root.style.getPropertyValue(property) !== value.applied) continue;
+    if (value.previous === null || value.previous === '') root.style.removeProperty(property);
+    else root.style.setProperty(property, value.previous);
+  }
 }
 
 function cssPadding(value: number | Partial<Insets> | undefined): Insets {

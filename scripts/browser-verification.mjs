@@ -665,6 +665,17 @@ async function runPlaywright(url) {
     report.results.push({ reorderPreview: 'passed' });
   }
   if (!nativeIME) {
+    const topLayer = await page.evaluate(() => window.sectileProbe.topLayerPositioning());
+    assert.equal(topLayer.length, 6);
+    for (const row of topLayer) {
+      if (row.mode === 'native' && engine === 'chromium') assert.equal(row.route, 'css-anchor', JSON.stringify(row));
+      if (row.mode !== 'native') assert.equal(row.route, 'javascript', JSON.stringify(row));
+      for (const sample of [row.before, row.scrolled]) {
+        assert.equal(sample.side, 'bottom', JSON.stringify(row));
+        assert.ok(Math.abs(sample.dx) <= 1 && Math.abs(sample.dy) <= 1, JSON.stringify(row));
+      }
+    }
+    report.results.push({ id: 'top-layer-positioning', rows: topLayer });
     await page.evaluate(() => window.sectileProbe.reorderColumns());
     const todoCard = page.locator('#lane-todo [data-part="handle"]');
     const doneCard = page.locator('#lane-done [data-part="handle"]');
