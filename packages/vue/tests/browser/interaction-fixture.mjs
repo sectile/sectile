@@ -9,6 +9,8 @@ import { ContextMenuRoot, ContextMenuTrigger, ContextMenuContent, ContextMenuIte
 import { NumberField } from '@sectile/vue/number-field';
 import { SpinButtonRoot, SpinButtonInput } from '@sectile/vue/spin-button';
 import { createPopover } from '@sectile/dom/popover';
+import { createDialog } from '@sectile/dom/dialog';
+import { connectLayerHost } from '@sectile/dom/layer-host';
 import { PopoverRoot, PopoverTrigger, PopoverContent } from '@sectile/vue/popover';
 import { TooltipRoot, TooltipTrigger, TooltipContent } from '@sectile/vue/tooltip';
 import { MenuButtonRoot, MenuButtonTrigger, MenuButtonContent } from '@sectile/vue/menu-button';
@@ -46,7 +48,7 @@ const host = document.querySelector('#probe');
 const style = document.createElement('style');
 style.textContent = '[data-probe-panel]{opacity:1;transition:opacity 600ms linear}[data-probe-panel][data-state=closed]{opacity:0}';
 document.head.append(style);
-let app, media;
+let app, media, topLayerHostState;
 const settle = async () => { await nextTick(); await nextTick(); };
 const reset = () => { media?.disconnect(); media = undefined; app?.unmount(); app = undefined; host.replaceChildren(); composing.clear(); };
 const events = [], writes = [], valueWrites = [], nativeMutations = [];
@@ -318,6 +320,62 @@ window.sectileProbe = {
       expanded: values('[data-navigation-probe][aria-expanded="true"]'),
       highlighted: values('[data-navigation-probe][data-highlighted]'),
     };
+  },
+  // A top-layer host paints every hosted layer in Core order while Sectile
+  // keeps dismissal, refusal and focus. Stages leave pixels for the runner.
+  topLayerHost(stage) {
+    const state = topLayerHostState;
+    const shown = element => element.matches(':popover-open');
+    // Hit testing follows paint order, so the topmost element names the painted layer.
+    const hit = (x, y) => {
+      const target = document.elementFromPoint(x, y);
+      return ['popover', 'overlay', 'dialog', 'refused', 'cover'].find(name => topLayerHostState?.[name]?.contains(target)) ?? null;
+    };
+    if (stage === 'open') {
+      reset();
+      const style = document.createElement('style');
+      // Caller-owned admission of the UA [popover] style.
+      style.textContent = '[data-top-layer-probe]{inset:auto;margin:0;padding:0;border:0;overflow:visible;color:inherit}';
+      const cover = document.createElement('div');
+      cover.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgb(255,0,0);';
+      const popover = document.createElement('div'), input = document.createElement('input'), open = document.createElement('button');
+      const overlay = document.createElement('div'), dialog = document.createElement('div'), close = document.createElement('button');
+      const refused = document.createElement('div');
+      popover.style.cssText = 'position:fixed;left:100px;top:100px;width:200px;height:200px;background:rgb(0,128,0);';
+      overlay.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;background:rgb(255,255,0);';
+      dialog.style.cssText = 'position:fixed;left:200px;top:200px;width:200px;height:200px;background:rgb(0,0,255);';
+      refused.style.cssText = 'position:fixed;left:500px;top:100px;width:100px;height:100px;background:rgb(0,128,0);';
+      for (const element of [popover, overlay, dialog, refused]) element.dataset.topLayerProbe = '';
+      input.id = 'top-layer-input'; open.id = 'top-layer-open'; close.id = 'top-layer-close';
+      popover.append(input, open); dialog.append(close);
+      document.head.append(style); document.body.append(cover, popover, overlay, dialog, refused);
+      const host = connectLayerHost({ element: document.body, policy: { key: 'probe-top-layer', capacity: 4, topLayer: true } });
+      if (!host.ok) throw new Error(host.error.message);
+      const popup = createPopover({ root: popover, layerHost: host.value, defaultOpen: true, autoFocus: true, initialFocus: input, label: 'Top-layer popover' });
+      const modal = createDialog({ root: dialog, overlay, layerHost: host.value, defaultOpen: false, label: 'Top-layer dialog', restoreFocusTarget: open });
+      const controlled = createPopover({ root: refused, layerHost: host.value, open: true, onOpenChange() {}, autoFocus: false, label: 'Refusing popover' });
+      open.addEventListener('click', () => modal.handleEvent('open'));
+      topLayerHostState = { style, cover, popover, input, open, overlay, dialog, close, refused, host: host.value, popup, modal, controlled };
+      return { popover: shown(popover), refused: shown(refused), focused: document.activeElement === input,
+        attributes: [popover, refused].map(element => element.getAttribute('popover')), hits: [hit(150, 150), hit(550, 150), hit(800, 600)] };
+    }
+    if (stage === 'modal') {
+      state.open.click();
+      return { popover: shown(state.popover), overlay: shown(state.overlay), dialog: shown(state.dialog),
+        focused: document.activeElement === state.close, inert: state.popover.inert || state.popover.closest('[inert]') !== null,
+        hits: [hit(250, 250), hit(150, 150), hit(550, 150)] };
+    }
+    if (stage === 'dismissed') {
+      return { popover: shown(state.popover), overlay: shown(state.overlay), dialog: shown(state.dialog),
+        dialogAttribute: state.dialog.getAttribute('popover'), focused: document.activeElement === state.open, hits: [hit(150, 150)] };
+    }
+    if (stage === 'refused') return { refused: shown(state.refused), open: state.controlled.getSnapshot().state.open };
+    state.controlled.disconnect(); state.modal.disconnect(); state.popup.disconnect(); state.host.disconnect();
+    const elements = [state.popover, state.overlay, state.dialog, state.refused];
+    const result = { shown: elements.filter(shown).length, attributes: elements.filter(element => element.hasAttribute('popover')).length };
+    for (const element of [state.style, state.cover, ...elements]) element.remove();
+    topLayerHostState = undefined;
+    return result;
   },
   // A shown popover escapes its clipping, transformed parent; placement must not.
   async topLayerPositioning() {

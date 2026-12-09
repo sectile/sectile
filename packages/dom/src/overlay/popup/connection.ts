@@ -120,6 +120,8 @@ export interface DOMPopupOptions<State, Event, Command extends object> {
   readonly closeOnInteractOutside?: boolean;
   readonly interactOutsideExclusions?: readonly HTMLElement[] | undefined;
   readonly modalBranches?: readonly HTMLElement[];
+  /** Overlay painted directly below the root by a top-layer host. */
+  readonly backdrop?: HTMLElement | undefined;
   readonly onInteractOutside?: InteractOutsideHandler | undefined;
   readonly onOpenChange?: PopupOpenChangeHandler | undefined;
   readonly command?: (command: Command) => void;
@@ -163,6 +165,7 @@ export function createDOMPopup<State, Event, Command extends object>(options: DO
     retainExit: options.retainExit === true,
     layerHost: options.layerHost,
     reservation: options.reservation,
+    backdrop: options.backdrop,
     close: () => popup?.closeFromLayer(),
     suspend: () => popup?.suspendFromLayer(),
   };

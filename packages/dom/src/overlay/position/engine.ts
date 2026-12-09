@@ -413,6 +413,12 @@ export function createPositionEngine(
     if (connected) return;
     connected = true;
     generation += 1;
+    // A layer host may show or hide the root as a popover after connection.
+    const toggled = route === 'css-anchor'
+      ? (): void => { if (connected && anchorName !== undefined) projectCSS(options, anchorName, ownedStyles, ownedData, diagnostics); }
+      : schedule;
+    options.root.addEventListener('toggle', toggled);
+    disposers.push(() => options.root.removeEventListener('toggle', toggled));
     if (route === 'css-anchor') {
       releasePrevious();
       anchorName = `--sectile-anchor-${++anchorSequence}`;

@@ -606,7 +606,7 @@ test('dom:layer-host:transfer-work reassigns hosted ownership without another pr
     Map.prototype.set = function (...args) { writes++; return Reflect.apply(set, this, args); };
     try { assert.equal(manager.transferHost('headless', target, () => {}).ok, true); }
     finally { Map.prototype.set = set; }
-    assert.equal(writes, 3 * (size + 1) + 1, 'one reservation and three projection indexes, no Core transition');
+    assert.equal(writes, 3 * (size + 1) + 2, 'one reservation, its painted elements and three projection indexes, no Core transition');
     assert.equal(manager.getGeneration('headless'), generation); assert.equal(deliveries, 1);
     writes = 0; Map.prototype.set = function (...args) { writes++; return Reflect.apply(set, this, args); };
     try { assert.equal(manager.transferHost('headless', undefined, () => {}).ok, true); }
@@ -822,7 +822,8 @@ test('dom:layer-host:bounded-work adds one reservation to the canonical projecti
     try {
       const prepared = manager.prepare(registration('new'));
       assert.equal(writes, size + 1); writes = 0;
-      assert.equal(prepared.value().ok, true); assert.equal(writes, 3 * (size + 1) + 3);
+      // Three projection indexes, two registration entries, the hosted generation and its painted elements.
+      assert.equal(prepared.value().ok, true); assert.equal(writes, 3 * (size + 1) + 4);
     } finally { Map.prototype.set = set; }
     assert.equal(calls, 1, 'unchanged hosted subscriber remains silent');
     manager.close('new'); for (let index = size - 1; index >= 0; index--) manager.close(String(index));
@@ -1854,6 +1855,52 @@ for (const reason of ['escape', 'interact-outside']) {
     assert.equal(manager.isTop('root'), false);
   });
 }
+
+test('top-layer layer hosts paint Core order as manual popovers and release every attribute they own', () => {
+  const document = new Fake(), painted = [];
+  class Popover extends Fake {
+    isConnected = true;
+    hasAttribute(name) { return this.attributes.has(name); }
+    matches(selector) { if (selector !== ':popover-open') throw new SyntaxError(selector); return painted.includes(this); }
+    showPopover() { assert.equal(this.getAttribute('popover'), 'manual'); assert.ok(!painted.includes(this)); painted.push(this); }
+    hidePopover() { painted.splice(painted.indexOf(this), 1); }
+  }
+  const style = element => { element.style.removeProperty = name => { delete element.style[name]; }; return element; };
+  const popoverRoot = style(new Popover(document)), overlay = new Popover(document), dialogRoot = style(new Popover(document));
+  const policy = { key: 'top-layer', capacity: 3, topLayer: true };
+  const host = connectLayerHost({ element: document, policy }).value;
+  assert.equal(connectLayerHost({ element: document, policy: { key: 'top-layer', capacity: 3 } }).error.code, 'dom.layer-host-conflict');
+  const popover = createPopover({ root: popoverRoot, position: false, autoFocus: false, defaultOpen: true, layerHost: host });
+  const dialog = createDialog({ root: dialogRoot, overlay, position: false, autoFocus: false, restoreFocus: false, retainExit: true, layerHost: host });
+  assert.deepEqual(painted, [popoverRoot]);
+  dialog.handleEvent('open');
+  assert.deepEqual(painted, [popoverRoot, overlay, dialogRoot], 'the backdrop paints directly below its surface, above earlier layers');
+  // An element hidden outside Sectile is restored below the elements painted after it.
+  popoverRoot.hidePopover(); popover.refresh(); dialog.handleEvent('toggle'); dialog.handleEvent('toggle');
+  assert.deepEqual(painted, [popoverRoot, overlay, dialogRoot]);
+  let presentation; dialog.subscribeLayerPresentation(value => { presentation = value; });
+  dialog.handleEvent('close');
+  assert.equal(presentation.phase, 'exiting');
+  assert.deepEqual(painted, [popoverRoot, overlay, dialogRoot], 'exit retention keeps the closing surface painted');
+  dialog.completeLayerExit(presentation.generation);
+  assert.deepEqual(painted, [popoverRoot]);
+  assert.equal(dialogRoot.getAttribute('popover'), null); assert.equal(overlay.getAttribute('popover'), null);
+
+  // A caller popover attribute is outside Sectile ownership and refuses admission.
+  const owned = style(new Popover(document)); owned.setAttribute('popover', 'auto');
+  const refused = createPopover({ root: owned, position: false, autoFocus: false, layerHost: host });
+  assert.equal(refused.handleEvent('open'), false);
+  assert.throws(() => createPopover({ root: owned, position: false, autoFocus: false, defaultOpen: true, layerHost: host }), { code: 'layer-presentation-state-invalid' });
+  assert.equal(refused.getSnapshot().state.open, false); assert.equal(owned.getAttribute('popover'), 'auto'); assert.deepEqual(painted, [popoverRoot]);
+  refused.disconnect();
+
+  // Without the Popover API the host keeps ordinary painting and writes nothing.
+  const plain = style(new Fake(document));
+  const fallback = createPopover({ root: plain, position: false, autoFocus: false, defaultOpen: true, layerHost: host });
+  assert.equal(fallback.getLayerOrder(), 1); assert.equal(plain.getAttribute('popover'), null); assert.deepEqual(painted, [popoverRoot]);
+  fallback.disconnect(); dialog.disconnect(); popover.disconnect(); host.disconnect();
+  assert.deepEqual(painted, []); assert.equal(popoverRoot.getAttribute('popover'), null);
+});
 
 class Fake {
   attributes = new Map();

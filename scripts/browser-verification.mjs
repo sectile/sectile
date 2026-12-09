@@ -676,6 +676,20 @@ async function runPlaywright(url) {
       }
     }
     report.results.push({ id: 'top-layer-positioning', rows: topLayer });
+    // A top-layer host paints above a maximal z-index cover in Core order;
+    // Sectile still owns modality, Escape dismissal, refusal and focus return.
+    const hostStage = stage => page.evaluate(value => window.sectileProbe.topLayerHost(value), stage);
+    const opened = await hostStage('open');
+    assert.deepEqual(opened, { popover: true, refused: true, focused: true, attributes: ['manual', 'manual'], hits: ['popover', 'refused', 'cover'] });
+    const modal = await hostStage('modal');
+    assert.deepEqual(modal, { popover: true, overlay: true, dialog: true, focused: true, inert: true, hits: ['dialog', 'overlay', 'overlay'] });
+    await page.keyboard.press('Escape');
+    const dismissed = await hostStage('dismissed');
+    assert.deepEqual(dismissed, { popover: true, overlay: false, dialog: false, dialogAttribute: null, focused: true, hits: ['popover'] });
+    await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+    assert.deepEqual(await hostStage('refused'), { refused: true, open: true });
+    assert.deepEqual(await hostStage('cleanup'), { shown: 0, attributes: 0 });
+    report.results.push({ id: 'top-layer-host', opened, modal, dismissed });
     await page.evaluate(() => window.sectileProbe.reorderColumns());
     const todoCard = page.locator('#lane-todo [data-part="handle"]');
     const doneCard = page.locator('#lane-done [data-part="handle"]');

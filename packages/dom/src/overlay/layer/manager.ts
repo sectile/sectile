@@ -30,6 +30,12 @@ export interface LayerHostPolicy {
   readonly key: string;
   /** Number of backdrop/panel pairs, including retained exits. */
   readonly capacity: number;
+  /**
+   * Paint hosted layers in the browser top layer as manual popovers, in Core
+   * layer order. Sectile keeps dismissal, focus and modality; the caller owns
+   * neutralizing the UA `[popover]` style. Ignored without the Popover API.
+   */
+  readonly topLayer?: boolean;
 }
 export interface LayerHostConnection {
   readonly active: boolean;
@@ -72,7 +78,7 @@ function presentationFailure(code: DOMLayerPresentationErrorCode): Result<never,
 }
 
 type CloseLayer = () => void;
-interface LayerEffects { readonly close: CloseLayer; readonly suspend?: () => void }
+interface LayerEffects { readonly close: CloseLayer; readonly suspend?: () => void; readonly backdrop?: HTMLElement }
 type OutsidePointerObserver = (event: PointerEvent) => void;
 interface OutsidePointerInput {
   readonly top: number;
@@ -92,6 +98,8 @@ export interface DOMLayerRegistration {
   readonly retainExit?: boolean;
   readonly layerHost?: LayerHostConnection | undefined;
   readonly reservation?: LayerReservation | undefined;
+  /** Painted immediately below the surface when the host paints in the top layer. */
+  readonly backdrop?: HTMLElement | undefined;
 }
 
 export interface DOMLayerManager {
@@ -117,6 +125,26 @@ export interface DOMLayerManager {
   releaseReservation(reservation: LayerReservation): void;
   transferHost(id: string, host: LayerHostConnection | undefined, accept: () => void): Result<void, LayerHostTransferErrorCode>;
   configure(id: string, policy: LayerPolicy, accept: () => void): Result<void>;
+}
+
+function freezePolicy(policy: LayerHostPolicy): LayerHostPolicy {
+  return Object.freeze({ key: policy.key, capacity: policy.capacity, ...(policy.topLayer === true ? { topLayer: true } : {}) });
+}
+
+function samePolicy(left: LayerHostPolicy, right: LayerHostPolicy): boolean {
+  return left.key === right.key && left.capacity === right.capacity && (left.topLayer === true) === (right.topLayer === true);
+}
+
+function paintedElements(registration: Pick<DOMLayerRegistration, 'surface' | 'backdrop'>): readonly HTMLElement[] {
+  return Object.freeze(registration.backdrop === undefined ? [registration.surface] : [registration.backdrop, registration.surface]);
+}
+
+function supportsPopover(element: HTMLElement): boolean {
+  return typeof element.showPopover === 'function' && typeof element.hidePopover === 'function';
+}
+
+function popoverOpen(element: HTMLElement): boolean {
+  try { return element.matches(':popover-open'); } catch { return false; }
 }
 
 const managers = new WeakMap<object, DOMLayerManager>();
@@ -155,6 +183,10 @@ class ManagedDOMLayers implements DOMLayerManager {
   readonly #hosted = new Map<number, LayerHostRecord>();
   readonly #reservations = new Map<LayerReservation, PendingLayerReservation>();
   #hostedPending = 0;
+  /** Elements each hosted generation paints, bottom first; retained through exit. */
+  readonly #painted = new Map<number, readonly HTMLElement[]>();
+  /** Elements this manager currently shows in the top layer, in show order. */
+  #topLayer: readonly HTMLElement[] = [];
   #hostPolicy: LayerHostPolicy | undefined;
   #hostRevision = 0;
   #projectionRevision = 0;
@@ -194,7 +226,7 @@ class ManagedDOMLayers implements DOMLayerManager {
   public connectHost(policy: LayerHostPolicy): Result<LayerHostConnection, LayerHostErrorCode> {
     this.assertWritable();
     if (!this.#validHostPolicy(policy)) return this.#hostFailure('dom.layer-host-policy');
-    if (this.#hostPolicy !== undefined && (this.#hostPolicy.key !== policy.key || this.#hostPolicy.capacity !== policy.capacity)) return this.#hostFailure('dom.layer-host-conflict');
+    if (this.#hostPolicy !== undefined && !samePolicy(this.#hostPolicy, policy)) return this.#hostFailure('dom.layer-host-conflict');
     const record: LayerHostRecord = { connection: undefined, pending: new Set() };
     let manager: ManagedDOMLayers | undefined = this;
     const connection: LayerHostConnection = Object.freeze({
@@ -215,13 +247,14 @@ class ManagedDOMLayers implements DOMLayerManager {
     });
     record.connection = connection;
     this.#hosts.set(connection, record);
-    this.#hostPolicy ??= Object.freeze({ key: policy.key, capacity: policy.capacity });
+    this.#hostPolicy ??= freezePolicy(policy);
     this.#hostRevision++;
     return okResult<LayerHostConnection, LayerHostErrorCode>(connection);
   }
 
   #validHostPolicy(policy: LayerHostPolicy): boolean {
-    return policy !== null && typeof policy === 'object' && typeof policy.key === 'string' && policy.key.length > 0 && Number.isSafeInteger(policy.capacity) && policy.capacity >= 0;
+    return policy !== null && typeof policy === 'object' && typeof policy.key === 'string' && policy.key.length > 0 && Number.isSafeInteger(policy.capacity) && policy.capacity >= 0
+      && (policy.topLayer === undefined || typeof policy.topLayer === 'boolean');
   }
 
   public reserve(host: LayerHostConnection | undefined): Result<LayerReservation, LayerReservationErrorCode> {
@@ -281,7 +314,8 @@ class ManagedDOMLayers implements DOMLayerManager {
     if (policy.capacity < this.#hosted.size + this.#hostedPending) return this.#hostFailure('dom.layer-host-capacity');
     // A retired owner cannot consent to changing CSS while its exit is painted.
     for (const record of this.#hosted.values()) if (record.connection === undefined) return this.#hostFailure('dom.layer-host-unavailable');
-    const candidate = Object.freeze({ key: policy.key, capacity: policy.capacity });
+    const candidate = freezePolicy(policy);
+    if (candidate.topLayer === true && !this.#paintable([...this.#painted.values()].flat())) return this.#hostFailure('dom.layer-host-policy');
     const revision = this.#hostRevision;
     let source: LayerPresentationState<string> | undefined = this.#state;
     let manager: ManagedDOMLayers | undefined = this;
@@ -294,9 +328,10 @@ class ManagedDOMLayers implements DOMLayerManager {
       if (expected !== current.#state || revision !== current.#hostRevision) {
         return hostFailure('dom.layer-host-stale');
       }
-      if (candidate.key !== current.#hostPolicy?.key || candidate.capacity !== current.#hostPolicy.capacity) {
+      if (current.#hostPolicy === undefined || !samePolicy(candidate, current.#hostPolicy)) {
         current.#hostPolicy = candidate;
         current.#hostRevision++;
+        current.#paintTopLayer();
       }
       return okResult<void, LayerHostErrorCode>(undefined);
     });
@@ -319,8 +354,14 @@ class ManagedDOMLayers implements DOMLayerManager {
     const source = this.#hosted.get(generation);
     if (source === target) { accept(); return okResult<void, LayerHostTransferErrorCode>(undefined); }
     if (source === undefined && target !== undefined && this.#hosted.size + this.#hostedPending >= this.#hostPolicy!.capacity) return this.#hostFailure('dom.layer-host-capacity');
-    if (target === undefined) this.#hosted.delete(generation);
-    else this.#hosted.set(generation, target);
+    const surface = this.#surfaces.get(id);
+    const painted = surface === undefined ? undefined : paintedElements({ surface, backdrop: this.#close.get(id)?.backdrop });
+    if (source === undefined && painted !== undefined && this.#hostPolicy?.topLayer === true && !this.#paintable(painted)) return this.#hostFailure('dom.layer-host-unavailable');
+    if (target === undefined) { this.#hosted.delete(generation); this.#painted.delete(generation); }
+    else {
+      this.#hosted.set(generation, target);
+      if (source === undefined && painted !== undefined) this.#painted.set(generation, painted);
+    }
     this.#hostRevision++;
     // Install the future-open owner before observers see the committed transfer.
     accept();
@@ -386,6 +427,9 @@ class ManagedDOMLayers implements DOMLayerManager {
     if (occupied >= source.maxItems) return failResult('resource-rejection', 'item-ceiling-exceeded', 'Document layer capacity is exhausted.');
     if (registration.layerHost !== undefined) {
       if (!this.#hosts.has(registration.layerHost)) return failResult('transition-rejection', 'layer-presentation-state-invalid', 'The layer host is disconnected or belongs to another document.');
+      if (this.#hostPolicy?.topLayer === true && !this.#paintable(paintedElements(registration))) {
+        return failResult('transition-rejection', 'layer-presentation-state-invalid', 'A top-layer host cannot adopt an element whose popover attribute belongs to the caller.');
+      }
       const occupied = this.#hosted.size + this.#hostedPending - (reservation === undefined ? 0 : 1) - (previousGeneration !== undefined && this.#hosted.has(previousGeneration) ? 1 : 0);
       if (occupied >= this.#hostPolicy!.capacity) return failResult('transition-rejection', 'item-ceiling-exceeded', 'The shared document layer host capacity is exhausted.');
     }
@@ -425,10 +469,15 @@ class ManagedDOMLayers implements DOMLayerManager {
       if (prepared === undefined || source !== this.#state || hostRevision !== this.#hostRevision) return failResult('transition-rejection', 'stale-revision', 'Layer admission no longer matches its canonical source.');
       if (prepared === source) return okResult(undefined);
       if (reservation !== undefined) this.#releaseReservation(reservation);
-      this.#close.set(registration.id, { close: registration.close, ...(registration.suspend === undefined ? {} : { suspend: registration.suspend }) });
+      this.#close.set(registration.id, { close: registration.close, ...(registration.suspend === undefined ? {} : { suspend: registration.suspend }),
+        ...(registration.backdrop === undefined ? {} : { backdrop: registration.backdrop }) });
       this.#surfaces.set(registration.id, registration.surface);
       if (registration.requestDismiss !== undefined) this.#dismissRequests.set(registration.id, registration.requestDismiss);
-      if (hostRecord !== undefined) this.#hosted.set(prepared.presentations.at(-1)!.generation, hostRecord);
+      if (hostRecord !== undefined) {
+        const generation = prepared.presentations.at(-1)!.generation;
+        this.#hosted.set(generation, hostRecord);
+        this.#painted.set(generation, paintedElements(registration));
+      }
       this.#commit(prepared, []);
       return okResult(undefined);
     });
@@ -588,6 +637,7 @@ class ManagedDOMLayers implements DOMLayerManager {
       }
     }
     for (const generation of this.#hosted.keys()) if (!presentations.has(generation)) this.#hosted.delete(generation);
+    for (const generation of this.#painted.keys()) if (!presentations.has(generation)) this.#painted.delete(generation);
     this.#retireHostPolicy();
     this.#state = state;
     this.#interactiveLayers = undefined;
@@ -596,6 +646,8 @@ class ManagedDOMLayers implements DOMLayerManager {
     this.#orders = orders;
     this.#generations = generations;
     this.#presentations = presentations;
+    // Synchronous with admission, so a surface is shown before its initial focus.
+    this.#paintTopLayer();
     if (!hadActiveLayers && orders.size !== 0) {
       this.#document?.addEventListener?.('keydown', this.#captureEscape, true);
       this.#document?.addEventListener?.('keydown', this.#bubbleEscape);
@@ -626,6 +678,58 @@ class ManagedDOMLayers implements DOMLayerManager {
     try { this.#executeClosures(closed, initiatingID, effect); }
     catch (error) { if (!failed) { failed = true; firstError = error; } }
     if (failed) throw firstError;
+  }
+
+  /** Elements outside this manager's ownership must not carry a caller popover attribute. */
+  #paintable(elements: readonly HTMLElement[]): boolean {
+    return elements.every(element => !supportsPopover(element) || !element.hasAttribute('popover') || this.#topLayer.includes(element));
+  }
+
+  /**
+   * Project Core paint order onto the top layer. Later shows paint above
+   * earlier ones, so only the suffix after the first difference is replayed.
+   */
+  #paintTopLayer(): void {
+    const enabled = this.#hostPolicy?.topLayer === true, current = this.#topLayer;
+    // Hosts without top-layer painting pay no projection work per commit.
+    if (!enabled && current.length === 0) return;
+    const desired: HTMLElement[] = [], wanted = new Set<HTMLElement>();
+    if (enabled) {
+      for (const entry of this.#state.presentations) {
+        if (!this.#hosted.has(entry.generation)) continue;
+        for (const element of this.#painted.get(entry.generation) ?? []) {
+          if (supportsPopover(element) && element.isConnected && !wanted.has(element)) { wanted.add(element); desired.push(element); }
+        }
+      }
+    }
+    if (current.length === 0 && desired.length === 0) return;
+    // Removing an element keeps the relative order of the rest; only an
+    // insertion or reordering below a shown element requires a replay.
+    const kept: HTMLElement[] = [];
+    for (let index = current.length - 1; index >= 0; index--) {
+      const element = current[index]!;
+      const open = popoverOpen(element);
+      if (wanted.has(element) && open) { kept.push(element); continue; }
+      if (open) element.hidePopover();
+      if (!wanted.has(element)) element.removeAttribute('popover');
+    }
+    kept.reverse();
+    let common = 0;
+    while (common < kept.length && common < desired.length && kept[common] === desired[common]) common++;
+    const replayed = kept.slice(common);
+    const focused = this.#document?.activeElement as HTMLElement | null | undefined;
+    const keepFocus = focused != null && replayed.some(element => element.contains(focused)) ? focused : undefined;
+    for (let index = replayed.length - 1; index >= 0; index--) replayed[index]!.hidePopover();
+    const shown = desired.slice(0, common);
+    for (let index = common; index < desired.length; index++) {
+      const element = desired[index]!;
+      element.setAttribute('popover', 'manual');
+      try { element.showPopover(); }
+      catch { element.removeAttribute('popover'); continue; }
+      shown.push(element);
+    }
+    this.#topLayer = shown;
+    if (keepFocus !== undefined && keepFocus.isConnected && this.#document?.activeElement !== keepFocus) keepFocus.focus({ preventScroll: true });
   }
 
   #implicitParentID(owner: HTMLElement): string | null {

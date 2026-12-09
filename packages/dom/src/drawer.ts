@@ -117,7 +117,7 @@ function tryCreateDrawerConnection(options: DrawerOptions): Result<DrawerConnect
     closeOnEscape: options.closeOnEscape ?? true,
     closeOnInteractOutside: options.closeOnInteractOutside ?? true,
     ...(options.interactOutsideExclusions === undefined ? {} : { interactOutsideExclusions: options.interactOutsideExclusions }),
-    ...(options.overlay === undefined ? {} : { modalBranches: [options.overlay] }),
+    ...(options.overlay === undefined ? {} : { modalBranches: [options.overlay], backdrop: options.overlay }),
     ...(options.onInteractOutside === undefined ? {} : { onInteractOutside: options.onInteractOutside }),
     ...(options.manageVisibility === undefined ? {} : { manageVisibility: options.manageVisibility }),
     retainExit: options.retainExit, layerHost: options.layerHost, reservation: options.reservation,
