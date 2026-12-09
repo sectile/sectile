@@ -1096,6 +1096,24 @@ class FakeView {
   emit(type) { for (const listener of this.listeners.get(type) ?? []) listener(); }
 }
 
+test('navigation menu root arrows move between roots and carry an open panel', () => {
+  const { window, root } = menuDOM(600, 400);
+  const menu = createNavigationMenu({ root, items: [
+    { id: 'products', parentID: null }, { id: 'overview', parentID: 'products' },
+    { id: 'docs', parentID: null }, { id: 'guides', parentID: 'docs' },
+  ], defaultHighlightedValue: 'docs' });
+  const key = (name) => root.dispatchEvent(new window.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
+  try {
+    menu.handleEvent({ type: 'open-submenu', focus: false });
+    key('ArrowUp');
+    assert.equal(menu.getSnapshot().state.cursor.current, 'products');
+    assert.deepEqual(menu.getSnapshot().state.openPath, ['products']);
+    key('ArrowRight');
+    assert.equal(menu.getSnapshot().state.cursor.current, 'docs');
+    assert.deepEqual(menu.getSnapshot().state.openPath, ['docs']);
+  } finally { menu.disconnect(); }
+});
+
 function menuDOM(width, height, rects = {}) {
   const window = new Window({ url: 'https://sectile.dev/' });
   window.requestAnimationFrame = (callback) => setTimeout(() => callback(0), 0);

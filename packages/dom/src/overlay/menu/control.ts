@@ -310,7 +310,9 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
       if (semantic === 'invoke' && current !== null && this.#tree.isLeaf(current) === false) semantic = 'open-submenu';
       if ((options.kind === 'menubar' || options.kind === 'navigation-menu') && semantic !== null) {
         // Direction maps the physical key; Core resolves the arrow from the tree position.
-        const horizontal = horizontalArrow(event.key, options.direction);
+        // ArrowUp on a navigation menu's root row also moves to the previous root.
+        const horizontal = horizontalArrow(event.key, options.direction)
+          ?? (options.kind === 'navigation-menu' && kind === 'navigation-menu' && semantic === 'previous' ? 'previous' : null);
         if (horizontal !== null) semantic = resolveMenuHorizontalArrow(this.#tree, this.getSnapshot().state, options.kind, horizontal);
       }
       if (semantic !== null && this.handleEvent(semantic)) event.preventDefault();
