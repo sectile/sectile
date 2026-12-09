@@ -828,9 +828,13 @@ function projectCSS(
 ): void {
   const side = options.side ?? 'bottom';
   const align = options.align ?? 'center';
+  const topLayer = inTopLayer(options.root);
   writeStyle(styles, options.reference, 'anchor-name', anchorName, diagnostics);
   writeStyle(styles, options.root, 'position-anchor', anchorName, diagnostics);
-  writeStyle(styles, options.root, 'position', options.strategy ?? 'absolute', diagnostics);
+  // In the top layer both strategies place the root against the anchor alone.
+  // WebKit applies anchor scroll compensation to an absolute top-layer root in
+  // addition to the document scroll, so the CSS route uses the viewport there.
+  writeStyle(styles, options.root, 'position', topLayer ? 'fixed' : options.strategy ?? 'absolute', diagnostics);
   writeStyle(styles, options.root, 'position-area', side, diagnostics);
   // Disable the browser's implicit overflow alignment: shift=false owns this.
   writeStyle(styles, options.root, 'justify-self', side === 'left' ? 'unsafe right' : 'unsafe left', diagnostics);
@@ -847,7 +851,7 @@ function projectCSS(
   writeStyle(styles, options.root, 'position-try-fallbacks', '', diagnostics);
   writeStyle(styles, options.root, 'position-visibility', (options.hideWhenDetached ?? false) ? cssAnchorVisibility : '', diagnostics);
   // Zeroed margins precede the side margin so the offset wins.
-  projectTopLayerInsets(styles, options.root, inTopLayer(options.root), cssTopLayerInsets, diagnostics);
+  projectTopLayerInsets(styles, options.root, topLayer, cssTopLayerInsets, diagnostics);
   writeStyle(styles, options.root, sideMargin(side), `${options.sideOffset ?? 8}px`, diagnostics);
   writeStyle(styles, options.root, '--sectile-position-anchor-width', 'anchor-size(width)', diagnostics);
   writeStyle(styles, options.root, '--sectile-position-anchor-height', 'anchor-size(height)', diagnostics);

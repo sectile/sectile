@@ -648,6 +648,7 @@ test('top-layer roots resolve their own containing block, escape root ancestors 
     try {
       native.connect();
       assert.equal(native.route, 'css-anchor');
+      assert.equal(fixture.root.style.position, 'fixed', 'a top-layer CSS route places an absolute root against the viewport');
       assert.deepEqual([fixture.root.style.marginTop, fixture.root.style.marginRight, fixture.root.style.marginLeft], ['8px', '0px', '0px']);
       fixture.root.dispatchEvent(new fixture.window.Event('toggle'));
       assert.equal(invalidated, 0, 'a root still in the top layer keeps the CSS route');
@@ -656,6 +657,14 @@ test('top-layer roots resolve their own containing block, escape root ancestors 
     } finally { native.disconnect(); }
     shown = true;
     assert.deepEqual([fixture.root.style.marginTop, fixture.root.style.marginRight], ['4px', '']);
+    // Without an owner to reselect, leaving the top layer restores the requested strategy.
+    const retained = createPositionEngine({ ...options, strategy: 'absolute', capabilities: completeCapabilities });
+    try {
+      retained.connect();
+      assert.equal(fixture.root.style.position, 'fixed');
+      shown = false; fixture.root.dispatchEvent(new fixture.window.Event('toggle'));
+      assert.equal(fixture.root.style.position, 'absolute');
+    } finally { retained.disconnect(); shown = true; }
   } finally { fixture.close(); }
 });
 
