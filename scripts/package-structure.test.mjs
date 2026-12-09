@@ -849,8 +849,8 @@ test('DOM overlay infrastructure keeps lower resource owners below public profil
   for (const edge of graph.edges) if (edge.target !== null) dependencies.get(edge.source).push(edge.target);
 
   const owners = [
-    ['overlay/layer/manager', ['overlay-layer-manager', 'overlay-interact']],
-    ['overlay/layer/binding', ['overlay-layer-manager', 'overlay-layer-binding', 'overlay-interact']],
+    ['overlay/layer/manager', ['overlay-layer-manager', 'overlay-layer-regions', 'overlay-interact']],
+    ['overlay/layer/binding', ['overlay-layer-manager', 'overlay-layer-binding', 'overlay-layer-regions', 'overlay-interact']],
     ['overlay/modal/effects', ['overlay-modal']],
     ['overlay/position/engine', ['overlay-position-engine', 'viewport']],
     ['overlay/position/connection', ['positioning', 'overlay-position-engine', 'overlay-position-connection', 'viewport']],
