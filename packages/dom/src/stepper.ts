@@ -1,11 +1,13 @@
 import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime';
 import { unwrap } from '@sectile/core/result';
 import type { Result, StableID } from '@sectile/core';
-import type { StepperEvent, StepperState } from '@sectile/core/stepper';
+import type { StepperEvent, StepperPolicies, StepperState } from '@sectile/core/stepper';
 import type { RevisionSnapshot } from '@sectile/core/revision';
 import { tryCreateTabs, type TabsConnection, type TabsOptions } from './tabs.js';
 
-export type StepperOptions<ID extends StableID = StableID> = TabsOptions<ID>;
+export interface StepperOptions<ID extends StableID = StableID> extends Omit<TabsOptions<ID>, 'policies'> {
+  readonly policies?: StepperPolicies<ID>;
+}
 export interface StepperConnection<ID extends StableID = StableID> {
   getSnapshot(): RevisionSnapshot<StepperState<ID>>;
   syncControlledValues(values: { readonly value?: ID | null; readonly highlightedValue?: ID | null }): Result<RevisionSnapshot<StepperState<ID>>>;
@@ -23,7 +25,8 @@ export function tryCreateStepper<ID extends StableID>(options: StepperOptions<ID
 }
 
 function tryCreateStepperConnection<ID extends StableID>(options: StepperOptions<ID>): Result<StepperConnection<ID>> {
-  const result = tryCreateTabs(options); if (!result.ok) return result;
+  // Core steppers never let selection follow focus; keep tabs on manual activation.
+  const result = tryCreateTabs({ ...options, policies: { ...options.policies, activation: 'manual' } }); if (!result.ok) return result;
   options.root.setAttribute('aria-roledescription', 'stepper');
   return { ok: true, value: wrapStepper(result.value) };
 }

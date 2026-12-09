@@ -59,10 +59,12 @@ test('stepper hosts preserve canonical activation state, commands, and revision'
     disabledItems: ['disabled'],
     defaultValue: 'one',
     defaultHighlightedValue: 'one',
+    // Steppers never let selection follow focus, even when a tabs activation policy leaks in.
+    policies: { activation: 'automatic' },
   };
   const DOM = createDOMStepper({ ...options, root: new FakeElement(), onActivate: (id) => DOMActivations.push(id) });
   const terminal = createTerminalStepper({ ...options, onActivate: (id) => terminalActivations.push(id) });
-  for (const event of ['next-step', 'activate-step', 'first-step', { type: 'activate-step', id: 'three' }]) {
+  for (const event of ['next-step', 'activate-step', 'first-step', { type: 'focus-step', id: 'three' }, { type: 'activate-step', id: 'one' }]) {
     const update = unwrap(applyStepperEvent(domain, canonical, event, policies));
     canonical = update.state;
     revision += 1;
