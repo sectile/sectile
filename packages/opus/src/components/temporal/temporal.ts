@@ -1,6 +1,6 @@
 import { computed, defineComponent, h, inject, mergeProps, provide, shallowRef, watch, type Component, type PropType } from "vue";
 import { omitComponentListeners, type ComponentEventListeners, type ReplaceEventListeners } from "../../component-events";
-import { forwardOverlayEvents, type OverlayRootListeners, type OverlayEvents } from "./overlay-events";
+import { forwardOverlayEvents, type OverlayRootListeners, type OverlayEvents } from "../catalog/overlay-events";
 import { withCalendarDayLabel } from "./calendar-day";
 import { TemporalProvider, useTemporalEditingFormatter, useTemporalFormatter, type TemporalFormatterOptions } from "@sectile/vue/temporal/temporal-provider";
 import { DateField } from "@sectile/vue/temporal/date-field";
@@ -34,7 +34,7 @@ import { YearRangePickerRoot, YearRangePickerAnchor, YearRangePickerStartInput, 
 import { withClearableControl, withClearableModel, withControlModel } from "../clear/with-clearable";
 import { useFieldClear } from "../clear/clearable";
 import UIFieldClear from "../clear/UIFieldClear.vue";
-import { withAnimatedOverlayPart } from "./overlay-motion-part";
+import { withAnimatedOverlayPart } from "../catalog/overlay-motion-part";
 import { controlFlag, definedControlAttrs } from "../control-attrs";
 import { controlSizeProp, type WithControlSize } from "../control-recipes";
 import { useCompositeValueForm } from "../form/composite-value";

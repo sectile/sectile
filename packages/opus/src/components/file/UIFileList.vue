@@ -10,7 +10,7 @@ import FileListTextPreview from "./FileListTextPreview.vue";
 import { useFileListMotion } from "./file-list-motion";
 import { isFileListText } from "./file-list-text";
 import type { FileListItem } from "./file-list-types";
-import { defaultTemporalFormatting } from "../catalog/temporal-display";
+import { defaultTemporalFormatting } from "../temporal/temporal-display";
 import UIImage from "../catalog/UIImage.vue";
 
 const { items, layout = "list", label = "파일 목록", emptyLabel } = defineProps<{

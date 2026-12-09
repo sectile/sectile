@@ -2,7 +2,7 @@
 import { Minus, Plus, Scan } from "@lucide/vue";
 import { computed, useId, useTemplateRef } from "vue";
 import UIIconButton from "./button/UIIconButton.vue";
-import { useTemporalDisplay } from "./catalog/temporal-display";
+import { useTemporalDisplay } from "./temporal/temporal-display";
 import RulerAxis from "./RulerAxis.vue";
 import type { CanvasViewportProps, CanvasViewportView } from "./canvas-viewport-options";
 import { useCanvasViewportView } from "./canvas-viewport-view";

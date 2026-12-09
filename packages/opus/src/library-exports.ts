@@ -494,4 +494,4 @@ export {
   UIDateRangePickerNextMonth as DateRangeFieldNextMonth,
   UIDateRangePickerPreviousYear as DateRangeFieldPreviousYear,
   UIDateRangePickerNextYear as DateRangeFieldNextYear,
-} from "./components/catalog/temporal";
+} from "./components/temporal/temporal";

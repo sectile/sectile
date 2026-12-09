@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createRenderer, h, shallowRef } from "vue";
-import CalendarNavigationButton from "../dist/components/catalog/UICalendarNavigationButton.vue.js";
+import CalendarNavigationButton from "../dist/components/temporal/UICalendarNavigationButton.vue.js";
 
 test("removing a calendar navigation button restores lost focus and respects a focus transfer", async () => {
   for (const transferFocus of [false, true]) {
