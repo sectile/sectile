@@ -203,7 +203,7 @@ export {
 export type { ContextMenuOpenOptions } from "@sectile/vue/context-menu";
 export {
   UICascadeSelect as CascadeSelect,
-} from "./components/catalog/cascade-select";
+} from "./components/hierarchical/cascade-select";
 export {
   UITransfer as Transfer,
 } from "./components/catalog/transfer";

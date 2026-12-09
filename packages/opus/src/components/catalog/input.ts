@@ -3,7 +3,7 @@ import { sequenceBoundary, withPolicyProps, type ClearablePolicyComponent } from
 import { ComboboxComposition } from "./combobox-composition";
 import QuantityFieldComposition from "./QuantityFieldComposition.vue";
 import { CheckboxGroupComposition, ListboxComposition, ToggleGroupComposition } from "./selection-composition";
-import { CheckboxTreeComposition } from "./tree-choice-composition";
+import { CheckboxTreeComposition } from "../hierarchical/tree-choice-composition";
 
 const comboboxPolicyProps = { eligible: true, boundary: sequenceBoundary } as const;
 export const UICombobox: ClearablePolicyComponent<typeof ComboboxComposition, typeof comboboxPolicyProps> =
@@ -35,7 +35,7 @@ export { UIRating } from "../selection/rating";
 export { UISlider } from "./slider";
 export { UISpinButton } from "./spin-button";
 export { UIStepper } from "../navigation/tabbed-composition";
-export { default as UITreeSelect } from "./UITreeSelect.vue";
-export { UITreeView } from "./tree-choice-composition";
+export { default as UITreeSelect } from "../hierarchical/UITreeSelect.vue";
+export { UITreeView } from "../hierarchical/tree-choice-composition";
 export { UIMultiThumbSlider } from "./multi-thumb-slider";
 export { UIPinInput } from "./pin-input";
