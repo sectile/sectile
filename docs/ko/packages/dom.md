@@ -7,7 +7,7 @@ description: Sectile 상호작용을 애플리케이션이 소유한 브라우�
 
 `@sectile/dom`은 애플리케이션이 이미 렌더링한 브라우저 요소에 Sectile 상호작용을 연결합니다. 키보드, 포인터, 포커스, 조합 입력을 해석하고 접근성·상태 속성을 요소에 반영하며, 연결에 필요한 브라우저 리스너와 자원을 관리합니다. 마크업, 애플리케이션 데이터, 시각 스타일은 애플리케이션이 결정합니다.
 
-HTML을 애플리케이션이 직접 소유하거나 프레임워크 연결 계층이 필요하지 않을 때 이 패키지를 사용합니다. Vue가 렌더링과 컴포넌트 수명 주기를 맡는다면 [`@sectile/vue`](/ko/packages/vue)를 사용합니다.
+HTML을 애플리케이션이 직접 소유하거나 프레임워크 연결 계층이 필요하지 않을 때 이 패키지를 사용합니다. Vue가 렌더링과 컴포넌트 수명 주기를 맡는다면 [`@sectile/vue`](vue.md)를 사용합니다.
 
 ## 설치
 
@@ -86,7 +86,7 @@ const checkbox = createCheckbox({
 })
 ```
 
-제어 상태에서는 상호작용 결과가 `onValueChange`로 제안됩니다. 애플리케이션이 그 값을 받아들인 뒤 `update()`를 호출하면 연결 객체도 확정된 값으로 맞춰집니다. Sectile 컴포넌트가 공유하는 상태 소유 규칙은 [상태 소유권](/ko/guides/state-ownership)에서 다룹니다.
+제어 상태에서는 상호작용 결과가 `onValueChange`로 제안됩니다. 애플리케이션이 그 값을 받아들인 뒤 `update()`를 호출하면 연결 객체도 확정된 값으로 맞춰집니다. Sectile 컴포넌트가 공유하는 상태 소유 규칙은 [상태 소유권](../guides/state-ownership.md)에서 다룹니다.
 
 ## 마크업을 유지한 채 팝업 연결하기
 
@@ -124,7 +124,7 @@ window.addEventListener('pagehide', () => {
 
 기본 설정에서는 Popover 연결 객체가 표시 상태를 관리하고 트리거를 기준으로 콘텐츠 위치를 계산합니다. Dialog, Menu, Select, Combobox, Tooltip, Drawer, 날짜 선택기도 각자의 공개 DOM 경로에서 같은 방식으로 애플리케이션 마크업에 연결됩니다.
 
-CSS 닫힘 모션은 [모션](/ko/guides/motion)을 참고하세요. 표시 여부를 애플리케이션이 직접 관리할 수 있도록 공개 옵션을 제공하는 화면도 있습니다. 일반적인 직접 연결 방식에서는 표시 상태, 포커스, 닫기 동작, 위치 계산을 한 연결 객체가 함께 맞춥니다.
+CSS 닫힘 모션은 [모션](../guides/motion.md)을 참고하세요. 표시 여부를 애플리케이션이 직접 관리할 수 있도록 공개 옵션을 제공하는 화면도 있습니다. 일반적인 직접 연결 방식에서는 표시 상태, 포커스, 닫기 동작, 위치 계산을 한 연결 객체가 함께 맞춥니다.
 
 ## 브라우저 기본 동작 유지하기
 
@@ -154,7 +154,7 @@ DOM 연결에는 테마가 포함되지 않습니다. 애플리케이션 클래�
 }
 ```
 
-복합 화면은 `data-scope`와 `data-part`도 안정적인 스타일 경계로 노출합니다. 공통 선택자 규칙은 [스타일링](/ko/guides/styling), 공개 상태를 이용한 전환 효과는 [모션](/ko/guides/motion)에서 설명합니다.
+복합 화면은 `data-scope`와 `data-part`도 안정적인 스타일 경계로 노출합니다. 공통 선택자 규칙은 [스타일링](../guides/styling.md), 공개 상태를 이용한 전환 효과는 [모션](../guides/motion.md)에서 설명합니다.
 
 ## 화면과 함께 연결 객체 정리하기
 
@@ -177,11 +177,11 @@ function disposeNewsletterControls() {
 
 | 필요한 기능 | 추가 패키지 | DOM 공개 경로 | 안내 |
 | --- | --- | --- | --- |
-| 폼 검증과 제출 | `@sectile/form` | `@sectile/dom/form` | [DOM 폼](/ko/packages/form/dom/) |
-| 날짜, 시간, 달력, 선택기 | `@sectile/temporal` | 예: `@sectile/dom/temporal/date-picker` | [Temporal](/ko/packages/temporal) |
-| 가상화 목록과 화면 | `@sectile/virtual` | `@sectile/dom/virtual` | [Virtual DOM 연결](/ko/packages/virtual/dom) |
-| 표와 그리드 | `@sectile/tabular` | `@sectile/dom/tabular` | [Tabular DOM 조합](/ko/packages/tabular/dom) |
-| 차트 | `@sectile/chart` | `@sectile/dom/chart` | [DOM 차트 렌더링](/ko/packages/chart/dom) |
+| 폼 검증과 제출 | `@sectile/form` | `@sectile/dom/form` | [DOM 폼](form/dom/index.md) |
+| 날짜, 시간, 달력, 선택기 | `@sectile/temporal` | 예: `@sectile/dom/temporal/date-picker` | [Temporal](temporal.md) |
+| 가상화 목록과 화면 | `@sectile/virtual` | `@sectile/dom/virtual` | [Virtual DOM 연결](virtual/dom.md) |
+| 표와 그리드 | `@sectile/tabular` | `@sectile/dom/tabular` | [Tabular DOM 조합](tabular/dom.md) |
+| 차트 | `@sectile/chart` | `@sectile/dom/chart` | [DOM 차트 렌더링](chart/dom.md) |
 
 각 도메인의 동작 규칙은 해당 패키지가 계속 맡습니다. DOM 연결은 그 규칙에 브라우저 요소, 입력, 측정, 포커스, 렌더링 자원, 정리 수명 주기를 결합합니다.
 
@@ -211,6 +211,6 @@ if (!result.ok) {
 ## 작업별 다음 문서
 
 - 개별 컨트롤의 동작 미리보기와 DOM 사용 코드는 [컴포넌트](/dom/components)에서 확인할 수 있습니다.
-- 애플리케이션 상태가 값을 소유하는 경우에는 [상태 소유권](/ko/guides/state-ownership)을 참고하세요.
-- 공개 상태 선택자와 전환 효과는 [스타일링](/ko/guides/styling)과 [모션](/ko/guides/motion)에서 다룹니다.
+- 애플리케이션 상태가 값을 소유하는 경우에는 [상태 소유권](../guides/state-ownership.md)을 참고하세요.
+- 공개 상태 선택자와 전환 효과는 [스타일링](../guides/styling.md)과 [모션](../guides/motion.md)에서 다룹니다.
 - 정확한 DOM 공개 패키지 경로가 필요하면 `@sectile/dom`의 `package.json` `exports` 항목을 확인하세요.

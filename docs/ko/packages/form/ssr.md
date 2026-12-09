@@ -15,4 +15,4 @@ Vue 애플리케이션에서는 다음을 지키세요.
 - 네이티브 `name`, `form`, `required`, `disabled`, `readonly` 속성을 유지합니다.
 - 서버 트리를 만드는 동안 브라우저 전용 global을 읽지 않습니다.
 
-DOM 연결은 HTML이 만들어진 뒤 연결되며 별도 서버 renderer를 제공하지 않습니다. 실제 패턴과 검증된 hydration 범위는 [Vue SSR과 hydration](./vue/ssr)에서 확인하세요.
+DOM 연결은 HTML이 만들어진 뒤 연결되며 별도 서버 renderer를 제공하지 않습니다. 실제 패턴과 검증된 hydration 범위는 [Vue SSR과 hydration](./vue/ssr.md)에서 확인하세요.

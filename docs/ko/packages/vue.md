@@ -7,7 +7,7 @@ description: Vue 상태와 컴포넌트 수명 주기 안에서 Sectile 상호�
 
 `@sectile/vue`는 Sectile 상호작용을 Vue 컴포넌트로 연결합니다. Vue의 상태와 이벤트 규칙을 따르고, 각 상호작용에 필요한 접근성 구조와 동작을 렌더링하며, 시각 테마 대신 공개 스타일 속성을 노출합니다.
 
-Vue가 렌더링 트리와 컴포넌트 수명 주기를 소유할 때 이 패키지를 사용합니다. Vue 밖에서 애플리케이션이 직접 마크업을 만들거나 다른 렌더링 계층이 브라우저 연결을 소유해야 한다면 [`@sectile/dom`](/ko/packages/dom)을 사용합니다.
+Vue가 렌더링 트리와 컴포넌트 수명 주기를 소유할 때 이 패키지를 사용합니다. Vue 밖에서 애플리케이션이 직접 마크업을 만들거나 다른 렌더링 계층이 브라우저 연결을 소유해야 한다면 [`@sectile/dom`](dom.md)을 사용합니다.
 
 ## 설치
 
@@ -254,7 +254,7 @@ Sectile Vue 컴포넌트에는 시각 테마가 포함되지 않습니다. 복�
 }
 ```
 
-화면 내용이 바뀌어야 하면 슬롯 상태를 사용하고 CSS만 바뀌면 데이터 속성을 사용합니다. 공통 선택자 규칙은 [스타일링](/ko/guides/styling), 상태와 표시 여부에 따른 전환 효과와 동작 줄이기 설정은 [모션](/ko/guides/motion)에서 다룹니다.
+화면 내용이 바뀌어야 하면 슬롯 상태를 사용하고 CSS만 바뀌면 데이터 속성을 사용합니다. 공통 선택자 규칙은 [스타일링](../guides/styling.md), 상태와 표시 여부에 따른 전환 효과와 동작 줄이기 설정은 [모션](../guides/motion.md)에서 다룹니다.
 
 ## 브라우저 기본 동작 유지하기
 
@@ -262,7 +262,7 @@ Sectile Vue 컴포넌트에는 시각 테마가 포함되지 않습니다. 복�
 
 `autocomplete`, `inputmode`, `name`, `form` 같은 일반 HTML 속성과 접근성 이름은 해당 공개 입력 구성 요소나 `Root`에 전달합니다. 따라서 한 폼 안에서 기본 HTML 입력 요소와 Sectile 컴포넌트를 함께 사용할 수 있습니다.
 
-폼 전체의 검증, 오류, 초기화, 제출 상태까지 조정하려면 선택 패키지인 `@sectile/form`을 설치하고 [`@sectile/vue/form`](/ko/packages/form/vue/)을 사용합니다.
+폼 전체의 검증, 오류, 초기화, 제출 상태까지 조정하려면 선택 패키지인 `@sectile/form`을 설치하고 [`@sectile/vue/form`](form/vue/index.md)을 사용합니다.
 
 ## 필요한 도메인만 추가하기
 
@@ -270,11 +270,11 @@ Sectile Vue 컴포넌트에는 시각 테마가 포함되지 않습니다. 복�
 
 | 필요한 기능 | 추가 패키지 | Vue 공개 경로 | 안내 |
 | --- | --- | --- | --- |
-| 폼 검증과 제출 | `@sectile/form` | `@sectile/vue/form` | [Vue 폼](/ko/packages/form/vue/) |
-| 날짜, 시간, 달력, 선택기 | `@sectile/temporal` | 예: `@sectile/vue/temporal/date-picker` | [Temporal](/ko/packages/temporal) |
-| 가상화 화면 | `@sectile/virtual` | `@sectile/vue/virtual/list`, `grid`, `masonry`, `spatial` | [Virtual Vue 연결](/ko/packages/virtual/vue) |
-| 표와 그리드 | `@sectile/tabular` | `@sectile/vue/data-table`, `data-grid`, `data-tree-grid` | [Vue로 Tabular 사용하기](/ko/packages/tabular/vue) |
-| 차트 | `@sectile/chart` | `@sectile/vue/chart` | [Vue 차트](/ko/packages/chart/vue) |
+| 폼 검증과 제출 | `@sectile/form` | `@sectile/vue/form` | [Vue 폼](form/vue/index.md) |
+| 날짜, 시간, 달력, 선택기 | `@sectile/temporal` | 예: `@sectile/vue/temporal/date-picker` | [Temporal](temporal.md) |
+| 가상화 화면 | `@sectile/virtual` | `@sectile/vue/virtual/list`, `grid`, `masonry`, `spatial` | [Virtual Vue 연결](virtual/vue.md) |
+| 표와 그리드 | `@sectile/tabular` | `@sectile/vue/data-table`, `data-grid`, `data-tree-grid` | [Vue로 Tabular 사용하기](tabular/vue.md) |
+| 차트 | `@sectile/chart` | `@sectile/vue/chart` | [Vue 차트](chart/vue.md) |
 
 각 도메인의 화면 표현과 무관한 규칙은 해당 패키지가 계속 맡습니다. Vue 연결은 그 규칙을 컴포넌트, `ref`, 슬롯, 이벤트, 브라우저 효과, Vue 수명 주기에 연결합니다.
 
@@ -297,6 +297,6 @@ Vue가 렌더링 트리를 소유한다면 `@sectile/vue`를 사용합니다. �
 ## 작업별 다음 문서
 
 - 개별 컨트롤의 상호작용 미리보기와 Vue 사용 코드는 [컴포넌트](/vue/components)에서 확인할 수 있습니다.
-- 제어 상태와 비제어 상태의 공통 규칙은 [상태 소유권](/ko/guides/state-ownership)에서 다룹니다.
-- 공개 상태 선택자와 전환 효과는 [스타일링](/ko/guides/styling)과 [모션](/ko/guides/motion)을 참고하세요.
+- 제어 상태와 비제어 상태의 공통 규칙은 [상태 소유권](../guides/state-ownership.md)에서 다룹니다.
+- 공개 상태 선택자와 전환 효과는 [스타일링](../guides/styling.md)과 [모션](../guides/motion.md)을 참고하세요.
 - 정확한 Vue 공개 패키지 경로는 `@sectile/vue`의 `package.json` `exports` 항목에서 확인할 수 있습니다.

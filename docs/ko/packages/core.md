@@ -7,7 +7,7 @@ description: 화면 표현 방식과 무관한 상호작용 상태, 순서가 �
 
 `@sectile/core`는 Vue, DOM, 터미널 같은 화면 환경과 분리해서 상호작용 규칙을 다룰 때 사용합니다. 순서와 선택 상태, 정확한 범위 값, 컴포넌트 상태 전이, 타입으로 구분되는 실패 결과와 실행 환경에 종속되지 않는 명령을 제공합니다.
 
-Vue 컴포넌트가 바로 필요하다면 [`@sectile/vue`](/ko/packages/vue)를 사용합니다. 애플리케이션 로직이나 별도의 실행 환경에서 같은 상호작용 규칙이 필요할 때 Core를 직접 설치합니다.
+Vue 컴포넌트가 바로 필요하다면 [`@sectile/vue`](vue.md)를 사용합니다. 애플리케이션 로직이나 별도의 실행 환경에서 같은 상호작용 규칙이 필요할 때 Core를 직접 설치합니다.
 
 ## 설치
 
@@ -127,7 +127,7 @@ console.log(state.selection.selected) // ["open"]
 
 상태 전이는 다음 Core 상태와 순서가 있는 명령을 반환합니다. DOM을 직접 호출하거나 실제 포커스를 옮기고 화면을 그리지는 않습니다. 호출하는 실행 환경은 반환된 상태를 받아들인 뒤 `focus`, `activate` 같은 명령을 실제 동작으로 연결합니다.
 
-브라우저나 Vue에서 바로 사용할 연결 계층이 필요하다면 이 경계를 애플리케이션에서 다시 만들기보다 [`@sectile/dom`](/ko/packages/dom)이나 [`@sectile/vue`](/ko/packages/vue)를 사용합니다.
+브라우저나 Vue에서 바로 사용할 연결 계층이 필요하다면 이 경계를 애플리케이션에서 다시 만들기보다 [`@sectile/dom`](dom.md)이나 [`@sectile/vue`](vue.md)를 사용합니다.
 
 ## 잘못된 입력을 형식이 있는 값으로 처리하기
 
@@ -155,9 +155,9 @@ function useSequence(sequence: { readonly size: number }) {
 
 Core는 화면 환경이나 특정 도메인이 맡아야 하는 동작까지 포함하지 않습니다.
 
-- Vue 컴포넌트와 Vue 수명 주기 연결은 [`@sectile/vue`](/ko/packages/vue)에서 다룹니다.
-- Vue 없이 브라우저 요소에 동작을 연결하려면 [`@sectile/dom`](/ko/packages/dom)을 사용합니다.
-- 날짜, 시간, 달력, 날짜 선택 계산은 [`@sectile/temporal`](/ko/packages/temporal)이 담당합니다.
-- 큰 컬렉션의 크기, 화면 범위 조회, 동적 측정과 가상 배치는 [`@sectile/virtual`](/ko/packages/virtual)에서 다룹니다.
+- Vue 컴포넌트와 Vue 수명 주기 연결은 [`@sectile/vue`](vue.md)에서 다룹니다.
+- Vue 없이 브라우저 요소에 동작을 연결하려면 [`@sectile/dom`](dom.md)을 사용합니다.
+- 날짜, 시간, 달력, 날짜 선택 계산은 [`@sectile/temporal`](temporal.md)이 담당합니다.
+- 큰 컬렉션의 크기, 화면 범위 조회, 동적 측정과 가상 배치는 [`@sectile/virtual`](virtual.md)에서 다룹니다.
 
 사용 예제보다 Core 자체의 공개 계약을 자세히 확인하려면 [기본 계약](core/foundations.md), [구조와 상태](core/structures.md), [상태 전이와 조합](core/transitions.md)을 이어서 볼 수 있습니다. 지원하는 공개 경로 전체는 패키지의 `exports` 항목에 있습니다.

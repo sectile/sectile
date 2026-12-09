@@ -211,15 +211,9 @@ terminalText(input, {
 
 ## 날짜와 시간 컨트롤 사용하기
 
-Terminal 패키지에는 Temporal을 사용하는 날짜·시간 입력란, 달력, 선택기가 포함됩니다. 값과 달력 계산은 [Temporal 안내](/ko/packages/temporal)의 날짜·시간 규칙을 따르고, 터미널 전용 키 입력만 Terminal 계층에서 처리합니다.
+Terminal 패키지에는 Temporal을 사용하는 날짜·시간 입력란, 달력, 선택기가 포함됩니다. 값과 달력 계산은 [Temporal 안내](temporal.md)의 날짜·시간 규칙을 따르고, 터미널 전용 키 입력만 Terminal 계층에서 처리합니다.
 
 Sectile Form은 현재 DOM과 Vue 연결을 제공합니다. Terminal용 Form 연결은 없으므로 폼 전체의 검증과 제출 흐름은 터미널 애플리케이션이 조정하고, 개별 Terminal 컨트롤은 자신의 상호작용 규칙을 유지합니다.
-
-## 브라우저에서 상호작용 확인하기
-
-아래 미리보기는 실제 `@sectile/terminal/checkbox` 연결 객체와 브라우저 안의 터미널 화면을 사용합니다. Sectile 명령줄 프로그램을 실행하는 화면은 아닙니다. 미리보기에 포커스를 둔 뒤 <kbd>Space</kbd> 또는 <kbd>Enter</kbd>를 누르면 값을 바꿀 수 있습니다.
-
-<TerminalCheckboxDemo />
 
 ## 생성 실패를 정상 흐름에서 처리하기
 
@@ -227,5 +221,5 @@ Sectile Form은 현재 DOM과 Vue 연결을 제공합니다. Terminal용 Form �
 
 ## 작업별 다음 문서
 
-- 날짜와 시간 값의 의미와 달력 계산은 [Temporal 안내](/ko/packages/temporal)에서 다룹니다.
+- 날짜와 시간 값의 의미와 달력 계산은 [Temporal 안내](temporal.md)에서 다룹니다.
 - 컴포넌트, 키보드, 화면, 모양, Node의 정확한 공개 경로는 `@sectile/terminal`의 `package.json` `exports` 항목에서 확인할 수 있습니다.

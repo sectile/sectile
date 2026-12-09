@@ -16,7 +16,7 @@ A query contains sort, filter, group, aggregate, and pivot descriptors. Descript
 - A remote source serializes descriptors for HTTP or RPC.
 - The controller does not distinguish them; it waits for a matching view.
 
-See [async data sources](./data-source) for the server lifecycle.
+See [async data sources](./data-source.md) for the server lifecycle.
 
 ## Selection has two forms
 
@@ -54,8 +54,8 @@ Structured failures distinguish the cause.
 
 | Required interaction | Choose |
 | --- | --- |
-| Native table, row reading, sorting, and selection | [DataTable](./data-table) |
-| Two-dimensional cursor and cell editing | [DataGrid](./data-grid) |
-| Grid navigation with parent and child rows | [DataTreeGrid](./data-tree-grid) |
+| Native table, row reading, sorting, and selection | [DataTable](./data-table.md) |
+| Two-dimensional cursor and cell editing | [DataGrid](./data-grid.md) |
+| Grid navigation with parent and child rows | [DataTreeGrid](./data-tree-grid.md) |
 
 Loading, empty, and error presentation, transport, cache, optimistic updates, DOM measurement, and virtualization belong to the application or host. Tabular supplies the state and deterministic commands required to build them.

@@ -7,7 +7,7 @@ description: Model civil dates, wall-clock times, ranges, calendars, and picker 
 
 `@sectile/temporal` is for application logic that needs calendar dates, times of day, ranges, calendars, or picker state without depending on Vue, the DOM, or a timezone database. A date such as `2026-09-18` remains a calendar day, and a time such as `09:30` remains a wall-clock time until your application explicitly combines it with a timezone or instant.
 
-Use a host package such as [`@sectile/vue`](/packages/vue) or [`@sectile/dom`](/packages/dom) when you want ready-made UI integration. Install Temporal directly when validation, scheduling rules, server logic, tests, or a custom host need the date and time semantics themselves.
+Use a host package such as [`@sectile/vue`](vue.md) or [`@sectile/dom`](dom.md) when you want ready-made UI integration. Install Temporal directly when validation, scheduling rules, server logic, tests, or a custom host need the date and time semantics themselves.
 
 ## Install
 
@@ -162,5 +162,5 @@ Use the same `referenceDate` for server and client initialization when hydration
 - [Values and fields](temporal/values.md) covers canonical values, parsing, date/time fields, and ranges.
 - [Calendars and pickers](temporal/calendars.md) covers calendar projection, navigation, availability, and picker composition.
 - [Deterministic rendering](temporal/determinism.md) covers `referenceDate`, SSR, hydration, and host defaults.
-- [`@sectile/vue`](/packages/vue), [`@sectile/dom`](/packages/dom), and [`@sectile/terminal`](/packages/terminal) cover rendering and platform integration.
+- [`@sectile/vue`](vue.md), [`@sectile/dom`](dom.md), and [`@sectile/terminal`](terminal.md) cover rendering and platform integration.
 - The `exports` map in `@sectile/temporal`'s `package.json` is the canonical list of supported package subpaths.

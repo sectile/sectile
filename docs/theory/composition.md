@@ -2,8 +2,6 @@
 
 Components combine structures, independent state, explicit policies, and host commands. Each fact has one owner, so changing a policy cannot silently rewrite a structure or duplicate state authority.
 
-<TheoryComposition />
-
 ## Composition operators
 
 | Operator | Meaning |

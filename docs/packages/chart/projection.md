@@ -49,7 +49,7 @@ The clone owns every public typed-array backing buffer and can be mutated or tra
 
 `maximumRepresentatives` limits how many draw-ready items the projection may return. The limit prevents an unexpectedly large data set from creating unbounded drawing work.
 
-Sectile does not silently drop marks to fit the limit. Line charts can preserve visible high and low points with fewer line points. Density scatter plots and aggregated heatmaps can return summary cells. Other built-in modes return an error when every visible mark does not fit. See [Large datasets](./performance) before choosing a limit.
+Sectile does not silently drop marks to fit the limit. Line charts can preserve visible high and low points with fewer line points. Density scatter plots and aggregated heatmaps can return summary cells. Other built-in modes return an error when every visible mark does not fit. See [Large datasets](./performance.md) before choosing a limit.
 
 ## Find what the pointer is over
 
@@ -90,4 +90,4 @@ The [SVG drawing and reference guides example](/vue/chart/projected-svg) include
 
 ## Supply a custom renderer only when needed
 
-Implement the public `ChartRenderer` interface when the built-in mark style is insufficient or you need another graphics API. Read only public batches and revision values so the renderer remains compatible with future releases. For ordinary axes, legends, accessible interaction, and Canvas drawing, use [DOM rendering](./dom) or [Vue composition](./vue).
+Implement the public `ChartRenderer` interface when the built-in mark style is insufficient or you need another graphics API. Read only public batches and revision values so the renderer remains compatible with future releases. For ordinary axes, legends, accessible interaction, and Canvas drawing, use [DOM rendering](./dom.md) or [Vue composition](./vue.md).

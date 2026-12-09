@@ -7,7 +7,7 @@ description: Connect Sectile interaction behavior to application-owned browser e
 
 `@sectile/dom` connects Sectile interaction behavior to browser elements that your application already renders. It translates keyboard, pointer, focus, and composition input; projects accessibility and state attributes; and owns the browser listeners and resources needed by the connection. Markup, application data, and visual styling remain application concerns.
 
-Use this package when the application owns its HTML or when a framework integration is not needed. For Vue templates and component lifecycle, use [`@sectile/vue`](/packages/vue) instead.
+Use this package when the application owns its HTML or when a framework integration is not needed. For Vue templates and component lifecycle, use [`@sectile/vue`](vue.md) instead.
 
 ## Install
 
@@ -86,7 +86,7 @@ const checkbox = createCheckbox({
 })
 ```
 
-A controlled interaction proposes the next value through `onValueChange`; it does not silently replace the application's value. After the application accepts the proposal, `update()` synchronizes the DOM connection with that accepted value. The same ownership model is used across Sectile controls; see [State ownership](/guides/state-ownership).
+A controlled interaction proposes the next value through `onValueChange`; it does not silently replace the application's value. After the application accepts the proposal, `update()` synchronizes the DOM connection with that accepted value. The same ownership model is used across Sectile controls; see [State ownership](../guides/state-ownership.md).
 
 ## Connect a popup without giving up the markup
 
@@ -124,7 +124,7 @@ window.addEventListener('pagehide', () => {
 
 The direct Popover connection manages its functional visibility by default and positions the content relative to the trigger. Dialogs, menus, selects, comboboxes, tooltips, drawers, and date pickers expose their own focused DOM entry points with the same application-owned-markup model.
 
-For CSS exit motion, see [Motion](/guides/motion). Renderer-owned visibility is available on the transient-surface APIs that explicitly expose it; the ordinary direct connection keeps visibility, focus, dismissal, and positioning coordinated for imperative DOM use.
+For CSS exit motion, see [Motion](../guides/motion.md). Renderer-owned visibility is available on the transient-surface APIs that explicitly expose it; the ordinary direct connection keeps visibility, focus, dismissal, and positioning coordinated for imperative DOM use.
 
 ## Preserve native browser behavior
 
@@ -154,7 +154,7 @@ DOM connections do not provide a theme. Style application classes and the state 
 }
 ```
 
-Compound surfaces also expose stable `data-scope` and `data-part` hooks. [Styling](/guides/styling) covers the shared conventions, and [Motion](/guides/motion) covers transitions driven by public state attributes.
+Compound surfaces also expose stable `data-scope` and `data-part` hooks. [Styling](../guides/styling.md) covers the shared conventions, and [Motion](../guides/motion.md) covers transitions driven by public state attributes.
 
 ## Destroy connections with the owning UI
 
@@ -177,11 +177,11 @@ The base DOM package depends on Core and does not require the larger domain pack
 
 | Need | Additional package | DOM entry point | Guide |
 | --- | --- | --- | --- |
-| Form validation and submission | `@sectile/form` | `@sectile/dom/form` | [DOM forms](/packages/form/dom/) |
-| Dates, times, calendars, pickers | `@sectile/temporal` | e.g. `@sectile/dom/temporal/date-picker` | [Temporal](/packages/temporal) |
-| Virtualized lists and surfaces | `@sectile/virtual` | `@sectile/dom/virtual` | [Virtual DOM connection](/packages/virtual/dom) |
-| Tables and grids | `@sectile/tabular` | `@sectile/dom/tabular` | [Tabular DOM composition](/packages/tabular/dom) |
-| Charts | `@sectile/chart` | `@sectile/dom/chart` | [DOM chart rendering](/packages/chart/dom) |
+| Form validation and submission | `@sectile/form` | `@sectile/dom/form` | [DOM forms](form/dom/index.md) |
+| Dates, times, calendars, pickers | `@sectile/temporal` | e.g. `@sectile/dom/temporal/date-picker` | [Temporal](temporal.md) |
+| Virtualized lists and surfaces | `@sectile/virtual` | `@sectile/dom/virtual` | [Virtual DOM connection](virtual/dom.md) |
+| Tables and grids | `@sectile/tabular` | `@sectile/dom/tabular` | [Tabular DOM composition](tabular/dom.md) |
+| Charts | `@sectile/chart` | `@sectile/dom/chart` | [DOM chart rendering](chart/dom.md) |
 
 These packages continue to own their renderer-neutral domain behavior. The DOM integration supplies browser elements, input, measurement, focus, rendering resources, and cleanup around that behavior.
 
@@ -211,6 +211,6 @@ if (!result.ok) {
 ## Continue by task
 
 - Browse [Components](/dom/components) for interaction previews and DOM usage code for individual controls.
-- Use [State ownership](/guides/state-ownership) when application state owns a component value.
-- Use [Styling](/guides/styling) and [Motion](/guides/motion) for public state hooks and transitions.
+- Use [State ownership](../guides/state-ownership.md) when application state owns a component value.
+- Use [Styling](../guides/styling.md) and [Motion](../guides/motion.md) for public state hooks and transitions.
 - Check the `exports` map in `@sectile/dom`'s `package.json` when you need the exact public package path for a DOM capability.

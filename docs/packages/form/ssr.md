@@ -15,4 +15,4 @@ For a Vue application:
 - preserve native `name`, `form`, `required`, `disabled`, and `readonly` attributes;
 - do not read browser-only globals while creating the server tree.
 
-The DOM integration connects after HTML exists and does not provide a separate server renderer. See [Vue SSR and hydration](./vue/ssr) for working patterns and the verified hydration scope.
+The DOM integration connects after HTML exists and does not provide a separate server renderer. See [Vue SSR and hydration](./vue/ssr.md) for working patterns and the verified hydration scope.

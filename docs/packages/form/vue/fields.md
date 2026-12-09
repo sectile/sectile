@@ -90,7 +90,7 @@ Use the same pattern for a checkbox group. Put `required` on an individual nativ
 
 A fieldset still represents one answer and therefore one `FormField`. After a failed submission, Form focuses the first enabled control in the group that fails a native constraint. If only a schema or application rule makes the group invalid, Form focuses its first enabled control instead.
 
-Wrap each child in a separate `FormField` when it represents an independent answer with its own error message. For an application-specific control made from several elements, set its `focusTarget` with [`useCompositeFormControl()`](./custom-controls#composite-controls).
+Wrap each child in a separate `FormField` when it represents an independent answer with its own error message. For an application-specific control made from several elements, set its `focusTarget` with [`useCompositeFormControl()`](./custom-controls.md#composite-controls).
 
 ## Named controls without `FormField`
 
@@ -117,4 +117,4 @@ Set an `id` on `FormRoot` and use the native `form` attribute for a control rend
 </Teleport>
 ```
 
-Continue with [custom controls](./custom-controls) when the field child is an application component that does not already integrate with Sectile Form.
+Continue with [custom controls](./custom-controls.md) when the field child is an application component that does not already integrate with Sectile Form.

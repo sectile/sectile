@@ -16,7 +16,7 @@ query에는 sort, filter, group, aggregate, pivot descriptor가 들어갑니다.
 - remote source: descriptor를 HTTP/RPC 규격으로 변환
 - controller: 둘을 구분하지 않고 새 view를 기다림
 
-실제 서버 흐름은 [비동기 source](./data-source)에서 확인하세요.
+실제 서버 흐름은 [비동기 source](./data-source.md)에서 확인하세요.
 
 ## 선택은 두 종류가 있습니다
 
@@ -54,8 +54,8 @@ query, selection, column, access, expansion은 내부 기본값으로 사용할 
 
 | 필요한 상호작용 | 선택 |
 | --- | --- |
-| native table, 행 읽기·정렬·선택 | [DataTable](./data-table) |
-| 2차원 cursor와 셀 편집 | [DataGrid](./data-grid) |
-| grid 탐색과 부모·자식 행 | [DataTreeGrid](./data-tree-grid) |
+| native table, 행 읽기·정렬·선택 | [DataTable](./data-table.md) |
+| 2차원 cursor와 셀 편집 | [DataGrid](./data-grid.md) |
+| grid 탐색과 부모·자식 행 | [DataTreeGrid](./data-tree-grid.md) |
 
 loading·empty·error의 시각 표현, transport, cache, optimistic update, DOM 측정과 가상화는 응용 프로그램/host 책임입니다. Tabular는 그 화면을 만들 수 있는 상태와 결정적인 명령을 제공합니다.

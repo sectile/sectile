@@ -28,4 +28,4 @@ const volume = createRange({ origin: '0', step: '5', count: 20 })
 
 Core 구조는 논리 ID와 유효성을 맡습니다. 비동기 자료의 적재 범위는 `@sectile/core/collection-window`, 화면에 그릴 화소 좌표는 `@sectile/virtual`, 표시 문구와 DOM 노드는 앱과 실행 환경에서 관리합니다.
 
-형식적인 전체 정의는 [코어 이론](/ko/theory/structures)에서 확인할 수 있습니다.
+형식적인 전체 정의는 [코어 이론](../../theory/structures.md)에서 확인할 수 있습니다.

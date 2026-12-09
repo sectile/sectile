@@ -16,7 +16,7 @@ Form 필드는 사용자가 답하는 하나의 값입니다. 네이티브 입�
 | `dirty`, `touched` 읽기 | 컴포넌트 slot 또는 공개 Form 상태 | `subscribe()` |
 | 사용자 정의 값 사용 | Form control composable | `getValue`, `isValueEqual` |
 
-템플릿 예제는 [Vue 필드와 컨트롤](./vue/fields), 기존 HTML과 동적 participant는 [DOM 폼](./dom/)에서 확인하세요.
+템플릿 예제는 [Vue 필드와 컨트롤](./vue/fields.md), 기존 HTML과 동적 participant는 [DOM 폼](./dom/index.md)에서 확인하세요.
 
 ## 값은 애플리케이션에 남습니다
 
@@ -30,4 +30,4 @@ Form 필드는 사용자가 답하는 하나의 값입니다. 네이티브 입�
 
 radio 그룹이나 여러 요소로 된 하나의 답은 한 필드로 다룹니다. 하나의 오류가 주 필드와 관련 필드를 가리켜도 폼 요약에는 중복되지 않습니다.
 
-다음으로 [검증과 오류](./validation) 또는 [사용자 정의 컨트롤](./custom-controls)을 확인하세요.
+다음으로 [검증과 오류](./validation.md) 또는 [사용자 정의 컨트롤](./custom-controls.md)을 확인하세요.

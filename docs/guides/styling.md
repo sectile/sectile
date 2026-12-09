@@ -49,4 +49,4 @@ The exposed value is an Element or `null` while unavailable. Sectile follows tha
 
 Use public state attributes to drive transitions and keyframes. Popup content can remain present through its exit animation, Drawer exposes swipe progress, and checked or expanded parts expose stable state hooks.
 
-See [Motion](/guides/motion) for copyable popup enter/exit, expansion indicator, checked-state, Drawer swipe, and `prefers-reduced-motion` patterns.
+See [Motion](motion.md) for copyable popup enter/exit, expansion indicator, checked-state, Drawer swipe, and `prefers-reduced-motion` patterns.

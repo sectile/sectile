@@ -57,4 +57,4 @@ defineExpose({ element });
 
 공개 state 속성에 transition과 keyframe을 연결합니다. 팝업 콘텐츠는 exit animation이 끝날 때까지 유지할 수 있고, Drawer는 swipe 진행도를 제공하며, checked나 expanded part는 안정적인 상태 hook을 노출합니다.
 
-복사해서 쓸 수 있는 팝업 열림/닫힘, 펼침 indicator, checked 상태, Drawer swipe, `prefers-reduced-motion` 예시는 [모션](/ko/guides/motion)에서 확인합니다.
+복사해서 쓸 수 있는 팝업 열림/닫힘, 펼침 indicator, checked 상태, Drawer swipe, `prefers-reduced-motion` 예시는 [모션](motion.md)에서 확인합니다.

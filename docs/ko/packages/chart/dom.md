@@ -15,7 +15,7 @@ pnpm add @sectile/chart @sectile/dom
 
 ## 기존 HTML 요소 연결하기
 
-[데이터와 스케일](./model)의 `definition`과 `revenue` 데이터를 이어서 사용합니다. 차트 영역에는 높이를 지정하고 Canvas가 그 안을 채우게 합니다.
+[데이터와 스케일](./model.md)의 `definition`과 `revenue` 데이터를 이어서 사용합니다. 차트 영역에는 높이를 지정하고 Canvas가 그 안을 채우게 합니다.
 
 ```html
 <div data-chart>
@@ -113,7 +113,7 @@ renderPolicy: {
 }
 ```
 
-그리기 항목 수는 [대규모 데이터](./performance)에 설명한 상세도 규칙을 따릅니다. 적응형 렌더링은 프레임 예산을 맞추려고 Canvas 해상도를 낮출 수 있지만 값, ID, 선택, 축의 표시 범위는 바꾸지 않습니다.
+그리기 항목 수는 [대규모 데이터](./performance.md)에 설명한 상세도 규칙을 따릅니다. 적응형 렌더링은 프레임 예산을 맞추려고 Canvas 해상도를 낮출 수 있지만 값, ID, 선택, 축의 표시 범위는 바꾸지 않습니다.
 
 ## 사용한 자원 정리하기
 

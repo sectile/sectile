@@ -2,9 +2,7 @@
 
 Sectile은 실행 요소에 연결된 팝업 위치를 실행 중에 계산합니다. 컴포넌트 CSS는 모양과 크기만 담당합니다. `position`, `top`, `right`, `bottom`, `left`, transform 기반 좌표는 필요하지 않습니다.
 
-아래에서 공통 위치 prop을 바꿔 보세요. 팝업에 계산된 `data-side`와 `data-align`이 표시되므로 충돌에 따른 반전도 바로 확인할 수 있습니다.
-
-<FloatingPositionExample />
+팝업에 계산된 `data-side`와 `data-align`이 표시되므로 충돌에 따른 반전도 바로 확인할 수 있습니다.
 
 ## 공통 계약
 

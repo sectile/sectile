@@ -7,11 +7,7 @@ description: 높이가 서로 다른 긴 목록을 측정하고 collection 변�
 
 피드, 메시지, 검색 결과처럼 한 방향으로 이어지는 화면에는 선형 배치를 사용합니다. 세로·가로 방향, item 간격, 서로 다른 크기, ID 기준 이동을 지원합니다. placement의 cross extent도 CSS 보정값이 아니라 실제 virtual surface의 유효 크기를 사용합니다.
 
-## 예제
-
-아래 50,000개 행은 네 가지 높이를 반복합니다. Vue와 DOM 환경에서는 mount된 요소를 측정해 extent를 보정할 수 있고, Core와 Terminal에서는 같은 layout state를 직접 조회합니다.
-
-<VirtualExample kind="list" />
+Vue와 DOM 환경에서는 mount된 요소를 측정해 extent를 보정할 수 있고, Core와 Terminal에서는 같은 layout state를 직접 조회합니다.
 
 ## 크기 정책 선택
 

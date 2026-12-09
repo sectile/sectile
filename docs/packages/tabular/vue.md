@@ -10,9 +10,9 @@ Open **Code → Vue** to see controller creation, typed compound components, Pro
 
 ## Choose a profile
 
-- [DataTable](./data-table) includes a live directory with sorting, filtering, explicit and all-matching selection, grouped disclosure, native forms, and edit intent.
-- [DataGrid](./data-grid) includes live two-dimensional navigation, row selection, editing, commit/cancel, and recovery behavior.
-- [DataTreeGrid](./data-tree-grid) includes live hierarchy disclosure, leaf selection, editing, and collapse recovery.
+- [DataTable](./data-table.md) includes a live directory with sorting, filtering, explicit and all-matching selection, grouped disclosure, native forms, and edit intent.
+- [DataGrid](./data-grid.md) includes live two-dimensional navigation, row selection, editing, commit/cancel, and recovery behavior.
+- [DataTreeGrid](./data-tree-grid.md) includes live hierarchy disclosure, leaf selection, editing, and collapse recovery.
 
 Each page includes the complete source of its running example plus focused patterns for individual features.
 
@@ -63,7 +63,7 @@ Every profile entry point exports its own parts, `Props`, `SlotProps`, controlle
 
 SSR does not execute a source resolver. Hydration must begin from the same accepted view. `sourceKey` replaces a semantic source generation; `replaceResolver` changes transport logic without changing the controller.
 
-The [async data source](./data-source) guide includes a working sort, search, and pagination request plus loading, stale, error, and retry presentation.
+The [async data source](./data-source.md) guide includes a working sort, search, and pagination request plus loading, stale, error, and retry presentation.
 
 ## Type inference
 

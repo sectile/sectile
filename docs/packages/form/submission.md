@@ -22,4 +22,4 @@ Form records submitting, succeeded, and failed outcomes. A rejected request keep
 
 Both clear lifecycle metadata by default. Reinitialization can preserve selected groups when the product needs that behavior.
 
-See [Vue submission](./vue/submission) for component examples or [DOM forms](./dom/) for an existing `HTMLFormElement`.
+See [Vue submission](./vue/submission.md) for component examples or [DOM forms](./dom/index.md) for an existing `HTMLFormElement`.

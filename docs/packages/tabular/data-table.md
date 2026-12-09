@@ -1,6 +1,6 @@
 # DataTable
 
-DataTable is a table for reading and comparing rows. Use it for directories, search results, and audit logs where **native table semantics and row selection** matter. Choose [DataGrid](./data-grid) when every cell must support keyboard navigation and editing.
+DataTable is a table for reading and comparing rows. Use it for directories, search results, and audit logs where **native table semantics and row selection** matter. Choose [DataGrid](./data-grid.md) when every cell must support keyboard navigation and editing.
 
 The **Code** tab switches the same UI between Vue compound components, DOM bindings for existing HTML, and renderer-free Core APIs.
 
@@ -12,7 +12,7 @@ Repeatedly activate a heading to cycle ascending, descending, and off. Search an
 - `FilterControl` records a global or column filter.
 - A client source evaluates that query locally; a remote source serializes it for HTTP or RPC.
 
-See [async data sources](./data-source) for a complete request, cancellation, failure, and retry flow.
+See [async data sources](./data-source.md) for a complete request, cancellation, failure, and retry flow.
 
 ## Select rows and all matching results
 
@@ -43,7 +43,7 @@ Order, visibility, and start/end pinning are portable semantic state. Pixel widt
 | Empty result | Accepted view has `rows.length === 0` |
 | Failure and retry | `error`, `reload()` |
 
-See [async data sources](./data-source) for the complete flow.
+See [async data sources](./data-source.md) for the complete flow.
 
 ## Preserve row types in Vue
 
@@ -71,4 +71,4 @@ Body owns normal row iteration. Use `<DataTable.Body manual>` and explicit `Data
 | Editing | `Editor` | editor binding / commit command |
 | Column size | `ColumnResizeHandle` | resize binding / host size state |
 
-See [Vue composition](./vue), [DOM composition](./dom), and [shared contracts](./contracts) for installation paths and full state shapes.
+See [Vue composition](./vue.md), [DOM composition](./dom.md), and [shared contracts](./contracts.md) for installation paths and full state shapes.

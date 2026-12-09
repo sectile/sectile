@@ -1,6 +1,6 @@
 # DataGrid
 
-DataGrid is a two-dimensional workspace where cells are the task. Use it for arrow-key navigation, roving focus, cell editing, and deterministic recovery. Choose [DataTable](./data-table) when reading and selecting rows is the primary interaction.
+DataGrid is a two-dimensional workspace where cells are the task. Use it for arrow-key navigation, roving focus, cell editing, and deterministic recovery. Choose [DataTable](./data-table.md) when reading and selecting rows is the primary interaction.
 
 ## Navigate cells with the keyboard
 
@@ -27,11 +27,11 @@ The range follows visible leaf-row order. A new sort or filter establishes a new
 
 DataGrid shares DataTable's query and source contract. Sort and filter controls request a view rather than rearranging mounted cells. A server resolves the query and page/window access into a response envelope.
 
-Use the [async source example](./data-source) to inspect retained results while loading, cancellation, stale-response rejection, and retry.
+Use the [async source example](./data-source.md) to inspect retained results while loading, cancellation, stale-response rejection, and retry.
 
 ## Columns and large data
 
-Column order, visibility, and pinning are controller state. Pixel size and scrolling are host state. Ordinary grids do not need virtualization; compose the consumer-installed `@sectile/virtual` only for genuinely large surfaces. See [optional virtualization](./virtual).
+Column order, visibility, and pinning are controller state. Pixel size and scrolling are host state. Ordinary grids do not need virtualization; compose the consumer-installed `@sectile/virtual` only for genuinely large surfaces. See [optional virtualization](./virtual.md).
 
 ## Find a public part
 
@@ -44,4 +44,4 @@ Column order, visibility, and pinning are controller state. Pixel size and scrol
 | Row selection | `RowSelectionControl`, `BulkSelectionControl` | explicit/range/all-matching |
 | Column size | `ColumnResizeHandle` | host size state |
 
-Import Core from `@sectile/tabular/data-grid`, and DOM or Vue bindings from `@sectile/dom/tabular` and `@sectile/vue/data-grid`. See [DOM](./dom) and [Vue](./vue) for composition details.
+Import Core from `@sectile/tabular/data-grid`, and DOM or Vue bindings from `@sectile/dom/tabular` and `@sectile/vue/data-grid`. See [DOM](./dom.md) and [Vue](./vue.md) for composition details.

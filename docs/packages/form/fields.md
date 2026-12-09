@@ -16,7 +16,7 @@ A Form field is one user-facing answer. It may be a native input, a Sectile comp
 | Read `dirty` and `touched` | Component slots or exposed Form state | `subscribe()` |
 | Use a custom value | Form control composables | `getValue` and `isValueEqual` |
 
-See [Vue fields and controls](./vue/fields) for template examples. See [DOM forms](./dom/) for existing HTML and dynamic participants.
+See [Vue fields and controls](./vue/fields.md) for template examples. See [DOM forms](./dom/index.md) for existing HTML and dynamic participants.
 
 ## Values remain application-owned
 
@@ -30,4 +30,4 @@ Paths such as `email`, `['profile', 'displayName']`, and `['members', 0, 'email'
 
 Use one field identity for a radio group or another compound answer. One issue can have a primary field and related fields without being duplicated in the form summary.
 
-Continue with [validation and errors](./validation) or [custom controls](./custom-controls).
+Continue with [validation and errors](./validation.md) or [custom controls](./custom-controls.md).

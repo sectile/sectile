@@ -29,7 +29,7 @@ Native `novalidate` on the form and `formnovalidate` on a submit button keep the
 
 After a failed submission, Form focuses the earliest invalid primary field in rendered form order. The order in which a validator returns issues does not affect this choice. If no invalid issue has a registered primary field, Form focuses the earliest related field instead.
 
-When that field contains a fieldset, Form chooses a control inside the group as described in [Radio and checkbox groups](./fields#radio-and-checkbox-groups).
+When that field contains a fieldset, Form chooses a control inside the group as described in [Radio and checkbox groups](./fields.md#radio-and-checkbox-groups).
 
 ## Present a summary
 

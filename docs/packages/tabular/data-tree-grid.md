@@ -24,11 +24,11 @@ An edit commit is a command; the application persists it. A view arriving after 
 
 Sort and filter descriptors can be sent directly to a server. The server returns matching leaves and any ancestors required for navigation as `contextOnly`, so users can still understand which branch contains a result.
 
-The [async source](./data-source) shows request serialization, loading, errors, and stale-response rejection in a live UI.
+The [async source](./data-source.md) shows request serialization, loading, errors, and stale-response rejection in a live UI.
 
 ## Large treegrids
 
-Tabular computes hierarchy semantics for visible rows but does not measure DOM or scroll. Install and compose `@sectile/virtual` only when a large treegrid is a measured bottleneck. See [optional virtualization](./virtual).
+Tabular computes hierarchy semantics for visible rows but does not measure DOM or scroll. Install and compose `@sectile/virtual` only when a large treegrid is a measured bottleneck. See [optional virtualization](./virtual.md).
 
 ## Find a public part
 

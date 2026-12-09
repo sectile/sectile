@@ -27,4 +27,4 @@ Controlled ownership may reconcile a proposal with application state, but it mus
 
 Components combine the same smaller models. A Calendar uses grid movement plus Temporal date arithmetic. A virtualized Listbox keeps the full Core sequence and selection state while Virtual decides which item parts are rendered.
 
-Read [Transitions](/theory/transitions) for the laws and [Composition](/theory/composition) for the component mapping.
+Read [Transitions](../../theory/transitions.md) for the laws and [Composition](../../theory/composition.md) for the component mapping.

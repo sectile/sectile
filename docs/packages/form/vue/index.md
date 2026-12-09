@@ -27,14 +27,6 @@ import {
 } from '@sectile/vue/form'
 ```
 
-## Try a complete Vue form
-
-Edit a field and watch the form-level state change. A successful save calls `reinitialize()`, so the values on screen become the new baseline and `dirty` returns to `false`.
-
-<FormPackageExample />
-
-This is a real `FormRoot` using Sectile `TextField` and `Select` components. Open the Code tab for a complete Vue example you can copy.
-
 ## Start with the form structure
 
 `FormRoot` renders the native `<form>`. Put each labelled input in a `FormField`, render field-level feedback with `FormMessage`, and place `FormSummary` near the beginning of the form.
@@ -174,7 +166,7 @@ const submission = defineFormSubmission({
 })
 ```
 
-See [submission, reset, and reinitialization](./submission) for preservation options and the distinction from native reset.
+See [submission, reset, and reinitialization](./submission.md) for preservation options and the distinction from native reset.
 
 ## Unsaved-change warnings and drafts
 
@@ -197,4 +189,4 @@ Attributes declared on `FormField` are defaults for the participating control. A
 </FormField>
 ```
 
-Continue with [fields and controls](./fields), then choose [validation](./validation) and [submission](./submission) behavior.
+Continue with [fields and controls](./fields.md), then choose [validation](./validation.md) and [submission](./submission.md) behavior.

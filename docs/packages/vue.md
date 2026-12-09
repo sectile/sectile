@@ -7,7 +7,7 @@ description: Compose Sectile interaction behavior with headless Vue components, 
 
 `@sectile/vue` provides headless Vue components for Sectile interaction behavior. Components follow Vue state and event conventions, render the accessibility and interaction structure their pattern requires, and expose public styling hooks without imposing a visual theme.
 
-Use the Vue package when Vue owns the rendered tree and component lifecycle. Use [`@sectile/dom`](/packages/dom) instead when application markup is created outside Vue or another renderer must own the browser connection directly.
+Use the Vue package when Vue owns the rendered tree and component lifecycle. Use [`@sectile/dom`](dom.md) instead when application markup is created outside Vue or another renderer must own the browser connection directly.
 
 ## Install
 
@@ -268,7 +268,7 @@ Sectile Vue components do not ship a visual theme. Compound parts expose stable 
 }
 ```
 
-Use slot props when rendered content must change with state and data attributes when CSS is sufficient. [Styling](/guides/styling) documents the shared selector conventions, while [Motion](/guides/motion) covers state- and presence-driven transitions, including reduced-motion handling.
+Use slot props when rendered content must change with state and data attributes when CSS is sufficient. [Styling](../guides/styling.md) documents the shared selector conventions, while [Motion](../guides/motion.md) covers state- and presence-driven transitions, including reduced-motion handling.
 
 ## Keep native browser behavior where it matters
 
@@ -276,7 +276,7 @@ Form-capable controls preserve native submission semantics. For example, `Checkb
 
 Ordinary HTML attributes such as `autocomplete`, `inputmode`, `name`, `form`, and accessible labeling stay on the relevant public field or root part. Native inputs and Sectile components can therefore participate in the same form.
 
-For form-wide validation, errors, reset, and submission coordination, install the optional Form package and use [`@sectile/vue/form`](/packages/form/vue/).
+For form-wide validation, errors, reset, and submission coordination, install the optional Form package and use [`@sectile/vue/form`](form/vue/index.md).
 
 ## Add domain packages only when needed
 
@@ -284,11 +284,11 @@ The base Vue package depends on Core and DOM. Larger domains are optional peers 
 
 | Need | Additional package | Vue entry point | Guide |
 | --- | --- | --- | --- |
-| Form validation and submission | `@sectile/form` | `@sectile/vue/form` | [Vue forms](/packages/form/vue/) |
-| Dates, times, calendars, pickers | `@sectile/temporal` | e.g. `@sectile/vue/temporal/date-picker` | [Temporal](/packages/temporal) |
-| Virtualized surfaces | `@sectile/virtual` | `@sectile/vue/virtual/list`, `grid`, `masonry`, `spatial` | [Virtual Vue connection](/packages/virtual/vue) |
-| Tables and grids | `@sectile/tabular` | `@sectile/vue/data-table`, `data-grid`, `data-tree-grid` | [Tabular with Vue](/packages/tabular/vue) |
-| Charts | `@sectile/chart` | `@sectile/vue/chart` | [Vue charts](/packages/chart/vue) |
+| Form validation and submission | `@sectile/form` | `@sectile/vue/form` | [Vue forms](form/vue/index.md) |
+| Dates, times, calendars, pickers | `@sectile/temporal` | e.g. `@sectile/vue/temporal/date-picker` | [Temporal](temporal.md) |
+| Virtualized surfaces | `@sectile/virtual` | `@sectile/vue/virtual/list`, `grid`, `masonry`, `spatial` | [Virtual Vue connection](virtual/vue.md) |
+| Tables and grids | `@sectile/tabular` | `@sectile/vue/data-table`, `data-grid`, `data-tree-grid` | [Tabular with Vue](tabular/vue.md) |
+| Charts | `@sectile/chart` | `@sectile/vue/chart` | [Vue charts](chart/vue.md) |
 
 Each domain package continues to own its renderer-neutral rules. The Vue layer maps those rules to components, refs, slots, events, browser effects, and Vue lifecycle.
 
@@ -309,6 +309,6 @@ Use `@sectile/vue` when Vue owns the tree. Reach for lower-level `@sectile/dom` 
 ## Continue by task
 
 - Browse [Components](/vue/components) for interactive examples and Vue usage code for individual controls.
-- Use [State ownership](/guides/state-ownership) for the shared controlled/uncontrolled model.
-- Use [Styling](/guides/styling) and [Motion](/guides/motion) for public state hooks and transitions.
+- Use [State ownership](../guides/state-ownership.md) for the shared controlled/uncontrolled model.
+- Use [Styling](../guides/styling.md) and [Motion](../guides/motion.md) for public state hooks and transitions.
 - Check the `exports` map in `@sectile/vue`'s `package.json` for exact public package paths.

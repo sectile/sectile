@@ -24,11 +24,11 @@ Group 단위 선택이 필요하면 `BulkSelectionControl`에 group-leaves targe
 
 정렬·필터 descriptor는 서버로 그대로 보낼 수 있습니다. 서버는 조건에 맞는 leaf뿐 아니라 탐색에 필요한 조상을 `contextOnly`로 포함합니다. 그래서 사용자는 결과가 어느 branch에 속하는지 잃지 않습니다.
 
-[비동기 source](./data-source)는 request 변환, loading, 오류, stale response 거부를 실제 UI로 보여줍니다.
+[비동기 source](./data-source.md)는 request 변환, loading, 오류, stale response 거부를 실제 UI로 보여줍니다.
 
 ## 큰 treegrid
 
-Tabular는 visible row의 계층 의미를 계산하지만 scroll이나 DOM 측정을 하지 않습니다. 큰 treegrid가 실제 병목일 때만 `@sectile/virtual`을 설치해 projection의 visible row를 virtual item으로 [조합](./virtual)하세요.
+Tabular는 visible row의 계층 의미를 계산하지만 scroll이나 DOM 측정을 하지 않습니다. 큰 treegrid가 실제 병목일 때만 `@sectile/virtual`을 설치해 projection의 visible row를 virtual item으로 [조합](./virtual.md)하세요.
 
 ## 공개 part 빠르게 찾기
 

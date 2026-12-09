@@ -29,7 +29,7 @@ Form의 `novalidate`와 제출 버튼의 `formnovalidate`는 기존 HTML 의미�
 
 제출 검증에 실패하면 Form은 렌더링된 순서에서 가장 앞에 있는 유효하지 않은 주 필드로 포커스를 옮깁니다. 검증 함수가 이슈를 어떤 순서로 반환했는지는 포커스 순서에 영향을 주지 않습니다. 등록된 주 필드가 없는 이슈만 있다면 관련 필드 중 가장 앞에 있는 필드로 이동합니다.
 
-해당 필드가 fieldset을 포함한다면 [Radio와 checkbox 그룹](./fields#radio와-checkbox-그룹)에 설명된 규칙으로 그룹 안의 컨트롤을 선택합니다.
+해당 필드가 fieldset을 포함한다면 [Radio와 checkbox 그룹](./fields.md#radio와-checkbox-그룹)에 설명된 규칙으로 그룹 안의 컨트롤을 선택합니다.
 
 ## 오류 요약 표시하기
 

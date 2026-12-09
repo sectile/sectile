@@ -22,4 +22,4 @@ Form은 submitting, succeeded, failed 결과를 기록합니다. 요청이 실�
 
 둘 다 기본적으로 수명 주기 메타데이터를 지웁니다. 제품에 필요하면 reinitialize에서 일부 상태 그룹을 유지할 수 있습니다.
 
-컴포넌트 예제는 [Vue 제출과 값 기준 관리](./vue/submission), 기존 `HTMLFormElement` 연결은 [DOM 폼](./dom/)에서 확인하세요.
+컴포넌트 예제는 [Vue 제출과 값 기준 관리](./vue/submission.md), 기존 `HTMLFormElement` 연결은 [DOM 폼](./dom/index.md)에서 확인하세요.

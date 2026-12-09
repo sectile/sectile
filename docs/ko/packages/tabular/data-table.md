@@ -1,6 +1,6 @@
 # DataTable
 
-DataTable은 행을 읽고 비교하는 표입니다. 디렉터리, 검색 결과, 감사 기록처럼 **native table 의미와 행 단위 선택**이 중요한 화면에 사용합니다. 모든 셀을 방향키로 이동하고 편집해야 한다면 [DataGrid](./data-grid)를 선택하세요.
+DataTable은 행을 읽고 비교하는 표입니다. 디렉터리, 검색 결과, 감사 기록처럼 **native table 의미와 행 단위 선택**이 중요한 화면에 사용합니다. 모든 셀을 방향키로 이동하고 편집해야 한다면 [DataGrid](./data-grid.md)를 선택하세요.
 
 예제의 **코드** 탭에서는 같은 화면을 Vue compound component, 기존 HTML에 연결하는 DOM API, 렌더러가 없는 Core API로 전환해 볼 수 있습니다.
 
@@ -12,7 +12,7 @@ DataTable은 행을 읽고 비교하는 표입니다. 디렉터리, 검색 결�
 - `FilterControl`은 전체 검색 또는 특정 열의 filter를 기록합니다.
 - 로컬 source는 query를 메모리에서 계산하고, 원격 source는 그대로 HTTP/RPC 요청으로 옮깁니다.
 
-서버 요청, 취소, 실패, 재시도까지 포함한 흐름은 [비동기 source](./data-source)에서 직접 확인할 수 있습니다.
+서버 요청, 취소, 실패, 재시도까지 포함한 흐름은 [비동기 source](./data-source.md)에서 직접 확인할 수 있습니다.
 
 ## 행과 검색 결과 전체 선택하기
 
@@ -43,7 +43,7 @@ Header row에 `depth`를 직접 지정하지 않습니다. leaf header는 `colum
 | 결과 없음 | 승인된 view의 `rows.length === 0` |
 | 실패와 재시도 | `error`, `reload()` |
 
-자세한 구현은 [비동기 source](./data-source)를 참고하세요.
+자세한 구현은 [비동기 source](./data-source.md)를 참고하세요.
 
 ## Vue에서 row 타입 유지하기
 
@@ -71,4 +71,4 @@ Header row에 `depth`를 직접 지정하지 않습니다. leaf header는 `colum
 | 편집 | `Editor` | editor binding / commit command |
 | 열 크기 | `ColumnResizeHandle` | resize binding / host size state |
 
-설치와 import 경로는 [Vue 연결](./vue), [DOM 연결](./dom), 전체 상태 형태는 [공통 계약](./contracts)에서 확인할 수 있습니다.
+설치와 import 경로는 [Vue 연결](./vue.md), [DOM 연결](./dom.md), 전체 상태 형태는 [공통 계약](./contracts.md)에서 확인할 수 있습니다.

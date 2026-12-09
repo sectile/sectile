@@ -56,7 +56,7 @@ description: 서버 렌더링 Vue 폼을 제어 값과 Teleport를 포함해 안
 </Teleport>
 ```
 
-사용자 정의 입력을 Teleport한다면 [사용자 정의 컨트롤](./custom-controls)에 따라 고정 template ref 또는 `shallowRef()`를 사용하세요.
+사용자 정의 입력을 Teleport한다면 [사용자 정의 컨트롤](./custom-controls.md)에 따라 고정 template ref 또는 `shallowRef()`를 사용하세요.
 
 ## Hydration 확인 목록
 
@@ -66,4 +66,4 @@ description: 서버 렌더링 Vue 폼을 제어 값과 Teleport를 포함해 안
 - Teleport target이 초기 문서에 존재합니다.
 - 클라이언트 전용 검증이나 서버 요청은 hydration 뒤 시작합니다.
 
-기본 구성은 [Vue 폼](./), 제어 값 소유권은 [제출과 값 기준 관리](./submission)를 참고하세요.
+기본 구성은 [Vue 폼](./index.md), 제어 값 소유권은 [제출과 값 기준 관리](./submission.md)를 참고하세요.

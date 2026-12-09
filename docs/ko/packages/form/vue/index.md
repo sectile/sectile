@@ -27,14 +27,6 @@ import {
 } from '@sectile/vue/form'
 ```
 
-## 완성된 Vue 폼 사용해 보기
-
-이름이나 시간대를 바꾸면 폼 상태 값이 바로 달라집니다. 저장이 끝나면 `reinitialize()`가 현재 값을 새 기준으로 삼으므로 `dirty`는 다시 `false`가 됩니다.
-
-<FormPackageExample />
-
-아래 화면은 실제 `FormRoot` 안에서 Sectile `TextField`와 `Select`를 함께 씁니다. 전체 코드는 코드 탭에서 확인할 수 있습니다.
-
 ## 폼 구조부터 만들기
 
 `FormRoot`는 네이티브 `<form>`을 렌더링합니다. 레이블이 있는 입력마다 `FormField`를 사용하고, 필드 오류는 `FormMessage`, 폼 전체 오류는 폼 앞부분의 `FormSummary`에 표시합니다.
@@ -174,7 +166,7 @@ const submission = defineFormSubmission({
 })
 ```
 
-상태 유지 옵션과 네이티브 reset과의 차이는 [제출과 값 기준 관리](./submission)에서 확인하세요.
+상태 유지 옵션과 네이티브 reset과의 차이는 [제출과 값 기준 관리](./submission.md)에서 확인하세요.
 
 ## 이탈 경고와 작성 중 데이터 보관
 
@@ -197,4 +189,4 @@ Form은 전역 이동 감시나 저장소 정책을 직접 설치하지 않습�
 </FormField>
 ```
 
-다음으로 [필드와 컨트롤](./fields)을 읽고 필요한 [검증](./validation)과 [제출](./submission) 동작을 선택하세요.
+다음으로 [필드와 컨트롤](./fields.md)을 읽고 필요한 [검증](./validation.md)과 [제출](./submission.md) 동작을 선택하세요.

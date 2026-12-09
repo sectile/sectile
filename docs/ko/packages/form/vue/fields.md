@@ -90,7 +90,7 @@ Checkbox 그룹도 같은 구조를 사용합니다. 특정 선택지를 반드�
 
 `fieldset`으로 묶은 그룹도 답 하나를 나타내므로 `FormField` 하나로 취급합니다. 제출에 실패하면 Form은 그룹 안에서 네이티브 제약 조건을 통과하지 못한 첫 번째 활성 컨트롤로 포커스를 옮깁니다. 스키마나 앱 검증에서만 그룹을 유효하지 않다고 판단했다면 첫 번째 활성 컨트롤로 이동합니다.
 
-하위 입력이 각각 독립된 답이고 오류 메시지도 따로 표시해야 한다면 입력마다 `FormField`를 사용하세요. 여러 요소로 만든 사용자 정의 컨트롤은 [`useCompositeFormControl()`](./custom-controls#복합-컨트롤)의 `focusTarget`으로 포커스 대상을 지정할 수 있습니다.
+하위 입력이 각각 독립된 답이고 오류 메시지도 따로 표시해야 한다면 입력마다 `FormField`를 사용하세요. 여러 요소로 만든 사용자 정의 컨트롤은 [`useCompositeFormControl()`](./custom-controls.md#복합-컨트롤)의 `focusTarget`으로 포커스 대상을 지정할 수 있습니다.
 
 ## `FormField` 없이 이름 있는 컨트롤 사용하기
 
@@ -117,4 +117,4 @@ Checkbox 그룹도 같은 구조를 사용합니다. 특정 선택지를 반드�
 </Teleport>
 ```
 
-필드의 하위 요소가 아직 Sectile Form을 지원하지 않는 앱 컴포넌트라면 [사용자 정의 컨트롤](./custom-controls)을 참고하세요.
+필드의 하위 요소가 아직 Sectile Form을 지원하지 않는 앱 컴포넌트라면 [사용자 정의 컨트롤](./custom-controls.md)을 참고하세요.

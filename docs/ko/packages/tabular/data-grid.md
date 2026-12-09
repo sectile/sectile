@@ -1,6 +1,6 @@
 # DataGrid
 
-DataGrid는 셀이 작업 대상인 2차원 작업 공간입니다. 방향키 이동, roving focus, 셀 편집과 복구가 필요할 때 사용합니다. 행을 읽고 선택하는 일이 중심이라면 [DataTable](./data-table)이 더 단순하고 적합합니다.
+DataGrid는 셀이 작업 대상인 2차원 작업 공간입니다. 방향키 이동, roving focus, 셀 편집과 복구가 필요할 때 사용합니다. 행을 읽고 선택하는 일이 중심이라면 [DataTable](./data-table.md)이 더 단순하고 적합합니다.
 
 ## keyboard로 셀 이동하기
 
@@ -27,11 +27,11 @@ Enter 또는 입력 동작으로 navigation mode에서 edit mode로 들어갑니
 
 DataGrid도 DataTable과 같은 query와 source 계약을 사용합니다. 정렬 버튼이나 filter control은 현재 셀 DOM을 재배열하지 않고 새 request를 만듭니다. 서버는 query와 page/window를 처리해 response envelope를 반환합니다.
 
-[비동기 source 예제](./data-source)에서 loading 중 기존 결과 유지, 요청 취소, stale 응답 거부, retry를 직접 확인하세요.
+[비동기 source 예제](./data-source.md)에서 loading 중 기존 결과 유지, 요청 취소, stale 응답 거부, retry를 직접 확인하세요.
 
 ## 열과 큰 데이터
 
-열 순서·숨김·pinning은 controller state이고 픽셀 크기와 scroll은 host state입니다. 보통 규모의 grid에는 가상화가 필요하지 않습니다. 정말 큰 화면에서만 소비자가 설치한 `@sectile/virtual`을 [별도로 조합](./virtual)합니다.
+열 순서·숨김·pinning은 controller state이고 픽셀 크기와 scroll은 host state입니다. 보통 규모의 grid에는 가상화가 필요하지 않습니다. 정말 큰 화면에서만 소비자가 설치한 `@sectile/virtual`을 [별도로 조합](./virtual.md)합니다.
 
 ## 공개 part 빠르게 찾기
 
@@ -44,4 +44,4 @@ DataGrid도 DataTable과 같은 query와 source 계약을 사용합니다. 정�
 | 행 선택 | `RowSelectionControl`, `BulkSelectionControl` | explicit/range/all-matching |
 | 열 크기 | `ColumnResizeHandle` | host size state |
 
-Core는 `@sectile/tabular/data-grid`, DOM과 Vue는 각각 `@sectile/dom/tabular`, `@sectile/vue/data-grid`에서 import합니다. 자세한 연결 방식은 [DOM](./dom)과 [Vue](./vue)를 참고하세요.
+Core는 `@sectile/tabular/data-grid`, DOM과 Vue는 각각 `@sectile/dom/tabular`, `@sectile/vue/data-grid`에서 import합니다. 자세한 연결 방식은 [DOM](./dom.md)과 [Vue](./vue.md)를 참고하세요.

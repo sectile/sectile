@@ -27,4 +27,4 @@ Core 컴포넌트는 현재 상태의 원본을 유지하며 다음 상태를 �
 
 컴포넌트는 같은 작은 모델을 조합합니다. 달력은 격자 이동과 Temporal의 날짜 계산을 결합합니다. 가상 목록 상자는 Core에 전체 ID와 선택 상태를 두고 Virtual에는 실제로 그릴 항목만 묻습니다.
 
-상세 법칙은 [상태 전이](/ko/theory/transitions), 컴포넌트 관계는 [조합 원리](/ko/theory/composition)에서 확인할 수 있습니다.
+상세 법칙은 [상태 전이](../../theory/transitions.md), 컴포넌트 관계는 [조합 원리](../../theory/composition.md)에서 확인할 수 있습니다.

@@ -10,9 +10,9 @@ pnpm add @sectile/vue @sectile/tabular vue
 
 ## 프로필 선택
 
-- [DataTable](./data-table): 정렬, filter, explicit/all-matching 선택, grouped disclosure, native form, edit intent를 실제 디렉터리 예제로 보여줍니다.
-- [DataGrid](./data-grid): 2차원 이동, 행 선택, 편집, commit/cancel, 복구를 직접 시험할 수 있습니다.
-- [DataTreeGrid](./data-tree-grid): 계층 disclosure, leaf 선택, 편집, collapse 복구를 직접 시험할 수 있습니다.
+- [DataTable](./data-table.md): 정렬, filter, explicit/all-matching 선택, grouped disclosure, native form, edit intent를 실제 디렉터리 예제로 보여줍니다.
+- [DataGrid](./data-grid.md): 2차원 이동, 행 선택, 편집, commit/cancel, 복구를 직접 시험할 수 있습니다.
+- [DataTreeGrid](./data-tree-grid.md): 계층 disclosure, leaf 선택, 편집, collapse 복구를 직접 시험할 수 있습니다.
 
 각 페이지에는 실행 중인 예제의 전체 source와 기능별 구성 예시가 함께 있습니다.
 
@@ -63,7 +63,7 @@ Provider를 중첩하면 각 part가 가장 가까운 matching Provider를 사�
 
 SSR에서는 resolver를 실행하지 않습니다. hydration은 같은 accepted view에서 시작해야 합니다. `sourceKey`는 semantic source generation을 교체하고 `replaceResolver`는 controller를 바꾸지 않은 채 transport logic만 바꿉니다.
 
-[비동기 source](./data-source) 페이지에는 정렬·검색·페이지 이동이 실제 resolver request로 전달되는 예제와 loading, stale, error, retry 구성이 있습니다.
+[비동기 source](./data-source.md) 페이지에는 정렬·검색·페이지 이동이 실제 resolver request로 전달되는 예제와 loading, stale, error, retry 구성이 있습니다.
 
 ## type 추론
 

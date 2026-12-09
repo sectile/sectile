@@ -60,7 +60,7 @@ const definition = {
 
 Keep the same record ID while a record still represents the same application entity. Selection and hover state can then reconcile across a data refresh instead of depending on array position. Temporal axes accept `Date` values or finite epoch milliseconds; parsing strings and choosing timezone rules remain application decisions.
 
-See [Data and scales](./chart/model) for nested accessors, scale choice, custom domains, replacement data, and validation failures.
+See [Data and scales](./chart/model.md) for nested accessors, scale choice, custom domains, replacement data, and validation failures.
 
 ## Add exploration only when the chart needs it
 
@@ -93,11 +93,11 @@ if (!result.ok) {
 
 Browser integrations leave normal wheel scrolling to the page unless the application explicitly enables chart wheel behavior. Visible controls are the safer default for pan and zoom because the action remains discoverable for pointer, keyboard, and assistive-technology users.
 
-See [Interaction and state](./chart/interaction) for selection, controlled state, shared axis ranges, keyboard navigation, and input policy.
+See [Interaction and state](./chart/interaction.md) for selection, controlled state, shared axis ranges, keyboard navigation, and input policy.
 
 ## Choose who owns rendering
 
-For Vue, [`@sectile/vue/chart`](./chart/vue) provides `ChartRoot`, axes, layers, navigation controls, and the Canvas renderer. For existing browser markup, [`@sectile/dom/chart`](./chart/dom) connects an application-owned container and Canvas to a chart controller. Both integrations handle browser measurement and accessibility resources and clean them up with their host lifecycle.
+For Vue, [`@sectile/vue/chart`](./chart/vue.md) provides `ChartRoot`, axes, layers, navigation controls, and the Canvas renderer. For existing browser markup, [`@sectile/dom/chart`](./chart/dom.md) connects an application-owned container and Canvas to a chart controller. Both integrations handle browser measurement and accessibility resources and clean them up with their host lifecycle.
 
 Use `@sectile/chart` directly when the application needs renderer-neutral state, exports graphics elsewhere, or implements another renderer. Runtime APIs come from focused subpaths; the package root itself is type-only. The `exports` map in its `package.json` is the canonical list of supported import paths.
 
@@ -137,14 +137,14 @@ A failed replacement leaves the accepted chart generation intact. Preserve IDs f
 
 Ordinary charts should start with the original records. When drawing every visible mark would exceed the application's work budget, projection can enforce a maximum representative count. Line and density-oriented profiles have documented reduction behavior; other modes report that the requested detail does not fit rather than silently discarding marks.
 
-Use [Large datasets](./chart/performance) when the chart actually needs a detail policy. Custom drawing, exported projections, and pointer hit testing are covered separately in [Drawing and hit testing](./chart/projection).
+Use [Large datasets](./chart/performance.md) when the chart actually needs a detail policy. Custom drawing, exported projections, and pointer hit testing are covered separately in [Drawing and hit testing](./chart/projection.md).
 
 ## Continue by task
 
-- [Data and scales](./chart/model) covers record mapping, stable IDs, scales, domains, and data replacement.
-- [Interaction and state](./chart/interaction) covers selection, keyboard access, controlled state, pan, and zoom.
-- [Vue charts](./chart/vue) covers compound components, reactive data, accessible labels, lifecycle, and SSR.
-- [DOM rendering](./chart/dom) covers existing elements, Canvas rendering, navigation input, and cleanup.
-- [Drawing and hit testing](./chart/projection) covers custom rendering, exported projections, and pointer queries.
-- [Large datasets](./chart/performance) covers representative limits and supported reduction strategies.
+- [Data and scales](./chart/model.md) covers record mapping, stable IDs, scales, domains, and data replacement.
+- [Interaction and state](./chart/interaction.md) covers selection, keyboard access, controlled state, pan, and zoom.
+- [Vue charts](./chart/vue.md) covers compound components, reactive data, accessible labels, lifecycle, and SSR.
+- [DOM rendering](./chart/dom.md) covers existing elements, Canvas rendering, navigation input, and cleanup.
+- [Drawing and hit testing](./chart/projection.md) covers custom rendering, exported projections, and pointer queries.
+- [Large datasets](./chart/performance.md) covers representative limits and supported reduction strategies.
 - The `exports` map in `@sectile/chart`'s `package.json` lists the supported public import paths.

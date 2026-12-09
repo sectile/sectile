@@ -15,7 +15,7 @@ pnpm add @sectile/chart @sectile/dom
 
 ## Connect existing elements
 
-Start with the `definition` and `revenue` records from [Data and scales](./model). The container needs an explicit height; the Canvas can then fill it.
+Start with the `definition` and `revenue` records from [Data and scales](./model.md). The container needs an explicit height; the Canvas can then fill it.
 
 ```html
 <div data-chart>
@@ -115,7 +115,7 @@ renderPolicy: {
 }
 ```
 
-The item limit follows the detail rules in [Large datasets](./performance). Adaptive rendering may lower Canvas resolution to meet the frame budget, but it does not change values, IDs, selection, or visible axis ranges.
+The item limit follows the detail rules in [Large datasets](./performance.md). Adaptive rendering may lower Canvas resolution to meet the frame budget, but it does not change values, IDs, selection, or visible axis ranges.
 
 ## Clean up
 

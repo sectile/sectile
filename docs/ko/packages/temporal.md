@@ -7,7 +7,7 @@ description: 달력 날짜와 하루 안의 시각, 범위, 달력, 선택기 �
 
 `@sectile/temporal`은 달력 날짜, 하루 안의 시각, 범위, 달력, 선택기 상태를 Vue나 DOM 같은 화면 환경과 분리해서 다룰 때 사용합니다. `2026-09-18`은 달력의 하루로, `09:30`은 하루 안의 시각으로 유지되며 애플리케이션이 명시적으로 시간대나 특정 시점과 결합하기 전에는 다른 의미로 바뀌지 않습니다.
 
-바로 사용할 화면 컴포넌트가 필요하다면 [`@sectile/vue`](/ko/packages/vue)나 [`@sectile/dom`](/ko/packages/dom)을 사용합니다. 입력 검증, 일정 규칙, 서버 로직, 테스트, 별도의 실행 환경에서 날짜와 시간 규칙 자체가 필요할 때 Temporal을 직접 설치합니다.
+바로 사용할 화면 컴포넌트가 필요하다면 [`@sectile/vue`](vue.md)나 [`@sectile/dom`](dom.md)을 사용합니다. 입력 검증, 일정 규칙, 서버 로직, 테스트, 별도의 실행 환경에서 날짜와 시간 규칙 자체가 필요할 때 Temporal을 직접 설치합니다.
 
 ## 설치
 
@@ -162,5 +162,5 @@ console.log(state.view) // { year: 2026, month: 9 }
 - [값과 입력란](temporal/values.md) — 날짜·시각 값, 파싱, 입력란, 범위.
 - [달력과 선택기](temporal/calendars.md) — 달력 표시, 탐색, 선택 가능 여부, 선택기 구성.
 - [결정적인 화면 생성](temporal/determinism.md) — `referenceDate`, 서버 렌더링, 브라우저 연결, 실행 환경 기본값.
-- [`@sectile/vue`](/ko/packages/vue), [`@sectile/dom`](/ko/packages/dom), [`@sectile/terminal`](/ko/packages/terminal) — 화면 출력과 플랫폼 연결.
+- [`@sectile/vue`](vue.md), [`@sectile/dom`](dom.md), [`@sectile/terminal`](terminal.md) — 화면 출력과 플랫폼 연결.
 - `@sectile/temporal`의 `package.json` `exports` 항목 — 지원하는 공개 경로 전체.

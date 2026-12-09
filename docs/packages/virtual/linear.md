@@ -7,11 +7,7 @@ description: Measure variable-height rows and preserve the reading position afte
 
 Use linear layout for feeds, messages, search results, and other surfaces ordered along one axis. It supports vertical and horizontal flow, gaps, variable sizes, and ID-based scrolling. The placement cross extent comes from the effective virtual surface rather than from a CSS-only width correction.
 
-## Example
-
-These 50,000 rows repeat four different heights. Vue and DOM environments can refine item extents from mounted elements. Core and Terminal environments query the same layout state directly.
-
-<VirtualExample kind="list" />
+Vue and DOM environments can refine item extents from mounted elements. Core and Terminal environments query the same layout state directly.
 
 ## Choose a size policy
 

@@ -56,7 +56,7 @@ Render a stable Teleport target in the server HTML. Keep the same `FormField` ow
 </Teleport>
 ```
 
-For a custom teleported input, follow [custom controls](./custom-controls) and use a stable template ref or `shallowRef()` as appropriate.
+For a custom teleported input, follow [custom controls](./custom-controls.md) and use a stable template ref or `shallowRef()` as appropriate.
 
 ## Hydration checklist
 
@@ -66,4 +66,4 @@ For a custom teleported input, follow [custom controls](./custom-controls) and u
 - Teleport targets exist in the initial document.
 - Client-only validation or server requests begin after hydration.
 
-See [Vue forms](./) for the basic composition and [submission, reset, and reinitialization](./submission) for controlled-value ownership.
+See [Vue forms](./index.md) for the basic composition and [submission, reset, and reinitialization](./submission.md) for controlled-value ownership.

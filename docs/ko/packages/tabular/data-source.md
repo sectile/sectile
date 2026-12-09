@@ -74,7 +74,7 @@ Vue의 `useDataTable`, `useDataGrid`, `useDataTreeGrid`는 `source`를 직접 �
 
 Page는 번호가 있는 화면과 전체 개수가 필요한 목록에 적합합니다. Window는 무한 scroll이나 가상화처럼 offset 주변 범위만 필요할 때 사용합니다. 두 방식 모두 query가 바뀌면 안전한 시작 위치로 reset하고 새 access revision을 발급해야 합니다.
 
-가상화는 source가 아닙니다. 필요한 경우 소비자가 설치한 `@sectile/virtual`이 승인된 visible row의 배치만 맡습니다. 자세한 경계는 [선택적 가상화](./virtual)를 참고하세요.
+가상화는 source가 아닙니다. 필요한 경우 소비자가 설치한 `@sectile/virtual`이 승인된 visible row의 배치만 맡습니다. 자세한 경계는 [선택적 가상화](./virtual.md)를 참고하세요.
 
 ## 응용 프로그램이 소유하는 것
 
@@ -84,4 +84,4 @@ Page는 번호가 있는 화면과 전체 개수가 필요한 목록에 적합�
 - comparator·predicate의 서버 의미
 - SSR에서 사용할 initial accepted view
 
-Tabular가 소유하는 것은 request 생성, revision 비교, stale 응답 거부, 승인된 view와 typed command입니다. 전체 상태의 의미는 [공통 계약](./contracts)에서 확인할 수 있습니다.
+Tabular가 소유하는 것은 request 생성, revision 비교, stale 응답 거부, 승인된 view와 typed command입니다. 전체 상태의 의미는 [공통 계약](./contracts.md)에서 확인할 수 있습니다.

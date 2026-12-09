@@ -3,7 +3,6 @@
 *.tsbuildinfo
 node_modules/
 .pnpm-store/
-**/.vitepress/cache/
 docs/public/benchmark-runner/
 
 dist/

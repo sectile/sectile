@@ -7,7 +7,7 @@ description: Use renderer-neutral interaction state, ordered collections, exact 
 
 `@sectile/core` is useful when interaction rules need to work independently of Vue, the DOM, a terminal, or another renderer. It gives you ordered identity, selection and cursor state, exact ranges, deterministic component transitions, typed failures, and host-neutral commands.
 
-If you only need ready-to-render Vue components, start with [`@sectile/vue`](/packages/vue). Install Core directly when application logic or a custom host needs the same interaction semantics without a rendering dependency.
+If you only need ready-to-render Vue components, start with [`@sectile/vue`](vue.md). Install Core directly when application logic or a custom host needs the same interaction semantics without a rendering dependency.
 
 ## Install
 
@@ -127,7 +127,7 @@ console.log(state.selection.selected) // ["open"]
 
 The transition changes Core state and returns ordered commands; it does not call the DOM, move focus, scroll, or render anything itself. A host adapter performs those effects after accepting the returned state.
 
-For a ready-made web or framework integration, use [`@sectile/dom`](/packages/dom) or [`@sectile/vue`](/packages/vue) instead of recreating that host boundary in application code.
+For a ready-made web or framework integration, use [`@sectile/dom`](dom.md) or [`@sectile/vue`](vue.md) instead of recreating that host boundary in application code.
 
 ## Handle invalid input without guessing
 
@@ -155,9 +155,9 @@ Use the throwing constructor, such as `createSequence`, when invalid input is a 
 
 Core deliberately stops before renderer- or domain-specific work:
 
-- Use [`@sectile/vue`](/packages/vue) for Vue components and lifecycle integration.
-- Use [`@sectile/dom`](/packages/dom) for browser host behavior without Vue.
-- Use [`@sectile/temporal`](/packages/temporal) for civil dates, times, calendars, and picker date arithmetic.
-- Use [`@sectile/virtual`](/packages/virtual) for collection extents, viewport queries, dynamic measurement, and virtual layout.
+- Use [`@sectile/vue`](vue.md) for Vue components and lifecycle integration.
+- Use [`@sectile/dom`](dom.md) for browser host behavior without Vue.
+- Use [`@sectile/temporal`](temporal.md) for civil dates, times, calendars, and picker date arithmetic.
+- Use [`@sectile/virtual`](virtual.md) for collection extents, viewport queries, dynamic measurement, and virtual layout.
 
 When you need the underlying contracts rather than another application example, continue with [Foundations](core/foundations.md), [Structures and state](core/structures.md), or [Transitions and composition](core/transitions.md). The complete list of supported subpaths is the package's `exports` map.

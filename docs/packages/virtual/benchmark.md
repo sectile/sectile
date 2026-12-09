@@ -7,8 +7,6 @@ description: Same-condition measurements of display speed, dynamic height handli
 
 The lab covers list, flow-grid, masonry, track-grid, and spatial layouts through equivalent public APIs. Within each family, adapters receive the same deterministic 100,000 items and the suite measures initial display, scroll response, and settling after inserts, moves, removals, and size changes.
 
-<VirtualBenchmarkSuiteReport />
-
 ## Row profiles
 
 The uniform profile isolates each library's base cost with identical 72px rows. The heterogeneous profile uses 256 deterministic combinations of titles, summaries, tags, and expanded details. Its measured row heights range from 71px to 159px.

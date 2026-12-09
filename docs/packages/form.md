@@ -97,7 +97,7 @@ const submission = defineFormSubmission({
 
 Native controls and Sectile controls can participate in the same form. A successful `reinitialize()` keeps the current values on screen and adopts them as the new baseline, so `dirty` returns to `false`.
 
-For the full Vue workflow, including field composition, custom summaries, reinitialization, and SSR, continue with [Vue forms](./form/vue/).
+For the full Vue workflow, including field composition, custom summaries, reinitialization, and SSR, continue with [Vue forms](./form/vue/index.md).
 
 ## Enhance an existing HTML form
 
@@ -148,7 +148,7 @@ Other named controls still participate in native `FormData`; they only need regi
 
 Omit `onSubmit` entirely when the browser should perform the native submission using the form's `action`, `method`, `enctype`, and submitter overrides.
 
-For dynamic controls, custom participants, and native-versus-managed submission details, continue with [DOM forms](./form/dom/).
+For dynamic controls, custom participants, and native-versus-managed submission details, continue with [DOM forms](./form/dom/index.md).
 
 ## Show unsaved and submitting state
 
@@ -195,7 +195,7 @@ In Vue, a custom summary can display both channels explicitly:
 
 Server validation can also attach an issue to one primary field and related fields, so a cross-field error appears once in the summary while every affected field is marked invalid.
 
-Continue with [Validation and errors](./form/validation) for browser, schema, application, and server issue lifecycles.
+Continue with [Validation and errors](./form/validation.md) for browser, schema, application, and server issue lifecycles.
 
 ## Reset values or accept the current values
 
@@ -218,14 +218,14 @@ In the DOM integration:
 form.reinitialize()
 ```
 
-Reinitialization changes the baseline; it does not rewrite the controls. See [Submission and reinitialization](./form/submission) for preservation options and file/async submission behavior.
+Reinitialization changes the baseline; it does not rewrite the controls. See [Submission and reinitialization](./form/submission.md) for preservation options and file/async submission behavior.
 
 ## Go deeper by task
 
-- [Fields and controls](./form/fields) — native inputs, Sectile controls, groups, and field identity.
-- [Validation and errors](./form/validation) — native, schema, application, and server validation.
-- [Submission and reinitialization](./form/submission) — async saves, files, reset, and new dirty baselines.
-- [Custom controls](./form/custom-controls) — connect an application-owned control.
-- [SSR and hydration](./form/ssr) — render Vue forms on the server without hydration surprises.
+- [Fields and controls](./form/fields.md) — native inputs, Sectile controls, groups, and field identity.
+- [Validation and errors](./form/validation.md) — native, schema, application, and server validation.
+- [Submission and reinitialization](./form/submission.md) — async saves, files, reset, and new dirty baselines.
+- [Custom controls](./form/custom-controls.md) — connect an application-owned control.
+- [SSR and hydration](./form/ssr.md) — render Vue forms on the server without hydration surprises.
 
 For exact import paths, check the `exports` maps of `@sectile/form`, `@sectile/vue` (`@sectile/vue/form`), and `@sectile/dom` (`@sectile/dom/form`).

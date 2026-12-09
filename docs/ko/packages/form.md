@@ -97,7 +97,7 @@ const submission = defineFormSubmission({
 
 브라우저 기본 입력과 Sectile 입력은 같은 폼에 함께 넣을 수 있습니다. 저장에 성공한 뒤 `reinitialize()`를 호출하면 현재 화면의 값은 그대로 두면서 그 값을 새 기준으로 삼습니다. 그러면 저장되지 않은 변경 여부(`dirty`)가 다시 `false`가 됩니다.
 
-필드 구성, 사용자 정의 요약, 새 기준값 설정, 서버 렌더링까지 필요한 경우 [Vue 폼](/ko/packages/form/vue/)에서 이어서 확인할 수 있습니다.
+필드 구성, 사용자 정의 요약, 새 기준값 설정, 서버 렌더링까지 필요한 경우 [Vue 폼](form/vue/index.md)에서 이어서 확인할 수 있습니다.
 
 ## 기존 HTML 폼에 연결하기
 
@@ -148,7 +148,7 @@ window.addEventListener('pagehide', () => form.destroy(), { once: true })
 
 `onSubmit`을 생략하면 브라우저가 폼의 `action`, `method`, `enctype`과 제출 버튼 설정에 따라 기본 제출을 수행합니다.
 
-동적으로 추가되는 입력과 사용자 정의 참여 입력, 브라우저 제출과 Form이 관리하는 제출의 차이는 [DOM 폼](/ko/packages/form/dom/)에서 다룹니다.
+동적으로 추가되는 입력과 사용자 정의 참여 입력, 브라우저 제출과 Form이 관리하는 제출의 차이는 [DOM 폼](form/dom/index.md)에서 다룹니다.
 
 ## 저장되지 않은 변경과 제출 중 상태 표시하기
 
@@ -195,7 +195,7 @@ Vue에서 요약 영역을 직접 구성하면 두 종류의 문제를 구분해
 
 서버 검증 결과는 하나의 주 필드와 관련 필드들을 함께 가리킬 수도 있습니다. 이 경우 요약에는 오류를 한 번만 표시하면서 관련된 모든 필드를 유효하지 않은 상태로 표시할 수 있습니다.
 
-브라우저 검증, 스키마 검증, 애플리케이션 검증, 서버 검증의 수명 주기는 [검증과 오류](/ko/packages/form/validation)에서 자세히 다룹니다.
+브라우저 검증, 스키마 검증, 애플리케이션 검증, 서버 검증의 수명 주기는 [검증과 오류](form/validation.md)에서 자세히 다룹니다.
 
 ## 값을 되돌리거나 현재 값을 새 기준으로 삼기
 
@@ -218,14 +218,14 @@ DOM 연결에서는 폼 객체에서 직접 호출할 수 있습니다.
 form.reinitialize()
 ```
 
-`reinitialize()`는 기준값만 바꾸며 입력 요소의 현재 값을 다시 쓰지 않습니다. 값 보존 옵션, 파일 입력, 비동기 제출은 [제출과 값 기준 관리](/ko/packages/form/submission)에서 이어서 확인할 수 있습니다.
+`reinitialize()`는 기준값만 바꾸며 입력 요소의 현재 값을 다시 쓰지 않습니다. 값 보존 옵션, 파일 입력, 비동기 제출은 [제출과 값 기준 관리](form/submission.md)에서 이어서 확인할 수 있습니다.
 
 ## 작업별 다음 문서
 
-- [필드와 컨트롤](/ko/packages/form/fields) — 브라우저 기본 입력, Sectile 컨트롤, 그룹, 필드 식별.
-- [검증과 오류](/ko/packages/form/validation) — 브라우저, 스키마, 애플리케이션, 서버 검증.
-- [제출과 값 기준 관리](/ko/packages/form/submission) — 비동기 저장, 파일, 초기화, 새 변경 기준.
-- [사용자 정의 컨트롤](/ko/packages/form/custom-controls) — 애플리케이션이 만든 입력을 Form에 연결하기.
-- [SSR과 하이드레이션](/ko/packages/form/ssr) — Vue 폼의 서버 렌더링과 첫 브라우저 렌더링 맞추기.
+- [필드와 컨트롤](form/fields.md) — 브라우저 기본 입력, Sectile 컨트롤, 그룹, 필드 식별.
+- [검증과 오류](form/validation.md) — 브라우저, 스키마, 애플리케이션, 서버 검증.
+- [제출과 값 기준 관리](form/submission.md) — 비동기 저장, 파일, 초기화, 새 변경 기준.
+- [사용자 정의 컨트롤](form/custom-controls.md) — 애플리케이션이 만든 입력을 Form에 연결하기.
+- [SSR과 하이드레이션](form/ssr.md) — Vue 폼의 서버 렌더링과 첫 브라우저 렌더링 맞추기.
 
 정확한 공개 경로는 `@sectile/form`, `@sectile/vue`(`@sectile/vue/form`), `@sectile/dom`(`@sectile/dom/form`)의 `exports` 항목에서 확인할 수 있습니다.

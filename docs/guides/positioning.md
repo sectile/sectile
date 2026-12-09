@@ -2,9 +2,7 @@
 
 Sectile positions anchored popup content at runtime. Component CSS owns appearance and size; it does not need `position`, `top`, `right`, `bottom`, `left`, or transform-based placement.
 
-Change every shared positioning prop below. The popup reports the resolved `data-side` and `data-align`, so collision flips remain visible rather than inferred.
-
-<FloatingPositionExample />
+The popup reports the resolved `data-side` and `data-align`, so collision flips remain visible rather than inferred.
 
 ## Shared contract
 

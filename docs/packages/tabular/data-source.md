@@ -74,7 +74,7 @@ Vue's `useDataTable`, `useDataGrid`, and `useDataTreeGrid` accept `source` direc
 
 Page access suits numbered navigation and total counts. Window access suits infinite scrolling or virtualization around an offset. A query change should reset either mode to a safe starting position and issue a new access revision.
 
-Virtualization is not a source. When needed, consumer-installed `@sectile/virtual` only lays out the accepted visible rows. See [optional virtualization](./virtual).
+Virtualization is not a source. When needed, consumer-installed `@sectile/virtual` only lays out the accepted visible rows. See [optional virtualization](./virtual.md).
 
 ## Application-owned responsibilities
 
@@ -84,4 +84,4 @@ Virtualization is not a source. When needed, consumer-installed `@sectile/virtua
 - Server meaning of comparators and predicates
 - Initial accepted view for SSR
 
-Tabular owns request creation, revision comparison, stale-response rejection, accepted views, and typed commands. See [shared contracts](./contracts) for the complete state model.
+Tabular owns request creation, revision comparison, stale-response rejection, accepted views, and typed commands. See [shared contracts](./contracts.md) for the complete state model.

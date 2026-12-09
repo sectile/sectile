@@ -28,4 +28,4 @@ const volume = createRange({ origin: '0', step: '5', count: 20 })
 
 Core structures own logical identity and validity. They do not own loaded records, pixel coordinates, labels, or DOM nodes. Use `@sectile/core/collection-window` for asynchronous loaded ranges and `@sectile/virtual` for rendered geometry.
 
-The complete formal vocabulary remains available in [Core theory](/theory/structures).
+The complete formal vocabulary remains available in [Core theory](../../theory/structures.md).

@@ -211,15 +211,9 @@ Component connections have their own `destroy()` method. Close input, output, co
 
 ## Use date and time controls directly
 
-Terminal includes Temporal-backed date and time controls such as fields, calendars, and pickers. They use the same civil date/time semantics described in the [Temporal guide](/packages/temporal) while translating terminal-specific keyboard input locally.
+Terminal includes Temporal-backed date and time controls such as fields, calendars, and pickers. They use the same civil date/time semantics described in the [Temporal guide](temporal.md) while translating terminal-specific keyboard input locally.
 
 Sectile Form currently has DOM and Vue integrations, not a Terminal Form adapter. Terminal applications coordinate form-level validation and submission in their application layer while individual Terminal controls retain their component behavior.
-
-## Try the interaction in the browser
-
-This preview uses a real `@sectile/terminal/checkbox` connection with a browser-hosted terminal display. It demonstrates the interaction only; it is not a Sectile command-line program. Focus the preview and press <kbd>Space</kbd> or <kbd>Enter</kbd>.
-
-<TerminalCheckboxDemo />
 
 ## Handle recoverable setup failures
 
@@ -227,5 +221,5 @@ Direct `create*` factories return ready connections and throw for invalid constr
 
 ## Continue by task
 
-- Use the [Temporal guide](/packages/temporal) for date and time value semantics.
+- Use the [Temporal guide](temporal.md) for date and time value semantics.
 - Check the `exports` map in `@sectile/terminal`'s `package.json` for exact component, keyboard, screen, appearance, and Node import paths.

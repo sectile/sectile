@@ -11,19 +11,19 @@ Use the Vue integration when you want ready-made list, grid, masonry, or spatial
 
 ## Install
 
-The installation command follows the **Integration** selected in the page header.
+```sh
+pnpm add @sectile/virtual
+```
 
-<VirtualInstall />
+For the Vue or DOM integration, also install `@sectile/vue` or `@sectile/dom`.
 
 The `exports` map in `@sectile/virtual`'s `package.json` lists the renderer-neutral package subpaths.
 
 ## Virtualize a variable-height feed
 
-The example below contains 50,000 rows whose rendered heights vary. Only the placements near the viewport are mounted. When a mounted row reports a different height, the layout updates and keeps the current reading position stable instead of making the viewport jump.
+When rows have varying rendered heights, only the placements near the viewport are mounted. When a mounted row reports a different height, the layout updates and keeps the current reading position stable instead of making the viewport jump.
 
-<VirtualExample kind="list" />
-
-The **Usage code** view follows the Integration selected in the page header. Vue and DOM integrations perform browser measurement and scroll correction; renderer-neutral code queries the same layout state directly.
+Vue and DOM integrations perform browser measurement and scroll correction; renderer-neutral code queries the same layout state directly.
 
 ## Query a large list without a renderer
 

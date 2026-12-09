@@ -9,8 +9,6 @@ The browser suite and Sectile's internal layout benchmark answer different quest
 
 ## Browser comparison
 
-<VirtualBenchmarkSuiteReport />
-
 The lab covers list, flow-grid, masonry, track-grid, and spatial families. Every adapter receives the same deterministic items and 720 × 480px viewport within its family. Fixed, estimated, omitted-height, and application-positioned conditions are kept separate. Insert, move, remove, and size-change operations also run at the start, middle, and end of the collection.
 
 Initial render and scrolling rotate library order across five rounds. Each mutation runs ten times. Any incorrect frame—row order, height, total scroll height, or anchor position—is recorded as a failure independently of timing.
