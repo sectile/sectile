@@ -8,6 +8,8 @@ import {
 } from '@sectile/core/disclosure';
 import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime';
 import { setInteractionAttributes } from './interaction/attributes.js';
+import { applyHiddenValue, connectFoundReveal, type HiddenValue } from './interaction/visibility.js';
+export type { HiddenValue } from './interaction/visibility.js';
 
 export interface DisclosureOptions {
   readonly trigger: HTMLElement;
@@ -17,6 +19,12 @@ export interface DisclosureOptions {
   readonly disabled?: boolean;
   readonly readOnly?: boolean;
   readonly panelID?: string;
+  /**
+   * Close the panel with `hidden="until-found"` so find-in-page can reveal it.
+   * A match requests opening; a refusal re-hides the panel after the browser's
+   * uncancelable reveal and scroll.
+   */
+  readonly hiddenUntilFound?: boolean;
   readonly onOpenChange?: (open: boolean) => void;
   readonly onUpdate?: () => void;
 }
@@ -54,10 +62,10 @@ export interface DisclosureTriggerAttributes {
   readonly 'data-scope': 'disclosure';
   readonly 'data-part': 'trigger';
 }
-export interface DisclosureContentOptions { readonly id?: string }
+export interface DisclosureContentOptions { readonly id?: string; readonly hiddenUntilFound?: boolean }
 export interface DisclosureContentAttributes {
   readonly id: string | undefined;
-  readonly hidden: boolean;
+  readonly hidden: HiddenValue;
   readonly 'data-state': 'open' | 'closed';
   readonly 'data-scope': 'disclosure';
   readonly 'data-part': 'content';
@@ -113,7 +121,7 @@ export function getDisclosureContentAttributes(
 ): DisclosureContentAttributes {
   return Object.freeze({
     id: options.id,
-    hidden: !state.open,
+    hidden: state.open ? false : options.hiddenUntilFound === true ? 'until-found' : true,
     'data-state': state.open ? 'open' : 'closed',
     'data-scope': 'disclosure',
     'data-part': 'content',
@@ -144,6 +152,7 @@ class DOMDisclosureConnection implements DisclosureConnection {
   readonly #options: DisclosureOptions;
   readonly #controller: DisclosureController;
   readonly #click: () => void;
+  readonly #disconnectReveal: (() => void) | undefined;
 
   public constructor(
     options: DisclosureOptions,
@@ -153,6 +162,13 @@ class DOMDisclosureConnection implements DisclosureConnection {
     this.#controller = controller;
     this.#click = (): void => { this.handleEvent('toggle'); };
     options.trigger.addEventListener('click', this.#click);
+    this.#disconnectReveal = options.hiddenUntilFound === true && options.panel !== undefined
+      ? connectFoundReveal(options.panel, {
+        open: () => { this.handleEvent('open'); },
+        isOpen: () => this.#controller.getSnapshot().state.open,
+        restore: () => { this.updateAttributes(); },
+      })
+      : undefined;
     setInteractionAttributes(options.trigger, options, true);
     this.updateAttributes();
   }
@@ -188,13 +204,17 @@ class DOMDisclosureConnection implements DisclosureConnection {
     if (this.#options.panel !== undefined) {
       const content = getDisclosureContentAttributes(state, {
         ...(this.#options.panelID === undefined ? {} : { id: this.#options.panelID }),
+        ...(this.#options.hiddenUntilFound === undefined ? {} : { hiddenUntilFound: this.#options.hiddenUntilFound }),
       });
-      this.#options.panel.hidden = content.hidden;
+      applyHiddenValue(this.#options.panel, content.hidden);
       setOptionalAttribute(this.#options.panel, 'id', content.id);
       setOptionalAttribute(this.#options.panel, 'data-state', content['data-state']);
     }
   }
-  public disconnect(): void { this.#options.trigger.removeEventListener('click', this.#click); }
+  public disconnect(): void {
+    this.#options.trigger.removeEventListener('click', this.#click);
+    this.#disconnectReveal?.();
+  }
 }
 
 class DisclosureControllerImpl implements DisclosureController {

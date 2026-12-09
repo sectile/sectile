@@ -23,7 +23,9 @@ import { useHostId } from './host-provider.js';
 import { useControlledStateInvariant } from './internal/controlled-state.js';
 import {
   conditionalPresenceProps,
+  presenceHidden,
   useConditionalPresence,
+  useFoundReveal,
   type ConditionalPresenceProps,
 } from './presence/conditional-presence.js';
 
@@ -51,12 +53,15 @@ export interface DisclosureTriggerProps {
 export interface DisclosureContentProps extends ConditionalPresenceProps {
   readonly as?: PrimitiveAs;
   readonly asChild?: boolean;
+  /** Close with `hidden="until-found"` so find-in-page can request opening. */
+  readonly hiddenUntilFound?: boolean;
 }
 
 interface DisclosureContext {
   readonly slotProps: ComputedRef<DisclosureSlotProps>;
   readonly contentId: string;
   toggle(): void;
+  open(): void;
 }
 
 interface DisclosureControllerProps {
@@ -122,7 +127,10 @@ export const DisclosureRoot = defineComponent({
     const toggle = (): void => {
       if (controller.value.handleEvent('toggle')) refresh();
     };
-    provide<DisclosureContext>(disclosureContextKey, { slotProps, contentId, toggle });
+    const open = (): void => {
+      if (controller.value.handleEvent('open')) refresh();
+    };
+    provide<DisclosureContext>(disclosureContextKey, { slotProps, contentId, toggle, open });
 
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
       as: props.as,
@@ -186,6 +194,7 @@ export const DisclosureContent = defineComponent({
     ...conditionalPresenceProps,
     as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' },
     asChild: { type: Boolean, default: false },
+    hiddenUntilFound: { type: Boolean, default: false },
   },
   slots: Object as SlotsType<{
     default: (props: DisclosureSlotProps) => VNodeChild;
@@ -197,8 +206,9 @@ export const DisclosureContent = defineComponent({
     const presence = useConditionalPresence(active, forcePresent);
     const attributes = computed(() => getDisclosureContentAttributes(
       { open: context.slotProps.value.open },
-      { id: context.contentId },
+      { id: context.contentId, hiddenUntilFound: props.hiddenUntilFound },
     ));
+    useFoundReveal(presence.element, () => props.hiddenUntilFound, context.open, () => context.slotProps.value.open);
     return (): VNodeChild => {
       const inactivePresent = !active.value && presence.present.value;
       return h(Primitive, mergeProps(
@@ -208,7 +218,7 @@ export const DisclosureContent = defineComponent({
           as: props.as,
           asChild: props.asChild,
           elementRef: presence.register,
-          hidden: presence.hidden.value,
+          hidden: presenceHidden(presence.present.value, attributes.value.hidden),
           ...(inactivePresent ? { inert: true, 'aria-hidden': 'true' } : {}),
         },
       ), {

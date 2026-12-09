@@ -7,8 +7,33 @@ import {
   type ComputedRef,
   type ShallowRef,
 } from 'vue';
-import { retainExitPresence, type ExitPresenceCancel } from '@sectile/dom/presence';
+import { applyHiddenValue, connectFoundReveal, retainExitPresence, type ExitPresenceCancel, type HiddenValue } from '@sectile/dom/presence';
 import { usePresence } from './presence.js';
+
+/** Presence decides whether content is hidden; the DOM projection supplies the closed value. */
+export function presenceHidden(present: boolean, closed: HiddenValue): HiddenValue {
+  return present ? false : closed === false ? true : closed;
+}
+
+/**
+ * Bind the DOM find-in-page reveal to a rendered `hidden="until-found"`
+ * element. A refused request restores the closed value the browser removed.
+ */
+export function useFoundReveal(
+  element: ShallowRef<HTMLElement | undefined>,
+  enabled: () => boolean,
+  open: () => void,
+  isOpen: () => boolean,
+): void {
+  let disconnect: (() => void) | undefined;
+  const release = (): void => { disconnect?.(); disconnect = undefined; };
+  watch([element, enabled], ([target, active]) => {
+    release();
+    if (target === undefined || !active) return;
+    disconnect = connectFoundReveal(target, { open, isOpen, restore: () => applyHiddenValue(target, 'until-found') });
+  }, { immediate: true, flush: 'post' });
+  onBeforeUnmount(release);
+}
 
 export interface ConditionalPresenceProps {
   readonly forcePresent?: boolean;

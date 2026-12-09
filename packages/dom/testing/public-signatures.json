@@ -371,11 +371,11 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "1c3fd243cd2631e12cc10f8cf89939612c25e6444cbab00ba46c5bc6587047a9",
+  "fingerprint": "36d8f64cfe32de5df204bd22009a328df97af727856f1d125f140c6424bf8e41",
   "files": [
     {
       "path": "dist/accordion.d.ts",
-      "sha256": "876aeb05af210919549940857e359fa0247fba53f0fd76c0bc91e77a7e5af1cc"
+      "sha256": "91b156e224947bb69032d5d89d7de503c12e3ca05542340a6efe2f71e7ed029e"
     },
     {
       "path": "dist/alert-dialog.d.ts",
@@ -443,7 +443,7 @@
     },
     {
       "path": "dist/disclosure.d.ts",
-      "sha256": "40385473d7da1f2dd0be738cca450f9b730b126b874438dcc0abdadc0838881b"
+      "sha256": "cc8f53345a3e6c32cd31e0b02f828ef459d47f74577d55ab8add4057b2878b56"
     },
     {
       "path": "dist/drag-drop-native.d.ts",
@@ -528,6 +528,10 @@
     {
       "path": "dist/interaction/keyboard.d.ts",
       "sha256": "8b5462dcd5c83c0fc51ece6691c5d4e6abcde3f92f0b46abecd156d76fbd97ea"
+    },
+    {
+      "path": "dist/interaction/visibility.d.ts",
+      "sha256": "3a8fa8c97af5337a8a9b9b26eada28b6c8723cc4e51403bf318e84277b1db107"
     },
     {
       "path": "dist/internal/chart/contracts.d.ts",
@@ -647,7 +651,7 @@
     },
     {
       "path": "dist/presence.d.ts",
-      "sha256": "6006a54c7b937e59c9015f903c0db05729064e3c59e20f4bd0b06de6a53f0bd8"
+      "sha256": "3d6a512c2f4a5cc109615af66aa628d455060c129125004dc9a23b8c1db6dbb3"
     },
     {
       "path": "dist/progress.d.ts",

@@ -50,6 +50,19 @@ a medium solid border, `0.25em` padding, `Canvas`/`CanvasText` colors and
 the viewport while in the top layer. Without the Popover API, painting falls
 back to ordinary stacking with no attribute written.
 
+`createDisclosure` and `createAccordion` accept `hiddenUntilFound: true`, which
+closes panels with `hidden="until-found"` so find-in-page and text fragments can
+match their content. On a match the browser fires `beforematch`, Sectile requests
+opening through Core, and the browser reveals the panel and scrolls to the
+match. The reveal cannot be cancelled: when Core or a controlled owner refuses,
+Sectile restores the closed value once the browser removes `hidden`, before the
+next paint, and the scroll remains. Browsers without support treat the value as
+plain `hidden`. A closed until-found panel uses `content-visibility: hidden`
+instead of `display: none`, so its own padding and border still take space; put
+them on an inner element. Vue's `DisclosureContent` and `AccordionContent` take
+the same `hiddenUntilFound` prop. `connectFoundReveal`, from
+`@sectile/dom/presence`, gives other owners the same binding.
+
 `connectFullscreen`, from `@sectile/dom/fullscreen`, observes one HTML target.
 Its snapshots expose availability, actual fullscreen state and a pending native
 operation. Call `enter()` directly from a user activation handler; `exit()`

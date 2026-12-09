@@ -703,6 +703,30 @@ async function runPlaywright(url) {
     assert.deepEqual(await toastStage('close'), { region: false, attribute: null, ...retained, hits: ['viewport', 'cover', 'cover'] });
     assert.deepEqual(await toastStage('cleanup'), { attributes: 0 });
     report.results.push({ id: 'top-layer-toast', stacked });
+    // Find-in-page through a browser-initiated text fragment: an accepted match
+    // opens the disclosure; a refused accordion match is re-hidden after reveal.
+    const finder = await context.newPage();
+    observePage(finder);
+    const found = {};
+    for (const [target, needle] of [['disclosure', 'disclosure%20needle'], ['accordion', 'accordion%20needle']]) {
+      await finder.goto(`${url}/until-found#:~:text=${needle}`);
+      await finder.waitForFunction(() => window.sectileUntilFound !== undefined);
+      await finder.waitForTimeout(300);
+      found[target] = await finder.evaluate(() => window.sectileUntilFound());
+    }
+    await finder.close();
+    const matched = found.disclosure.log.some(entry => entry[0] === 'beforematch');
+    if (engine === 'chromium') assert.ok(matched, JSON.stringify(found));
+    if (matched) {
+      assert.deepEqual(found.disclosure.disclosure, { open: true, hidden: null }, JSON.stringify(found));
+      assert.deepEqual(found.accordion.accordion, { open: false, hidden: 'until-found' }, JSON.stringify(found));
+      assert.ok(found.accordion.log.some(entry => entry[0] === 'proposal'), JSON.stringify(found));
+    } else {
+      // Without the reveal path every hidden value stays hidden and closed.
+      assert.equal(found.disclosure.disclosure.open, false);
+      assert.notEqual(found.disclosure.disclosure.hidden, null);
+    }
+    report.results.push({ id: 'hidden-until-found', matched, supported: found.disclosure.supported });
     await page.evaluate(() => window.sectileProbe.reorderColumns());
     const todoCard = page.locator('#lane-todo [data-part="handle"]');
     const doneCard = page.locator('#lane-done [data-part="handle"]');

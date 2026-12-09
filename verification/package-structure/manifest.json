@@ -2245,7 +2245,8 @@
             "overlay-position-connection",
             "overlay-presence-motion",
             "overlay-layer-manager",
-            "overlay-menu"
+            "overlay-menu",
+            "interaction-visibility"
           ]
         },
         "controls": {

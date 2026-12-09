@@ -94,6 +94,7 @@
 | WI-008 | @sectile/dom | `./cascade-list` | `CascadeListOptions`, `toCascadeListEvent` | @sectile/dom/cascade-list |
 | WI-008 | @sectile/dom | `./checkbox-group` | `DOM keyboard declaration closure` | @sectile/dom/checkbox-group |
 | WI-008 | @sectile/dom | `./color-picker` | `ColorPickerOptions`, `getColorPickerInputAttributes` | @sectile/dom/color-picker |
+| WI-008 | @sectile/dom | `./disclosure` | `DisclosureContentAttributes`, `DisclosureOptions`, `getDisclosureContentAttributes` | @sectile/dom/disclosure |
 | WI-008 | @sectile/dom | `./editable` | `EditableConnection`, `EditableBindingOptions` | @sectile/dom/editable |
 | WI-008 | @sectile/dom | `./listbox` | `DOM keyboard declaration closure` | @sectile/dom/listbox |
 | WI-008 | @sectile/dom | `./meter-group` | `MeterGroupAttributes`, `getMeterGroupAttributes` | @sectile/dom/meter-group |

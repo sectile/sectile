@@ -29,9 +29,12 @@ import { useControlledStateInvariant } from './internal/controlled-state.js';
 import { useNextTickTask } from './internal/scheduled-task.js';
 import {
   conditionalPresenceProps,
+  presenceHidden,
   useConditionalPresence,
+  useFoundReveal,
   type ConditionalPresenceProps,
 } from './presence/conditional-presence.js';
+import type { HiddenValue } from '@sectile/dom/presence';
 
 export type AccordionType = 'single' | 'multiple';
 export type AccordionValue = string | readonly string[];
@@ -73,7 +76,10 @@ export interface AccordionPartProps {
   readonly asChild?: boolean;
 }
 
-export interface AccordionContentProps extends AccordionPartProps, ConditionalPresenceProps {}
+export interface AccordionContentProps extends AccordionPartProps, ConditionalPresenceProps {
+  /** Close with `hidden="until-found"` so find-in-page can request opening. */
+  readonly hiddenUntilFound?: boolean;
+}
 
 interface AccordionRootContext {
   readonly openIDs: ComputedRef<readonly string[]>;
@@ -81,6 +87,7 @@ interface AccordionRootContext {
   readonly readonly: ComputedRef<boolean>;
   readonly disabledItems: ComputedRef<ReadonlySet<string>>;
   toggle(id: string): void;
+  open(id: string): void;
   focus(id: string): void;
   handleKeydown(event: KeyboardEvent): void;
 }
@@ -109,7 +116,11 @@ const accordionRootContextKey = Symbol('SectileAccordionRoot');
 const accordionItemContextKey = Symbol('SectileAccordionItem');
 const accordionHeaderProps = accordionPartProps('h3');
 const accordionTriggerProps = accordionPartProps('button');
-const accordionContentProps = { ...accordionPartProps('div'), ...conditionalPresenceProps };
+const accordionContentProps = {
+  ...accordionPartProps('div'),
+  ...conditionalPresenceProps,
+  hiddenUntilFound: { type: Boolean, default: false },
+};
 
 export const AccordionRoot = defineComponent({
   name: 'SectileAccordionRoot',
@@ -195,6 +206,11 @@ export const AccordionRoot = defineComponent({
       const result = controller.value.handleEvent({ type: 'toggle', id });
       if (result.ok) snapshot.value = result.snapshot;
     };
+    const open = (id: string): void => {
+      if (!alive) return;
+      const result = controller.value.handleEvent({ type: 'set-open', id, open: true });
+      if (result.ok) snapshot.value = result.snapshot;
+    };
     const focus = (id: string): void => {
       if (!alive) return;
       const result = controller.value.handleEvent({ type: 'focus', id });
@@ -217,6 +233,7 @@ export const AccordionRoot = defineComponent({
       readonly,
       disabledItems,
       toggle,
+      open,
       focus,
       handleKeydown,
     });
@@ -352,6 +369,7 @@ export const AccordionContent = defineComponent({
   props: accordionContentProps,
   slots: Object as SlotsType<{ default: (props: AccordionItemSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) {
+    const root = useAccordionRootContext('AccordionContent');
     const item = useAccordionItemContext('AccordionContent');
     const active = computed(() => item.slotProps.value.open);
     const forcePresent = computed(() => props.forcePresent);
@@ -359,8 +377,9 @@ export const AccordionContent = defineComponent({
     const attributes = computed(() => getAccordionPanelAttributes(
       { has: (id: string) => id === item.value && item.slotProps.value.open },
       item.value,
-      { panelID: item.panelID, triggerID: item.triggerID },
+      { panelID: item.panelID, triggerID: item.triggerID, hiddenUntilFound: props.hiddenUntilFound },
     ));
+    useFoundReveal(presence.element, () => props.hiddenUntilFound, () => root.open(item.value), () => item.slotProps.value.open);
     return (): VNodeChild => {
       const inactivePresent = !active.value && presence.present.value;
       return h(Primitive, mergeProps(
@@ -370,7 +389,7 @@ export const AccordionContent = defineComponent({
           as: props.as,
           asChild: props.asChild,
           elementRef: presence.register,
-          hidden: presence.hidden.value,
+          hidden: presenceHidden(presence.present.value, attributes.value['hidden'] as HiddenValue),
           ...(inactivePresent ? { inert: true, 'aria-hidden': 'true' } : {}),
         },
       ), { default: () => slots['default']?.(item.slotProps.value) });

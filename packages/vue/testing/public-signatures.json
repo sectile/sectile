@@ -375,11 +375,11 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "0a93e202d46732321109be6b39109d9209161889b9392f95e255edfde1f22751",
+  "fingerprint": "006bc9cbe5bbeed8fde4c2268fe3f5acff2193d1a42c30be2938bae10b7a571c",
   "files": [
     {
       "path": "dist/accordion.d.ts",
-      "sha256": "c3d6666072a89c11e4cb4216d6fe373d06be71cf8844d3b8a08504cf97e0f6e6"
+      "sha256": "f2e6f7ba0f5ab655c06d85f2ed60cb90ff725e1791160264c7cccbe93ab99cdb"
     },
     {
       "path": "dist/carousel.d.ts",
@@ -427,7 +427,7 @@
     },
     {
       "path": "dist/disclosure.d.ts",
-      "sha256": "845eb20257bc4565de7c9cd223a161a571121c4f09efe2880421c2802874291a"
+      "sha256": "d6c1ee1adcae9982727a37d2591fab4423ab3347ad33d7948b5aa3c05190f198"
     },
     {
       "path": "dist/drag-drop.d.ts",
@@ -595,7 +595,7 @@
     },
     {
       "path": "dist/presence/conditional-presence.d.ts",
-      "sha256": "7c20637d17b87e46f7d90b35b872e5b1109b7c1d8ca445457d779e12036507e5"
+      "sha256": "47b66329c4faaf7c4ec9c012c9e0093e024157e8ee3d0143295721a5ec6a5686"
     },
     {
       "path": "dist/primitive.d.ts",

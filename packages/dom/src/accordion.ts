@@ -16,6 +16,7 @@ import { stableIDToken } from './identity.js';
 import { createDisabledItems } from './choice/disabled-items.js';
 import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime';
 import { setInteractionAttributes } from './interaction/attributes.js';
+import { afterFoundReveal, applyHiddenValue } from './interaction/visibility.js';
 import type { KeyboardInput } from './interaction/keyboard.js';
 
 export type AccordionEffect<ID extends StableID = StableID> = AccordionCommand<ID>;
@@ -66,6 +67,12 @@ export interface AccordionOptions<ID extends StableID = StableID>
   readonly openIDs?: readonly ID[];
   readonly defaultOpenIDs?: readonly ID[];
   readonly label?: string;
+  /**
+   * Close panels with `hidden="until-found"` so find-in-page can reveal them.
+   * A match requests opening its item; a refusal re-hides the panel after the
+   * browser's uncancelable reveal and scroll.
+   */
+  readonly hiddenUntilFound?: boolean;
   readonly onOpenChange?: (openIDs: readonly ID[]) => void;
   readonly onUpdate?: () => void;
 }
@@ -95,6 +102,7 @@ export interface AccordionTriggerAttributesOptions {
 export interface AccordionPanelAttributesOptions {
   readonly panelID?: string;
   readonly triggerID?: string;
+  readonly hiddenUntilFound?: boolean;
 }
 
 export interface AccordionConnection<ID extends StableID = StableID> {
@@ -249,7 +257,7 @@ export function getAccordionPanelAttributes<ID extends StableID>(
   return Object.freeze({
     id: options.panelID,
     role: 'region',
-    hidden: !open,
+    hidden: open ? false : options.hiddenUntilFound === true ? 'until-found' : true,
     'aria-labelledby': options.triggerID,
     'data-scope': 'accordion',
     'data-part': 'content',
@@ -324,12 +332,28 @@ class DOMAccordionConnection<ID extends StableID> implements AccordionConnection
   readonly #disabledItems: ReadonlySet<ID>;
   readonly #keydown: (event: KeyboardEvent) => void;
   readonly #click: (event: MouseEvent) => void;
+  readonly #beforeMatch: (event: Event) => void;
+  /** Refused reveals awaiting the browser's removal of `hidden`, one per panel. */
+  readonly #reveals = new Map<HTMLElement, () => void>();
   #active = true;
 
   public constructor(options: AccordionOptions<ID> & { readonly controller: AccordionController<ID> }) {
     this.#options = options;
     this.#disabledItems = new Set(options.disabledItems ?? []);
     this.setRootAttributes(options.label);
+    this.#beforeMatch = (event): void => {
+      const panel = event.target as HTMLElement | null;
+      const id = findDelegatedStableID(panel, options.root, 'accordionPanelId') as ID | null;
+      if (panel === null || id === null || panel.dataset?.['accordionPanelId'] === undefined) return;
+      this.#reveals.get(panel)?.(); this.#reveals.delete(panel);
+      // Core expansion policy and a controlled owner decide; the browser reveals regardless.
+      this.handleEvent({ type: 'set-open', id, open: true });
+      if (this.getSnapshot().state.has(id)) return;
+      this.#reveals.set(panel, afterFoundReveal(panel, () => {
+        this.#reveals.delete(panel);
+        if (this.#active && !this.getSnapshot().state.has(id)) applyHiddenValue(panel, 'until-found');
+      }));
+    };
     this.#keydown = (event): void => {
       const semantic = toAccordionEvent<ID>(event);
       if (semantic === null) return;
@@ -342,6 +366,7 @@ class DOMAccordionConnection<ID extends StableID> implements AccordionConnection
     };
     options.root.addEventListener('keydown', this.#keydown);
     options.root.addEventListener('click', this.#click);
+    if (options.hiddenUntilFound === true) options.root.addEventListener('beforematch', this.#beforeMatch);
   }
 
   public getSnapshot(): RevisionSnapshot<AccordionState<ID>> { return this.#options.controller.getSnapshot(); }
@@ -402,10 +427,12 @@ class DOMAccordionConnection<ID extends StableID> implements AccordionConnection
     id: ID,
     attributes: AccordionPanelAttributesOptions | string = {},
   ): void {
+    const untilFound = this.#options.hiddenUntilFound === true;
+    if (untilFound) element.dataset['accordionPanelId'] = stableIDToken(id);
     applyAttributes(element, getAccordionPanelAttributes(
       this.getSnapshot().state,
       id,
-      typeof attributes === 'string' ? { triggerID: attributes } : attributes,
+      { ...(typeof attributes === 'string' ? { triggerID: attributes } : attributes), ...(untilFound ? { hiddenUntilFound: true } : {}) },
     ));
   }
 
@@ -422,6 +449,9 @@ class DOMAccordionConnection<ID extends StableID> implements AccordionConnection
     this.#active = false;
     this.#options.root.removeEventListener('keydown', this.#keydown);
     this.#options.root.removeEventListener('click', this.#click);
+    this.#options.root.removeEventListener('beforematch', this.#beforeMatch);
+    for (const cancel of this.#reveals.values()) cancel();
+    this.#reveals.clear();
   }
 }
 
@@ -460,7 +490,7 @@ function applyAttributes(
       continue;
     }
     if (name === 'hidden') {
-      element.hidden = value === true;
+      applyHiddenValue(element, value === 'until-found' ? value : value === true);
       continue;
     }
     if (name === 'tabindex') {

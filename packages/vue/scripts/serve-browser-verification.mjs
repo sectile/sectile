@@ -42,6 +42,18 @@ const server = createHTTPServer(async (request, response) => {
     response.end('<!doctype html><html lang="en"><body><div id="probe"></div><script type="module" src="/interaction-fixture.mjs"></script></body></html>');
     return;
   }
+  if (new URL(request.url ?? '/', 'http://localhost').pathname === '/until-found') {
+    // Static panels so the browser's text-fragment match runs after the fixture connects.
+    response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    response.end(`<!doctype html><html lang="en"><body>
+<button id="disclosure-trigger" type="button">Details</button>
+<div id="disclosure-panel" hidden="until-found">disclosure needle</div>
+<div style="height:3000px"></div>
+<div id="accordion"><button id="accordion-trigger" type="button">Refused</button>
+<div id="accordion-panel" hidden="until-found">accordion needle</div></div>
+<script type="module" src="/until-found-fixture.mjs"></script></body></html>`);
+    return;
+  }
   if (new URL(request.url ?? '/', 'http://localhost').pathname !== '/') {
     vite.middlewares(request, response);
     return;
