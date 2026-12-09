@@ -199,7 +199,7 @@ export const ToastPortal = /* @__PURE__ */ defineComponent({
 
 export const ToastViewport = /* @__PURE__ */ defineComponent({
   name: 'SectileToastViewport', inheritAttrs: false,
-  props: { label: { type: String, default: 'Notifications' }, as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'ol' }, asChild: { type: Boolean, default: false } },
+  props: { label: { type: String, default: 'Notifications' }, as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'section' }, asChild: { type: Boolean, default: false } },
   setup(props, { attrs, slots }) {
     const root = useProvider('ToastViewport'); const element = shallowRef<HTMLElement>();
     const owner = {}; provide(viewportKey, owner);
@@ -218,7 +218,10 @@ export const ToastViewport = /* @__PURE__ */ defineComponent({
     onDeactivated(() => { mounted = false; root.disconnect(owner); });
     onBeforeUnmount(() => { disposed = true; mounted = false; root.disconnect(owner); element.value = undefined; });
     watch(() => props.label, (label) => { if (!disposed && mounted && element.value !== undefined) root.connect(element.value, label, owner); });
-    return (): VNodeChild => h(Primitive, mergeProps(attrs, { as: props.as, asChild: props.asChild, elementRef: register, tabindex: -1, role: 'region', 'aria-label': props.label, 'aria-live': 'polite', 'data-scope': 'toast', 'data-part': 'viewport', 'data-paused': String(root.state.value.paused) }), slots);
+    // The region owns the live announcement; its list keeps item semantics because `region` is not allowed on `ol`.
+    // An `asChild` viewport supplies its own element, so its slot provides the list markup.
+    const list = (): VNodeChild => h('ol', { 'data-scope': 'toast', 'data-part': 'list' }, slots['default']?.());
+    return (): VNodeChild => h(Primitive, mergeProps(attrs, { as: props.as, asChild: props.asChild, elementRef: register, tabindex: -1, role: 'region', 'aria-label': props.label, 'aria-live': 'polite', 'data-scope': 'toast', 'data-part': 'viewport', 'data-paused': String(root.state.value.paused) }), props.asChild ? slots : { default: list });
   },
 });
 
@@ -271,7 +274,7 @@ export const ToastRoot = /* @__PURE__ */ defineComponent({
       return h(Primitive, mergeProps(attrs, {
         as: props.as, asChild: props.asChild, elementRef: register, hidden: !present.value,
         ...(exiting ? { inert: true, 'aria-hidden': 'true' } : {}),
-        role: item.value?.kind === 'error' ? 'alert' : 'status', 'data-sectile-toast-item': id.value,
+        'data-sectile-toast-item': id.value,
         'data-scope': 'toast', 'data-part': 'root', 'data-state': open.value ? 'open' : 'closed',
         'data-swipe-direction': provider.swipeDirection.value, 'data-kind': item.value?.kind,
       }), { default: () => slots['default']?.({ toast: item.value, open: open.value }) });

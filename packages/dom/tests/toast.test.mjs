@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { createToast, tryCreateToast } from '../.verification-dist/toast.js';
 import { scheduler } from './support/clock.mjs';
-test('DOM toast projects live-region semantics and delegated dismissal', () => { const root = new FakeElement(); const toast = createToast({ root, autoDismiss: false }); toast.push({ id: 'saved', title: 'Saved', kind: 'success' }); const item = new FakeElement(); const close = new FakeElement(); toast.setToastAttributes(item, 'saved'); toast.setCloseButtonAttributes(close, 'saved'); assert.equal(root.attributes.get('aria-live'), 'polite'); assert.equal(item.attributes.get('role'), 'status'); close.dispatch('click'); assert.equal(toast.state.items.length, 0); toast.destroy(); });
+test('DOM toast projects live-region semantics and delegated dismissal', () => { const root = new FakeElement(); const toast = createToast({ root, autoDismiss: false }); toast.push({ id: 'saved', title: 'Saved', kind: 'success' }); const item = new FakeElement(); const close = new FakeElement(); toast.setToastAttributes(item, 'saved'); toast.setCloseButtonAttributes(close, 'saved'); assert.equal(root.attributes.get('aria-live'), 'polite'); assert.equal(item.attributes.has('role'), false); close.dispatch('click'); assert.equal(toast.state.items.length, 0); toast.destroy(); });
 test('Toast hands retiring item focus to its viewport before visibility and close eligibility change', () => {
   for (const manageVisibility of [true, false]) for (const shadow of [false, true]) {
     const root = new FakeElement(), item = new FakeElement(), close = new FakeElement(), outside = {};
@@ -198,7 +198,7 @@ test('Toast projection resolves all registrations with at most one canonical ite
       const visits = projectionWork(toast.state.items, () => toast.handleEvent('pause'));
       const measurement = { size, visits, empty: 0, early: 0 }; measurements.push(measurement);
       for (const { id, item, close } of entries) {
-        assert.equal(item.getAttribute('role'), id % 2 ? 'alert' : 'status');
+        assert.equal(item.getAttribute('role'), null);
         assert.equal(item.dataset.kind, id % 2 ? 'error' : 'info'); assert.equal(item.hidden, false); assert.equal(close.disabled, false);
       }
       assert.equal(absent.hidden, true); assert.equal(absentClose.disabled, true);
@@ -222,18 +222,20 @@ test('Toast projection resolves all registrations with at most one canonical ite
 test('Toast native attribute reentrancy cannot overwrite newer projection or disposed caller state', () => {
   for (const action of ['replace', 'dispose']) {
     const toast = createToast({ root: new FakeElement(), autoDismiss: false, initialToasts: [{ id: 'a', title: 'A' }] });
-    const item = new FakeElement(); toast.setToastAttributes(item, 'a'); const original = item.setAttribute;
+    const item = new FakeElement(); toast.setToastAttributes(item, 'a');
     let armed = true;
-    item.setAttribute = function (name, value) {
-      original.call(this, name, value);
-      if (name !== 'role' || !armed) return; armed = false;
+    // The open-state write precedes the kind write; a reentrant caller there must win over the stale projection.
+    item.dataset = new Proxy(item.dataset, { set(target, name, value) {
+      target[name] = value;
+      if (name !== 'state' || !armed) return true; armed = false;
       if (action === 'replace') toast.updateToast('a', { kind: 'error' });
       else { toast.disconnect(); item.dataset.kind = 'caller-after-dispose'; }
-    };
+      return true;
+    } });
     try {
       toast.updateToast('a', { title: 'Changed' });
       assert.equal(item.dataset.kind, action === 'replace' ? 'error' : 'caller-after-dispose');
-      if (action === 'replace') assert.equal(item.getAttribute('role'), 'alert');
+      if (action === 'replace') assert.equal(item.getAttribute('role'), null);
     } finally { toast.disconnect(); }
   }
 });

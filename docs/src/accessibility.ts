@@ -133,7 +133,7 @@ export const componentAccessibility: Readonly<Record<string, AccessibilityRefere
   },
   Toast: {
     keyboard: [['F8', 'Focus ToastViewport with the default hotkey. The provider can replace or disable it.'], ['Tab / Shift+Tab', 'Move through notification actions and dismiss controls.'], ['Escape', 'Dismiss the focused notification, or the latest notification from the viewport, unless dismissOnEscape is disabled.'], ['Enter / Space', 'Activate a native action or dismiss button.']],
-    semantics: ['The named viewport is a polite live region. Vue items use status for ordinary notifications and alert for errors. Exiting items are hidden and inert.'],
+    semantics: ['The named viewport region is the one persistent polite live region, so each added notification is announced once. Vue renders the notifications as an ordered list inside it. Items carry no live role of their own, including errors. Exiting items are hidden and inert.'],
     focus: 'New notifications do not automatically steal focus. F8 offers an explicit route to the viewport. Hover/focus and the configured window-blur policy pause expiry.',
     authoring: ['Keep important instructions available after expiry. Use persistent feedback instead of a timed toast for information that requires action.', 'Localize the viewport and dismiss labels. Explain custom hotkeys and check conflicts with browser and assistive-technology commands.'],
   },

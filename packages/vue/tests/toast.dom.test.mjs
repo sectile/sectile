@@ -250,7 +250,7 @@ test('retained useToast commands release late inputs and detached viewport after
     try {
       const Consumer = defineComponent({ setup() { toast = useToast(); return () => null; } });
       const { app, host } = mount(() => h(ToastProvider, null, { default: () => [h(Consumer), h(ToastViewport)] }));
-      root = new WeakRef(host.querySelector('ol')); unmount(app, host);
+      root = new WeakRef(host.querySelector('[data-part="viewport"]')); unmount(app, host);
       const late = { id: 'late', title: 'Late' }; input = new WeakRef(late); toast.toast(late); resolve();
     } catch (error) { reject(error); }
   }));

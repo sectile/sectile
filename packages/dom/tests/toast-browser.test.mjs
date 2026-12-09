@@ -164,11 +164,12 @@ test('toast projects user-defined kinds while preserving error alert semantics',
   toast.push({ id: 'deployment', title: 'Deploying', kind: 'deployment-pending' });
   toast.setToastAttributes(item, 'deployment');
   assert.equal(item.dataset.kind, 'deployment-pending');
-  assert.equal(item.getAttribute('role'), 'status');
+  // The persistent viewport is the only live region; items never nest a second one.
+  assert.equal(item.getAttribute('role'), null);
 
   toast.updateToast('deployment', { kind: 'error' });
   assert.equal(item.dataset.kind, 'error');
-  assert.equal(item.getAttribute('role'), 'alert');
+  assert.equal(item.getAttribute('role'), null);
   toast.disconnect();
 });
 

@@ -40,7 +40,7 @@ let generation = 0;
           </ToastRoot>
         </ToastViewport>
       </ToastPortal>
-      <output aria-live="polite">{{ notifications.toasts.length }} notifications</output>
+      <p>{{ notifications.toasts.length }} notifications</p>
     </ToastProvider>
     <p>
       Notifications expire after five seconds and can be dismissed explicitly. At most three are

@@ -19,6 +19,10 @@ interface ToastRegistration<ID extends StableID> { readonly element: HTMLElement
 interface ToastPolicySource { value: ToastPolicies }
 
 export interface ToastOptions<ID extends StableID = StableID> extends ToastPolicies {
+  /**
+   * The viewport, which receives the named region and its single polite live region. Use a sectioning or
+   * generic element and place notification items in a list inside it; HTML does not allow `region` on `ol`/`ul`.
+   */
   readonly root: HTMLElement;
   readonly items?: readonly ToastInput<ID>[];
   readonly initialToasts?: readonly ToastInput<ID>[];
@@ -387,8 +391,7 @@ class DOMToast<ID extends StableID> implements ToastConnection<ID> {
       element.dataset['state'] = item === undefined ? 'closed' : 'open';
       if (!current()) return;
       if (item === undefined) { if (this.#swipe?.element === element) this.#cancelSwipe(); if (!current()) return; continue; }
-      element.setAttribute('role', item.kind === 'error' ? 'alert' : 'status');
-      if (!current()) return;
+      // Items carry no live role: the persistent viewport is the one live region that announces additions.
       element.dataset['kind'] = item.kind;
       if (!current()) return;
     }
