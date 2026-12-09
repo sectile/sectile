@@ -3894,6 +3894,60 @@ DOM은 이름이 있는 `group` 안에 항목마다 이름이 있는 `meter`를 
 
 Terminal은 항목과 잔여 용량을 함께 하나의 완전한 partition으로 보고 exact largest-remainder 방식으로 셀을 배분한다. 먼저 각 몫의 바닥값을 배정한 뒤 나머지가 큰 순서로 남은 셀을 하나씩 주며, 동률은 항목 순서로 풀고 잔여 용량은 항상 마지막에 둔다. 따라서 모든 셀은 정확히 한 번 배정되고 값이 0인 항목은 셀을 받지 않는다. 색상, glyph, 범례 배치는 host 책임이다.
 
+## Editable
+
+Editable은 확정된 `value`, 편집 중인 `draft`, `editing` 여부로 이루어진 상태다. 편집 중이 아니면 `draft`는 항상 `value`와 같아야 하며, 이 불변식이 깨진 입력은 구성 단계에서 거부한다. `start-edit`는 `draft`를 `value`로 초기화하고 입력 focus를 요청한다. `cancel`은 `draft`를 `value`로 되돌리고 preview focus를 요청한다. 편집 중이 아닐 때 `commit`과 `cancel`은 아무것도 바꾸지 않고, `input`은 거부한다.
+
+`commit`은 `draft`를 정규화한 뒤 빈 값 정책과 검증 정책을 차례로 적용한다. 통과하면 값이 바뀌지 않았더라도 `commit` 명령과 preview focus를 내보낸다. 실패하면 편집 상태와 draft를 그대로 둔다. 제어 모드에서는 `value`가 owner에게 속하므로 편집이 끝나면 draft를 owner가 준 값으로 되돌린다.
+
+DOM은 preview, input, trigger 표시와 Escape·Enter·blur 번역, 실패한 commit의 `aria-invalid`를 소유한다. Terminal은 같은 사건을 Enter·Escape와 text input으로 번역한다. 정규화와 검증 규칙의 내용은 host 정책이다.
+
+## Pin Input
+
+Pin Input은 길이 `n`인 셀 배열과 현재 셀 위치로 이루어진다. 셀마다 비어 있거나 code point 하나를 담는다. 셀 단위는 grapheme cluster가 아니라 code point다. 허용 문자는 `accept` 정책이 정하며, Core에는 숫자 전용 규칙이 없다. 초기 위치는 채워진 셀 수와 `n - 1` 중 작은 값이다.
+
+`input`은 code point가 정확히 하나이고 정책이 허용할 때만 현재 셀을 채우고 다음 셀로 움직인다. 마지막 셀에서는 위치를 유지한다. 모든 셀이 채워질 때마다 `complete` 명령을 내보내며, 이미 채워진 셀을 다시 채운 경우도 포함한다. `backspace`는 현재 셀이 비어 있으면 앞 셀을 지우고 그 셀로 움직이며, 아니면 현재 셀만 지운다. `delete`는 현재 셀만 지운다. 셀 이동은 범위 안으로 clamp하고, 위치가 바뀌면 `focus-cell` 명령을 내보낸다.
+
+DOM은 셀마다 하나의 native input과 `maxLength=1`, 접근 가능한 이름, IME 처리를 소유한다. 여러 문자 붙여넣기를 셀에 나누지 않고 마지막 문자만 받는다. Terminal은 같은 사건을 방향키, Backspace, Delete, text input으로 번역한다. 마스킹과 숫자 키패드 힌트는 host 책임이다.
+
+## Tags Input
+
+Tags Input은 확정된 tag 목록, 아직 tag가 아닌 text `draft`, 현재 tag 위치로 이루어진다. 현재 위치가 `null`이면 text input이 focus를 가진다. tag는 비어 있지 않은 문자열이어야 한다. 중복과 최대 개수는 구성 단계가 아니라 추가할 때 검사한다.
+
+`add`는 draft를 정규화(기본값은 trim)한 뒤 빈 값, 중복(정확히 같은 문자열, `allowDuplicate`로 해제), 최대 개수를 이 순서로 검사한다. 통과하면 tag를 덧붙이고 draft를 비우고 추가 안내 명령을 내보낸다. 제거는 해당 tag를 빼고 현재 위치를 남은 범위 안으로 옮긴 뒤 제거 안내와 focus 명령을 내보낸다. tag 사이의 이동은 마지막 tag 다음을 input으로, input 이전을 마지막 tag로 잇는다.
+
+DOM은 roving tabindex를 갖는 tag button, Enter·쉼표 추가, Backspace·Delete 제거, 읽기 방향에 따른 화살표, IME 처리를 소유한다. 추가·제거 안내를 어떤 live region으로 읽을지는 host가 정한다. Terminal은 같은 사건을 text input과 Backspace로 번역한다. 제어 모드에서 tag 목록과 draft는 독립적으로 제어된다.
+
+## Stepper
+
+Stepper는 순서 있는 step sequence 위의 linear choice이며 선택은 하나뿐이다. cursor와 선택을 분리하고, selection-follows-focus를 끈다. 그래서 step 이동은 focus만 옮기고 진행 중인 step은 명시적 활성화로만 바뀐다. 이동할 eligible step이 없으면 아무것도 바꾸지 않는다. eligibility 정책이 막은 step을 활성화하면 거부한다. 경계에서는 `stop`(기본)이나 `wrap`을 따른다.
+
+이 구조 덕분에 "앞 단계를 마쳐야 다음 단계로 간다" 같은 진행 조건은 eligibility 정책 하나로 표현되며, host가 이동 규칙을 다시 구현하지 않는다. DOM은 Tabs projection을 재사용하고 `aria-roledescription="stepper"`를 더한다. Terminal은 같은 Tabs 키 번역을 쓴다. step 내용, 완료 표시, 검증 시점은 host 책임이다.
+
+## Pagination
+
+Pagination의 상태는 1부터 시작하는 `page`와 `itemsPerPage`뿐이다. page 수, 표시 항목, 항목 범위는 모두 파생값이다. page 수는 `max(1, ⌈total / itemsPerPage⌉)`이므로 항목이 없어도 page는 하나다. 모든 수량은 safe integer여야 하고, sibling 수는 1000을 넘으면 resource rejection으로 거부한다.
+
+경계 이동은 clamp하므로 첫 page의 `previous-page`와 마지막 page의 `next-page`는 아무것도 바꾸지 않는다. 범위 밖 page로 이동하는 사건은 거부한다. `itemsPerPage`를 바꾸면 현재 page의 첫 항목이 계속 보이도록 `⌊(page − 1) × old / new⌋ + 1`로 page를 다시 계산한다. 두 값이 함께 바뀌면 `items-per-page-changed`를 `page-changed`보다 먼저 내보낸다.
+
+표시 항목은 control, page와 ellipsis, control 순서다. edge를 표시하지 않으면 `2 × siblings + 1`개 page 창이 끝에서 미끄러진다. edge를 표시하면 첫 page, ellipsis, 창, ellipsis, 마지막 page 순서로 최대 `2 × siblings + 5`개다. DOM은 `navigation` landmark, `aria-current="page"`, 사용할 수 없는 control의 비활성 투영을 소유한다. 제어 모드에서는 page와 `itemsPerPage`를 함께 제어해야 한다. Terminal은 좌우·Home·End를 이전·다음·처음·마지막으로 번역한다.
+
+## Timer
+
+Timer의 상태는 현재 값 `valueMs`, `running`, `completed`다. 방향, 시작값, 목표값은 상태가 아니라 정책이다. countdown은 목표값 기본이 0이고, 증가 timer는 목표값이 없으면 끝이 없다. 값은 유한한 음이 아닌 millisecond이며, 방향에 따라 시작값과 목표값 사이에 있어야 한다. 완료된 timer는 실행 중일 수 없다.
+
+시간의 출처는 Core가 아니다. host가 경과 시간을 `tick`으로 전달하고, Core는 실행 중일 때만 값을 옮기며 목표값에서 멈춘다. 완료로 넘어가는 순간에만 `timer-completed` 명령을 한 번 내보낸다. `reset`은 멈춘 채 시작값으로, `restart`는 시작값에서 다시 실행한다. 완료된 뒤의 `start`·`resume`·`toggle`은 아무것도 바꾸지 않는다. 표시용 일·시·분·초·millisecond 분해와 진행률은 상태에서 파생한다. 목표값이 없으면 진행률도 없다.
+
+DOM은 `role="timer"`와 `aria-live="off"`, 상태에 따른 action button 비활성, `Date.now()` 차이로 tick을 만드는 interval clock을 소유한다. Terminal은 clock을 갖지 않고 host가 tick을 전달하며, Space·`r`·Escape를 toggle·restart·reset으로 번역한다.
+
+## Toast
+
+Toast의 상태는 순서 있는 알림 목록과 전체 `paused` 여부다. 알림마다 id, 제목, 설명, 종류, 지속 시간, 남은 시간을 가진다. 지속 시간이 `null`이면 자동으로 닫히지 않는다. 시각이나 clock은 저장하지 않는다. 제목은 trim 후 비어 있으면 안 되고, id는 중복될 수 없으며, 지속 시간은 양의 유한값이나 `null`이다.
+
+`push`는 알림을 뒤에 덧붙인다. 표시 한도를 넘으면 가장 오래된 알림부터 `overflow` 사유로 닫은 뒤 새 알림의 안내 명령을 내보낸다. `tick`은 paused가 아닐 때 모든 시간 제한 알림의 남은 시간을 함께 줄이고, 0에 이른 알림을 목록 순서대로 `timeout` 사유로 닫는다. 수동 닫기는 `manual` 사유다. `update`는 내용을 바꾸고 남은 시간을 새 지속 시간으로 되돌린다.
+
+제어 모드에서 목록과 내용은 owner에게 속한다. Core는 제안에서 countdown 진행과 paused 여부만 받아들이고, 같은 id와 지속 시간을 가진 알림의 경과 시간은 외부 목록이 바뀌어도 유지한다. DOM은 viewport 하나를 `aria-live="polite"` region으로 두고, hover·focus·창 blur 동안 멈추며, F8 hotkey, Escape 닫기, swipe 닫기, 닫힌 알림의 focus 복구, interval clock을 소유한다. viewport는 top-layer 위에 그려지도록 layer region으로 등록된다. Terminal은 clock 없이 host tick을 받고 안내와 닫기를 callback으로 내보낸다.
+
 ## 참고문헌
 
 [R1] Barbara Liskov and Stephen Zilles. “Programming with Abstract Data Types.” SIGPLAN Symposium on Very High Level Languages, 1974. https://doi.org/10.1145/800233.807045
