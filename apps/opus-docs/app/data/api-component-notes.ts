@@ -110,7 +110,7 @@ const guideNotes: Readonly<Record<string, Notes>> = {
   },
   'file-input': {
     transition: '선택 영역의 파일 드래그가 시작되거나 끝나면 `dragState` 전이를 받습니다.',
-    '@select': '선택이 적용되면 파일 목록과 변경 출처를 전달합니다.',
+    '@change': '선택이 적용되면 파일 목록과 변경 출처를 전달합니다.',
     '@reject': '정책에 의해 파일 선택이 거절되면 오류를 전달합니다.',
     'max-accept-code-units': '파일 형식 제한 문자열에서 처리할 UTF-16 코드 단위의 상한을 지정합니다.',
     'max-metadata-code-units': '파일 메타데이터에서 처리할 UTF-16 코드 단위의 상한을 지정합니다.',

@@ -1,16 +1,11 @@
 import type { FileInputRootEmits, FileInputRootExpose } from '@sectile/vue/form/file-input'
-import type { ErrorEventContext, ValueEventContext } from '../../component.events'
 import type { StateTransitionContext } from '../../component-transitions'
 
 export interface FileInputDragTransitionContext extends StateTransitionContext<
   'idle' | 'dragging', 'enter' | 'leave' | 'drop' | 'cancel' | 'unavailable'
 > {}
 
-export interface FileInputEvents extends Pick<FileInputRootEmits, 'update:modelValue'> {
-  'select': [context: ValueEventContext<FileInputRootEmits['change'][0]> & {
-    readonly detail: { readonly source: FileInputRootEmits['change'][1] | 'paste' }
-  }]
-  'reject': [context: ErrorEventContext<FileInputRootEmits['reject'][0]>]
-}
+// The root's change and reject events reach the author unchanged.
+export type FileInputEvents = Pick<FileInputRootEmits, 'update:modelValue' | 'change' | 'reject'>
 
 export type FileInputExpose = FileInputRootExpose

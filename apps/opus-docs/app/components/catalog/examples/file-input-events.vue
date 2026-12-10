@@ -10,7 +10,7 @@ type EventName = TraceEntry['name']
 type SampleDragEvent = 'dragenter' | 'dragleave' | 'dragend' | 'drop'
 
 type MotionPart = EventName | 'enter' | 'return' | 'drag-event' | 'drop' | 'request' | 'model-to-change'
-  | `${'select' | 'reject'}-${'arm' | 'branch'}`
+  | `${'change' | 'reject'}-${'arm' | 'branch'}`
 
 type MotionStyle = { '--file-input-event-step': number; '--file-input-event-length'?: number }
 
@@ -44,11 +44,11 @@ const dragNode = computed(() => eventNode('dragState'))
 const lastDragReason = computed(() => dragNode.value.latest ? latest.value?.reason : undefined)
 
 const selectionPaths = computed(() => [
-  { label: '허용', outcome: 'select', nodes: [eventNode('update:modelValue'), eventNode('select')] },
+  { label: '허용', outcome: 'change', nodes: [eventNode('update:modelValue'), eventNode('change')] },
   { label: '거절', outcome: 'reject', nodes: [eventNode('reject')] },
 ] as const)
 
-const lastSelection = computed(() => trace.value.findLast(entry => entry.name === 'select' || entry.name === 'reject')?.name)
+const lastSelection = computed(() => trace.value.findLast(entry => entry.name === 'change' || entry.name === 'reject')?.name)
 
 const newestFirst = computed(() => trace.value.toReversed())
 
@@ -76,13 +76,13 @@ watch(() => trace.value.length, (_, previous) => {
     arrive('dragState')
   }
 
-  const outcome = recent.findLast(entry => entry.name === 'select' || entry.name === 'reject')?.name
-  if (outcome === 'select' || outcome === 'reject') {
+  const outcome = recent.findLast(entry => entry.name === 'change' || entry.name === 'reject')?.name
+  if (outcome === 'change' || outcome === 'reject') {
     if (reason === 'drop') travel('drop', 0.5)
     travel('request', 0.5)
     travel(`${outcome}-arm`)
     travel(`${outcome}-branch`, 0.5)
-    if (outcome === 'select') {
+    if (outcome === 'change') {
       arrive('update:modelValue')
       travel('model-to-change', 0.75)
     }
@@ -513,11 +513,11 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, 'dragenter'>) {
   translate: -50% -50%;
 }
 
-:is(.file-input-events__route[data-return], .file-input-events__junction > [data-outcome="select"]) > .file-input-events__travel {
+:is(.file-input-events__route[data-return], .file-input-events__junction > [data-outcome="change"]) > .file-input-events__travel {
   --file-input-event-x: -100%;
 }
 
-:is(.file-input-events__route[data-return], .file-input-events__junction > [data-outcome="select"]) > .file-input-events__travel::before {
+:is(.file-input-events__route[data-return], .file-input-events__junction > [data-outcome="change"]) > .file-input-events__travel::before {
   inset-inline: auto 0;
   translate: 50% -50%;
 }

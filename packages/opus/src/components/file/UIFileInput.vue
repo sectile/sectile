@@ -7,12 +7,10 @@ import {
   FileInputRoot,
   FileInputTrigger,
   type FileInputErrorCode,
-  type FileInputChangeSource,
   type FileInputRootProps,
   type FileInputSlotProps,
 } from '@sectile/vue/form/file-input'
 import { computed, ref, useId, useTemplateRef } from 'vue'
-import { createComponentEvents, omitComponentListeners } from '../../component.events'
 import { createTransitionReporter, type TransitionHandler } from '../../component-transitions'
 import UIButton from '../button/UIButton.vue'
 import UIClearButton from '../clear/UIClearButton.vue'
@@ -45,8 +43,7 @@ const props = withDefaults(defineProps<Omit<FileInputRootProps, 'policy' | 'disa
   transition?: TransitionHandler<Transitions>
 }>(), { disabled: undefined, readonly: undefined, required: undefined, multiple: undefined, variant: 'compact', size: 'md', clearable: true })
 
-defineEmits<FileInputEvents>()
-const events = createComponentEvents<FileInputEvents>()
+const emit = defineEmits<FileInputEvents>()
 const report = createTransitionReporter<Transitions>(() => props.transition)
 
 const slots = defineSlots<{
@@ -56,21 +53,11 @@ const slots = defineSlots<{
 }>()
 
 const picker = useTemplateRef<InstanceType<typeof FileInputRoot>>('picker')
-let selectionSource: 'programmatic' | 'paste' = 'programmatic'
 
-function selectFiles(files: ArrayLike<File>, source: typeof selectionSource = 'programmatic') {
-  const previous = selectionSource
-  selectionSource = source
-  try {
-    return picker.value?.selectFiles(files) ?? false
-  } finally {
-    selectionSource = previous
-  }
+function selectFiles(files: ArrayLike<File>) {
+  return picker.value?.selectFiles(files) ?? false
 }
 
-function reportSelection(files: readonly File[], source: FileInputChangeSource) {
-  events.emit('select', { value: files, detail: { source: source === 'programmatic' ? selectionSource : source } })
-}
 const policy = computed(() => definedProps({
   accept: props.accept, multiple: props.multiple, maxFiles: props.maxFiles,
   maxFileSize: props.maxFileSize, maxTotalSize: props.maxTotalSize,
@@ -182,7 +169,8 @@ function paste(event: ClipboardEvent, state: FileInputSlotProps) {
   const files = event.clipboardData?.files
   if (!canDrop(state) || !files?.length) return
   event.preventDefault()
-  selectFiles(files, 'paste')
+  // The file input owner has no paste source yet, so a paste reports `programmatic`.
+  selectFiles(files)
 }
 
 defineExpose<FileInputExpose>({
@@ -198,10 +186,10 @@ defineExpose<FileInputExpose>({
 </script>
 
 <template>
-  <FileInputRoot ref="picker" v-bind="{ ...rootProps, ...omitComponentListeners($attrs, 'onChange', 'onReject'), policy }" v-slot="state"
-    @update:model-value="events.emit('update:modelValue', $event)"
-    @change="reportSelection"
-    @reject="events.emit('reject', { error: $event })">
+  <FileInputRoot ref="picker" v-bind="{ ...rootProps, ...$attrs, policy }" v-slot="state"
+    @update:model-value="emit('update:modelValue', $event)"
+    @change="(files, source) => emit('change', files, source)"
+    @reject="emit('reject', $event)">
     <slot v-if="$slots['default']" v-bind="state" />
     <FileInputDropzone
       v-else

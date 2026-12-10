@@ -10,12 +10,12 @@ const tableData = createTableData({ rows: [{ id: 'a', cells: { count: 1 } }], co
 
 const drag = useComponentTransition('FileInput', 'dragState')
 expectType<'idle' | 'dragging' | undefined>(drag.latest.value?.current)
-const selection = useComponentEvent('FileInput', 'select')
-expectType<readonly File[] | undefined>(selection.latest.value?.value)
-const selectedFileCount = useComponentEvent('FileInput', 'select', {
-  select: ({ value, detail }) => {
-    expectType<string>(detail.source)
-    return value.length
+const selection = useComponentEvent('FileInput', 'change')
+expectType<readonly File[] | undefined>(selection.latest.value?.[0])
+const selectedFileCount = useComponentEvent('FileInput', 'change', {
+  select: (files, source) => {
+    expectType<string>(source)
+    return files.length
   },
 })
 expectType<number | undefined>(selectedFileCount.latest.value)
@@ -38,8 +38,8 @@ expectType<Parameters<NonNullable<GridRoot['onError']>>[0] | undefined>(gridErro
 
 const inputHandlers = defineComponentHandlers('FileInput', {
   'update:modelValue': files => expectType<readonly File[]>(files),
-  'select': ({ value, detail }) => { expectType<readonly File[]>(value); expectType<string>(detail.source) },
-  'reject': ({ error }) => expectType<string>(error.code),
+  'change': (files, source) => { expectType<readonly File[]>(files); expectType<string>(source) },
+  'reject': error => expectType<string>(error.code),
 })
 const { schema, bindings: formHandlers } = defineFormHandlers({
   schema: object({ quantity: pipe(string(), transform(Number)) }),

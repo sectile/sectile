@@ -1,5 +1,5 @@
 <script lang="ts">
-type EventName = 'dragState' | 'update:modelValue' | 'select' | 'reject'
+type EventName = 'dragState' | 'update:modelValue' | 'change' | 'reject'
 export type TraceEntry = { sequence: number; name: EventName; detail: string }
 
 type FileInputInstance = InstanceType<typeof import('#components').UIFileInput>
@@ -36,8 +36,8 @@ function describeFiles(files: readonly File[]) {
 
 const selectionBindings = defineComponentHandlers('UIFileInput', {
   'update:modelValue': files => record('update:modelValue', describeFiles(files)),
-  'select': ({ value, detail }) => record('select', `${describeFiles(value)} / ${detail.source}`),
-  'reject': ({ error }) => record('reject', error.code),
+  'change': (files, source) => record('change', `${describeFiles(files)} / ${source}`),
+  'reject': error => record('reject', error.code),
 })
 </script>
 

@@ -179,7 +179,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "e13de93f4ee675dd0cef2bf1c0b4c71c29d29e94edd52f5693680a8c3f75cf58",
+  "fingerprint": "bb7b9542700be183e048f0d55e7112bda7cb71217521606ae707a1c6b91a0606",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -475,7 +475,7 @@
     },
     {
       "path": "dist/components/file/UIFileInput.vue.d.ts",
-      "sha256": "59cfad6ef7c2abe41e8169c8fa9f053af439c75390c07809675cc85a4c0676a8"
+      "sha256": "0d72ccec2d7400a54d4743a24b049e78e779dc80f69bcc048de91872c2eaa1b5"
     },
     {
       "path": "dist/components/file/UIFileList.vue.d.ts",
@@ -491,7 +491,7 @@
     },
     {
       "path": "dist/components/file/file-input.contracts.d.ts",
-      "sha256": "3097a057aa7833607219fc32d5690800d16849817fae811d67c4be6aa3c21408"
+      "sha256": "e4c9ca58ccc792d983030b1f74023d2543456694638fb0b64bea159396536fad"
     },
     {
       "path": "dist/components/file/file-list.contracts.d.ts",
