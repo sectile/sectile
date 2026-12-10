@@ -67,7 +67,7 @@ const guideNotes: Readonly<Record<string, Notes>> = {
     presentation: '입력과 선택 목록의 표시 방식을 지정합니다.',
     'rendered-items': '현재 DOM에 렌더링된 옵션의 식별자 목록을 연결합니다.',
     'item-id': '옵션의 값에서 DOM id를 생성하는 함수를 지정합니다.',
-    '@select': '콤보박스에서 사용자가 입력이나 선택을 수락할 때 발생하는 결과를 전달합니다.',
+    '@accept': '사용자가 옵션을 수락하면 그 옵션의 id를 전달합니다.',
   },
   dashboard: {
     '@update:sidebar-collapsed': '사이드바가 접히거나 펼쳐지면 새 접힘 상태를 전달합니다.',
@@ -105,7 +105,7 @@ const guideNotes: Readonly<Record<string, Notes>> = {
     normalize: '입력값을 확정하기 전에 정규화하는 함수를 지정합니다.',
   },
   feed: {
-    '@window-request': '화면에 필요한 항목 범위가 달라지면 요청할 범위를 전달합니다.',
+    '@request-window': '화면에 필요한 항목 범위가 달라지면 방향, 기준 항목, 리비전, 요청 번호를 차례로 전달합니다.',
     '#item': '각 피드 항목의 데이터와 상태를 받아 내용을 렌더링합니다.',
   },
   'file-input': {

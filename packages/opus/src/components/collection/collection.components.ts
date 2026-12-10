@@ -1,7 +1,7 @@
 import { CarouselIndicator, CarouselIndicatorGroup, CarouselRoot, CarouselTrack, type CarouselIndicatorLabelResolver, type CarouselRootSlotProps } from '@sectile/vue/carousel'
 import { FeedItem, FeedRoot, type FeedRootSlotProps } from '@sectile/vue/feed'
 import { defineComponent, h, onMounted, onUpdated, shallowRef, type Component, type ComponentPublicInstance, type PropType, type VNodeChild } from 'vue'
-import { forwardComponentEvents, omitComponentListeners, valueEvent, type ReplaceEventListeners, type ValueEventContext } from '../../component.events'
+import { omitComponentListeners } from '../../component.events'
 import type { TransitionHandler } from '../../component-transitions'
 import { createHighlightTransition, type HighlightTransitions } from '../selection/selection-options'
 import { withPolicyProps, type WithPolicyProps } from '../shared/policy-props'
@@ -29,13 +29,12 @@ function feedScrollport(root: HTMLElement) {
   return viewport instanceof HTMLElement ? viewport : undefined
 }
 type Collection<
-  Root extends Component, Key extends PropertyKey, Entry, Options, NamedSlots,
-  Events extends { [K in keyof Events]: unknown[] }, OldEvents extends PropertyKey,
+  Root extends Component, Key extends PropertyKey, Entry, Options, NamedSlots, Hidden extends PropertyKey = never,
 > = new () =>
   Root extends abstract new (...args: never[]) => infer Instance
     ? Instance extends { $props: infer Props; $slots: infer Slots }
-      ? Omit<Instance, '$props' | '$slots' | '$emit'> & {
-        $props: ReplaceEventListeners<Props, Key | OldEvents, Events> & Record<Key, readonly (string | Entry)[]> & Options
+      ? Omit<Instance, '$props' | '$slots'> & {
+        $props: Omit<Props, Key | Hidden> & Record<Key, readonly (string | Entry)[]> & Options
         $slots: Slots & NamedSlots
       }
       : never
@@ -51,12 +50,11 @@ const CarouselComposition = defineComponent({
     getIndicatorLabel: Function as PropType<CarouselIndicatorLabelResolver>,
   },
   setup(props, { attrs, slots }) {
-    const forward = forwardComponentEvents({ onAnnounce: ['onAnnounce', valueEvent<string>] })
     const language = useLabelLanguage()
     return () => {
       const slides = props.slides.map(slide => typeof slide === 'string' ? { id: slide, title: slide } : slide)
       const ids = slides.map(slide => slide.id)
-      const bindings = forward(attrs)
+      const bindings = attrs
       if (hasCustomControlContent(attrs, slots)) {
         return h(CarouselRoot as Component, { ...bindings, slides: ids, getIndicatorLabel: props.getIndicatorLabel }, slots)
       }
@@ -91,15 +89,10 @@ const CarouselComposition = defineComponent({
 }) as unknown as Collection<typeof CarouselRoot, 'slides', Slide, { indicators?: boolean; unmountOnExit?: boolean }, {
   slide?: (state: { slide: Slide }) => VNodeChild
   controls?: (state: CarouselRootSlotProps) => VNodeChild
-}, { 'announce': [context: ValueEventContext<string>] }, 'onAnnounce'>
+}>
 const carouselPolicyProps = { wrap: ['wrap', true] } as const
 export const UICarousel: WithPolicyProps<typeof CarouselComposition, typeof carouselPolicyProps> = withPolicyProps(CarouselComposition, carouselPolicyProps)
 
-type FeedRequest = Parameters<NonNullable<InstanceType<typeof FeedRoot>['$props']['onRequestWindow']>>
-type FeedEvents = { 'windowRequest': [context: {
-  readonly value: FeedRequest[0]
-  readonly detail: { readonly anchor: FeedRequest[1]; readonly revision: number; readonly requestGeneration: number }
-}] }
 
 export const UIFeed = defineComponent({
   name: 'UIFeed',
@@ -113,11 +106,6 @@ export const UIFeed = defineComponent({
   },
   setup(props, { attrs, slots }) {
     const highlight = createHighlightTransition(() => props.transition)
-    const forward = forwardComponentEvents({
-      onRequestWindow: ['onWindowRequest', (...[value, anchor, revision, requestGeneration]: FeedRequest) => ({
-        value, detail: { anchor, revision, requestGeneration },
-      })],
-    })
     const root = shallowRef<ComponentPublicInstance>()
     const inferredScrollport = shallowRef<HTMLElement>()
     const scrollport = () => props.scrollport ?? inferredScrollport.value
@@ -133,7 +121,7 @@ export const UIFeed = defineComponent({
       const items = props.items.map(item => typeof item === 'string' ? { id: item, title: item } : item)
       const ids = items.map(item => item.id)
       const bindings = {
-        ...forward(omitComponentListeners(attrs, 'onHighlight')), ref: root,
+        ...omitComponentListeners(attrs, 'onHighlight'), ref: root,
         onHighlight: highlight.change,
         items: ids, revision: props.revision, requestGeneration: props.requestGeneration, scrollport: scrollport(),
       }
@@ -161,4 +149,4 @@ export const UIFeed = defineComponent({
   },
 }) as unknown as Collection<typeof FeedRoot, 'items', Activity, { transition?: TransitionHandler<HighlightTransitions> }, {
   item?: (state: { item: Activity }) => VNodeChild
-}, FeedEvents, 'onHighlight' | 'onRequestWindow'>
+}, 'onHighlight'>

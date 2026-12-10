@@ -31,7 +31,7 @@ const status = defineModel<string>('status', { default: '' })
 let timer: ReturnType<typeof setTimeout> | undefined
 
 const feedHandlers = defineComponentHandlers('Feed', {
-  'windowRequest'({ value: direction, detail: { revision: fromRevision, requestGeneration: generation } }) {
+  'requestWindow'(direction, _anchor, fromRevision, generation) {
     function settle() {
       requestGeneration.value = generation
       revision.value = fromRevision + 1

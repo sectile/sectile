@@ -5,7 +5,7 @@ import {
   computed, defineComponent, h, inject, mergeProps, nextTick, provide, shallowRef, watch,
   type Component, type ComponentPublicInstance, type InjectionKey, type PropType, type SlotsType, type VNodeChild,
 } from 'vue'
-import { forwardComponentEvents, omitComponentListeners, valueEvent, type ReplaceEventListeners, type ValueEventContext } from '../../component.events'
+import { omitComponentListeners } from '../../component.events'
 import type { TransitionHandler } from '../../component-transitions'
 import { createHighlightTransition, type HighlightTransitions } from '../selection/selection-options'
 import { interactionStyleAttributes } from '../../styles/interaction.state'
@@ -151,14 +151,13 @@ type DocumentSlots = { actions?(state: Pick<TabsRootSlotProps, 'disabled' | 'rea
 type DocumentProps = {
   variant?: 'segmented' | 'document'
 }
-type TabbedEvents<Root extends TabbedRoot> = {
-  'activate': [context: ValueEventContext<string>]
-} & (Root extends typeof StepperRoot ? {} : {
-  'closeRequest': [context: ValueEventContext<string>]
-  'reorderRequest': [context: ValueEventContext<readonly string[]>]
-})
-type ComposedTabs<Root extends TabbedRoot> = new () => Omit<InstanceType<Root>, '$props' | '$slots' | '$emit'> & {
-  $props: ReplaceEventListeners<InstanceType<Root>['$props'], 'items' | 'asChild' | 'onHighlight' | 'onActivate', TabbedEvents<Root>> & {
+// The document tab strip is Opus presentation, so these two requests are Opus events.
+type DocumentEvents = {
+  onCloseRequest?: (value: string) => void
+  onReorderRequest?: (values: readonly string[]) => void
+}
+type ComposedTabs<Root extends TabbedRoot> = new () => Omit<InstanceType<Root>, '$props' | '$slots'> & {
+  $props: Omit<InstanceType<Root>['$props'], 'items' | 'asChild' | 'onHighlight'> & (Root extends typeof StepperRoot ? object : DocumentEvents) & {
     items: readonly (string | TabbedItem)[]
     label?: string
     size?: ControlSize
@@ -199,13 +198,8 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
     slots: Object as SlotsType<PanelSlots & NextLabelSlot & DocumentSlots>,
     setup(props, { attrs, slots }) {
       const highlight = createHighlightTransition(() => props.transition)
-      const forward = forwardComponentEvents({
-        onActivate: ['onActivate', valueEvent<string>],
-        onClose: ['onCloseRequest', valueEvent<string>],
-        onReorder: ['onReorderRequest', valueEvent<readonly string[]>],
-      })
       return () => {
-        const { label, variant, onClose, onReorder, ...bindings } = forward(omitComponentListeners(attrs, 'onHighlight'))
+        const { label, variant, onCloseRequest: onClose, onReorderRequest: onReorder, ...bindings } = omitComponentListeners(attrs, 'onHighlight')
         const documentTabs = parts.thumb && variant === 'document'
         const items = props.items.map(item => typeof item === 'string' ? { value: item, label: item } : item)
         const values = items.map(item => item.value)

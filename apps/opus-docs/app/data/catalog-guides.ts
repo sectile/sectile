@@ -1771,7 +1771,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     exampleLinks: {
       'FeedItem': 'feed-earlier', 'FeedLoadEarlier': 'feed-earlier', 'FeedLoadNewer': 'feed-newer',
       'items': 'feed-icons', 'set-size': 'feed-newer', 'get-position': 'feed-earlier',
-      'scrollport': 'feed-earlier', '@window-request': 'feed-earlier', 'request-generation': 'feed-earlier',
+      'scrollport': 'feed-earlier', '@request-window': 'feed-earlier', 'request-generation': 'feed-earlier',
       'revision': 'feed-earlier',
     },
     description: '항목에 포커스를 둔 채 <kbd>Page Up</kbd> 또는 <kbd>Page Down</kbd>을 눌러 앞뒤 항목으로 이동합니다.',
@@ -1781,7 +1781,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'set-size': '전체 피드의 항목 수입니다.',
       'get-position': '항목 id의 전체 피드 내 위치를 반환합니다.',
       scrollport: '이전 기록을 앞에 붙일 때 기준 항목을 같은 위치에 유지할 스크롤 컨테이너입니다. 지정하지 않으면 가까운 스크롤 영역을 찾습니다.',
-      '@window-request': '현재 목록의 앞이나 뒤 항목이 필요할 때 방향, 기준 항목, 리비전, 요청 번호를 전달합니다.',
+      '@request-window': '현재 목록의 앞이나 뒤 항목이 필요할 때 방향, 기준 항목, 리비전, 요청 번호를 차례로 전달합니다.',
       'request-generation': '응답을 적용할 때 요청에서 받은 번호를 전달합니다. 같은 요청으로 추가한 이전 기록의 스크롤 위치를 복원합니다.',
       revision: '목록 요청을 처리한 뒤 갱신합니다. 실패 후 동일한 목록으로 돌아갈 때도 대기 상태를 해제할 수 있습니다.',
     },

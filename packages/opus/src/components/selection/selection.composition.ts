@@ -3,7 +3,7 @@ import { CheckboxGroupItem, CheckboxGroupRoot } from '@sectile/vue/checkbox-grou
 import { ListboxItem, ListboxItemIndicator, ListboxItemText, ListboxRoot } from '@sectile/vue/listbox'
 import { ToggleGroupItem, ToggleGroupRoot, type ToggleGroupRootSlotProps } from '@sectile/vue/toggle-group'
 import { defineComponent, h, type Component, type PropType, type VNode } from 'vue'
-import { forwardComponentEvents, omitComponentListeners, valueEvent, type ReplaceEventListeners, type ValueEventContext } from '../../component.events'
+import { omitComponentListeners } from '../../component.events'
 import type { TransitionHandler } from '../../component-transitions'
 import { controlFlag, useInputState } from '../shared/control.attributes'
 import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
@@ -15,11 +15,8 @@ import UIItemIcon from '../shared/UIItemIcon.vue'
 
 type Option = Pick<SelectionOption, 'value' | 'label' | 'icon' | 'disabled'>
 type SelectionRoot = typeof CheckboxGroupRoot | typeof ListboxRoot | typeof ToggleGroupRoot
-type SelectionEvents<Root extends SelectionRoot> = Root extends typeof ListboxRoot
-  ? { 'activate': [context: ValueEventContext<string>] }
-  : {}
-type WithOptions<Root extends SelectionRoot> = new () => Omit<InstanceType<Root>, '$props' | '$slots' | '$emit'> & {
-  $props: ReplaceEventListeners<InstanceType<Root>['$props'], 'items' | 'asChild' | 'onHighlight' | 'onActivate', SelectionEvents<Root>> & {
+type WithOptions<Root extends SelectionRoot> = new () => Omit<InstanceType<Root>, '$props' | '$slots'> & {
+  $props: Omit<InstanceType<Root>['$props'], 'items' | 'asChild' | 'onHighlight'> & {
     items?: readonly string[]
     options?: readonly Option[]
     label?: string
@@ -48,9 +45,6 @@ function withOptions<Root extends SelectionRoot>(
       // Pressed toggles are command state; only a checkbox group submits its values.
       const submits = root === CheckboxGroupRoot
       const highlight = root !== CheckboxGroupRoot ? createHighlightTransition(() => props.transition) : undefined
-      const forward = forwardComponentEvents({
-        ...(root === ListboxRoot && { onActivate: ['onActivate', valueEvent<string>] as const }),
-      })
       const formProps = {
         get name() { return attrs['name'] as string | undefined },
         get form() { return attrs['form'] as string | undefined },
@@ -68,7 +62,7 @@ function withOptions<Root extends SelectionRoot>(
         const options = props.options ?? suppliedItems?.map(value => ({ value, label: value })) ?? []
         const items = props.options?.map(option => option.value) ?? suppliedItems ?? []
         const bindings: Record<string, unknown> = {
-          ...forward(highlight ? omitComponentListeners(attrs, 'onHighlight') : attrs),
+          ...(highlight ? omitComponentListeners(attrs, 'onHighlight') : attrs),
           ...(highlight && { onHighlight: highlight.change }),
           ...(props.size && controlRecipe({ size: props.size }).root),
           items,

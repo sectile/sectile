@@ -5,7 +5,7 @@ import {
   type ComboboxItemSlotProps, type ComboboxResultsSlotProps, type ComboboxRootProps, type ComboboxRootSlotProps,
 } from '@sectile/vue/combobox'
 import { computed, defineComponent, h, type Component, type PropType, type SlotsType, type VNodeChild } from 'vue'
-import { forwardComponentEvents, omitComponentListeners, valueEvent, type ReplaceEventListeners, type ValueEventContext } from '../../component.events'
+import { omitComponentListeners } from '../../component.events'
 import type { TransitionHandler } from '../../component-transitions'
 import { isSearchMatch } from '../../utils/search-text'
 import { useFieldClear } from '../clear/clearable'
@@ -26,9 +26,8 @@ type ComboboxItemOption = ComboboxRootProps['items'][number] & { readonly icon?:
 type ComboboxMatches = boolean | NonNullable<NonNullable<ComboboxRootProps['policies']>['matches']>
 type DefaultProps = { id?: string; name?: string; form?: string; required?: boolean; placeholder?: string; emptyLabel?: string; size?: ControlSize; matches?: ComboboxMatches; unmountOnExit?: boolean }
 type ComboboxSlots = { editor?(state: { size: ControlSize }): VNodeChild }
-type Events = { 'select': [context: ValueEventContext<string>] }
-type ComboboxWithDefaults = new () => Omit<Instance, '$props' | '$slots' | '$emit'> & {
-  $props: ReplaceEventListeners<Instance['$props'], 'items' | 'asChild' | 'onHighlight' | 'onAccept', Events>
+type ComboboxWithDefaults = new () => Omit<Instance, '$props' | '$slots'> & {
+  $props: Omit<Instance['$props'], 'items' | 'asChild' | 'onHighlight'>
     & DefaultProps & { items: readonly ComboboxItemOption[]; transition?: TransitionHandler<HighlightTransitions> }
   $slots: ComboboxSlots
 }
@@ -70,9 +69,6 @@ export const ComboboxComposition = defineComponent({
         },
       }
     })
-    const forward = forwardComponentEvents({
-      onAccept: ['onSelect', valueEvent<string>],
-    })
     return () => {
       const root: Component = ComboboxRoot
       const input = definedProps({
@@ -80,7 +76,7 @@ export const ComboboxComposition = defineComponent({
       })
       const sizeAttrs = controlRecipe({ size: props.size }).root
       return h(root, {
-        ...forward(omitComponentListeners(attrs, 'onHighlight')),
+        ...omitComponentListeners(attrs, 'onHighlight'),
         onHighlight: highlight.change,
         modelValue: props.modelValue,
         policies: policies.value,

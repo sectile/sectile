@@ -84,7 +84,7 @@ const directPorts = {
   DisclosureContent: { presence },
   Drawer: { action: prepared, overlay: popup, presence },
   Editable: { form: [...model, 'prop:validate', 'prop:onUpdate:editing'] },
-  Feed: { data: ['prop:onWindowRequest', 'prop:requestGeneration'], collection: ['prop:items', 'prop:getPosition', 'slot:item'] },
+  Feed: { data: ['prop:onRequestWindow', 'prop:requestGeneration'], collection: ['prop:items', 'prop:getPosition', 'slot:item'] },
   FileInput: { form: model },
   FileList: { collection: ['prop:items', 'prop:layout', 'slot:actions', 'slot:metadata', 'slot:empty'] },
   FileUpload: { action: ['prop:adapter', 'slot:upload', 'slot:cancel', 'slot:status'] },
