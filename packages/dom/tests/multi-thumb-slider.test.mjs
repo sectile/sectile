@@ -75,6 +75,28 @@ test('DOM multi-thumb slider gives a directly pressed thumb precedence', () => {
   assert.deepEqual(slider.getSnapshot().state.ticks, [65, 80])
 })
 
+test('DOM multi-thumb slider moves the thumb that can leave a shared edge stack', () => {
+  for (const [values, current, from, to, expected] of [
+    [[100, 100, 100], 'c', 100, 60, [60, 100, 100]],
+    [[0, 0, 0], 'a', 0, 40, [0, 0, 40]],
+    [[50, 50, 100], 'b', 50, 70, [50, 70, 100]],
+  ]) {
+    // A direct press lands on the stacked thumb; a track press ties on the highlighted thumb.
+    for (const direct of [true, false]) {
+      const root = new FakeElement(), track = new FakeElement(), thumbs = { a: new FakeElement(), b: new FakeElement(), c: new FakeElement() }
+      for (const thumb of Object.values(thumbs)) thumb.rect = { left: from - 10, right: from + 10, top: 0, bottom: 40, width: 20, height: 40 }
+      const slider = createMultiThumbSlider({ root, track, thumbs: ['a', 'b', 'c'], min: '0', max: '100', step: '1', defaultValues: values, defaultHighlightedValue: current })
+      for (const [id, thumb] of Object.entries(thumbs)) slider.setThumbAttributes(thumb, id)
+      const target = direct ? thumbs[current] : null
+      track.emit('pointerdown', pointerEvent(from, 'pointerdown', target))
+      track.emit('pointermove', pointerEvent(to, 'pointermove', target))
+      track.emit('pointerup', pointerEvent(to, 'pointerup', target))
+      assert.deepEqual(slider.getSnapshot().state.ticks, expected, `${values} ${direct ? 'direct' : 'track'}`)
+      slider.disconnect()
+    }
+  }
+})
+
 test('DOM multi-thumb slider resolves a pressed thumb descendant before nearest-value selection', () => {
   const root = new FakeElement(), track = new FakeElement(), low = new FakeElement(), high = new FakeElement(), indicator = new FakeElement()
   high.rect = { left: 70, right: 90, top: 0, bottom: 40, width: 20, height: 40 }

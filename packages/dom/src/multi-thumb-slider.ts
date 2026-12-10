@@ -214,7 +214,26 @@ class DOMMultiThumbSlider<ID extends StableID> implements MultiThumbSliderConnec
       nearest = this.domain.at(index)
       distance = candidateDistance
     }
-    return nearest
+    return nearest === null ? null : this.#separableAt(nearest)
+  }
+  /** Thumbs stacked on one tick: prefer one that can move, so an edge stack never pins the press. */
+  #separableAt(id: ID): ID {
+    const state = this.getSnapshot().state, index = this.domain.indexOf(id)
+    if (index === null || this.#movable(id)) return id
+    const tick = state.ticks[index]
+    for (let step = 1; step < state.ticks.length; step += 1) {
+      for (const candidate of [index - step, index + step]) {
+        if (state.ticks[candidate] !== tick) continue
+        const other = this.domain.at(candidate)
+        if (other !== null && this.#movable(other)) return other
+      }
+      if (state.ticks[index - step] !== tick && state.ticks[index + step] !== tick) break
+    }
+    return id
+  }
+  #movable(id: ID): boolean {
+    const bounds = getMultiThumbSliderThumbBounds(this.domain, this.range, this.getSnapshot().state, id, this.#options.policies)
+    return bounds.ok && bounds.value.lowerTick < bounds.value.upperTick
   }
   #refreshAttributes(): void {
     const state = this.getSnapshot().state
