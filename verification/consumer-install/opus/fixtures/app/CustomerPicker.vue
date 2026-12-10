@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import {
-  Popover, PopoverAnchor, PopoverContent, PopoverPortal, actionFeature, createDOMActionSource, dataFeature, defineComponentContract,
-  defineStyleRecipe, styleFeature, useDataSource, useOverlay,
+  Popover, PopoverAnchor, PopoverContent, PopoverPortal, createDOMActionSource, defineStyleRecipe, useDataSource, useOverlay,
 } from '@sectile/opus'
 import { computed, useId, useTemplateRef } from 'vue'
 
@@ -29,17 +28,12 @@ const recipe = defineStyleRecipe({
     option: { role: 'choice-row', slot: 'root' },
   },
 })
-const definition = defineComponentContract({
-  name: 'CustomerPicker', kind: 'component',
-  slots: ['trigger', 'panel', 'viewport', 'option'],
-  features: { style: styleFeature, action: actionFeature, data: dataFeature<string, readonly Customer[]>() },
-})
-const { bindings } = definition.bind({ style: { recipe }, data: sources, action: overlay.bind(() => '') })
-const view = bindings.style.recipe()
+const action = overlay.bind(() => '')
+const view = recipe()
 const trigger = useTemplateRef<HTMLButtonElement>('trigger')
 const origin = createDOMActionSource({ focusTarget: () => trigger.value, feedbackTarget: () => trigger.value })
 const list = useId()
-const selected = computed(() => bindings.data.snapshot.value.data?.result.find(customer => customer.id === value.value))
+const selected = computed(() => sources.snapshot.value.data?.result.find(customer => customer.id === value.value))
 
 function choose(id: string) {
   value.value = id
@@ -52,9 +46,9 @@ function choose(id: string) {
     <template #default="{ ready, data }">
       <PopoverAnchor as-child>
         <button ref="trigger" v-bind="view.trigger" type="button" aria-label="고객 선택"
-          :aria-expanded="overlay.open.value" :aria-busy="bindings.action.pending.value" :aria-controls="list"
-          @click="overlay.open.value ? overlay.close() : bindings.action.invoke(origin)">
-          {{ bindings.action.pending.value ? "불러오는 중…" : selected?.label ?? "고객을 선택해 주세요" }}
+          :aria-expanded="overlay.open.value" :aria-busy="action.pending.value" :aria-controls="list"
+          @click="overlay.open.value ? overlay.close() : action.invoke(origin)">
+          {{ action.pending.value ? "불러오는 중…" : selected?.label ?? "고객을 선택해 주세요" }}
         </button>
       </PopoverAnchor>
       <PopoverPortal v-if="ready">

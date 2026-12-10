@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button, Select, defineComponentContract, defineStyleRecipe, styleFeature } from '@sectile/opus'
+import { Button, Select, defineStyleRecipe } from '@sectile/opus'
 import CustomerPicker from './CustomerPicker.vue'
 
 const customers = [{ id: 'hana', label: '한아' }, { id: 'minji', label: '민지' }]
@@ -7,10 +7,7 @@ const options = customers.map(({ id, label }) => ({ value: id, label }))
 const recipe = defineStyleRecipe({
   slots: { root: { role: 'button', slot: 'root' }, label: { role: 'button', slot: 'content' } },
 })
-const { bindings } = defineComponentContract({
-  name: 'CustomButton', kind: 'component', slots: ['root', 'label'], features: { style: styleFeature },
-}).bind({ style: { recipe } })
-const roles = bindings.style.recipe()
+const roles = recipe()
 </script>
 
 <template>

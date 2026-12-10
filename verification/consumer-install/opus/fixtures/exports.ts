@@ -1,4 +1,4 @@
-import { Button, actionFeature, createChartData, createComponentOwner, createTableData, dataFeature, defineComponentContract, defineComponentFeature, defineStyleRecipe, styleFeature, styleTokens, useActionBinding, useDataSource } from '@sectile/opus'
+import { Button, createChartData, createTableData, defineStyleRecipe, styleTokens, useActionBinding, useDataSource } from '@sectile/opus'
 import type { CanvasViewportRulers, CanvasViewportView, ChartStyles, DescriptionList, Drawer, DrawerContent, Sheet, SheetContent } from '@sectile/opus'
 import '@sectile/opus/vue'
 import type { GlobalComponents } from 'vue'
@@ -78,23 +78,9 @@ const recipe = defineStyleRecipe({
   },
   defaults: { size: 'sm' },
 })
-const feature = defineComponentFeature((text: string) => text.trim().length)
-const definition = defineComponentContract({
-  name: 'CustomerPicker', kind: 'component', slots: ['root', 'wrapper'],
-  features: { style: styleFeature, action: actionFeature, data: dataFeature<string, { id: string }[]>(), label: feature },
-})
-const bound = definition.bind({ style: { recipe }, action, data: source, label: 'Customer' })
-const custom: typeof Button = bound.component(Button)
-const labelLength: number = bound.bindings.label
-
-// @ts-expect-error Every declared feature has an input binding.
-definition.bind({ style: { recipe }, action, data: source })
+const pending: boolean = action.pending.value
 // @ts-expect-error A number query does not satisfy the string query contract.
-definition.bind({ style: { recipe }, action, data: useDataSource({ read: (id: number) => [{ id: String(id) }] }), label: '' })
-// @ts-expect-error The recipe must include every declared DOM slot.
-definition.bind({ style: { recipe: defineStyleRecipe({ slots: { root: { local: true } } }) }, action, data: source, label: '' })
-// @ts-expect-error The recipe cannot expose a slot beyond the declared DOM slots.
-definition.bind({ style: { recipe: defineStyleRecipe({ slots: { root: { local: true }, wrapper: { local: true }, extra: { local: true } } }) }, action, data: source, label: '' })
+source.request(1)
 // @ts-expect-error Unknown variants must be rejected.
 recipe({ size: 'xl' })
 // @ts-expect-error A color token cannot set a length.
@@ -125,17 +111,6 @@ defineStyleRecipe({ slots: { root: { role: 'button', slot: 'root' } }, variants:
 const ambiguousSlot = { role: 'button', slot: 'root', local: true } as const
 // @ts-expect-error A named slot has one style owner.
 defineStyleRecipe({ slots: { root: ambiguousSlot } })
-const part = defineComponentContract({ name: 'CustomerRow', kind: 'part', owner: 'CustomerPicker' })
-part.bind({ owner: createComponentOwner('CustomerPicker') })
-// @ts-expect-error The owning component must match the part definition.
-part.bind({ owner: createComponentOwner('Chart') })
-const factory = defineComponentContract({ name: 'CustomerParts', kind: 'factory', parts: ['Provider', 'Root'] }).bind({})
-factory.component({ Provider: Button, Root: Button })
-factory.component(() => ({ Provider: Button, Root: Button }))
-// @ts-expect-error The implementation must include every declared factory part.
-factory.component({ Provider: Button })
-// @ts-expect-error The factory return value may include only the declared parts.
-factory.component(() => ({ Provider: Button, Root: Button, Extra: Button }))
 
 export { button, data, vueButton }
-export { custom, labelLength }
+export { pending }
