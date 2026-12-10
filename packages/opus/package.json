@@ -1,6 +1,6 @@
 {
   "name": "@sectile/opus",
-  "version": "0.12.1",
+  "version": "0.0.0",
   "description": "Styled Vue components and composables with Nuxt and Vite integrations.",
   "license": "MIT",
   "repository": {

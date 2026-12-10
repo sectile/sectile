@@ -12,7 +12,8 @@ npm install @sectile/opus
 
 ## Migrating from `@connextable/ui`
 
-Opus continues `@connextable/ui` 0.12.1. Replace the package and its identifiers:
+Opus replaces `@connextable/ui` 0.12.1 and starts its own version line at 0.1.0. Replace the
+package and its identifiers:
 
 | `@connextable/ui` | `@sectile/opus` |
 | --- | --- |

@@ -99,7 +99,7 @@ Confirmed by the maintainer on 2026-12-10, as recommended:
 | ID | Decision | Confirmed |
 | --- | --- | --- |
 | D1 | License | Relicense UI as MIT. All 751 commits of `connextable/ui` (read with `gh` at `e20c987ec`) have one author, the maintainer, who confirmed the relicense; the Apache-2.0 `NOTICE` names Connextable as copyright holder. The package carries an MIT `LICENSE` with the copyright line `Copyright (c) 2026 jinyongp`, matching the repository `LICENSE`, and no `NOTICE`. The docs catalog's own MIT `LICENSE` stays. |
-| D2 | First `@sectile/opus` version | `0.13.0`, above the released `@connextable/ui@0.12.1`. Release planning reads the explicit `publishedPackageDirectories` list, so Opus joins it only in P5; at that point it needs a seed tag, because a package without a tag must otherwise match the independent baseline `v0.14.1`. |
+| D2 | First `@sectile/opus` version | `0.1.0`, an independent version line like every Sectile package; it does not continue `@connextable/ui@0.12.1`. Amended in P5 from `0.13.0`. Release planning reads the explicit `publishedPackageDirectories` list, so Opus joins it only in P5; at that point it needs a seed tag, because a package without a tag must match the last joint release `v0.14.1` and count every commit since it, and the imported UI history is not part of that release. The manifest starts at `0.0.0`, and the local tag `@sectile/opus@0.0.0` marks the import commit `e2af8aeae`, so the first plan counts only the commits made in Sectile and bumps to `0.1.0`. |
 | D3 | Docs app location | New workspace glob `apps/*` with `apps/opus-docs`; keep Nuxt for now. `check-workspace-boundaries` scans only `docs`, `packages`, `benchmarks`, and `tools`, so it must also scan `apps`. |
 | D4 | Toolchain | Opus adopts Sectile's pnpm and Node policy on import; drop `devtools.toml` and `verify.py`; replace `catalog:` specifiers. Confirm on the import branch that no Node 26-only API is used. |
 | D5 | Integration peers | `nuxt` and `vue-router` become optional peers; the link component stays injection-based. Amended in P5: `vue-router` is no peer at all, because no Opus module references it. |
@@ -116,7 +116,7 @@ Confirmed by the maintainer on 2026-12-10, after the import began:
 | D11 | Source maps for Vite output | JavaScript with original source has an external map. Modules without original source (SFC wrappers, barrels, plugin helpers, `auto.imports.js`) have no map: the tooling removes empty maps and their `sourceMappingURL` comments, and the source-map policy requires maps only where a source exists. |
 | D12 | Compiler strictness (A2) | Every Sectile base option except `isolatedDeclarations`, which `vue-tsc` declarations do not need. `skipLibCheck` stays on for the integration entries. |
 | D13 | Name prefixes | Components keep the `UI` prefix (`UIButton`). Design tokens become `--opus-*` and CSS classes `opus-*`, renamed together with P7. |
-| D14 | Order before the first release | The audit fixes (groups A to E) and P7 land before P6, so `0.13.0` ships with the final boundaries and token names. |
+| D14 | Order before the first release | The audit fixes (groups A to E) and P7 land before P6, so `0.1.0` ships with the final boundaries and token names. |
 
 ## Phases
 
@@ -421,6 +421,8 @@ P5 decisions made on the import branch:
 - The Opus consumer type matrix (TypeScript 5.9, 6, 7, and 7 with the SFC
   bridge) installs every Sectile package from its packed tarball and fails if
   any resolves from the registry.
+- D2 amended: Opus takes its own version line, first released as `0.1.0`, with
+  the `0.0.0` seed tag on the import commit.
 
 ### P6. Release and sunset
 
@@ -435,7 +437,7 @@ P5 decisions made on the import branch:
 
 ### P7. Token generalization
 
-Runs after the audit fixes and before P6 (D14), so `0.13.0` ships with the
+Runs after the audit fixes and before P6 (D14), so `0.1.0` ships with the
 final token names, and its visual changes stay out of the import commits.
 
 - Rename the design tokens from `--ui-*` to `--opus-*` and the CSS classes from
