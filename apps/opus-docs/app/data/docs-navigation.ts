@@ -1,0 +1,78 @@
+import { catalogNavigation } from "./catalog-navigation.ts";
+
+const startSection = { id: "start", title: "시작하기", path: "/", description: "라이브러리 개요, 설치와 프레임워크 연동" } as const;
+
+export const docsSections = [
+  startSection,
+  { id: "design", title: "시스템", path: "/design-system", description: "디자인 토큰, 기본 스타일, UI 상태와 이벤트" },
+  { id: "components", title: "컴포넌트", path: "/components", description: "사용법과 예제" },
+  { id: "layouts", title: "레이아웃", path: "/layouts", description: "Dashboard와 Workspace" },
+  { id: "showcase", title: "쇼케이스", path: "/showcase", description: "실제 업무 흐름을 체험하는 샘플 앱" },
+  { id: "api", title: "API 레퍼런스", path: "/api", description: "공개 타입과 시그니처" },
+] as const;
+
+export const docsTopics = {
+  overview: { path: "/", title: "라이브러리 개요", description: "공통 스타일과 동작을 연결하고, 컴포넌트를 앱 화면으로 조립합니다." },
+  installation: { path: "/installation", title: "설치하기", description: "호환 버전을 확인하고 Connextable UI를 설치합니다." },
+  nuxt: { path: "/integrations/nuxt", title: "Nuxt", description: "Nuxt 모듈로 자동 임포트와 스타일을 연결합니다." },
+  vite: { path: "/integrations/vite", title: "Vue + Vite", description: "Vite 플러그인으로 자동 임포트와 템플릿 타입을 연결합니다." },
+  vue: { path: "/integrations/vue", title: "Plain Vue", description: "Vue 앱에서 app.use()로 플러그인을 등록하거나 필요한 컴포넌트를 직접 가져옵니다." },
+  webview: { path: "/integrations/webview", title: "브라우저와 WebView", description: "같은 Vue 화면을 브라우저와 Tauri 데스크톱에서 실행합니다." },
+  design: { path: "/design-system", title: "디자인 토큰", description: "공통 토큰이 실제 화면과 컴포넌트에 어떻게 적용되는지 살펴봅니다." },
+  baseStyles: { path: "/design-system/base-styles", title: "브라우저 기본 스타일", description: "앱에 기본으로 적용되는 CSS와 필요한 값을 덮어쓰는 방법을 확인합니다." },
+  preferences: { path: "/design-system/preferences", title: "UI 상태와 환경설정", description: "화면 상태를 공유하고, 사용자가 남긴 설정을 범위별로 저장하고 복원합니다." },
+  componentEvents: {
+    path: "/design-system/component-events",
+    title: "컴포넌트 이벤트 연결하기",
+    description: "Vue 이벤트를 연결하고 컴포넌트의 상태 전이를 관찰합니다.",
+    relatedApi: ["useComponentEvent", "defineComponentHandlers", "defineFormHandlers", "ComponentHandlers", "ValueEventContext", "ErrorEventContext",
+      "useComponentTransition", "ComponentTransition", "TransitionHandler", "StateTransitionContext"],
+  },
+  sharedOverlay: {
+    path: "/design-system/shared-overlay",
+    title: "오버레이 패널 공유하기",
+    description: "커스텀 오버레이에서 같은 패널의 내용, 위치, 크기를 전환합니다.",
+    relatedApi: ["useSharedOverlay", "SharedOverlayController", "SharedOverlayTarget", "OverlayMotionSurface"],
+  },
+} as const;
+
+type DocsSectionId = (typeof docsSections)[number]["id"];
+type DocsTopic = (typeof docsTopics)[keyof typeof docsTopics];
+export const docsTopicNavigation: Partial<Record<DocsSectionId, readonly { title: string; items: readonly DocsTopic[] }[]>> = {
+  start: [
+    { title: "개요와 설치", items: [docsTopics.overview, docsTopics.installation] },
+    { title: "프로젝트 연동", items: [docsTopics.nuxt, docsTopics.vite, docsTopics.vue, docsTopics.webview] },
+  ],
+  design: [
+    { title: "스타일", items: [docsTopics.design, docsTopics.baseStyles] },
+    { title: "상태와 동작", items: [docsTopics.preferences, docsTopics.componentEvents, docsTopics.sharedOverlay] },
+  ],
+};
+export const docsTopicPages = Object.values(docsTopics);
+export const docsPagePaths = [...new Set([
+  ...docsSections.map(page => page.path),
+  ...docsTopicPages.map(page => page.path),
+  ...catalogNavigation.flatMap(group => group.slugs.map(slug => `/components/${slug}`)),
+])];
+
+export const layoutSlugs = ["dashboard", "workspace"] as const;
+export const renderlessSlugs = ["in-view", "copy-to-clipboard", "async-action", "fullscreen", "media-gesture", "infinite-scroll", "scroll-spy"] as const;
+export const providerSlugs = ["app-provider", "host-provider", "theme-provider", "temporal-provider", "confirm-provider"] as const;
+const separated = new Set<string>([...layoutSlugs, ...renderlessSlugs, ...providerSlugs]);
+
+export const componentNavigation = [
+  ...catalogNavigation.map(({ title, slugs }) => ({
+    title: title === "레이아웃" ? "배치와 구조" : title,
+    slugs: slugs.filter(slug => !separated.has(slug)),
+  })),
+  { title: "렌더리스", slugs: renderlessSlugs },
+  { title: "Provider", slugs: providerSlugs },
+].filter(group => group.slugs.length);
+
+export const layoutNavigation = [{ title: "화면 구성", slugs: layoutSlugs }];
+
+export function docsSection(path: string) {
+  const normalizedPath = path.replace(/\/$/, "") || "/";
+  const sectionPath = layoutSlugs.some(slug => normalizedPath === `/components/${slug}`) ? "/layouts" : normalizedPath;
+  return docsSections.find(({ path: root }) => sectionPath === root || sectionPath.startsWith(`${root}/`)) ?? startSection;
+}

@@ -1,0 +1,12 @@
+<script setup lang="ts">
+import { type DateValue } from "@connextable/ui";
+import { ref } from "vue";
+
+const billingMonth = ref<DateValue | null>({ year: 2026, month: 8, day: 1 });
+const min = { year: 2026, month: 1, day: 1 };
+const max = { year: 2026, month: 12, day: 31 };
+</script>
+
+<template>
+  <UIDateField picker granularity="month" v-model="billingMonth" :min="min" :max="max" label="청구 월" />
+</template>

@@ -1,0 +1,88 @@
+<script lang="ts">
+export const itemCount = 1000;
+</script>
+
+<script setup lang="ts">
+const items = Array.from({ length: itemCount }, (_, index) => ({
+  id: `tile-${index}`,
+  title: ["휴대용 조명", "유리 물병", "수납 바구니", "책상 매트", "종이 노트"][index % 5]!,
+  code: `SKU-${String(index + 1).padStart(4, "0")}`,
+  quantity: 10 + (index * 41) % 180,
+}));
+</script>
+
+<template>
+  <div class="example-surface">
+    <UIVirtualGrid
+      :items="items"
+      :get-i-d="(item: typeof items[number]) => item.id"
+      :min-lane-size="146" :max-lanes="4" :lane-gap="8"
+      :item-size="93"
+      :row-gap="8"
+      role="region"
+      tabindex="0"
+      aria-label="품목별 재고"
+    >
+      <template #item="{ value }">
+        <span class="example-label">
+          <span class="example-label__text">
+            <strong>{{ value.title }}</strong>
+            <span class="example-label__detail">{{ value.code }}</span>
+          </span>
+        </span>
+        <div class="tile-stock">
+          <UIBadge :tone="value.quantity < 20 ? 'warning' : 'success'">재고 {{ value.quantity }}개</UIBadge>
+        </div>
+      </template>
+    </UIVirtualGrid>
+  </div>
+</template>
+
+<style scoped>
+.tile-stock {
+  margin-block-start: var(--ui-space-xs);
+  color: var(--ui-color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+</style>
+
+<style scoped>
+.example-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-sm);
+  min-inline-size: 0;
+}
+
+.example-label__text {
+  display: grid;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+:where(.example-label strong) {
+  font-weight: 650;
+}
+
+.example-label__detail {
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-font-size-metadata);
+}
+</style>
+
+<style scoped>
+.example-surface {
+  --example-surface-padding: var(--ui-space-sm);
+  --example-surface-radius: var(--ui-radius-lg);
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--example-surface-padding);
+  min-inline-size: 0;
+  padding: var(--example-surface-padding);
+  border: 1px solid var(--ui-color-divider);
+  border-radius: var(--example-surface-radius);
+  background: var(--ui-color-surface-readonly);
+}
+
+</style>

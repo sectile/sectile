@@ -1,0 +1,9 @@
+<script setup lang="ts">
+const attachments = defineModel<InstanceType<typeof import("#components").UIFileInput> | null>("attachments", { default: null });
+
+const attributes = { label: "첨부 파일", multiple: true, maxTotalSize: 2048, hint: "선택한 파일을 합해 최대 2 KB" };
+</script>
+
+<template>
+  <UIFileInput ref="attachments" v-bind="attributes" />
+</template>

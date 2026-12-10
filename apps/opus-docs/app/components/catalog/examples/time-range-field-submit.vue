@@ -1,0 +1,13 @@
+<script setup lang="ts">
+import { ref } from "vue";
+import Example from "../sources/time-range-field-submit.vue";
+
+const submitted = ref("");
+</script>
+
+<template>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <Example v-model:submitted="submitted" />
+    <template #footer><output><span v-if="submitted">제출한 범위 {{ submitted }}</span></output></template>
+  </PlaygroundExample>
+</template>

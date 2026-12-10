@@ -1,0 +1,77 @@
+<script setup lang="ts" generic="ID extends string, Receipt">
+import type { FileUploadItem, FileUploadItemSnapshot } from "@sectile/vue/form/file-upload";
+import { computed, onBeforeUnmount, watch, type Ref } from "vue";
+import UIButton from "../button/UIButton.vue";
+import { inputStateAttrs } from "../shared/control.attrs";
+import UIProgress from "../progress/UIProgress.vue";
+import UIFileRow from "./UIFileRow.vue";
+import { useActionBinding } from "../headless/action.binding";
+import type { ControlSize } from "../shared/control.recipes";
+import { createUploadStatusObserver, type FileUploadQueueItemStatusTransitionContext } from "./file.upload-events";
+
+const props = defineProps<{
+  item: FileUploadItem<ID, File>;
+  observe: (id: () => ID) => Readonly<Ref<FileUploadItemSnapshot<File, Receipt> | undefined>>;
+  disabled: boolean;
+  readonly: boolean;
+  canStart: boolean;
+  size?: ControlSize;
+  onStatusChange: (...changes: FileUploadQueueItemStatusTransitionContext<ID, Receipt>[]) => void;
+}>();
+const emit = defineEmits<{ start: []; cancel: [] }>();
+
+const snapshot = props.observe(() => props.item.id);
+const editable = computed(() => !props.disabled && !props.readonly);
+const state = computed(() => snapshot.value?.state);
+const observeStatus = createUploadStatusObserver<Receipt>();
+function reportStatus(current: typeof state.value) {
+  const transitions = observeStatus(current);
+  if (!transitions.length) return;
+  const id = props.item.id;
+  // The native queue rejects commands during its own change notifications.
+  queueMicrotask(() => {
+    props.onStatusChange(...transitions.map(transition => Object.assign({}, transition, { detail: { ...transition.detail, id } })));
+  });
+}
+watch(state, reportStatus, { immediate: true, flush: "sync" });
+onBeforeUnmount(() => reportStatus(undefined));
+
+const status = computed(() => state.value?.status ?? "queued");
+const progress = computed(() => state.value?.total ? 100 * state.value.loaded / state.value.total : null);
+const labels = { queued: "대기", uploading: "전송 중", succeeded: "완료", failed: "실패", canceled: "취소됨" };
+const start = useActionBinding({
+  pending: () => status.value === "uploading",
+  canInvoke: () => props.canStart && status.value !== "uploading",
+  invoke: () => emit("start"),
+});
+const cancel = useActionBinding({
+  pending: false,
+  canInvoke: () => editable.value && status.value === "uploading",
+  invoke: () => emit("cancel"),
+});
+</script>
+
+<template>
+  <li>
+    <UIFileRow :file="state?.file ?? item.file" :size="size" v-bind="inputStateAttrs(disabled, readonly)">
+      <template #metadata><small :data-status="status">{{ labels[status] }}</small></template>
+      <template v-if="editable && status === 'uploading'" #actions>
+        <UIButton size="sm" variant="ghost" :label="`${props.item.file.name} 전송 취소`" :action="cancel">취소</UIButton>
+      </template>
+      <template v-else-if="editable && (status === 'failed' || status === 'canceled')" #actions>
+        <UIButton size="sm" variant="ghost" :label="`${props.item.file.name} 다시 시도`" :action="start">다시 시도</UIButton>
+      </template>
+      <UIProgress v-if="status === 'uploading'" class="ui-file-upload-queue__progress" :value="progress" :label="`${props.item.file.name} 전송 진행률`" />
+    </UIFileRow>
+  </li>
+</template>
+
+<style scoped>
+.ui-file-upload-queue__progress {
+  --ui-progress-height: 2px;
+  position: absolute;
+  inset-inline: var(--ui-space-sm);
+  inset-block-end: 2px;
+  pointer-events: none;
+}
+</style>

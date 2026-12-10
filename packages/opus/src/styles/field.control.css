@@ -1,0 +1,422 @@
+:where(.ui-field-control.ui-inset-frame .ui-button[data-ui-control-shape="square"]) {
+  --ui-button-icon-radius: var(--ui-inset-radius);
+}
+
+:is(.ui-field-control, :where(
+  input.ui-temporal-input:not(.ui-temporal-field input),
+  input[data-scope="combobox"][data-part="input"],
+  input[data-scope="tree-select"][data-part="input"],
+  input:is([data-scope="number-field"], [data-scope="quantity-field"], [data-scope="spin-button"])[data-part="input"]:not(
+    .ui-number-control > input,
+    .ui-quantity-control input,
+    [data-scope="spin-button"][data-part="root"]:has(> [data-part="increment"], > [data-part="decrement"]) input
+  )
+)) {
+  --ui-field-border: var(--ui-color-border);
+  --ui-field-surface: var(--ui-color-surface);
+  --ui-field-shadow: none;
+  --ui-field-outline: none;
+
+  box-sizing: border-box;
+  min-block-size: var(--ui-control-size-height, var(--ui-control-height));
+  color: var(--ui-color-text);
+  font: 500 var(--ui-control-size-font, var(--ui-font-size-body))/1.35 var(--ui-font-sans);
+
+  /* A range row paints its first grid row so slotted output sits outside the field. */
+  &:not(:where(.ui-temporal-field--with-output:has(> output))),
+  &:where(.ui-temporal-field--with-output:has(> output))::before {
+    border: var(--ui-frame-border-width) solid var(--ui-field-border);
+    border-radius: var(--ui-control-size-radius, var(--ui-control-radius));
+    background: var(--ui-field-surface);
+    box-shadow: var(--ui-field-shadow);
+    outline: var(--ui-field-outline);
+    outline-offset: var(--ui-focus-ring-offset);
+    transition:
+      background-color var(--ui-motion-fast) var(--ui-ease-out),
+      border-color var(--ui-motion-fast) var(--ui-ease-out),
+      box-shadow var(--ui-motion-fast) var(--ui-ease-out);
+  }
+
+  &[data-variant="soft"] {
+    --ui-field-border: transparent;
+    --ui-field-surface: var(--ui-color-surface-muted);
+  }
+
+  &::placeholder,
+  & > :is(input, textarea)::placeholder {
+    color: var(--ui-color-placeholder);
+    opacity: 1;
+  }
+
+  &:is([data-ui-input-state="readonly"], [data-ui-readonly], [readonly], [aria-readonly="true"], [data-readonly],
+    :has(> :is(input, textarea)[readonly]:not([hidden], [type="hidden"])):not(:has(> [data-part="trigger"]:enabled))
+  ) {
+    --ui-field-border: var(--ui-color-border);
+    --ui-field-surface: var(--ui-input-state-surface, var(--ui-color-surface-readonly));
+    caret-color: transparent;
+    cursor: var(--ui-input-state-cursor, default);
+  }
+
+  @media (hover: hover) {
+    &:hover:where(:not(:disabled, :focus-within, [data-ui-input-state], [data-ui-readonly], [readonly], [aria-readonly="true"], [data-readonly], [aria-disabled="true"], [data-disabled],
+      :has(> :is(input, textarea):is(:disabled, [readonly]):not([hidden], [type="hidden"])):not(:has(> [data-part="trigger"]:enabled))
+    )) {
+      --ui-field-border: var(--ui-color-border-hover);
+    }
+  }
+
+  &:is(:disabled, [aria-disabled="true"], [data-ui-input-state="disabled"], [data-disabled], :has(> :is(input, textarea):disabled, > [data-part="trigger"]:disabled)) {
+    --ui-field-border: var(--ui-color-border);
+    --ui-field-surface: var(--ui-input-state-surface, var(--ui-color-surface-muted));
+    color: var(--ui-input-state-ink, var(--ui-color-disabled));
+    cursor: not-allowed;
+  }
+
+  &:is(:focus-visible, :has(> :focus-visible, > :is(label, [role="group"], .ui-temporal-period-input) > .ui-temporal-input:focus-visible)),
+  &:is([data-ui-open="true"], [data-state="open"], [aria-expanded="true"], :has(> [data-part="trigger"][aria-expanded="true"])):where(:not(.ui-select-trigger, :disabled, [data-disabled], [aria-disabled="true"])) {
+    --ui-field-border: var(--ui-color-focus);
+  }
+
+  &:is(:focus-visible, :has(> :focus-visible, > :is(label, [role="group"], .ui-temporal-period-input) > .ui-temporal-input:focus-visible)) {
+    --ui-field-outline: var(--ui-focus-ring-width) solid transparent;
+    --ui-field-shadow: var(--ui-focus-ring);
+  }
+
+  &:is([data-invalid="true"], [aria-invalid="true"], :has(> [aria-invalid="true"], > :is(label, [role="group"], .ui-temporal-period-input) > .ui-temporal-input[aria-invalid="true"])) {
+    --ui-field-border: var(--ui-color-danger);
+
+    &:is(:focus-visible, :has(> :focus-visible, > :is(label, [role="group"], .ui-temporal-period-input) > .ui-temporal-input:focus-visible)) {
+      --ui-field-shadow: var(--ui-focus-ring-danger);
+    }
+  }
+
+  @media (forced-colors: active) {
+    &:is(:focus-visible, :has(> :focus-visible, > :is(label, [role="group"], .ui-temporal-period-input) > .ui-temporal-input:focus-visible)) {
+      --ui-field-outline: var(--ui-focus-ring-width) solid Highlight;
+    }
+  }
+}
+
+:is(
+  .ui-input__control,
+  :where(.ui-temporal-field) .ui-temporal-input
+) {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  padding: var(--ui-field-inner-padding, 0);
+  border: 0;
+  border-radius: var(--ui-field-inner-radius, 0);
+  outline: var(--ui-field-inner-outline, none);
+  box-shadow: var(--ui-field-segment-shadow, none);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+
+  &:where(input) {
+    min-block-size: var(--ui-field-inner-height, 0);
+  }
+}
+
+input.ui-temporal-input {
+  inline-size: min(100%, var(--ui-temporal-input-width, 16rem));
+  min-inline-size: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+input.ui-temporal-input:where(:not(.ui-temporal-field input, .ui-field-control)) {
+  padding-inline: var(--ui-control-padding-inline);
+  text-align: center;
+}
+
+.ui-clearable-control--temporal {
+  inline-size: min(100%, var(--ui-temporal-input-width, 16rem));
+
+  > input.ui-temporal-input { inline-size: 100%; }
+
+  &:has(> .ui-clear-button--hidden) > input.ui-temporal-input {
+    padding-inline-end: var(--ui-control-size-padding-inline, var(--ui-control-padding-inline));
+  }
+}
+
+.ui-field-control.ui-temporal-field {
+  padding: var(--ui-frame-padding);
+
+  &.ui-temporal-field--with-output:has(> output) { padding: 0 var(--ui-inset-distance); }
+
+  & .ui-temporal-input {
+    --ui-field-inner-padding: 0 var(--ui-temporal-text-padding);
+    --ui-field-inner-height: var(--ui-inset-size);
+    --ui-field-inner-radius: var(--ui-inset-radius);
+    text-align: center;
+
+    &:focus-visible {
+      --ui-field-segment-shadow: var(--ui-focus-ring);
+
+      &[aria-invalid="true"] { --ui-field-segment-shadow: var(--ui-focus-ring-danger); }
+      @media (forced-colors: active) {
+        --ui-field-inner-outline: 1px solid Highlight;
+      }
+    }
+  }
+}
+
+:where(input:is([data-scope="number-field"], [data-scope="quantity-field"], [data-scope="spin-button"])[data-part="input"]) {
+  inline-size: min(100%, 14rem);
+  padding-inline: var(--ui-control-size-padding-inline, var(--ui-control-padding-inline));
+  font-variant-numeric: tabular-nums;
+
+  &::placeholder {
+    color: var(--ui-color-placeholder);
+    opacity: 1;
+  }
+}
+
+:where(
+  [data-scope="spin-button"][data-part="root"]:has(> [data-part="increment"], > [data-part="decrement"]),
+  .ui-number-control,
+  .ui-quantity-control
+) {
+  --ui-number-extent: var(--ui-control-size-height, var(--ui-control-height));
+  --ui-number-inset: var(--ui-control-size-padding-inline, 1.125rem);
+
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: stretch;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-block-size: var(--ui-number-extent);
+  padding: 0;
+  border: var(--ui-frame-border-width) solid var(--ui-color-border);
+  border-radius: var(--ui-control-size-radius, var(--ui-radius-lg));
+  background: var(--ui-color-surface);
+  color: var(--ui-color-text);
+  font: 500 var(--ui-control-size-font, var(--ui-font-size-body))/1.35 var(--ui-font-sans);
+  transition: border-color var(--ui-motion-fast) var(--ui-ease-out);
+
+  &:has(:focus-visible) {
+    border-color: var(--ui-color-focus);
+  }
+
+  &:has([aria-invalid="true"]) {
+    border-color: var(--ui-color-danger);
+  }
+
+  &:is([data-ui-input-state="readonly"], [data-readonly], :has(input[readonly])) {
+    background: var(--ui-input-state-surface, var(--ui-color-surface-readonly));
+    cursor: default;
+  }
+
+  &:is([data-ui-input-state="disabled"], [data-disabled], :has(input:disabled)) {
+    background: var(--ui-input-state-surface, var(--ui-color-surface-muted));
+    color: var(--ui-input-state-ink, var(--ui-color-disabled));
+    cursor: not-allowed;
+  }
+
+  :where(input, button[data-part="increment"], button[data-part="decrement"], .ui-select-trigger) {
+    box-sizing: border-box;
+    min-inline-size: 0;
+    min-block-size: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+  }
+
+  :where(input) {
+    flex: 1 1 auto;
+    inline-size: 6ch;
+    padding: 0 var(--ui-number-inset);
+    font-variant-numeric: tabular-nums;
+  }
+
+  :where(button:focus-visible, .ui-select-trigger:focus-visible) {
+    outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
+    outline-offset: var(--ui-focus-ring-offset);
+    box-shadow: none;
+  }
+}
+
+:where(.ui-number-control, .ui-quantity-control, [data-scope="spin-button"][data-part="root"]:has(> [data-part="increment"], > [data-part="decrement"])) {
+  &:has(> input:focus:not([aria-invalid="true"]), > .ui-numeric-value > input:focus:not([aria-invalid="true"])) {
+    border-color: var(--ui-color-focus);
+  }
+
+  &:not([data-pointer-focus]):has(> input:focus-visible, > .ui-numeric-value > input:focus-visible) {
+    outline: var(--ui-focus-ring-width) solid transparent;
+    outline-offset: var(--ui-focus-ring-offset);
+    box-shadow: var(--ui-focus-ring);
+
+    @media (forced-colors: active) {
+      outline-color: Highlight;
+    }
+  }
+
+  &:not([data-pointer-focus]):has(> input[aria-invalid="true"]:focus-visible, > .ui-numeric-value > input[aria-invalid="true"]:focus-visible) {
+    box-shadow: var(--ui-focus-ring-danger);
+  }
+
+  & > input:focus-visible,
+  & > .ui-numeric-value > input:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+}
+
+:where(.ui-number-control) {
+  inline-size: 14rem;
+
+  > .ui-numeric-unit {
+    box-sizing: border-box;
+    max-inline-size: 50%;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    pointer-events: none;
+  }
+}
+
+:where([data-scope="spin-button"][data-part="root"]) {
+  &:has(> [data-part="increment"], > [data-part="decrement"]) {
+    gap: var(--ui-frame-padding);
+    padding: var(--ui-frame-padding);
+  }
+
+  :where(.ui-numeric-value) {
+    display: flex;
+    align-items: stretch;
+    min-inline-size: 0;
+  }
+
+  :where(input) {
+    text-align: center;
+  }
+
+  :where(button[data-part="increment"], button[data-part="decrement"]) {
+    display: grid;
+    place-items: center;
+    align-self: center;
+    flex: none;
+    inline-size: var(--ui-inset-size);
+    block-size: var(--ui-inset-size);
+    min-block-size: 0;
+    padding: 0;
+    border-radius: var(--ui-inset-radius);
+    transition: background-color var(--ui-motion-fast) var(--ui-ease-out);
+
+    &:disabled {
+      color: var(--ui-color-disabled);
+    }
+
+    @media (hover: hover) {
+      &:hover:enabled:not([aria-disabled="true"]) {
+        background: var(--ui-color-surface-hover);
+      }
+    }
+
+    &:active:enabled {
+      background: var(--ui-color-surface-active);
+    }
+  }
+
+  &[data-layout="field"]:has(> [data-part="increment"], > [data-part="decrement"]) {
+    display: inline-grid;
+    grid-template-columns: minmax(0, 1fr) max(24px, var(--ui-inset-size));
+    grid-template-rows: repeat(2, minmax(24px, 1fr));
+    row-gap: var(--ui-space-2xs);
+
+    > :where(input, .ui-numeric-value) {
+      grid-column: 1;
+      grid-row: 1 / -1;
+    }
+
+    :where(input) {
+      inline-size: 100%;
+      text-align: start;
+    }
+
+    > :where([data-part="increment"], [data-part="decrement"]) {
+      grid-column: 2;
+      inline-size: 100%;
+      block-size: 100%;
+
+      > svg {
+        max-block-size: 100%;
+      }
+    }
+
+    > [data-part="increment"] {
+      grid-row: 1;
+      border-end-start-radius: var(--ui-radius-xs);
+      border-end-end-radius: var(--ui-radius-xs);
+    }
+
+    > [data-part="decrement"] {
+      grid-row: 2;
+      border-start-start-radius: var(--ui-radius-xs);
+      border-start-end-radius: var(--ui-radius-xs);
+    }
+  }
+}
+
+:where([data-scope="quantity-field"][data-part="root"]) {
+  display: inline-grid;
+  gap: var(--ui-space-xs);
+  inline-size: 16rem;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+:where(.ui-numeric-unit) {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  padding-inline: var(--ui-space-sm) var(--ui-number-inset);
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-font-size-body-sm);
+  white-space: nowrap;
+}
+
+.ui-quantity-control {
+  inline-size: 100%;
+}
+
+.ui-quantity-control > :where(.ui-select) {
+  flex: none;
+  align-self: center;
+  margin-inline-end: var(--ui-frame-padding);
+}
+
+.ui-quantity-control .ui-select-trigger {
+  block-size: var(--ui-inset-size);
+  min-inline-size: 4rem;
+  min-block-size: 0;
+  padding-inline: var(--ui-space-md);
+  border: 0;
+  border-radius: var(--ui-inset-radius);
+  background: var(--ui-color-surface-muted);
+  box-shadow: none;
+}
+
+.ui-quantity-control .ui-select-trigger:has(> .ui-popup-trigger__indicator) {
+  --ui-icon-frame-size: calc(var(--ui-inset-size) - 2 * var(--ui-frame-padding));
+  padding-inline-end: var(--ui-frame-padding);
+}
+
+@media (hover: hover) {
+  .ui-quantity-control .ui-select-trigger:hover:enabled:not([data-ui-readonly], [aria-disabled="true"]) {
+    background: var(--ui-color-surface-hover);
+  }
+}
+
+.ui-quantity-control .ui-select-trigger:active:enabled:not([data-ui-readonly]) {
+  background: var(--ui-color-surface-active);
+}
+
+.ui-quantity-control .ui-select-trigger:focus-visible {
+  outline-color: var(--ui-color-focus);
+}
+
+:where([data-scope="quantity-field"][data-part="value"]) {
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-font-size-metadata);
+}

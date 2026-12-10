@@ -1,0 +1,31 @@
+:where(
+  .ui-dashboard-navbar,
+  .ui-dashboard-navbar__leading,
+  .ui-dashboard-navbar__trailing,
+  .ui-dashboard-toolbar,
+  .ui-dashboard-toolbar__controls
+) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-sm);
+}
+
+:where(.ui-dashboard-navbar, .ui-dashboard-toolbar) {
+  column-gap: var(--ui-space-md);
+}
+
+:where(.ui-control-text[data-ui-control-size]) {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-block-size: var(--ui-control-size-height);
+  border: var(--ui-frame-border-width) solid transparent;
+  border-radius: var(--ui-control-size-radius);
+  background: transparent;
+  font-size: var(--ui-control-size-font);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}

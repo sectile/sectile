@@ -1,0 +1,100 @@
+.ui-form-constraint {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
+.ui-field,
+:where(.ui-field-layout) :where(label:has(> :is(input, textarea, select, .ui-field-control))) {
+  display: grid;
+  align-content: start;
+  gap: var(--ui-space-sm);
+  min-inline-size: 0;
+}
+
+:where(.ui-field-layout, .ui-field) :where(label, legend),
+:where(.ui-field-label, label.ui-field) {
+  color: var(--ui-color-text);
+  font-size: var(--ui-font-size-body-sm);
+  font-weight: 600;
+  line-height: var(--ui-line-height-body);
+  overflow-wrap: anywhere;
+}
+
+:where(label.ui-field, .ui-field-layout label) > :is(input, textarea, select):not(.ui-field-control) {
+  font: 500 var(--ui-font-size-body)/1.35 var(--ui-font-sans);
+}
+
+.ui-form[data-layout="horizontal"] {
+  container: ui-form / inline-size;
+}
+
+/* The container hides its fields from content sizing, so a content-sized popover would shrink to its padding.
+   Request the width where the label column appears; the popover's maximum width still limits it. */
+:where([data-scope="popover"][data-part="content"]:not([data-panel-width])) .ui-form[data-layout="horizontal"] {
+  contain-intrinsic-inline-size: 36rem;
+}
+
+@container ui-form (inline-size >= 36rem) {
+  .ui-form-field:has(> .ui-form-field__label:not(legend)) {
+    grid-template-columns: var(--ui-form-label-width, 14rem) minmax(0, 1fr);
+    align-items: start;
+    column-gap: var(--ui-space-md);
+
+    > .ui-form-field__label {
+      grid-column: 1;
+      grid-row: 1;
+      align-self: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    > :not(.ui-form-field__label) {
+      grid-column: 2;
+    }
+  }
+}
+
+:where([data-scope$="-range-field"][data-part="root"]:has(> label + label)) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ui-space-md);
+
+  > label {
+    display: grid;
+    gap: var(--ui-space-xs);
+    min-inline-size: 0;
+  }
+
+  > label > input {
+    inline-size: 100%;
+  }
+
+  > output {
+    grid-column: 1 / -1;
+  }
+}
+
+:where(.ui-field-layout) :where(output:not(p > output), p:has(> output)) {
+  display: block;
+  box-sizing: border-box;
+  flex: 0 0 100%;
+  justify-self: stretch;
+  min-inline-size: 0;
+  margin: 0;
+  margin-block-start: var(--ui-space-md);
+  padding-block-start: var(--ui-space-sm);
+  border-block-start: 1px solid var(--ui-color-divider);
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-font-size-body-sm);
+  line-height: var(--ui-line-height-body);
+  overflow-wrap: anywhere;
+}
+
+:where(.ui-field-layout output):empty {
+  border-block-start-color: transparent;
+}

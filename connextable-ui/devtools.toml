@@ -1,0 +1,45 @@
+profile = "connextable-ui"
+
+[tools]
+node = { version = "26.x" }
+pnpm = { version = "12" }
+python3 = {}
+
+[defaults]
+tools = ["node", "pnpm"]
+
+[ports.docs]
+port = 14600
+range = [14600, 14699]
+
+[proxies.docs]
+host = "ui.local.connextable.com"
+port = "docs"
+listener = "local-https"
+dns = "hosts"
+
+[commands."install:workspace"]
+exec = ["pnpm", "install", "--frozen-lockfile"]
+
+[commands."resolve:workspace"]
+exec = ["pnpm", "install", "--no-frozen-lockfile", "--lockfile-only"]
+
+[commands.verify]
+exec = ["python3", "-B", "scripts/verify.py"]
+tools = ["node", "pnpm", "python3"]
+
+[commands."dev:docs"]
+exec = [
+  "sh", "-c",
+  'pnpm --filter @connextable/ui build:docs-dev && cd apps/docs && CONNEXTABLE_DOCS_DEV=1 exec ./node_modules/.bin/nuxt dev "$@"',
+  "dev:docs", "--host", "127.0.0.1", "--port", "${bind.DOCS_PORT}", "--strictPort",
+]
+serve = ["docs"]
+
+[commands."dev:docs".bind]
+DOCS_PORT = { port = "docs" }
+DOCS_URL = { template = "http://127.0.0.1:${bind.DOCS_PORT}" }
+
+[commands."dev:docs".ready]
+exec = ["node", "scripts/check-docs.ts"]
+timeout = "3s"

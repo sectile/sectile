@@ -1,0 +1,11 @@
+<script setup lang="ts">
+import { ref } from "vue";
+
+const normalize = (value: string) => value.trim().toLowerCase();
+
+const tags = ref<readonly string[]>(['frontend']);
+</script>
+
+<template>
+  <UITagsInput v-model="tags" :normalize="normalize" label="검색 키워드" placeholder="TypeScript 입력" />
+</template>

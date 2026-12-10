@@ -1,0 +1,70 @@
+@connextable-style-tokens;
+
+@media (prefers-reduced-transparency: reduce) {
+  :root, [data-ui-theme] {
+    --ui-color-surface-floating: var(--ui-color-surface-muted);
+    --ui-floating-surface-filter: none;
+  }
+}
+
+:where([data-ui-control-size],
+  input[data-scope="combobox"][data-part="input"],
+  input[data-scope="tree-select"][data-part="input"]
+) {
+  --ui-control-size-height: var(--ui-control-height);
+  --ui-control-size-padding-block: 0.375rem;
+  --ui-control-size-padding-inline: 1.125rem;
+  --ui-control-size-font: var(--ui-font-size-body);
+  --ui-control-size-icon: 1.125rem;
+  --ui-control-size-radius: var(--ui-radius-lg);
+
+  padding: var(--ui-control-size-padding-block) var(--ui-control-size-padding-inline);
+}
+
+:where([data-ui-control-size="sm"]) {
+  --ui-control-size-height: var(--ui-control-height-small);
+  --ui-control-size-padding-inline: var(--ui-space-md);
+  --ui-control-size-font: var(--ui-font-size-body-sm);
+  --ui-control-size-icon: 1rem;
+  --ui-control-size-radius: var(--ui-radius-md);
+}
+
+:where([data-ui-control-size="lg"]) {
+  --ui-control-size-height: var(--ui-control-height-large);
+  --ui-control-size-padding-inline: var(--ui-space-xl);
+  --ui-control-size-font: 1rem;
+  --ui-control-size-icon: 1.25rem;
+}
+
+:where([data-ui-control-shape="square"]) {
+  --ui-control-size-padding-inline: var(--ui-control-size-padding-block);
+
+  box-sizing: border-box;
+  inline-size: var(--ui-control-size-height);
+  aspect-ratio: 1;
+}
+
+/* Resolve on each frame so its children inherit the geometry of their immediate parent. */
+:where(.ui-inset-frame, .ui-clearable-control, .ui-tree-select-field, .ui-popup-trigger,
+  .ui-tags-input__chip, .ui-number-control, .ui-quantity-control, .ui-color-sample,
+  [data-scope="editable"][data-part="area"],
+  [data-scope="toggle-group"][data-part="root"], [data-scope="tabs"][data-part="list"],
+  .ui-select-content, .ui-navigation-popover,
+  :is([data-scope="menu-button"], [data-scope="context-menu"], [data-scope="combobox"], [data-scope="tree-select"], [data-scope="cascade-select"])[data-part="content"],
+  :is([data-scope="navigation-menu"], [data-scope="menu"])[data-part="sub-content"],
+  :is([data-scope="listbox"], [data-scope="menu"])[data-part="root"],
+  .ui-tags-input [data-scope="tags-input"][data-part="item"]:not(.ui-tags-input__chip-content),
+  [data-scope="spin-button"][data-part="root"],
+  :is([data-scope="slider"], [data-scope="multi-thumb-slider"])[data-part="root"]
+) {
+  --ui-inset-distance: calc(var(--ui-frame-padding) + var(--ui-frame-border-width));
+  --ui-inset-size: calc(var(--ui-control-size-height, var(--ui-control-height)) - 2 * var(--ui-inset-distance));
+  --ui-inset-radius: max(0px, calc(var(--ui-frame-radius, var(--ui-control-size-radius, var(--ui-radius-lg))) - var(--ui-inset-distance)));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root, [data-ui-theme] {
+    --ui-motion-fast: 0ms;
+    --ui-motion-standard: 0ms;
+  }
+}

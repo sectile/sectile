@@ -1,0 +1,31 @@
+{
+  "name": "@connextable/ui-docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "pnpm check:styles && pnpm test:examples && nuxt generate",
+    "check:styles": "node build/check-styles.ts",
+    "dev": "nuxt dev",
+    "test:examples": "node --test build/example-sources.test.ts",
+    "typecheck": "pnpm check:styles && pnpm test:examples && nuxt typecheck"
+  },
+  "dependencies": {
+    "@connextable/ui": "workspace:*",
+    "@lucide/vue": "catalog:",
+    "linkedom": "0.18.15",
+    "nuxt": "4.7.1",
+    "thesvg": "4.1.1",
+    "valibot": "1.6.0",
+    "vue": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "@volar/typescript": "2.4.33",
+    "@vue/language-core": "3.4.1",
+    "lightningcss": "1.33.0",
+    "prettier": "3.10.2",
+    "shiki": "4.6.1",
+    "typescript": "catalog:",
+    "vue-tsc": "catalog:"
+  }
+}

@@ -1,0 +1,27 @@
+/* Keep the native baseline below the styles of the control's actual owner. */
+@layer ui.base, ui.controls, ui.sectile;
+
+@layer ui.controls {
+  :where(button, input, select, textarea):where(
+    [data-ui-style-role], [data-ui-control-size], [data-scope][data-part],
+    .ui-input__control, .ui-document-tabs__control
+  ) {
+    box-sizing: border-box;
+    margin: 0;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+  }
+
+  :where(button, input[type="search"]):where(
+    [data-ui-style-role], [data-ui-control-size], [data-scope][data-part],
+    .ui-input__control, .ui-document-tabs__control
+  ) {
+    appearance: none;
+  }
+
+  :where(input, textarea):where([data-ui-style-role], [data-scope][data-part], .ui-input__control):disabled {
+    opacity: 1;
+    -webkit-text-fill-color: currentColor;
+  }
+}

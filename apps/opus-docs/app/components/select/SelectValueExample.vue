@@ -1,0 +1,20 @@
+<script setup lang="ts">
+import { ref, useId } from "vue";
+
+const options = [
+  { value: "15", label: "15분" },
+  { value: "30", label: "30분" },
+  { value: "60", label: "1시간" },
+];
+const interval = ref<string | null>("30");
+const triggerId = useId();
+</script>
+
+<template>
+  <UISelect :id="triggerId" v-model="interval" label="새로고침 주기" :options="options" clearable>
+    <template #value="{ option }">
+      <span v-if="option">매 <strong>{{ option.label }}</strong>마다</span>
+      <span v-else>주기를 선택하세요</span>
+    </template>
+  </UISelect>
+</template>

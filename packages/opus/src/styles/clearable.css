@@ -1,0 +1,99 @@
+.ui-clear-button.ui-button {
+  --ui-control-size-height: var(--ui-clear-size, 2rem);
+  --ui-control-size-padding-block: 0;
+  --ui-button-icon-radius: var(--ui-clear-radius, var(--ui-radius-sm));
+
+  flex: none;
+  min-inline-size: var(--ui-control-size-height);
+  min-block-size: var(--ui-control-size-height);
+  color: var(--ui-color-text-muted);
+}
+
+:where(
+  .ui-inset-frame,
+  .ui-file-row__actions,
+  .ui-number-control,
+  .ui-quantity-control,
+  .ui-tree-select-field
+) > .ui-clear-button {
+  --ui-clear-size: var(--ui-inset-size, 2rem);
+  --ui-clear-radius: var(--ui-inset-radius, var(--ui-radius-sm));
+}
+
+:where(.ui-clearable-control) {
+  --ui-clear-size: var(--ui-inset-size);
+  --ui-clear-radius: var(--ui-inset-radius);
+  --ui-clear-offset: var(--ui-inset-distance);
+
+  position: relative;
+}
+
+:where(.ui-clearable-control, .ui-tree-select-field) > .ui-clear-button.ui-button {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: var(--ui-clear-offset);
+  translate: 0 -50%;
+}
+
+.ui-clearable-control {
+  display: grid;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding: 0;
+
+  &:has(> .ui-clear-button) > :is(input, [role="combobox"], .ui-popup-trigger, .ui-input--with-slots) {
+    padding-inline-end: calc(var(--ui-clear-offset) + var(--ui-clear-size) + var(--ui-space-xs));
+  }
+}
+
+.ui-clearable-control:has(> .ui-clear-button) > input[data-scope="quantity-field"] {
+  inline-size: 100%;
+}
+
+.ui-clearable-control--trigger:has(> .ui-popup-trigger > .ui-popup-trigger__indicator),
+.ui-tree-select-field {
+  --ui-clear-offset: var(--ui-field-secondary-icon-inset);
+}
+
+.ui-clearable-control--trigger:has(> .ui-clear-button) > .ui-popup-trigger:has(> .ui-popup-trigger__indicator) {
+  padding-inline-end: var(--ui-frame-padding);
+
+  > .ui-popup-trigger__indicator {
+    padding-inline-start: calc(var(--ui-inset-size) + var(--ui-field-icon-gap));
+  }
+}
+
+:is(.ui-number-control, .ui-quantity-control):has(> .ui-clear-button) {
+  align-items: center;
+  padding-inline-end: var(--ui-frame-padding);
+
+  > .ui-numeric-unit { padding-inline-end: var(--ui-space-sm); }
+}
+
+.ui-quantity-control > .ui-clearable-control {
+  flex: 1 1 auto;
+}
+
+:where([data-scope="pin-input"][data-part="root"]) {
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  box-sizing: border-box;
+  flex-wrap: nowrap;
+  gap: var(--ui-space-xs);
+  padding: 0;
+
+  > input[data-part="input"] {
+    flex: 0 1 var(--ui-control-size-height, var(--ui-control-height));
+    min-inline-size: 0;
+    min-block-size: var(--ui-control-size-height, var(--ui-control-height-small));
+    aspect-ratio: 1;
+  }
+}
+
+.ui-clearable-footer {
+  display: flex;
+  flex: 0 0 100%;
+  justify-content: end;
+  box-sizing: border-box;
+  padding: 0 var(--ui-space-xs) var(--ui-space-xs);
+}

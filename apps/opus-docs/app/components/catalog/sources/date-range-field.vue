@@ -1,0 +1,15 @@
+<script setup lang="ts">
+import { type DateValue } from "@connextable/ui";
+import { ref } from "vue";
+
+defineProps<{ readonly?: boolean }>();
+
+const range = ref<{ start: DateValue; end: DateValue } | null>({
+  start: { year: 2026, month: 8, day: 22 },
+  end: { year: 2026, month: 8, day: 25 },
+});
+</script>
+
+<template>
+  <UIDateRangeField v-model="range" start-label="시작일" end-label="종료일" clearable :readonly="readonly" />
+</template>

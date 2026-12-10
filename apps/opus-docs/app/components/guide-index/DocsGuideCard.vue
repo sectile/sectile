@@ -1,0 +1,115 @@
+<script setup lang="ts">
+import { ArrowRight } from "@lucide/vue";
+import type { Component } from "vue";
+import type { GuidePreview } from "~/data/guide-previews";
+import DocsGuideThumbnail from "./DocsGuideThumbnail.vue";
+
+defineProps<{ preview?: GuidePreview; path: string; title: string; description?: string; linkLabel?: string; linkIcon?: Component; heading?: "h2" | "h3" }>();
+</script>
+
+<template>
+  <article class="docs-guide-card">
+    <slot name="thumbnail">
+      <DocsGuideThumbnail v-if="preview" :preview="preview" />
+    </slot>
+    <div class="docs-guide-card__copy">
+      <component :is="heading ?? 'h3'" class="docs-guide-card__title">
+        <UIAnchor class="docs-guide-card__link" :to="path" :aria-label="linkLabel" no-prefetch>
+          <span v-if="$slots.icon" class="docs-guide-card__icon" aria-hidden="true"><slot name="icon" /></span>
+          <span class="docs-guide-card__label"><slot name="title"><code>{{ title }}</code></slot></span>
+          <component :is="linkIcon ?? ArrowRight" class="docs-guide-card__arrow" aria-hidden="true" />
+        </UIAnchor>
+      </component>
+      <p v-if="description">{{ description }}</p>
+    </div>
+  </article>
+</template>
+
+<style scoped>
+.docs-guide-card {
+  position: relative;
+  block-size: 100%;
+  overflow: clip;
+  border: 1px solid var(--ui-color-divider);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-color-surface);
+}
+
+.docs-guide-card:hover { border-color: var(--ui-color-border-hover); }
+
+.docs-guide-card__copy { padding: var(--ui-space-md) var(--ui-space-lg) var(--ui-space-lg); }
+
+.docs-guide-card__title {
+  margin: 0;
+  font-size: var(--ui-font-size-body);
+  line-height: 1.4;
+}
+
+.docs-guide-card__copy p {
+  margin: var(--ui-space-2xs) 0 0;
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-font-size-body-sm);
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+.docs-guide-card .docs-guide-card__link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-sm);
+  color: var(--ui-color-text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.docs-guide-card__link::after {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  content: "";
+}
+
+.docs-guide-card__link:focus-visible { outline: none; }
+
+.docs-guide-card__link:focus-visible::after {
+  border-radius: var(--ui-radius-lg);
+  outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
+  outline-offset: var(--ui-focus-ring-offset);
+}
+
+.docs-guide-card__label {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  word-break: keep-all;
+}
+
+.docs-guide-card__icon,
+.docs-guide-card__arrow {
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+.docs-guide-card__icon {
+  display: grid;
+  place-items: center;
+  color: var(--ui-color-accent);
+}
+
+.docs-guide-card__icon :deep(:is(img, svg)) {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.docs-guide-card__arrow {
+  color: var(--ui-color-text-muted);
+}
+
+.docs-guide-card:hover .docs-guide-card__link,
+.docs-guide-card:hover .docs-guide-card__arrow,
+.docs-guide-card__link:focus-visible,
+.docs-guide-card__link:focus-visible .docs-guide-card__arrow {
+  color: var(--ui-color-accent);
+}
+</style>
