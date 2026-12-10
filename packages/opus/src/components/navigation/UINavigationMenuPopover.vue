@@ -6,14 +6,13 @@ const NavigationPopoverContent = withAnimatedOverlayPart(PopoverContent)
 </script>
 
 <script setup lang="ts">
-import { PopoverRoot, PopoverPortal } from '@sectile/vue/popover'
+import { createPopoverHover, PopoverRoot, PopoverPortal, usePopoverTriggers } from '@sectile/vue/popover'
 import { computed, nextTick, useId, useTemplateRef, watch } from 'vue'
 import { defineComponentHandlers } from '../../component-handlers'
-import { useDelayedAction } from '../../utils/delayed-action'
 import type { NavigationMenuEntry } from './navigation-menu.contracts'
 import { actionElement } from '../headless/action-source'
 import { UIAnchor } from './anchor'
-import { useSharedOverlay } from '../overlay/shared-overlay'
+import { usePanelFocus } from '../overlay/shared-overlay'
 import UIItemIcon from '../shared/UIItemIcon.vue'
 import UIOpeningIcon from '../shared/UIOpeningIcon.vue'
 import { defineRecipe } from '../shared/recipe-variants'
@@ -47,9 +46,20 @@ const rail = useTemplateRef<HTMLElement>('rail')
 const panel = useTemplateRef<InstanceType<typeof NavigationPopoverContent>>('panel')
 const panelElement = () => actionElement(panel.value)
 const panelID = useId()
-const overlay = useSharedOverlay<string>({ open })
-const { active: target, anchor } = overlay
-const { schedule: scheduleHover, cancel: cancelHover } = useDelayedAction()
+// The trigger group owns activation, hover intent and the branch buttons' ARIA; the model mirrors it.
+const hoverTiming = createPopoverHover({ openDelay: 140, closeDelay: 180 })
+const triggers = usePopoverTriggers<string>(() => hoverTiming)
+const { active: target } = triggers
+const anchor = computed(() => target.value?.element)
+const { focusPanel } = usePanelFocus(open)
+watch(triggers.open, value => { open.value = value }, { flush: 'sync' })
+watch(open, value => { if (!value) triggers.close() }, { flush: 'sync' })
+watch(panelElement, element => { triggers.content(element) }, { immediate: true, flush: 'post' })
+watch([triggers.open, target], ([visible, current], [wasOpen, previous]) => {
+  if (visible && triggers.method.value === 'keyboard' && (!wasOpen || current !== previous)) {
+    focusPanel(panelElement, panel => panel.querySelector<HTMLElement>('a[href]'))
+  }
+}, { flush: 'post' })
 
 const disabledItems = computed(() => new Set(props.disabledItems))
 const disabled = (entry: NavigationMenuEntry) => props.disabled || entry.disabled || disabledItems.value.has(entry.id)
@@ -77,7 +87,6 @@ const widePanel = computed(() =>
 )
 
 function scrollRail(event: Event) {
-  cancelHover()
   if (!displayed.value || !anchor.value) return
   const railBounds = (event.currentTarget as HTMLElement).getBoundingClientRect()
   const triggerBounds = anchor.value.getBoundingClientRect()
@@ -86,61 +95,13 @@ function scrollRail(event: Event) {
   }
 }
 
-function activate(entry: NavigationMenuEntry, target: HTMLElement, keyboard = false) {
-  if (!overlay.activate(entry.id, target)) return
-  if (keyboard) {
-    overlay.focusPanel(panelElement, panel => panel.querySelector<HTMLElement>('a[href]'))
-  }
-}
-
-function hover(entry: NavigationMenuEntry, event: PointerEvent) {
-  if (event.pointerType !== 'mouse') return
-  cancelHover()
-  if (panelElement()?.matches(':focus-within')) return
-  if (!entry.children?.length || disabled(entry)) {
-    open.value = false
-    return
-  }
-  const target = event.currentTarget as HTMLElement
-  if (displayed.value && active.value?.id === entry.id) return
-  scheduleHover(() => {
-    if (branches.value.some(branch => branch.id === entry.id) && !panelElement()?.matches(':focus-within')) {
-      activate(entry, target)
-    }
-  }, displayed.value ? 0 : 140)
-}
-
-function leave(event: PointerEvent) {
-  if (event.pointerType !== 'mouse') return
-  scheduleHover(() => {
-    if (!panelElement()?.matches(':focus-within')) open.value = false
-  }, 180)
-}
-
-function click(entry: NavigationMenuEntry, event: MouseEvent) {
-  cancelHover()
-  const keyboard = event.detail === 0
-  const mouse = !keyboard && (!('pointerType' in event) || event.pointerType === 'mouse')
-  if (!mouse && !keyboard && displayed.value && entry.id === active.value?.id) {
-    open.value = false
-    return
-  }
-  activate(entry, event.currentTarget as HTMLElement, keyboard)
-}
-
 function follow(entry: NavigationMenuEntry) {
   if (disabled(entry)) return
   open.value = false
   emit('invoke', entry.id)
 }
 
-function focusPanel(entry: NavigationMenuEntry, event: KeyboardEvent) {
-  cancelHover()
-  activate(entry, event.currentTarget as HTMLElement, true)
-}
-
 function dismiss(reason: string) {
-  cancelHover()
   if (reason === 'escape') {
     const trigger = anchor.value
     void nextTick(() => {
@@ -155,10 +116,11 @@ function leaveFocus(event: FocusEvent) {
   }
 }
 
+// A branch that becomes disabled or a leaf takes the panel with it.
 watch(
-  () => branches.value.some(entry => entry.id === target.value?.value),
+  () => target.value === undefined || branches.value.some(entry => entry.id === target.value?.value),
   (available) => {
-    if (!available) overlay.reset()
+    if (!available) open.value = false
   },
 )
 const popoverHandlers = defineComponentHandlers(PopoverRoot, {
@@ -187,20 +149,15 @@ const popoverHandlers = defineComponentHandlers(PopoverRoot, {
     close-on-interact-outside
     v-bind="popoverHandlers"
   >
-    <nav ref="rail" class="ui-navigation-rail" :aria-label="label" @pointerenter="cancelHover" @pointerleave="leave">
+    <nav ref="rail" class="ui-navigation-rail" :aria-label="label">
       <ul class="ui-navigation-rail__items ui-scrollbar" @scroll="scrollRail">
         <li v-for="entry in items" :key="entry.id">
           <button
             v-if="entry.children?.length"
+            v-bind="triggers.trigger(entry.id)"
             class="ui-navigation-popover__row ui-opening-trigger"
             type="button"
             :disabled="disabled(entry)"
-            :aria-expanded="displayed && active?.id === entry.id"
-            :aria-controls="panelID"
-            @pointerenter="hover(entry, $event)"
-            @pointerleave="cancelHover"
-            @click="click(entry, $event)"
-            @keydown.down.prevent="focusPanel(entry, $event)"
           >
             <slot name="label" :entry="entry" :open="displayed && active?.id === entry.id">
               <UIItemIcon v-if="entry.icon" :icon="entry.icon" />{{ entry.label }}
@@ -218,7 +175,6 @@ const popoverHandlers = defineComponentHandlers(PopoverRoot, {
             :no-prefetch="entry.noPrefetch"
             :disabled="disabled(entry)"
             :current="current === entry.id ? 'page' : undefined"
-            @pointerenter="hover(entry, $event)"
             @click="follow(entry)"
           ><UIItemIcon v-if="entry.icon" :icon="entry.icon" />{{ entry.label }}</UIAnchor>
         </li>
@@ -229,8 +185,6 @@ const popoverHandlers = defineComponentHandlers(PopoverRoot, {
         ref="panel"
         v-bind="navigationPopoverRecipe({ width: widePanel ? 'wide' : undefined }).root"
         tabindex="-1"
-        @pointerenter="cancelHover"
-        @pointerleave="leave"
         @focusout="leaveFocus"
       >
         <div :id="panelID" class="ui-navigation-popover__groups">
