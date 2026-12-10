@@ -4714,7 +4714,7 @@
       "detector": "raw-identity-lookup",
       "category": "raw-full-domain-scan",
       "path": "packages/opus/src/components/temporal/temporal.runtime.ts",
-      "line": 642,
+      "line": 632,
       "evidence": ".find(",
       "rule": "opus-audit-migration",
       "classification": "migration-required",

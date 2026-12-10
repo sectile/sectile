@@ -318,8 +318,10 @@
       "platform": "browser",
       "runtimeExports": [
         "createTimePicker",
+        "createTimeRangePicker",
         "timeChoicePrecision",
-        "tryCreateTimePicker"
+        "tryCreateTimePicker",
+        "tryCreateTimeRangePicker"
       ],
       "typeBearing": true,
       "optionalPeer": null,

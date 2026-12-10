@@ -58,9 +58,12 @@ import { timeChoiceFormats, withPickerInputPrecision } from './temporal-input-fo
 import { withRangeGridPresentation, withRangeCellPresentation, withRangeContentPresentation } from './temporal-range-presentation'
 import { useTemporalDisplay } from './temporal-display'
 import type { DateFieldGranularity } from '@sectile/temporal/date-field'
-import { compareTimeValues, createTimeFieldFormat, formatTimeFieldValue, parseTimeFieldValue, type TimeFieldFormat, type TimeFieldPolicies, type TimeFieldPrecision, type TimeValue } from '@sectile/temporal/time-field'
-import { timeChoicePrecision, tryCreateTimePicker, type TimePickerState } from '@sectile/temporal/time-picker'
-import { tryCreateTimeRange, type TimeRange } from '@sectile/temporal/time-range-field'
+import { createTimeFieldFormat, formatTimeFieldValue, parseTimeFieldValue, type TimeFieldFormat, type TimeFieldFormatPart, type TimeFieldPolicies, type TimeFieldPrecision, type TimeValue } from '@sectile/temporal/time-field'
+import {
+  timeChoicePrecision, tryCreateTimeRangePicker,
+  type TimePicker, type TimePickerState, type TimeRangePickerDraft, type TimeRangePickerEndpoint,
+} from '@sectile/temporal/time-picker'
+import type { TimeRange } from '@sectile/temporal/time-range-field'
 
 export { useTemporalDisplay, type TemporalDisplayFormats } from './temporal-display'
 export * from './temporal.parts'
@@ -307,43 +310,25 @@ const TimePickerComposition = defineComponent({
 const timePickerExpose = ['element', 'focus', 'select', 'requestClose', 'selectChoice']
 export const UITimeField: ClearablePolicyComponent<TimePickerWithInline, typeof timePolicyProps> = withClearableModel(withPolicyProps(TimePickerComposition, timePolicyProps, timePickerExpose), null, { expose: timePickerExpose })
 
-type TimeRangeEndpoint = 'start' | 'end'
-type TimeRangeDraft = Record<TimeRangeEndpoint, TimeValue | null>
-
-function timeInBounds(value: TimeValue | null, { min, max }: TimeFieldPolicies): TimeValue | null {
-  if (value && (!min || compareTimeValues(value, min) >= 0) && (!max || compareTimeValues(value, max) <= 0)) return value
-  return null
-}
-
 const emptyTimeChoices: TimePickerState = { value: null, columns: [] }
 const TimeRangeEndpointChoices = defineComponent({
   props: {
     label: { type: String, required: true },
     value: Object as PropType<TimeValue | null>,
-    format: { type: Object as PropType<TimeFieldFormat>, required: true },
-    bounds: { type: Object as PropType<Pick<TimeFieldPolicies, 'min' | 'max'>>, required: true },
+    model: Object as PropType<TimePicker | null>,
+    choose: { type: Function as PropType<(part: TimeFieldFormatPart, choice: number) => boolean>, required: true },
   },
-  emits: { select: (_value: TimeValue) => true },
-  setup(props, { emit }) {
+  setup(props) {
     const { locale } = useTemporalDisplay()
-    const model = computed(() => {
-      const result = tryCreateTimePicker({ ...props.bounds, format: props.format })
-      return result.ok ? result.value : null
-    })
-    const value = computed(() => timeInBounds(props.value ?? null, props.bounds))
+    const model = computed(() => props.model ?? null)
     const state = computed(() => {
-      const result = model.value?.resolve(value.value)
+      const result = model.value?.resolve(props.value ?? null)
       return result?.ok ? result.value : emptyTimeChoices
     })
     provideTimePickerColumns({
       model, state, disabled: computed(() => model.value === null),
       readonly: computed(() => false), composing: computed(() => false),
-      selectChoice(part, choice) {
-        const result = model.value?.select(value.value, part, choice)
-        if (!result?.ok) return false
-        emit('select', result.value)
-        return true
-      },
+      selectChoice: (part, choice) => props.choose(part, choice),
     })
     return () => h('div', { class: 'ui-temporal-picker__time', role: 'group', 'aria-label': props.label }, [
       h('span', { class: 'ui-field-label', 'aria-hidden': true }, props.label),
@@ -364,38 +349,43 @@ const TimeRangePickerChoices = defineComponent({
   emits: { select: (_value: TimeRange) => true },
   setup(props, { emit }) {
     provideFormBoundary()
-    const draft = shallowRef<TimeRangeDraft>()
+    const draft = shallowRef<TimeRangePickerDraft>()
     watch(() => [props.startText, props.endText, props.format, props.policies], () => { draft.value = undefined })
 
     function readTime(text: string) {
       const result = parseTimeFieldValue(text, props.format)
-      return result.ok ? timeInBounds(result.value, props.policies ?? {}) : null
+      return result.ok ? result.value : null
     }
 
-    const values = computed(() => draft.value ?? { start: readTime(props.startText), end: readTime(props.endText) })
-    const choiceFormat = computed(() => props.format ?? createTimeFieldFormat({
-      precision: timeChoicePrecision('minute', values.value.start, values.value.end, props.policies?.min, props.policies?.max),
-    }))
-    function select(endpoint: TimeRangeEndpoint, value: TimeValue | null) {
-      if (!value) return
-      const next = { ...values.value, [endpoint]: value }
-      if (next.start && next.end) {
-        const result = tryCreateTimeRange(next.start, next.end)
-        if (result.ok) {
-          draft.value = undefined
-          emit('select', result.value)
-        }
-      } else draft.value = next
+    const committed = computed(() => ({ start: readTime(props.startText), end: readTime(props.endText) }))
+    const model = computed(() => {
+      const { start, end } = draft.value ?? committed.value
+      const { min, max } = props.policies ?? {}
+      const result = tryCreateTimeRangePicker({
+        ...(min ? { min } : {}), ...(max ? { max } : {}),
+        format: props.format ?? createTimeFieldFormat({ precision: timeChoicePrecision('minute', start, end, min, max) }),
+      })
+      return result.ok ? result.value : null
+    })
+    const values = computed(() => model.value?.draft(draft.value?.start ?? committed.value.start, draft.value?.end ?? committed.value.end))
+
+    function choose(endpoint: TimeRangePickerEndpoint, part: TimeFieldFormatPart, choice: number) {
+      const current = values.value
+      const result = current && model.value?.select(current, endpoint, part, choice)
+      if (!result?.ok) return false
+      if (result.value.value) {
+        draft.value = undefined
+        emit('select', result.value.value)
+      } else draft.value = result.value.draft
+      return true
     }
 
-    function renderEndpoint(endpoint: TimeRangeEndpoint, label: string) {
-      const { start, end } = values.value
-      const min = endpoint === 'end' && start ? start : props.policies?.min
-      const max = endpoint === 'start' && end ? end : props.policies?.max
+    function renderEndpoint(endpoint: TimeRangePickerEndpoint, label: string) {
+      const current = values.value
+      const endpointModel = current && model.value?.endpoint(current, endpoint)
       return h(TimeRangeEndpointChoices, {
-        label, value: values.value[endpoint], format: choiceFormat.value,
-        bounds: { ...(min === undefined ? {} : { min }), ...(max === undefined ? {} : { max }) },
-        onSelect: value => select(endpoint, value),
+        label, value: current?.[endpoint] ?? null, model: endpointModel?.ok ? endpointModel.value : null,
+        choose: (part: TimeFieldFormatPart, choice: number) => choose(endpoint, part, choice),
       })
     }
 
