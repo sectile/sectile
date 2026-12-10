@@ -518,7 +518,7 @@
     {
       "id": "sequence.maxItems",
       "source": "src/internal/kernel/indexed-sequence.ts",
-      "evidence": "export const DEFAULT_MAX_SEQUENCE_ITEMS = 100_000;",
+      "evidence": "export const DEFAULT_MAX_SEQUENCE_ITEMS = 100_000\n",
       "occurrences": 1
     },
     {
@@ -530,19 +530,19 @@
     {
       "id": "grid.resourceCeilings",
       "source": "src/structures/grid.ts",
-      "evidence": "const maxRows = options.maxRows ?? 10_000;\n  const maxColumns = options.maxColumns ?? 10_000;\n  const maxItems = options.maxItems ?? 100_000;\n  const maxCells = options.maxCells ?? 1_000_000;",
+      "evidence": "const maxRows = options.maxRows ?? 10_000\n  const maxColumns = options.maxColumns ?? 10_000\n  const maxItems = options.maxItems ?? 100_000\n  const maxCells = options.maxCells ?? 1_000_000\n",
       "occurrences": 1
     },
     {
       "id": "tree.resourceCeilings",
       "source": "src/structures/tree.ts",
-      "evidence": "const maxItems = options.maxItems ?? 100_000;\n  const maxDepth = options.maxDepth ?? 1_024;",
+      "evidence": "const maxItems = options.maxItems ?? 100_000\n  const maxDepth = options.maxDepth ?? 1_024\n",
       "occurrences": 1
     },
     {
       "id": "range.resourceCeilings",
       "source": "src/structures/range.ts",
-      "evidence": "const maxCount = input.maxCount ?? 10_000_000;\n  const maxDecimalCodeUnits = input.maxDecimalCodeUnits ?? 1_024;\n  const maxScale = input.maxScale ?? 100;",
+      "evidence": "const maxCount = input.maxCount ?? 10_000_000\n  const maxDecimalCodeUnits = input.maxDecimalCodeUnits ?? 1_024\n  const maxScale = input.maxScale ?? 100\n",
       "occurrences": 2
     },
     {

@@ -8,55 +8,55 @@
       "id": "TAB-VIR-01",
       "title": "TAB-VIR-01: DataTable reconciliation preserves measured stable identities across insert remove and reorder",
       "file": "tests/virtual/adapter.test.mjs",
-      "sha256": "ad122674093191594f192de4471950e573e85203704a257f6f6d325a96e2e6bf"
+      "sha256": "ebd1622a09584342ed923c592ad3ee63559b902f2a2e1a400be5e1053a0b4943"
     },
     {
       "id": "TAB-VIR-02",
       "title": "TAB-VIR-02: reconciliation rejects stale unrelated Virtual state without conflating projection generation",
       "file": "tests/virtual/adapter.test.mjs",
-      "sha256": "ad122674093191594f192de4471950e573e85203704a257f6f6d325a96e2e6bf"
+      "sha256": "ebd1622a09584342ed923c592ad3ee63559b902f2a2e1a400be5e1053a0b4943"
     },
     {
       "id": "TAB-VIR-03",
       "title": "TAB-VIR-03: partitioned Grid adapter survives measurement and center to pinned mutation without strategy replacement",
       "file": "tests/virtual/adapter.test.mjs",
-      "sha256": "ad122674093191594f192de4471950e573e85203704a257f6f6d325a96e2e6bf"
+      "sha256": "ebd1622a09584342ed923c592ad3ee63559b902f2a2e1a400be5e1053a0b4943"
     },
     {
       "id": "TAB-VIR-04",
       "title": "TAB-VIR-04: partition and projected-cell ceilings remain distinct",
       "file": "tests/virtual/adapter.test.mjs",
-      "sha256": "ad122674093191594f192de4471950e573e85203704a257f6f6d325a96e2e6bf"
+      "sha256": "ebd1622a09584342ed923c592ad3ee63559b902f2a2e1a400be5e1053a0b4943"
     },
     {
       "id": "TAB-VIR-05",
       "title": "TAB-VIR-05: by-id extent callbacks fail through a typed coordinate boundary",
       "file": "tests/virtual/adapter.test.mjs",
-      "sha256": "ad122674093191594f192de4471950e573e85203704a257f6f6d325a96e2e6bf"
+      "sha256": "ebd1622a09584342ed923c592ad3ee63559b902f2a2e1a400be5e1053a0b4943"
     },
     {
       "id": "TAB-VIR-06",
       "title": "TAB-VIR-06: sparse repair is bounded and bulk replacement reuses stable measurements",
       "file": "tests/virtual/adapter.test.mjs",
-      "sha256": "ad122674093191594f192de4471950e573e85203704a257f6f6d325a96e2e6bf"
+      "sha256": "ebd1622a09584342ed923c592ad3ee63559b902f2a2e1a400be5e1053a0b4943"
     },
     {
       "id": "TAB-VIR-07",
       "title": "TAB-VIR-07: table and grid locators reuse production indexes without array scans or cell maps",
       "file": "tests/virtual/adapter.test.mjs",
-      "sha256": "ad122674093191594f192de4471950e573e85203704a257f6f6d325a96e2e6bf"
+      "sha256": "ebd1622a09584342ed923c592ad3ee63559b902f2a2e1a400be5e1053a0b4943"
     },
     {
       "id": "TAB-VIR-08",
       "title": "TAB-VIR-08: grid reconciliation stays within endpoint track ceilings",
       "file": "tests/virtual/adapter.test.mjs",
-      "sha256": "ad122674093191594f192de4471950e573e85203704a257f6f6d325a96e2e6bf"
+      "sha256": "ebd1622a09584342ed923c592ad3ee63559b902f2a2e1a400be5e1053a0b4943"
     },
     {
       "id": "TAB-VIR-09",
       "title": "TAB-VIR-09: projection ceilings reject before identity and extent materialization",
       "file": "tests/virtual/adapter.test.mjs",
-      "sha256": "ad122674093191594f192de4471950e573e85203704a257f6f6d325a96e2e6bf"
+      "sha256": "ebd1622a09584342ed923c592ad3ee63559b902f2a2e1a400be5e1053a0b4943"
     }
   ],
   "expectedFailures": [
