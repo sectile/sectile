@@ -757,6 +757,7 @@
       "classification": "named-subpath",
       "platform": "browser",
       "runtimeExports": [
+        "inheritFormComponentMetadata",
         "provideFormBoundary",
         "provideFormControlReset",
         "useFormFieldDefaults"

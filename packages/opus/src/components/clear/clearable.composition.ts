@@ -1,4 +1,4 @@
-import { provideFormControlReset } from '@sectile/vue/form-boundary'
+import { inheritFormComponentMetadata, provideFormControlReset } from '@sectile/vue/form-boundary'
 import { defineComponent, h, mergeProps, shallowRef, type Component, type Slots, type VNode, type VNodeChild } from 'vue'
 import UIFieldClear from './UIFieldClear.vue'
 import { provideCompositeValueReset } from '../form/composite-value'
@@ -51,10 +51,9 @@ function wrapControlModel<Part extends Component>(
   empty: ModelValue | ((attrs: Attrs) => ModelValue),
   { expose: exposedKeys, clear: clearOptions }: ControlModelOptions & { clear?: ClearOptions },
 ): Part {
-  const metadata = part as Part & { __sectileFormLabelMode?: 'for' | 'labelledby' }
   return defineComponent({
     inheritAttrs: false,
-    __sectileFormLabelMode: metadata.__sectileFormLabelMode,
+    ...inheritFormComponentMetadata(part),
     ...(clearOptions ? { props: clearableProps } : {}),
     emits: clearOptions?.clearInput ? ['update:modelValue', 'update:inputValue'] : ['update:modelValue'],
     setup(props, { attrs, slots, emit, expose }) {
@@ -145,11 +144,9 @@ function appendClear(slots: Slots) {
 }
 
 export function withClearableControl<Part extends Component>(part: Part, placement: 'anchor' | 'input'): Part {
-  const metadata = part as Part & { __sectileFormLabelMode?: 'for' | 'labelledby'; __sectileSubmissionPart?: number }
   return defineComponent({
     inheritAttrs: false,
-    __sectileFormLabelMode: metadata.__sectileFormLabelMode,
-    __sectileSubmissionPart: metadata.__sectileSubmissionPart,
+    ...inheritFormComponentMetadata(part),
     setup(_, { attrs, slots }) {
       const clear = useFieldClear()
       return () => {

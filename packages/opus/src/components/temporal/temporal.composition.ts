@@ -1,5 +1,5 @@
 import { appendFormFieldPath, encodeFormFieldPath } from '@sectile/form/path'
-import { provideFormBoundary } from '@sectile/vue/form-boundary'
+import { inheritFormComponentMetadata, provideFormBoundary } from '@sectile/vue/form-boundary'
 import { useTemporalReferenceDate } from '@sectile/vue/temporal/temporal-provider'
 import {
   DatePickerCell, DatePickerContent, DatePickerGrid, DatePickerMonthCell,
@@ -140,10 +140,9 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
   const periodPicker = kind === 'month' || kind === 'year'
   const dateTimePicker = kind === 'date-time' || kind === 'date-time-range'
   const PickerPopup = withAnimatedOverlayPart(content)
-  const metadata = root as Root & { __sectileFormLabelMode?: 'for' | 'labelledby' }
   return defineComponent({
     inheritAttrs: false,
-    __sectileFormLabelMode: metadata.__sectileFormLabelMode,
+    ...inheritFormComponentMetadata(root),
     props: {
       name: String,
       form: String,

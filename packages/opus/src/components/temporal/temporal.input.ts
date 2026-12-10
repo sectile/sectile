@@ -1,7 +1,7 @@
 import type { DateFieldFormat } from '@sectile/temporal/date-field'
 import type { TimeFieldFormat, TimeFieldPrecision } from '@sectile/temporal/time-field'
 import type { DateTimeFieldFormat } from '@sectile/temporal/date-time-field'
-import { provideFormControlReset } from '@sectile/vue/form-boundary'
+import { inheritFormComponentMetadata, provideFormControlReset } from '@sectile/vue/form-boundary'
 import { useTemporalEditingFormatter } from '@sectile/vue/temporal/temporal-provider'
 import { computed, defineComponent, h, inject, mergeProps, provide, shallowRef, type Component, type ComputedRef, type InjectionKey, type PropType } from 'vue'
 import { useFieldClear } from '../clear/clearable'
@@ -73,10 +73,9 @@ function editorTextWidth(kind: TemporalInputKind, precision: TimeFieldPrecision,
 }
 
 export function withTemporalInputAppearance<T extends Component>(part: T, placeholder?: string): T {
-  const metadata = part as T & { __sectileSubmissionPart?: number }
   return defineComponent({
     inheritAttrs: false,
-    __sectileSubmissionPart: metadata.__sectileSubmissionPart,
+    ...inheritFormComponentMetadata(part),
     setup(_, { attrs, slots }) {
       return () => h(part, mergeProps(temporalEditorStyle, { placeholder }, attrs), slots)
     },
@@ -84,10 +83,9 @@ export function withTemporalInputAppearance<T extends Component>(part: T, placeh
 }
 
 export function withTemporalEditingFormat<T extends Component>(part: T): WithControlSize<T> {
-  const metadata = part as T & { __sectileFormLabelMode?: 'for' | 'labelledby' }
   return defineComponent({
     inheritAttrs: false,
-    __sectileFormLabelMode: metadata.__sectileFormLabelMode,
+    ...inheritFormComponentMetadata(part),
     props: { format: Object as PropType<EditingFormat>, size: controlSizeProp },
     setup(props, { attrs, slots }) {
       provideTemporalEditingFormat(() => props.format, () => attrs['precision'] as TimeFieldPrecision | undefined)
@@ -103,11 +101,9 @@ export function withTemporalEditing<T extends Component>(
     precision?: TimeFieldPrecision; reconnectFormReset?: boolean; formatFromParent?: boolean; fitPrecision?: TimeFieldPrecision
   } = {},
 ): T {
-  const metadata = part as T & { __sectileFormLabelMode?: 'labelledby'; __sectileSubmissionPart?: number }
   return defineComponent({
     inheritAttrs: false,
-    __sectileFormLabelMode: metadata.__sectileFormLabelMode,
-    __sectileSubmissionPart: metadata.__sectileSubmissionPart,
+    ...inheritFormComponentMetadata(part),
     setup(_, { attrs, slots, expose }) {
       if (reconnectFormReset) {
         const reset = useFieldClear()?.reset

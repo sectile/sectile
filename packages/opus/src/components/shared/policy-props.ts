@@ -1,3 +1,4 @@
+import { inheritFormComponentMetadata } from '@sectile/vue/form-boundary'
 import { defineComponent, h, shallowRef, type Component } from 'vue'
 import type { ClearableComponent } from '../clear/clearable.composition'
 
@@ -63,10 +64,9 @@ export const gridBoundary = ['boundary', ['stop', 'wrap-axis']] as const
 export function withPolicyProps<Root extends Component, const Map extends PolicyMap>(
   root: Root, map: Map, exposeKeys: readonly string[] = [],
 ): WithPolicyProps<Root, Map> {
-  const metadata = root as Root & { __sectileFormLabelMode?: 'for' | 'labelledby' }
   return defineComponent({
     inheritAttrs: false,
-    __sectileFormLabelMode: metadata.__sectileFormLabelMode,
+    ...inheritFormComponentMetadata(root),
     setup(_, { attrs, slots, expose }) {
       const bindings = policyBindings(attrs, map)
       const instance = exposeKeys.length ? shallowRef<Record<string, unknown>>() : undefined

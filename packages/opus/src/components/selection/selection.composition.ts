@@ -1,5 +1,6 @@
 import { Check } from '@lucide/vue'
 import { CheckboxGroupItem, CheckboxGroupRoot } from '@sectile/vue/checkbox-group'
+import { inheritFormComponentMetadata } from '@sectile/vue/form-boundary'
 import { ListboxItem, ListboxItemIndicator, ListboxItemText, ListboxRoot } from '@sectile/vue/listbox'
 import { ToggleGroupItem, ToggleGroupRoot, type ToggleGroupRootSlotProps } from '@sectile/vue/toggle-group'
 import { defineComponent, h, type Component, type PropType, type VNode } from 'vue'
@@ -26,10 +27,9 @@ function withOptions<Root extends SelectionRoot>(
   root: Root,
   renderItem: (option: Option, indicatorIcon?: Component) => VNode,
 ): WithOptions<Root> {
-  const metadata = root as Root & { __sectileFormLabelMode?: 'for' | 'labelledby' }
   return defineComponent({
     inheritAttrs: false,
-    __sectileFormLabelMode: metadata.__sectileFormLabelMode,
+    ...inheritFormComponentMetadata(root),
     props: {
       options: Array as PropType<readonly Option[]>,
       label: String,
