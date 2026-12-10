@@ -37,7 +37,10 @@ for (const path of await files('dist')) {
   else if (path.endsWith('.d.ts')) declarationBytes += size
   else if (path.endsWith('.js')) javascriptBytes += size
 }
-assert.ok(javascriptBytes < 176_000, `JavaScript footprint ${javascriptBytes} exceeds ceiling`)
+// The remote view response builders (C8) bring the measured runtime footprint from about 175,870 to
+// 176,898 bytes.
+const javascriptByteCeiling = 178_000
+assert.ok(javascriptBytes < javascriptByteCeiling, `JavaScript footprint ${javascriptBytes} exceeds the ${javascriptByteCeiling}-byte ceiling`)
 
 const evidence = {
   status: 'passed',

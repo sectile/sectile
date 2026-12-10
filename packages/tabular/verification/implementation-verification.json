@@ -32,7 +32,7 @@
     {
       "group": "profiles",
       "tests": 24,
-      "sha256": "81ab88ee55bc546ba8d337e821314461eb79b78e8198f600f41f6c5f6db8df53"
+      "sha256": "bf9d07f9627b01cfe52f275692c65336c4d3e9717ade8ce537c583059afab9dd"
     },
     {
       "group": "virtual",
@@ -78,9 +78,9 @@
     }
   },
   "footprint": {
-    "javascriptBytes": 175872,
-    "declarationBytes": 50782,
-    "sourceMapBytes": 125930,
+    "javascriptBytes": 176898,
+    "declarationBytes": 52450,
+    "sourceMapBytes": 126552,
     "packedBytes": 77888,
     "declarationFiles": 18,
     "publicSubpaths": 9
