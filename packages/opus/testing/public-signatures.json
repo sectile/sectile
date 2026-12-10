@@ -179,7 +179,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "72aa962f3abe4dad1ec66bc4591921f50635cb4d7b7cd54441f2bfdde1264bfe",
+  "fingerprint": "13ddb32e17cc7988c5af9510ff236d6e9fccac13fadcfb860d3ee78058be143e",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -192,10 +192,6 @@
     {
       "path": "dist/component.contracts.d.ts",
       "sha256": "d15722be0243e20425040434c3db3600a45663cca444f3b0730812a6d7b1d2b4"
-    },
-    {
-      "path": "dist/component.events.d.ts",
-      "sha256": "5d45c72cc2e6b20ebc383c891d4f3b24309464b21e507898dc14f6107af672e7"
     },
     {
       "path": "dist/components/badge/UIBadge.vue.d.ts",
@@ -1127,7 +1123,7 @@
     },
     {
       "path": "dist/exports/component.d.ts",
-      "sha256": "130e6b3b636f5cbe9d60ee53acf099cdc3554431ff0d1ce7ccbf775c3e8ff990"
+      "sha256": "1a1cb345ff408bc2b5a97d9da1d2cb7ea5cc551204a118592c6acb3f7b14a8c8"
     },
     {
       "path": "dist/exports/dashboard.d.ts",

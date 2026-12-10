@@ -1,6 +1,6 @@
 import { computed, defineComponent, h, mergeProps, shallowRef, watch, type Component, type PropType } from 'vue'
 import type { PopupCloseReason } from '@sectile/vue/dialog'
-import { omitComponentListeners, type ReplaceEventListeners } from '../../component.events'
+import { omitComponentListeners } from '../../component.events'
 import type { OverlayListeners } from '../overlay/overlay.events'
 import { withCalendarDayLabel } from './calendar-day'
 import { TemporalProvider, useTemporalEditingFormatter } from '@sectile/vue/temporal/temporal-provider'
