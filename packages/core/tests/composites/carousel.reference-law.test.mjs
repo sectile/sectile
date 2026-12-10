@@ -10,7 +10,7 @@ import {
 import {
   applyReferenceCarouselEvent,
   createReferenceCarouselState,
-} from '../../.verification-dist/internal/reference/composites/carousel.js';
+} from '../../.verification-dist/internal/reference/composites/carousel.reference.js';
 import { unwrap } from '../support.mjs';
 
 test('carousel movement and pause authority match an independent reference', () => {

@@ -3,10 +3,10 @@ import { unwrap } from '../../result.js';
 import { tryCreateTree, type Tree, type TreeNodeInput } from '../../structures/tree.js';
 import { fail, ok } from '../kernel/foundation.js';
 import { createMachineUpdate } from '../kernel/machine.js';
-import { isWellFormedPlainText } from '../editing/text.js';
-import { clearSelection, createSelectionState, selectOne, toggleMultipleSelection, type SelectionState } from '../state/selection.js';
-import { createExpansionState, setExpansionOpen, type ExpansionState } from '../state/expansion.js';
-import { applyTreeViewEvent, reconcileTreeViewState, tryCreateTreeViewState, type TreeViewState, type TreeViewEvent, type TreeViewCommand } from './tree-view.js';
+import { isWellFormedPlainText } from '../editing/text.editing.js';
+import { clearSelection, createSelectionState, selectOne, toggleMultipleSelection, type SelectionState } from '../state/selection.state.js';
+import { createExpansionState, setExpansionOpen, type ExpansionState } from '../state/expansion.state.js';
+import { applyTreeViewEvent, reconcileTreeViewState, tryCreateTreeViewState, type TreeViewState, type TreeViewEvent, type TreeViewCommand } from './tree-view.composite.js';
 
 /** Search navigation only. Value membership and leaf eligibility use the source Tree. */
 export interface TreeSelectResults<ID extends StableID = StableID> {

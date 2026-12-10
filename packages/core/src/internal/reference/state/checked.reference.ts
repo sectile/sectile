@@ -1,4 +1,4 @@
-import type { CheckedCommand, CheckedEvent, CheckedPolicies, CheckedState, CheckedValue } from '../../state/checked.js';
+import type { CheckedCommand, CheckedEvent, CheckedPolicies, CheckedState, CheckedValue } from '../../state/checked.state.js';
 export type ReferenceCheckedResult =
   | { readonly ok: true; readonly value: { readonly state: CheckedState; readonly commands: readonly CheckedCommand[] } }
   | { readonly ok: false; readonly errorClass: string; readonly errorCode: string };

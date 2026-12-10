@@ -9,7 +9,7 @@ import {
   type LinearChoiceCommand,
   type LinearChoicePolicies,
   type LinearChoiceState,
-} from './internal/composites/linear-choice.js';
+} from './internal/composites/linear-choice.composite.js';
 
 export type SelectEvent<ID extends StableID = StableID> =
   | 'open' | 'close' | 'toggle' | 'next' | 'previous' | 'first' | 'last' | 'select'

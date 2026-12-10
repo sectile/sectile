@@ -1,7 +1,7 @@
 /* Law evidence: SEL-01 SEL-02 SEL-03 SEL-04 SEL-05 SEL-06 SEL-07 SEL-08 SEL-09 */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createCursorState } from '../../.verification-dist/internal/state/cursor.js';
+import { createCursorState } from '../../.verification-dist/internal/state/cursor.state.js';
 import {
   clearSelection,
   createSelectionState,
@@ -17,7 +17,7 @@ import {
   referenceSelectInterval,
   referenceSelectOne,
   referenceToggleMultipleSelection,
-} from '../../.verification-dist/internal/reference/state/selection.js';
+} from '../../.verification-dist/internal/reference/state/selection.reference.js';
 import { createSequence } from '../../.verification-dist/structures/sequence.js';
 import { canonicalIDs, permutations, powerset, unwrap } from '../support.mjs';
 

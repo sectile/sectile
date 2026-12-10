@@ -5,6 +5,6 @@ export {
   type SliderEvent as WindowSplitterEvent,
   type SliderState as WindowSplitterState,
   type SliderUpdate as WindowSplitterUpdate,
-} from './internal/composites/slider.js';
+} from './internal/composites/slider.composite.js';
 
-export { tryCreateSliderState as tryCreateWindowSplitterState } from './internal/composites/slider.js';
+export { tryCreateSliderState as tryCreateWindowSplitterState } from './internal/composites/slider.composite.js';

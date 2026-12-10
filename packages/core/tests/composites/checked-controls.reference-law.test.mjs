@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'; import test from 'node:test';
 import { applyCheckboxEvent, createCheckboxState } from '../../.verification-dist/checkbox.js';
 import { applySwitchEvent, createSwitchState } from '../../.verification-dist/switch.js';
 import { applyToggleButtonEvent, createToggleButtonState } from '../../.verification-dist/toggle-button.js';
-import { referenceApplyCheckedEvent, referenceCheckedState } from '../../.verification-dist/internal/reference/state/checked.js';
+import { referenceApplyCheckedEvent, referenceCheckedState } from '../../.verification-dist/internal/reference/state/checked.reference.js';
 import { unwrap } from '../support.mjs';
 test('checked algebra matches independent reference for binary and mixed values', () => {
   for (const checked of [false, true, 'mixed']) for (const mixedToggle of [false, true]) for (const event of ['toggle',

@@ -7,8 +7,8 @@ import {
   applyLinearActionEvent,
   createLinearActionState,
   type LinearActionPolicies,
-} from './internal/composites/linear-action.js';
-import { createCursorState, type CursorState } from './internal/state/cursor.js';
+} from './internal/composites/linear-action.composite.js';
+import { createCursorState, type CursorState } from './internal/state/cursor.state.js';
 
 export type AccordionEvent<ID extends StableID = StableID> =
   | 'next' | 'previous' | 'first' | 'last' | 'toggle'

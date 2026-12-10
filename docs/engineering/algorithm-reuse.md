@@ -29,12 +29,12 @@ Findings: 538; migration owners: WI-020, WI-027, WI-040.
 
 | Owner | Rule | Source | Detector |
 |---|---|---|---|
-| WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/cascade-choice.ts:249` | raw-identity-lookup |
-| WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/menu.ts:22` | raw-identity-lookup |
-| WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/tree-grid.ts:435` | immutable-view-construction |
-| WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/tree-select.ts:243` | linear-membership |
-| WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/tree-select.ts:338` | raw-identity-lookup |
-| WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/tree-selection.ts:119` | raw-identity-lookup |
+| WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/cascade-choice.composite.ts:249` | raw-identity-lookup |
+| WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/menu.composite.ts:22` | raw-identity-lookup |
+| WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/tree-grid.composite.ts:435` | immutable-view-construction |
+| WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/tree-select.composite.ts:243` | linear-membership |
+| WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/tree-select.composite.ts:338` | raw-identity-lookup |
+| WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/tree-selection.composite.ts:119` | raw-identity-lookup |
 | WI-027 | form-indexed-field-state | `packages/form/src/files.ts:78` | linear-membership |
 | WI-027 | form-indexed-field-state | `packages/form/src/internal/construction/path.ts:139` | linear-membership |
 | WI-027 | form-indexed-field-state | `packages/form/src/internal/state/create.ts:148` | raw-identity-lookup |

@@ -8,18 +8,18 @@ import {
   type TextEditingState,
   type TextEvent,
   tryCreateTextEditingState,
-} from '../editing/text.js';
+} from '../editing/text.editing.js';
 import { bindCanonicalState, fail, hasCanonicalState, ok } from '../kernel/foundation.js';
 import { findEligibleFromEdge } from '../kernel/indexed-sequence.js';
 import { createMachineUpdate } from '../kernel/machine.js';
 import { unwrap } from '../../result.js';
-import { createCursorState, type CursorState } from '../state/cursor.js';
+import { createCursorState, type CursorState } from '../state/cursor.state.js';
 import {
   createSelectionState,
   selectOne,
   type SelectionSnapshotInput,
   type SelectionState,
-} from '../state/selection.js';
+} from '../state/selection.state.js';
 
 export type ComboboxEvent<ID extends StableID = StableID> =
   | 'next'

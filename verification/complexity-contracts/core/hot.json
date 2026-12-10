@@ -562,7 +562,7 @@
     {
       "id": "canonical-state.view-cache",
       "inherits": "linear-v1",
-      "source": "packages/core/src/internal/composites/tree-grid.ts",
+      "source": "packages/core/src/internal/composites/tree-grid.composite.ts",
       "benchmarkIDs": [
         "core:grid-control:right:100000",
         "core:tree-view:next:100000",
@@ -731,7 +731,7 @@
     {
       "id": "combobox.select-canonical",
       "inherits": "constant-v1",
-      "source": "packages/core/src/internal/composites/combobox.ts",
+      "source": "packages/core/src/internal/composites/combobox.composite.ts",
       "benchmarkIDs": ["VAL-019:combobox-select-canonical"],
       "specificationCeiling": "O(1)",
       "contract": {
@@ -1698,7 +1698,7 @@
     {
       "id": "menu.root-movement",
       "inherits": "linear-v1",
-      "source": "packages/core/src/internal/composites/menu.ts",
+      "source": "packages/core/src/internal/composites/menu.composite.ts",
       "benchmarkIDs": ["VAL-009:menu-root-navigation-work"],
       "specificationCeiling": "O(dAncestor + 1)",
       "contract": {
@@ -2238,7 +2238,7 @@
     {
       "id": "selection.toggle",
       "inherits": "linear-v1",
-      "source": "packages/core/src/internal/state/selection.ts",
+      "source": "packages/core/src/internal/state/selection.state.ts",
       "benchmarkIDs": [
         "core:selection:toggle:1000",
         "core:selection:toggle:10000",
@@ -2482,7 +2482,7 @@
     {
       "id": "text.query",
       "inherits": "linear-v1",
-      "source": "packages/core/src/internal/editing/text.ts",
+      "source": "packages/core/src/internal/editing/text.editing.ts",
       "benchmarkIDs": ["VAL-019:text-query-external"],
       "specificationCeiling": "O(n + p*(q + p))",
       "contract": {
@@ -2499,7 +2499,7 @@
     {
       "id": "text.query-canonical",
       "inherits": "linear-v1",
-      "source": "packages/core/src/internal/editing/text.ts",
+      "source": "packages/core/src/internal/editing/text.editing.ts",
       "benchmarkIDs": ["VAL-019:text-query-canonical"],
       "specificationCeiling": "O(p*(q + p))",
       "contract": {
@@ -2518,7 +2518,7 @@
     {
       "id": "text.replace",
       "inherits": "linear-v1",
-      "source": "packages/core/src/internal/editing/text.ts",
+      "source": "packages/core/src/internal/editing/text.editing.ts",
       "benchmarkIDs": [
         "VAL-017:text-boundary-work"
       ],
@@ -2570,7 +2570,7 @@
     {
       "id": "text.replace-canonical",
       "inherits": "linear-v1",
-      "source": "packages/core/src/internal/editing/text.ts",
+      "source": "packages/core/src/internal/editing/text.editing.ts",
       "benchmarkIDs": [
         "VAL-019:text-replace-canonical:100000"
       ],
@@ -2617,7 +2617,7 @@
     {
       "id": "text.select-canonical",
       "inherits": "constant-v1",
-      "source": "packages/core/src/internal/editing/text.ts",
+      "source": "packages/core/src/internal/editing/text.editing.ts",
       "benchmarkIDs": ["VAL-019:text-select-canonical"],
       "specificationCeiling": "O(1)",
       "contract": {
@@ -2767,7 +2767,7 @@
     {
       "id": "tree-select.event",
       "inherits": "linear-v1",
-      "source": "packages/core/src/internal/composites/tree-select.ts",
+      "source": "packages/core/src/internal/composites/tree-select.composite.ts",
       "benchmarkIDs": ["core:tree-select-state-work"],
       "specificationCeiling": "O(v + s + q)",
       "contract": {
@@ -2790,7 +2790,7 @@
     {
       "id": "tree-select.match-read",
       "inherits": "constant-v1",
-      "source": "packages/core/src/internal/composites/tree-select.ts",
+      "source": "packages/core/src/internal/composites/tree-select.composite.ts",
       "benchmarkIDs": ["core:tree-select-results-work"],
       "specificationCeiling": "O(1)",
       "contract": {
@@ -2811,7 +2811,7 @@
     {
       "id": "tree-select.reconcile",
       "inherits": "linear-v1",
-      "source": "packages/core/src/internal/composites/tree-select.ts",
+      "source": "packages/core/src/internal/composites/tree-select.composite.ts",
       "benchmarkIDs": ["core:tree-select-state-work"],
       "specificationCeiling": "O(1 + v)",
       "contract": {
@@ -2834,7 +2834,7 @@
     {
       "id": "tree-select.results",
       "inherits": "linear-v1",
-      "source": "packages/core/src/internal/composites/tree-select.ts",
+      "source": "packages/core/src/internal/composites/tree-select.composite.ts",
       "benchmarkIDs": ["core:tree-select-results-work"],
       "specificationCeiling": "O(n + m + r)",
       "contract": {
@@ -2855,7 +2855,7 @@
     {
       "id": "tree-select.state",
       "inherits": "linear-v1",
-      "source": "packages/core/src/internal/composites/tree-select.ts",
+      "source": "packages/core/src/internal/composites/tree-select.composite.ts",
       "benchmarkIDs": ["core:tree-select-state-work"],
       "specificationCeiling": "O(n + r + e + s * log(s + 1) + q)",
       "contract": {
@@ -2878,7 +2878,7 @@
     {
       "id": "tree-select.sync",
       "inherits": "linear-v1",
-      "source": "packages/core/src/internal/composites/tree-select.ts",
+      "source": "packages/core/src/internal/composites/tree-select.composite.ts",
       "benchmarkIDs": ["core:tree-select-state-work"],
       "specificationCeiling": "O(n + r + e + s * log(s + 1) + q)",
       "contract": {
@@ -2901,7 +2901,7 @@
     {
       "id": "tree-selection.accept",
       "inherits": "linear-v1",
-      "source": "packages/core/src/internal/composites/tree-selection.ts",
+      "source": "packages/core/src/internal/composites/tree-selection.composite.ts",
       "benchmarkIDs": ["core:tree-selection-work"],
       "specificationCeiling": "O(s + p + u + c)",
       "contract": {
@@ -2924,7 +2924,7 @@
     {
       "id": "tree-selection.construct",
       "inherits": "linear-v1",
-      "source": "packages/core/src/internal/composites/tree-selection.ts",
+      "source": "packages/core/src/internal/composites/tree-selection.composite.ts",
       "benchmarkIDs": [
         "core:tree-selection-work"
       ],
@@ -2980,7 +2980,7 @@
     {
       "id": "tree-selection.event",
       "inherits": "linear-v1",
-      "source": "packages/core/src/internal/composites/tree-view.ts",
+      "source": "packages/core/src/internal/composites/tree-view.composite.ts",
       "benchmarkIDs": ["core:tree-selection-work"],
       "specificationCeiling": "O(v + s + q + p * log(p + 1))",
       "contract": {
@@ -3002,7 +3002,7 @@
     {
       "id": "tree-selection.normalize",
       "inherits": "linear-v1",
-      "source": "packages/core/src/internal/composites/tree-selection.ts",
+      "source": "packages/core/src/internal/composites/tree-selection.composite.ts",
       "benchmarkIDs": ["core:tree-selection-work"],
       "specificationCeiling": "O(s * log(s + 1))",
       "contract": {
@@ -3019,7 +3019,7 @@
     {
       "id": "tree-selection.propose",
       "inherits": "linear-v1",
-      "source": "packages/core/src/internal/composites/tree-selection.ts",
+      "source": "packages/core/src/internal/composites/tree-selection.composite.ts",
       "benchmarkIDs": [
         "core:tree-selection-work"
       ],
@@ -3074,7 +3074,7 @@
     {
       "id": "tree-selection.read",
       "inherits": "constant-v1",
-      "source": "packages/core/src/internal/composites/tree-selection.ts",
+      "source": "packages/core/src/internal/composites/tree-selection.composite.ts",
       "benchmarkIDs": [
         "core:tree-selection-work"
       ],
@@ -3095,7 +3095,7 @@
     {
       "id": "tree-selection.replace",
       "inherits": "linear-v1",
-      "source": "packages/core/src/internal/composites/tree-selection.ts",
+      "source": "packages/core/src/internal/composites/tree-selection.composite.ts",
       "benchmarkIDs": [
         "core:tree-selection-work"
       ],
@@ -3160,7 +3160,7 @@
     {
       "id": "tree-view.checked-state",
       "inherits": "linear-v1",
-      "source": "packages/core/src/internal/composites/tree-view.ts",
+      "source": "packages/core/src/internal/composites/tree-view.composite.ts",
       "benchmarkIDs": ["core:tree-selection-work"],
       "specificationCeiling": "O(n + e + s * log(s + 1))",
       "contract": {
@@ -3181,7 +3181,7 @@
     {
       "id": "tree-view.reconcile",
       "inherits": "linear-v1",
-      "source": "packages/core/src/internal/composites/tree-view.ts",
+      "source": "packages/core/src/internal/composites/tree-view.composite.ts",
       "benchmarkIDs": ["core:tree-selection-work"],
       "specificationCeiling": "O(1 + v)",
       "contract": {

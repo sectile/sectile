@@ -7,8 +7,8 @@ import type {
   ComboboxState,
   ComboboxStateInput,
   ComboboxUpdate,
-} from '../../composites/combobox.js';
-import type { TextEditingState, TextEvent } from '../../editing/text.js';
+} from '../../composites/combobox.composite.js';
+import type { TextEditingState, TextEvent } from '../../editing/text.editing.js';
 import {
   createReferenceTextEditingState,
   referenceCancelTextComposition,
@@ -18,8 +18,8 @@ import {
   referenceSelectTextState,
   referenceStartTextComposition,
   referenceUpdateTextComposition,
-} from '../editing/text.js';
-import { ReferenceSelectionState, referenceSelectOne } from '../state/selection.js';
+} from '../editing/text.reference.js';
+import { ReferenceSelectionState, referenceSelectOne } from '../state/selection.reference.js';
 
 interface ReferenceComboboxRejection {
   readonly ok: false;

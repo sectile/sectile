@@ -4,8 +4,8 @@ import test from 'node:test';
 import {
   createCursorState,
   reconcileCursor,
-} from '../../.verification-dist/internal/state/cursor.js';
-import { reconcileReferenceCursor } from '../../.verification-dist/internal/reference/state/cursor.js';
+} from '../../.verification-dist/internal/state/cursor.state.js';
+import { reconcileReferenceCursor } from '../../.verification-dist/internal/reference/state/cursor.reference.js';
 import { createSequence } from '../../.verification-dist/structures/sequence.js';
 import { canonicalIDs, unwrap } from '../support.mjs';
 

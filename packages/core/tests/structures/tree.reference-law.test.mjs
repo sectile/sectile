@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createTree, tryCreateTree } from '../../.verification-dist/structures/tree.js';
 import { tryApplySequencePatch } from '../../.verification-dist/structures/sequence.js';
-import { ReferenceTree } from '../../.verification-dist/internal/reference/structures/tree.js';
+import { ReferenceTree } from '../../.verification-dist/internal/reference/structures/tree.reference.js';
 import { enumerateOrderedForests, powerset, unwrap } from '../support.mjs';
 
 function stringTree(nodes) {

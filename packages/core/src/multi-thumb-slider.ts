@@ -4,7 +4,7 @@ import type { QuantizedRange } from './structures/range.js';
 import type { Sequence } from './structures/sequence.js';
 import { fail, ok } from './internal/kernel/foundation.js';
 import { createMachineUpdate } from './internal/kernel/machine.js';
-import { createCursorState, type CursorState } from './internal/state/cursor.js';
+import { createCursorState, type CursorState } from './internal/state/cursor.state.js';
 
 export interface MultiThumbSliderState<ID extends StableID = StableID> { readonly cursor: CursorState<ID>; readonly ticks: readonly number[] }
 export type MultiThumbSliderEvent<ID extends StableID = StableID> = 'next-thumb' | 'previous-thumb' | 'increment' | 'decrement' | 'home' | 'end' | { readonly type: 'focus'; readonly id: ID } | { readonly type: 'set-tick'; readonly id: ID; readonly tick: number };

@@ -1,7 +1,7 @@
 import type { Grid } from '../../../structures/grid.js';
 import type { StableID } from '../../../shared.js';
-import type { GridCommand, GridEvent, GridPolicies, GridState, GridStateInput, GridUpdate } from '../../composites/grid-control.js';
-import { ReferenceSelectionState, referenceSelectOne } from '../state/selection.js';
+import type { GridCommand, GridEvent, GridPolicies, GridState, GridStateInput, GridUpdate } from '../../composites/grid-control.composite.js';
+import { ReferenceSelectionState, referenceSelectOne } from '../state/selection.reference.js';
 
 export type ReferenceGridResult<ID extends StableID> = { readonly ok: true; readonly value: GridUpdate<ID> } | { readonly ok: false; readonly errorClass: string; readonly errorCode: string };
 

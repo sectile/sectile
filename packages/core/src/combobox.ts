@@ -9,13 +9,13 @@ import {
   type ComboboxPolicies,
   type ComboboxState,
   type ComboboxUpdate,
-} from './internal/composites/combobox.js';
+} from './internal/composites/combobox.composite.js';
 import {
   createTextEditingState,
   normalizeTextEditingState,
   type TextEditingState,
   tryCreateTextEditingState,
-} from './internal/editing/text.js';
+} from './internal/editing/text.editing.js';
 
 export interface ComboboxStateInput<ID extends StableID = StableID> {
   readonly inputValue?: string;

@@ -7,8 +7,8 @@ import type {
   LinearChoiceState,
   LinearChoiceStateInput,
   LinearChoiceUpdate,
-} from '../../composites/linear-choice.js';
-import { ReferenceSelectionState, referenceSelectOne } from '../state/selection.js';
+} from '../../composites/linear-choice.composite.js';
+import { ReferenceSelectionState, referenceSelectOne } from '../state/selection.reference.js';
 
 interface ReferenceRejection {
   readonly ok: false;

@@ -3,7 +3,7 @@ import test from 'node:test';
 import { createTree } from '../../.verification-dist/structures/tree.js';
 import { createTreeViewState, applyTreeViewEvent } from '../../.verification-dist/tree-view.js';
 import { createTreeSelectResults, tryCreateTreeSelectResults, createTreeSelectState, tryCreateTreeSelectState, applyTreeSelectEvent } from '../../.verification-dist/tree-select.js';
-import { ownsTreeSelectResults } from '../../.verification-dist/internal/composites/tree-select.js';
+import { ownsTreeSelectResults } from '../../.verification-dist/internal/composites/tree-select.composite.js';
 import { reconcileTreeSelectState, synchronizeTreeSelectState } from '../../.verification-dist/tree-select.js';
 
 const nodes = [{ id: 'root', parentID: null }, { id: 'branch', parentID: 'root' }, { id: 'a', parentID: 'branch' },

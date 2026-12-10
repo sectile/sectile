@@ -1,4 +1,4 @@
-import type { OpenCommand, OpenEvent, OpenState } from '../../state/open-state.js';
+import type { OpenCommand, OpenEvent, OpenState } from '../../state/open.state.js';
 
 export type ReferenceOpenResult =
   | { readonly ok: true; readonly value: { readonly state: OpenState; readonly commands: readonly OpenCommand[] } }

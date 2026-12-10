@@ -5,8 +5,8 @@ import type { Sequence } from '../../structures/sequence.js';
 import { bindCanonicalState, fail, hasCanonicalState, ok } from '../kernel/foundation.js';
 import { findEligibleFromEdge } from '../kernel/indexed-sequence.js';
 import { createMachineUpdate } from '../kernel/machine.js';
-import { createCursorState, type CursorState } from '../state/cursor.js';
-import { createSelectionState, selectOne, type SelectionState } from '../state/selection.js';
+import { createCursorState, type CursorState } from '../state/cursor.state.js';
+import { createSelectionState, selectOne, type SelectionState } from '../state/selection.state.js';
 
 export type GridEditMode = 'navigation' | 'editing';
 export type GridEvent<ID extends StableID = StableID> = GridDirection | 'select' | 'start-edit' | 'commit-edit' | 'cancel-edit' | { readonly type: 'focus' | 'select' | 'start-edit'; readonly id: ID };

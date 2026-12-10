@@ -5,7 +5,7 @@ import type {
   SpinButtonPolicies,
   SpinButtonState,
 } from '../../../spin-button.js';
-import { applyReferenceSliderEvent, createReferenceSliderState } from './slider.js';
+import { applyReferenceSliderEvent, createReferenceSliderState } from './slider.reference.js';
 
 export type ReferenceSpinButtonResult =
   | { readonly ok: true; readonly value: { readonly state: SpinButtonState; readonly commands: readonly SpinButtonCommand[] } }

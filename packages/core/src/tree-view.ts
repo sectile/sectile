@@ -11,11 +11,11 @@ export {
   type TreeViewState,
   type TreeViewStateInput,
   type TreeViewUpdate,
-} from './internal/composites/tree-view.js';
+} from './internal/composites/tree-view.composite.js';
 
-export { tryCreateTreeViewState } from './internal/composites/tree-view.js';
+export { tryCreateTreeViewState } from './internal/composites/tree-view.composite.js';
 
 export {
   createTreeSelection, tryCreateTreeSelection,
   type TreeSelection, type TreeSelectionOptions, type TreeSelectionUpdate,
-} from './internal/composites/tree-selection.js';
+} from './internal/composites/tree-selection.composite.js';

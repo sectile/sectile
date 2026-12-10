@@ -9,9 +9,9 @@ import {
   type ListboxStateInput,
   type ListboxTypeaheadOptions,
   type ListboxUpdate,
-} from '../../composites/listbox.js';
-import { ReferenceSelectionState, referenceClearSelection, referenceSelectOne, referenceToggleMultipleSelection } from '../state/selection.js';
-import type { SelectionMode } from '../../state/selection.js';
+} from '../../composites/listbox.composite.js';
+import { ReferenceSelectionState, referenceClearSelection, referenceSelectOne, referenceToggleMultipleSelection } from '../state/selection.reference.js';
+import type { SelectionMode } from '../../state/selection.state.js';
 
 interface ReferenceRejection {
   readonly ok: false;

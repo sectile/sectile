@@ -90,59 +90,59 @@
       "layer": "public"
     },
     {
-      "path": "src/internal/composites/cascade-choice.ts",
+      "path": "src/internal/composites/cascade-choice.composite.ts",
       "layer": "composites"
     },
     {
-      "path": "src/internal/composites/combobox.ts",
+      "path": "src/internal/composites/combobox.composite.ts",
       "layer": "composites"
     },
     {
-      "path": "src/internal/composites/grid-control.ts",
+      "path": "src/internal/composites/grid-control.composite.ts",
       "layer": "composites"
     },
     {
-      "path": "src/internal/composites/linear-action.ts",
+      "path": "src/internal/composites/linear-action.composite.ts",
       "layer": "composites"
     },
     {
-      "path": "src/internal/composites/linear-choice.ts",
+      "path": "src/internal/composites/linear-choice.composite.ts",
       "layer": "composites"
     },
     {
-      "path": "src/internal/composites/listbox.ts",
+      "path": "src/internal/composites/listbox.composite.ts",
       "layer": "composites"
     },
     {
-      "path": "src/internal/composites/menu.ts",
+      "path": "src/internal/composites/menu.composite.ts",
       "layer": "composites"
     },
     {
-      "path": "src/internal/composites/popup.ts",
+      "path": "src/internal/composites/popup.composite.ts",
       "layer": "composites"
     },
     {
-      "path": "src/internal/composites/slider.ts",
+      "path": "src/internal/composites/slider.composite.ts",
       "layer": "composites"
     },
     {
-      "path": "src/internal/composites/tree-grid.ts",
+      "path": "src/internal/composites/tree-grid.composite.ts",
       "layer": "composites"
     },
     {
-      "path": "src/internal/composites/tree-select.ts",
+      "path": "src/internal/composites/tree-select.composite.ts",
       "layer": "composites"
     },
     {
-      "path": "src/internal/composites/tree-selection.ts",
+      "path": "src/internal/composites/tree-selection.composite.ts",
       "layer": "composites"
     },
     {
-      "path": "src/internal/composites/tree-view.ts",
+      "path": "src/internal/composites/tree-view.composite.ts",
       "layer": "composites"
     },
     {
-      "path": "src/internal/editing/text.ts",
+      "path": "src/internal/editing/text.editing.ts",
       "layer": "editing"
     },
     {
@@ -170,123 +170,123 @@
       "layer": "kernel"
     },
     {
-      "path": "src/internal/reference/composites/accordion.ts",
+      "path": "src/internal/reference/composites/accordion.reference.ts",
       "layer": "reference"
     },
     {
-      "path": "src/internal/reference/composites/carousel.ts",
+      "path": "src/internal/reference/composites/carousel.reference.ts",
       "layer": "reference"
     },
     {
-      "path": "src/internal/reference/composites/combobox.ts",
+      "path": "src/internal/reference/composites/combobox.reference.ts",
       "layer": "reference"
     },
     {
-      "path": "src/internal/reference/composites/feed.ts",
+      "path": "src/internal/reference/composites/feed.reference.ts",
       "layer": "reference"
     },
     {
-      "path": "src/internal/reference/composites/grid-control.ts",
+      "path": "src/internal/reference/composites/grid-control.reference.ts",
       "layer": "reference"
     },
     {
-      "path": "src/internal/reference/composites/linear-action.ts",
+      "path": "src/internal/reference/composites/linear-action.reference.ts",
       "layer": "reference"
     },
     {
-      "path": "src/internal/reference/composites/linear-choice.ts",
+      "path": "src/internal/reference/composites/linear-choice.reference.ts",
       "layer": "reference"
     },
     {
-      "path": "src/internal/reference/composites/listbox.ts",
+      "path": "src/internal/reference/composites/listbox.reference.ts",
       "layer": "reference"
     },
     {
-      "path": "src/internal/reference/composites/menu.ts",
+      "path": "src/internal/reference/composites/menu.reference.ts",
       "layer": "reference"
     },
     {
-      "path": "src/internal/reference/composites/multi-thumb-slider.ts",
+      "path": "src/internal/reference/composites/multi-thumb-slider.reference.ts",
       "layer": "reference"
     },
     {
-      "path": "src/internal/reference/composites/slider.ts",
+      "path": "src/internal/reference/composites/slider.reference.ts",
       "layer": "reference"
     },
     {
-      "path": "src/internal/reference/composites/spin-button.ts",
+      "path": "src/internal/reference/composites/spin-button.reference.ts",
       "layer": "reference"
     },
     {
-      "path": "src/internal/reference/composites/tree-grid.ts",
+      "path": "src/internal/reference/composites/tree-grid.reference.ts",
       "layer": "reference"
     },
     {
-      "path": "src/internal/reference/composites/tree-view.ts",
+      "path": "src/internal/reference/composites/tree-view.reference.ts",
       "layer": "reference"
     },
     {
-      "path": "src/internal/reference/editing/text.ts",
+      "path": "src/internal/reference/editing/text.reference.ts",
       "layer": "reference"
     },
     {
-      "path": "src/internal/reference/state/checked.ts",
+      "path": "src/internal/reference/state/checked.reference.ts",
       "layer": "reference"
     },
     {
-      "path": "src/internal/reference/state/cursor.ts",
+      "path": "src/internal/reference/state/cursor.reference.ts",
       "layer": "reference"
     },
     {
-      "path": "src/internal/reference/state/expansion.ts",
+      "path": "src/internal/reference/state/expansion.reference.ts",
       "layer": "reference"
     },
     {
-      "path": "src/internal/reference/state/open-state.ts",
+      "path": "src/internal/reference/state/open.reference.ts",
       "layer": "reference"
     },
     {
-      "path": "src/internal/reference/state/selection.ts",
+      "path": "src/internal/reference/state/selection.reference.ts",
       "layer": "reference"
     },
     {
-      "path": "src/internal/reference/structures/grid.ts",
+      "path": "src/internal/reference/structures/grid.reference.ts",
       "layer": "reference"
     },
     {
-      "path": "src/internal/reference/structures/range.ts",
+      "path": "src/internal/reference/structures/range.reference.ts",
       "layer": "reference"
     },
     {
-      "path": "src/internal/reference/structures/sequence.ts",
+      "path": "src/internal/reference/structures/sequence.reference.ts",
       "layer": "reference"
     },
     {
-      "path": "src/internal/reference/structures/tree.ts",
+      "path": "src/internal/reference/structures/tree.reference.ts",
       "layer": "reference"
     },
     {
-      "path": "src/internal/runtime/revision.ts",
+      "path": "src/internal/runtime/revision.runtime.ts",
       "layer": "runtime"
     },
     {
-      "path": "src/internal/state/checked.ts",
+      "path": "src/internal/state/checked.state.ts",
       "layer": "state"
     },
     {
-      "path": "src/internal/state/cursor.ts",
+      "path": "src/internal/state/cursor.state.ts",
       "layer": "state"
     },
     {
-      "path": "src/internal/state/expansion.ts",
+      "path": "src/internal/state/expansion.state.ts",
       "layer": "state"
     },
     {
-      "path": "src/internal/state/open-state.ts",
+      "path": "src/internal/state/open.state.ts",
       "layer": "state"
     },
     {
-      "path": "src/internal/state/selection.ts",
+      "path": "src/internal/state/selection.state.ts",
       "layer": "state"
     },
     {
@@ -497,7 +497,7 @@
   "edges": [
     {
       "source": "src/accordion.ts",
-      "target": "src/internal/composites/linear-action.ts",
+      "target": "src/internal/composites/linear-action.composite.ts",
       "kind": "import"
     },
     {
@@ -512,7 +512,7 @@
     },
     {
       "source": "src/accordion.ts",
-      "target": "src/internal/state/cursor.ts",
+      "target": "src/internal/state/cursor.state.ts",
       "kind": "import"
     },
     {
@@ -582,7 +582,7 @@
     },
     {
       "source": "src/carousel.ts",
-      "target": "src/internal/state/cursor.ts",
+      "target": "src/internal/state/cursor.state.ts",
       "kind": "import"
     },
     {
@@ -602,7 +602,7 @@
     },
     {
       "source": "src/cascade-list.ts",
-      "target": "src/internal/composites/cascade-choice.ts",
+      "target": "src/internal/composites/cascade-choice.composite.ts",
       "kind": "import"
     },
     {
@@ -627,7 +627,7 @@
     },
     {
       "source": "src/cascade-select.ts",
-      "target": "src/internal/composites/cascade-choice.ts",
+      "target": "src/internal/composites/cascade-choice.composite.ts",
       "kind": "import"
     },
     {
@@ -657,7 +657,7 @@
     },
     {
       "source": "src/checkbox-group.ts",
-      "target": "src/internal/composites/listbox.ts",
+      "target": "src/internal/composites/listbox.composite.ts",
       "kind": "import"
     },
     {
@@ -677,12 +677,12 @@
     },
     {
       "source": "src/checkbox.ts",
-      "target": "src/internal/state/checked.ts",
+      "target": "src/internal/state/checked.state.ts",
       "kind": "export"
     },
     {
       "source": "src/checkbox.ts",
-      "target": "src/internal/state/checked.ts",
+      "target": "src/internal/state/checked.state.ts",
       "kind": "export"
     },
     {
@@ -737,12 +737,12 @@
     },
     {
       "source": "src/combobox.ts",
-      "target": "src/internal/composites/combobox.ts",
+      "target": "src/internal/composites/combobox.composite.ts",
       "kind": "import"
     },
     {
       "source": "src/combobox.ts",
-      "target": "src/internal/editing/text.ts",
+      "target": "src/internal/editing/text.editing.ts",
       "kind": "import"
     },
     {
@@ -762,7 +762,7 @@
     },
     {
       "source": "src/dialog.ts",
-      "target": "src/internal/composites/popup.ts",
+      "target": "src/internal/composites/popup.composite.ts",
       "kind": "import"
     },
     {
@@ -772,17 +772,17 @@
     },
     {
       "source": "src/disclosure.ts",
-      "target": "src/internal/state/open-state.ts",
+      "target": "src/internal/state/open.state.ts",
       "kind": "export"
     },
     {
       "source": "src/disclosure.ts",
-      "target": "src/internal/state/open-state.ts",
+      "target": "src/internal/state/open.state.ts",
       "kind": "export"
     },
     {
       "source": "src/drawer.ts",
-      "target": "src/internal/composites/popup.ts",
+      "target": "src/internal/composites/popup.composite.ts",
       "kind": "import"
     },
     {
@@ -857,7 +857,7 @@
     },
     {
       "source": "src/feed.ts",
-      "target": "src/internal/state/cursor.ts",
+      "target": "src/internal/state/cursor.state.ts",
       "kind": "import"
     },
     {
@@ -877,7 +877,7 @@
     },
     {
       "source": "src/grid-control.ts",
-      "target": "src/internal/composites/grid-control.ts",
+      "target": "src/internal/composites/grid-control.composite.ts",
       "kind": "export"
     },
     {
@@ -1016,497 +1016,497 @@
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/cascade-choice.ts",
+      "source": "src/internal/composites/cascade-choice.composite.ts",
       "target": "src/error-code.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/cascade-choice.ts",
+      "source": "src/internal/composites/cascade-choice.composite.ts",
       "target": "src/internal/kernel/foundation.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/cascade-choice.ts",
+      "source": "src/internal/composites/cascade-choice.composite.ts",
       "target": "src/shared.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/cascade-choice.ts",
+      "source": "src/internal/composites/cascade-choice.composite.ts",
       "target": "src/structures/tree.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/combobox.ts",
-      "target": "src/internal/editing/text.ts",
+      "source": "src/internal/composites/combobox.composite.ts",
+      "target": "src/internal/editing/text.editing.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/combobox.ts",
+      "source": "src/internal/composites/combobox.composite.ts",
       "target": "src/internal/kernel/foundation.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/combobox.ts",
+      "source": "src/internal/composites/combobox.composite.ts",
       "target": "src/internal/kernel/indexed-sequence.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/combobox.ts",
+      "source": "src/internal/composites/combobox.composite.ts",
       "target": "src/internal/kernel/machine.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/combobox.ts",
-      "target": "src/internal/state/cursor.ts",
+      "source": "src/internal/composites/combobox.composite.ts",
+      "target": "src/internal/state/cursor.state.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/combobox.ts",
-      "target": "src/internal/state/selection.ts",
+      "source": "src/internal/composites/combobox.composite.ts",
+      "target": "src/internal/state/selection.state.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/combobox.ts",
+      "source": "src/internal/composites/combobox.composite.ts",
       "target": "src/result.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/combobox.ts",
+      "source": "src/internal/composites/combobox.composite.ts",
       "target": "src/shared.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/combobox.ts",
+      "source": "src/internal/composites/combobox.composite.ts",
       "target": "src/structures/sequence.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/grid-control.ts",
+      "source": "src/internal/composites/grid-control.composite.ts",
       "target": "src/internal/kernel/foundation.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/grid-control.ts",
+      "source": "src/internal/composites/grid-control.composite.ts",
       "target": "src/internal/kernel/indexed-sequence.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/grid-control.ts",
+      "source": "src/internal/composites/grid-control.composite.ts",
       "target": "src/internal/kernel/machine.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/grid-control.ts",
-      "target": "src/internal/state/cursor.ts",
+      "source": "src/internal/composites/grid-control.composite.ts",
+      "target": "src/internal/state/cursor.state.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/grid-control.ts",
-      "target": "src/internal/state/selection.ts",
+      "source": "src/internal/composites/grid-control.composite.ts",
+      "target": "src/internal/state/selection.state.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/grid-control.ts",
+      "source": "src/internal/composites/grid-control.composite.ts",
       "target": "src/result.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/grid-control.ts",
+      "source": "src/internal/composites/grid-control.composite.ts",
       "target": "src/shared.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/grid-control.ts",
+      "source": "src/internal/composites/grid-control.composite.ts",
       "target": "src/structures/grid.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/grid-control.ts",
+      "source": "src/internal/composites/grid-control.composite.ts",
       "target": "src/structures/sequence.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/linear-action.ts",
+      "source": "src/internal/composites/linear-action.composite.ts",
       "target": "src/internal/kernel/foundation.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/linear-action.ts",
+      "source": "src/internal/composites/linear-action.composite.ts",
       "target": "src/internal/kernel/indexed-sequence.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/linear-action.ts",
+      "source": "src/internal/composites/linear-action.composite.ts",
       "target": "src/internal/kernel/machine.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/linear-action.ts",
-      "target": "src/internal/state/cursor.ts",
+      "source": "src/internal/composites/linear-action.composite.ts",
+      "target": "src/internal/state/cursor.state.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/linear-action.ts",
+      "source": "src/internal/composites/linear-action.composite.ts",
       "target": "src/result.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/linear-action.ts",
+      "source": "src/internal/composites/linear-action.composite.ts",
       "target": "src/shared.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/linear-action.ts",
+      "source": "src/internal/composites/linear-action.composite.ts",
       "target": "src/structures/sequence.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/linear-choice.ts",
+      "source": "src/internal/composites/linear-choice.composite.ts",
       "target": "src/internal/kernel/foundation.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/linear-choice.ts",
+      "source": "src/internal/composites/linear-choice.composite.ts",
       "target": "src/internal/kernel/indexed-sequence.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/linear-choice.ts",
+      "source": "src/internal/composites/linear-choice.composite.ts",
       "target": "src/internal/kernel/machine.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/linear-choice.ts",
-      "target": "src/internal/state/cursor.ts",
+      "source": "src/internal/composites/linear-choice.composite.ts",
+      "target": "src/internal/state/cursor.state.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/linear-choice.ts",
-      "target": "src/internal/state/selection.ts",
+      "source": "src/internal/composites/linear-choice.composite.ts",
+      "target": "src/internal/state/selection.state.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/linear-choice.ts",
+      "source": "src/internal/composites/linear-choice.composite.ts",
       "target": "src/shared.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/linear-choice.ts",
+      "source": "src/internal/composites/linear-choice.composite.ts",
       "target": "src/structures/sequence.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/listbox.ts",
+      "source": "src/internal/composites/listbox.composite.ts",
       "target": "src/internal/kernel/foundation.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/listbox.ts",
+      "source": "src/internal/composites/listbox.composite.ts",
       "target": "src/internal/kernel/indexed-sequence.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/listbox.ts",
+      "source": "src/internal/composites/listbox.composite.ts",
       "target": "src/internal/kernel/machine.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/listbox.ts",
-      "target": "src/internal/state/cursor.ts",
+      "source": "src/internal/composites/listbox.composite.ts",
+      "target": "src/internal/state/cursor.state.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/listbox.ts",
-      "target": "src/internal/state/selection.ts",
+      "source": "src/internal/composites/listbox.composite.ts",
+      "target": "src/internal/state/selection.state.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/listbox.ts",
+      "source": "src/internal/composites/listbox.composite.ts",
       "target": "src/result.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/listbox.ts",
+      "source": "src/internal/composites/listbox.composite.ts",
       "target": "src/shared.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/listbox.ts",
+      "source": "src/internal/composites/listbox.composite.ts",
       "target": "src/structures/sequence.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/menu.ts",
+      "source": "src/internal/composites/menu.composite.ts",
       "target": "src/internal/kernel/foundation.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/menu.ts",
+      "source": "src/internal/composites/menu.composite.ts",
       "target": "src/internal/kernel/machine.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/menu.ts",
-      "target": "src/internal/state/cursor.ts",
+      "source": "src/internal/composites/menu.composite.ts",
+      "target": "src/internal/state/cursor.state.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/menu.ts",
+      "source": "src/internal/composites/menu.composite.ts",
       "target": "src/result.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/menu.ts",
+      "source": "src/internal/composites/menu.composite.ts",
       "target": "src/shared.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/menu.ts",
+      "source": "src/internal/composites/menu.composite.ts",
       "target": "src/structures/tree.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/popup.ts",
+      "source": "src/internal/composites/popup.composite.ts",
       "target": "src/internal/kernel/foundation.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/popup.ts",
+      "source": "src/internal/composites/popup.composite.ts",
       "target": "src/internal/kernel/machine.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/popup.ts",
+      "source": "src/internal/composites/popup.composite.ts",
       "target": "src/result.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/popup.ts",
+      "source": "src/internal/composites/popup.composite.ts",
       "target": "src/shared.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/slider.ts",
+      "source": "src/internal/composites/slider.composite.ts",
       "target": "src/internal/kernel/foundation.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/slider.ts",
+      "source": "src/internal/composites/slider.composite.ts",
       "target": "src/internal/kernel/machine.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/slider.ts",
+      "source": "src/internal/composites/slider.composite.ts",
       "target": "src/result.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/slider.ts",
+      "source": "src/internal/composites/slider.composite.ts",
       "target": "src/shared.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/slider.ts",
+      "source": "src/internal/composites/slider.composite.ts",
       "target": "src/structures/range.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/tree-grid.ts",
+      "source": "src/internal/composites/tree-grid.composite.ts",
       "target": "src/internal/kernel/foundation.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/tree-grid.ts",
+      "source": "src/internal/composites/tree-grid.composite.ts",
       "target": "src/internal/kernel/indexed-sequence.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/tree-grid.ts",
+      "source": "src/internal/composites/tree-grid.composite.ts",
       "target": "src/internal/kernel/machine.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/tree-grid.ts",
-      "target": "src/internal/state/cursor.ts",
+      "source": "src/internal/composites/tree-grid.composite.ts",
+      "target": "src/internal/state/cursor.state.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/tree-grid.ts",
-      "target": "src/internal/state/expansion.ts",
+      "source": "src/internal/composites/tree-grid.composite.ts",
+      "target": "src/internal/state/expansion.state.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/tree-grid.ts",
-      "target": "src/internal/state/selection.ts",
+      "source": "src/internal/composites/tree-grid.composite.ts",
+      "target": "src/internal/state/selection.state.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/tree-grid.ts",
+      "source": "src/internal/composites/tree-grid.composite.ts",
       "target": "src/result.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/tree-grid.ts",
+      "source": "src/internal/composites/tree-grid.composite.ts",
       "target": "src/shared.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/tree-grid.ts",
+      "source": "src/internal/composites/tree-grid.composite.ts",
       "target": "src/structures/grid.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/tree-grid.ts",
+      "source": "src/internal/composites/tree-grid.composite.ts",
       "target": "src/structures/sequence.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/tree-grid.ts",
+      "source": "src/internal/composites/tree-grid.composite.ts",
       "target": "src/structures/tree.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/tree-select.ts",
-      "target": "src/internal/composites/tree-view.ts",
+      "source": "src/internal/composites/tree-select.composite.ts",
+      "target": "src/internal/composites/tree-view.composite.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/tree-select.ts",
-      "target": "src/internal/editing/text.ts",
+      "source": "src/internal/composites/tree-select.composite.ts",
+      "target": "src/internal/editing/text.editing.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/tree-select.ts",
+      "source": "src/internal/composites/tree-select.composite.ts",
       "target": "src/internal/kernel/foundation.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/tree-select.ts",
+      "source": "src/internal/composites/tree-select.composite.ts",
       "target": "src/internal/kernel/machine.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/tree-select.ts",
-      "target": "src/internal/state/expansion.ts",
+      "source": "src/internal/composites/tree-select.composite.ts",
+      "target": "src/internal/state/expansion.state.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/tree-select.ts",
-      "target": "src/internal/state/selection.ts",
+      "source": "src/internal/composites/tree-select.composite.ts",
+      "target": "src/internal/state/selection.state.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/tree-select.ts",
+      "source": "src/internal/composites/tree-select.composite.ts",
       "target": "src/result.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/tree-select.ts",
+      "source": "src/internal/composites/tree-select.composite.ts",
       "target": "src/shared.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/tree-select.ts",
+      "source": "src/internal/composites/tree-select.composite.ts",
       "target": "src/structures/tree.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/tree-selection.ts",
+      "source": "src/internal/composites/tree-selection.composite.ts",
       "target": "src/internal/kernel/foundation.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/tree-selection.ts",
-      "target": "src/internal/state/checked.ts",
+      "source": "src/internal/composites/tree-selection.composite.ts",
+      "target": "src/internal/state/checked.state.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/tree-selection.ts",
-      "target": "src/internal/state/selection.ts",
+      "source": "src/internal/composites/tree-selection.composite.ts",
+      "target": "src/internal/state/selection.state.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/tree-selection.ts",
+      "source": "src/internal/composites/tree-selection.composite.ts",
       "target": "src/result.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/tree-selection.ts",
+      "source": "src/internal/composites/tree-selection.composite.ts",
       "target": "src/shared.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/tree-selection.ts",
+      "source": "src/internal/composites/tree-selection.composite.ts",
       "target": "src/structures/sequence.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/tree-selection.ts",
+      "source": "src/internal/composites/tree-selection.composite.ts",
       "target": "src/structures/tree.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/tree-view.ts",
-      "target": "src/internal/composites/tree-selection.ts",
+      "source": "src/internal/composites/tree-view.composite.ts",
+      "target": "src/internal/composites/tree-selection.composite.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/tree-view.ts",
+      "source": "src/internal/composites/tree-view.composite.ts",
       "target": "src/internal/kernel/foundation.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/tree-view.ts",
+      "source": "src/internal/composites/tree-view.composite.ts",
       "target": "src/internal/kernel/machine.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/tree-view.ts",
-      "target": "src/internal/state/cursor.ts",
+      "source": "src/internal/composites/tree-view.composite.ts",
+      "target": "src/internal/state/cursor.state.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/tree-view.ts",
-      "target": "src/internal/state/expansion.ts",
+      "source": "src/internal/composites/tree-view.composite.ts",
+      "target": "src/internal/state/expansion.state.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/tree-view.ts",
-      "target": "src/internal/state/selection.ts",
+      "source": "src/internal/composites/tree-view.composite.ts",
+      "target": "src/internal/state/selection.state.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/tree-view.ts",
+      "source": "src/internal/composites/tree-view.composite.ts",
       "target": "src/result.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/tree-view.ts",
+      "source": "src/internal/composites/tree-view.composite.ts",
       "target": "src/shared.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/composites/tree-view.ts",
+      "source": "src/internal/composites/tree-view.composite.ts",
       "target": "src/structures/tree.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/editing/text.ts",
+      "source": "src/internal/editing/text.editing.ts",
       "target": "src/internal/kernel/foundation.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/editing/text.ts",
+      "source": "src/internal/editing/text.editing.ts",
       "target": "src/internal/kernel/machine.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/editing/text.ts",
+      "source": "src/internal/editing/text.editing.ts",
       "target": "src/result.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/editing/text.ts",
+      "source": "src/internal/editing/text.editing.ts",
       "target": "src/shared.ts",
       "kind": "import"
     },
@@ -1571,477 +1571,477 @@
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/accordion.ts",
+      "source": "src/internal/reference/composites/accordion.reference.ts",
       "target": "src/accordion.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/accordion.ts",
+      "source": "src/internal/reference/composites/accordion.reference.ts",
       "target": "src/shared.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/accordion.ts",
+      "source": "src/internal/reference/composites/accordion.reference.ts",
       "target": "src/structures/sequence.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/carousel.ts",
+      "source": "src/internal/reference/composites/carousel.reference.ts",
       "target": "src/carousel.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/carousel.ts",
+      "source": "src/internal/reference/composites/carousel.reference.ts",
       "target": "src/shared.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/carousel.ts",
+      "source": "src/internal/reference/composites/carousel.reference.ts",
       "target": "src/structures/sequence.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/combobox.ts",
-      "target": "src/internal/composites/combobox.ts",
+      "source": "src/internal/reference/composites/combobox.reference.ts",
+      "target": "src/internal/composites/combobox.composite.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/combobox.ts",
-      "target": "src/internal/editing/text.ts",
+      "source": "src/internal/reference/composites/combobox.reference.ts",
+      "target": "src/internal/editing/text.editing.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/combobox.ts",
-      "target": "src/internal/reference/editing/text.ts",
+      "source": "src/internal/reference/composites/combobox.reference.ts",
+      "target": "src/internal/reference/editing/text.reference.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/combobox.ts",
-      "target": "src/internal/reference/state/selection.ts",
+      "source": "src/internal/reference/composites/combobox.reference.ts",
+      "target": "src/internal/reference/state/selection.reference.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/combobox.ts",
+      "source": "src/internal/reference/composites/combobox.reference.ts",
       "target": "src/shared.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/combobox.ts",
+      "source": "src/internal/reference/composites/combobox.reference.ts",
       "target": "src/structures/sequence.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/feed.ts",
+      "source": "src/internal/reference/composites/feed.reference.ts",
       "target": "src/feed.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/feed.ts",
+      "source": "src/internal/reference/composites/feed.reference.ts",
       "target": "src/shared.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/feed.ts",
+      "source": "src/internal/reference/composites/feed.reference.ts",
       "target": "src/structures/sequence.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/grid-control.ts",
-      "target": "src/internal/composites/grid-control.ts",
+      "source": "src/internal/reference/composites/grid-control.reference.ts",
+      "target": "src/internal/composites/grid-control.composite.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/grid-control.ts",
-      "target": "src/internal/reference/state/selection.ts",
+      "source": "src/internal/reference/composites/grid-control.reference.ts",
+      "target": "src/internal/reference/state/selection.reference.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/grid-control.ts",
+      "source": "src/internal/reference/composites/grid-control.reference.ts",
       "target": "src/shared.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/grid-control.ts",
+      "source": "src/internal/reference/composites/grid-control.reference.ts",
       "target": "src/structures/grid.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/linear-action.ts",
-      "target": "src/internal/composites/linear-action.ts",
+      "source": "src/internal/reference/composites/linear-action.reference.ts",
+      "target": "src/internal/composites/linear-action.composite.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/linear-action.ts",
+      "source": "src/internal/reference/composites/linear-action.reference.ts",
       "target": "src/shared.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/linear-action.ts",
+      "source": "src/internal/reference/composites/linear-action.reference.ts",
       "target": "src/structures/sequence.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/linear-choice.ts",
-      "target": "src/internal/composites/linear-choice.ts",
+      "source": "src/internal/reference/composites/linear-choice.reference.ts",
+      "target": "src/internal/composites/linear-choice.composite.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/linear-choice.ts",
-      "target": "src/internal/reference/state/selection.ts",
+      "source": "src/internal/reference/composites/linear-choice.reference.ts",
+      "target": "src/internal/reference/state/selection.reference.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/linear-choice.ts",
+      "source": "src/internal/reference/composites/linear-choice.reference.ts",
       "target": "src/shared.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/linear-choice.ts",
+      "source": "src/internal/reference/composites/linear-choice.reference.ts",
       "target": "src/structures/sequence.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/listbox.ts",
-      "target": "src/internal/composites/listbox.ts",
+      "source": "src/internal/reference/composites/listbox.reference.ts",
+      "target": "src/internal/composites/listbox.composite.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/listbox.ts",
-      "target": "src/internal/reference/state/selection.ts",
+      "source": "src/internal/reference/composites/listbox.reference.ts",
+      "target": "src/internal/reference/state/selection.reference.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/listbox.ts",
-      "target": "src/internal/state/selection.ts",
+      "source": "src/internal/reference/composites/listbox.reference.ts",
+      "target": "src/internal/state/selection.state.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/listbox.ts",
+      "source": "src/internal/reference/composites/listbox.reference.ts",
       "target": "src/shared.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/listbox.ts",
+      "source": "src/internal/reference/composites/listbox.reference.ts",
       "target": "src/structures/sequence.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/menu.ts",
-      "target": "src/internal/composites/menu.ts",
+      "source": "src/internal/reference/composites/menu.reference.ts",
+      "target": "src/internal/composites/menu.composite.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/menu.ts",
+      "source": "src/internal/reference/composites/menu.reference.ts",
       "target": "src/shared.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/menu.ts",
+      "source": "src/internal/reference/composites/menu.reference.ts",
       "target": "src/structures/tree.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/multi-thumb-slider.ts",
+      "source": "src/internal/reference/composites/multi-thumb-slider.reference.ts",
       "target": "src/multi-thumb-slider.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/multi-thumb-slider.ts",
+      "source": "src/internal/reference/composites/multi-thumb-slider.reference.ts",
       "target": "src/shared.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/multi-thumb-slider.ts",
+      "source": "src/internal/reference/composites/multi-thumb-slider.reference.ts",
       "target": "src/structures/range.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/multi-thumb-slider.ts",
+      "source": "src/internal/reference/composites/multi-thumb-slider.reference.ts",
       "target": "src/structures/sequence.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/slider.ts",
-      "target": "src/internal/composites/slider.ts",
+      "source": "src/internal/reference/composites/slider.reference.ts",
+      "target": "src/internal/composites/slider.composite.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/slider.ts",
+      "source": "src/internal/reference/composites/slider.reference.ts",
       "target": "src/structures/range.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/spin-button.ts",
-      "target": "src/internal/reference/composites/slider.ts",
+      "source": "src/internal/reference/composites/spin-button.reference.ts",
+      "target": "src/internal/reference/composites/slider.reference.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/spin-button.ts",
+      "source": "src/internal/reference/composites/spin-button.reference.ts",
       "target": "src/spin-button.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/spin-button.ts",
+      "source": "src/internal/reference/composites/spin-button.reference.ts",
       "target": "src/structures/range.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/tree-grid.ts",
-      "target": "src/internal/composites/tree-grid.ts",
+      "source": "src/internal/reference/composites/tree-grid.reference.ts",
+      "target": "src/internal/composites/tree-grid.composite.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/tree-grid.ts",
-      "target": "src/internal/reference/state/selection.ts",
+      "source": "src/internal/reference/composites/tree-grid.reference.ts",
+      "target": "src/internal/reference/state/selection.reference.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/tree-grid.ts",
+      "source": "src/internal/reference/composites/tree-grid.reference.ts",
       "target": "src/shared.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/tree-grid.ts",
+      "source": "src/internal/reference/composites/tree-grid.reference.ts",
       "target": "src/structures/tree.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/tree-view.ts",
-      "target": "src/internal/composites/tree-view.ts",
+      "source": "src/internal/reference/composites/tree-view.reference.ts",
+      "target": "src/internal/composites/tree-view.composite.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/tree-view.ts",
-      "target": "src/internal/reference/state/selection.ts",
+      "source": "src/internal/reference/composites/tree-view.reference.ts",
+      "target": "src/internal/reference/state/selection.reference.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/tree-view.ts",
+      "source": "src/internal/reference/composites/tree-view.reference.ts",
       "target": "src/shared.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/composites/tree-view.ts",
+      "source": "src/internal/reference/composites/tree-view.reference.ts",
       "target": "src/structures/tree.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/editing/text.ts",
-      "target": "src/internal/editing/text.ts",
+      "source": "src/internal/reference/editing/text.reference.ts",
+      "target": "src/internal/editing/text.editing.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/state/checked.ts",
-      "target": "src/internal/state/checked.ts",
+      "source": "src/internal/reference/state/checked.reference.ts",
+      "target": "src/internal/state/checked.state.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/state/cursor.ts",
-      "target": "src/internal/state/cursor.ts",
+      "source": "src/internal/reference/state/cursor.reference.ts",
+      "target": "src/internal/state/cursor.state.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/state/cursor.ts",
+      "source": "src/internal/reference/state/cursor.reference.ts",
       "target": "src/shared.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/state/expansion.ts",
-      "target": "src/internal/state/expansion.ts",
+      "source": "src/internal/reference/state/expansion.reference.ts",
+      "target": "src/internal/state/expansion.state.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/state/expansion.ts",
+      "source": "src/internal/reference/state/expansion.reference.ts",
       "target": "src/shared.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/state/expansion.ts",
+      "source": "src/internal/reference/state/expansion.reference.ts",
       "target": "src/structures/tree.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/state/open-state.ts",
-      "target": "src/internal/state/open-state.ts",
+      "source": "src/internal/reference/state/open.reference.ts",
+      "target": "src/internal/state/open.state.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/state/selection.ts",
-      "target": "src/internal/state/selection.ts",
+      "source": "src/internal/reference/state/selection.reference.ts",
+      "target": "src/internal/state/selection.state.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/state/selection.ts",
+      "source": "src/internal/reference/state/selection.reference.ts",
       "target": "src/shared.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/structures/grid.ts",
+      "source": "src/internal/reference/structures/grid.reference.ts",
       "target": "src/internal/kernel/foundation.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/structures/grid.ts",
-      "target": "src/internal/reference/structures/sequence.ts",
+      "source": "src/internal/reference/structures/grid.reference.ts",
+      "target": "src/internal/reference/structures/sequence.reference.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/structures/grid.ts",
+      "source": "src/internal/reference/structures/grid.reference.ts",
       "target": "src/shared.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/structures/grid.ts",
+      "source": "src/internal/reference/structures/grid.reference.ts",
       "target": "src/structures/grid.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/structures/range.ts",
+      "source": "src/internal/reference/structures/range.reference.ts",
       "target": "src/shared.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/structures/range.ts",
+      "source": "src/internal/reference/structures/range.reference.ts",
       "target": "src/structures/range.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/structures/sequence.ts",
+      "source": "src/internal/reference/structures/sequence.reference.ts",
       "target": "src/internal/kernel/foundation.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/structures/sequence.ts",
+      "source": "src/internal/reference/structures/sequence.reference.ts",
       "target": "src/shared.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/structures/sequence.ts",
+      "source": "src/internal/reference/structures/sequence.reference.ts",
       "target": "src/structures/sequence.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/structures/tree.ts",
+      "source": "src/internal/reference/structures/tree.reference.ts",
       "target": "src/internal/kernel/foundation.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/structures/tree.ts",
-      "target": "src/internal/reference/structures/sequence.ts",
+      "source": "src/internal/reference/structures/tree.reference.ts",
+      "target": "src/internal/reference/structures/sequence.reference.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/structures/tree.ts",
+      "source": "src/internal/reference/structures/tree.reference.ts",
       "target": "src/shared.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/reference/structures/tree.ts",
+      "source": "src/internal/reference/structures/tree.reference.ts",
       "target": "src/structures/tree.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/runtime/revision.ts",
+      "source": "src/internal/runtime/revision.runtime.ts",
       "target": "src/error-code.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/runtime/revision.ts",
+      "source": "src/internal/runtime/revision.runtime.ts",
       "target": "src/internal/kernel/foundation.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/runtime/revision.ts",
+      "source": "src/internal/runtime/revision.runtime.ts",
       "target": "src/internal/kernel/machine.ts",
       "kind": "export"
     },
     {
-      "source": "src/internal/runtime/revision.ts",
+      "source": "src/internal/runtime/revision.runtime.ts",
       "target": "src/internal/kernel/machine.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/runtime/revision.ts",
+      "source": "src/internal/runtime/revision.runtime.ts",
       "target": "src/result.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/runtime/revision.ts",
+      "source": "src/internal/runtime/revision.runtime.ts",
       "target": "src/shared.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/state/checked.ts",
+      "source": "src/internal/state/checked.state.ts",
       "target": "src/internal/kernel/foundation.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/state/checked.ts",
+      "source": "src/internal/state/checked.state.ts",
       "target": "src/internal/kernel/machine.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/state/checked.ts",
+      "source": "src/internal/state/checked.state.ts",
       "target": "src/result.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/state/checked.ts",
+      "source": "src/internal/state/checked.state.ts",
       "target": "src/shared.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/state/cursor.ts",
+      "source": "src/internal/state/cursor.state.ts",
       "target": "src/internal/kernel/foundation.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/state/cursor.ts",
+      "source": "src/internal/state/cursor.state.ts",
       "target": "src/shared.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/state/expansion.ts",
+      "source": "src/internal/state/expansion.state.ts",
       "target": "src/shared.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/state/expansion.ts",
+      "source": "src/internal/state/expansion.state.ts",
       "target": "src/structures/tree.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/state/open-state.ts",
+      "source": "src/internal/state/open.state.ts",
       "target": "src/internal/kernel/foundation.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/state/open-state.ts",
+      "source": "src/internal/state/open.state.ts",
       "target": "src/internal/kernel/machine.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/state/open-state.ts",
+      "source": "src/internal/state/open.state.ts",
       "target": "src/result.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/state/open-state.ts",
+      "source": "src/internal/state/open.state.ts",
       "target": "src/shared.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/state/selection.ts",
+      "source": "src/internal/state/selection.state.ts",
       "target": "src/internal/kernel/foundation.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/state/selection.ts",
-      "target": "src/internal/state/cursor.ts",
+      "source": "src/internal/state/selection.state.ts",
+      "target": "src/internal/state/cursor.state.ts",
       "kind": "import"
     },
     {
-      "source": "src/internal/state/selection.ts",
+      "source": "src/internal/state/selection.state.ts",
       "target": "src/shared.ts",
       "kind": "import"
     },
@@ -2077,22 +2077,22 @@
     },
     {
       "source": "src/listbox.ts",
-      "target": "src/internal/composites/listbox.ts",
+      "target": "src/internal/composites/listbox.composite.ts",
       "kind": "export"
     },
     {
       "source": "src/listbox.ts",
-      "target": "src/internal/composites/listbox.ts",
+      "target": "src/internal/composites/listbox.composite.ts",
       "kind": "export"
     },
     {
       "source": "src/menu-button.ts",
-      "target": "src/internal/composites/menu.ts",
+      "target": "src/internal/composites/menu.composite.ts",
       "kind": "export"
     },
     {
       "source": "src/menu-button.ts",
-      "target": "src/internal/composites/menu.ts",
+      "target": "src/internal/composites/menu.composite.ts",
       "kind": "export"
     },
     {
@@ -2107,12 +2107,12 @@
     },
     {
       "source": "src/menu.ts",
-      "target": "src/internal/composites/menu.ts",
+      "target": "src/internal/composites/menu.composite.ts",
       "kind": "export"
     },
     {
       "source": "src/menu.ts",
-      "target": "src/internal/composites/menu.ts",
+      "target": "src/internal/composites/menu.composite.ts",
       "kind": "export"
     },
     {
@@ -2132,12 +2132,12 @@
     },
     {
       "source": "src/menubar.ts",
-      "target": "src/internal/composites/menu.ts",
+      "target": "src/internal/composites/menu.composite.ts",
       "kind": "export"
     },
     {
       "source": "src/menubar.ts",
-      "target": "src/internal/composites/menu.ts",
+      "target": "src/internal/composites/menu.composite.ts",
       "kind": "export"
     },
     {
@@ -2217,7 +2217,7 @@
     },
     {
       "source": "src/multi-thumb-slider.ts",
-      "target": "src/internal/state/cursor.ts",
+      "target": "src/internal/state/cursor.state.ts",
       "kind": "import"
     },
     {
@@ -2242,12 +2242,12 @@
     },
     {
       "source": "src/navigation-menu.ts",
-      "target": "src/internal/composites/menu.ts",
+      "target": "src/internal/composites/menu.composite.ts",
       "kind": "export"
     },
     {
       "source": "src/navigation-menu.ts",
-      "target": "src/internal/composites/menu.ts",
+      "target": "src/internal/composites/menu.composite.ts",
       "kind": "export"
     },
     {
@@ -2337,7 +2337,7 @@
     },
     {
       "source": "src/popover.ts",
-      "target": "src/internal/composites/popup.ts",
+      "target": "src/internal/composites/popup.composite.ts",
       "kind": "import"
     },
     {
@@ -2412,7 +2412,7 @@
     },
     {
       "source": "src/radio-group.ts",
-      "target": "src/internal/composites/linear-choice.ts",
+      "target": "src/internal/composites/linear-choice.composite.ts",
       "kind": "import"
     },
     {
@@ -2487,17 +2487,17 @@
     },
     {
       "source": "src/revision.ts",
-      "target": "src/internal/runtime/revision.ts",
+      "target": "src/internal/runtime/revision.runtime.ts",
       "kind": "export"
     },
     {
       "source": "src/revision.ts",
-      "target": "src/internal/runtime/revision.ts",
+      "target": "src/internal/runtime/revision.runtime.ts",
       "kind": "export"
     },
     {
       "source": "src/select.ts",
-      "target": "src/internal/composites/linear-choice.ts",
+      "target": "src/internal/composites/linear-choice.composite.ts",
       "kind": "import"
     },
     {
@@ -2527,7 +2527,7 @@
     },
     {
       "source": "src/selection.ts",
-      "target": "src/internal/state/selection.ts",
+      "target": "src/internal/state/selection.state.ts",
       "kind": "import"
     },
     {
@@ -2542,17 +2542,17 @@
     },
     {
       "source": "src/slider.ts",
-      "target": "src/internal/composites/slider.ts",
+      "target": "src/internal/composites/slider.composite.ts",
       "kind": "export"
     },
     {
       "source": "src/slider.ts",
-      "target": "src/internal/composites/slider.ts",
+      "target": "src/internal/composites/slider.composite.ts",
       "kind": "export"
     },
     {
       "source": "src/spin-button.ts",
-      "target": "src/internal/composites/slider.ts",
+      "target": "src/internal/composites/slider.composite.ts",
       "kind": "import"
     },
     {
@@ -2822,7 +2822,7 @@
     },
     {
       "source": "src/switch.ts",
-      "target": "src/internal/state/checked.ts",
+      "target": "src/internal/state/checked.state.ts",
       "kind": "import"
     },
     {
@@ -2837,7 +2837,7 @@
     },
     {
       "source": "src/tabs.ts",
-      "target": "src/internal/composites/linear-choice.ts",
+      "target": "src/internal/composites/linear-choice.composite.ts",
       "kind": "import"
     },
     {
@@ -2877,17 +2877,17 @@
     },
     {
       "source": "src/text.ts",
-      "target": "src/internal/editing/text.ts",
+      "target": "src/internal/editing/text.editing.ts",
       "kind": "export"
     },
     {
       "source": "src/text.ts",
-      "target": "src/internal/editing/text.ts",
+      "target": "src/internal/editing/text.editing.ts",
       "kind": "export"
     },
     {
       "source": "src/text.ts",
-      "target": "src/internal/editing/text.ts",
+      "target": "src/internal/editing/text.editing.ts",
       "kind": "export"
     },
     {
@@ -2922,7 +2922,7 @@
     },
     {
       "source": "src/toggle-button.ts",
-      "target": "src/internal/state/checked.ts",
+      "target": "src/internal/state/checked.state.ts",
       "kind": "import"
     },
     {
@@ -2937,7 +2937,7 @@
     },
     {
       "source": "src/toggle-group.ts",
-      "target": "src/internal/composites/listbox.ts",
+      "target": "src/internal/composites/listbox.composite.ts",
       "kind": "import"
     },
     {
@@ -2962,27 +2962,27 @@
     },
     {
       "source": "src/toolbar.ts",
-      "target": "src/internal/composites/linear-action.ts",
+      "target": "src/internal/composites/linear-action.composite.ts",
       "kind": "export"
     },
     {
       "source": "src/toolbar.ts",
-      "target": "src/internal/composites/linear-action.ts",
+      "target": "src/internal/composites/linear-action.composite.ts",
       "kind": "export"
     },
     {
       "source": "src/tooltip.ts",
-      "target": "src/internal/state/open-state.ts",
+      "target": "src/internal/state/open.state.ts",
       "kind": "export"
     },
     {
       "source": "src/tooltip.ts",
-      "target": "src/internal/state/open-state.ts",
+      "target": "src/internal/state/open.state.ts",
       "kind": "export"
     },
     {
       "source": "src/transfer.ts",
-      "target": "src/internal/composites/listbox.ts",
+      "target": "src/internal/composites/listbox.composite.ts",
       "kind": "import"
     },
     {
@@ -3022,22 +3022,22 @@
     },
     {
       "source": "src/tree-grid.ts",
-      "target": "src/internal/composites/tree-grid.ts",
+      "target": "src/internal/composites/tree-grid.composite.ts",
       "kind": "export"
     },
     {
       "source": "src/tree-grid.ts",
-      "target": "src/internal/composites/tree-grid.ts",
+      "target": "src/internal/composites/tree-grid.composite.ts",
       "kind": "export"
     },
     {
       "source": "src/tree-grid.ts",
-      "target": "src/internal/composites/tree-grid.ts",
+      "target": "src/internal/composites/tree-grid.composite.ts",
       "kind": "export"
     },
     {
       "source": "src/tree-grid.ts",
-      "target": "src/internal/composites/tree-grid.ts",
+      "target": "src/internal/composites/tree-grid.composite.ts",
       "kind": "import"
     },
     {
@@ -3062,32 +3062,32 @@
     },
     {
       "source": "src/tree-select.ts",
-      "target": "src/internal/composites/tree-select.ts",
+      "target": "src/internal/composites/tree-select.composite.ts",
       "kind": "export"
     },
     {
       "source": "src/tree-select.ts",
-      "target": "src/internal/composites/tree-select.ts",
+      "target": "src/internal/composites/tree-select.composite.ts",
       "kind": "export"
     },
     {
       "source": "src/tree-select.ts",
-      "target": "src/internal/composites/tree-select.ts",
+      "target": "src/internal/composites/tree-select.composite.ts",
       "kind": "export"
     },
     {
       "source": "src/tree-view.ts",
-      "target": "src/internal/composites/tree-selection.ts",
+      "target": "src/internal/composites/tree-selection.composite.ts",
       "kind": "export"
     },
     {
       "source": "src/tree-view.ts",
-      "target": "src/internal/composites/tree-view.ts",
+      "target": "src/internal/composites/tree-view.composite.ts",
       "kind": "export"
     },
     {
       "source": "src/tree-view.ts",
-      "target": "src/internal/composites/tree-view.ts",
+      "target": "src/internal/composites/tree-view.composite.ts",
       "kind": "export"
     },
     {
@@ -3112,12 +3112,12 @@
     },
     {
       "source": "src/window-splitter.ts",
-      "target": "src/internal/composites/slider.ts",
+      "target": "src/internal/composites/slider.composite.ts",
       "kind": "export"
     },
     {
       "source": "src/window-splitter.ts",
-      "target": "src/internal/composites/slider.ts",
+      "target": "src/internal/composites/slider.composite.ts",
       "kind": "export"
     }
   ],
@@ -3154,10 +3154,10 @@
       "source": "src/accordion.ts",
       "layer": "public",
       "facadeTargets": [
-        "src/internal/composites/linear-action.ts",
+        "src/internal/composites/linear-action.composite.ts",
         "src/internal/kernel/foundation.ts",
         "src/internal/kernel/machine.ts",
-        "src/internal/state/cursor.ts",
+        "src/internal/state/cursor.state.ts",
         "src/result.ts",
         "src/shared.ts",
         "src/structures/sequence.ts"
@@ -3203,7 +3203,7 @@
       "facadeTargets": [
         "src/internal/kernel/foundation.ts",
         "src/internal/kernel/machine.ts",
-        "src/internal/state/cursor.ts",
+        "src/internal/state/cursor.state.ts",
         "src/result.ts",
         "src/shared.ts",
         "src/structures/sequence.ts"
@@ -3214,7 +3214,7 @@
       "source": "src/cascade-list.ts",
       "layer": "public",
       "facadeTargets": [
-        "src/internal/composites/cascade-choice.ts",
+        "src/internal/composites/cascade-choice.composite.ts",
         "src/internal/kernel/foundation.ts",
         "src/result.ts",
         "src/shared.ts",
@@ -3226,7 +3226,7 @@
       "source": "src/cascade-select.ts",
       "layer": "public",
       "facadeTargets": [
-        "src/internal/composites/cascade-choice.ts",
+        "src/internal/composites/cascade-choice.composite.ts",
         "src/internal/kernel/foundation.ts",
         "src/internal/kernel/machine.ts",
         "src/result.ts",
@@ -3239,8 +3239,8 @@
       "source": "src/checkbox.ts",
       "layer": "public",
       "facadeTargets": [
-        "src/internal/state/checked.ts",
-        "src/internal/state/checked.ts"
+        "src/internal/state/checked.state.ts",
+        "src/internal/state/checked.state.ts"
       ]
     },
     {
@@ -3248,7 +3248,7 @@
       "source": "src/checkbox-group.ts",
       "layer": "public",
       "facadeTargets": [
-        "src/internal/composites/listbox.ts",
+        "src/internal/composites/listbox.composite.ts",
         "src/result.ts",
         "src/shared.ts",
         "src/structures/sequence.ts"
@@ -3303,8 +3303,8 @@
       "source": "src/combobox.ts",
       "layer": "public",
       "facadeTargets": [
-        "src/internal/composites/combobox.ts",
-        "src/internal/editing/text.ts",
+        "src/internal/composites/combobox.composite.ts",
+        "src/internal/editing/text.editing.ts",
         "src/result.ts",
         "src/shared.ts",
         "src/structures/sequence.ts"
@@ -3315,7 +3315,7 @@
       "source": "src/dialog.ts",
       "layer": "public",
       "facadeTargets": [
-        "src/internal/composites/popup.ts",
+        "src/internal/composites/popup.composite.ts",
         "src/shared.ts"
       ]
     },
@@ -3324,8 +3324,8 @@
       "source": "src/disclosure.ts",
       "layer": "public",
       "facadeTargets": [
-        "src/internal/state/open-state.ts",
-        "src/internal/state/open-state.ts"
+        "src/internal/state/open.state.ts",
+        "src/internal/state/open.state.ts"
       ]
     },
     {
@@ -3333,7 +3333,7 @@
       "source": "src/drawer.ts",
       "layer": "public",
       "facadeTargets": [
-        "src/internal/composites/popup.ts",
+        "src/internal/composites/popup.composite.ts",
         "src/internal/kernel/foundation.ts",
         "src/internal/kernel/machine.ts",
         "src/result.ts",
@@ -3359,7 +3359,7 @@
         "src/collection-window.ts",
         "src/internal/kernel/foundation.ts",
         "src/internal/kernel/machine.ts",
-        "src/internal/state/cursor.ts",
+        "src/internal/state/cursor.state.ts",
         "src/result.ts",
         "src/shared.ts",
         "src/structures/sequence.ts"
@@ -3393,7 +3393,7 @@
       "source": "src/grid-control.ts",
       "layer": "public",
       "facadeTargets": [
-        "src/internal/composites/grid-control.ts",
+        "src/internal/composites/grid-control.composite.ts",
         "src/shared.ts",
         "src/structures/grid.ts"
       ]
@@ -3457,8 +3457,8 @@
       "source": "src/listbox.ts",
       "layer": "public",
       "facadeTargets": [
-        "src/internal/composites/listbox.ts",
-        "src/internal/composites/listbox.ts"
+        "src/internal/composites/listbox.composite.ts",
+        "src/internal/composites/listbox.composite.ts"
       ]
     },
     {
@@ -3466,8 +3466,8 @@
       "source": "src/menu.ts",
       "layer": "public",
       "facadeTargets": [
-        "src/internal/composites/menu.ts",
-        "src/internal/composites/menu.ts",
+        "src/internal/composites/menu.composite.ts",
+        "src/internal/composites/menu.composite.ts",
         "src/result.ts",
         "src/shared.ts",
         "src/structures/tree.ts"
@@ -3478,8 +3478,8 @@
       "source": "src/menu-button.ts",
       "layer": "public",
       "facadeTargets": [
-        "src/internal/composites/menu.ts",
-        "src/internal/composites/menu.ts",
+        "src/internal/composites/menu.composite.ts",
+        "src/internal/composites/menu.composite.ts",
         "src/menu.ts",
         "src/menu.ts"
       ]
@@ -3489,8 +3489,8 @@
       "source": "src/menubar.ts",
       "layer": "public",
       "facadeTargets": [
-        "src/internal/composites/menu.ts",
-        "src/internal/composites/menu.ts",
+        "src/internal/composites/menu.composite.ts",
+        "src/internal/composites/menu.composite.ts",
         "src/menu.ts",
         "src/menu.ts"
       ]
@@ -3537,7 +3537,7 @@
       "facadeTargets": [
         "src/internal/kernel/foundation.ts",
         "src/internal/kernel/machine.ts",
-        "src/internal/state/cursor.ts",
+        "src/internal/state/cursor.state.ts",
         "src/result.ts",
         "src/shared.ts",
         "src/structures/range.ts",
@@ -3549,8 +3549,8 @@
       "source": "src/navigation-menu.ts",
       "layer": "public",
       "facadeTargets": [
-        "src/internal/composites/menu.ts",
-        "src/internal/composites/menu.ts",
+        "src/internal/composites/menu.composite.ts",
+        "src/internal/composites/menu.composite.ts",
         "src/menu.ts",
         "src/menu.ts",
         "src/structures/tree.ts"
@@ -3602,7 +3602,7 @@
       "source": "src/popover.ts",
       "layer": "public",
       "facadeTargets": [
-        "src/internal/composites/popup.ts",
+        "src/internal/composites/popup.composite.ts",
         "src/shared.ts"
       ]
     },
@@ -3638,7 +3638,7 @@
       "source": "src/radio-group.ts",
       "layer": "public",
       "facadeTargets": [
-        "src/internal/composites/linear-choice.ts",
+        "src/internal/composites/linear-choice.composite.ts",
         "src/result.ts",
         "src/shared.ts",
         "src/structures/sequence.ts"
@@ -3689,8 +3689,8 @@
       "layer": "public",
       "facadeTargets": [
         "src/internal/kernel/machine.ts",
-        "src/internal/runtime/revision.ts",
-        "src/internal/runtime/revision.ts"
+        "src/internal/runtime/revision.runtime.ts",
+        "src/internal/runtime/revision.runtime.ts"
       ]
     },
     {
@@ -3698,7 +3698,7 @@
       "source": "src/select.ts",
       "layer": "public",
       "facadeTargets": [
-        "src/internal/composites/linear-choice.ts",
+        "src/internal/composites/linear-choice.composite.ts",
         "src/internal/kernel/foundation.ts",
         "src/internal/kernel/machine.ts",
         "src/result.ts",
@@ -3711,7 +3711,7 @@
       "source": "src/selection.ts",
       "layer": "public",
       "facadeTargets": [
-        "src/internal/state/selection.ts",
+        "src/internal/state/selection.state.ts",
         "src/shared.ts"
       ]
     },
@@ -3743,8 +3743,8 @@
       "source": "src/slider.ts",
       "layer": "public",
       "facadeTargets": [
-        "src/internal/composites/slider.ts",
-        "src/internal/composites/slider.ts"
+        "src/internal/composites/slider.composite.ts",
+        "src/internal/composites/slider.composite.ts"
       ]
     },
     {
@@ -3752,7 +3752,7 @@
       "source": "src/spin-button.ts",
       "layer": "public",
       "facadeTargets": [
-        "src/internal/composites/slider.ts",
+        "src/internal/composites/slider.composite.ts",
         "src/internal/kernel/foundation.ts",
         "src/internal/kernel/machine.ts",
         "src/result.ts",
@@ -3765,7 +3765,7 @@
       "source": "src/switch.ts",
       "layer": "public",
       "facadeTargets": [
-        "src/internal/state/checked.ts",
+        "src/internal/state/checked.state.ts",
         "src/result.ts",
         "src/shared.ts"
       ]
@@ -3775,7 +3775,7 @@
       "source": "src/tabs.ts",
       "layer": "public",
       "facadeTargets": [
-        "src/internal/composites/linear-choice.ts",
+        "src/internal/composites/linear-choice.composite.ts",
         "src/result.ts",
         "src/shared.ts",
         "src/structures/sequence.ts"
@@ -3797,9 +3797,9 @@
       "source": "src/text.ts",
       "layer": "public",
       "facadeTargets": [
-        "src/internal/editing/text.ts",
-        "src/internal/editing/text.ts",
-        "src/internal/editing/text.ts"
+        "src/internal/editing/text.editing.ts",
+        "src/internal/editing/text.editing.ts",
+        "src/internal/editing/text.editing.ts"
       ]
     },
     {
@@ -3827,7 +3827,7 @@
       "source": "src/toggle-button.ts",
       "layer": "public",
       "facadeTargets": [
-        "src/internal/state/checked.ts",
+        "src/internal/state/checked.state.ts",
         "src/result.ts",
         "src/shared.ts"
       ]
@@ -3837,7 +3837,7 @@
       "source": "src/toggle-group.ts",
       "layer": "public",
       "facadeTargets": [
-        "src/internal/composites/listbox.ts",
+        "src/internal/composites/listbox.composite.ts",
         "src/internal/kernel/foundation.ts",
         "src/result.ts",
         "src/shared.ts",
@@ -3849,8 +3849,8 @@
       "source": "src/toolbar.ts",
       "layer": "public",
       "facadeTargets": [
-        "src/internal/composites/linear-action.ts",
-        "src/internal/composites/linear-action.ts"
+        "src/internal/composites/linear-action.composite.ts",
+        "src/internal/composites/linear-action.composite.ts"
       ]
     },
     {
@@ -3858,8 +3858,8 @@
       "source": "src/tooltip.ts",
       "layer": "public",
       "facadeTargets": [
-        "src/internal/state/open-state.ts",
-        "src/internal/state/open-state.ts"
+        "src/internal/state/open.state.ts",
+        "src/internal/state/open.state.ts"
       ]
     },
     {
@@ -3867,7 +3867,7 @@
       "source": "src/transfer.ts",
       "layer": "public",
       "facadeTargets": [
-        "src/internal/composites/listbox.ts",
+        "src/internal/composites/listbox.composite.ts",
         "src/internal/kernel/foundation.ts",
         "src/internal/kernel/machine.ts",
         "src/reorder.ts",
@@ -3895,10 +3895,10 @@
       "source": "src/tree-grid.ts",
       "layer": "public",
       "facadeTargets": [
-        "src/internal/composites/tree-grid.ts",
-        "src/internal/composites/tree-grid.ts",
-        "src/internal/composites/tree-grid.ts",
-        "src/internal/composites/tree-grid.ts",
+        "src/internal/composites/tree-grid.composite.ts",
+        "src/internal/composites/tree-grid.composite.ts",
+        "src/internal/composites/tree-grid.composite.ts",
+        "src/internal/composites/tree-grid.composite.ts",
         "src/result.ts",
         "src/shared.ts",
         "src/structures/grid.ts",
@@ -3910,9 +3910,9 @@
       "source": "src/tree-select.ts",
       "layer": "public",
       "facadeTargets": [
-        "src/internal/composites/tree-select.ts",
-        "src/internal/composites/tree-select.ts",
-        "src/internal/composites/tree-select.ts"
+        "src/internal/composites/tree-select.composite.ts",
+        "src/internal/composites/tree-select.composite.ts",
+        "src/internal/composites/tree-select.composite.ts"
       ]
     },
     {
@@ -3920,9 +3920,9 @@
       "source": "src/tree-view.ts",
       "layer": "public",
       "facadeTargets": [
-        "src/internal/composites/tree-selection.ts",
-        "src/internal/composites/tree-view.ts",
-        "src/internal/composites/tree-view.ts"
+        "src/internal/composites/tree-selection.composite.ts",
+        "src/internal/composites/tree-view.composite.ts",
+        "src/internal/composites/tree-view.composite.ts"
       ]
     },
     {
@@ -3941,8 +3941,8 @@
       "source": "src/window-splitter.ts",
       "layer": "public",
       "facadeTargets": [
-        "src/internal/composites/slider.ts",
-        "src/internal/composites/slider.ts"
+        "src/internal/composites/slider.composite.ts",
+        "src/internal/composites/slider.composite.ts"
       ]
     }
   ],
@@ -3950,7 +3950,7 @@
     {
       "module": "src/accordion.ts",
       "directDependents": [
-        "src/internal/reference/composites/accordion.ts"
+        "src/internal/reference/composites/accordion.reference.ts"
       ],
       "transitiveDependentCount": 1,
       "publicSubpaths": [
@@ -3976,7 +3976,7 @@
     {
       "module": "src/carousel.ts",
       "directDependents": [
-        "src/internal/reference/composites/carousel.ts"
+        "src/internal/reference/composites/carousel.reference.ts"
       ],
       "transitiveDependentCount": 1,
       "publicSubpaths": [
@@ -4104,10 +4104,10 @@
       "directDependents": [
         "src/adapter-runtime.ts",
         "src/index.ts",
-        "src/internal/composites/cascade-choice.ts",
+        "src/internal/composites/cascade-choice.composite.ts",
         "src/internal/kernel/foundation.ts",
         "src/internal/kernel/machine.ts",
-        "src/internal/runtime/revision.ts",
+        "src/internal/runtime/revision.runtime.ts",
         "src/result.ts",
         "src/shared.ts",
         "src/structures/json.ts"
@@ -4190,7 +4190,7 @@
     {
       "module": "src/feed.ts",
       "directDependents": [
-        "src/internal/reference/composites/feed.ts"
+        "src/internal/reference/composites/feed.reference.ts"
       ],
       "transitiveDependentCount": 1,
       "publicSubpaths": [
@@ -4238,7 +4238,7 @@
       ]
     },
     {
-      "module": "src/internal/composites/cascade-choice.ts",
+      "module": "src/internal/composites/cascade-choice.composite.ts",
       "directDependents": [
         "src/cascade-list.ts",
         "src/cascade-select.ts"
@@ -4251,10 +4251,10 @@
       ]
     },
     {
-      "module": "src/internal/composites/combobox.ts",
+      "module": "src/internal/composites/combobox.composite.ts",
       "directDependents": [
         "src/combobox.ts",
-        "src/internal/reference/composites/combobox.ts"
+        "src/internal/reference/composites/combobox.reference.ts"
       ],
       "transitiveDependentCount": 2,
       "publicSubpaths": [
@@ -4262,10 +4262,10 @@
       ]
     },
     {
-      "module": "src/internal/composites/grid-control.ts",
+      "module": "src/internal/composites/grid-control.composite.ts",
       "directDependents": [
         "src/grid-control.ts",
-        "src/internal/reference/composites/grid-control.ts"
+        "src/internal/reference/composites/grid-control.reference.ts"
       ],
       "transitiveDependentCount": 2,
       "publicSubpaths": [
@@ -4273,10 +4273,10 @@
       ]
     },
     {
-      "module": "src/internal/composites/linear-action.ts",
+      "module": "src/internal/composites/linear-action.composite.ts",
       "directDependents": [
         "src/accordion.ts",
-        "src/internal/reference/composites/linear-action.ts",
+        "src/internal/reference/composites/linear-action.reference.ts",
         "src/toolbar.ts"
       ],
       "transitiveDependentCount": 4,
@@ -4286,9 +4286,9 @@
       ]
     },
     {
-      "module": "src/internal/composites/linear-choice.ts",
+      "module": "src/internal/composites/linear-choice.composite.ts",
       "directDependents": [
-        "src/internal/reference/composites/linear-choice.ts",
+        "src/internal/reference/composites/linear-choice.reference.ts",
         "src/radio-group.ts",
         "src/select.ts",
         "src/tabs.ts"
@@ -4301,10 +4301,10 @@
       ]
     },
     {
-      "module": "src/internal/composites/listbox.ts",
+      "module": "src/internal/composites/listbox.composite.ts",
       "directDependents": [
         "src/checkbox-group.ts",
-        "src/internal/reference/composites/listbox.ts",
+        "src/internal/reference/composites/listbox.reference.ts",
         "src/listbox.ts",
         "src/toggle-group.ts",
         "src/transfer.ts"
@@ -4318,9 +4318,9 @@
       ]
     },
     {
-      "module": "src/internal/composites/menu.ts",
+      "module": "src/internal/composites/menu.composite.ts",
       "directDependents": [
-        "src/internal/reference/composites/menu.ts",
+        "src/internal/reference/composites/menu.reference.ts",
         "src/menu-button.ts",
         "src/menu.ts",
         "src/menubar.ts",
@@ -4335,7 +4335,7 @@
       ]
     },
     {
-      "module": "src/internal/composites/popup.ts",
+      "module": "src/internal/composites/popup.composite.ts",
       "directDependents": [
         "src/dialog.ts",
         "src/drawer.ts",
@@ -4350,9 +4350,9 @@
       ]
     },
     {
-      "module": "src/internal/composites/slider.ts",
+      "module": "src/internal/composites/slider.composite.ts",
       "directDependents": [
-        "src/internal/reference/composites/slider.ts",
+        "src/internal/reference/composites/slider.reference.ts",
         "src/slider.ts",
         "src/spin-button.ts",
         "src/window-splitter.ts"
@@ -4366,9 +4366,9 @@
       ]
     },
     {
-      "module": "src/internal/composites/tree-grid.ts",
+      "module": "src/internal/composites/tree-grid.composite.ts",
       "directDependents": [
-        "src/internal/reference/composites/tree-grid.ts",
+        "src/internal/reference/composites/tree-grid.reference.ts",
         "src/tree-grid.ts"
       ],
       "transitiveDependentCount": 2,
@@ -4377,7 +4377,7 @@
       ]
     },
     {
-      "module": "src/internal/composites/tree-select.ts",
+      "module": "src/internal/composites/tree-select.composite.ts",
       "directDependents": [
         "src/tree-select.ts"
       ],
@@ -4387,9 +4387,9 @@
       ]
     },
     {
-      "module": "src/internal/composites/tree-selection.ts",
+      "module": "src/internal/composites/tree-selection.composite.ts",
       "directDependents": [
-        "src/internal/composites/tree-view.ts",
+        "src/internal/composites/tree-view.composite.ts",
         "src/tree-view.ts"
       ],
       "transitiveDependentCount": 5,
@@ -4399,10 +4399,10 @@
       ]
     },
     {
-      "module": "src/internal/composites/tree-view.ts",
+      "module": "src/internal/composites/tree-view.composite.ts",
       "directDependents": [
-        "src/internal/composites/tree-select.ts",
-        "src/internal/reference/composites/tree-view.ts",
+        "src/internal/composites/tree-select.composite.ts",
+        "src/internal/reference/composites/tree-view.reference.ts",
         "src/tree-view.ts"
       ],
       "transitiveDependentCount": 4,
@@ -4412,13 +4412,13 @@
       ]
     },
     {
-      "module": "src/internal/editing/text.ts",
+      "module": "src/internal/editing/text.editing.ts",
       "directDependents": [
         "src/combobox.ts",
-        "src/internal/composites/combobox.ts",
-        "src/internal/composites/tree-select.ts",
-        "src/internal/reference/composites/combobox.ts",
-        "src/internal/reference/editing/text.ts",
+        "src/internal/composites/combobox.composite.ts",
+        "src/internal/composites/tree-select.composite.ts",
+        "src/internal/reference/composites/combobox.reference.ts",
+        "src/internal/reference/editing/text.reference.ts",
         "src/text.ts"
       ],
       "transitiveDependentCount": 10,
@@ -4510,31 +4510,31 @@
         "src/editing/color-text.ts",
         "src/feed.ts",
         "src/identity.ts",
-        "src/internal/composites/cascade-choice.ts",
-        "src/internal/composites/combobox.ts",
-        "src/internal/composites/grid-control.ts",
-        "src/internal/composites/linear-action.ts",
-        "src/internal/composites/linear-choice.ts",
-        "src/internal/composites/listbox.ts",
-        "src/internal/composites/menu.ts",
-        "src/internal/composites/popup.ts",
-        "src/internal/composites/slider.ts",
-        "src/internal/composites/tree-grid.ts",
-        "src/internal/composites/tree-select.ts",
-        "src/internal/composites/tree-selection.ts",
-        "src/internal/composites/tree-view.ts",
-        "src/internal/editing/text.ts",
+        "src/internal/composites/cascade-choice.composite.ts",
+        "src/internal/composites/combobox.composite.ts",
+        "src/internal/composites/grid-control.composite.ts",
+        "src/internal/composites/linear-action.composite.ts",
+        "src/internal/composites/linear-choice.composite.ts",
+        "src/internal/composites/listbox.composite.ts",
+        "src/internal/composites/menu.composite.ts",
+        "src/internal/composites/popup.composite.ts",
+        "src/internal/composites/slider.composite.ts",
+        "src/internal/composites/tree-grid.composite.ts",
+        "src/internal/composites/tree-select.composite.ts",
+        "src/internal/composites/tree-selection.composite.ts",
+        "src/internal/composites/tree-view.composite.ts",
+        "src/internal/editing/text.editing.ts",
         "src/internal/kernel/bounded-scalar.ts",
         "src/internal/kernel/indexed-sequence.ts",
         "src/internal/kernel/machine.ts",
-        "src/internal/reference/structures/grid.ts",
-        "src/internal/reference/structures/sequence.ts",
-        "src/internal/reference/structures/tree.ts",
-        "src/internal/runtime/revision.ts",
-        "src/internal/state/checked.ts",
-        "src/internal/state/cursor.ts",
-        "src/internal/state/open-state.ts",
-        "src/internal/state/selection.ts",
+        "src/internal/reference/structures/grid.reference.ts",
+        "src/internal/reference/structures/sequence.reference.ts",
+        "src/internal/reference/structures/tree.reference.ts",
+        "src/internal/runtime/revision.runtime.ts",
+        "src/internal/state/checked.state.ts",
+        "src/internal/state/cursor.state.ts",
+        "src/internal/state/open.state.ts",
+        "src/internal/state/selection.state.ts",
         "src/layer-stack.ts",
         "src/meter-group.ts",
         "src/meter.ts",
@@ -4639,12 +4639,12 @@
     {
       "module": "src/internal/kernel/indexed-sequence.ts",
       "directDependents": [
-        "src/internal/composites/combobox.ts",
-        "src/internal/composites/grid-control.ts",
-        "src/internal/composites/linear-action.ts",
-        "src/internal/composites/linear-choice.ts",
-        "src/internal/composites/listbox.ts",
-        "src/internal/composites/tree-grid.ts",
+        "src/internal/composites/combobox.composite.ts",
+        "src/internal/composites/grid-control.composite.ts",
+        "src/internal/composites/linear-action.composite.ts",
+        "src/internal/composites/linear-choice.composite.ts",
+        "src/internal/composites/listbox.composite.ts",
+        "src/internal/composites/tree-grid.composite.ts",
         "src/layer-stack.ts",
         "src/structures/grid.ts",
         "src/structures/sequence.ts",
@@ -4696,21 +4696,21 @@
         "src/drawer.ts",
         "src/editable.ts",
         "src/feed.ts",
-        "src/internal/composites/combobox.ts",
-        "src/internal/composites/grid-control.ts",
-        "src/internal/composites/linear-action.ts",
-        "src/internal/composites/linear-choice.ts",
-        "src/internal/composites/listbox.ts",
-        "src/internal/composites/menu.ts",
-        "src/internal/composites/popup.ts",
-        "src/internal/composites/slider.ts",
-        "src/internal/composites/tree-grid.ts",
-        "src/internal/composites/tree-select.ts",
-        "src/internal/composites/tree-view.ts",
-        "src/internal/editing/text.ts",
-        "src/internal/runtime/revision.ts",
-        "src/internal/state/checked.ts",
-        "src/internal/state/open-state.ts",
+        "src/internal/composites/combobox.composite.ts",
+        "src/internal/composites/grid-control.composite.ts",
+        "src/internal/composites/linear-action.composite.ts",
+        "src/internal/composites/linear-choice.composite.ts",
+        "src/internal/composites/listbox.composite.ts",
+        "src/internal/composites/menu.composite.ts",
+        "src/internal/composites/popup.composite.ts",
+        "src/internal/composites/slider.composite.ts",
+        "src/internal/composites/tree-grid.composite.ts",
+        "src/internal/composites/tree-select.composite.ts",
+        "src/internal/composites/tree-view.composite.ts",
+        "src/internal/editing/text.editing.ts",
+        "src/internal/runtime/revision.runtime.ts",
+        "src/internal/state/checked.state.ts",
+        "src/internal/state/open.state.ts",
         "src/layer-stack.ts",
         "src/multi-thumb-slider.ts",
         "src/number-field.ts",
@@ -4777,165 +4777,165 @@
       ]
     },
     {
-      "module": "src/internal/reference/composites/accordion.ts",
+      "module": "src/internal/reference/composites/accordion.reference.ts",
       "directDependents": [],
       "transitiveDependentCount": 0,
       "publicSubpaths": []
     },
     {
-      "module": "src/internal/reference/composites/carousel.ts",
+      "module": "src/internal/reference/composites/carousel.reference.ts",
       "directDependents": [],
       "transitiveDependentCount": 0,
       "publicSubpaths": []
     },
     {
-      "module": "src/internal/reference/composites/combobox.ts",
+      "module": "src/internal/reference/composites/combobox.reference.ts",
       "directDependents": [],
       "transitiveDependentCount": 0,
       "publicSubpaths": []
     },
     {
-      "module": "src/internal/reference/composites/feed.ts",
+      "module": "src/internal/reference/composites/feed.reference.ts",
       "directDependents": [],
       "transitiveDependentCount": 0,
       "publicSubpaths": []
     },
     {
-      "module": "src/internal/reference/composites/grid-control.ts",
+      "module": "src/internal/reference/composites/grid-control.reference.ts",
       "directDependents": [],
       "transitiveDependentCount": 0,
       "publicSubpaths": []
     },
     {
-      "module": "src/internal/reference/composites/linear-action.ts",
+      "module": "src/internal/reference/composites/linear-action.reference.ts",
       "directDependents": [],
       "transitiveDependentCount": 0,
       "publicSubpaths": []
     },
     {
-      "module": "src/internal/reference/composites/linear-choice.ts",
+      "module": "src/internal/reference/composites/linear-choice.reference.ts",
       "directDependents": [],
       "transitiveDependentCount": 0,
       "publicSubpaths": []
     },
     {
-      "module": "src/internal/reference/composites/listbox.ts",
+      "module": "src/internal/reference/composites/listbox.reference.ts",
       "directDependents": [],
       "transitiveDependentCount": 0,
       "publicSubpaths": []
     },
     {
-      "module": "src/internal/reference/composites/menu.ts",
+      "module": "src/internal/reference/composites/menu.reference.ts",
       "directDependents": [],
       "transitiveDependentCount": 0,
       "publicSubpaths": []
     },
     {
-      "module": "src/internal/reference/composites/multi-thumb-slider.ts",
+      "module": "src/internal/reference/composites/multi-thumb-slider.reference.ts",
       "directDependents": [],
       "transitiveDependentCount": 0,
       "publicSubpaths": []
     },
     {
-      "module": "src/internal/reference/composites/slider.ts",
+      "module": "src/internal/reference/composites/slider.reference.ts",
       "directDependents": [
-        "src/internal/reference/composites/spin-button.ts"
+        "src/internal/reference/composites/spin-button.reference.ts"
       ],
       "transitiveDependentCount": 1,
       "publicSubpaths": []
     },
     {
-      "module": "src/internal/reference/composites/spin-button.ts",
+      "module": "src/internal/reference/composites/spin-button.reference.ts",
       "directDependents": [],
       "transitiveDependentCount": 0,
       "publicSubpaths": []
     },
     {
-      "module": "src/internal/reference/composites/tree-grid.ts",
+      "module": "src/internal/reference/composites/tree-grid.reference.ts",
       "directDependents": [],
       "transitiveDependentCount": 0,
       "publicSubpaths": []
     },
     {
-      "module": "src/internal/reference/composites/tree-view.ts",
+      "module": "src/internal/reference/composites/tree-view.reference.ts",
       "directDependents": [],
       "transitiveDependentCount": 0,
       "publicSubpaths": []
     },
     {
-      "module": "src/internal/reference/editing/text.ts",
+      "module": "src/internal/reference/editing/text.reference.ts",
       "directDependents": [
-        "src/internal/reference/composites/combobox.ts"
+        "src/internal/reference/composites/combobox.reference.ts"
       ],
       "transitiveDependentCount": 1,
       "publicSubpaths": []
     },
     {
-      "module": "src/internal/reference/state/checked.ts",
+      "module": "src/internal/reference/state/checked.reference.ts",
       "directDependents": [],
       "transitiveDependentCount": 0,
       "publicSubpaths": []
     },
     {
-      "module": "src/internal/reference/state/cursor.ts",
+      "module": "src/internal/reference/state/cursor.reference.ts",
       "directDependents": [],
       "transitiveDependentCount": 0,
       "publicSubpaths": []
     },
     {
-      "module": "src/internal/reference/state/expansion.ts",
+      "module": "src/internal/reference/state/expansion.reference.ts",
       "directDependents": [],
       "transitiveDependentCount": 0,
       "publicSubpaths": []
     },
     {
-      "module": "src/internal/reference/state/open-state.ts",
+      "module": "src/internal/reference/state/open.reference.ts",
       "directDependents": [],
       "transitiveDependentCount": 0,
       "publicSubpaths": []
     },
     {
-      "module": "src/internal/reference/state/selection.ts",
+      "module": "src/internal/reference/state/selection.reference.ts",
       "directDependents": [
-        "src/internal/reference/composites/combobox.ts",
-        "src/internal/reference/composites/grid-control.ts",
-        "src/internal/reference/composites/linear-choice.ts",
-        "src/internal/reference/composites/listbox.ts",
-        "src/internal/reference/composites/tree-grid.ts",
-        "src/internal/reference/composites/tree-view.ts"
+        "src/internal/reference/composites/combobox.reference.ts",
+        "src/internal/reference/composites/grid-control.reference.ts",
+        "src/internal/reference/composites/linear-choice.reference.ts",
+        "src/internal/reference/composites/listbox.reference.ts",
+        "src/internal/reference/composites/tree-grid.reference.ts",
+        "src/internal/reference/composites/tree-view.reference.ts"
       ],
       "transitiveDependentCount": 6,
       "publicSubpaths": []
     },
     {
-      "module": "src/internal/reference/structures/grid.ts",
+      "module": "src/internal/reference/structures/grid.reference.ts",
       "directDependents": [],
       "transitiveDependentCount": 0,
       "publicSubpaths": []
     },
     {
-      "module": "src/internal/reference/structures/range.ts",
+      "module": "src/internal/reference/structures/range.reference.ts",
       "directDependents": [],
       "transitiveDependentCount": 0,
       "publicSubpaths": []
     },
     {
-      "module": "src/internal/reference/structures/sequence.ts",
+      "module": "src/internal/reference/structures/sequence.reference.ts",
       "directDependents": [
-        "src/internal/reference/structures/grid.ts",
-        "src/internal/reference/structures/tree.ts"
+        "src/internal/reference/structures/grid.reference.ts",
+        "src/internal/reference/structures/tree.reference.ts"
       ],
       "transitiveDependentCount": 2,
       "publicSubpaths": []
     },
     {
-      "module": "src/internal/reference/structures/tree.ts",
+      "module": "src/internal/reference/structures/tree.reference.ts",
       "directDependents": [],
       "transitiveDependentCount": 0,
       "publicSubpaths": []
     },
     {
-      "module": "src/internal/runtime/revision.ts",
+      "module": "src/internal/runtime/revision.runtime.ts",
       "directDependents": [
         "src/revision.ts"
       ],
@@ -4946,11 +4946,11 @@
       ]
     },
     {
-      "module": "src/internal/state/checked.ts",
+      "module": "src/internal/state/checked.state.ts",
       "directDependents": [
         "src/checkbox.ts",
-        "src/internal/composites/tree-selection.ts",
-        "src/internal/reference/state/checked.ts",
+        "src/internal/composites/tree-selection.composite.ts",
+        "src/internal/reference/state/checked.reference.ts",
         "src/switch.ts",
         "src/toggle-button.ts"
       ],
@@ -4964,21 +4964,21 @@
       ]
     },
     {
-      "module": "src/internal/state/cursor.ts",
+      "module": "src/internal/state/cursor.state.ts",
       "directDependents": [
         "src/accordion.ts",
         "src/carousel.ts",
         "src/feed.ts",
-        "src/internal/composites/combobox.ts",
-        "src/internal/composites/grid-control.ts",
-        "src/internal/composites/linear-action.ts",
-        "src/internal/composites/linear-choice.ts",
-        "src/internal/composites/listbox.ts",
-        "src/internal/composites/menu.ts",
-        "src/internal/composites/tree-grid.ts",
-        "src/internal/composites/tree-view.ts",
-        "src/internal/reference/state/cursor.ts",
-        "src/internal/state/selection.ts",
+        "src/internal/composites/combobox.composite.ts",
+        "src/internal/composites/grid-control.composite.ts",
+        "src/internal/composites/linear-action.composite.ts",
+        "src/internal/composites/linear-choice.composite.ts",
+        "src/internal/composites/listbox.composite.ts",
+        "src/internal/composites/menu.composite.ts",
+        "src/internal/composites/tree-grid.composite.ts",
+        "src/internal/composites/tree-view.composite.ts",
+        "src/internal/reference/state/cursor.reference.ts",
+        "src/internal/state/selection.state.ts",
         "src/multi-thumb-slider.ts"
       ],
       "transitiveDependentCount": 48,
@@ -5009,12 +5009,12 @@
       ]
     },
     {
-      "module": "src/internal/state/expansion.ts",
+      "module": "src/internal/state/expansion.state.ts",
       "directDependents": [
-        "src/internal/composites/tree-grid.ts",
-        "src/internal/composites/tree-select.ts",
-        "src/internal/composites/tree-view.ts",
-        "src/internal/reference/state/expansion.ts"
+        "src/internal/composites/tree-grid.composite.ts",
+        "src/internal/composites/tree-select.composite.ts",
+        "src/internal/composites/tree-view.composite.ts",
+        "src/internal/reference/state/expansion.reference.ts"
       ],
       "transitiveDependentCount": 9,
       "publicSubpaths": [
@@ -5024,10 +5024,10 @@
       ]
     },
     {
-      "module": "src/internal/state/open-state.ts",
+      "module": "src/internal/state/open.state.ts",
       "directDependents": [
         "src/disclosure.ts",
-        "src/internal/reference/state/open-state.ts",
+        "src/internal/reference/state/open.reference.ts",
         "src/tooltip.ts"
       ],
       "transitiveDependentCount": 3,
@@ -5037,18 +5037,18 @@
       ]
     },
     {
-      "module": "src/internal/state/selection.ts",
+      "module": "src/internal/state/selection.state.ts",
       "directDependents": [
-        "src/internal/composites/combobox.ts",
-        "src/internal/composites/grid-control.ts",
-        "src/internal/composites/linear-choice.ts",
-        "src/internal/composites/listbox.ts",
-        "src/internal/composites/tree-grid.ts",
-        "src/internal/composites/tree-select.ts",
-        "src/internal/composites/tree-selection.ts",
-        "src/internal/composites/tree-view.ts",
-        "src/internal/reference/composites/listbox.ts",
-        "src/internal/reference/state/selection.ts",
+        "src/internal/composites/combobox.composite.ts",
+        "src/internal/composites/grid-control.composite.ts",
+        "src/internal/composites/linear-choice.composite.ts",
+        "src/internal/composites/listbox.composite.ts",
+        "src/internal/composites/tree-grid.composite.ts",
+        "src/internal/composites/tree-select.composite.ts",
+        "src/internal/composites/tree-selection.composite.ts",
+        "src/internal/composites/tree-view.composite.ts",
+        "src/internal/reference/composites/listbox.reference.ts",
+        "src/internal/reference/state/selection.reference.ts",
         "src/selection.ts"
       ],
       "transitiveDependentCount": 29,
@@ -5141,7 +5141,7 @@
     {
       "module": "src/multi-thumb-slider.ts",
       "directDependents": [
-        "src/internal/reference/composites/multi-thumb-slider.ts"
+        "src/internal/reference/composites/multi-thumb-slider.reference.ts"
       ],
       "transitiveDependentCount": 1,
       "publicSubpaths": [
@@ -5251,22 +5251,22 @@
         "src/editable.ts",
         "src/feed.ts",
         "src/interaction.ts",
-        "src/internal/composites/combobox.ts",
-        "src/internal/composites/grid-control.ts",
-        "src/internal/composites/linear-action.ts",
-        "src/internal/composites/listbox.ts",
-        "src/internal/composites/menu.ts",
-        "src/internal/composites/popup.ts",
-        "src/internal/composites/slider.ts",
-        "src/internal/composites/tree-grid.ts",
-        "src/internal/composites/tree-select.ts",
-        "src/internal/composites/tree-selection.ts",
-        "src/internal/composites/tree-view.ts",
-        "src/internal/editing/text.ts",
+        "src/internal/composites/combobox.composite.ts",
+        "src/internal/composites/grid-control.composite.ts",
+        "src/internal/composites/linear-action.composite.ts",
+        "src/internal/composites/listbox.composite.ts",
+        "src/internal/composites/menu.composite.ts",
+        "src/internal/composites/popup.composite.ts",
+        "src/internal/composites/slider.composite.ts",
+        "src/internal/composites/tree-grid.composite.ts",
+        "src/internal/composites/tree-select.composite.ts",
+        "src/internal/composites/tree-selection.composite.ts",
+        "src/internal/composites/tree-view.composite.ts",
+        "src/internal/editing/text.editing.ts",
         "src/internal/kernel/foundation.ts",
-        "src/internal/runtime/revision.ts",
-        "src/internal/state/checked.ts",
-        "src/internal/state/open-state.ts",
+        "src/internal/runtime/revision.runtime.ts",
+        "src/internal/state/checked.state.ts",
+        "src/internal/state/open.state.ts",
         "src/layer-stack.ts",
         "src/menu.ts",
         "src/meter-group.ts",
@@ -5430,49 +5430,49 @@
         "src/identity.ts",
         "src/index.ts",
         "src/interaction.ts",
-        "src/internal/composites/cascade-choice.ts",
-        "src/internal/composites/combobox.ts",
-        "src/internal/composites/grid-control.ts",
-        "src/internal/composites/linear-action.ts",
-        "src/internal/composites/linear-choice.ts",
-        "src/internal/composites/listbox.ts",
-        "src/internal/composites/menu.ts",
-        "src/internal/composites/popup.ts",
-        "src/internal/composites/slider.ts",
-        "src/internal/composites/tree-grid.ts",
-        "src/internal/composites/tree-select.ts",
-        "src/internal/composites/tree-selection.ts",
-        "src/internal/composites/tree-view.ts",
-        "src/internal/editing/text.ts",
+        "src/internal/composites/cascade-choice.composite.ts",
+        "src/internal/composites/combobox.composite.ts",
+        "src/internal/composites/grid-control.composite.ts",
+        "src/internal/composites/linear-action.composite.ts",
+        "src/internal/composites/linear-choice.composite.ts",
+        "src/internal/composites/listbox.composite.ts",
+        "src/internal/composites/menu.composite.ts",
+        "src/internal/composites/popup.composite.ts",
+        "src/internal/composites/slider.composite.ts",
+        "src/internal/composites/tree-grid.composite.ts",
+        "src/internal/composites/tree-select.composite.ts",
+        "src/internal/composites/tree-selection.composite.ts",
+        "src/internal/composites/tree-view.composite.ts",
+        "src/internal/editing/text.editing.ts",
         "src/internal/kernel/bounded-scalar.ts",
         "src/internal/kernel/foundation.ts",
         "src/internal/kernel/indexed-sequence.ts",
         "src/internal/kernel/machine.ts",
-        "src/internal/reference/composites/accordion.ts",
-        "src/internal/reference/composites/carousel.ts",
-        "src/internal/reference/composites/combobox.ts",
-        "src/internal/reference/composites/feed.ts",
-        "src/internal/reference/composites/grid-control.ts",
-        "src/internal/reference/composites/linear-action.ts",
-        "src/internal/reference/composites/linear-choice.ts",
-        "src/internal/reference/composites/listbox.ts",
-        "src/internal/reference/composites/menu.ts",
-        "src/internal/reference/composites/multi-thumb-slider.ts",
-        "src/internal/reference/composites/tree-grid.ts",
-        "src/internal/reference/composites/tree-view.ts",
-        "src/internal/reference/state/cursor.ts",
-        "src/internal/reference/state/expansion.ts",
-        "src/internal/reference/state/selection.ts",
-        "src/internal/reference/structures/grid.ts",
-        "src/internal/reference/structures/range.ts",
-        "src/internal/reference/structures/sequence.ts",
-        "src/internal/reference/structures/tree.ts",
-        "src/internal/runtime/revision.ts",
-        "src/internal/state/checked.ts",
-        "src/internal/state/cursor.ts",
-        "src/internal/state/expansion.ts",
-        "src/internal/state/open-state.ts",
-        "src/internal/state/selection.ts",
+        "src/internal/reference/composites/accordion.reference.ts",
+        "src/internal/reference/composites/carousel.reference.ts",
+        "src/internal/reference/composites/combobox.reference.ts",
+        "src/internal/reference/composites/feed.reference.ts",
+        "src/internal/reference/composites/grid-control.reference.ts",
+        "src/internal/reference/composites/linear-action.reference.ts",
+        "src/internal/reference/composites/linear-choice.reference.ts",
+        "src/internal/reference/composites/listbox.reference.ts",
+        "src/internal/reference/composites/menu.reference.ts",
+        "src/internal/reference/composites/multi-thumb-slider.reference.ts",
+        "src/internal/reference/composites/tree-grid.reference.ts",
+        "src/internal/reference/composites/tree-view.reference.ts",
+        "src/internal/reference/state/cursor.reference.ts",
+        "src/internal/reference/state/expansion.reference.ts",
+        "src/internal/reference/state/selection.reference.ts",
+        "src/internal/reference/structures/grid.reference.ts",
+        "src/internal/reference/structures/range.reference.ts",
+        "src/internal/reference/structures/sequence.reference.ts",
+        "src/internal/reference/structures/tree.reference.ts",
+        "src/internal/runtime/revision.runtime.ts",
+        "src/internal/state/checked.state.ts",
+        "src/internal/state/cursor.state.ts",
+        "src/internal/state/expansion.state.ts",
+        "src/internal/state/open.state.ts",
+        "src/internal/state/selection.state.ts",
         "src/layer-stack.ts",
         "src/menu.ts",
         "src/meter-group.ts",
@@ -5598,7 +5598,7 @@
       "module": "src/spin-button.ts",
       "directDependents": [
         "src/index.ts",
-        "src/internal/reference/composites/spin-button.ts"
+        "src/internal/reference/composites/spin-button.reference.ts"
       ],
       "transitiveDependentCount": 2,
       "publicSubpaths": [
@@ -5642,10 +5642,10 @@
       "module": "src/structures/grid.ts",
       "directDependents": [
         "src/grid-control.ts",
-        "src/internal/composites/grid-control.ts",
-        "src/internal/composites/tree-grid.ts",
-        "src/internal/reference/composites/grid-control.ts",
-        "src/internal/reference/structures/grid.ts",
+        "src/internal/composites/grid-control.composite.ts",
+        "src/internal/composites/tree-grid.composite.ts",
+        "src/internal/reference/composites/grid-control.reference.ts",
+        "src/internal/reference/structures/grid.reference.ts",
         "src/tree-grid.ts"
       ],
       "transitiveDependentCount": 7,
@@ -5682,11 +5682,11 @@
     {
       "module": "src/structures/range.ts",
       "directDependents": [
-        "src/internal/composites/slider.ts",
-        "src/internal/reference/composites/multi-thumb-slider.ts",
-        "src/internal/reference/composites/slider.ts",
-        "src/internal/reference/composites/spin-button.ts",
-        "src/internal/reference/structures/range.ts",
+        "src/internal/composites/slider.composite.ts",
+        "src/internal/reference/composites/multi-thumb-slider.reference.ts",
+        "src/internal/reference/composites/slider.reference.ts",
+        "src/internal/reference/composites/spin-button.reference.ts",
+        "src/internal/reference/structures/range.reference.ts",
         "src/meter-group.ts",
         "src/meter.ts",
         "src/multi-thumb-slider.ts",
@@ -5724,22 +5724,22 @@
         "src/combobox.ts",
         "src/feed.ts",
         "src/index.ts",
-        "src/internal/composites/combobox.ts",
-        "src/internal/composites/grid-control.ts",
-        "src/internal/composites/linear-action.ts",
-        "src/internal/composites/linear-choice.ts",
-        "src/internal/composites/listbox.ts",
-        "src/internal/composites/tree-grid.ts",
-        "src/internal/composites/tree-selection.ts",
-        "src/internal/reference/composites/accordion.ts",
-        "src/internal/reference/composites/carousel.ts",
-        "src/internal/reference/composites/combobox.ts",
-        "src/internal/reference/composites/feed.ts",
-        "src/internal/reference/composites/linear-action.ts",
-        "src/internal/reference/composites/linear-choice.ts",
-        "src/internal/reference/composites/listbox.ts",
-        "src/internal/reference/composites/multi-thumb-slider.ts",
-        "src/internal/reference/structures/sequence.ts",
+        "src/internal/composites/combobox.composite.ts",
+        "src/internal/composites/grid-control.composite.ts",
+        "src/internal/composites/linear-action.composite.ts",
+        "src/internal/composites/linear-choice.composite.ts",
+        "src/internal/composites/listbox.composite.ts",
+        "src/internal/composites/tree-grid.composite.ts",
+        "src/internal/composites/tree-selection.composite.ts",
+        "src/internal/reference/composites/accordion.reference.ts",
+        "src/internal/reference/composites/carousel.reference.ts",
+        "src/internal/reference/composites/combobox.reference.ts",
+        "src/internal/reference/composites/feed.reference.ts",
+        "src/internal/reference/composites/linear-action.reference.ts",
+        "src/internal/reference/composites/linear-choice.reference.ts",
+        "src/internal/reference/composites/listbox.reference.ts",
+        "src/internal/reference/composites/multi-thumb-slider.reference.ts",
+        "src/internal/reference/structures/sequence.reference.ts",
         "src/layer-stack.ts",
         "src/multi-thumb-slider.ts",
         "src/radio-group.ts",
@@ -5792,18 +5792,18 @@
       "directDependents": [
         "src/cascade-list.ts",
         "src/cascade-select.ts",
-        "src/internal/composites/cascade-choice.ts",
-        "src/internal/composites/menu.ts",
-        "src/internal/composites/tree-grid.ts",
-        "src/internal/composites/tree-select.ts",
-        "src/internal/composites/tree-selection.ts",
-        "src/internal/composites/tree-view.ts",
-        "src/internal/reference/composites/menu.ts",
-        "src/internal/reference/composites/tree-grid.ts",
-        "src/internal/reference/composites/tree-view.ts",
-        "src/internal/reference/state/expansion.ts",
-        "src/internal/reference/structures/tree.ts",
-        "src/internal/state/expansion.ts",
+        "src/internal/composites/cascade-choice.composite.ts",
+        "src/internal/composites/menu.composite.ts",
+        "src/internal/composites/tree-grid.composite.ts",
+        "src/internal/composites/tree-select.composite.ts",
+        "src/internal/composites/tree-selection.composite.ts",
+        "src/internal/composites/tree-view.composite.ts",
+        "src/internal/reference/composites/menu.reference.ts",
+        "src/internal/reference/composites/tree-grid.reference.ts",
+        "src/internal/reference/composites/tree-view.reference.ts",
+        "src/internal/reference/state/expansion.reference.ts",
+        "src/internal/reference/structures/tree.reference.ts",
+        "src/internal/state/expansion.state.ts",
         "src/menu.ts",
         "src/navigation-menu.ts",
         "src/reorder.ts",

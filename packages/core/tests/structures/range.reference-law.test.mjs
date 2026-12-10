@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createBoundedRange, createRange, tryCreateBoundedRange, tryCreateRange } from '../../.verification-dist/structures/range.js';
-import { ReferenceRange } from '../../.verification-dist/internal/reference/structures/range.js';
+import { ReferenceRange } from '../../.verification-dist/internal/reference/structures/range.reference.js';
 import { unwrap } from '../support.mjs';
 
 test('range construction retains the accepted count and decimal observations', () => {

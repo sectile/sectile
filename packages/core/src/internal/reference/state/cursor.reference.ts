@@ -3,7 +3,7 @@ import {
   type CursorDomain,
   type CursorFallback,
   type CursorState,
-} from '../../state/cursor.js';
+} from '../../state/cursor.state.js';
 
 export function reconcileReferenceCursor<ID extends StableID>(
   state: CursorState<ID>,

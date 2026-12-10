@@ -1,4 +1,4 @@
-import type { StableID } from '../../../shared.js'; import type { Tree } from '../../../structures/tree.js'; import type { MenuCommand, MenuEvent, MenuPolicies, MenuState, MenuUpdate } from '../../composites/menu.js';
+import type { StableID } from '../../../shared.js'; import type { Tree } from '../../../structures/tree.js'; import type { MenuCommand, MenuEvent, MenuPolicies, MenuState, MenuUpdate } from '../../composites/menu.composite.js';
 export type ReferenceMenuResult<ID extends StableID> = { readonly ok: true; readonly value: MenuUpdate<ID> } | { readonly ok: false; readonly errorClass: string; readonly errorCode: string };
 export function createReferenceMenuState<ID extends StableID>(open = false, current: ID | null = null, openPath: readonly ID[] = []): MenuState<ID> { return Object.freeze({ open, cursor: Object.freeze({ current }), openPath: Object.freeze([...openPath]) }); }
 export function applyReferenceMenuEvent<ID extends StableID>(tree: Tree<ID>, state: MenuState<ID>, event: MenuEvent<ID>, policies: MenuPolicies<ID> = {}): ReferenceMenuResult<ID> {

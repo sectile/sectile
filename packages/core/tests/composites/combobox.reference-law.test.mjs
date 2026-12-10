@@ -5,16 +5,16 @@ import {
   acceptComboboxCandidate,
   applyComboboxEvent,
   createComboboxState, tryCreateComboboxState
-} from '../../.verification-dist/internal/composites/combobox.js';
+} from '../../.verification-dist/internal/composites/combobox.composite.js';
 import {
   createReferenceComboboxState,
   referenceApplyComboboxEvent,
   referenceAcceptCombobox,
-} from '../../.verification-dist/internal/reference/composites/combobox.js';
+} from '../../.verification-dist/internal/reference/composites/combobox.reference.js';
 import {
   createTextEditingState,
   startTextComposition,
-} from '../../.verification-dist/internal/editing/text.js';
+} from '../../.verification-dist/internal/editing/text.editing.js';
 import { createSequence } from '../../.verification-dist/structures/sequence.js';
 import { unwrap } from '../support.mjs';
 

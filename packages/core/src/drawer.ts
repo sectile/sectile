@@ -3,7 +3,7 @@ import type { Result } from './shared.js';
 import {
   applyPopupEvent,
   type PopupEvent,
-} from './internal/composites/popup.js';
+} from './internal/composites/popup.composite.js';
 import { fail, ok } from './internal/kernel/foundation.js';
 import { createMachineUpdate } from './internal/kernel/machine.js';
 

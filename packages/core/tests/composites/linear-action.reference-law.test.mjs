@@ -4,11 +4,11 @@ import test from 'node:test';
 import {
   applyLinearActionEvent,
   createLinearActionState,
-} from '../../.verification-dist/internal/composites/linear-action.js';
+} from '../../.verification-dist/internal/composites/linear-action.composite.js';
 import {
   applyReferenceLinearActionEvent,
   createReferenceLinearActionState,
-} from '../../.verification-dist/internal/reference/composites/linear-action.js';
+} from '../../.verification-dist/internal/reference/composites/linear-action.reference.js';
 import { applyToolbarEvent, createToolbarState } from '../../.verification-dist/toolbar.js';
 import { createSequence } from '../../.verification-dist/structures/sequence.js';
 import { powerset, unwrap } from '../support.mjs';

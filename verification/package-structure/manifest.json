@@ -183,53 +183,53 @@
           "role": "public",
           "kind": "owner"
         },
-        "src/internal/composites/cascade-choice.ts": {
+        "src/internal/composites/cascade-choice.composite.ts": {
           "role": "composites",
           "kind": "owner"
         },
-        "src/internal/composites/combobox.ts": {
+        "src/internal/composites/combobox.composite.ts": {
           "role": "composites",
           "kind": "owner"
         },
-        "src/internal/composites/grid-control.ts": {
+        "src/internal/composites/grid-control.composite.ts": {
           "role": "composites",
           "kind": "owner"
         },
-        "src/internal/composites/linear-action.ts": {
+        "src/internal/composites/linear-action.composite.ts": {
           "role": "composites",
           "kind": "owner"
         },
-        "src/internal/composites/linear-choice.ts": {
+        "src/internal/composites/linear-choice.composite.ts": {
           "role": "composites",
           "kind": "owner"
         },
-        "src/internal/composites/listbox.ts": {
+        "src/internal/composites/listbox.composite.ts": {
           "role": "composites",
           "kind": "owner"
         },
-        "src/internal/composites/menu.ts": {
+        "src/internal/composites/menu.composite.ts": {
           "role": "composites",
           "kind": "owner"
         },
-        "src/internal/composites/popup.ts": {
+        "src/internal/composites/popup.composite.ts": {
           "role": "composites",
           "kind": "owner"
         },
-        "src/internal/composites/slider.ts": {
+        "src/internal/composites/slider.composite.ts": {
           "role": "composites",
           "kind": "owner"
         },
-        "src/internal/composites/tree-grid.ts": {
+        "src/internal/composites/tree-grid.composite.ts": {
           "role": "composites",
           "kind": "owner"
         },
-        "src/internal/composites/tree-selection.ts": { "role": "composites", "kind": "owner" },
-        "src/internal/composites/tree-select.ts": { "role": "composites", "kind": "owner" },
-        "src/internal/composites/tree-view.ts": {
+        "src/internal/composites/tree-selection.composite.ts": { "role": "composites", "kind": "owner" },
+        "src/internal/composites/tree-select.composite.ts": { "role": "composites", "kind": "owner" },
+        "src/internal/composites/tree-view.composite.ts": {
           "role": "composites",
           "kind": "owner"
         },
-        "src/internal/editing/text.ts": {
+        "src/internal/editing/text.editing.ts": {
           "role": "editing",
           "kind": "owner"
         },
@@ -257,123 +257,123 @@
           "role": "kernel",
           "kind": "owner"
         },
-        "src/internal/reference/composites/accordion.ts": {
+        "src/internal/reference/composites/accordion.reference.ts": {
           "role": "reference",
           "kind": "reference"
         },
-        "src/internal/reference/composites/carousel.ts": {
+        "src/internal/reference/composites/carousel.reference.ts": {
           "role": "reference",
           "kind": "reference"
         },
-        "src/internal/reference/composites/combobox.ts": {
+        "src/internal/reference/composites/combobox.reference.ts": {
           "role": "reference",
           "kind": "reference"
         },
-        "src/internal/reference/composites/feed.ts": {
+        "src/internal/reference/composites/feed.reference.ts": {
           "role": "reference",
           "kind": "reference"
         },
-        "src/internal/reference/composites/grid-control.ts": {
+        "src/internal/reference/composites/grid-control.reference.ts": {
           "role": "reference",
           "kind": "reference"
         },
-        "src/internal/reference/composites/linear-action.ts": {
+        "src/internal/reference/composites/linear-action.reference.ts": {
           "role": "reference",
           "kind": "reference"
         },
-        "src/internal/reference/composites/linear-choice.ts": {
+        "src/internal/reference/composites/linear-choice.reference.ts": {
           "role": "reference",
           "kind": "reference"
         },
-        "src/internal/reference/composites/listbox.ts": {
+        "src/internal/reference/composites/listbox.reference.ts": {
           "role": "reference",
           "kind": "reference"
         },
-        "src/internal/reference/composites/menu.ts": {
+        "src/internal/reference/composites/menu.reference.ts": {
           "role": "reference",
           "kind": "reference"
         },
-        "src/internal/reference/composites/multi-thumb-slider.ts": {
+        "src/internal/reference/composites/multi-thumb-slider.reference.ts": {
           "role": "reference",
           "kind": "reference"
         },
-        "src/internal/reference/composites/slider.ts": {
+        "src/internal/reference/composites/slider.reference.ts": {
           "role": "reference",
           "kind": "reference"
         },
-        "src/internal/reference/composites/spin-button.ts": {
+        "src/internal/reference/composites/spin-button.reference.ts": {
           "role": "reference",
           "kind": "reference"
         },
-        "src/internal/reference/composites/tree-grid.ts": {
+        "src/internal/reference/composites/tree-grid.reference.ts": {
           "role": "reference",
           "kind": "reference"
         },
-        "src/internal/reference/composites/tree-view.ts": {
+        "src/internal/reference/composites/tree-view.reference.ts": {
           "role": "reference",
           "kind": "reference"
         },
-        "src/internal/reference/editing/text.ts": {
+        "src/internal/reference/editing/text.reference.ts": {
           "role": "reference",
           "kind": "reference"
         },
-        "src/internal/reference/state/checked.ts": {
+        "src/internal/reference/state/checked.reference.ts": {
           "role": "reference",
           "kind": "reference"
         },
-        "src/internal/reference/state/cursor.ts": {
+        "src/internal/reference/state/cursor.reference.ts": {
           "role": "reference",
           "kind": "reference"
         },
-        "src/internal/reference/state/expansion.ts": {
+        "src/internal/reference/state/expansion.reference.ts": {
           "role": "reference",
           "kind": "reference"
         },
-        "src/internal/reference/state/open-state.ts": {
+        "src/internal/reference/state/open.reference.ts": {
           "role": "reference",
           "kind": "reference"
         },
-        "src/internal/reference/state/selection.ts": {
+        "src/internal/reference/state/selection.reference.ts": {
           "role": "reference",
           "kind": "reference"
         },
-        "src/internal/reference/structures/grid.ts": {
+        "src/internal/reference/structures/grid.reference.ts": {
           "role": "reference",
           "kind": "reference"
         },
-        "src/internal/reference/structures/range.ts": {
+        "src/internal/reference/structures/range.reference.ts": {
           "role": "reference",
           "kind": "reference"
         },
-        "src/internal/reference/structures/sequence.ts": {
+        "src/internal/reference/structures/sequence.reference.ts": {
           "role": "reference",
           "kind": "reference"
         },
-        "src/internal/reference/structures/tree.ts": {
+        "src/internal/reference/structures/tree.reference.ts": {
           "role": "reference",
           "kind": "reference"
         },
-        "src/internal/runtime/revision.ts": {
+        "src/internal/runtime/revision.runtime.ts": {
           "role": "runtime",
           "kind": "owner"
         },
-        "src/internal/state/checked.ts": {
+        "src/internal/state/checked.state.ts": {
           "role": "state",
           "kind": "owner"
         },
-        "src/internal/state/cursor.ts": {
+        "src/internal/state/cursor.state.ts": {
           "role": "state",
           "kind": "owner"
         },
-        "src/internal/state/expansion.ts": {
+        "src/internal/state/expansion.state.ts": {
           "role": "state",
           "kind": "owner"
         },
-        "src/internal/state/open-state.ts": {
+        "src/internal/state/open.state.ts": {
           "role": "state",
           "kind": "owner"
         },
-        "src/internal/state/selection.ts": {
+        "src/internal/state/selection.state.ts": {
           "role": "state",
           "kind": "owner"
         },

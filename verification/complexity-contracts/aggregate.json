@@ -23904,7 +23904,7 @@
       "package": "core",
       "surface": "hot",
       "id": "canonical-state.view-cache",
-      "source": "packages/core/src/internal/composites/tree-grid.ts",
+      "source": "packages/core/src/internal/composites/tree-grid.composite.ts",
       "benchmarkIDs": [
         "core:grid-control:right:100000",
         "core:tree-view:next:100000",
@@ -24161,7 +24161,7 @@
       "package": "core",
       "surface": "hot",
       "id": "combobox.select-canonical",
-      "source": "packages/core/src/internal/composites/combobox.ts",
+      "source": "packages/core/src/internal/composites/combobox.composite.ts",
       "benchmarkIDs": [
         "VAL-019:combobox-select-canonical"
       ],
@@ -25779,7 +25779,7 @@
       "package": "core",
       "surface": "hot",
       "id": "menu.root-movement",
-      "source": "packages/core/src/internal/composites/menu.ts",
+      "source": "packages/core/src/internal/composites/menu.composite.ts",
       "benchmarkIDs": [
         "VAL-009:menu-root-navigation-work"
       ],
@@ -26714,7 +26714,7 @@
       "package": "core",
       "surface": "hot",
       "id": "selection.toggle",
-      "source": "packages/core/src/internal/state/selection.ts",
+      "source": "packages/core/src/internal/state/selection.state.ts",
       "benchmarkIDs": [
         "core:selection:toggle:1000",
         "core:selection:toggle:10000",
@@ -27170,7 +27170,7 @@
       "package": "core",
       "surface": "hot",
       "id": "text.query",
-      "source": "packages/core/src/internal/editing/text.ts",
+      "source": "packages/core/src/internal/editing/text.editing.ts",
       "benchmarkIDs": [
         "VAL-019:text-query-external"
       ],
@@ -27242,7 +27242,7 @@
       "package": "core",
       "surface": "hot",
       "id": "text.query-canonical",
-      "source": "packages/core/src/internal/editing/text.ts",
+      "source": "packages/core/src/internal/editing/text.editing.ts",
       "benchmarkIDs": [
         "VAL-019:text-query-canonical"
       ],
@@ -27310,7 +27310,7 @@
       "package": "core",
       "surface": "hot",
       "id": "text.replace",
-      "source": "packages/core/src/internal/editing/text.ts",
+      "source": "packages/core/src/internal/editing/text.editing.ts",
       "benchmarkIDs": [
         "VAL-017:text-boundary-work"
       ],
@@ -27383,7 +27383,7 @@
       "package": "core",
       "surface": "hot",
       "id": "text.replace-canonical",
-      "source": "packages/core/src/internal/editing/text.ts",
+      "source": "packages/core/src/internal/editing/text.editing.ts",
       "benchmarkIDs": [
         "VAL-019:text-replace-canonical:100000"
       ],
@@ -27451,7 +27451,7 @@
       "package": "core",
       "surface": "hot",
       "id": "text.select-canonical",
-      "source": "packages/core/src/internal/editing/text.ts",
+      "source": "packages/core/src/internal/editing/text.editing.ts",
       "benchmarkIDs": [
         "VAL-019:text-select-canonical"
       ],
@@ -27929,7 +27929,7 @@
       "package": "core",
       "surface": "hot",
       "id": "tree-select.event",
-      "source": "packages/core/src/internal/composites/tree-select.ts",
+      "source": "packages/core/src/internal/composites/tree-select.composite.ts",
       "benchmarkIDs": [
         "core:tree-select-state-work"
       ],
@@ -28012,7 +28012,7 @@
       "package": "core",
       "surface": "hot",
       "id": "tree-select.match-read",
-      "source": "packages/core/src/internal/composites/tree-select.ts",
+      "source": "packages/core/src/internal/composites/tree-select.composite.ts",
       "benchmarkIDs": [
         "core:tree-select-results-work"
       ],
@@ -28083,7 +28083,7 @@
       "package": "core",
       "surface": "hot",
       "id": "tree-select.reconcile",
-      "source": "packages/core/src/internal/composites/tree-select.ts",
+      "source": "packages/core/src/internal/composites/tree-select.composite.ts",
       "benchmarkIDs": [
         "core:tree-select-state-work"
       ],
@@ -28166,7 +28166,7 @@
       "package": "core",
       "surface": "hot",
       "id": "tree-select.results",
-      "source": "packages/core/src/internal/composites/tree-select.ts",
+      "source": "packages/core/src/internal/composites/tree-select.composite.ts",
       "benchmarkIDs": [
         "core:tree-select-results-work"
       ],
@@ -28239,7 +28239,7 @@
       "package": "core",
       "surface": "hot",
       "id": "tree-select.state",
-      "source": "packages/core/src/internal/composites/tree-select.ts",
+      "source": "packages/core/src/internal/composites/tree-select.composite.ts",
       "benchmarkIDs": [
         "core:tree-select-state-work"
       ],
@@ -28322,7 +28322,7 @@
       "package": "core",
       "surface": "hot",
       "id": "tree-select.sync",
-      "source": "packages/core/src/internal/composites/tree-select.ts",
+      "source": "packages/core/src/internal/composites/tree-select.composite.ts",
       "benchmarkIDs": [
         "core:tree-select-state-work"
       ],
@@ -28405,7 +28405,7 @@
       "package": "core",
       "surface": "hot",
       "id": "tree-selection.accept",
-      "source": "packages/core/src/internal/composites/tree-selection.ts",
+      "source": "packages/core/src/internal/composites/tree-selection.composite.ts",
       "benchmarkIDs": [
         "core:tree-selection-work"
       ],
@@ -28488,7 +28488,7 @@
       "package": "core",
       "surface": "hot",
       "id": "tree-selection.construct",
-      "source": "packages/core/src/internal/composites/tree-selection.ts",
+      "source": "packages/core/src/internal/composites/tree-selection.composite.ts",
       "benchmarkIDs": [
         "core:tree-selection-work"
       ],
@@ -28561,7 +28561,7 @@
       "package": "core",
       "surface": "hot",
       "id": "tree-selection.event",
-      "source": "packages/core/src/internal/composites/tree-view.ts",
+      "source": "packages/core/src/internal/composites/tree-view.composite.ts",
       "benchmarkIDs": [
         "core:tree-selection-work"
       ],
@@ -28639,7 +28639,7 @@
       "package": "core",
       "surface": "hot",
       "id": "tree-selection.normalize",
-      "source": "packages/core/src/internal/composites/tree-selection.ts",
+      "source": "packages/core/src/internal/composites/tree-selection.composite.ts",
       "benchmarkIDs": [
         "core:tree-selection-work"
       ],
@@ -28703,7 +28703,7 @@
       "package": "core",
       "surface": "hot",
       "id": "tree-selection.propose",
-      "source": "packages/core/src/internal/composites/tree-selection.ts",
+      "source": "packages/core/src/internal/composites/tree-selection.composite.ts",
       "benchmarkIDs": [
         "core:tree-selection-work"
       ],
@@ -28775,7 +28775,7 @@
       "package": "core",
       "surface": "hot",
       "id": "tree-selection.read",
-      "source": "packages/core/src/internal/composites/tree-selection.ts",
+      "source": "packages/core/src/internal/composites/tree-selection.composite.ts",
       "benchmarkIDs": [
         "core:tree-selection-work"
       ],
@@ -28830,7 +28830,7 @@
       "package": "core",
       "surface": "hot",
       "id": "tree-selection.replace",
-      "source": "packages/core/src/internal/composites/tree-selection.ts",
+      "source": "packages/core/src/internal/composites/tree-selection.composite.ts",
       "benchmarkIDs": [
         "core:tree-selection-work"
       ],
@@ -28912,7 +28912,7 @@
       "package": "core",
       "surface": "hot",
       "id": "tree-view.checked-state",
-      "source": "packages/core/src/internal/composites/tree-view.ts",
+      "source": "packages/core/src/internal/composites/tree-view.composite.ts",
       "benchmarkIDs": [
         "core:tree-selection-work"
       ],
@@ -28986,7 +28986,7 @@
       "package": "core",
       "surface": "hot",
       "id": "tree-view.reconcile",
-      "source": "packages/core/src/internal/composites/tree-view.ts",
+      "source": "packages/core/src/internal/composites/tree-view.composite.ts",
       "benchmarkIDs": [
         "core:tree-selection-work"
       ],

@@ -12,18 +12,18 @@ import type { Tree } from '../../structures/tree.js';
 import { bindCanonicalState, fail, freezeArray, hasCanonicalState, isStableID, memoizeWeakPair, ok } from '../kernel/foundation.js';
 import { findEligibleFromEdge, IndexedSequence } from '../kernel/indexed-sequence.js';
 import { createMachineUpdate } from '../kernel/machine.js';
-import { createCursorState, type CursorState } from '../state/cursor.js';
+import { createCursorState, type CursorState } from '../state/cursor.state.js';
 import {
   createExpansionState,
   setExpansionOpen,
   type ExpansionState,
-} from '../state/expansion.js';
+} from '../state/expansion.state.js';
 import {
   createSelectionState,
   selectOne,
   type SelectionSnapshotInput,
   type SelectionState,
-} from '../state/selection.js';
+} from '../state/selection.state.js';
 
 export type TreeGridEditMode = 'navigation' | 'editing';
 

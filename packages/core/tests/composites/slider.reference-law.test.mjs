@@ -5,11 +5,11 @@ import {
   createSliderState,
   tryCreateSliderState,
   applySliderEvent,
-} from '../../.verification-dist/internal/composites/slider.js';
+} from '../../.verification-dist/internal/composites/slider.composite.js';
 import {
   createReferenceSliderState,
   applyReferenceSliderEvent,
-} from '../../.verification-dist/internal/reference/composites/slider.js';
+} from '../../.verification-dist/internal/reference/composites/slider.reference.js';
 import { createRange } from '../../.verification-dist/structures/range.js';
 import { unwrap } from '../support.mjs';
 

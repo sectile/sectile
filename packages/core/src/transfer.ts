@@ -3,7 +3,7 @@ import type { TreeNodeInput } from './structures/tree.js';
 import type { Sequence } from './structures/sequence.js';
 import { unwrap } from './result.js';
 import { applyTreeReorderEvent, getTreeReorderHierarchy, tryCreateTreeReorderState, type TreeReorderState } from './reorder.js';
-import { applyListboxEvent, rebaseListboxState, tryCreateListboxState, type ListboxEvent, type ListboxPolicies, type ListboxState, type ListboxStateInput } from './internal/composites/listbox.js';
+import { applyListboxEvent, rebaseListboxState, tryCreateListboxState, type ListboxEvent, type ListboxPolicies, type ListboxState, type ListboxStateInput } from './internal/composites/listbox.composite.js';
 import { fail, normalizeMaxScan, ok } from './internal/kernel/foundation.js';
 import { createMachineUpdate, type MachineUpdate } from './internal/kernel/machine.js';
 

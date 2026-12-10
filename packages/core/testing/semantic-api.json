@@ -10,7 +10,7 @@
     "errorRemoved": "breaking"
   },
   "baseline": {
-    "publicSignatureFingerprint": "67b5ddeabc903db4260e5b94f5b8f1115f19f19ee522f55830aee6af5a5c31fc",
+    "publicSignatureFingerprint": "cc7f9300fad3ab9c51a197fc203b48093d3fdb5934357c45035f09ae3c17492b",
     "subpaths": [
       ".",
       "./accordion",
@@ -547,7 +547,7 @@
     },
     {
       "id": "revision.initial",
-      "source": "src/internal/runtime/revision.ts",
+      "source": "src/internal/runtime/revision.runtime.ts",
       "evidence": "revision = 0,",
       "occurrences": 2
     },
@@ -559,7 +559,7 @@
     }
   ],
   "acceptance": {
-    "classification": "breaking",
-    "reason": "Removed the rating and stepper subpaths; they only renamed radio-group and tabs transitions."
+    "classification": "type-change-reviewed",
+    "reason": "Internal Core files gained role suffixes under the source file naming rule; public declarations change only in their relative import paths."
   }
 }

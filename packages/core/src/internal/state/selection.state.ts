@@ -1,5 +1,5 @@
 import type { Result, StableID } from '../../shared.js';
-import type { CursorDomain } from './cursor.js';
+import type { CursorDomain } from './cursor.state.js';
 import { fail, freezeArray, ok } from '../kernel/foundation.js';
 
 export type SelectionMode = 'single' | 'multiple';

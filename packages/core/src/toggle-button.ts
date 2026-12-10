@@ -1,6 +1,6 @@
 import { unwrap } from './result.js';
 import type { Result } from './shared.js';
-import { applyCheckedEvent, createCheckedState,tryCreateCheckedState } from './internal/state/checked.js';
+import { applyCheckedEvent, createCheckedState,tryCreateCheckedState } from './internal/state/checked.state.js';
 export interface ToggleButtonState { readonly pressed: boolean }
 export type ToggleButtonEvent = 'toggle' | { readonly type: 'set-pressed'; readonly pressed: boolean };
 export type ToggleButtonCommand = { readonly type: 'pressed-changed'; readonly pressed: boolean };

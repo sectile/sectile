@@ -1,7 +1,7 @@
 import type { Expansion, Tree, TreeSubtreeInterval } from '../../../structures/tree.js';
 import type { StableID } from '../../../shared.js';
 import { freezeArray } from '../../kernel/foundation.js';
-import { ReferenceSequence } from './sequence.js';
+import { ReferenceSequence } from './sequence.reference.js';
 
 interface ReferenceNode<ID extends StableID> {
   readonly id: ID;

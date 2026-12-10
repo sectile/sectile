@@ -4,11 +4,11 @@ import test from 'node:test';
 import {
   createTreeViewState,
   applyTreeViewEvent, tryCreateTreeViewState
-} from '../../.verification-dist/internal/composites/tree-view.js';
+} from '../../.verification-dist/internal/composites/tree-view.composite.js';
 import {
   createReferenceTreeViewState,
   applyReferenceTreeViewEvent,
-} from '../../.verification-dist/internal/reference/composites/tree-view.js';
+} from '../../.verification-dist/internal/reference/composites/tree-view.reference.js';
 import { createTree } from '../../.verification-dist/structures/tree.js';
 import { enumerateOrderedForests, powerset, unwrap } from '../support.mjs';
 

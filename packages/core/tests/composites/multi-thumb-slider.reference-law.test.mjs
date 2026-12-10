@@ -3,7 +3,7 @@ import test from 'node:test';
 import { createRange } from '../../.verification-dist/structures/range.js';
 import { createSequence } from '../../.verification-dist/structures/sequence.js';
 import { applyMultiThumbSliderEvent, createMultiThumbSliderState, getMultiThumbSliderThumbBounds } from '../../.verification-dist/multi-thumb-slider.js';
-import { applyReferenceMultiThumbSliderEvent, createReferenceMultiThumbSliderState } from '../../.verification-dist/internal/reference/composites/multi-thumb-slider.js';
+import { applyReferenceMultiThumbSliderEvent, createReferenceMultiThumbSliderState } from '../../.verification-dist/internal/reference/composites/multi-thumb-slider.reference.js';
 import { unwrap } from '../support.mjs';
 
 test('multi-thumb constraints match an independent vector reference', () => {

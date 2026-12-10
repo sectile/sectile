@@ -11,6 +11,6 @@ export {
   type ListboxStateInput,
   type ListboxTypeaheadOptions,
   type ListboxUpdate,
-} from './internal/composites/listbox.js';
+} from './internal/composites/listbox.composite.js';
 
-export { tryCreateListboxState } from './internal/composites/listbox.js';
+export { tryCreateListboxState } from './internal/composites/listbox.composite.js';

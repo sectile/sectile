@@ -5,12 +5,12 @@ import {
   createListboxState,
   applyListboxEvent,
   findListboxTypeaheadMatch, tryCreateListboxState
-} from '../../.verification-dist/internal/composites/listbox.js';
+} from '../../.verification-dist/internal/composites/listbox.composite.js';
 import {
   createReferenceListboxState,
   applyReferenceListboxEvent,
   findReferenceListboxTypeaheadMatch,
-} from '../../.verification-dist/internal/reference/composites/listbox.js';
+} from '../../.verification-dist/internal/reference/composites/listbox.reference.js';
 import { createSequence } from '../../.verification-dist/structures/sequence.js';
 import { canonicalIDs, powerset, unwrap } from '../support.mjs';
 

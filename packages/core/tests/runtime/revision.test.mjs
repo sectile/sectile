@@ -4,11 +4,11 @@ import test from 'node:test';
 import {
   createListboxState,
   applyListboxEvent,
-} from '../../.verification-dist/internal/composites/listbox.js';
+} from '../../.verification-dist/internal/composites/listbox.composite.js';
 import {
   createRevisionSnapshot,
   applyRevisionedEvent, tryCreateRevisionSnapshot
-} from '../../.verification-dist/internal/runtime/revision.js';
+} from '../../.verification-dist/internal/runtime/revision.runtime.js';
 import { createSequence } from '../../.verification-dist/structures/sequence.js';
 import { powerset, unwrap } from '../support.mjs';
 

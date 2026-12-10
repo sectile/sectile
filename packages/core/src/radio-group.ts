@@ -9,7 +9,7 @@ import {
   type LinearChoiceState,
   type LinearChoiceStateInput,
   type LinearChoiceUpdate,
-} from './internal/composites/linear-choice.js';
+} from './internal/composites/linear-choice.composite.js';
 
 export type RadioGroupEvent<ID extends StableID = StableID> =
   | 'next'

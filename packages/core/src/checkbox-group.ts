@@ -11,7 +11,7 @@ import {
   type ListboxStateInput,
   type ListboxUpdate,
   tryCreateListboxState,
-} from './internal/composites/listbox.js';
+} from './internal/composites/listbox.composite.js';
 
 export type CheckboxGroupEvent<ID extends StableID = StableID> = Exclude<ListboxEvent<ID>, 'activate'>;
 export type CheckboxGroupCommand<ID extends StableID = StableID> = ListboxCommand<ID>;

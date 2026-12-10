@@ -11,7 +11,7 @@ import {
   type CascadeChoiceErrorProfile,
   type CascadeChoiceEvent,
   type CascadeChoiceState,
-} from './internal/composites/cascade-choice.js';
+} from './internal/composites/cascade-choice.composite.js';
 
 export type CascadeSelectEvent<ID extends StableID = StableID> =
   | 'open' | 'close' | 'toggle' | 'next' | 'previous' | 'first' | 'last'

@@ -38,7 +38,7 @@
     {
       "id": "selection",
       "governedSources": [
-        "packages/core/src/internal/state/selection.ts"
+        "packages/core/src/internal/state/selection.state.ts"
       ],
       "selected": "sorted-sparse-vector",
       "candidates": [
@@ -120,7 +120,7 @@
     {
       "id": "text",
       "governedSources": [
-        "packages/core/src/internal/editing/text.ts"
+        "packages/core/src/internal/editing/text.editing.ts"
       ],
       "selected": "local-boundary-proof",
       "candidates": [
@@ -455,6 +455,6 @@
       ]
     }
   ],
-  "sourceFingerprint": "sha256:5026e1cf14b0c44434c403fdaffbeccc04ce833ec681f7ab727c48adec47dcac",
+  "sourceFingerprint": "sha256:90efe783c7d492ebf9c1fb141804e1e27a245d4a58cba858fcfa80650c9c8ea5",
   "evidenceFingerprint": "sha256:4be97a0765a6641c3204bc926bcc98cc3671c540dcab44ef372666016d0dc2dd"
 }

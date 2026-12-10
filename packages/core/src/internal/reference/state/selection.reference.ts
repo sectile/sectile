@@ -3,7 +3,7 @@ import {
   type SelectionDomain,
   type SelectionMode,
   type SelectionState,
-} from '../../state/selection.js';
+} from '../../state/selection.state.js';
 
 export class ReferenceSelectionState<ID extends StableID> implements SelectionState<ID> {
   public readonly selected: readonly ID[];

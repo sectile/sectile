@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'; import test from 'node:test';
 import { createGrid } from '../../.verification-dist/structures/grid.js';
 import { createGridState, applyGridEvent } from '../../.verification-dist/grid-control.js';
-import { createReferenceGridState, applyReferenceGridEvent } from '../../.verification-dist/internal/reference/composites/grid-control.js';
+import { createReferenceGridState, applyReferenceGridEvent } from '../../.verification-dist/internal/reference/composites/grid-control.reference.js';
 import { unwrap } from '../support.mjs';
 
 test('grid interaction matches an independent coordinate reference', () => {

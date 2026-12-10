@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createRange } from '../../.verification-dist/structures/range.js';
 import { applySpinButtonEvent, createSpinButtonState } from '../../.verification-dist/spin-button.js';
-import { applyReferenceSpinButtonEvent, createReferenceSpinButtonState } from '../../.verification-dist/internal/reference/composites/spin-button.js';
+import { applyReferenceSpinButtonEvent, createReferenceSpinButtonState } from '../../.verification-dist/internal/reference/composites/spin-button.reference.js';
 import { unwrap } from '../support.mjs';
 
 test('spin button committed decimal value and invalid draft authority match an independent reference', () => {

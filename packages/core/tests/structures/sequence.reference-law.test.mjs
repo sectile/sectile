@@ -7,7 +7,7 @@ import {
   tryApplySequencePatch,
   tryCreateSequence,
 } from '../../.verification-dist/structures/sequence.js';
-import { ReferenceSequence } from '../../.verification-dist/internal/reference/structures/sequence.js';
+import { ReferenceSequence } from '../../.verification-dist/internal/reference/structures/sequence.reference.js';
 import { canonicalIDs, permutations, powerset, unwrap } from '../support.mjs';
 
 test('move overlays and policy changes use one accepted coordinate record', () => {

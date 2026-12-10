@@ -3,7 +3,7 @@ import type { Result, StableID } from './shared.js';
 import type { Sequence } from './structures/sequence.js';
 import { fail, ok } from './internal/kernel/foundation.js';
 import { createMachineUpdate } from './internal/kernel/machine.js';
-import { createCursorState, type CursorState } from './internal/state/cursor.js';
+import { createCursorState, type CursorState } from './internal/state/cursor.state.js';
 
 export type CarouselPauseReason = 'focus' | 'hover' | 'visibility';
 

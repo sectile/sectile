@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createGrid, tryCreateGrid } from '../../.verification-dist/structures/grid.js';
 import { tryApplySequencePatch } from '../../.verification-dist/structures/sequence.js';
-import { ReferenceGrid } from '../../.verification-dist/internal/reference/structures/grid.js';
+import { ReferenceGrid } from '../../.verification-dist/internal/reference/structures/grid.reference.js';
 import { canonicalIDs, powerset, unwrap } from '../support.mjs';
 
 function canonicalGrid(rows, columns, mask) {

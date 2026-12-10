@@ -7,7 +7,7 @@ import {
   type StableID,
 } from '../../../shared.js';
 import { freezeArray, normalizeMaxScan, resourceError } from '../../kernel/foundation.js';
-import { ReferenceSequence } from './sequence.js';
+import { ReferenceSequence } from './sequence.reference.js';
 
 /** Scan-based coordinate table used only as an executable oracle. */
 export class ReferenceGrid<ID extends StableID> implements Grid<ID> {

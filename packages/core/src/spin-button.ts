@@ -8,7 +8,7 @@ import {
   createSliderState,
   type SliderEvent,
   tryCreateSliderState,
-} from './internal/composites/slider.js';
+} from './internal/composites/slider.composite.js';
 
 export interface SpinButtonState {
   readonly value: string;

@@ -7,6 +7,6 @@ export {
   type LinearActionState as ToolbarState,
   type LinearActionStateInput as ToolbarStateInput,
   type LinearActionUpdate as ToolbarUpdate,
-} from './internal/composites/linear-action.js';
+} from './internal/composites/linear-action.composite.js';
 
-export { tryCreateLinearActionState as tryCreateToolbarState } from './internal/composites/linear-action.js';
+export { tryCreateLinearActionState as tryCreateToolbarState } from './internal/composites/linear-action.composite.js';

@@ -3,20 +3,20 @@ import type { Result, SectileError, StableID } from '../../shared.js';
 import type { Tree } from '../../structures/tree.js';
 import { bindCanonicalState, fail, hasCanonicalState, isStableID, memoizeWeakPair, ok } from '../kernel/foundation.js';
 import { createMachineUpdate } from '../kernel/machine.js';
-import { createCursorState, type CursorState } from '../state/cursor.js';
+import { createCursorState, type CursorState } from '../state/cursor.state.js';
 import {
   createExpansionState,
   setExpansionOpen,
   type ExpansionState,
-} from '../state/expansion.js';
+} from '../state/expansion.state.js';
 import {
   createSelectionState,
   selectOne,
   toggleMultipleSelection,
   type SelectionSnapshotInput,
   type SelectionState,
-} from '../state/selection.js';
-import { ownsTreeSelection, normalizeTreeSelectionState, proposeTreeSelectionToggle, type TreeSelection } from './tree-selection.js';
+} from '../state/selection.state.js';
+import { ownsTreeSelection, normalizeTreeSelectionState, proposeTreeSelectionToggle, type TreeSelection } from './tree-selection.composite.js';
 
 export type TreeViewEvent<ID extends StableID = StableID> =
   | 'next'

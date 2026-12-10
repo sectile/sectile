@@ -5,11 +5,11 @@ import {
   applyTreeGridEvent,
   createTreeGridModel,
   createTreeGridState, tryCreateTreeGridState, tryCreateTreeGridModel
-} from '../../.verification-dist/internal/composites/tree-grid.js';
+} from '../../.verification-dist/internal/composites/tree-grid.composite.js';
 import {
   applyReferenceTreeGridEvent,
   createReferenceTreeGridState,
-} from '../../.verification-dist/internal/reference/composites/tree-grid.js';
+} from '../../.verification-dist/internal/reference/composites/tree-grid.reference.js';
 import { createGrid } from '../../.verification-dist/structures/grid.js';
 import { createTree } from '../../.verification-dist/structures/tree.js';
 import { createTreeGridModelFromRows, tryCreateTreeGridModelFromRows } from '../../.verification-dist/tree-grid.js';

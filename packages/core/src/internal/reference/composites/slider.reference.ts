@@ -4,7 +4,7 @@ import type {
   SliderEvent,
   SliderState,
   SliderUpdate,
-} from '../../composites/slider.js';
+} from '../../composites/slider.composite.js';
 
 interface ReferenceSliderRejection {
   readonly ok: false;

@@ -14,7 +14,7 @@ import {
   type CascadeChoiceState,
   type CascadeChoiceStateInput,
   type CascadeChoiceUpdate,
-} from './internal/composites/cascade-choice.js';
+} from './internal/composites/cascade-choice.composite.js';
 
 export type CascadeListEvent<ID extends StableID = StableID> = CascadeChoiceEvent<ID>;
 export type CascadeListCommand<ID extends StableID = StableID> = CascadeChoiceCommand<ID>;

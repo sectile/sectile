@@ -1,7 +1,7 @@
 import { unwrap } from '../../result.js';
 import type { Result, StableID } from '../../shared.js';
-import type { CheckedValue as CheckboxValue } from '../state/checked.js';
-import { createSelectionState, isCanonicalSelectionState, type SelectionState } from '../state/selection.js';
+import type { CheckedValue as CheckboxValue } from '../state/checked.state.js';
+import { createSelectionState, isCanonicalSelectionState, type SelectionState } from '../state/selection.state.js';
 import { tryCreateSequence, type Sequence } from '../../structures/sequence.js';
 import type { Tree } from '../../structures/tree.js';
 import { bindCanonicalState, hasCanonicalState, fail, ok, validateSafeCeiling, validateStableID } from '../kernel/foundation.js';

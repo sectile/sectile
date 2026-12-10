@@ -1,7 +1,7 @@
 import { unwrap } from '../../result.js';
 import type { BoundaryPolicy, Result, SectileError, StableID } from '../../shared.js';
 import type { Sequence } from '../../structures/sequence.js';
-import { createCursorState, type CursorState } from '../state/cursor.js';
+import { createCursorState, type CursorState } from '../state/cursor.state.js';
 import { bindCanonicalState, fail, hasCanonicalState, isStableID, ok } from '../kernel/foundation.js';
 import { findEligibleFromEdge } from '../kernel/indexed-sequence.js';
 import { createMachineUpdate } from '../kernel/machine.js';
@@ -15,7 +15,7 @@ import {
   type SelectionMode,
   type SelectionSnapshotInput,
   type SelectionState,
-} from '../state/selection.js';
+} from '../state/selection.state.js';
 
 export type ListboxSelectionMode = SelectionMode;
 

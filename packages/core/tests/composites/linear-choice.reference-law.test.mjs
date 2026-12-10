@@ -4,11 +4,11 @@ import test from 'node:test';
 import {
   applyLinearChoiceEvent,
   createLinearChoiceState,
-} from '../../.verification-dist/internal/composites/linear-choice.js';
+} from '../../.verification-dist/internal/composites/linear-choice.composite.js';
 import {
   applyReferenceLinearChoiceEvent,
   createReferenceLinearChoiceState,
-} from '../../.verification-dist/internal/reference/composites/linear-choice.js';
+} from '../../.verification-dist/internal/reference/composites/linear-choice.reference.js';
 import { applyTabsEvent, createTabsState } from '../../.verification-dist/tabs.js';
 import {
   applyRadioGroupEvent,

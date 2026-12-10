@@ -4,7 +4,7 @@ import type { Sequence } from '../../structures/sequence.js';
 import { bindCanonicalState, fail, hasCanonicalState, isStableID, ok } from '../kernel/foundation.js';
 import { findEligibleFromEdge } from '../kernel/indexed-sequence.js';
 import { createMachineUpdate } from '../kernel/machine.js';
-import { createCursorState, type CursorState } from '../state/cursor.js';
+import { createCursorState, type CursorState } from '../state/cursor.state.js';
 
 export type LinearActionEvent<ID extends StableID = StableID> =
   | 'next'

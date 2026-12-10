@@ -9,8 +9,8 @@ import type {
   TreeGridState,
   TreeGridStateInput,
   TreeGridUpdate,
-} from '../../composites/tree-grid.js';
-import { ReferenceSelectionState, referenceSelectOne } from '../state/selection.js';
+} from '../../composites/tree-grid.composite.js';
+import { ReferenceSelectionState, referenceSelectOne } from '../state/selection.reference.js';
 
 interface ReferenceTreeGridRejection {
   readonly ok: false;

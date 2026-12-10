@@ -1,6 +1,6 @@
 import type { StableID } from '../../../shared.js';
 import type { Tree } from '../../../structures/tree.js';
-import type { ExpansionState } from '../../state/expansion.js';
+import type { ExpansionState } from '../../state/expansion.state.js';
 
 export function createReferenceExpansionState<ID extends StableID>(
   tree: Tree<ID>,

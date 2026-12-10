@@ -3,7 +3,7 @@ import type { Result, StableID } from '../../shared.js';
 import type { Tree } from '../../structures/tree.js';
 import { bindCanonicalState, fail, hasCanonicalState, memoizeWeakPair, ok } from '../kernel/foundation.js';
 import { createMachineUpdate } from '../kernel/machine.js';
-import { createCursorState, type CursorState } from '../state/cursor.js';
+import { createCursorState, type CursorState } from '../state/cursor.state.js';
 
 const menuVisibleViews = new WeakMap<object, WeakMap<object, ReturnType<Tree<StableID>['visible']>>>();
 

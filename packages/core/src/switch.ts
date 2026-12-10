@@ -1,6 +1,6 @@
 import { unwrap } from './result.js';
 import type { Result } from './shared.js';
-import { applyCheckedEvent, createCheckedState, type CheckedState,tryCreateCheckedState } from './internal/state/checked.js';
+import { applyCheckedEvent, createCheckedState, type CheckedState,tryCreateCheckedState } from './internal/state/checked.state.js';
 export type SwitchState = CheckedState & { readonly checked: boolean };
 export type SwitchEvent = 'toggle' | { readonly type: 'set-checked'; readonly checked: boolean };
 export type SwitchCommand = { readonly type: 'checked-changed'; readonly checked: boolean };

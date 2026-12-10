@@ -6,8 +6,8 @@ import type {
   TreeViewState,
   TreeViewStateInput,
   TreeViewUpdate,
-} from '../../composites/tree-view.js';
-import { ReferenceSelectionState, referenceToggleMultipleSelection } from '../state/selection.js';
+} from '../../composites/tree-view.composite.js';
+import { ReferenceSelectionState, referenceToggleMultipleSelection } from '../state/selection.reference.js';
 
 interface ReferenceTreeViewRejection {
   readonly ok: false;

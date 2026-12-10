@@ -6,7 +6,7 @@ import {
   createTreeGridModel,
   type TreeGridModel,
   tryCreateTreeGridModel,
-} from './internal/composites/tree-grid.js';
+} from './internal/composites/tree-grid.composite.js';
 
 export interface TreeGridRowInput<
   RowID extends StableID = StableID,
@@ -51,7 +51,7 @@ export {
   type TreeGridState,
   type TreeGridStateInput,
   type TreeGridUpdate,
-} from './internal/composites/tree-grid.js';
+} from './internal/composites/tree-grid.composite.js';
 
-export { tryCreateTreeGridModel } from './internal/composites/tree-grid.js';
-export { tryCreateTreeGridState } from './internal/composites/tree-grid.js';
+export { tryCreateTreeGridModel } from './internal/composites/tree-grid.composite.js';
+export { tryCreateTreeGridState } from './internal/composites/tree-grid.composite.js';

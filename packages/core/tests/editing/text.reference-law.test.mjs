@@ -17,7 +17,7 @@ import {
   startTextComposition,
   tryCreateTextEditingState,
   updateTextComposition,
-} from '../../.verification-dist/internal/editing/text.js';
+} from '../../.verification-dist/internal/editing/text.editing.js';
 import {
   createReferenceTextEditingState,
   referenceCancelTextComposition,
@@ -27,7 +27,7 @@ import {
   referenceStartTextComposition,
   referenceTextCodeUnitBoundaries,
   referenceUpdateTextComposition,
-} from '../../.verification-dist/internal/reference/editing/text.js';
+} from '../../.verification-dist/internal/reference/editing/text.reference.js';
 import { unwrap } from '../support.mjs';
 
 test('TXT-01..07: plain text preserves UTF-16 boundaries, replace algebra, direction, and normalization', () => {

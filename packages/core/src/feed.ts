@@ -6,7 +6,7 @@ import {
   type CollectionWindowDirection,
   type CollectionWindowState,
 } from './collection-window.js';
-import { createCursorState, type CursorState } from './internal/state/cursor.js';
+import { createCursorState, type CursorState } from './internal/state/cursor.state.js';
 import { createMachineUpdate } from './internal/kernel/machine.js';
 import { fail, ok } from './internal/kernel/foundation.js';
 import { unwrap } from './result.js';

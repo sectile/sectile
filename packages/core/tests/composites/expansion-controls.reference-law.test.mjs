@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { applyDisclosureEvent, createDisclosureState } from '../../.verification-dist/disclosure.js';
 import { applyAccordionEvent, createAccordionState } from '../../.verification-dist/accordion.js';
-import { referenceApplyOpenEvent, referenceOpenState } from '../../.verification-dist/internal/reference/state/open-state.js';
-import { applyReferenceAccordionEvent, createReferenceAccordionState } from '../../.verification-dist/internal/reference/composites/accordion.js';
+import { referenceApplyOpenEvent, referenceOpenState } from '../../.verification-dist/internal/reference/state/open.reference.js';
+import { applyReferenceAccordionEvent, createReferenceAccordionState } from '../../.verification-dist/internal/reference/composites/accordion.reference.js';
 import { createSequence } from '../../.verification-dist/structures/sequence.js';
 import { powerset, unwrap } from '../support.mjs';
 

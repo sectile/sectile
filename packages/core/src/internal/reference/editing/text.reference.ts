@@ -6,7 +6,7 @@ import type {
   TextSnapshot,
   TextQuery,
   TextQueryOptions,
-} from '../../editing/text.js';
+} from '../../editing/text.editing.js';
 
 export function referenceIsWellFormedPlainText(text: string): boolean {
   if (typeof text !== 'string') return false;

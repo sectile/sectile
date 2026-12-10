@@ -6,7 +6,7 @@ import {
   selectInterval as selectIntervalInternal,
   selectOne as selectOneInternal,
   toggleMultipleSelection as toggleMultipleSelectionInternal,
-} from './internal/state/selection.js';
+} from './internal/state/selection.state.js';
 
 export type SelectionMode = 'single' | 'multiple';
 

@@ -444,7 +444,7 @@
     {
       "detector": "raw-identity-lookup",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/composites/cascade-choice.ts",
+      "path": "packages/core/src/internal/composites/cascade-choice.composite.ts",
       "line": 249,
       "evidence": ".find(",
       "rule": "core-composite-derived-views",
@@ -455,7 +455,7 @@
     {
       "detector": "raw-identity-lookup",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/composites/menu.ts",
+      "path": "packages/core/src/internal/composites/menu.composite.ts",
       "line": 22,
       "evidence": ".some(",
       "rule": "core-composite-derived-views",
@@ -466,7 +466,7 @@
     {
       "detector": "immutable-view-construction",
       "category": "repeated-immutable-view",
-      "path": "packages/core/src/internal/composites/tree-grid.ts",
+      "path": "packages/core/src/internal/composites/tree-grid.composite.ts",
       "line": 435,
       "evidence": "new IndexedSequence(",
       "rule": "core-composite-derived-views",
@@ -477,7 +477,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/composites/tree-select.ts",
+      "path": "packages/core/src/internal/composites/tree-select.composite.ts",
       "line": 243,
       "evidence": ".includes(",
       "rule": "core-composite-derived-views",
@@ -488,7 +488,7 @@
     {
       "detector": "raw-identity-lookup",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/composites/tree-select.ts",
+      "path": "packages/core/src/internal/composites/tree-select.composite.ts",
       "line": 338,
       "evidence": ".some(",
       "rule": "core-composite-derived-views",
@@ -499,7 +499,7 @@
     {
       "detector": "raw-identity-lookup",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/composites/tree-selection.ts",
+      "path": "packages/core/src/internal/composites/tree-selection.composite.ts",
       "line": 119,
       "evidence": ".some(",
       "rule": "core-composite-derived-views",
@@ -543,7 +543,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/accordion.ts",
+      "path": "packages/core/src/internal/reference/composites/accordion.reference.ts",
       "line": 16,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -554,7 +554,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/accordion.ts",
+      "path": "packages/core/src/internal/reference/composites/accordion.reference.ts",
       "line": 17,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -565,7 +565,7 @@
     {
       "detector": "raw-identity-lookup",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/accordion.ts",
+      "path": "packages/core/src/internal/reference/composites/accordion.reference.ts",
       "line": 17,
       "evidence": ".some(",
       "rule": "core-residual-reviewed",
@@ -576,7 +576,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/accordion.ts",
+      "path": "packages/core/src/internal/reference/composites/accordion.reference.ts",
       "line": 35,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -587,7 +587,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/accordion.ts",
+      "path": "packages/core/src/internal/reference/composites/accordion.reference.ts",
       "line": 87,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -598,7 +598,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/accordion.ts",
+      "path": "packages/core/src/internal/reference/composites/accordion.reference.ts",
       "line": 90,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -609,7 +609,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/carousel.ts",
+      "path": "packages/core/src/internal/reference/composites/carousel.reference.ts",
       "line": 28,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -620,7 +620,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/carousel.ts",
+      "path": "packages/core/src/internal/reference/composites/carousel.reference.ts",
       "line": 35,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -631,7 +631,7 @@
     {
       "detector": "raw-identity-lookup",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/combobox.ts",
+      "path": "packages/core/src/internal/reference/composites/combobox.reference.ts",
       "line": 44,
       "evidence": ".some(",
       "rule": "core-residual-reviewed",
@@ -642,7 +642,7 @@
     {
       "detector": "raw-identity-lookup",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/combobox.ts",
+      "path": "packages/core/src/internal/reference/composites/combobox.reference.ts",
       "line": 200,
       "evidence": ".some(",
       "rule": "core-residual-reviewed",
@@ -653,7 +653,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/feed.ts",
+      "path": "packages/core/src/internal/reference/composites/feed.reference.ts",
       "line": 71,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -664,7 +664,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/grid-control.ts",
+      "path": "packages/core/src/internal/reference/composites/grid-control.reference.ts",
       "line": 10,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -675,7 +675,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/grid-control.ts",
+      "path": "packages/core/src/internal/reference/composites/grid-control.reference.ts",
       "line": 12,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -686,7 +686,7 @@
     {
       "detector": "raw-identity-lookup",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/grid-control.ts",
+      "path": "packages/core/src/internal/reference/composites/grid-control.reference.ts",
       "line": 12,
       "evidence": ".some(",
       "rule": "core-residual-reviewed",
@@ -697,7 +697,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/grid-control.ts",
+      "path": "packages/core/src/internal/reference/composites/grid-control.reference.ts",
       "line": 13,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -708,7 +708,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/grid-control.ts",
+      "path": "packages/core/src/internal/reference/composites/grid-control.reference.ts",
       "line": 21,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -719,7 +719,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/grid-control.ts",
+      "path": "packages/core/src/internal/reference/composites/grid-control.reference.ts",
       "line": 25,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -730,7 +730,7 @@
     {
       "detector": "raw-identity-lookup",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/grid-control.ts",
+      "path": "packages/core/src/internal/reference/composites/grid-control.reference.ts",
       "line": 41,
       "evidence": ".find(",
       "rule": "core-residual-reviewed",
@@ -741,7 +741,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/grid-control.ts",
+      "path": "packages/core/src/internal/reference/composites/grid-control.reference.ts",
       "line": 59,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -752,7 +752,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/linear-action.ts",
+      "path": "packages/core/src/internal/reference/composites/linear-action.reference.ts",
       "line": 27,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -763,7 +763,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/linear-action.ts",
+      "path": "packages/core/src/internal/reference/composites/linear-action.reference.ts",
       "line": 44,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -774,7 +774,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/linear-choice.ts",
+      "path": "packages/core/src/internal/reference/composites/linear-choice.reference.ts",
       "line": 28,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -785,7 +785,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/linear-choice.ts",
+      "path": "packages/core/src/internal/reference/composites/linear-choice.reference.ts",
       "line": 30,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -796,7 +796,7 @@
     {
       "detector": "raw-identity-lookup",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/linear-choice.ts",
+      "path": "packages/core/src/internal/reference/composites/linear-choice.reference.ts",
       "line": 30,
       "evidence": ".some(",
       "rule": "core-residual-reviewed",
@@ -807,7 +807,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/linear-choice.ts",
+      "path": "packages/core/src/internal/reference/composites/linear-choice.reference.ts",
       "line": 34,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -818,7 +818,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/linear-choice.ts",
+      "path": "packages/core/src/internal/reference/composites/linear-choice.reference.ts",
       "line": 54,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -829,7 +829,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/linear-choice.ts",
+      "path": "packages/core/src/internal/reference/composites/linear-choice.reference.ts",
       "line": 165,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -840,7 +840,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/menu.ts",
+      "path": "packages/core/src/internal/reference/composites/menu.reference.ts",
       "line": 10,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -851,7 +851,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/menu.ts",
+      "path": "packages/core/src/internal/reference/composites/menu.reference.ts",
       "line": 28,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -862,7 +862,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/tree-grid.ts",
+      "path": "packages/core/src/internal/reference/composites/tree-grid.reference.ts",
       "line": 39,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -873,7 +873,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/tree-grid.ts",
+      "path": "packages/core/src/internal/reference/composites/tree-grid.reference.ts",
       "line": 41,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -884,7 +884,7 @@
     {
       "detector": "raw-identity-lookup",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/tree-grid.ts",
+      "path": "packages/core/src/internal/reference/composites/tree-grid.reference.ts",
       "line": 41,
       "evidence": ".some(",
       "rule": "core-residual-reviewed",
@@ -895,7 +895,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/tree-grid.ts",
+      "path": "packages/core/src/internal/reference/composites/tree-grid.reference.ts",
       "line": 45,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -906,7 +906,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/tree-grid.ts",
+      "path": "packages/core/src/internal/reference/composites/tree-grid.reference.ts",
       "line": 71,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -917,7 +917,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/tree-grid.ts",
+      "path": "packages/core/src/internal/reference/composites/tree-grid.reference.ts",
       "line": 82,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -928,7 +928,7 @@
     {
       "detector": "raw-identity-lookup",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/tree-grid.ts",
+      "path": "packages/core/src/internal/reference/composites/tree-grid.reference.ts",
       "line": 82,
       "evidence": ".some(",
       "rule": "core-residual-reviewed",
@@ -939,7 +939,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/tree-grid.ts",
+      "path": "packages/core/src/internal/reference/composites/tree-grid.reference.ts",
       "line": 86,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -950,7 +950,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/tree-grid.ts",
+      "path": "packages/core/src/internal/reference/composites/tree-grid.reference.ts",
       "line": 111,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -961,7 +961,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/tree-grid.ts",
+      "path": "packages/core/src/internal/reference/composites/tree-grid.reference.ts",
       "line": 119,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -972,7 +972,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/tree-grid.ts",
+      "path": "packages/core/src/internal/reference/composites/tree-grid.reference.ts",
       "line": 191,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -983,7 +983,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/tree-grid.ts",
+      "path": "packages/core/src/internal/reference/composites/tree-grid.reference.ts",
       "line": 285,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -994,7 +994,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/tree-grid.ts",
+      "path": "packages/core/src/internal/reference/composites/tree-grid.reference.ts",
       "line": 300,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -1005,7 +1005,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/tree-grid.ts",
+      "path": "packages/core/src/internal/reference/composites/tree-grid.reference.ts",
       "line": 326,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -1016,7 +1016,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/tree-grid.ts",
+      "path": "packages/core/src/internal/reference/composites/tree-grid.reference.ts",
       "line": 390,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -1027,7 +1027,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/tree-view.ts",
+      "path": "packages/core/src/internal/reference/composites/tree-view.reference.ts",
       "line": 29,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -1038,7 +1038,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/tree-view.ts",
+      "path": "packages/core/src/internal/reference/composites/tree-view.reference.ts",
       "line": 32,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -1049,7 +1049,7 @@
     {
       "detector": "raw-identity-lookup",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/tree-view.ts",
+      "path": "packages/core/src/internal/reference/composites/tree-view.reference.ts",
       "line": 32,
       "evidence": ".some(",
       "rule": "core-residual-reviewed",
@@ -1060,7 +1060,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/tree-view.ts",
+      "path": "packages/core/src/internal/reference/composites/tree-view.reference.ts",
       "line": 34,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -1071,7 +1071,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/tree-view.ts",
+      "path": "packages/core/src/internal/reference/composites/tree-view.reference.ts",
       "line": 47,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -1082,7 +1082,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/tree-view.ts",
+      "path": "packages/core/src/internal/reference/composites/tree-view.reference.ts",
       "line": 55,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -1093,7 +1093,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/tree-view.ts",
+      "path": "packages/core/src/internal/reference/composites/tree-view.reference.ts",
       "line": 60,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -1104,7 +1104,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/tree-view.ts",
+      "path": "packages/core/src/internal/reference/composites/tree-view.reference.ts",
       "line": 68,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -1115,7 +1115,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/tree-view.ts",
+      "path": "packages/core/src/internal/reference/composites/tree-view.reference.ts",
       "line": 147,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -1126,7 +1126,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/tree-view.ts",
+      "path": "packages/core/src/internal/reference/composites/tree-view.reference.ts",
       "line": 162,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -1137,7 +1137,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/composites/tree-view.ts",
+      "path": "packages/core/src/internal/reference/composites/tree-view.reference.ts",
       "line": 195,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -1148,7 +1148,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/editing/text.ts",
+      "path": "packages/core/src/internal/reference/editing/text.reference.ts",
       "line": 144,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -1159,7 +1159,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/editing/text.ts",
+      "path": "packages/core/src/internal/reference/editing/text.reference.ts",
       "line": 145,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -1170,7 +1170,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/state/checked.ts",
+      "path": "packages/core/src/internal/reference/state/checked.reference.ts",
       "line": 7,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -1181,7 +1181,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/state/selection.ts",
+      "path": "packages/core/src/internal/reference/state/selection.reference.ts",
       "line": 23,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -1192,7 +1192,7 @@
     {
       "detector": "raw-identity-lookup",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/structures/range.ts",
+      "path": "packages/core/src/internal/reference/structures/range.reference.ts",
       "line": 90,
       "evidence": ".find(",
       "rule": "core-residual-reviewed",
@@ -1203,7 +1203,7 @@
     {
       "detector": "raw-identity-lookup",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/structures/range.ts",
+      "path": "packages/core/src/internal/reference/structures/range.reference.ts",
       "line": 127,
       "evidence": ".find(",
       "rule": "core-residual-reviewed",
@@ -1214,7 +1214,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/structures/sequence.ts",
+      "path": "packages/core/src/internal/reference/structures/sequence.reference.ts",
       "line": 44,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -1225,7 +1225,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/structures/tree.ts",
+      "path": "packages/core/src/internal/reference/structures/tree.reference.ts",
       "line": 18,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",
@@ -1236,7 +1236,7 @@
     {
       "detector": "raw-identity-lookup",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/structures/tree.ts",
+      "path": "packages/core/src/internal/reference/structures/tree.reference.ts",
       "line": 35,
       "evidence": ".some(",
       "rule": "core-residual-reviewed",
@@ -1247,7 +1247,7 @@
     {
       "detector": "raw-identity-lookup",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/structures/tree.ts",
+      "path": "packages/core/src/internal/reference/structures/tree.reference.ts",
       "line": 37,
       "evidence": ".find(",
       "rule": "core-residual-reviewed",
@@ -1258,7 +1258,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/core/src/internal/reference/structures/tree.ts",
+      "path": "packages/core/src/internal/reference/structures/tree.reference.ts",
       "line": 111,
       "evidence": ".includes(",
       "rule": "core-residual-reviewed",

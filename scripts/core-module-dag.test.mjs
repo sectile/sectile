@@ -22,7 +22,7 @@ test('Core source and public DAG is complete and exception-free', async () => {
   const control = graph.publicSubpaths.find(({ subpath }) => subpath === './grid-control');
   assert.deepEqual(grid.facadeTargets.filter((target) => target.includes('composites')), []);
   assert.deepEqual(control.facadeTargets, [
-    'src/internal/composites/grid-control.ts',
+    'src/internal/composites/grid-control.composite.ts',
     'src/shared.ts',
     'src/structures/grid.ts',
   ]);
@@ -32,7 +32,7 @@ test('intentional unclassified module, upward edge, and cycle fixtures fail', ()
   assert.throws(() => classifyModule('src/internal/unknown/new-structure.ts', manifest), /Unclassified Core source/u);
   const modules = [
     { path: 'src/structures/grid.ts', layer: 'structures' },
-    { path: 'src/internal/composites/grid-control.ts', layer: 'composites' },
+    { path: 'src/internal/composites/grid-control.composite.ts', layer: 'composites' },
   ];
   assert.throws(
     () => validateEdges(modules, [{ source: modules[0].path, target: modules[1].path, kind: 'export' }], manifest),

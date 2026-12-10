@@ -11,7 +11,7 @@ import {
   type ListboxStateInput,
   type ListboxUpdate,
   tryCreateListboxState,
-} from './internal/composites/listbox.js';
+} from './internal/composites/listbox.composite.js';
 
 export type ToggleGroupEvent<ID extends StableID = StableID> =
   | 'next'

@@ -6,14 +6,14 @@ import {
   reconcileExpansion,
   setExpansionOpen,
   toggleExpansion,
-} from '../../.verification-dist/internal/state/expansion.js';
+} from '../../.verification-dist/internal/state/expansion.state.js';
 import {
   createReferenceExpansionState,
   reconcileReferenceExpansion,
   referenceSetExpansionOpen,
   referenceToggleExpansion,
-} from '../../.verification-dist/internal/reference/state/expansion.js';
-import { ReferenceTree } from '../../.verification-dist/internal/reference/structures/tree.js';
+} from '../../.verification-dist/internal/reference/state/expansion.reference.js';
+import { ReferenceTree } from '../../.verification-dist/internal/reference/structures/tree.reference.js';
 import { createTree } from '../../.verification-dist/structures/tree.js';
 import { enumerateOrderedForests, powerset, unwrap } from '../support.mjs';
 

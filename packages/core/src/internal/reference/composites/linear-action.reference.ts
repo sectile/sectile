@@ -7,7 +7,7 @@ import type {
   LinearActionState,
   LinearActionStateInput,
   LinearActionUpdate,
-} from '../../composites/linear-action.js';
+} from '../../composites/linear-action.composite.js';
 
 interface ReferenceRejection {
   readonly ok: false;

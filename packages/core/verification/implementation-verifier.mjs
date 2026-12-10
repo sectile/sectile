@@ -3,42 +3,42 @@ import { createGrid, tryCreateGrid } from '../.verification-dist/structures/grid
 import { createRange, tryCreateRange } from '../.verification-dist/structures/range.js';
 import { createSequence, tryCreateSequence } from '../.verification-dist/structures/sequence.js';
 import { createTree, tryCreateTree } from '../.verification-dist/structures/tree.js';
-import { createCursorState, reconcileCursor } from '../.verification-dist/internal/state/cursor.js';
+import { createCursorState, reconcileCursor } from '../.verification-dist/internal/state/cursor.state.js';
 import {
   createExpansionState,
   reconcileExpansion,
   setExpansionOpen,
   toggleExpansion,
-} from '../.verification-dist/internal/state/expansion.js';
+} from '../.verification-dist/internal/state/expansion.state.js';
 import {
   createListboxState,
   applyListboxEvent,
-} from '../.verification-dist/internal/composites/listbox.js';
+} from '../.verification-dist/internal/composites/listbox.composite.js';
 import {
   createLinearChoiceState,
   applyLinearChoiceEvent,
-} from '../.verification-dist/internal/composites/linear-choice.js';
+} from '../.verification-dist/internal/composites/linear-choice.composite.js';
 import {
   createLinearActionState,
   applyLinearActionEvent,
-} from '../.verification-dist/internal/composites/linear-action.js';
+} from '../.verification-dist/internal/composites/linear-action.composite.js';
 import {
   acceptComboboxCandidate,
   applyComboboxEvent,
   createComboboxState,
-} from '../.verification-dist/internal/composites/combobox.js';
+} from '../.verification-dist/internal/composites/combobox.composite.js';
 import {
   createSliderState,
   applySliderEvent,
-} from '../.verification-dist/internal/composites/slider.js';
+} from '../.verification-dist/internal/composites/slider.composite.js';
 import {
   createTreeViewState,
   applyTreeViewEvent,
-} from '../.verification-dist/internal/composites/tree-view.js';
+} from '../.verification-dist/internal/composites/tree-view.composite.js';
 import {
   createRevisionSnapshot,
   applyRevisionedEvent,
-} from '../.verification-dist/internal/runtime/revision.js';
+} from '../.verification-dist/internal/runtime/revision.runtime.js';
 import {
   clearSelection,
   createSelectionState,
@@ -46,7 +46,7 @@ import {
   selectInterval,
   selectOne,
   toggleMultipleSelection,
-} from '../.verification-dist/internal/state/selection.js';
+} from '../.verification-dist/internal/state/selection.state.js';
 import {
   cancelTextComposition,
   commitTextComposition,
@@ -55,39 +55,39 @@ import {
   replaceTextState,
   startTextComposition,
   updateTextComposition,
-} from '../.verification-dist/internal/editing/text.js';
-import { reconcileReferenceCursor } from '../.verification-dist/internal/reference/state/cursor.js';
+} from '../.verification-dist/internal/editing/text.editing.js';
+import { reconcileReferenceCursor } from '../.verification-dist/internal/reference/state/cursor.reference.js';
 import {
   createReferenceExpansionState,
   reconcileReferenceExpansion,
   referenceSetExpansionOpen,
   referenceToggleExpansion,
-} from '../.verification-dist/internal/reference/state/expansion.js';
+} from '../.verification-dist/internal/reference/state/expansion.reference.js';
 import {
   createReferenceListboxState,
   applyReferenceListboxEvent,
-} from '../.verification-dist/internal/reference/composites/listbox.js';
+} from '../.verification-dist/internal/reference/composites/listbox.reference.js';
 import {
   createReferenceLinearChoiceState,
   applyReferenceLinearChoiceEvent,
-} from '../.verification-dist/internal/reference/composites/linear-choice.js';
+} from '../.verification-dist/internal/reference/composites/linear-choice.reference.js';
 import {
   createReferenceLinearActionState,
   applyReferenceLinearActionEvent,
-} from '../.verification-dist/internal/reference/composites/linear-action.js';
+} from '../.verification-dist/internal/reference/composites/linear-action.reference.js';
 import {
   createReferenceComboboxState,
   referenceApplyComboboxEvent,
   referenceAcceptCombobox,
-} from '../.verification-dist/internal/reference/composites/combobox.js';
+} from '../.verification-dist/internal/reference/composites/combobox.reference.js';
 import {
   createReferenceSliderState,
   applyReferenceSliderEvent,
-} from '../.verification-dist/internal/reference/composites/slider.js';
+} from '../.verification-dist/internal/reference/composites/slider.reference.js';
 import {
   createReferenceTreeViewState,
   applyReferenceTreeViewEvent,
-} from '../.verification-dist/internal/reference/composites/tree-view.js';
+} from '../.verification-dist/internal/reference/composites/tree-view.reference.js';
 import {
   ReferenceSelectionState,
   reconcileReferenceSelection,
@@ -95,7 +95,7 @@ import {
   referenceSelectInterval,
   referenceSelectOne,
   referenceToggleMultipleSelection,
-} from '../.verification-dist/internal/reference/state/selection.js';
+} from '../.verification-dist/internal/reference/state/selection.reference.js';
 import {
   createReferenceTextEditingState,
   referenceCancelTextComposition,
@@ -105,11 +105,11 @@ import {
   referenceStartTextComposition,
   referenceTextCodeUnitBoundaries,
   referenceUpdateTextComposition,
-} from '../.verification-dist/internal/reference/editing/text.js';
-import { ReferenceGrid } from '../.verification-dist/internal/reference/structures/grid.js';
-import { ReferenceRange } from '../.verification-dist/internal/reference/structures/range.js';
-import { ReferenceSequence } from '../.verification-dist/internal/reference/structures/sequence.js';
-import { ReferenceTree } from '../.verification-dist/internal/reference/structures/tree.js';
+} from '../.verification-dist/internal/reference/editing/text.reference.js';
+import { ReferenceGrid } from '../.verification-dist/internal/reference/structures/grid.reference.js';
+import { ReferenceRange } from '../.verification-dist/internal/reference/structures/range.reference.js';
+import { ReferenceSequence } from '../.verification-dist/internal/reference/structures/sequence.reference.js';
+import { ReferenceTree } from '../.verification-dist/internal/reference/structures/tree.reference.js';
 import {
   comboboxResultObservation,
   createRng,
