@@ -1,6 +1,12 @@
 import { h, inject, type Component, type PropType, type VNode, type VNodeProps } from 'vue'
-import type { RouteLocationRaw } from 'vue-router'
 import { observeElementIntersection } from '../../utils/element-intersection'
+
+/**
+ * A link destination passed unchanged to the provided link component: a URL or path, or a
+ * route location object such as a vue-router `RouteLocationRaw`. Opus has no router
+ * dependency, so the application's link component owns the object's meaning.
+ */
+export type LinkDestination = string | object
 
 // Keep the provider key stable across builds of the Nuxt module and UI library.
 export const linkComponentKey = '@sectile/opus/button-link'
@@ -15,7 +21,7 @@ export interface LinkPrefetchProps {
 
 export const linkProps = {
   href: String as PropType<string | undefined>,
-  to: [String, Object] as PropType<RouteLocationRaw | undefined>,
+  to: [String, Object] as PropType<LinkDestination | undefined>,
   external: { type: Boolean as PropType<boolean | undefined>, default: undefined },
   replace: { type: Boolean as PropType<boolean | undefined>, default: undefined },
   prefetch: { type: Boolean as PropType<boolean | undefined>, default: undefined },
@@ -96,7 +102,7 @@ export function useLinkRenderer() {
   return (
     props: LinkPrefetchProps & {
       href?: string | undefined
-      to?: RouteLocationRaw | undefined
+      to?: LinkDestination | undefined
       external?: boolean | undefined
       replace?: boolean | undefined
     },

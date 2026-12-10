@@ -1,10 +1,10 @@
 import { ContextMenuContent, ContextMenuRoot, ContextMenuTrigger, MenuButtonContent, MenuButtonRoot, MenuRoot, MenuSeparator, MenuSubContent, MenubarRoot, type MenuRootProps, type MenuRootSlotProps } from '@sectile/vue/menu'
 import type { ContextMenuOpenOptions, ContextMenuRootExpose } from '@sectile/vue/context-menu'
 import { defineComponent, h, mergeProps, provide, shallowRef, type Component, type ComponentPublicInstance, type InjectionKey, type PropType, type VNodeChild } from 'vue'
-import type { RouteLocationRaw } from 'vue-router'
 import { forwardComponentEvents, valueEvent, type ReplaceEventListeners, type ValueEventContext } from '../../component.events'
 import { hasCustomControlContent } from '../shared/control.attributes'
 import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
+import type { LinkDestination } from '../shared/link-component'
 import { policyBindings, type DirectPolicyProps } from '../shared/policy-props'
 import UIMenuButtonTrigger from './UIMenuButtonTrigger.vue'
 import UIMenuItem from './UIMenuItem.vue'
@@ -28,7 +28,7 @@ type Command = MenuRootProps['items'][number] & {
   readonly shortcut?: string
   readonly icon?: Component
   readonly tone?: 'danger'
-  readonly to?: RouteLocationRaw
+  readonly to?: LinkDestination
   readonly href?: string
   readonly separatorBefore?: boolean
 }

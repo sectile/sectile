@@ -1,12 +1,11 @@
 import type { Component } from 'vue'
-import type { RouteLocationRaw } from 'vue-router'
-import type { LinkPrefetchProps } from '../shared/link-component'
+import type { LinkDestination, LinkPrefetchProps } from '../shared/link-component'
 
 export interface NavigationMenuEntry extends LinkPrefetchProps {
   id: string
   label: string
   href?: string
-  to?: RouteLocationRaw
+  to?: LinkDestination
   external?: boolean
   description?: string
   icon?: Component

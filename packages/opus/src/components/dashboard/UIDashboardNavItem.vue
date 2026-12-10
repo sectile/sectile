@@ -3,7 +3,6 @@ import { ChevronRight } from '@lucide/vue'
 import { DisclosureTrigger } from '@sectile/vue/disclosure'
 import { TooltipArrow, TooltipContent, TooltipPortal, TooltipTrigger } from '@sectile/vue/tooltip'
 import { computed, ref, useId, useTemplateRef, watch, type AriaAttributes, type Component, type VNodeChild } from 'vue'
-import type { RouteLocationRaw } from 'vue-router'
 import { defineComponentHandlers } from '../../component-handlers'
 import { interactionStyleAttributes } from '../../styles/interaction.state'
 import UIButton from '../button/UIButton.vue'
@@ -12,6 +11,7 @@ import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
 import UIDisclosure from '../disclosure/UIDisclosure.vue'
 import UIDisclosureContent from '../disclosure/UIDisclosureContent.vue'
 import UIOverflowText from '../overflow-text/UIOverflowText.vue'
+import type { LinkDestination } from '../shared/link-component'
 import { useDashboardSidebar } from './dashboard-sidebar.context'
 
 const TooltipSurface = withAnimatedOverlayPart(TooltipContent, { frame: true })
@@ -21,7 +21,7 @@ const { label, description, shortLabel, icon, href, to, current, active, disclos
   shortLabel?: string
   icon?: Component
   href?: string
-  to?: RouteLocationRaw
+  to?: LinkDestination
   current?: AriaAttributes['aria-current']
   active?: boolean
   disclosureLabel?: string

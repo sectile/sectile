@@ -29,5 +29,7 @@ Behavior changes from the Sectile packages Opus now builds on:
 - `UIStepper` renders tabs with manual activation. Its parts carry `data-scope="tabs"`, and the
   `ui-stepper`, `ui-stepper__list`, `ui-stepper__step`, and `ui-stepper__content` classes replace
   `data-scope="stepper"` in custom styles.
-- `vue-router` is an optional peer dependency. Install it when you use router-aware links.
+- Opus does not depend on `vue-router`. A link `to` value is passed unchanged to the link
+  component your application provides (Nuxt's `NuxtLink` through `@sectile/opus/nuxt`), so
+  route objects are typed as plain objects.
 - Node.js 24 or later is required.

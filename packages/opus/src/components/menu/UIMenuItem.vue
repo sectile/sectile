@@ -2,8 +2,7 @@
 import { ChevronRight } from '@lucide/vue'
 import type { MenuItemProps, MenuItemSlotProps } from '@sectile/vue/menu'
 import { useTemplateRef, type Component, type ComponentPublicInstance } from 'vue'
-import type { RouteLocationRaw } from 'vue-router'
-import type { LinkPrefetchProps } from '../shared/link-component'
+import type { LinkDestination, LinkPrefetchProps } from '../shared/link-component'
 import { MenuItemLink } from './menu-item-link'
 import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
 import UISpinner from '../progress/UISpinner.vue'
@@ -19,7 +18,7 @@ const props = withDefaults(defineProps<MenuItemProps & LinkPrefetchProps & {
   icon?: Component | undefined
   tone?: 'danger' | undefined
   href?: string | undefined
-  to?: RouteLocationRaw | undefined
+  to?: LinkDestination | undefined
   external?: boolean
   replace?: boolean
 }>(), { prefetch: undefined, noPrefetch: undefined })
