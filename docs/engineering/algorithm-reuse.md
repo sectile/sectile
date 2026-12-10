@@ -2,14 +2,14 @@
 
 > Generated from `verification/algorithm-reuse/manifest.json` and all 10 package source trees.
 
-Findings: 670; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
+Findings: 668; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 
 ## Classifications
 
 | Classification | Count |
 |---|---:|
 | bounded-small | 61 |
-| migration-required | 172 |
+| migration-required | 170 |
 | result-proportional | 191 |
 | reuse | 246 |
 
@@ -21,7 +21,7 @@ Findings: 670; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | discarded-canonical-index | 83 |
 | measurement-authority | 65 |
 | private-algorithm-bypass | 10 |
-| raw-full-domain-scan | 419 |
+| raw-full-domain-scan | 417 |
 | repeated-immutable-view | 13 |
 | whole-domain-validation | 38 |
 
@@ -154,8 +154,6 @@ Findings: 670; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/temporal/temporal-input-format.ts:124` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/temporal/temporal-input-format.ts:125` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/temporal/temporal-input-format.ts:134` | linear-membership |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/temporal/temporal.input.ts:206` | linear-membership |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/temporal/temporal.input.ts:207` | linear-membership |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/temporal/temporal.runtime.ts:642` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/utils/element-geometry.ts:23` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/utils/element-resize.ts:24` | raw-identity-lookup |
