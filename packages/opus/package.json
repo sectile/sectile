@@ -59,7 +59,6 @@
     "./navigation": { "types": "./dist/exports/navigation.d.ts", "import": "./dist/exports/navigation.js", "default": "./dist/exports/navigation.js" },
     "./overflow-text": { "types": "./dist/exports/overflow-text.d.ts", "import": "./dist/exports/overflow-text.js", "default": "./dist/exports/overflow-text.js" },
     "./overlay": { "types": "./dist/exports/overlay.d.ts", "import": "./dist/exports/overlay.js", "default": "./dist/exports/overlay.js" },
-    "./preferences": { "types": "./dist/exports/preferences.d.ts", "import": "./dist/exports/preferences.js", "default": "./dist/exports/preferences.js" },
     "./progress": { "types": "./dist/exports/progress.d.ts", "import": "./dist/exports/progress.js", "default": "./dist/exports/progress.js" },
     "./providers": { "types": "./dist/exports/providers.d.ts", "import": "./dist/exports/providers.js", "default": "./dist/exports/providers.js" },
     "./reorder": { "types": "./dist/exports/reorder.d.ts", "import": "./dist/exports/reorder.js", "default": "./dist/exports/reorder.js" },

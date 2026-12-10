@@ -192,13 +192,13 @@
       "rationale": "Remaining Vue occurrences project canonical snapshots or manage framework lifecycle rather than own domain algorithms."
     },
     {
-      "id": "opus-build-and-preference-bounded",
+      "id": "opus-build-bounded",
       "detectors": ["*"],
-      "paths": ["packages/opus/src/nuxt.ts", "packages/opus/src/vite.ts", "packages/opus/src/preferences.runtime.ts"],
+      "paths": ["packages/opus/src/nuxt.ts", "packages/opus/src/vite.ts"],
       "prefixes": ["packages/opus/src/styles/"],
       "classification": "bounded-small",
       "owner": null,
-      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet; preference serialization writes one user-set value."
+      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet."
     },
     {
       "id": "opus-audit-migration",

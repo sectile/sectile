@@ -6264,10 +6264,6 @@
           "role": "library",
           "kind": "facade"
         },
-        "src/exports/preferences.ts": {
-          "role": "library",
-          "kind": "facade"
-        },
         "src/exports/progress.ts": {
           "role": "library",
           "kind": "facade"
@@ -6350,10 +6346,6 @@
         },
         "src/nuxt.ts": {
           "role": "integrations",
-          "kind": "owner"
-        },
-        "src/preferences.runtime.ts": {
-          "role": "foundation",
           "kind": "owner"
         },
         "src/public-component-ports.ts": {

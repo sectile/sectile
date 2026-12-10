@@ -99,10 +99,6 @@
       "types": "dist/exports/overlay.d.ts"
     },
     {
-      "subpath": "./preferences",
-      "types": "dist/exports/preferences.d.ts"
-    },
-    {
       "subpath": "./progress",
       "types": "dist/exports/progress.d.ts"
     },
@@ -183,7 +179,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "6360303711864c88bb6c8339052383457dd15f61af6da5c42a49176e16332f59",
+  "fingerprint": "2c1e6e58d75fb61fec773a32420ca5ab14cd5efbf80b701a417942c8c3046b81",
   "files": [
     {
       "path": "dist/component-contract.d.ts",
@@ -1202,10 +1198,6 @@
       "sha256": "719ac3b185368b73dd8bcd543964f3afb4ec0c263a548030b6cea29fc9884c94"
     },
     {
-      "path": "dist/exports/preferences.d.ts",
-      "sha256": "5775e1925910679b74c98f9aa48ca83ede063fcb57a8ac007c010ecc8b43910a"
-    },
-    {
       "path": "dist/exports/progress.d.ts",
       "sha256": "0f3fec3715698ce1a6571d63fbb5e7bb66e46ce300c3016d99e32e54e61ef441"
     },
@@ -1283,19 +1275,15 @@
     },
     {
       "path": "dist/library-exports.d.ts",
-      "sha256": "ee45d0b8a1cb3beacc4d42603c231d871377a449be6737149e4190a4a7478a7d"
+      "sha256": "5d02194abb48d8474a659d36eb42051049f95f42f7bef89f2b8738ea36fc0128"
     },
     {
       "path": "dist/nuxt.d.ts",
       "sha256": "a0e25f8ef879ca5e185d0cef6479d6a1348167e59f7f40c27122905ff90fd52d"
     },
     {
-      "path": "dist/preferences.runtime.d.ts",
-      "sha256": "b7d3313c074ac177face04ec5a071c7d7a41a4af8ab88638415ed0529ec7bd3a"
-    },
-    {
       "path": "dist/public-registry.d.ts",
-      "sha256": "eb5b13bdc180c2d700759a95ba2676394d51ceea0c0bafa7de188aec1d8685a0"
+      "sha256": "07ebf8b3f3859179c2f21dab6702c85c64ea81e48da24fb74d9ede881a1756c6"
     },
     {
       "path": "dist/styles/style-check.d.ts",

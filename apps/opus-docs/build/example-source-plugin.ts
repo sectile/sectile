@@ -32,8 +32,6 @@ const exampleFiles: Readonly<Record<string, readonly string[]>> = {
   'app/components/examples/DashboardProjectsExample.vue': ['DashboardProjectsExample.vue', 'compositions/DashboardProjectLayout.vue'],
   'app/components/examples/WorkspaceExample.vue': ['WorkspaceExample.vue', 'compositions/WorkspaceCanvas.vue', 'compositions/WorkspaceLayout.vue'],
   'examples/component-events/LocalEventsExample.vue': ['LocalEventsExample.vue', 'ProjectChoice.vue'],
-  'examples/preferences/App.vue': ['App.vue', 'ProjectLayout.vue'],
-  'examples/preferences/PreferenceScopesExample.vue': ['PreferenceScopesExample.vue', 'compositions/WorkspaceGridPreference.vue'],
 }
 
 async function readHighlight(filename: string, gutter: boolean) {

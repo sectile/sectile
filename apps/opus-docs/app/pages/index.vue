@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Blocks, Download, Layers, LayoutDashboard, MonitorPlay, Palette, SlidersHorizontal, Workflow } from '@lucide/vue'
+import { Blocks, Download, Layers, LayoutDashboard, MonitorPlay, Palette, Workflow } from '@lucide/vue'
 import { docsTopics } from '~/data/docs-navigation'
 import { integrationGuides } from '~/data/integration-guides'
 
@@ -11,9 +11,7 @@ const layers = [
     scene: 'foundation',
     items: [
       { title: '디자인 토큰 살펴보기', path: docsTopics.design.path, icon: Palette, description: '색상, 여백, 글꼴 같은 공통 스타일을 정합니다.' },
-      { title: '앱 Provider 연결하기', path: '/components/app-provider', icon: Layers, description: '테마, 포털, 알림과 확인창을 앱에 연결합니다.' },
-      { title: '화면 환경설정 저장하기', path: docsTopics.preferences.path, icon: SlidersHorizontal, description: '패널 열림 같은 선택을 화면별로 저장합니다.', anchors: ['preferences', 'preference-scopes'] },
-    ],
+      { title: '앱 Provider 연결하기', path: '/components/app-provider', icon: Layers, description: '테마, 포털, 알림과 확인창을 앱에 연결합니다.' },    ],
   },
   {
     title: '화면 구성',

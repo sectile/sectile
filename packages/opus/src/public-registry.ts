@@ -369,7 +369,6 @@ export const composableNames = [
   'useInfiniteScroll',
   'useMediaGesture',
   'useOverlay',
-  'usePreference',
   'useScrollArea',
   'useScrollSpy',
   'useSharedOverlay',
@@ -408,7 +407,6 @@ export const utilityNames = [
   'defineTheme',
   'isSearchMatch',
   'provideComponentOwner',
-  'providePreferences',
   'startAsyncWork',
   'styleColorPairs',
   'styleFeature',
@@ -440,7 +438,6 @@ export const autoImportedUtilityNames = [
   'defineFormHandlers',
   'defineStyleRecipe',
   'defineTheme',
-  'providePreferences',
 ] as const satisfies readonly ((typeof utilityNames)[number] | keyof typeof publicFactories)[]
 
 export function assertPublicExports(observed: readonly string[]) {

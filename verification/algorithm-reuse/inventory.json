@@ -4837,10 +4837,10 @@
       "path": "packages/opus/src/nuxt.ts",
       "line": 22,
       "evidence": ".includes(",
-      "rule": "opus-build-and-preference-bounded",
+      "rule": "opus-build-bounded",
       "classification": "bounded-small",
       "owner": null,
-      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet; preference serialization writes one user-set value."
+      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet."
     },
     {
       "detector": "serialization-signature",
@@ -4848,21 +4848,10 @@
       "path": "packages/opus/src/nuxt.ts",
       "line": 35,
       "evidence": "JSON.stringify(",
-      "rule": "opus-build-and-preference-bounded",
+      "rule": "opus-build-bounded",
       "classification": "bounded-small",
       "owner": null,
-      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet; preference serialization writes one user-set value."
-    },
-    {
-      "detector": "serialization-signature",
-      "category": "private-algorithm-bypass",
-      "path": "packages/opus/src/preferences.runtime.ts",
-      "line": 89,
-      "evidence": "JSON.stringify(",
-      "rule": "opus-build-and-preference-bounded",
-      "classification": "bounded-small",
-      "owner": null,
-      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet; preference serialization writes one user-set value."
+      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet."
     },
     {
       "detector": "derived-index-construction",
@@ -4870,10 +4859,10 @@
       "path": "packages/opus/src/styles/style-check.ts",
       "line": 26,
       "evidence": "new Map<string, StyleTokenKind>(Object.values(styleTokens).map(",
-      "rule": "opus-build-and-preference-bounded",
+      "rule": "opus-build-bounded",
       "classification": "bounded-small",
       "owner": null,
-      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet; preference serialization writes one user-set value."
+      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet."
     },
     {
       "detector": "derived-index-construction",
@@ -4881,10 +4870,10 @@
       "path": "packages/opus/src/styles/style-check.ts",
       "line": 32,
       "evidence": "new Map(roleSlots.flatMap(slot => slot.class.split(' ').filter(Boolean).map(",
-      "rule": "opus-build-and-preference-bounded",
+      "rule": "opus-build-bounded",
       "classification": "bounded-small",
       "owner": null,
-      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet; preference serialization writes one user-set value."
+      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet."
     },
     {
       "detector": "linear-membership",
@@ -4892,10 +4881,10 @@
       "path": "packages/opus/src/styles/style-check.ts",
       "line": 76,
       "evidence": ".includes(",
-      "rule": "opus-build-and-preference-bounded",
+      "rule": "opus-build-bounded",
       "classification": "bounded-small",
       "owner": null,
-      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet; preference serialization writes one user-set value."
+      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet."
     },
     {
       "detector": "raw-identity-lookup",
@@ -4903,10 +4892,10 @@
       "path": "packages/opus/src/styles/style-check.ts",
       "line": 113,
       "evidence": ".some(",
-      "rule": "opus-build-and-preference-bounded",
+      "rule": "opus-build-bounded",
       "classification": "bounded-small",
       "owner": null,
-      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet; preference serialization writes one user-set value."
+      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet."
     },
     {
       "detector": "raw-identity-lookup",
@@ -4914,10 +4903,10 @@
       "path": "packages/opus/src/styles/style-check.ts",
       "line": 115,
       "evidence": ".some(",
-      "rule": "opus-build-and-preference-bounded",
+      "rule": "opus-build-bounded",
       "classification": "bounded-small",
       "owner": null,
-      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet; preference serialization writes one user-set value."
+      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet."
     },
     {
       "detector": "raw-identity-lookup",
@@ -4925,10 +4914,10 @@
       "path": "packages/opus/src/styles/style-check.ts",
       "line": 116,
       "evidence": ".some(",
-      "rule": "opus-build-and-preference-bounded",
+      "rule": "opus-build-bounded",
       "classification": "bounded-small",
       "owner": null,
-      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet; preference serialization writes one user-set value."
+      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet."
     },
     {
       "detector": "derived-index-construction",
@@ -4936,10 +4925,10 @@
       "path": "packages/opus/src/styles/style-check.ts",
       "line": 129,
       "evidence": "new Set([...slots].map(",
-      "rule": "opus-build-and-preference-bounded",
+      "rule": "opus-build-bounded",
       "classification": "bounded-small",
       "owner": null,
-      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet; preference serialization writes one user-set value."
+      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet."
     },
     {
       "detector": "raw-identity-lookup",
@@ -4947,10 +4936,10 @@
       "path": "packages/opus/src/styles/style-check.ts",
       "line": 134,
       "evidence": ".some(",
-      "rule": "opus-build-and-preference-bounded",
+      "rule": "opus-build-bounded",
       "classification": "bounded-small",
       "owner": null,
-      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet; preference serialization writes one user-set value."
+      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet."
     },
     {
       "detector": "raw-identity-lookup",
@@ -4958,10 +4947,10 @@
       "path": "packages/opus/src/styles/style-check.ts",
       "line": 149,
       "evidence": ".find(",
-      "rule": "opus-build-and-preference-bounded",
+      "rule": "opus-build-bounded",
       "classification": "bounded-small",
       "owner": null,
-      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet; preference serialization writes one user-set value."
+      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet."
     },
     {
       "detector": "raw-identity-lookup",
@@ -4969,10 +4958,10 @@
       "path": "packages/opus/src/styles/style-check.ts",
       "line": 157,
       "evidence": ".some(",
-      "rule": "opus-build-and-preference-bounded",
+      "rule": "opus-build-bounded",
       "classification": "bounded-small",
       "owner": null,
-      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet; preference serialization writes one user-set value."
+      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet."
     },
     {
       "detector": "linear-membership",
@@ -4980,10 +4969,10 @@
       "path": "packages/opus/src/styles/style-check.ts",
       "line": 216,
       "evidence": ".includes(",
-      "rule": "opus-build-and-preference-bounded",
+      "rule": "opus-build-bounded",
       "classification": "bounded-small",
       "owner": null,
-      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet; preference serialization writes one user-set value."
+      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet."
     },
     {
       "detector": "linear-membership",
@@ -4991,10 +4980,10 @@
       "path": "packages/opus/src/styles/style-metadata.ts",
       "line": 115,
       "evidence": ".includes(",
-      "rule": "opus-build-and-preference-bounded",
+      "rule": "opus-build-bounded",
       "classification": "bounded-small",
       "owner": null,
-      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet; preference serialization writes one user-set value."
+      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet."
     },
     {
       "detector": "linear-membership",
@@ -5002,10 +4991,10 @@
       "path": "packages/opus/src/styles/style-selection.ts",
       "line": 32,
       "evidence": ".includes(",
-      "rule": "opus-build-and-preference-bounded",
+      "rule": "opus-build-bounded",
       "classification": "bounded-small",
       "owner": null,
-      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet; preference serialization writes one user-set value."
+      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet."
     },
     {
       "detector": "raw-identity-lookup",
@@ -5013,10 +5002,10 @@
       "path": "packages/opus/src/styles/style-selection.ts",
       "line": 120,
       "evidence": ".some(",
-      "rule": "opus-build-and-preference-bounded",
+      "rule": "opus-build-bounded",
       "classification": "bounded-small",
       "owner": null,
-      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet; preference serialization writes one user-set value."
+      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet."
     },
     {
       "detector": "derived-index-construction",
@@ -5024,10 +5013,10 @@
       "path": "packages/opus/src/styles/style-selection.ts",
       "line": 144,
       "evidence": "new Set(manifest.always.map(",
-      "rule": "opus-build-and-preference-bounded",
+      "rule": "opus-build-bounded",
       "classification": "bounded-small",
       "owner": null,
-      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet; preference serialization writes one user-set value."
+      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet."
     },
     {
       "detector": "geometry-measurement",
@@ -5079,10 +5068,10 @@
       "path": "packages/opus/src/vite.ts",
       "line": 14,
       "evidence": "new Map(names.components.map(",
-      "rule": "opus-build-and-preference-bounded",
+      "rule": "opus-build-bounded",
       "classification": "bounded-small",
       "owner": null,
-      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet; preference serialization writes one user-set value."
+      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet."
     },
     {
       "detector": "serialization-signature",
@@ -5090,10 +5079,10 @@
       "path": "packages/opus/src/vite.ts",
       "line": 28,
       "evidence": "JSON.stringify(",
-      "rule": "opus-build-and-preference-bounded",
+      "rule": "opus-build-bounded",
       "classification": "bounded-small",
       "owner": null,
-      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet; preference serialization writes one user-set value."
+      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet."
     },
     {
       "detector": "derived-index-construction",

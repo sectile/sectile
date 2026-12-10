@@ -20,7 +20,6 @@ export const docsTopics = {
   webview: { path: '/integrations/webview', title: '브라우저와 WebView', description: '같은 Vue 화면을 브라우저와 Tauri 데스크톱에서 실행합니다.' },
   design: { path: '/design-system', title: '디자인 토큰', description: '공통 토큰이 실제 화면과 컴포넌트에 어떻게 적용되는지 살펴봅니다.' },
   baseStyles: { path: '/design-system/base-styles', title: '브라우저 기본 스타일', description: '앱에 기본으로 적용되는 CSS와 필요한 값을 덮어쓰는 방법을 확인합니다.' },
-  preferences: { path: '/design-system/preferences', title: 'UI 상태와 환경설정', description: '화면 상태를 공유하고, 사용자가 남긴 설정을 범위별로 저장하고 복원합니다.' },
   componentEvents: {
     path: '/design-system/component-events',
     title: '컴포넌트 이벤트 연결하기',
@@ -45,7 +44,7 @@ export const docsTopicNavigation: Partial<Record<DocsSectionId, readonly { title
   ],
   design: [
     { title: '스타일', items: [docsTopics.design, docsTopics.baseStyles] },
-    { title: '상태와 동작', items: [docsTopics.preferences, docsTopics.componentEvents, docsTopics.sharedOverlay] },
+    { title: '상태와 동작', items: [docsTopics.componentEvents, docsTopics.sharedOverlay] },
   ],
 }
 export const docsTopicPages = Object.values(docsTopics)

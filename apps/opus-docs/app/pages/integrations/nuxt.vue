@@ -4,8 +4,6 @@ import appButtonExample from '../../../examples/installation/custom/src/App.vue?
 import nuxtConfig from '../../../examples/installation/nuxt.config.ts?example-source&raw'
 import nuxtAppConfig from '../../../examples/installation/custom/nuxt.config.ts?example-source&raw'
 import nuxtStyleConfig from '../../../examples/installation/styles/nuxt.config.ts?example-source&raw'
-import preferenceCookie from '../../../examples/preferences/usePreferenceCookie.ts?example-source&raw'
-import nuxtPreferenceExample from '../../../examples/preferences/NuxtPreferenceExample.vue?example-source&raw'
 </script>
 
 <template>
@@ -31,14 +29,6 @@ import nuxtPreferenceExample from '../../../examples/preferences/NuxtPreferenceE
       <PlaygroundCodeBlock class="docs-guide__code" filename="nuxt.config.ts" :prepared="nuxtStyleConfig" />
       <p>이름은 접두사 없이 씁니다. <code>Popover</code>처럼 묶음 이름을 적으면 <code>PopoverContent</code> 같은 하위 컴포넌트도 포함됩니다. 목록에 없는 컴포넌트를 쓰면 스타일이 빠지고, 없는 이름을 적으면 빌드가 멈춥니다.</p>
       <p><code>ui-</code>로 시작하는 클래스를 직접 쓰는 경우에는 그 클래스를 쓰는 컴포넌트도 목록에 넣어야 합니다.</p>
-    </section>
-
-    <section aria-labelledby="nuxt-preferences">
-      <h2 id="nuxt-preferences" data-playground-heading tabindex="-1">첫 화면부터 환경설정 적용하기</h2>
-      <p><code>useCookie()</code>로 서버와 브라우저의 첫 렌더링에 같은 저장값을 적용합니다.</p>
-      <PlaygroundCodeBlock class="docs-guide__code" filename="usePreferenceCookie.ts" :prepared="preferenceCookie" />
-      <PlaygroundCodeBlock class="docs-guide__code" filename="NuxtPreferenceExample.vue" :prepared="nuxtPreferenceExample" />
-      <p><UIAnchor to="/design-system/preferences#preferences">화면별 환경설정 예제</UIAnchor></p>
     </section>
   </div>
 </template>

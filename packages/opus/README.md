@@ -33,6 +33,9 @@ Behavior changes from the Sectile packages Opus now builds on:
 - `createFileUploadAdapter` and `FileUploadHTTPOptions` are removed; the application owns upload
   transport. Pass a `FileUploadAdapter`, a function that receives `{ file, signal, reportProgress }`
   and returns `{ result }`, to `UIFileUpload` and `UIFileUploadQueue`.
+- The `@sectile/opus/preferences` subpath, `providePreferences`, and `usePreference` are removed.
+  Persisting user settings is application state; keep it in your own store, such as a cookie
+  with Nuxt's `useCookie` so the server and the browser render the same first screen.
 - `UIRating` renders a horizontal radio group. Its parts carry `data-scope="radio-group"`,
   and the `ui-rating` and `ui-rating__item` classes replace `data-scope="rating"` in custom styles.
 - `UIStepper` renders tabs with manual activation. Its parts carry `data-scope="tabs"`, and the

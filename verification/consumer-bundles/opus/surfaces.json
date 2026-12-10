@@ -362,7 +362,6 @@
         "defineTheme",
         "isSearchMatch",
         "provideComponentOwner",
-        "providePreferences",
         "startAsyncWork",
         "styleColorPairs",
         "styleFeature",
@@ -399,7 +398,6 @@
         "useInfiniteScroll",
         "useMediaGesture",
         "useOverlay",
-        "usePreference",
         "useScrollArea",
         "useScrollSpy",
         "useSharedOverlay",
@@ -966,21 +964,6 @@
         "side-effect",
         "named",
         "root-named"
-      ]
-    },
-    {
-      "subpath": "./preferences",
-      "classification": "named-subpath",
-      "platform": "browser",
-      "runtimeExports": [
-        "providePreferences",
-        "usePreference"
-      ],
-      "typeBearing": true,
-      "optionalPeer": null,
-      "rootEquivalentExport": "providePreferences",
-      "fixtureModes": [
-        "side-effect"
       ]
     },
     {
