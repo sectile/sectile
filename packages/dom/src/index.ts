@@ -500,6 +500,7 @@ export type {
 } from './text.js'
 export type {
   TimerCompleteHandler,
+  TimerRunningChangeHandler,
   TimerTickHandler,
   TimerUpdateHandler,
 } from './timer.js'

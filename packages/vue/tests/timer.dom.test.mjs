@@ -51,6 +51,25 @@ test('Vue Timer lends canonical parts/progress and stable actions to one DOM sch
   } finally { if (mounted) app.unmount(); host.remove() }
 })
 
+test('Vue Timer emits runningChange with the action that caused it', async t => {
+  const schedules = new Map(), changes = []
+  t.mock.method(globalThis, 'setInterval', callback => { const handle = {}; schedules.set(handle, callback); return handle })
+  t.mock.method(globalThis, 'clearInterval', handle => schedules.delete(handle))
+  let latest
+  const host = document.createElement('div')
+  const app = createApp({ render: () => h(TimerRoot, { onRunningChange: (running, cause) => changes.push([running, cause]) }, {
+    default: state => { latest = state; return h(TimerActionTrigger, { action: 'toggle' }, { default: () => 'Toggle' }) },
+  }) })
+  app.mount(host)
+  try {
+    host.querySelector('button').click(); await nextTick()
+    latest.pause(); await nextTick()
+    latest.pause(); await nextTick()
+    assert.deepEqual(changes, [[true, 'toggle'], [false, 'pause']])
+    assert.equal(latest.running, false); assert.equal(schedules.size, 0)
+  } finally { app.unmount(); host.remove() }
+})
+
 test('Vue Timer hydrates canonical complete initialization without starting a schedule', async t => {
   let schedules = 0
   t.mock.method(globalThis, 'setInterval', () => { schedules++; throw Error('Unexpected completed schedule') })

@@ -94,6 +94,30 @@ test('Timer disposers release retired native elements while the connection and c
   disposers.forEach(dispose => dispose()); assert.equal(timer.getSnapshot().state.running, false)
 })
 
+test('DOM Timer reports each running change with the action or completion that caused it', () => {
+  const changes = [], order = []
+  const start = new FakeElement()
+  const timer = createTimer({
+    root: new FakeElement(), targetMs: 100,
+    onComplete: () => order.push('complete'),
+    onRunningChange: (running, cause) => { changes.push([running, cause]); order.push('running') },
+    onUpdate: () => order.push('update'),
+  })
+  timer.setActionAttributes(start, 'start')
+  start.dispatch('click'); timer.start(); timer.pause(); timer.handleEvent('toggle')
+  timer.handleEvent({ type: 'tick', elapsedMs: 40 })
+  order.length = 0
+  timer.handleEvent({ type: 'tick', elapsedMs: 60 })
+  assert.deepEqual(order, ['complete', 'running', 'update'])
+  timer.restart(); timer.reset(); timer.reset()
+  assert.deepEqual(changes, [[true, 'start'], [false, 'pause'], [true, 'toggle'], [false, 'complete'], [true, 'restart'], [false, 'reset']])
+  timer.disconnect()
+
+  let updates = 0, disposed
+  disposed = createTimer({ root: new FakeElement(), onRunningChange: () => disposed.disconnect(), onUpdate: () => updates++ })
+  assert.equal(disposed.start(), true); assert.equal(updates, 0)
+})
+
 test('DOM timer projects parts and owns native action buttons', () => {
   const root = new FakeElement(); const minutes = new FakeElement(); const start = new FakeElement(); const pause = new FakeElement()
   const timer = createTimer({ root, countdown: true, startMs: 60_000, intervalMs: 60_000 })

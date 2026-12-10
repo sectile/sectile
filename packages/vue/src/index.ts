@@ -611,6 +611,7 @@ export type {
 } from './text.js'
 export type {
   TimerCompleteHandler,
+  TimerRunningChangeHandler,
   TimerTickHandler,
 } from './timer.js'
 export type {

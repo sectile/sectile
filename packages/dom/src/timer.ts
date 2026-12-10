@@ -11,10 +11,13 @@ export type TimerAction = 'start' | 'pause' | 'resume' | 'reset' | 'restart' | '
 export type TimerErrorCode = CoreErrorCode | 'dom.timer-interval-invalid'
 export interface TimerRootAttributesOptions { readonly label?: string; readonly labelledBy?: string; readonly describedBy?: string; readonly scope?: string; readonly part?: string }
 export type TimerAttributeRecord = Readonly<Record<string, string | undefined>>
-export interface TimerOptions extends TimerPolicies, TimerRootAttributesOptions { readonly root: HTMLElement; readonly autoStart?: boolean; readonly intervalMs?: number; readonly onTick?: (valueMs: number, parts: TimerParts) => void; readonly onComplete?: (valueMs: number) => void; readonly onUpdate?: () => void }
+export interface TimerOptions extends TimerPolicies, TimerRootAttributesOptions { readonly root: HTMLElement; readonly autoStart?: boolean; readonly intervalMs?: number; readonly onTick?: (valueMs: number, parts: TimerParts) => void; readonly onComplete?: (valueMs: number) => void; readonly onRunningChange?: (running: boolean, cause: TimerRunningChangeCause) => void; readonly onUpdate?: () => void }
+/** The action that started or stopped the timer, or `complete` when a tick reached the target. */
+export type TimerRunningChangeCause = TimerAction | 'complete'
 
 export type TimerTickHandler = NonNullable<TimerOptions['onTick']>
 export type TimerCompleteHandler = NonNullable<TimerOptions['onComplete']>
+export type TimerRunningChangeHandler = NonNullable<TimerOptions['onRunningChange']>
 export type TimerUpdateHandler = NonNullable<TimerOptions['onUpdate']>
 export interface TimerConnection { getSnapshot(): RevisionSnapshot<TimerState>; handleEvent(event: TimerEvent): boolean; start(): boolean; pause(): boolean; resume(): boolean; reset(): boolean; restart(): boolean; registerItem(element: HTMLElement, type: TimerItemType): () => void; registerAction(element: HTMLButtonElement, action: TimerAction): () => void; setItemAttributes(element: HTMLElement, type: TimerItemType): void; setActionAttributes(element: HTMLButtonElement, action: TimerAction): void; disconnect(): void }
 export function getTimerRootAttributes(state: TimerState, policies: TimerPolicies = {}, options: TimerRootAttributesOptions = {}): TimerAttributeRecord {
@@ -63,6 +66,7 @@ class DOMTimer implements TimerConnection {
   public handleEvent(event: TimerEvent): boolean {
     const options = this.#options
     if (!options) return false
+    const wasRunning = this.getSnapshot().state.running
     const result = this.#runtime.handle(event); if (!result.ok) return false
     if (event === 'restart') this.#clock.resetElapsed()
     // Resource state precedes application callbacks, including exceptions and reentrant disposal.
@@ -71,6 +75,11 @@ class DOMTimer implements TimerConnection {
     if (this.#options !== options) return true
     for (const command of result.commands) {
       options.onComplete?.(command.valueMs)
+      if (this.#options !== options) return true
+    }
+    const { running } = result.snapshot.state
+    if (running !== wasRunning) {
+      options.onRunningChange?.(running, typeof event === 'object' ? 'complete' : event)
       if (this.#options !== options) return true
     }
     if (this.getSnapshot().revision === result.snapshot.revision) options.onUpdate?.()

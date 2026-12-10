@@ -367,7 +367,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "9763a1050d6a0d9d5cf189e90c01d72e6f7aef82d471c023add35b8d73a52afa",
+  "fingerprint": "13e5f0b93e812c732f782557b811e73f8b2436f81683b251ef41d3a111db7258",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -503,7 +503,7 @@
     },
     {
       "path": "dist/index.d.ts",
-      "sha256": "8e9f3ce06c9f2cc23ac157576935762029a43e6be4fff9f3c5b34113fef1b54c"
+      "sha256": "f8c995b7bece89cff9bc1bc1c21f2238c6934bd9fc96d6e62c78eaaeaeebd5c0"
     },
     {
       "path": "dist/input/native-field.d.ts",
@@ -767,7 +767,7 @@
     },
     {
       "path": "dist/timer.d.ts",
-      "sha256": "5e8f3b572756e33ff49144822f0f56d5ee91a56d576f9b0edaac5265e4d3872f"
+      "sha256": "aa91cd7aafba19cc5fadd1e54ef9b204c16c2b980996841a28d584151b9bec10"
     },
     {
       "path": "dist/toast.d.ts",

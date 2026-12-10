@@ -1,7 +1,7 @@
 import { computed, defineComponent, getCurrentScope, h, inject, mergeProps, onBeforeUnmount, onMounted, onScopeDispose, provide, shallowRef, type ComputedRef, type PropType, type SlotsType, type VNodeChild } from 'vue'
 import { createTimerState, getTimerParts, getTimerProgress, type TimerPolicies, type TimerState } from '@sectile/core/timer'
 import { unwrap } from '@sectile/core/result'
-import { createTimer, getTimerActionAttributes, getTimerRootAttributes, tryResolveTimerInterval, type TimerAction, type TimerItemType } from '@sectile/dom/timer'
+import { createTimer, getTimerActionAttributes, getTimerRootAttributes, tryResolveTimerInterval, type TimerAction, type TimerItemType, type TimerRunningChangeCause } from '@sectile/dom/timer'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 
 /** Time policies initialize the owner once; remount to replace them. Presentation props remain reactive. */
@@ -16,7 +16,7 @@ const partProps = { as: { type: [String, Object, Function] as PropType<Primitive
 export const TimerRoot = defineComponent({
   name: 'SectileTimerRoot', inheritAttrs: false,
   props: { countdown: { type: Boolean, default: false }, startMs: { type: Number, default: 0 }, targetMs: { type: Number as PropType<number | null>, default: undefined }, autoStart: { type: Boolean, default: false }, intervalMs: { type: Number, default: 100 }, label: { type: String, default: undefined }, as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' }, asChild: { type: Boolean, default: false } },
-  emits: { tick: (_valueMs: number): boolean => true, complete: (_valueMs: number): boolean => true },
+  emits: { tick: (_valueMs: number): boolean => true, complete: (_valueMs: number): boolean => true, runningChange: (_running: boolean, _cause: TimerRunningChangeCause): boolean => true },
   slots: Object as SlotsType<{ default: (props: TimerSlotProps) => VNodeChild }>,
   setup(props, { attrs, emit, slots }) {
     const root = shallowRef<HTMLElement>(); const connection = shallowRef<ReturnType<typeof createTimer>>(); const actions = new Map<TimerAction, Registration<HTMLButtonElement>>()
@@ -40,7 +40,8 @@ export const TimerRoot = defineComponent({
       if (!active.value) return
       if (root.value === undefined) throw new TypeError('TimerRoot must render an HTMLElement.')
       connection.value = createTimer({ root: root.value, ...policies, autoStart, intervalMs,
-        onTick: next => emit('tick', next), onComplete: next => emit('complete', next), onUpdate: refresh })
+        onTick: next => emit('tick', next), onComplete: next => emit('complete', next),
+        onRunningChange: (running, cause) => emit('runningChange', running, cause), onUpdate: refresh })
       for (const [action, entry] of actions) if (entry.element !== undefined) entry.release = connection.value.registerAction(entry.element, action)
       refresh()
     })
@@ -66,6 +67,8 @@ export const TimerRoot = defineComponent({
 
 export type TimerTickHandler = (valueMs: number) => void
 export type TimerCompleteHandler = (valueMs: number) => void
+export type TimerRunningChangeHandler = (running: boolean, cause: TimerRunningChangeCause) => void
+export type { TimerRunningChangeCause }
 
 export const TimerArea = timerPart('SectileTimerArea', 'area', 'div')
 export const TimerSeparator = timerPart('SectileTimerSeparator', 'separator', 'span')
