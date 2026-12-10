@@ -10,4 +10,4 @@ npm install @connextable/ui
 
 - [공식 문서](https://ui.connextable.com/)
 - [지원 버전과 프로젝트 설정](https://ui.connextable.com/installation)
-- [Apache-2.0 라이선스](LICENSE)
+- [MIT 라이선스](LICENSE)

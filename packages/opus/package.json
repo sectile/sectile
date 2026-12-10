@@ -2,7 +2,7 @@
   "name": "@connextable/ui",
   "version": "0.12.1",
   "description": "Styled Vue components and composables with Nuxt and Vite integrations.",
-  "license": "Apache-2.0",
+  "license": "MIT",
   "homepage": "https://ui.connextable.com",
   "repository": {
     "type": "git",
@@ -10,7 +10,7 @@
     "directory": "packages/ui"
   },
   "type": "module",
-  "files": ["dist", "NOTICE"],
+  "files": ["dist"],
   "sideEffects": ["**/*.css"],
   "exports": {
     ".": {
