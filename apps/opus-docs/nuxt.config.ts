@@ -86,7 +86,7 @@ export default defineNuxtConfig({
             codeSplitting: {
               groups: [
                 { name: 'vue', test: /[\\/]node_modules[\\/](?:@vue|vue|vue-router|@unhead|unhead)[\\/]/, tags: ['$initial'], priority: 2 },
-                { name: 'app', test: (id: string) => !/packages[\\/]ui[\\/]dist|@sectile/.test(id), tags: ['$initial'], priority: 1, maxSize: 1024 * 1024 },
+                { name: 'app', test: (id: string) => !/packages[\\/]opus[\\/]dist|@sectile/.test(id), tags: ['$initial'], priority: 1, maxSize: 1024 * 1024 },
               ],
             },
             strictExecutionOrder: true,
@@ -95,6 +95,7 @@ export default defineNuxtConfig({
       },
     },
     // Share Vue injection keys, temporal formats, and chart model registries across package entry points.
+    // The app declares these Opus dependencies so its build configuration names only its own dependencies.
     optimizeDeps: { exclude: ['@sectile/vue', '@sectile/temporal', '@sectile/chart', ...(docsDev ? ['@sectile/opus'] : [])] },
     resolve: docsDev ? {
       // The rendered components and state specimens must use the same compiled CSS scopes.

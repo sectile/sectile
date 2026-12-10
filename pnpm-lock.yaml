@@ -61,9 +61,18 @@ importers:
       '@lucide/vue':
         specifier: 1.88.0
         version: 1.88.0(vue@3.5.47(typescript@6.0.3))
+      '@sectile/chart':
+        specifier: workspace:*
+        version: link:../../packages/chart
       '@sectile/opus':
         specifier: workspace:*
         version: link:../../packages/opus
+      '@sectile/temporal':
+        specifier: workspace:*
+        version: link:../../packages/temporal
+      '@sectile/vue':
+        specifier: workspace:*
+        version: link:../../packages/vue
       linkedom:
         specifier: 0.18.15
         version: 0.18.15
