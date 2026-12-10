@@ -1,7 +1,9 @@
 import { ChartBar, ChartCartesian, ChartLine, ChartNavigation, ChartRenderer, ChartRoot, ChartXAxis, ChartYAxis, createChartComponents, type ChartAxisProps, type ChartNavigationProps, type ChartRootProps, type ChartRootPublicProps, type ChartRootSlotProps } from '@sectile/vue/chart'
 import { computed, defineComponent, h, inject, mergeProps, onBeforeUnmount, onMounted, provide, shallowRef, unref, watch, type Component, type InjectionKey, type PropType, type ShallowRef, type VNodeChild } from 'vue'
 import { defineRecipe } from '../shared/recipe-variants'
+import { useTemporalFormatter } from '@sectile/vue/temporal/temporal-provider'
 import { chartOverlayDefaults, createUIChartRenderer, type ChartGrid, type ChartTickFormatter } from './chart-renderer'
+import { defaultTemporalFormatting } from '../temporal/temporal-display'
 import { chartHoverSuspendedKey, chartPointerNavigationKey } from './chart.navigation'
 import type { ChartCandlestickLayers } from './chart-candlesticks'
 import UIChartLegend from './UIChartLegend.vue'
@@ -139,6 +141,7 @@ function themedRoot(
         const delay = enter === true ? 0 : enter.delay ?? 0
         return Number.isFinite(delay) ? Math.max(0, Math.min(delay, 2_147_483_647)) : 0
       }
+      const temporal = useTemporalFormatter()
       const renderer = useTheme
         ? createUIChartRenderer(
           getCanvas,
@@ -158,6 +161,7 @@ function themedRoot(
             series: () => emphasis.series.value,
             onFocusChange: series => { emphasis.focus.value = series },
           },
+          () => temporal.value ?? defaultTemporalFormatting,
         )
         : undefined
       watch([emphasis.inspected, emphasis.series], () => renderer?.refreshEmphasis(), { flush: 'sync' })

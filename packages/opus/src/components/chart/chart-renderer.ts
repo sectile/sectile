@@ -31,6 +31,7 @@ import {
 import { chartTreemapMarks } from './chart-treemap'
 import { projectCandlestickMarks, type ChartCandlestickLayers } from './chart-candlesticks'
 import type { ChartID } from './chart-data'
+import { defaultTemporalFormatting } from '../temporal/temporal-display'
 import { chartFocusedLineWidth, createChartSeriesRecede, type ChartEmphasisSource } from './chart-emphasis'
 import {
   barBaseline,
@@ -145,12 +146,30 @@ export function chartAxisTitle(label?: string, unit?: string) {
   return label && unit ? `${label} (${unit})` : label || unit || ''
 }
 
-const dateFormatter = new Intl.DateTimeFormat('en-US', { month: 'numeric', day: 'numeric', timeZone: 'UTC' })
-const yearFormatter = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: 'numeric', day: 'numeric', timeZone: 'UTC' })
-const timeFormatter = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })
-const secondsFormatter = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'UTC' })
-const numberFormatter = new Intl.NumberFormat(undefined, { maximumSignificantDigits: 5 })
-const compactNumberFormatter = new Intl.NumberFormat(undefined, { notation: 'compact', maximumSignificantDigits: 3 })
+export interface ChartAxisFormatting { readonly locale: string; readonly timeZone: string }
+interface AxisFormats extends ChartAxisFormatting {
+  readonly date: Intl.DateTimeFormat
+  readonly year: Intl.DateTimeFormat
+  readonly yearDate: Intl.DateTimeFormat
+  readonly time: Intl.DateTimeFormat
+  readonly seconds: Intl.DateTimeFormat
+  readonly number: Intl.NumberFormat
+  readonly compactNumber: Intl.NumberFormat
+}
+
+// Axis labels follow the app's temporal locale and zone, so server and client agree on every label.
+function createAxisFormats({ locale, timeZone }: ChartAxisFormatting): AxisFormats {
+  return {
+    locale, timeZone,
+    date: new Intl.DateTimeFormat(locale, { month: 'numeric', day: 'numeric', timeZone }),
+    year: new Intl.DateTimeFormat(locale, { year: 'numeric', timeZone }),
+    yearDate: new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'numeric', day: 'numeric', timeZone }),
+    time: new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', timeZone }),
+    seconds: new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone }),
+    number: new Intl.NumberFormat(locale, { maximumSignificantDigits: 5 }),
+    compactNumber: new Intl.NumberFormat(locale, { notation: 'compact', maximumSignificantDigits: 3 }),
+  }
+}
 
 type MarkEmphasis = 'hover' | 'active' | 'selected' | undefined
 type MarkHighlighter = (index: number) => MarkEmphasis
@@ -281,10 +300,10 @@ function emphasizeMark(context: CanvasRenderingContext2D, emphasis: MarkEmphasis
   context.restore()
 }
 
-function tickLabel(axis: ChartAxisLayout['axis'], value: number | string, formatter: Intl.DateTimeFormat) {
+function tickLabel(axis: ChartAxisLayout['axis'], value: number | string, formatter: Intl.DateTimeFormat, formats: AxisFormats) {
   if (typeof value === 'string' || axis.scale === 'categorical') return String(value)
   if (axis.scale === 'temporal' && Number.isFinite(new Date(value).getTime())) return formatter.format(value)
-  return numberFormatter.format(value)
+  return formats.number.format(value)
 }
 
 function fitAxisText(context: AxisContext, text: string, limit: number) {
@@ -380,6 +399,7 @@ function paintAxes(
   layout: ChartPaintLayout,
   style: ChartPaintStyle,
   hasExternalTitles: boolean,
+  formats: AxisFormats,
   formatTick?: ChartTickFormatter,
 ) {
   const { plot, viewport } = layout
@@ -398,16 +418,16 @@ function paintAxes(
     const labelWidth = horizontal ? Math.min(120, viewport.width - 2 * edge)
       : (right ? viewport.width - axisX : axisX) - tickGap - edge
     const order = [...ticks].sort((first, second) => (second.opacity ?? 1) - (first.opacity ?? 1) || first.position - second.position)
-    let formatter = dateFormatter
+    let formatter = formats.date
     if (axis.scale === 'temporal') {
       const { minimum, maximum } = descriptor.geometryDomain
       const span = maximum - minimum
       if (span < 3_600_000) {
-        formatter = secondsFormatter
+        formatter = formats.seconds
       } else if (span < 86_400_000) {
-        formatter = timeFormatter
-      } else if (new Date(minimum).getUTCFullYear() !== new Date(maximum).getUTCFullYear()) {
-        formatter = yearFormatter
+        formatter = formats.time
+      } else if (formats.year.format(minimum) !== formats.year.format(maximum)) {
+        formatter = formats.yearDate
       }
     }
     const plotStart = horizontal ? plot.x : plot.y
@@ -417,10 +437,10 @@ function paintAxes(
     for (const { value, position, opacity = 1 } of order) {
       if (opacity < 0.12 || position < plotStart - 0.5 || position > plotEnd + 0.5) continue
       const customLabel = formatTick?.(value, axis)
-      let label = customLabel ?? tickLabel(axis, value, formatter)
+      let label = customLabel ?? tickLabel(axis, value, formatter, formats)
       if (!label) continue
       if (customLabel === undefined && typeof value === 'number' && (axis.scale === 'linear' || axis.scale === 'logarithmic')
-        && context.measureText(label).width > labelWidth) label = compactNumberFormatter.format(value)
+        && context.measureText(label).width > labelWidth) label = formats.compactNumber.format(value)
       const lines = categorical ? wrapAxisText(context, label, labelWidth) : [label]
       if (!lines.length) continue
       const width = Math.max(...lines.map(line => context.measureText(line).width))
@@ -503,7 +523,7 @@ function paintRadialGrid(context: CanvasRenderingContext2D, guides: ChartRadialG
   context.restore()
 }
 
-function paintRadialAxes(context: AxisContext, guides: ChartRadialGuideLayout, style: ChartPaintStyle, width: number) {
+function paintRadialAxes(context: AxisContext, guides: ChartRadialGuideLayout, style: ChartPaintStyle, width: number, formats: AxisFormats) {
   const { center, radius, spokes, ticks } = guides
   context.save()
   context.fillStyle = style.label
@@ -522,7 +542,7 @@ function paintRadialAxes(context: AxisContext, guides: ChartRadialGuideLayout, s
   if (minimum !== undefined && maximum !== undefined && minimum < maximum) {
     context.textAlign = 'left'
     context.textBaseline = 'bottom'
-    context.fillText(`${numberFormatter.format(minimum)}–${numberFormatter.format(maximum)}`,
+    context.fillText(`${formats.number.format(minimum)}–${formats.number.format(maximum)}`,
       Math.max(4, center.x - radius), Math.max(style.textHeight + 4, center.y - radius))
   }
   context.restore()
@@ -1025,7 +1045,14 @@ export function createUIChartRenderer(
   isPointerNavigating: () => boolean = () => false,
   isHoverSuspended: () => boolean = () => false,
   emphasis?: ChartEmphasisSource,
+  getFormatting: () => ChartAxisFormatting = () => defaultTemporalFormatting,
 ): Renderer & { handleCommand(command: ChartCommand): void; refreshAppearance(): void; refreshEmphasis(): void; paintPending(): void } {
+  let formats: AxisFormats | undefined
+  const axisFormats = (): AxisFormats => {
+    const { locale, timeZone } = getFormatting()
+    if (formats?.locale !== locale || formats.timeZone !== timeZone) formats = createAxisFormats({ locale, timeZone })
+    return formats
+  }
   let canvas: HTMLCanvasElement | null = null
   let context: CanvasRenderingContext2D | null = null
   let root: HTMLElement | null = null
@@ -1435,8 +1462,9 @@ export function createUIChartRenderer(
         axes.font = appearance.font
         paintFont = { requested: appearance.font, applied: axes.font }
       }
-      if (layout) paintAxes(axes, layout, appearance, canvas.parentElement?.classList.contains('ui-chart-plot__stage') === true, getTickFormatter())
-      if (radialGuides) paintRadialAxes(axes, radialGuides, appearance, width)
+      const formats = axisFormats()
+      if (layout) paintAxes(axes, layout, appearance, canvas.parentElement?.classList.contains('ui-chart-plot__stage') === true, formats, getTickFormatter())
+      if (radialGuides) paintRadialAxes(axes, radialGuides, appearance, width, formats)
       if (axisLayer) context.drawImage(axisLayer.canvas, 0, 0, width, height)
     }
   }

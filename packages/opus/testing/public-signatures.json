@@ -179,7 +179,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "436df9c3d3da9299123bf0125998fa5b782694591d114ed68ea37f753c394375",
+  "fingerprint": "b9365ee0c4d235b4f2a3fe66bfd37045602b01ad22864eb7591f2ee5e32cafa7",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -351,7 +351,7 @@
     },
     {
       "path": "dist/components/chart/chart-renderer.d.ts",
-      "sha256": "9d08a7d7b036f178c50144908ac5c1777e98c4c95a6a9ce3d3400a56881e7682"
+      "sha256": "6bafababd936ca398b580549416990d499b3b48a10be17d946b0da06d64bb3a4"
     },
     {
       "path": "dist/components/chart/chart-tooltip.d.ts",

@@ -12,6 +12,8 @@ import { useCartesianSeries } from '../dist/components/chart/cartesian-series.js
 const viewport = { width: 800, height: 250 }
 const startTime = Date.UTC(2026, 0, 1)
 const seconds = value => startTime + value * 1_000
+// Without a temporal provider, axis labels use the English and UTC default.
+const clockLabel = new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'UTC' }).format(seconds(100))
 const hourLabel = hour => `${hour}:00`
 
 function definition(kind, x, data) {
@@ -264,7 +266,7 @@ test('continuous heatmap playback releases cells and ticks once they leave the p
 })
 
 function canvasRenderer(t, { observe = false, enterDelay, threshold, leave = false, animateUpdates = true, chartStyles, controller,
-  isPointerNavigating, isHoverSuspended } = {}) {
+  isPointerNavigating, isHoverSuspended, formatting } = {}) {
   const labels = new Map()
   const lineVertices = []
   const bars = []
@@ -350,7 +352,7 @@ function canvasRenderer(t, { observe = false, enterDelay, threshold, leave = fal
   const renderer = createUIChartRenderer(() => canvas, () => controller, () => undefined,
     () => animateUpdates, () => 'auto', () => undefined,
     { enterDelay: () => enterDelay, threshold: () => threshold ?? 0, leave: () => leave },
-    undefined, chartStyles, undefined, isPointerNavigating, isHoverSuspended)
+    undefined, chartStyles, undefined, isPointerNavigating, isHoverSuspended, undefined, formatting && (() => formatting))
   t.after(() => renderer.disconnect())
   return {
     renderer, labels, lineVertices, bars, radii, preference, fills, strokes, customPoints,
@@ -728,10 +730,22 @@ test('a value revision during a rolling window preserves its frame and scroll de
   canvas.frame(150)
   const from = axisTick(before, seconds(100)).position
   const to = axisTick(after, seconds(100)).position
-  assertAligned(canvas.labels.get('00:01:40'), to + (from - to) * (1 - 150 / 220) ** 2)
+  assertAligned(canvas.labels.get(clockLabel), to + (from - to) * (1 - 150 / 220) ** 2)
   canvas.frame(220)
-  assertAligned(canvas.labels.get('00:01:40'), to)
+  assertAligned(canvas.labels.get(clockLabel), to)
   assert.equal(canvas.pendingFrames, 0)
+})
+
+test('axis labels follow the provided temporal locale and time zone', t => {
+  const [projection] = projections(t, timeSeries(119))
+  const canvas = canvasRenderer(t, { formatting: { locale: 'ko-KR-u-hc-h23', timeZone: 'Asia/Seoul' } })
+  canvas.renderer.render(projection)
+  canvas.renderer.paintPending()
+  canvas.frame(0)
+  const label = new Intl.DateTimeFormat('ko-KR-u-hc-h23', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Seoul' }).format(seconds(100))
+  assert.equal(label.startsWith('09:'), true)
+  assert.equal(canvas.labels.has(label), true)
+  assert.equal(canvas.labels.has(clockLabel), false)
 })
 
 test('offscreen charts defer painting and use the latest projection for bitmap reads and reentry', t => {
@@ -743,7 +757,7 @@ test('offscreen charts defer painting and use the latest projection for bitmap r
   assert.equal(canvas.pendingFrames, 0)
   canvas.renderer.paintPending()
   assert.equal(canvas.paints, 1)
-  assertAligned(canvas.labels.get('00:01:40'), axisTick(after, seconds(100)).position)
+  assertAligned(canvas.labels.get(clockLabel), axisTick(after, seconds(100)).position)
   canvas.setVisible(true)
   assert.equal(canvas.paints, 1)
 
@@ -755,12 +769,12 @@ test('offscreen charts defer painting and use the latest projection for bitmap r
   assert.equal(canvas.paints, 1)
   canvas.setVisible(true)
   assert.equal(canvas.paints, 2)
-  assertAligned(canvas.labels.get('00:01:40'), axisTick(before, seconds(100)).position)
+  assertAligned(canvas.labels.get(clockLabel), axisTick(before, seconds(100)).position)
 
   canvas.preference.matches = true
   canvas.renderer.render(after)
   assert.equal(canvas.pendingFrames, 0)
-  assertAligned(canvas.labels.get('00:01:40'), axisTick(after, seconds(100)).position)
+  assertAligned(canvas.labels.get(clockLabel), axisTick(after, seconds(100)).position)
 })
 
 test('first visible marks wait for the enter delay while axes stay visible', t => {
