@@ -100,6 +100,18 @@ test('Vue sequence reorder takes its reading direction from the prop or the host
   assert.match(hosted, /data-part="root"[^>]* dir="rtl"/)
 })
 
+test('Vue sequence reorder with host semantics renders no list roles or item Tab stops', async () => {
+  const html = await render(() => h(SequenceReorderRoot, { items: ['a', 'b'], semantics: 'none', handleOnly: true, label: 'Tabs' }, {
+    default: () => ['a', 'b'].map(value => h(SequenceReorderItem, { value }, { default: () => h(SequenceReorderHandle, { label: value }) })),
+  }))
+  const root = html.match(/<div[^>]+data-part="root"[^>]*>/)?.[0]
+  assert.doesNotMatch(root, /role=|aria-label|aria-roledescription/)
+  const items = html.match(/<div[^>]+data-part="item"[^>]*>/g) ?? []
+  assert.equal(items.length, 2)
+  for (const item of items) assert.doesNotMatch(item, /role=|tabindex|aria-keyshortcuts|aria-posinset|aria-setsize/)
+  assert.equal((html.match(/data-part="handle"/g) ?? []).length, 2)
+})
+
 test('Vue reorder items project disabled to the DOM owner and their slots', async () => {
   const slots = []
   const sequence = await render(() => h(SequenceReorderRoot, { items: ['a', 'b'] }, {

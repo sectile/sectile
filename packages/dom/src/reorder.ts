@@ -106,6 +106,12 @@ export interface SequenceReorderOptions<ID extends StableID = StableID>
   readonly ids: readonly ID[]
   /** Reading direction of a horizontal sequence: in `rtl`, the first item sits at the right edge. */
   readonly direction?: ReadingDirection
+  /**
+   * `none` adds reordering to a host that owns the accessibility semantics, such as a tab list: the root and items
+   * project no ARIA, items stay out of the Tab sequence, and keyboard moves keep focus on the item's handle.
+   * Use it with `handleOnly` and handles that the host already makes focusable. Defaults to `list`.
+   */
+  readonly semantics?: 'list' | 'none'
   readonly onOrderChange?: (ids: readonly ID[]) => void
 }
 
@@ -207,6 +213,7 @@ function tryCreateSequenceReorder<ID extends StableID>(
   const controlled = options.controlled === true
   const direction = options.direction ?? 'ltr'
   if (direction !== 'ltr' && direction !== 'rtl') return failResult('construction', 'invalid-boundary', 'Unknown Reorder reading direction.')
+  if (options.semantics !== undefined && options.semantics !== 'list' && options.semantics !== 'none') return failResult('construction', 'invalid-boundary', 'Unknown Reorder semantics.')
   const scope = { onOrderChange: options.onOrderChange, direction }
   const runtime = createSemanticController<
     SequenceReorderState<ID>,
@@ -317,6 +324,8 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
   readonly #pointercancel: (event: PointerEvent) => void
   readonly #disabled: boolean
   readonly #handleOnly: boolean
+  /** The host owns the accessibility semantics; see `SequenceReorderOptions.semantics`. */
+  protected readonly presentational: boolean
   #drag: { readonly id: ID; readonly pointerID: number; readonly revision: number } | null = null
   #target: DropTarget<ID> | null = null
   readonly #keyboardMode: 'immediate' | 'preview'
@@ -340,7 +349,7 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
   protected get interactionDisabled(): boolean { return this.#disabled }
 
   protected constructor(
-    options: ReorderHostOptions<ID>,
+    options: ReorderHostOptions<ID> & Pick<SequenceReorderOptions<ID>, 'semantics'>,
     runtime: SemanticController<State, Event, unknown>,
     managed = false,
     readOnly?: boolean,
@@ -354,6 +363,7 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
     this.#onKeyboardFocus = onKeyboardFocus
     if (options.keyboardMode !== undefined && options.keyboardMode !== 'immediate' && options.keyboardMode !== 'preview') throw new TypeError('Unknown Reorder keyboard mode.')
     this.#keyboardMode = options.keyboardMode ?? 'immediate'
+    this.presentational = options.semantics === 'none'
     this.#onInteractionChange = options.onInteractionChange
     this.#getSourceIDs = options.getSourceIDs
     this.#disabled = options.disabled === true || readOnly === true
@@ -461,8 +471,10 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
       else {
         setInteractionAttributes(this.root, options)
         if (readOnly !== undefined) this.writeAttributes(this.root, { 'data-readonly': readOnly ? 'true' : undefined })
-        if (rootAttributes['aria-label'] !== undefined) this.root.setAttribute('aria-label', rootAttributes['aria-label'])
-        this.root.setAttribute('aria-roledescription', String(rootAttributes['aria-roledescription']))
+        if (!this.presentational) {
+          if (rootAttributes['aria-label'] !== undefined) this.root.setAttribute('aria-label', rootAttributes['aria-label'])
+          this.root.setAttribute('aria-roledescription', String(rootAttributes['aria-roledescription']))
+        }
       }
       this.root.addEventListener('keydown', this.#keydown)
       this.root.addEventListener('pointerdown', this.#pointerdown)
@@ -633,7 +645,9 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
       return
     }
     queueMicrotask(() => {
-      if (this.#active && element !== undefined && this.elements.get(id) === element) element.focus()
+      if (!this.#active || element === undefined || this.elements.get(id) !== element) return
+      const target = this.presentational ? element.querySelector<HTMLElement>('[data-sectile-reorder-handle]') ?? element : element
+      target.focus()
     })
   }
 
@@ -651,7 +665,7 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
       const attributes = getReorderItemAttributes({ columns: this.#bindings !== undefined, tabIndex: element.tabIndex })
       // Columns project their placement-specific shortcuts in projectItem.
       if (this.#bindings) this.writeAttributes(element, { tabindex: attributes['tabindex'] })
-      else { element.tabIndex = attributes['tabindex'] as number; element.setAttribute('aria-keyshortcuts', String(attributes['aria-keyshortcuts'])) }
+      else if (!this.presentational) { element.tabIndex = attributes['tabindex'] as number; element.setAttribute('aria-keyshortcuts', String(attributes['aria-keyshortcuts'])) }
       this.projectItem(element, id)
     } catch (error) { try { this.removeItem(element) } catch { /* Preserve projection acquisition failure. */ } throw error }
   }
@@ -845,6 +859,7 @@ class DOMSequenceReorder<ID extends StableID>
     const index = order.indexOf(id)
     if (index === null) return
     element.dataset['reorderId'] = stableIDToken(id)
+    if (this.presentational) return
     element.setAttribute('aria-posinset', String(index + 1))
     element.setAttribute('aria-setsize', String(order.size))
   }

@@ -48,6 +48,33 @@ test('DOM horizontal sequence reorder reads right-to-left placement and arrows',
   assert.throws(() => createReorder({ root, ids, direction: 'up' }))
 })
 
+test('DOM sequence reorder with host semantics projects no ARIA and keeps focus on the handle', async () => {
+  const root = new FakeElement()
+  const ids = ['a', 'b'], items = ids.map((_, index) => new FakeElement(index * 40))
+  const handles = items.map((item) => {
+    const handle = new FakeElement()
+    handle.parentElement = item
+    handle.setAttribute('data-sectile-reorder-handle', '')
+    item.querySelector = (selector) => selector === '[data-sectile-reorder-handle]' ? handle : null
+    return handle
+  })
+  const reorder = createReorder({ root, ids, semantics: 'none', handleOnly: true, label: 'Tabs' })
+  items.forEach((item, index) => reorder.setItemAttributes(item, ids[index]))
+  assert.equal(root.attributes.has('aria-roledescription'), false)
+  assert.equal(root.attributes.has('aria-label'), false)
+  for (const item of items) {
+    assert.equal(item.tabIndex, -1)
+    for (const name of ['aria-keyshortcuts', 'aria-posinset', 'aria-setsize']) assert.equal(item.attributes.has(name), false)
+  }
+  root.emit('keydown', keyboard(handles[0], 'ArrowDown'))
+  assert.deepEqual(reorder.getSnapshot().state.ids, ['b', 'a'])
+  await Promise.resolve()
+  assert.equal(handles[0].focused, true)
+  assert.equal(items[0].focused, false)
+  reorder.disconnect()
+  assert.throws(() => createReorder({ root: new FakeElement(), ids, semantics: 'grid' }))
+})
+
 test('DOM tree reorder supports sibling movement, indent, and outdent', () => {
   const root = new FakeElement()
   const a = new FakeElement(0)

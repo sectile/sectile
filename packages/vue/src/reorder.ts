@@ -53,6 +53,11 @@ export interface SequenceReorderRootProps<ID extends string = string> {
   readonly orientation?: ReorderOrientation
   /** Reading direction of a horizontal sequence; defaults to the host direction. */
   readonly direction?: 'ltr' | 'rtl'
+  /**
+   * `none` nests the reorder in a host that owns the roles, such as TabsList: the root and items render no role or
+   * list ARIA and stay out of the Tab sequence, and keyboard moves keep focus on the handle. Pair it with `handleOnly`.
+   */
+  readonly semantics?: 'list' | 'none'
   readonly disabled?: boolean
   readonly as?: PrimitiveAs
   readonly asChild?: boolean
@@ -138,6 +143,8 @@ interface ReorderContext {
   disabled(): boolean
   /** Whether the host is active, so the native connection projects item keyboard entry. */
   active(): boolean
+  /** Whether the host owns the roles, so items render no list ARIA. */
+  presentational?(): boolean
   register(element: HTMLElement, id: string): void
   unregister(element: HTMLElement, id: string): void
 }
@@ -198,6 +205,7 @@ const SequenceRootImplementation = /* @__PURE__ */ defineComponent({
   props: /* @__PURE__ */ Object.assign({}, rootProps, {
     items: { type: Array as PropType<readonly string[]>, required: true as const },
     direction: { type: String as PropType<'ltr' | 'rtl'>, default: undefined },
+    semantics: { type: String as PropType<'list' | 'none'>, default: 'list' },
   }),
   emits: { 'update:items': (_items: readonly string[]): boolean => true, 'interaction-change': (_change: ReorderInteractionChange<string>): boolean => true },
   slots: Object as SlotsType<{ default: (props: ReorderRootSlotProps) => VNodeChild }>,
@@ -226,6 +234,7 @@ const SequenceRootImplementation = /* @__PURE__ */ defineComponent({
         handleOnly: props.handleOnly,
         ...reorderLabelOptions(props, attrs),
         orientation: props.orientation,
+        semantics: props.semantics,
         disabled: props.disabled,
         onOrderChange: (items) => {
           if (!props.controlled) current.value = connection.value!.getSnapshot().state
@@ -244,6 +253,7 @@ const SequenceRootImplementation = /* @__PURE__ */ defineComponent({
       size: () => current.value.ids.length,
       disabled: () => props.disabled,
       active: () => active.value,
+      presentational: () => props.semantics === 'none',
       register: (element, id) => {
         registrations.set(id, element)
         connection.value?.setItemAttributes(element, id)
@@ -256,7 +266,7 @@ const SequenceRootImplementation = /* @__PURE__ */ defineComponent({
     onMounted(connect)
     onBeforeUnmount(() => { preview.retire(); const previous = connection.value; connection.value = undefined
       try { previous?.disconnect() } finally { root.value = undefined; registrations.clear() } })
-    watch([active, () => props.keyboardMode, () => props.orientation, () => props.disabled, () => props.controlled, () => props.handleOnly, () => props.label, () => props.roleDescription, direction], connect)
+    watch([active, () => props.keyboardMode, () => props.orientation, () => props.disabled, () => props.controlled, () => props.handleOnly, () => props.label, () => props.roleDescription, direction, () => props.semantics], connect)
     watch(() => props.items, (items) => {
       current.value = connection.value === undefined
         ? createSequenceReorderState(items)
@@ -268,8 +278,10 @@ const SequenceRootImplementation = /* @__PURE__ */ defineComponent({
       elementRef: (element: unknown) => { root.value = element instanceof HTMLElement ? element : undefined },
       'data-scope': 'sequence-reorder',
       'data-part': 'root',
-      role: 'list',
-      ...getReorderRootAttributes({ ...reorderLabelOptions(props, attrs), disabled: props.disabled }),
+      ...(props.semantics === 'none' ? {} : {
+        role: 'list',
+        ...getReorderRootAttributes({ ...reorderLabelOptions(props, attrs), disabled: props.disabled }),
+      }),
       'data-orientation': props.orientation,
       dir: direction.value,
     }), { default: () => slots['default']?.({ items: items.value, disabled: props.disabled, interaction: interaction.value,
@@ -298,10 +310,12 @@ export const SequenceReorderItem = /* @__PURE__ */ defineComponent({
       'data-scope': 'sequence-reorder',
       'data-part': 'item',
       'data-value': props.value,
-      role: 'listitem',
-      'aria-posinset': position.value || undefined,
-      'aria-setsize': root.size(props.value),
-      ...(root.active() ? getReorderItemAttributes(authoredTabIndex(attrs)) : {}),
+      ...(root.presentational?.() ? {} : {
+        role: 'listitem',
+        'aria-posinset': position.value || undefined,
+        'aria-setsize': root.size(props.value),
+        ...(root.active() ? getReorderItemAttributes(authoredTabIndex(attrs)) : {}),
+      }),
       ...disabledItemAttributes(props.disabled),
     }), { default: () => slots['default']?.({ value: props.value, position: position.value, level: 1, setSize: root.size(props.value), disabled: props.disabled }) })
   },
