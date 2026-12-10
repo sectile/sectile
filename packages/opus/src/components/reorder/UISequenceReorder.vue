@@ -1,19 +1,15 @@
 <script setup lang="ts" generic="ID extends string">
-import { SequenceReorderRoot, type ReorderRootSlotProps, type SequenceReorderRootProps } from '@sectile/vue/reorder'
-import { omitComponentListeners } from '../../component.events'
-import { createTransitionReporter, type TransitionHandler } from '../../component-transitions'
+import { SequenceReorderRoot, type ReorderInteractionChange, type ReorderRootSlotProps, type SequenceReorderRootProps } from '@sectile/vue/reorder'
 import { definedProps } from '../shared/control.attributes'
-import { observeReorderInteraction, useReorderSelection, type ReorderInteractionTransitionContext } from './reorder-selection'
+import { useReorderSelection } from './reorder-selection'
 
 defineOptions({ inheritAttrs: false })
-type Transitions = { interaction: ReorderInteractionTransitionContext<NoInfer<ID>> }
-const props = defineProps<SequenceReorderRootProps<ID> & { multiple?: boolean; transition?: TransitionHandler<Transitions> }>()
+const props = defineProps<SequenceReorderRootProps<ID> & { multiple?: boolean }>()
 const selected = defineModel<readonly ID[]>('selected', { default: () => [] })
 const emit = defineEmits<{
   'update:items': [items: readonly NoInfer<ID>[]]
+  'interactionChange': [change: ReorderInteractionChange<NoInfer<ID>>]
 }>()
-const report = createTransitionReporter<Transitions>(() => props.transition)
-const reportInteraction = observeReorderInteraction<ID>(context => report({ name: 'interaction', ...context }))
 defineSlots<{
   default?(state: ReorderRootSlotProps<ID>): unknown
 }>()
@@ -30,7 +26,7 @@ const selectedSources = useReorderSelection({
 <template>
   <SequenceReorderRoot
     v-bind="{
-      ...omitComponentListeners($attrs, 'onInteractionChange'),
+      ...$attrs,
       ...definedProps({
         as, label, orientation, roleDescription, keyboardMode: keyboardMode ?? (multiple ? 'preview' : undefined),
       }),
@@ -42,7 +38,7 @@ const selectedSources = useReorderSelection({
     :disabled="disabled"
     :handle-only="handleOnly"
     @update:items="emit('update:items', $event)"
-    @interaction-change="reportInteraction"
+    @interaction-change="emit('interactionChange', $event)"
     v-slot="state"
   >
     <slot v-bind="state" />

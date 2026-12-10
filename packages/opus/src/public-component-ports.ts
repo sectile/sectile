@@ -126,7 +126,7 @@ const directPorts = {
   ScrollArea: { host: ['prop:axis', 'expose:controller'] },
   ScrollSpy: { host: ['prop:sections', 'prop:root', 'slot:default'] },
   Select: { collection: ['prop:options', 'prop:onHighlight', 'slot:value'], overlay: popup, form: model, presence },
-  SequenceReorder: { collection: ['prop:items', 'prop:selected', 'prop:transition'] },
+  SequenceReorder: { collection: ['prop:items', 'prop:selected', 'prop:onInteractionChange'] },
   SharedPopover: { presence },
   SharedTooltip: { presence },
   Sheet: { action: prepared, overlay: popup, presence },

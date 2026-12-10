@@ -160,7 +160,7 @@ const reorder: Readonly<Record<string, string>> = {
   'role-description': '순서를 변경할 수 있는 영역을 보조 기술에 설명할 텍스트를 지정합니다.',
   '@update:items': '새 순서대로 정렬된 항목을 전달합니다.',
   '@update:nodes': '이동을 반영한 트리 노드 목록을 전달합니다.',
-  transition: '이동 조작의 상태나 미리보기 대상이 바뀌면 `interaction` 전이를 받습니다.',
+  '@interaction-change': '이동 조작의 상태나 미리보기 대상이 바뀌면 변경 종류, 새 상호작용 상태와 적용 여부를 받습니다.',
   '@update:selected': '선택한 항목의 식별자 목록이 바뀌면 새 목록을 전달합니다.',
   move: '트리 항목을 지정한 부모와 형제 위치로 이동하고 적용 여부를 반환합니다.',
 }

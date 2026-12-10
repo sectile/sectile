@@ -179,7 +179,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "1e825bce942f47e53d9e57d5d17bfc4f98c79d94dd0ddd494f0004d3facd14e0",
+  "fingerprint": "546a11510c8ee1e410c4a76ffc2c16996f3cfc4319b0ba911c94c463610ecd2e",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -791,11 +791,11 @@
     },
     {
       "path": "dist/components/reorder/UISequenceReorder.vue.d.ts",
-      "sha256": "f42ffa6b42ef2ab18ffbaefed93d7cfddcf99b12cd4f8b2939c1098c1adc0a83"
+      "sha256": "2ac6ce1c44f5c86e780ed142bb1008086b7b32a0273744abe781521f51172793"
     },
     {
       "path": "dist/components/reorder/UITreeReorder.vue.d.ts",
-      "sha256": "e5c188292d9daf7b5ab2ff25597ca388bc18b04846c8eff55c7a410e36534b02"
+      "sha256": "c93063491c0c4a9524c3037fba2063eccc159cc14a4426f457a6f4ce2224b0d0"
     },
     {
       "path": "dist/components/reorder/reorder-item.d.ts",
@@ -803,7 +803,7 @@
     },
     {
       "path": "dist/components/reorder/reorder-selection.d.ts",
-      "sha256": "27ca2329c1f527c708748376771ec3a28154246b15b6e46a156f746783a1b118"
+      "sha256": "e64f8e9eba065c0ee357047a572507c1bd8f5e9d086b694b2f46922279212aea"
     },
     {
       "path": "dist/components/scroll/UIInfiniteScroll.vue.d.ts",
@@ -1187,7 +1187,7 @@
     },
     {
       "path": "dist/exports/reorder.d.ts",
-      "sha256": "53ea4bc1610d8048466d881f18e9001684d6690209ad48646517e4785f903ba8"
+      "sha256": "c9184dec5b6b22c28f853c3354a722343d3f59272cc1dfd539025ba267cd12ab"
     },
     {
       "path": "dist/exports/scroll.d.ts",

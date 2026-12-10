@@ -1,23 +1,6 @@
 import { computed, provide, type InjectionKey, type Ref } from 'vue'
-import type { ReorderInteractionChange, ReorderInteractionSnapshot } from '@sectile/vue/reorder'
-import type { StateTransitionContext } from '../../component-transitions'
 
-export type { ReorderInteractionSnapshot as ReorderInteraction } from '@sectile/vue/reorder'
-
-export type ReorderInteractionTransitionContext<ID extends string = string> =
-  StateTransitionContext<ReorderInteractionSnapshot<ID> | null, ReorderInteractionChange<ID>['type']> & {
-    readonly current: ReorderInteractionSnapshot<ID>
-    readonly detail?: { readonly accepted: boolean }
-  }
-
-export function observeReorderInteraction<ID extends string>(notify: (context: ReorderInteractionTransitionContext<ID>) => void) {
-  let previous: ReorderInteractionSnapshot<ID> | null = null
-  return ({ type: reason, interaction: current, accepted }: ReorderInteractionChange<ID>) => {
-    const context = { previous, current, reason, ...(accepted !== undefined && { detail: { accepted } }) }
-    previous = current
-    notify(context)
-  }
-}
+export type { ReorderInteractionChange, ReorderInteractionSnapshot as ReorderInteraction } from '@sectile/vue/reorder'
 
 type SelectionContext = {
   selectable(id: string): boolean
