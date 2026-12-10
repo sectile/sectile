@@ -107,4 +107,11 @@ export type { BulkSelectionBindingOptions as GridDOMBulkSelectionControlOptions 
 
 export interface GridDOMDisclosureOptions { readonly rowID: TabularGroupID; readonly disabled?: boolean }
 
-export interface GridDOMEditorOptions extends TabularDOMEditorOptions {}
+export interface GridDOMEditorOptions extends TabularDOMEditorOptions {
+  /**
+   * Cancel the edit with reason `focus-transfer` when focus leaves the editor
+   * for anything other than another cell, which already cancels it. Ignored
+   * with `commitOnBlur`.
+   */
+  readonly cancelOnBlur?: boolean
+}

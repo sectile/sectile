@@ -498,7 +498,8 @@ export function createTabularParts<State, Event, Command, Source extends object>
     ...identityProps,
     parseValue: { type: Function as PropType<(value: string) => unknown>, default: undefined },
     commitOnChange: { type: Boolean, default: false },
-  }, (connection, element, props) => element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement ? connection.bindEditor(element, { cell: { rowID: String(props['rowID']), columnID: String(props['column']) }, ...(typeof props['parseValue'] === 'function' ? { parseValue: props['parseValue'] } : {}), commitOnChange: props['commitOnChange'] === true }) : undefined, true,
+    cancelOnBlur: { type: Boolean, default: false },
+  }, (connection, element, props) => element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement ? connection.bindEditor(element, { cell: { rowID: String(props['rowID']), columnID: String(props['column']) }, ...(typeof props['parseValue'] === 'function' ? { parseValue: props['parseValue'] } : {}), commitOnChange: props['commitOnChange'] === true, ...(props['cancelOnBlur'] === true ? { cancelOnBlur: true } : {}) }) : undefined, true,
   undefined, projection.editor === undefined ? undefined
     : (source, props) => projection.editor?.(source, { rowID: String(props['rowID']), columnID: String(props['column']) }))
 

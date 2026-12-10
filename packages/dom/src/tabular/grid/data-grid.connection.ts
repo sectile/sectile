@@ -86,6 +86,8 @@ interface GridDOMEditorRegistration {
   readonly options: GridDOMEditorOptions
   composing: boolean
   commit: () => boolean
+  /** The editor's value and validity when its edit began, restored if the edit is canceled. */
+  draft: { readonly value: string; readonly invalid: string | null } | null
 }
 
 type GridDOMCellRegistration = readonly [key: string, element: HTMLElement, options: GridDOMCellOptions]
@@ -139,6 +141,9 @@ export class DOMTabularGrid<
   #projectedColumnGeneration: number | null = null
   #projectedColumnSchemaRevision: number | null = null
   #pendingCell: GridRevealCellCommand | null = null
+  #editingCell: string | null = null
+  /** The cell whose edit the latest update began, until the next update or click. */
+  #begunEdit: string | null = null
   #pendingRow: GridRevealRowCommand | null = null
   #projectionGeneration: number
   #selectionAnchor: TabularDOMRowSelectionAnchor | null = null
@@ -160,10 +165,21 @@ export class DOMTabularGrid<
     this.#appliedColumnSizes = this.getColumnSizeState()
     this.#appliedView = currentView(this.#semanticSnapshot())
     this.#projectionGeneration = this.#appliedProjection.generation
-    this.#unsubscribeCommands = this.controller.subscribeCommands((command) => options.onCommand?.(command))
+    this.#unsubscribeCommands = this.controller.subscribeCommands((command) => {
+      if ((command as { readonly type?: unknown }).type === 'cancel-edit') this.#restoreDraft((command as unknown as { readonly cell: TabularCellAddress }).cell)
+      options.onCommand?.(command)
+    })
     bindEvent(this.#scope, options.root, 'keydown', (event) => this.#keydown(event))
     bindEvent(this.#scope, options.root, 'focusin', (event) => this.#focusTarget(event.target))
     bindEvent(this.#scope, options.root, 'click', (event) => this.#focusTarget(event.target))
+    // A click does not focus a button in every browser, so an edit begun by a
+    // click inside its cell, such as on an edit button, moves focus here.
+    bindEvent(this.#scope, options.root, 'click', (event) => {
+      const begun = this.#begunEdit
+      this.#begunEdit = null
+      if (begun === null || this.#findCell(event.target)?.[0] !== begun) return
+      if (options.root.ownerDocument.activeElement !== this.#editors.get(begun)?.element) this.focusCurrent()
+    })
     this.setGridAttributes()
   }
 
@@ -378,12 +394,14 @@ export class DOMTabularGrid<
 
   public bindEditor(element: TabularDOMEditorElement, options: GridDOMEditorOptions): () => void {
     const key = cellKey(options.cell)
-    const registration: GridDOMEditorRegistration = { element, options, composing: false, commit: () => false }
+    const registration: GridDOMEditorRegistration = { element, options, composing: false, commit: () => false, draft: null }
     this.#editors.set(key, registration)
     setEditorAttributes(element, options, 'editor')
     const update = (): void => {
       const attributes = gridEditorAttributes(this.getSnapshot().edit, options.cell, options.disabled)
       const active = attributes['hidden'] === undefined
+      if (active && registration.draft === null) registration.draft = { value: element.value, invalid: element.getAttribute('aria-invalid') }
+      else if (!active) registration.draft = null
       element.hidden = !active
       element.tabIndex = Number(attributes['tabindex'])
       element.setAttribute('data-state', active ? 'editing' : 'idle')
@@ -408,7 +426,17 @@ export class DOMTabularGrid<
       }
     }
     const input = (): void => element.setAttribute('aria-invalid', 'false')
-    const blur = (): void => { if (options.commitOnBlur === true && this.getSnapshot().edit.kind === 'editing') commit() }
+    const blur = (): void => {
+      if (this.getSnapshot().edit.kind !== 'editing') return
+      if (options.commitOnBlur === true) { commit(); return }
+      if (options.cancelOnBlur !== true) return
+      // Let native change handlers and the next focus target settle first.
+      queueMicrotask(() => {
+        const edit = this.getSnapshot().edit
+        if (!this.#scope.active || edit.kind !== 'editing' || cellKey(edit.cell) !== key || element.ownerDocument.activeElement === element) return
+        this.handleEvent({ type: 'cancel-edit', reason: 'focus-transfer' } as Event)
+      })
+    }
     const compositionStart = (): void => { registration.composing = true }
     const compositionEnd = (): void => { registration.composing = false }
     const disposers = [
@@ -578,9 +606,26 @@ export class DOMTabularGrid<
     if (this.#ownsController) this.controller.dispose()
   }
 
+  #restoreDraft(cell: TabularCellAddress): void {
+    const registration = this.#editors.get(cellKey(cell))
+    const draft = registration?.draft
+    if (registration === undefined || draft == null) return
+    registration.draft = null
+    registration.element.value = draft.value
+    if (draft.invalid === null) registration.element.removeAttribute('aria-invalid')
+    else registration.element.setAttribute('aria-invalid', draft.invalid)
+  }
+
   #updated(): void {
     const focused = this.#options.root.ownerDocument.activeElement
-    const ownsFocus = this.#ownsFocusTarget(focused)
+    const edit = this.getSnapshot().edit
+    const editing = edit.kind === 'editing' ? cellKey(edit.cell) : null
+    const began = editing !== null && editing !== this.#editingCell
+    this.#editingCell = editing
+    this.#begunEdit = began ? editing : null
+    // An edit begun from a control inside a cell, such as an edit button,
+    // also moves focus to the editor.
+    const ownsFocus = this.#ownsFocusTarget(focused) || (began && this.#findCell(focused) !== null)
     this.refresh(false)
     this.#options.onSnapshotChange?.(this.getSnapshot())
     if (ownsFocus) this.focusCurrent()

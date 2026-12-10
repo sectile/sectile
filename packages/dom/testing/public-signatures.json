@@ -363,7 +363,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "13eec475f83dab26ecfc349e27b775132d2a4ab3f9a56bb25688b013f14975d9",
+  "fingerprint": "e09e3aea638d7c5e9dd872c30d29221c9f13661e73b46b9cc1a11281be4611d9",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -719,7 +719,7 @@
     },
     {
       "path": "dist/tabular/grid/data-grid.contracts.d.ts",
-      "sha256": "7551b907cf6df58263049e3cfb4af95b552441d3999a1ca2c6592cfbe7629371"
+      "sha256": "709876fd232e53ed0918e82fb9aa08053d2e96f83c41de0abe90736f1fcd81b6"
     },
     {
       "path": "dist/tabular/tabular.contracts.d.ts",

@@ -1443,6 +1443,52 @@ test('DOM grid emits removed-cell cancellation before moving focus', async () =>
   connection.disconnect()
 })
 
+test('DOM grid editors take focus from cell controls, restore canceled drafts and cancel on blur', async () => {
+  const window = new Window()
+  const root = window.document.createElement('div')
+  window.document.body.append(root)
+  const commands = []
+  const connection = createDataGrid({ columns, root, onCommand: (command) => commands.push(command) })
+  assert.equal(connection.synchronizeView(clientResponse(connection.controller)).ok, true)
+  const cell = window.document.createElement('div')
+  const trigger = window.document.createElement('button')
+  const editor = window.document.createElement('input')
+  const outside = window.document.createElement('button')
+  editor.value = 'Alpha'
+  cell.append(trigger, editor)
+  root.append(cell)
+  window.document.body.append(outside)
+  assert.equal(connection.registerCell(cell, { cell: { rowID: 'r1', columnID: 'name' } }).ok, true)
+  connection.bindEditor(editor, { cell: { rowID: 'r1', columnID: 'name' }, cancelOnBlur: true })
+  // An edit begun from a button inside the cell moves focus to the editor.
+  trigger.focus()
+  connection.handleEvent({ type: 'begin-edit', cell: { rowID: 'r1', columnID: 'name' } })
+  await Promise.resolve()
+  assert.equal(window.document.activeElement, editor)
+  editor.value = 'Draft'
+  editor.setAttribute('aria-invalid', 'true')
+  editor.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  assert.equal(connection.getSnapshot().edit.kind, 'navigation')
+  assert.equal(editor.value, 'Alpha')
+  assert.equal(editor.hasAttribute('aria-invalid'), false)
+  // Focus leaving the grid cancels the edit and restores the draft.
+  connection.handleEvent({ type: 'begin-edit', cell: { rowID: 'r1', columnID: 'name' } })
+  await Promise.resolve()
+  editor.value = 'Other'
+  outside.focus()
+  await Promise.resolve()
+  assert.equal(connection.getSnapshot().edit.kind, 'navigation')
+  assert.equal(commands.at(-1).reason, 'focus-transfer')
+  assert.equal(editor.value, 'Alpha')
+  // Some browsers do not focus a clicked button; the click still moves focus to the editor.
+  trigger.addEventListener('click', () => connection.handleEvent({ type: 'begin-edit', cell: { rowID: 'r1', columnID: 'name' } }))
+  outside.focus()
+  trigger.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
+  await Promise.resolve()
+  assert.equal(window.document.activeElement, editor)
+  connection.disconnect()
+})
+
 test('DOM DataTreeGrid uses the shared explicit editor contract', async () => {
   const window = new Window()
   const root = window.document.createElement('div')
