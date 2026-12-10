@@ -1,4 +1,4 @@
-import type { ChartDatum, ChartProfile } from './contracts.js';
+import type { ChartDatum, ChartProfile } from './model.contracts.js';
 import type { StableID } from '@sectile/core';
 import { applySequencePatch, createSequence, type Sequence } from '@sectile/core/sequence';
 

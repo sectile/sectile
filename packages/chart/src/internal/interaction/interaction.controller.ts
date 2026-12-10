@@ -1,11 +1,11 @@
 import type { ChartResult } from '../../result.js';
 import { IDENTITY_CHART_VIEW_TRANSFORM } from '../../scale.js';
-import type { ChartDefinition, ChartDefinitionState } from '../definition/contracts.js';
+import type { ChartDefinition, ChartDefinitionState } from '../definition/definition.contracts.js';
 import { tryCreateChartDefinition, tryReplaceChartDefinition } from '../definition/resolve.js';
-import type { ChartPlotInsets, ChartPlotRect, ChartViewport } from '../layout/contracts.js';
+import type { ChartPlotInsets, ChartPlotRect, ChartViewport } from '../layout/layout.contracts.js';
 import { DEFAULT_CHART_PLOT_INSETS } from '../layout/plot.js';
-import type { ChartLimits, ChartModel, ChartModelState, ChartPatch } from '../model/contracts.js';
-import { tryApplyChartPatch, tryCreateChartModel, tryCreateLayoutIdentityModel, tryReplaceChartModel } from '../model/state.js';
+import type { ChartLimits, ChartModel, ChartModelState, ChartPatch } from '../model/model.contracts.js';
+import { tryApplyChartPatch, tryCreateChartModel, tryCreateLayoutIdentityModel, tryReplaceChartModel } from '../model/model.state.js';
 import {
   type ChartProjection,
   type ChartProjectionInput,
@@ -13,8 +13,8 @@ import {
   MAXIMUM_CHART_REPRESENTATIVES,
   tryCreateChartProjection,
 } from '../projection/project.js';
-import { captureChartProjectionInput } from '../projection/input.js';
-import { chartFail, chartOK } from '../result.js';
+import { captureChartProjectionInput } from '../projection/projection.input.js';
+import { chartFail, chartOK } from '../chart.result.js';
 import {
   type ChartCommand,
   type ChartControlFlags,
@@ -25,14 +25,14 @@ import {
   reduceChartEvent,
   sameSelection as sameChartSelection,
   tryCreateChartState,
-} from './state.js';
+} from './interaction.state.js';
 import {
   chartAxisView,
   type ChartAxisViewCapability,
   type ChartViewPhase,
   reconcileChartAxisViewState,
   tryCreateChartAxisViewState,
-} from './view.js';
+} from './interaction.view.js';
 import { sameAxisView, sameChartView, sameTrailingView, sameViewDomain, sameWindow } from './view-contract.js';
 import type { StableID } from '@sectile/core';
 import { unwrap } from '@sectile/core/result';

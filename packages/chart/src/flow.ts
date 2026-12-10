@@ -2,14 +2,14 @@ import { validateStableID, type StableID } from '@sectile/core/identity';
 import { unwrap } from '@sectile/core/result';
 import type { RevisionSnapshot } from '@sectile/core/revision';
 import type { ChartResult } from './result.js';
-import { tryCreatePreparedChartController, type ChartController, type PreparedChartLayout } from './internal/interaction/controller.js';
-import type { ChartControlledValues, ChartState } from './internal/interaction/state.js';
-import type { ChartPlotRect } from './internal/layout/contracts.js';
-import type { ChartLimits } from './internal/model/contracts.js';
-import { DEFAULT_CHART_LIMITS, tryNormalizeChartLimits } from './internal/model/limits.js';
+import { tryCreatePreparedChartController, type ChartController, type PreparedChartLayout } from './internal/interaction/interaction.controller.js';
+import type { ChartControlledValues, ChartState } from './internal/interaction/interaction.state.js';
+import type { ChartPlotRect } from './internal/layout/layout.contracts.js';
+import type { ChartLimits } from './internal/model/model.contracts.js';
+import { DEFAULT_CHART_LIMITS, tryNormalizeChartLimits } from './internal/model/model.limits.js';
 import { FilledPathWriter, filledVertexLimit } from './internal/projection/filled-path.js';
 import type { ChartProjection, ChartRectangleBatch } from './internal/projection/project.js';
-import { chartFail, chartOK } from './internal/result.js';
+import { chartFail, chartOK } from './internal/chart.result.js';
 
 export interface ChartFlowNode<ID extends StableID = StableID> {
   readonly id: ID;

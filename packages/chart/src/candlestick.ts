@@ -1,8 +1,8 @@
 import { validateStableID, type StableID } from '@sectile/core/identity';
 import { unwrap } from '@sectile/core/result';
-import { DEFAULT_CHART_LIMITS } from './internal/model/limits.js';
-import { DEFAULT_MAXIMUM_CHART_REPRESENTATIVES, MAXIMUM_CHART_REPRESENTATIVES } from './internal/projection/input.js';
-import { chartFail, chartOK } from './internal/result.js';
+import { DEFAULT_CHART_LIMITS } from './internal/model/model.limits.js';
+import { DEFAULT_MAXIMUM_CHART_REPRESENTATIVES, MAXIMUM_CHART_REPRESENTATIVES } from './internal/projection/projection.input.js';
+import { chartFail, chartOK } from './internal/chart.result.js';
 import type { ChartResult } from './result.js';
 import type { ChartNumericDomain, ChartScale } from './scale.js';
 

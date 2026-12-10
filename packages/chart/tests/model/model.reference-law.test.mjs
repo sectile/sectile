@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { applyChartPatchReference } from '../../.verification-dist/internal/reference/model.js';
+import { applyChartPatchReference } from '../../.verification-dist/internal/reference/model.reference.js';
 import { createChartModel, tryApplyChartPatch } from '../../.verification-dist/model.js';
 
 test('optimized model patching agrees with the independent array oracle', () => {

@@ -1,6 +1,6 @@
 import type { ChartAggregateRepresentative } from '../../contract.js';
 import type { ChartResult } from '../../result.js';
-import { chartFail, chartOK } from '../result.js';
+import { chartFail, chartOK } from '../chart.result.js';
 import type { ChartProjection, ChartProjectionBatch } from './project.js';
 import { projectionQueryIndex, type ProjectionQueryIndex, type QueryNode } from './query-index.js';
 import type { StableID } from '@sectile/core';

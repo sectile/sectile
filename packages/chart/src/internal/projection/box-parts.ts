@@ -1,7 +1,7 @@
-import type { ChartAxisLayout } from '../layout/contracts.js';
+import type { ChartAxisLayout } from '../layout/layout.contracts.js';
 import { readPackedLayerValue } from '../model/layer-owner.js';
-import type { PackedChartLayer } from '../model/store.js';
-import { chartFail, chartOK } from '../result.js';
+import type { PackedChartLayer } from '../model/model.store.js';
+import { chartFail, chartOK } from '../chart.result.js';
 import type { ChartResult } from '../../result.js';
 import { writeClippedSegment } from './line-segments.js';
 import type { ChartPolylineBatch, ChartRectangleBatch } from './project.js';

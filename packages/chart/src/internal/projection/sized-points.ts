@@ -1,7 +1,7 @@
-import type { ResolvedChartLayer } from '../definition/contracts.js';
-import type { ChartAxisLayout, ChartPlotRect } from '../layout/contracts.js';
+import type { ResolvedChartLayer } from '../definition/definition.contracts.js';
+import type { ChartAxisLayout, ChartPlotRect } from '../layout/layout.contracts.js';
 import { readPackedLayerValue, selectPackedVisibleIndices } from '../model/layer-owner.js';
-import type { PackedChartLayer } from '../model/store.js';
+import type { PackedChartLayer } from '../model/model.store.js';
 import type { ChartPointBatch } from './project.js';
 
 type Sizing = NonNullable<ResolvedChartLayer['sizing']>;

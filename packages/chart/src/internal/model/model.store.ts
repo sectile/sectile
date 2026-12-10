@@ -1,4 +1,4 @@
-import type { ChartDatumColumns, ChartLimits, ChartProfile } from './contracts.js';
+import type { ChartDatumColumns, ChartLimits, ChartProfile } from './model.contracts.js';
 import {
   type ChartLayerBounds,
   type ChartProfileIndex,

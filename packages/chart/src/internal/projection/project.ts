@@ -1,5 +1,5 @@
 import type { ChartRepresentative, ChartViewState } from '../../contract.js';
-import { captureChartProjectionInput, DEFAULT_MAXIMUM_CHART_REPRESENTATIVES, MAXIMUM_CHART_REPRESENTATIVES } from './input.js';
+import { captureChartProjectionInput, DEFAULT_MAXIMUM_CHART_REPRESENTATIVES, MAXIMUM_CHART_REPRESENTATIVES } from './projection.input.js';
 import type { ChartResult } from '../../result.js';
 import {
   type ChartScale,
@@ -11,16 +11,16 @@ import {
   IDENTITY_CHART_VIEW_TRANSFORM,
   tryCreateChartViewTransform,
 } from '../../scale.js';
-import type { ChartDefinitionState, ResolvedChartLayer } from '../definition/contracts.js';
+import type { ChartDefinitionState, ResolvedChartLayer } from '../definition/definition.contracts.js';
 import type {
   ChartAxisLayout,
   ChartPlotInsets,
   ChartPlotRect,
   ChartPlotLayout,
   ChartViewport,
-} from '../layout/contracts.js';
+} from '../layout/layout.contracts.js';
 import { tryCreateChartPlotLayout } from '../layout/plot.js';
-import type { ChartModelState, ChartProfile } from '../model/contracts.js';
+import type { ChartModelState, ChartProfile } from '../model/model.contracts.js';
 import {
   measurePackedOrderedVisibleDemand,
   measurePackedVisibleDemand,
@@ -32,8 +32,8 @@ import {
   selectPackedLineRun,
   selectPackedVisibleIndices,
 } from '../model/layer-owner.js';
-import { type ChartModelData, getChartModelData, type PackedChartLayer } from '../model/store.js';
-import { chartFail, chartOK } from '../result.js';
+import { type ChartModelData, getChartModelData, type PackedChartLayer } from '../model/model.store.js';
+import { chartFail, chartOK } from '../chart.result.js';
 import type { StableID } from '@sectile/core';
 import { unwrap } from '@sectile/core/result';
 import { packClippedLineSegments } from './line-segments.js';
@@ -41,7 +41,7 @@ import { clipFilledQuadrilateral, FilledPathWriter, filledVertexLimit } from './
 import { projectBoxParts } from './box-parts.js';
 import { projectSizedPoints, selectSizedPoints } from './sized-points.js';
 
-export { DEFAULT_MAXIMUM_CHART_REPRESENTATIVES, MAXIMUM_CHART_REPRESENTATIVES } from './input.js';
+export { DEFAULT_MAXIMUM_CHART_REPRESENTATIVES, MAXIMUM_CHART_REPRESENTATIVES } from './projection.input.js';
 
 interface ChartProjectionPart {
   readonly layerIndex: number;

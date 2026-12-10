@@ -5,7 +5,7 @@ export {
   reconcileChartAxisViewState,
   reduceChartViewAction,
   tryCreateChartAxisViewState,
-} from './internal/interaction/view.js';
+} from './internal/interaction/interaction.view.js';
 export type {
   ChartAxisViewCapability,
   ChartCategoricalGestureRange,
@@ -13,4 +13,4 @@ export type {
   ChartViewPhase,
   ChartViewTransition,
   ChartViewWork,
-} from './internal/interaction/view.js';
+} from './internal/interaction/interaction.view.js';

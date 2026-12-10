@@ -1,5 +1,5 @@
 import type { ChartResult } from '../../result.js';
-import { chartFail, chartOK } from '../result.js';
+import { chartFail, chartOK } from '../chart.result.js';
 import type {
   ChartDatum,
   ChartDatumColumns,
@@ -13,7 +13,7 @@ import type {
   ChartPatch,
   ChartPatchOperation,
   ChartProfile,
-} from './contracts.js';
+} from './model.contracts.js';
 import {
   type ChartLayerWork,
   createPackedChartLayerOwner,
@@ -23,7 +23,7 @@ import {
   patchPackedChartLayerOwner,
   readPackedLayerValue,
 } from './layer-owner.js';
-import { DEFAULT_CHART_LIMITS, tryNormalizeChartLimits } from './limits.js';
+import { DEFAULT_CHART_LIMITS, tryNormalizeChartLimits } from './model.limits.js';
 import {
   bindChartModelData,
   chartCartesianBounds,
@@ -33,7 +33,7 @@ import {
   getChartModelData,
   reconcileChartDatumColumns,
   type PackedChartLayer,
-} from './store.js';
+} from './model.store.js';
 import type { StableID } from '@sectile/core';
 import { validateStableID } from '@sectile/core/identity';
 import { unwrap } from '@sectile/core/result';

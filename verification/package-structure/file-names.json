@@ -25,21 +25,6 @@
     "view"
   ],
   "pendingRenames": {
-    "chart": {
-      "src/internal/definition/contracts.ts": "src/internal/definition/definition.contracts.ts",
-      "src/internal/interaction/controller.ts": "src/internal/interaction/interaction.controller.ts",
-      "src/internal/interaction/state.ts": "src/internal/interaction/interaction.state.ts",
-      "src/internal/interaction/view.ts": "src/internal/interaction/interaction.view.ts",
-      "src/internal/layout/contracts.ts": "src/internal/layout/layout.contracts.ts",
-      "src/internal/model/contracts.ts": "src/internal/model/model.contracts.ts",
-      "src/internal/model/limits.ts": "src/internal/model/model.limits.ts",
-      "src/internal/model/state.ts": "src/internal/model/model.state.ts",
-      "src/internal/model/store.ts": "src/internal/model/model.store.ts",
-      "src/internal/projection/input.ts": "src/internal/projection/projection.input.ts",
-      "src/internal/projection/query.ts": "src/internal/projection/projection.query.ts",
-      "src/internal/reference/model.ts": "src/internal/reference/model.reference.ts",
-      "src/internal/result.ts": "src/internal/chart.result.ts"
-    },
     "form": {
       "src/internal/construction/limits.ts": "src/internal/construction/construction.limits.ts",
       "src/internal/construction/path.ts": "src/internal/construction/path.construction.ts",

@@ -29389,7 +29389,7 @@
       "package": "chart",
       "surface": "hot",
       "id": "controller.project.cached",
-      "source": "packages/chart/src/internal/interaction/controller.ts",
+      "source": "packages/chart/src/internal/interaction/interaction.controller.ts",
       "benchmarkIDs": [
         "chart:projection:cached",
         "VAL-001:chart-projection-cache-allocation"
@@ -29454,7 +29454,7 @@
       "package": "chart",
       "surface": "hot",
       "id": "controller.publish",
-      "source": "packages/chart/src/internal/interaction/controller.ts",
+      "source": "packages/chart/src/internal/interaction/interaction.controller.ts",
       "benchmarkIDs": [
         "VAL-002:chart-publication-cascade"
       ],
@@ -29596,7 +29596,7 @@
       "package": "chart",
       "surface": "hot",
       "id": "input.model-cardinality-preflight",
-      "source": "packages/chart/src/internal/model/state.ts",
+      "source": "packages/chart/src/internal/model/model.state.ts",
       "benchmarkIDs": [
         "VAL-013:chart-model-cardinality-preflight"
       ],
@@ -29662,7 +29662,7 @@
       "package": "chart",
       "surface": "hot",
       "id": "interaction.selection-contains",
-      "source": "packages/chart/src/internal/interaction/state.ts",
+      "source": "packages/chart/src/internal/interaction/interaction.state.ts",
       "benchmarkIDs": [
         "VAL-012:chart-selection-index"
       ],
@@ -29725,7 +29725,7 @@
       "package": "chart",
       "surface": "hot",
       "id": "model.normalize",
-      "source": "packages/chart/src/internal/model/state.ts",
+      "source": "packages/chart/src/internal/model/model.state.ts",
       "benchmarkIDs": [
         "chart:model:normalize",
         "VAL-036:chart-model-datum-capture"
@@ -29865,7 +29865,7 @@
       "package": "chart",
       "surface": "hot",
       "id": "model.replace-layer",
-      "source": "packages/chart/src/internal/model/state.ts",
+      "source": "packages/chart/src/internal/model/model.state.ts",
       "benchmarkIDs": [
         "chart:model:replace-layer"
       ],
@@ -30159,7 +30159,7 @@
       "package": "chart",
       "surface": "hot",
       "id": "projection.hit-test.indexed",
-      "source": "packages/chart/src/internal/projection/query.ts",
+      "source": "packages/chart/src/internal/projection/projection.query.ts",
       "benchmarkIDs": [
         "chart:query:hit-test",
         "chart:query:hit-test-dense",
@@ -30248,7 +30248,7 @@
       "package": "chart",
       "surface": "hot",
       "id": "projection.query-index.build",
-      "source": "packages/chart/src/internal/projection/query.ts",
+      "source": "packages/chart/src/internal/projection/projection.query.ts",
       "benchmarkIDs": [
         "chart:query:index-build"
       ],
@@ -30366,7 +30366,7 @@
       "package": "chart",
       "surface": "hot",
       "id": "view.transition.axis-domain",
-      "source": "packages/chart/src/internal/interaction/view.ts",
+      "source": "packages/chart/src/internal/interaction/interaction.view.ts",
       "benchmarkIDs": [
         "chart:view:transition",
         "VAL-034:chart-view-finite-transition"

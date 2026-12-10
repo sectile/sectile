@@ -1,1 +1,1 @@
-export * from './internal/projection/query.js';
+export * from './internal/projection/projection.query.js';

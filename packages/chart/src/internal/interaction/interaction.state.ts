@@ -1,14 +1,14 @@
 import { type ChartViewState, tryCreateChartViewState } from '../../contract.js';
 import type { ChartResult } from '../../result.js';
-import type { ChartModelState } from '../model/contracts.js';
-import { chartFail, chartOK } from '../result.js';
+import type { ChartModelState } from '../model/model.contracts.js';
+import { chartFail, chartOK } from '../chart.result.js';
 import {
   chartAxisView,
   type ChartViewAction,
   type ChartViewPhase,
   reduceChartViewAction,
   reduceChartViewActions,
-} from './view.js';
+} from './interaction.view.js';
 import { sameChartView, sameViewIDs } from './view-contract.js';
 import type { StableID } from '@sectile/core';
 import { unwrap } from '@sectile/core/result';

@@ -3,13 +3,13 @@ import { unwrap } from '@sectile/core/result';
 import { tryCreateTree, type Tree, type TreeNodeInput } from '@sectile/core/tree';
 import type { RevisionSnapshot } from '@sectile/core/revision';
 import type { ChartResult } from './result.js';
-import { tryCreatePreparedChartController, type ChartController, type PreparedChartLayout } from './internal/interaction/controller.js';
-import type { ChartControlledValues, ChartState } from './internal/interaction/state.js';
-import type { ChartLimits } from './internal/model/contracts.js';
-import { DEFAULT_CHART_LIMITS, tryNormalizeChartLimits } from './internal/model/limits.js';
-import { MAXIMUM_CHART_REPRESENTATIVES } from './internal/projection/input.js';
+import { tryCreatePreparedChartController, type ChartController, type PreparedChartLayout } from './internal/interaction/interaction.controller.js';
+import type { ChartControlledValues, ChartState } from './internal/interaction/interaction.state.js';
+import type { ChartLimits } from './internal/model/model.contracts.js';
+import { DEFAULT_CHART_LIMITS, tryNormalizeChartLimits } from './internal/model/model.limits.js';
+import { MAXIMUM_CHART_REPRESENTATIVES } from './internal/projection/projection.input.js';
 import type { ChartArcBatch, ChartRectangleBatch } from './internal/projection/project.js';
-import { chartFail, chartOK } from './internal/result.js';
+import { chartFail, chartOK } from './internal/chart.result.js';
 
 export interface ChartHierarchyNode<ID extends StableID = StableID> extends TreeNodeInput<ID> {
   readonly weight?: number;

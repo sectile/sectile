@@ -1,4 +1,4 @@
-import type { ChartPlotRect } from '../layout/contracts.js';
+import type { ChartPlotRect } from '../layout/layout.contracts.js';
 import type { ChartPolylineDraw } from './project.js';
 
 export function packClippedLineSegments(

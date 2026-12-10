@@ -550,10 +550,10 @@ test('Chart contracts and storage stay below model, definition and projection as
   const imports = new Map(graph.modules.map(({ path }) => [path, []]));
   for (const edge of graph.edges) if (edge.target !== null) imports.get(edge.source).push(edge.target);
   for (const [entry, roles] of [
-    ['model/contracts', ['model-contracts']],
-    ['model/store', ['model-contracts', 'layer-storage', 'model-storage']],
-    ['layout/contracts', ['foundation', 'model-contracts', 'input', 'scale', 'layout-contracts']],
-    ['definition/contracts', ['foundation', 'model-contracts', 'input', 'scale', 'layout-contracts', 'definition-contracts']],
+    ['model/model.contracts', ['model-contracts']],
+    ['model/model.store', ['model-contracts', 'layer-storage', 'model-storage']],
+    ['layout/layout.contracts', ['foundation', 'model-contracts', 'input', 'scale', 'layout-contracts']],
+    ['definition/definition.contracts', ['foundation', 'model-contracts', 'input', 'scale', 'layout-contracts', 'definition-contracts']],
   ]) {
     const visited = new Set();
     const pending = [`packages/chart/src/internal/${entry}.ts`];
@@ -567,10 +567,10 @@ test('Chart contracts and storage stay below model, definition and projection as
     }
   }
   assertStructure(inspectStructure(graph, policy, classes));
-  const source = 'packages/chart/src/internal/model/contracts.ts';
+  const source = 'packages/chart/src/internal/model/model.contracts.ts';
   const witness = graph.edges.find((edge) => edge.source === source);
   assert.ok(witness);
-  const reverse = { ...witness, source, target: 'packages/chart/src/internal/model/state.ts' };
+  const reverse = { ...witness, source, target: 'packages/chart/src/internal/model/model.state.ts' };
   assert.throws(() => assertStructure(inspectStructure({ ...graph, edges: [...graph.edges, reverse] }, policy, classes)), /direction|cycle/u);
 });
 

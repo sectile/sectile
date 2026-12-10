@@ -2,15 +2,15 @@ import type { StableID } from '@sectile/core';
 import { DEFAULT_MAX_ID_CODE_UNITS, validateStableID } from '@sectile/core/identity';
 import { unwrap } from '@sectile/core/result';
 import type { UnitID } from '@sectile/core/units';
-import { chartFail, chartOK } from './internal/result.js';
+import { chartFail, chartOK } from './internal/chart.result.js';
 import { normalizeTrailingView, windowEnd, windowStart } from './internal/interaction/view-contract.js';
-import type { ChartAxisValue, ChartBoxSummary, ChartLayerKind, ChartLimits, ChartWaterfallRole } from './internal/model/contracts.js';
+import type { ChartAxisValue, ChartBoxSummary, ChartLayerKind, ChartLimits, ChartWaterfallRole } from './internal/model/model.contracts.js';
 import type { ChartResult } from './result.js';
 import type { ChartScaleKind } from './scale.js';
 
 export type ChartCoordinateKind = 'cartesian' | 'radial';
 export type ChartAxisOrientation = 'x' | 'y';
-export type { ChartAxisValue, ChartBoxSummary, ChartLayerKind, ChartWaterfallRole } from './internal/model/contracts.js';
+export type { ChartAxisValue, ChartBoxSummary, ChartLayerKind, ChartWaterfallRole } from './internal/model/model.contracts.js';
 export type ChartCategory = string | number;
 export type ChartTemporalValue = number | Date;
 export type ChartAxisInputValue = number | string | Date;

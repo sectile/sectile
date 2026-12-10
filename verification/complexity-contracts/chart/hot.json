@@ -31,7 +31,7 @@
     {
       "id": "controller.project.cached",
       "inherits": "constant-v1",
-      "source": "packages/chart/src/internal/interaction/controller.ts",
+      "source": "packages/chart/src/internal/interaction/interaction.controller.ts",
       "benchmarkIDs": [
         "chart:projection:cached",
         "VAL-001:chart-projection-cache-allocation"
@@ -74,7 +74,7 @@
     {
       "id": "controller.publish",
       "inherits": "lifecycle-v1",
-      "source": "packages/chart/src/internal/interaction/controller.ts",
+      "source": "packages/chart/src/internal/interaction/interaction.controller.ts",
       "benchmarkIDs": [
         "VAL-002:chart-publication-cascade"
       ],
@@ -193,7 +193,7 @@
     {
       "id": "input.model-cardinality-preflight",
       "inherits": "linear-v1",
-      "source": "packages/chart/src/internal/model/state.ts",
+      "source": "packages/chart/src/internal/model/model.state.ts",
       "benchmarkIDs": [
         "VAL-013:chart-model-cardinality-preflight"
       ],
@@ -251,7 +251,7 @@
     {
       "id": "interaction.selection-contains",
       "inherits": "linear-v1",
-      "source": "packages/chart/src/internal/interaction/state.ts",
+      "source": "packages/chart/src/internal/interaction/interaction.state.ts",
       "benchmarkIDs": [
         "VAL-012:chart-selection-index"
       ],
@@ -293,7 +293,7 @@
     {
       "id": "model.normalize",
       "inherits": "linear-v1",
-      "source": "packages/chart/src/internal/model/state.ts",
+      "source": "packages/chart/src/internal/model/model.state.ts",
       "benchmarkIDs": [
         "chart:model:normalize",
         "VAL-036:chart-model-datum-capture"
@@ -404,7 +404,7 @@
     {
       "id": "model.replace-layer",
       "inherits": "linear-v1",
-      "source": "packages/chart/src/internal/model/state.ts",
+      "source": "packages/chart/src/internal/model/model.state.ts",
       "benchmarkIDs": [
         "chart:model:replace-layer"
       ],
@@ -640,7 +640,7 @@
     {
       "id": "projection.hit-test.indexed",
       "inherits": "linear-v1",
-      "source": "packages/chart/src/internal/projection/query.ts",
+      "source": "packages/chart/src/internal/projection/projection.query.ts",
       "benchmarkIDs": [
         "chart:query:hit-test",
         "chart:query:hit-test-dense",
@@ -721,7 +721,7 @@
     {
       "id": "projection.query-index.build",
       "inherits": "linear-v1",
-      "source": "packages/chart/src/internal/projection/query.ts",
+      "source": "packages/chart/src/internal/projection/projection.query.ts",
       "benchmarkIDs": [
         "chart:query:index-build"
       ],
@@ -812,7 +812,7 @@
     {
       "id": "view.transition.axis-domain",
       "inherits": "linear-v1",
-      "source": "packages/chart/src/internal/interaction/view.ts",
+      "source": "packages/chart/src/internal/interaction/interaction.view.ts",
       "benchmarkIDs": [
         "chart:view:transition",
         "VAL-034:chart-view-finite-transition"

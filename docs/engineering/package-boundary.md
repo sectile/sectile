@@ -1,5 +1,18 @@
 # Package boundary
 
+## December 2026 source file names
+
+The source file naming rule in `naming.md` lengthens internal file names, and
+every relative import specifier in `dist` that names a renamed file grows with
+it. Bundlers drop these specifiers, so all consumer bundles keep their
+recorded sizes; only the installed JavaScript grows.
+
+Chart's package JavaScript ceiling moves from 320,000 to 320,500 bytes. Chart
+contained 319,957 JavaScript bytes at `690e25d15`, 43 bytes below the ceiling.
+After its 13 renames it contains 320,417 bytes under Node 24.22.1. All 460
+additional bytes are longer specifiers. The new ceiling leaves 83 bytes of
+headroom.
+
 ## December 2026 native top layer and horizontal menu arrows
 
 Core's package JavaScript ceiling moves from 471,000 to 471,500 bytes. Before

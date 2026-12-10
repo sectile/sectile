@@ -32,7 +32,7 @@ const graph = fixtureGraph();
 test('public source targets and extracted private owners retain public and delivery gates', async () => {
   const { packages } = await loadPublishedPackageGraph();
   const sources = new Set([
-    'packages/chart/src/internal/definition/contracts.ts',
+    'packages/chart/src/internal/definition/definition.contracts.ts',
     'packages/form/src/internal/state/transitions.ts',
     'packages/vue/src/form/contracts.ts',
   ]);

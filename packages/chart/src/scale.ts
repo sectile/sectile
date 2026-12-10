@@ -1,5 +1,5 @@
 import { unwrap } from '@sectile/core/result';
-import { chartFail, chartOK } from './internal/result.js';
+import { chartFail, chartOK } from './internal/chart.result.js';
 import type { ChartResult } from './result.js';
 
 export type ChartScaleKind = 'linear' | 'logarithmic' | 'temporal' | 'categorical';

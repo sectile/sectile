@@ -14,13 +14,13 @@ import {
   tryValidateChartLayerCoordinate,
 } from '../../contract.js';
 import type { ChartResult } from '../../result.js';
-import type { ChartAxisObservations, ResolvedChartAxis } from '../layout/contracts.js';
+import type { ChartAxisObservations, ResolvedChartAxis } from '../layout/layout.contracts.js';
 import { tryResolveChartAxes } from '../layout/plot.js';
-import type { ChartDatumColumns, ChartLayer, ChartLimits, ChartProfile } from '../model/contracts.js';
-import { DEFAULT_CHART_LIMITS, tryNormalizeChartLimits } from '../model/limits.js';
-import { tryCommitChartDefinitionModel } from '../model/state.js';
-import { chartFail, chartOK } from '../result.js';
-import type { ChartDefinition, ChartDefinitionState, ResolvedChartLayer } from './contracts.js';
+import type { ChartDatumColumns, ChartLayer, ChartLimits, ChartProfile } from '../model/model.contracts.js';
+import { DEFAULT_CHART_LIMITS, tryNormalizeChartLimits } from '../model/model.limits.js';
+import { tryCommitChartDefinitionModel } from '../model/model.state.js';
+import { chartFail, chartOK } from '../chart.result.js';
+import type { ChartDefinition, ChartDefinitionState, ResolvedChartLayer } from './definition.contracts.js';
 import type { StableID } from '@sectile/core';
 import { unwrap } from '@sectile/core/result';
 import { planBarLayers, type PlannedBarLayer } from './bar-planner.js';

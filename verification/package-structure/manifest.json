@@ -836,7 +836,7 @@
           "role": "exports",
           "kind": "facade"
         },
-        "src/internal/definition/contracts.ts": {
+        "src/internal/definition/definition.contracts.ts": {
           "role": "definition-contracts",
           "kind": "owner"
         },
@@ -848,11 +848,11 @@
           "role": "definition",
           "kind": "owner"
         },
-        "src/internal/interaction/controller.ts": {
+        "src/internal/interaction/interaction.controller.ts": {
           "role": "controller",
           "kind": "owner"
         },
-        "src/internal/interaction/state.ts": {
+        "src/internal/interaction/interaction.state.ts": {
           "role": "interaction",
           "kind": "owner"
         },
@@ -860,11 +860,11 @@
           "role": "input",
           "kind": "owner"
         },
-        "src/internal/interaction/view.ts": {
+        "src/internal/interaction/interaction.view.ts": {
           "role": "view",
           "kind": "owner"
         },
-        "src/internal/layout/contracts.ts": {
+        "src/internal/layout/layout.contracts.ts": {
           "role": "layout-contracts",
           "kind": "owner"
         },
@@ -872,7 +872,7 @@
           "role": "layout",
           "kind": "owner"
         },
-        "src/internal/model/contracts.ts": {
+        "src/internal/model/model.contracts.ts": {
           "role": "model-contracts",
           "kind": "owner"
         },
@@ -880,19 +880,19 @@
           "role": "layer-storage",
           "kind": "owner"
         },
-        "src/internal/model/limits.ts": {
+        "src/internal/model/model.limits.ts": {
           "role": "limits",
           "kind": "owner"
         },
-        "src/internal/model/state.ts": {
+        "src/internal/model/model.state.ts": {
           "role": "model",
           "kind": "owner"
         },
-        "src/internal/model/store.ts": {
+        "src/internal/model/model.store.ts": {
           "role": "model-storage",
           "kind": "owner"
         },
-        "src/internal/projection/input.ts": {
+        "src/internal/projection/projection.input.ts": {
           "role": "projection",
           "kind": "owner"
         },
@@ -916,7 +916,7 @@
           "role": "query",
           "kind": "owner"
         },
-        "src/internal/projection/query.ts": {
+        "src/internal/projection/projection.query.ts": {
           "role": "query",
           "kind": "owner"
         },
@@ -924,11 +924,11 @@
           "role": "projection",
           "kind": "owner"
         },
-        "src/internal/reference/model.ts": {
+        "src/internal/reference/model.reference.ts": {
           "role": "reference",
           "kind": "reference"
         },
-        "src/internal/result.ts": {
+        "src/internal/chart.result.ts": {
           "role": "foundation",
           "kind": "owner"
         },

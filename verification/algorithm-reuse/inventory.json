@@ -103,7 +103,7 @@
     {
       "detector": "raw-identity-lookup",
       "category": "raw-full-domain-scan",
-      "path": "packages/chart/src/internal/interaction/controller.ts",
+      "path": "packages/chart/src/internal/interaction/interaction.controller.ts",
       "line": 355,
       "evidence": ".find(",
       "rule": "chart-bounded-projection-work",
@@ -114,7 +114,7 @@
     {
       "detector": "derived-index-construction",
       "category": "discarded-canonical-index",
-      "path": "packages/chart/src/internal/interaction/view.ts",
+      "path": "packages/chart/src/internal/interaction/interaction.view.ts",
       "line": 64,
       "evidence": "new Map(axes.map(",
       "rule": "chart-bounded-projection-work",
@@ -125,7 +125,7 @@
     {
       "detector": "derived-index-construction",
       "category": "discarded-canonical-index",
-      "path": "packages/chart/src/internal/interaction/view.ts",
+      "path": "packages/chart/src/internal/interaction/interaction.view.ts",
       "line": 467,
       "evidence": "new Map(axes.map(",
       "rule": "chart-bounded-projection-work",
@@ -158,7 +158,7 @@
     {
       "detector": "raw-identity-lookup",
       "category": "raw-full-domain-scan",
-      "path": "packages/chart/src/internal/model/state.ts",
+      "path": "packages/chart/src/internal/model/model.state.ts",
       "line": 106,
       "evidence": ".find(",
       "rule": "chart-bounded-projection-work",
@@ -224,7 +224,7 @@
     {
       "detector": "raw-identity-lookup",
       "category": "raw-full-domain-scan",
-      "path": "packages/chart/src/internal/reference/model.ts",
+      "path": "packages/chart/src/internal/reference/model.reference.ts",
       "line": 14,
       "evidence": ".find(",
       "rule": "chart-bounded-projection-work",

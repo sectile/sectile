@@ -17,7 +17,7 @@ import {
   tryCreateLogarithmicScale,
   tryCreateTemporalScale,
 } from '../../scale.js';
-import { chartFail, chartOK } from '../result.js';
+import { chartFail, chartOK } from '../chart.result.js';
 import type {
   ChartAxisLayout,
   ChartAxisObservations,
@@ -26,7 +26,7 @@ import type {
   ChartViewport,
   ResolvedChartAxis,
   ResolvedChartAxisDomain,
-} from './contracts.js';
+} from './layout.contracts.js';
 import type { StableID } from '@sectile/core';
 import { unwrap } from '@sectile/core/result';
 

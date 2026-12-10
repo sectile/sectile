@@ -1,6 +1,6 @@
 import type { ChartResult } from '../../result.js';
-import { chartFail, chartOK } from '../result.js';
-import type { ChartLimits } from './contracts.js';
+import { chartFail, chartOK } from '../chart.result.js';
+import type { ChartLimits } from './model.contracts.js';
 
 const normalizedLimits = new WeakSet<object>();
 

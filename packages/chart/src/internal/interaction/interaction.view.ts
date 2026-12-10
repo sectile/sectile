@@ -9,8 +9,8 @@ import {
   tryCreateChartViewState,
 } from '../../contract.js';
 import type { ChartResult } from '../../result.js';
-import type { ResolvedChartAxis } from '../layout/contracts.js';
-import { chartFail, chartOK } from '../result.js';
+import type { ResolvedChartAxis } from '../layout/layout.contracts.js';
+import { chartFail, chartOK } from '../chart.result.js';
 import type { StableID } from '@sectile/core';
 import { unwrap } from '@sectile/core/result';
 import { normalizeTrailingView, sameAxisBase, sameWindow, trailingSpan, windowEnd, windowStart } from './view-contract.js';

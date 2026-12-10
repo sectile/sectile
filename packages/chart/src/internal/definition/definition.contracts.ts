@@ -5,8 +5,8 @@ import type {
   ChartLayerDefinition,
   NormalizedChartCoordinateDefinition,
 } from '../../contract.js';
-import type { ResolvedChartAxis } from '../layout/contracts.js';
-import type { ChartModelState, ChartProfile } from '../model/contracts.js';
+import type { ResolvedChartAxis } from '../layout/layout.contracts.js';
+import type { ChartModelState, ChartProfile } from '../model/model.contracts.js';
 import type { StableID } from '@sectile/core';
 
 export interface ChartDefinition<Datum = unknown, ID extends StableID = StableID> {

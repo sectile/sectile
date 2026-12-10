@@ -2,7 +2,7 @@ import type { StableID } from '@sectile/core';
 import { validateStableID } from '@sectile/core/identity';
 import type { ChartAxisValue, ChartBarLayerDefinition } from '../../contract.js';
 import type { ChartResult } from '../../result.js';
-import { chartFail, chartOK } from '../result.js';
+import { chartFail, chartOK } from '../chart.result.js';
 
 interface BarRows<ID extends StableID> {
   readonly definition: ChartBarLayerDefinition<unknown, ID>;
