@@ -1,5 +1,23 @@
 # Package boundary
 
+## December 2026 styled UI tier
+
+`@sectile/ui` joins the repository as a presentation tier above Vue, imported
+from Connextable UI as described in
+`docs/engineering/proposals/ui-consolidation.md`. It owns visual composition,
+styles, design tokens, themes, and its Vite and Nuxt integrations. It has no
+semantic authority: interaction state and transitions stay with Core, the
+domains, DOM, and Vue, and UI reaches them only through public subpaths of Vue,
+Core, and the domains. It imports neither DOM nor Terminal.
+
+The tier adds no dependency to an existing package, so the bundle, install, and
+source-map baselines of the existing packages must not change when it lands.
+UI receives its own JavaScript and CSS bundle, install, and source-map baselines
+when it joins those gates. They are new measurements, not comparisons against
+an earlier ceiling, because Connextable UI recorded none. The package-structure
+manifest and `verification/semantic-authority.json` classify UI as a
+presentation owner once the package exists in the workspace.
+
 ## December 2026 source file names
 
 The source file naming rule in `naming.md` lengthens internal file names, and

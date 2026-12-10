@@ -149,12 +149,12 @@ rejects every naming violation.
 - Update `docs/engineering/package-boundary.md` and
   `docs/agents/rules/architecture.md` with the UI tier, its dependency
   direction, and authority (presentation only).
-- Update the README package table and host coverage paragraph.
-- Classify `@sectile/ui` in `verification/semantic-authority.json` and
-  `verification/package-structure/manifest.json` as a presentation owner with no
-  semantic authority.
-- Add a `packages/ui/AGENTS.md` describing local rules (styles, tokens, docs
-  examples). File naming follows the repository rule from phase S.
+
+Progress: done on `main`. The other items first planned here need the package
+in the workspace, because `semantic-authority.json` and the package-structure
+manifest validate each package's `package.json`. They move to P3 (authority and
+structure classification, `packages/ui/AGENTS.md`) and P6 (README package table
+and host coverage, once the package is published).
 
 ### P2. Tooling for SFC and CSS packages
 
@@ -171,6 +171,10 @@ Decide bundled versus per-file output first (A6); it determines A3. Prove the
 effective output against the current `vite build` output (export map, emitted
 files, declarations, CSS) before switching.
 
+The parity proof builds UI, and UI is built only inside this repository, so P2
+runs on the import branch after the P3 merge and A14, before the other
+adaptation commits.
+
 ### P3. History-preserving import and adaptation
 
 1. In a scratch clone of `connextable/ui`, run
@@ -185,6 +189,10 @@ files, declarations, CSS) before switching.
    directly after the merge, and contains only renames with their import and
    path updates, so later adaptation commits work on the final file names and
    `git log --follow` traces each file across the rename.
+5. Classify `@sectile/ui` in `verification/semantic-authority.json` and
+   `verification/package-structure/manifest.json` as a presentation owner with
+   no semantic authority, and add `packages/ui/AGENTS.md` with the local rules
+   (styles, tokens, docs examples). Both moved here from P1.
 
 | # | Axis | Connextable UI | Sectile | Direction on the import branch |
 | --- | --- | --- | --- | --- |
@@ -229,6 +237,8 @@ files, declarations, CSS) before switching.
 ### P6. Release and sunset
 
 - Release `@sectile/ui` at the D2 version.
+- Add UI to the README package table and host coverage paragraph (moved here
+  from P1).
 - Deprecate `@connextable/ui` with a pointer to `@sectile/ui`.
 - Archive `connextable/ui` with a README pointing here; redirect the docs domain.
 
