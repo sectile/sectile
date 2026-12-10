@@ -7,6 +7,7 @@ import {
   ChartBand,
   ChartBar,
   ChartBoxPlot,
+  ChartCandlestick,
   ChartCartesian,
   ChartDonut,
   ChartGridLines,
@@ -45,6 +46,7 @@ const groupedMonths = accountMonths.map((datum) => ({ ...datum, id: datum.id + 1
 const deployments = [{ id: 'canary', start: new Date(0), end: 3_600_000, lane: 'Deployment' }]
 const balances = [{ id: 'change', month: 'Month 1', role: 'change', delta: -15 }, { id: 'total', month: 'Month 2', role: 'total' }] as const
 const summaries = [{ id: 'summary', month: 'Month 1', summary: [0, 2, 3, 6, 8] }] as const
+const candles = sales.map((datum) => ({ id: datum.id + 3000, month: datum.month, open: 100, high: 160, low: 90, last: datum.revenue }))
 const density = sales.map((datum) => ({ ...datum, id: datum.id + 30, value: datum.revenue }))
 const shares = [
   { id: 101, label: 'Enterprise', value: 72 },
@@ -78,6 +80,7 @@ const view = ref<ChartViewState<ID> | null>(null)
       <ChartScatter id="forecast" :data="forecast" x-axis="month" y-axis="revenue" projection="density" />
       <ChartScatter id="sized" :data="forecast.map(row => ({ ...row, id: row.id + 2000 }))" x-axis="month" y-axis="revenue" :size="{ getValue: row => row.revenue, maximumRadius: 20 }" />
       <ChartHeatmap id="density" :data="density" x-axis="month" y-axis="revenue" />
+      <ChartCandlestick id="prices" :data="candles" x-axis="month" y-axis="revenue" :get-close="row => row.last" :body="{ maximum: 10 }" />
       <ChartNavigation :axes="['month']" drag="pan" wheel="zoom" keyboard />
     </ChartCartesian>
     <ChartLegend v-show="pointerNavigation === null" />

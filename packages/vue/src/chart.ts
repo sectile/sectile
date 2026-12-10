@@ -847,6 +847,14 @@ export interface ChartBoxPlotProps<Datum = unknown, ID extends StableID = Stable
   readonly getSummary?: ChartAccessor<Datum, ChartBoxSummary>
 }
 
+export interface ChartCandlestickProps<Datum = unknown, ID extends StableID = StableID> extends Omit<ChartCartesianLayerProps<Datum, ID>, 'getY'> {
+  readonly getOpen?: ChartAccessor<Datum, number>
+  readonly getHigh?: ChartAccessor<Datum, number>
+  readonly getLow?: ChartAccessor<Datum, number>
+  readonly getClose?: ChartAccessor<Datum, number>
+  readonly body?: { readonly ratio?: number; readonly maximum?: number }
+}
+
 export interface ChartLineProps<Datum = unknown, ID extends StableID = StableID> extends Omit<ChartCartesianLayerProps<Datum, ID>, 'getY'> {
   readonly getY?: ChartAccessor<Datum, ChartAxisInputValue | null>
   readonly missing?: 'break'
@@ -914,6 +922,12 @@ export interface ChartBandComponent {
 export interface ChartBoxPlotComponent {
   new <Datum = unknown, ID extends StableID = StableID>(props: ChartSemanticPublicProps<ChartBoxPlotProps<Datum, ID>>): {
     $props: ChartBoxPlotProps<Datum, ID>
+  }
+}
+
+export interface ChartCandlestickComponent {
+  new <Datum = unknown, ID extends StableID = StableID>(props: ChartSemanticPublicProps<ChartCandlestickProps<Datum, ID>>): {
+    $props: ChartCandlestickProps<Datum, ID>
   }
 }
 
@@ -997,6 +1011,13 @@ export const ChartBand = layerComponent('band', {
 export const ChartBoxPlot = layerComponent('box', {
   getSummary: { type: Function as PropType<ChartBoxPlotProps['getSummary']>, default: undefined },
 }) as unknown as ChartBoxPlotComponent
+export const ChartCandlestick = layerComponent('candlestick', {
+  getOpen: { type: Function as PropType<ChartCandlestickProps['getOpen']>, default: undefined },
+  getHigh: { type: Function as PropType<ChartCandlestickProps['getHigh']>, default: undefined },
+  getLow: { type: Function as PropType<ChartCandlestickProps['getLow']>, default: undefined },
+  getClose: { type: Function as PropType<ChartCandlestickProps['getClose']>, default: undefined },
+  body: { type: Object as PropType<ChartCandlestickProps['body']>, default: undefined },
+}) as unknown as ChartCandlestickComponent
 export const ChartBar = layerComponent('bar', {
   orientation: { type: String as PropType<'vertical' | 'horizontal'>, default: 'vertical' },
   placement: { type: [String, Object] as PropType<ChartBarPlacement>, default: undefined },
@@ -1040,6 +1061,7 @@ function layerDefinition(props: Record<string, unknown>, kind: ChartLayerDefinit
     interpolation: props['interpolation'],
     getLower: props['getLower'], getUpper: props['getUpper'],
     getSummary: props['getSummary'],
+    getOpen: props['getOpen'], getHigh: props['getHigh'], getLow: props['getLow'], getClose: props['getClose'], body: props['body'],
     projection: props['projection'], orientation: props['orientation'], placement: props['placement'], getValue: props['getValue'], size: props['size'],
     getStart: props['getStart'], getEnd: props['getEnd'], getLane: props['getLane'],
     openingValue: props['openingValue'], getCategory: props['getCategory'], getRole: props['getRole'], getDelta: props['getDelta'],

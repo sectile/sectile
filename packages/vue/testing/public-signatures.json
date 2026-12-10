@@ -367,7 +367,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "5800819cf0934b1ccc3dd072c6f5aadcb8686589f6933df50f741c772dcbcbe0",
+  "fingerprint": "6d3d8dfd51b66757cb5b590fdcff9371ec5fb39d5adecb85f768fc34f41c671a",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -387,7 +387,7 @@
     },
     {
       "path": "dist/chart.d.ts",
-      "sha256": "6c25cf1e35136edf67102890dae605402d1cd78ff6c23a9a790cc6b8b229adde"
+      "sha256": "8e74044394cbc26aa21c0525db6a974fa9ebb05dc7c152cde8a93e7f3b0be9ac"
     },
     {
       "path": "dist/checkbox-group.d.ts",
