@@ -7,3 +7,9 @@ packages:
 packGzipLevel: 9
 allowBuilds:
   esbuild: true
+# @vue/language-core imports TypeScript without declaring it, so it read whichever TypeScript
+# was hoisted. As a peer it links the importer's own compiler, which callers pass back to it.
+packageExtensions:
+  '@vue/language-core@3':
+    peerDependencies:
+      typescript: '*'

@@ -4,6 +4,8 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+packageExtensionsChecksum: sha256-DemFMSwRT1ckeapU1veAk4aNOU9XTx4DGNh3WlwnqNc=
+
 importers:
 
   .:
@@ -86,7 +88,7 @@ importers:
         version: 2.4.33(typescript@6.0.3)
       '@vue/language-core':
         specifier: 3.4.1
-        version: 3.4.1
+        version: 3.4.1(typescript@6.0.3)
       lightningcss:
         specifier: 1.33.0
         version: 1.33.0
@@ -1709,6 +1711,8 @@ packages:
 
   '@vue/language-core@3.4.1':
     resolution: {integrity: sha512-xY85jN20QD7ixRF0vKxm2LsQrD6zNHkP9uQe056lA1hm8JS92prpABJkeBI7NVm28FqlKv+xtvq6zrTMKsVcqw==}
+    peerDependencies:
+      typescript: '*'
 
   '@vue/reactivity@3.5.47':
     resolution: {integrity: sha512-6iuspHOyn9yenqhwELQiOeBa+JX3bpLVadwg8cwNkslqcOJZHuSUsbF7EUw92nV4ifKjZzF78EQnLThHwOnfAA==}
@@ -5087,7 +5091,7 @@ snapshots:
 
   '@vue/devtools-shared@8.2.1': {}
 
-  '@vue/language-core@3.4.1':
+  '@vue/language-core@3.4.1(typescript@6.0.3)':
     dependencies:
       '@volar/language-core': 2.4.33
       '@vue/compiler-dom': 3.5.47
@@ -5096,6 +5100,18 @@ snapshots:
       muggle-string: 0.4.1
       path-browserify: 1.0.1
       picomatch: 4.0.7
+      typescript: 6.0.3
+
+  '@vue/language-core@3.4.1(typescript@7.0.2)':
+    dependencies:
+      '@volar/language-core': 2.4.33
+      '@vue/compiler-dom': 3.5.47
+      '@vue/shared': 3.5.47
+      alien-signals: 3.2.1
+      muggle-string: 0.4.1
+      path-browserify: 1.0.1
+      picomatch: 4.0.7
+      typescript: 7.0.2
 
   '@vue/reactivity@3.5.47':
     dependencies:
@@ -7172,13 +7188,13 @@ snapshots:
   vue-tsc@3.4.1(typescript@6.0.3):
     dependencies:
       '@volar/typescript': 2.4.33(typescript@6.0.3)
-      '@vue/language-core': 3.4.1
+      '@vue/language-core': 3.4.1(typescript@6.0.3)
       typescript: 6.0.3
 
   vue-tsc@3.4.1(typescript@7.0.2):
     dependencies:
       '@volar/typescript': 2.4.33(typescript@7.0.2)
-      '@vue/language-core': 3.4.1
+      '@vue/language-core': 3.4.1(typescript@7.0.2)
       typescript: 7.0.2
 
   vue-virtual-scroller@3.0.5(vue@3.5.47(typescript@7.0.2)):
