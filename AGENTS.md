@@ -87,6 +87,12 @@ production builds own implementation typechecking. Defer running tests,
 performance and heap measurements, bundle and install gates, browser checks,
 generated inventories and docs, and baseline recording to close.
 
+### Source style
+
+TypeScript, JavaScript, and Vue script blocks use single quotes and no
+statement semicolons. Keep a semicolon only between statements on one line, and
+start a line with `;` when it begins with `(`, `[`, or a template literal.
+
 ### Tooling ownership
 
 Before adding a permanent configuration or executable script, inspect its

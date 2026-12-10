@@ -1,0 +1,4 @@
+# Formatting-only commits skipped by `git blame --ignore-revs-file .git-blame-ignore-revs`.
+
+# style: use single quotes and drop statement semicolons
+8265dcf0ad709bf20fdae03109097d21cd3ca950
