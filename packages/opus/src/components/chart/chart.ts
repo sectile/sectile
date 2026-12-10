@@ -214,7 +214,7 @@ function themedRoot(
         const chartSlots = {
           ...slots,
           default: (scope: ChartRootSlotProps) => [
-            slots.default ? slots.default(scope) : props.series && renderSeries(props.series),
+            slots['default'] ? slots['default'](scope) : props.series && renderSeries(props.series),
             selectionNavigation && h(UIChartSelectionPreview, { scope }),
             props.tooltip && h(UIChartTooltip, {
               scope,
@@ -222,7 +222,7 @@ function themedRoot(
               formatTick: props.formatTick,
               shared,
               groupValue: props.tooltipGroup,
-            }, { default: slots.tooltip }),
+            }, { default: slots['tooltip'] }),
           ],
         }
         return h(rootComponent as unknown as Component, mergeProps(forward(attrs), {
@@ -261,7 +261,7 @@ export const UIChart = themedRoot(ChartRoot)
 export const UIChartNavigation = defineComponent({
   name: 'UIChartNavigation',
   inheritAttrs: false,
-  props: ChartNavigation.props,
+  props: ChartNavigation['props'],
   setup(props, { attrs, slots }) {
     const navigation = inject(chartNavigationKey, undefined)
     if (navigation) {

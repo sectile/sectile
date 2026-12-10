@@ -250,6 +250,7 @@ function pointPath(path: CanvasRenderingContext2D, x: number, y: number, radius:
     path.moveTo(x + radius, y)
     path.arc(x, y, radius, 0, Math.PI * 2)
   }
+  return undefined
 }
 
 function emphasizeMark(context: CanvasRenderingContext2D, emphasis: MarkEmphasis, colors: MarkColors, path?: Path2D) {
@@ -651,6 +652,7 @@ function paintLine(
 function chartMarkColor(colors: Uint8Array | undefined, index: number) {
   const at = index * 4
   if (colors && at + 3 < colors.length) return `rgba(${colors[at]}, ${colors[at + 1]}, ${colors[at + 2]}, ${colors[at + 3] / 255})`
+  return undefined
 }
 
 function paintPolygon(
@@ -1003,6 +1005,7 @@ function chartDatumSeries(frame: ChartPaintFrame, id: ChartID | undefined) {
   for (const batch of frame.batches) {
     if (!batch.departing && batch.identityIndices.includes(index)) return paintSeriesID(frame, batch)
   }
+  return undefined
 }
 
 export function createUIChartRenderer(
@@ -1204,6 +1207,7 @@ export function createUIChartRenderer(
       if (selected?.has(id)) return 'selected'
       if (id === active) return 'active'
       if (id === cursor) return 'hover'
+      return undefined
     }
     root?.toggleAttribute('data-ui-chart-region', progress > 0 && !!selection && selection.type !== 'points')
     const candleLayers = getCandlesticks()

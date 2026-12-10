@@ -103,6 +103,7 @@ function timeWindowShift(previous: ChartPaintAxis, next: ChartAxisLayout) {
   const to = next.descriptor.geometryDomain
   const shift = to.minimum - from.minimum
   if (shift === to.maximum - from.maximum && Math.abs(shift) < from.maximum - from.minimum) return shift
+  return undefined
 }
 
 function tickTransition(previous: ChartPaintAxis, next: ChartPaintAxis, plot: ChartPlotRect, carryScroll: boolean) {
@@ -195,6 +196,7 @@ function batchGeometry(batch: ChartProjectionBatch) {
     case 'cell': return { key: 'cells', values: batch.cells, stride: CHART_CELL_STRIDE } as const
     case 'arc': return { key: 'arcs', values: batch.arcs, stride: CHART_ARC_STRIDE } as const
   }
+  return undefined
 }
 
 function blendGeometry(from: Float32Array, to: Float32Array) {
@@ -230,6 +232,7 @@ function compoundMarkTween(previous: ChartPaintFrame, before: ChartPaintBatch | 
     const draw = after.draw
     return (progress: number) => ({ ...after, positions: positions(progress), draw: { ...draw, segments: segments(progress) } })
   }
+  return undefined
 }
 
 function batchKey(frame: ChartPaintFrame, batch: ChartPaintBatch) {

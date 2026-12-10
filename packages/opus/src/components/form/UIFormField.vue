@@ -16,16 +16,16 @@ defineSlots<{
 
 <template>
   <FormField v-bind="fieldProps" v-slot="state" class="ui-field ui-form-field" @invalid.capture.prevent>
-    <FormLabel v-if="label || $slots.label" class="ui-field-label ui-form-field__label">
+    <FormLabel v-if="label || $slots['label']" class="ui-field-label ui-form-field__label">
       <slot name="label" v-bind="state">{{ label }}</slot>
       <span v-if="fieldProps.required && !fieldProps.disabled && !fieldProps.readonly" class="ui-form-field__required"> (필수)</span>
     </FormLabel>
     <slot v-bind="state" />
-    <FormDescription v-if="description || $slots.description" class="ui-form-field__description">
+    <FormDescription v-if="description || $slots['description']" class="ui-form-field__description">
       <slot name="description" v-bind="state">{{ description }}</slot>
     </FormDescription>
     <FormMessage class="ui-form-field__error">
-      <template v-if="$slots.message" #default="messageState"><slot name="message" v-bind="messageState" /></template>
+      <template v-if="$slots['message']" #default="messageState"><slot name="message" v-bind="messageState" /></template>
     </FormMessage>
   </FormField>
 </template>

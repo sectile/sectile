@@ -68,27 +68,27 @@ defineExpose({ ...controller, controller })
 <template>
   <div v-bind="styles.root" :data-scrolling="isScrolling || undefined">
     <div class="ui-scroll-area__frame">
-      <div v-if="$slots.header" class="ui-scroll-area__header">
+      <div v-if="$slots['header']" class="ui-scroll-area__header">
         <slot name="header" v-bind="slotState" />
       </div>
-      <div class="ui-scroll-area__scrollport" :style="$slots.fade ? fadePosition : undefined">
+      <div class="ui-scroll-area__scrollport" :style="$slots['fade'] ? fadePosition : undefined">
         <div
           :id="slotState.viewportId" ref="viewport" v-bind="styles.viewport"
           :role="label ? 'region' : undefined" :aria-label="label" :tabindex="tabindex"
         >
           <UIScrollFade ref="content" class="ui-scroll-area__content" :viewport="viewport"
-            :state="state" :edges="$slots.fade ? [] : fadeEdges" :sticky="fadeEdges.length ? sticky : undefined">
+            :state="state" :edges="$slots['fade'] ? [] : fadeEdges" :sticky="fadeEdges.length ? sticky : undefined">
             <slot v-bind="slotState" />
           </UIScrollFade>
         </div>
-        <template v-if="$slots.fade">
+        <template v-if="$slots['fade']">
           <div v-for="edge in fadeEdges" :key="edge" class="ui-scroll-area__edge" :data-edge="edge"
             :data-visible="!state.atEdge[edge] || undefined" aria-hidden="true">
             <slot name="fade" v-bind="slotState" :edge="edge" :visible="!state.atEdge[edge]" />
           </div>
         </template>
       </div>
-      <div v-if="$slots.footer" class="ui-scroll-area__footer">
+      <div v-if="$slots['footer']" class="ui-scroll-area__footer">
         <slot name="footer" v-bind="slotState" />
       </div>
     </div>

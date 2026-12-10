@@ -39,7 +39,7 @@ defineSlots<{ default?(state: PaginationRootSlotProps): unknown }>()
 </script>
 
 <template>
-  <PaginationRoot v-bind="{ ...rootProps, ...paginationRecipe({ composition: $slots.default ? undefined : 'default' }).root }"
+  <PaginationRoot v-bind="{ ...rootProps, ...paginationRecipe({ composition: $slots['default'] ? undefined : 'default' }).root }"
     @update:model-value="$emit('update:modelValue', $event)"
     @update:items-per-page="$emit('update:itemsPerPage', $event)"
     v-slot="state">

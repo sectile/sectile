@@ -77,7 +77,7 @@ const rootProps = computed(() => {
 
 function inputAttrs(attrs: Record<string, unknown>) {
   return definedControlAttrs({
-    id: attrs.id,
+    id: attrs['id'],
     'aria-label': attrs['aria-label'] ?? props.label ?? (fieldDefaults ? undefined : '항목 검색'),
     'aria-labelledby': attrs['aria-labelledby'],
     'aria-describedby': attrs['aria-describedby'],
@@ -88,7 +88,7 @@ function inputAttrs(attrs: Record<string, unknown>) {
 }
 
 function rootAttrs(attrs: Record<string, unknown>) {
-  if (slots.default || props.asChild) return attrs
+  if (slots['default'] || props.asChild) return attrs
   const { id, 'aria-label': _label, 'aria-labelledby': _labelledBy, 'aria-describedby': _describedBy,
     'aria-errormessage': _errorMessage, 'aria-invalid': _invalid, ...root } = attrs
   return root
@@ -170,7 +170,7 @@ const tree = useTemplateRef<TreeSelectExpose<ID>>('tree')
 
 function onSearch(request: TreeSelectSearchRequest) {
   emit('searchRequest', { value: request })
-  if (slots.default || props.asChild || props.matches !== undefined || props.results !== undefined
+  if (slots['default'] || props.asChild || props.matches !== undefined || props.results !== undefined
     || instance?.vnode.props?.['onSearchRequest'] || instance?.vnode.props?.['onSearchRequestOnce']) return
 
   const matches = props.nodes.filter(({ id }) => isSearchMatch(labelFor(id), request.query)).map(({ id }) => id)
@@ -185,7 +185,7 @@ function Rows({ state }: { state: TreeSelectRootSlotProps<ID> }) {
     group: UITreeSelectGroup,
     disclosure: UITreeSelectDisclosure,
     label: labelFor,
-    renderLabel: (id, label) => slots.item?.({ id, label }),
+    renderLabel: (id, label) => slots['item']?.({ id, label }),
     icon: id => byID.value.get(id)?.icon,
     children: state.getChildren,
     isBranch: state.isBranch,
@@ -219,7 +219,7 @@ defineExpose({
     @input="openFromSearch"
     @compositionend="openFromSearch"
   >
-    <slot v-if="$slots.default || props.asChild" v-bind="state" />
+    <slot v-if="$slots['default'] || props.asChild" v-bind="state" />
     <template v-else>
       <UITreeSelectField
         v-bind="inputAttrs($attrs)"
@@ -229,7 +229,7 @@ defineExpose({
       />
       <TreeSelectPopup :unmount-on-exit="props.unmountOnExit" :content-open="state.open">
         <Rows v-if="state.getChildren(null).length" :state="state" />
-        <div v-else-if="!state.pending && (state.query || $slots.empty)" role="status">
+        <div v-else-if="!state.pending && (state.query || $slots['empty'])" role="status">
           <slot name="empty" :query="state.query"><p>검색 결과가 없습니다.</p></slot>
         </div>
       </TreeSelectPopup>

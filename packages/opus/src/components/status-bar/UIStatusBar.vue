@@ -9,8 +9,8 @@ defineSlots<{
 
 <template>
   <div class="ui-status-bar">
-    <div v-if="$slots.leading" class="ui-status-bar__leading"><slot name="leading" /></div>
-    <div v-if="$slots.trailing" class="ui-status-bar__trailing"><slot name="trailing" /></div>
+    <div v-if="$slots['leading']" class="ui-status-bar__leading"><slot name="leading" /></div>
+    <div v-if="$slots['trailing']" class="ui-status-bar__trailing"><slot name="trailing" /></div>
   </div>
 </template>
 

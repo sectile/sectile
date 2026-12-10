@@ -10,6 +10,6 @@ defineSlots<{ default?(): VNodeChild }>()
 
 <template>
   <UIButton v-bind="props" size="sm" variant="ghost" layout="status-bar" @click="emit('click', $event)">
-    <UIOverflowText v-if="$slots.default || !icon" trigger="parent"><slot>{{ label }}</slot></UIOverflowText>
+    <UIOverflowText v-if="$slots['default'] || !icon" trigger="parent"><slot>{{ label }}</slot></UIOverflowText>
   </UIButton>
 </template>

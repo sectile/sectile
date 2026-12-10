@@ -38,12 +38,12 @@ const Presentation = defineComponent({
     return () => h('div', {
       ...attrs, role: 'presentation', 'aria-label': undefined, 'aria-roledescription': undefined,
       'aria-posinset': undefined, 'aria-setsize': undefined,
-    }, slots.default?.())
+    }, slots['default']?.())
   },
 })
 const DirectTrigger = defineComponent({
   inheritAttrs: false,
-  setup(_, { slots }) { return () => slots.default?.() },
+  setup(_, { slots }) { return () => slots['default']?.() },
 })
 const TabPreview = defineComponent({
   props: {
@@ -91,7 +91,7 @@ function tabElements() {
 }
 
 function findTab(value: string) {
-  return tabElements().find(tab => tab.dataset.documentTab === value)
+  return tabElements().find(tab => tab.dataset['documentTab'] === value)
 }
 
 function revealTab(tab: HTMLElement, area: HTMLDivElement) {
@@ -178,7 +178,7 @@ watch([() => props.active, values, viewport], async ([active, ids, area], [previ
   const bar = header.value
   if (!bar || !area) return
   const focus = captureFocus(bar)
-  const focusedId = focus?.element.closest<HTMLElement>('[data-document-tab]')?.dataset.documentTab
+  const focusedId = focus?.element.closest<HTMLElement>('[data-document-tab]')?.dataset['documentTab']
   await nextTick()
   if (!bar.isConnected || active !== props.active) return
   if (active !== previousActive || area !== previousArea) {
@@ -248,7 +248,7 @@ watch([() => props.active, values, viewport], async ([active, ids, area], [previ
         :aria-label="language === 'ko' ? '다음 탭 보기' : 'Show next tab'" :aria-disabled="!canGoForward"
         @click="showNextTab(1)"><ChevronRight aria-hidden="true" /></button>
     </div>
-    <div v-if="$slots.actions" class="ui-document-tabs__actions">
+    <div v-if="$slots['actions']" class="ui-document-tabs__actions">
       <slot name="actions" :disabled="disabled" :readonly="readonly" />
     </div>
   </div>

@@ -40,7 +40,7 @@ export const MenuItemLink = defineComponent({
         ...part,
         as: 'a',
         ...link,
-        href: disabled ? undefined : link.href,
+        href: disabled ? undefined : link['href'],
         onKeydown(event: KeyboardEvent) {
           if (event.defaultPrevented || (event.key !== 'Enter' && event.key !== ' ')
             || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return

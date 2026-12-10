@@ -17,13 +17,13 @@ export const UIRating = defineComponent({
   },
   setup(props, { attrs }) {
     const { required, editable } = useInputState({
-      get required() { return controlFlag(attrs.required) },
-      get disabled() { return controlFlag(attrs.disabled) },
-      get readonly() { return controlFlag(attrs.readonly) },
+      get required() { return controlFlag(attrs['required']) },
+      get disabled() { return controlFlag(attrs['disabled']) },
+      get readonly() { return controlFlag(attrs['readonly']) },
     })
     return () => {
       const { clearable: _clearable, clearLabel: _clearLabel, 'clear-label': _clearLabelAttr, ...rootAttrs } = attrs
-      const items = rootAttrs.items as readonly string[]
+      const items = rootAttrs['items'] as readonly string[]
       return h(RadioGroupRoot, {
         ...rootAttrs,
         ...(props.size && controlRecipe({ size: props.size }).root),

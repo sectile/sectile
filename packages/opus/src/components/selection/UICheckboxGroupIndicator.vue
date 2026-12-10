@@ -16,7 +16,7 @@ defineSlots<{ default?(state: CheckboxSlotProps): unknown }>()
   <CheckboxGroupIndicator :as="as" :as-child="asChild" :force-present="forcePresent ?? !asChild" v-slot="state">
     <slot v-if="asChild" v-bind="state" />
     <UICheckboxBox v-else>
-      <template v-if="$slots.default" #default>
+      <template v-if="$slots['default']" #default>
         <slot v-if="state.isChecked" v-bind="state" />
       </template>
     </UICheckboxBox>

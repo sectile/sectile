@@ -1,12 +1,12 @@
 <template>
   <div class="ui-dashboard-navbar">
-    <div v-if="$slots.leading" class="ui-dashboard-navbar__leading">
+    <div v-if="$slots['leading']" class="ui-dashboard-navbar__leading">
       <slot name="leading" />
     </div>
-    <div v-if="$slots.default" class="ui-dashboard-navbar__content">
+    <div v-if="$slots['default']" class="ui-dashboard-navbar__content">
       <slot />
     </div>
-    <div v-if="$slots.trailing" class="ui-dashboard-navbar__trailing">
+    <div v-if="$slots['trailing']" class="ui-dashboard-navbar__trailing">
       <slot name="trailing" />
     </div>
   </div>

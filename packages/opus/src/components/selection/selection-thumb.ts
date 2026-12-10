@@ -38,7 +38,7 @@ export const UISelectionThumb = defineComponent({
       resize.setTargets([root, ...segments, ...labels])
 
       const bounds = element.getBoundingClientRect()
-      const selected = segments.find(segment => segment.dataset.uiSegment === value)
+      const selected = segments.find(segment => segment.dataset['uiSegment'] === value)
       if (!selected || !bounds.width || !bounds.height) {
         layout.value = undefined
         return
@@ -66,7 +66,7 @@ export const UISelectionThumb = defineComponent({
       layout.value = {
         clip: `inset(${insets.map(inset => `${Math.max(0, inset)}px`).join(' ')} round var(--ui-inset-radius))`,
         labels: segments.flatMap((segment, index) => {
-          const item = byValue.get(segment.dataset.uiSegment ?? '')
+          const item = byValue.get(segment.dataset['uiSegment'] ?? '')
           const label = labels[index]
           return item && label ? [{ item, ...position(label) }] : []
         }),

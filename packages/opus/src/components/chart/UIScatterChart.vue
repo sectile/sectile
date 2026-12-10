@@ -21,6 +21,7 @@ const { rows, datumLabel } = useChartRows(props, row => {
   if (chartAxisValue(x) && chartAxisValue(y) && (!props.size || (chartNumber(size) && size >= 0))) {
     return { x, y, size: chartNumber(size) ? size : 0 }
   }
+  return undefined
 }, ({ x, y, size }) => props.size ? chartRowLabel(x, y, size) : chartRowLabel(x, y))
 const sizeOptions = computed(() => props.size && {
   getValue: (row: (typeof rows.value)[number]) => row.size,
@@ -36,6 +37,6 @@ const sizeOptions = computed(() => props.size && {
       <ChartYAxis scale="linear" v-bind="y" field="y" id="y" />
       <ChartScatter id="points" :data="rows" x-axis="x" y-axis="y" :projection="density ? 'density' : 'raw'" :size="sizeOptions" />
     </ChartCartesian>
-    <template v-if="$slots.tooltip" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
+    <template v-if="$slots['tooltip']" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
   </UIDataChartFrame>
 </template>

@@ -127,7 +127,7 @@ const TooltipInteraction = defineComponent({
       }
     }, { flush: 'post', immediate: true })
 
-    return () => slots.default?.()
+    return () => slots['default']?.()
   },
 })
 
@@ -152,8 +152,8 @@ export const UITooltip = defineComponent({
       default: (state: TooltipRootSlotProps) => h(TooltipInteraction, {
         group: props.group, open: state.open, inputMethod: state.inputMethod, setReplaced, requestClose,
       }, {
-        default: () => slots.default ? slots.default(state) : slots.trigger && [
-          h(TooltipHoverTrigger, { asChild: true }, () => slots.trigger?.(state)),
+        default: () => slots['default'] ? slots['default'](state) : slots['trigger'] && [
+          h(TooltipHoverTrigger, { asChild: true }, () => slots['trigger']?.(state)),
           h(TooltipSurface, null, () => [h(TooltipArrow), props.text]),
         ],
       }),

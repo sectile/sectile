@@ -29,11 +29,11 @@ defineSlots<{
   >
     <slot v-if="asChild" v-bind="state" />
     <UIPopupTriggerContent v-else>
-      <template v-if="icon || $slots.leading" #leading>
+      <template v-if="icon || $slots['leading']" #leading>
         <slot name="leading"><UIItemIcon :icon="icon" /></slot>
       </template>
       <slot v-bind="state" />
-      <template v-if="$slots.trailing || loading" #trailing>
+      <template v-if="$slots['trailing'] || loading" #trailing>
         <UISpinner v-if="loading" aria-hidden="true" />
         <slot v-else name="trailing" />
       </template>

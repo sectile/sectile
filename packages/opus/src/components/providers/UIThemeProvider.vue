@@ -10,8 +10,8 @@ const ThemePortalBoundary = defineComponent({
     const scope = useThemeScope()
     const direction = useHostDirection()
     return () => scope
-      ? h('div', { class: 'ui-theme-portal', 'data-ui-theme': scope.id, dir: direction.value, style: scope.style.value }, slots.default?.())
-      : slots.default?.()
+      ? h('div', { class: 'ui-theme-portal', 'data-ui-theme': scope.id, dir: direction.value, style: scope.style.value }, slots['default']?.())
+      : slots['default']?.()
   },
 })
 </script>

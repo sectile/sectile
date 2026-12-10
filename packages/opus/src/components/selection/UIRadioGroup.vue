@@ -53,7 +53,7 @@ provideFormControlReset(selection.reset)
 
 <template>
   <div class="ui-radio-group">
-    <span v-if="label || $slots.label" :id="`${id}-label`" class="ui-radio-group__label"><slot name="label">{{ label }}</slot></span>
+    <span v-if="label || $slots['label']" :id="`${id}-label`" class="ui-radio-group__label"><slot name="label">{{ label }}</slot></span>
     <RadioGroupRoot
       v-bind="definedControlAttrs({
         ...$attrs,
@@ -61,7 +61,7 @@ provideFormControlReset(selection.reset)
         disabled,
         readonly,
         required: state.required.value && state.editable.value,
-        'aria-labelledby': $attrs['aria-labelledby'] ?? (label || $slots.label ? `${id}-label` : undefined),
+        'aria-labelledby': $attrs['aria-labelledby'] ?? (label || $slots['label'] ? `${id}-label` : undefined),
       })"
       class="ui-radio-group__options"
       :items="values"

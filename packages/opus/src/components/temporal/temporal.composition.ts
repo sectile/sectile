@@ -191,8 +191,8 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
       provideCalendarDayLabel(display.locale)
       const trigger = shallowRef<{ $el?: HTMLElement }>()
       const highlight = shallowRef<DateValue>()
-      const localOpen = shallowRef(props.picker && controlFlag(attrs.defaultOpen ?? attrs['default-open']))
-      const isOpen = () => attrs.open === undefined ? localOpen.value : controlFlag(attrs.open)
+      const localOpen = shallowRef(props.picker && controlFlag(attrs['defaultOpen'] ?? attrs['default-open']))
+      const isOpen = () => attrs['open'] === undefined ? localOpen.value : controlFlag(attrs['open'])
       function updateOpen(open: boolean) {
         localOpen.value = open
         emit('update:open', open)
@@ -206,7 +206,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
       }
 
       watch(() => props.picker, enabled => {
-        if (anchor && !slots.default && !enabled && isOpen()) updateOpen(false)
+        if (anchor && !slots['default'] && !enabled && isOpen()) updateOpen(false)
       })
 
       function selectHighlight(value: DateValue) {
@@ -291,7 +291,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
           h('span', { class: 'ui-field-label', 'aria-hidden': true }, label),
           h(CalendarTimeControl, {
             picker: timePicker, label, modelValue: value, disabled: state.disabled, readonly: state.readonly,
-            precision: attrs.timePrecision ?? attrs['time-precision'] ?? 'minute',
+            precision: attrs['timePrecision'] ?? attrs['time-precision'] ?? 'minute',
             min: props.minTime, max: props.maxTime,
             hourStep: props.hourStep, minuteStep: props.minuteStep,
             secondStep: props.secondStep, millisecondStep: props.millisecondStep,
@@ -304,7 +304,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
         const labels = display.locale.value.startsWith('ko') ? translations.ko : translations.en
         const groupLabel = kind === 'date-time' ? labels.dateTime : kind === 'date-time-range' ? labels.dateTimeRange
           : range ? (kind === 'day' ? labels.range : `${labels[kind]} ${labels.rangeUnit}`) : labels[kind]
-        const triggerLabel = `${String(attrs.label ?? groupLabel)} ${labels.open}`
+        const triggerLabel = `${String(attrs['label'] ?? groupLabel)} ${labels.open}`
         const granularity = kind === 'month' || kind === 'year' ? kind : 'day'
         const combinedDateTime = kind === 'date-time' && props.inputLayout !== 'split'
         const summary = range && props.inputLayout === 'summary'
@@ -328,7 +328,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
           ])
         }
         function renderPickerInputs() {
-          if (combinedDateTime && alternateInputs?.[0]) return renderInput(alternateInputs[0], String(attrs.label ?? groupLabel), [], props.id)
+          if (combinedDateTime && alternateInputs?.[0]) return renderInput(alternateInputs[0], String(attrs['label'] ?? groupLabel), [], props.id)
           if (splitDateTimeRange && alternateInputs?.length === 4) {
             const [startDate, startTime, endDate, endTime] = alternateInputs
             const group = (endpoint: 'start' | 'end', label: string, date: Component, time: Component) =>
@@ -343,7 +343,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
         const renderInputs = () => inputs.map((input, index) => {
           const segment = kind === 'date-time' ? (index ? 'time' : 'date') : range ? (index ? 'end' : 'start') : undefined
           const label = kind === 'date-time' ? (index ? labels.time : labels.day)
-            : range ? (index ? endLabel : startLabel) : String(attrs.label ?? groupLabel)
+            : range ? (index ? endLabel : startLabel) : String(attrs['label'] ?? groupLabel)
           const date = periodPicker ? state.value as DateValue | DateRange | null : null
           const endpoint = date && 'start' in date ? index ? date.end : date.start : date
           return renderInput(input, label, segment ? [segment] : [], index === 0 ? props.id : undefined, endpoint ?? undefined)
@@ -361,7 +361,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
             hasTime ? h('div', { class: 'ui-calendar-with-time__clocks' }, [clock, start, end]) : undefined,
           ])
         }
-        const dateTimeFormat = attrs.format as DateTimeFieldFormat | undefined
+        const dateTimeFormat = attrs['format'] as DateTimeFieldFormat | undefined
         const value = !summary ? undefined : kind === 'date-time-range'
           ? h(UIDateTimeRangePickerValue, {
             value: state.value as DateTimeRange | null,
@@ -383,7 +383,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
             ? h('div', calendarTimeRecipe({ endpoint: endpoint ?? 'end' }).root, [
               h('span', { class: 'ui-field-label', 'aria-hidden': true }, label),
               h(timeChoices, {
-                label, endpoint, format: dateTimeFormat?.time, precision: dateTimeFormat?.time.precision ?? attrs.precision ?? 'minute',
+                label, endpoint, format: dateTimeFormat?.time, precision: dateTimeFormat?.time.precision ?? attrs['precision'] ?? 'minute',
                 hourOnly: props.timeChoices === 'hour',
               }),
             ])
@@ -415,9 +415,9 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
         }
         const { 'highlighted-value': highlighted, ...bindings } = attrs
         if (inlineTime) {
-          delete bindings.timePrecision
+          delete bindings['timePrecision']
           delete bindings['time-precision']
-          delete bindings.timePolicies
+          delete bindings['timePolicies']
           delete bindings['time-policies']
         }
         return h(root, {
@@ -425,9 +425,9 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
           policies: policies.value,
           ...(anchor ? { open: props.picker && isOpen(), 'onUpdate:open': updateOpen } : {}),
           asChild: false,
-          highlightedValue: bindings.highlightedValue ?? highlighted ?? highlight.value ??
-            bindings.defaultHighlightedValue ?? bindings['default-highlighted-value'] ??
-            selectedDate(bindings.modelValue as Value | undefined) ?? bindings.referenceDate ?? bindings['reference-date'] ?? reference.value,
+          highlightedValue: bindings['highlightedValue'] ?? highlighted ?? highlight.value ??
+            bindings['defaultHighlightedValue'] ?? bindings['default-highlighted-value'] ??
+            selectedDate(bindings['modelValue'] as Value | undefined) ?? bindings['referenceDate'] ?? bindings['reference-date'] ?? reference.value,
           'onUpdate:highlightedValue': selectHighlight,
         }, { default: renderDefault })
       }

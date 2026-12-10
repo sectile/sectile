@@ -16,7 +16,7 @@ export function iconButtonPart<Part extends Component>(
     setup(props, { attrs, slots }) {
       const language = useLabelLanguage('ko')
       return () => {
-        if (attrs.as || hasCustomControlContent(attrs, slots)) {
+        if (attrs['as'] || hasCustomControlContent(attrs, slots)) {
           return h(Part, { ...attrs, ...(!usesAsChild(attrs) && props.size && controlRecipe({ size: props.size }).root) }, slots)
         }
         return h(Part, { 'aria-label': labels[language.value], ...attrs, asChild: true }, {

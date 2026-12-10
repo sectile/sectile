@@ -86,7 +86,7 @@ defineExpose({
   <TransferRoot
     ref="root"
     v-bind="{ ...omitComponentListeners($attrs, 'onMove', 'onActivate'), ...rootProps }"
-    :class="transferRecipe({ composition: $slots.default ? undefined : 'default' }).root.class"
+    :class="transferRecipe({ composition: $slots['default'] ? undefined : 'default' }).root.class"
     v-slot="state"
     @update:nodes="emit('update:nodes', $event)"
     @move="emit('moveRequest', { value: $event })"
@@ -96,7 +96,7 @@ defineExpose({
     @update:target-highlighted-value="emit('update:targetHighlightedValue', $event)"
     @activate="(side, id) => emit('activate', { value: id, detail: { side } })"
   >
-    <slot v-if="$slots.default" v-bind="state" />
+    <slot v-if="$slots['default']" v-bind="state" />
     <div v-else class="ui-transfer__layout">
       <template v-for="side in sides" :key="side">
         <div v-if="side === 'target'" class="ui-transfer__actions" role="group" aria-label="목록 간 이동">

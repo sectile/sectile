@@ -80,6 +80,7 @@ function inputBindings(attrs: Record<string, unknown>) {
 function inputElement() {
   const element = control.value?.$el
   if (element && (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement)) return element
+  return undefined
 }
 
 function focus(options?: FocusOptions) {
@@ -103,7 +104,7 @@ function focusFromFrame(event: MouseEvent) {
 
 <template>
   <div
-    v-if="icon || $slots.leading || $slots.trailing || clearable"
+    v-if="icon || $slots['leading'] || $slots['trailing'] || clearable"
     v-bind="{ ...state.attrs.value, ...fieldRecipe({
       layout: 'inset', size, appearance: variant, clear: clearable ? 'enabled' : undefined,
     }).root }"
@@ -111,12 +112,12 @@ function focusFromFrame(event: MouseEvent) {
     :style="$attrs.style"
     @click="focusFromFrame"
   >
-    <div v-if="icon || $slots.leading" class="ui-input__slot ui-input__slot--leading">
+    <div v-if="icon || $slots['leading']" class="ui-input__slot ui-input__slot--leading">
       <slot name="leading"><UIItemIcon :icon="icon" /></slot>
     </div>
     <TextField ref="control" v-bind="inputBindings($attrs)" class="ui-input__control" @input="syncText" @change="syncText" />
     <UIClearButton v-if="clearable" :visible="canClear" :label="clearLabel" v-bind="clearHandlers" />
-    <div v-if="$slots.trailing" class="ui-input__slot ui-input__slot--trailing"><slot name="trailing" /></div>
+    <div v-if="$slots['trailing']" class="ui-input__slot ui-input__slot--trailing"><slot name="trailing" /></div>
   </div>
   <TextField
     v-else

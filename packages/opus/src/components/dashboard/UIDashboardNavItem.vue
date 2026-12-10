@@ -100,8 +100,8 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
 
 <template>
   <component v-if="label"
-    :is="$slots.children ? UIDisclosure : 'li'"
-    v-bind="$slots.children ? { as: 'li', modelValue: !collapsed && expanded, contentId } : {}"
+    :is="$slots['children'] ? UIDisclosure : 'li'"
+    v-bind="$slots['children'] ? { as: 'li', modelValue: !collapsed && expanded, contentId } : {}"
     class="ui-dashboard-nav-item"
     :data-collapsed="collapsed || undefined"
     :data-active="isCurrent || undefined"
@@ -115,9 +115,9 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
             :href="href" :to="to" :label="label" :aria-current="current || undefined"
             :data-ui-button-active="isCurrent ? '' : undefined"
             :aria-describedby="!collapsed && description ? descriptionId : undefined"
-            :aria-expanded="!isLink && $slots.children ? !collapsed && expanded : undefined"
-            :aria-controls="!isLink && $slots.children ? contentId : undefined"
-            :data-dashboard-destination="isLink || !$slots.children ? '' : undefined"
+            :aria-expanded="!isLink && $slots['children'] ? !collapsed && expanded : undefined"
+            :aria-controls="!isLink && $slots['children'] ? contentId : undefined"
+            :data-dashboard-destination="isLink || !$slots['children'] ? '' : undefined"
             @pointerdown="onPointerDown"
             @pointerleave="onPointerLeave"
             @blur="allowTooltip"
@@ -134,7 +134,7 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
               <UIOverflowText v-if="description" :id="descriptionId" class="ui-dashboard-nav-item__description"
                 :text="description" :trigger="entry" :disabled="collapsed" />
             </span>
-            <ChevronRight v-if="!isLink && $slots.children" class="ui-dashboard-nav-item__chevron" aria-hidden="true" />
+            <ChevronRight v-if="!isLink && $slots['children']" class="ui-dashboard-nav-item__chevron" aria-hidden="true" />
           </UIButton>
         </TooltipTrigger>
         <!-- Keep the compact tooltip mounted so its interaction can apply the hover delay. -->
@@ -145,17 +145,17 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
           </TooltipSurface>
         </TooltipPortal>
       </UITooltip>
-      <UIButton v-if="isLink && $slots.children" class="ui-dashboard-nav-item__expander" variant="ghost" size="sm" layout="neutral-icon"
+      <UIButton v-if="isLink && $slots['children']" class="ui-dashboard-nav-item__expander" variant="ghost" size="sm" layout="neutral-icon"
         :data-ui-button-active="isCurrent ? '' : undefined"
         :icon="ChevronRight" :label="disclosureLabel ?? `${label} 하위 메뉴`" :aria-expanded="!collapsed && expanded"
         :aria-controls="contentId" v-bind="toggleHandlers" />
     </div>
-    <UIDisclosureContent v-if="$slots.children" class="ui-dashboard-nav-item__child-content">
+    <UIDisclosureContent v-if="$slots['children']" class="ui-dashboard-nav-item__child-content">
       <ul class="ui-dashboard-nav-item__children" role="list"><slot name="children" /></ul>
     </UIDisclosureContent>
   </component>
   <UIDisclosure
-    v-else-if="disclosureLabel && $slots.children"
+    v-else-if="disclosureLabel && $slots['children']"
     as="li"
     class="ui-dashboard-nav-item"
     :data-collapsed="collapsed || undefined"
@@ -183,7 +183,7 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
   </UIDisclosure>
   <li v-else class="ui-dashboard-nav-item" :data-collapsed="collapsed || undefined">
     <slot />
-    <ul v-if="$slots.children" class="ui-dashboard-nav-item__children" role="list"><slot name="children" /></ul>
+    <ul v-if="$slots['children']" class="ui-dashboard-nav-item__children" role="list"><slot name="children" /></ul>
   </li>
 </template>
 

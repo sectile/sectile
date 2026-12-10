@@ -18,7 +18,7 @@ export function controlFlag(value: unknown): boolean | undefined {
 }
 
 export function usesAsChild(attrs: Readonly<Record<string, unknown>>) {
-  const value = attrs.asChild ?? attrs['as-child']
+  const value = attrs['asChild'] ?? attrs['as-child']
   return value === 'as-child' || controlFlag(value) === true
 }
 

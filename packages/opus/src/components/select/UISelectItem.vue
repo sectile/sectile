@@ -25,7 +25,7 @@ const { readonly } = useSelectContext()
     v-slot="state"
   >
     <div v-bind="rowStyle(undefined, { root: { disabled: state.disabled, selected: state.selected, readonly } }).root">
-      <span v-if="icon || $slots.leading" v-bind="roleAttributes('choice-row', 'leading')" aria-hidden="true">
+      <span v-if="icon || $slots['leading']" v-bind="roleAttributes('choice-row', 'leading')" aria-hidden="true">
         <slot name="leading"><UIItemIcon v-if="icon" :icon="icon" /></slot>
       </span>
       <span v-bind="roleAttributes('choice-row', 'copy')">

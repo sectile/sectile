@@ -20,15 +20,15 @@ defineSlots<{
 
 <template>
   <component :is="as" class="ui-card">
-    <div v-if="titleText || descriptionText || $slots.actions" class="ui-card__header">
+    <div v-if="titleText || descriptionText || $slots['actions']" class="ui-card__header">
       <div v-if="titleText || descriptionText" class="ui-card__heading">
         <component :is="`h${headingLevel}`" v-if="titleText" class="ui-card__title">{{ titleText }}</component>
         <p v-if="descriptionText" class="ui-card__description">{{ descriptionText }}</p>
       </div>
-      <div v-if="$slots.actions" class="ui-card__actions"><slot name="actions" /></div>
+      <div v-if="$slots['actions']" class="ui-card__actions"><slot name="actions" /></div>
     </div>
     <div class="ui-card__body"><slot /></div>
-    <div v-if="$slots.footer" class="ui-card__footer"><slot name="footer" /></div>
+    <div v-if="$slots['footer']" class="ui-card__footer"><slot name="footer" /></div>
   </component>
 </template>
 

@@ -11,7 +11,7 @@ defineProps<{ label?: string }>()
     <div class="ui-dashboard-toolbar__controls">
       <slot />
     </div>
-    <div v-if="$slots.trailing" class="ui-dashboard-toolbar__controls ui-dashboard-toolbar__trailing">
+    <div v-if="$slots['trailing']" class="ui-dashboard-toolbar__controls ui-dashboard-toolbar__trailing">
       <slot name="trailing" />
     </div>
   </div>

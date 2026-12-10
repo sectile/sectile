@@ -91,6 +91,7 @@ const currentId = computed(() => {
   const state = props.scope.state
   if (mode.value === 'pointer') return columnDatum.value !== undefined ? columnDatum.value : state?.activeDatum
   if (mode.value === 'touch' || mode.value === 'focus') return focusedCursor.value
+  return undefined
 })
 // The renderer emphasizes the picked vertex and its series instead of the nearest hit.
 watch(() => mode.value === 'pointer' && !hideForNavigation.value ? columnDatum.value : undefined, inspected => {
@@ -117,6 +118,7 @@ const sharedTarget = computed(() => {
   if ((mode.value === 'pointer' || mode.value === 'touch') && pointer.value) {
     return sharedGroups.value.at(pointer.value)
   }
+  return undefined
 })
 const targetKey = computed(() => {
   if (sharedTarget.value) return sharedTarget.value.key
@@ -124,6 +126,7 @@ const targetKey = computed(() => {
   if (hit?.kind === 'aggregate') return `aggregate:${hit.batchIndex}:${hit.primitiveIndex}`
   const id = currentId.value
   if (id != null) return `${typeof id}:${id}`
+  return undefined
 })
 const dismissed = ref<NonNullable<typeof targetKey.value>>()
 watch(targetKey, () => { dismissed.value = undefined }, { flush: 'sync' })
@@ -170,6 +173,7 @@ function projectionPoint(event: MouseEvent) {
   if (!canvas || !projection) return
   const frame = viewportClientFrame(canvas.getBoundingClientRect(), projection.viewport)
   if (frame) return clientPointToLocal(frame, event.clientX, event.clientY)
+  return undefined
 }
 
 function bindCanvas() {

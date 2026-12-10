@@ -17,10 +17,10 @@ defineSlots<{ default?(): unknown; actions?(): unknown }>()
 
 <template>
   <SheetSurface
-    :as="as" :as-child="asChild" :adopted-slot="asChild ? $slots.default : undefined"
+    :as="as" :as-child="asChild" :adopted-slot="asChild ? $slots['default'] : undefined"
     v-bind="overlayPanelRecipe({ panel: 'sheet', size, block: block ? 'full' : undefined }).root"
   >
     <slot />
-    <template v-if="$slots.actions" #actions><slot name="actions" /></template>
+    <template v-if="$slots['actions']" #actions><slot name="actions" /></template>
   </SheetSurface>
 </template>

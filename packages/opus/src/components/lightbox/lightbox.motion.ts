@@ -64,7 +64,7 @@ export function useLightboxTransition(enabled: () => boolean) {
     let restore: (() => void) | undefined = nameSnapshots(before)
     const root = scope ?? owner.documentElement
     const cancel = () => stop()
-    root.dataset.uiLightboxTransition = direction
+    root.dataset['uiLightboxTransition'] = direction
     const commit = () => {
       if (committed) return
       committed = true
@@ -86,7 +86,7 @@ export function useLightboxTransition(enabled: () => boolean) {
     const cleanup = () => {
       stopObservingMotion?.()
       restore?.()
-      delete root.dataset.uiLightboxTransition
+      delete root.dataset['uiLightboxTransition']
       activeLightboxes.delete(owner)
     }
     const run: TransitionRun = { direction, transition, commit, cleanup }

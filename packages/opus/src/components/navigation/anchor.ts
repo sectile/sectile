@@ -30,7 +30,7 @@ export const UIAnchor = defineComponent({
       focus(options?: FocusOptions) { anchor.value?.focus(options) },
     } satisfies AnchorExpose)
     return () => {
-      const current = attrs.current
+      const current = attrs['current']
       const feedback = interactionStyleAttributes({ disabled: props.disabled, selected: Boolean(current && current !== 'false') })
       return renderLink(props, attrs, link => h(Anchor, mergeProps(attrs, {
         ref: anchor,
@@ -39,10 +39,10 @@ export const UIAnchor = defineComponent({
         asChild: props.asChild,
         ...feedback,
         // An absent href lets an adopted anchor supply its own destination.
-        ...(link.href === undefined ? {} : link),
+        ...(link['href'] === undefined ? {} : link),
       }) as AnchorProps & VNodeProps, props.icon && !props.asChild ? {
         ...slots,
-        default: () => [h(UIItemIcon, { icon: props.icon, class: 'ui-anchor__icon' }), slots.default?.()],
+        default: () => [h(UIItemIcon, { icon: props.icon, class: 'ui-anchor__icon' }), slots['default']?.()],
       } : slots), props.disabled || props.asChild)
     }
   },

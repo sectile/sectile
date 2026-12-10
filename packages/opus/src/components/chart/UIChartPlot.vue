@@ -25,7 +25,7 @@ const titles = computed(() => {
     <div v-else-if="titles.left" class="ui-chart-plot__title">{{ titles.left }}</div>
     <div class="ui-chart-plot__stage">
       <slot />
-      <div v-if="$slots.controls" class="ui-chart-plot__controls">
+      <div v-if="$slots['controls']" class="ui-chart-plot__controls">
         <slot name="controls" />
       </div>
     </div>

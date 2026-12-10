@@ -36,9 +36,9 @@ function withStatusContent<Props, State, Slots>(
 }
 
 export const UIMeter = withStatusContent<MeterRootProps, MeterRootSlotProps, StatusSlots<MeterRootSlotProps, 'footer'>>(MeterRoot, (state, attrs, slots) => {
-  const format = (attrs.formatValue ?? attrs['format-value']) as ((value: string) => string) | undefined
+  const format = (attrs['formatValue'] ?? attrs['format-value']) as ((value: string) => string) | undefined
   return [
-    h('div', { class: 'ui-meter__heading' }, [attrs.label ? h('span', String(attrs.label)) : null, h(MeterValueText)]),
+    h('div', { class: 'ui-meter__heading' }, [attrs['label'] ? h('span', String(attrs['label'])) : null, h(MeterValueText)]),
     h(MeterTrack, null, () => h(MeterIndicator)),
     h('div', { class: 'ui-meter__scale', 'aria-hidden': 'true' }, [
       h('span', format?.(state.min) ?? state.min),
@@ -49,7 +49,7 @@ export const UIMeter = withStatusContent<MeterRootProps, MeterRootSlotProps, Sta
 })
 
 export const UIMeterGroup = withStatusContent<MeterGroupRootProps, MeterGroupRootSlotProps, StatusSlots<MeterGroupRootSlotProps, 'legend' | 'footer'>>(MeterGroupRoot, (state, attrs, slots) => [
-  h('div', { class: 'ui-meter__heading' }, [attrs.label ? h('span', String(attrs.label)) : null, h(MeterGroupValueText)]),
+  h('div', { class: 'ui-meter__heading' }, [attrs['label'] ? h('span', String(attrs['label'])) : null, h(MeterGroupValueText)]),
   h(MeterGroupTrack, null, () => state.segments.map(({ id }) =>
     h(MeterGroupSegment, { key: id, id }, () => h(MeterGroupIndicator)))),
   h(MeterGroupList, null, () => slots.legend?.(state) ?? state.segments.map(({ id }) =>
@@ -58,7 +58,7 @@ export const UIMeterGroup = withStatusContent<MeterGroupRootProps, MeterGroupRoo
 ])
 
 function renderTimer(state: TimerSlotProps, attrs: Record<string, unknown>, slots: TimerSlots) {
-  const startMs = Number(attrs.startMs ?? attrs['start-ms'] ?? 0)
+  const startMs = Number(attrs['startMs'] ?? attrs['start-ms'] ?? 0)
   const atStart = state.valueMs === startMs
   const [action, label, icon] = state.running ? ['pause', '일시 정지', Pause] as const
     : state.completed ? ['restart', '다시 시작', Play] as const

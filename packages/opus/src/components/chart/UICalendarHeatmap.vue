@@ -71,7 +71,7 @@ const ticks: ChartTickFormatter = (value, axis) => {
     :y="{ field: 'weekday', domain: weekdayDomain, ticks: 7 }" value="value" :value-label="valueLabel ?? value"
     :format-tick="ticks" :styles :animate :tooltip :legend>
     <template #tooltip="datum">
-      <slot v-if="$slots.tooltip" name="tooltip" v-bind="{ ...datum, title: dateById.get(Number(datum.id)) ?? datum.title }" />
+      <slot v-if="$slots['tooltip']" name="tooltip" v-bind="{ ...datum, title: dateById.get(Number(datum.id)) ?? datum.title }" />
       <template v-else>
         <strong class="ui-chart-tooltip__title">{{ dateById.get(Number(datum.id)) ?? datum.title }}</strong>
         <div class="ui-chart-tooltip__value"><span>{{ datum.series }}</span><strong>{{ datum.description }}</strong></div>

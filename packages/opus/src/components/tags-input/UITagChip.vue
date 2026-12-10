@@ -8,7 +8,7 @@ defineProps<{ index: number; readonly: boolean }>()
 <template>
   <TagsInputItem :index="index">
     <slot name="leading" />
-    <span v-if="$slots.icon" class="ui-tags-input__tag-icon" aria-hidden="true"><slot name="icon" /></span>
+    <span v-if="$slots['icon']" class="ui-tags-input__tag-icon" aria-hidden="true"><slot name="icon" /></span>
     <TagsInputItemText class="ui-tags-input__text" />
     <TagsInputItemDelete v-if="!readonly">
       <X aria-hidden="true" />

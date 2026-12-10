@@ -22,6 +22,7 @@ const { rows, datumLabel } = useChartRows(props, row => {
   const category = chartFieldValue(row, props.category ?? 'label')
   const value = chartFieldValue(row, props.value ?? 'value')
   if (chartCategory(category) && chartNumber(value) && value >= 0) return { label: String(category), value }
+  return undefined
 }, datum => chartRowLabel(datum.label, datum.value))
 const total = computed(() => rows.value.reduce((sum, row) => sum + row.value, 0))
 const percent = new Intl.NumberFormat(undefined, { style: 'percent', maximumFractionDigits: 1 })
@@ -38,6 +39,6 @@ const inner = computed(() => chartNumber(props.innerRadius) && props.innerRadius
     <template v-if="center && inner" #overlay>
       <UIChartCenter :label="center.label" :value="center.value ?? total" />
     </template>
-    <template v-if="$slots.tooltip" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
+    <template v-if="$slots['tooltip']" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
   </UIDataChartFrame>
 </template>

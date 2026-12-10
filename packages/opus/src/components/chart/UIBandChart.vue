@@ -30,6 +30,6 @@ const { rows, datumLabel } = useChartRows(props, row => {
       <ChartYAxis scale="linear" v-bind="y" id="y" />
       <ChartBand id="range" :data="rows" x-axis="x" y-axis="y" :get-lower="row => row.lower" :get-upper="row => row.upper" :label="y?.label" />
     </ChartCartesian>
-    <template v-if="$slots.tooltip" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
+    <template v-if="$slots['tooltip']" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
   </UIDataChartFrame>
 </template>

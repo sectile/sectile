@@ -46,6 +46,6 @@ const xScale = computed(() => props.series.some(series => series.kind === 'bar')
         <ChartScatter v-else :id="layer.id" :data="layer.points" x-axis="x" :y-axis="layer.axis" :label="layer.label" />
       </template>
     </ChartCartesian>
-    <template v-if="$slots.tooltip" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
+    <template v-if="$slots['tooltip']" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
   </UIDataChartFrame>
 </template>

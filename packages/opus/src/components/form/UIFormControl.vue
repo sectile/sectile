@@ -33,9 +33,9 @@ const { flags, controlProps } = useFormControl({
 
 const bindings = computed(() => definedControlAttrs({
   ...controlProps.value,
-  disabled: props.disabled ?? controlProps.value.disabled,
-  readonly: props.readonly ?? controlProps.value.readonly,
-  required: props.required ?? controlProps.value.required,
+  disabled: props.disabled ?? controlProps.value['disabled'],
+  readonly: props.readonly ?? controlProps.value['readonly'],
+  required: props.required ?? controlProps.value['required'],
 }))
 </script>
 

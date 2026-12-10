@@ -58,6 +58,6 @@ const formatTick: ChartTickFormatter = (value, axis) => axis.id === 'bins' && ty
       <ChartYAxis v-bind="yAxis" id="frequency" field="count" scale="linear" />
       <ChartBar id="bins" :data="rows" x-axis="bins" y-axis="frequency" :label="yAxis?.label" />
     </ChartCartesian>
-    <template v-if="$slots.tooltip" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
+    <template v-if="$slots['tooltip']" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
   </UIDataChartFrame>
 </template>

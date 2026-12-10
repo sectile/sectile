@@ -21,7 +21,7 @@ const badgeRecipe = defineRecipe({
   <span v-bind="badgeRecipe({ tone }).root">
     <UIItemIcon v-if="icon" class="ui-badge__icon" :icon="icon" />
     <span v-else-if="dot" class="ui-badge__dot" aria-hidden="true" />
-    <UIOverflowText v-if="$slots.default" class="ui-badge__label" trigger="parent"><slot /></UIOverflowText>
+    <UIOverflowText v-if="$slots['default']" class="ui-badge__label" trigger="parent"><slot /></UIOverflowText>
   </span>
 </template>
 

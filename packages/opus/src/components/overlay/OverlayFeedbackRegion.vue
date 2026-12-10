@@ -6,7 +6,7 @@ function acquire(parent: HTMLElement, nested: boolean) {
   if (!stack) {
     const element = parent.ownerDocument.createElement('div')
     element.className = 'ui-overlay-feedback-stack'
-    if (nested) element.dataset.nested = ''
+    if (nested) element.dataset['nested'] = ''
     parent.append(element)
     stack = { element, count: 0 }
     stacks.set(parent, stack)
@@ -156,7 +156,7 @@ const feedback = computed<OverlayFeedbackState | undefined>(() => {
 <template>
   <HostPortal v-if="stack" :to="stack">
     <span class="ui-overlay-feedback-announcement" role="status" aria-atomic="true">{{ announce }}</span>
-    <slot v-if="feedback && $slots.default" v-bind="feedback" />
+    <slot v-if="feedback && $slots['default']" v-bind="feedback" />
     <div v-else-if="feedback" class="ui-overlay-feedback">
       <UISpinner v-if="feedback.status === 'pending'" aria-hidden="true" />
       <span aria-hidden="true">{{ feedback.message }}</span>

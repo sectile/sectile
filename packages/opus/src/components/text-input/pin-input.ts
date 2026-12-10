@@ -62,7 +62,7 @@ const PinInputComposition = defineComponent({
       const current = Array.from(state.value)
       const start = pasted.length >= count ? 0 : Math.min(index, current.length)
       const replacement = pasted.slice(0, count - start)
-      const policies = attrs.policies as PinInputRootProps['policies']
+      const policies = attrs['policies'] as PinInputRootProps['policies']
       if (replacement.some((value, offset) => policies?.accept?.(value, start + offset) === false)) return
       current.splice(start, replacement.length, ...replacement)
       const value = current.join('')
@@ -75,7 +75,7 @@ const PinInputComposition = defineComponent({
 
     function defaultCells() {
       const count = props.length
-      const name = typeof attrs.label === 'string' ? attrs.label : '인증 코드'
+      const name = typeof attrs['label'] === 'string' ? attrs['label'] : '인증 코드'
       const { placeholder } = props
       // Keep the cells and their paste handlers stable when the slot state changes.
       if (defaultParts?.count === count && defaultParts.name === name && defaultParts.placeholder === placeholder) return defaultParts.cells
@@ -110,7 +110,7 @@ const PinInputComposition = defineComponent({
       return renderForm(metadata => h(PinInputRoot, { ...metadata, ...bindings }, {
         default: (state: PinInputRootSlotProps) => {
           currentState = state
-          return slots.default?.(state) ?? defaultCells()
+          return slots['default']?.(state) ?? defaultCells()
         },
       }))
     }

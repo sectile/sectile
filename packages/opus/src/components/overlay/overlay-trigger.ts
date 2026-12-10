@@ -34,6 +34,7 @@ export function provideOverlayTriggerScope(feedback: OverlayTriggerScope['feedba
         const target = read()
         if (target?.isConnected) return target
       }
+      return undefined
     },
     claimTrigger() {
       const source = captured?.source
@@ -42,6 +43,7 @@ export function provideOverlayTriggerScope(feedback: OverlayTriggerScope['feedba
     },
     defaultTrigger() {
       for (const [source, read] of candidates) if (read()?.isConnected) return source
+      return undefined
     },
     capture(source, target) { captured = { source, target } },
     register(source, read) {

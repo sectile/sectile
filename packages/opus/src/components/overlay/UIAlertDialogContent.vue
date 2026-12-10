@@ -16,11 +16,11 @@ defineSlots<{
 </script>
 
 <template>
-  <Content :as="as" :as-child="asChild" :adopted-slot="asChild ? $slots.default : undefined" v-bind="overlayPanelRecipe({ surface: asChild ? undefined : 'alert' }).root">
+  <Content :as="as" :as-child="asChild" :adopted-slot="asChild ? $slots['default'] : undefined" v-bind="overlayPanelRecipe({ surface: asChild ? undefined : 'alert' }).root">
     <DialogLayout v-if="!asChild" animate-size>
       <slot />
       <template v-if="$slots['footer-leading']" #footer-leading><slot name="footer-leading" /></template>
-      <template v-if="$slots.actions" #actions><slot name="actions" /></template>
+      <template v-if="$slots['actions']" #actions><slot name="actions" /></template>
     </DialogLayout>
   </Content>
 </template>

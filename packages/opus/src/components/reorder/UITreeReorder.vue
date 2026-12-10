@@ -38,7 +38,7 @@ function preserveKeyboardFocus(event: KeyboardEvent) {
   if (!(element instanceof HTMLElement) || !(target instanceof HTMLElement)) return
   const item = target.closest<HTMLElement>(itemSelector)
   if (!item || item.closest(rootSelector) !== element) return
-  const id = item.dataset.value
+  const id = item.dataset['value']
   const fromHandle = Boolean(target.closest(handleSelector))
 
   // A move between columns replaces the card while the old card is still leaving.
@@ -47,7 +47,7 @@ function preserveKeyboardFocus(event: KeyboardEvent) {
     const { activeElement, body } = element.ownerDocument
     if (!element.isConnected || (activeElement !== body && !item.contains(activeElement))) return
     const replacement = Array.from(element.querySelectorAll<HTMLElement>(itemSelector)).find(candidate =>
-      candidate !== item && candidate.dataset.value === id && candidate.closest(rootSelector) === element,
+      candidate !== item && candidate.dataset['value'] === id && candidate.closest(rootSelector) === element,
     )
     const handle = fromHandle ? replacement?.querySelector<HTMLElement>(handleSelector) : undefined
     ;(handle ?? replacement)?.focus({ preventScroll: true })

@@ -74,18 +74,18 @@ const dashboardRecipe = defineRecipe({
 
 <template>
   <div v-bind="dashboardRecipe({ surface: variant }).root">
-    <div ref="layout" v-bind="dashboardRecipe({ navigation: $slots.sidebar ? 'sidebar' : undefined, sidebar: collapsible ? (collapsed ? 'collapsed' : 'expanded') : undefined }).layout"
+    <div ref="layout" v-bind="dashboardRecipe({ navigation: $slots['sidebar'] ? 'sidebar' : undefined, sidebar: collapsible ? (collapsed ? 'collapsed' : 'expanded') : undefined }).layout"
       :style="sidebarHeight === undefined ? undefined : { '--ui-dashboard-frame-sidebar-height': `${sidebarHeight}px` }">
-      <div v-if="$slots.sidebar" ref="sidebar" class="ui-dashboard__sidebar">
+      <div v-if="$slots['sidebar']" ref="sidebar" class="ui-dashboard__sidebar">
         <DashboardSidebarScope :state="sidebarState">
           <slot name="sidebar" />
         </DashboardSidebarScope>
       </div>
-      <div v-bind="dashboardRecipe({ content: $slots.aside ? 'split' : undefined }).content">
+      <div v-bind="dashboardRecipe({ content: $slots['aside'] ? 'split' : undefined }).content">
         <div class="ui-dashboard__primary">
           <slot />
         </div>
-        <div v-if="$slots.aside" class="ui-dashboard__aside">
+        <div v-if="$slots['aside']" class="ui-dashboard__aside">
           <slot name="aside" />
         </div>
       </div>

@@ -150,7 +150,7 @@ export function withTemporalEditingFormat<T extends Component>(part: T): WithCon
     __sectileFormLabelMode: metadata.__sectileFormLabelMode,
     props: { format: Object as PropType<EditingFormat>, size: controlSizeProp },
     setup(props, { attrs, slots }) {
-      provideTemporalEditingFormat(() => props.format, () => attrs.precision as TimeFieldPrecision | undefined)
+      provideTemporalEditingFormat(() => props.format, () => attrs['precision'] as TimeFieldPrecision | undefined)
       return () => h(part, { ...attrs, ...(props.size && controlRecipe({ size: props.size }).root), format: props.format }, slots)
     },
   }) as unknown as WithControlSize<T>
@@ -177,14 +177,14 @@ export function withTemporalEditing<T extends Component>(
       const parentFormat = formatFromParent ? inject(editingFormatKey, undefined) : undefined
       const parentPrecision = formatFromParent ? inject(editingPrecisionKey, undefined) : undefined
       const fit = computed(() => {
-        const hidden = attrs.hidden === '' || attrs.hidden === true || attrs.type === 'hidden'
-        const asChild = attrs.asChild ?? attrs['as-child']
-        if (attrs.native || hidden || attrs.as || asChild === true || asChild === '') return
-        const precision = (attrs.precision as TimeFieldPrecision | undefined) ?? parentPrecision?.() ?? fitPrecision
-        const format = (attrs.format as EditingFormat | undefined) ?? parentFormat?.value
+        const hidden = attrs['hidden'] === '' || attrs['hidden'] === true || attrs['type'] === 'hidden'
+        const asChild = attrs['asChild'] ?? attrs['as-child']
+        if (attrs['native'] || hidden || attrs['as'] || asChild === true || asChild === '') return
+        const precision = (attrs['precision'] as TimeFieldPrecision | undefined) ?? parentPrecision?.() ?? fitPrecision
+        const format = (attrs['format'] as EditingFormat | undefined) ?? parentFormat?.value
         // Keep the width tied to the format while the user edits or clears the value.
         const width = editorTextWidth(kind, precision, formatter, format)
-        const hint = typeof attrs.placeholder === 'string' ? attrs.placeholder : undefined
+        const hint = typeof attrs['placeholder'] === 'string' ? attrs['placeholder'] : undefined
         return {
           class: 'ui-temporal-input--fit',
           style: { '--ui-temporal-text-width': hint ? `max(${width}, ${literalWidth(hint)}em)` : width },
@@ -199,19 +199,20 @@ export function withTemporalEditing<T extends Component>(
       })
 
       function normalizeText(input: HTMLInputElement, text: string) {
-        const granularity = attrs.granularity as DateFieldGranularity | undefined
+        const granularity = attrs['granularity'] as DateFieldGranularity | undefined
         if (granularity === 'month' || granularity === 'year') return
-        const configured = attrs.precision
+        const configured = attrs['precision']
         const precision = configured === 'minute' || configured === 'second' || configured === 'millisecond' ? configured
           : input.placeholder.includes('SSS') ? 'millisecond'
           : input.placeholder.includes('ss') ? 'second' : 'minute'
-        return normalize(text, kind, precision, formatter, (attrs.format as EditingFormat | undefined) ?? parentFormat?.value)
+        return normalize(text, kind, precision, formatter, (attrs['format'] as EditingFormat | undefined) ?? parentFormat?.value)
       }
 
       function editableInput(event: Event) {
         const input = event.currentTarget
         if (input instanceof HTMLInputElement && input.type === 'text' &&
             !input.disabled && !input.readOnly && input.getAttribute('aria-readonly') !== 'true') return input
+        return undefined
       }
 
       function replaceText(input: HTMLInputElement, text: string) {

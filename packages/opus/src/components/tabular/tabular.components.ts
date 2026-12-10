@@ -29,8 +29,8 @@ function styleSelectionControl<Part extends Component>(Control: Part, tag: 'inpu
       return () => {
         if (
           usesAsChild(attrs) ||
-          (attrs.as != null && attrs.as !== tag) ||
-          (tag === 'button' && slots.default)
+          (attrs['as'] != null && attrs['as'] !== tag) ||
+          (tag === 'button' && slots['default'])
         ) {
           return h(Control, attrs, slots)
         }
@@ -49,10 +49,10 @@ function styleSortTrigger<Part extends Component>(Trigger: Part): Part {
     inheritAttrs: false,
     setup(_, { attrs, slots }) {
       return () => {
-        if (hasCustomControlContent(attrs, slots) || (attrs.as != null && attrs.as !== 'button')) {
+        if (hasCustomControlContent(attrs, slots) || (attrs['as'] != null && attrs['as'] !== 'button')) {
           return h(Trigger, attrs, slots)
         }
-        const label = String(attrs['aria-label'] ?? attrs.title ?? `${attrs.column} 정렬`)
+        const label = String(attrs['aria-label'] ?? attrs['title'] ?? `${attrs['column']} 정렬`)
         return h(Trigger, { ...attrs, asChild: true }, () => h(UITabularColumnAction, { kind: 'sort', label }))
       }
     },

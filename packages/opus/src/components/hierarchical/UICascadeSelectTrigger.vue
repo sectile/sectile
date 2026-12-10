@@ -23,9 +23,9 @@ const { as, asChild, size = 'md', variant = 'outline' } = defineProps<MenuPartPr
     >
       <slot v-if="asChild" v-bind="state" />
       <UIPopupTriggerContent v-else :hide-indicator="state.readonly">
-        <template v-if="$slots.leading" #leading><slot name="leading" /></template>
+        <template v-if="$slots['leading']" #leading><slot name="leading" /></template>
         <slot v-bind="state" />
-        <template v-if="$slots.trailing" #trailing><slot name="trailing" /></template>
+        <template v-if="$slots['trailing']" #trailing><slot name="trailing" /></template>
       </UIPopupTriggerContent>
     </CascadeSelectTrigger>
   </UIControlClearFrame>

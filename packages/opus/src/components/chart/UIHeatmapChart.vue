@@ -28,6 +28,7 @@ const { rows, datumLabel } = useChartRows(props, row => {
   const y = chartFieldValue(row, props.y?.field ?? 'y')
   const value = chartFieldValue(row, props.value ?? 'value')
   if (chartCategory(x) && chartCategory(y) && chartNumber(value)) return { x, y, value }
+  return undefined
 }, ({ x, y, value }) => chartRowLabel(x, y, value))
 const orderedRows = computed(() => ({ kind: 'categorical' as const, values: [...new Set(rows.value.map(row => row.y))].reverse() }))
 const ranges = new WeakMap<ChartProjection, { minimum: number; maximum: number }>()
@@ -61,6 +62,6 @@ function range(projection: ChartProjection | null) {
       </ChartCartesian>
       <UIChartScaleLegend v-if="legend && rows.length" :label="seriesLabel" v-bind="range(projection)" series="cells" />
     </template>
-    <template v-if="$slots.tooltip" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
+    <template v-if="$slots['tooltip']" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
   </UIDataChartFrame>
 </template>

@@ -17,6 +17,7 @@ const { rows, datumLabel } = useChartRows(props, row => {
   const category = chartFieldValue(row, props.category ?? 'category')
   const summary = tryResolveChartBoxSummary({ summary: chartFieldValue(row, props.summary ?? 'summary') })
   if (chartCategory(category) && summary.ok) return { category, summary: summary.value }
+  return undefined
 }, ({ category, summary }) => chartRowLabel(category, ...summary))
 </script>
 
@@ -27,6 +28,6 @@ const { rows, datumLabel } = useChartRows(props, row => {
       <ChartYAxis v-bind="valueAxis" id="value" scale="linear" />
       <ChartBoxPlot id="distribution" :data="rows" x-axis="category" y-axis="value" :label="valueAxis?.label" />
     </ChartCartesian>
-    <template v-if="$slots.tooltip" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
+    <template v-if="$slots['tooltip']" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
   </UIDataChartFrame>
 </template>

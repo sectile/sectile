@@ -7,7 +7,7 @@ defineSlots<{ toolbar?(): VNodeChild; default(): VNodeChild }>()
 
 <template>
   <div class="ui-workspace-stage">
-    <div v-if="$slots.toolbar" class="ui-workspace-stage__toolbar"><slot name="toolbar" /></div>
+    <div v-if="$slots['toolbar']" class="ui-workspace-stage__toolbar"><slot name="toolbar" /></div>
     <div class="ui-workspace-stage__body ui-scrollbar" :role="label ? 'region' : undefined"
       :aria-label="label" :tabindex="label ? 0 : undefined">
       <slot />

@@ -103,6 +103,7 @@ function invokeListener(handler: unknown, context: object): unknown {
     for (const listener of handler) result = invokeListener(listener, context)
     return result
   }
+  return undefined
 }
 
 export function createComponentEvents<Events extends EventMap<Events>>() {

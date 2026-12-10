@@ -75,7 +75,7 @@ function candleLabel(id: ChartID) {
         x-axis="date" y-axis="price" :get-y="row => row[field]" :get-id="row => `${row.date}:${field}`" />
     </ChartCartesian>
     <template #tooltip="datum">
-      <slot v-if="$slots.tooltip" name="tooltip" v-bind="datum" />
+      <slot v-if="$slots['tooltip']" name="tooltip" v-bind="datum" />
       <template v-else-if="typeof datum.x === 'number' && candles.has(datum.x)">
         <strong>{{ dateFormat.format(datum.x) }}</strong>
         <div v-for="field in fields" :key="field" class="ui-chart-tooltip__value">

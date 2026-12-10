@@ -32,17 +32,17 @@ function createTreeChoice<Root extends typeof CheckboxTreeRoot | typeof TreeView
     props: { size: controlSizeProp, unmountOnExit: Boolean },
     setup(props, { attrs, slots, expose }) {
       const handle = shallowRef<{ element?: HTMLElement | null; focus?(options?: FocusOptions): void }>()
-      const nodes = () => attrs.nodes as readonly LabeledTreeNode[]
+      const nodes = () => attrs['nodes'] as readonly LabeledTreeNode[]
       const children = computed(() => treeChildren(nodes()))
       const byID = computed(() => new Map(nodes().map(node => [node.id, node])))
       const renderForm = root === CheckboxTreeRoot ? useCompositeValueForm({
-        get name() { return attrs.name as string | undefined },
-        get form() { return attrs.form as string | undefined },
-        get required() { return controlFlag(attrs.required) },
-        get disabled() { return controlFlag(attrs.disabled) },
-        get readonly() { return controlFlag(attrs.readonly) },
+        get name() { return attrs['name'] as string | undefined },
+        get form() { return attrs['form'] as string | undefined },
+        get required() { return controlFlag(attrs['required']) },
+        get disabled() { return controlFlag(attrs['disabled']) },
+        get readonly() { return controlFlag(attrs['readonly']) },
       }, {
-        values: () => (attrs.modelValue as readonly string[] | undefined) ?? [],
+        values: () => (attrs['modelValue'] as readonly string[] | undefined) ?? [],
         focus: '[role="treeitem"][tabindex="0"]',
       }) : undefined
       expose({
@@ -54,7 +54,7 @@ function createTreeChoice<Root extends typeof CheckboxTreeRoot | typeof TreeView
           ...parts,
           unmountOnExit: props.unmountOnExit,
           label: id => byID.value.get(id)?.label ?? id,
-          renderLabel: (id, label) => slots.item?.({ id, label }),
+          renderLabel: (id, label) => slots['item']?.({ id, label }),
           icon: id => byID.value.get(id)?.icon,
           children: parent => children.value.get(parent) ?? [],
         }) }
@@ -62,7 +62,7 @@ function createTreeChoice<Root extends typeof CheckboxTreeRoot | typeof TreeView
         if (!renderForm) return h(root as Component, { ...attrs, ...sizeAttrs, asChild: false, ref: handle }, content)
         const { name: _name, form: _form, required: _required, ...visual } = attrs
         return renderForm(metadata => h(root as Component, {
-          ...metadata, ...visual, ...sizeAttrs, asChild: false, disabled: metadata.disabled, readonly: metadata.readonly, ref: handle,
+          ...metadata, ...visual, ...sizeAttrs, asChild: false, disabled: metadata['disabled'], readonly: metadata['readonly'], ref: handle,
         }, content))
       }
     },

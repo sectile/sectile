@@ -10,7 +10,7 @@ defineSlots<{ value?(state: ProgressRootSlotProps): unknown }>()
 
 <template>
   <ProgressRoot v-bind="rootProps" v-slot="{ percentage }">
-    <ProgressValueText v-if="showValue || $slots.value" v-slot="state" class="ui-progress__value">
+    <ProgressValueText v-if="showValue || $slots['value']" v-slot="state" class="ui-progress__value">
       <slot name="value" v-bind="state">{{ state.valueText }}</slot>
     </ProgressValueText>
     <ProgressTrack class="ui-progress__track">

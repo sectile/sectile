@@ -131,7 +131,7 @@ export const UINavigationMenu: NavigationMenuComponent = defineComponent({
           current: props.current,
           unmountOnExit: props.unmountOnExit,
           disabledItems: menu.value.disabledItems,
-          label: typeof attrs.label === 'string' ? attrs.label : '탐색 메뉴',
+          label: typeof attrs['label'] === 'string' ? attrs['label'] : '탐색 메뉴',
         }, slots)
       }
       const bindings = {
@@ -140,7 +140,7 @@ export const UINavigationMenu: NavigationMenuComponent = defineComponent({
         disabledItems: menu.value.disabledItems,
         textValue: props.textValue,
       }
-      if (slots.default) return h(Menu, bindings, slots)
+      if (slots['default']) return h(Menu, bindings, slots)
       return h(Menu, { as: 'nav', ...bindings, textValue: props.textValue ?? textValue }, {
         default: (state: NavigationMenuRootSlotProps) => [
           h(NavigationMenuList, null, () => menu.value.entries.map(entry =>

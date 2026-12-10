@@ -30,7 +30,7 @@ const MultiThumbSliderComposition = defineComponent({
     const formatValue = (value: string, id: string) => props.formatValue?.(value, id) ?? value
 
     return () => {
-      const direction = props.direction ?? (attrs.dir === 'rtl' || attrs.dir === 'ltr' ? attrs.dir : hostDirection.value)
+      const direction = props.direction ?? (attrs['dir'] === 'rtl' || attrs['dir'] === 'ltr' ? attrs['dir'] : hostDirection.value)
       return h(MultiThumbSliderRoot, {
         ...attrs,
         ...(props.size && controlRecipe({ size: props.size }).root),

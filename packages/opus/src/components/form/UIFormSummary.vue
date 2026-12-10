@@ -7,7 +7,7 @@ defineSlots<{ default?(state: FormSummarySlotProps): unknown }>()
 
 <template>
   <FormSummary v-bind="props" class="ui-form-summary">
-    <template v-if="$slots.default" #default="state"><slot v-bind="state" /></template>
+    <template v-if="$slots['default']" #default="state"><slot v-bind="state" /></template>
   </FormSummary>
 </template>
 

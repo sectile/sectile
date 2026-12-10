@@ -55,7 +55,7 @@ const renderForm = useCompositeValueForm(props, {
   },
 })
 function FormValue(_: unknown, { slots }: SetupContext) {
-  return renderForm(bindings => slots.default?.(bindings)[0])
+  return renderForm(bindings => slots['default']?.(bindings)[0])
 }
 
 function updateValue(value: readonly string[]) {

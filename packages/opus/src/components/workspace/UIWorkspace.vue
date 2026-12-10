@@ -29,19 +29,19 @@ const workspaceRecipe = defineRecipe({
 
 <template>
   <div v-bind="workspaceRecipe({ controls: floatingControls ? 'floating' : undefined }).root">
-    <header v-if="$slots.header" class="ui-workspace__header"><slot name="header" /></header>
-    <div v-bind="workspaceRecipe({ tools: $slots.tools ? 'visible' : undefined, inspector: $slots.inspector ? 'visible' : undefined }).body">
-      <div v-if="$slots.tools" class="ui-workspace__tools" :role="toolsLabel ? 'group' : undefined" :aria-label="toolsLabel">
+    <header v-if="$slots['header']" class="ui-workspace__header"><slot name="header" /></header>
+    <div v-bind="workspaceRecipe({ tools: $slots['tools'] ? 'visible' : undefined, inspector: $slots['inspector'] ? 'visible' : undefined }).body">
+      <div v-if="$slots['tools']" class="ui-workspace__tools" :role="toolsLabel ? 'group' : undefined" :aria-label="toolsLabel">
         <slot name="tools" />
       </div>
       <div class="ui-workspace__stage" role="region" :aria-label="label" tabindex="0">
         <slot />
       </div>
-      <aside v-if="$slots.inspector" class="ui-workspace__inspector" :aria-label="inspectorLabel">
+      <aside v-if="$slots['inspector']" class="ui-workspace__inspector" :aria-label="inspectorLabel">
         <slot name="inspector" />
       </aside>
     </div>
-    <footer v-if="$slots.status" class="ui-workspace__status"><slot name="status" /></footer>
+    <footer v-if="$slots['status']" class="ui-workspace__status"><slot name="status" /></footer>
   </div>
 </template>
 

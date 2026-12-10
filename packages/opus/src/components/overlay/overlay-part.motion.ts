@@ -38,7 +38,7 @@ export function withAnimatedOverlayPart<Part extends Component>(
           if (!unmount()) return h(part, styled, slots)
           return withDirectives(h(part, styled, {
             ...slots,
-            default: (state: unknown) => bodyIsPresent(state) ? slots.default?.(state) : h('div'),
+            default: (state: unknown) => bodyIsPresent(state) ? slots['default']?.(state) : h('div'),
           }), [[bind]])
         }
         const { panelClose, ...contentSlots } = slots
@@ -49,10 +49,10 @@ export function withAnimatedOverlayPart<Part extends Component>(
             ...roleAttributes('overlay-surface', 'root'), ref: display,
             class: ['ui-overlay-part-frame', panel && 'ui-overlay-part-frame--panel'],
           }, !bodyIsPresent(state) ? undefined : panel ? [h(OverlayPanelSections, null, {
-            default: () => slots.default?.(state),
+            default: () => slots['default']?.(state),
             ...(panelClose ? { close: panelClose } : {}),
-            ...(slots.actions ? { footer: () => h('div', { class: 'ui-overlay-panel-sections__actions' }, slots.actions?.(state)) } : {}),
-          })] : slots.default?.(state)),
+            ...(slots['actions'] ? { footer: () => h('div', { class: 'ui-overlay-panel-sections__actions' }, slots['actions']?.(state)) } : {}),
+          })] : slots['default']?.(state)),
         } : slots), [[bind]])
       }
     },

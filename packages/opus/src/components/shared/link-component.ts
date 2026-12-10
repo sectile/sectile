@@ -101,7 +101,7 @@ export function useLinkRenderer() {
   ): VNode => {
     const destination = props.to ?? props.href
     const href = typeof destination === 'string' ? destination : props.href
-    const download = attrs.download != null && attrs.download !== false
+    const download = attrs['download'] != null && attrs['download'] !== false
     const pageFragment = typeof destination === 'string' && destination.startsWith('#')
     if (!Link || destination == null || native || download || pageFragment) {
       return renderAnchor({ href })
@@ -115,8 +115,8 @@ export function useLinkRenderer() {
       prefetch: props.prefetch,
       prefetchOn: props.prefetchOn,
       noPrefetch: props.noPrefetch,
-      target: attrs.target,
-      rel: attrs.rel,
+      target: attrs['target'],
+      rel: attrs['rel'],
     }, {
       default: (link: LinkSlot) => renderAnchor({
         href: link.href,

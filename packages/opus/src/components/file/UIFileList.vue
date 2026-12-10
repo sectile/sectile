@@ -50,6 +50,7 @@ function formatDate(value?: string) {
   if (!value) return
   const date = new Date(value)
   if (Number.isFinite(date.valueOf())) return { value: date.toISOString(), label: dateFormatter.value.format(date) }
+  return undefined
 }
 
 function fileKind(item: FileListItem) {
@@ -63,6 +64,7 @@ function mediaPreview(item: FileListItem, name: string, type: string | undefined
   const common = { id, label: name, thumbnail: thumbnailUrl, downloadSrc: downloadUrl }
   if (type?.startsWith('image/')) return { ...common, kind: 'image', src: previewUrl, alt: name }
   if (type?.startsWith('video/')) return { ...common, kind: 'video', sources: [{ src: previewUrl }], poster: thumbnailUrl }
+  return undefined
 }
 
 const display = computed(() => {
@@ -113,7 +115,7 @@ const { keepVisible, pinLeavingRow } = useFileListMotion(() => frame.value, () =
 </script>
 
 <template>
-  <div v-show="display.rows.length || emptyLabel || $slots.empty || keepVisible" ref="frame"
+  <div v-show="display.rows.length || emptyLabel || $slots['empty'] || keepVisible" ref="frame"
     class="ui-file-list" :data-layout="layout">
     <div class="ui-file-list__content">
       <UILightbox v-model:open="previewOpen" v-model:index="previewIndex" :items="display.previews" label="파일 미리보기">
@@ -139,7 +141,7 @@ const { keepVisible, pinLeavingRow } = useFileListMotion(() => frame.value, () =
 
               <div class="ui-file-list__details">
                 <UIOverflowText class="ui-file-list__name" :text="row.name" :title="row.name" preserve-extension />
-                <div v-if="row.kind || row.size || row.date || $slots.metadata" class="ui-file-list__metadata">
+                <div v-if="row.kind || row.size || row.date || $slots['metadata']" class="ui-file-list__metadata">
                   <span v-if="row.kind">{{ row.kind }}</span>
                   <span v-if="row.size">{{ row.size }}</span>
                   <time v-if="row.date" :datetime="row.date.value">{{ row.date.label }}</time>
@@ -147,7 +149,7 @@ const { keepVisible, pinLeavingRow } = useFileListMotion(() => frame.value, () =
                 </div>
               </div>
 
-              <div v-if="row.item.downloadUrl || $slots.actions" class="ui-file-list__actions">
+              <div v-if="row.item.downloadUrl || $slots['actions']" class="ui-file-list__actions">
                 <UIButton v-if="row.item.downloadUrl" variant="ghost" size="sm" layout="neutral-icon" :icon="Download"
                   :href="row.item.downloadUrl" :download="row.name" external
                   :label="`${row.name} 다운로드`" title="다운로드" />
@@ -162,7 +164,7 @@ const { keepVisible, pinLeavingRow } = useFileListMotion(() => frame.value, () =
         </template>
       </UILightbox>
       <Transition name="ui-file-list-empty" @before-leave="element => element.setAttribute('inert', '')">
-        <div v-if="!display.rows.length && (emptyLabel || $slots.empty)">
+        <div v-if="!display.rows.length && (emptyLabel || $slots['empty'])">
           <slot name="empty"><p class="ui-file-list__empty">{{ emptyLabel }}</p></slot>
         </div>
       </Transition>

@@ -14,7 +14,7 @@ export const DashboardSidebarScope = defineComponent({
   props: { state: { type: Object as PropType<DashboardSidebarState>, required: true } },
   setup(props, { slots }) {
     provide(dashboardSidebarKey, props.state)
-    return () => slots.default?.()
+    return () => slots['default']?.()
   },
 })
 

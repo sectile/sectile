@@ -179,7 +179,7 @@ function withStyledTimeChoices<Part extends Component>(part: Part): Part {
       const { locale } = useTemporalDisplay()
       const formats = computed(() => props.format ? { time: timeChoiceFormats(props.format) } : undefined)
       const renderChoices = () => h(part, mergeProps({ class: 'ui-temporal-time-choices' }, attrs), {
-        default: (state: DateTimeTimeChoicesSlotProps) => slots.default?.(state) ?? (state.empty
+        default: (state: DateTimeTimeChoicesSlotProps) => slots['default']?.(state) ?? (state.empty
           ? h('p', { role: 'status' }, locale.value.startsWith('ko') ? '선택할 수 있는 시간이 없습니다.' : 'No available times.')
           : state.columns
             .filter(({ part }) => !props.hourOnly || part === 'hour' || part === 'dayPeriod')
@@ -241,7 +241,7 @@ const InlineTimeField = defineComponent({
         return [formatTimeFieldValue(props.value, format ?? createTimeFieldFormat({ precision }))]
       },
     })
-    return () => renderField(bindings => slots.default?.(bindings)[0])
+    return () => renderField(bindings => slots['default']?.(bindings)[0])
   },
 })
 
@@ -255,7 +255,7 @@ const TimePickerComposition = defineComponent({
   inheritAttrs: false,
   props: { id: String, inline: Boolean, picker: Boolean, portal: Boolean, unmountOnExit: Boolean, size: controlSizeProp, format: Object as PropType<TimeFieldFormat> },
   setup(props, { attrs, expose }) {
-    provideTemporalEditingFormat(() => props.format, () => attrs.precision as TimeFieldPrecision | undefined)
+    provideTemporalEditingFormat(() => props.format, () => attrs['precision'] as TimeFieldPrecision | undefined)
     const clear = useFieldClear()
     const picker = shallowRef<TimePickerInstance>()
     const requestClose = () => picker.value?.requestClose()
@@ -283,13 +283,13 @@ const TimePickerComposition = defineComponent({
         default: (state: TimePickerRootSlotProps) => [
           props.inline ? state.parts.map(part => renderTimeColumn(part, state)) : h(TimePickerDefaultParts, {
             id: props.id,
-            label: attrs.label as string | undefined,
+            label: attrs['label'] as string | undefined,
             picker: props.picker,
             portal: props.portal,
             readonly: state.readonly,
             open: state.open,
             unmountOnExit: props.unmountOnExit,
-            closeFromTimeChoice: controlFlag(attrs.closeOnEscape ?? attrs['close-on-escape']) === false ? undefined : closeFromTimeChoice,
+            closeFromTimeChoice: controlFlag(attrs['closeOnEscape'] ?? attrs['close-on-escape']) === false ? undefined : closeFromTimeChoice,
             requestClose,
           }),
           !props.inline && clear?.enabled.value ? h(UIFieldClear) : null,
@@ -303,7 +303,7 @@ const TimePickerComposition = defineComponent({
       return h(InlineTimeField, definedControlAttrs({
         name: name as string | undefined, form: form as string | undefined, required: controlFlag(required),
         disabled: controlFlag(disabled), readonly: controlFlag(readonly),
-        value: attrs.modelValue as TimeValue | null, precision: attrs.precision as TimeFieldPrecision | undefined,
+        value: attrs['modelValue'] as TimeValue | null, precision: attrs['precision'] as TimeFieldPrecision | undefined,
       }), { default: (bindings: Record<string, unknown>) => renderPicker({ ...visual, ...bindings }) })
     }
   },
@@ -432,8 +432,8 @@ const TimeRangeFieldComposition = defineComponent({
     const picker = shallowRef<InstanceType<typeof PopoverRoot>>()
     const { forward, closeFromTimeChoice } = timePickerOverlayEvents(() => picker.value?.requestClose())
     const format = computed(() => {
-      const precision = attrs.precision as TimeFieldPrecision | undefined
-      return (attrs.format as TimeFieldFormat | undefined) ?? formatter.timeFieldFormat(precision ?? 'millisecond')
+      const precision = attrs['precision'] as TimeFieldPrecision | undefined
+      return (attrs['format'] as TimeFieldFormat | undefined) ?? formatter.timeFieldFormat(precision ?? 'millisecond')
         ?? (precision && createTimeFieldFormat({ precision }))
     })
 
@@ -446,14 +446,14 @@ const TimeRangeFieldComposition = defineComponent({
         onKeydownCapture: props.closeOnEscape ? closeFromTimeChoice : undefined,
       }, () => h(TimeRangePickerChoices, {
         startText: state.startText, endText: state.endText, startLabel, endLabel,
-        format: format.value, policies: attrs.policies as TimeFieldPolicies | undefined,
+        format: format.value, policies: attrs['policies'] as TimeFieldPolicies | undefined,
         onSelect: value => emit('update:modelValue', value),
       }))
 
       return h(PopoverRoot, {
-        ...forward({ onCloseRequest: attrs.onCloseRequest, onCloseRequestOnce: attrs.onCloseRequestOnce,
-          onAfterClose: attrs.onAfterClose, onAfterCloseOnce: attrs.onAfterCloseOnce,
-          onInteractOutside: attrs.onInteractOutside, onInteractOutsideOnce: attrs.onInteractOutsideOnce }),
+        ...forward({ onCloseRequest: attrs['onCloseRequest'], onCloseRequestOnce: attrs['onCloseRequestOnce'],
+          onAfterClose: attrs['onAfterClose'], onAfterCloseOnce: attrs['onAfterCloseOnce'],
+          onInteractOutside: attrs['onInteractOutside'], onInteractOutsideOnce: attrs['onInteractOutsideOnce'] }),
         anchor: typeof HTMLElement !== 'undefined' && element instanceof HTMLElement ? element : undefined,
         ref: picker, label, describedBy: null,
         open: props.open, defaultOpen: props.defaultOpen, disabled: state.disabled,
@@ -475,11 +475,11 @@ const TimeRangeFieldComposition = defineComponent({
       'onUpdate:modelValue': (value: TimeRange | null) => emit('update:modelValue', value),
     }), {
       default: (state: TimeRangeFieldRootSlotProps) => {
-        const custom = slots.default?.(state)
-        if (controlFlag(attrs.asChild ?? attrs['as-child'])) return custom
+        const custom = slots['default']?.(state)
+        if (controlFlag(attrs['asChild'] ?? attrs['as-child'])) return custom
         const korean = locale.value.startsWith('ko')
-        const start = ((attrs.startLabel ?? attrs['start-label']) as string | undefined) ?? (korean ? '시작' : 'Start')
-        const end = ((attrs.endLabel ?? attrs['end-label']) as string | undefined) ?? (korean ? '종료' : 'End')
+        const start = ((attrs['startLabel'] ?? attrs['start-label']) as string | undefined) ?? (korean ? '시작' : 'Start')
+        const end = ((attrs['endLabel'] ?? attrs['end-label']) as string | undefined) ?? (korean ? '종료' : 'End')
         return [
           custom ?? [h(UITimeRangeFieldStartInput, { 'aria-label': start }), h(UITimeRangeFieldEndInput, { 'aria-label': end })],
           props.picker && !state.readonly && renderPicker(state, start, end),
@@ -597,7 +597,7 @@ const UITimePickerContent = defineComponent({
   inheritAttrs: false,
   setup(_, { attrs, slots }) {
     return () => h(TimePopup, attrs, {
-      default: (state: TimePickerContentSlotProps) => slots.default?.({
+      default: (state: TimePickerContentSlotProps) => slots['default']?.({
         ...state,
         columns: state.columns.map(column => ({ ...column, choices: column.choices.filter(choice => !choice.disabled) })),
       }),
@@ -673,7 +673,7 @@ const UITimePickerColumn = defineComponent({
           part: props.part,
           label: label.value,
         }, {
-          default: (state: TimePickerColumnSlotProps) => slots.default?.({
+          default: (state: TimePickerColumnSlotProps) => slots['default']?.({
             ...state,
             choices: state.choices.filter(choice => !choice.disabled),
           }),

@@ -15,7 +15,7 @@ const labels = computed(() => defaults[language.value])
 </script>
 
 <template>
-  <CarouselPause v-if="props.as || props.asChild || $slots.default" v-bind="props" v-slot="state">
+  <CarouselPause v-if="props.as || props.asChild || $slots['default']" v-bind="props" v-slot="state">
     <slot v-bind="state" />
   </CarouselPause>
   <CarouselPause v-else as-child v-slot="{ paused }">

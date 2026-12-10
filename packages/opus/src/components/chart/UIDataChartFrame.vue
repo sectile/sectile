@@ -29,6 +29,6 @@ provide(chartTooltipDetailsKey, id => props.tooltipDetails?.(id))
         <slot name="overlay" v-bind="scope" />
       </UIChartPlot>
     </template>
-    <template v-if="$slots.tooltip" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
+    <template v-if="$slots['tooltip']" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
   </component>
 </template>

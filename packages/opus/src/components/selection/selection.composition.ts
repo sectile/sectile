@@ -52,19 +52,19 @@ function withOptions<Root extends SelectionRoot>(
         ...(root === ListboxRoot && { onActivate: ['onActivate', valueEvent<string>] as const }),
       })
       const formProps = {
-        get name() { return attrs.name as string | undefined },
-        get form() { return attrs.form as string | undefined },
-        get required() { return controlFlag(attrs.required) },
-        get disabled() { return controlFlag(attrs.disabled) },
-        get readonly() { return controlFlag(attrs.readonly) },
+        get name() { return attrs['name'] as string | undefined },
+        get form() { return attrs['form'] as string | undefined },
+        get required() { return controlFlag(attrs['required']) },
+        get disabled() { return controlFlag(attrs['disabled']) },
+        get readonly() { return controlFlag(attrs['readonly']) },
       }
       const state = useInputState(formProps)
       const renderForm = submits ? useCompositeValueForm(formProps, {
-        values: () => (attrs.modelValue as readonly string[] | undefined) ?? [],
+        values: () => (attrs['modelValue'] as readonly string[] | undefined) ?? [],
         focus: 'button:not(:disabled), [tabindex="0"]',
       }) : undefined
       return () => {
-        const suppliedItems = attrs.items as readonly string[] | undefined
+        const suppliedItems = attrs['items'] as readonly string[] | undefined
         const options = props.options ?? suppliedItems?.map(value => ({ value, label: value })) ?? []
         const items = props.options?.map(option => option.value) ?? suppliedItems ?? []
         const bindings: Record<string, unknown> = {
@@ -76,12 +76,12 @@ function withOptions<Root extends SelectionRoot>(
         }
         if (props.label !== undefined) bindings[group ? 'label' : 'aria-label'] = props.label
         const labels = new Map(options.map(option => [option.value, option]))
-        const rendered = (attrs.renderedItems ?? attrs['rendered-items']) as readonly string[] | undefined
+        const rendered = (attrs['renderedItems'] ?? attrs['rendered-items']) as readonly string[] | undefined
         const visibleOptions = (rendered ?? items).flatMap(value => {
           const option = labels.get(value)
           return option ? [option] : []
         })
-        const hasThumb = root === ToggleGroupRoot && !controlFlag(attrs.multiple)
+        const hasThumb = root === ToggleGroupRoot && !controlFlag(attrs['multiple'])
         const content = {
           default: (slot: ToggleGroupRootSlotProps) => {
             highlight?.remember(slot.highlightedValue)
@@ -93,21 +93,21 @@ function withOptions<Root extends SelectionRoot>(
         }
 
         if (props.options && root !== CheckboxGroupRoot) {
-          const disabled = (attrs.disabledItems ?? attrs['disabled-items']) as readonly string[] | undefined
+          const disabled = (attrs['disabledItems'] ?? attrs['disabled-items']) as readonly string[] | undefined
           const disabledOptions = props.options.filter(option => option.disabled).map(option => option.value)
           delete bindings['disabled-items']
           Object.assign(bindings, {
             disabledItems: [...new Set([...(disabled ?? []), ...disabledOptions])],
           })
         }
-        if (props.options && root === ListboxRoot && !attrs.textValue && !attrs['text-value']) {
+        if (props.options && root === ListboxRoot && !attrs['textValue'] && !attrs['text-value']) {
           Object.assign(bindings, { textValue: (value: string) => labels.get(value)?.label ?? value })
         }
 
         const { name: _name, form: _form, required: _required, ...visual } = bindings
         if (root === ToggleGroupRoot) return h(root as Component, visual, content)
         if (!renderForm) return h(root as Component, { ...bindings, required: state.required.value && state.editable.value }, content)
-        return renderForm(metadata => h(root as Component, { ...metadata, ...visual, disabled: metadata.disabled, readonly: metadata.readonly }, content))
+        return renderForm(metadata => h(root as Component, { ...metadata, ...visual, disabled: metadata['disabled'], readonly: metadata['readonly'] }, content))
       }
     },
   }) as unknown as WithOptions<Root>

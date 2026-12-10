@@ -90,12 +90,12 @@ const reorderHandlers = defineComponentHandlers(UISequenceReorder, {
               <GripVertical aria-hidden="true" />
             </UISequenceReorderHandle>
           </template>
-          <template v-if="$slots.icon" #icon><slot name="icon" :tag="tag.text" /></template>
+          <template v-if="$slots['icon']" #icon><slot name="icon" :tag="tag.text" /></template>
         </UITagChip>
       </UISequenceReorderItem>
       <template #preview-handle><GripVertical class="ui-tags-input__icon" /></template>
       <template #preview="{ id }">
-        <span v-if="$slots.icon && textById.has(id)" class="ui-tags-input__tag-icon" aria-hidden="true">
+        <span v-if="$slots['icon'] && textById.has(id)" class="ui-tags-input__tag-icon" aria-hidden="true">
           <slot name="icon" :tag="textById.get(id) ?? ''" />
         </span>
         <span class="ui-tags-input__text">{{ textById.get(id) }}</span>
@@ -105,7 +105,7 @@ const reorderHandlers = defineComponentHandlers(UISequenceReorder, {
     <UIReorderFeedback :interaction="interaction" lift-class="ui-tags-input__chip">
       <template #lift-handle><GripVertical class="ui-tags-input__icon" /></template>
       <template #lift="{ id }">
-        <span v-if="$slots.icon && textById.has(id)" class="ui-tags-input__tag-icon" aria-hidden="true">
+        <span v-if="$slots['icon'] && textById.has(id)" class="ui-tags-input__tag-icon" aria-hidden="true">
           <slot name="icon" :tag="textById.get(id) ?? ''" />
         </span>
         <span class="ui-tags-input__text">{{ textById.get(id) }}</span>
@@ -122,7 +122,7 @@ const reorderHandlers = defineComponentHandlers(UISequenceReorder, {
       :readonly="readonly"
       class="ui-tags-input__chip"
     >
-      <template v-if="$slots.icon" #icon><slot name="icon" :tag="tag.text" /></template>
+      <template v-if="$slots['icon']" #icon><slot name="icon" :tag="tag.text" /></template>
     </UITagChip>
   </TransitionGroup>
 </template>

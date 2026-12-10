@@ -38,12 +38,12 @@ const vToastStack: ObjectDirective<HTMLElement> = {
 
       resize.setTargets(cards)
 
-      const active = cards.filter((card) => card.dataset.state === 'open').reverse()
+      const active = cards.filter((card) => card.dataset['state'] === 'open').reverse()
       const frontHeight = active[0]?.offsetHeight ?? 0
       let height = 0
       active.forEach((card, index) => {
         const cardHeight = card.offsetHeight
-        card.dataset.uiToastFront = String(index === 0)
+        card.dataset['uiToastFront'] = String(index === 0)
         card.style.setProperty('--ui-toast-depth', String(Math.min(index, 2)))
         card.style.setProperty('--ui-toast-stack-index', String(active.length - index))
         card.style.setProperty('--ui-toast-offset', `calc(${height}px + ${index} * var(--ui-toast-gap))`)

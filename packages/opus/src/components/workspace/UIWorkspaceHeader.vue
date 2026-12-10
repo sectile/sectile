@@ -11,7 +11,7 @@ defineSlots<{ leading?(): VNodeChild; trailing?(): VNodeChild }>()
       <strong class="ui-workspace-header__title">{{ title }}</strong>
       <slot name="leading" />
     </div>
-    <div v-if="$slots.trailing" class="ui-workspace-header__trailing"><slot name="trailing" /></div>
+    <div v-if="$slots['trailing']" class="ui-workspace-header__trailing"><slot name="trailing" /></div>
   </div>
 </template>
 

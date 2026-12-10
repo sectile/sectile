@@ -24,7 +24,7 @@ defineSlots<{
 </script>
 
 <template>
-  <Content :as="as" :as-child="asChild" :adopted-slot="asChild ? $slots.default : undefined" v-bind="overlayPanelRecipe({
+  <Content :as="as" :as-child="asChild" :adopted-slot="asChild ? $slots['default'] : undefined" v-bind="overlayPanelRecipe({
     surface: asChild ? undefined : 'dialog',
     close: !asChild && showClose ? 'visible' : undefined,
   }).root">
@@ -32,7 +32,7 @@ defineSlots<{
       :saved-position="rememberPosition ? savedPosition : undefined">
       <slot />
       <template v-if="$slots['footer-leading']" #footer-leading><slot name="footer-leading" /></template>
-      <template v-if="$slots.actions" #actions><slot name="actions" /></template>
+      <template v-if="$slots['actions']" #actions><slot name="actions" /></template>
       <template v-if="showClose" #close>
         <OverlayPanelClose :part="DialogClose" :label="closeLabel" :disabled="closeDisabled" />
       </template>

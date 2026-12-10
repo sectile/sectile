@@ -23,7 +23,7 @@ const optionFor = (value: string | null) => options.value.find(option => option.
     v-bind="selectValueRecipe({ content: hasIcons ? 'icons' : undefined }).root"
     :placeholder="placeholder"
   >
-    <template v-if="$slots.default || hasIcons" #default="{ value }">
+    <template v-if="$slots['default'] || hasIcons" #default="{ value }">
       <slot :value="value" :option="optionFor(value)">
         <UIItemIcon :icon="optionFor(value)?.icon" />
         <span>{{ value === null ? placeholder : textValue(value) }}</span>

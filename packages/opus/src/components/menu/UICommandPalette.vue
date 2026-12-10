@@ -155,7 +155,7 @@ function retrySearch(retry?: () => unknown) {
 
 <template>
   <CommandPaletteFrame :dialog :open :title="title ?? label" :input-element="dialog ? inputElement : undefined" @update:open="setOpen">
-    <template v-if="$slots.trigger" #trigger><slot name="trigger" :open /></template>
+    <template v-if="$slots['trigger']" #trigger><slot name="trigger" :open /></template>
     <div ref="palette" v-bind="$attrs" class="ui-command-palette" :class="{ 'ui-command-palette--dialog': dialog }" :data-size="size">
       <UIInput :id="`${prefix}-input`" ref="search" v-model="query" class="ui-command-palette__input" :label="label" :placeholder="placeholder"
         :icon="Search" variant="soft" :size="size" :clearable="clearable" :clear-label="clearLabel"

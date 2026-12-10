@@ -29,10 +29,10 @@ const motion = useOverlayLayoutMotion(() => surface.value?.parentElement, () => 
     <slot name="close" />
     <OverlayPanelSections>
       <slot />
-      <template v-if="$slots['footer-leading'] || $slots.actions" #footer>
+      <template v-if="$slots['footer-leading'] || $slots['actions']" #footer>
         <div class="ui-dialog__footer">
           <div v-if="$slots['footer-leading']" class="ui-dialog__footer-leading"><slot name="footer-leading" /></div>
-          <div v-if="$slots.actions" class="ui-dialog__actions"><slot name="actions" /></div>
+          <div v-if="$slots['actions']" class="ui-dialog__actions"><slot name="actions" /></div>
         </div>
       </template>
     </OverlayPanelSections>

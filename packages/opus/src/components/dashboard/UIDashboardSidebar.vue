@@ -121,9 +121,9 @@ function onNavigationClick(event: MouseEvent) {
     :data-collapsed="collapsed || undefined" :data-collapsible="collapsible || undefined" :data-layout-pending="narrow === undefined || undefined"
     @update:model-value="open = $event" @keydown.esc="closeNavigation">
     <div class="ui-dashboard-sidebar__top" :class="{ 'ui-dashboard-sidebar__top--collapsible': collapsible }">
-      <div v-if="$slots.header || (collapsible && $slots['collapsed-header'])" class="ui-dashboard-sidebar__header"
+      <div v-if="$slots['header'] || (collapsible && $slots['collapsed-header'])" class="ui-dashboard-sidebar__header"
         :data-has-collapsed-header="Boolean($slots['collapsed-header']) || undefined">
-        <div v-if="$slots.header" class="ui-dashboard-sidebar__slot" :data-folded="collapsed || undefined" :inert="collapsed || undefined">
+        <div v-if="$slots['header']" class="ui-dashboard-sidebar__slot" :data-folded="collapsed || undefined" :inert="collapsed || undefined">
           <div class="ui-dashboard-sidebar__slot-clip"><slot name="header" /></div>
         </div>
         <div v-if="collapsible && $slots['collapsed-header']" class="ui-dashboard-sidebar__slot ui-dashboard-sidebar__compact-header"
@@ -157,7 +157,7 @@ function onNavigationClick(event: MouseEvent) {
           <div class="ui-dashboard-sidebar__navigation-items"><slot /></div>
         </UIScrollArea>
       </nav>
-      <div v-if="$slots.footer" class="ui-dashboard-sidebar__slot" :data-folded="collapsed || undefined" :inert="collapsed || undefined">
+      <div v-if="$slots['footer']" class="ui-dashboard-sidebar__slot" :data-folded="collapsed || undefined" :inert="collapsed || undefined">
         <div class="ui-dashboard-sidebar__slot-clip">
           <div class="ui-dashboard-sidebar__footer"><slot name="footer" /></div>
         </div>

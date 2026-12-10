@@ -54,7 +54,7 @@ defineSlots<{
     :no-prefetch="noPrefetch"
     v-slot="state"
   >
-    <span v-if="!asChild && (icon || $slots.leading)" class="ui-menu-item__leading" aria-hidden="true">
+    <span v-if="!asChild && (icon || $slots['leading'])" class="ui-menu-item__leading" aria-hidden="true">
       <slot name="leading" v-bind="state"><component :is="icon" v-if="icon" /></slot>
     </span>
     <slot v-bind="state" />

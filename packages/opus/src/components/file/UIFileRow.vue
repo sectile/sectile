@@ -42,7 +42,7 @@ function formatSize(bytes: number) {
   <div
     ref="row"
     v-bind="{
-      ...fileRowRecipe({ picker: $slots.picker ? 'present' : undefined, value: file ? undefined : 'empty' }).root,
+      ...fileRowRecipe({ picker: $slots['picker'] ? 'present' : undefined, value: file ? undefined : 'empty' }).root,
       ...controlRecipe({ size }).root,
     }"
   >
@@ -52,16 +52,16 @@ function formatSize(bytes: number) {
     </span>
     <div class="ui-file-row__details">
       <strong :title="file?.name">
-        <UIOverflowText :text="$slots.name ? undefined : name" :preserve-extension="!!file" :trigger="row">
-          <template v-if="$slots.name" #default><slot name="name">{{ name }}</slot></template>
+        <UIOverflowText :text="$slots['name'] ? undefined : name" :preserve-extension="!!file" :trigger="row">
+          <template v-if="$slots['name']" #default><slot name="name">{{ name }}</slot></template>
         </UIOverflowText>
       </strong>
       <small v-if="file">{{ formatSize(file.size) }}</small>
       <slot name="metadata" />
     </div>
-    <div v-if="$slots.actions || $slots.picker" class="ui-file-row__actions" data-ui-button-context="inset">
+    <div v-if="$slots['actions'] || $slots['picker']" class="ui-file-row__actions" data-ui-button-context="inset">
       <slot name="actions" />
-      <div v-if="$slots.picker" class="ui-file-row__picker" data-ui-button-context="row-picker"><slot name="picker" /></div>
+      <div v-if="$slots['picker']" class="ui-file-row__picker" data-ui-button-context="row-picker"><slot name="picker" /></div>
     </div>
     <slot />
   </div>

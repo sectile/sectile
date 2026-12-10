@@ -73,7 +73,7 @@ export function defineComponentContract<const Spec extends Definition>(specifica
       const values = inputs as Record<string, unknown>
       const bound: Record<string, unknown> = {}
       if (kind === 'part' && !specification.standalone) {
-        const owner = values.owner as ComponentOwner | undefined
+        const owner = values['owner'] as ComponentOwner | undefined
         if (owner?.name !== specification.owner) throw new TypeError(`${name} requires an owner of type ${specification.owner}.`)
       }
       for (const [key, feature] of Object.entries(features)) {

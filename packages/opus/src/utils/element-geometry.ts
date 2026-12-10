@@ -15,6 +15,7 @@ export function readElementScale(element: HTMLElement, bounds: Size) {
 export function viewportClientFrame(bounds: Bounds, viewport: Size): ClientFrame | undefined {
   const scale = clientScale(bounds, viewport)
   if (scale) return { left: bounds.left, top: bounds.top, scale }
+  return undefined
 }
 
 /** Coordinates inside the element's client box, before applying its scroll offset. */

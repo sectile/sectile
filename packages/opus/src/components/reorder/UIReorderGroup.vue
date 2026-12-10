@@ -95,6 +95,7 @@ const previewState = computed(() => {
   if (!showPreview.value || !props.interaction) return
   const result = props.getPreviewState?.()
   if (result?.ok) return result.value
+  return undefined
 })
 
 function readTreeItems(state: TreeReorderState<ID>): PreviewItem[] {
@@ -141,7 +142,7 @@ const previewItems = computed<PreviewItem[]>((previous) => {
     <!-- Updating forwarded slots for pointer-only changes would restart Vue's active move transitions. -->
     <TransitionGroup
       v-if="showPreview"
-      v-memo="[previewItems, ghostIds, as, layout, framed, !!treeNodes, previewItemClass, projectionClass, projectionStyle, !!$slots.preview, !!$slots['preview-handle']]"
+      v-memo="[previewItems, ghostIds, as, layout, framed, !!treeNodes, previewItemClass, projectionClass, projectionStyle, !!$slots['preview'], !!$slots['preview-handle']]"
       ref="projection"
       :tag="as"
       name="ui-reorder"

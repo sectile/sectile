@@ -74,16 +74,16 @@ const CarouselComposition = defineComponent({
         slides: ids,
       }, { default: (state: CarouselRootSlotProps) => [
         h(UICarouselViewport, { active: state.value, animateSize: props.unmountOnExit }, () => h(CarouselTrack, null, () => slides.map(slide =>
-          h(UICarouselSlide, { key: slide.id, value: slide.id, unmountOnExit: props.unmountOnExit }, () => slots.slide?.({ slide }) ?? [
+          h(UICarouselSlide, { key: slide.id, value: slide.id, unmountOnExit: props.unmountOnExit }, () => slots['slide']?.({ slide }) ?? [
             h('strong', slide.title), slide.description && h('span', slide.description),
           ])))),
-        slots.controls?.(state) ?? [
+        slots['controls']?.(state) ?? [
           h(UICarouselPrevious),
           props.indicators && h(CarouselIndicatorGroup, null, () => ids.map((id, index) => h(CarouselIndicator, {
             key: id, value: id, 'aria-label': getIndicatorLabel(id, index, ids.length),
           }))),
           h(UICarouselNext),
-          Boolean(attrs.autoplay || attrs.autoplay === '') && h(UICarouselPause),
+          Boolean(attrs['autoplay'] || attrs['autoplay'] === '') && h(UICarouselPause),
         ],
       ] })
     }
@@ -137,7 +137,7 @@ export const UIFeed = defineComponent({
         onHighlight: highlight.change,
         items: ids, revision: props.revision, requestGeneration: props.requestGeneration, scrollport: scrollport(),
       }
-      if (slots.default) return h(FeedRoot as Component, bindings, { ...slots, default: highlight.trackSlot(slots.default) })
+      if (slots['default']) return h(FeedRoot as Component, bindings, { ...slots, default: highlight.trackSlot(slots['default']) })
       if (usesAsChild(attrs)) return h(FeedRoot as Component, bindings, slots)
 
       return h(FeedRoot as Component, { setSize: ids.length, ...bindings }, {
@@ -145,7 +145,7 @@ export const UIFeed = defineComponent({
           key: item.id,
           value: item.id,
           'aria-label': item.title,
-        }, () => slots.item?.({ item }) ?? h('div', { class: 'ui-feed-entry' }, [
+        }, () => slots['item']?.({ item }) ?? h('div', { class: 'ui-feed-entry' }, [
           h('div', { class: 'ui-feed-entry__header' }, [
             h('strong', { class: 'ui-feed-entry__title' }, [
               item.icon && h(item.icon, { 'aria-hidden': 'true' }),

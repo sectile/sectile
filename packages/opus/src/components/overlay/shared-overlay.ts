@@ -31,6 +31,7 @@ export function useRetainedOverlayTarget<T>(read: () => T | null | undefined, av
     if (next === null) return
     const target = next ?? previous
     if (target !== undefined && (available?.(target) ?? true)) return target
+    return undefined
   })
 }
 

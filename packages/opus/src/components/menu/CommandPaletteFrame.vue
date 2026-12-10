@@ -47,7 +47,7 @@ watch(() => open ? panel.value : null, (element, _, onCleanup) => {
 
 <template>
   <UIDialog v-if="dialog" :open :initial-focus="inputElement" @update:open="emit('update:open', $event)">
-    <UIDialogTrigger v-if="$slots.trigger" as-child><slot name="trigger" /></UIDialogTrigger>
+    <UIDialogTrigger v-if="$slots['trigger']" as-child><slot name="trigger" /></UIDialogTrigger>
     <UIDialogPortal>
       <UIDialogOverlay />
       <UIDialogContent as-child>

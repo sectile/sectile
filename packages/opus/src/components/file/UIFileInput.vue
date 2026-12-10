@@ -199,7 +199,7 @@ defineExpose<FileInputExpose>({
     @update:model-value="events.emit('update:modelValue', $event)"
     @change="reportSelection"
     @reject="events.emit('reject', { error: $event })">
-    <slot v-if="$slots.default" v-bind="state" />
+    <slot v-if="$slots['default']" v-bind="state" />
     <FileInputDropzone
       v-else
       v-bind="{ ...styles.root, ...inputStateAttrs(state.disabled, state.readonly) }"
@@ -253,7 +253,7 @@ defineExpose<FileInputExpose>({
       </template>
       <template v-else>
         <FileInputTrigger
-          v-if="$slots.picker && (!state.readonly || state.disabled)"
+          v-if="$slots['picker'] && (!state.readonly || state.disabled)"
           ref="trigger"
           as-child
           v-bind="definedControlAttrs({
@@ -294,7 +294,7 @@ defineExpose<FileInputExpose>({
           <div class="ui-file-input__controls">
             <template v-if="hasSeparateSummary(state)">
               <FileInputTrigger
-                v-if="!$slots.picker && (!state.readonly || state.disabled)"
+                v-if="!$slots['picker'] && (!state.readonly || state.disabled)"
                 ref="trigger"
                 as-child
                 :aria-describedby="[hint && `${id}-hint`, state.error && `${id}-error`].filter(Boolean).join(' ') || undefined"
@@ -317,7 +317,7 @@ defineExpose<FileInputExpose>({
           <small v-if="hasSeparateSummary(state) && hint" :id="`${id}-hint`" class="ui-file-input__hint">{{ hint }}</small>
         </div>
       </template>
-      <span v-if="variant === 'compact' && !$slots.picker && isDragging(state)" class="ui-file-input__drop-feedback" aria-hidden="true">
+      <span v-if="variant === 'compact' && !$slots['picker'] && isDragging(state)" class="ui-file-input__drop-feedback" aria-hidden="true">
         <ArrowDownToLine />
         파일을 놓으세요
       </span>

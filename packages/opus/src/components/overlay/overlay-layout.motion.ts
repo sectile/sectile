@@ -166,7 +166,7 @@ export function useOverlayLayoutMotion(
     }
 
     function opened() {
-      const state = outer!.dataset.state
+      const state = outer!.dataset['state']
       return options.open?.() ?? (state ? state === 'open' : !outer!.hidden)
     }
 
@@ -198,7 +198,7 @@ export function useOverlayLayoutMotion(
       // Refresh the baseline after the CSS entrance scale has settled.
       // Otherwise the next resize can start from the smaller opening frame.
       const direct = immediate || prefersReducedMotion(document) || options.enabled?.() === false || options.continuous?.()
-        || outer!.dataset.swipe === 'move' || outer!.hasAttribute('data-ui-overlay-dragging')
+        || outer!.dataset['swipe'] === 'move' || outer!.hasAttribute('data-ui-overlay-dragging')
         || nextBlock !== containingBlock || !offset || isEntering || wasEntering
       wasEntering = Boolean(isEntering)
       immediate = false

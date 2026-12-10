@@ -22,6 +22,7 @@ const { rows, datumLabel } = useChartRows(props, row => {
   const start = chartTime(chartFieldValue(row, props.start ?? 'start'))
   const end = chartTime(chartFieldValue(row, props.end ?? 'end'))
   if (chartCategory(lane) && start !== undefined && end !== undefined && end >= start) return { lane, start, end }
+  return undefined
 }, ({ lane, start, end }) => chartRowLabel(lane, new Date(start), new Date(end)))
 const domain = computed(() => ({ kind: 'categorical' as const, values: [...new Set(rows.value.map(row => row.lane))].reverse() }))
 const laneTicks = computed(() => {
@@ -39,6 +40,6 @@ const laneTicks = computed(() => {
       <ChartInterval id="intervals" :data="rows" x-axis="time" y-axis="lane"
         :get-start="row => row.start" :get-end="row => row.end" :get-lane="row => row.lane" />
     </ChartCartesian>
-    <template v-if="$slots.tooltip" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
+    <template v-if="$slots['tooltip']" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
   </UIDataChartFrame>
 </template>

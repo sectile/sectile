@@ -46,7 +46,7 @@ function syncFeedback() {
   const items = Array.from(root.querySelectorAll<HTMLElement>(itemSelector)).filter((item) =>
     item.closest(rootSelector) === root && !item.classList.contains('ui-reorder-leave-active'),
   )
-  const itemById = new Map(items.map((item) => [item.dataset.value, item]))
+  const itemById = new Map(items.map((item) => [item.dataset['value'], item]))
   const active = itemById.get(sourceID)
   if (!active) return clear()
 
@@ -56,9 +56,9 @@ function syncFeedback() {
     grab = undefined
   }
   const moving = new Set(sourceIDs ?? [sourceID])
-  const nextMarked = new Set(items.filter(item => moving.has(item.dataset.value as ID)))
+  const nextMarked = new Set(items.filter(item => moving.has(item.dataset['value'] as ID)))
   for (const item of marked) if (!nextMarked.has(item)) item.removeAttribute('data-ui-reorder-source')
-  for (const item of nextMarked) item.dataset.uiReorderSource = input
+  for (const item of nextMarked) item.dataset['uiReorderSource'] = input
   marked = nextMarked
 
   if (clientPoint) {
@@ -86,7 +86,7 @@ function syncFeedback() {
   }
 
   const group = Array.from(root.querySelectorAll<HTMLElement>('[data-ui-reorder-parent]')).find((element) =>
-    element.closest(rootSelector) === root && element.dataset.uiReorderParent === (target.parentID ?? ''),
+    element.closest(rootSelector) === root && element.dataset['uiReorderParent'] === (target.parentID ?? ''),
   )
   const before = target.beforeID != null ? itemById.get(target.beforeID) : undefined
   const parent = target.parentID === null ? undefined : itemById.get(target.parentID)

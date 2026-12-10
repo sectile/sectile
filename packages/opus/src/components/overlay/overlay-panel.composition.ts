@@ -68,11 +68,13 @@ function focusReturnCandidate(element: unknown): HTMLElement | undefined {
   if (element.isConnected && element.getClientRects().length && !element.closest('[hidden]')
     && !element.matches(":disabled, [aria-disabled='true']")
     && element.ownerDocument.defaultView?.getComputedStyle(element).visibility === 'visible') return element
+  return undefined
 }
 
 function focusCandidate(element: unknown): HTMLElement | undefined {
   const candidate = focusReturnCandidate(element)
   if (candidate && !candidate.closest('[inert]')) return candidate
+  return undefined
 }
 
 function withPanelComposition<Props>(root: Component, parts: {
@@ -109,13 +111,13 @@ function withPanelComposition<Props>(root: Component, parts: {
       const hostActive = useHostActive()
       const runtime = computed(() => controller.value?.[overlayRuntime])
       const popover = parts.content === PopoverPanel
-      const popoverOpen = popover ? useControlValue(() => controlFlag(attrs.open),
-        controlFlag(attrs.defaultOpen ?? attrs['default-open']) ?? false, value => emit('update:open', value)) : undefined
+      const popoverOpen = popover ? useControlValue(() => controlFlag(attrs['open']),
+        controlFlag(attrs['defaultOpen'] ?? attrs['default-open']) ?? false, value => emit('update:open', value)) : undefined
       const hover = popoverOpen && usePopoverHover({
-        enabled: () => attrs.mode === 'hover' && !controlFlag(attrs.disabled),
+        enabled: () => attrs['mode'] === 'hover' && !controlFlag(attrs['disabled']),
         open: () => props.controller ? controller.value?.open.value ?? false : popoverOpen.value.value,
-        openDelay: () => Number(attrs.openDelay ?? attrs['open-delay'] ?? 0),
-        closeDelay: () => Number(attrs.closeDelay ?? attrs['close-delay'] ?? 180),
+        openDelay: () => Number(attrs['openDelay'] ?? attrs['open-delay'] ?? 0),
+        closeDelay: () => Number(attrs['closeDelay'] ?? attrs['close-delay'] ?? 180),
         requestOpen: () => { void requestChange(true) },
         requestClose: () => { void close() },
       })
@@ -125,12 +127,12 @@ function withPanelComposition<Props>(root: Component, parts: {
       let rootKey = 0
       let outsidePointer: PointerEvent | undefined
       const preparationAnchor = shallowRef<HTMLElement>()
-      const positioning = () => parts.positioned && attrs.position !== false
+      const positioning = () => parts.positioned && attrs['position'] !== false
       function anchor() {
-        return focusCandidate(attrs.anchor) ?? focusCandidate(trigger.anchor.value) ?? focusCandidate(trigger.currentTrigger())
+        return focusCandidate(attrs['anchor']) ?? focusCandidate(trigger.anchor.value) ?? focusCandidate(trigger.currentTrigger())
       }
       const port = {
-        available: () => mounted.value && hostActive.value && attrs.presentation !== 'inline'
+        available: () => mounted.value && hostActive.value && attrs['presentation'] !== 'inline'
           && (!positioning() || Boolean(preparationAnchor.value ? focusCandidate(preparationAnchor.value) : anchor())),
         presented: () => admitted,
       }
@@ -211,7 +213,7 @@ function withPanelComposition<Props>(root: Component, parts: {
           open: view?.open ?? false,
           ...(positioning() && view?.open && preparationAnchor.value ? { anchor: preparationAnchor.value } : {}),
           // The active modal can make its opener inert until its own close releases the layer.
-          restoreFocusTarget: focusReturnCandidate(attrs.restoreFocusTarget ?? attrs['restore-focus-target'])
+          restoreFocusTarget: focusReturnCandidate(attrs['restoreFocusTarget'] ?? attrs['restore-focus-target'])
             ?? focusReturnCandidate(actionSourceElement(view?.ready ? view.source : undefined, 'focusTarget'))
             ?? beforeOpen,
         } : popoverOpen ? { ...controlled, open: popoverOpen.value.value } : attrs
@@ -228,8 +230,8 @@ function withPanelComposition<Props>(root: Component, parts: {
           closeOnEscape: dismissOnEscapeOrOutside,
           closeOnInteractOutside: dismissOnEscapeOrOutside,
         }
-        const inline = bindings.presentation === 'inline'
-        const decorate = parts.sheet ? controlFlag(bindings.swipeToDismiss ?? bindings['swipe-to-dismiss']) : true
+        const inline = bindings['presentation'] === 'inline'
+        const decorate = parts.sheet ? controlFlag(bindings['swipeToDismiss'] ?? bindings['swipe-to-dismiss']) : true
         const panelProps = parts.sheet ? { size, block: controlFlag(block) } : {
           ...(popover ? { closeButton: controlFlag(closeButton ?? closeButtonKebab), panelWidth: panelWidth ?? panelWidthKebab }
             : { showClose: controlFlag(showClose ?? showCloseKebab) }),
@@ -255,9 +257,9 @@ function withPanelComposition<Props>(root: Component, parts: {
             current?.afterClose(port)
           },
         }, forward({ ...(mode === 'hover' && hover?.byHover.value ? {
-          autoFocus: controlFlag(attrs.autoFocus ?? attrs['auto-focus']) ?? false,
-          restoreFocus: controlFlag(attrs.restoreFocus ?? attrs['restore-focus']) ?? hover.focusInPanel.value,
-          restoreFocusTarget: attrs.restoreFocusTarget ?? attrs['restore-focus-target'] ?? trigger.currentTrigger(),
+          autoFocus: controlFlag(attrs['autoFocus'] ?? attrs['auto-focus']) ?? false,
+          restoreFocus: controlFlag(attrs['restoreFocus'] ?? attrs['restore-focus']) ?? hover.focusInPanel.value,
+          restoreFocusTarget: attrs['restoreFocusTarget'] ?? attrs['restore-focus-target'] ?? trigger.currentTrigger(),
         } : {}),
           ...dismissalDefaults, ...bindings })), {
           default: (state: DialogRootSlotProps) => {
@@ -265,21 +267,21 @@ function withPanelComposition<Props>(root: Component, parts: {
             const ready = !props.controller || view?.ready === true
             const slotState = { ...state, close, ready, data: view?.data }
             const render = () => {
-              if (slots.default) return slots.default(slotState)
+              if (slots['default']) return slots['default'](slotState)
 
               const panel = () => h(parts.content, { ...panelProps, class: props.panelClass }, {
                 default: () => [
                   decorate && parts.decoration && h(parts.decoration),
                   props.title && h(parts.title, null, () => props.title),
                   props.description && h(parts.description, null, () => props.description),
-                  ready && slots.body?.(slotState),
+                  ready && slots['body']?.(slotState),
                 ],
-                ...(ready && slots.actions ? { actions: () => slots.actions?.(slotState) } : {}),
+                ...(ready && slots['actions'] ? { actions: () => slots['actions']?.(slotState) } : {}),
                 ...(ready && slots['footer-leading'] ? { 'footer-leading': () => slots['footer-leading']?.(slotState) } : {}),
               })
               return [
-                !inline && (slots.trigger || props.triggerLabel) && h(slots.trigger ? Trigger : StyledTrigger, { asChild: true }, () =>
-                  slots.trigger?.(slotState) ?? h(UIButton, { variant: 'outline', icon: props.triggerIcon }, () => props.triggerLabel)),
+                !inline && (slots['trigger'] || props.triggerLabel) && h(slots['trigger'] ? Trigger : StyledTrigger, { asChild: true }, () =>
+                  slots['trigger']?.(slotState) ?? h(UIButton, { variant: 'outline', icon: props.triggerIcon }, () => props.triggerLabel)),
                 inline ? panel() : h(parts.portal, null, () => [Overlay && h(Overlay), panel()]),
               ]
             }
@@ -288,7 +290,7 @@ function withPanelComposition<Props>(root: Component, parts: {
         })
         return current ? [
           overlay,
-          h(OverlayFeedbackRegion, { state: current.feedback.value, messages: current.messages }, slots.feedback ? { default: slots.feedback } : {}),
+          h(OverlayFeedbackRegion, { state: current.feedback.value, messages: current.messages }, slots['feedback'] ? { default: slots['feedback'] } : {}),
         ] : overlay
       }
     },

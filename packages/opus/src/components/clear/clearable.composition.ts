@@ -79,8 +79,8 @@ function wrapControlModel<Part extends Component>(
         provideClearable({
           enabled: () => props.clearable,
           label: () => props.clearLabel ?? clearOptions.label,
-          disabled: () => controlFlag(attrs.disabled),
-          readonly: () => controlFlag(attrs.readonly),
+          disabled: () => controlFlag(attrs['disabled']),
+          readonly: () => controlFlag(attrs['readonly']),
           hasValue: () => hasClearableValue(model.value.value) || Boolean(input?.value.value),
           clear() {
             if (hasClearableValue(model.value.value)) model.set(emptyValue())
@@ -95,7 +95,7 @@ function wrapControlModel<Part extends Component>(
           if (typeof method === 'function') return method(...args)
         }]))
         if (exposedKeys.includes('element')) {
-          Object.defineProperty(exposed, 'element', { enumerable: true, get: () => handle.value?.element ?? null })
+          Object.defineProperty(exposed, 'element', { enumerable: true, get: () => handle.value?.['element'] ?? null })
         }
         expose(exposed)
       }
@@ -112,7 +112,7 @@ function wrapControlModel<Part extends Component>(
       return () => {
         const defaultParts = clearOptions?.defaultParts
         const asChild = isAsChild(attrs)
-        const content = slots.default || asChild || !defaultParts ? slots : { ...slots, default: () => defaultParts(attrs) }
+        const content = slots['default'] || asChild || !defaultParts ? slots : { ...slots, default: () => defaultParts(attrs) }
         if (!clearOptions?.placement || !props.clearable || asChild) return h(part, bindings(), content)
         if (clearOptions.placement === 'end') {
           return h(part, bindings(), appendClear(content))
@@ -138,7 +138,7 @@ function appendClear(slots: Slots) {
   return {
     ...slots,
     default: (...args: unknown[]): VNodeChild => [
-      slots.default?.(...args),
+      slots['default']?.(...args),
       h(UIFieldClear),
     ],
   }

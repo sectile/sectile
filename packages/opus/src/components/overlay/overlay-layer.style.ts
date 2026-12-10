@@ -7,7 +7,7 @@ export const OverlayLayerScope = defineComponent({
   props: { order: Number },
   setup(props, { slots }) {
     provide(layerOrder, computed(() => props.order))
-    return () => slots.default?.()
+    return () => slots['default']?.()
   },
 })
 

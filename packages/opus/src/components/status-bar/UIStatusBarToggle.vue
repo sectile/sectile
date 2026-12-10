@@ -11,6 +11,6 @@ defineSlots<{ default?(): VNodeChild }>()
 <template>
   <UIToggleButton v-model="pressed" size="sm" variant="ghost" layout="status-bar"
     :label="label" :icon="icon" :disabled="disabled">
-    <UIOverflowText v-if="$slots.default || !icon" trigger="parent"><slot>{{ label }}</slot></UIOverflowText>
+    <UIOverflowText v-if="$slots['default'] || !icon" trigger="parent"><slot>{{ label }}</slot></UIOverflowText>
   </UIToggleButton>
 </template>

@@ -106,6 +106,7 @@ const downloadHref = computed(() => {
   } catch {
     return
   }
+  return undefined
 })
 const layoutMotion = useOverlayLayoutMotion(() => panel.value, () => visual.value, {
   open: () => displayedOpen.value,
@@ -163,6 +164,7 @@ function photoThumbnail(element: Element | null | undefined, item: LightboxItem)
   if (item.kind !== 'image') return
   const image = element?.querySelector('img')
   if (image?.getAttribute('src') === item.src && image.complete && image.naturalWidth) return image
+  return undefined
 }
 
 function updateMediaAspectRatio() {

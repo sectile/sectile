@@ -43,7 +43,7 @@ const SpinButtonComposition = defineComponent({
         return h(root, { ...bindings, id, name, form, required }, slots)
       }
       const field = (layout ?? attrs['data-layout']) === 'field'
-      const label = typeof attrs.label === 'string' ? attrs.label + ' ' : ''
+      const label = typeof attrs['label'] === 'string' ? attrs['label'] + ' ' : ''
       return h(root, bindings, {
         default: () => {
           const input = h('span', { class: 'ui-numeric-value' }, [

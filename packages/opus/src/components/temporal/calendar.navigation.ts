@@ -37,4 +37,5 @@ export function calendarNavigationTarget(
     if (isCalendarValueAvailable(date, policies)) return date
     candidate = step(date, direction)
   }
+  return undefined
 }

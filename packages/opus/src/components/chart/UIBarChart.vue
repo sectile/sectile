@@ -50,6 +50,6 @@ const bars = computed(() => layers.value.map(layer => ({
         :orientation :placement="placement === 'stacked' ? stack : 'grouped'" />
     </ChartCartesian>
     <UIChartPlot><ChartRenderer /></UIChartPlot>
-    <template v-if="$slots.tooltip" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
+    <template v-if="$slots['tooltip']" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
   </UIChart>
 </template>

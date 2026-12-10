@@ -66,6 +66,7 @@ function milliseconds(seconds: number) {
 
 function countdown(duration: number): Countdown | undefined {
   if (duration > 0) return { id: ++sequence, duration, endsAt: performance.now() + duration }
+  return undefined
 }
 
 function remaining(current: Countdown | undefined) {
@@ -176,15 +177,15 @@ onBeforeUnmount(() => {
     :data-interval-cooling="status.cooldownIn > 0 || undefined"
     @click="emit('click', $event)"
   >
-    <template v-if="!countdownOnly && $slots.default" #default><slot v-bind="status" /></template>
-    <template v-if="countdownOnly || $slots.leading" #leading>
+    <template v-if="!countdownOnly && $slots['default']" #default><slot v-bind="status" /></template>
+    <template v-if="countdownOnly || $slots['leading']" #leading>
       <span v-if="countdownOnly" ref="countFrame" class="ui-interval-count" aria-hidden="true">
         <span ref="countValue" :style="{ transform: `scale(${countScale})` }">{{ countdownText }}</span>
       </span>
       <slot v-else name="leading" />
     </template>
-    <template v-if="!countdownOnly && $slots.trailing" #trailing><slot name="trailing" /></template>
-    <template v-if="$slots.loading" #loading><slot name="loading" /></template>
+    <template v-if="!countdownOnly && $slots['trailing']" #trailing><slot name="trailing" /></template>
+    <template v-if="$slots['loading']" #loading><slot name="loading" /></template>
     <template v-if="ring || (active && timedButton && !props.disabled && outline?.rewinding)" #decoration>
       <IntervalActionOutline ref="outline" :countdown="ring" :start-angle="startAngle" :track="progressVariant === 'track'" />
     </template>

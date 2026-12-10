@@ -7,6 +7,6 @@ export const CommandPaletteLink = defineComponent({
   setup(props, { attrs, slots }) {
     const renderLink = useLinkRenderer()
     return () => renderLink(props, attrs,
-      bindings => h('a', mergeProps(attrs, bindings), slots.default?.()))
+      bindings => h('a', mergeProps(attrs, bindings), slots['default']?.()))
   },
 })

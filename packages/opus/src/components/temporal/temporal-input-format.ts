@@ -147,7 +147,7 @@ export function withPickerInputPrecision<Root extends DateTimeRoot>(root: Root):
     setup(props, { attrs, slots }) {
       const formatter = useTemporalFormatter()
       const precision = computed((previous?: { requested: TimeFieldPrecision; effective: TimeFieldPrecision }) => {
-        const value = (attrs.modelValue === undefined ? attrs.defaultValue ?? attrs['default-value'] : attrs.modelValue) as DateTimeValue | DateTimeRange | null | undefined
+        const value = (attrs['modelValue'] === undefined ? attrs['defaultValue'] ?? attrs['default-value'] : attrs['modelValue']) as DateTimeValue | DateTimeRange | null | undefined
         const requested = props.precision
         return { requested, effective: !value && previous?.requested === requested ? previous.effective : pickerInputPrecision(value, requested) }
       })

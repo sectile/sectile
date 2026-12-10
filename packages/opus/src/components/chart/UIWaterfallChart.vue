@@ -36,6 +36,7 @@ const { rows, datumLabel } = useChartRows(props, (row): { category: ChartID; rol
   const change = chartFieldValue(row, props.delta ?? 'delta')
   if (role === 'subtotal' || role === 'total') return { category, role, delta: 0 }
   if (chartNumber(change)) return { category, role: 'change' as const, delta: change }
+  return undefined
 }, ({ category, role, delta }) => role === 'change' ? chartRowLabel(category, delta) : String(category))
 </script>
 
@@ -48,6 +49,6 @@ const { rows, datumLabel } = useChartRows(props, (row): { category: ChartID; rol
       <ChartWaterfall id="changes" :data="rows" x-axis="category" y-axis="balance" :opening-value="chartNumber(openingValue) ? openingValue : 0"
         :get-category="row => row.category" :get-delta="row => row.delta" :get-role="row => row.role" :label="valueAxis?.label" />
     </ChartCartesian>
-    <template v-if="$slots.tooltip" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
+    <template v-if="$slots['tooltip']" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
   </UIDataChartFrame>
 </template>

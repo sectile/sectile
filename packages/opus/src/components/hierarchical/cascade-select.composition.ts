@@ -56,9 +56,9 @@ const selectParts = { column: CascadeSelectColumn, item: CascadeSelectItem, chev
 
 function useCascadeRequired(attrs: Record<string, unknown>) {
   return useInputState({
-    get required() { return controlFlag(attrs.required) },
-    get disabled() { return controlFlag(attrs.disabled) },
-    get readonly() { return controlFlag(attrs.readonly) },
+    get required() { return controlFlag(attrs['required']) },
+    get disabled() { return controlFlag(attrs['disabled']) },
+    get readonly() { return controlFlag(attrs['readonly']) },
   })
 }
 
@@ -84,8 +84,8 @@ export const CascadeSelectComposition = defineComponent({
         required: required.value && editable.value,
       }
       const labels = (columnLabels ?? columnLabelsKebab) as CascadeOptions['columnLabels']
-      const labelFor = (attrs.textValue ?? attrs['text-value'] ?? idText) as typeof idText
-      const nodes = attrs.nodes as CascadeOptions['nodes']
+      const labelFor = (attrs['textValue'] ?? attrs['text-value'] ?? idText) as typeof idText
+      const nodes = attrs['nodes'] as CascadeOptions['nodes']
 
       if (props.inline) {
         const { open: _open, defaultOpen: _defaultOpen, 'default-open': _defaultOpenKebab, ...listBindings } =
@@ -93,7 +93,7 @@ export const CascadeSelectComposition = defineComponent({
         return h(CascadeListRoot as Component, { ...listBindings, ...(props.size && controlRecipe({ size: props.size }).root) }, {
           default: highlight.trackSlot((state: CascadeListRootSlotProps) => [
             h(CascadeListValue, null, () => [
-              h('span', state.valuePath.map(labelFor).join(' / ') || String(placeholder ?? attrs.label ?? '')),
+              h('span', state.valuePath.map(labelFor).join(' / ') || String(placeholder ?? attrs['label'] ?? '')),
               h(UIFieldClear),
             ]),
             ...renderCascadeColumns(state, labelFor, labels, nodes, listParts),
@@ -101,7 +101,7 @@ export const CascadeSelectComposition = defineComponent({
         })
       }
 
-      const label = (attrs['aria-label'] ?? attrs.label) as string | undefined
+      const label = (attrs['aria-label'] ?? attrs['label']) as string | undefined
       const labelledBy = attrs['aria-labelledby'] ?? (label ? labelId : undefined)
       return h(CascadeSelectRoot as Component, bindings, {
         default: highlight.trackSlot((state: CascadeSelectRootSlotProps) => [

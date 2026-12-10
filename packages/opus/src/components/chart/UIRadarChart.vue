@@ -27,6 +27,7 @@ function labelDatum(id: ChartID) {
 function tooltipDetails(id: ChartID) {
   const datum = chart.value?.getDatum(id)
   if (datum) return { title: datum.spokeLabel, series: datum.seriesLabel, seriesID: datum.seriesID, value: datum.value }
+  return undefined
 }
 </script>
 
@@ -34,7 +35,7 @@ function tooltipDetails(id: ChartID) {
   <component :is="components.Provider" v-if="available && components">
     <UIDataChartFrame :root="components.Root" :label :styles :animate :tooltip :datum-label="labelDatum" :tooltip-details="tooltipDetails" kind="radar">
       <UIChartLegend v-if="legend" :items="legendItems" />
-      <template v-if="$slots.tooltip" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
+      <template v-if="$slots['tooltip']" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
     </UIDataChartFrame>
   </component>
   <div v-else role="img" :aria-label="label" />

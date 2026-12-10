@@ -155,7 +155,7 @@ provide(selectKey, {
       <UISelectTrigger v-bind="$attrs" :variant="variant"
         @vue:before-mount="highlightTransition.remember(highlightedValue)"
         @vue:before-update="highlightTransition.remember(highlightedValue)">
-        <template v-if="$slots.value" #value="state">
+        <template v-if="$slots['value']" #value="state">
           <slot name="value" v-bind="state" />
         </template>
       </UISelectTrigger>

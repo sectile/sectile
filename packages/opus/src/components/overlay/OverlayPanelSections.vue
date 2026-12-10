@@ -8,7 +8,7 @@ import { scopedPartImplementation } from '../../component-registration'
 import UIScrollArea from '../scroll/UIScrollArea.vue'
 
 export const OverlayPanelToolbar = defineComponent({
-  setup(_, { slots }) { return () => slots.default?.() },
+  setup(_, { slots }) { return () => slots['default']?.() },
 })
 
 const headings = new Set<unknown>([
@@ -39,18 +39,18 @@ export default defineComponent({
         else if (headings.has(part)) heading.push(node)
         else content.push(node)
       }
-      for (const node of slots.default?.() ?? []) collect(node, body)
+      for (const node of slots['default']?.() ?? []) collect(node, body)
 
       const state = scroll.value?.state
       const scrollable = state && Object.values(state.atEdge).some(edge => !edge)
       return h('div', { class: 'ui-overlay-panel-sections' }, [
         ...decorations,
-        h('div', { class: ['ui-overlay-panel-sections__header', slots.close && 'ui-overlay-panel-sections__header--with-close'] },
-          slots.close ? [h('div', { class: 'ui-overlay-panel-sections__heading' }, heading), slots.close()] : heading),
+        h('div', { class: ['ui-overlay-panel-sections__header', slots['close'] && 'ui-overlay-panel-sections__header--with-close'] },
+          slots['close'] ? [h('div', { class: 'ui-overlay-panel-sections__heading' }, heading), slots['close']()] : heading),
         h(UIScrollArea, { ref: scroll, class: 'ui-overlay-panel-sections__scroll', fade: true, tabindex: scrollable ? 0 : -1 }, {
           default: () => h('div', { class: 'ui-overlay-panel-sections__body' }, body),
         }),
-        h('div', { class: 'ui-overlay-panel-sections__footer' }, slots.footer?.()),
+        h('div', { class: 'ui-overlay-panel-sections__footer' }, slots['footer']?.()),
       ])
     }
   },

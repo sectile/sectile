@@ -57,9 +57,9 @@ function bindModel<Part extends Key>(key: Part): ModelBindings<Value[Part]> {
     :description="description"
     class="ui-form-field-group"
   >
-    <template v-if="$slots.label" #label="state"><slot name="label" v-bind="state" /></template>
-    <template v-if="$slots.description" #description="state"><slot name="description" v-bind="state" /></template>
-    <template v-if="$slots.message" #message="state"><slot name="message" v-bind="state" /></template>
+    <template v-if="$slots['label']" #label="state"><slot name="label" v-bind="state" /></template>
+    <template v-if="$slots['description']" #description="state"><slot name="description" v-bind="state" /></template>
+    <template v-if="$slots['message']" #message="state"><slot name="message" v-bind="state" /></template>
     <template #default="state">
       <UIFormFieldGroupControls><slot v-bind="state" :field="field" :bind-model="bindModel" /></UIFormFieldGroupControls>
     </template>

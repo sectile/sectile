@@ -24,9 +24,9 @@ export const UIWindowSplitter = defineComponent({
     return () => {
       const content = hasCustomControlContent(attrs, slots) ? slots : {
         default: (state: SliderSlotProps) => [
-          h(WindowSplitterPane, { side: 'before' }, () => slots.before?.(state)),
-          h(UIWindowSplitterHandle, null, slots.grip ? { default: slots.grip } : undefined),
-          h(WindowSplitterPane, { side: 'after' }, () => slots.after?.(state)),
+          h(WindowSplitterPane, { side: 'before' }, () => slots['before']?.(state)),
+          h(UIWindowSplitterHandle, null, slots['grip'] ? { default: slots['grip'] } : undefined),
+          h(WindowSplitterPane, { side: 'after' }, () => slots['after']?.(state)),
         ],
       }
       return h(WindowSplitterRoot, {

@@ -22,12 +22,12 @@ export type RuntimeVirtualTransitions = VirtualTransitions<{
 
 export function namedVirtualScrollport(attrs: Readonly<Record<string, unknown>>) {
   const name = attrs['aria-label'] ?? attrs['aria-labelledby']
-  if (typeof name !== 'string' || !name.trim() || (attrs.as !== undefined && attrs.as !== 'div') || usesAsChild(attrs)) return {}
-  if (attrs.role !== undefined && attrs.role !== 'region') return {}
-  const ownScrollport = attrs.scrollport === undefined || attrs.scrollport === 'root'
+  if (typeof name !== 'string' || !name.trim() || (attrs['as'] !== undefined && attrs['as'] !== 'div') || usesAsChild(attrs)) return {}
+  if (attrs['role'] !== undefined && attrs['role'] !== 'region') return {}
+  const ownScrollport = attrs['scrollport'] === undefined || attrs['scrollport'] === 'root'
   return {
     role: 'region',
-    ...(ownScrollport && attrs.tabindex === undefined && attrs.tabIndex === undefined ? { tabindex: 0 } : {}),
+    ...(ownScrollport && attrs['tabindex'] === undefined && attrs['tabIndex'] === undefined ? { tabindex: 0 } : {}),
   }
 }
 

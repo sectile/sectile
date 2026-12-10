@@ -13,9 +13,9 @@ defineSlots<{
 <template>
   <FormSubmit as-child v-slot="state">
     <UIButton v-bind="props" type="submit" :loading="state.submitting">
-      <template v-if="$slots.leading" #leading><slot name="leading" v-bind="state" /></template>
+      <template v-if="$slots['leading']" #leading><slot name="leading" v-bind="state" /></template>
       <slot v-bind="state" />
-      <template v-if="$slots.trailing" #trailing><slot name="trailing" v-bind="state" /></template>
+      <template v-if="$slots['trailing']" #trailing><slot name="trailing" v-bind="state" /></template>
     </UIButton>
   </FormSubmit>
 </template>

@@ -21,7 +21,7 @@ export const UIColorPicker = defineComponent({
           return [
             h(ColorPickerArea, { 'aria-label': '색 영역' }, () => h(ColorPickerAreaThumb)),
             h(ColorPickerHueSlider, { 'aria-label': '색조' }),
-            controlFlag(attrs.allowAlpha ?? attrs['allow-alpha']) && h(ColorPickerAlphaSlider, { 'aria-label': '불투명도' }),
+            controlFlag(attrs['allowAlpha'] ?? attrs['allow-alpha']) && h(ColorPickerAlphaSlider, { 'aria-label': '불투명도' }),
             h('div', { class: 'ui-color-sample' }, [
               h(ColorPickerSwatch, { role: 'img' }),
               h(ColorPickerTextInput, { 'aria-label': '색상 값', placeholder: example.ok ? `예: ${example.value}` : undefined }),

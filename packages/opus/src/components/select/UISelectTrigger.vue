@@ -26,7 +26,7 @@ function triggerBindings(attrs: Record<string, unknown>) {
   const labelledBy = aria.value.labelledby ?? attrs['aria-labelledby'] ?? (triggerLabel(attrs) ? labelId : undefined)
   return definedControlAttrs({
     ...attrs,
-    id: triggerId.value ?? attrs.id,
+    id: triggerId.value ?? attrs['id'],
     'aria-labelledby': labelledBy ? `${labelledBy} ${valueId}` : undefined,
     'aria-describedby': [aria.value.describedby, attrs['aria-describedby']].filter(Boolean).join(' ') || undefined,
     'aria-invalid': aria.value.invalid ?? attrs['aria-invalid'],
@@ -46,7 +46,7 @@ function triggerBindings(attrs: Record<string, unknown>) {
       <span v-if="triggerLabel($attrs)" :id="labelId" hidden>{{ triggerLabel($attrs) }}</span>
       <UIPopupTriggerContent :hide-indicator="readonly">
         <UISelectValue>
-          <template v-if="$slots.value" #default="scope">
+          <template v-if="$slots['value']" #default="scope">
             <slot name="value" v-bind="scope" />
           </template>
         </UISelectValue>

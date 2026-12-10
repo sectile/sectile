@@ -10,7 +10,7 @@ const TemporalRangePresentation = defineComponent({
   props: { anchor: Object as PropType<DateValue | null> },
   setup(props, { slots }) {
     provide(rangeAnchorKey, computed(() => props.anchor))
-    return () => slots.default?.()
+    return () => slots['default']?.()
   },
 })
 
@@ -20,7 +20,7 @@ export function withRangeContentPresentation<T extends Component>(content: T): T
     setup(_, { attrs, slots }) {
       return () => usesAsChild(attrs) ? h(content, attrs, slots) : h(content, attrs, {
         default: (state: { rangeAnchor: DateValue | null }) => h(TemporalRangePresentation, { anchor: state.rangeAnchor }, {
-          default: () => slots.default?.(state),
+          default: () => slots['default']?.(state),
         }),
       })
     },

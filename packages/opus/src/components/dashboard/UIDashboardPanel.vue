@@ -43,18 +43,18 @@ const styles = computed(() => panelRecipe({
 
 <template>
   <component :is="as" v-bind="styles.root">
-    <header v-if="$slots.header || $slots.toolbar" v-bind="styles.header">
+    <header v-if="$slots['header'] || $slots['toolbar']" v-bind="styles.header">
       <slot name="header" />
       <slot name="toolbar" />
     </header>
-    <div v-if="$slots.sidebar" class="ui-dashboard-panel__sidebar">
+    <div v-if="$slots['sidebar']" class="ui-dashboard-panel__sidebar">
       <slot name="sidebar" />
     </div>
     <div class="ui-dashboard-panel__body" :class="{ 'ui-scrollbar': scrollLabel }"
       :role="scrollLabel ? 'region' : undefined" :aria-label="scrollLabel" :tabindex="scrollLabel ? 0 : undefined">
       <slot />
     </div>
-    <footer v-if="$slots.footer" v-bind="styles.footer">
+    <footer v-if="$slots['footer']" v-bind="styles.footer">
       <slot name="footer" />
     </footer>
   </component>

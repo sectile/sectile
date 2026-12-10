@@ -66,6 +66,7 @@ function groupOf(property: string): StyleTokenKind | undefined {
   if (/duration$/.test(property)) return 'time'
   if (/timing-function$/.test(property)) return 'easing'
   if (/shadow$/.test(property)) return 'shadow'
+  return undefined
 }
 
 function ownership(selector: string) {

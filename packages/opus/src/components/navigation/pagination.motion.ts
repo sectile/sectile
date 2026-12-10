@@ -13,8 +13,8 @@ function snapshot(strip: HTMLElement, current: number) {
 
   const items = new Map<string, Item>()
   for (const cell of strip.querySelectorAll<HTMLElement>(':scope > :is([data-ui-pagination-page], [data-ui-pagination-gap])')) {
-    const gap = cell.dataset.uiPaginationGap
-    const key = cell.dataset.uiPaginationPage ?? gap
+    const gap = cell.dataset['uiPaginationGap']
+    const key = cell.dataset['uiPaginationPage'] ?? gap
     const label = cell.querySelector<HTMLElement | SVGElement>('.ui-pagination__number, svg')
     const rect = cell.getBoundingClientRect()
     if (key !== undefined && label && rect.width && rect.height) {

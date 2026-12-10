@@ -19,7 +19,7 @@ export const UIMenuSubContent = withAnimatedOverlayPart(MenuSubContent, {
   unmountKey: menuUnmountOnExit,
   isOpen(state, attrs) {
     const menu = state as MenuRootSlotProps
-    return menu.open && menu.openPath.includes(String(attrs.for))
+    return menu.open && menu.openPath.includes(String(attrs['for']))
   },
 })
 
@@ -112,19 +112,19 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
           ]
         }
 
-        const textValue = attrs.textValue ?? attrs['text-value'] ?? display
+        const textValue = attrs['textValue'] ?? attrs['text-value'] ?? display
         const { 'text-value': _textValue, ...bindings } = attrs
         return h(root as Component, { ...bindings, textValue }, {
           default: (state: MenuRootSlotProps) => parts.trigger && parts.content ? [
             h(parts.trigger, {
-              asChild: Boolean(slots.trigger),
+              asChild: Boolean(slots['trigger']),
               ref: (instance: Element | ComponentPublicInstance | null) => actions.setTrigger(
-                actionElement(instance), parts.trigger === UIMenuButtonTrigger && !slots.trigger,
+                actionElement(instance), parts.trigger === UIMenuButtonTrigger && !slots['trigger'],
               ),
-              ...(parts.trigger === UIMenuButtonTrigger && !slots.trigger ? { loading: actions.pending.value } : {}),
+              ...(parts.trigger === UIMenuButtonTrigger && !slots['trigger'] ? { loading: actions.pending.value } : {}),
               ...(parts.trigger === UIMenuButtonTrigger ? { size: props.size } : {}),
               ...(props.triggerIcon ? { icon: props.triggerIcon } : {}),
-            }, () => slots.trigger?.(state) ?? props.triggerLabel ?? String(attrs.label ?? '메뉴')),
+            }, () => slots['trigger']?.(state) ?? props.triggerLabel ?? String(attrs['label'] ?? '메뉴')),
             h(parts.content, null, () => renderMenu(state)),
           ] : renderMenu(state),
         })

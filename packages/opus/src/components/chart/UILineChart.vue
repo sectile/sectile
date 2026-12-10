@@ -27,6 +27,6 @@ const { layers, dom, legend: legendItems, styles: plotStyles } = useCartesianSer
         :get-x="point => point.axis" :get-y="point => point.value" missing="break" :interpolation />
     </ChartCartesian>
     <UIChartPlot><ChartRenderer /></UIChartPlot>
-    <template v-if="$slots.tooltip" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
+    <template v-if="$slots['tooltip']" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
   </UIChart>
 </template>

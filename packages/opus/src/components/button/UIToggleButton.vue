@@ -25,7 +25,7 @@ const renderForm = useCompositeValueForm(props, {
   requiredMessage: '이 옵션을 켜세요.',
 })
 function FormValue(_: unknown, { slots }: SetupContext) {
-  return renderForm(bindings => slots.default?.(bindings)[0])
+  return renderForm(bindings => slots['default']?.(bindings)[0])
 }
 </script>
 
@@ -40,9 +40,9 @@ function FormValue(_: unknown, { slots }: SetupContext) {
     >
       <UIButton v-bind="interactionStyleAttributes({ ...state, selected: state.pressed })"
         :size="size" :variant="variant" :label="label" :icon="icon" :trailing-icon="trailingIcon" :layout="layout">
-        <template v-if="$slots.leading" #leading><slot name="leading" v-bind="state" /></template>
+        <template v-if="$slots['leading']" #leading><slot name="leading" v-bind="state" /></template>
         <slot v-bind="state" />
-        <template v-if="$slots.trailing" #trailing><slot name="trailing" v-bind="state" /></template>
+        <template v-if="$slots['trailing']" #trailing><slot name="trailing" v-bind="state" /></template>
       </UIButton>
     </ToggleButton>
   </FormValue>

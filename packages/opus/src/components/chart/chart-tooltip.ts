@@ -426,6 +426,7 @@ export function resolveChartTooltip(
     return tooltipMark(projection, batch, layer, index, id, label,
       hit?.kind === 'aggregate' ? hit.representative : undefined, id === null ? undefined : getDetails?.(id), formatTick)
   }
+  return undefined
 }
 
 export function createSharedChartTooltip(
