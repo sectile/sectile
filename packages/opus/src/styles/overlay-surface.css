@@ -663,7 +663,7 @@
     pointer-events: none;
   }
 
-  &:where([data-scope="tooltip"][data-state="closed"][data-ui-tooltip-replaced]) {
+  &:where([data-scope="tooltip"][data-state="closed"][data-replaced]) {
     visibility: hidden;
     transition: none;
   }

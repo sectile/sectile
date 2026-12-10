@@ -11,7 +11,7 @@ import DialogContent from './UIDialogContent.vue'
 import DrawerContent from './UIDrawerContent.vue'
 import SheetContent from './UISheetContent.vue'
 import { UIAlertDialog as AlertDialog, UIDialog as Dialog, UIDrawer as Drawer, UIPopover as Popover, UISheet as Sheet } from './overlay-panel.composition'
-import { TooltipHoverTrigger, TooltipSurface, UITooltip as Tooltip } from './tooltip'
+import { TooltipSurface, UITooltip as Tooltip } from './tooltip'
 import { withOverlayAnchor, withOverlayTrigger } from './overlay-trigger'
 import { withAnimatedOverlayPart } from './overlay-part.motion'
 import { withOverlayLayerPart } from './overlay-layer.style'
@@ -100,6 +100,6 @@ export {
 } from '@sectile/vue/toast'
 export { createTooltipGroup as createUITooltipGroup } from '@sectile/vue/tooltip'
 export const UITooltip: typeof Tooltip = Tooltip
-export const UITooltipTrigger = /* @__PURE__ */ popupButton(TooltipHoverTrigger)
+export const UITooltipTrigger = /* @__PURE__ */ popupButton(tooltip.TooltipTrigger)
 export const UITooltipContent = /* @__PURE__ */ popupPart(TooltipSurface)
 export const UITooltipArrow = /* @__PURE__ */ popupPart(tooltip.TooltipArrow)

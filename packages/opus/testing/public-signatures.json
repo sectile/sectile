@@ -179,7 +179,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "1a6cd9938a9237d35fbff8b44dafa48f0d532a18b726122bb06fa14c32263ea3",
+  "fingerprint": "884658227ed63b5229f4e329a4a8dc42664ae124a6533586da42d617e09f76b5",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -743,7 +743,7 @@
     },
     {
       "path": "dist/components/overlay/tooltip.d.ts",
-      "sha256": "5df4d0c2d59469f17c6136079f189c52b10558b3f53e3126dbee4b993d7558db"
+      "sha256": "42fa7fd895615f1c3e088f675f75f0e1b59f45aacb0371e0c06d6f0fc422ec2e"
     },
     {
       "path": "dist/components/progress/UIProgress.vue.d.ts",
