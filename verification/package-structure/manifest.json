@@ -5312,6 +5312,10 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/file/file-size.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/file/file-upload-adapter.ts": {
           "role": "components",
           "kind": "owner"

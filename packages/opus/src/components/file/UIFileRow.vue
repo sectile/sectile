@@ -4,13 +4,14 @@ import { computed, onMounted, ref, useTemplateRef, watchEffect } from 'vue'
 import { controlRecipe, type ControlSize } from '../shared/control.style'
 import { defineRecipe } from '../shared/recipe-variants'
 import UIOverflowText from '../overflow-text/UIOverflowText.vue'
+import { useFileSizeFormat } from './file-size'
 
 const props = defineProps<{ file?: File | null | undefined; placeholder?: string; preview?: boolean; size?: ControlSize | undefined }>()
 const row = useTemplateRef<HTMLDivElement>('row')
 const name = computed(() => props.file?.name ?? props.placeholder ?? '파일 선택')
 const mounted = ref(false)
 const image = ref('')
-const number = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 1 })
+const fileSize = useFileSizeFormat()
 const fileRowRecipe = defineRecipe({
   slots: { root: { class: 'ui-field-control ui-inset-frame ui-file-row' } },
   variants: {
@@ -30,12 +31,6 @@ watchEffect((onCleanup) => {
     image.value = ''
   })
 })
-
-function formatSize(bytes: number) {
-  if (bytes < 1024) return `${number.format(bytes)} B`
-  if (bytes < 1024 ** 2) return `${number.format(bytes / 1024)} KB`
-  return `${number.format(bytes / 1024 ** 2)} MB`
-}
 </script>
 
 <template>
@@ -56,7 +51,7 @@ function formatSize(bytes: number) {
           <template v-if="$slots['name']" #default><slot name="name">{{ name }}</slot></template>
         </UIOverflowText>
       </strong>
-      <small v-if="file">{{ formatSize(file.size) }}</small>
+      <small v-if="file">{{ fileSize.format(file.size) }}</small>
       <slot name="metadata" />
     </div>
     <div v-if="$slots['actions'] || $slots['picker']" class="ui-file-row__actions" data-ui-button-context="inset">

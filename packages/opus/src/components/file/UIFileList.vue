@@ -11,6 +11,7 @@ import { useFileListMotion } from './file-list.motion'
 import { isFileListText } from './file-list-text'
 import type { FileListItem } from './file-list.contracts'
 import { defaultTemporalFormatting } from '../temporal/temporal-display'
+import { useFileSizeFormat } from './file-size'
 import UIImage from '../image/UIImage.vue'
 
 const { items, layout = 'list', label = '파일 목록', emptyLabel } = defineProps<{
@@ -27,24 +28,11 @@ defineSlots<{
 }>()
 
 const temporal = useTemporalFormatter()
-const locale = computed(() => temporal.value?.locale ?? defaultTemporalFormatting.locale)
-const dateFormatter = computed(() => new Intl.DateTimeFormat(locale.value, {
+const fileSize = useFileSizeFormat()
+const dateFormatter = computed(() => new Intl.DateTimeFormat(fileSize.locale.value, {
   dateStyle: 'medium',
   timeZone: temporal.value?.timeZone ?? defaultTemporalFormatting.timeZone,
 }))
-const numbers = computed(() => new Intl.NumberFormat(locale.value, { maximumFractionDigits: 1 }))
-const sizeUnits = ['B', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB']
-
-function formatSize(bytes?: number) {
-  if (bytes === undefined || !Number.isFinite(bytes) || bytes < 0) return
-  let value = bytes
-  let unit = 0
-  while (value >= 1024 && unit < sizeUnits.length - 1) {
-    value /= 1024
-    unit++
-  }
-  return `${numbers.value.format(value)} ${sizeUnits[unit]}`
-}
 
 function formatDate(value?: string) {
   if (!value) return
@@ -90,7 +78,7 @@ const display = computed(() => {
     const thumbnailTag = !item.previewUrl ? 'div' : media || textUrl ? 'button' : 'a'
     const previewLabel = thumbnailTag === 'div' ? undefined : thumbnailTag === 'a' ? '미리보기 (새 탭)' : '미리보기'
     return { item, name, position, textUrl, thumbnailTag, previewLabel,
-      kind: fileKind(item), size: formatSize(item.size), date: formatDate(item.modifiedAt) }
+      kind: fileKind(item), size: fileSize.format(item.size), date: formatDate(item.modifiedAt) }
   })
   return { rows, previews, positions }
 })
