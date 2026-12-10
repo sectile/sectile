@@ -1,9 +1,12 @@
-import { createPopupTriggerGroup, type PopupTriggerGroup, type PopupTriggerMethod, type PopupTriggerTarget } from '@sectile/dom/popover'
+import { createPopupTriggerGroup, type PopoverHover, type PopupTriggerGroup, type PopupTriggerMethod, type PopupTriggerTarget } from '@sectile/dom/popover'
 import { onScopeDispose, readonly, shallowRef, watch, type Ref } from 'vue'
 
 export interface PopupTriggerBinding {
   /** Template ref for the trigger element or a component that renders it. */
   readonly ref: (element: unknown) => void
+  /** A popover trigger renders closed; once mounted the trigger group projects these attributes. */
+  readonly 'aria-haspopup'?: 'dialog'
+  readonly 'aria-expanded'?: 'false'
 }
 
 export interface UsePopupTriggersReturn<Value> {
@@ -34,7 +37,8 @@ function element(value: unknown): HTMLElement | undefined {
   return root instanceof HTMLElement ? root : undefined
 }
 
-export function usePopupTriggers<Value>(kind: 'popover' | 'tooltip', timing: () => PopupTriggerTiming = () => ({})): UsePopupTriggersReturn<Value> {
+export function usePopupTriggers<Value>(kind: 'popover' | 'tooltip', timing: () => PopupTriggerTiming = () => ({}),
+  hover: () => PopoverHover | undefined = () => undefined): UsePopupTriggersReturn<Value> {
   const open = shallowRef(false)
   const active = shallowRef<PopupTriggerTarget<Value>>()
   const method = shallowRef<PopupTriggerMethod>()
@@ -44,10 +48,12 @@ export function usePopupTriggers<Value>(kind: 'popover' | 'tooltip', timing: () 
 
   function connect(): PopupTriggerGroup<Value> {
     const { openDelay, closeDelay } = timing()
+    const resting = hover()
     const next = createPopupTriggerGroup<Value>({
       kind,
       ...(openDelay === undefined ? {} : { openDelay }),
       ...(closeDelay === undefined ? {} : { closeDelay }),
+      ...(resting === undefined ? {} : { hover: resting }),
       onOpenChange(value, _target, requested) {
         method.value = requested
         open.value = value
@@ -61,7 +67,7 @@ export function usePopupTriggers<Value>(kind: 'popover' | 'tooltip', timing: () 
   }
 
   watch(open, (value) => { group.sync(value) }, { flush: 'sync' })
-  watch(() => { const { openDelay, closeDelay } = timing(); return [openDelay, closeDelay] }, () => {
+  watch(() => { const { openDelay, closeDelay } = timing(); return [openDelay, closeDelay, hover()] }, () => {
     group.disconnect()
     group = connect()
   })
@@ -84,6 +90,8 @@ export function usePopupTriggers<Value>(kind: 'popover' | 'tooltip', timing: () 
             entry.element = next
             entry.unbind = group.register(next, value)
           },
+          // Server and first render output; the values never change, so Vue does not patch over the group.
+          ...(kind === 'popover' ? { 'aria-haspopup': 'dialog', 'aria-expanded': 'false' } as const : {}),
         }),
       }
       triggers.set(value, entry)

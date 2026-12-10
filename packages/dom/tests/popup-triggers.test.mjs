@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Window } from 'happy-dom'
-import { createPopupTriggerGroup } from '../.verification-dist/popover.js'
+import { createPopoverHover, createPopupTriggerGroup } from '../.verification-dist/popover.js'
 
 function setup(kind, options = {}) {
   const window = new Window()
@@ -103,4 +103,49 @@ test('tooltip triggers open on hover after the delay, switch at once and close a
   b.dispatchEvent(new window.PointerEvent('pointerdown', { pointerType: 'mouse' }))
   assert.deepEqual(proposals.at(-1), [false, 'second', 'pointer'])
   group.disconnect()
+})
+
+test('hover popover triggers open after a rest, switch at once and close after leaving unless focus is inside', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const { window, a, b, content, group, proposals, isOpen } = setup('popover', { hover: createPopoverHover({ openDelay: 100, closeDelay: 50 }) })
+  const pointer = (target, type, pointerType = 'mouse') => target.dispatchEvent(new window.PointerEvent(type, { pointerType }))
+  pointer(a, 'pointerenter')
+  t.mock.timers.tick(99)
+  assert.equal(isOpen(), false)
+  t.mock.timers.tick(1)
+  assert.deepEqual(proposals.at(-1), [true, 'first', 'pointer'])
+  // While open another trigger takes over at once, and the content keeps it open.
+  pointer(a, 'pointerleave'); pointer(b, 'pointerenter')
+  assert.deepEqual(proposals.at(-1), [true, 'second', 'pointer'])
+  pointer(b, 'pointerleave'); pointer(content, 'pointerenter')
+  t.mock.timers.tick(100)
+  assert.equal(isOpen(), true)
+  pointer(content, 'pointerleave')
+  t.mock.timers.tick(50)
+  assert.deepEqual(proposals.at(-1), [false, 'second', 'pointer'])
+  // Focus inside the content holds a hover opening and blocks hover switching.
+  pointer(a, 'pointerenter'); t.mock.timers.tick(100)
+  content.dispatchEvent(new window.FocusEvent('focusin'))
+  pointer(a, 'pointerleave'); pointer(b, 'pointerenter'); pointer(b, 'pointerleave')
+  t.mock.timers.tick(200)
+  assert.deepEqual([isOpen(), group.getActive().value], [true, 'first'])
+  content.dispatchEvent(new window.FocusEvent('focusout'))
+  t.mock.timers.tick(50)
+  assert.equal(isOpen(), false)
+  // A click on a hover opening keeps it open as a click opening; touch never hovers.
+  pointer(a, 'pointerenter'); t.mock.timers.tick(100)
+  a.dispatchEvent(new window.MouseEvent('click', { detail: 1, bubbles: true }))
+  pointer(a, 'pointerleave'); t.mock.timers.tick(200)
+  assert.equal(isOpen(), true)
+  a.dispatchEvent(new window.MouseEvent('click', { detail: 1, bubbles: true }))
+  assert.equal(isOpen(), false)
+  pointer(b, 'pointerenter', 'touch'); t.mock.timers.tick(200)
+  assert.equal(isOpen(), false)
+  // Leaving before the rest ends cancels the opening; disconnecting cancels a pending one.
+  pointer(b, 'pointerenter'); t.mock.timers.tick(50); pointer(b, 'pointerleave'); t.mock.timers.tick(100)
+  assert.equal(isOpen(), false)
+  pointer(b, 'pointerenter'); group.disconnect(); t.mock.timers.tick(200)
+  assert.equal(isOpen(), false)
+  assert.throws(() => createPopupTriggerGroup({ kind: 'tooltip', hover: createPopoverHover(), onOpenChange() {} }), TypeError)
+  assert.throws(() => createPopupTriggerGroup({ kind: 'popover', hover: { openDelay: 0, closeDelay: 0 }, onOpenChange() {} }), TypeError)
 })

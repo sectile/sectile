@@ -40,6 +40,12 @@ export function popoverHoverBinder(hover: PopoverHover): PopoverHoverBinder {
   return binder
 }
 
+/** The validated timing of a created hover, for owners that apply it themselves. */
+export function popoverHoverTiming(hover: PopoverHover): PopoverHover {
+  popoverHoverBinder(hover)
+  return hover
+}
+
 function connectPopoverHover(root: HTMLElement, trigger: HTMLElement, { openDelay, closeDelay }: PopoverHover,
   hooks: PopupFocusHoverHooks): PopupFocusHoverBinding {
   let active = true, open = hooks.readOpen(), requesting = false, byHover = false
@@ -79,7 +85,9 @@ function connectPopoverHover(root: HTMLElement, trigger: HTMLElement, { openDela
   }
   const focusIn = (): void => { if (!active) return; focusWithin = true; if (byHover) cancelPending() }
   const focusOut = (event: FocusEvent): void => {
-    if (!active || (event.relatedTarget instanceof Node && root.contains(event.relatedTarget))) return
+    // Avoid the global Node, which an owner document's realm may not share.
+    const related = event.relatedTarget as globalThis.Node | null
+    if (!active || (related !== null && root.contains(related))) return
     focusWithin = false
     closeWhenOutside()
   }

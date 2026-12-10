@@ -15,9 +15,12 @@ import {
 import { usePopupTriggers, type UsePopupTriggersReturn } from './popup-triggers.js'
 export type { PopupTriggerBinding, UsePopupTriggersReturn } from './popup-triggers.js'
 
-/** Share one popover across many triggers; each opens it on click or ArrowDown for its own value. */
-export function usePopoverTriggers<Value>(): UsePopupTriggersReturn<Value> {
-  return usePopupTriggers<Value>('popover')
+/**
+ * Share one popover across many triggers; each opens it on click or ArrowDown for its own value.
+ * A `hover` from `createPopoverHover` also opens it from a resting pointer.
+ */
+export function usePopoverTriggers<Value>(hover?: () => PopoverHover | undefined): UsePopupTriggersReturn<Value> {
+  return usePopupTriggers<Value>('popover', undefined, hover)
 }
 
 const parts = createPopupComponents({
