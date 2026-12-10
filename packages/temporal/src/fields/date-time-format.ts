@@ -1,7 +1,7 @@
 import { trySnapshotJSON } from '@sectile/core/json'
 import { unwrap } from '@sectile/core/result'
-import { dateFieldFormatLayout, formatDateFieldValue, parseDateFieldValue, type DateFieldFormat, type DateSegment } from './date-format.js'
-import { timeFieldFormatLayout, timeFieldFormatMaximum, tryFormatTimeFieldValue, parseTimeFieldValue, type TimeFieldFormat, type TimeFieldFormatPart } from './time-format.js'
+import { dateFieldFormatLayout, formatDateFieldValue, leadingLenientDate, parseDateFieldValue, type DateFieldFormat, type DateSegment } from './date-format.js'
+import { lenientClockTime, timeFieldFormatLayout, timeFieldFormatMaximum, tryFormatTimeFieldValue, parseTimeFieldValue, type TimeFieldFormat, type TimeFieldFormatPart } from './time-format.js'
 import { tryCreateDateTimeValue, formatDateTimeValue, parseDateTimeValue, type DateTimeValue } from '../values/date-time.js'
 import { fail, ok } from '../internal/foundation.js'
 import type { TemporalResult } from '../error.js'
@@ -77,6 +77,19 @@ export function tryFormatDateTimeFieldValue(value: DateTimeValue, format?: DateT
   const day = formatDateFieldValue(normalized.value.date, format.date)
   return ok(format.order[0] === 'date' ? day + format.separator + clock.value : clock.value + format.separator + day)
 }
+/** Reads date-time text that misses the field format: a lenient date, any non-digit separator, then a lenient time. */
+export function parseLenientDateTimeFieldValue(text: string, format?: DateTimeFieldFormat): TemporalResult<DateTimeValue> {
+  if (typeof text !== 'string') return parseDateTimeFieldValue(text, format)
+  const input = text.normalize('NFKC').trim()
+  const strict = parseDateTimeFieldValue(input, format)
+  if (strict.ok) return strict
+  const date = leadingLenientDate(input)
+  const time = date === undefined ? undefined : lenientClockTime(date.tail.replace(/^\D*/u, ''))
+  if (date === undefined || time === undefined) return strict
+  const value = tryCreateDateTimeValue(date.value, time)
+  return value.ok ? value : strict
+}
+
 export function parseDateTimeFieldValue(text: string, format?: DateTimeFieldFormat): TemporalResult<DateTimeValue> {
   if (format === undefined) return parseDateTimeValue(text)
   const metadata = formats.get(format); if (!metadata) return invalid()

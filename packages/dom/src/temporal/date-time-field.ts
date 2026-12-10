@@ -9,6 +9,7 @@ import {
   dateTimeFieldNumericSegment,
   formatDateTimeFieldValue,
   parseDateTimeFieldValue,
+  parseLenientDateTimeFieldValue,
   compareDateTimeValues,
   tryCreateDateTimeFieldState,
   type DateTimeFieldCommand,
@@ -20,7 +21,7 @@ import {
 } from '@sectile/temporal/date-time-field'
 import { type FacadeConnection } from '@sectile/core/adapter-runtime'
 import { setFieldValidity, setInteractionAttributes } from '../interaction/interaction.attributes.js'
-import { TemporalFieldBinding } from './internal/field-binding.js'
+import { TemporalFieldBinding, pastedFieldValue } from './internal/field-binding.js'
 import { cancelDraftOnEscape, settleDraftOnBlur } from '../text/draft-settlement.js'
 import { nativeFieldSelectionEvent, synchronizeControlledFieldInput, synchronizeFieldInputSelection } from '../text/controlled-input.js'
 import { toTextEvent, type TextInput } from '../text.js'
@@ -190,7 +191,7 @@ class DOMDateTimeField implements DateTimeFieldConnection {
       ...(this.#editable && options.native !== true ? { segments: {
         maximum: () => dateTimeFieldMaximum(options.format),
         at: (text, offset, key) => dateTimeFieldNumericSegment(text, offset, options.format, key),
-      } } : {}),
+      }, paste: text => this.#paste(text) } : {}),
     })
     this.refresh()
   }
@@ -310,6 +311,11 @@ class DOMDateTimeField implements DateTimeFieldConnection {
   #text(input: TextInput): boolean {
     const event = toTextEvent(input)
     return event !== null && this.handleEvent({ type: 'text', event })
+  }
+
+  #paste(text: string): boolean {
+    const value = pastedFieldValue(text, this.getSnapshot().state.format, parseDateTimeFieldValue, parseLenientDateTimeFieldValue)
+    return value !== undefined && this.handleEvent({ type: 'set-value', value })
   }
 
   #syncSelection(): void {

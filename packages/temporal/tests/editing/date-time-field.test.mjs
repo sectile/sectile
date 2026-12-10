@@ -14,6 +14,7 @@ import {
   parseDateValue,
   tryCreateDateRange,
   tryCreateDateValue,
+  parseLenientDateFieldValue,
 } from '../../.verification-dist/fields/date-field.js'
 import {
   addTimeMilliseconds,
@@ -23,6 +24,7 @@ import {
   createTimeValue,
   formatTimeValue,
   parseTimeValue,
+  parseLenientTimeFieldValue,
 } from '../../.verification-dist/fields/time-field.js'
 import {
   addDateTimeMilliseconds,
@@ -36,6 +38,7 @@ import {
   tryCreateDateTimeFieldFormat,
   formatDateTimeFieldValue,
   parseDateTimeFieldValue,
+  parseLenientDateTimeFieldValue,
   reformatDateTimeFieldState,
   tryCreateDateTimeFieldState,
 } from '../../.verification-dist/fields/date-time-field.js'
@@ -237,6 +240,37 @@ test('date arithmetic clamps month fields and crosses calendar boundaries exactl
   assert.equal(formatDateValue(addDateDays(date(2024, 2, 28), 2).value), '2024-03-01')
   assert.equal(formatDateValue(addDateDays(date(2024, 3, 1), -2).value), '2024-02-28')
   assert.equal(tryCreateDateRange(date(2026, 8, 22), date(2026, 8, 21)).error.code, 'inverted-date-range')
+})
+
+test('lenient parsing reads full-width, compact and year-first text that misses the field format', () => {
+  const dmy = createDateFieldFormat({ order: ['day', 'month', 'year'], literals: ['', '/', '/', ''] })
+  for (const text of ['2026년 1월 5일', '2026.1.5.', ' 20260105 ', '２０２６-０１-０５']) {
+    assert.equal(formatDateValue(parseLenientDateFieldValue(text, dmy).value), '2026-01-05', text)
+  }
+  assert.equal(formatDateValue(parseLenientDateFieldValue('０５/０１/２０２６', dmy).value), '2026-01-05')
+  assert.equal(parseLenientDateFieldValue('2026-01-05 10:30').ok, false)
+  assert.equal(parseLenientDateFieldValue('2026-02-31').ok, false)
+  assert.equal(formatTimeValue(parseLenientTimeFieldValue('930').value), '09:30')
+  assert.equal(formatTimeValue(parseLenientTimeFieldValue('9:5:7.25').value), '09:05:07.250')
+  assert.equal(formatTimeValue(parseLenientTimeFieldValue('０９３０４５').value), '09:30:45')
+  assert.equal(parseLenientTimeFieldValue('2460').ok, false)
+  assert.equal(formatDateTimeValue(parseLenientDateTimeFieldValue('2026년 1월 5일 9:30').value), '2026-01-05T09:30')
+  assert.equal(formatDateTimeValue(parseLenientDateTimeFieldValue('202601050930').value), '2026-01-05T09:30')
+  assert.equal(parseLenientDateTimeFieldValue('2026-01-05').ok, false)
+})
+
+test('field commits fall back to lenient text and keep the format error when it does not fit', () => {
+  const draft = text => createTextEditingState(text)
+  let committed = applyDateFieldEvent(createDateFieldState(null, draft('2026.1.5')), 'commit')
+  assert.equal(formatDateValue(committed.value.state.value), '2026-01-05')
+  assert.equal(committed.value.state.inputState.snapshot.text, '2026-01-05')
+  committed = applyTimeFieldEvent(createTimeFieldState(null, draft('0930')), 'commit')
+  assert.equal(committed.value.state.inputState.snapshot.text, '09:30')
+  const minute = createTimeFieldFormat({ precision: 'minute' })
+  assert.equal(applyTimeFieldEvent(createTimeFieldState(null, draft('93045'), minute), 'commit').error.code,
+    applyTimeFieldEvent(createTimeFieldState(null, draft('9x'), minute), 'commit').error.code)
+  committed = applyDateTimeFieldEvent(createDateTimeFieldState(null, draft('2026.1.5 9:30')), 'commit')
+  assert.equal(formatDateTimeValue(committed.value.state.value), '2026-01-05T09:30')
 })
 
 test('date field preserves drafts, commits atomically, and adjusts the active segment', () => {

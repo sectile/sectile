@@ -2,11 +2,12 @@ import { unwrap } from '@sectile/core/result'
 import type { FacadeConnection } from '@sectile/core/adapter-runtime'
 import type { RevisionSnapshot } from '@sectile/core/revision'
 import type { TextEditingState } from '@sectile/core/text'
-import { timeFieldMaximum, timeFieldNumericSegment, formatTimeFieldValue, type TimeFieldFormat, type TimeValue } from '@sectile/temporal/time-field'
+import { timeFieldMaximum, timeFieldNumericSegment, formatTimeFieldValue, parseTimeFieldValue, parseLenientTimeFieldValue, type TimeFieldFormat, type TimeValue } from '@sectile/temporal/time-field'
 import { applyTimeRangeFieldEvent, tryCreateTimeRangeFieldState, type TimeRange, type TimeRangeFieldEvent, type TimeRangeFieldPolicies, type TimeRangeFieldState } from '@sectile/temporal/time-range-field'
 import { getTimeFieldPlaceholder } from './time-field.js'
 import { createDOMTemporalFacadeConnection, type DOMTemporalResult } from './internal/temporal.result.js'
 import { constructRangeField, type RangeFieldAdapter } from './internal/range-field.js'
+import { pastedFieldValue } from './internal/field-binding.js'
 
 export type { TimeRange } from '@sectile/temporal/time-range-field'
 export interface TimeRangeFieldOptions { readonly startInput: HTMLInputElement; readonly endInput: HTMLInputElement; readonly policies?: TimeRangeFieldPolicies; readonly value?: TimeRange | null; readonly defaultValue?: TimeRange | null; readonly defaultState?: TimeRangeFieldState; readonly format?: TimeFieldFormat; readonly startInputState?: TextEditingState; readonly defaultStartInputState?: TextEditingState; readonly endInputState?: TextEditingState; readonly defaultEndInputState?: TextEditingState; readonly disabled?: boolean; readonly readOnly?: boolean; readonly required?: boolean; readonly startLabel?: string; readonly endLabel?: string; readonly onValueChange?: (value: TimeRange | null) => void; readonly onStartInputStateChange?: (value: TextEditingState) => void; readonly onEndInputStateChange?: (value: TextEditingState) => void; readonly onUpdate?: () => void }
@@ -32,6 +33,7 @@ const adapter: RangeFieldAdapter<TimeValue, TimeRange, TimeRangeFieldState, Time
   format: formatTimeFieldValue,
   maximum: timeFieldMaximum,
   segment: timeFieldNumericSegment,
+  pasted: (text, format) => pastedFieldValue(text, format, parseTimeFieldValue, parseLenientTimeFieldValue),
   placeholder: getTimeFieldPlaceholder,
   inputMode: format => format?.dayPeriods === undefined ? 'numeric' : 'text',
   controlledShapeMessage: 'Controlled time range field values must preserve their construction-time shape.',

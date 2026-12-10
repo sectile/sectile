@@ -2,11 +2,12 @@ import { unwrap } from '@sectile/core/result'
 import type { FacadeConnection } from '@sectile/core/adapter-runtime'
 import type { RevisionSnapshot } from '@sectile/core/revision'
 import type { TextEditingState } from '@sectile/core/text'
-import { dateTimeFieldMaximum, dateTimeFieldNumericSegment, formatDateTimeFieldValue, type DateTimeFieldFormat, type DateTimeValue } from '@sectile/temporal/date-time-field'
+import { dateTimeFieldMaximum, dateTimeFieldNumericSegment, formatDateTimeFieldValue, parseDateTimeFieldValue, parseLenientDateTimeFieldValue, type DateTimeFieldFormat, type DateTimeValue } from '@sectile/temporal/date-time-field'
 import { applyDateTimeRangeFieldEvent, tryCreateDateTimeRangeFieldState, type DateTimeRange, type DateTimeRangeFieldEvent, type DateTimeRangeFieldPolicies, type DateTimeRangeFieldState } from '@sectile/temporal/date-time-range-field'
 import { getDateTimeFieldPlaceholder } from './date-time-field.js'
 import { createDOMTemporalFacadeConnection, type DOMTemporalResult } from './internal/temporal.result.js'
 import { constructRangeField, type RangeFieldAdapter } from './internal/range-field.js'
+import { pastedFieldValue } from './internal/field-binding.js'
 
 export type { DateTimeRange, DateTimeValue } from '@sectile/temporal/date-time-range-field'
 export interface DateTimeRangeFieldOptions { readonly startInput: HTMLInputElement; readonly endInput: HTMLInputElement; readonly policies?: DateTimeRangeFieldPolicies; readonly value?: DateTimeRange | null; readonly defaultValue?: DateTimeRange | null; readonly defaultState?: DateTimeRangeFieldState; readonly format?: DateTimeFieldFormat; readonly startInputState?: TextEditingState; readonly defaultStartInputState?: TextEditingState; readonly endInputState?: TextEditingState; readonly defaultEndInputState?: TextEditingState; readonly disabled?: boolean; readonly readOnly?: boolean; readonly required?: boolean; readonly startLabel?: string; readonly endLabel?: string; readonly onValueChange?: (value: DateTimeRange | null) => void; readonly onStartInputStateChange?: (value: TextEditingState) => void; readonly onEndInputStateChange?: (value: TextEditingState) => void; readonly onUpdate?: () => void }
@@ -32,6 +33,7 @@ const adapter: RangeFieldAdapter<DateTimeValue, DateTimeRange, DateTimeRangeFiel
   format: formatDateTimeFieldValue,
   maximum: dateTimeFieldMaximum,
   segment: dateTimeFieldNumericSegment,
+  pasted: (text, format) => pastedFieldValue(text, format, parseDateTimeFieldValue, parseLenientDateTimeFieldValue),
   placeholder: getDateTimeFieldPlaceholder,
   inputMode: format => format?.time.dayPeriods === undefined ? 'numeric' : 'text',
   controlledShapeMessage: 'Controlled date-time range field values must preserve their construction-time shape.',

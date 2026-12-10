@@ -19,7 +19,8 @@ import { transitionFailure, ok, fail } from '../internal/foundation.js'
 import { createMachineUpdate } from '../internal/machine.js'
 import { numericFieldSegment, projectFieldSelection, retainCommittedFieldSelection } from '../internal/field-format.js'
 import { formatTimeFieldValue, parseTimeFieldValue, tryFormatTimeFieldValue, timeFieldFormatLayout, timeFieldFormatMaximum, type TimeFieldFormat, type TimeFieldFormatPart } from './time-format.js'
-export { createTimeFieldFormat, tryCreateTimeFieldFormat, formatTimeFieldValue, parseTimeFieldValue } from './time-format.js'
+export { createTimeFieldFormat, tryCreateTimeFieldFormat, formatTimeFieldValue, parseTimeFieldValue, parseLenientTimeFieldValue } from './time-format.js'
+import { parseLenientTimeFieldValue } from './time-format.js'
 export type { TimeFieldFormat, TimeFieldFormatOptions, TimeFieldPrecision, TimeFieldHourCycle, TimeFieldFormatPart } from './time-format.js'
 
 export type {
@@ -123,9 +124,15 @@ export function applyTimeFieldEvent(state: TimeFieldState, event: TimeFieldEvent
   const text = valid.value.format === undefined ? draft.trim() : draft
   if (text.trim().length === 0) return commitValue(null, accepted, undefined, valid.value.format)
   const parsed = parseTimeFieldValue(text, valid.value.format)
-  return parsed.ok ? commitValue(parsed.value, accepted,
-    fieldPartAt(valid.value.inputState.snapshot.selection.focusCodeUnitOffset - leading, parsed.value, valid.value.format),
-    valid.value.format, valid.value.inputState, leading) : parsed
+  if (parsed.ok) {
+    return commitValue(parsed.value, accepted,
+      fieldPartAt(valid.value.inputState.snapshot.selection.focusCodeUnitOffset - leading, parsed.value, valid.value.format),
+      valid.value.format, valid.value.inputState, leading)
+  }
+  // A draft that misses the format can still name a time; it commits in the field format.
+  const lenient = parseLenientTimeFieldValue(draft, valid.value.format)
+  const committed = lenient.ok ? commitValue(lenient.value, accepted, undefined, valid.value.format) : lenient
+  return committed.ok ? committed : parsed
 }
 
 export function timeSegmentAt(offset: number): TimeSegment {

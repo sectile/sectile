@@ -67,6 +67,30 @@ export function formatDateFieldValue(value: DateValue, format?: DateFieldFormat,
   }
   return text
 }
+// Eight compact digits, or year-first digit groups with any separators ("2026.1.5", "2026년 1월 5일").
+const lenientDatePrefix = /^(\d{4})(?:(\d{2})(\d{2})|\D+(\d{1,2})\D+(\d{1,2}))/u
+
+/** The day a lenient date prefix names, with the text after it. */
+export function leadingLenientDate(text: string): { readonly value: DateValue; readonly tail: string } | undefined {
+  const match = lenientDatePrefix.exec(text)
+  if (match === null) return undefined
+  const date = tryCreateDateValue(Number(match[1]), Number(match[2] ?? match[4]), Number(match[3] ?? match[5]))
+  return date.ok ? { value: date.value, tail: text.slice(match[0].length) } : undefined
+}
+
+/**
+ * Reads date text that misses the field format: full-width forms, eight compact digits, or year-first digit
+ * groups with any separators. Fields fall back to it for a committed or pasted draft that does not match.
+ */
+export function parseLenientDateFieldValue(text: string, format?: DateFieldFormat): TemporalResult<DateValue> {
+  if (typeof text !== 'string') return parseDateFieldValue(text, format)
+  const input = text.normalize('NFKC').trim()
+  const strict = parseDateFieldValue(input, format)
+  if (strict.ok) return strict
+  const date = leadingLenientDate(input)
+  return date !== undefined && !/\d/u.test(date.tail) ? ok(date.value) : strict
+}
+
 export function parseDateFieldValue(text: string, format?: DateFieldFormat, granularity: DateFieldGranularity = 'day'): TemporalResult<DateValue> {
   if (granularity !== 'day') return parseDateValue(granularity === 'year' ? `${text}-01-01` : `${text}-01`)
   if (format === undefined) return parseDateValue(text)

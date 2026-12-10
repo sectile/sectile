@@ -6,6 +6,8 @@ interface Options extends DOMTextElementBindingOptions {
     maximum(): number
     at(text: string, offset: number, key?: string): readonly [number, number] | null
   }
+  /** Takes text pasted over the whole value; returns true when it replaced the value itself. */
+  readonly paste?: (text: string) => boolean
 }
 interface Selection {
   readonly start: number
@@ -16,6 +18,19 @@ interface PendingEdit {
   readonly text: string
   readonly selection: Selection
   readonly prepared?: true
+}
+
+type ParseResult<Value> = { readonly ok: true; readonly value: Value } | { readonly ok: false }
+
+/**
+ * The value that text pasted over a whole field commits. Text in the field format stays a native draft, so it
+ * returns undefined then, and also when the lenient reading names nothing.
+ */
+export function pastedFieldValue<Value, Format>(text: string, format: Format | undefined,
+  parse: (text: string, format?: Format) => ParseResult<Value>, parseLenient: (text: string, format?: Format) => ParseResult<Value>): Value | undefined {
+  if (parse(text, format).ok) return undefined
+  const value = parseLenient(text, format)
+  return value.ok ? value.value : undefined
 }
 
 /** Adds local segment preparation and rollback to the shared browser text owner. */
@@ -55,11 +70,13 @@ export class TemporalFieldBinding {
   disconnect(): void { this.suspend(); this.#binding.disconnect() }
 
   #bind(): void {
+    if (this.#options.paste !== undefined) this.#options.element.addEventListener('paste', this.#paste)
     if (this.#options.segments === undefined) return
     this.#options.element.addEventListener('beforeinput', this.#beforeInput)
     this.#options.element.addEventListener('click', this.#click)
   }
   #unbind(): void {
+    if (this.#options.paste !== undefined) this.#options.element.removeEventListener('paste', this.#paste)
     if (this.#options.segments === undefined) return
     this.#options.element.removeEventListener('beforeinput', this.#beforeInput)
     this.#options.element.removeEventListener('click', this.#click)
@@ -96,6 +113,13 @@ export class TemporalFieldBinding {
     this.#pending = null
     if (this.isComposing || event.defaultPrevented || event.detail !== 1 || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return
     this.#prepareSegment()
+  }
+  // Pasted text that misses the format may be longer than the format, which typing would reject.
+  readonly #paste = (incoming: Event): void => {
+    const event = incoming as ClipboardEvent, element = this.#options.element
+    if (this.isComposing || event.defaultPrevented || element.selectionStart !== 0 || element.selectionEnd !== element.value.length) return
+    const text = event.clipboardData?.getData('text/plain')
+    if (text && this.#options.paste!(text)) event.preventDefault()
   }
   readonly #beforeInput = (incoming: Event): void => {
     const event = incoming as InputEvent

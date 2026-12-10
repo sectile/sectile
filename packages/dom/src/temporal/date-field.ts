@@ -3,10 +3,10 @@ import { permitsInteraction } from '@sectile/core/interaction'
 import { createDOMTemporalController, createDOMTemporalFacadeConnection, type DOMTemporalController, type DOMTemporalResult } from './internal/temporal.result.js'
 import type { RevisionSnapshot } from '@sectile/core/revision'
 import { sameTextEditingState, type TextEditingState } from '@sectile/core/text'
-import { applyDateFieldEvent, dateFieldMaximum, dateFieldNumericSegment, formatDateFieldValue, tryCreateDateFieldState, type DateFieldFormat, type DateFieldGranularity, type DateFieldCommand, type DateFieldEvent, type DateFieldPolicies, type DateFieldState, type DateValue } from '@sectile/temporal/date-field'
+import { applyDateFieldEvent, dateFieldMaximum, dateFieldNumericSegment, formatDateFieldValue, parseDateFieldValue, parseLenientDateFieldValue, tryCreateDateFieldState, type DateFieldFormat, type DateFieldGranularity, type DateFieldCommand, type DateFieldEvent, type DateFieldPolicies, type DateFieldState, type DateValue } from '@sectile/temporal/date-field'
 import { type FacadeConnection } from '@sectile/core/adapter-runtime'
 import { setFieldValidity, setInteractionAttributes } from '../interaction/interaction.attributes.js'
-import { TemporalFieldBinding } from './internal/field-binding.js'
+import { TemporalFieldBinding, pastedFieldValue } from './internal/field-binding.js'
 import { cancelDraftOnEscape, settleDraftOnBlur } from '../text/draft-settlement.js'
 import { nativeFieldSelectionEvent, synchronizeControlledFieldInput, synchronizeFieldInputSelection } from '../text/controlled-input.js'
 import { toTextEvent, type TextInput } from '../text.js'
@@ -113,7 +113,7 @@ class DOMDateField implements DateFieldConnection {
       ...(this.#editable && options.native !== true ? { segments: {
         maximum: () => dateFieldMaximum(options.format, options.granularity),
         at: (text, offset, key) => dateFieldNumericSegment(text, offset, options.format, key, options.granularity),
-      } } : {}),
+      }, paste: text => this.#paste(text) } : {}),
     })
     this.refresh()
   }
@@ -164,6 +164,11 @@ class DOMDateField implements DateFieldConnection {
   }
   public disconnect(): void { this.#submission(); this.#binding.disconnect() }
   #text(input: TextInput): boolean { const event = toTextEvent(input); return event !== null && this.handleEvent({ type: 'text', event }) }
+  #paste(text: string): boolean {
+    const { format, granularity = 'day' } = this.getSnapshot().state
+    const value = granularity === 'day' ? pastedFieldValue(text, format, parseDateFieldValue, parseLenientDateFieldValue) : undefined
+    return value !== undefined && this.handleEvent({ type: 'set-value', value })
+  }
   #syncSelection(): void {
     this.handleEvent({ type: 'text', event: nativeFieldSelectionEvent(this.#options.input) })
   }

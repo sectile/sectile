@@ -3,10 +3,10 @@ import { permitsInteraction } from '@sectile/core/interaction'
 import { createDOMTemporalController, createDOMTemporalFacadeConnection, type DOMTemporalController, type DOMTemporalResult } from './internal/temporal.result.js'
 import type { RevisionSnapshot } from '@sectile/core/revision'
 import { sameTextEditingState, type TextEditingState } from '@sectile/core/text'
-import { applyTimeFieldEvent, formatTimeValue, formatTimeFieldValue, parseTimeFieldValue, compareTimeValues, timeFieldMaximum, timeFieldNumericSegment, tryCreateTimeFieldState, type TimeFieldFormat, type TimeFieldCommand, type TimeFieldEvent, type TimeFieldPolicies, type TimeFieldState, type TimeValue } from '@sectile/temporal/time-field'
+import { applyTimeFieldEvent, formatTimeValue, formatTimeFieldValue, parseTimeFieldValue, parseLenientTimeFieldValue, compareTimeValues, timeFieldMaximum, timeFieldNumericSegment, tryCreateTimeFieldState, type TimeFieldFormat, type TimeFieldCommand, type TimeFieldEvent, type TimeFieldPolicies, type TimeFieldState, type TimeValue } from '@sectile/temporal/time-field'
 import { type FacadeConnection } from '@sectile/core/adapter-runtime'
 import { setFieldValidity, setInteractionAttributes } from '../interaction/interaction.attributes.js'
-import { TemporalFieldBinding } from './internal/field-binding.js'
+import { TemporalFieldBinding, pastedFieldValue } from './internal/field-binding.js'
 import { cancelDraftOnEscape, settleDraftOnBlur } from '../text/draft-settlement.js'
 import { nativeFieldSelectionEvent, synchronizeControlledFieldInput, synchronizeFieldInputSelection } from '../text/controlled-input.js'
 import { toTextEvent, type TextInput } from '../text.js'
@@ -70,7 +70,7 @@ class DOMTimeField implements TimeFieldConnection {
       ...(this.#editable && options.native !== true ? { segments: {
         maximum: () => timeFieldMaximum(options.format),
         at: (text, offset, key) => timeFieldNumericSegment(text, offset, options.format, key),
-      } } : {}),
+      }, paste: text => this.#paste(text) } : {}),
     })
     this.refresh()
   }
@@ -115,6 +115,10 @@ class DOMTimeField implements TimeFieldConnection {
   }
   public disconnect(): void { this.#submission(); this.#binding.disconnect() }
   #text(input: TextInput): boolean { const event = toTextEvent(input); return event !== null && this.handleEvent({ type: 'text', event }) }
+  #paste(text: string): boolean {
+    const value = pastedFieldValue(text, this.getSnapshot().state.format, parseTimeFieldValue, parseLenientTimeFieldValue)
+    return value !== undefined && this.handleEvent({ type: 'set-value', value })
+  }
   #syncSelection(): void {
     this.handleEvent({ type: 'text', event: nativeFieldSelectionEvent(this.#options.input) })
   }

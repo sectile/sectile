@@ -94,6 +94,28 @@ export function tryFormatTimeFieldValue(value: TimeValue, format?: TimeFieldForm
   return ok(text)
 }
 
+// "9:05", "09:05:30.250", or compact "905", "0905", "090530".
+const lenientClock = /^(\d{1,2}):(\d{1,2})(?::(\d{1,2})(?:\.(\d{1,3}))?)?$|^(\d{1,2})(\d{2})(\d{2})?$/u
+
+/** The 24-hour time that lenient clock text names. */
+export function lenientClockTime(text: string): TimeValue | undefined {
+  const match = lenientClock.exec(text)
+  if (match === null) return undefined
+  const time = tryCreateTimeValue(Number(match[1] ?? match[5]), Number(match[2] ?? match[6]),
+    Number(match[3] ?? match[7] ?? 0), Number((match[4] ?? '').padEnd(3, '0')))
+  return time.ok ? time.value : undefined
+}
+
+/** Reads time text that misses the field format: full-width forms, 24-hour `H:M[:S[.f]]`, or compact digits. */
+export function parseLenientTimeFieldValue(text: string, format?: TimeFieldFormat): TemporalResult<TimeValue> {
+  if (typeof text !== 'string') return parseTimeFieldValue(text, format)
+  const input = text.normalize('NFKC').trim()
+  const strict = parseTimeFieldValue(input, format)
+  if (strict.ok) return strict
+  const time = lenientClockTime(input)
+  return time === undefined ? strict : ok(time)
+}
+
 export function parseTimeFieldValue(text: string, format?: TimeFieldFormat): TemporalResult<TimeValue> {
   if (format === undefined) return parseTimeValue(text)
   const admitted = layouts.get(format); if (!admitted) return invalid()

@@ -170,7 +170,7 @@ test('shared native range connection bounds listeners, rejects retired callbacks
     const startInput = new FakeInput(), endInput = new FakeInput()
     let updates = 0
     const field = createDateTimeRangeField({ startInput, endInput, onUpdate: () => { updates++ } })
-    assert.equal(liveRangeListeners(startInput, endInput), 18)
+    assert.equal(liveRangeListeners(startInput, endInput), 20)
     const stale = [...startInput.listeners.get('focus'), ...startInput.listeners.get('keydown')]
     field.disconnect(); field.disconnect()
     assert.equal(liveRangeListeners(startInput, endInput), 0)
@@ -249,13 +249,13 @@ test('civil scalar fields suspend native observation and retain IME drafts throu
     const input = new FakeInput(), field = create({ input, label: 'Civil input' })
     const listenerCount = () => [...input.listeners.values()].reduce((total, listeners) => total + listeners.size, 0)
     try {
-      assert.equal(listenerCount(), 8)
+      assert.equal(listenerCount(), 9)
       for (let cycle = 0; cycle < 3; cycle++) {
         const snapshot = field.getSnapshot(), staleKey = [...input.listeners.get('keydown')][0]
         field.suspend(); field.suspend(); assert.equal(listenerCount(), 0); assert.equal(field.getActive(), false)
         replaceInput(input, 'unobserved'); input.emit('blur'); staleKey.handleEvent({ type: 'keydown', ...keyboard('ArrowUp') })
         assert.equal(field.getSnapshot(), snapshot)
-        field.resume(); field.resume(); assert.equal(field.getActive(), true); assert.equal(listenerCount(), 8)
+        field.resume(); field.resume(); assert.equal(field.getActive(), true); assert.equal(listenerCount(), 9)
         assert.equal(input.value, field.getText())
       }
       input.setSelectionRange(0, input.value.length); input.emit('compositionstart'); compositionInput(input, text, text.length)
@@ -267,7 +267,7 @@ test('civil scalar fields suspend native observation and retain IME drafts throu
       field.suspend(); const setAttribute = input.setAttribute, failure = new Error('Field projection failed')
       input.setAttribute = () => { throw failure }
       assert.throws(() => field.resume(), error => error === failure); assert.equal(field.getActive(), false); assert.equal(listenerCount(), 0)
-      input.setAttribute = setAttribute; field.resume(); assert.equal(listenerCount(), 8)
+      input.setAttribute = setAttribute; field.resume(); assert.equal(listenerCount(), 9)
       field.disconnect(); field.disconnect(); field.resume(); assert.equal(field.getActive(), false); assert.equal(listenerCount(), 0)
       const terminal = field.getSnapshot(); replaceInput(input, 'unobserved'); input.emit('blur'); assert.equal(field.getSnapshot(), terminal)
     } finally { field.disconnect() }
@@ -282,21 +282,21 @@ test('date picker suspends its editable field, rejects stale focus and drains pr
     referenceDate: createDateValue(2026, 1, 1), onUpdate: () => { if (failUpdate) throw failure } })
   const listeners = () => [grid, trigger, input].reduce((sum, element) => sum + [...element.listeners.values()].reduce((total, values) => total + values.size, 0), 0)
   try {
-    assert.equal(listeners(), 11)
+    assert.equal(listeners(), 12)
     picker.handleEvent('next-month'); const snapshot = picker.getSnapshot()
     picker.suspend(); picker.resume(); await Promise.resolve(); assert.equal(focuses, 0, 'previous activation focus cannot replay')
     for (let cycle = 0; cycle < 3; cycle++) {
       picker.suspend(); picker.suspend(); assert.equal(listeners(), 0); assert.equal(picker.getActive(), false)
       replaceInput(input, 'unobserved'); trigger.emit('click'); grid.emit('keydown', keyboard('ArrowRight'))
       picker.refresh(); assert.equal(picker.getSnapshot(), snapshot); assert.equal(root.hidden, true)
-      picker.resume(); picker.resume(); assert.equal(listeners(), 11); assert.equal(picker.getActive(), true); assert.equal(root.hidden, false)
+      picker.resume(); picker.resume(); assert.equal(listeners(), 12); assert.equal(picker.getActive(), true); assert.equal(root.hidden, false)
     }
     input.setSelectionRange(0, input.value.length); input.emit('compositionstart'); compositionInput(input, '2026-03-18', 10)
     picker.suspend(); replaceInput(input, 'unobserved'); picker.resume(); assert.equal(input.value, '2026-03-18')
     input.emit('keydown', keyboard('Enter')); assert.equal(formatDateValue(picker.getSnapshot().state.value), '2026-03-18')
     failUpdate = true; assert.throws(() => picker.suspend(), error => error === failure); assert.equal(listeners(), 0)
     assert.throws(() => picker.resume(), error => error === failure); assert.equal(listeners(), 0); assert.equal(picker.getActive(), false)
-    failUpdate = false; picker.resume(); assert.equal(listeners(), 11)
+    failUpdate = false; picker.resume(); assert.equal(listeners(), 12)
     failUpdate = true; assert.throws(() => picker.disconnect(), error => error === failure)
     picker.resume(); picker.refresh(); assert.equal(picker.getActive(), false); assert.equal(listeners(), 0)
   } finally { failUpdate = false; picker.disconnect() }
@@ -342,7 +342,7 @@ test('compound date-time pickers suspend every field and roll back partial nativ
     const picker = create({ root, grid, trigger, ...fields, position: false, defaultOpen: true,
       defaultValue: range ? createDateTimeRange(start, end) : start,
       onUpdate: () => { if (failUpdate) throw failure } })
-    const inputs = Object.values(fields), peak = 3 + 8 * inputs.length
+    const inputs = Object.values(fields), peak = 3 + 9 * inputs.length
     const listeners = () => [grid, trigger, ...inputs].reduce((sum, element) => sum + [...element.listeners.values()].reduce((total, values) => total + values.size, 0), 0)
     try {
       assert.equal(listeners(), peak); picker.handleEvent('next-day'); const snapshot = picker.getSnapshot()
@@ -1382,6 +1382,38 @@ test('DOM date-time field carries time segments across civil day boundaries', ()
   assert.equal(formatDateTimeValue(field.getValue()), '2024-02-01T00:15')
   assert.equal(input.value, '2024-02-01T00:15')
   assert.equal(input.placeholder, 'YYYY-MM-DDTHH:mm')
+})
+
+test('DOM temporal fields commit lenient text from a whole-value paste or a committed draft', () => {
+  const paste = (input, text) => {
+    let prevented = false
+    input.setSelectionRange(0, input.value.length)
+    input.emit('paste', { clipboardData: { getData: () => text }, preventDefault: () => { prevented = true } })
+    return prevented
+  }
+  const dateInput = new FakeInput(), date = createDateField({ input: dateInput })
+  const timeInput = new FakeInput(), time = createTimeField({ input: timeInput })
+  const dateTimeInput = new FakeInput(), dateTime = createDateTimeField({ input: dateTimeInput })
+  const rangeStart = new FakeInput(), rangeEnd = new FakeInput(), range = createDateRangeField({ startInput: rangeStart, endInput: rangeEnd })
+  try {
+    assert.equal(paste(dateInput, '2026년 1월 5일'), true)
+    assert.equal(dateInput.value, '2026-01-05'); assert.equal(formatDateValue(date.getValue()), '2026-01-05')
+    // Text already in the format stays a native draft.
+    assert.equal(paste(dateInput, '2026-01-06'), false)
+    assert.equal(paste(dateTimeInput, '2026. 1. 5. 9:30'), true)
+    assert.equal(formatDateTimeValue(dateTime.getValue()), '2026-01-05T09:30')
+    // A paste over part of the value is ordinary editing.
+    timeInput.value = '09:30'; timeInput.setSelectionRange(0, 2)
+    let prevented = false
+    timeInput.emit('paste', { clipboardData: { getData: () => '1045' }, preventDefault: () => { prevented = true } })
+    assert.equal(prevented, false)
+    replaceInput(timeInput, '1045')
+    timeInput.emit('keydown', keyboard('Enter'))
+    assert.equal(timeInput.value, '10:45'); assert.equal(formatTimeValue(time.getValue()), '10:45')
+    // Range endpoints read pasted text the same way.
+    assert.equal(paste(rangeEnd, '2026/1/9'), true)
+    assert.equal(rangeEnd.value, '2026-01-09')
+  } finally { date.destroy(); time.destroy(); dateTime.destroy(); range.destroy() }
 })
 
 test('DOM date-time field steps the selected committed segment after an invalid draft', () => {

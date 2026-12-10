@@ -914,7 +914,8 @@ test('Vue date picker defers reactive reconfiguration until native editing settl
   await new Promise((resolve) => setTimeout(resolve, 0))
   await settle()
 
-  assert.equal(input.value, '2026-09-13')
+  // The settled draft names a day, so blur commits it in the field format.
+  assert.equal(input.value, '2026-09-01')
   assert.equal(input.getAttribute('aria-label'), 'Updated picker')
 
   app.unmount()

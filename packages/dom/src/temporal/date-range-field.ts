@@ -2,11 +2,12 @@ import { unwrap } from '@sectile/core/result'
 import type { FacadeConnection } from '@sectile/core/adapter-runtime'
 import type { RevisionSnapshot } from '@sectile/core/revision'
 import type { TextEditingState } from '@sectile/core/text'
-import { dateFieldMaximum, dateFieldNumericSegment, formatDateFieldValue, type DateFieldFormat, type DateFieldGranularity, type DateValue, type DateRange } from '@sectile/temporal/date-field'
+import { dateFieldMaximum, dateFieldNumericSegment, formatDateFieldValue, parseDateFieldValue, parseLenientDateFieldValue, type DateFieldFormat, type DateFieldGranularity, type DateValue, type DateRange } from '@sectile/temporal/date-field'
 import { applyDateRangeFieldEvent, tryCreateDateRangeFieldState, type DateRangeFieldEvent, type DateRangeFieldPolicies, type DateRangeFieldState } from '@sectile/temporal/date-range-field'
 import { getDateFieldPlaceholder } from './date-field.js'
 import { createDOMTemporalFacadeConnection, type DOMTemporalResult } from './internal/temporal.result.js'
 import { constructRangeField, type RangeFieldAdapter } from './internal/range-field.js'
+import { pastedFieldValue } from './internal/field-binding.js'
 
 export interface DateRangeFieldOptions {
   readonly startInput: HTMLInputElement; readonly endInput: HTMLInputElement
@@ -41,6 +42,7 @@ const adapter: RangeFieldAdapter<DateValue, DateRange, DateRangeFieldState, Date
   format: formatDateFieldValue,
   maximum: dateFieldMaximum,
   segment: dateFieldNumericSegment,
+  pasted: (text, format) => pastedFieldValue(text, format, parseDateFieldValue, parseLenientDateFieldValue),
   placeholder: getDateFieldPlaceholder,
   inputMode: () => 'numeric',
   controlledShapeMessage: 'Controlled date range field values must preserve their construction-time shape.',
@@ -54,6 +56,7 @@ function construct(options: DateRangeFieldOptions): DOMTemporalResult<DateRangeF
     maximum: format => dateFieldMaximum(format, granularity),
     segment: (text, offset, format, key) => dateFieldNumericSegment(text, offset, format, key, granularity),
     placeholder: format => getDateFieldPlaceholder(format, granularity),
+    pasted: undefined,
   }, options)
 }
 

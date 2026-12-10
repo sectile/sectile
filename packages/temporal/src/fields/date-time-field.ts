@@ -21,7 +21,8 @@ import { addDateYears, addDateMonths, addDateDays } from '../values/date.js'
 import { addTimeMilliseconds } from '../values/time.js'
 import { numericFieldSegment, projectFieldSelection, retainCommittedFieldSelection } from '../internal/field-format.js'
 import { dateTimeFieldFormatLayout, dateTimeFieldFormatMaximum, tryFormatDateTimeFieldValue, formatDateTimeFieldValue, parseDateTimeFieldValue, type DateTimeFieldFormat, type DateTimeFieldFormatPart } from './date-time-format.js'
-export { createDateTimeFieldFormat, tryCreateDateTimeFieldFormat, formatDateTimeFieldValue, parseDateTimeFieldValue } from './date-time-format.js'
+export { createDateTimeFieldFormat, tryCreateDateTimeFieldFormat, formatDateTimeFieldValue, parseDateTimeFieldValue, parseLenientDateTimeFieldValue } from './date-time-format.js'
+import { parseLenientDateTimeFieldValue } from './date-time-format.js'
 export type { DateTimeFieldFormat, DateTimeFieldFormatOptions, DateTimeFieldFormatPart } from './date-time-format.js'
 
 export type {
@@ -184,9 +185,15 @@ export function applyDateTimeFieldEvent(
   const text = valid.value.format === undefined ? draft.trim() : draft
   if (text.trim().length === 0) return commitValue(null, accepted, undefined, valid.value.format)
   const parsed = parseDateTimeFieldValue(text, valid.value.format)
-  return parsed.ok ? commitValue(parsed.value, accepted,
-    fieldPartAt(valid.value.inputState.snapshot.selection.focusCodeUnitOffset - leading, parsed.value, valid.value.format),
-    valid.value.format, valid.value.inputState, leading) : parsed
+  if (parsed.ok) {
+    return commitValue(parsed.value, accepted,
+      fieldPartAt(valid.value.inputState.snapshot.selection.focusCodeUnitOffset - leading, parsed.value, valid.value.format),
+      valid.value.format, valid.value.inputState, leading)
+  }
+  // A draft that misses the format can still name a date and time; it commits in the field format.
+  const lenient = parseLenientDateTimeFieldValue(draft, valid.value.format)
+  const committed = lenient.ok ? commitValue(lenient.value, accepted, undefined, valid.value.format) : lenient
+  return committed.ok ? committed : parsed
 }
 
 export function dateTimeSegmentAt(offset: number): DateTimeSegment {

@@ -71,6 +71,8 @@ export interface RangeFieldAdapter<Value, Range extends RangeValue<Value>, State
   readonly format: (value: Value, format?: Format) => string
   readonly maximum: (format?: Format) => number
   readonly segment: (text: string, offset: number, format?: Format, key?: string) => readonly [number, number] | null
+  /** The value that text pasted over a whole endpoint commits, from `pastedFieldValue`. */
+  readonly pasted?: ((text: string, format?: Format) => Value | undefined) | undefined
   readonly placeholder: (format?: Format) => string
   readonly inputMode: (format?: Format) => 'numeric' | 'text'
   readonly controlledShapeMessage: string
@@ -151,7 +153,7 @@ class DOMRangeField<Value, Range extends RangeValue<Value>, State extends RangeS
           ...(this.#editable ? { segments: {
             maximum: () => adapter.maximum(this.getSnapshot().state[endpoint].format),
             at: (text, offset, key) => adapter.segment(text, offset, this.getSnapshot().state[endpoint].format, key),
-          } } : {}),
+          }, ...(adapter.pasted === undefined ? {} : { paste: (text: string) => this.#paste(endpoint, text) }) } : {}),
         })
         input.addEventListener('focus', this.#focus[endpoint])
       }
@@ -234,6 +236,10 @@ class DOMRangeField<Value, Range extends RangeValue<Value>, State extends RangeS
   #text(endpoint: Endpoint, input: TextInput): boolean {
     const event = toTextEvent(input)
     return event !== null && this.handleEvent({ type: 'field', endpoint, event: { type: 'text', event } })
+  }
+  #paste(endpoint: Endpoint, text: string): boolean {
+    const value = this.#adapter.pasted?.(text, this.getSnapshot().state[endpoint].format)
+    return value !== undefined && this.handleEvent({ type: 'field', endpoint, event: { type: 'set-value', value } })
   }
   #key(endpoint: Endpoint, native: Event): void {
     const event = native as KeyboardEvent

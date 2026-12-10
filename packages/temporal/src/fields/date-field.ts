@@ -19,7 +19,8 @@ import { transitionFailure, ok, fail } from '../internal/foundation.js'
 import { createMachineUpdate } from '../internal/machine.js'
 import { numericFieldSegment, projectFieldSelection, retainCommittedFieldSelection } from '../internal/field-format.js'
 import { dateFieldFormatLayout, invalidDateFieldFormat as invalidFormat, formatDateFieldValue, parseDateFieldValue, type DateFieldFormat, type DateFieldGranularity, type DateSegment } from './date-format.js'
-export { createDateFieldFormat, tryCreateDateFieldFormat, formatDateFieldValue, parseDateFieldValue } from './date-format.js'
+export { createDateFieldFormat, tryCreateDateFieldFormat, formatDateFieldValue, parseDateFieldValue, parseLenientDateFieldValue } from './date-format.js'
+import { parseLenientDateFieldValue } from './date-format.js'
 export type { DateFieldFormatOptions, DateFieldFormat, DateFieldGranularity, DateSegment } from './date-format.js'
 
 export type {
@@ -161,7 +162,11 @@ export function applyDateFieldEvent(
   const text = valid.value.format === undefined ? draft.trim() : draft
   if (text.trim().length === 0) return commitValue(null, accepted, undefined, valid.value.format, granularity)
   const parsed = parseDateFieldValue(text, valid.value.format, granularity)
-  return parsed.ok ? commitValue(parsed.value, accepted, undefined, valid.value.format, granularity, valid.value.inputState, draft.length - draft.trimStart().length) : parsed
+  if (parsed.ok) return commitValue(parsed.value, accepted, undefined, valid.value.format, granularity, valid.value.inputState, draft.length - draft.trimStart().length)
+  // A draft that misses the format can still name a day; it commits in the field format.
+  const lenient = granularity === 'day' ? parseLenientDateFieldValue(draft, valid.value.format) : parsed
+  const committed = lenient.ok ? commitValue(lenient.value, accepted, undefined, valid.value.format, granularity) : lenient
+  return committed.ok ? committed : parsed
 }
 
 export function dateSegmentAt(offset: number, format?: DateFieldFormat, granularity: DateFieldGranularity = 'day'): DateSegment {
