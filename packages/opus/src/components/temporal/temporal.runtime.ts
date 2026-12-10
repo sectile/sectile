@@ -1,6 +1,7 @@
 import { computed, defineComponent, h, mergeProps, shallowRef, watch, type Component, type PropType } from 'vue'
-import { omitComponentListeners, type ComponentEventListeners, type ReplaceEventListeners } from '../../component.events'
-import { forwardOverlayEvents, type OverlayRootListeners, type OverlayEvents } from '../overlay/overlay.events'
+import type { PopupCloseReason } from '@sectile/vue/dialog'
+import { omitComponentListeners, type ReplaceEventListeners } from '../../component.events'
+import type { OverlayListeners } from '../overlay/overlay.events'
 import { withCalendarDayLabel } from './calendar-day'
 import { TemporalProvider, useTemporalEditingFormatter } from '@sectile/vue/temporal/temporal-provider'
 import { DateField } from '@sectile/vue/temporal/date-field'
@@ -158,17 +159,9 @@ function renderTimeColumn(part: TimePickerColumnProps['part'], { disabled, reado
   }, { default: renderTimeItems })
 }
 
-function timePickerOverlayEvents(requestClose: () => void) {
-  let closingFromEscape = false
-  return {
-    forward: forwardOverlayEvents(reason => closingFromEscape ? 'escape' : reason),
-    closeFromTimeChoice(event: KeyboardEvent) {
-      closeOnTimeChoiceEscape(event, () => {
-        closingFromEscape = true
-        try { requestClose() } finally { closingFromEscape = false }
-      })
-    },
-  }
+// Escape inside a time choice closes the popup with the reason Escape would have reported.
+function closeFromTimeChoiceWith(requestClose: (reason: PopupCloseReason) => void) {
+  return (event: KeyboardEvent) => closeOnTimeChoiceEscape(event, () => requestClose('escape'))
 }
 
 function withStyledTimeChoices<Part extends Component>(part: Part): Part {
@@ -249,7 +242,7 @@ const InlineTimeField = defineComponent({
 
 type TimePickerInstance = InstanceType<typeof TimePickerRoot>
 type TimePickerWithInline = new () => Omit<TimePickerInstance, '$props' | '$slots' | '$emit'> & {
-  $props: ReplaceEventListeners<TimePickerInstance['$props'], 'asChild' | OverlayRootListeners, OverlayEvents>
+  $props: Omit<TimePickerInstance['$props'], 'asChild'>
     & CalendarPickerOptions & { id?: string; inline?: boolean }
 }
 
@@ -260,8 +253,8 @@ const TimePickerComposition = defineComponent({
     provideTemporalEditingFormat(() => props.format, () => attrs['precision'] as TimeFieldPrecision | undefined)
     const clear = useFieldClear()
     const picker = shallowRef<TimePickerInstance>()
-    const requestClose = () => picker.value?.requestClose()
-    const { forward, closeFromTimeChoice } = timePickerOverlayEvents(requestClose)
+    const requestClose = (reason?: PopupCloseReason) => picker.value?.requestClose(reason)
+    const closeFromTimeChoice = closeFromTimeChoiceWith(requestClose)
     expose({
       get element() { return picker.value?.element ?? null },
       focus(options?: FocusOptions) {
@@ -276,7 +269,7 @@ const TimePickerComposition = defineComponent({
 
     function renderPicker(bindings: Record<string, unknown>) {
       return h(TimePickerRoot, mergeProps(props.inline ? {} : temporalFrameStyle(props.size), {
-        ...forward(bindings),
+        ...bindings,
         asChild: false,
         id: props.inline ? props.id : undefined,
         format: props.format,
@@ -416,7 +409,7 @@ const TimeRangeEditor = withTemporalEditingFormat(TimeRangeFieldRoot)
 const TimeRangePickerContent = withAnimatedOverlayPart(PopoverContent)
 type TimeRangePickerOptions = CalendarPickerOptions & {
   open?: boolean; defaultOpen?: boolean; 'onUpdate:open'?: (value: boolean) => void; closeOnEscape?: boolean
-} & ComponentEventListeners<OverlayEvents>
+} & OverlayListeners
 type TimeRangeWithPicker = CalendarFormComponent<typeof TimeRangeFieldRoot, TimeRangePickerOptions>
 
 const TimeRangeFieldComposition = defineComponent({
@@ -434,7 +427,7 @@ const TimeRangeFieldComposition = defineComponent({
     const clear = useFieldClear()
     const editor = shallowRef<{ $el?: unknown }>()
     const picker = shallowRef<InstanceType<typeof PopoverRoot>>()
-    const { forward, closeFromTimeChoice } = timePickerOverlayEvents(() => picker.value?.requestClose())
+    const closeFromTimeChoice = closeFromTimeChoiceWith(reason => picker.value?.requestClose(reason))
     const format = computed(() => {
       const precision = attrs['precision'] as TimeFieldPrecision | undefined
       return (attrs['format'] as TimeFieldFormat | undefined) ?? formatter.timeFieldFormat(precision ?? 'millisecond')
@@ -454,10 +447,13 @@ const TimeRangeFieldComposition = defineComponent({
         onSelect: value => emit('update:modelValue', value),
       }))
 
+      const listeners = {
+        onCloseRequest: attrs['onCloseRequest'], onCloseRequestOnce: attrs['onCloseRequestOnce'],
+        onAfterClose: attrs['onAfterClose'], onAfterCloseOnce: attrs['onAfterCloseOnce'],
+        onInteractOutside: attrs['onInteractOutside'], onInteractOutsideOnce: attrs['onInteractOutsideOnce'],
+      } as OverlayListeners
       return h(PopoverRoot, {
-        ...forward({ onCloseRequest: attrs['onCloseRequest'], onCloseRequestOnce: attrs['onCloseRequestOnce'],
-          onAfterClose: attrs['onAfterClose'], onAfterCloseOnce: attrs['onAfterCloseOnce'],
-          onInteractOutside: attrs['onInteractOutside'], onInteractOutsideOnce: attrs['onInteractOutsideOnce'] }),
+        ...listeners,
         ...(typeof HTMLElement !== 'undefined' && element instanceof HTMLElement ? { anchor: element } : {}),
         ref: picker, label, describedBy: null,
         ...(props.open === undefined ? {} : { open: props.open }), defaultOpen: props.defaultOpen, disabled: state.disabled,

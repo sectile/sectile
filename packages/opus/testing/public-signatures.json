@@ -179,7 +179,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "a865a93d7a7ffcbc33b7c9fdc8d1bbd4f124a8c4fb27f3fdfbe35053a0159916",
+  "fingerprint": "bb40afc39eabcf26391b14ad256347a3dae48fbfddd7d7836509ac1f8409202e",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -727,7 +727,7 @@
     },
     {
       "path": "dist/components/overlay/overlay-panel.composition.d.ts",
-      "sha256": "b295bd9aba049d1832a74e8c7e3ea266e5b2833e9b47967cd70a1b28aa416ca2"
+      "sha256": "65702c4c7b9292c3a1fa7e75fed242e7efb61ffdf757b4ee4caadbcee968d943"
     },
     {
       "path": "dist/components/overlay/overlay.controller.d.ts",
@@ -735,7 +735,7 @@
     },
     {
       "path": "dist/components/overlay/overlay.events.d.ts",
-      "sha256": "32649f3d6d15cb14d5e2503b93e736b43d2b60381275b0f8c7da3aaee233e563"
+      "sha256": "bc4e422205984a6663e3c8c418ed813fde4ab9df4fff1b68f88b098f9047744c"
     },
     {
       "path": "dist/components/overlay/overlay.runtime.d.ts",
@@ -759,7 +759,7 @@
     },
     {
       "path": "dist/components/overlay/tooltip.d.ts",
-      "sha256": "cec188268b90bbd5b1c8cadf8d8be1a031ad7a6ced1fc2b8d41d365edfd375e0"
+      "sha256": "5df4d0c2d59469f17c6136079f189c52b10558b3f53e3126dbee4b993d7558db"
     },
     {
       "path": "dist/components/progress/UIProgress.vue.d.ts",
@@ -1031,7 +1031,7 @@
     },
     {
       "path": "dist/components/temporal/temporal.runtime.d.ts",
-      "sha256": "468be0edc2e3ce5fb69b41bb85f4316f7f637d18fdb3aacb6ac7ff940f1a9f6d"
+      "sha256": "4ee02e46609366f6b734b6881778289f3f507d168fe783b8899d6ec10970c740"
     },
     {
       "path": "dist/components/text-input/QuantityFieldComposition.vue.d.ts",

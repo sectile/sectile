@@ -1,8 +1,6 @@
 import { TooltipArrow, TooltipContent, TooltipRoot, TooltipTrigger, type TooltipGroup, type TooltipRootSlotProps } from '@sectile/vue/tooltip'
 import { defineComponent, h, inject, mergeProps, onBeforeUnmount, provide, shallowRef, watch, type InjectionKey, type PropType, type Ref, type VNodeChild } from 'vue'
-import { forwardComponentEvents, valueEvent, type ReplaceEventListeners, type ValueEventContext } from '../../component.events'
 import { withAnimatedOverlayPart } from './overlay-part.motion'
-import { forwardOverlayEvents, type OverlayRootListeners, type OverlayEvents } from './overlay.events'
 
 const tooltipReplaced = Symbol() as InjectionKey<Readonly<Ref<boolean>>>
 interface TooltipTriggerInteraction {
@@ -51,10 +49,8 @@ export const TooltipSurface = defineComponent({
 }) as unknown as typeof TooltipContent
 
 type TooltipInstance = InstanceType<typeof TooltipRoot>
-type TooltipWithText = new () => Omit<TooltipInstance, '$props' | '$slots' | '$emit'> & {
-  $props: ReplaceEventListeners<TooltipInstance['$props'], OverlayRootListeners | 'onAnchorPositioned', OverlayEvents & {
-    'anchorPositioned': [context: ValueEventContext<HTMLElement>]
-  }> & { text?: string }
+type TooltipWithText = new () => Omit<TooltipInstance, '$props' | '$slots'> & {
+  $props: TooltipInstance['$props'] & { text?: string }
   $slots: TooltipInstance['$slots'] & { trigger?: (state: TooltipRootSlotProps) => VNodeChild }
 }
 
@@ -136,8 +132,6 @@ export const UITooltip = defineComponent({
   inheritAttrs: false,
   props: { group: Object as PropType<TooltipGroup>, text: String, openDelay: { type: Number, default: 500 } },
   setup(props, { attrs, expose, slots }) {
-    const forward = forwardOverlayEvents()
-    const forwardAnchor = forwardComponentEvents({ onAnchorPositioned: ['onAnchorPositioned', valueEvent<HTMLElement>] })
     const root = shallowRef<InstanceType<typeof TooltipRoot> | null>(null)
     const replaced = shallowRef(false)
     const requestClose = () => root.value?.requestClose()
@@ -148,7 +142,7 @@ export const UITooltip = defineComponent({
     provide(tooltipReplaced, replaced)
     expose({ requestClose })
 
-    return () => h(TooltipRoot, { ...forwardAnchor(forward(attrs)), group: props.group, openDelay: props.openDelay, ref: root }, {
+    return () => h(TooltipRoot, { ...attrs, group: props.group, openDelay: props.openDelay, ref: root }, {
       default: (state: TooltipRootSlotProps) => h(TooltipInteraction, {
         group: props.group, open: state.open, inputMethod: state.inputMethod, setReplaced, requestClose,
       }, {

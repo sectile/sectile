@@ -10,11 +10,11 @@ const dialogHandlers = defineComponentHandlers('Dialog', {
     open.value = visible
     emit('trace', visible ? 'open' : 'close', visible ? 'true / 열림' : 'false / 닫힘')
   },
-  'closeRequest'({ reason }) {
+  'closeRequest'(reason) {
     emit('trace', 'request', `reason: ${reason}`)
   },
-  'interactOutside'({ value }) {
-    emit('trace', 'outside', `value.originalEvent.type: ${value.originalEvent.type}`)
+  'interactOutside'(event) {
+    emit('trace', 'outside', `event.originalEvent.type: ${event.originalEvent.type}`)
   },
   'afterClose'() {
     closedCount.value++
