@@ -357,12 +357,21 @@ Done on the import branch:
   (with and without a site URL), `nuxt typecheck`, `check:styles`, and
   `test:examples` pass. The rating, stepper, and toast pages match the pre-P4
   build in a browser, and stepping, rating selection, and toast stacking work.
-- Open: `check:references` fails on duplicate
+- Resolved: `check:references` failed on duplicate
   `sectile-tabular-header-*` ids on the data table, data grid, and data tree
-  grid pages. `@sectile/dom` derives header ids from the header node alone, so
-  two tables on one page share ids and the second table's `headers` point at
+  grid pages. `@sectile/dom` derived header ids from the header node alone, so
+  two tables on one page shared ids and the second table's `headers` pointed at
   the first. SSR in `dea7f3f1d` made this visible; the mounted connection did
-  the same before. The fix scopes the ids per instance on `main` and blocks P5.
+  the same before. `d71a3f792` on `main` adds an `idPrefix` to the tabular
+  connections and their SSR projections, and Vue gives each Provider its own
+  prefix. After merging it, `check:references` passes.
+- Open until A4: with both Vite 7 and 8 in the lockfile, pnpm hoists Vite 7
+  for packages that read `vite` types without declaring it, such as
+  `@nuxt/schema`. The Opus Nuxt module now passes its plugin with Nuxt's own
+  parameter type, so the Opus build no longer depends on the hoisted version.
+  The docs `nuxt typecheck` still does: it rejects `build.rolldownOptions` in
+  `nuxt.config.ts` under the hoisted Vite 7 and passes once `main` adopts
+  Vite 8.
 
 ### P5. Gates and CI
 
